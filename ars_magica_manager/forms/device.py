@@ -41,7 +41,6 @@ from ..models import (
     DEVICE_PAYMENTS,
     DEVICE_TYPES,
     EFFECT_EXPIRIES,
-    EFFECT_FREQUENCIES,
     ENCHANT_MATERIALS,
     ENCHANT_SIZES,
     INVESTED,
@@ -988,10 +987,7 @@ def _effect_use_fields(
                 "Uses per day",
                 "select",
                 base.uses_per_day,
-                options=[
-                    (f"{enchantment.uses_text(uses)} (+{added})", uses)
-                    for uses, added in EFFECT_FREQUENCIES.items()
-                ],
+                options=enchantment.frequency_options(),
             )
         )
     return [

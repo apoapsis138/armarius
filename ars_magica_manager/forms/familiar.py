@@ -48,7 +48,7 @@ from ..models import (
 )
 from ..models.common import AbilityCategory
 from ..rules import creation_access as access
-from ..rules import familiar_seasons, fatigue, scores
+from ..rules import enchantment, familiar_seasons, fatigue, scores
 from . import experimental_effects
 from .ability import (
     ability_facets,
@@ -529,10 +529,11 @@ def bond_power_fields(power: BondPower | None) -> list[DialogField]:
         DialogField(
             "uses_per_day",
             "Uses/Day",
-            "int",
-            attr(power, "uses_per_day", 0),
-            hint="Worked out: 0 is unlimited; a count is priced at the "
-            "Effect Frequency row at or above it.",
+            "select",
+            attr(power, "uses_per_day", "Unlimited"),
+            options=enchantment.frequency_options(),
+            hint="Worked out: the row's levels are added (Effect Frequency, "
+            "DE p. 256).",
         ),
         DialogField(
             "penetration",

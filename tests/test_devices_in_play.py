@@ -216,16 +216,8 @@ def test_instilling_records_who_did_it():
 
 
 def test_a_typed_bond_power_level_is_final():
-    power = BondPower("p", "Speech", level=20, uses_per_day=1, penetration=10)
+    power = BondPower("p", "Speech", level=20, uses_per_day="1", penetration=10)
     assert enchantment.bond_power_level(power) == 20
-
-
-@pytest.mark.parametrize(
-    ("uses", "row"),
-    [(1, "1"), (4, "6"), (24, "24"), (0, "Unlimited"), (51, "Unlimited")],
-)
-def test_bond_power_uses_are_priced_at_the_row_at_or_above(uses: int, row: str):
-    assert enchantment.frequency_of(uses) == row
 
 
 def test_a_worked_out_bond_power_adds_uses_penetration_and_modifications():
@@ -235,12 +227,12 @@ def test_a_worked_out_bond_power_adds_uses_penetration_and_modifications():
         "p",
         "Shared Senses",
         level=15,
-        uses_per_day=1,
+        uses_per_day="1",
         worked_out=True,
         maintains_concentration=True,
     )
     assert enchantment.bond_power_level(power) == 20
-    power.uses_per_day, power.penetration = 0, 5
+    power.uses_per_day, power.penetration = "Unlimited", 5
     assert enchantment.bond_power_level(power) == 33  # +10 unlimited, +3 Pen 5
     text = strip_markup(familiars.bond_power_info_text(_with(power), 0))
     assert "Level: 33 = 15 + 10 (unlimited) + 3 (Pen 5) + 5 (Item" in text
@@ -256,7 +248,7 @@ def _with(power: BondPower):
 def test_empowering_the_bond_uses_the_modified_level():
     saga = _familiar_saga()
     power = saga.familiars[0].bond_powers[0]
-    power.level, power.worked_out, power.uses_per_day = 10, True, 0  # 20
+    power.level, power.worked_out, power.uses_per_day = 10, True, "Unlimited"  # 20
     magus = saga.character("m")
     assert magus is not None
     magus.raw_vis = {"creo": 1, "animal": 1}
@@ -276,7 +268,7 @@ def test_the_bond_power_form_saves_the_worked_out_parts():
         {
             "name": "Claws",
             "level": 25,
-            "uses_per_day": 1,
+            "uses_per_day": "1",
             "worked_out": True,
             "fast_trigger": True,
         },
@@ -284,6 +276,62 @@ def test_the_bond_power_form_saves_the_worked_out_parts():
     assert enchantment.bond_power_level(powers[0]) == 30
     keys = [f.key for f in familiar_forms.bond_power_fields(None)]
     assert {"worked_out", "maintains_concentration", "fast_trigger"} <= set(keys)
+
+
+def test_the_bond_power_form_offers_the_effect_frequency_rows():
+    field = next(
+        f for f in familiar_forms.bond_power_fields(None) if f.key == "uses_per_day"
+    )
+    assert field.kind == "select"
+    assert field.options == [
+        ("1/day (+0)", "1"),
+        ("2/day (+1)", "2"),
+        ("3/day (+2)", "3"),
+        ("6/day (+3)", "6"),
+        ("12/day (+4)", "12"),
+        ("24/day (+5)", "24"),
+        ("50/day (+6)", "50"),
+        ("unlimited (+10)", "Unlimited"),
+    ]
+    assert "DE p. 256" in (field.hint or "")
+
+
+@pytest.mark.parametrize(
+    ("saved", "row"),
+    [
+        (0, "Unlimited"),
+        (1, "1"),
+        (4, "6"),
+        (50, "50"),
+        (60, "Unlimited"),
+        ("12", "12"),
+        ("Unlimited", "Unlimited"),
+    ],
+)
+def test_an_older_saved_count_loads_as_its_effect_frequency_row(
+    saved: int | str, row: str
+):
+    power = BondPower.from_dict({"id": "p", "name": "Speech", "uses_per_day": saved})
+    assert power.uses_per_day == row
+
+
+def test_an_older_save_file_loads_its_bond_power_count_as_a_row():
+    import json
+
+    from ars_magica_manager import storage
+
+    saga = _familiar_saga()
+    saga.familiars[0].bond_powers[0].uses_per_day = "6"
+    path = storage.save_saga(saga).path
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["familiars"][0]["bond_powers"][0]["uses_per_day"] = 4
+    path.write_text(json.dumps(data), encoding="utf-8")
+    loaded = storage.load_saga(saga.id)
+    assert loaded.familiars[0].bond_powers[0].uses_per_day == "6"
+
+
+def test_a_save_without_uses_loads_as_unlimited():
+    assert BondPower.from_dict({"id": "p"}).uses_per_day == "Unlimited"
 
 
 # -- the Silver Cord (DE p. 267) ----------------------------------------------

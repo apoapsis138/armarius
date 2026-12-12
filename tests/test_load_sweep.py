@@ -23,7 +23,7 @@ from typing import Any, Literal, Union, get_args, get_origin
 import pytest
 from support import everything_saga
 
-from ars_magica_manager import storage
+from ars_magica_manager import shapes, storage
 from ars_magica_manager.models import Saga
 from ars_magica_manager.models.definitions import AbilityDef
 from ars_magica_manager.models.mystery_cults import MysteryCult
@@ -91,6 +91,7 @@ class _Case:
     #: The keys and places to reach it in the saved data.
     path: tuple[str | int, ...]
     wrong: object
+    taken_from_a_file: bool = False
 
 
 def _cases(data: dict[str, Any], cls: type, path: tuple, name: str) -> Iterator[_Case]:
@@ -101,8 +102,9 @@ def _cases(data: dict[str, Any], cls: type, path: tuple, name: str) -> Iterator[
         here, value = f"{name}.{field.name}" if name else field.name, data[field.name]
         held, how = _held(hints[field.name])
         if held is None:
+            older = shapes.LEGACY.get(f"{cls.__name__}.{field.name}", ())
             for wrong in _wrong(hints[field.name]):
-                yield _Case(here, (*path, field.name), wrong)
+                yield _Case(here, (*path, field.name), wrong, isinstance(wrong, older))
         elif how == "one" and isinstance(value, dict):
             yield from _cases(value, held, (*path, field.name), here)
         elif how in ("list", "dict") and isinstance(value, list | dict):
@@ -254,7 +256,7 @@ def _failure(case: _Case, strict: bool) -> str | None:
         return f"ValueError not naming the field: {refused}"
     except Exception as crash:  # noqa: BLE001  (the crash is what's tested)
         return f"{type(crash).__name__}: {crash}"
-    return "taken in"
+    return None if case.taken_from_a_file and not strict else "taken in"
 
 
 @pytest.mark.parametrize("group", _groups())

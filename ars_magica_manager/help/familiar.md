@@ -247,13 +247,16 @@ symbol, level, uses a day and Penetration. Clicking one shows it in the
 inspector.
 
 **You type:** each power's name, level, Technique and Form, target and
-controller, uses per day, Penetration, vis spent and any cosmetic trait.
+controller, Penetration, vis spent and any cosmetic trait.
+
+**You choose:** its uses per day, a row of the Effect Frequency Table: 1,
+2, 3, 6, 12, 24 or 50 a day, or unlimited (DE p. 256). A count from an
+older save opens as the row at or above it, and 0 as unlimited.
 
 **The app works out:** the modified level, when **Work out the modified
 level** is ticked. Level is then the effect level, and the app adds:
 
-- its uses per day, priced at the Effect Frequency row at or above the
-  count (0 is unlimited, +10)
+- the levels its uses per day add (+0 to +6, or +10 unlimited)
 - a level per 2 points of Penetration
 - the modifications ticked, as for an invested device's effect (DE pp.
   256-258, 267-268)

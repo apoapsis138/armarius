@@ -437,7 +437,7 @@ class FamiliarPage(QWidget):
             figures.addWidget(badge(f"Level {power.level}", p["mark"], p))
             figures.addWidget(
                 text(
-                    f"{power.uses_per_day} a day  ·  Penetration {power.penetration}",
+                    f"{power.uses}  ·  Penetration {power.penetration}",
                     p["label"],
                 )
             )

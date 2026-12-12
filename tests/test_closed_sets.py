@@ -78,7 +78,6 @@ from ars_magica_manager.rules import (
     animal_grogs,
     battle,
     creation_covenant,
-    enchantment,
     experiment,
     faerie_build,
     group_morale,
@@ -540,7 +539,7 @@ def test_a_goal_the_magus_lacks_counts_as_minor():
     [(1, "1"), (4, "6"), (50, "50"), (51, "Unlimited"), (0, "Unlimited")],
 )
 def test_a_bond_powers_uses_are_priced_at_the_row_at_or_above(uses: int, row: str):
-    assert enchantment.frequency_of(uses) == row
+    assert devices.frequency_of(uses) == row
 
 
 def test_a_ship_type_is_found_by_key_or_not_at_all():

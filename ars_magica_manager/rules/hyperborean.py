@@ -34,8 +34,8 @@ from ..models import (
     TraditionDef,
     TraditionEffect,
 )
+from ..models.devices import frequency_of
 from . import hedge_casting as hc
-from .enchantment import frequency_of
 from .lab import ability_score
 from .rounding import round_down, round_up
 from .spell_levels import DURATION_STEPS, RANGE_STEPS, TARGET_STEPS, add_magnitudes

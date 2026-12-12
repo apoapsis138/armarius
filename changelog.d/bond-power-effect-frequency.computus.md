@@ -1,0 +1,1 @@
+**A bond power's uses a day are a row of the Effect Frequency Table.** Uses/Day is now a choice of 1, 2, 3, 6, 12, 24 or 50 a day or unlimited, each showing the levels it adds, as on a device. An older count opens as the row at or above it, and 0 as unlimited (DE p. 256).

@@ -15,6 +15,7 @@ from .common import (
     experimental_effects,
     known_fields,
 )
+from .devices import UsesPerDay, frequency_of
 from .holdings import Possession
 from .traits import Ability, Characteristics, ScoredTrait, VirtueFlawInstance
 
@@ -38,9 +39,7 @@ class BondPower:
     form: Form | Literal[""] = ""
     #: e.g. "Magus (controlled by Familiar)" -- free text, not a fixed enum.
     target_controller: str = ""
-    #: Uses a day; with `worked_out`, 0 is unlimited and any other count
-    #: is priced as the Effect Frequency row at or above it.
-    uses_per_day: int = 0
+    uses_per_day: UsesPerDay = "Unlimited"
     penetration: int = 0
     #: False (older saves, and by default): Level is already the modified
     #: level. True: it is worked out from the parts below.
@@ -67,6 +66,9 @@ class BondPower:
             d["cosmetic_trait"] = d["cosmetic_trait"][: found.start()].rstrip()
             effects += experimental_effects(found.group(1).split("; "))
         d["experimental_effects"] = effects
+        uses = d.get("uses_per_day", 0)
+        if type(uses) is int:
+            d["uses_per_day"] = frequency_of(uses)
         return cls(**known_fields(cls, d))
 
 

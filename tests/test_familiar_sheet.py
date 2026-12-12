@@ -75,6 +75,18 @@ def test_bond_powers_are_cards_with_their_arts():
     )
 
 
+def test_a_bond_power_card_says_how_often_it_works():
+    _saga, _magus, familiar = _familiar()
+    familiar.bond_powers = [
+        BondPower("b1", "Silent Wings", uses_per_day="6"),
+        BondPower("b2", "Keen Sight"),
+    ]
+    assert [c.uses for c in fs.bond_power_cards(familiar)] == [
+        "6 a day",
+        "unlimited",
+    ]
+
+
 def test_a_familiar_belongs_to_its_maguss_covenant():
     saga, magus, familiar = _familiar()
     assert fs.familiars_in(saga, magus.covenant_id) == [familiar]

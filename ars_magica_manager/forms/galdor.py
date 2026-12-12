@@ -33,11 +33,11 @@ from ..models import (
     TraditionEffect,
     VirtueFlawInstance,
 )
+from ..models.devices import frequency_of
 from ..rules import casting as hermetic_casting
 from ..rules import dice, galdor, harm, realms
 from ..rules import hedge_casting as hc
 from ..rules.casting import magnitude
-from ..rules.enchantment import frequency_of
 
 CONJURE_TITLE = "Conjure a Spirit"
 BARGAIN_TITLE = "Bargain with a Lord"
