@@ -36,7 +36,7 @@ from .models import (
     FightSide,
     Saga,
 )
-from .models.common import is_one_of
+from .models.common import is_one_of, value_for
 from .models.conflicts import BattleEnemy, BattleManeuver, BattleSize
 from .rules import battle
 from .rules import fight as fight_rules
@@ -105,7 +105,7 @@ def enemy_troop_options(enemy: str) -> list[tuple[str, str]]:
     """The table's rows an Enemy may field, as Select options."""
     return [
         (label, str(row))
-        for unit in (ENEMY_UNITS[enemy] if is_one_of(enemy, ENEMY_UNITS) else ())
+        for unit in value_for(ENEMY_UNITS, enemy, ())
         for label, row in troop_rows(unit)
     ]
 

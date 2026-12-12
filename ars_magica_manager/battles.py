@@ -38,7 +38,7 @@ from .models import (
     Neighbour,
     Saga,
 )
-from .models.common import is_one_of
+from .models.common import value_for
 from .models.conflicts import BattleEnemy
 from .rules import battle, confidence, dice
 from .rules import fleet_battle as fleet_rules
@@ -82,7 +82,7 @@ def take_losses(side: BattleSide, enemy: str, lost: int) -> list[str]:
     lost = min(lost, side.groups)
     left = lost
     taken: list[str] = []
-    first = ENEMY_KINDS[enemy] if is_one_of(enemy, ENEMY_KINDS) else ()
+    first = value_for(ENEMY_KINDS, enemy, ())
     for kind in (*first, *KINDS, ALLIES):
         have = side.mix.get(kind, 0)
         if not left or not have:

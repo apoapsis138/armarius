@@ -166,7 +166,8 @@ all its words by hand, anywhere, and on a table anywhere whose keys are
 all words of one set but whose key type isn't that set's alias;
 a list that must stay open goes in its `EXEMPT` table with its reason ("a
 pack or the user can add words", "display only" or "a subset of
-<SET>"). A saga file with
+<SET>"), and a table in `TABLE_EXEMPT` with one of the first two. A saga
+file with
 a word outside the set opens with it reset and a note saying so; data from
 another computer is refused (ADR 0041).
 

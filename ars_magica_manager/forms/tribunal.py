@@ -42,6 +42,7 @@ from ..models import (
     Tribunal,
     TribunalDiaryEntry,
 )
+from ..models.tribunal import HallLayout
 from ..rules import hermetic_law
 from ..sections import (
     CASES_SECTION,
@@ -131,7 +132,7 @@ def _grand_fills(saga: Saga, values: dict[str, Any]) -> dict[str, Any]:
 
 
 #: Each Hall as the Edit form offers it.
-HALL_WORDS = dict(
+HALL_WORDS: dict[HallLayout, str] = dict(
     zip(
         HALL_LAYOUTS,
         (

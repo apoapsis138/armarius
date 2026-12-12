@@ -27,7 +27,7 @@ from .models import (
     character_age,
 )
 from .models.common import value_for, value_of
-from .models.holdings import OtherCovenfolkRole
+from .models.holdings import LoyaltyEquipment, LoyaltyMoney, OtherCovenfolkRole
 from .rules import living, reputations, study, xp
 from .rules.animal_grogs import describe as describe_animal
 from .rules.covenfolk import (
@@ -105,10 +105,12 @@ UNCOUNTED_KINDS: tuple[InhabitantKind, ...] = ("hound", "livestock")
 #: Loyalty points from the Equipment/Money situational modifiers, keyed by
 #: the LOYALTY_EQUIPMENT/LOYALTY_MONEY option text (same order as those
 #: tuples). A pension adds a flat bonus on top of the Money figure.
-EQUIPMENT_LOYALTY_POINTS: dict[str, int] = dict(
+EQUIPMENT_LOYALTY_POINTS: dict[LoyaltyEquipment, int] = dict(
     zip(LOYALTY_EQUIPMENT, (-10, 0, 10, 20))
 )
-MONEY_LOYALTY_POINTS: dict[str, int] = dict(zip(LOYALTY_MONEY, (-20, -10, 0, 10, 20)))
+MONEY_LOYALTY_POINTS: dict[LoyaltyMoney, int] = dict(
+    zip(LOYALTY_MONEY, (-20, -10, 0, 10, 20))
+)
 PENSION_LOYALTY_POINTS = 10
 
 #: Loyalty points become a Prevailing Loyalty Score by the Ability

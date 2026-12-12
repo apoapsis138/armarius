@@ -49,7 +49,7 @@ from ..models import (
     Saga,
     Season,
 )
-from ..models.common import is_one_of
+from ..models.common import value_for
 from ..models.world import LinkKind
 from ..record_links import NEIGHBOURS, saga_kind
 from ..rules import sites
@@ -81,7 +81,7 @@ LINK_NOUNS: dict[LinkKind, str] = {
 
 
 def _noun(kind: str, default: str) -> str:
-    return LINK_NOUNS[kind] if is_one_of(kind, LINK_NOUNS) else default
+    return value_for(LINK_NOUNS, kind, default)
 
 
 def _when_fields(

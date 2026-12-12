@@ -39,8 +39,8 @@ from .models import (
     Modifier,
     Saga,
 )
-from .models.common import is_one_of
-from .models.holdings import LoyaltyMoney
+from .models.common import is_one_of, value_for
+from .models.holdings import LoyaltyMoney, SanctumUsage
 from .rules import covenfolk, enchantment, grog_discipline, tme_books
 from .rules.lab_stats import lab_characteristic_total
 from .rules.rounding import round_away_from_zero, round_down
@@ -70,7 +70,9 @@ _LAB_POINTS = {
 
 #: The multiplier of a sanctum's Usage on its laboratory's points (light,
 #: standard, heavy).
-USAGE_MULTIPLIERS: dict[str, float] = dict(zip(SANCTUM_USAGES, (0.5, 1.0, 1.5)))
+USAGE_MULTIPLIERS: dict[SanctumUsage, float] = dict(
+    zip(SANCTUM_USAGES, (0.5, 1.0, 1.5))
+)
 
 #: Wages follow the covenant's salary (Loyalty > Money).
 WAGE_MULTIPLIERS: dict[LoyaltyMoney, float] = {
@@ -140,7 +142,7 @@ def laboratory_points(saga: Saga, covenant: Covenant) -> int:
             score = lab_characteristic_total(entry.lab, lab_catalog, "upkeep", saga)[3]
         else:
             score = entry.upkeep or 0
-        total += upkeep_points(score) * USAGE_MULTIPLIERS.get(entry.usage, 1.0)
+        total += upkeep_points(score) * value_for(USAGE_MULTIPLIERS, entry.usage, 1.0)
     return round_away_from_zero(total)
 
 

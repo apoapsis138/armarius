@@ -83,6 +83,13 @@ def _named(node: ast.expr) -> str | None:
     return None
 
 
+def _dotted(node: ast.expr) -> str | None:
+    if isinstance(node, ast.Attribute):
+        head = _dotted(node.value)
+        return f"{head}.{node.attr}" if head else None
+    return node.id if isinstance(node, ast.Name) else None
+
+
 def _plain_text_tuple(annotation: ast.expr) -> bool:
     """Is `annotation` `tuple[str, ...]`?"""
     return (
@@ -179,7 +186,7 @@ def _alias_words(value: ast.expr | None, known: dict[str, set[str]]) -> set[str]
         right = _alias_words(value.right, known)
         return left | right if left is not None and right is not None else None
     if isinstance(value, ast.Name | ast.Attribute):
-        return known.get(_named(value) or "")
+        return known.get(_dotted(value) or "")
     if not (
         isinstance(value, ast.Subscript) and _named(value.value) in ("Literal", "Union")
     ):
@@ -292,6 +299,14 @@ def unclosed(
     return found
 
 
+def _collection_words(
+    over: ast.expr, known: dict[str, set[str]], lists: dict[str, set[str]]
+) -> set[str] | None:
+    if isinstance(over, ast.Call) and _named(over.func) == "get_args":
+        return _alias_words(over.args[0], known) if over.args else None
+    return lists.get(_dotted(over) or "")
+
+
 def _key_words(
     value: ast.expr | None, known: dict[str, set[str]], lists: dict[str, set[str]]
 ) -> set[str] | None:
@@ -304,17 +319,30 @@ def _key_words(
             and value.key.id == loop.target.id
         ):
             return None
-        over = loop.iter
-        if isinstance(over, ast.Call) and _named(over.func) == "get_args":
-            return _alias_words(over.args[0], known) if over.args else None
-        return lists.get(_named(over) or "")
-    if isinstance(value, ast.Call) and _named(value.func) == "dict" and not value.args:
+        return _collection_words(loop.iter, known, lists)
+    if not isinstance(value, ast.Call):
+        return _written_keys(value)
+    called = _dotted(value.func)
+    if called == "dict.fromkeys" and value.args:
+        return _collection_words(value.args[0], known, lists)
+    if called not in ("dict", "MappingProxyType", "types.MappingProxyType"):
+        return None
+    if value.args and not value.keywords and len(value.args) == 1:
+        only = value.args[0]
+        if isinstance(only, ast.Call) and _named(only.func) == "zip" and only.args:
+            return _collection_words(only.args[0], known, lists)
+        return _key_words(only, known, lists)
+    if called == "dict" and not value.args:
         named = {k.arg for k in value.keywords if k.arg is not None}
         return (
             named
             if len(named) >= FEWEST_WORDS and len(named) == len(value.keywords)
             else None
         )
+    return None
+
+
+def _written_keys(value: ast.expr | None) -> set[str] | None:
     if not isinstance(value, ast.Dict):
         return None
     words = {
@@ -328,9 +356,16 @@ def _key_words(
 
 
 def _key_annotation(annotation: ast.expr | None) -> ast.expr | None:
+    while isinstance(annotation, ast.Subscript) and _named(annotation.value) in (
+        "Final",
+        "ClassVar",
+        "Annotated",
+    ):
+        inner = annotation.slice
+        annotation = inner.elts[0] if isinstance(inner, ast.Tuple) else inner
     if (
         isinstance(annotation, ast.Subscript)
-        and _named(annotation.value) in ("dict", "Mapping")
+        and _named(annotation.value) in ("dict", "Mapping", "MappingProxyType")
         and isinstance(annotation.slice, ast.Tuple)
         and len(annotation.slice.elts) == 2
     ):
@@ -581,11 +616,51 @@ def test_an_exempt_table_or_one_keyed_by_other_words_passes():
     assert untyped_tables(source, PARAMETER_KIND, exempt=exempt) == []
 
 
+def test_a_table_built_by_zip_fromkeys_or_a_proxy_must_be_typed_by_it():
+    source = (
+        "A = dict(zip(KINDS, (1, 2)))\n"
+        "B = dict.fromkeys(get_args(EffectParameterKind), 0)\n"
+        'C = MappingProxyType({"range": 1, "target": 2})\n'
+        'D = dict({"range": 1, "target": 2})\n'
+        "E: dict[EffectParameterKind, int] = dict(zip(KINDS, (1, 2)))\n"
+        "F = dict(zip(names, (1, 2)))\n"
+    )
+    lists = {"KINDS": {"range", "target"}}
+    assert [line for line, _ in untyped_tables(source, PARAMETER_KIND, lists)] == [
+        1,
+        2,
+        3,
+        4,
+    ]
+
+
+def test_a_table_typed_final_or_by_a_proxy_is_read_through():
+    source = (
+        'A: Final[dict[EffectParameterKind, int]] = {"range": 1, "target": 2}\n'
+        "B: MappingProxyType[EffectParameterKind, int] = MappingProxyType("
+        '{"range": 1, "target": 2})\n'
+    )
+    assert untyped_tables(source, PARAMETER_KIND) == []
+
+
 def test_a_table_typed_by_an_alias_through_its_module_passes():
     source = (
         'STEPS: dict[models.EffectParameterKind, int] = {"range": 1, "target": 2}\n'
     )
-    assert untyped_tables(source, PARAMETER_KIND) == []
+    through = {"models.EffectParameterKind": PARAMETER_KIND["EffectParameterKind"]}
+    assert untyped_tables(source, through) == []
+
+
+def test_an_alias_through_its_module_is_that_modules_not_a_namesakes():
+    source = (
+        'INVITES: dict[aegis.Kind, str] = {"invite": "I", "revoke": "R"}\n'
+        'AGES: dict[aegis.Kind, str] = {"mild": "M", "harsh": "H"}\n'
+    )
+    aliases = {
+        "Kind": {"mild", "average", "harsh"},
+        "aegis.Kind": {"invite", "revoke"},
+    }
+    assert [line for line, _ in untyped_tables(source, aliases)] == [2]
 
 
 def test_a_table_is_found_by_any_sets_words_but_typed_by_the_alias_it_imports():
@@ -614,6 +689,19 @@ def _imported(node: ast.ImportFrom, module: str, is_package: bool) -> str:
     return ".".join([*base, *([node.module] if node.module else [])])
 
 
+def _top_imports(tree: ast.Module) -> list[ast.ImportFrom]:
+    """`tree`'s module-level `from` imports, those under `if TYPE_CHECKING:`
+    too."""
+    found: list[ast.ImportFrom] = []
+    for node in tree.body:
+        found += [
+            n
+            for n in (node.body if isinstance(node, ast.If) else [node])
+            if isinstance(n, ast.ImportFrom)
+        ]
+    return found
+
+
 def package_aliases(trees: dict[Path, ast.Module]) -> dict[Path, dict[str, set[str]]]:
     """For each module, the word aliases it imports, by the name it uses:
     read until nothing more is found, so a re-export resolves."""
@@ -625,9 +713,7 @@ def package_aliases(trees: dict[Path, ast.Module]) -> dict[Path, dict[str, set[s
         for path, tree in trees.items():
             module = _module(path)
             seen = imports[path]
-            for node in tree.body:
-                if not isinstance(node, ast.ImportFrom):
-                    continue
+            for node in _top_imports(tree):
                 source = defined.get(_imported(node, module, path.stem == "__init__"))
                 for name in node.names:
                     words = (source or {}).get(name.name)
@@ -640,6 +726,29 @@ def package_aliases(trees: dict[Path, ast.Module]) -> dict[Path, dict[str, set[s
                 defined[module] = own
                 changed = True
     return imports
+
+
+def aliases_in_reach(
+    trees: dict[Path, ast.Module],
+) -> dict[Path, dict[str, set[str]]]:
+    """For each module, the word aliases it can name: its own, those it
+    imports, and `module.Alias` for each module it imports by name."""
+    imported = package_aliases(trees)
+    defined = {
+        _module(path): own_aliases(tree, imported[path]) for path, tree in trees.items()
+    }
+    reach: dict[Path, dict[str, set[str]]] = {}
+    for path, tree in trees.items():
+        module = _module(path)
+        known = dict(defined[module])
+        for node in _top_imports(tree):
+            source = _imported(node, module, path.stem == "__init__")
+            for name in node.names:
+                inside = defined.get(f"{source}.{name.name}", {})
+                used = name.asname or name.name
+                known |= {f"{used}.{alias}": words for alias, words in inside.items()}
+        reach[path] = known
+    return reach
 
 
 def _list_words(tree: ast.Module, known: dict[str, set[str]]) -> dict[str, set[str]]:
@@ -741,22 +850,26 @@ def _every_alias(
 
 
 def module_lists(
-    trees: dict[Path, ast.Module], aliases: dict[str, set[str]]
+    trees: dict[Path, ast.Module], aliases: dict[Path, dict[str, set[str]]]
 ) -> dict[Path, dict[str, set[str]]]:
-    own = {_module(p): _list_words(t, aliases) for p, t in trees.items()}
-    found: dict[Path, dict[str, set[str]]] = {}
-    for path, tree in trees.items():
-        module = _module(path)
-        seen = {
-            name.asname or name.name: own[source][name.name]
-            for node in tree.body
-            if isinstance(node, ast.ImportFrom)
-            and (source := _imported(node, module, path.stem == "__init__")) in own
-            for name in node.names
-            if name.name in own[source]
-        }
-        found[path] = seen | own[module]
-    return found
+    """For each module, the word lists it can name, its own and those it
+    imports: read until nothing more is found, so a re-export resolves."""
+    own = {_module(p): _list_words(t, aliases.get(p, {})) for p, t in trees.items()}
+    found = {_module(path): dict(own[_module(path)]) for path in trees}
+    changed = True
+    while changed:
+        changed = False
+        for path, tree in trees.items():
+            module = _module(path)
+            for node in _top_imports(tree):
+                source = _imported(node, module, path.stem == "__init__")
+                there = found.get(source, {})
+                for name in node.names:
+                    used = name.asname or name.name
+                    if name.name in there and used not in found[module]:
+                        found[module][used] = there[name.name]
+                        changed = True
+    return {path: found[_module(path)] for path in trees}
 
 
 def test_a_modules_lists_are_its_own_and_those_it_imports():
@@ -770,19 +883,83 @@ def test_a_modules_lists_are_its_own_and_those_it_imports():
     assert lists[PACKAGE / "other.py"] == {"AGES": {"mild", "harsh"}}
 
 
+def test_a_list_re_exported_by_a_package_is_followed():
+    trees = {
+        PACKAGE / "models" / "common.py": ast.parse('SEASONS = ("Spring", "Summer")\n'),
+        PACKAGE / "models" / "__init__.py": ast.parse(
+            "from .common import SEASONS as SEASONS\n"
+        ),
+        PACKAGE / "towns.py": ast.parse("from .models import SEASONS\n"),
+    }
+    assert module_lists(trees, {})[PACKAGE / "towns.py"] == {
+        "SEASONS": {"Spring", "Summer"}
+    }
+
+
+def test_a_module_reaches_another_modules_aliases_through_its_name():
+    trees = {
+        PACKAGE / "aegis.py": ast.parse('Kind = Literal["invite", "revoke"]\n'),
+        PACKAGE / "grog.py": ast.parse('Kind = Literal["mild", "harsh"]\n'),
+        PACKAGE / "sheet.py": ast.parse(
+            "from . import aegis\nif TYPE_CHECKING:\n    from .grog import Kind\n"
+        ),
+    }
+    known = aliases_in_reach(trees)[PACKAGE / "sheet.py"]
+    assert known["aegis.Kind"] == {"invite", "revoke"}
+    assert known["Kind"] == {"mild", "harsh"}
+
+
+#: The tables keyed by a closed set's words that stay plain text, by module
+#: (under the package) and name, and why: one of `REASONS`.
+TABLE_EXEMPT: dict[str, str] = {}
+
+
+def _table_exempt(path: Path, exempt: dict[str, str]) -> dict[str, str]:
+    module = _module(path).removeprefix("ars_magica_manager.")
+    return {
+        key.removeprefix(f"{module}."): reason
+        for key, reason in exempt.items()
+        if key.rsplit(".", 1)[0] == module
+    }
+
+
+def test_a_table_exemption_is_kept_by_its_module():
+    exempt = {"rules.books.STEPS": "a pack or the user can add words"}
+    assert _table_exempt(PACKAGE / "rules" / "books.py", exempt) == {
+        "STEPS": "a pack or the user can add words"
+    }
+    assert _table_exempt(PACKAGE / "books.py", exempt) == {}
+
+
+def test_every_table_exemption_names_a_table_and_gives_a_reason():
+    trees = _package()
+    names = {
+        f"{_module(path).removeprefix('ars_magica_manager.')}.{assigned[0]}"
+        for path, tree in trees.items()
+        for node in tree.body
+        if (assigned := _assigned(node)) is not None
+    }
+    faults = [
+        f"{key}: no such table" if key not in names else f"{key}: {reason!r}"
+        for key, reason in TABLE_EXEMPT.items()
+        if key not in names or reason not in REASONS
+    ]
+    assert not faults, "\n".join(faults)
+
+
 def test_every_table_keyed_by_a_sets_words_is_typed_by_it():
     trees = _package()
-    imported = package_aliases(trees)
-    sets = _every_alias(trees, imported)
-    by_name = {label.rsplit(".", 1)[1]: words for label, words in sets.items()}
-    lists = module_lists(trees, by_name)
+    sets = _every_alias(trees, package_aliases(trees))
+    reach = aliases_in_reach(trees)
+    lists = module_lists(trees, reach)
     found = [
         f"{path.relative_to(REPO)}:{line}: {why}"
         for path in trees
         for line, why in untyped_tables(
             path.read_text(encoding="utf-8"),
-            by_name | imported[path],
+            reach[path],
             lists[path],
+            _table_exempt(path, TABLE_EXEMPT),
             sets=sets,
         )
     ]
