@@ -172,6 +172,10 @@ class SeasonPlan:
     #: Lab work on a dark or sinister effect: a chthonic magus's Chthonic
     #: Magic stands in for Magic Theory (RoP: The Infernal p. 123).
     chthonic: bool = False
+    #: Lab work the storyguide rules draws on Faerie Magic (experimenting,
+    #: faerie vis or Faerie-realm magic): its score stands in for Magic
+    #: Theory (DE p. 238).
+    faerie: bool = False
     #: Lab work's Virtue options (rules.lab_virtues): Potent Magic's field,
     #: Cyclic Magic's good time covering the season or its bad time
     #: touching it, Environmental Magic Condition holding; a Laboratory

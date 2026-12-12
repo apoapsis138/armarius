@@ -1083,9 +1083,11 @@ with a Flavor, Texture, Scent, Sound or Spectacle Target. The same goes for
 an Intellego spell granting a magical sense: Taste, Touch, Smell, Hearing
 or Vision.
 
-**Faerie Magic** (DE p. 238). Experimenting, or inventing a spell with the
-Mystery's own parameters, uses its score in place of Magic Theory when it's
-the higher. The Lab Total shows the difference.
+**Faerie Magic** (DE p. 238). Its score stands in for Magic Theory, when
+it's the higher, on work that experiments, uses faerie vis or works magic
+tied to Faerie. The storyguide decides which work that is: tick **Faerie
+work (Faerie Magic)** on the lab form, and the Lab Total shows the
+difference.
 
 - It rolls that many more botch dice. Two of their botches make one, each
   0 is a Warping Point, and they never call for a Twilight check.
@@ -1127,6 +1129,8 @@ has them:
 - **Dark or sinister (Chthonic Magic)**. Tick it for such work.
   The magus's Chthonic Magic then stands in for Magic Theory (Realms of
   Power: The Infernal p. 123).
+- **Faerie work (Faerie Magic)**. Tick it for work the storyguide rules
+  draws on Faerie Magic, as above.
 
 Others apply by themselves:
 

@@ -24,11 +24,12 @@ lab_seasons adds their lines to the Lab Total in `_with_options`):
   binding a familiar. The trait is "Hubris", or "Hubris" with its flavour
   in brackets, "Hubris (Arrogant)" (is_hubris).
 - Faerie Magic (DE p. 238): its score stands in for Magic Theory when
-  experimenting or designing a spell with the Mystery's own parameters
-  (when it is the higher), adding that many botch dice, each two only a
-  botch's worth, each 0 a Warping Point but no Twilight check; and with
-  faerie vis only, the season's vis limit is (Magic Theory + Faerie Magic)
-  x 2. The app doesn't know which vis is faerie, so that limit is a note.
+  experimenting, using faerie vis or working Faerie-realm magic (when it is
+  the higher); the storyguide ticks which lab work that is. It adds that
+  many botch dice, each two only a botch's worth, each 0 a Warping Point
+  but no Twilight check; and with faerie vis only, the season's vis limit
+  is (Magic Theory + Faerie Magic) x 2. The app doesn't know which vis is
+  faerie, so that limit is a note.
 - Waster of Vis: a quarter of the pawns used are wasted, so a third more
   are needed; the wasted pawns count toward the season's limit.
 - Hermetic Alchemy (The Mysteries): Shape and Material bonuses (up to
@@ -149,15 +150,13 @@ def option_lines(
     talisman: bool,
     binding: bool,
     horoscope_score: int,
-    faerie_work: bool = False,
 ) -> tuple[list[Line], list[str]]:
     """The flat lines the plan's options and the magus's Virtues add to the
     Lab Total, and notes; `horoscope_score` is Intelligence + the
-    horoscope's Ability. `faerie_work`: the season experiments or designs a
-    spell with Faerie Magic's parameters (faerie_lines)."""
+    horoscope's Ability."""
     lines: list[Line] = []
     notes: list[str] = []
-    if faerie_work:
+    if plan.faerie:
         more, why = faerie_lines(magus)
         lines += more
         notes += why

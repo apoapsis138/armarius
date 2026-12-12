@@ -1114,6 +1114,19 @@ class LabPlanForm:
                     "123).",
                 )
             )
+        if lab_virtues.faerie_magic(self.magus):
+            found.append(
+                DialogField(
+                    "faerie",
+                    "Faerie work (Faerie Magic)",
+                    "check",
+                    bool(plan and plan.faerie),
+                    show_if=_chosen,
+                    hint="Faerie Magic stands in for Magic Theory when "
+                    "experimenting, using faerie vis or working magic tied to "
+                    "Faerie (DE p. 238).",
+                )
+            )
         return found
 
     def _closing_fields(self, plan: SeasonPlan | None) -> list[DialogField]:
@@ -1632,6 +1645,7 @@ class LabPlanForm:
             focus_by_arts=values.get("focus") == FOCUS_BY_ARTS,
             theory_specialty=bool(values.get("specialty")),
             chthonic=bool(values.get("chthonic")),
+            faerie=bool(values.get("faerie")),
             other_modifier=values.get("other_modifier") or 0,
             project_stage=values.get("project_stage") or "",
             potent=bool(values.get("potent")),

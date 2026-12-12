@@ -1475,7 +1475,6 @@ def _with_options(
         talisman=_in_own_talisman(saga, magus, plan),
         binding=plan.activity == familiar_seasons.BIND,
         horoscope_score=lab_virtues.horoscope_score(magus),
-        faerie_work=_faerie_work(saga, plan),
     )
     extra += virtues
     alchemy, why = common_magics.lab_lines(
@@ -1614,21 +1613,6 @@ def _in_own_talisman(saga: Saga | None, magus: Character, plan: SeasonPlan) -> b
         and device.talisman
         and enchantment.talisman_magus_id(device) == magus.id
     )
-
-
-def _faerie_work(saga: Saga | None, plan: SeasonPlan) -> bool:
-    """Whether the season draws on Faerie Magic: experimenting, or
-    inventing a spell with the Mystery's own parameters (DE p. 238)."""
-    if plan.experimenting and plan.activity in EXPERIMENTAL:
-        return True
-    if plan.activity != INVENT:
-        return False
-    spell = plan.design or (the_spell(saga, plan) if saga is not None else None)
-    return spell is not None and spell_levels.FAERIE_MAGIC in {
-        v
-        for e in spell_levels.parameters_of(spell.range, spell.duration, spell.target)
-        for v in e.granted_by
-    }
 
 
 def _design_range(saga: Saga | None, plan: SeasonPlan) -> str | None:
