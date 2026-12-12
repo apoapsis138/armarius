@@ -3,6 +3,8 @@
 import copy
 import random
 
+import pytest
+
 from ars_magica_manager import seasons
 from ars_magica_manager.models import (
     Aging,
@@ -98,6 +100,46 @@ def test_comprehending_twilight_shortens_it():
     assert "Twilight: comprehended" in notes[2]
     assert "lasts a Moon" in notes[2]
     assert person.aging.twilight_until == ""
+
+
+@pytest.mark.parametrize(
+    ("my_die", "comprehended"),
+    [(6, True), (7, True), (5, False)],
+    ids=["2+6 ties 6+2", "2+7 beats 6+2", "2+5 falls short of 6+2"],
+)
+def test_meeting_the_twilight_s_total_comprehends_it(
+    my_die: int, comprehended: bool
+) -> None:
+    person = _saga(warping_score=6).characters[0]
+    assert person.characteristics.intelligence == 2
+    extra_points_die, twilight_die = 4, 2
+    dice = _Dice(extra_points_die, my_die, twilight_die)
+    result = warping.twilight(person, 2, 3, dice, enter=True)
+    assert result.comprehended is comprehended
+
+
+def test_a_tied_twilight_lasts_its_base_time() -> None:
+    person = _saga(warping_score=6).characters[0]
+    result = warping.twilight(person, 2, 3, _Dice(4, 6, 2), enter=True)
+    assert (result.comprehended, result.time) == (True, "a season")
+
+
+@pytest.mark.parametrize(
+    ("intelligence", "comprehended"),
+    [(0, False), (1, True)],
+    ids=["0 does not beat 0", "1 beats 0"],
+)
+def test_against_a_botched_twilight_the_magus_must_beat_zero(
+    intelligence: int, comprehended: bool
+) -> None:
+    person = _saga(warping_score=6).characters[0]
+    person.characteristics.intelligence = intelligence
+    no_zero, zero = 5, 0
+    my_die = (zero, no_zero, no_zero, no_zero)
+    their_botch = (zero, zero, no_zero, no_zero)
+    dice = _Dice(4, *my_die, *their_botch)
+    result = warping.twilight(person, 2, 3, dice, enter=True)
+    assert result.comprehended is comprehended
 
 
 def test_a_twilight_prone_magus_risks_twilight_on_one_point_from_a_botch():
