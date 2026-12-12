@@ -200,7 +200,7 @@ IncomeEffect = Literal[
     "Boom",
 ]
 INCOME_EFFECTS: tuple[IncomeEffect, ...] = get_args(IncomeEffect)
-INCOME_EFFECT_MULTIPLIERS: dict[str, float] = {
+INCOME_EFFECT_MULTIPLIERS: dict[IncomeEffect, float] = {
     "Slump": 0.5,
     "Contraction": 0.8,
     "Stagnation": 0.95,

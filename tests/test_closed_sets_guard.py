@@ -288,6 +288,80 @@ def unclosed(
     return found
 
 
+def _key_words(
+    value: ast.expr | None, known: dict[str, set[str]], lists: dict[str, set[str]]
+) -> set[str] | None:
+    """The keys of a table: written out (`{"a": 1}`, `dict(a=1)`) when two or
+    more and every one a word, or a comprehension's over `get_args(Alias)` or
+    a word list in `lists`; None otherwise."""
+    if isinstance(value, ast.DictComp) and len(value.generators) == 1:
+        over = value.generators[0].iter
+        if isinstance(over, ast.Call) and _named(over.func) == "get_args":
+            return _alias_words(over.args[0], known) if over.args else None
+        return lists.get(_named(over) or "")
+    if isinstance(value, ast.Call) and _named(value.func) == "dict" and not value.args:
+        named = {k.arg for k in value.keywords if k.arg is not None}
+        return named if len(named) >= 2 and len(named) == len(value.keywords) else None
+    if not isinstance(value, ast.Dict):
+        return None
+    words = {
+        k.value
+        for k in value.keys
+        if isinstance(k, ast.Constant) and isinstance(k.value, str)
+    }
+    return words if len(words) >= 2 and len(words) == len(value.keys) else None
+
+
+def _key_annotation(annotation: ast.expr | None) -> ast.expr | None:
+    """K in `dict[K, V]` or `Mapping[K, V]`."""
+    if (
+        isinstance(annotation, ast.Subscript)
+        and _named(annotation.value) in ("dict", "Mapping")
+        and isinstance(annotation.slice, ast.Tuple)
+        and len(annotation.slice.elts) == 2
+    ):
+        return annotation.slice.elts[0]
+    return None
+
+
+def untyped_tables(
+    source: str,
+    aliases: dict[str, set[str]],
+    lists: dict[str, set[str]] | None = None,
+    exempt: dict[str, str] | None = None,
+) -> list[tuple[int, str]]:
+    """The module-level tables in `source` keyed by words of one alias (all
+    inside one of `aliases`, by name, or of the module's own) whose key type
+    is not an alias that holds them, unless `exempt`. `lists` are the word
+    lists a comprehension may build a table over, by name."""
+    tree = ast.parse(source)
+    known = own_aliases(tree, aliases)
+    found: list[tuple[int, str]] = []
+    for node in tree.body:
+        assigned = _assigned(node)
+        if assigned is None or assigned[0] in (exempt or {}):
+            continue
+        name, annotation, value = assigned
+        keys = _key_words(value, known, lists or {})
+        if keys is None:
+            continue
+        holders = sorted(
+            (len(words), alias) for alias, words in known.items() if keys <= words
+        )
+        if not holders:
+            continue
+        key_type = _alias_words(_key_annotation(annotation), known)
+        if key_type is not None and keys <= key_type:
+            continue
+        found.append(
+            (
+                node.lineno,
+                f"{name} is keyed by {holders[0][1]}'s words but not typed by it",
+            )
+        )
+    return found
+
+
 REASONS = ("a pack or the user can add words", "display only")
 SUBSET = "a subset of "
 
@@ -451,6 +525,47 @@ def test_a_subset_exemption_must_name_a_known_set():
 
 PRIVILEGE_WORDS = {"PRIVILEGES": {"Laboratory", "Library"}}
 
+PARAMETER_KIND = {"EffectParameterKind": {"range", "duration", "target"}}
+
+
+def test_a_table_keyed_by_a_sets_words_but_typed_by_plain_text_is_refused():
+    source = (
+        'STEPS: dict[str, int] = {"range": 1, "duration": 2, "target": 3}\n'
+        '_STANDARD = {"range": RANGES, "duration": DURATIONS}\n'
+        'FINE: dict[EffectParameterKind, int] = {"range": 1, "target": 3}\n'
+    )
+    assert untyped_tables(source, PARAMETER_KIND) == [
+        (1, "STEPS is keyed by EffectParameterKind's words but not typed by it"),
+        (2, "_STANDARD is keyed by EffectParameterKind's words but not typed by it"),
+    ]
+
+
+def test_a_table_built_over_a_sets_words_must_be_typed_by_it():
+    source = (
+        "BY_KIND = {k: 0 for k in get_args(EffectParameterKind)}\n"
+        "STEPS = dict(range=1, duration=2)\n"
+        "ROWS = {k: 0 for k in KINDS}\n"
+        "TYPED: dict[EffectParameterKind, int] = {k: 0 for k in KINDS}\n"
+        "OPEN = {k: 0 for k in names}\n"
+    )
+    lists = {"KINDS": {"range", "target"}}
+    assert [line for line, _ in untyped_tables(source, PARAMETER_KIND, lists)] == [
+        1,
+        2,
+        3,
+    ]
+
+
+def test_an_exempt_table_or_one_keyed_by_other_words_passes():
+    source = (
+        'STEPS: dict[str, int] = {"range": 1, "duration": 2}\n'
+        'MIXED = {"range": 1, "speed": 2}\n'
+        'ONE = {"range": 1}\n'
+        "NUMBERED = {1: 'a', 2: 'b'}\n"
+    )
+    exempt = {"STEPS": "a pack or the user can add words"}
+    assert untyped_tables(source, PARAMETER_KIND, exempt=exempt) == []
+
 
 def _module(path: Path) -> str:
     """`path`'s module ("ars_magica_manager.models.covenant")."""
@@ -580,6 +695,34 @@ def test_every_exemption_names_a_saved_list_and_gives_a_reason():
         for key, reason in EXEMPT.items()
     ]
     assert not [f for f in faults if f], "\n".join(f for f in faults if f)
+
+
+def _every_alias(trees: dict[Path, ast.Module]) -> dict[str, set[str]]:
+    """Every word alias the package defines, by name."""
+    imported = package_aliases(trees)
+    found: dict[str, set[str]] = {}
+    for path, tree in trees.items():
+        found |= own_aliases(tree, imported[path])
+    return found
+
+
+def test_every_table_keyed_by_a_sets_words_is_typed_by_it():
+    trees = _package()
+    aliases = _every_alias(trees)
+    lists = {
+        name: words
+        for tree in trees.values()
+        for name, words in _list_words(tree, aliases).items()
+        if any(words <= w for w in aliases.values())
+    }
+    found = [
+        f"{path.relative_to(REPO)}:{line}: {why}"
+        for path in trees
+        for line, why in untyped_tables(
+            path.read_text(encoding="utf-8"), aliases, lists
+        )
+    ]
+    assert not found, "\n".join(found)
 
 
 def test_no_module_takes_a_closed_set_by_place_or_types_it_as_plain_text():

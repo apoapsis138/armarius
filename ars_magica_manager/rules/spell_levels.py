@@ -49,6 +49,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from ..models.definitions import EffectParameterKind
+
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 9: Spells, Changing Ranges, "
     "Durations, and Targets, pp. 303, 311"
@@ -95,7 +97,7 @@ class ExtraParameter:
     Mystery or breakthrough grants: it costs
     the same magnitudes as a standard parameter, plus any it adds."""
 
-    kind: str  # "range", "duration" or "target"
+    kind: EffectParameterKind
     name: str
     costs_as: str
     #: The character Virtue/Flaw catalog ids that grant it.

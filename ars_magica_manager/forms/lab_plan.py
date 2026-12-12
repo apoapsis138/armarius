@@ -44,6 +44,7 @@ from ..models import (
     EFFECT_PARAMETER_KINDS,
     Book,
     Character,
+    EffectParameterKind,
     Laboratory,
     Saga,
     Season,
@@ -86,13 +87,17 @@ from . import spell_guideline as guideline_forms
 #: The Range/Duration/Target choice for one the app doesn't list.
 OTHER = "__other__"
 #: The steps each of the design's Range, Duration and Target lists.
-_STANDARD = {
+_STANDARD: dict[EffectParameterKind, dict[str, int]] = {
     "range": spell_levels.RANGE_STEPS,
     "duration": spell_levels.DURATION_STEPS,
     "target": spell_levels.TARGET_STEPS,
 }
 #: A new design's Range, Duration and Target.
-FIRST_STEPS = {"range": "Personal", "duration": "Momentary", "target": "Individual"}
+FIRST_STEPS: dict[EffectParameterKind, str] = {
+    "range": "Personal",
+    "duration": "Momentary",
+    "target": "Individual",
+}
 
 #: The desktop's names for the Planning list's buttons.
 NOUNS = ("New Spell", "Plan", "Clear")

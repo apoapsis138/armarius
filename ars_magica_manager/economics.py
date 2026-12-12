@@ -33,6 +33,7 @@ from .models import (
     DeviceWorkKind,
     Economics,
     EnchantedDevice,
+    IncomeEffect,
     IncomeSource,
     Laboratory,
     Modifier,
@@ -1136,12 +1137,12 @@ def source_detail_text(source: IncomeSource | None) -> str:
 # ------------------------------------------------------------- improvement
 
 
-def income_multiplier_text(effect: str) -> str:
+def income_multiplier_text(effect: IncomeEffect) -> str:
     """ "x0.5"/"x1"/"x1.05"... for an Income Modification Effect."""
     return f"x{INCOME_EFFECT_MULTIPLIERS[effect]:g}"
 
 
-def projected_income(current_income: int, effect: str) -> int:
+def projected_income(current_income: int, effect: IncomeEffect) -> int:
     """Current Income times the Effect's multiplier (Income Modification),
     rounded to a whole number."""
     return round_away_from_zero(current_income * INCOME_EFFECT_MULTIPLIERS[effect])
