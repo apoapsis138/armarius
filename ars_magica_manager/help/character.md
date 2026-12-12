@@ -3894,7 +3894,7 @@ Tick **Cast calmly** for a known spell cast under no pressure. The die
 follows the same rules as on Cast a Spell. A Formulaic spell cast calmly
 takes a simple die and can't botch. A mastered spell, or a Ritual, still
 takes a stress die, and a mastered one cast calmly has no botch dice (DE
-pp. 213, 225).
+pp. 213, 225). For a Ritual the tick starts ticked, as on Cast a Ritual.
 
 A magus with a Magical Focus also has **Within my Focus** for a
 Spontaneous spell, or a known spell whose Focus depends on the target:

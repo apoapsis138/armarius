@@ -341,17 +341,29 @@ def focus_tick(
 
 
 CALM_TICK_HINT = "No pressure: a simple die and no botch (DE p. 213)."
+RITUAL_CALM_TICK_HINT = (
+    "Untick when cast under stress. A mastered Ritual cast calmly has no "
+    "botch dice (DE p. 213)."
+)
 
 
-def calm_tick(show_if: Callable[[dict[str, Any]], bool]) -> DialogField:
-    """The "Cast calmly" tick a Formulaic cast offers, last on its form:
-    every such cast builds it here, so its words are one (DE p. 213)."""
+def calm_tick(
+    show_if: Callable[[dict[str, Any]], bool],
+    *,
+    ritual: bool = False,
+    key: str = "calm",
+) -> DialogField:
+    """The "Cast calmly" tick a cast offers: every cast builds it here, so
+    its words are one (DE p. 213). A Formulaic spell's starts unticked; a
+    Ritual's starts ticked, as a Ritual is seldom cast in haste, and says
+    that it keeps its stress die. A form offering both gives each its own
+    `key`."""
     return DialogField(
-        "calm",
+        key,
         "Cast calmly",
         "check",
-        False,
-        hint=CALM_TICK_HINT,
+        ritual,
+        hint=RITUAL_CALM_TICK_HINT if ritual else CALM_TICK_HINT,
         show_if=show_if,
     )
 

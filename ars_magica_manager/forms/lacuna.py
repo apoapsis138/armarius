@@ -27,6 +27,8 @@ TITLE = "Cast in a Lacuna"
 HELP_ID = "cast-in-lacuna"
 #: The spell choice for a Spontaneous spell, its Arts and level typed.
 SPONTANEOUS = "spontaneous"
+#: A Ritual's Cast calmly tick: its own, as it starts ticked.
+RITUAL_CALM = "calm_ritual"
 REALM_LABELS = {
     lacunae.NO_AURA: "No aura (the commonest)",
     "Magic": "A Magic aura",
@@ -111,13 +113,18 @@ def lacuna_fields(saga: Saga, magus: Character) -> list[DialogField]:
     def spontaneous(values: dict[str, Any]) -> bool:
         return _chosen(saga, magus, values) is None
 
+    def ritual(values: dict[str, Any]) -> bool:
+        chosen = _chosen(saga, magus, values)
+        return chosen is not None and chosen[1].ritual
+
+    def formulaic(values: dict[str, Any]) -> bool:
+        return not spontaneous(values) and not ritual(values)
+
     def in_lacuna(values: dict[str, Any]) -> bool:
         return bool(values.get("in_lacuna"))
 
     def plain(values: dict[str, Any]) -> bool:
-        chosen = _chosen(saga, magus, values)
-        ritual = chosen is not None and chosen[1].ritual
-        return not ritual and not _ceremonial(saga, magus, values)
+        return not ritual(values) and not _ceremonial(saga, magus, values)
 
     return [
         DialogField(
@@ -238,7 +245,8 @@ def lacuna_fields(saga: Saga, magus: Character) -> list[DialogField]:
             options=pairs(casting.GESTURES),
             show_if=plain,
         ),
-        calm_tick(lambda values: not spontaneous(values)),
+        calm_tick(formulaic),
+        calm_tick(ritual, ritual=True, key=RITUAL_CALM),
     ]
 
 
@@ -310,10 +318,16 @@ def _level(saga: Saga, magus: Character, values: dict[str, Any]) -> int:
     return int(chosen[1].level or 0)
 
 
+def _calm(chosen: tuple[KnownSpell, Spell] | None, values: dict[str, Any]) -> bool:
+    if chosen is None:
+        return False
+    return bool(values.get(RITUAL_CALM if chosen[1].ritual else "calm"))
+
+
 def _simple_die(saga: Saga, magus: Character, values: dict[str, Any]) -> bool:
     chosen = _chosen(saga, magus, values)
     return chosen is not None and casting.takes_simple_die(
-        calm=bool(values.get("calm")),
+        calm=_calm(chosen, values),
         mastery=chosen[0].mastery_score,
         ritual=chosen[1].ritual,
     )
@@ -326,7 +340,7 @@ def _botch_dice(
     mastery = chosen[0].mastery_score if chosen is not None else 0
     vis = (spl.vis_cost(chosen[1]) or 0) if chosen is not None else 0
     return casting.botch_dice(
-        calm=chosen is not None and bool(values.get("calm")),
+        calm=_calm(chosen, values),
         vis_pawns=vis,
         aura_realm=realm,
         aura=aura,

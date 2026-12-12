@@ -217,6 +217,19 @@ def test_a_lacuna_cast_can_be_calm_as_cast_a_spell_has_it():
     assert not calm.show_if(_values(spell=lacuna_forms.SPONTANEOUS))
 
 
+def test_a_ritual_s_calm_tick_is_cast_a_ritual_s():
+    saga, magus = _ritual()
+    fields = {f.key: f for f in lacuna_forms.lacuna_fields(saga, magus)}
+    tick = fields["calm_ritual"]
+    assert (tick.label, tick.value) == ("Cast calmly", True)
+    assert tick.hint == (
+        "Untick when cast under stress. A mastered Ritual cast calmly has no "
+        "botch dice (DE p. 213)."
+    )
+    assert tick.show_if is not None and fields["calm"].show_if is not None
+    assert tick.show_if(_values()) and not fields["calm"].show_if(_values())
+
+
 def test_a_formulaic_spell_cast_calmly_in_a_lacuna_takes_a_simple_die():
     """DE p. 213: a simple die and no botch for a calm Formulaic spell."""
     saga, magus = _caster()
@@ -250,17 +263,20 @@ def _ritual(mastery: int = 0) -> tuple[Saga, Character]:
 def test_a_ritual_cast_calmly_in_a_lacuna_keeps_its_stress_die():
     """DE p. 213: a Ritual takes a stress die, always."""
     saga, magus = _ritual()
-    said = lacuna_forms.lines(saga, magus, _values(calm=True))
+    said = lacuna_forms.lines(saga, magus, _values(calm_ritual=True))
     assert said[-1].endswith("botch dice on a stress die."), said
-    rolled = lacuna_forms.roll(saga, magus, _values(calm=True), _Face(0))
+    rolled = lacuna_forms.roll(saga, magus, _values(calm_ritual=True), _Face(0))
     assert "botch" in rolled[0], rolled
 
 
 def test_a_mastered_ritual_cast_calmly_in_a_lacuna_has_no_botch_dice():
-    """DE p. 225: none for a mastered spell cast calmly."""
+    """DE p. 225: none for a mastered spell cast calmly; the Ritual's own
+    tick counts, not the Formulaic one."""
     saga, magus = _ritual(mastery=1)
-    said = lacuna_forms.lines(saga, magus, _values(calm=True))
+    said = lacuna_forms.lines(saga, magus, _values(calm_ritual=True))
     assert said[-1] == "0 botch dice on a stress die.", said
+    stressed = lacuna_forms.lines(saga, magus, _values(calm=True, calm_ritual=False))
+    assert said[-1] != stressed[-1], stressed
 
 
 def test_a_spontaneous_ceremony_in_a_lacuna():
