@@ -26,13 +26,13 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .. import entered_dice as entering
-from .. import seasons, table_rolls
-from ..commands import Form, notes
-from ..form_spec import DialogField
-from ..markup import escape, plural
-from ..models import Character, Saga
-from ..rules import realm_warping
+from . import entered_dice as entering
+from . import seasons, table_rolls
+from .commands import Form, notes
+from .form_spec import DialogField
+from .markup import escape, plural
+from .models import Character, Saga
+from .rules import realm_warping
 
 #: The Table roll the answer is, in the Chronicle.
 ROLL = "Wizard's Twilight"

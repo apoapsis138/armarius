@@ -97,7 +97,7 @@ TABLE: frozenset[str] = frozenset(
         "forms.trait_roll",
         "forms.tunnel",
         "forms.turbulence",
-        "forms.warping_response",
+        "warping_response",
         "health",
         "meeting",
         "melee_events",

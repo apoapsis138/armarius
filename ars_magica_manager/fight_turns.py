@@ -19,7 +19,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from . import chronicle, fight_posts, fights, table_rules
+from . import chronicle, fight_posts, fights, seasons, table_rules
 from .arts import FORMS, TECHNIQUES
 from .models import Fight, Saga, Session
 from .recorded_dice import recording
@@ -146,6 +146,14 @@ def act(
     seen = fight_posts.before(saga, fight)
     recorded = recording(rng)
     played = rules.play(saga, fight, call.blow, recorded)
+    if (warped := fights.botch_warped(saga, who, played)) is not None:
+        sheet = who.vanguard.character
+        assert sheet is not None
+        # A seat can't be asked mid-turn, so the caster resists, as closing
+        # the question does.
+        played.lines.extend(
+            seasons.respond_to_warping(saga, sheet, warped, recorded, aura=fight.aura)
+        )
     fights.keep_dice(fight, played, recorded.said)
     fights.record_ending(saga, fight)
     save(saga)

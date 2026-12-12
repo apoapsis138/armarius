@@ -515,8 +515,7 @@ def test_a_spell_cast_at_the_table_shows_its_working_on_the_roll_card(
 def test_a_botched_cast_asks_about_twilight_and_enters_it_when_chosen(
     app: object, monkeypatch: pytest.MonkeyPatch
 ):
-    from ars_magica_manager import table_rolls
-    from ars_magica_manager.forms import warping_response
+    from ars_magica_manager import table_rolls, warping_response
     from tests.test_chronicle import Faces
 
     # The casting's 0 and two botch 0s: two Warping Points, Twilight risked
@@ -549,8 +548,7 @@ def test_a_botched_cast_asks_about_twilight_and_enters_it_when_chosen(
 def test_saving_two_warping_points_asks_about_twilight_and_enters_it(
     app: object, monkeypatch: pytest.MonkeyPatch
 ):
-    from ars_magica_manager import table_rolls
-    from ars_magica_manager.forms import warping_response
+    from ars_magica_manager import table_rolls, warping_response
     from tests.test_chronicle import Faces
 
     # Two points at once risk Twilight (DE p. 228); entered, its own dice

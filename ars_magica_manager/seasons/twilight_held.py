@@ -3,7 +3,7 @@ Warping a season's rules give (a laboratory Disaster's, everyone's in the
 lab; a botch studying vis; a stabilized Discovery's) is added as it plays,
 but where it takes a magus to the edge of Twilight their answer, resist or
 enter willingly (DE p. 228), waits until the season's plans are applied,
-when Advance Time asks it (forms.warping_response.season_asked), before
+when Advance Time asks it (warping_response.season_asked), before
 the rest of the season plays.
 
 Only while `holding` (seasons.start_season): elsewhere, and for any

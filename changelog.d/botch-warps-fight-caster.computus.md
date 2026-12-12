@@ -1,0 +1,1 @@
+**A spell botched in a fight warps its caster.** The botch's zeros are Warping Points on the caster's sheet, said in the fight's line and kept in the Diary, with Wizard's Twilight asked as at the table (DE pp. 228, 390).

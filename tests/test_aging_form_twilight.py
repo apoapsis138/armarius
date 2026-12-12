@@ -19,11 +19,11 @@ from ars_magica_manager import (
     table_rolls,
     table_rules,
     viewing,
+    warping_response,
 )
 from ars_magica_manager.commands import Form, Then
 from ars_magica_manager.entered_dice import ALLOWED
 from ars_magica_manager.forms import character as character_forms
-from ars_magica_manager.forms import warping_response
 from ars_magica_manager.models import (
     Ability,
     Casting,
