@@ -1286,7 +1286,7 @@ Every magus a pack generates passes the [creation checks](help:creation-workshee
 
 A magus of a Mystery House (Bjornaer, Criamon, Merinita or Verditius), or one who knows a Mystery Cult's Lore, gets a line in their Biography leaving their initiations to the storyguide.
 
-### Newer versions of your pack magi
+### Newer versions of the NPCs in your saga pack
 <!-- help: corrected-magi -->
 
 Packs from before Armarius built their magi by the creation rules gave some magi stats that break them. Opening a saga that holds such a magus says how many aren't current, from how many books, and asks once whether to convert them. A magus you renamed isn't found, and keeps the copy you have.

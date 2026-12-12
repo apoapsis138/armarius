@@ -17,7 +17,7 @@ from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Saga
 
-TITLE = "Newer versions of your pack magi"
+TITLE = "Newer versions of the NPCs in your saga pack"
 #: A magus's tick is keyed by this and the magus's id.
 MAGUS_KEY = "magus-"
 #: A book's Select all is keyed by this and the book's place in the list.
