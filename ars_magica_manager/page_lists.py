@@ -1,8 +1,8 @@
 """The page lists on the filter bar (Saga Content's Spells and Handouts, a
 character's Spells and Diary, a laboratory's Lab Texts and Diary, the
-Armarium, the Custodia Mirabilium and The Region's neighbours and
-stories), each declared as a picker is:
-what it lists and the filters it offers, a catalog's
+covenant's and the Tribunal's Diaries, the Armarium, the Custodia
+Mirabilium and The Region's neighbours and stories), each declared as a
+picker is: what it lists and the filters it offers, a catalog's
 (catalog_filters.CATALOGS) or its own. The desktop builds the page's
 bar from the declaration (Builder), and narrow its entries (Choices with
 their facets) with filter_state.passes.
@@ -35,7 +35,7 @@ from dataclasses import dataclass, replace
 from itertools import count
 from typing import Any, TypedDict, cast
 
-from . import catalog, neighbours, settings, stores, story_kinds
+from . import catalog, neighbours, settings, stores, story_kinds, tribunals
 from . import covenant_diary as cov_diary
 from . import lab_texts as lt
 from . import spells as spl
@@ -66,6 +66,7 @@ from .models import (
     DiaryEntry,
     Saga,
     Spell,
+    Tribunal,
 )
 from .rules import book_seasons as bs
 from .rules import library
@@ -254,6 +255,12 @@ COVENANT_DIARY = PageList(
     own=(Facet(CATEGORY, alphabetical=True), _DIARY_YEARS, _DIARY_SEASONS),
 )
 
+#: The Tribunal's Diary: a Diary's years and season, its entries having
+#: no Activity or Category.
+TRIBUNAL_DIARY = PageList(
+    "tribunal_diary", "Diary entries", own=(_DIARY_YEARS, _DIARY_SEASONS)
+)
+
 #: What a page list keeps in the settings file, by filter name: a facet's
 #: value, a level range's [from, to] (either end None for open), a tick's
 #: True, and the view choices kept beside them (the Bestiary's Group by);
@@ -306,6 +313,7 @@ class PageFilters(TypedDict, total=False):
     character_diary: SavedFilters
     lab_diary: SavedFilters
     covenant_diary: SavedFilters
+    tribunal_diary: SavedFilters
 
 
 #: Every page list on the filter bar, by its key (Registry).
@@ -323,6 +331,7 @@ PAGE_LISTS: dict[str, PageList] = {
         CHARACTER_DIARY,
         LAB_DIARY,
         COVENANT_DIARY,
+        TRIBUNAL_DIARY,
     )
 }
 
@@ -449,6 +458,26 @@ def covenant_diary_entries(diary: Sequence[CovenantDiaryEntry]) -> list[Choice]:
         )
         for index in cov_diary.shown_newest_first(diary)
     ]
+
+
+def tribunal_diary_entries(tribunal: Tribunal) -> list[Choice]:
+    """The Tribunal's Diary as its page list's entries, newest first, as
+    its table lists them: each its title, its place in the Diary as its
+    value (what Edit, Delete, Print and Disown take), its numbers and
+    details for the search, and its year and season (blank for none) as
+    its facets."""
+    entries = []
+    for index in tribunals.diary_order(tribunal):
+        entry = tribunal.diary[index]
+        entries.append(
+            Choice(
+                entry.title,
+                index,
+                search=f"{entry.margin}\n{entry.details}",
+                facets=((YEAR, str(entry.year)), (SEASON, entry.season)),
+            )
+        )
+    return entries
 
 
 def told_apart(named: Iterable[tuple[str, str, str]]) -> dict[str, str]:

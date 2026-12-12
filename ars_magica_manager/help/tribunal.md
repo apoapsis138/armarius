@@ -1462,6 +1462,17 @@ it. A meeting writes its minutes here a step at a time, and its Acta when
 it closes (see [Hold Tribunal](help:hold-tribunal)).
 Print prints the chosen Acta to a PDF.
 
+A search box and a row of filters sit over the entries, as over every
+Diary. The search looks in each entry's title, numbers and details. The
+filters narrow them by a **Year** from and to, and **Season**; an entry
+with no season shows only while Season is on any. A filter that would
+narrow nothing (every entry in one year, say) is left off. **Clear
+filters** puts them all back, and the count says how many entries are
+listed of those the Diary has. The filters, not the search, are kept on
+this computer and come back the next time the app opens, for every
+Tribunal, never in the saga. Edit, Delete, Print and Disown act on the
+entry clicked among those listed.
+
 **Disown**, under More, disowns a vote cast with a magus's sigil as a free
 proxy, on the chosen minutes of a vote. It takes the legal responsibility
 from them, and insults its holder (Houses of Hermes: True Lineages

@@ -43,6 +43,7 @@ from .. import (
     vote_fixes,
     world,
 )
+from .. import page_lists as pls
 from ..commands import Act, Command, Form, Refuse, SectionOps, Then, followed, notes
 from ..forms import polemic as polemic_forms
 from ..forms import proxy as proxy_forms
@@ -69,6 +70,7 @@ from . import hall as gui_hall
 from . import marks, motion, print_sheet
 from .bookmark import with_bookmark
 from .character_sheet import TextBlock, secrets_chapter, section
+from .diary_list import diary_list
 from .editing import (
     Chooser,
     RowVerb,
@@ -1156,14 +1158,40 @@ class TribunalPage(QWidget):
 
         printing: RowVerb = ("Print", "export", print_acta, is_acta)
         disowning: RowVerb = ("Disown", "delete", disown, disownable)
-        diary = self._grid(
+        p = self.p
+        chooser = Chooser()
+        ops = self.ops[TRIB_DIARY_SECTION]
+
+        def choose(row: int) -> None:
+            chooser.choose(row)
+            self._show_diary_entry(row)
+
+        def draw(rows: list[int]) -> QWidget:
+            kept = chooser.index
+            chooser.choose(None)
+            view = table_view(tribunal_sheet.diary_grid(t, rows).table(), p, choose)
+            if kept in rows:
+                view.selectRow(rows.index(kept))
+            elif kept is not None:
+                self.codex.inspect("Diary", "", tribunal_sheet.diary_text(None))
+            return view
+
+        bar, box = diary_list(
+            pls.TRIBUNAL_DIARY,
+            pls.tribunal_diary_entries(t),
+            p,
+            draw,
+            lambda: empty_line(ops, p, otherwise=tribunal_sheet.DIARY_EMPTY),
+        )
+        self.tribunal_diary_bar = bar
+        diary = section(
             tribunal_sheet.diary_title(t),
-            tribunal_sheet.diary_grid(t),
-            TRIB_DIARY_SECTION,
-            self._show_diary_entry,
-            more=[printing, disowning],
+            p,
+            bar,
+            box,
+            buttons=verb_buttons(ops, chooser, self.run, p, more=[printing, disowning]),
         )
         for button in diary.findChildren(QPushButton):
             if button.text().strip() == "Disown":
                 set_anchor(button, proxy_forms.DISOWN_ANCHOR)
-        return scrolling_page(self.p, diary)
+        return scrolling_page(p, diary)

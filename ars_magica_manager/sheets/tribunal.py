@@ -10,6 +10,7 @@ Tribunal's package adds (tribunal_packages) is drawn the same way."""
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 from .. import stories, tribunal_packages, tribunals, viewing, world
 from ..grids import Grid
@@ -708,18 +709,8 @@ def balance_lines(tribunal: Tribunal) -> list[tuple[str, str]]:
 # -- the Diary --
 
 
-def _date_key(entry: TribunalDiaryEntry) -> tuple[int, int]:
-    season = SEASONS.index(entry.season) if entry.season in SEASONS else -1
-    return entry.year, season
-
-
-def diary_order(tribunal: Tribunal) -> list[int]:
-    """The Diary's entries by index, newest first."""
-    return sorted(
-        range(len(tribunal.diary)),
-        key=lambda i: _date_key(tribunal.diary[i]),
-        reverse=True,
-    )
+#: What the Diary says with nothing in it.
+DIARY_EMPTY = "Nothing written yet: each meeting's minutes go here."
 
 
 def diary_title(tribunal: Tribunal) -> str:
@@ -736,9 +727,10 @@ def diary_text(entry: TribunalDiaryEntry | None) -> str:
     return "\n".join(lines)
 
 
-def diary_grid(tribunal: Tribunal) -> Grid:
-    """The Diary, newest first: when, what and its details' first line."""
-    order = diary_order(tribunal)
+def diary_grid(tribunal: Tribunal, shown: Sequence[int] | None = None) -> Grid:
+    """The Diary, newest first, or only the entries `shown` (by their place
+    in the Diary, in that order): when, what and its details' first line."""
+    order = tribunals.diary_order(tribunal) if shown is None else list(shown)
     rows = []
     for index in order:
         entry = tribunal.diary[index]
@@ -755,7 +747,7 @@ def diary_grid(tribunal: Tribunal) -> Grid:
         ["When", "Entry", "Numbers", "Details"],
         rows,
         list(order),
-        "Nothing written yet: each meeting's minutes go here.",
+        DIARY_EMPTY,
         caps=[11, 30, 18, 0],
         stretch=3,
     )

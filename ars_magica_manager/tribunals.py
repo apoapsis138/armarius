@@ -6,7 +6,7 @@ worked out from the covenants and characters that belong to it."""
 from __future__ import annotations
 
 from . import record_links, storage, world
-from .models import Covenant, Saga, Tribunal
+from .models import SEASONS, Covenant, Saga, Tribunal, TribunalDiaryEntry
 
 
 def title(tribunal: Tribunal) -> str:
@@ -39,6 +39,21 @@ def covenants_of(saga: Saga, tribunal: Tribunal) -> list[Covenant]:
     """The covenants that belong to `tribunal`, the troupe's first."""
     return world.troupe_first(
         [c for c in saga.covenants if c.tribunal_id == tribunal.id]
+    )
+
+
+def _date_key(entry: TribunalDiaryEntry) -> tuple[int, int]:
+    season = SEASONS.index(entry.season) if entry.season in SEASONS else -1
+    return entry.year, season
+
+
+def diary_order(tribunal: Tribunal) -> list[int]:
+    """The Diary's entries by index, newest first (one with no season
+    before the year's Spring)."""
+    return sorted(
+        range(len(tribunal.diary)),
+        key=lambda i: _date_key(tribunal.diary[i]),
+        reverse=True,
     )
 
 
