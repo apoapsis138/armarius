@@ -852,7 +852,9 @@ laboratory's raw vis, the magus's own, or the covenant's vis stores.
   - Those of one Technique and Form are at most the teacher's Lab Total
     there.
   - No spell can be above the student's own Lab Total for it. The Spells
-    Specialization counts for the student (DE p. 251).
+    Specialization counts for the student (DE p. 251). Inventive Genius
+    and Creative Block don't: they count only when not using a Lab Text
+    or being taught (DE pp. 87, 124).
 
 ### Spell design
 <!-- help: invent-spell-design -->

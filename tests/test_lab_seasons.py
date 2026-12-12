@@ -4,6 +4,7 @@ what finishing gives."""
 
 import random
 
+import pytest
 from support import strip_markup
 
 from ars_magica_manager import seasons
@@ -559,6 +560,24 @@ def test_a_taught_spell_s_requisite_counts_for_a_focus_by_its_arts():
     assert found == []
     labels = [line.label for line in work.lab_total.lines]
     assert "Magical Focus (Ignem again)" in labels
+
+
+@pytest.mark.parametrize("vf_id", ["vf_inventive_genius", "vf_creative_block"])
+def test_a_taught_spell_leaves_out_inventive_genius_and_creative_block(vf_id):
+    """DE pp. 87, 124: neither counts when "being taught"."""
+    saga = _saga()
+    magus = saga.character("m")
+    magus.virtues_flaws = [VirtueFlawInstance(vf_id)]
+    _teacher(saga)
+    plan = _plan(
+        activity=lab_seasons.TAUGHT_SPELLS, teacher_id="t", taught_spell_ids=["bolt"]
+    )
+    seasons.set_plan(saga, plan)
+    pairs.make_pairs(saga, magus, plan)
+    found, work = _work(saga, plan)
+    assert found == []
+    assert not [line for line in work.lab_total.lines if "Inventive" in line.label]
+    assert not [line for line in work.lab_total.lines if "Creative" in line.label]
 
 
 def test_a_taught_spell_is_within_both_lab_totals():

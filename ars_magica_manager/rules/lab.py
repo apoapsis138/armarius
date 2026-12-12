@@ -86,10 +86,7 @@ ACTIVITY_SPECIALIZATIONS: dict[str, str] = {
 EXPERIMENTATION = "Experimentation"
 #: The activity of working from someone else's Lab Text.
 TEXT_ACTIVITY = "learn_from_lab_text"
-#: Virtues and Flaws whose Lab Total effect the book gives "when not using a
-#: Lab Text" (Inventive Genius: +3; Creative Block: -3 "unless using a Lab
-#: Text"): left out of any work done from a text.
-NOT_FROM_A_TEXT: frozenset[str] = frozenset(
+NOT_FROM_TEXT_OR_TEACHER: frozenset[str] = frozenset(
     {"vf_inventive_genius", "vf_creative_block"}
 )
 ACTIVITY_SOURCE = (
@@ -338,6 +335,7 @@ class LabTotalTerms(TypedDict, total=False):
     similar_spell_level: int | None
     shape_material: int
     from_lab_text: bool
+    taught: bool
     others_text: bool
     hermetic_text: bool
     #: The work's own Technique and Form, when `technique` or `form` is a
@@ -357,9 +355,10 @@ def lab_total(
     `LabTotalTerms`), for an `activity`
     (a totals.ACTIVITIES_BY_TYPE["lab_total"] key) or none. Experimenting
     adds the Experimentation Specialization (the die is rolled separately);
-    working `from_lab_text` adds the Texts Specialization to the activity's
-    and drops the Virtues and Flaws that only count "when not using a Lab
-    Text" (NOT_FROM_A_TEXT); from `others_text` -- a text someone else
+    working `from_lab_text` adds the Texts Specialization to the activity's;
+    it and being `taught` drop the Virtues and Flaws that only count when
+    "not using a Laboratory Text or being taught" (DE pp. 87, 124:
+    NOT_FROM_TEXT_OR_TEACHER); working from `others_text` -- a text someone else
     wrote -- it also takes the ones for working from others' Lab Texts
     (Adept Laboratory Student, Weak Scholar), and a holy magus's total is
     halved when it is a `hermetic_text` (RoP: The Divine p. 67);
@@ -496,7 +495,8 @@ def _work_effects(context: RollContext, work: _Work) -> list[effects.Effect]:
         work.form,
         work.terms.get("activity"),
         experimenting=work.terms.get("experimenting", False),
-        from_lab_text=work.terms.get("from_lab_text", False),
+        text_or_teacher=work.terms.get("from_lab_text", False)
+        or work.terms.get("taught", False),
         others_text=work.terms.get("others_text", False),
     )
 
@@ -741,7 +741,7 @@ def _virtue_effects(
     activity: str | None,
     *,
     experimenting: bool,
-    from_lab_text: bool,
+    text_or_teacher: bool,
     others_text: bool,
 ) -> list[effects.Effect]:
     """The magus's Virtues, Flaws and Conditions, and the lab's,
@@ -753,8 +753,8 @@ def _virtue_effects(
         sources.append(effects.EffectSource("covenant", covenant.boons_hooks, boons))
     sources.append(sites.lab_source(saga, lab))
     found = _pair_effects(sources, technique, form, activity, experimenting)
-    if from_lab_text:
-        found = [e for e in found if e.entry.id not in NOT_FROM_A_TEXT]
+    if text_or_teacher:
+        found = [e for e in found if e.entry.id not in NOT_FROM_TEXT_OR_TEACHER]
     if others_text and activity != TEXT_ACTIVITY:
         found += [
             e

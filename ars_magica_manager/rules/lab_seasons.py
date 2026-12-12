@@ -725,6 +725,7 @@ def _taught(
             lab_,
             activity="invent_spells",
             days_missed=max(0, plan.days_away),
+            taught=True,
         )
         mine = _with_options(
             magus,
