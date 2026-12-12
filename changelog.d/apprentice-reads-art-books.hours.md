@@ -1,0 +1,1 @@
+**An apprentice reads books on the Arts.** Once their Arts are opened, an apprentice can spend a season studying an Art from a summa or tractatus, or from the whole library with the Large Library rule, as a magus does (DE pp. 270-271). Before, only magi could.
