@@ -55,7 +55,9 @@ def test_every_magus_of_the_rhine_is_statted(saga):
 def test_a_generated_magus_balances_their_virtues_and_flaws(saga):
     for magus in _generated(saga):
         found = creation_virtues.tally(magus)
-        allowed, _ = creation_virtues.virtue_allowance(magus, found.flaw_points)
+        allowed, _ = creation_virtues.virtue_allowance(
+            magus, found.flaw_points, books=None
+        )
         assert found.virtue_points == allowed, magus.name
         assert found.flaw_points <= creation_virtues.MAX_FLAW_POINTS, magus.name
         assert not found.repeated, magus.name

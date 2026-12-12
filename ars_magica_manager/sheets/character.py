@@ -16,6 +16,7 @@ from .. import (
     experiment_text,
     faith,
     scene_aura,
+    sourcebooks,
     traditions,
     tribunal_packages,
     viewing,
@@ -647,12 +648,18 @@ class VirtueFlawCard:
     problem: str = ""
 
 
-def virtue_flaw_cards(character: Character, side: str) -> list[VirtueFlawCard]:
+def virtue_flaw_cards(
+    character: Character, side: str, saga: Saga | None
+) -> list[VirtueFlawCard]:
     """The character's Virtues or Flaws (`side`), Qualities and
-    Inferiorities among them, in the order taken."""
-    return vf_cards(
-        character.virtues_flaws, side, cv.free_benefit(character).free_indices
-    )
+    Inferiorities among them, in the order taken; those free with
+    `saga`'s books in play marked Free."""
+    return vf_cards(character.virtues_flaws, side, _free(character, saga))
+
+
+def _free(character: Character, saga: Saga | None) -> frozenset[int]:
+    books = sourcebooks.saga_books(saga)
+    return cv.free_benefit(character, books=books).free_indices
 
 
 def vf_cards(
@@ -685,10 +692,8 @@ def vf_cards(
     return cards
 
 
-def virtue_flaw_points(character: Character, side: str) -> float:
-    return st.vf_points(
-        character.virtues_flaws, side, cv.free_benefit(character).free_indices
-    )
+def virtue_flaw_points(character: Character, side: str, saga: Saga | None) -> float:
+    return st.vf_points(character.virtues_flaws, side, _free(character, saga))
 
 
 def casting_grid(saga: Saga, character: Character) -> dict[tuple[str, str], Breakdown]:
@@ -1093,7 +1098,7 @@ def statblock(saga: Saga, character: Character) -> list[tuple[str, str]]:
     virtues_flaws = [
         f"{escape(card.name)} ({card.tier})"
         for side in ("Virtue", "Flaw")
-        for card in virtue_flaw_cards(character, side)
+        for card in virtue_flaw_cards(character, side, saga)
     ]
     if virtues_flaws:
         block.append(("Virtues and Flaws", ", ".join(virtues_flaws)))

@@ -316,7 +316,7 @@ def test_jerbitons_free_virtue_prefers_a_suited_one():
         VirtueFlawInstance("vf_affinity_with_art", {"art": "ignem"}),
         VirtueFlawInstance("vf_gossip"),
     ]
-    assert cv.house_benefit(character).free_indices == frozenset({1})
+    assert cv.house_benefit(character, books=None).free_indices == frozenset({1})
 
 
 # -- tournaments --

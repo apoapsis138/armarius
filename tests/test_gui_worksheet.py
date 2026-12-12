@@ -625,6 +625,37 @@ def test_a_companion_joins_a_tradition_and_gains_its_training_step(app):
     assert "Fehu" in {a.name for a in saved.abilities}
 
 
+def test_an_ex_miscellanea_magus_adds_the_house_virtues_in_one_form(app):
+    saga = _sample_saga_with_covenant()
+    magus = creation.add_character(saga, "Ailith", "magus", "cov1")
+    magus.background.year_born = saga.current_year - 25
+    magus.hermetic.house = "house_ex_miscellanea"
+    magus.virtues_flaws += [
+        VirtueFlawInstance("vf_the_gift"),
+        VirtueFlawInstance("vf_hermetic_magus"),
+    ]
+    window = _window(saga)
+    window.show_character(magus.id)
+    _open_worksheet(window)
+    picks = {
+        "minor_virtue": VirtueFlawInstance("vf_hermetic_prestige"),
+        "major_virtue": VirtueFlawInstance("vf_entrancement"),
+        "major_flaw": VirtueFlawInstance("vf_necessary_condition"),
+    }
+    asked = answering(window, picks)
+    _press(_worksheet(window), "Add the House Virtues")
+    (form,) = asked
+    assert isinstance(form, FieldsDialog)
+    assert form.windowTitle() == "Add the House Virtues"
+    saved = storage.load_saga(saga.id).character(magus.id)
+    assert saved is not None
+    assert {vf.vf_id for vf in saved.virtues_flaws} >= {
+        "vf_hermetic_prestige",
+        "vf_entrancement",
+        "vf_necessary_condition",
+    }
+
+
 def test_the_tradition_picker_shows_what_joining_adds_and_suggests(app):
     saga = _sample_saga_with_covenant()
     offer_only(saga, "trad_bouda")

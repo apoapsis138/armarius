@@ -894,7 +894,7 @@ def counted(name: str, times: int) -> str:
     return name if times == 1 else f"{name} × {times}"
 
 
-def _virtues_flaws(character: Character) -> list[Block]:
+def _virtues_flaws(saga: Saga, character: Character) -> list[Block]:
     """The character's Virtues and Flaws, what's wrong with one (✘) run on
     after its summary."""
     return virtue_flaw_columns(
@@ -903,9 +903,9 @@ def _virtues_flaws(character: Character) -> list[Block]:
                 label,
                 [
                     replace(card, summary=f"{card.summary} {card.problem}".strip())
-                    for card in cs.virtue_flaw_cards(character, side)
+                    for card in cs.virtue_flaw_cards(character, side, saga)
                 ],
-                cs.virtue_flaw_points(character, side),
+                cs.virtue_flaw_points(character, side, saga),
             )
             for side, label in (("Virtue", "Virtues"), ("Flaw", "Flaws"))
         ]
@@ -938,11 +938,11 @@ def virtue_flaw_columns(
     return [Flow(tuple(stream))] if stream else []
 
 
-def _virtue_flaw_names(character: Character) -> list[Block]:
+def _virtue_flaw_names(saga: Saga, character: Character) -> list[Block]:
     """The Virtues beside the Flaws, by name only, for a play sheet."""
     sides = []
     for side, label in (("Virtue", "Virtues"), ("Flaw", "Flaws")):
-        cards = stacked(cs.virtue_flaw_cards(character, side))
+        cards = stacked(cs.virtue_flaw_cards(character, side, saga))
         sides.append(
             (
                 Heading(label, 2),
@@ -1363,7 +1363,7 @@ def play_sheet(saga: Saga, character: Character) -> Document:
     and the spells a line each. No story, books or diary."""
     subtitle = cs.subtitle(saga, character)
     blocks: list[Block] = [Title(character.name, subtitle), _characteristics(character)]
-    blocks += _virtue_flaw_names(character)
+    blocks += _virtue_flaw_names(saga, character)
     blocks += traits_blocks(character.personality_traits, character.reputations)
     blocks += abilities_blocks(cs.ability_table(character))
     blocks += combat_blocks(character, play=True)
@@ -1410,7 +1410,7 @@ def full_record(
     blocks += traits_blocks(character.personality_traits, character.reputations)
     blocks += abilities_blocks(cs.ability_table(character))
     blocks += combat_blocks(character)
-    virtues_flaws = _virtues_flaws(character)
+    virtues_flaws = _virtues_flaws(saga, character)
     if virtues_flaws:
         blocks += [Heading("Virtues & Flaws"), *virtues_flaws]
     magus = character.type == "magus"

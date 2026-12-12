@@ -111,8 +111,8 @@ def test_nephilim_need_both_great_characteristics():
 def test_a_devil_child_takes_three_virtue_points_free():
     plain = person(kind="mythic companion")
     devil = person(vf("vf_devil_child"), kind="mythic companion")
-    assert creation_virtues.virtue_allowance(devil, 5)[1] == (
-        creation_virtues.virtue_allowance(plain, 5)[1] + 3
+    assert creation_virtues.virtue_allowance(devil, 5, books=None)[1] == (
+        creation_virtues.virtue_allowance(plain, 5, books=None)[1] + 3
     )
 
 

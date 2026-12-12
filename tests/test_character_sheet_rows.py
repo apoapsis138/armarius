@@ -61,11 +61,11 @@ def test_a_spell_row_and_a_spell_the_saga_cant_find():
 def test_virtue_cards_mark_a_house_virtue_free():
     c = _sample_saga_with_covenant().characters[0]
     c.virtues_flaws.append(VirtueFlawInstance("vf_ambitious"))
-    (affinity,) = cs.virtue_flaw_cards(c, "Virtue")
+    (affinity,) = cs.virtue_flaw_cards(c, "Virtue", None)
     assert (affinity.name, affinity.tier) == ("Affinity with Creo", "Minor")
-    (ambitious,) = cs.virtue_flaw_cards(c, "Flaw")
+    (ambitious,) = cs.virtue_flaw_cards(c, "Flaw", None)
     assert (ambitious.index, ambitious.tier) == (1, "Minor")
-    assert cs.virtue_flaw_points(c, "Flaw") == 1
+    assert cs.virtue_flaw_points(c, "Flaw", None) == 1
 
 
 def test_the_casting_grid_has_every_technique_and_form():

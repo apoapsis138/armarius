@@ -385,6 +385,13 @@ def _concept_actions(saga: Saga, record: Record) -> list[Action]:
         actions.append(
             Action("Choose tradition", lambda: wf.choose_tradition(saga, character))
         )
+    if cv.needs_house_virtues(character):
+        actions.append(
+            Action(
+                "Add the House Virtues",
+                lambda: wf.add_house_virtues(saga, character),
+            )
+        )
     if ct.missing_virtues(character):
         actions.append(
             Action(
@@ -404,7 +411,9 @@ PANELS[("character", "concept")] = Panel(_concept_budget, _concept_actions)
 def _virtues_budget(saga: Saga, record: Record) -> str:
     character = _character(record)
     t = cv.tally(character)
-    fewest, most = cv.virtue_allowance(character, t.flaw_points)
+    fewest, most = cv.virtue_allowance(
+        character, t.flaw_points, books=sourcebooks.saga_books(saga)
+    )
     allowed = f"{most}" if fewest == most else f"{fewest}-{most}"
     rows: list[tuple[str, object]] = [
         ("Virtue points", f"{t.virtue_points} (allowed {allowed})"),
@@ -414,7 +423,7 @@ def _virtues_budget(saga: Saga, record: Record) -> str:
             f"{t.minor_flaws} of {cv.max_minor_flaws(character)} Minor Flaws",
         ),
     ]
-    house = cv.free_benefit(character)
+    house = cv.free_benefit(character, books=sourcebooks.saga_books(saga))
     giver = {"the House": "the House", "the tradition": "the Tradition"}.get(
         house.giver, house.giver
     )
@@ -448,7 +457,7 @@ def _remove_virtue_flaw(saga: Saga, owner: Any, instance: Any) -> Start:
 def virtue_flaw_rows(saga: Saga, character: Character, side: str) -> list[Row]:
     """The worksheet's table for one side, including its free entries."""
     by_id = catalog.load_virtue_flaw_catalog_by_id()
-    benefits = cv.free_benefit(character)
+    benefits = cv.free_benefit(character, books=sourcebooks.saga_books(saga))
     rows: list[Row] = []
     for index, instance in enumerate(character.virtues_flaws):
         definition = by_id.get(instance.vf_id)

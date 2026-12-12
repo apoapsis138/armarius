@@ -98,19 +98,19 @@ def test_a_nightwalker_has_no_training_step():
 
 def test_the_opening_gives_free_virtues_outside_the_balance():
     magician = _member("trad_learned_magicians", "vf_the_gift", "vf_entreat_the_powers")
-    benefit = cv.free_benefit(magician)
+    benefit = cv.free_benefit(magician, books=None)
     assert benefit.virtue_points == 3
     assert benefit.giver == "the tradition"
-    assert cv.virtue_allowance(magician, 0) == (3, 3)
+    assert cv.virtue_allowance(magician, 0, books=None) == (3, 3)
 
 
 def test_a_vitki_takes_one_free_minor_supernatural_virtue():
     vitki = _member("trad_vitkir", "vf_the_gift", "vf_vitki")
-    assert cv.free_benefit(vitki).missing == (
+    assert cv.free_benefit(vitki, books=None).missing == (
         "a Minor Supernatural Virtue from the master",
     )
     vitki.virtues_flaws.append(VirtueFlawInstance("vf_fast_caster_runes"))
-    assert cv.free_benefit(vitki).virtue_points == 1
+    assert cv.free_benefit(vitki, books=None).virtue_points == 1
 
 
 def test_the_worksheet_offers_the_tradition_on_concept():
@@ -199,14 +199,14 @@ def test_a_magus_of_ex_miscellanea_chooses_his_houses_tradition():
 
 def test_the_ex_miscellanea_package_is_the_traditions_virtues():
     magus = _ex_misc()
-    assert cv.house_benefit(magus).missing == (
+    assert cv.house_benefit(magus, books=None).missing == (
         "Affinity with Art (a free Minor Hermetic Virtue, from the Tempestaria)",
         "Whistle Up The Wind (a free Major non-Hermetic Virtue, from the Tempestaria)",
         "Necessary Condition (the compulsory Major Hermetic Flaw, from the Tempestaria)",
     )
     # Another Major Supernatural Virtue isn't the tradition's free one.
     magus.virtues_flaws.append(VirtueFlawInstance("vf_entrancement"))
-    assert cv.house_benefit(magus).virtue_points == 0
+    assert cv.house_benefit(magus, books=None).virtue_points == 0
     wf.add_tradition_virtues(magus).apply()
-    benefit = cv.house_benefit(magus)
+    benefit = cv.house_benefit(magus, books=None)
     assert (benefit.virtue_points, benefit.flaw_points, benefit.missing) == (4, 3, ())

@@ -1614,10 +1614,10 @@ class CharacterSheet(QWidget):
         for side, tone in (("Virtue", "text-success"), ("Flaw", "text-error")):
             chooser = Chooser()
             ops = table[section_of_side[side]]
-            points = cs.virtue_flaw_points(c, side)
+            points = cs.virtue_flaw_points(c, side, self.saga)
             cards = [
                 self._vf_card(card, p[tone], section_of_side[side])
-                for card in cs.virtue_flaw_cards(c, side)
+                for card in cs.virtue_flaw_cards(c, side, self.saga)
             ]
             choose_cards(cards, chooser, self.inspector.shown)
             column = QWidget()
