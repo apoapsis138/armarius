@@ -205,6 +205,7 @@ TRADITION_SYMBOLS: dict[str, Path] = {
         "storm_wizards",
         "hunters",
         "fectores",
+        "hermetic_fectores",
         "franciscans",
         "cult_of_mercury",
         "legion_of_mithras",

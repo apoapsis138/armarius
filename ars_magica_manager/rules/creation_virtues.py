@@ -572,20 +572,39 @@ def royal_benefit(character: Character) -> HouseBenefit:
     )
 
 
-def _with_crown(benefit: HouseBenefit, character: Character) -> HouseBenefit:
-    """`benefit` with a crowned king's free Shapeshifter added."""
-    crown = royal_benefit(character)
-    if not crown.free_indices:
+PRACTICE_ARTS = frozenset({"vf_scry_art", "vf_ban_art", "vf_slay_art"})
+
+
+def foe_art_benefit(character: Character) -> HouseBenefit:
+    """The first Practice Art brings one (Foe) Art free (Against the Dark
+    p. 132)."""
+    ids = [vf.vf_id for vf in character.virtues_flaws]
+    if not PRACTICE_ARTS & set(ids) or access.FOE_ART not in ids:
+        return HouseBenefit(giver="their Practice Art")
+    index = ids.index(access.FOE_ART)
+    foe = str(character.virtues_flaws[index].params.get("foe") or "").strip().title()
+    entry = catalog.load_virtue_flaw_catalog_by_id()[access.FOE_ART]
+    return HouseBenefit(
+        virtue_points=int(entry.cost),
+        held=(f"{foe or 'Foe'} Art",),
+        free_indices=frozenset({index}),
+        giver="their Practice Art",
+    )
+
+
+def _with(benefit: HouseBenefit, extra: HouseBenefit) -> HouseBenefit:
+    """`benefit` with `extra`'s free Virtue added."""
+    if not extra.free_indices:
         return benefit
     if not benefit.free_indices and not benefit.missing:
-        return crown
+        return extra
     return HouseBenefit(
-        virtue_points=benefit.virtue_points + crown.virtue_points,
+        virtue_points=benefit.virtue_points + extra.virtue_points,
         flaw_points=benefit.flaw_points,
-        held=benefit.held + crown.held,
+        held=benefit.held + extra.held,
         missing=benefit.missing,
-        free_indices=benefit.free_indices | crown.free_indices,
-        giver=f"{benefit.giver} and {crown.giver}",
+        free_indices=benefit.free_indices | extra.free_indices,
+        giver=f"{benefit.giver} and {extra.giver}",
     )
 
 
@@ -595,12 +614,15 @@ def free_benefit(
     """The Virtues a character has free at creation, with `books` in
     play (None: every book), outside the balance: a magus's from the
     House, a hedge wizard's from the tradition, a crowned Slavic, Magyar
-    or Vlach king's Shapeshifter; the Flaws an animal holds free."""
-    if character.type == "magus":
-        return house_benefit(character, books=books)
+    or Vlach king's Shapeshifter, the Foe Art a Practice Art brings; the
+    Flaws an animal holds free."""
     if animal_grogs.is_animal(character):
         return animal_benefit(character)
-    return _with_crown(tradition_benefit(character), character)
+    foe = foe_art_benefit(character)
+    if character.type == "magus":
+        return _with(house_benefit(character, books=books), foe)
+    crowned = _with(tradition_benefit(character), royal_benefit(character))
+    return _with(crowned, foe)
 
 
 DEVIL_CHILD, DEVIL_CHILD_POINTS = "vf_devil_child", 3
@@ -615,9 +637,10 @@ def virtue_allowance(
     Miscellanea's compulsory Flaw pays for nothing); a Mythic Companion
     gets 2 per Flaw point plus the free Minor Virtue, up to 21 (fewer is
     allowed, just unspent)."""
+    foe = foe_art_benefit(character).virtue_points
     if character.type == "magus":
         house = house_benefit(character, books=books)
-        points = flaw_points - house.flaw_points + house.virtue_points
+        points = flaw_points - house.flaw_points + house.virtue_points + foe
         return points, points
     if character.type == "mythic companion":
         # A Devil Child takes three more Virtue points free, to balance
@@ -630,6 +653,7 @@ def virtue_allowance(
         flaw_points
         + tradition_benefit(character).virtue_points
         + royal_benefit(character).virtue_points
+        + foe
     )
     return points, points
 

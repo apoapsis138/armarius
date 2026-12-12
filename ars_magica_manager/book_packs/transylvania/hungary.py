@@ -438,6 +438,7 @@ def _laniena(transylvania: Transylvania, b: Builder, tribunal: Tribunal) -> None
         covenant=laniena,
         house=EX_MISC,
         age=52,
+        traditions=["trad_hermetic_fectores"],
         summary=paragraphs(
             "A Hermetic Fector, the youngest of Murat of Terezin's three "
             "apprentices, who took his master's name at his Gauntlet; he "
@@ -800,6 +801,8 @@ PROFILES: dict[str, Profile] = {
             "Magic Lore": (4, "hunters"),
             "Faerie Lore": (4, "vampires"),
             "Teaching": (4, "Fectores"),
+            "Ban": 5,
+            "Foe: Vampire": 4,
             "Folk Ken": 2,
         },
         virtues=[
