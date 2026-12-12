@@ -2101,6 +2101,7 @@ PROFILES: dict[str, Profile] = {
             AREA: 3,
         },
         virtues=[
+            ("Minor Magical Focus", {"focus": "the dead"}),
             "Driven (Minor)",
             "Dispassionate",
         ],

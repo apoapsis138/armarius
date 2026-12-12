@@ -571,16 +571,7 @@ def stat_block(
         abilities.scores,
         ABILITY_CAP,
     )
-    unspent = mundane.spend(later)
-    spare: dict[str, int] = {}
-    held = [n for n in mundane.weights if abilities.scores.get(n, 0) > 0]
-    if held and unspent >= 1:
-        # What no further score buys goes toward the best-liked Ability
-        # held (xp past its score), so none of the years' xp is thrown away.
-        best = max(held, key=lambda n: mundane.weights[n])
-        factor = _factor(entries, "Affinity with {ability}", "ability", best)
-        spare[best] = int(unspent * factor)
-        unspent -= spare[best] / factor
+    mundane.spend(later)
     arts = _Pool(
         {a: w**ART_SPREAD for a, w in art_weights.items()}, art_cost, cap=ART_CAP
     )
@@ -617,8 +608,6 @@ def stat_block(
         if profile.gifted
         else {},
         "reputations": dict(profile.reputations),
-        "spare_xp": spare,
-        "unspent_xp": unspent,
         "spells": [(s.name, _arts(s), s.level, mastery) for s, mastery, _ in spells],
         "masteries": {s.name: list(found) for s, _, found in spells if found},
         **_aging(age, profile.gifted, gauntlet),

@@ -963,6 +963,7 @@ PROFILES: dict[str, Profile] = {
             "Self-Confident",
             "Warrior",
             "Dutybound",
+            "Outsider (Minor)",
             "Enemies",
         ],
         reputations={"The Traitor of House Tytalus (Hermetic)": 4},
