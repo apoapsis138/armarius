@@ -1723,7 +1723,6 @@ PROFILES: dict[str, Profile] = {
             "Gentle Gift",
             "Dutybound",
             "Proud (Minor)",
-            "Orphan",
             "Covenant Upbringing",
         ],
         native=FRENCH,

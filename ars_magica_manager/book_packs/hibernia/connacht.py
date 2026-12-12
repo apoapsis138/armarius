@@ -2097,7 +2097,6 @@ PROFILES: dict[str, Profile] = {
         },
         virtues=[
             vf_art("Affinity with {art}", "ignem"),
-            "Mercenary Captain",
             "Overconfident (Minor)",
             "Wrathful (Minor)",
         ],
@@ -2154,7 +2153,6 @@ PROFILES: dict[str, Profile] = {
         virtues=[
             "Educated (Bardic)",
             "Weak Magic",
-            "Outcast",
         ],
         age=35,
         native=IRISH_TONGUE,

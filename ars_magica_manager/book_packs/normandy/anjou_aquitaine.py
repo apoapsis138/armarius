@@ -2424,9 +2424,7 @@ PROFILES: dict[str, Profile] = {
             "Animal Handling": (2, "rats"),
         },
         virtues=[
-            "Summon Animals",
             "Small Frame",
-            "Outsider (Minor)",
             "Weakness (Minor)",
         ],
     ),
@@ -2461,7 +2459,6 @@ PROFILES: dict[str, Profile] = {
             ("Divination and Augury", {"method": "soothsaying"}),
             vf_focus("Minor Magical Focus", "healing"),
             "Necessary Condition",
-            "Wanderer",
             "Rolling Stone",
         ],
     ),
