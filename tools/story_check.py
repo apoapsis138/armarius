@@ -10,6 +10,10 @@ desktop starts). Each
 prints one line (ok, or the failing test names / the first lines of the
 tool's output), and the exit code is nonzero if any failed.
 
+A --full run that passes records the commit it tested, as an empty file
+named for it in the git common dir's `story-check-passed` folder, when
+nothing tracked was uncommitted from start to end and HEAD never moved.
+
 The folder is marked busy while it runs (`folder_busy.py`), so another run
 sharing it waits before a stash, pull, branch switch or reset. Its tests
 run on their share of the cores (`runner_turns.py`): a slice on
@@ -39,10 +43,12 @@ from __future__ import annotations
 import contextlib
 import datetime
 import re
+import subprocess
 import sys
 import threading
 import time
 from collections.abc import Callable, Generator
+from pathlib import Path
 
 import runner_turns
 from folder_busy import marked
@@ -232,8 +238,50 @@ def tests_step(
     return kind(runner).check(command, limit)
 
 
+PASSED_COMMITS_DIR = "story-check-passed"
+
+
+def _git(*args: str) -> str | None:
+    result = subprocess.run(
+        ["git", "-C", str(ROOT), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def committed_head() -> str | None:
+    """HEAD's commit, or None when tracked files differ from it."""
+    status = _git("status", "--porcelain", "--untracked-files=no")
+    head = _git("rev-parse", "HEAD")
+    return head if status == "" and head else None
+
+
+def record_pass(tested: str | None) -> str:
+    """Record `tested` as passing if the tree still holds it, or say why not."""
+    common = _git("rev-parse", "--path-format=absolute", "--git-common-dir")
+    if tested is None or not common:
+        return (
+            "note  not recorded: uncommitted changes when the run began;"
+            " commit, then run --full again"
+        )
+    if committed_head() != tested:
+        return (
+            "note  not recorded: the commit or its files changed during the run;"
+            " run --full again"
+        )
+    folder = Path(common) / PASSED_COMMITS_DIR
+    folder.mkdir(exist_ok=True)
+    (folder / tested).touch()
+    return f"ok    recorded {tested[:9]} as passing"
+
+
 def main(argv: list[str]) -> int:
     full = "--full" in argv
+    tested = committed_head() if full else None
     bad = 0
     if full:
         # A full run waits for one of the computer's full-run turns
@@ -284,6 +332,7 @@ def main(argv: list[str]) -> int:
     if not full:
         print("\nAll clear. Story done? Run it once with --full.")
     else:
+        print(record_pass(tested))
         print(
             "\nAll clear. On commit, the version: MINOR if the story adds or "
             "changes what the app does, PATCH for a fix, code health, tests "

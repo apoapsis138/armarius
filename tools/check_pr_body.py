@@ -12,8 +12,16 @@ Exits 1 and prints one line per problem:
   on the same line or the next one;
 - Merge Danger without a `**Door:**` line saying one-way or two-way, then
   a `**Blast Radius:**` line of one word, each a paragraph of its own with
-  a paragraph of detail after it (both sections may open with None or
-  n/a instead; code blocks are left out);
+  a paragraph of detail after it that says something (not None, n/a, TBD
+  or a `<placeholder>`) (both sections may open with None or n/a instead;
+  code blocks are left out);
+- a Summary that opens with anything but prose, or whose diagram is a code
+  block other than mermaid or a text tree (a before/after table is fine);
+- a Rules line, one per rule, without a printed page ("p. 19", "pp.
+  18-19", "page 372"), unless the line is only about the errata having
+  nothing;
+- an issue reference (`Fixes #N`, `Closes #N`, `Resolves #N`, `Part of
+  #N`) sharing its line in Story with anything else;
 - one of the template's own placeholders left in, such as "<one word>";
 - first-person narration (I, I'm, I've, I'd, I'll, me, my; not "I/O", nor
   "Me", Mentem's abbreviation);
@@ -41,7 +49,7 @@ from __future__ import annotations
 import os
 import re
 import sys
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
 
 #: The template's headings, in order. A container heading holds only
@@ -71,7 +79,7 @@ _ATTRIBUTION = re.compile(r"^\W*(?:co-authored-by:|generated with\b)", re.IGNORE
 #: Herbam's abbreviation, written as an Art is: "(He)" or "He 15".
 _HERBAM = re.compile(r"\(He\)|\bHe(?=\s*\d)")
 _HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.+?)[ \t]*#*[ \t]*$")
-_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*([^\s`]*)")
 _CLOSING_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*$")
 _CODE_SPAN = re.compile(r"(`+).+?\1")
 _QUOTED = re.compile(r'"[^"\n]*"|“[^”\n]*”')
@@ -100,7 +108,25 @@ _DOOR = re.compile(r"^\s*\*\*Door:\*\*(.*)$")
 _RADIUS = re.compile(r"^\s*\*\*Blast Radius:\*\*(.*)$")
 _DOORS = frozenset({"one-way", "two-way"})
 #: How a section that doesn't apply opens.
-_NOT_APPLICABLE = re.compile(r"(?:none|n/a)(?![\w/])", re.IGNORECASE)
+#: "None." or "n/a (docs only)", but not a sentence such as "None of the saves
+#: change".
+_NOT_APPLICABLE = re.compile(r"(?:none|n/a)(?![\w/])(?!\s+(?-i:[a-z]))", re.IGNORECASE)
+_HTML_TAG = r"/?(?:details|summary|p|div|br|img|a|b|i|em|strong|sub|sup|table)\b"
+_NO_DETAIL = re.compile(
+    rf"^(?:none|n/?a|tbd|todo|nothing|-+|\.+|…|<(?!{_HTML_TAG})[^<>]*>)[.!]?$",
+    re.IGNORECASE,
+)
+_NOT_PROSE = re.compile(r"^\s*(?:`{3,}|~{3,}|\||[-*+]\s|\d+\.\s|!\[|<img)")
+_BULLET = re.compile(r"^\s*[-*+]\s+")
+_TEXT_TREE = re.compile(r"[├└│]")
+_PAGE = re.compile(r"\b(?:pp?\.|pages?)\s*\d", re.IGNORECASE)
+_ERRATA_SILENT = re.compile(
+    r"^(?:[-*+]\s+)?(?:the\s+)?errata\b.*\b(?:nothing|none|no)\b", re.IGNORECASE
+)
+_CLOSES = r"\b(?:fix(?:es|ed)?|close[sd]?|resolve[sd]?|part of)\s+#\d+"
+_ISSUE = re.compile(_CLOSES, re.IGNORECASE)
+#: A reference alone, or followed by a colon and what it covers.
+_ISSUE_LINE = re.compile(rf"{_CLOSES}(?:\.|:\s.*)?", re.IGNORECASE)
 
 
 def _blank(match: re.Match[str]) -> str:
@@ -108,11 +134,11 @@ def _blank(match: re.Match[str]) -> str:
     return re.sub(r"[^\n]", " ", match.group(0))
 
 
-def _lines(body: str) -> Iterator[tuple[int, str, bool]]:
-    """(line number, line, inside a code block) for each line, with HTML
-    comments blanked."""
+def _fenced(lines: Iterable[str]) -> Iterator[tuple[str, bool, str | None]]:
+    """(line, inside a code block, the block's info string if the line opens
+    one) for each line."""
     fence = ""
-    for number, line in enumerate(_COMMENT.sub(_blank, body).splitlines(), 1):
+    for line in lines:
         opening = _FENCE.match(line)
         if fence:
             closing = _CLOSING_FENCE.match(line)
@@ -122,12 +148,20 @@ def _lines(body: str) -> Iterator[tuple[int, str, bool]]:
                 and len(closing.group(1)) >= len(fence)
             ):
                 fence = ""
-            yield number, line, True
+            yield line, True, None
         elif opening:
             fence = opening.group(1)
-            yield number, line, True
+            yield line, True, opening.group(2).lower()
         else:
-            yield number, line, False
+            yield line, False, None
+
+
+def _lines(body: str) -> Iterator[tuple[int, str, bool]]:
+    """(line number, line, inside a code block) for each line, with HTML
+    comments blanked."""
+    lines = _COMMENT.sub(_blank, body).splitlines()
+    for number, (line, in_code, _) in enumerate(_fenced(lines), 1):
+        yield number, line, in_code
 
 
 def _sections(body: str, *, blank_code: bool = False) -> dict[str, list[str]]:
@@ -191,13 +225,21 @@ def _evidence_problems(lines: list[str]) -> Iterator[str]:
             )
 
 
-def _paragraph_problems(lines: list[str], i: int, label: str) -> Iterator[str]:
-    """Line i stands alone, with a paragraph of detail after it."""
+def _door_or_radius_paragraph_problems(
+    lines: list[str], i: int, label: str
+) -> Iterator[str]:
+    """Line i (the Door or Blast Radius line) stands alone, with a
+    paragraph of detail after it that says something."""
     if any(0 <= j < len(lines) and lines[j].strip() for j in (i - 1, i + 1)):
         yield f"Merge Danger: {label} must stand in its own paragraph"
     following = next((s for s in lines[i + 1 :] if s.strip()), "")
     if not following or _DOOR.match(following) or _RADIUS.match(following):
         yield f"Merge Danger: a paragraph of detail after {label}"
+    elif _NO_DETAIL.match(following.strip()):
+        yield (
+            f"Merge Danger: the detail after {label} says nothing"
+            f" ({following.strip()!r}); say what it touches or puts back"
+        )
 
 
 def _merge_danger_problems(lines: list[str]) -> Iterator[str]:
@@ -212,7 +254,7 @@ def _merge_danger_problems(lines: list[str]) -> Iterator[str]:
             yield f"Merge Danger: one {label} line, not {len(at)}"
         else:
             found[label] = at[0]
-            yield from _paragraph_problems(lines, at[0], label)
+            yield from _door_or_radius_paragraph_problems(lines, at[0], label)
     if _DOOR_LABEL in found:
         door = _value(_DOOR, lines[found[_DOOR_LABEL]])
         if door.lower() not in _DOORS:
@@ -234,16 +276,68 @@ def _value(pattern: re.Pattern[str], line: str) -> str:
     return match.group(1).strip().rstrip(".") if match else ""
 
 
+def _content_lines(lines: list[str]) -> list[str]:
+    return [s for s in lines if s.strip() and not _HEADING.match(s)]
+
+
+def _summary_problems(lines: list[str]) -> Iterator[str]:
+    text = _content_lines(lines)
+    if text and _NOT_PROSE.match(text[0]):
+        yield (
+            "Summary: open with two to four sentences on what changes, then the diagram"
+        )
+    for line, in_code, kind in _fenced(lines):
+        if kind is not None and kind != "mermaid":
+            yield (
+                "Summary: the diagram is a before/after table or a mermaid"
+                f" block, not a {kind or 'plain'} code block"
+            )
+        elif not in_code and _TEXT_TREE.search(line):
+            yield (
+                "Summary: the diagram is a before/after table or a mermaid"
+                " block, not a text tree"
+            )
+            break
+
+
+def _rules_problems(lines: list[str]) -> Iterator[str]:
+    items: list[str] = []
+    for line in _content_lines(lines):
+        wraps = line[:1].isspace() or bool(items and _BULLET.match(items[-1]))
+        if items and wraps and not _BULLET.match(line):
+            items[-1] += " " + line.strip()
+        else:
+            items.append(line.strip())
+    for item in items:
+        if not _PAGE.search(item) and not _ERRATA_SILENT.search(item):
+            yield (
+                "Rules: each rule on its own line with its book and printed"
+                f" page (p. N): {item[:50]!r}"
+            )
+
+
+def _story_problems(lines: list[str]) -> Iterator[str]:
+    for line in _content_lines(lines):
+        bare = _BULLET.sub("", line).strip()
+        if _ISSUE.search(bare) and not _ISSUE_LINE.fullmatch(bare):
+            yield (
+                f"Story: each Fixes #N or Part of #N goes on its own line: {bare[:50]!r}"
+            )
+
+
 def _layout_problems(body: str) -> Iterator[str]:
-    """The Evidence and Merge Danger layouts, unless the section says None."""
-    sections = _sections(body, blank_code=True)
-    for heading, check in (
-        ("Evidence", _evidence_problems),
-        ("Merge Danger", _merge_danger_problems),
+    blanked = _sections(body, blank_code=True)
+    raw = _sections(body)
+    for heading, sections, check in (
+        ("Summary", raw, _summary_problems),
+        ("Evidence", blanked, _evidence_problems),
+        ("Merge Danger", blanked, _merge_danger_problems),
+        ("Rules", blanked, _rules_problems),
     ):
         lines = sections.get(heading)
         if lines is not None and not _says_none(lines):
             yield from check(lines)
+    yield from _story_problems(blanked.get("Story", []))
 
 
 def _listed(words: Sequence[str]) -> list[tuple[int, re.Pattern[str]]]:
