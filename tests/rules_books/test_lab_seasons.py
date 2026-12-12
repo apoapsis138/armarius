@@ -700,6 +700,41 @@ def test_chthonic_magic_adds_its_excess_over_magic_theory() -> None:
     assert work is not None and amount(work, "Chthonic Magic") == 2
 
 
+FAERIE_WORK = [
+    Case(
+        "ticked, Faerie Magic 6 stands in for Magic Theory 4",
+        "DE p. 238",
+        ({"Faerie Magic": 6}, True, False),
+        2,
+    ),
+    Case(
+        "unticked, an experiment leaves Faerie Magic out",
+        "DE p. 238",
+        ({"Faerie Magic": 6}, False, True),
+        0,
+    ),
+    Case("ticked without Faerie Magic adds nothing", "DE p. 238", ({}, True, False), 0),
+]
+
+
+@table(FAERIE_WORK)
+def test_faerie_magic_counts_when_the_work_is_ticked_as_faerie(case: Case) -> None:
+    abilities, faerie, experimenting = case.inputs
+    who = lab_magus(30, mt=4, abilities=abilities)
+    work = inventing(who, faerie=faerie, experimenting=experimenting)
+    assert work is not None and amount(work, "Faerie Magic") == case.expected
+
+
+def test_a_faerie_parameter_alone_leaves_faerie_magic_to_the_tick() -> None:
+    """DE p. 238: the storyguide, not the spell's Duration, says it applies."""
+    who = lab_magus(30, "vf_faerie_magic", mt=4, abilities={"Faerie Magic": 6})
+    faerie_spell = spell(20, duration="Year + 1")
+    work = season(
+        who, lab_seasons.INVENT, spells=(faerie_spell,), spell_id="s", faerie=False
+    )[1]
+    assert work is not None and amount(work, "Faerie Magic") == 0
+
+
 def digesting(who: Character, lab_id: str = "l") -> Character:
     who.alchemy = Alchemy(
         digestion=Digestion(lab_id=lab_id, season="Spring", year=1220)

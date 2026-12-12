@@ -9,9 +9,6 @@ import re
 from collections.abc import Callable
 
 import pytest
-
-pytest.importorskip("PySide6")
-
 from gui_steps import answering, section_buttons
 from PySide6.QtWidgets import QApplication, QCheckBox, QDialog
 

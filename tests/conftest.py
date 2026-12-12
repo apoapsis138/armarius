@@ -1,5 +1,7 @@
+import importlib
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import keyring
@@ -38,7 +40,24 @@ def pytest_addoption(parser):
     )
 
 
+def qt_problem(
+    import_module: Callable[[str], object] = importlib.import_module,
+) -> str | None:
+    for name in ("PySide6.QtCore", "PySide6.QtGui"):
+        try:
+            import_module(name)
+        except ImportError as error:
+            return (
+                f"{name} can't be imported ({error}), so the screen tests "
+                "can't run: reinstall with `uv sync`."
+            )
+    return None
+
+
 def pytest_configure(config):
+    problem = qt_problem()
+    if problem is not None:
+        raise pytest.UsageError(problem)
     config.addinivalue_line(
         "markers",
         "ui: a screen test (Qt), marked automatically; -m 'not ui' runs the fast tier",

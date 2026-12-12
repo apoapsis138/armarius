@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import os
 
-import pytest
 from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import books as bk
@@ -76,7 +75,6 @@ def test_a_library_without_summae_or_tractatus_is_refused():
 
 
 def test_the_desktop_library_button_walks_the_subjects(tmp_path):
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from gui_steps import answering, section_buttons
     from PySide6.QtWidgets import QApplication
@@ -86,8 +84,7 @@ def test_the_desktop_library_button_walks_the_subjects(tmp_path):
 
     QApplication.instance() or QApplication([])
     saga, covenant = _library()
-    if not sourcebooks.in_play("Covenants", sourcebooks.saga_books(saga)):
-        pytest.skip("the sample saga leaves Covenants out of play")
+    assert sourcebooks.in_play("Covenants", sourcebooks.saga_books(saga))
     storage.save_saga(saga)
     window = MainWindow(saga_ids=[saga.id])
     window.open_covenant(covenant.id)

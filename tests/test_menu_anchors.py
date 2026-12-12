@@ -12,10 +12,6 @@ import importlib
 from pathlib import Path
 from types import ModuleType
 
-import pytest
-
-pytest.importorskip("PySide6")
-
 ROOT = Path(__file__).resolve().parent.parent / "ars_magica_manager"
 
 #: The calls that declare a button and the anchor it is marked with,

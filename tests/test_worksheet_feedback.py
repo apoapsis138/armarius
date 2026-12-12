@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import os
 
-import pytest
 from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import creation
@@ -80,7 +79,6 @@ def test_broken_rules_name_their_steps():
 
 
 def test_the_desktop_worksheet_draws_bars_the_ledger_and_the_broken_line():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication
 

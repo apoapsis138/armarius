@@ -63,6 +63,14 @@ checks, and test a rule or a form's checks in the core where it can be. A
 check that scans every module or file is one test whose message names
 each offender, not a parametrized case per file.
 
+**Every test can fail, and none is skipped.** `tests/test_tests_can_fail.py`
+fails on a test with nothing in it, or in a helper it calls, that can
+fail, and on any skip or xfail not in its `ALLOWED_SKIPS`, which holds
+only skips by test for a platform the test can't run on, each with its
+reason. A test that checks only that something doesn't raise says what
+it expects with an assert. Import Qt plainly: if it can't be loaded,
+conftest stops the run saying so.
+
 ## Structure
 
 **The core never imports a UI library.** Only the front-end package may:

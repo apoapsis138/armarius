@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import os
 
-import pytest
 from support import everything_saga
 
 from ars_magica_manager import storage, transfer, tribunal_packages
@@ -466,7 +465,6 @@ def test_an_exported_covenant_brings_its_tribunal_where_there_is_none():
 
 
 def test_the_desktop_shows_a_tribunal_and_lists_them_on_the_saga():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication, QLabel
 
@@ -500,7 +498,6 @@ def test_the_desktop_shows_a_tribunal_and_lists_them_on_the_saga():
 
 
 def test_hold_with_no_step_chosen_holds_the_step_in_hand():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication, QPushButton
 
@@ -541,7 +538,6 @@ def test_hold_with_no_step_chosen_holds_the_step_in_hand():
 
 
 def test_choosing_a_ruling_a_gild_or_a_diary_entry_shows_it_in_the_inspector():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication, QTableView
 

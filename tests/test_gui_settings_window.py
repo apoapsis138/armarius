@@ -7,9 +7,6 @@ from __future__ import annotations
 import re
 
 import pytest
-
-pytest.importorskip("PySide6")
-
 import shiboken6
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QKeyEvent, QPixmap

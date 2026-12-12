@@ -72,8 +72,12 @@ def test_no_keychain_is_a_plain_refusal(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_deleting_what_is_not_there_is_fine(monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: list[tuple[object, ...]] = []
+
     def missing(*args: object) -> None:
+        asked.append(args)
         raise keyring.errors.PasswordDeleteError
 
     monkeypatch.setattr(keyring, "delete_password", missing)
     ident.KeychainStore().delete("x")
+    assert asked == [(ident.KEYCHAIN_SERVICE, "x")]

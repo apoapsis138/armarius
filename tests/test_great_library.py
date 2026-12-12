@@ -9,7 +9,6 @@ import random
 from collections.abc import Sequence
 from typing import Any
 
-import pytest
 from support import everything_saga
 
 from ars_magica_manager import books, tribunal_packages
@@ -540,7 +539,6 @@ def test_contribute_fills_the_seasons_each_gift_earns():
 
 
 def test_the_desktop_rules_the_library_off_as_a_ledger():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication
 

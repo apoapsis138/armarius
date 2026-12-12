@@ -5,9 +5,6 @@ a story's card under a neighbour's In stories opens the story."""
 from __future__ import annotations
 
 import pytest
-
-pytest.importorskip("PySide6")
-
 from gui_steps import answering, click, section_buttons
 from PySide6.QtWidgets import QApplication, QLabel
 from support import everything_saga

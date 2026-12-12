@@ -4,9 +4,6 @@ Involves, and the lead's name on the story's page opens that record."""
 from __future__ import annotations
 
 import pytest
-
-pytest.importorskip("PySide6")
-
 from gui_steps import answering, click, pick
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QLabel

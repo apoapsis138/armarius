@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import os
 
-import pytest
 from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import commands, filter_state
@@ -138,7 +137,6 @@ def test_a_known_spell_must_be_changed_to_be_invented():
 
 
 def test_the_desktop_form_fills_from_start_from():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication, QLineEdit
 
