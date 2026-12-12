@@ -348,6 +348,25 @@ def test_a_pack_whose_generated_magus_breaks_a_creation_rule_fails_to_build(
         RHINE.build()
 
 
+def test_a_magus_whose_refused_spells_were_dropped_says_so(
+    saga, monkeypatch: pytest.MonkeyPatch
+):
+    assert not all(
+        generated.SPELLS_NOTE in m.description.biography
+        for m in _generated(saga)
+        if m.type == "magus"
+    )
+    monkeypatch.setattr(
+        creation_magus, "spell_assessment", lambda *_: ("warn", "refused")
+    )
+    monkeypatch.setattr(generated, "check_built", lambda key, b: None)
+    magi = [m for m in _generated(RHINE.build()) if m.type == "magus"]
+    assert magi
+    for magus in magi:
+        assert not magus.spells_known, magus.name
+        assert magus.description.biography.endswith(generated.SPELLS_NOTE)
+
+
 def _abilities(block) -> dict[str, tuple[int, str]]:
     return {name: (score, spec) for name, score, spec in block["abilities"]}
 

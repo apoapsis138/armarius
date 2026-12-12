@@ -143,6 +143,10 @@ MYSTERIES_NOTE = (
     "Mysteries: the pack gives this magus no initiations. Which Mysteries "
     "they hold, if any, is the storyguide's to decide."
 )
+SPELLS_NOTE = (
+    "Spells: not all spell levels have been spent. The storyguide may add "
+    "more as they see fit."
+)
 #: Childhood's 45 xp, after the native language's 75.
 CHILDHOOD = {"Awareness": 15, "Brawl": 15, "Athletics": 15}
 #: A feral child's 75 more in place of a language (Feral Upbringing).
@@ -495,9 +499,10 @@ def apply(b: Builder, character: Character, profile: Profile) -> None:
     assumed = character.background.year_born is None
     b.stats(character, block)
     character.creation_xp = list(block["creation_xp"])
+    dropped = False
     if block["apprenticed_at"] is not None:
         character.hermetic.age_of_apprenticeship = block["apprenticed_at"]
-        _drop_refused_spells(character)
+        dropped = _drop_refused_spells(character)
     score, points = creation_finish.expected_confidence(character)
     character.background.confidence_score = score
     confidence.set_points(character, points)
@@ -515,6 +520,8 @@ def apply(b: Builder, character: Character, profile: Profile) -> None:
     )
     if _initiated(character, profile):
         character.description.biography += "\n\n" + MYSTERIES_NOTE
+    if dropped:
+        character.description.biography += "\n\n" + SPELLS_NOTE
 
 
 def _initiated(character: Character, profile: Profile) -> bool:
@@ -646,10 +653,10 @@ def _aura(saga: Saga, character: Character) -> int:
     return covenant.aura
 
 
-def _drop_refused_spells(character: Character) -> None:
+def _drop_refused_spells(character: Character) -> bool:
     """Forget each spell the creation rules refuse the finished magus: one
     past their Lab Total once their Flaws are counted, or one their magic
-    can't learn. Its levels go unspent."""
+    can't learn. Its levels go unspent. Whether any was forgotten."""
     saga = Saga(id="probe", name="probe")
     refused = set()
     for entry in character.creation_xp:
@@ -667,6 +674,7 @@ def _drop_refused_spells(character: Character) -> None:
     character.spells_known = [
         s for s in character.spells_known if s.spell_id not in refused
     ]
+    return bool(refused)
 
 
 def note(

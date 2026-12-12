@@ -1286,7 +1286,7 @@ Importing a pack again, or a newer copy of it, leaves every record the saga alre
 
 Every magus a pack generates passes the [creation checks](help:creation-worksheet-steps) a magus made on the worksheet does: the same experience by age, Virtues and Flaws, Abilities, Arts and spells, with the years before play aged, under a Longevity Ritual, so no magus begins too decrepit to play. A Wizard who never swore the Oath comes in as a companion. A pack whose generated magus breaks a rule isn't shipped.
 
-A magus of a Mystery House (Bjornaer, Criamon, Merinita or Verditius), or one who knows a Mystery Cult's Lore, gets a line in their Biography leaving their initiations to the storyguide.
+A magus of a Mystery House (Bjornaer, Criamon, Merinita or Verditius), or one who knows a Mystery Cult's Lore, gets a line in their Biography leaving their initiations to the storyguide. A magus whose Lab Total or magic can't hold a spell the pack would give them doesn't learn it, and their Biography says not all spell levels have been spent, so the storyguide may add more.
 
 ### Newer versions of the NPCs in your saga pack
 <!-- help: corrected-magi -->
