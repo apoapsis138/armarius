@@ -8,6 +8,7 @@ worksheet's panels (worksheet.py) say which."""
 
 from __future__ import annotations
 
+import copy
 import dataclasses
 import random
 from collections.abc import Callable, Sequence
@@ -69,6 +70,7 @@ from ..rules import creation_later as later
 from ..rules import creation_magus as magus
 from ..rules import creation_packages as packages
 from ..rules import creation_tradition as ct
+from ..rules import creation_virtues as cv
 from ..rules import creation_xp as cx
 from ..rules import xp as xp_rules
 from ..rules.grog_aging import Kind
@@ -731,6 +733,96 @@ def add_house_virtue(saga: Saga, character: Character) -> Command:
         entry,
         choice,
         add,
+    )
+
+
+def _house_virtues_fields(
+    saga: Saga, character: Character, indices: dict[cv.HouseSlotKey, int | None]
+) -> list[DialogField]:
+    books = sourcebooks.saga_books(saga)
+    by_id = catalog.load_virtue_flaw_catalog_by_id()
+
+    def display(instance: VirtueFlawInstance) -> str:
+        return catalog.describe_virtue_flaw(instance, by_id)
+
+    def without(index: int | None) -> Character:
+        if index is None:
+            return character
+        trial = copy.deepcopy(character)
+        cch.unapply_virtue(saga, trial, trial.virtues_flaws[index])
+        del trial.virtues_flaws[index]
+        return trial
+
+    def field(slot: cv.HouseSlot) -> DialogField:
+        index = indices.get(slot.key)
+        return DialogField(
+            slot.key,
+            slot.label,
+            "picker",
+            character.virtues_flaws[index] if index is not None else None,
+            allow_blank=True,
+            placeholder=f"(choose the {slot.label}...)",
+            choose=lambda _current: dataclasses.replace(
+                virtue_forms.choose_virtue_flaw(
+                    saga,
+                    without(index),
+                    slot.side,
+                    fits=lambda e: cv.house_slot_fits(e, slot, books),
+                ),
+                title=f"Choose the {slot.label}",
+            ),
+            display=display,
+            hint=cv.house_slot_hint(slot, books),
+        )
+
+    return [field(slot) for slot in cv.HOUSE_SLOTS]
+
+
+def add_house_virtues(saga: Saga, character: Character) -> Form:
+    """Pick Ex Miscellanea's free Minor Hermetic Virtue, Major non-Hermetic
+    Virtue and compulsory Major Hermetic Flaw in one form (DE p. 46; HoH:
+    Societates p. 103). A changed row swaps the one entry counted in it."""
+    books = sourcebooks.saga_books(saga)
+    house = catalog.load_house_catalog_by_id().get(character.hermetic.house or "")
+    name = house.name if house is not None else "Ex Miscellanea"
+
+    def indices() -> dict[cv.HouseSlotKey, int | None]:
+        return cv.house_slot_indices(character, books=books)
+
+    def live(values: dict[str, Any]) -> str:
+        picked = sum(1 for slot in cv.HOUSE_SLOTS if values.get(slot.key))
+        return escape(
+            f"House {name} gives all three free, outside the Virtue and Flaw "
+            f"balance. {picked} of 3 picked."
+        )
+
+    def apply(values: dict[str, Any]) -> None:
+        held = indices()
+        cleared: list[int] = []
+        for slot in cv.HOUSE_SLOTS:
+            index, new = held[slot.key], values.get(slot.key)
+            if index is None:
+                if new is not None:
+                    character.virtues_flaws.append(new)
+                    cch.apply_virtue(saga, character, new)
+                continue
+            if new == character.virtues_flaws[index]:
+                continue
+            cch.unapply_virtue(saga, character, character.virtues_flaws[index])
+            if new is None:
+                cleared.append(index)
+            else:
+                character.virtues_flaws[index] = new
+                cch.apply_virtue(saga, character, new)
+        for index in sorted(cleared, reverse=True):
+            del character.virtues_flaws[index]
+
+    return Form(
+        "Add the House Virtues",
+        lambda: _house_virtues_fields(saga, character, indices()),
+        apply,
+        live=live,
+        save_label="OK",
     )
 
 

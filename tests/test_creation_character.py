@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ars_magica_manager import catalog
+from ars_magica_manager import catalog, sourcebooks
 from ars_magica_manager.models import Character, Saga, VirtueFlawInstance
 from ars_magica_manager.rules import creation as rules
 from ars_magica_manager.rules import creation_character as cc
@@ -138,7 +138,7 @@ def test_jerbiton_and_ex_miscellanea_house_benefits():
         "magus", 1195, "vf_the_gift", "vf_hermetic_magus", "vf_improved_characteristics"
     )
     jerbiton.hermetic.house = "house_jerbiton"
-    assert cv.house_benefit(jerbiton).virtue_points == 1
+    assert cv.house_benefit(jerbiton, books=None).virtue_points == 1
     assert _vf(jerbiton)["Virtue points balance Flaw points"][0] == "pass"
 
     ex_misc = _character("magus", 1195, "vf_the_gift", "vf_hermetic_magus")
@@ -150,10 +150,26 @@ def test_jerbiton_and_ex_miscellanea_house_benefits():
     )
     for vf_id in ("vf_hermetic_prestige", "vf_wealthy", "vf_chthonic_magic"):
         ex_misc.virtues_flaws.append(VirtueFlawInstance(vf_id))
-    benefit = cv.house_benefit(ex_misc)
-    # Hermetic Prestige (Minor Hermetic) and Wealthy (Major non-Hermetic)
-    # are free; Chthonic Magic is a Major Hermetic Virtue, not the Flaw.
+    benefit = cv.house_benefit(ex_misc, books=frozenset({sourcebooks.CORE}))
     assert (benefit.virtue_points, benefit.flaw_points) == (4, 0)
+
+
+def test_wealthy_is_not_the_ex_miscellanea_major_virtue_with_societates():
+    # HoH: Societates p. 106: the House's Major non-Hermetic Virtue may be
+    # anything of the tradition's, "Thus, Wealthy is not an option". DE
+    # alone (pp. 46, 272) names no exclusion.
+    from ars_magica_manager.rules import creation_virtues as cv
+
+    ex_misc = _character("magus", 1195, "vf_the_gift", "vf_hermetic_magus")
+    ex_misc.hermetic.house = "house_ex_miscellanea"
+    ex_misc.virtues_flaws.append(VirtueFlawInstance("vf_wealthy"))
+    with_societates = cv.house_benefit(ex_misc, books=None)
+    assert with_societates.virtue_points == 0
+    assert "a free Major non-Hermetic Virtue" in with_societates.missing
+    assert cv.house_benefit(ex_misc, books=frozenset({"HoH:S"})).virtue_points == 0
+    core_only = cv.house_benefit(ex_misc, books=frozenset({sourcebooks.CORE}))
+    assert core_only.virtue_points == 3
+    assert core_only.free_indices == frozenset({2})
 
 
 def test_free_house_virtue_counts_no_sheet_points():
@@ -167,7 +183,7 @@ def test_free_house_virtue_counts_no_sheet_points():
     )
     jerbiton.hermetic.house = "house_jerbiton"
     vfs = jerbiton.virtues_flaws
-    free = cv.house_benefit(jerbiton).free_indices
+    free = cv.house_benefit(jerbiton, books=None).free_indices
     assert free == frozenset({2})
     assert st.vf_points(vfs, "Virtue") == 1
     assert st.vf_points(vfs, "Virtue", free) == 0
@@ -179,14 +195,13 @@ def test_free_house_virtue_counts_no_sheet_points():
     ex_misc.hermetic.house = "house_ex_miscellanea"
     for vf_id in ("vf_hermetic_prestige", "vf_wealthy", "vf_chthonic_magic"):
         ex_misc.virtues_flaws.append(VirtueFlawInstance(vf_id))
-    free = cv.house_benefit(ex_misc).free_indices
-    # Hermetic Prestige and Wealthy are free; Chthonic Magic still costs 3.
+    free = cv.house_benefit(ex_misc, books=frozenset({sourcebooks.CORE})).free_indices
     assert free == frozenset({2, 3})
     assert st.vf_points(ex_misc.virtues_flaws, "Virtue", free) == 3
 
     # Not a magus: nothing is free.
     jerbiton.type = "companion"
-    assert cv.house_benefit(jerbiton).free_indices == frozenset()
+    assert cv.house_benefit(jerbiton, books=None).free_indices == frozenset()
 
 
 def test_a_mystery_house_virtue_starts_its_ability_at_one():

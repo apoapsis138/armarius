@@ -437,7 +437,9 @@ def _ex_miscellanea(character: Character, entries: list[Any]) -> None:
         by_id = catalog.load_virtue_flaw_catalog_by_id()
         held = {_virtue_flaw(e).vf_id for e in entries}
         entries.extend(by_id[v].name for v in tradition.virtues if v not in held)
-    missing = creation_virtues.house_benefit(_probe(character, entries)).missing
+    missing = creation_virtues.house_benefit(
+        _probe(character, entries), books={sourcebooks.CORE}
+    ).missing
     if any(m.startswith("the compulsory") for m in missing):
         entries.append(random.Random(character.id).choice(EX_MISC_FLAWS))
 
@@ -456,7 +458,9 @@ def _balance(character: Character, entries: Sequence[Any]) -> int:
     """The Virtue points the Flaws still allow (negative: too many)."""
     probe = _probe(character, entries)
     found = creation_virtues.tally(probe)
-    allowed, _ = creation_virtues.virtue_allowance(probe, found.flaw_points)
+    allowed, _ = creation_virtues.virtue_allowance(
+        probe, found.flaw_points, books={sourcebooks.CORE}
+    )
     if found.flaw_points > creation_virtues.MAX_FLAW_POINTS:
         raise ValueError(f"{character.name} has more than 10 points of Flaws")
     # One Social Status (DE p. 63): a pack can't judge which fit together.

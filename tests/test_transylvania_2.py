@@ -304,14 +304,14 @@ def test_a_crowned_slavic_magyar_or_vlach_king_has_shapeshifter_free():
     uncrowned.background.church_rank = ""
     assert not tr.royal_shapeshifter(uncrowned)
     king = _king("Serbian")
-    benefit = cv.free_benefit(king)
+    benefit = cv.free_benefit(king, books=None)
     assert benefit.free_indices == frozenset({1})
     assert benefit.virtue_points == 3
     assert "their crown" in benefit.giver
     # Shapeshifter's 3 points are outside the balance.
-    fewest, most = cv.virtue_allowance(king, 1)
+    fewest, most = cv.virtue_allowance(king, 1, books=None)
     assert (fewest, most) == (4, 4)
-    assert cv.virtue_allowance(_king("Frankish"), 1) == (1, 1)
+    assert cv.virtue_allowance(_king("Frankish"), 1, books=None) == (1, 1)
 
 
 def test_the_kings_creation_check():

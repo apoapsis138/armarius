@@ -509,7 +509,9 @@ def _mythic_limits(chosen: Sequence[VirtueFlawInstance]) -> str | None:
     most_minor = cv.max_minor_flaws(character)
     if t.minor_flaws > most_minor:
         return f"At most {most_minor} Minor Flaws: {t.minor_flaws} chosen."
-    _, most_virtues = cv.virtue_allowance(character, t.flaw_points)
+    _, most_virtues = cv.virtue_allowance(
+        character, t.flaw_points, books={sourcebooks.CORE}
+    )
     if t.virtue_points > most_virtues:
         return (
             f"{_points(t.virtue_points, 'Virtue')} but "
@@ -617,7 +619,9 @@ def tally_line(
     character.virtues_flaws = list(chosen)
     t = cv.tally(character)
     if template.type == "mythic companion":
-        _, most = cv.virtue_allowance(character, t.flaw_points)
+        _, most = cv.virtue_allowance(
+            character, t.flaw_points, books={sourcebooks.CORE}
+        )
         return (
             f"{_points(t.virtue_points, 'Virtue')} of {most} allowed, "
             f"{_points(t.flaw_points, 'Flaw')} (of {cv.max_flaw_points(character)})"

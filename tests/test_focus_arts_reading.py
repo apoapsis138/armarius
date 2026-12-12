@@ -90,7 +90,7 @@ def test_a_focus_of_techniques_alone_spans_every_form():
 def test_mythic_blood_records_no_arts():
     magus = _magus("Auram", vf_id="vf_mythic_blood")
     assert magical_focus.focus_arts(magus) == frozenset()
-    assert [c.problem for c in cs.virtue_flaw_cards(magus, "Virtue")] == [""]
+    assert [c.problem for c in cs.virtue_flaw_cards(magus, "Virtue", None)] == [""]
 
 
 def test_a_word_near_two_arts_names_the_nearer():
@@ -120,7 +120,9 @@ MARK = (
 
 def _card(magus: Character) -> cs.VirtueFlawCard:
     [card] = [
-        c for c in cs.virtue_flaw_cards(magus, "Virtue") if "Magical Focus" in c.name
+        c
+        for c in cs.virtue_flaw_cards(magus, "Virtue", None)
+        if "Magical Focus" in c.name
     ]
     return card
 

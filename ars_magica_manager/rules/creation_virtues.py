@@ -8,10 +8,11 @@ Rules: Point costs and general limits; Budgets by character type; Types of Virtu
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
+from typing import Literal
 
-from .. import catalog
+from .. import catalog, sourcebooks
 from ..models import (
     Character,
     HouseDef,
@@ -19,6 +20,8 @@ from ..models import (
     TraditionDef,
     VirtueFlawDef,
     VirtueFlawInstance,
+    VirtueFlawTier,
+    VirtueFlawType,
 )
 from . import animal_grogs, realms, transylvania
 from . import creation_access as access
@@ -262,8 +265,106 @@ SUITED_MINOR: frozenset[str] = frozenset(
 )
 
 
-def house_benefit(character: Character) -> HouseBenefit:
-    """The free House Virtue a magus holds (or still has to take)."""
+#: HoH: Societates p. 106: Wealthy is never Ex Miscellanea's free Major
+#: non-Hermetic Virtue while that book is in play.
+NOT_A_HOUSE_MAJOR = "vf_wealthy"
+SOCIETATES = "HoH:S"
+
+HouseSlotKey = Literal["minor_virtue", "major_virtue", "major_flaw"]
+
+
+@dataclass(frozen=True)
+class HouseSlot:
+    """One part of Ex Miscellanea's package (DE p. 46; HoH: Societates
+    p. 103): its key, the field's label, and what fits it."""
+
+    key: HouseSlotKey
+    label: str
+    side: VirtueFlawType
+    tier: VirtueFlawTier
+    hermetic: bool
+    owed_text: str
+    held_label: str
+    #: What it is to the tradition, the form's hint (HoH: Societates p. 103).
+    hint: str
+
+
+HOUSE_SLOTS: tuple[HouseSlot, ...] = (
+    HouseSlot(
+        key="minor_virtue",
+        label="Minor Hermetic Virtue",
+        side="Virtue",
+        tier="Minor",
+        hermetic=True,
+        owed_text="a free Minor Hermetic Virtue",
+        held_label="a Minor Hermetic Virtue",
+        hint="How the tradition's old power works through Hermetic magic.",
+    ),
+    HouseSlot(
+        key="major_virtue",
+        label="Major non-Hermetic Virtue",
+        side="Virtue",
+        tier="Major",
+        hermetic=False,
+        owed_text="a free Major non-Hermetic Virtue",
+        held_label="a Major non-Hermetic Virtue",
+        hint="The tradition's pre-Hermetic legacy.",
+    ),
+    HouseSlot(
+        key="major_flaw",
+        label="Major Hermetic Flaw",
+        side="Flaw",
+        tier="Major",
+        hermetic=True,
+        owed_text="the compulsory Major Hermetic Flaw",
+        held_label="the compulsory Major Hermetic Flaw",
+        hint="What Hermetic magic gave up to keep that legacy.",
+    ),
+)
+
+
+def house_slot_fits(
+    entry: VirtueFlawDef, slot: HouseSlot, books: Collection[str] | None
+) -> bool:
+    """Whether `entry` can fill the Ex Miscellanea package's `slot` with
+    `books` in play (None: every book): its side, tier and Hermetic-ness,
+    and never Wealthy as the Major Virtue with Societates in play."""
+    hermetic = "Hermetic" in (entry.category, *entry.extra_categories)
+    if (entry.side, entry.tier, hermetic) != (slot.side, slot.tier, slot.hermetic):
+        return False
+    return not (entry.id == NOT_A_HOUSE_MAJOR and _wealthy_barred(slot, books))
+
+
+def _wealthy_barred(slot: HouseSlot, books: Collection[str] | None) -> bool:
+    """Whether Wealthy can't fill `slot` with `books` in play."""
+    return slot.key == "major_virtue" and sourcebooks.in_play(SOCIETATES, books)
+
+
+def house_slot_hint(slot: HouseSlot, books: Collection[str] | None) -> str:
+    """The form's hint for `slot`, naming the Wealthy bar where it holds."""
+    if _wealthy_barred(slot, books):
+        return f"{slot.hint} Not Wealthy (HoH: Societates p. 106)."
+    return slot.hint
+
+
+def needs_house_virtues(character: Character) -> bool:
+    """Whether a magus picks the House's free package by hand: a House
+    whose benefit is Ex Miscellanea's, and no tradition to name it."""
+    if character.type != "magus":
+        return False
+    house = catalog.load_house_catalog_by_id().get(character.hermetic.house or "")
+    return (
+        house is not None
+        and house.free == "ex_miscellanea"
+        and house_tradition(character) is None
+    )
+
+
+def house_benefit(
+    character: Character, *, books: Collection[str] | None
+) -> HouseBenefit:
+    """The free House Virtue a magus holds (or still has to take), with
+    `books` in play (None: every book)."""
     if character.type != "magus":
         return HouseBenefit()
     house = catalog.load_house_catalog_by_id().get(character.hermetic.house or "")
@@ -311,66 +412,68 @@ def house_benefit(character: Character) -> HouseBenefit:
             )
         return HouseBenefit(missing=(house.benefit,))
     if house.free == "ex_miscellanea":
-
-        def hermetic(entry: VirtueFlawDef) -> bool:
-            return "Hermetic" in (entry.category, *entry.extra_categories)
-
-        # The magus's Ex Miscellanea tradition names the three; any match
-        # counts until he has one.
         own = house_tradition(character)
-        named = own.virtues if own is not None else []
         points, flaw, held, missing, free = 0, 0, [], [], set()
-        for side, tier, is_hermetic, what, label in (
-            (
-                "Virtue",
-                "Minor",
-                True,
-                "a free Minor Hermetic Virtue",
-                "a Minor Hermetic Virtue",
-            ),
-            (
-                "Virtue",
-                "Major",
-                False,
-                "a free Major non-Hermetic Virtue",
-                "a Major non-Hermetic Virtue",
-            ),
-            (
-                "Flaw",
-                "Major",
-                True,
-                "the compulsory Major Hermetic Flaw",
-                "the compulsory Major Hermetic Flaw",
-            ),
-        ):
-
-            def fits(
-                e: VirtueFlawDef,
-                side: str = side,
-                tier: str = tier,
-                is_hermetic: bool = is_hermetic,
-            ) -> bool:
-                return e.side == side and e.tier == tier and hermetic(e) == is_hermetic
-
-            wanted = next((v for v in named if v in by_id and fits(by_id[v])), None)
-            if wanted is None:
-                index = first(fits)
-            else:
-                index = first(lambda e, w=wanted: e.id == w)
+        for pick in _house_slot_picks(character, books):
+            slot, wanted, index = pick.slot, pick.wanted, pick.index
             if index is not None:
-                if side == "Flaw":
+                if slot.side == "Flaw":
                     flaw = 3
                 else:
-                    points += 3 if tier == "Major" else 1
-                held.append(label)
+                    points += 3 if slot.tier == "Major" else 1
+                held.append(slot.held_label)
                 free.add(index)
             elif wanted is not None and own is not None:
                 name = re.sub(r"\{(\w+)\}", lambda m: m[1].title(), by_id[wanted].name)
-                missing.append(f"{name} ({what}, from the {own.name})")
+                missing.append(f"{name} ({slot.owed_text}, from the {own.name})")
             else:
-                missing.append(what)
+                missing.append(slot.owed_text)
         return HouseBenefit(points, flaw, tuple(held), tuple(missing), frozenset(free))
     return HouseBenefit()
+
+
+@dataclass(frozen=True)
+class HouseSlotPick:
+    """A slot, the entry the magus's tradition names for it, and the index
+    of the entry counted in it (None: none)."""
+
+    slot: HouseSlot
+    wanted: str | None
+    index: int | None
+
+
+def _house_slot_picks(
+    character: Character, books: Collection[str] | None
+) -> list[HouseSlotPick]:
+    by_id = catalog.load_virtue_flaw_catalog_by_id()
+    own = house_tradition(character)
+    named = own.virtues if own is not None else []
+    found = []
+    for slot in HOUSE_SLOTS:
+
+        def fits(e: VirtueFlawDef, slot: HouseSlot = slot) -> bool:
+            return house_slot_fits(e, slot, books)
+
+        wanted = next((v for v in named if v in by_id and fits(by_id[v])), None)
+        index = next(
+            (
+                i
+                for i, vf in enumerate(character.virtues_flaws)
+                if vf.vf_id in by_id
+                and (vf.vf_id == wanted if wanted else fits(by_id[vf.vf_id]))
+            ),
+            None,
+        )
+        found.append(HouseSlotPick(slot, wanted, index))
+    return found
+
+
+def house_slot_indices(
+    character: Character, *, books: Collection[str] | None
+) -> dict[HouseSlotKey, int | None]:
+    """The index of the entry counted in each Ex Miscellanea slot, by the
+    slot's key (None: the slot is empty), with `books` in play."""
+    return {p.slot.key: p.index for p in _house_slot_picks(character, books)}
 
 
 def house_tradition(character: Character) -> TraditionDef | None:
@@ -486,13 +589,15 @@ def _with_crown(benefit: HouseBenefit, character: Character) -> HouseBenefit:
     )
 
 
-def free_benefit(character: Character) -> HouseBenefit:
-    """The Virtues a character has free at creation, outside the
-    balance: a magus's from the House, a hedge wizard's from the
-    tradition, a crowned Slavic, Magyar or Vlach king's Shapeshifter;
-    the Flaws an animal holds free."""
+def free_benefit(
+    character: Character, *, books: Collection[str] | None
+) -> HouseBenefit:
+    """The Virtues a character has free at creation, with `books` in
+    play (None: every book), outside the balance: a magus's from the
+    House, a hedge wizard's from the tradition, a crowned Slavic, Magyar
+    or Vlach king's Shapeshifter; the Flaws an animal holds free."""
     if character.type == "magus":
-        return house_benefit(character)
+        return house_benefit(character, books=books)
     if animal_grogs.is_animal(character):
         return animal_benefit(character)
     return _with_crown(tradition_benefit(character), character)
@@ -501,14 +606,17 @@ def free_benefit(character: Character) -> HouseBenefit:
 DEVIL_CHILD, DEVIL_CHILD_POINTS = "vf_devil_child", 3
 
 
-def virtue_allowance(character: Character, flaw_points: int) -> tuple[int, int]:
-    """The (fewest, most) Virtue points the character's Flaw points allow:
+def virtue_allowance(
+    character: Character, flaw_points: int, *, books: Collection[str] | None
+) -> tuple[int, int]:
+    """The (fewest, most) Virtue points the character's Flaw points allow
+    with `books` in play (None: every book):
     equal for most; a magus adds the free House Virtue held (and Ex
     Miscellanea's compulsory Flaw pays for nothing); a Mythic Companion
     gets 2 per Flaw point plus the free Minor Virtue, up to 21 (fewer is
     allowed, just unspent)."""
     if character.type == "magus":
-        house = house_benefit(character)
+        house = house_benefit(character, books=books)
         points = flaw_points - house.flaw_points + house.virtue_points
         return points, points
     if character.type == "mythic companion":
@@ -555,9 +663,10 @@ def _count(count: int, limit: int) -> str:
 def virtue_flaw_checks(saga: Saga, record: Record) -> list[Check]:
     assert isinstance(record, Character)
     t = tally(record)
+    books = sourcebooks.saga_books(saga)
     return [
-        *_budget_checks(record, t),
-        *_flaw_limit_checks(record, t),
+        *_budget_checks(record, t, books),
+        *_flaw_limit_checks(record, t, books),
         *_social_status_checks(record, t),
         *_gift_checks(record, t),
         *_personality_and_taint_checks(record, t),
@@ -679,10 +788,12 @@ def _exclusion_checks(character: Character) -> list[Check]:
     return found
 
 
-def _budget_checks(character: Character, t: VirtueFlawTally) -> list[Check]:
+def _budget_checks(
+    character: Character, t: VirtueFlawTally, books: Collection[str] | None
+) -> list[Check]:
     """Virtue points against Flaw points, and the House's free Virtue or
     compulsory Flaw."""
-    fewest, most = virtue_allowance(character, t.flaw_points)
+    fewest, most = virtue_allowance(character, t.flaw_points, books=books)
     if character.type == "mythic companion":
         found = [
             _check(
@@ -703,7 +814,7 @@ def _budget_checks(character: Character, t: VirtueFlawTally) -> list[Check]:
                 )
             )
         return found
-    house = free_benefit(character)
+    house = free_benefit(character, books=books)
     free = f" (free from {house.giver}: {', '.join(house.held)})" if house.held else ""
     found = [
         _check(
@@ -733,10 +844,12 @@ def _budget_checks(character: Character, t: VirtueFlawTally) -> list[Check]:
     return found
 
 
-def _flaw_limit_checks(character: Character, t: VirtueFlawTally) -> list[Check]:
+def _flaw_limit_checks(
+    character: Character, t: VirtueFlawTally, books: Collection[str] | None
+) -> list[Check]:
     """How many Flaw points and Minor Flaws; a grog's no Majors."""
     # Ex Miscellanea's compulsory Flaw is on top of the normal allowance.
-    counted_flaws = t.flaw_points - house_benefit(character).flaw_points
+    counted_flaws = t.flaw_points - house_benefit(character, books=books).flaw_points
     most_points = max_flaw_points(character)
     most_minor = max_minor_flaws(character)
     found = [

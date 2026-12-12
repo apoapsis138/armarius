@@ -1,0 +1,1 @@
+**Add the House Virtues.** A magus of Ex Miscellanea with no tradition picks the House's free Minor Hermetic Virtue, Major non-Hermetic Virtue and Major Hermetic Flaw in one form on the Concept step, each row offering only what fits. With Houses of Hermes: Societates in play, Wealthy no longer counts as the free Major Virtue.

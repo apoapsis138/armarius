@@ -589,9 +589,10 @@ class _Adder:
         *,
         in_play: bool = False,
         category: str | None = None,
+        fits: Callable[[VirtueFlawDef], bool] | None = None,
     ):
         self.saga, self.owner, self.side = saga, owner, side
-        self.category = category
+        self.category, self.fits = category, fits
         books = sourcebooks.saga_books(saga)
         self.chooser = (
             VirtueFlawChooser.for_familiar(owner, books)
@@ -606,7 +607,9 @@ class _Adder:
             self.chooser = replace(self.chooser, grog=False)
 
     def _in_category(self, entry: VirtueFlawDef) -> bool:
-        return self.category is None or vf_change.in_category(entry, self.category)
+        return (
+            self.category is None or vf_change.in_category(entry, self.category)
+        ) and (self.fits is None or self.fits(entry))
 
     def instance_refusal(self, instance: VirtueFlawInstance) -> str:
         """Why the owner can't take `instance`, from their own scores
@@ -744,12 +747,14 @@ def choose_virtue_flaw(
     *,
     in_play: bool = False,
     category: str | None = None,
+    fits: Callable[[VirtueFlawDef], bool] | None = None,
 ) -> Choose:
     """Choose a Virtue or Flaw (`side`; None: either) `character` could
     take, asking for anything it names, for a form field (nothing is
     taken). `in_play`: one gained during the saga, which a grog may have
-    Major; `category`: only entries of that type ("Social Status")."""
-    adder = _Adder(saga, character, side, in_play=in_play, category=category)
+    Major; `category`: only entries of that type ("Social Status"); `fits`:
+    only entries it accepts."""
+    adder = _Adder(saga, character, side, in_play=in_play, category=category, fits=fits)
     what = category or side or "Virtue or Flaw"
     return Choose(
         f"Choose the {what}",
