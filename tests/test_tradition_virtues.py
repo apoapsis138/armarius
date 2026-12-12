@@ -55,8 +55,8 @@ def test_the_details_list_what_joining_adds_and_what_is_suggested():
         "• Mythic Herbalism\n• Root-Cutter\n• Deficient Technique\n"
         "• Minor Magical Focus\n\n"
         "Suggested, choose one\n"
-        "• Soft-Hearted\n• Noncombatant\n• Vow\n\n"
-        "Suggested Virtues are never added."
+        "• Soft-Hearted\n• Noncombatant\n• Vow (Pacifism)\n\n"
+        "Suggested Virtues and Flaws are not automatically added to the character."
     )
 
 
@@ -76,7 +76,24 @@ def test_a_tradition_that_adds_nothing_says_so():
     detail = _detail(
         saga, Character(id="c", name="A", type="companion"), "trad_debterah"
     )
-    assert "\n\nJoining adds nothing\n\nSuggested\n• Clerk\n" in detail
+    assert "\n\nJoining adds nothing\n\n" in detail
+
+
+def test_suggested_virtues_show_their_choose_one_groups_and_specs():
+    # Without Realms of Power: The Divine a debtera should have Clerk or
+    # Educated, Enchanting Music, and Sense Holiness/Unholiness or Wise One:
+    # Lands of the Nile p. 114.
+    saga = offer_only(Saga(id="s", name="S"), "trad_debterah")
+    detail = _detail(
+        saga, Character(id="c", name="A", type="companion"), "trad_debterah"
+    )
+    assert detail.endswith(
+        "\n\nJoining adds nothing\n\n"
+        "Suggested, choose one\n• Clerk\n• Educated\n\n"
+        "Suggested\n• Enchanting Music\n\n"
+        "Suggested, choose one\n• Sense Holiness and Unholiness\n• Wise One\n\n"
+        "Suggested Virtues and Flaws are not automatically added to the character."
+    )
 
 
 def test_a_gifted_members_opening_virtues_are_part_of_what_joining_adds():

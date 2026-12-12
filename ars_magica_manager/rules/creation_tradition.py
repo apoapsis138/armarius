@@ -202,7 +202,7 @@ def _gave(character: Character, t: TraditionDef) -> list[str]:
     scripts = t.initiation.scripts if t.initiation is not None else []
     return [
         *_membership_virtues(character, t),
-        *t.suggested_virtues,
+        *t.suggested_ids,
         *(s.virtue for s in scripts if s.virtue),
     ]
 
@@ -228,7 +228,7 @@ def leave_list(character: Character, left: list[str], kept: list[str]) -> list[s
         v
         for i in kept
         if (t := by_id.get(i))
-        for v in (*_membership_virtues(character, t), *t.suggested_virtues)
+        for v in (*_membership_virtues(character, t), *t.suggested_ids)
     }
     needed |= _held_anyway(character)
     held = dict.fromkeys(vf.vf_id for vf in character.virtues_flaws)
@@ -240,12 +240,9 @@ def only_suggested(character: Character, left: list[str]) -> set[str]:
     them gave: joining never added it, so leaving offers it unticked."""
     by_id = catalog.load_tradition_catalog_by_id()
     left_defs = [t for i in left if (t := by_id.get(i))]
-    suggested = {v for t in left_defs for v in t.suggested_virtues}
+    suggested = {v for t in left_defs for v in t.suggested_ids}
     given = {
-        v
-        for t in left_defs
-        for v in _gave(character, t)
-        if v not in t.suggested_virtues
+        v for t in left_defs for v in _gave(character, t) if v not in t.suggested_ids
     }
     return suggested - given
 

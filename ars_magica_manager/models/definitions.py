@@ -30,7 +30,7 @@ from .common import (
 )
 from .holdings import GEAR_QUALITIES
 from .laboratory import LAB_SPECIALIZATIONS
-from .traits import CONDITION, SpellEffect
+from .traits import CONDITION, SpellEffect, VirtueFlawInstance
 
 #: The Choices a Virtue or Flaw may leave blank (`forms.virtue.OPTIONAL_PARAMS`
 #: has their labels): a quick form need not ask for them.
@@ -1060,11 +1060,10 @@ class TraditionDef:
     favored: list[str] = field(default_factory=list)
     #: The Virtues (catalog ids) membership requires or gives free.
     virtues: list[str] = field(default_factory=list)
-    #: The Virtues and Flaws (catalog ids) the book only suggests for a
-    #: member: shown before joining, never added. `suggested_choose_one`
-    #: when the book asks for one of them.
-    suggested_virtues: list[str] = field(default_factory=list)
-    suggested_choose_one: bool = False
+    #: The Virtues and Flaws the book only suggests for a member, in
+    #: groups, each instance's vf_id with any params ("Vow (Pacifism)"): a
+    #: group of several is one to choose. Shown before joining, never added.
+    suggested_virtues: list[list[VirtueFlawInstance]] = field(default_factory=list)
     #: Seasons a year its members spend on their own work, and the xp
     #: they get from that work; 0 when the book sets none.
     working_seasons: int = 0
@@ -1132,9 +1131,18 @@ class TraditionDef:
         """The chapter's title."""
         return self.chapter or self.name
 
+    @property
+    def suggested_ids(self) -> list[str]:
+        """The catalog ids of what the book only suggests, every group's."""
+        return [vf.vf_id for group in self.suggested_virtues for vf in group]
+
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> TraditionDef:
         d = known_fields(cls, data)
+        d["suggested_virtues"] = [
+            [VirtueFlawInstance.from_dict(vf) for vf in group]
+            for group in d.get("suggested_virtues") or []
+        ]
         d["training"] = TraditionTraining.from_dict(d.get("training") or {})
         d["casting"] = [CastingRule.from_dict(c) for c in d.get("casting") or []]
         d["defenses"] = {

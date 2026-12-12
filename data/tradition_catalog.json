@@ -11651,11 +11651,12 @@
         "vf_minor_magical_focus"
       ],
       "suggested_virtues": [
-        "vf_soft_hearted",
-        "vf_noncombatant",
-        "vf_vow"
+        [
+          {"vf_id": "vf_soft_hearted"},
+          {"vf_id": "vf_noncombatant"},
+          {"vf_id": "vf_vow", "params": {"detail": "Pacifism"}}
+        ]
       ],
-      "suggested_choose_one": true,
       "social_status": "vf_hermetic_magus",
       "hermetic": "house",
       "notes": "Package: Mythic Herbalism, Root-Cutter, Deficient Technique (Perdo), and a Minor Magical Focus (Healing), with one of Soft-Hearted, Noncombatant or Vow (Pacifism). All have some Medicine, Chirurgy or Profession: Apothecary. Common choices: Puissant or Affinity with Creo, Corpus or Mythic Herbalism; Cyclic Magic (seasons); Purifying Touch. Brewing needs no lab, takes Ease Factor / 3 days, +1 Ease Factor per extra dose (+3 for a contact poison); products spoil after a season. The Ease Factor table (3 to 24) sets what a healing draught, poison or physical tonic does.",
@@ -15494,7 +15495,7 @@
         "vf_entreat_the_realm_powers"
       ],
       "suggested_virtues": [
-        "vf_slow_caster"
+        [{"vf_id": "vf_slow_caster"}]
       ],
       "notes": "Built as Cunning Folk (Hedge Magic RE learned magicians: Mythic Herbalism and Entreat the Faerie Powers); a member should take Slow Caster, since they draw rather than speak. A permanent tattoo or inscription (ahadjam) replaces chartae and amulets: it works when uncovered, until its charges or Duration end, then fades. Lab Totals use Craft: Tattoo for Artes Liberales, and may add Design & Inscription bonuses up to Craft: Tattoo. Rare Gifted inenden craftsmen work the same way with leather and metal amulets (Laboratory Magician, No Text Casting).",
       "training": {
@@ -16592,7 +16593,7 @@
         "vf_primitive_tradition"
       ],
       "suggested_virtues": [
-        "vf_skinchanger"
+        [{"vf_id": "vf_skinchanger"}]
       ],
       "working_seasons": 2,
       "working_xp": 15,
@@ -22940,11 +22941,9 @@
         "Invocation"
       ],
       "suggested_virtues": [
-        "vf_clerk",
-        "vf_educated",
-        "vf_enchanting_ability",
-        "vf_sense_holiness_and_unholiness",
-        "vf_wise_one"
+        [{"vf_id": "vf_clerk"}, {"vf_id": "vf_educated"}],
+        [{"vf_id": "vf_enchanting_ability", "params": {"ability": "Music"}}],
+        [{"vf_id": "vf_sense_holiness_and_unholiness"}, {"vf_id": "vf_wise_one"}]
       ],
       "notes": "Lands of the Nile p. 114. A holy societas founded on Saint Yared's chants (his five books are a summa of Organization Lore: Ethiopian Church, Level 5, Quality 8); The societas has members in both the Christian and the Falasha Jewish communities, and Falasha kahens are often debterah before becoming rabbis: a member takes Theology: Christian or Theology: Judaism, whichever his faith. Their Holy Methods and Powers and Craft Amulets are Realms of Power: The Divine's (pp. 34-50, 137). Without that book, give one Clerk or Educated, Enchanting Music, and Sense Holiness and Unholiness or Wise One (with Wise One, some Divine and Infernal Lore); such a debtera has no exorcism of his own beyond leading ceremonies in a church's Divine aura, which its tabot and forest gather.",
       "training": {

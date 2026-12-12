@@ -1,0 +1,1 @@
+**Choose tradition shows suggested Virtues as the book groups them.** Each group to pick one from has its own Suggested, choose one heading, and the book's spec follows the name: the Debterah suggest Clerk or Educated, Enchanting Music, and Sense Holiness and Unholiness or Wise One (Lands of the Nile p. 114), and the Pharmacopoeians' Vow is Vow (Pacifism).
