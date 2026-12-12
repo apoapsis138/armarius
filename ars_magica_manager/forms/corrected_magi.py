@@ -23,9 +23,9 @@ MAGUS_KEY = "magus-"
 #: A book's Select all is keyed by this and the book's place in the list.
 SELECT_KEY = "select-"
 WARNING = (
-    "These magi came from content packs that now build them by the "
-    "creation rules. Converting one swaps your saga's copy for the corrected "
-    "magus: seasons played, XP spent, Warping, items and your own edits on "
+    "These magi, companions and grogs came from content packs that now "
+    "build them by the creation rules. Converting one swaps your saga's copy "
+    "for the corrected version: seasons played, XP spent, Warping, items and your own edits on "
     "that copy are not carried over. The old copy is kept, out of the "
     "covenant, as “Name (before correction)”. Converting can't be undone."
 )
@@ -116,7 +116,7 @@ def offer(saga: Saga, offered: Sequence[Corrected]) -> Confirm:
         return []
 
     one = len(offered) == 1
-    count = "There is 1 magus" if one else f"There are {len(offered)} magi"
+    count = "There is 1 NPC" if one else f"There are {len(offered)} NPCs"
     question = (
         f"{WARNING}\n\n{count} from "
         f"{_plural(len(_books(offered)), 'book')} that {'isn' if one else 'aren'}'t current. "

@@ -85,7 +85,7 @@ def test_the_offer_asks_to_convert_all_or_pick_saying_how_many(saga: Saga):
     dialog = shown[0]
     assert dialog.windowTitle() == TITLE
     text = dialog.question
-    assert "There are 2 magi from 1 book that aren't current." in text
+    assert "There are 2 NPCs from 1 book that aren't current." in text
     assert "can't be undone" in text
     assert [b.text() for b in dialog.others] == [DONT_ASK, PICK]
 
