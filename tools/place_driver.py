@@ -36,7 +36,7 @@ from ars_magica_manager.forms.more import registry
 from ars_magica_manager.gui import window as w
 from ars_magica_manager.gui.editing import Section
 from ars_magica_manager.gui.forms import ask_question
-from ars_magica_manager.gui.hosting import HostingWindow
+from ars_magica_manager.gui.hosting import HostingWindow, RailPages
 from ars_magica_manager.gui.widgets import Codex
 from ars_magica_manager.models import Saga
 
@@ -53,10 +53,14 @@ def _settle() -> None:
         QApplication.processEvents()
 
 
-def section_title(section: Section) -> str:
-    """A section's title, any count after it (in brackets, or after a
-    "·") left off."""
-    return re.split(r" \(|\s+·\s+", section.title, maxsplit=1)[0].strip()
+#: Where a shown title's count or qualifier starts: in brackets, or after a "·".
+_SUFFIX = re.compile(r" \(|\s+·\s+")
+
+
+def _bare_title(title: str) -> str:
+    """A tab's or section's title with any count or qualifier left off, so
+    "Effects and Items (Vitkir)" and "Seats · 2" match the Trail's words."""
+    return _SUFFIX.split(title, maxsplit=1)[0].strip()
 
 
 def button_label(button: QAbstractButton) -> str:
@@ -157,11 +161,25 @@ class Desktop:
             raise pr.NotFound(f"a {page} page was asked for, a {shown} page opened")
 
     def open_tab(self, title: str) -> None:
+        if isinstance(self.surface, HostingWindow):
+            self._open_rail_tab(self.surface.tabs, title)
+            return
         codex = self._codex()
         chapters = codex.chapters()
         if title not in chapters:
             raise pr.NotFound(f"no tab {title!r} among {', '.join(chapters)}")
         codex.open_chapter(title)
+        _settle()
+
+    def _open_rail_tab(self, tabs: RailPages, title: str) -> None:
+        if not tabs.isEnabled():
+            raise pr.NotFound("the hosting window's tabs are switched off")
+        names = [
+            _bare_title(tabs.rail.item(i).text()) for i in range(tabs.rail.count())
+        ]
+        if _bare_title(title) not in names:
+            raise pr.NotFound(f"no tab {title!r} among {', '.join(names)}")
+        tabs.setCurrentIndex(names.index(_bare_title(title)))
         _settle()
 
     def _chapter_sections(self) -> list[Section]:
@@ -183,9 +201,9 @@ class Desktop:
         for chapter in codex.chapters():
             codex.open_chapter(chapter)
             _settle()
-            sections = self._chapter_sections()
-            if title in [section_title(s) for s in sections]:
-                _scroll_to(_section(sections, title))
+            found = _find_section(self._chapter_sections(), title)
+            if found is not None:
+                _scroll_to(found)
                 _settle()
                 return
         raise pr.NotFound(
@@ -312,11 +330,7 @@ class Desktop:
     def open_hosting(self) -> None:
         self.window.open_hosting()
         _settle()
-        shown = [
-            w
-            for w in QApplication.topLevelWidgets()
-            if isinstance(w, HostingWindow) and w.isVisible()
-        ]
+        shown = [w for w in self.window.findChildren(HostingWindow) if w.isVisible()]
         if not shown:
             raise pr.NotFound("the hosting window didn't open")
         self.surface = shown[0]
@@ -332,12 +346,19 @@ class Desktop:
         picture.save(str(self.picture))
 
 
+def _find_section(sections: Sequence[Section], title: str) -> Section | None:
+    """The section titled `title` among `sections`, or None."""
+    wanted = _bare_title(title)
+    return next((s for s in sections if _bare_title(s.title) == wanted), None)
+
+
 def _section(sections: Sequence[Section], title: str) -> Section:
     """The section titled `title` among `sections`."""
-    titles = [section_title(s) for s in sections]
-    if title not in titles:
-        raise pr.NotFound(f"no section {title!r} among {', '.join(titles)}")
-    return sections[titles.index(title)]
+    found = _find_section(sections, title)
+    if found is None:
+        titles = ", ".join(_bare_title(s.title) for s in sections)
+        raise pr.NotFound(f"no section {title!r} among {titles}")
+    return found
 
 
 def _scroll_to(found: QWidget) -> None:

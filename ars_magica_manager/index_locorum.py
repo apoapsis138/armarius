@@ -10592,13 +10592,12 @@ PLACES: tuple[Place, ...] = (
         help="close-chapter",
     ),
     Place(
-        trail=("Sagas", "Saga", "Neighbour", "Combat Options"),
+        trail=("Sagas", "Saga", "Fight", "Combat Options"),
         kind=DIALOG,
         key="combat-options",
         name="Combat Options",
         feature="Orbis",
         help="combat-options",
-        condition="on a lord",
     ),
     Place(
         trail=("Sagas", "Saga", "Neighbour", "Cross the Threshold"),
@@ -10871,12 +10870,13 @@ PLACES: tuple[Place, ...] = (
         help="sieges",
     ),
     Place(
-        trail=("Sagas", "Saga", "Siege", "Discipline, Morale and rallying"),
+        trail=("Sagas", "Saga", "Fight", "Discipline, Morale and rallying"),
         kind=DIALOG,
         key="group-morale",
         name="Discipline, Morale and rallying",
         feature="Orbis",
         help="group-morale",
+        condition="with the Morale and Discipline rules on",
     ),
     Place(
         trail=("Sagas", "Saga", "Siege", "Siege Actions"),
