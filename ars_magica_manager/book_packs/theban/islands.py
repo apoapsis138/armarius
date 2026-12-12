@@ -2836,7 +2836,7 @@ PROFILES: dict[str, Profile] = {
             "Etiquette": (3, "the imperial court"),
             "Code of Hermes": (5, "the polity"),
         },
-        virtues=["Archieunuch", "Dutybound", "Driven (Minor)", "Social Handicap"],
+        virtues=["Dutybound", "Driven (Minor)", "Social Handicap"],
         native=GREEK,
     ),
     "caterina": P(

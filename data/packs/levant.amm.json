@@ -7985,7 +7985,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_robed_in_angelic_beauty",
@@ -7993,7 +7993,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_mercury_s_blessing",
@@ -8001,7 +8001,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_determine_the_location_of_the_absent_volume",
@@ -8009,7 +8009,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_subtle_taste_of_poison_and_purity",
@@ -8017,7 +8017,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sailor_s_foretaste_of_the_morrow",
@@ -8025,7 +8025,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_whole_from_the_part",
@@ -8044,7 +8044,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_converse_with_plant_and_tree",
@@ -8052,7 +8052,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_words_of_the_flickering_flame",
@@ -8060,7 +8060,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_prying_eyes",
@@ -8068,7 +8068,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_scent_of_loose_purses",
@@ -8087,7 +8087,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_wisdom_of_sleep",
@@ -8095,7 +8095,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_a_song_of_all_these_faerie_places",
@@ -8114,7 +8114,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_succubus_s_trick",
@@ -8122,7 +8122,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clarion_call_of_the_warhorse",
@@ -8130,7 +8130,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clear_breath_of_the_consummate_liar",
@@ -8138,7 +8138,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_wound_that_weeps",
@@ -8146,7 +8146,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_black_whisper",
@@ -8154,7 +8154,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_chastise_the_unruly_fiend",
@@ -8162,7 +8162,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_stillness_of_the_dead",
@@ -8170,7 +8170,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_aura_of_inconsequence",
@@ -8178,7 +8178,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_distillation_of_the_purest_stream",
@@ -8186,7 +8186,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -8753,7 +8753,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_crest_of_the_earth_wave",
@@ -8761,7 +8761,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_earth_shock",
@@ -8769,7 +8769,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_earth_split_asunder",
@@ -8777,7 +8777,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wall_of_protecting_stone",
@@ -8785,7 +8785,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_circling_winds_of_protection",
@@ -8793,7 +8793,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_charge_of_the_angry_winds",
@@ -8801,7 +8801,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_wrath_of_allah",
@@ -8809,7 +8809,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_breaking_the_perpetual_drought",
@@ -8817,7 +8817,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_parting_of_the_waves",
@@ -8825,7 +8825,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_pull_of_the_watery_grave",
@@ -8833,7 +8833,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clouds_of_rain_and_thunder",
@@ -8841,7 +8841,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_incantation_of_lightning",
@@ -8849,7 +8849,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wings_of_the_soaring_wind",
@@ -8857,7 +8857,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_gathering_of_the_stormy_might",
@@ -8865,7 +8865,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_pull_of_the_skybound_winds",
@@ -8873,7 +8873,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_chirurgeon_s_healing_touch",
@@ -8881,7 +8881,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_sight_of_the_true_form_25",
@@ -8889,7 +8889,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_seven_league_stride",
@@ -8897,7 +8897,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_arc_of_fiery_ribbons",
@@ -8905,7 +8905,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ball_of_abysmal_flame",
@@ -8913,7 +8913,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_circle_of_encompassing_flame",
@@ -8921,7 +8921,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_burst_of_the_sweeping_flames",
@@ -8929,7 +8929,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ward_against_heat_and_flames",
@@ -8937,7 +8937,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_conjuring_the_mystic_tower",
@@ -8945,7 +8945,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_creeping_chasm",
@@ -8953,7 +8953,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_change_the_river_s_path",
@@ -8961,7 +8961,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_fulgurous_orb",
@@ -8969,7 +8969,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_travelling_thistledown",
@@ -8977,7 +8977,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_call_aeolus_servants",
@@ -8985,7 +8985,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_prison_of_the_zephyrs",
@@ -8993,7 +8993,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_breath_of_vulcan",
@@ -9001,7 +9001,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_curse_of_the_attraction_of_the_fire",
@@ -9009,7 +9009,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_gift_of_the_bear_s_fortitude",
@@ -9017,7 +9017,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_voice_of_the_lake",
@@ -9025,7 +9025,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_eyes_of_the_bat",
@@ -9033,7 +9033,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_heat_of_hell_s_impending_doom",
@@ -9041,7 +9041,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_stone_tell_of_the_mind_that_sits",
@@ -9049,7 +9049,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sense_the_feet_that_tread_the_earth",
@@ -9057,7 +9057,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [
@@ -9904,7 +9904,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_thoughts_within_babble",
@@ -9912,7 +9912,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_opening_the_tome_of_the_animal_s_mind",
@@ -9920,7 +9920,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_viper_s_gaze",
@@ -9928,7 +9928,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_panic_of_the_trembling_heart",
@@ -9936,7 +9936,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_trust_of_childlike_faith",
@@ -9944,7 +9944,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_calm_the_motion_of_the_heart",
@@ -9952,7 +9952,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_confusion_of_the_numb_will",
@@ -9960,7 +9960,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_full_health_of_beast_and_bird",
@@ -9968,7 +9968,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_soothe_pains_of_the_beast",
@@ -9976,7 +9976,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_weaver_s_trap_of_webs",
@@ -9984,7 +9984,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_hunter_s_sense",
@@ -9992,7 +9992,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_beast_remade",
@@ -10000,7 +10000,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_cripple_the_howling_wolf",
@@ -10008,7 +10008,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_panic_of_the_elephant_s_mouse",
@@ -10016,7 +10016,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_gentle_beast",
@@ -10024,7 +10024,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_circle_of_beast_warding",
@@ -10032,7 +10032,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_commanding_the_harnessed_beast",
@@ -10040,7 +10040,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_chirurgeon_s_healing_touch",
@@ -10048,7 +10048,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_sight_of_the_true_form_25_2",
@@ -10056,7 +10056,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_whispers_through_the_black_gate",
@@ -10064,7 +10064,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_inexorable_search",
@@ -10072,7 +10072,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shape_of_the_woodland_prowler",
@@ -10080,7 +10080,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_strings_of_the_unwilling_marionette",
@@ -10088,7 +10088,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_gift_of_the_bear_s_fortitude",
@@ -10096,7 +10096,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_cloak_of_black_feathers",
@@ -10104,7 +10104,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_steed_of_vengeance",
@@ -10112,7 +10112,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_transformation_of_the_ravenous_beast_to_the_torpid_toad",
@@ -10120,7 +10120,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_curse_of_circe",
@@ -10128,7 +10128,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_mind_of_the_beast",
@@ -10136,7 +10136,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_blessing_of_antaeus_fortitude",
@@ -10144,7 +10144,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_gift_of_the_buoyant_gosling",
@@ -10152,7 +10152,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_humility_of_the_vanquished_knight",
@@ -10160,7 +10160,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_preternatural_growth_and_shrinking",
@@ -10168,7 +10168,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shape_of_the_barnyard_creeper",
@@ -10176,7 +10176,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shape_of_the_spotted_stalker",
@@ -10184,7 +10184,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_from_cat_to_cat",
@@ -10192,7 +10192,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [
@@ -11509,7 +11509,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_creeping_oil",
@@ -11517,7 +11517,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_pull_of_the_skybound_winds",
@@ -11525,7 +11525,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_a_limb_bereft",
@@ -11533,7 +11533,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_weaver_s_trap_of_threads",
@@ -11541,7 +11541,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_palm_of_flame",
@@ -11565,7 +11565,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_false_window",
@@ -11573,7 +11573,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_mental_characteristic_of_the_followers",
@@ -11581,7 +11581,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sword_from_the_unseen_scabbard",
@@ -11589,7 +11589,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_phantom_gift",
@@ -11597,7 +11597,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_evaluate_the_facing_opponent",
@@ -11605,7 +11605,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shadows_of_the_fires_past",
@@ -11613,7 +11613,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_betraying_whispers_of_the_jealous_mind",
@@ -11621,7 +11621,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_trapping_the_fire",
@@ -11629,7 +11629,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_unmake_this_cloth",
@@ -11637,7 +11637,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_comfort_of_the_drenched_traveler",
@@ -11645,7 +11645,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_be_rid_the_tell_tale_smoke",
@@ -11653,7 +11653,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_evisceration_of_a_thousand_knives",
@@ -11661,7 +11661,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wizard_s_autumn",
@@ -11669,7 +11669,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_extinguish_the_abhorrent_flame",
@@ -11693,7 +11693,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_veil_of_invisibility",
@@ -11701,7 +11701,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_enchantment_of_detachment",
@@ -11709,7 +11709,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_obliteration_of_the_metallic_barrier",
@@ -11717,7 +11717,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_chastise_the_unruly_fiend",
@@ -11725,7 +11725,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_a_day_s_worth_of_spinning",
@@ -11733,7 +11733,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_tower_of_whirling_water",
@@ -11741,7 +11741,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wind_at_the_back",
@@ -11749,7 +11749,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_despair_of_the_quivering_manacles",
@@ -11757,7 +11757,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_repel_the_wooden_shafts",
@@ -11765,7 +11765,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_light_shaft_of_the_night",
@@ -11789,7 +11789,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_captive_voice",
@@ -11797,7 +11797,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sinister_road",
@@ -11805,7 +11805,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_autodictation",
@@ -11813,7 +11813,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -12382,7 +12382,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_ear_for_distant_voices",
@@ -12390,7 +12390,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_summoning_the_distant_image",
@@ -12398,7 +12398,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_discern_the_images_of_truth_and_falsehood_30",
@@ -12406,7 +12406,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_peering_into_the_mortal_mind",
@@ -12414,7 +12414,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_thoughts_within_babble",
@@ -12422,7 +12422,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_chirurgeon_s_healing_touch",
@@ -12430,7 +12430,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_whispers_through_the_black_gate",
@@ -12438,7 +12438,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_inexorable_search",
@@ -12446,7 +12446,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_lifting_the_dangling_puppet",
@@ -12454,7 +12454,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_panic_of_the_trembling_heart",
@@ -12462,7 +12462,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_emotion_of_reversed_intentions",
@@ -12470,7 +12470,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_trust_of_childlike_faith",
@@ -12478,7 +12478,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_aura_of_rightful_authority",
@@ -12486,7 +12486,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [
@@ -13127,7 +13127,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_shroud_magic_25",
@@ -13135,7 +13135,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_eyes_of_the_eons",
@@ -13143,7 +13143,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_miner_s_keen_eye",
@@ -13151,7 +13151,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_subtle_shift_of_the_heart",
@@ -13159,7 +13159,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_emotion_of_reversed_intentions",
@@ -13167,7 +13167,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_posing_the_silent_question",
@@ -13175,7 +13175,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_whispers_through_the_black_gate",
@@ -13183,7 +13183,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_edge_of_the_razor",
@@ -13191,7 +13191,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sight_of_the_transparent_motive",
@@ -13199,7 +13199,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_weighing_the_turncoat_s_silver",
@@ -13207,7 +13207,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_disenchant_20",
@@ -13215,7 +13215,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_masking_the_odor_of_magic_20",
@@ -13223,7 +13223,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_thoughts_within_babble",
@@ -13231,7 +13231,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_gift_of_vigor",
@@ -13239,7 +13239,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_aura_of_rightful_authority",
@@ -13247,7 +13247,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_mastering_the_stolid_mundane",
@@ -13255,7 +13255,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wall_of_protecting_stone",
@@ -13263,7 +13263,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_circle_of_the_faerie_stone",
@@ -13271,7 +13271,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_peering_into_the_mortal_mind",
@@ -13279,7 +13279,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sense_the_magic_root",
@@ -13287,7 +13287,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sight_of_the_blossom_ears_of_the_oak",
@@ -13295,7 +13295,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_beguile_the_normal_mind",
@@ -13303,7 +13303,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wizard_s_sleeve_of_practical_tools",
@@ -13311,7 +13311,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_origin_of_the_ancient_object",
@@ -13319,7 +13319,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_stone_tell_of_the_mind_that_sits",
@@ -13327,7 +13327,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_watching_ward_30",
@@ -13335,7 +13335,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [
@@ -14207,7 +14207,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_arc_of_fiery_ribbons",
@@ -14215,7 +14215,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_pilum_of_fire",
@@ -14223,7 +14223,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_blade_of_the_virulent_flame",
@@ -14231,7 +14231,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_prison_of_flames",
@@ -14239,7 +14239,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_well_without_light",
@@ -14247,7 +14247,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_tremulous_vault_of_the_torch_s_flame",
@@ -14255,7 +14255,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_words_of_the_flickering_flame",
@@ -14263,7 +14263,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_leap_of_the_fire",
@@ -14271,7 +14271,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_burst_of_the_sweeping_flames",
@@ -14279,7 +14279,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ward_against_heat_and_flames",
@@ -14287,7 +14287,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_chirurgeon_s_healing_touch",
@@ -14295,7 +14295,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_panic_of_the_elephant_s_mouse",
@@ -14303,7 +14303,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_whispers_through_the_black_gate",
@@ -14311,7 +14311,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wizard_s_sidestep",
@@ -14319,7 +14319,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_panic_of_the_trembling_heart",
@@ -14327,7 +14327,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_gift_of_the_hero_s_strength",
@@ -14335,7 +14335,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_mighty_fling_of_the_menacing_knight",
@@ -14343,7 +14343,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_curse_of_the_attraction_of_the_fire",
@@ -14351,7 +14351,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_enlarging_the_distant_image",
@@ -14359,7 +14359,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_crystal_dart",
@@ -14367,7 +14367,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_eyes_of_the_serpent",
@@ -14375,7 +14375,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_cripple_the_howling_wolf",
@@ -14383,7 +14383,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_eyes_of_flame",
@@ -14391,7 +14391,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_severed_limb_made_whole",
@@ -14399,7 +14399,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_preternatural_growth_and_shrinking",
@@ -14407,7 +14407,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [
@@ -15110,7 +15110,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_loss_of_but_a_moment_s_memory",
@@ -15118,7 +15118,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_black_whisper",
@@ -15126,7 +15126,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_blessing_of_childlike_bliss",
@@ -15134,7 +15134,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_grip_of_the_choking_hand",
@@ -15142,7 +15142,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_wound_that_weeps",
@@ -15150,7 +15150,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_aura_of_rightful_authority",
@@ -15158,7 +15158,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_veil_of_invisibility",
@@ -15166,7 +15166,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_silence_of_the_smothered_sound",
@@ -15174,7 +15174,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_peering_into_the_mortal_mind",
@@ -15182,7 +15182,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_thoughts_within_babble",
@@ -15190,7 +15190,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_pain_of_the_wizard_s_gaze",
@@ -15198,7 +15198,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_spectacle_of_abject_terror",
@@ -15206,7 +15206,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_weighing_the_turncoat_s_silver",
@@ -15214,7 +15214,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_demon_s_eternal_oblivion_20",
@@ -15222,7 +15222,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_circular_ward_against_demons_15",
@@ -15230,7 +15230,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_inexorable_search",
@@ -15238,7 +15238,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_incantation_of_the_milky_eyes",
@@ -15246,7 +15246,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_chirurgeon_s_healing_touch",
@@ -15254,7 +15254,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_panic_of_the_elephant_s_mouse",
@@ -15262,7 +15262,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_whispers_through_the_black_gate",
@@ -15270,7 +15270,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_whispering_winds",
@@ -15278,7 +15278,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_ear_for_distant_voices",
@@ -15286,7 +15286,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_conjuration_of_the_indubitable_cold",
@@ -15294,7 +15294,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clenching_grasp_of_the_crushed_heart",
@@ -15302,7 +15302,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [
@@ -15970,7 +15970,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_footsteps_of_slippery_oil",
@@ -15978,7 +15978,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_air_s_ghostly_form",
@@ -15986,7 +15986,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_bestow_the_blessing_of_apollon",
@@ -16005,7 +16005,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_trap_of_the_entwining_vines",
@@ -16013,7 +16013,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_repel_winter_s_clutches",
@@ -16021,7 +16021,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_fooling_the_eye",
@@ -16029,7 +16029,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_rising_passion",
@@ -16048,7 +16048,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_touch_of_midas",
@@ -16056,7 +16056,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_kiss_of_the_enigma",
@@ -16064,7 +16064,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_hunter_s_sense",
@@ -16072,7 +16072,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_parental_inquisitiveness",
@@ -16080,7 +16080,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ear_of_truth",
@@ -16088,7 +16088,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sense_of_magical_power",
@@ -16096,7 +16096,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_succubus_s_trick",
@@ -16104,7 +16104,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clarion_call_of_the_warhorse",
@@ -16112,7 +16112,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_twist_of_the_tongue",
@@ -16120,7 +16120,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_breaking_the_captain_s_baton",
@@ -16128,7 +16128,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_panic_of_the_elephant_s_mouse",
@@ -16136,7 +16136,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_bridge_of_frost",
@@ -16144,7 +16144,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_walking_corpse",
@@ -16163,7 +16163,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_tangle_of_wood_and_thorns",
@@ -16171,7 +16171,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_light_shaft_of_the_night",
@@ -16179,7 +16179,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wizard_s_sidestep",
@@ -16187,7 +16187,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_call_to_slumber",
@@ -16195,7 +16195,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_forgiving_earth",
@@ -16203,7 +16203,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_a_day_s_grace",
@@ -16211,7 +16211,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -16729,7 +16729,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_the_invisible_eye_revealed_30",
@@ -16737,7 +16737,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_shell_of_opaque_mysteries_25",
@@ -16745,7 +16745,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_shell_of_false_determinations_25",
@@ -16753,7 +16753,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_spell_analysis",
@@ -16761,7 +16761,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sense_the_shadows_of_the_spheres",
@@ -16769,7 +16769,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sight_of_the_active_magics",
@@ -16777,7 +16777,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_shroud_magic_35",
@@ -16785,7 +16785,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_wizard_s_communion_35",
@@ -16793,7 +16793,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_mirror_of_opposition_form_35",
@@ -16801,7 +16801,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_wizard_s_boost_form_35",
@@ -16809,7 +16809,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_demon_s_eternal_oblivion_35",
@@ -16817,7 +16817,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_masking_the_odor_of_magic_35",
@@ -16825,7 +16825,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_aegis_of_the_hearth_35",
@@ -16833,7 +16833,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_circular_ward_against_demons_35",
@@ -16841,7 +16841,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_maintaining_the_demanding_spell_35",
@@ -16849,7 +16849,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_wind_of_mundane_silence_35",
@@ -16857,7 +16857,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_watching_ward_35",
@@ -16865,7 +16865,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wizard_s_focus",
@@ -16873,7 +16873,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_glimpse_through_the_mystic_veil",
@@ -16881,7 +16881,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_reveal_the_gift",
@@ -16889,7 +16889,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_warping_the_magical_veil",
@@ -16897,7 +16897,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_hammer_of_thaumaturgical_shattering",
@@ -16905,7 +16905,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wizard_s_wait",
@@ -16913,7 +16913,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_discern_the_images_of_truth_and_falsehood_30_2",
@@ -16921,7 +16921,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_summoning_the_distant_image",
@@ -16929,7 +16929,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_peering_into_the_mortal_mind",
@@ -16937,7 +16937,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_thoughts_within_babble",
@@ -16945,7 +16945,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_gift_of_reason",
@@ -16953,7 +16953,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_emotion_of_reversed_intentions",
@@ -16961,7 +16961,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_aura_of_rightful_authority",
@@ -16969,7 +16969,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sight_of_the_blossom_ears_of_the_oak",
@@ -16977,7 +16977,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_beguile_the_normal_mind",
@@ -16985,7 +16985,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [
@@ -17987,7 +17987,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_creation_of_an_undeserved_reputation",
@@ -17995,7 +17995,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_to_sing_of_good_meat_and_drink",
@@ -18003,7 +18003,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_kiss_of_the_enigma",
@@ -18011,7 +18011,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_enigma_s_gift",
@@ -18019,7 +18019,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_opening_the_tome_of_the_animal_s_mind",
@@ -18027,7 +18027,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_subtle_taste_of_poison_and_purity",
@@ -18035,7 +18035,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_enchantment_of_the_scrying_pool",
@@ -18043,7 +18043,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_whispering_winds",
@@ -18051,7 +18051,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_inexorable_search",
@@ -18059,7 +18059,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_probe_nature_s_hidden_lore",
@@ -18067,7 +18067,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_tales_of_the_ashes",
@@ -18075,7 +18075,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shadows_of_the_fires_past",
@@ -18083,7 +18083,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_prying_eyes",
@@ -18091,7 +18091,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sight_of_the_transparent_motive",
@@ -18099,7 +18099,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_posing_the_silent_question",
@@ -18123,7 +18123,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_eyes_of_the_eons",
@@ -18131,7 +18131,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_a_song_of_all_these_faerie_places",
@@ -18155,7 +18155,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sense_of_the_lingering_magic",
@@ -18179,7 +18179,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_prison_of_flames",
@@ -18187,7 +18187,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_unbidden_task_mume",
@@ -18195,7 +18195,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clear_breath_of_the_consummate_liar",
@@ -18203,7 +18203,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_let_the_sun_not_bother_me_this_day",
@@ -18211,7 +18211,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_dissolving_the_wall_of_shields",
@@ -18219,7 +18219,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_chastise_the_unruly_fiend",
@@ -18227,7 +18227,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_belittle_the_ferocious_warlock",
@@ -18235,7 +18235,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_scribe_s_touch",
@@ -18243,7 +18243,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_fury_of_the_charging_bull",
@@ -18251,7 +18251,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_thought_distinctly_burned",
@@ -18259,7 +18259,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wind_at_the_back",
@@ -18267,7 +18267,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_in_christ_s_footsteps",
@@ -18275,7 +18275,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_tangle_of_wood_and_thorns",
@@ -18283,7 +18283,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_leap_of_the_fire",
@@ -18291,7 +18291,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_unified_flame",
@@ -18299,7 +18299,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wizard_s_sidestep",
@@ -18307,7 +18307,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_coerce_the_spirit_of_anger",
@@ -18315,7 +18315,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_burning_issue_of_the_day",
@@ -18323,7 +18323,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_circular_wall_of_shields",
@@ -18331,7 +18331,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_distillation_of_the_purest_stream",
@@ -18339,7 +18339,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_a_day_s_grace",
@@ -18347,7 +18347,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -18818,7 +18818,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_false_window",
@@ -18826,7 +18826,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_kiss_of_the_enigma",
@@ -18834,7 +18834,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_mercury_s_blessing",
@@ -18842,7 +18842,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_books_that_scream_in_pain",
@@ -18850,7 +18850,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clear_sight_of_the_naiad",
@@ -18858,7 +18858,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_testing_of_fastness_and_fading",
@@ -18866,7 +18866,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sailor_s_foretaste_of_the_morrow",
@@ -18874,7 +18874,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_eyes_of_the_bat",
@@ -18882,7 +18882,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_parental_inquisitiveness",
@@ -18890,7 +18890,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_carpenter_s_keen_eye",
@@ -18898,7 +18898,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shadows_of_the_fires_past",
@@ -18906,7 +18906,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_vision_of_heat_s_light",
@@ -18914,7 +18914,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_spy_the_approaching_grog",
@@ -18922,7 +18922,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_brushstrokes_revealed",
@@ -18930,7 +18930,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_thoughts_within_speech",
@@ -18938,7 +18938,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_eyes_of_the_eons",
@@ -18946,7 +18946,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_dream_of_the_forged",
@@ -18954,7 +18954,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_scales_of_the_magical_weight",
@@ -18978,7 +18978,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_piercing_the_faerie_veil",
@@ -19002,7 +19002,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_growth_of_the_creeping_things",
@@ -19010,7 +19010,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_lungs_of_the_fish",
@@ -19018,7 +19018,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_talons_of_the_winds",
@@ -19026,7 +19026,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sure_footedness_of_the_crag_leaper",
@@ -19034,7 +19034,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_pass_the_unyielding_portal",
@@ -19042,7 +19042,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_boreal_flames",
@@ -19050,7 +19050,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_conflagratious_lanyard",
@@ -19058,7 +19058,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_aura_of_the_ennobled_presence",
@@ -19066,7 +19066,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_aura_of_childlike_innocence_muim",
@@ -19074,7 +19074,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_blissful_messenger",
@@ -19082,7 +19082,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ink_of_noblest_metals",
@@ -19090,7 +19090,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clear_breath_of_the_consummate_liar",
@@ -19114,7 +19114,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_well_without_light",
@@ -19122,7 +19122,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_removal_of_the_conspicuous_sigil",
@@ -19130,7 +19130,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_chastise_the_unruly_fiend",
@@ -19138,7 +19138,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_belittle_the_ferocious_warlock",
@@ -19146,7 +19146,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_leap_of_the_fire",
@@ -19154,7 +19154,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_confusion_of_the_insane_vibrations",
@@ -19162,7 +19162,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_distillation_of_the_purest_stream",
@@ -19170,7 +19170,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_a_day_s_grace",
@@ -19178,7 +19178,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -19643,7 +19643,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_fooling_the_eye",
@@ -19651,7 +19651,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shiver_of_the_lycanthrope",
@@ -19659,7 +19659,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clear_sight_of_the_naiad",
@@ -19667,7 +19667,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_eyes_of_the_bat",
@@ -19675,7 +19675,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_whole_from_the_part",
@@ -19683,7 +19683,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shriek_of_the_impending_shafts",
@@ -19702,7 +19702,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shadows_of_the_fires_past",
@@ -19710,7 +19710,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_spy_the_approaching_grog",
@@ -19729,7 +19729,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_peering_into_the_mortal_mind",
@@ -19737,7 +19737,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_eyes_of_the_treacherous_terrain",
@@ -19745,7 +19745,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_a_song_of_all_these_infernal_places",
@@ -19753,7 +19753,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_voice_of_the_bjornaer_magus",
@@ -19761,7 +19761,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_incantation_of_putrid_wine",
@@ -19769,7 +19769,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_rainbow_bridge",
@@ -19777,7 +19777,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_cloak_of_black_feathers",
@@ -19785,7 +19785,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_thaumaturgical_transformation_of_plants_to_iron",
@@ -19793,7 +19793,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_boreal_flames",
@@ -19801,7 +19801,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_glowing_footprints_of_the_thief",
@@ -19820,7 +19820,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_false_prophecy",
@@ -19828,7 +19828,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_blunting_the_iron_s_bite",
@@ -19836,7 +19836,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clear_breath_of_the_consummate_liar",
@@ -19844,7 +19844,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_creating_an_empty_book_from_a_filled_one",
@@ -19852,7 +19852,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_taste_of_the_dulled_tongue",
@@ -19860,7 +19860,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_even_hand_of_the_determined_weaver",
@@ -19868,7 +19868,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_confusion_of_the_insane_vibrations",
@@ -19876,7 +19876,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -20285,7 +20285,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_phantom_gift",
@@ -20293,7 +20293,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_determine_the_location_of_the_absent_volume",
@@ -20301,7 +20301,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_subtle_taste_of_poison_and_purity",
@@ -20309,7 +20309,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sailor_s_foretaste_of_the_morrow",
@@ -20317,7 +20317,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sight_of_the_molting_magus",
@@ -20325,7 +20325,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_probe_nature_s_hidden_lore",
@@ -20333,7 +20333,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_vision_of_heat_s_light",
@@ -20341,7 +20341,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_discern_own_illusions",
@@ -20349,7 +20349,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_music_of_the_unwanted_attention",
@@ -20368,7 +20368,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sense_the_feet_that_tread_the_earth",
@@ -20387,7 +20387,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_odor_of_lingering_magic",
@@ -20406,7 +20406,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clarion_call_of_the_warhorse",
@@ -20414,7 +20414,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_blunting_the_iron_s_bite",
@@ -20422,7 +20422,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clear_breath_of_the_consummate_liar",
@@ -20430,7 +20430,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_trust_of_childlike_faith",
@@ -20438,7 +20438,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_chastise_the_unruly_fiend",
@@ -20446,7 +20446,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_aura_of_inconsequence",
@@ -20454,7 +20454,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -20864,7 +20864,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_curse_of_the_leprous_flesh",
@@ -20878,7 +20878,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_prune_plant",
@@ -20886,7 +20886,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_soothe_the_raging_flames",
@@ -20894,7 +20894,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_hiding_the_ill_bred_bard",
@@ -20902,7 +20902,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_trust_of_childlike_faith",
@@ -20910,7 +20910,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_carve_domain",
@@ -20918,7 +20918,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_treacherous_cloak",
@@ -20926,7 +20926,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_cloak_of_the_duck_s_feathers",
@@ -20934,7 +20934,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ward_against_the_sirocco",
@@ -20942,7 +20942,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_protesting_adversary_held_still",
@@ -20950,7 +20950,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_drawing_up_the_siege_ladder",
@@ -20958,7 +20958,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_burning_issue_of_the_day",
@@ -20972,7 +20972,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_earth_split_asunder",
@@ -20980,7 +20980,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -21394,7 +21394,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_stench_of_the_twenty_corpses",
@@ -21402,7 +21402,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_gentle_touch_of_the_purified_body",
@@ -21410,7 +21410,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_magic_flute",
@@ -21418,7 +21418,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_test_of_the_flames",
@@ -21426,7 +21426,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_phantasm_of_the_human_form",
@@ -21440,7 +21440,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_weight_of_a_thousand_hells",
@@ -21448,7 +21448,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_touch_of_midas",
@@ -21456,7 +21456,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_mercury_s_blessing",
@@ -21464,7 +21464,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_brushstrokes_revealed",
@@ -21472,7 +21472,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_aura_of_the_ennobled_presence",
@@ -21480,7 +21480,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_removal_of_the_conspicuous_sigil",
@@ -21488,7 +21488,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wizard_s_sidestep",
@@ -21496,7 +21496,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -21931,7 +21931,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_alchemist_s_revenge",
@@ -21939,7 +21939,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_cheating_the_reaper",
@@ -21947,7 +21947,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_apple_that_etches",
@@ -21955,7 +21955,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_warmth_of_the_wood",
@@ -21974,7 +21974,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_rising_passion",
@@ -21982,7 +21982,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_vision_of_heat_s_light",
@@ -21990,7 +21990,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_show_of_the_flames_and_smoke",
@@ -21998,7 +21998,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_agony_of_the_beast",
@@ -22006,7 +22006,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_parching_wind",
@@ -22014,7 +22014,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_be_rid_the_tell_tale_smoke",
@@ -22022,7 +22022,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_evisceration_of_a_thousand_knives",
@@ -22030,7 +22030,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wilt",
@@ -22038,7 +22038,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wizard_s_eclipse",
@@ -22057,7 +22057,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_chamber_of_invisibility",
@@ -22065,7 +22065,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_loss_of_but_a_moment_s_memory",
@@ -22073,7 +22073,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_rusted_decay_of_ten_score_years",
@@ -22081,7 +22081,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_belittle_the_ferocious_warlock",
@@ -22089,7 +22089,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_soothe_the_ferocious_bear",
@@ -22097,7 +22097,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_light_shaft_of_the_night",
@@ -22116,7 +22116,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -22574,7 +22574,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_restoration_of_the_defiled_body",
@@ -22582,7 +22582,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_opening_the_tome_of_the_animal_s_mind",
@@ -22590,7 +22590,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_pose_clotho_s_question",
@@ -22598,7 +22598,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_icarus_folly",
@@ -22617,7 +22617,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_neptune_s_imprisoning_arms_muaq",
@@ -22625,7 +22625,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_rain_of_stones",
@@ -22633,7 +22633,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ease_the_suffering_of_childbirth",
@@ -22652,7 +22652,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_gigantic_growth",
@@ -22660,7 +22660,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_hornet_fire",
@@ -22668,7 +22668,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sight_of_the_warm_surface",
@@ -22676,7 +22676,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_unbidden_task_mume",
@@ -22684,7 +22684,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_blunting_the_iron_s_bite",
@@ -22692,7 +22692,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clear_breath_of_the_consummate_liar",
@@ -22700,7 +22700,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_unraveled_clothes",
@@ -22708,7 +22708,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_invocation_of_weariness",
@@ -22716,7 +22716,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_soothing_voice_of_the_stableman",
@@ -22735,7 +22735,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wind_at_the_back",
@@ -22743,7 +22743,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wizard_s_leap",
@@ -22751,7 +22751,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_treacherous_spear",
@@ -22759,7 +22759,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_unseen_porter",
@@ -22767,7 +22767,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -23177,7 +23177,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_tales_of_the_ashes",
@@ -23185,7 +23185,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_hornet_fire",
@@ -23193,7 +23193,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_unraveled_clothes",
@@ -23201,7 +23201,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_comfort_of_the_drenched_traveler",
@@ -23209,7 +23209,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_curse_of_the_leprous_flesh",
@@ -23217,7 +23217,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wizard_s_autumn",
@@ -23225,7 +23225,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wizard_s_eclipse",
@@ -23239,7 +23239,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_taste_of_the_dulled_tongue",
@@ -23247,7 +23247,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_calm_the_motion_of_the_heart",
@@ -23255,7 +23255,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_undoing_the_stonemason_s_handiwork",
@@ -23263,7 +23263,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_belittle_the_ferocious_warlock",
@@ -23271,7 +23271,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_light_shaft_of_the_night",
@@ -23279,7 +23279,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -23684,7 +23684,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_tales_of_the_ashes",
@@ -23692,7 +23692,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_hornet_fire",
@@ -23700,7 +23700,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_be_rid_the_tell_tale_smoke",
@@ -23708,7 +23708,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_chastise_the_unruly_antagonist",
@@ -23716,7 +23716,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_plant_s_withering_bane",
@@ -23724,7 +23724,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_cloak_of_darkness",
@@ -23732,7 +23732,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ears_of_a_grateful_father",
@@ -23740,7 +23740,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_stone_to_falling_dust",
@@ -23748,7 +23748,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_discriminating_flames",
@@ -23756,7 +23756,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_unseen_arm",
@@ -23764,7 +23764,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -24162,7 +24162,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_bridge_of_gnomes",
@@ -24170,7 +24170,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clothe_the_naked_form",
@@ -24178,7 +24178,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_welcome_addition_of_false_sunlight",
@@ -24186,7 +24186,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_phantasmal_troupe",
@@ -24194,7 +24194,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_heart_of_the_lion",
@@ -24202,7 +24202,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_seal_the_earth",
@@ -24210,7 +24210,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shadows_of_the_fires_past",
@@ -24218,7 +24218,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_hornet_fire",
@@ -24226,7 +24226,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_winter_s_icy_touch",
@@ -24234,7 +24234,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_discourse_of_glowing_tongues",
@@ -24242,7 +24242,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -24686,7 +24686,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_dagger_of_ice",
@@ -24694,7 +24694,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_air_s_ghostly_form",
@@ -24702,7 +24702,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_purification_of_the_festering_wounds",
@@ -24710,7 +24710,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ladder_of_ivy",
@@ -24718,7 +24718,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_moonbeam",
@@ -24726,7 +24726,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_to_mark_with_umbrage",
@@ -24734,7 +24734,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_scent_of_the_predator",
@@ -24758,7 +24758,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_seal_the_earth",
@@ -24782,7 +24782,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_enigma_s_gift",
@@ -24790,7 +24790,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_perceive_the_eyes_of_knives",
@@ -24798,7 +24798,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_love_s_unfaithful_witness",
@@ -24806,7 +24806,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_avoiding_the_blame",
@@ -24814,7 +24814,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_edge_of_the_razor",
@@ -24822,7 +24822,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_dissolving_the_wall_of_shields",
@@ -24830,7 +24830,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_hauberk_of_sublime_lightness",
@@ -24838,7 +24838,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_voice_of_the_king",
@@ -24846,7 +24846,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_break_the_oncoming_wave",
@@ -24854,7 +24854,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_gathering_of_the_stormy_might",
@@ -24862,7 +24862,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_despair_of_the_quivering_manacles",
@@ -24870,7 +24870,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_lord_of_the_trees",
@@ -24878,7 +24878,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ward_against_immolation",
@@ -24886,7 +24886,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wizard_s_sidestep",
@@ -24894,7 +24894,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_aura_of_rightful_authority",
@@ -24902,7 +24902,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_creeping_chasm",
@@ -24926,7 +24926,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_distillation_of_the_purest_stream",
@@ -24934,7 +24934,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -25350,7 +25350,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_form_the_hermetic_boundary",
@@ -25358,7 +25358,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_kiss_of_the_enigma",
@@ -25366,7 +25366,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_words_of_the_flickering_flame",
@@ -25374,7 +25374,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_tell_of_the_forged",
@@ -25382,7 +25382,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_impression_of_the_faded_sigil",
@@ -25390,7 +25390,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_hornet_fire",
@@ -25398,7 +25398,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_earth_that_breaks_no_more",
@@ -25406,7 +25406,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clear_breath_of_the_consummate_liar",
@@ -25414,7 +25414,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_quench_the_raging_conflagration",
@@ -25422,7 +25422,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_end_of_the_mighty_castle",
@@ -25430,7 +25430,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_belittle_the_ferocious_warlock",
@@ -25438,7 +25438,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_fury_of_the_charging_bull",
@@ -25446,7 +25446,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_waves_of_drowning_and_smashing",
@@ -25454,7 +25454,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_movement_within_the_sirocco",
@@ -25462,7 +25462,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_spasms_of_the_uncontrolled_hand",
@@ -25470,7 +25470,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_gift_of_the_frog_s_legs",
@@ -25478,7 +25478,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ring_of_ever_bloom",
@@ -25486,7 +25486,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_tremulous_vault_of_the_torch_s_flame",
@@ -25494,7 +25494,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_leap_of_the_fire",
@@ -25502,7 +25502,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_captive_voice",
@@ -25510,7 +25510,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_dancing_mania",
@@ -25518,7 +25518,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_trackless_step",
@@ -25542,7 +25542,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_well_trodden_path",
@@ -25566,7 +25566,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_distillation_of_the_purest_stream",
@@ -25574,7 +25574,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_a_day_s_grace",
@@ -25598,7 +25598,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -26032,7 +26032,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_memory_of_the_distant_dream",
@@ -26040,7 +26040,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_physician_s_eye",
@@ -26048,7 +26048,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_summoning_the_distant_image",
@@ -26056,7 +26056,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sight_of_the_transparent_motive",
@@ -26075,7 +26075,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_notes_of_a_delightful_sound",
@@ -26083,7 +26083,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_seed_of_betrayal_mume",
@@ -26091,7 +26091,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_invisible_arms",
@@ -26099,7 +26099,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_calm_the_motion_of_the_heart",
@@ -26107,7 +26107,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_mastering_the_unruly_beast",
@@ -26115,7 +26115,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_still_the_raging_waters",
@@ -26123,7 +26123,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clouds_of_thunderous_might",
@@ -26131,7 +26131,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_in_christ_s_footsteps",
@@ -26139,7 +26139,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_everlasting_music",
@@ -26147,7 +26147,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ward_against_heat_and_flames",
@@ -26155,7 +26155,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_confusion_of_the_insane_vibrations",
@@ -26174,7 +26174,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_endless_laughter",
@@ -26193,7 +26193,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_instant_ring_fort",
@@ -26201,7 +26201,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_distillation_of_the_purest_stream",
@@ -26209,7 +26209,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -26633,7 +26633,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_creeping_oil",
@@ -26641,7 +26641,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_jupiter_s_resounding_blow",
@@ -26649,7 +26649,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_blissful_sensations",
@@ -26657,7 +26657,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sprouting_out_of_season",
@@ -26665,7 +26665,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_evening_s_comfort",
@@ -26673,7 +26673,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_silent_shout",
@@ -26681,7 +26681,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_creation_of_an_undeserved_reputation",
@@ -26695,7 +26695,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_form_the_hermetic_boundary",
@@ -26709,7 +26709,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_phantom_gift",
@@ -26717,7 +26717,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_frosty_breath_of_the_spoken_lie",
@@ -26725,7 +26725,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_probe_for_pure_silver",
@@ -26733,7 +26733,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_a_window_of_singular_direction",
@@ -26741,7 +26741,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_tip_of_the_tongue",
@@ -26749,7 +26749,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_obliteration_of_the_metallic_barrier",
@@ -26757,7 +26757,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_coerce_the_spirits_of_the_night",
@@ -26765,7 +26765,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_instant_ring_fort",
@@ -26773,7 +26773,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -27074,7 +27074,7 @@
           {
             "name": "Craft: Goldsmith",
             "category": "General",
-            "xp": 50,
+            "xp": 55,
             "specialty": "settings",
             "xp_table": "ability"
           },
@@ -27185,7 +27185,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_eyes_of_the_treacherous_terrain",
@@ -27193,7 +27193,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_many_hued_conflagration",
@@ -27201,7 +27201,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_a_window_of_singular_direction",
@@ -27209,7 +27209,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_end_of_the_mighty_castle",
@@ -27217,7 +27217,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_circle_of_beast_warding",
@@ -27225,7 +27225,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shackles_of_the_frozen_ice",
@@ -27233,7 +27233,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ward_against_rain",
@@ -27241,7 +27241,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_despair_of_the_quivering_manacles",
@@ -27249,7 +27249,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_prison_floral",
@@ -27257,7 +27257,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_light_shaft_of_the_night",
@@ -27265,7 +27265,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_dancing_mania",
@@ -27273,7 +27273,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wielding_the_invisible_sling",
@@ -27287,7 +27287,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_a_day_s_grace",
@@ -27295,7 +27295,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -27834,7 +27834,7 @@
           {
             "name": "Ride",
             "category": "General",
-            "xp": 275,
+            "xp": 280,
             "specialty": "camels",
             "xp_table": "ability"
           },
@@ -28122,7 +28122,7 @@
           {
             "name": "Area Lore: Levant Tribunal",
             "category": "General",
-            "xp": 15,
+            "xp": 20,
             "specialty": "covenants",
             "xp_table": "ability"
           },
@@ -28302,7 +28302,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wall_of_protecting_stone",
@@ -28310,7 +28310,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_kiss_of_the_enigma",
@@ -28318,7 +28318,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sense_of_magical_power",
@@ -28326,7 +28326,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_panic_of_the_elephant_s_mouse",
@@ -28334,7 +28334,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ward_against_the_sirocco",
@@ -28342,7 +28342,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_house_arrest_of_the_unruly_child",
@@ -28350,7 +28350,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_twist_the_living_tree",
@@ -28358,7 +28358,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_tremulous_vault_of_the_torch_s_flame",
@@ -28366,7 +28366,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_nature_s_kindest_seat",
@@ -28380,7 +28380,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_distillation_of_the_purest_stream",
@@ -28388,7 +28388,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -29388,7 +29388,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_hunter_s_sense",
@@ -29396,7 +29396,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_revealed_flaws_of_mortal_flesh",
@@ -29404,7 +29404,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_spy_the_approaching_grog",
@@ -29412,7 +29412,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_oath_breaker_s_confession",
@@ -29431,7 +29431,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sense_the_true_path",
@@ -29439,7 +29439,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_odor_of_lingering_magic",
@@ -29447,7 +29447,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_false_prophecy",
@@ -29455,7 +29455,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_i_was_never_here",
@@ -29463,7 +29463,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_binding_the_mundane_codex",
@@ -29471,7 +29471,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_still_the_raging_waters",
@@ -29479,7 +29479,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ward_against_the_sirocco",
@@ -29487,7 +29487,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_awaken_the_slumbering_corpse",
@@ -29495,7 +29495,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_clothier_s_craft_done_in_an_instant",
@@ -29503,7 +29503,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_tremulous_vault_of_the_torch_s_flame",
@@ -29511,7 +29511,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_captive_voice",
@@ -29519,7 +29519,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_aura_of_rightful_authority",
@@ -29538,7 +29538,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_autodictation",
@@ -29546,7 +29546,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_a_day_s_grace",
@@ -29565,7 +29565,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -29991,7 +29991,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shiver_of_the_lycanthrope",
@@ -29999,7 +29999,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_call_of_the_rushing_waters",
@@ -30007,7 +30007,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sailor_s_foretaste_of_the_morrow",
@@ -30015,7 +30015,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_verifying_the_presence_of_artemis_blessing",
@@ -30023,7 +30023,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shriek_of_the_impending_shafts",
@@ -30031,7 +30031,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_tales_of_the_ashes",
@@ -30039,7 +30039,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_discern_own_illusions",
@@ -30047,7 +30047,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_funding_the_blackmailer_s_purse",
@@ -30066,7 +30066,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_wisdom_of_sleep",
@@ -30074,7 +30074,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_odor_of_lingering_magic",
@@ -30093,7 +30093,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_recollection_of_memories_never_quite_lived",
@@ -30101,7 +30101,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_calm_mind_of_resolute_behavior",
@@ -30109,7 +30109,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_disguise_of_the_putrid_aroma",
@@ -30117,7 +30117,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wind_at_the_back",
@@ -30125,7 +30125,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_mended_tear",
@@ -30133,7 +30133,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_captive_voice",
@@ -30141,7 +30141,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_coerce_the_spirit_of_anger",
@@ -30160,7 +30160,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_mold_the_earth_within_sight",
@@ -30168,7 +30168,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_distillation_of_the_purest_stream",
@@ -30176,7 +30176,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -30594,7 +30594,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_weight_of_a_thousand_hells",
@@ -30602,7 +30602,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_kiss_of_the_enigma",
@@ -30610,7 +30610,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shiver_of_the_lycanthrope",
@@ -30618,7 +30618,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_enchantment_of_the_scrying_pool",
@@ -30626,7 +30626,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_true_sight_of_the_air",
@@ -30634,7 +30634,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_whole_from_the_part",
@@ -30642,7 +30642,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shriek_of_the_impending_shafts",
@@ -30650,7 +30650,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_eyes_of_the_flame",
@@ -30658,7 +30658,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_traveler_s_foresight",
@@ -30666,7 +30666,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_oath_breaker_s_confession",
@@ -30690,7 +30690,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_miner_s_keen_eye",
@@ -30698,7 +30698,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_scales_of_the_magical_weight",
@@ -30722,7 +30722,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_recollection_of_memories_never_quite_lived",
@@ -30730,7 +30730,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_clear_breath_of_the_consummate_liar",
@@ -30738,7 +30738,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_calm_the_motion_of_the_heart",
@@ -30746,7 +30746,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_chastise_the_unruly_fiend",
@@ -30754,7 +30754,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_commanding_the_harnessed_beast",
@@ -30762,7 +30762,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ice_of_drowning",
@@ -30770,7 +30770,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_gathering_of_the_stormy_might",
@@ -30778,7 +30778,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_strings_of_the_unwilling_marionette",
@@ -30786,7 +30786,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ward_against_wood",
@@ -30794,7 +30794,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_light_shaft_of_the_night",
@@ -30802,7 +30802,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wizard_s_sidestep",
@@ -30810,7 +30810,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_scent_of_peaceful_slumber",
@@ -30818,7 +30818,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_disarm_the_warrior",
@@ -30826,7 +30826,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_distillation_of_the_purest_stream",
@@ -30850,7 +30850,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -33495,7 +33495,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_invocation_of_weariness",
@@ -33503,7 +33503,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_breaking_the_captain_s_baton",
@@ -33511,7 +33511,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_chastise_the_unruly_fiend",
@@ -33519,7 +33519,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_dressing_the_human_form_in_wool",
@@ -33527,7 +33527,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_break_the_oncoming_wave",
@@ -33535,7 +33535,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ward_against_rain",
@@ -33543,7 +33543,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_tireless_flight",
@@ -33551,7 +33551,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_mended_tear",
@@ -33559,7 +33559,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_tremulous_vault_of_the_torch_s_flame",
@@ -33567,7 +33567,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_illusion_of_the_shifted_image",
@@ -33575,7 +33575,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_resolute_mind_tireless_of_the_researcher",
@@ -33583,7 +33583,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_foras_vim",
@@ -33591,7 +33591,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -33982,7 +33982,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_evaluate_the_facing_opponent",
@@ -33990,7 +33990,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_intuition_of_the_forest",
@@ -33998,7 +33998,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shadows_of_the_fires_past",
@@ -34006,7 +34006,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_discern_own_illusions",
@@ -34014,7 +34014,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_posing_the_silent_question",
@@ -34022,7 +34022,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_eyes_of_the_eons",
@@ -34030,7 +34030,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sense_of_magical_power",
@@ -34038,7 +34038,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_scales_of_the_magical_weight",
@@ -34046,7 +34046,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_belittle_the_ferocious_warlock",
@@ -34054,7 +34054,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_distillation_of_the_purest_stream",
@@ -34062,7 +34062,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -34494,7 +34494,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_mercury_s_blessing",
@@ -34502,7 +34502,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_opening_the_tome_of_the_animal_s_mind",
@@ -34510,7 +34510,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_whole_from_the_part",
@@ -34518,7 +34518,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_discern_own_illusions",
@@ -34526,7 +34526,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_factor_s_roll_call",
@@ -34534,7 +34534,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_probe_for_pure_silver",
@@ -34542,7 +34542,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sense_of_magical_power",
@@ -34550,7 +34550,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sense_of_the_lingering_magic",
@@ -34558,7 +34558,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [],
@@ -34767,6 +34767,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -34807,6 +34808,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -34847,6 +34849,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -34887,6 +34890,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -34927,6 +34931,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -34967,6 +34972,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35007,6 +35013,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35047,6 +35054,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35087,6 +35095,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35127,6 +35136,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35167,6 +35177,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35207,6 +35218,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35247,6 +35259,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35287,6 +35300,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35327,6 +35341,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35367,6 +35382,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35407,6 +35423,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35447,6 +35464,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35487,6 +35505,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35527,6 +35546,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35567,6 +35587,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35607,6 +35628,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35647,6 +35669,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35687,6 +35710,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -35819,6 +35843,7 @@
           "dexterity": 3,
           "quickness": 3
         },
+        "cunning": false,
         "base_soak": -2,
         "magic_resistance": 13,
         "wounds": {
@@ -37744,7 +37769,7 @@
     "hidden_entries": {},
     "rule_options": {},
     "who_rolls": "app",
-    "puissant_limits": "as_ruled",
+    "puissant_limits": "counts",
     "traditions_off": [],
     "season_plans": [],
     "keep_season_records": true,
