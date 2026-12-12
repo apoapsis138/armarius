@@ -82,6 +82,16 @@ def test_the_table_gives_aging_points_and_lowers_characteristics():
     assert magus.diary[-1].activity == "Aging"
 
 
+def test_the_aging_diary_line_cites_de_pages_391_to_392():
+    saga = _saga(age=50)
+    seasons.year_end_aging(saga, _Dice(8))
+    details = saga.character("m").diary[-1].details
+    assert details.splitlines()[-1] == (
+        "Rule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events,"
+        " Aging, pp. 391-392"
+    )
+
+
 def test_a_characteristic_falls_when_its_points_exceed_it():
     saga = _saga(age=50)
     # Faces 1, 8: a doubled 8 = 16; 16 + 5 - 1 = 20: Communication and
