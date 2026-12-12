@@ -18,8 +18,8 @@ from ..models import (
     Inhabitant,
     Saga,
 )
-from ..models.common import CharacterType
-from ..models.holdings import InhabitantKind
+from ..models.common import CharacterType, value_for, value_of
+from ..models.holdings import CovenantRole, GiftChoice, InhabitantKind
 from . import derived, effects, living, medicine, scores
 from .menagerie import covenant_upkeep, points_by_size
 from .rounding import round_away_from_zero, round_up
@@ -48,7 +48,7 @@ AUTO_KINDS: tuple[CharacterType, ...] = ("magus", "companion")
 
 #: Points of one person by kind: (Spring/Winter covenant, Summer/Autumn
 #: covenant). The animals count by Size instead (ANIMAL_POINT_KINDS).
-INHABITANT_POINTS: dict[str, tuple[int, int]] = {
+INHABITANT_POINTS: dict[InhabitantKind, tuple[int, int]] = {
     "magus": (5, 10),
     "companion": (3, 5),
     "specialist": (2, 3),
@@ -68,7 +68,7 @@ ANIMALS_SOURCE = "Hermetic Projects, p. 123; Errata (Ars Magica 5th Edition), p.
 
 #: Each list's usual animal: (Size, carnivore). A hound is the Running Dog
 #: (Lords of Men p. 50); livestock has no usual Size, so its form asks.
-ANIMAL_DEFAULTS: dict[str, tuple[int | None, bool]] = {
+ANIMAL_DEFAULTS: dict[InhabitantKind, tuple[int | None, bool]] = {
     "horse": (3, False),
     "hound": (-2, True),
     "livestock": (None, False),
@@ -100,7 +100,7 @@ _GIFT_BY_MODIFIER: dict[int, str] = {
 
 
 #: GIFT_CHOICES (models/holdings.py) -> the display text above.
-_GIFT_DISPLAY: dict[str, str] = {
+_GIFT_DISPLAY: dict[GiftChoice, str] = {
     "Gentle": "Gentle Gift",
     "Normal": "The Gift",
     "Blatant": "Blatant Gift",
@@ -115,7 +115,7 @@ _GIFT_DISPLAY: dict[str, str] = {
 #: captain 6, an autocrat 12) doesn't settle whether Presence counts once
 #: or twice; this is the app's reading of "add loyalty points for both
 #: roles".
-ROLE_ABILITY_MAP: dict[str, tuple[str, ...]] = {
+ROLE_ABILITY_MAP: dict[CovenantRole, tuple[str, ...]] = {
     "Turb Captain": ("Leadership",),
     "Steward": ("Profession: Steward",),
     "Chamberlain": ("Profession: Chamberlain",),
@@ -123,7 +123,7 @@ ROLE_ABILITY_MAP: dict[str, tuple[str, ...]] = {
 }
 #: The three tasks a covenant may hand to specialists, and which each role
 #: covers: at most one specialist counts for each task (DE p. 186).
-ROLE_TASKS: dict[str, frozenset[str]] = {
+ROLE_TASKS: dict[CovenantRole, frozenset[str]] = {
     "Turb Captain": frozenset({"Turb Captain"}),
     "Steward": frozenset({"Steward"}),
     "Chamberlain": frozenset({"Chamberlain"}),
@@ -259,7 +259,7 @@ class InhabitantEntry:
         """The Ability portion of a Specialist role's Loyalty bonus: the
         level(s) of ROLE_ABILITY_MAP's ability/abilities on the linked
         character (summed, for Autocrat's two), else the number typed in."""
-        names = ROLE_ABILITY_MAP.get(self.role, ())
+        names = value_for(ROLE_ABILITY_MAP, self.role, ())
         if not names:
             return 0
         if self.character is not None:
@@ -271,7 +271,7 @@ class InhabitantEntry:
     def role_presence_total(self) -> int:
         """Presence once for each task the role covers (twice for an
         Autocrat)."""
-        return self.role_presence * len(ROLE_TASKS.get(self.role, ()))
+        return self.role_presence * len(value_for(ROLE_TASKS, self.role, ()))
 
     @property
     def role_bonus(self) -> int | None:
@@ -295,14 +295,14 @@ class InhabitantEntry:
         stored = self._own("size", None)
         if stored is not None:
             return stored
-        return ANIMAL_DEFAULTS.get(self.kind, (None, False))[0] or 0
+        return value_for(ANIMAL_DEFAULTS, self.kind, (None, False))[0] or 0
 
     @property
     def carnivore(self) -> bool:
         """Whether the animals eat meat: an animal grog's kind decides (a
         hound does, a horse doesn't), else the entry, else its kind's
         usual."""
-        usual = ANIMAL_DEFAULTS.get(self.kind, (None, False))[1]
+        usual = value_for(ANIMAL_DEFAULTS, self.kind, (None, False))[1]
         if self.character is not None:
             return usual
         stored = self._own("carnivore", None)
@@ -372,7 +372,7 @@ def _season_column(pair: tuple[int, int], covenant: Covenant) -> int:
 
 def kind_points(kind: str, covenant: Covenant) -> int:
     """The Points of Inhabitants one entry of `kind` counts for here."""
-    return _season_column(INHABITANT_POINTS[kind], covenant)
+    return _season_column(value_of(INHABITANT_POINTS, kind), covenant)
 
 
 def inhabitant_points(

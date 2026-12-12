@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from . import catalog, sourcebooks
 from .models import Ability, Character, Saga, TraditionDef
+from .models.definitions import TraditionCategory
 from .models.mystery_cults import is_saga_cult
 from .rules import creation_access as access
 from .rules.tradition_seasons import VIRTUE_MEMBERS
@@ -180,7 +181,7 @@ def book_of(tradition: TraditionDef, saga: Saga | None) -> str:
 
 #: The realm each category already says, which a type line leaves out;
 #: Magic, the usual one, goes unsaid everywhere.
-_CATEGORY_REALMS: dict[str, str] = {
+_CATEGORY_REALMS: dict[TraditionCategory, str] = {
     "Holy Tradition": "Divine",
     "Infernal Tradition": "Infernal",
     "Faerie Tradition": "Faerie",

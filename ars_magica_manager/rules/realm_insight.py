@@ -29,6 +29,7 @@ The Lores are Dominion Lore, Faerie Lore, Infernal Lore and Magic Lore.
 from __future__ import annotations
 
 from ..models import Character
+from ..models.common import Realm, value_for
 from . import scores
 
 SOURCE = "Legends of Hermes, Conciatta, New Virtues, pp. 14-16"
@@ -38,7 +39,7 @@ INSIGHT = "vf_insight_of_the_realms"
 TRUE_UNDERSTANDING = "vf_true_understanding_of_the_realms"
 
 #: Each realm's Lore.
-LORES: dict[str, str] = {
+LORES: dict[Realm, str] = {
     "Magic": "Magic Lore",
     "Faerie": "Faerie Lore",
     "Divine": "Dominion Lore",
@@ -62,7 +63,7 @@ def has(magus: Character, vf_id: str) -> bool:
 def lore(magus: Character, realm: str) -> int:
     """Their score in `realm`'s Lore, Puissant counted (0 without it: a
     Lore needs experience, DE p. 157)."""
-    name = LORES.get(realm)
+    name = value_for(LORES, realm, None)
     return 0 if name is None else scores.effective_ability(magus, name)
 
 

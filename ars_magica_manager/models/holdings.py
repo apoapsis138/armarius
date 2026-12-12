@@ -155,7 +155,7 @@ GEAR_POINTS: dict[GearType, dict[GearQuality, int]] = {
     "Heavy catapult or trebuchet": {"Expensive": 32},
 }
 #: Which types each list offers (a shield is a weapon; armor is worn).
-GEAR_TYPES_BY_KIND: dict[str, tuple[GearType, ...]] = {
+GEAR_TYPES_BY_KIND: dict[PossessionKind, tuple[GearType, ...]] = {
     "weapon": (
         "Weapon or shield",
         "Ballista or light catapult",
@@ -168,7 +168,7 @@ GEAR_TYPES_BY_KIND: dict[str, tuple[GearType, ...]] = {
 #: typically provides -- the default for a source's Current Income.
 IncomeType = Literal["None", "Lesser", "Typical", "Greater", "Legendary"]
 INCOME_TYPES: tuple[IncomeType, ...] = get_args(IncomeType)
-INCOME_TYPE_DEFAULTS: dict[str, int] = {
+INCOME_TYPE_DEFAULTS: dict[IncomeType, int] = {
     "None": 0,
     "Lesser": 40,
     "Typical": 100,

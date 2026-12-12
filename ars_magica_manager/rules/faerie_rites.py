@@ -51,6 +51,8 @@ from collections.abc import Sequence
 
 from ..markup import plural
 from ..models import Character, Saga, ScoredTrait, TraditionDef, TraditionEffect
+from ..models.common import value_of
+from ..models.definitions import EffectParameterKind
 from . import faerie_sympathy
 from . import hedge_effects as he
 from .casting import magnitude
@@ -70,7 +72,7 @@ LEVELS_PER_POINT = 5
 SYMBOL, SYMBOL_POINTS = "Symbol", 3
 #: The Faerie and Faerie Magic parameters that need a ritual (DE p. 237;
 #: RoP: Faerie pp. 122-123), by kind.
-RITUAL_ONLY: dict[str, frozenset[str]] = {
+RITUAL_ONLY: dict[EffectParameterKind, frozenset[str]] = {
     "range": frozenset({SYMBOL}),
     "duration": frozenset(
         {
@@ -150,7 +152,7 @@ def needs_ritual(effect: TraditionEffect) -> list[str]:
             ("duration", effect.duration),
             ("target", effect.target),
         )
-        if name in RITUAL_ONLY[kind]
+        if name in value_of(RITUAL_ONLY, kind)
     ]
 
 

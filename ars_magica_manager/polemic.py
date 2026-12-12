@@ -20,11 +20,11 @@ from .models import (
     Tribunal,
 )
 from .models.books import BookType
-from .models.polemic import AGAINST, FOR, LOST, POLEMIC, WON
+from .models.polemic import AGAINST, FOR, LOST, POLEMIC, WON, PolemicKind
 from .rules import polemic as rules
 
 #: A text's kind, as the sheet names it.
-KIND_NAMES: dict[str, str] = {
+KIND_NAMES: dict[PolemicKind, str] = {
     "polemic": "Polemic",
     "diatribe": "Diatribe",
     "apologia": "Apologia",

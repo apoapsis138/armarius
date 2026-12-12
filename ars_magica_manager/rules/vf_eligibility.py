@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from .. import catalog, sourcebooks
 from ..models import Character, Creature, Familiar, VirtueFlawDef
+from ..models.common import VirtueFlawAudience
 from . import animal_grogs, creation_access
 
 SOURCE = (
@@ -18,7 +19,7 @@ SOURCE = (
 )
 
 #: Each audience as named in an "only for ..." note.
-_AUDIENCE_PLURALS: dict[str, str] = {
+_AUDIENCE_PLURALS: dict[VirtueFlawAudience, str] = {
     "faerie": "faeries",
     "magic being": "magic beings",
     "corrupted beast": "corrupted beasts",

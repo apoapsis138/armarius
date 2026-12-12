@@ -22,6 +22,7 @@ from dataclasses import dataclass
 
 from .. import catalog
 from ..models import Creature, CreaturePower
+from ..models.common import VirtueFlawTier
 from .rounding import round_down, round_up
 
 SOURCE = (
@@ -31,7 +32,7 @@ SOURCE = (
 
 MAGIC = "Magic"
 QUALITY, INFERIORITY = "Quality", "Inferiority"
-POINTS = {"Minor": 1, "Major": 3}
+POINTS: dict[VirtueFlawTier, int] = {"Minor": 1, "Major": 3}
 MAGIC_ANIMAL = "vf_magic_animal"
 THE_GIFT = "vf_the_gift"
 VIS_PER_MIGHT = 5

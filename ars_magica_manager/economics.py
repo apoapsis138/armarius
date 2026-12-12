@@ -40,6 +40,7 @@ from .models import (
     Saga,
 )
 from .models.common import is_one_of
+from .models.holdings import LoyaltyMoney
 from .rules import covenfolk, enchantment, grog_discipline, tme_books
 from .rules.lab_stats import lab_characteristic_total
 from .rules.rounding import round_away_from_zero, round_down
@@ -72,7 +73,7 @@ _LAB_POINTS = {
 USAGE_MULTIPLIERS: dict[str, float] = dict(zip(SANCTUM_USAGES, (0.5, 1.0, 1.5)))
 
 #: Wages follow the covenant's salary (Loyalty > Money).
-WAGE_MULTIPLIERS: dict[str, float] = {
+WAGE_MULTIPLIERS: dict[LoyaltyMoney, float] = {
     "No salary": 0.0,
     "Half salary": 0.5,
     "Standard salary": 1.0,
@@ -82,7 +83,7 @@ WAGE_MULTIPLIERS: dict[str, float] = {
 
 #: A craftsperson's field of work -> (the expenditure row it saves on, the most
 #: any one craft may save, as a share of that row's cost).
-CRAFT_SAVINGS: dict[str, tuple[str, float]] = {
+CRAFT_SAVINGS: dict[CraftField, tuple[str, float]] = {
     "Building": ("buildings", 0.5),
     "Consumables": ("consumables", 0.2),
     "Laboratories": ("laboratories", 0.2),
@@ -334,12 +335,13 @@ def _craft_lines(
     lines = []
     for key, names in people.items():
         name = "; ".join(names)
-        if key not in worth:
+        field_of_work = key[0]
+        if key not in worth or not is_one_of(field_of_work, CRAFT_SAVINGS):
             lines.append(
-                CraftLine(name, key[0] or "None", 0, None, 0, "Saves no costs")
+                CraftLine(name, field_of_work or "None", 0, None, 0, "Saves no costs")
             )
             continue
-        row_key, limit = CRAFT_SAVINGS[key[0]]
+        row_key, limit = CRAFT_SAVINGS[field_of_work]
         value = round_away_from_zero(worth[key])
         cap = craft_cap(limit, costs[row_key])
         spare = value - cap
@@ -396,6 +398,8 @@ def _labor_savings(
     )
     craft_by_row: dict[str, float] = {}
     for (field_of_work, _), amount in _craft_worth(craftspeople).items():
+        if not is_one_of(field_of_work, CRAFT_SAVINGS):
+            continue
         row_key, limit = CRAFT_SAVINGS[field_of_work]
         craft_by_row[row_key] = craft_by_row.get(row_key, 0.0) + min(
             amount, craft_cap(limit, costs[row_key])

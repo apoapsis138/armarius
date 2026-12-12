@@ -19,9 +19,10 @@ from .models import (
     CovenantDiaryEntry,
     Saga,
 )
+from .models.common import VirtueFlawTier
 
 #: Roughly how many stories overcome a Hook (Covenants, ch. 2).
-STORIES_TO_OVERCOME: dict[str, int] = {"Minor": 6, "Major": 20}
+STORIES_TO_OVERCOME: dict[VirtueFlawTier, int] = {"Minor": 6, "Major": 20}
 
 
 @dataclass(frozen=True)

@@ -77,6 +77,7 @@ from .models import (
     Tribunal,
 )
 from .models.common import AuraRealm, is_one_of
+from .models.world import LinkKind
 from .picture_files import HANDOUTS, MAPS, PORTRAITS, kept_path, kind, safe_name
 from .seat_view import seat_view
 from .story_kinds import STORY
@@ -1163,7 +1164,7 @@ def _match_maps(job: _Import, known: Tribunal, found: list[AtlasMap]) -> None:
 
 
 #: A pin's kind (a Ref's) as the import's record kinds.
-_PIN_KINDS: dict[str, str] = {
+_PIN_KINDS: dict[LinkKind, str] = {
     "covenants": COVENANT,
     "neighbours": NEIGHBOUR,
     "creatures": CREATURE,

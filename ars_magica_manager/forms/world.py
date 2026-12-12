@@ -49,7 +49,9 @@ from ..models import (
     Saga,
     Season,
 )
-from ..record_links import LINK_KIND, NEIGHBOURS
+from ..models.common import is_one_of
+from ..models.world import LinkKind
+from ..record_links import NEIGHBOURS, saga_kind
 from ..rules import sites
 from ..sections import (
     ATTITUDE_SECTION,
@@ -65,7 +67,7 @@ from .secrets import secrets_ops
 from .tribunal import package_fields, save_package_fields, tribunal_field
 
 #: How each link kind is named in a form.
-LINK_NOUNS: dict[str, str] = {
+LINK_NOUNS: dict[LinkKind, str] = {
     "characters": "Character",
     "covenants": "Covenant",
     "laboratories": "Laboratory",
@@ -76,6 +78,11 @@ LINK_NOUNS: dict[str, str] = {
     "places": "Place",
     "creatures": "Creature",
 }
+
+
+def _noun(kind: str, default: str) -> str:
+    """How a form names the link kind `kind`; `default` for another word."""
+    return LINK_NOUNS[kind] if is_one_of(kind, LINK_NOUNS) else default
 
 
 def _when_fields(
@@ -396,7 +403,7 @@ def shown_kind(saga: Saga, link: Link) -> str:
     a neighbour is a place or a neighbour by what it is (older packs
     linked any neighbour as a place)."""
     target = world.link_target(saga, link)
-    if LINK_KIND.get(link.kind) == NEIGHBOURS and target is not None:
+    if saga_kind(link.kind) == NEIGHBOURS and target is not None:
         return "places" if sites.is_place(target) else "neighbours"
     return link.kind
 
@@ -404,7 +411,7 @@ def shown_kind(saga: Saga, link: Link) -> str:
 def link_noun(saga: Saga, link: Link) -> str:
     """What a Links row calls the record linked."""
     kind = shown_kind(saga, link)
-    return LINK_NOUNS.get(kind, kind)
+    return _noun(kind, kind)
 
 
 def link_fields(
@@ -420,7 +427,7 @@ def link_fields(
     return [
         DialogField(
             "target_id",
-            LINK_NOUNS.get(kind, kind.title()),
+            _noun(kind, kind.title()),
             "select",
             attr(link, "target_id", None),
             options=options,
@@ -454,7 +461,7 @@ def link_ops(saga: Saga, record: Any) -> SectionOps:
             if existing is None:
                 links.append(Link(kind, values["target_id"], values.get("note", "")))
             else:
-                if LINK_KIND.get(existing.kind) != LINK_KIND.get(kind):
+                if saga_kind(existing.kind) != saga_kind(kind):
                     existing.kind = kind
                 existing.target_id = values["target_id"]
                 existing.note = values.get("note", "")
@@ -473,7 +480,7 @@ def link_ops(saga: Saga, record: Any) -> SectionOps:
             )
         return Choose(
             "Link to what?",
-            lambda: [Choice(LINK_NOUNS.get(k, k), k) for k in kinds],
+            lambda: [Choice(_noun(k, k), k) for k in kinds],
             lambda kind: link_form(kind, None),
             kind=PickerKind.MENU,
             anchor=LINKS_ADD,

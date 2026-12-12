@@ -63,7 +63,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from ..arts import FORMS, TECHNIQUES
+from ..arts import FORMS, TECHNIQUES, Art
 from ..markup import ordinal
 from ..models import (
     CHARGED,
@@ -79,6 +79,7 @@ from ..models import (
     ScoredTrait,
     Spell,
 )
+from ..models.common import VirtueFlawTier, value_for, value_of
 from ..models.traits import is_hubris
 from . import confidence, dice, enchantment, lab, lab_virtues, mysteries, scores, xp
 from .breakdown import Breakdown, Line
@@ -460,7 +461,7 @@ INNER_MYSTERIES: dict[str, str] = {
     "vf_item_attunement": "Major",
 }
 #: Experience toward Hubris for learning an Inner Mystery, by tier.
-INNER_HUBRIS_XP: dict[str, int] = {
+INNER_HUBRIS_XP: dict[VirtueFlawTier, int] = {
     "Minor": HUBRIS_XP["Learning a new minor House Inner Mystery"],
     "Major": HUBRIS_XP["Learning a new major House Inner Mystery"],
 }
@@ -592,7 +593,7 @@ def initiation_notes(initiate: Character, vf_id: str) -> list[str]:
             f"({HUBRIS_SOURCE})."
         )
     notes.append(
-        f"Learning a {tier} Inner Mystery: {INNER_HUBRIS_XP[tier]} experience "
+        f"Learning a {tier} Inner Mystery: {value_of(INNER_HUBRIS_XP, tier)} experience "
         f"toward Hubris ({HUBRIS_SOURCE})."
     )
     return notes
@@ -628,7 +629,7 @@ def ordeal_problem(initiate: Character, flaw_id: str) -> str:
 ELDER_RUNES_SOURCE = enchantment.ELDER_RUNES_SOURCE
 ELDER_RUNES = "vf_verditius_elder_runes"
 #: Art -> (the rune's meaning, its tree). Only twelve Arts have runes.
-ELDER_RUNE_TABLE: dict[str, tuple[str, str]] = {
+ELDER_RUNE_TABLE: dict[Art, tuple[str, str]] = {
     "Creo": ("Health", "birch"),
     "Intellego": ("Sight", "yew"),
     "Perdo": ("Pain", "pine"),
@@ -709,7 +710,7 @@ def elder_rune_lines(
                     source=ELDER_RUNES_SOURCE,
                 )
             )
-        tree = ELDER_RUNE_TABLE.get(art, ("", ""))[1]
+        tree = value_for(ELDER_RUNE_TABLE, art, ("", ""))[1]
         if tree and _on_its_tree(device, tree):
             lines.append(
                 Line(
@@ -1044,7 +1045,7 @@ def bind_power_vis(might: int) -> int:
 
 CURSE_SOURCE = f"{MC}, Bind Curse, pp. 131-133"
 BIND_CURSE = "vf_bind_curse"
-CURSE_BASE: dict[str, int] = {"Minor": 25, "Major": 50}
+CURSE_BASE: dict[VirtueFlawTier, int] = {"Minor": 25, "Major": 50}
 #: A trigger on a magical event adds 3; one after so many uses of another
 #: power, 6.
 CONDITIONAL_TRIGGER, COUNTED_TRIGGER = 3, 6
@@ -1053,7 +1054,7 @@ CONDITIONAL_TRIGGER, COUNTED_TRIGGER = 3, 6
 def curse_level(tier: str, magnitudes: int = 0, trigger: str = "") -> int:
     """A Curse's level: its base, + 5 a magnitude of Range or Target, + its
     trigger ("conditional" or "counted")."""
-    level = CURSE_BASE[tier] + 5 * max(0, magnitudes)
+    level = value_of(CURSE_BASE, tier) + 5 * max(0, magnitudes)
     if trigger == "conditional":
         level += CONDITIONAL_TRIGGER
     elif trigger == "counted":

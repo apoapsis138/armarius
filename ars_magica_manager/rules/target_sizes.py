@@ -12,11 +12,14 @@ what a size reaches and leaves the magnitudes to the player.
 
 from __future__ import annotations
 
+from ..arts import Form
+from ..models.common import value_for
+
 SOURCE = "Ars Magica Definitive Edition, Chapter 9: Targets and Sizes, pp. 310-311, 546"
 
 #: Each Form's base Individual (DE p. 546), and for Aquam and Terram each
 #: material's.
-BASE_INDIVIDUALS: dict[str, str] = {
+BASE_INDIVIDUALS: dict[Form, str] = {
     "Animal": "a pony-sized animal, Size +1 or lower",
     "Aquam": "a pool of water five paces across and two deep (natural liquids "
     "two paces across, processed ones one pace, dangerous ones half a pace; "
@@ -32,7 +35,7 @@ BASE_INDIVIDUALS: dict[str, str] = {
 }
 #: Forms whose Individual Targets have no size: a Group counts minds or
 #: effects instead (DE p. 546).
-NO_INDIVIDUAL_SIZE = {"Mentem": "minds", "Vim": "effects"}
+NO_INDIVIDUAL_SIZE: dict[Form, str] = {"Mentem": "minds", "Vim": "effects"}
 
 #: What the base of each Target holds, in base Individuals of its Form.
 TARGET_BASES: dict[str, str] = {
@@ -66,7 +69,7 @@ def size_text(technique: str, form: str, target: str, magnitudes: int) -> str:
             f"each magnitude added, ten times as many."
         )
     reach = f"{_times(magnitudes)}{base}" if magnitudes > 0 else base
-    individual = BASE_INDIVIDUALS.get(form)
+    individual = value_for(BASE_INDIVIDUALS, form, None)
     if magnitudes > 0:
         line = (
             f"{target}, with {magnitudes} extra magnitude"

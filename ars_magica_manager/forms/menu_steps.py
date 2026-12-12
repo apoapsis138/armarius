@@ -74,6 +74,7 @@ from ..models import (
     Session,
     Tribunal,
 )
+from ..models.common import value_of
 from ..models.definitions import ROLL_CHARACTERISTICS
 from ..models.world import DetailLevel
 from ..rules import covenfolk, creation_tradition, lab_seasons, longevity_payment
@@ -387,12 +388,18 @@ def restore(saga: Saga, covenant: Covenant) -> Command:
     ]
     if not entries:
         return Refuse("Restore", "No departed Magi or Companions to restore.")
-    who = inh.KIND_SINGULAR[kinds[0]] if len(kinds) == 1 else "Magus or Companion"
+    who = (
+        value_of(inh.KIND_SINGULAR, kinds[0])
+        if len(kinds) == 1
+        else "Magus or Companion"
+    )
 
     def label(pair: tuple[str, covenfolk.InhabitantEntry]) -> str:
         kind, entry = pair
         name = escape(entry.name) or "(unnamed)"
-        return name if len(kinds) == 1 else f"{name} ({inh.KIND_SINGULAR[kind]})"
+        return (
+            name if len(kinds) == 1 else f"{name} ({value_of(inh.KIND_SINGULAR, kind)})"
+        )
 
     def choose(pair: tuple[str, covenfolk.InhabitantEntry]) -> None:
         _, entry = pair
@@ -402,7 +409,7 @@ def restore(saga: Saga, covenant: Covenant) -> Command:
     return Choose(
         f"Restore which {who}?",
         lambda: [
-            Choice(label(pair), i, facets=((KIND, inh.KIND_TITLES[pair[0]]),))
+            Choice(label(pair), i, facets=((KIND, value_of(inh.KIND_TITLES, pair[0])),))
             for i, pair in enumerate(entries)
         ],
         lambda index: choose(entries[index]),

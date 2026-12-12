@@ -45,6 +45,7 @@ import random
 from dataclasses import dataclass
 
 from ..models import Character, Saga
+from ..models.common import VirtueFlawTier
 from . import artistry, conditions, dice
 from .rounding import round_up
 from .scores import (
@@ -162,7 +163,7 @@ def punishment_tier(might: int | None) -> str:
 
 #: The book's maledictions for oath-breakers, as catalog Flaws, by tier,
 #: the plain Malediction Flaws last (any other curse of that weight).
-MALEDICTIONS: dict[str, tuple[str, ...]] = {
+MALEDICTIONS: dict[VirtueFlawTier, tuple[str, ...]] = {
     "Minor": (
         "vf_lesser_malediction_ashen_food",
         "vf_lesser_malediction_mephitic_odor",

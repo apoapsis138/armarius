@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field, fields
 from typing import (
     Any,
@@ -128,11 +128,11 @@ def wound_sources_fit(sources: object) -> bool:
 # cost, negative for a Flaw's grant) but must match this magnitude for its
 # `tier` -- enforced in VirtueFlawDef.__post_init__ so a typo in the catalog
 # JSON fails loudly at load time instead of silently giving a wrong total.
-VIRTUE_FLAW_TIER_COST: dict[str, int] = {"Free": 0, "Minor": 1, "Major": 3}
+VIRTUE_FLAW_TIER_COST: dict[VirtueFlawTier, int] = {"Free": 0, "Minor": 1, "Major": 3}
 
 #: The side of the ledger each character catalog type falls on: a Quality
 #: is bought like a Virtue and listed with them, an Inferiority with Flaws.
-VIRTUE_FLAW_SIDE: dict[str, VirtueFlawType] = {
+VIRTUE_FLAW_SIDE: dict[CharacterVirtueFlawType, VirtueFlawType] = {
     "Virtue": "Virtue",
     "Quality": "Virtue",
     "Flaw": "Flaw",
@@ -346,6 +346,20 @@ def is_one_of[T: str](word: object, words: Collection[T]) -> TypeIs[T]:
     closed set's tuple or dict. (Collection, not tuple[T, ...]: pyright
     widens a tuple's Literal members to str when solving T.)"""
     return word in words
+
+
+def value_for[K: str, V, D](table: Mapping[K, V], word: object, default: D) -> V | D:
+    """`table`'s value for `word` (read from text or a form), or `default`
+    when `word` isn't one of its keys."""
+    return table[word] if is_one_of(word, table) else default
+
+
+def value_of[K: str, V](table: Mapping[K, V], word: object) -> V:
+    """`table`'s value for `word` (read from text or a form); KeyError when
+    `word` isn't one of its keys."""
+    if not is_one_of(word, table):
+        raise KeyError(word)
+    return table[word]
 
 
 #: The four realms an aura or a power can belong to (DE Chapter Twelve).

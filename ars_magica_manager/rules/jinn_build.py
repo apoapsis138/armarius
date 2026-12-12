@@ -25,6 +25,7 @@ over the creature, no new class).
 from __future__ import annotations
 
 from ..models import Creature
+from ..models.common import Realm, value_for
 
 SOURCE = "The Cradle and the Crescent, Chapter Four: The Jinn, pp. 62-80"
 
@@ -44,7 +45,7 @@ HIDING_WORDS = (
     "loosely material",
 )
 #: The power each realm's jinni takes a body with (p. 63).
-BODY_POWERS: dict[str, tuple[str, ...]] = {
+BODY_POWERS: dict[Realm, tuple[str, ...]] = {
     "Magic": ("donning the corporeal veil",),
     "Infernal": ("coagulation",),
     "Faerie": ("loosely material", "humanoid", "faerie beast", "hybrid form"),
@@ -84,11 +85,11 @@ def problems(creature: Creature) -> list[str]:
             "A jinni has some power to stay hidden: invisibility, "
             "immateriality, an illusion or an animal shape (p. 62)."
         )
-    body = BODY_POWERS.get(creature.realm, ())
+    body = value_for(BODY_POWERS, creature.realm, ())
     if body and not any(word in name for name in names for word in body):
         found.append(
             f"A {creature.realm} jinni takes a body with "
-            f"{BODY_POWERS[creature.realm][0].title()} or the like, unless locked "
+            f"{body[0].title()} or the like, unless locked "
             "in one (p. 63)."
         )
     return found

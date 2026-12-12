@@ -28,7 +28,7 @@ from ...models import (
     VirtueFlawInstance,
 )
 from ...models.character import ORDEAL_SIZES, OrdealSize
-from ...models.common import is_one_of
+from ...models.common import is_one_of, value_of
 from ...models.mystery_cults import LATER_LORE, is_saga_cult
 from .. import activity_groups as groups
 from .. import bjornaer, criamon, dice, enchantment, merinita, mysteries, verditius
@@ -677,7 +677,7 @@ def _house_hubris(character: Character, vf_id: str, result: SupplementWork) -> N
     result.notes += verditius.initiation_notes(character, vf_id)
     tier = verditius.INNER_MYSTERIES.get(vf_id)
     if tier is not None:
-        result.hubris_xp += verditius.INNER_HUBRIS_XP[tier]
+        result.hubris_xp += value_of(verditius.INNER_HUBRIS_XP, tier)
     if not verditius.gives_hubris(character, vf_id):
         return
     result.hubris_start = verditius.starting_hubris(character)

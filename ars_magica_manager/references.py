@@ -28,6 +28,7 @@ from .models import (
     Saga,
     Tribunal,
 )
+from .models.common import CharacterType, value_for
 from .models.world import LinkKind
 
 
@@ -69,7 +70,7 @@ KINDS: dict[type, str] = {
 
 #: A Link's kind (models.LINK_KINDS) as a Ref's, for the ones a page
 #: can open: a place is a neighbour.
-LINK_KINDS: dict[str, str] = {
+LINK_KINDS: dict[LinkKind, str] = {
     "characters": "characters",
     "covenants": "covenants",
     "laboratories": "laboratories",
@@ -84,7 +85,7 @@ def page_kind(link_kind: str) -> str:
     """A Link's kind as a Ref's (LINK_KINDS): a place's is "neighbours";
     a kind no page opens (a book, a possession) stays as it is, which
     `find` finds nothing of."""
-    return LINK_KINDS.get(link_kind, link_kind)
+    return value_for(LINK_KINDS, link_kind, link_kind)
 
 
 #: What a neighbour's ruler can be.
@@ -100,7 +101,7 @@ KIND_WORDS: dict[str, str] = {
     "neighbours": "Neighbours",
     "creatures": "Creatures",
 }
-CHARACTER_KIND_WORDS: dict[str, str] = {
+CHARACTER_KIND_WORDS: dict[CharacterType, str] = {
     "magus": "Magi",
     "companion": "Companions",
     "mythic companion": "Companions",

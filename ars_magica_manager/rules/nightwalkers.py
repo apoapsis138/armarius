@@ -41,6 +41,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from ..models import Character
+from ..models.definitions import CharacteristicKey
 from ..models.holdings import INCOME_EFFECTS
 
 SOURCE = "Hedge Magic, Revised Edition, Nightwalkers, pp. 103-119"
@@ -100,7 +101,7 @@ assert {effect for _, effect in BATTLE_OUTCOMES} == set(INCOME_EFFECTS)
 #: A flame-shaped taltós's Characteristics before his own are combined
 #: in: a Might 10 fire elemental's, Cunning replaced by his Intelligence
 #: (p. 116).
-FLAME_SHAPE: dict[str, int] = {
+FLAME_SHAPE: dict[CharacteristicKey, int] = {
     "perception": -8,
     "communication": -8,
     "presence": 0,

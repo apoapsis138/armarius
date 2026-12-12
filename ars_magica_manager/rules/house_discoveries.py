@@ -33,6 +33,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..models import Character
+from ..models.common import Realm, value_for
 from .lab_virtues import has
 from .rounding import round_up
 from .scores import effective_ability, effective_art
@@ -176,7 +177,7 @@ def figurine_ease(power: str, magnitude: int = 0) -> int:
 #: The Realm-Aligned Spell Interaction Table (p. 34): for a spell aligned
 #: to the key's realm, what each aura's strength is multiplied by (a half
 #: rounds down as the core table's does).
-ALIGNED_TABLE: dict[str, dict[str, float]] = {
+ALIGNED_TABLE: dict[Realm, dict[str, float]] = {
     "Magic": {"Magic": 0, "Divine": -3, "Faerie": 0.5, "Infernal": -1},
     "Faerie": {"Magic": 0.5, "Divine": -4, "Faerie": 0, "Infernal": -2},
     "Infernal": {"Magic": -1, "Divine": -5, "Faerie": -1, "Infernal": 0},
@@ -188,7 +189,7 @@ ALIGNMENTS = tuple(ALIGNED_TABLE)
 
 def aligned_aura_modifier(alignment: str, aura_realm: str, aura: int) -> int:
     """What an aura adds to a realm-aligned spell's Casting Total."""
-    factor = ALIGNED_TABLE.get(alignment, {}).get(aura_realm, 0)
+    factor = value_for(ALIGNED_TABLE, alignment, {}).get(aura_realm, 0)
     return int(factor * aura) if factor >= 0 else round(factor * aura)
 
 
@@ -203,7 +204,11 @@ def aligned_botch_dice(dice: int, realm_lore: int) -> int:
     return max(0, dice - max(0, realm_lore))
 
 
-LORES = {"Magic": "Magic Lore", "Faerie": "Faerie Lore", "Infernal": "Infernal Lore"}
+LORES: dict[Realm, str] = {
+    "Magic": "Magic Lore",
+    "Faerie": "Faerie Lore",
+    "Infernal": "Infernal Lore",
+}
 
 
 # -- for the sheet --

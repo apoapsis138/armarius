@@ -178,8 +178,8 @@ def _alias_words(value: ast.expr | None, known: dict[str, set[str]]) -> set[str]
         left = _alias_words(value.left, known)
         right = _alias_words(value.right, known)
         return left | right if left is not None and right is not None else None
-    if isinstance(value, ast.Name):
-        return known.get(value.id)
+    if isinstance(value, ast.Name | ast.Attribute):
+        return known.get(_named(value) or "")
     if not (
         isinstance(value, ast.Subscript) and _named(value.value) in ("Literal", "Union")
     ):
@@ -294,8 +294,16 @@ def _key_words(
     """The keys of a table: written out (`{"a": 1}`, `dict(a=1)`) when two or
     more and every one a word, or a comprehension's over `get_args(Alias)` or
     a word list in `lists`; None otherwise."""
-    if isinstance(value, ast.DictComp) and len(value.generators) == 1:
-        over = value.generators[0].iter
+    if isinstance(value, ast.DictComp):
+        loop = value.generators[0]
+        if not (
+            len(value.generators) == 1
+            and isinstance(value.key, ast.Name)
+            and isinstance(loop.target, ast.Name)
+            and value.key.id == loop.target.id
+        ):
+            return None
+        over = loop.iter
         if isinstance(over, ast.Call) and _named(over.func) == "get_args":
             return _alias_words(over.args[0], known) if over.args else None
         return lists.get(_named(over) or "")
@@ -329,13 +337,17 @@ def untyped_tables(
     aliases: dict[str, set[str]],
     lists: dict[str, set[str]] | None = None,
     exempt: dict[str, str] | None = None,
+    *,
+    sets: dict[str, set[str]] | None = None,
 ) -> list[tuple[int, str]]:
-    """The module-level tables in `source` keyed by words of one alias (all
-    inside one of `aliases`, by name, or of the module's own) whose key type
-    is not an alias that holds them, unless `exempt`. `lists` are the word
-    lists a comprehension may build a table over, by name."""
+    """The module-level tables in `source` keyed by words of one set (all
+    inside one of `sets`, by label, or of an alias the module knows) whose
+    key type is not an alias that holds them, unless `exempt`. `aliases` are
+    the word aliases the module imports, by the name it uses; `lists` the
+    word lists a comprehension may build a table over, by name."""
     tree = ast.parse(source)
     known = own_aliases(tree, aliases)
+    every = (sets or {}) | known
     found: list[tuple[int, str]] = []
     for node in tree.body:
         assigned = _assigned(node)
@@ -346,7 +358,7 @@ def untyped_tables(
         if keys is None:
             continue
         holders = sorted(
-            (len(words), alias) for alias, words in known.items() if keys <= words
+            (len(words), alias) for alias, words in every.items() if keys <= words
         )
         if not holders:
             continue
@@ -547,6 +559,7 @@ def test_a_table_built_over_a_sets_words_must_be_typed_by_it():
         "ROWS = {k: 0 for k in KINDS}\n"
         "TYPED: dict[EffectParameterKind, int] = {k: 0 for k in KINDS}\n"
         "OPEN = {k: 0 for k in names}\n"
+        "LOWER = {k.lower(): k for k in KINDS}\n"
     )
     lists = {"KINDS": {"range", "target"}}
     assert [line for line, _ in untyped_tables(source, PARAMETER_KIND, lists)] == [
@@ -565,6 +578,24 @@ def test_an_exempt_table_or_one_keyed_by_other_words_passes():
     )
     exempt = {"STEPS": "a pack or the user can add words"}
     assert untyped_tables(source, PARAMETER_KIND, exempt=exempt) == []
+
+
+def test_a_table_typed_by_an_alias_through_its_module_passes():
+    source = (
+        'STEPS: dict[models.EffectParameterKind, int] = {"range": 1, "target": 2}\n'
+    )
+    assert untyped_tables(source, PARAMETER_KIND) == []
+
+
+def test_a_table_is_found_by_any_sets_words_but_typed_by_the_alias_it_imports():
+    source = (
+        'Kind = Literal["invite", "revoke"]\n'
+        'LABELS: dict[Kind, str] = {"mild": "Mild", "harsh": "Harsh"}\n'
+    )
+    sets = {"grog_aging.Kind": {"mild", "average", "harsh"}}
+    assert untyped_tables(source, {}, sets=sets) == [
+        (2, "LABELS is keyed by grog_aging.Kind's words but not typed by it")
+    ]
 
 
 def _module(path: Path) -> str:
@@ -697,29 +728,65 @@ def test_every_exemption_names_a_saved_list_and_gives_a_reason():
     assert not [f for f in faults if f], "\n".join(f for f in faults if f)
 
 
-def _every_alias(trees: dict[Path, ast.Module]) -> dict[str, set[str]]:
-    """Every word alias the package defines, by name."""
-    imported = package_aliases(trees)
-    found: dict[str, set[str]] = {}
+def _every_alias(
+    trees: dict[Path, ast.Module], imported: dict[Path, dict[str, set[str]]]
+) -> dict[str, set[str]]:
+    """Every word alias the package defines, by its module and name
+    ("models.common.Season")."""
+    return {
+        f"{_module(path).removeprefix('ars_magica_manager.')}.{name}": words
+        for path, tree in trees.items()
+        for name, words in own_aliases(tree, imported[path]).items()
+        if name not in imported[path]
+    }
+
+
+def module_lists(
+    trees: dict[Path, ast.Module], aliases: dict[str, set[str]]
+) -> dict[Path, dict[str, set[str]]]:
+    """For each module, the word lists it defines or imports, by the name
+    it uses: a `KINDS` here is not another module's `KINDS`."""
+    own = {_module(p): _list_words(t, aliases) for p, t in trees.items()}
+    found: dict[Path, dict[str, set[str]]] = {}
     for path, tree in trees.items():
-        found |= own_aliases(tree, imported[path])
+        module = _module(path)
+        seen = {
+            name.asname or name.name: own[source][name.name]
+            for node in tree.body
+            if isinstance(node, ast.ImportFrom)
+            and (source := _imported(node, module, path.stem == "__init__")) in own
+            for name in node.names
+            if name.name in own[source]
+        }
+        found[path] = seen | own[module]
     return found
+
+
+def test_a_modules_lists_are_its_own_and_those_it_imports():
+    trees = {
+        PACKAGE / "aging.py": ast.parse('KINDS = ("mild", "harsh")\n'),
+        PACKAGE / "vis.py": ast.parse("KINDS = (VisKind(),)\n"),
+        PACKAGE / "other.py": ast.parse("from .aging import KINDS as AGES\n"),
+    }
+    lists = module_lists(trees, {})
+    assert lists[PACKAGE / "vis.py"] == {}
+    assert lists[PACKAGE / "other.py"] == {"AGES": {"mild", "harsh"}}
 
 
 def test_every_table_keyed_by_a_sets_words_is_typed_by_it():
     trees = _package()
-    aliases = _every_alias(trees)
-    lists = {
-        name: words
-        for tree in trees.values()
-        for name, words in _list_words(tree, aliases).items()
-        if any(words <= w for w in aliases.values())
-    }
+    imported = package_aliases(trees)
+    sets = _every_alias(trees, imported)
+    by_name = {label.rsplit(".", 1)[1]: words for label, words in sets.items()}
+    lists = module_lists(trees, by_name)
     found = [
         f"{path.relative_to(REPO)}:{line}: {why}"
         for path in trees
         for line, why in untyped_tables(
-            path.read_text(encoding="utf-8"), aliases, lists
+            path.read_text(encoding="utf-8"),
+            by_name | imported[path],
+            lists[path],
+            sets=sets,
         )
     ]
     assert not found, "\n".join(found)

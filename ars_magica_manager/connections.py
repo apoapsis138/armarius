@@ -133,9 +133,9 @@ def story_links(saga: Saga, record: Any) -> list[tuple[Any, str]]:
     with that Link's note; a story the reader doesn't know of is left
     out. Only the stories' own Links are read, not the whole saga."""
     kind = link_kind(record)
-    if kind is None:
+    saga_kind = record_links.saga_kind(kind) if kind is not None else None
+    if saga_kind is None:
         return []
-    saga_kind = record_links.LINK_KIND[kind]
     return _shown(
         [
             (story, link.note)
@@ -143,7 +143,7 @@ def story_links(saga: Saga, record: Any) -> list[tuple[Any, str]]:
             if is_story(story) and story is not record
             for link in story.links
             if link.target_id == record.id
-            and record_links.LINK_KIND.get(link.kind) == saga_kind
+            and record_links.saga_kind(link.kind) == saga_kind
         ]
     )
 

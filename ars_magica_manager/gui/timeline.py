@@ -43,6 +43,7 @@ from PySide6.QtWidgets import (
 from .. import saga_overview as ov
 from ..markup import markdown_text
 from ..models import SEASONS, Saga
+from ..models.common import Season
 from .medallions import paint_season
 from .style.pieces import data_font, own_sheet
 from .style.tokens import DATA, HINT, LABEL, VALUE, XS, M, S
@@ -62,7 +63,12 @@ KIND_COLOURS = {
     ov.OTHER: "season-other",
 }
 CELL_WIDTH, CELL_HEIGHT = 104, 40
-SHORT = {"Spring": "Sp", "Summer": "Su", "Autumn": "Au", "Winter": "Wi"}
+SHORT: dict[Season, str] = {
+    "Spring": "Sp",
+    "Summer": "Su",
+    "Autumn": "Au",
+    "Winter": "Wi",
+}
 
 Choose = Callable[[str, str, ov.Season | None], None]
 

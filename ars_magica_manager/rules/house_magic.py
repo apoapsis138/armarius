@@ -59,6 +59,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 
 from ..models import COVER, PERSONA_KIND, Character, DeepCover, InstilledEffect, Spell
+from ..models.character import CoverContact
 from . import house_discoveries, house_mastery, lab_virtues, spell_levels
 from .breakdown import Breakdown, Line
 from .lab import LabTotal
@@ -550,7 +551,7 @@ def see_through_total(character: Character) -> Breakdown:
 
 COVER_START = 1
 #: Reputation xp a season in the cover's community (pp. 88-89).
-COVER_XP: dict[str, int] = {"lives there": 2, "visits regularly": 1, "away": 0}
+COVER_XP: dict[CoverContact, int] = {"lives there": 2, "visits regularly": 1, "away": 0}
 #: A brief visit every season earns 2 xp a year.
 BRIEF_VISITS_XP_A_YEAR = 2
 #: More than this a season arouses suspicion.

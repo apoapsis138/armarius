@@ -95,6 +95,8 @@ from .models import (
     TeachRequest,
     Tribunal,
 )
+from .models.common import is_one_of
+from .models.world import LinkKind
 from .paths import HANDOUTS, MAPS, PORTRAITS
 
 # -- the kinds of record, as the saga lists them --
@@ -166,7 +168,7 @@ SINGULAR: Mapping[str, str] = {
 }
 
 #: A Link's kind as the saga's: a place is a neighbour.
-LINK_KIND: Mapping[str, str] = {
+LINK_KIND: Mapping[LinkKind, str] = {
     "characters": CHARACTERS,
     "covenants": COVENANTS,
     "laboratories": LABORATORIES,
@@ -177,6 +179,12 @@ LINK_KIND: Mapping[str, str] = {
     "books": BOOKS,
     "possessions": POSSESSIONS,
 }
+
+
+def saga_kind(link_kind: str) -> str | None:
+    """The saga's kind for a Link of `link_kind`; None for a word that is
+    no Link kind."""
+    return LINK_KIND[link_kind] if is_one_of(link_kind, LINK_KIND) else None
 
 
 def _in_played_session(entry: Any, above: tuple[Any, ...]) -> bool:
@@ -1119,12 +1127,14 @@ def links_naming(saga: Saga, link_kind: str, record_id: str) -> list[Pointer]:
     place's Links may say "places" or "neighbours", both neighbours): one
     with no kind, or some other word, isn't to this record, whatever its
     id."""
-    kind = LINK_KIND[link_kind]
+    kind = saga_kind(link_kind)
+    if kind is None:
+        raise KeyError(link_kind)
     # Only Links count, so the walk passes over what can hold none.
     return [
         p
         for p in _pointers(saga, kind, record_id, only=Link)
-        if isinstance(p.entry, Link) and LINK_KIND.get(p.entry.kind) == kind
+        if isinstance(p.entry, Link) and saga_kind(p.entry.kind) == kind
     ]
 
 

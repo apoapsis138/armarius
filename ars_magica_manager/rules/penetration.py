@@ -32,6 +32,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ..models import Character, Saga, character_age
+from ..models.common import Realm
 from . import (
     divine_state,
     effects,
@@ -377,7 +378,7 @@ def aegis_penalty(aegis_level: int) -> int:
 SUSCEPTIBILITY_SOURCE = (
     "Ars Magica Definitive Edition, Chapter 4: Susceptibility, p. 146"
 )
-SUSCEPTIBILITIES = {
+SUSCEPTIBILITIES: dict[Realm, str] = {
     "Faerie": "vf_susceptibility_to_faerie_power",
     "Infernal": "vf_susceptibility_to_infernal_power",
 }

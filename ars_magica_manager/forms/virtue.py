@@ -57,7 +57,7 @@ from ..models import (
 )
 from ..models.checked import ordered
 from ..models.common import Realm
-from ..models.definitions import RollCharacteristic
+from ..models.definitions import BlankChoice, RollCharacteristic
 from ..rules import (
     creation_access,
     faerie_sympathy,
@@ -106,7 +106,7 @@ BLOOD_NAMES: tuple[str, ...] = (
 #: The group of Abilities or the Lore a Virtue or Flaw opens, by the
 #: parameter that names it and the entry's id (creation_access.ONE_GROUP
 #: and ONE_LORE).
-ONE_OF: dict[str, dict[str, tuple[str, ...]]] = {
+ONE_OF: dict[BlankChoice, dict[str, tuple[str, ...]]] = {
     "ability_group": creation_access.ONE_GROUP,
     "lore": creation_access.ONE_LORE,
 }

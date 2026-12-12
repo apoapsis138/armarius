@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import Final
 
 from ..models import Character, Saga, SeasonPlan, XpAllocation
+from ..models.common import CharacterType
 from ..rules import activities as rules
 from .plans import unplanned
 
@@ -42,7 +43,7 @@ BARE_LANGUAGES = {"Latin", "Greek", "Arabic", "Hebrew"}
 THEORY = "Magic Theory"
 
 #: The Edit Saga field for each kind of character.
-SETTING_OF = {
+SETTING_OF: dict[CharacterType, str] = {
     "magus": "unplanned_magi",
     "companion": "unplanned_companions",
     "mythic companion": "unplanned_companions",

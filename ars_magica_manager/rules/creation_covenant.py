@@ -43,6 +43,8 @@ from ..models import (
     Saga,
     character_age,
 )
+from ..models.books import BookType
+from ..models.common import value_of
 from ..models.covenant import PowerLevelName
 from . import base_covenants, covenfolk, creation_access, enchantment, realms, vis_kinds
 from . import library as book_rules
@@ -152,7 +154,7 @@ CATEGORIES: tuple[str, ...] = (
     "Specialists",
     "Money",
 )
-_BOOK_CATEGORY = {
+_BOOK_CATEGORY: dict[BookType, str] = {
     "Art Summa": "Art Summae",
     "Ability Summa": "Ability Summae",
     "Tractatus": "Tractatus",
@@ -485,7 +487,7 @@ def magi_adjustment(
 
 
 def _income_amount(kind: str, adjustment: int = 0) -> int:
-    return max(INCOME_TYPE_DEFAULTS[kind] + adjustment, 0)
+    return max(value_of(INCOME_TYPE_DEFAULTS, kind) + adjustment, 0)
 
 
 def income_choices(saga: Saga, covenant: Covenant) -> list[IncomeChoice]:

@@ -60,7 +60,10 @@ from __future__ import annotations
 
 import re
 
+from ..arts import Form
 from ..models import Creature
+from ..models.common import value_of
+from ..models.definitions import CharacteristicKey
 from .creature_build import magnitude
 from .rounding import round_up
 from .spirit_build import GHOST_STATUSES
@@ -458,7 +461,7 @@ def magic_thing_problems(creature: Creature) -> list[str]:
 
 # -- elementals --
 
-ELEMENTS: dict[str, str] = {
+ELEMENTS: dict[Form, str] = {
     "Terram": "earth",
     "Aquam": "water",
     "Auram": "air",
@@ -473,7 +476,7 @@ NO_NEGATIVE: dict[str, tuple[str, ...]] = {
     "air": ("intelligence", "perception", "presence", "communication"),
     "fire": ("presence", "communication", "dexterity", "quickness"),
 }
-SHORT = {
+SHORT: dict[CharacteristicKey, str] = {
     "intelligence": "Cun",
     "perception": "Per",
     "presence": "Pre",
@@ -580,7 +583,9 @@ def elemental_problems(creature: Creature) -> list[str]:
         - (2 * creature.size if name == "strength" else 0)
         for name in NO_NEGATIVE[element]
     }
-    negative = [SHORT[name] for name, value in before_size.items() if value < 0]
+    negative = [
+        value_of(SHORT, name) for name, value in before_size.items() if value < 0
+    ]
     if negative:
         found.append(
             f"A{'n' if element in ('earth', 'air') else ''} {element} elemental's "

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from ..arts import Art
 from ..markup import a_or_an
 from ..models import (
     CORD_SCORE_COSTS,
@@ -28,6 +29,7 @@ from ..models import (
     Saga,
     SeasonPlan,
 )
+from ..models.common import value_for
 from . import enchantment, lab
 from .breakdown import Line
 from .lab_work import LabWork, vis_pool, whose_vis
@@ -56,7 +58,7 @@ HEARTBEAST = "vf_heartbeast"
 #: The book's Suggested Familiars by Art: animals that suit each Art
 #: (DE p. 266). The bond's Arts must suit the animal or its powers, so
 #: this is advice: a troupe may find another fitting reason.
-SUGGESTED_FAMILIARS: dict[str, tuple[str, ...]] = {
+SUGGESTED_FAMILIARS: dict[Art, tuple[str, ...]] = {
     "Creo": ("beaver", "eagle", "lizard", "pelican", "weasel", "any that rejuvenates"),
     "Intellego": (
         "cat (tortoiseshell)",
@@ -122,7 +124,8 @@ def suits(art: str, species: str) -> bool:
     "falcon" doesn't match, "barn owl" matches owl)."""
     words = set(species.casefold().replace(",", " ").split())
     return any(
-        animal.split(" (")[0] in words for animal in SUGGESTED_FAMILIARS.get(art, ())
+        animal.split(" (")[0] in words
+        for animal in value_for(SUGGESTED_FAMILIARS, art, ())
     )
 
 

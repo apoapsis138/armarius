@@ -76,7 +76,7 @@ def summa_type(art: object) -> BookType:
 
 
 #: Each kind of book in the plural, as a picker's Kind filter names it.
-BOOK_TYPE_PLURALS: dict[str, str] = {
+BOOK_TYPE_PLURALS: dict[BookType, str] = {
     "Art Summa": "Art Summae",
     "Ability Summa": "Ability Summae",
     "Tractatus": "Tractatus",

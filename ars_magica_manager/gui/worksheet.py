@@ -38,6 +38,8 @@ from ..commands import Command, SectionOps
 from ..forms import worksheet as wf
 from ..markup import PROBLEM_GLYPH, escape
 from ..models import Character, Saga
+from ..models.common import value_for
+from ..models.holdings import HolderKind
 from ..references import Fact
 from ..rules import creation as rules
 from ..tables import Table
@@ -59,7 +61,11 @@ from .widgets import (
 )
 
 #: The record kinds' icons (artwork.ICON_NAMES).
-_ICONS = {"character": "character", "covenant": "covenant", "laboratory": "laboratory"}
+_ICONS: dict[HolderKind, str] = {
+    "character": "character",
+    "covenant": "covenant",
+    "laboratory": "laboratory",
+}
 
 
 class WorksheetPage(QWidget):
@@ -95,7 +101,7 @@ class WorksheetPage(QWidget):
             f"Creation Worksheet · {ws.mode(record)} · "
             + plain(ws.progress_text(saga, record, progress)).replace("\n", " · "),
             palette,
-            _ICONS.get(ws.record_kind(record)),
+            value_for(_ICONS, ws.record_kind(record), None),
         )
         outer.addWidget(self.header)
         self.broken = broken_line(saga, record, palette, self.open_step)

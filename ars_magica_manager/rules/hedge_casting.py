@@ -52,6 +52,8 @@ from ..models import (
     Saga,
     TraditionDef,
 )
+from ..models.common import Realm, value_of
+from ..models.definitions import CastingKind, DefenseKind
 from . import conditions, penetration, realms, roll_engine, scores
 from . import hybrid_magic as hybrid
 from .breakdown import Breakdown, Line
@@ -72,7 +74,7 @@ NO_DEFENSES = "vf_no_magical_defenses"
 THE_GIFT = "vf_the_gift"
 
 #: What each Magical Defense does, B being the bonus.
-DEFENSE_EFFECTS: dict[str, str] = {
+DEFENSE_EFFECTS: dict[DefenseKind, str] = {
     "Accelerated Expiry": (
         "spells on them end early, Diameter by B rounds, Sun by B hours, "
         "Moon by B days, Year by B weeks (never below the next shorter "
@@ -206,7 +208,9 @@ def _runes(
 
 
 #: Strategy registry: kind -> what the character can cast with it.
-KINDS: dict[str, Callable[[Character, TraditionDef, CastingRule], list[Casting]]] = {
+KINDS: dict[
+    CastingKind, Callable[[Character, TraditionDef, CastingRule], list[Casting]]
+] = {
     "art_pair": _art_pairs,
     "ability": _abilities,
     # A song is cast by its own forms (forms.galdor), with its rules on
@@ -265,7 +269,7 @@ SIHR = "Sihr"
 #: What a version of Sihr in another realm changes in the bargain (The
 #: Cradle and the Crescent p. 47; its Summoning Total reads the aura by that
 #: realm, DE p. 545).
-SIHR_VERSIONS: dict[str, str] = {
+SIHR_VERSIONS: dict[Realm, str] = {
     "Faerie": (
         "Bargaining adds his best good Reputation and takes off his worst bad "
         "one; no other bad Reputation counts against the Ease Factor."
@@ -828,7 +832,7 @@ class DefenseRow:
 
     @property
     def effect(self) -> str:
-        return DEFENSE_EFFECTS[self.kind].replace("B", str(self.bonus))
+        return value_of(DEFENSE_EFFECTS, self.kind).replace("B", str(self.bonus))
 
 
 def defense_bonus(character: Character, name: str) -> int:

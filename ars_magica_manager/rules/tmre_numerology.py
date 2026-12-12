@@ -63,6 +63,7 @@ from dataclasses import dataclass
 
 from ..arts import ART_LOOKUP, FORMS, TECHNIQUES, abbreviation
 from ..models import Character, EnchantedDevice, Laboratory, Saga
+from ..models.devices import EnchantMaterial
 from . import casting, enchantment, lab, lab_virtues, scores
 from . import hybrid_magic as hybrid
 from .breakdown import Breakdown, Line
@@ -472,7 +473,7 @@ def perfect_shape_ease(*, with_tools: bool) -> int:
 # -- Hermetic Architecture (pp. 97-101) ---------------------------------------
 
 #: The extended Material and Size table's materials (p. 97).
-MATERIALS: dict[str, int] = {"wood": 2, "soft stone": 3, "hard stone": 4}
+MATERIALS: dict[EnchantMaterial, int] = {"wood": 2, "soft stone": 3, "hard stone": 4}
 #: Size multiplier -> what it covers (p. 97).
 SIZES: dict[int, str] = {
     5: "huge: a small room, 3 paces by 3",

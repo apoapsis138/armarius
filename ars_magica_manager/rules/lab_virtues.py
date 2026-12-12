@@ -43,6 +43,7 @@ from __future__ import annotations
 
 from ..arts import FORMS
 from ..models import Book, Character, Saga, SeasonPlan
+from ..models.common import VirtueFlawTier
 from ..models.traits import is_hubris
 from . import hybrid_magic as hybrid
 from . import work_virtues
@@ -76,7 +77,7 @@ CELESTIAL = "vf_celestial_magic"
 ALCHEMY = "vf_hermetic_alchemy"
 EXTRACTOR = "vf_extractor_of_form_vis"
 
-POTENT_BONUS = {"Minor": 3, "Major": 6}
+POTENT_BONUS: dict[VirtueFlawTier, int] = {"Minor": 3, "Major": 6}
 CYCLE_BONUS = 3
 HOROSCOPE_MAX = 5
 #: Ranges a Short-Ranged magus works at without halving.

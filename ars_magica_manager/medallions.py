@@ -36,7 +36,12 @@ SETS: tuple[tuple[MedallionSet, str, str], ...] = (
 )
 KEYS = tuple(key for key, _, _ in SETS)
 #: The seasons' Latin names, for the wax seals' legends.
-LATIN = {"Spring": "VER", "Summer": "AESTAS", "Autumn": "AUTUMNUS", "Winter": "HIEMS"}
+LATIN: dict[Season, str] = {
+    "Spring": "VER",
+    "Summer": "AESTAS",
+    "Autumn": "AUTUMNUS",
+    "Winter": "HIEMS",
+}
 
 
 def chosen(saga: Saga) -> MedallionSet:

@@ -55,7 +55,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..models import APOLOGIA, DIATRIBE, POLEMIC, Character, ScoredTrait
-from ..models.common import AbilityCategory
+from ..models.common import AbilityCategory, value_for
+from ..models.polemic import Audience, Reach
 from . import xp
 from .confidence import add_deeds
 from .scores import effective_ability
@@ -68,14 +69,14 @@ SOURCE = (
 
 #: The Prevailing Wisdom by reach (TME p. 29); a magus's is the higher of
 #: 3 and his Reputation.
-PREVAILING_WISDOM: dict[str, int] = {
+PREVAILING_WISDOM: dict[Reach, int] = {
     "magus": 3,
     "covenant": 6,
     "tribunal": 9,
     "house": 12,
     "order": 15,
 }
-REACH_NAMES: dict[str, str] = {
+REACH_NAMES: dict[Reach, str] = {
     "magus": "a magus",
     "covenant": "a covenant",
     "tribunal": "a Tribunal",
@@ -85,12 +86,12 @@ REACH_NAMES: dict[str, str] = {
 
 #: A text's audience: (copies needed, Circulation Ease Factor, days of
 #: distraction each season) (TME p. 29).
-CIRCULATION: dict[str, tuple[int, int, int]] = {
+CIRCULATION: dict[Audience, tuple[int, int, int]] = {
     "tribunal": (6, 15, 5),
     "house": (9, 18, 10),
     "order": (18, 24, 15),
 }
-AUDIENCE_NAMES: dict[str, str] = {
+AUDIENCE_NAMES: dict[Audience, str] = {
     "tribunal": "a Tribunal",
     "house": "a House",
     "order": "the Order",
@@ -139,7 +140,7 @@ DRAFT_BOTCH_DICE = 3
 
 def prevailing_wisdom(reach: str, magus_reputation: int = 0) -> int:
     """The level of the opinion an argument moves (TME p. 29)."""
-    base = PREVAILING_WISDOM.get(reach, PREVAILING_WISDOM["tribunal"])
+    base = value_for(PREVAILING_WISDOM, reach, PREVAILING_WISDOM["tribunal"])
     return max(base, magus_reputation) if reach == "magus" else base
 
 
@@ -180,15 +181,15 @@ def circulation_parts(
 
 
 def ease_factor(audience: str) -> int:
-    return CIRCULATION.get(audience, CIRCULATION["tribunal"])[1]
+    return value_for(CIRCULATION, audience, CIRCULATION["tribunal"])[1]
 
 
 def copies(audience: str) -> int:
-    return CIRCULATION.get(audience, CIRCULATION["tribunal"])[0]
+    return value_for(CIRCULATION, audience, CIRCULATION["tribunal"])[0]
 
 
 def distraction_days(audience: str) -> int:
-    return CIRCULATION.get(audience, CIRCULATION["tribunal"])[2]
+    return value_for(CIRCULATION, audience, CIRCULATION["tribunal"])[2]
 
 
 def circulates(total: int, die: int, audience: str) -> bool:

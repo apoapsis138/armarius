@@ -35,7 +35,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .arts import ARTS
+from .arts import ARTS, Art, is_art
 from .style.fonts import FONTS
 
 #: What the app's other modules take from style through here.
@@ -93,7 +93,7 @@ SOUNDS: dict[str, Path] = {
 }
 
 #: Each Art's symbol.
-ART_SYMBOLS: dict[str, Path] = {
+ART_SYMBOLS: dict[Art, Path] = {
     art: SYMBOLS / "arts" / f"{art.lower()}.svg" for art in ARTS
 }
 
@@ -350,6 +350,8 @@ def icon(concept: str) -> Path:
 
 def art_symbol(art: str) -> Path:
     """An Art's symbol, by its name ("Creo"); KeyError for anything else."""
+    if not is_art(art):
+        raise KeyError(art)
     return ART_SYMBOLS[art]
 
 

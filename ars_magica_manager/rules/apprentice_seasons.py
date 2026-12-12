@@ -37,6 +37,7 @@ from ..models import (
     SeasonPlan,
     VirtueFlawInstance,
 )
+from ..models.common import VirtueFlawTier
 from . import lab, lab_stats, study
 from .creation_access import traditions_of
 from .effects import fill_name
@@ -65,7 +66,7 @@ TEACH_VIRTUE = "teach_hermetic_virtue"
 ACTIVITIES: tuple[str, ...] = (SEARCH, OPEN_ARTS, TEACH_VIRTUE)
 SEARCH_EASE = 9
 #: A Hermetic Flaw taught with the Virtue (DE p. 271).
-FLAW_BONUS = {"Minor": 3, "Major": 9}
+FLAW_BONUS: dict[VirtueFlawTier, int] = {"Minor": 3, "Major": 9}
 DEFICIENT_AT = 5
 
 

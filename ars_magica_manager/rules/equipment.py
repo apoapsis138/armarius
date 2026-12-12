@@ -29,7 +29,7 @@
 
 from __future__ import annotations
 
-from typing import Final, get_args
+from typing import Final, Literal, get_args
 
 from ..models import Character, Possession
 from ..models.holdings import Make
@@ -113,7 +113,8 @@ POUNDS_PER_LOAD = 7
 #: Burden past Strength: carried, lifted off the ground, pushed or dragged.
 CARRY, LIFT, DRAG = 5, 7, 12
 #: What helpful equipment takes off an Ease Factor.
-ASSISTANCE: dict[str, int] = {"Minor": 1, "Major": 3}
+Assistance = Literal["Minor", "Major"]
+ASSISTANCE: dict[Assistance, int] = {"Minor": 1, "Major": 3}
 
 
 def quality_bonus(item: Possession) -> int:

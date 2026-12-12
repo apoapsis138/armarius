@@ -50,6 +50,7 @@ from ..models import (
     Wounds,
     character_age,
 )
+from ..models.common import value_for
 from ..references import Fact
 from ..rules import (
     aging,
@@ -969,7 +970,7 @@ def damage_table(w: Wounds, size: int) -> list[WoundBand]:
             low,
             high,
             counts[name],
-            derived.WOUND_PENALTIES.get(name.lower()),
+            value_for(derived.WOUND_PENALTIES, name.lower(), None),
         )
         for name, low, high in derived.wound_ranges(size)
     ]

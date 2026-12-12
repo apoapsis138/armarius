@@ -37,6 +37,9 @@ from . import catalog, memberships, neighbours, places, references, stores, view
 from . import enchanted_devices as ed
 from . import familiars as fam
 from .models import Character, Saga
+from .models.common import value_for
+from .models.holdings import HolderKind
+from .models.world import LinkKind
 from .references import Ref
 from .rules import sites
 
@@ -229,7 +232,7 @@ def _creatures(saga: Saga) -> Iterator[Entry]:
 
 #: A book's or device's owner kind (models.BOOK_OWNER_KINDS,
 #: DEVICE_HOLDER_KINDS) as the saga's list of them.
-_HOLDERS: dict[str, Callable[[Saga, str | None], Any]] = {
+_HOLDERS: dict[HolderKind, Callable[[Saga, str | None], Any]] = {
     "covenant": Saga.covenant,
     "laboratory": Saga.laboratory,
     "character": Saga.character,
@@ -237,7 +240,7 @@ _HOLDERS: dict[str, Callable[[Saga, str | None], Any]] = {
 
 
 def _holder(saga: Saga, kind: str | None, holder_id: str | None) -> Any | None:
-    look_up = _HOLDERS.get(kind or "")
+    look_up = value_for(_HOLDERS, kind or "", None)
     return look_up(saga, holder_id) if look_up is not None else None
 
 
@@ -404,7 +407,7 @@ def _without_names(entry: Entry, hidden: set[str]) -> Entry:
 
 
 #: A page's Ref kind as the holder kind its device list is kept by.
-_HOLDER_KINDS = {
+_HOLDER_KINDS: dict[LinkKind, str] = {
     "characters": "character",
     "covenants": "covenant",
     "laboratories": "laboratory",

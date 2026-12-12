@@ -61,7 +61,7 @@ LOWEST_SCORE = min(CHART)
 HIGHEST_SCORE = max(CHART)
 
 #: What each kind of aging does to the Ability cap at creation.
-CAP_CHANGE: dict[str, int] = {"mild": -1, "average": 0, "harsh": 1}
+CAP_CHANGE: dict[Kind, int] = {"mild": -1, "average": 0, "harsh": 1}
 #: The Virtues and Flaws that require one kind of aging.
 REQUIRED: dict[str, Kind] = {
     "vf_mild_aging": "mild",

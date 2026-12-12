@@ -41,6 +41,8 @@ The app's readings, where the books leave a gap:
 
 from __future__ import annotations
 
+from ..models.common import value_for
+from ..models.ships import ShipTypeKey
 from .rounding import round_up
 
 SOURCE = (
@@ -97,7 +99,7 @@ def excellent_bonus(total: int, score: int, in_aura: bool = False) -> int:
 
 
 #: The Rego craft magic Ease Factors of the ships HP p. 63's table names.
-CRAFT_MAGIC_EASE: dict[str, int] = {
+CRAFT_MAGIC_EASE: dict[ShipTypeKey, int] = {
     "river_barge": 15,
     "buss": 21,
     "large_cog": 27,
@@ -109,7 +111,7 @@ def craft_magic_ease(ship_type: str) -> int | None:
     """The Rego craft magic Ease Factor to build a ship of `ship_type`
     (HP p. 63's table); None for a ship it doesn't name, whose Ease
     Factor the troupe works out (Covenants p. 49)."""
-    return CRAFT_MAGIC_EASE.get(ship_type)
+    return value_for(CRAFT_MAGIC_EASE, ship_type, None)
 
 
 #: Pawns to open each part of a ship (HP p. 66).

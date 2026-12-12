@@ -71,6 +71,7 @@ from ..rules import creation_packages as packages
 from ..rules import creation_tradition as ct
 from ..rules import creation_xp as cx
 from ..rules import xp as xp_rules
+from ..rules.grog_aging import Kind
 from . import creation as creation_forms
 from . import leave_tradition, season_dice
 from . import spell as spell_forms
@@ -1034,7 +1035,7 @@ def roll_pre_play_aging(saga: Saga, character: Character) -> Command:
     )
 
 
-AGING_KIND_LABELS: dict[str, str] = {
+AGING_KIND_LABELS: dict[Kind, str] = {
     "mild": "Mild",
     "average": "Average",
     "harsh": "Harsh",

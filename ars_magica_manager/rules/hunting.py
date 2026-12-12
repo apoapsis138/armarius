@@ -133,7 +133,7 @@ GAP_FILL = (
     "the app's reading: the book ends a chase only on four rounds won or nightfall"
 )
 #: The app's reading: the hours of daylight a chase has, by season.
-DAYLIGHT = {"Spring": 12, "Summer": 15, "Autumn": 11, "Winter": 8}
+DAYLIGHT: dict[Season, int] = {"Spring": 12, "Summer": 15, "Autumn": 11, "Winter": 8}
 
 # -- hawking (p. 58) and the Loyalty check (p. 51) --
 

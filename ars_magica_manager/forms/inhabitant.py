@@ -31,6 +31,7 @@ from ..models import (
     InhabitantKind,
     Saga,
 )
+from ..models.common import value_of
 from ..rules import covenfolk, derived
 
 #: The grog chooser's first entry: someone with no character sheet.
@@ -468,7 +469,7 @@ def recruit_form(
     until they grow used to the Gift (Covenants pp. 37, 40)."""
     record = entry.record
     assert record is not None  # the covenfolk lists hold only records
-    name = entry.name or inh.KIND_SINGULAR[entry.kind]
+    name = entry.name or value_of(inh.KIND_SINGULAR, entry.kind)
 
     def apply(values: dict[str, Any]) -> list[str]:
         count, year = values["count"], values["year"]
@@ -511,7 +512,7 @@ def depart_form(
     many, and why."""
     record = entry.record
     assert record is not None  # the covenfolk lists hold only records
-    name = entry.name or inh.KIND_SINGULAR[entry.kind]
+    name = entry.name or value_of(inh.KIND_SINGULAR, entry.kind)
     founded = covenant.year_founded or saga.current_year
     arrived = sum(a.count for a in record.arrivals)
     groups: list[tuple[str, str, int]] = []

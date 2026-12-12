@@ -56,6 +56,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from ..models import Character, Saga, ScriptPart
+from ..models.character import OrdealSize
+from ..models.common import VirtueFlawTier, value_for, value_of
 from . import dice
 from .apprentice_seasons import gifted
 from .breakdown import Breakdown, Line
@@ -98,7 +100,7 @@ VARY_LABELS: dict[str, str] = {
 }
 #: A hedge Mystagogue who doesn't know the power: the Script's Ease Factor
 #: rises by this, by the Virtue's tier (Hedge Magic Revised Edition p. 13).
-UNKNOWN_POWER: dict[str, int] = {"Minor": 3, "Major": 9}
+UNKNOWN_POWER: dict[VirtueFlawTier, int] = {"Minor": 3, "Major": 9}
 #: An experimental Script: the most risk, and the validity roll's Ease
 #: Factor before the proposed bonus, on oneself and on another Initiate.
 MAX_SCRIPT_RISK = 3
@@ -106,7 +108,7 @@ VALIDITY_SELF, VALIDITY_OTHER = 9, 15
 
 #: Ordeal size -> the Target reduction for the 1st, 2nd and 3rd later
 #: Initiation (the Definitive Edition's table).
-ORDEAL_REDUCTIONS: dict[str, tuple[int, int, int]] = {
+ORDEAL_REDUCTIONS: dict[OrdealSize, tuple[int, int, int]] = {
     "Minor": (3, 2, 1),
     "Medium": (6, 4, 2),
     "Major": (9, 6, 3),
@@ -267,7 +269,7 @@ def target_level(
     best = 0
     for size, since in past_ordeals:
         if 1 <= since <= 3:
-            best = max(best, ORDEAL_REDUCTIONS[size][since - 1])
+            best = max(best, value_of(ORDEAL_REDUCTIONS, size)[since - 1])
     if best:
         lines.append(Line("Past Ordeal", amount=-best, source=SOURCE))
     return Breakdown(total=max(MINIMUM_TARGET, base - best), lines=lines)
@@ -352,7 +354,7 @@ def hedge_target(
     lines = [Line("Script's Ease Factor", amount=ease_factor, source=HEDGE_SOURCE)]
     base = ease_factor
     if not knows:
-        raised = UNKNOWN_POWER.get(tier, UNKNOWN_POWER["Minor"])
+        raised = value_for(UNKNOWN_POWER, tier, UNKNOWN_POWER["Minor"])
         lines.append(
             Line(
                 f"Mystagogue doesn't know the power ({tier})",

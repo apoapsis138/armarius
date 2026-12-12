@@ -44,6 +44,7 @@ from ..models import (
     ShapeMaterialBonus,
 )
 from ..models.books import TextDeviceType
+from ..models.devices import EffectExpiry
 from . import (
     book_seasons,
     dice,
@@ -77,7 +78,7 @@ INVESTIGATE_SOURCE = _CH8.format("Investigating Enchantments", "p. 260")
 #: Effect Expiry: an effect that lasts only 1, 7 or 70 years from its first
 #: use multiplies the season's excess by 10, 5 or 2; it still needs a Lab
 #: Total above its level (DE p. 257).
-EXPIRY_SPEED: dict[str, int] = {"1 year": 10, "7 years": 5, "70 years": 2}
+EXPIRY_SPEED: dict[EffectExpiry, int] = {"1 year": 10, "7 years": 5, "70 years": 2}
 
 OPEN = "open_item"
 INSTIL = "instil_effect"

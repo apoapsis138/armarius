@@ -26,6 +26,7 @@ from .form_spec import DialogField, pairs
 from .grids import Grid
 from .markup import escape
 from .models import INCOME_TYPE_DEFAULTS, SEASONS, Neighbour, Saga, Season, details_list
+from .models.common import value_for
 from .models.holdings import IncomeEffect, IncomeType
 from .neighbour_lists import KindList, KindTab, list_ops
 from .references import Fact
@@ -193,7 +194,7 @@ def fair_income(fair: Fair) -> int:
     """The fair's yearly income to the covenant that trades there."""
     income = fair.get("income")
     if income is None:
-        return INCOME_TYPE_DEFAULTS.get(fair.get("band", "Lesser"), 40)
+        return value_for(INCOME_TYPE_DEFAULTS, fair.get("band", "Lesser"), 40)
     return int(income)
 
 
