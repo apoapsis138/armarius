@@ -88,18 +88,13 @@ EFFECT_FREQUENCIES: dict[UsesPerDay, int] = {
 
 #: The counted rows, fewest first: a count of uses is priced at the first
 #: row at or above it, and 0 or more than 50 is unlimited (DE p. 256).
-_COUNTED_ROWS: tuple[tuple[int, UsesPerDay], ...] = (
-    (1, "1"),
-    (2, "2"),
-    (3, "3"),
-    (6, "6"),
-    (12, "12"),
-    (24, "24"),
-    (50, "50"),
+_COUNTED_ROWS: tuple[tuple[int, UsesPerDay], ...] = tuple(
+    sorted((int(row), row) for row in get_args(UsesPerDay) if row != "Unlimited")
 )
 
 
 def frequency_of(uses: int) -> UsesPerDay:
+    """The Effect Frequency row an older count of uses a day loads as."""
     if uses > 0:
         for most, row in _COUNTED_ROWS:
             if most >= uses:

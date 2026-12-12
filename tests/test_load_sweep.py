@@ -91,7 +91,7 @@ class _Case:
     #: The keys and places to reach it in the saved data.
     path: tuple[str | int, ...]
     wrong: object
-    taken_from_a_file: bool = False
+    older_kind: bool = False
 
 
 def _cases(data: dict[str, Any], cls: type, path: tuple, name: str) -> Iterator[_Case]:
@@ -256,7 +256,7 @@ def _failure(case: _Case, strict: bool) -> str | None:
         return f"ValueError not naming the field: {refused}"
     except Exception as crash:  # noqa: BLE001  (the crash is what's tested)
         return f"{type(crash).__name__}: {crash}"
-    return None if case.taken_from_a_file and not strict else "taken in"
+    return None if case.older_kind and not strict else "taken in"
 
 
 @pytest.mark.parametrize("group", _groups())

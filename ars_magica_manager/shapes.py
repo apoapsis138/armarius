@@ -53,6 +53,8 @@ LEGACY: dict[str, tuple[type, ...]] = {
     # Secrets were one piece of text before they were a list
     # (models.common.read_secrets).
     "*.secrets": (str,),
+    # A count of uses before it was an Effect Frequency row
+    # (models.familiar.BondPower.from_dict).
     "BondPower.uses_per_day": (int,),
 }
 
