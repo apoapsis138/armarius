@@ -182,8 +182,6 @@ LINK_KIND: Mapping[LinkKind, str] = {
 
 
 def saga_kind(link_kind: str) -> str | None:
-    """The saga's kind for a Link of `link_kind`; None for a word that is
-    no Link kind."""
     return LINK_KIND[link_kind] if is_one_of(link_kind, LINK_KIND) else None
 
 

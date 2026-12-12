@@ -255,6 +255,10 @@ def _element_alias(annotation: ast.expr | None) -> str | None:
     return None
 
 
+#: A list or table of one word is no set.
+FEWEST_WORDS = 2
+
+
 def unclosed(
     source: str,
     aliases: dict[str, set[str]],
@@ -281,7 +285,7 @@ def unclosed(
         alias = _element_alias(annotation)
         if alias in known and set(words) == known[alias]:
             found.append((node.lineno, f"{name} lists its alias's words by hand"))
-        elif saved and len(words) >= 2 and name not in (exempt or {}):
+        elif saved and len(words) >= FEWEST_WORDS and name not in (exempt or {}):
             found.append(
                 (node.lineno, f"{name} is a fixed word list not built from an alias")
             )
@@ -291,9 +295,6 @@ def unclosed(
 def _key_words(
     value: ast.expr | None, known: dict[str, set[str]], lists: dict[str, set[str]]
 ) -> set[str] | None:
-    """The keys of a table: written out (`{"a": 1}`, `dict(a=1)`) when two or
-    more and every one a word, or a comprehension's over `get_args(Alias)` or
-    a word list in `lists`; None otherwise."""
     if isinstance(value, ast.DictComp):
         loop = value.generators[0]
         if not (
@@ -309,7 +310,11 @@ def _key_words(
         return lists.get(_named(over) or "")
     if isinstance(value, ast.Call) and _named(value.func) == "dict" and not value.args:
         named = {k.arg for k in value.keywords if k.arg is not None}
-        return named if len(named) >= 2 and len(named) == len(value.keywords) else None
+        return (
+            named
+            if len(named) >= FEWEST_WORDS and len(named) == len(value.keywords)
+            else None
+        )
     if not isinstance(value, ast.Dict):
         return None
     words = {
@@ -317,11 +322,12 @@ def _key_words(
         for k in value.keys
         if isinstance(k, ast.Constant) and isinstance(k.value, str)
     }
-    return words if len(words) >= 2 and len(words) == len(value.keys) else None
+    return (
+        words if len(words) >= FEWEST_WORDS and len(words) == len(value.keys) else None
+    )
 
 
 def _key_annotation(annotation: ast.expr | None) -> ast.expr | None:
-    """K in `dict[K, V]` or `Mapping[K, V]`."""
     if (
         isinstance(annotation, ast.Subscript)
         and _named(annotation.value) in ("dict", "Mapping")
@@ -340,11 +346,6 @@ def untyped_tables(
     *,
     sets: dict[str, set[str]] | None = None,
 ) -> list[tuple[int, str]]:
-    """The module-level tables in `source` keyed by words of one set (all
-    inside one of `sets`, by label, or of an alias the module knows) whose
-    key type is not an alias that holds them, unless `exempt`. `aliases` are
-    the word aliases the module imports, by the name it uses; `lists` the
-    word lists a comprehension may build a table over, by name."""
     tree = ast.parse(source)
     known = own_aliases(tree, aliases)
     every = (sets or {}) | known
@@ -731,8 +732,6 @@ def test_every_exemption_names_a_saved_list_and_gives_a_reason():
 def _every_alias(
     trees: dict[Path, ast.Module], imported: dict[Path, dict[str, set[str]]]
 ) -> dict[str, set[str]]:
-    """Every word alias the package defines, by its module and name
-    ("models.common.Season")."""
     return {
         f"{_module(path).removeprefix('ars_magica_manager.')}.{name}": words
         for path, tree in trees.items()
@@ -744,8 +743,6 @@ def _every_alias(
 def module_lists(
     trees: dict[Path, ast.Module], aliases: dict[str, set[str]]
 ) -> dict[Path, dict[str, set[str]]]:
-    """For each module, the word lists it defines or imports, by the name
-    it uses: a `KINDS` here is not another module's `KINDS`."""
     own = {_module(p): _list_words(t, aliases) for p, t in trees.items()}
     found: dict[Path, dict[str, set[str]]] = {}
     for path, tree in trees.items():

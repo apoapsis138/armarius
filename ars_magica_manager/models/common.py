@@ -349,14 +349,10 @@ def is_one_of[T: str](word: object, words: Collection[T]) -> TypeIs[T]:
 
 
 def value_for[K: str, V, D](table: Mapping[K, V], word: object, default: D) -> V | D:
-    """`table`'s value for `word` (read from text or a form), or `default`
-    when `word` isn't one of its keys."""
     return table[word] if is_one_of(word, table) else default
 
 
 def value_of[K: str, V](table: Mapping[K, V], word: object) -> V:
-    """`table`'s value for `word` (read from text or a form); KeyError when
-    `word` isn't one of its keys."""
     if not is_one_of(word, table):
         raise KeyError(word)
     return table[word]

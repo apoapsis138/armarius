@@ -81,7 +81,6 @@ LINK_NOUNS: dict[LinkKind, str] = {
 
 
 def _noun(kind: str, default: str) -> str:
-    """How a form names the link kind `kind`; `default` for another word."""
     return LINK_NOUNS[kind] if is_one_of(kind, LINK_NOUNS) else default
 
 
