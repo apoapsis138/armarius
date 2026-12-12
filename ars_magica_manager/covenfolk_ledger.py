@@ -13,6 +13,7 @@ paraphrased, not quoted.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from . import covenant_diary, goods
@@ -147,7 +148,9 @@ def figures(saga: Saga, covenant: Covenant) -> list[Figure]:
     ]
 
 
-def _options(options: tuple[str, ...], points: dict[str, int], chosen: str) -> str:
+def _options[K: str](
+    options: tuple[K, ...], points: Mapping[K, int], chosen: str
+) -> str:
     return "\n".join(
         ("[b]" if o == chosen else "")
         + f"{escape(o)}  {points.get(o, 0):+d}"

@@ -36,6 +36,8 @@ from .models import (
     FightSide,
     Saga,
 )
+from .models.common import is_one_of, value_for
+from .models.conflicts import BattleEnemy, BattleManeuver, BattleSize
 from .rules import battle
 from .rules import fight as fight_rules
 
@@ -44,7 +46,7 @@ SOURCE = "Lords of Men, Battlefield Events, pp. 105-108"
 EVENT_ROUNDS = 5
 
 #: The units an Enemy names, by the Standard Combat Groups table's names.
-ENEMY_UNITS: dict[str, tuple[str, ...]] = {
+ENEMY_UNITS: dict[BattleEnemy, tuple[str, ...]] = {
     "Inexpensive": ("Levy",),
     "Standard": ("Infantry", "Archer"),
     "Expensive": ("Knight", "Serjeant"),
@@ -52,7 +54,7 @@ ENEMY_UNITS: dict[str, tuple[str, ...]] = {
     "Baggage": ("Levy",),
 }
 #: How many enemy groups a Size sets against the leader's one.
-SIZE_GROUPS: dict[str, int] = {
+SIZE_GROUPS: dict[BattleSize, int] = {
     "Lesser": 1,
     "Even": 1,
     "Outnumbered": 2,
@@ -62,7 +64,7 @@ SIZE_GROUPS: dict[str, int] = {
 
 #: Each Maneuver's ways to win or lose, as the Battle Event form offers
 #: them (pp. 106-108): (key, words, whether it is a win).
-WIN_CONDITIONS: dict[str, tuple[tuple[str, str, bool], ...]] = {
+WIN_CONDITIONS: dict[BattleManeuver, tuple[tuple[str, str, bool], ...]] = {
     "Defend": (
         ("beaten", "The attackers beaten", True),
         ("held", "Held for the rounds the storyguide set", True),
@@ -103,7 +105,7 @@ def enemy_troop_options(enemy: str) -> list[tuple[str, str]]:
     """The table's rows an Enemy may field, as Select options."""
     return [
         (label, str(row))
-        for unit in ENEMY_UNITS.get(enemy, ())
+        for unit in value_for(ENEMY_UNITS, enemy, ())
         for label, row in troop_rows(unit)
     ]
 
@@ -153,7 +155,7 @@ class Template:
     side_name: str
     enemy_name: str
     enemy: str
-    size: str
+    size: BattleSize
     weight: int
     own_row: int
     enemy_row: int | None
@@ -282,8 +284,10 @@ def proposal_text(saga: Saga, fight: Fight) -> str:
 
 def condition_won(maneuver: str, key: str) -> bool | None:
     """Whether a Maneuver's condition is a win (None: not one of its)."""
+    if not is_one_of(maneuver, WIN_CONDITIONS):
+        return None
     return next(
-        (won for k, _words, won in WIN_CONDITIONS.get(maneuver, ()) if k == key),
+        (won for k, _words, won in WIN_CONDITIONS[maneuver] if k == key),
         None,
     )
 

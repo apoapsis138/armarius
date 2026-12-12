@@ -50,9 +50,11 @@ plain functions; the effects are Breakdown Lines where an aura counts.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from typing import Any
 
 from ..arts import ARTS, FORMS
+from ..models.common import Realm, value_for
 from .breakdown import Line
 from .rounding import round_up
 
@@ -66,7 +68,7 @@ SOURCE = f"{ALIGNED_SOURCE}; {TINT_SOURCE}; {EMPYREAL_SOURCE}"
 
 #: The field each realm's kind is kept in, on a place's details or a regio
 #: level. A realm not here has no kind.
-KIND_KEYS: dict[str, str] = {
+KIND_KEYS: dict[Realm, str] = {
     "Magic": "alignment",
     "Faerie": "tints",
     "Divine": "divine_kind",
@@ -107,7 +109,7 @@ MOST_TINT = 10
 def kind_of(details: dict[str, Any], realm: str) -> str:
     """The kind of an aura of `realm` kept in `details` (a place's details
     or a regio level), "" when its realm has none or none is set."""
-    key = KIND_KEYS.get(realm)
+    key = value_for(KIND_KEYS, realm, None)
     return str(details.get(key) or "").strip() if key else ""
 
 
@@ -332,7 +334,7 @@ def divine_effects(words: str, aura: int) -> str:
 
 # -- any aura --
 
-_EFFECTS = {
+_EFFECTS: dict[Realm, Callable[[str, int], str]] = {
     "Magic": alignment_effects,
     "Faerie": tint_effects,
     "Divine": divine_effects,
@@ -342,7 +344,7 @@ _EFFECTS = {
 def effects_text(details: dict[str, Any], realm: str, aura: int) -> str:
     """What the aura's kind does, as the place's facts say it ("" for
     none)."""
-    describe = _EFFECTS.get(realm)
+    describe = value_for(_EFFECTS, realm, None)
     if describe is None:
         return ""
     return describe(kind_of(details, realm), aura)

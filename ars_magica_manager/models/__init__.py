@@ -205,6 +205,7 @@ from .definitions import CovenantBoonHookDef as CovenantBoonHookDef
 from .definitions import CovenantSituationDef as CovenantSituationDef
 from .definitions import DispelRule as DispelRule
 from .definitions import EffectParameter as EffectParameter
+from .definitions import EffectParameterKind as EffectParameterKind
 from .definitions import GrogTemplateDef as GrogTemplateDef
 from .definitions import GroupCasting as GroupCasting
 from .definitions import Guideline as Guideline
@@ -292,6 +293,7 @@ from .holdings import Economics as Economics
 from .holdings import GearQuality as GearQuality
 from .holdings import GiftChoice as GiftChoice
 from .holdings import HolderKind as HolderKind
+from .holdings import IncomeEffect as IncomeEffect
 from .holdings import IncomeSource as IncomeSource
 from .holdings import IncomeType as IncomeType
 from .holdings import Inhabitant as Inhabitant

@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..models.common import VirtueFlawTier, value_of
+
 SOURCE = "The Church, Creating Game Statistics for a Church, pp. 48-51"
 
 #: Each kind of church's Build Points (p. 48); the kinds are churches.py's.
@@ -27,7 +29,7 @@ BUILD_POINTS: dict[str, int] = {
     "Archbishop's cathedral": 1000,
 }
 MAX_HOOK_POINTS = 10
-TIER_POINTS: dict[str, int] = {"Minor": 1, "Major": 3}
+TIER_POINTS: dict[VirtueFlawTier, int] = {"Minor": 1, "Major": 3}
 #: A relic's cost by Faith score (p. 49), and per power beyond the common.
 RELIC_COST: dict[int, int] = {1: 1, 2: 3, 3: 6, 4: 10, 5: 15}
 RELIC_POWER_COST = 5
@@ -158,7 +160,7 @@ def relic_cost(faith_score: int, powers: int = 0) -> int:
 def points(names: list[str], kind: str) -> int:
     """The points of the church Boons (or Hooks) named."""
     return sum(
-        TIER_POINTS[BY_NAME[n].tier]
+        value_of(TIER_POINTS, BY_NAME[n].tier)
         for n in names
         if n in BY_NAME and BY_NAME[n].kind == kind
     )

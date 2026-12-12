@@ -42,7 +42,7 @@ if TYPE_CHECKING:
     from . import Cradle
 
 #: The order of the seasons within a year.
-SEASON_ORDER = {"Spring": 1, "Summer": 2, "Autumn": 3, "Winter": 4}
+SEASON_ORDER: dict[Season, int] = {"Spring": 1, "Summer": 2, "Autumn": 3, "Winter": 4}
 
 POLITICS: Final = "Politics"
 COUNCIL: Final = "Council"

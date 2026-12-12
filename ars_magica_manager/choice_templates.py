@@ -523,7 +523,7 @@ def _mythic_limits(chosen: Sequence[VirtueFlawInstance]) -> str | None:
 
 #: Why `chosen` breaks a character type's limits, or None: the Strategy
 #: each template's type picks.
-LIMITS: dict[str, Callable[[Sequence[VirtueFlawInstance]], str | None]] = {
+LIMITS: dict[CharacterType, Callable[[Sequence[VirtueFlawInstance]], str | None]] = {
     "grog": gt.limit_problem,
     "companion": lambda chosen: _book_limits("companion", chosen),
     "mythic companion": _mythic_limits,

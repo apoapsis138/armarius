@@ -22,6 +22,7 @@ from ..models import (
     SPELL_RANGES,
     SPELL_TARGETS,
     Character,
+    EffectParameterKind,
     ExperimentalEffect,
     Saga,
 )
@@ -40,7 +41,7 @@ PARAMETERS: tuple[tuple[str, str], ...] = (
     ("Target", "target"),
     ("Potency", "potency"),
 )
-_STANDARD = {
+_STANDARD: dict[EffectParameterKind, tuple[str, ...]] = {
     "range": SPELL_RANGES,
     "duration": SPELL_DURATIONS,
     "target": SPELL_TARGETS,

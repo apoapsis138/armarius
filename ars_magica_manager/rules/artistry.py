@@ -71,6 +71,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..models import ArtworkPlan, Character, Saga, ScoredTrait
+from ..models.artwork import ArtworkBase, ArtWound
+from ..models.common import value_for
 from . import confidence, derived, realms
 from .rounding import round_down, round_up
 from .scores import (
@@ -100,7 +102,7 @@ LIBERAL_ARTS_DIVISOR = 3
 #: +1 for each 5 points of Might a muse sacrifices.
 MUSE_MIGHT_PER_POINT = 5
 AURA_DIVISOR = 5
-WOUND_BONUS = {"Light": 1, "Medium": 3, "Heavy": 6}
+WOUND_BONUS: dict[ArtWound, int] = {"Light": 1, "Medium": 3, "Heavy": 6}
 #: Artist Reputation 10's bonus to every piece.
 PINNACLE = 10
 PINNACLE_BONUS = 3
@@ -110,21 +112,21 @@ QUALITY_PER_STEP = 10
 #: by the base (models.ARTWORK_BASES). A season is 13 weeks.
 SEASON_DAYS = 91
 YEAR_DAYS = 4 * SEASON_DAYS
-BASE_DAYS = {
+BASE_DAYS: dict[ArtworkBase, int] = {
     "season": SEASON_DAYS,
     "pair": SEASON_DAYS,
     "year": YEAR_DAYS,
     "years": YEAR_DAYS,
     "decades": 10 * YEAR_DAYS,
 }
-ASSISTANT_DAYS = {
+ASSISTANT_DAYS: dict[ArtworkBase, float] = {
     "season": 3.5,
     "pair": 3.5,
     "year": 7,
     "years": 7,
     "decades": 30,
 }
-BASE_LABELS = {
+BASE_LABELS: dict[ArtworkBase, str] = {
     "season": "a season's piece (a mural, portrait, tapestry, romance, song...)",
     "pair": "two small pieces in a season (two poems, songs or brooches)",
     "year": "a year's piece (a stone façade, an ornate reliquary)",
@@ -224,7 +226,13 @@ ABANDON_ON = 6
 SPONSOR_XP = {"benefactor": 3, "second": 0, "more": 0, "patron": 6, "new_patron": 6}
 
 #: Art made by magic: the penalty by how long the piece would take.
-MAGIC_PENALTY = {"pair": -6, "season": -9, "year": -12, "years": -15, "decades": -15}
+MAGIC_PENALTY: dict[ArtworkBase, int] = {
+    "pair": -6,
+    "season": -9,
+    "year": -12,
+    "years": -15,
+    "decades": -15,
+}
 
 FATIGUE_PER_LEVELS = 10
 
@@ -629,7 +637,7 @@ def magical_quality(character: Character, base: str) -> int:
     return (
         character.characteristics.intelligence
         + effective_ability(character, "Finesse", season=True)
-        + MAGIC_PENALTY.get(base, -9)
+        + value_for(MAGIC_PENALTY, base, -9)
     )
 
 

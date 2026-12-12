@@ -32,6 +32,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from ..models import Character, Possession
+from ..models.common import value_for
+from ..models.traits import WoundLevel
 from . import combat
 from .breakdown import Breakdown
 from .scores import effective_ability
@@ -45,7 +47,7 @@ DISENGAGE_STEP = 3
 SCUFFLE_WEAPON_PENALTY = -3
 #: A scuffle's effect for each wound a blow would have done: (Fatigue
 #: levels, the wound it does as well or "").
-SCUFFLE_EFFECTS: dict[str, tuple[int, str]] = {
+SCUFFLE_EFFECTS: dict[WoundLevel, tuple[int, str]] = {
     "light": (1, ""),
     "medium": (2, ""),
     "heavy": (2, "light"),
@@ -158,7 +160,7 @@ def blows(attackers: int, defenders: int) -> list[int]:
 
 def scuffle(wound: str) -> tuple[int, str]:
     """A scuffle's Fatigue levels and wound for the wound a blow would do."""
-    return SCUFFLE_EFFECTS.get(wound, (0, ""))
+    return value_for(SCUFFLE_EFFECTS, wound, (0, ""))
 
 
 def disengage_bonus(attempt: int) -> int:

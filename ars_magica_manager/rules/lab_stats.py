@@ -19,6 +19,7 @@ from ..models import (
     Saga,
     VirtueFlawInstance,
 )
+from ..models.common import VirtueFlawTier, value_for
 from . import effects, lab_items
 from .rounding import round_down
 
@@ -70,7 +71,7 @@ def lab_free_virtues(
 LAB_SIZE_BUILD_POINTS = 20
 
 
-LAB_VIRTUE_BUILD_POINTS: dict[str, int] = {"Minor": 10, "Major": 20}
+LAB_VIRTUE_BUILD_POINTS: dict[VirtueFlawTier, int] = {"Minor": 10, "Major": 20}
 
 
 def lab_build_points(lab: Laboratory) -> int:
@@ -85,7 +86,7 @@ def lab_build_points(lab: Laboratory) -> int:
         entry = lab_catalog.get(vf.vf_id)
         if entry is not None and entry.type == "Virtue":
             tier = lab_items.tier(lab, vf, entry, granted)
-            points += LAB_VIRTUE_BUILD_POINTS.get(tier, 0)
+            points += value_for(LAB_VIRTUE_BUILD_POINTS, tier, 0)
     return points
 
 

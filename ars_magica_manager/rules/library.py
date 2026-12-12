@@ -11,6 +11,7 @@ from .. import book_kinds, catalog
 from ..book_kinds import Adjustment
 from ..models import Book, Character, Codex, Covenant, Saga, Spell
 from ..models.books import BookType
+from ..models.common import value_of
 from . import hospitality, options
 from .rounding import round_up
 
@@ -74,7 +75,7 @@ def level_of(book: Book, saga: Saga | None = None) -> int | None:
 POOL_LEVELS = 5
 
 
-POOL_POINTS: dict[str, int] = {"Lab Text": 1, "Casting Tablet": 2}
+POOL_POINTS: dict[BookType, int] = {"Lab Text": 1, "Casting Tablet": 2}
 
 
 @dataclass(frozen=True)
@@ -94,7 +95,10 @@ def pool(books: list[Book], book_type: str, saga: Saga | None = None) -> Pool:
     levels = sum(level_of(b, saga) or 0 for b in books if b.type == book_type)
     lots = round_up(levels / POOL_LEVELS)
     return Pool(
-        book_type, levels, lots * POOL_POINTS[book_type], lots * POOL_LEVELS - levels
+        book_type,
+        levels,
+        lots * value_of(POOL_POINTS, book_type),
+        lots * POOL_LEVELS - levels,
     )
 
 
@@ -292,7 +296,7 @@ def quality_limit(book_type: str, level: int) -> int | None:
 
 
 #: The highest summa level allowed at covenant creation.
-LEVEL_LIMITS: dict[str, int] = {"Art Summa": 20, "Ability Summa": 8}
+LEVEL_LIMITS: dict[BookType, int] = {"Art Summa": 20, "Ability Summa": 8}
 
 
 def limit_warnings(book: Book) -> list[str]:

@@ -44,6 +44,7 @@ from ..models import (
     CastingRule,
     Character,
     EffectParameter,
+    EffectParameterKind,
     Guideline,
     Saga,
     TraditionDef,
@@ -110,7 +111,7 @@ def guideline_of(tradition: TraditionDef, effect: TraditionEffect) -> Guideline 
     return found[0] if found else None
 
 
-_HERMETIC_STEPS = {
+_HERMETIC_STEPS: dict[EffectParameterKind, dict[str, int]] = {
     "range": RANGE_STEPS,
     "duration": DURATION_STEPS,
     "target": TARGET_STEPS,
@@ -134,7 +135,8 @@ def parameters_for(
             return []
         hermetic = one_of(kind, EFFECT_PARAMETER_KINDS, "An effect's parameter")
         return [
-            EffectParameter(hermetic, n, m) for n, m in _HERMETIC_STEPS[kind].items()
+            EffectParameter(hermetic, n, m)
+            for n, m in _HERMETIC_STEPS[hermetic].items()
         ]
     held = set(uses)
     found: list[EffectParameter] = []

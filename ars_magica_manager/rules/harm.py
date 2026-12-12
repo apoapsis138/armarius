@@ -157,7 +157,7 @@ DEPRIVATIONS: tuple[tuple[str, str], ...] = (
     ("food", "three days"),
 )
 #: A bruise's residual wound (Lords of Men p. 132).
-RESIDUAL: dict[str, str | None] = {
+RESIDUAL: dict[BruiseSeverity, str | None] = {
     "light": None,
     "medium": None,
     "heavy": "light",
@@ -640,7 +640,7 @@ def apply(
 
 #: A bruise's (Recovery Interval in hours, Improvement Ease Factor) (Lords
 #: of Men p. 131).
-BRUISE_RECOVERY: dict[str, tuple[float, int]] = {
+BRUISE_RECOVERY: dict[BruiseSeverity, tuple[float, int]] = {
     "light": (0.25, 10),
     "medium": (1, 12),
     "heavy": (2, 15),

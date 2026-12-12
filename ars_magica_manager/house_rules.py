@@ -41,7 +41,7 @@ from .models import (
     VirtueFlawDef,
 )
 from .models.checked import ordered
-from .models.common import VirtueFlawTier
+from .models.common import VirtueFlawTier, value_of
 
 CHARACTER, LABORATORY, COVENANT = "character", "laboratory", "covenant"
 #: The saga's own Abilities (own_abilities.py).
@@ -156,7 +156,7 @@ def all_entries(saga: Saga) -> list[tuple[str, Entry]]:
 
 def cost(entry_type: str, tier: str) -> int:
     """The points: 0 / 1 / 3 by tier; a Flaw or Hook gives them (negative)."""
-    points = int(VIRTUE_FLAW_TIER_COST[tier])
+    points = value_of(VIRTUE_FLAW_TIER_COST, tier)
     return -points if entry_type in _GIVES_POINTS else points
 
 

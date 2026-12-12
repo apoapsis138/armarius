@@ -25,6 +25,7 @@ import random
 from dataclasses import dataclass, field
 
 from ..models import Character, Saga
+from ..models.common import Realm
 from . import dice
 from .breakdown import Breakdown, Line
 from .rounding import round_down
@@ -33,7 +34,7 @@ from .scores import effective_ability
 SOURCE = "The Sundered Eagle, Diabolai, pp. 121-122"
 
 #: The Lore a being of each realm is slandered with.
-REALM_LORE: dict[str, str] = {
+REALM_LORE: dict[Realm, str] = {
     "Magic": "Magic Lore",
     "Faerie": "Faerie Lore",
     "Divine": "Dominion Lore",

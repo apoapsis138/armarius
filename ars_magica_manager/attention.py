@@ -48,6 +48,7 @@ from .models import (
     Spell,
     season_order,
 )
+from .models.holdings import HolderKind
 from .references import Fact, Ref
 from .rules import experiment
 
@@ -332,7 +333,7 @@ def _spells(saga: Saga) -> list[Item]:
 
 
 #: An enchanted item's holder kind, as a Ref's.
-_HOLDERS = {
+_HOLDERS: dict[HolderKind, str] = {
     "character": "characters",
     "laboratory": "laboratories",
     "covenant": "covenants",
@@ -345,7 +346,7 @@ def _devices(saga: Saga) -> list[Item]:
     item's holder, else its maker."""
     found = []
     for device in saga.enchanted_devices:
-        kind = _HOLDERS.get(device.holder_kind or "")
+        kind = _HOLDERS.get(device.holder_kind) if device.holder_kind else None
         owner = references.find(saga, kind, device.holder_id) if kind else None
         owner = owner or saga.character(device.maker_id or "")
         for effect in device.effects:

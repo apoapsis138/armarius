@@ -69,6 +69,7 @@ from dataclasses import dataclass
 from typing import get_args
 
 from ..models import Saga
+from ..models.common import value_for
 from ..models.covenant import PowerLevelName
 from ..models.hermetic_projects import (
     BURNING_CITY,
@@ -251,7 +252,7 @@ CHART: dict[int, str] = {
 CONTEST_STEPS: tuple[tuple[int, str], ...] = ((9, APPARITION), (6, SHADE), (3, SPECTER))
 POWERS: tuple[PowerLevelName, ...] = get_args(PowerLevelName)
 #: Starting Magic Might by the saga's power and the ghost (pp. 108-109).
-STARTING_MIGHT: dict[str, dict[str, int]] = {
+STARTING_MIGHT: dict[PowerLevelName, dict[str, int]] = {
     "Low": {SPECTER: 0, SHADE: 5, APPARITION: 10},
     "Medium": {SPECTER: 3, SHADE: 10, APPARITION: 20},
     "High": {SPECTER: 5, SHADE: 15, APPARITION: 30},
@@ -294,7 +295,7 @@ def ungifted(ghost: str) -> str:
 
 
 def starting_might(power: str, ghost: str) -> int:
-    return STARTING_MIGHT.get(power, STARTING_MIGHT["Medium"]).get(ghost, 0)
+    return value_for(STARTING_MIGHT, power, STARTING_MIGHT["Medium"]).get(ghost, 0)
 
 
 def vis_pawns(might: int) -> int:

@@ -88,7 +88,7 @@ SHOWN_KINDS: tuple[LinkKind, ...] = (
     "neighbours",
     "creatures",
 )
-KIND_LABELS: dict[str, str] = {kind: KIND_WORDS[kind] for kind in SHOWN_KINDS}
+KIND_LABELS: dict[LinkKind, str] = {kind: KIND_WORDS[kind] for kind in SHOWN_KINDS}
 
 #: How far a new picture's proportions may stray from the old one's
 #: before the form says to check the pins.

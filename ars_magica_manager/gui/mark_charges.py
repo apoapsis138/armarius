@@ -14,6 +14,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QPainterPath, QPainterPathStroker, QTransform
 
 from .. import artwork
+from ..models.common import AbilityCategory
 from .mark_charges_books import BOOK_MARKS
 from .mark_shapes import (
     bar,
@@ -1980,7 +1981,7 @@ MARKS: dict[str, Charge] = {
 }
 
 #: The mark of each category, for an ability without its own.
-CATEGORIES: dict[str, Charge] = {
+CATEGORIES: dict[AbilityCategory, Charge] = {
     "General": general,
     "Academic": academic,
     "Martial": martial,

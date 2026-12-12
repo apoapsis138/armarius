@@ -31,6 +31,7 @@ from typing import Any
 from . import chronicle, entered_dice, handout_access, storage, viewing
 from .merge import merge
 from .models import Saga
+from .models.world import LinkKind
 
 #: The saga's own fields only the host changes (ADR 0014), each with what
 #: a change to it from elsewhere is told.
@@ -130,7 +131,10 @@ class Folded:
 _ASSIGNABLE = frozenset(
     {"characters", "covenants", "neighbours", "creatures", "tribunals"}
 )
-_CHARACTERS_OWN = {"laboratories": "owner_id", "familiars": "character_id"}
+_CHARACTERS_OWN: dict[LinkKind, str] = {
+    "laboratories": "owner_id",
+    "familiars": "character_id",
+}
 
 
 def _owner(saga: Saga, place: str) -> str:

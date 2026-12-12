@@ -38,6 +38,8 @@ from .models import (
     Neighbour,
     Saga,
 )
+from .models.common import value_for
+from .models.conflicts import BattleEnemy
 from .rules import battle, confidence, dice
 from .rules import fleet_battle as fleet_rules
 from .rules import options as rule_options
@@ -58,7 +60,7 @@ BAGGAGE_REPUTATION = "Attacked the baggage"
 KINDS: tuple[str, ...] = ("knights", "serjeants", "infantry", "archers", "levies")
 #: Groups a lord's allies bring (Raise Allies): lost after the side's own.
 ALLIES = "allies"
-ENEMY_KINDS: dict[str, tuple[str, ...]] = {
+ENEMY_KINDS: dict[BattleEnemy, tuple[str, ...]] = {
     "Inexpensive": ("levies",),
     "Standard": ("infantry", "archers"),
     "Expensive": ("knights", "serjeants"),
@@ -80,7 +82,8 @@ def take_losses(side: BattleSide, enemy: str, lost: int) -> list[str]:
     lost = min(lost, side.groups)
     left = lost
     taken: list[str] = []
-    for kind in (*ENEMY_KINDS.get(enemy, ()), *KINDS, ALLIES):
+    first = value_for(ENEMY_KINDS, enemy, ())
+    for kind in (*first, *KINDS, ALLIES):
         have = side.mix.get(kind, 0)
         if not left or not have:
             continue

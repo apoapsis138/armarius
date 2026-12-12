@@ -69,6 +69,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from ..models.common import CharacterType
 from .magic_build import aura_needed
 from .rounding import round_up
 from .xp import ART_FACTOR, score_from_xp
@@ -704,7 +705,10 @@ PLINIAN_RACES: tuple[Kindred, ...] = (
     ),
 )
 #: Magic Might by the character's role (BS&S p. 120); most are Spring.
-PLINIAN_MIGHT: dict[str, tuple[int, int]] = {"grog": (0, 5), "companion": (5, 15)}
+PLINIAN_MIGHT: dict[CharacterType, tuple[int, int]] = {
+    "grog": (0, 5),
+    "companion": (5, 15),
+}
 
 
 def plinian_social_status(

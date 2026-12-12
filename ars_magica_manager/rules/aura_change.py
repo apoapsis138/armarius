@@ -61,6 +61,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol, TypedDict
 
 from ..models import Creature, Neighbour, Saga
+from ..models.common import Realm, Season, value_for
 from . import activities, dice, lab_seasons, options, sites, study
 from .rounding import round_down
 
@@ -79,9 +80,9 @@ TETHER_KINDS = (NATURAL, PRETERNATURAL)
 TETHER_LIMIT = 5  # each kind's share of the base aura
 
 #: What a stronger aura of each realm impinging on a Magic aura adds.
-IMPINGING: dict[str, int] = {"Magic": 2, "Faerie": 1, "Divine": -6, "Infernal": -2}
+IMPINGING: dict[Realm, int] = {"Magic": 2, "Faerie": 1, "Divine": -6, "Infernal": -2}
 #: What a covenant's magic adds, by its season.
-ACTIVITY: dict[str, int] = {"Spring": 1, "Summer": 2, "Autumn": 3, "Winter": 3}
+ACTIVITY: dict[Season, int] = {"Spring": 1, "Summer": 2, "Autumn": 3, "Winter": 3}
 MODIFIER_LIMIT = 9
 STABLE = 3  # a modifier from -3 to +3 changes nothing
 LATENT = 3
@@ -194,7 +195,7 @@ def tethers(place: Neighbour) -> list[Tether]:
     return found
 
 
-def impinging(place: Neighbour) -> list[str]:
+def impinging(place: Neighbour) -> list[Realm]:
     """The realms of stronger auras that impinge on it."""
     return [r for r in IMPINGING if place.details.get(f"impinging_{r.lower()}")]
 
@@ -273,8 +274,10 @@ def magic_terms(saga: Saga, place: Neighbour, year: int) -> list[tuple[str, int]
     covenants, _ = _here(saga, place)
     seasons = [c.covenant_season for c in saga.covenants if c.id in covenants]
     if seasons:
-        best = max(seasons, key=lambda s: ACTIVITY.get(s, 0))
-        terms.append((f"Magic worked by a {best} covenant", ACTIVITY.get(best, 0)))
+        best = max(seasons, key=lambda s: value_for(ACTIVITY, s, 0))
+        terms.append(
+            (f"Magic worked by a {best} covenant", value_for(ACTIVITY, best, 0))
+        )
     spent, extracted = _season_counts(saga, place, year)
     if spent:
         terms.append((f"Vis study using {VIS_SPENT}+ pawns ({spent})", spent))
@@ -535,7 +538,7 @@ class FaerieAura:
         )
 
 
-STRATEGIES: dict[str, Strategy] = {
+STRATEGIES: dict[Realm, Strategy] = {
     "Magic": MagicAura(),
     "Infernal": InfernalAura(),
     "Faerie": FaerieAura(),
@@ -598,5 +601,5 @@ def year(
     with the option off, or no rule, or nothing to do."""
     if not is_on(saga):
         return None
-    strategy = STRATEGIES.get(place.realm or "Magic")
+    strategy = value_for(STRATEGIES, place.realm or "Magic", None)
     return None if strategy is None else strategy.year(saga, place, year_, rng)

@@ -26,6 +26,8 @@ from collections.abc import Sequence
 
 from .. import catalog
 from ..models import Character, Condition, Possession, VirtueFlawInstance, Wounds
+from ..models.character import WoundSeverity
+from ..models.common import FatigueLevel, value_for
 from . import armour as armour_rules
 from . import conditions, divine_state, effects
 from . import xp as xp_rules
@@ -66,8 +68,8 @@ SOURCE = (
 ANIMAL_SOURCE = "Grogs, Chapter Seven: Horses & Hounds, p. 137"
 SIZE_SOURCE = "Ars Magica Definitive Edition, Chapter Three: Characters, Size, p. 26"
 
-WOUND_PENALTIES: dict[str, int] = {"light": -1, "medium": -3, "heavy": -5}
-FATIGUE_PENALTIES: dict[str, int] = {
+WOUND_PENALTIES: dict[WoundSeverity, int] = {"light": -1, "medium": -3, "heavy": -5}
+FATIGUE_PENALTIES: dict[FatigueLevel, int] = {
     "fresh": 0,
     "winded": 0,
     "weary": -1,
@@ -153,7 +155,7 @@ def wound_penalty(
         wounds.light * WOUND_PENALTIES["light"]
         + wounds.medium * WOUND_PENALTIES["medium"]
         + wounds.heavy * WOUND_PENALTIES["heavy"]
-        + sum(n * WOUND_PENALTIES.get(k, 0) for k, n in bruises.items())
+        + sum(n * value_for(WOUND_PENALTIES, k, 0) for k, n in bruises.items())
         + (disease_penalty(wounds) if diseases else 0),
         virtues_flaws,
         "wound_penalty",
@@ -168,7 +170,10 @@ def fatigue_penalty(
     conditions: Sequence[Condition] = (),
 ) -> int:
     return _adjusted(
-        FATIGUE_PENALTIES.get(level, 0), virtues_flaws, "fatigue_penalty", conditions
+        value_for(FATIGUE_PENALTIES, level, 0),
+        virtues_flaws,
+        "fatigue_penalty",
+        conditions,
     )
 
 

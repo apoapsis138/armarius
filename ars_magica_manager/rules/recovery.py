@@ -72,7 +72,7 @@ SEVERITIES = WOUND_SEVERITIES
 #: What a Recovery roll that heals a Light wound leaves.
 HEALED: Final = "healed"
 #: severity -> (interval, Stable Ease Factor, Improvement Ease Factor).
-TABLE: dict[str, tuple[str, int, int]] = {
+TABLE: dict[WoundSeverity, tuple[str, int, int]] = {
     "light": ("week", 4, 10),
     "medium": ("month", 6, 12),
     "heavy": ("season", 9, 15),

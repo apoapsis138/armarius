@@ -25,7 +25,7 @@ from ..models import (
     VirtueFlawInstance,
     details_list,
 )
-from ..models.common import AuraRealm
+from ..models.common import AuraRealm, Realm, value_for
 from . import aura_kinds, lunar, mobile, otherworlds
 from . import effects as fx
 
@@ -103,7 +103,7 @@ class RegioLevel(TypedDict, total=False):
 #: The kinds of regio a realm's books describe: the Divine's terrestrial
 #: and celestial regiones (RoP: The Divine pp. 13-15), the Infernal's
 #: Tartaran and Abyssal ones (RoP: The Infernal pp. 16-17).
-REGIO_KINDS: dict[str, tuple[str, ...]] = {
+REGIO_KINDS: dict[Realm, tuple[str, ...]] = {
     "Divine": ("Terrestrial", "Celestial"),
     "Infernal": ("Tartaran", "Abyssal"),
 }
@@ -116,7 +116,9 @@ REGIO_KIND_SOURCE = (
 def regio_kind(entry: RegioLevel) -> str:
     """The level's kind, when its realm has one by that name ("" if not)."""
     kind = str(entry.get("kind") or "")
-    return kind if kind in REGIO_KINDS.get(realm_of(entry.get("realm")), ()) else ""
+    return (
+        kind if kind in value_for(REGIO_KINDS, realm_of(entry.get("realm")), ()) else ""
+    )
 
 
 def celestial_ease(aura: int) -> int:

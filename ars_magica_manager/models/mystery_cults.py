@@ -15,7 +15,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, get_args
 
-from .common import known_fields
+from .common import VirtueFlawTier, known_fields, value_of
 from .definitions import (
     MYSTERY_CULT,
     AbilityDef,
@@ -76,7 +76,7 @@ FLAW_KINDS: tuple[str, ...] = (*ORDEAL_KINDS, "flawed_ordeal")
 #: The Initiation Target of a Virtue the Mystagogue knows, by tier (DE p.
 #: 387): a saga cult's Script has it as its Ease Factor, and the
 #: Initiation season adds 3 or 9 when the Mystagogue lacks the Virtue.
-KNOWN_TARGETS: dict[str, int] = {"Minor": 15, "Major": 21}
+KNOWN_TARGETS: dict[VirtueFlawTier, int] = {"Minor": 15, "Major": 21}
 #: The Lore an Initiate needs: at least 1 for any Initiation; the second
 #: and later Initiations typically need 3, a guideline the troupe may set
 #: aside (TMRE pp. 11, 13; DE p. 387).
@@ -284,7 +284,7 @@ def as_tradition(
         scripts.append(
             InitiationScript(
                 name=f"{degree.name}: {degree.script.name}",
-                ease_factor=KNOWN_TARGETS[tier],
+                ease_factor=value_of(KNOWN_TARGETS, tier),
                 bonus=degree.script.bonus,
                 gains=gains,
                 ordeal=_ordeal_words(degree.script, virtues),

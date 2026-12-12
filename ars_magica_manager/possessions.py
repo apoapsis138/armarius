@@ -28,6 +28,7 @@ from .models import (
     Saga,
     WeaponDef,
 )
+from .models.common import value_of
 from .models.definitions import WeaponTable
 from .models.holdings import GearType
 from .rules import vis_kinds
@@ -36,7 +37,7 @@ from .rules.rounding import round_up
 from .tables import Table
 
 #: Section titles on the tab.
-KIND_TITLES: dict[str, str] = {
+KIND_TITLES: dict[PossessionKind, str] = {
     "ship": "Ships",
     "property": "Properties and Land",
     "sanctum": "Sanctums",
@@ -48,7 +49,7 @@ KIND_TITLES: dict[str, str] = {
 }
 
 #: How a single entry is named in dialogs ("Add a Sanctum").
-KIND_SINGULAR: dict[str, str] = {
+KIND_SINGULAR: dict[PossessionKind, str] = {
     "ship": "Ship",
     "property": "Property",
     "sanctum": "Sanctum",
@@ -785,7 +786,7 @@ def book_text(kind: str, gear_id: str | None) -> str:
 
 #: Each kind's columns after its name: a title, and how to read the cell
 #: from a PossessionEntry.
-_TABLE_COLUMNS: dict[str, tuple[tuple[str, Callable[[Any], str]], ...]] = {
+_TABLE_COLUMNS: dict[PossessionKind, tuple[tuple[str, Callable[[Any], str]], ...]] = {
     "ship": tuple(
         (title, lambda e, i=i: ships.table_cells(e.record, e.saga)[i])
         for i, title in enumerate(ships.TABLE_TITLES)
@@ -832,7 +833,7 @@ def table(
 ) -> Table:
     """`entries` of one kind as a table (plain cells): the Name column,
     then the kind's own columns."""
-    columns = _TABLE_COLUMNS[kind]
+    columns = value_of(_TABLE_COLUMNS, kind)
     return Table(
         ["Name", *(title for title, _ in columns)],
         [

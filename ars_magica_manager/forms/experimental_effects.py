@@ -21,10 +21,11 @@ from ..models import (
     SPELL_TARGETS,
     ExperimentalEffect,
 )
+from ..models.common import ExperimentalKind
 from ..rules import experiment as ex
 
 KEY = "experimental_effects"
-_KINDS = {
+_KINDS: dict[ExperimentalKind, str] = {
     "side": "Side effect",
     "modified": "Modified effect",
     "special": "The creation changed (special result)",

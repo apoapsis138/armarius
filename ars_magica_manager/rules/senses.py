@@ -21,6 +21,7 @@ level.
 
 from __future__ import annotations
 
+from ..models.common import Realm
 from .rounding import round_down
 
 SOURCE = (
@@ -38,7 +39,7 @@ SENSE_HOLINESS = "Sense Holiness and Unholiness"
 SENSES = (MAGIC_SENSITIVITY, SECOND_SIGHT, SENSE_HOLINESS)
 
 #: The Abilities that can see into a regio level of each realm.
-REGIO_SENSES: dict[str, tuple[str, ...]] = {
+REGIO_SENSES: dict[Realm, tuple[str, ...]] = {
     "Magic": (SECOND_SIGHT, MAGIC_SENSITIVITY),
     "Faerie": (SECOND_SIGHT, MAGIC_SENSITIVITY),
     "Divine": (SECOND_SIGHT, MAGIC_SENSITIVITY, SENSE_HOLINESS),

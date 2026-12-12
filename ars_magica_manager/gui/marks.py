@@ -14,6 +14,7 @@ from pathlib import Path
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPixmap, QTransform
 
+from ..models.common import value_of
 from .gild_charges import GILD_DETAILS, GILD_PLAIN, GILDS
 from .mark_charges import CATEGORIES, DETAILS, IMAGES, MARKS, PLAIN, SHARED_SCALE
 from .mark_shapes import rough, stroke, tile
@@ -45,7 +46,7 @@ GILD = "gild:"
 def _charge(name: str) -> QPainterPath:
     if name.startswith(GILD):
         return GILDS[name.removeprefix(GILD)]()
-    return (MARKS.get(name) or CATEGORIES[name])()
+    return (MARKS.get(name) or value_of(CATEGORIES, name))()
 
 
 def _details(name: str) -> QPainterPath | None:

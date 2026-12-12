@@ -72,6 +72,7 @@ from ..models import (
     boon_hook_params,
     new_instance_id,
 )
+from ..models.common import BoonHookType
 from ..rules import realms, sites, tme_books
 from ..seasons.covenant import SEASON_KINDS, covenant_people
 from .possession import contested_fields
@@ -320,7 +321,7 @@ def boon_hook_entry_params(
 
 
 #: Each kind's section id.
-BOON_HOOK_SECTIONS: dict[str, str] = {
+BOON_HOOK_SECTIONS: dict[BoonHookType, str] = {
     "Boon": "section-cov-boons",
     "Hook": "section-cov-hooks",
 }

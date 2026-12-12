@@ -26,7 +26,8 @@ from .form_spec import DialogField, pairs
 from .grids import Grid
 from .markup import escape
 from .models import INCOME_TYPE_DEFAULTS, SEASONS, Neighbour, Saga, Season, details_list
-from .models.holdings import IncomeType
+from .models.common import value_for
+from .models.holdings import IncomeEffect, IncomeType
 from .neighbour_lists import KindList, KindTab, list_ops
 from .references import Fact
 from .rules import dice
@@ -193,7 +194,7 @@ def fair_income(fair: Fair) -> int:
     """The fair's yearly income to the covenant that trades there."""
     income = fair.get("income")
     if income is None:
-        return INCOME_TYPE_DEFAULTS.get(fair.get("band", "Lesser"), 40)
+        return value_for(INCOME_TYPE_DEFAULTS, fair.get("band", "Lesser"), 40)
     return int(income)
 
 
@@ -299,7 +300,7 @@ def fair_ops(saga: Saga, neighbour: Neighbour) -> SectionOps:
     )
 
 
-def effect_of(die: dice.DieResult) -> str:
+def effect_of(die: dice.DieResult) -> IncomeEffect:
     """The Income Modification a stress die picks."""
     if die.botched:
         return "Slump"

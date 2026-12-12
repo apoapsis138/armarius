@@ -34,6 +34,8 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from ..models import SEASONS, Character, Season
+from ..models.character import AnimalKind
+from ..models.common import value_for
 from .rounding import round_up
 
 SOURCE = "Grogs, Chapter 7: Grog Templates, Horses & Hounds, Animal Aging, p. 138"
@@ -55,7 +57,7 @@ class AgingFigures:
 HUMAN = AgingFigures(50, 5, 35, 10, Fraction(1))
 
 #: The book's table, by rules.animal_grogs kind.
-TABLE: dict[str, AgingFigures] = {
+TABLE: dict[AnimalKind, AgingFigures] = {
     "clawed": AgingFigures(9, 1, 6, 2, Fraction(5)),
     "hoofed": AgingFigures(27, 3, 20, 5, Fraction(2)),
     "bird": AgingFigures(81, 8, 55, 15, Fraction(1, 2)),
@@ -89,7 +91,7 @@ def scaled(lifespan: int) -> AgingFigures:
 def kind_figures(kind: str, lifespan: int | None = None) -> AgingFigures:
     """A kind's figures: the book's table, or scaled from `lifespan` when
     a species has its own."""
-    own = TABLE.get(kind, HUMAN)
+    own = value_for(TABLE, kind, HUMAN)
     if lifespan is None or lifespan == own.lifespan:
         return own
     return scaled(lifespan)

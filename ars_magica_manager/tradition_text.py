@@ -12,6 +12,9 @@ from dataclasses import dataclass
 from .casting_text import halved_mark
 from .markup import EmptyNote, escape, plural
 from .models import CastingRule, Character, InitiationRule, Saga, TraditionDef
+from .models.character import BondApplies
+from .models.common import value_for
+from .models.definitions import RollCharacteristic
 from .rules import faerie_rites, galdor, holy_powers, infernalists, maleficia
 from .rules import hedge_casting as hc
 from .rules import hedge_effects as he
@@ -22,7 +25,7 @@ from .rules.realms import home_aura, present_aura
 from .tables import Table
 
 #: Characteristic abbreviations, as the books print them.
-_ABBREVIATIONS = {
+_ABBREVIATIONS: dict[RollCharacteristic, str] = {
     "Intelligence": "Int",
     "Perception": "Per",
     "Strength": "Str",
@@ -163,7 +166,7 @@ def _listed(
             saga=saga,
         )
         characteristic = hc.characteristic_for(rule, casting.uses)
-        tag = f" ({_ABBREVIATIONS.get(characteristic, characteristic)})"
+        tag = f" ({value_for(_ABBREVIATIONS, characteristic, characteristic)})"
         if rule.kind == "rune":
             tag = ""
         level = hc.equivalent_level(rule, hc.score(character, casting.uses[0]))
@@ -521,7 +524,11 @@ def _bond_cells(character: Character, tradition: TraditionDef) -> list[list[str]
     return rows
 
 
-_APPLIES = {"casting": "casting totals", "lab": "Lab Totals", "": "nothing"}
+_APPLIES: dict[BondApplies, str] = {
+    "casting": "casting totals",
+    "lab": "Lab Totals",
+    "": "nothing",
+}
 
 
 def bond_table(character: Character, tradition: TraditionDef) -> Table:

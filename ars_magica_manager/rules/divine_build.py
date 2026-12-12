@@ -44,6 +44,7 @@ from dataclasses import dataclass
 
 from ..markup import plural
 from ..models import Creature, CreaturePower
+from ..models.definitions import CharacteristicKey
 from .creation_characteristics import cost
 from .rounding import round_down, round_up
 
@@ -230,7 +231,7 @@ TRUE_NAME_PENETRATION = 5
 MANTLE_POINTS = 7
 PHYSICAL = ("strength", "stamina", "dexterity", "quickness")
 MENTAL = ("intelligence", "perception", "presence", "communication")
-SHORT = {
+SHORT: dict[CharacteristicKey, str] = {
     "intelligence": "Int",
     "perception": "Per",
     "presence": "Pre",

@@ -26,6 +26,8 @@ from .models import (
     blank_choices_as_text,
     character_age,
 )
+from .models.common import value_for, value_of
+from .models.holdings import LoyaltyEquipment, LoyaltyMoney, OtherCovenfolkRole
 from .rules import living, reputations, study, xp
 from .rules.animal_grogs import describe as describe_animal
 from .rules.covenfolk import (
@@ -50,7 +52,7 @@ LOYALTY_SOURCE = (
     "Covenants, Chapter Three: Governance, Calculating Prevailing Loyalty, p. 36"
 )
 #: Section titles on the tab.
-KIND_TITLES: dict[str, str] = {
+KIND_TITLES: dict[InhabitantKind, str] = {
     "magus": "Magi",
     "companion": "Companions",
     "specialist": "Specialists",
@@ -63,7 +65,7 @@ KIND_TITLES: dict[str, str] = {
 }
 
 #: How a single entry is named in dialogs ("Add a Magus").
-KIND_SINGULAR: dict[str, str] = {
+KIND_SINGULAR: dict[InhabitantKind, str] = {
     "magus": "Magus",
     "companion": "Companion",
     "specialist": "Specialist",
@@ -78,7 +80,7 @@ KIND_SINGULAR: dict[str, str] = {
 #: If an "inhabitant" (Other Covenfolk) entry's Name is exactly this plural
 #: form of its Covenant Role, the role is redundant in the row label and is
 #: left out there (still shown in the details panel).
-OTHER_COVENFOLK_ROLE_PLURALS: dict[str, str] = {
+OTHER_COVENFOLK_ROLE_PLURALS: dict[OtherCovenfolkRole, str] = {
     "Laborer": "Laborers",
     "Servant": "Servants",
     "Teamster": "Teamsters",
@@ -103,10 +105,12 @@ UNCOUNTED_KINDS: tuple[InhabitantKind, ...] = ("hound", "livestock")
 #: Loyalty points from the Equipment/Money situational modifiers, keyed by
 #: the LOYALTY_EQUIPMENT/LOYALTY_MONEY option text (same order as those
 #: tuples). A pension adds a flat bonus on top of the Money figure.
-EQUIPMENT_LOYALTY_POINTS: dict[str, int] = dict(
+EQUIPMENT_LOYALTY_POINTS: dict[LoyaltyEquipment, int] = dict(
     zip(LOYALTY_EQUIPMENT, (-10, 0, 10, 20))
 )
-MONEY_LOYALTY_POINTS: dict[str, int] = dict(zip(LOYALTY_MONEY, (-20, -10, 0, 10, 20)))
+MONEY_LOYALTY_POINTS: dict[LoyaltyMoney, int] = dict(
+    zip(LOYALTY_MONEY, (-20, -10, 0, 10, 20))
+)
 PENSION_LOYALTY_POINTS = 10
 
 #: Loyalty points become a Prevailing Loyalty Score by the Ability
@@ -427,7 +431,7 @@ def counted_role_holders(saga: Saga, covenant: Covenant) -> list[InhabitantEntry
     chosen: tuple[InhabitantEntry, ...] = ()
     for size in range(1, len(ROLE_TASKS) + 1):
         for group in combinations(holders, size):
-            tasks = [ROLE_TASKS[e.role] for e in group]
+            tasks = [value_of(ROLE_TASKS, e.role) for e in group]
             covered = frozenset().union(*tasks)
             if len(covered) != sum(len(t) for t in tasks):
                 continue  # two of them doing the same task
@@ -610,7 +614,8 @@ def row_label(entry: InhabitantEntry) -> str:
         # plural, e.g. a "Teamsters" entry tagged Teamster.
         role_text = (
             entry.role
-            if entry.role and entry.name != OTHER_COVENFOLK_ROLE_PLURALS.get(entry.role)
+            if entry.role
+            and entry.name != value_for(OTHER_COVENFOLK_ROLE_PLURALS, entry.role, None)
             else ""
         )
         role = escape(fit(role_text, _ROLE_WIDTH))
@@ -631,7 +636,7 @@ def detail_text(entry: InhabitantEntry | None, current_year: int) -> str:
         return "[dim]Select an inhabitant to see its details.[/]"
     kind = entry.kind
     lines = [f"[b]Name:[/] {escape(entry.name or '(unnamed)')}"]
-    lines.append(f"[b]Kind:[/] {KIND_SINGULAR[kind]}")
+    lines.append(f"[b]Kind:[/] {value_of(KIND_SINGULAR, kind)}")
     if kind == "magus":
         lines.append(f"[b]House:[/] {escape(house_name(entry.house_id) or 'Unknown')}")
 
@@ -650,7 +655,7 @@ def detail_text(entry: InhabitantEntry | None, current_year: int) -> str:
             lines.append(
                 f"[b]Loyalty Bonus:[/] {entry.role_bonus} "
                 f"(Presence {entry.role_presence:+d}"
-                + (" twice" if len(ROLE_TASKS[entry.role]) > 1 else "")
+                + (" twice" if len(value_of(ROLE_TASKS, entry.role)) > 1 else "")
                 + f", Ability {entry.role_ability_total})"
             )
     if kind == "craftsperson":

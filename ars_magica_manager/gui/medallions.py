@@ -38,6 +38,8 @@ from PySide6.QtWidgets import QHBoxLayout, QWidget
 
 from .. import medallions
 from ..models import Saga, Season
+from ..models.common import value_for
+from ..models.saga import MedallionSet
 from .pictures import SERIF
 from .style.illumination import gold
 from .style.ornaments import Headpiece
@@ -156,7 +158,7 @@ def _winter() -> QPainterPath:
 
 
 _EMBLEMS: dict[str, QPainterPath] = {}
-_MAKERS: dict[str, Callable[[], QPainterPath]] = {
+_MAKERS: dict[Season, Callable[[], QPainterPath]] = {
     "Spring": _spring,
     "Summer": _summer,
     "Autumn": _autumn,
@@ -484,7 +486,7 @@ def wax_seal(
     _wax(g, c, r, colour, random.Random(season + "w"))
     for rr, w in ((r * 0.82, 2.0), (r * 0.6, 1.6)):
         _pressed_ring(g, c, rr, w, colour)
-    legend = f"+ {medallions.LATIN.get(season, '')} · {medallions.roman(year)} ·"
+    legend = f"+ {value_for(medallions.LATIN, season, '')} · {medallions.roman(year)} ·"
     g.setFont(_font(max(5.0, r * 0.18), bold=True))
     step = 300 / max(1, len(legend))
     box = r * 0.12
@@ -664,7 +666,7 @@ def pen_and_wash(
 Painter = Callable[[QPainter, QPointF, float, Season | Literal[""], int, Palette], None]
 
 #: Each set's painter, by medallions.KEYS.
-PAINTERS: dict[str, Painter] = {
+PAINTERS: dict[MedallionSet, Painter] = {
     "stained_glass": stained_glass,
     "illuminated": illuminated,
     "wax_seal": wax_seal,
@@ -696,13 +698,13 @@ def paint(
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(glow))
         painter.drawEllipse(centre, radius * 1.6, radius * 1.6)
-    PAINTERS.get(key, stained_glass)(painter, centre, radius, season, year, p)
+    value_for(PAINTERS, key, stained_glass)(painter, centre, radius, season, year, p)
     painter.restore()
 
 
 #: The roundel a numbered medallion carries, for each set: the first
 #: side's ground, the second side's, the rim, and the number's ink.
-ROUNDELS: dict[str, tuple[QColor, QColor, QColor, QColor]] = {
+ROUNDELS: dict[MedallionSet, tuple[QColor, QColor, QColor, QColor]] = {
     "stained_glass": (QColor(DRAWN["glass-gold"]), LAPIS.lighter(210), LEAD, INK),
     "illuminated": (VERMILION, LAPIS, GOLD_DARK, WHITE),
     "wax_seal": (VERMILION_DEEP, LAPIS_DEEP, VERMILION_DEEP.darker(140), WHITE),
@@ -730,7 +732,7 @@ def numbered(
     The roundel's ground tells the two sides apart (the second side's
     number is in vermilion where the set has one ground)."""
     paint(painter, key, centre, radius, season, year, p, now=now)
-    first, second, rim, ink = ROUNDELS.get(key, ROUNDELS["stained_glass"])
+    first, second, rim, ink = value_for(ROUNDELS, key, ROUNDELS["stained_glass"])
     ground = first if side == 0 else second
     if key == "pen_and_wash" and side:
         ink = VERMILION

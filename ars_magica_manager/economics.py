@@ -33,12 +33,14 @@ from .models import (
     DeviceWorkKind,
     Economics,
     EnchantedDevice,
+    IncomeEffect,
     IncomeSource,
     Laboratory,
     Modifier,
     Saga,
 )
-from .models.common import is_one_of
+from .models.common import is_one_of, value_for
+from .models.holdings import LoyaltyMoney, SanctumUsage
 from .rules import covenfolk, enchantment, grog_discipline, tme_books
 from .rules.lab_stats import lab_characteristic_total
 from .rules.rounding import round_away_from_zero, round_down
@@ -68,10 +70,12 @@ _LAB_POINTS = {
 
 #: The multiplier of a sanctum's Usage on its laboratory's points (light,
 #: standard, heavy).
-USAGE_MULTIPLIERS: dict[str, float] = dict(zip(SANCTUM_USAGES, (0.5, 1.0, 1.5)))
+USAGE_MULTIPLIERS: dict[SanctumUsage, float] = dict(
+    zip(SANCTUM_USAGES, (0.5, 1.0, 1.5))
+)
 
 #: Wages follow the covenant's salary (Loyalty > Money).
-WAGE_MULTIPLIERS: dict[str, float] = {
+WAGE_MULTIPLIERS: dict[LoyaltyMoney, float] = {
     "No salary": 0.0,
     "Half salary": 0.5,
     "Standard salary": 1.0,
@@ -81,7 +85,7 @@ WAGE_MULTIPLIERS: dict[str, float] = {
 
 #: A craftsperson's field of work -> (the expenditure row it saves on, the most
 #: any one craft may save, as a share of that row's cost).
-CRAFT_SAVINGS: dict[str, tuple[str, float]] = {
+CRAFT_SAVINGS: dict[CraftField, tuple[str, float]] = {
     "Building": ("buildings", 0.5),
     "Consumables": ("consumables", 0.2),
     "Laboratories": ("laboratories", 0.2),
@@ -138,7 +142,7 @@ def laboratory_points(saga: Saga, covenant: Covenant) -> int:
             score = lab_characteristic_total(entry.lab, lab_catalog, "upkeep", saga)[3]
         else:
             score = entry.upkeep or 0
-        total += upkeep_points(score) * USAGE_MULTIPLIERS.get(entry.usage, 1.0)
+        total += upkeep_points(score) * value_for(USAGE_MULTIPLIERS, entry.usage, 1.0)
     return round_away_from_zero(total)
 
 
@@ -333,12 +337,13 @@ def _craft_lines(
     lines = []
     for key, names in people.items():
         name = "; ".join(names)
-        if key not in worth:
+        field_of_work = key[0]
+        if key not in worth or not is_one_of(field_of_work, CRAFT_SAVINGS):
             lines.append(
-                CraftLine(name, key[0] or "None", 0, None, 0, "Saves no costs")
+                CraftLine(name, field_of_work or "None", 0, None, 0, "Saves no costs")
             )
             continue
-        row_key, limit = CRAFT_SAVINGS[key[0]]
+        row_key, limit = CRAFT_SAVINGS[field_of_work]
         value = round_away_from_zero(worth[key])
         cap = craft_cap(limit, costs[row_key])
         spare = value - cap
@@ -395,6 +400,8 @@ def _labor_savings(
     )
     craft_by_row: dict[str, float] = {}
     for (field_of_work, _), amount in _craft_worth(craftspeople).items():
+        if not is_one_of(field_of_work, CRAFT_SAVINGS):
+            continue
         row_key, limit = CRAFT_SAVINGS[field_of_work]
         craft_by_row[row_key] = craft_by_row.get(row_key, 0.0) + min(
             amount, craft_cap(limit, costs[row_key])
@@ -1136,12 +1143,12 @@ def source_detail_text(source: IncomeSource | None) -> str:
 # ------------------------------------------------------------- improvement
 
 
-def income_multiplier_text(effect: str) -> str:
+def income_multiplier_text(effect: IncomeEffect) -> str:
     """ "x0.5"/"x1"/"x1.05"... for an Income Modification Effect."""
     return f"x{INCOME_EFFECT_MULTIPLIERS[effect]:g}"
 
 
-def projected_income(current_income: int, effect: str) -> int:
+def projected_income(current_income: int, effect: IncomeEffect) -> int:
     """Current Income times the Effect's multiplier (Income Modification),
     rounded to a whole number."""
     return round_away_from_zero(current_income * INCOME_EFFECT_MULTIPLIERS[effect])

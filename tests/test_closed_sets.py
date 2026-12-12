@@ -71,7 +71,7 @@ from ars_magica_manager.models import (
 from ars_magica_manager.models import character as character_model
 from ars_magica_manager.models.atlas import PinKind
 from ars_magica_manager.models.checked import one_of, ordered
-from ars_magica_manager.models.common import is_one_of
+from ars_magica_manager.models.common import Realm, is_one_of, value_for, value_of
 from ars_magica_manager.models.covenant import PowerLevelName
 from ars_magica_manager.rules import agents as agent_rules
 from ars_magica_manager.rules import (
@@ -432,6 +432,20 @@ def test_is_one_of_says_whether_a_word_is_in_the_set():
     assert is_one_of("Ignem", laboratory.LAB_SPECIALIZATIONS)
     assert not is_one_of("ignem", laboratory.LAB_SPECIALIZATIONS)
     assert not is_one_of(None, laboratory.LAB_SPECIALIZATIONS)
+
+
+def test_value_for_reads_a_table_by_a_word_read_from_text():
+    table: dict[Realm, int] = {"Magic": 1, "Divine": 2}
+    assert value_for(table, "Divine", 0) == 2
+    assert value_for(table, "Faerie", 0) == 0
+    assert value_for(table, "divine", None) is None
+
+
+def test_value_of_reads_a_table_by_a_word_and_refuses_another():
+    table: dict[Realm, int] = {"Magic": 1, "Divine": 2}
+    assert value_of(table, "Divine") == 2
+    with pytest.raises(KeyError):
+        value_of(table, "Faerie")
 
 
 def test_a_realm_is_named_whatever_its_case_and_lunar_counts():

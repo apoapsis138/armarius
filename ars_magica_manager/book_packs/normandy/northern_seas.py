@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 from ... import storage
 from ...arts import is_art
 from ...models import CharterClause, CovenantStop, Familiar, ScoredTrait
+from ...models.common import LabCharacteristic
 from ...models.holdings import Possession
 from ...models.ships import Ship, ShipQuality
 from ...models.world import FULL
@@ -52,7 +53,7 @@ VERDITIUS = "house_verditius"
 TREMERE = "house_tremere"
 JERBITON = "house_jerbiton"
 
-SHIPBOARD_LAB = {
+SHIPBOARD_LAB: dict[LabCharacteristic, int] = {
     "general_quality": -1,
     "safety": -1,
     "aesthetics": -1,
@@ -1619,7 +1620,7 @@ def _fleet(b: Builder, covenant: Covenant, people: dict[str, Character]) -> None
             covenant,
             f"{master.name}'s laboratory",
             owner=master,
-            characteristics=dict(characteristics_),
+            characteristics=dict(characteristics_.items()),
             specializations=spec,
             source=f"Through the Aegis p. {25 if key != 'hilde' else 26}",
             rooms={"Aboard ship": rooms},

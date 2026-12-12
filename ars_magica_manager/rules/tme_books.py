@@ -82,6 +82,8 @@ from ..models import (
     EnchantedDevice,
     InstilledEffect,
 )
+from ..models.common import value_of
+from ..models.holdings import BreadShare, GrainCare
 from . import craft_magic
 from . import xp as xp_rules
 from .breakdown import Breakdown, Line
@@ -437,9 +439,9 @@ POUND_SPLIT: dict[str, int] = {
 #: Shillings saved on every pound a point of inhabitants costs when the
 #: covenant's bread is of grain made by magic (p. 120), by the share of
 #: its provisions that is bread.
-BREAD_SHILLINGS: dict[str, float] = dict(zip(BREAD_SHARES, (5.0, 7.5)))
+BREAD_SHILLINGS: dict[BreadShare, float] = dict(zip(BREAD_SHARES, (5.0, 7.5)))
 #: The share of a store of grain lost each year (p. 121), by its keeping.
-GRAIN_LOSS: dict[str, float] = dict(zip(GRAIN_CARE, (0.05, 0.10, 0.20)))
+GRAIN_LOSS: dict[GrainCare, float] = dict(zip(GRAIN_CARE, (0.05, 0.10, 0.20)))
 #: A point of inhabitants eats this many bushels a year (p. 121).
 BUSHELS_PER_POINT = 24
 #: Fill the Capacious Silo's grain (p. 120).
@@ -460,7 +462,7 @@ def grain_after_year(stock: int, points: int, care: str) -> int:
     the year's loss on what was there at its start (p. 121's example)."""
     need = year_need(points)
     eaten = need if stock >= need > 0 else 0
-    lost = stock * GRAIN_LOSS[care]
+    lost = stock * value_of(GRAIN_LOSS, care)
     return max(0, round_down(stock - eaten - lost))
 
 
@@ -479,7 +481,7 @@ def grain_years(stock: int, points: int, care: str) -> int:
 def bread_saving(points: int, share: str) -> float:
     """Pounds a year the covenant saves while its bread is grain made by
     magic."""
-    return max(0, points) * BREAD_SHILLINGS[share] / SHILLINGS_PER_POUND
+    return max(0, points) * value_of(BREAD_SHILLINGS, share) / SHILLINGS_PER_POUND
 
 
 def device_magnitudes(device: EnchantedDevice) -> int:

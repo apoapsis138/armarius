@@ -32,6 +32,7 @@ from . import (
 )
 from .commands import Form, notes
 from .models import Saga, Session
+from .models.definitions import CastingDie
 
 PREFIX = "/"
 
@@ -191,7 +192,7 @@ ROLL_USAGE = (
 )
 _WRITE_ROLL = f"Write {ROLL_USAGE}."
 #: The words that say which die, and the RollRequest's `stress` for each.
-_DIE = {"stress": True, "simple": False}
+_DIE: dict[CastingDie, bool] = {"stress": True, "simple": False}
 #: The words a number follows, and the RollRequest field each sets.
 _NUMBERED = {"botch": "botch_dice", "ef": "ease_factor"}
 

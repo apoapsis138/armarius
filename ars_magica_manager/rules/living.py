@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from .. import catalog
 from ..models import SEASONS, Character, Covenant, Saga, Season
+from ..models.common import value_for
 from . import effects, medicine, sites
 from . import siege as siege_rules
 from .lab_stats import lab_characteristic_total
@@ -25,7 +26,7 @@ SEASON_SOURCE = (
 #: The Living Conditions Modifier a covenant's season gives, as (a magus
 #: or noble, anyone else): companions, specialists, craftsmen and other
 #: covenfolk alike (DE p. 190).
-SEASON_LIVING: dict[str, tuple[int, int]] = {
+SEASON_LIVING: dict[Season, tuple[int, int]] = {
     "Spring": (1, 0),
     "Winter": (1, 0),
     "Summer": (2, 1),
@@ -35,7 +36,7 @@ SEASON_LIVING: dict[str, tuple[int, int]] = {
 
 def season_living(covenant: Covenant, *, magi: bool) -> int:
     """What the covenant's season gives a magus (`magi`) or anyone else."""
-    pair = SEASON_LIVING.get(covenant.covenant_season, (0, 0))
+    pair = value_for(SEASON_LIVING, covenant.covenant_season, (0, 0))
     return pair[0] if magi else pair[1]
 
 

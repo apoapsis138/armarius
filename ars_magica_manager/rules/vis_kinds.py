@@ -71,8 +71,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from .. import sourcebooks
-from ..arts import TECHNIQUES
+from ..arts import TECHNIQUES, Art
 from ..models import Character, Possession, Saga
+from ..models.common import value_for
 from ..models.holdings import VIS_KINDS
 from .breakdown import Breakdown, Line
 from .rounding import round_down, round_up
@@ -538,7 +539,7 @@ def enrichment_herb_years(pawns: int) -> int:
 LOW_VIS_LEAST = 10  # a rook
 HIGH_VIS_LEAST = 100  # a queen
 
-STORAGE_EFFECTS: dict[str, str] = {
+STORAGE_EFFECTS: dict[Art, str] = {
     "Animal": "vermin appear, animals grow other beasts' parts, or vermin die",
     "Aquam": "everything is damp with dew, or water there is pure",
     "Auram": "fog, showers and sudden winds",
@@ -578,7 +579,7 @@ def storage_note(art: str, pawns: int) -> str:
     high_text = (
         f"level {5 * high} in a high-vis saga" if high else "none in a high-vis saga"
     )
-    harmless = STORAGE_EFFECTS.get(art.title(), "")
+    harmless = value_for(STORAGE_EFFECTS, art.title(), "")
     effect = f"; or simply: {harmless}" if harmless else ""
     return (
         f"{pawns} pawns together, at the storyguide's option: {levels} in a "

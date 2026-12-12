@@ -20,11 +20,12 @@ import re
 from dataclasses import dataclass
 
 from . import catalog
-from .models import EFFECT_PARAMETER_KINDS, Character, Saga
+from .models import EFFECT_PARAMETER_KINDS, Character, EffectParameterKind, Saga
+from .models.common import is_one_of
 from .rules import options, spell_levels
 from .rules.spell_levels import ExtraParameter
 
-_STANDARD = {
+_STANDARD: dict[EffectParameterKind, dict[str, int]] = {
     "range": spell_levels.RANGE_STEPS,
     "duration": spell_levels.DURATION_STEPS,
     "target": spell_levels.TARGET_STEPS,
@@ -60,6 +61,8 @@ def parse_grant(text: str) -> list[ExtraParameter]:
     if found is None:
         return []
     kind = found["kind"].lower()
+    if not is_one_of(kind, EFFECT_PARAMETER_KINDS):
+        return []
     name = found["name"].strip()
     known = [
         e

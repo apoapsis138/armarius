@@ -63,6 +63,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ..models import Character, SeasonPlan
+from ..models.devices import EnchantMaterial
 from . import dice, lab_virtues, realms
 from .breakdown import Breakdown, Line
 from .penetration import ARCANE_CONNECTIONS, MAX_SYMPATHY, Sympathy
@@ -662,7 +663,7 @@ BLACKSMITH = "Craft: Blacksmith"
 SPELL_DESIGN_EASE = 18
 SPELL_FINESSE_EASE = 18
 #: Pawns to open it as an invested device, by its metal (p. 53).
-OPENING_PAWNS: dict[str, int] = {"base metal": 15, "silver": 18, "gold": 30}
+OPENING_PAWNS: dict[EnchantMaterial, int] = {"base metal": 15, "silver": 18, "gold": 30}
 #: Its two effects: Know the Heavens (InVi 29) and Track the Heavens (ReTe
 #: 28), seven spaces and seven pawns together (p. 53).
 KNOW_THE_HEAVENS = 29

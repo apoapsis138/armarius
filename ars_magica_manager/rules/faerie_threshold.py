@@ -46,6 +46,7 @@ from collections.abc import Mapping
 
 from ..markup import plural
 from ..models import Character, VirtueFlawDef
+from ..models.common import VirtueFlawTier
 from .realms import aura_modifier, virtue_realm
 
 SOURCE = "Realms of Power: Faerie, Getting to Faerie, pp. 20-24"
@@ -94,7 +95,7 @@ LIFE_CHANGES: dict[str, int] = {
 #: An extreme emotion: this + its Trait; a Personality Flaw counts as a
 #: Trait of these.
 EMOTION_BASE = 3
-PERSONALITY_FLAW_TRAIT = {"Minor": 3, "Major": 6}
+PERSONALITY_FLAW_TRAIT: dict[VirtueFlawTier, int] = {"Minor": 3, "Major": 6}
 
 
 def threshold_strength(

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ...arts import Form, Technique, form_named, is_art, technique_named
+from ...arts import Art, Form, Technique, form_named, is_art, technique_named
 from ...models import Book, BookType, Character, CharterClause, Covenant, Secret
 from ...models.books import (
     TEXT_ENCHANTMENT,
@@ -24,6 +24,7 @@ from ...models.books import (
     TEXT_SPELL,
     LabTextKind,
 )
+from ...models.common import LabCharacteristic
 from ...models.devices import InstilledEffect, UsesPerDay
 from ...models.world import FULL
 from ..builder import (
@@ -1145,14 +1146,19 @@ LABS: tuple[tuple[str, dict[str, int], dict[str, int], int, str], ...] = (
         "Lugh-éccnaid. 20 Build Points.",
     ),
 )
-EMPTY_LAB = {
+EMPTY_LAB: dict[LabCharacteristic, int] = {
     "size": -1,
     "general_quality": -1,
     "upkeep": -2,
     "safety": -1,
     "aesthetics": -2,
 }
-MOBILE_LAB = {"upkeep": -1, "safety": -2, "health": -5, "aesthetics": -3}
+MOBILE_LAB: dict[LabCharacteristic, int] = {
+    "upkeep": -1,
+    "safety": -2,
+    "health": -5,
+    "aesthetics": -3,
+}
 
 #: type, name, author, subject, level, quality, language, words.
 LIBRARY: tuple[tuple[BookType, str, str, str, int | None, int, str, str], ...] = (
@@ -2059,7 +2065,7 @@ SOURCES: tuple[tuple[str, str, int, str, str, int | None, str], ...] = (
     ),
 )
 
-RAW_VIS = {
+RAW_VIS: dict[Art, int] = {
     "Auram": 5,
     "Corpus": 15,
     "Creo": 10,
@@ -2674,7 +2680,7 @@ def _laboratories(
         b.laboratory(
             covenant,
             f"Empty laboratory {number}",
-            characteristics=dict(EMPTY_LAB),
+            characteristics=dict(EMPTY_LAB.items()),
             specializations={"Perdo": 2},
             source=f"{BOOK} p. 117",
             rooms={
@@ -3673,7 +3679,7 @@ def _clan(hibernia: Hibernia, longmist: Covenant) -> None:
     b.laboratory(
         clan,
         "A Mac Tire mobile laboratory",
-        characteristics=dict(MOBILE_LAB),
+        characteristics=dict(MOBILE_LAB.items()),
         specializations={"Animal": 1, "Experimentation": 2, "Mentem": 1},
         source=f"{BOOK} p. 120",
         rooms={
