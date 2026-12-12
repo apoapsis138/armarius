@@ -1085,8 +1085,8 @@ class LabPlanForm:
         ]
 
     def _theory_fields(self, plan: SeasonPlan | None) -> list[DialogField]:
-        """The Magical Focus, the Magic Theory Specialty and Chthonic Magic,
-        for the magus who has them."""
+        """The Magical Focus, the Magic Theory Specialty, Chthonic Magic and
+        Faerie Magic, for the magus who has them."""
         found: list[DialogField] = []
         if casting_virtues.has_focus(self.magus):
             found.append(self._focus_field(plan))

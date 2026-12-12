@@ -725,6 +725,16 @@ def test_faerie_magic_counts_when_the_work_is_ticked_as_faerie(case: Case) -> No
     assert work is not None and amount(work, "Faerie Magic") == case.expected
 
 
+def test_a_faerie_parameter_alone_leaves_faerie_magic_to_the_tick() -> None:
+    """DE p. 238: the storyguide, not the spell's Duration, says it applies."""
+    who = lab_magus(30, "vf_faerie_magic", mt=4, abilities={"Faerie Magic": 6})
+    faerie_spell = spell(20, duration="Year + 1")
+    work = season(
+        who, lab_seasons.INVENT, spells=(faerie_spell,), spell_id="s", faerie=False
+    )[1]
+    assert work is not None and amount(work, "Faerie Magic") == 0
+
+
 def digesting(who: Character, lab_id: str = "l") -> Character:
     who.alchemy = Alchemy(
         digestion=Digestion(lab_id=lab_id, season="Spring", year=1220)
