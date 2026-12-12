@@ -46,7 +46,7 @@ from .scores import effective_ability, learned_level
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 10: Long Term Events, Advancement, pp. "
-    "375-379"
+    "375-379; Chapter 8: Laboratory, Apprentices, pp. 270-271"
 )
 AFFINITY_SOURCE = (
     "Ars Magica Definitive Edition, Chapter Four: Virtues and Flaws, Affinity with Art "
@@ -91,6 +91,14 @@ SUPERNATURAL_SOURCE = (
 SUPERNATURAL_FIRST_XP = 5
 #: What opened Arts take off at least (or the Arts' scores, if more).
 OPENED_ARTS_PENALTY = 15
+
+
+def arts_opened(character: Character) -> bool:
+    """Whether `character` may study the Hermetic Arts: a magus, or anyone
+    with an Art recorded, as opening the Arts gives each at 0. An apprentice
+    so opened "can undertake any magical activity a magus can" (DE pp.
+    270-271)."""
+    return character.type == "magus" or bool(character.arts)
 
 
 def supernatural_ability(name: str) -> bool:
@@ -224,7 +232,7 @@ def supernatural_penalty(student: Character, name: str) -> int:
         for a in student.abilities
         if a.name != name and supernatural_ability(a.name)
     )
-    if student.type == "magus" or student.arts:
+    if arts_opened(student):
         arts = sum(art.level for art in student.arts.values())
         others += max(OPENED_ARTS_PENALTY, arts)
     return others
@@ -599,8 +607,8 @@ def reading(
     subject = book.art.title() if is_art else book.ability
     if book.ability.startswith(book_kinds.MASTERY_PREFIX):
         return None  # a spell's Mastery: the reading season works it out
-    if not subject or (is_art and student.type != "magus"):
-        return None  # only the Gifted study the Arts
+    if not subject or (is_art and not arts_opened(student)):
+        return None
     limit = book.level if book.type.endswith("Summa") else None
     return season_of_study(
         student,

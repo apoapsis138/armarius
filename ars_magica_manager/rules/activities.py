@@ -96,7 +96,7 @@ from . import lab as lab_rules
 from . import options as rule_options
 from .breakdown import Line
 from .scores import learned_level, prerequisite_level
-from .study import StudyResult, season_of_study
+from .study import StudyResult, arts_opened, season_of_study
 
 ASSIGNING_SOURCE = (
     "Ars Magica Definitive Edition, Chapter 10: Long Term Events, Assigning Seasons, p. "
@@ -1122,9 +1122,9 @@ def library_figures(
 
 
 def may_study(character: Character, subject: str) -> bool:
-    """Whether `character` may study `subject` at all: only the Gifted (a
-    magus) study the Arts."""
-    return not (_split(subject)[0] == "art" and character.type != "magus")
+    """Whether `character` may study `subject` at all (an Art only with
+    study.arts_opened)."""
+    return _split(subject)[0] != "art" or arts_opened(character)
 
 
 def _library_problems(
