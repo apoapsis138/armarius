@@ -528,7 +528,7 @@ def apply_aging(
 
 def aging_problem(values: dict[str, Any]) -> str | None:
     """Why the Aging & Warping form can't save as typed: a Decrepitude
-    outside 0 to 5, or Warping Points past the next Score. The storyguide sees why rather than the app
+    below 0, or Warping Points past the next Score. The storyguide sees why rather than the app
     quietly changing what was typed."""
     return aging_rules.decrepitude_problem(
         values.get("decrepitude") or 0

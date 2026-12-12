@@ -243,25 +243,18 @@ class Aging:
         return aging
 
 
-#: The highest Decrepitude score the app keeps: 5, a dying character's
-#: (DE p. 392). rules.aging's points table follows it.
-MAX_DECREPITUDE: Final = 5
-
-
 def _clamp_decrepitude(aging: Aging) -> None:
     """An old save's Decrepitude, inside the rules: it rises from its points
-    as an Ability does (DE p. 392, totals DE p. 375), up to
-    MAX_DECREPITUDE. Neither is below none, the points are at least the
-    Score's (a Score typed before points were kept, or out of step), and
-    the Score is the one its points give."""
+    as an Ability does, with no highest score (DE p. 392, totals DE p.
+    375). Neither is below none, the points are at least the Score's (a
+    Score typed before points were kept, or out of step), and the Score is
+    the one its points give."""
     if not (is_whole(aging.decrepitude) and is_whole(aging.decrepitude_points)):
         return
-    score = min(max(0, aging.decrepitude), MAX_DECREPITUDE)
+    score = max(0, aging.decrepitude)
     points = max(xp_rules.ability_xp(score), aging.decrepitude_points)
     aging.decrepitude_points = points
-    aging.decrepitude = min(
-        xp_rules.score_from_xp(points, xp_rules.ABILITY_FACTOR), MAX_DECREPITUDE
-    )
+    aging.decrepitude = xp_rules.score_from_xp(points, xp_rules.ABILITY_FACTOR)
 
 
 #: A wound's severities, least first; "incapacitating" is the

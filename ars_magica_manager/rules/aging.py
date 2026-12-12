@@ -13,7 +13,8 @@
   and 22+ give enough to reach the next Decrepitude score, and a Crisis.
 - A Characteristic's Aging Points above the absolute value of its score
   lower it by 1 and start again. Every Aging Point is also a Decrepitude
-  point: 5 = 1, 15 = 2, 30 = 3, 50 = 4, 75 = 5.
+  point: 5 = 1, 15 = 2, 30 = 3, 50 = 4, 75 = 5, and on as an Ability
+  (105 = 6, 140 = 7), with no highest score (DE p. 392).
 - An animal grog's kind has its own start and age modifier, and rolls
   in other seasons too (rules.animal_aging).
 - Age Quickly and Demonic Blood: the effective age is twice the real age
@@ -30,7 +31,6 @@ import random
 from dataclasses import dataclass, field
 
 from ..models import Aging, Character, Saga
-from ..models.character import MAX_DECREPITUDE
 from . import animal_aging, dice, effects, roll_engine, sites
 from . import xp as xp_rules
 from .breakdown import Breakdown, Line
@@ -42,11 +42,6 @@ SOURCE = (
 )
 
 START_AGE = 35
-#: Decrepitude scores and the points each needs: an Ability's (DE p. 392,
-#: totals DE p. 375), up to the highest the app keeps.
-DECREPITUDE_POINTS: tuple[int, ...] = tuple(
-    xp_rules.ability_xp(score) for score in range(MAX_DECREPITUDE + 1)
-)
 CHARACTERISTICS = (
     "intelligence",
     "perception",
@@ -82,29 +77,29 @@ TERMINAL = "Terminal illness (only CrCo 40 saves)"
 
 
 def decrepitude_score(points: int) -> int:
-    return max(
-        (i for i, need in enumerate(DECREPITUDE_POINTS) if points >= need), default=0
-    )
+    """The Decrepitude `points` Aging Points give: they rise as an
+    Ability's experience, with no highest score (DE p. 392, totals DE p.
+    375)."""
+    return xp_rules.score_from_xp(points, xp_rules.ABILITY_FACTOR)
 
 
 def points_for_score(score: int) -> int:
-    return DECREPITUDE_POINTS[max(0, min(score, MAX_DECREPITUDE))]
+    """The least Aging Points that give Decrepitude `score`."""
+    return xp_rules.ability_xp(max(0, score))
 
 
 def decrepitude_problem(score: int) -> str | None:
-    """Why a typed Decrepitude can't stand; None if it can."""
-    if 0 <= score <= MAX_DECREPITUDE:
+    """Why a typed Decrepitude can't stand; None if it can. The book prints
+    no highest score (DE p. 392)."""
+    if score >= 0:
         return None
-    return (
-        f"Decrepitude must be 0 to {MAX_DECREPITUDE}: at {MAX_DECREPITUDE} the "
-        "character is bedridden and dying (DE p. 392)."
-    )
+    return "Decrepitude can't be below 0."
 
 
 def set_decrepitude(aging: Aging, score: int) -> None:
-    """Put Decrepitude at `score` (0 to 5), its points the least that give
-    it."""
-    aging.decrepitude = max(0, min(score, MAX_DECREPITUDE))
+    """Put Decrepitude at `score` (0 or more), its points the least that
+    give it."""
+    aging.decrepitude = max(0, score)
     aging.decrepitude_points = points_for_score(aging.decrepitude)
 
 
@@ -398,18 +393,33 @@ def roll(
 #: What Decrepitude 4 and 5 mean (DE p. 392; Unaging, p. 114).
 FRAIL, DYING = 4, 5
 
+#: Unnatural Vitality: no Crisis from stress above Decrepitude 4, and no
+#: need to die at 5 (Lands of the Nile p. 100; Errata p. 87).
+UNNATURAL_VITALITY = "vf_unnatural_vitality"
+
+
+def _vital(character: Character) -> bool:
+    return any(vf.vf_id == UNNATURAL_VITALITY for vf in character.virtues_flaws)
+
+
+def dying(character: Character) -> bool:
+    """Whether the character is bedridden and dying of old age: Decrepitude
+    5 or more, the Unaging too, but not with Unnatural Vitality."""
+    return character.aging.decrepitude >= DYING and not _vital(character)
+
 
 def frailty(character: Character) -> str:
     """What the character's Decrepitude means once it reaches 4: frail,
     rolling on the Crisis Table for stressful activity (not for the
-    Unaging), or at 5 bedridden and dying; "" below 4."""
+    Unaging), or at 5 or more bedridden and dying; "" below 4, and from 5
+    with Unnatural Vitality."""
     score = character.aging.decrepitude
-    if score >= DYING:
+    if dying(character):
         return (
-            "Decrepitude 5: bedridden, dying within a few months; no mortal "
-            "help can save them (DE p. 392)."
+            f"Decrepitude {score}: bedridden, dying within a few months; no "
+            "mortal help can save them (DE p. 392)."
         )
-    if score >= FRAIL and not unaging(character):
+    if FRAIL <= score < DYING and not unaging(character):
         return (
             "Decrepitude 4: extremely frail; a long journey, a fight or other "
             "stressful activity means a roll on the Crisis Table (DE p. 392)."
@@ -434,6 +444,13 @@ def fatal_crisis(text: str) -> bool:
     """Whether a Crisis (as crisis() wrote it) is potentially fatal: not
     only bedridden for a week or a month."""
     return not any(f": {label}." in text for label in _HARMLESS_CRISES)
+
+
+def terminal_crisis(text: str, ritual: bool) -> bool:
+    """Whether a Crisis (as crisis() wrote it) kills: a Terminal illness
+    with no Longevity Ritual to see the character through (DE p. 392). The
+    rare Creo Corpus 40 that could save them is the storyguide's to undo."""
+    return f": {TERMINAL}." in text and not ritual
 
 
 #: Medical attention through a crisis (DE p. 392).

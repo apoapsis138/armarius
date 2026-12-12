@@ -1575,8 +1575,8 @@ class Builder:
             "confidence", (0, 0)
         )
         score, past = block.get("decrepitude", (0, 0))
-        c.aging.decrepitude = score
         c.aging.decrepitude_points = aging.points_for_score(score) + past
+        c.aging.decrepitude = aging.decrepitude_score(c.aging.decrepitude_points)
         if "apparent_age" in block:
             c.aging.apparent_age = block["apparent_age"]
         warp, warp_points = block.get("warping", (0, 0))

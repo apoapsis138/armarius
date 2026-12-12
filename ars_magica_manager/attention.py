@@ -3,9 +3,11 @@ every part of the saga when the list is shown rather than kept as
 notifications, so an item leaves the list as soon as it is dealt with.
 
 Each source is a function that returns its items; the list calls them
-all, in the order registered. The open stories waiting for the troupe
-come first, those whose Revisit year has come before the rest; the creations
-experiments changed, their experimental effects not yet described (a
+all, in the order registered. The characters dying of old age
+(Decrepitude 5 or more, not yet marked dead) come first; then the open
+stories waiting for the troupe, those whose Revisit year has come before
+the rest; the creations experiments changed, their experimental effects
+not yet described (a
 spell, through a magus who knows it; an enchanted item's effect, through
 its holder; a familiar's bond power); and the threats their dated stages
 still Pending after their season has passed; and the characters with
@@ -50,6 +52,7 @@ from .models import (
 )
 from .models.holdings import HolderKind
 from .references import Fact, Ref
+from .rules import aging as aging_rules
 from .rules import experiment
 
 #: What each source's items show as, in the list's first column.
@@ -62,6 +65,7 @@ CLOSE = "Close"
 SPOTLIGHT = "Spotlight"
 ASK = "Teach?"
 AGING = "Aging"
+DYING = "Dying"
 
 OPEN_TITLE = "Open"
 
@@ -96,6 +100,25 @@ def register(source: Source) -> Source:
 
 
 # -- the sources --
+
+
+@register
+def _dying(saga: Saga) -> list[Item]:
+    """Characters at Decrepitude 5 or more, not yet marked dead: bedridden
+    and dying within months (DE p. 392; Unaging too, DE p. 114)."""
+    return [
+        Item(
+            DYING,
+            character.name,
+            references.ref(character),
+            f"{character.name}'s Aging & Warping",
+            "Bedridden, and dies within months (DE p. 392). Tell the end of "
+            "their story, then tick Dead on their sheet; this stays every "
+            "season until then.",
+        )
+        for character in saga.characters
+        if aging_rules.dying(character) and not character.wounds.dead
+    ]
 
 
 def _waiting(saga: Saga) -> list[Neighbour]:
@@ -447,8 +470,8 @@ def fact(saga: Saga) -> Fact:
 
 
 def grid(saga: Saga) -> Grid:
-    """Each item: what it is, what it needs, and where it is dealt with;
-    an overdue stage or a story to revisit is marked."""
+    """Each item: its subject, the reason it needs you, and where Open
+    goes; an overdue stage or a story to revisit is marked."""
     found = items(saga)
     styles = {
         (row, 1): "$text-warning"
@@ -456,11 +479,12 @@ def grid(saga: Saga) -> Grid:
         if item.need in (OVERDUE, REVISIT)
     }
     return Grid(
-        ["What", "Needs", "Where"],
+        ["Subject", "Reason", "Go to"],
         [[item.title, item.need, item.where] for item in found],
         list(range(len(found))),
-        "Nothing needs you: open stories, experimental effects to describe, "
-        "overdue threat stages and Aging Points to place show here.",
+        "Nothing needs you: dying characters, open stories, experimental "
+        "effects to describe, overdue threat stages and Aging Points to place "
+        "show here.",
         styles,
         caps=[52, 10, 0],
         stretch=1,

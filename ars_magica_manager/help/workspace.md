@@ -731,8 +731,9 @@ What's waiting on you and what's coming, season by season, over the seasons alre
 ## Needs You
 <!-- help: section-attention -->
 
-What in the saga is waiting on the storyguide, gathered from every part of it. Nothing here is kept as a list. Each part of the saga is asked when the list is shown, so a row goes as soon as you deal with it.
+What in the saga is waiting on the storyguide, gathered from every part of it. Nothing here is kept as a list. Each part of the saga is asked when the list is shown, so a row goes as soon as you deal with it. Each row names its **Subject**, the **Reason** it's here, and where to **Go to** deal with it.
 
+- **Dying**: a living character at Decrepitude 5 or more (not with Unnatural Vitality), bedridden and dying within months (DE p. 392). It comes first, and stays every season until you tell the end of their story and tick Dead on their sheet.
 - **Revisit**: a story waiting for the troupe whose Story Event's Revisit year has come (marked).
 - **Open story**: every other begun story that waits for the troupe and isn't told (see [Stories](help:saga-stories)). Open goes to the story's page, and Take Up the Tale takes it up.
 - **Describe**: a creation an experiment changed whose experimental effects you haven't described yet. That's a side effect or a special result with no words, or a modified effect that changes nothing the app works out.

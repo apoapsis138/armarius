@@ -1,0 +1,1 @@
+**Decrepitude rises past 5, and Needs You lists the dying.** Aging Points keep counting past 5 (105 make 6, 140 make 7). Needs You lists anyone at 5 or more first, as Dying, until marked dead; Unnatural Vitality excepted. A Terminal aging Crisis without a Longevity Ritual marks them dead. Its columns are now Subject, Reason and Go to.

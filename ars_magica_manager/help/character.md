@@ -593,8 +593,10 @@ Decrepitude, the Effects of Aging and the Warping Score and Points, typed
 in with the **Edit** button of the Aging section. Warping and Decrepitude
 also show as dials in the header. The form won't save Warping Points that
 would have raised the Score (at Score 1, 0 to 9: 10 more make Score 2; DE
-p. 389), nor a Decrepitude outside 0 to 5 (DE p. 392). An older saga with
-either out of range opens with them put right.
+p. 389), nor a Decrepitude below 0. Decrepitude rises as an Ability with
+no highest score: 75 points make 5, 105 make 6 and 140 make 7, and every
+Aging Point counts past 5 too (DE p. 392). An older saga with either out of
+range opens with them put right.
 
 The same form has Gain Warping Points now, for points gained from one
 event. Two or more at once take a magus to the edge of Wizard's Twilight.
@@ -2655,7 +2657,9 @@ Each point counts toward Decrepitude. Once a Characteristic's Aging Points pass 
 An Aging Crisis takes the following season to recover from. An Unaging character isn't harmed by a Crisis that can't kill (DE p. 114). A leper also takes a Heavy Wound with every Crisis (DE p. 135). The Aging section warns at two points (DE p. 392):
 
 - **Decrepitude 4**, extremely frail. A long journey, a fight or other stressful activity means a roll on the Crisis Table. This isn't for the Unaging.
-- **Decrepitude 5**, bedridden and dying.
+- **Decrepitude 5 or more**, bedridden and dying within a few months. The Seasons page's [Needs You](help:section-attention) lists them as Dying every season until you tick Dead on their sheet. Unnatural Vitality need not die of it (Errata p. 87).
+
+A Terminal illness from the Crisis, with no Longevity Ritual to see them through, ticks Dead for you. Untick it if Creo Corpus 40 saves them.
 
 ## Art & Academe's diseases
 <!-- help: aa-diseases -->
