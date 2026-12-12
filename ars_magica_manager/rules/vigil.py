@@ -14,8 +14,9 @@
 - **The Ritual** (DE p. 370). Rolled against its level divided by the
   members, rounded up (`target`), with a botch die more for each member
   (rituals.botch_dice); a botch gives every member a Warping Point for each
-  zero (DE p. 390). From a Casting Tablet, the leader botches if any Vigil
-  does (DE p. 263). Penetration stays against the full level.
+  zero (DE p. 390), and a botched Vigil its own caster
+  (rituals.warping_gains). From a Casting Tablet, the leader botches if any
+  Vigil does (DE p. 263). Penetration stays against the full level.
 - **Vis** (DE p. 98). The roller pays; Mercurian Magic halves it only if
   every member has it.
 
@@ -41,7 +42,6 @@ from . import (
     magic_combat,
     magical_focus,
     realms,
-    rituals,
 )
 from .casting_virtues import MERCURIAN
 from .fight import whose
@@ -206,14 +206,3 @@ def all_mercurian(members: Sequence[Character]) -> bool:
     """Whether every member has Mercurian Magic, which alone lets it halve
     the vis (DE p. 98)."""
     return all(lab_virtues.has(m, MERCURIAN) for m in members)
-
-
-def warp_members(members: Sequence[Character], zeros: int) -> list[str]:
-    """A botched Ritual's Warping: a point for each zero on every member
-    (DE p. 390), with what each took ([] for none)."""
-    said = []
-    for member in members:
-        text = rituals.take_warping(member, zeros)
-        if text:
-            said.append(f"{member.name}: {text}")
-    return said

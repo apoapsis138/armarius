@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 from ars_magica_manager import aegis, mobile_covenants, record_links, seat, viewing
+from ars_magica_manager.commands import Then
 from ars_magica_manager.forms import cast_ritual
 from ars_magica_manager.models import (
     Ability,
@@ -291,8 +292,9 @@ def test_a_botch_leaves_the_aegis_as_it_was():
     saga, magus = _saga()
     keep = saga.covenants[0]
     keep.aegis_of_the_hearth, keep.aegis_penetration = 15, 5
-    told = cast_ritual.cast(saga, _values(saga, magus), _Dice(*[0] * 12))
-    assert "botched" in told[0]
+    result = cast_ritual.cast(saga, _values(saga, magus), _Dice(*[0] * 12))
+    assert isinstance(result, Then)
+    assert "botched" in result.told[0]
     assert (keep.aegis_of_the_hearth, keep.aegis_penetration) == (15, 5)
     assert keep.aegis_cast_year is None
 

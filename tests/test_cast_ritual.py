@@ -341,15 +341,17 @@ def test_casting_pays_its_vis_takes_its_fatigue_and_writes_the_diary():
     assert "28" in magus.diary[-1].details
 
 
-def test_a_botch_still_spends_its_vis_and_fatigue_and_is_left_to_the_storyguide():
+def test_a_botch_still_spends_its_vis_and_fatigue_and_the_rest_is_the_storyguide_s():
     saga, magus = _saga()
     # The first face a 0, then a zero among the botch dice.
     told = cast_ritual.cast(saga, _values(saga, magus), _Dice(0, 0, 5, 5, 5, 5, 5, 5))
+    assert isinstance(told, list)
     assert "botched" in told[0]
-    # Its total is 0 against level 30, and the storyguide decides what the
-    # spell does, as for any botched casting (DE pp. 213, 227).
+    # Its total is 0 against level 30, and beside its Warping the storyguide
+    # decides what the spell does, as for any botched casting (DE pp. 213,
+    # 227, 228).
     assert "0 against level 30" in told[0]
-    assert told[0].endswith("Botched: the storyguide decides what the spell does.")
+    assert "Botched: the storyguide decides what the spell does." in told[0]
     assert magus.raw_vis == {"terram": 6, "creo": 8}
     assert magus.long_term_fatigue > 0
     assert "botched" in magus.diary[-1].details

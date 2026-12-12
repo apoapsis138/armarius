@@ -179,10 +179,10 @@ TABLET_OUTCOMES = [
     Case("short by 20", "DE p. 263", (10, 30), casting.TabletOutcome(True, 3)),
     Case("short by 25", "DE p. 263", (5, 30), casting.TabletOutcome(True, 4, 1)),
     Case(
-        "short by 35 fails into Twilight",
+        "short by 35 fails with the magnitude in Warping",
         "DE p. 263",
         (5, 40),
-        casting.TabletOutcome(False, 5, 8, twilight=True),
+        casting.TabletOutcome(False, 5, 8),
     ),
 ]
 

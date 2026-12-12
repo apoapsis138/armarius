@@ -21,6 +21,9 @@ shaping the land).
   a wound: one more Light, two Medium, three Heavy, four Incapacitating
   (casting.ritual_fatigue). A season's Rituals are rested between, so only
   their wounds outlast the season (its healing rests the rest away).
+- **The Warping** (DE pp. 228, 263, 369, 390): a tablet's table, a
+  botched Ritual a point a zero on every member, and a botched Wizard's
+  Vigil a point a zero on its own caster (warping_gains).
 
 Pattern: plain functions, not a class: one works out a casting's result
 (`cast`), another applies its cost (`take_cost`), and the caller (the
@@ -32,9 +35,11 @@ from __future__ import annotations
 import random
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
+from enum import StrEnum
 from typing import Unpack
 
 from .. import catalog
+from ..markup import plural
 from ..models import (
     FATIGUE_LEVELS,
     Book,
@@ -50,7 +55,6 @@ from . import (
     fatigue,
     harm,
     library,
-    realm_warping,
     realms,
     recovery,
     warping,
@@ -59,8 +63,8 @@ from .casting_virtues import ritual_vis
 from .roll_engine import RollContext
 
 SOURCE = (
-    "Ars Magica Definitive Edition pp. 213, 216, 263 (Casting Tablets), 370 "
-    "(Wizard's Vigil), 404; Errata p. 36"
+    "Ars Magica Definitive Edition pp. 148, 213, 216, 228, 263 (Casting "
+    "Tablets), 369-370 (Wizard's Vigil), 390, 404; Errata p. 36"
 )
 
 
@@ -165,8 +169,7 @@ def ritual_score(
 class Casting:
     """One Ritual cast: the score, the botch dice, the die, the total and
     what it did, with the long-term Fatigue levels it costs this caster.
-    From a Casting Tablet, also its Warping Points and whether they call
-    for a Twilight check (DE p. 263)."""
+    From a Casting Tablet, also its Warping Points (DE p. 263)."""
 
     score: int
     botch_dice: int
@@ -184,12 +187,6 @@ class Casting:
         """A tablet casting's Warping Points (none from memory)."""
         outcome = self.outcome
         return outcome.warping if isinstance(outcome, casting.TabletOutcome) else 0
-
-    @property
-    def twilight(self) -> bool:
-        """Whether a tablet casting's Warping calls for a Twilight check."""
-        outcome = self.outcome
-        return isinstance(outcome, casting.TabletOutcome) and outcome.twilight
 
 
 def botch_dice(
@@ -315,21 +312,66 @@ def cast_tablet(
     return Casting(int(breakdown.total), botches, die, total, outcome, fatigue)
 
 
-def take_warping(character: Character, points: int) -> str:
-    """Add Warping Points from a Ritual (a tablet's table, or a Wizard's
-    Vigil's botch) to `character` (the Magic realm's), and say so ("" for
-    none). The Twilight check two or more call for is the storyguide's to
-    run (DE pp. 263, 390)."""
-    if points <= 0:
-        return ""
-    if warping.immune(character):
-        return f"{character.name} is immune to Warping (a Might score)"
-    warping.set_total(character, warping.total_points(character) + points)
-    realm_warping.record(character, realm_warping.MAGIC, points)
-    text = f"{points} Warping Point{'s' if points != 1 else ''}"
-    if points >= 2:
-        text += ", and a check for Twilight for the storyguide to run"
-    return text
+class Source(StrEnum):
+    TABLE = "the Casting Tablet's table"
+    BOTCH = "the botch"
+    VIGIL_BOTCH = "the botched Wizard's Vigil"
+
+
+@dataclass(frozen=True)
+class Gain:
+    """The Warping Points one Ritual's casting gives one character, as one
+    event: how many from each Source."""
+
+    character: Character
+    parts: tuple[tuple[int, Source], ...]
+
+    @property
+    def points(self) -> int:
+        return sum(n for n, _ in self.parts)
+
+    @property
+    def magical_botch(self) -> bool:
+        """Whether any came from a botch, so one is enough for a Twilight
+        Prone magus (DE p. 148)."""
+        return any(source is not Source.TABLE for _, source in self.parts)
+
+    def said(self) -> str:
+        """The sentence that says so ("Terrena gains 2 Warping Points from
+        the botch.")."""
+        gained = f"{self.character.name} gains {plural(self.points, 'Warping Point')}"
+        if len(self.parts) == 1:
+            return f"{gained} from {self.parts[0][1]}."
+        each = " and ".join(f"{n} from {source}" for n, source in self.parts)
+        return f"{gained}: {each}."
+
+
+def warping_gains(
+    roller: Character,
+    done: Casting | None,
+    members: Sequence[Character],
+    vigil_botches: Sequence[tuple[Character, dice.DieResult]] = (),
+) -> list[Gain]:
+    """Who a Ritual's casting warps, and from what, in `members`' order (the
+    roller alone, or a Wizard's Vigil's members, the roller first): a
+    tablet's table on the roller (DE p. 263); a botched Ritual a point a
+    zero on every member (DE pp. 228, 369, 390); a botched Vigil a point a
+    zero on its own caster, unless a tablet's leader botched on that same
+    roll, whose zeros its caster then takes once. `done` is None when the
+    Vigils fell short and no Ritual was rolled."""
+    gains = []
+    for member in members:
+        parts: list[tuple[int, Source]] = []
+        if done is not None and member is roller and done.warping:
+            parts.append((done.warping, Source.TABLE))
+        if done is not None and done.botched:
+            parts.append((done.die.botches, Source.BOTCH))
+        for caster, die in vigil_botches:
+            if caster is member and (done is None or die is not done.die):
+                parts.append((die.botches, Source.VIGIL_BOTCH))
+        if parts:
+            gains.append(Gain(member, tuple(parts)))
+    return gains
 
 
 # -- the cost --

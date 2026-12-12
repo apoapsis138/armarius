@@ -14,7 +14,7 @@ from ars_magica_manager.models import (
     Spell,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import realms, rituals, vigil, warping
+from ars_magica_manager.rules import realms, rituals, vigil
 from ars_magica_manager.rules.casting_virtues import MERCURIAN
 from ars_magica_manager.rules.xp import art_xp
 
@@ -225,11 +225,3 @@ def test_a_botch_die_more_for_each_member_even_mastered_and_calm():
     )
     alone = rituals.botch_dice(None, ada, vis_pawns=6)
     assert rituals.botch_dice(None, ada, vis_pawns=6, members=3) == alone + 3
-
-
-def test_a_botch_warps_every_member_a_point_for_each_zero():
-    ada, bero = _magus("ada"), _magus("bero")
-    said = vigil.warp_members([ada, bero], 2)
-    assert all(warping.total_points(m) == 2 for m in (ada, bero))
-    assert all("Twilight" in line for line in said)
-    assert vigil.warp_members([ada], 0) == []

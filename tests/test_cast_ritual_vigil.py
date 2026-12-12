@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from ars_magica_manager import warping_response
+from ars_magica_manager.commands import Form, Then
 from ars_magica_manager.forms import cast_ritual
 from ars_magica_manager.models import (
     FATIGUE_LEVELS,
@@ -20,11 +22,12 @@ from ars_magica_manager.models import (
     Spell,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import warping
+from ars_magica_manager.rules import options, warping
 from ars_magica_manager.rules.casting_virtues import MERCURIAN
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 from tests.test_cast_ritual import _Dice
 from tests.test_cast_ritual import _saga as _one_caster
+from tests.test_cast_ritual_effects import TOUCH
 
 VIGIL_30 = Spell("vigil30", "Wizard's Vigil (30)", "Muto", "Vim", level=30)
 VIGIL_10 = Spell("vigil10", "Wizard's Vigil (10)", "Muto", "Vim", level=10)
@@ -202,12 +205,75 @@ def test_a_botched_ritual_warps_every_member_a_point_a_zero():
     # The Vigils' stress dice 9, 9, 9; the Ritual's a 0, then two zeros
     # among its ten botch dice.
     faces = [9, 9, 9, 0, 0, 0, 5, 5, 5, 5, 5, 5, 5, 5]
-    told = cast_ritual.cast(saga, values, _Dice(*faces))
-    assert "botched" in told[0]
-    for member_id in ("m", "b", "k"):
+    result = cast_ritual.cast(saga, values, _Dice(*faces))
+    told = " ".join(_told(result))
+    assert "botched" in told
+    for member_id, name in (("m", "Terrena"), ("b", "Bero"), ("k", "Kara")):
         member = saga.character(member_id)
         assert member is not None
         assert warping.total_points(member) == 2
+        assert f"{name} gains 2 Warping Points from the botch." in told
+
+
+def _told(result: Any) -> list[str]:
+    return list(result.told) if isinstance(result, Then) else result
+
+
+def _answer_all(result: Any) -> list[str]:
+    asked: list[str] = []
+    while isinstance(result, Then):
+        form = result.step
+        assert isinstance(form, Form) and form.title == warping_response.ROLL
+        values = {f.key: f.value for f in form.fields()}
+        asked.append(str(values["_choice"]))
+        result = form.apply(values | {"answer": warping_response.RESIST})
+    return asked
+
+
+def test_a_botched_vigil_ritual_asks_each_member_about_twilight_in_turn():
+    saga, magus = _saga()
+    values = _values(saga, magus, calm=False)
+    faces = [9, 9, 9, 0, 0, 0, 5, 5, 5, 5, 5, 5, 5, 5]
+    result = cast_ritual.cast(saga, values, _Dice(*faces))
+    asked = _answer_all(result)
+    assert [a.split("'s")[0] for a in asked] == ["Terrena", "Bero", "Kara"]
+    for member in saga.characters:
+        [entry] = [e for e in member.diary if e.activity == "Aging"]
+        assert f"{member.name} gains 2 Warping Points from the botch." in entry.details
+        assert "Rule:" in entry.details
+
+
+def test_a_botched_vigil_warps_its_own_caster_a_point_a_zero():
+    saga, magus = _saga()
+    values = _values(saga, magus, calm=False)
+    told = cast_ritual.cast(saga, values, _Dice(9, 0, 0, 9))
+    assert isinstance(told, list)
+    assert "no Ritual" in told[0]
+    assert "Bero gains 1 Warping Point from the botched Wizard's Vigil." in told[0]
+    bero = saga.character("b")
+    assert bero is not None and warping.total_points(bero) == 1
+    assert warping.total_points(magus) == 0
+
+
+def test_a_botched_vigil_under_a_ritual_that_lands_still_asks_about_twilight():
+    saga, magus = _saga()
+    saga.spells.append(TOUCH)
+    magus.spells_known.append(KnownSpell("touch"))
+    magus.arts["corpus"] = magus.arts["terram"]
+    grog = Character(id="g", name="Bertrand", type="grog")
+    grog.wounds.light = 1
+    saga.characters.append(grog)
+    saga.rule_options[options.CONFIRM_SPELL_EFFECTS] = False
+    bero = saga.character("b")
+    assert bero is not None
+    bero.virtues_flaws = [VirtueFlawInstance("vf_twilight_prone")]
+    values = _values(saga, magus, calm=False, target="g") | {
+        cast_ritual.spell_key(magus): "touch"
+    }
+    result = cast_ritual.cast(saga, values, _Dice(9, 0, 0, 9, 5))
+    assert "is healed" in " ".join(_told(result))
+    assert _answer_all(result)[0].startswith("Bero's")
+    assert grog.wounds.light == 0
 
 
 def test_mercurian_magic_halves_the_vis_only_when_every_member_has_it():
