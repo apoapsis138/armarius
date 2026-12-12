@@ -628,11 +628,14 @@ def spell_casting_score_in(
     return casting_score_in(context, spell.technique, spell.form, **terms)
 
 
-def takes_simple_die(*, calm: bool, mastery: int, spontaneous: bool = False) -> bool:
+def takes_simple_die(
+    *, calm: bool, mastery: int, spontaneous: bool = False, ritual: bool = False
+) -> bool:
     """Whether a Casting Total takes a simple die: a Formulaic spell cast
-    calmly and not mastered. A mastered spell always takes a stress die,
-    with no botch dice when calm (`botch_dice`; DE pp. 213, 225)."""
-    return calm and not spontaneous and not mastery
+    calmly and not mastered. A Ritual always takes a stress die, and so does
+    a mastered spell, with no botch dice when calm (`botch_dice`; DE pp.
+    213, 225)."""
+    return calm and not spontaneous and not ritual and not mastery
 
 
 def casting_die(

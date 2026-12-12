@@ -340,6 +340,22 @@ def focus_tick(
     )
 
 
+CALM_TICK_HINT = "No pressure: a simple die and no botch (DE p. 213)."
+
+
+def calm_tick(show_if: Callable[[dict[str, Any]], bool]) -> DialogField:
+    """The "Cast calmly" tick a Formulaic cast offers, last on its form:
+    every such cast builds it here, so its words are one (DE p. 213)."""
+    return DialogField(
+        "calm",
+        "Cast calmly",
+        "check",
+        False,
+        hint=CALM_TICK_HINT,
+        show_if=show_if,
+    )
+
+
 def pairs(values: Iterable[str]) -> list[tuple[str, str]]:
     """Select options whose label is the value itself."""
     return [(value, value) for value in values]

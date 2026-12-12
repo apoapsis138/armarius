@@ -186,11 +186,15 @@ def test_a_deficient_art_doubles_the_die_the_lacuna_cast_needs():
     assert said[2].startswith("Formulaic: (score + die) × 1/2 against"), said[2]
 
 
-class _Six(random.Random):
-    """A stress die of 6, every throw."""
+class _Face(random.Random):
+    """The same face on every throw."""
 
-    def randrange(self, *_args: object, **_kwargs: object) -> int:  # type: ignore[override]
-        return 6
+    def __init__(self, face: int) -> None:
+        super().__init__()
+        self.face = face
+
+    def randrange(self, *_args: object, **_kwargs: object) -> int:
+        return self.face
 
 
 def test_a_deficient_lacuna_roll_says_its_halving():
@@ -198,9 +202,65 @@ def test_a_deficient_lacuna_roll_says_its_halving():
     magus.virtues_flaws.append(
         VirtueFlawInstance("vf_deficient_form", params={"form": "Ignem"})
     )
-    said = lacuna_forms.roll(saga, magus, _values(), _Six())
+    said = lacuna_forms.roll(saga, magus, _values(), _Face(6))
     # (17 + 6) / 2 = 11, rounded down (TtA p. 78).
     assert "(17 + 6) × 1/2 = 11 against" in said[0], said
+
+
+def test_a_lacuna_cast_can_be_calm_as_cast_a_spell_has_it():
+    saga, magus = _caster()
+    calm = next(f for f in lacuna_forms.lacuna_fields(saga, magus) if f.key == "calm")
+    assert (calm.label, calm.kind, calm.value) == ("Cast calmly", "check", False)
+    assert calm.hint == "No pressure: a simple die and no botch (DE p. 213)."
+    assert calm.show_if is not None
+    assert calm.show_if(_values())
+    assert not calm.show_if(_values(spell=lacuna_forms.SPONTANEOUS))
+
+
+def test_a_formulaic_spell_cast_calmly_in_a_lacuna_takes_a_simple_die():
+    """DE p. 213: a simple die and no botch for a calm Formulaic spell."""
+    saga, magus = _caster()
+    said = lacuna_forms.roll(saga, magus, _values(calm=True), _Face(0))
+    assert said[0].startswith("17 + 10 = 27 against 20: cast"), said
+    assert "botch" in lacuna_forms.roll(saga, magus, _values(), _Face(0))[0]
+    assert lacuna_forms.lines(saga, magus, _values(calm=True))[-1] == (
+        "Cast calmly: a simple die, no botch dice."
+    )
+
+
+def test_a_mastered_spell_cast_calmly_in_a_lacuna_has_no_botch_dice():
+    """DE p. 225: a stress die still, with no botch dice even in a foreign
+    aura."""
+    saga, magus = _caster()
+    magus.spells_known = [KnownSpell("sp", mastery_score=1)]
+    values = _values(calm=True, realm="Faerie", lacuna_aura=3)
+    said = lacuna_forms.lines(saga, magus, values)
+    assert "0 botch dice on a stress die." in said, said
+    rolled = lacuna_forms.roll(saga, magus, values, _Face(0))
+    assert rolled[0].startswith("19 + 0 = 19 against 20"), rolled
+
+
+def _ritual(mastery: int = 0) -> tuple[Saga, Character]:
+    saga, magus = _caster()
+    saga.spells[0] = replace(saga.spells[0], ritual=True)
+    magus.spells_known = [KnownSpell("sp", mastery_score=mastery)]
+    return saga, magus
+
+
+def test_a_ritual_cast_calmly_in_a_lacuna_keeps_its_stress_die():
+    """DE p. 213: a Ritual takes a stress die, always."""
+    saga, magus = _ritual()
+    said = lacuna_forms.lines(saga, magus, _values(calm=True))
+    assert said[-1].endswith("botch dice on a stress die."), said
+    rolled = lacuna_forms.roll(saga, magus, _values(calm=True), _Face(0))
+    assert "botch" in rolled[0], rolled
+
+
+def test_a_mastered_ritual_cast_calmly_in_a_lacuna_has_no_botch_dice():
+    """DE p. 225: none for a mastered spell cast calmly."""
+    saga, magus = _ritual(mastery=1)
+    said = lacuna_forms.lines(saga, magus, _values(calm=True))
+    assert said[-1] == "0 botch dice on a stress die.", said
 
 
 def test_a_spontaneous_ceremony_in_a_lacuna():

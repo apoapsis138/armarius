@@ -406,6 +406,12 @@ def test_a_mastered_spell_cast_calmly_has_no_botch_dice() -> None:
     assert casting.botch_dice(calm=False, **terms) > 0
 
 
+def test_a_ritual_takes_a_stress_die_however_calm() -> None:
+    """DE p. 213: a Ritual's Casting Total takes a stress die, always."""
+    assert casting.takes_simple_die(calm=True, mastery=0)
+    assert not casting.takes_simple_die(calm=True, mastery=0, ritual=True)
+
+
 def test_a_calm_spontaneous_spell_still_rolls_stress() -> None:
     """DE p. 214: a fatiguing Spontaneous spell rolls a stress die, however
     calm the magus."""
