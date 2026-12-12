@@ -64,6 +64,7 @@ from PySide6.QtWidgets import (
 
 from .. import (
     catalog,
+    corrected_magi,
     help_text,
     hosting,
     hotkeys,
@@ -110,6 +111,7 @@ from ..forms import page as page_forms
 from ..forms import printing as print_forms
 from ..forms import saga as saga_forms
 from ..forms import sessions as session_forms
+from ..forms.corrected_magi import offer_form
 from ..joined_games import JoinedGame
 from ..markup import escape
 from ..models import (
@@ -949,6 +951,16 @@ class MainWindow(QMainWindow):
         reset = storage.reset_note(saga_id)
         if reset is not None:
             QTimer.singleShot(0, lambda: self.tell("Values Reset", reset))
+        QTimer.singleShot(0, lambda: self._offer_corrected_magi(saga))
+
+    def _offer_corrected_magi(self, saga: Saga) -> None:
+        """Offer the corrected magi for the saga's old copies, if it holds
+        any and is still the one open (reading the packs takes a moment)."""
+        if self.saga is not saga:
+            return
+        offered = corrected_magi.offered(saga)
+        if offered:
+            self.run(offer_form(saga, offered))
 
     def load(self, saga: Saga, player: Player | None = None) -> None:
         """Open `saga` at its page of covenants, in Player view if it was

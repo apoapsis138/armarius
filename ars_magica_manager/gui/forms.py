@@ -560,12 +560,12 @@ class FieldsDialog(FormWindow):
         if spec.kind == "roster":
             return _Roster(spec, self.p, self.try_save)
         if spec.kind == "info":
-            return text(
-                plain(_shown_text(spec.value)),
-                self.p["foreground"],
-                serif(VALUE),
-                wrap=True,
-            )
+            words = _shown_text(spec.value)
+            shown = text(plain(words), self.p["foreground"], serif(VALUE), wrap=True)
+            if plain(words) != words.replace("\\[", "["):
+                shown.setTextFormat(Qt.TextFormat.RichText)
+                shown.setText(to_html(words, self.p))
+            return shown
         raise ValueError(f"The desktop can't draw a {spec.kind!r} field yet.")
 
     # Reading them back
