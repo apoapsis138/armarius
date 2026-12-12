@@ -11111,6 +11111,13 @@
             "xp_table": "ability"
           },
           {
+            "name": "Ban",
+            "category": "Hedge Art",
+            "xp": 50,
+            "specialty": null,
+            "xp_table": "ability"
+          },
+          {
             "name": "Brawl",
             "category": "General",
             "xp": 15,
@@ -11141,7 +11148,7 @@
           {
             "name": "Faerie Lore",
             "category": "Arcane",
-            "xp": 50,
+            "xp": 30,
             "specialty": "vampires",
             "xp_table": "ability"
           },
@@ -11150,6 +11157,13 @@
             "category": "Arcane",
             "xp": 15,
             "specialty": "Intellego",
+            "xp_table": "ability"
+          },
+          {
+            "name": "Foe: Vampire",
+            "category": "Hedge Art",
+            "xp": 30,
+            "specialty": null,
             "xp_table": "ability"
           },
           {
@@ -11169,7 +11183,7 @@
           {
             "name": "Magic Lore",
             "category": "Arcane",
-            "xp": 50,
+            "xp": 30,
             "specialty": "hunters",
             "xp_table": "ability"
           },
@@ -11190,7 +11204,7 @@
           {
             "name": "Parma Magica",
             "category": "Arcane",
-            "xp": 50,
+            "xp": 30,
             "specialty": "Mentem",
             "xp_table": "ability"
           },
@@ -11204,7 +11218,7 @@
           {
             "name": "Teaching",
             "category": "General",
-            "xp": 50,
+            "xp": 30,
             "specialty": "Fectores",
             "xp_table": "ability"
           }
@@ -11307,9 +11321,21 @@
             "temporary": false,
             "ends_year": null,
             "ends_season": ""
+          },
+          {
+            "vf_id": "vf_puissant_art",
+            "params": {
+              "art": "perdo"
+            },
+            "id": "",
+            "temporary": false,
+            "ends_year": null,
+            "ends_season": ""
           }
         ],
-        "traditions": [],
+        "traditions": [
+          "trad_hermetic_fectores"
+        ],
         "sihr_realm": "",
         "tradition_effects": [],
         "powers": [],
@@ -11792,29 +11818,43 @@
           },
           {
             "step": "later_life",
-            "target": "Teaching",
+            "target": "Ban",
             "xp": 30,
             "note": "",
             "applied": null
           },
           {
             "step": "later_life",
-            "target": "Concentration",
+            "target": "Teaching",
             "xp": 15,
+            "note": "",
+            "applied": null
+          },
+          {
+            "step": "later_life",
+            "target": "Foe: Vampire",
+            "xp": 15,
+            "note": "",
+            "applied": null
+          },
+          {
+            "step": "later_life",
+            "target": "Penetration",
+            "xp": 5,
+            "note": "",
+            "applied": null
+          },
+          {
+            "step": "later_life",
+            "target": "Concentration",
+            "xp": 5,
             "note": "",
             "applied": null
           },
           {
             "step": "later_life",
             "target": "Folk Ken",
-            "xp": 15,
-            "note": "",
-            "applied": null
-          },
-          {
-            "step": "later_life",
-            "target": "Organization Lore: Order of Hermes",
-            "xp": 15,
+            "xp": 5,
             "note": "",
             "applied": null
           },
@@ -11960,8 +12000,43 @@
           },
           {
             "step": "gauntlet",
-            "target": "Teaching",
+            "target": "Ban",
             "xp": 20,
+            "note": "",
+            "applied": null
+          },
+          {
+            "step": "gauntlet",
+            "target": "Teaching",
+            "xp": 15,
+            "note": "",
+            "applied": null
+          },
+          {
+            "step": "gauntlet",
+            "target": "Foe: Vampire",
+            "xp": 15,
+            "note": "",
+            "applied": null
+          },
+          {
+            "step": "gauntlet",
+            "target": "Penetration",
+            "xp": 25,
+            "note": "",
+            "applied": null
+          },
+          {
+            "step": "gauntlet",
+            "target": "Concentration",
+            "xp": 10,
+            "note": "",
+            "applied": null
+          },
+          {
+            "step": "gauntlet",
+            "target": "Folk Ken",
+            "xp": 10,
             "note": "",
             "applied": null
           },
@@ -11975,7 +12050,7 @@
           {
             "step": "gauntlet",
             "target": "Parma Magica",
-            "xp": 45,
+            "xp": 25,
             "note": "",
             "applied": null
           },
@@ -11989,20 +12064,13 @@
           {
             "step": "gauntlet",
             "target": "Magic Lore",
-            "xp": 50,
+            "xp": 30,
             "note": "",
             "applied": null
           },
           {
             "step": "gauntlet",
             "target": "Faerie Lore",
-            "xp": 50,
-            "note": "",
-            "applied": null
-          },
-          {
-            "step": "gauntlet",
-            "target": "Penetration",
             "xp": 30,
             "note": "",
             "applied": null
@@ -12010,6 +12078,13 @@
           {
             "step": "gauntlet",
             "target": "Finesse",
+            "xp": 15,
+            "note": "",
+            "applied": null
+          },
+          {
+            "step": "gauntlet",
+            "target": "Organization Lore: Order of Hermes",
             "xp": 15,
             "note": "",
             "applied": null
@@ -73799,7 +73874,9 @@
       "arts": {},
       "abilities": [],
       "virtues_flaws": [],
-      "traditions": [],
+      "traditions": [
+        "trad_hermetic_fectores"
+      ],
       "sihr_realm": "",
       "tradition_effects": [],
       "powers": [],

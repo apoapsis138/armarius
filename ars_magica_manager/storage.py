@@ -22,6 +22,7 @@ from . import (
     shapes,
     stories,
     story_lines,
+    traditions,
     tribunal_packages,
     world,
 )
@@ -561,6 +562,7 @@ def _migrated(data: dict[str, Any]) -> Saga:
     rhine_package.migrate_held_sigils(saga)
     # An Alps meeting begun before the ostracism was a step goes on where it stood.
     alps_package.migrate_meetings_begun_before_the_ostracism(saga)
+    traditions.migrate_hermetic_fectores(saga)
     return saga
 
 
