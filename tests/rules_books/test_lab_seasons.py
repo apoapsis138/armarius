@@ -13,6 +13,8 @@ from ars_magica_manager.models import (
     ArcaneConnection,
     Book,
     Character,
+    Characteristics,
+    Familiar,
     KnownSpell,
     LabSpecialtyEntry,
     LabTextAccess,
@@ -66,6 +68,7 @@ def season(
     spells: tuple[Spell, ...] = (),
     books: tuple[Book, ...] = (),
     plans: tuple[SeasonPlan, ...] = (),
+    familiar: Familiar | None = None,
     room: dict[str, Any] | None = None,
     aura: int = 0,
     realm: Any = "Magic",
@@ -77,6 +80,7 @@ def season(
     saga.spells = list(spells)
     saga.books = list(books)
     saga.season_plans = list(plans)
+    saga.familiars = [] if familiar is None else [familiar]
     return lab_seasons.work(
         saga,
         who,
@@ -827,3 +831,34 @@ def test_assistants_beyond_leadership_do_not_count() -> None:
         plans=(helping("a"), helping("b")),
     )
     assert work is not None and amount(work, "Helper") == 6
+
+
+def owl() -> Familiar:
+    return Familiar(
+        id="f",
+        character_id="m",
+        name="Owl",
+        year_bound=1219,
+        characteristics=Characteristics(intelligence=1),
+        abilities=[Ability(MT, xp=ability_xp(1))],
+    )
+
+
+FAMILIAR_AND_ASSISTANTS = [
+    Case("Leadership 0: the familiar and one assistant", "DE p. 265", 0, (2, 6)),
+    Case("Leadership 1: the familiar and one assistant", "DE p. 265", 1, (2, 6)),
+    Case("Leadership 2: the familiar is one of the two", "DE p. 265", 2, (2, 6)),
+    Case("Leadership 3: the familiar and two assistants", "DE p. 265", 3, (2, 12)),
+]
+
+
+@table(FAMILIAR_AND_ASSISTANTS)
+def test_a_familiar_and_the_assistants_leadership_allows(case: Case) -> None:
+    work = inventing(
+        lab_magus(30, abilities={"Leadership": case.inputs}),
+        others=(apprentice("a"), apprentice("b"), apprentice("c")),
+        plans=(helping("a"), helping("b"), helping("c")),
+        familiar=owl(),
+    )
+    assert work is not None
+    assert (amount(work, "Owl"), amount(work, "Helper")) == case.expected

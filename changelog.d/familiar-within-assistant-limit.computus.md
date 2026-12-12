@@ -1,0 +1,1 @@
+**A familiar counts among the lab assistants Leadership allows.** With Leadership 2 or more, a magus's familiar is one of the helpers Leadership allows; below that it still helps besides one assistant. A familiar now also helps empower its own bond (DE p. 265).

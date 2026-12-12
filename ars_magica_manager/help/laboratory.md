@@ -1197,7 +1197,9 @@ for each season the work is planned.
 - Each helper's own Virtues and Flaws count too, as the magus's do. An
   assistant's Inventive Genius adds its +3 (DE p. 264).
 - A familiar bound to the magus with Magic Theory helps the same way,
-  except with binding or empowering itself.
+  except with binding itself; empowering the bond it helps. With
+  Leadership 2 or more the familiar is one of the helpers Leadership
+  allows; below that it helps besides the one assistant (DE p. 265).
 - If the helper already has a different plan for the season, Schedule
   refuses and says so.
 - More helpers are planned on their own sheets, with Assist in a laboratory

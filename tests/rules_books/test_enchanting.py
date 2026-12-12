@@ -15,9 +15,11 @@ from ars_magica_manager.models import (
     LESSER,
     PAY_HIGHEST,
     TEXT_ENCHANTMENT,
+    Ability,
     BondPower,
     Book,
     Character,
+    Characteristics,
     DeviceComponent,
     EnchantedDevice,
     Familiar,
@@ -29,6 +31,7 @@ from ars_magica_manager.models.books import TextDeviceType
 from ars_magica_manager.rules import enchant_seasons as es
 from ars_magica_manager.rules import enchantment, familiar_seasons, lab_seasons
 from ars_magica_manager.rules.lab_work import LabWork
+from ars_magica_manager.rules.xp import ability_xp
 
 from .cases import (
     MT,
@@ -819,6 +822,20 @@ def test_empowering(case: Case) -> None:
     assert (
         None if work is None else (work.points_gained, work.finished)
     ) == case.expected
+
+
+def test_a_familiar_helps_empower_its_bond() -> None:
+    """DE p. 265."""
+    bonded = familiar(
+        year_bound=1219,
+        binding_technique="Rego",
+        binding_form="Animal",
+        bond_powers=[power()],
+        characteristics=Characteristics(intelligence=1),
+        abilities=[Ability(MT, xp=ability_xp(1))],
+    )
+    work = made(lab_magus(30), familiar_seasons.EMPOWER, familiar=bonded)
+    assert amount(work, "Owl") == 2
 
 
 POWER_VIS = [
