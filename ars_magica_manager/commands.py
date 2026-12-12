@@ -87,6 +87,9 @@ class Form:
     #: Whether Enter leaves without saving, as a question's No does, for
     #: a form whose save can't be taken back as easily (Advance Time).
     cancel_by_default: bool = False
+    #: Whether the save button stays off while `validate` refuses, for a
+    #: form whose live text already says why (Conjure Levels' Ritual).
+    hold_save: bool = False
     #: A picture drawn beside the live line from the values, which the
     #: desktop paints: an arms.Arms (or None for none).
     picture: Callable[[dict[str, Any]], Any] | None = None

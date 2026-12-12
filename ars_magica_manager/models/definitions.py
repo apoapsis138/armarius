@@ -417,6 +417,17 @@ RollCharacteristic = Literal[
     "Quickness",
 ]
 ROLL_CHARACTERISTICS: tuple[RollCharacteristic, ...] = get_args(RollCharacteristic)
+#: Each as the books shorten it ("Int +5").
+CHARACTERISTIC_SHORT: dict[RollCharacteristic, str] = {
+    "Intelligence": "Int",
+    "Perception": "Per",
+    "Strength": "Str",
+    "Stamina": "Sta",
+    "Presence": "Pre",
+    "Communication": "Com",
+    "Dexterity": "Dex",
+    "Quickness": "Qik",
+}
 #: The same eight as the sheet keeps them: Characteristics' own fields.
 CharacteristicKey = Literal[
     "intelligence",

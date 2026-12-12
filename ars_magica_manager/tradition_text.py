@@ -14,7 +14,7 @@ from .markup import EmptyNote, escape, plural
 from .models import CastingRule, Character, InitiationRule, Saga, TraditionDef
 from .models.character import BondApplies
 from .models.common import value_for
-from .models.definitions import RollCharacteristic
+from .models.definitions import CHARACTERISTIC_SHORT
 from .rules import faerie_rites, galdor, holy_powers, infernalists, maleficia
 from .rules import hedge_casting as hc
 from .rules import hedge_effects as he
@@ -23,18 +23,6 @@ from .rules import tradition_seasons as ts
 from .rules import tradition_totals as tt
 from .rules.realms import home_aura, present_aura
 from .tables import Table
-
-#: Characteristic abbreviations, as the books print them.
-_ABBREVIATIONS: dict[RollCharacteristic, str] = {
-    "Intelligence": "Int",
-    "Perception": "Per",
-    "Strength": "Str",
-    "Stamina": "Sta",
-    "Presence": "Pre",
-    "Communication": "Com",
-    "Dexterity": "Dex",
-    "Quickness": "Qik",
-}
 
 
 def _die_words(rule: CastingRule) -> str:
@@ -166,7 +154,7 @@ def _listed(
             saga=saga,
         )
         characteristic = hc.characteristic_for(rule, casting.uses)
-        tag = f" ({value_for(_ABBREVIATIONS, characteristic, characteristic)})"
+        tag = f" ({value_for(CHARACTERISTIC_SHORT, characteristic, characteristic)})"
         if rule.kind == "rune":
             tag = ""
         level = hc.equivalent_level(rule, hc.score(character, casting.uses[0]))

@@ -1462,6 +1462,13 @@ four more, a magnitude larger 40, two larger 400.
 - The roll is Int + Finesse (Puissant counted, DE p. 105) + stress die
   against 12, +3 a magnitude. The
   work is standard if it reaches, shoddy if not.
+- **The Ritual** shows what the casting takes (DE p. 213): the Ritual
+  Casting Total (Casting Score + Artes Liberales + Philosophiae + stress
+  die) in the aura where the tower stands, against the spell's level, a
+  pawn of Creo or Terram vis a magnitude, and 15 minutes a magnitude. A
+  Ritual is cast only from a spell the caster knows, and only by one who
+  can put vis into a casting: until they can, Cast stays off and the
+  Ritual says why.
 - Heights' botch dice are 1 + one for each earlier level built on a
   failed roll, whoever cast it, and +3 a magnitude. A failed Conjuring
   leaves 2 shoddy levels, a failed Heights 4.

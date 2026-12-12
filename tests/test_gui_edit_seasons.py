@@ -102,6 +102,40 @@ def test_a_live_title_opens_on_the_forms_title_and_follows_a_change(app):
     assert (dialog.heading.text(), dialog.windowTitle()) == ("Study Creo",) * 2
 
 
+def test_a_form_that_holds_save_keeps_it_off_while_validate_refuses(app):
+    form = commands.Form(
+        "Cast",
+        lambda: [form_spec.DialogField("caster", "Caster", "text", "")],
+        lambda _values: None,
+        validate=lambda values: None if values["caster"] else "Choose a caster.",
+        hold_save=True,
+    )
+    dialog = step_dialog(form, themes.THEMES[0].palette_for(False), None)
+    assert isinstance(dialog, FieldsDialog)
+    assert not dialog.save.isEnabled()
+    dialog.set_value("caster", "Tandaline")
+    assert dialog.save.isEnabled()
+    dialog.set_value("caster", "")
+    assert not dialog.save.isEnabled()
+
+
+def test_a_held_save_leaves_a_value_it_cant_read_for_save_to_explain(app):
+    form = commands.Form(
+        "Cast",
+        lambda: [form_spec.DialogField("pawns", "Pawns", "int", 1)],
+        lambda _values: None,
+        validate=lambda values: None if values["pawns"] + 1 > 0 else "Too few.",
+        hold_save=True,
+    )
+    dialog = step_dialog(form, themes.THEMES[0].palette_for(False), None)
+    assert isinstance(dialog, FieldsDialog)
+    assert dialog.save.isEnabled()
+    dialog.set_value("pawns", "many")
+    assert dialog.save.isEnabled()
+    dialog.save.click()
+    assert not dialog.error.isHidden() and dialog.error.text()
+
+
 def test_planning_from_the_covenants_seasons(app):
     window = _window()
     window.open_covenant("cov1")
