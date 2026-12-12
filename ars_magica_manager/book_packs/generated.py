@@ -139,7 +139,6 @@ HOUSE_ABILITIES: dict[str, dict[str, int]] = {
 MYSTERY_HOUSES = frozenset(
     {"house_bjornaer", "house_criamon", "house_merinita", "house_verditius"}
 )
-#: Said on a generated magus of a Mystery House or a cult.
 MYSTERIES_NOTE = (
     "Mysteries: the pack gives this magus no initiations. Which Mysteries "
     "they hold, if any, is the storyguide's to decide."
@@ -209,7 +208,7 @@ SPELL_BOOKS = {"DE", "MoH", "GotF", "HoH:TL", "HoH:S", "HoH:MC", "Covenants"}
 ART_SPREAD = 0.6
 ABILITY_SPREAD = 0.8
 #: The highest Art score the generator buys, near the best the Rhine's
-#: printed archmagi hold. Abilities keep to the creation caps (DE p. 48).
+#: printed archmagi hold.
 ART_CAP = 40
 MASTERY_ABILITIES = (
     "Fast Casting",
@@ -421,7 +420,6 @@ def virtues(
         if value in copies or (key == "art" and len(copies) >= ART_VIRTUE_COPIES):
             continue
         entries.append((name, {key: value}))
-        # Not simply one less: the first may be the House's free Virtue.
         balance = _balance(character, entries)
     return entries
 
@@ -878,7 +876,6 @@ def _before_apprenticeship(
         trained = min(years, REDCAP_YEARS)
         later = (years - trained) * each + trained * REDCAP_XP // REDCAP_YEARS
     before = dict(abilities.scores)
-    # What the rules let later life buy (a Redcap's Arcane Abilities too).
     _Pool(
         {
             n: w

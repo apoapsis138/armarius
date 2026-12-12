@@ -11,7 +11,6 @@ from ars_magica_manager.models import Character, Saga
 from ars_magica_manager.rules import creation_base
 
 GENERATED = "prints no stat block"
-#: Every generated character the packs held when this was written.
 AT_LEAST = 460
 
 

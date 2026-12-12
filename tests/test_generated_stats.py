@@ -36,7 +36,6 @@ def unaged():
     """The Rhine before pre-play aging, which may lower Characteristics."""
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(generated, "age_before_play", lambda saga, character: None)
-        # Unaged, they haven't rolled the aging the rules require.
         patch.setattr(generated, "check_built", lambda key, b: None)
         return RHINE.build()
 
