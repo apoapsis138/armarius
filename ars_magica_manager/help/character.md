@@ -604,9 +604,10 @@ rolling to avoid Twilight against the **Aura where it happened**, or
 comprehending it (DE p. 228). Resist is chosen to begin with, and closing
 the question resists too. Left blank, the aura is where the character
 lives. A botched spell gives a Warping Point for each zero on the botch
-dice (DE p. 228). [Cast a Spell](help:cast-spell) and a spell cast in a
-fight ([Conflicts](help:conflicts)) add them themselves; for any other
-botched spell (a Ritual), type them here as one event. While the saga allows entered dice, **Dice** on the
+dice (DE p. 228). [Cast a Spell](help:cast-spell), [Cast a
+Ritual](help:cast-ritual) and a spell cast in a fight
+([Conflicts](help:conflicts)) add them themselves; for any other botched
+spell, type them here as one event. While the saga allows entered dice, **Dice** on the
 question offers I'll roll it, which asks for each die the Twilight
 needs (see [Who rolls the dice](help:entered-dice)). While a Session is
 under way the Twilight is a Table roll of its own, with the host's dice,
@@ -878,7 +879,12 @@ levels the Ritual table gives, and a wound for any level past
 unconsciousness (DE p. 213). A failure or a botch still
 spends its vis and Fatigue. A botch counts as a total of 0 against the
 level, never casts, and says "Botched: the storyguide decides what the
-spell does" (DE pp. 213, 227). The casting goes in the Diary.
+spell does" (DE pp. 213, 227). It also gives the caster a Warping Point
+for each zero on the botch dice, added as
+[Aging & Warping](help:section-aging) adds them, Twilight Prone
+counting (DE pp. 148, 228). Two or more at once ask **Resist** or
+**Enter Twilight willingly**, as Cast a Spell does. The casting goes in
+the Diary.
 
 **A Ritual with effects.** A Ritual whose effects the app knows, such as
 The Chirurgeon's Healing Touch, also asks for its **Target**: No one, a
@@ -905,8 +911,11 @@ tablet is cast at the level set on the tablet in the library. Its roll is Stamin
 Form + aura + a stress die, with no Mastery or Artes Liberales. Its own
 table gives long-term Fatigue even when the Ritual works, a Warping Point
 at 21 to 30 short of the level, and the spell's magnitude in Warping Points
-further short. Two or more call for a Twilight check, which the result and
-the Diary note for the storyguide to run (DE p. 263).
+further short (DE p. 263). A botch's Warping Points add to the table's as
+one event, so the result reads, say, "gains 11 Warping Points: 10 from the
+Casting Tablet's table and 1 from the botch". Two or more from the table,
+the botch or both ask about Twilight, and one does for a Twilight Prone
+magus when a botch is among them (DE pp. 148, 228).
 
 **Through a Wizard's Vigil.** Tick **Through a Wizard's Vigil** to cast
 the Ritual with other magi, and choose for each magus **Not in the
@@ -930,7 +939,10 @@ they reach twice the Ritual's level is the Ritual rolled; otherwise no vis
 is spent.
 The Ritual has a botch die more for each member, even mastered and cast
 calmly, and a botch gives every member a Warping Point for each zero (DE
-p. 390). The caster pays the vis, halved by Mercurian Magic only when
+pp. 369, 390). A botched Vigil gives its own caster a Warping Point for
+each of its zeros, once even when a tablet's caster botches on those
+same dice. Each member who comes to two or more, or one for a Twilight
+Prone magus, is asked about Twilight in turn, even when the Ritual works. The caster pays the vis, halved by Mercurian Magic only when
 every member has it. Penetration stays against the full level. From a
 Casting Tablet, the caster botches when any Vigil does (DE p. 263). An
 Aegis cast through a Vigil takes the members as those who took part. The

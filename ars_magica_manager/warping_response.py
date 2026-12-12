@@ -28,7 +28,7 @@ from typing import Any
 
 from . import entered_dice as entering
 from . import seasons, table_rolls
-from .commands import Form, notes
+from .commands import Form, Then, after_ending, notes
 from .form_spec import DialogField
 from .markup import escape, plural
 from .models import Character, Saga
@@ -231,6 +231,34 @@ def respond_or_ask(
             saga, character, warped, aura=aura, told=told, help_id=help_id, rng=rng
         )
     return seasons.respond_to_warping(saga, character, warped, rng, aura=aura)
+
+
+def asked_in_turn(
+    saga: Saga,
+    asks: Sequence[tuple[Character, seasons.Warped]],
+    rng: random.Random,
+    *,
+    aura: int,
+    told: list[str],
+    help_id: str = "",
+) -> Then:
+    """The question (`asked`) for each character whose points from one
+    casting risk Twilight, one after another (a Wizard's Vigil's members,
+    DE p. 369): each kept before the next opens, which shows what the
+    ones before said, after `told`."""
+    (character, warped), *rest = asks
+    question = asked(
+        saga, character, warped, aura=aura, told=told, help_id=help_id, rng=rng
+    )
+    if rest:
+
+        def next_one(said: list[str]) -> Then:
+            return asked_in_turn(
+                saga, rest, rng, aura=aura, told=[*told, *said], help_id=help_id
+            )
+
+        question = after_ending(question, next_one)
+    return Then(question, told=tuple(told))
 
 
 #: Advance Time's question, once the season's plans are applied: its help

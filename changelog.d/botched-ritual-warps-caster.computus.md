@@ -1,0 +1,1 @@
+**A botched Ritual warps its caster.** Cast a Ritual gives a Warping Point a zero and asks about Twilight at two or more, as Cast a Spell does. A Casting Tablet's Warping and the botch's are one event. A botched Wizard's Vigil warps its caster, and each member is asked in turn.

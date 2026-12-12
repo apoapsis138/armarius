@@ -26,7 +26,7 @@ def test_the_tablet_table():
     assert casting.tablet_outcome(0, 15) == casting.TabletOutcome(True, 3)
     assert casting.tablet_outcome(0, 30) == casting.TabletOutcome(True, 4, 1)
     failed = casting.tablet_outcome(0, 35)
-    assert failed == casting.TabletOutcome(False, 5, 7, twilight=True)
+    assert failed == casting.TabletOutcome(False, 5, 7)
     assert casting.tablet_outcome(10, 10, ritual=True).long_term
 
 

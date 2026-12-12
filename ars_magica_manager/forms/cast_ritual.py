@@ -8,8 +8,11 @@ beyond those, +2 to the Casting Score each, the Ritual's own pawns
 counting against that limit too; a stress die always, a
 botch die a pawn and none for a mastered Ritual cast calmly; long-term
 Fatigue by the table, a wound past unconsciousness. A failure or a botch
-still spends its vis and Fatigue; what a botch does is the storyguide's.
-The casting goes in the caster's Diary. A General Ritual is cast at the
+still spends its vis and Fatigue; a botch warps the roller a point a zero
+(DE pp. 228, 390), the rest of what it does the storyguide's. Warping
+that risks Wizard's Twilight asks Resist or Enter next, as for any spell
+botch (DE pp. 148, 228). The casting goes in the
+caster's Diary. A General Ritual is cast at the
 level its Known Spells entry sets, and refused until one is set. A Ritual whose effect the app keeps does it on a success
 (rules.ritual_effects): the Aegis of the Hearth asks which covenant it
 protects and who takes part, and raises that covenant's Aegis.
@@ -19,15 +22,15 @@ their laboratory or their covenant holds, if they can read it (Artes
 Liberales 1, Latin 4: DE p. 271). The tablet fixes the spell and its vis;
 its roll is Stamina + Technique + Form + aura + stress die, with its own
 table (DE p. 263): Fatigue even when it works, Warping Points far short of
-the level, and a Twilight check at two or more, noted for the storyguide.
+the level, with a botch's as one event.
 
 "Through a Wizard's Vigil" (not at a Session) casts it with other magi
 (rules.vigil, DE p. 370): those who cast the Vigil roll it first, and only
 if their Vigils reach twice the Ritual's level does the caster roll,
 against that level shared by the members, with a botch die more for each.
-The caster pays; each Vigil costs its caster Fatigue; a botch warps every
-member; the line goes in every member's Diary, and an Aegis takes the
-members as participants.
+The caster pays; each Vigil costs its caster Fatigue; a botched Ritual
+warps every member, and a botched Vigil its caster; the line goes in
+every member's Diary, and an Aegis takes the members as participants.
 """
 
 from __future__ import annotations
@@ -44,14 +47,16 @@ from .. import (
     mobile_covenants,
     ritual_posts,
     roll_record,
+    seasons,
     seat,
     table_rolls,
     viewing,
     vis,
+    warping_response,
 )
 from .. import entered_dice as entering
 from .. import spells as spl
-from ..commands import Command, Form, Refuse, Then, notes
+from ..commands import Command, Form, Refuse, Then, after_ending, notes
 from ..dice_text import die_text
 from ..form_spec import DialogField, focus_tick
 from ..markup import escape
@@ -1204,17 +1209,21 @@ def cast(
     if chosen_vigil is not None:
         cast_as += " through a Wizard's Vigil"
     done = rolls.ritual
+    aura = _terms(saga, values).aura
+    gains = _gains(magus, rolls, members)
     if done is None:
+        warped, asks = _warp(saga, gains, rng, aura)
         line = " ".join(
             [
                 f"{cast_as}.{vigil_words} So no Ritual is rolled, and no vis is spent.",
+                *warped,
                 *ended,
             ]
         )
         # Entered dice: the whole line ends with who entered them.
         line = table_rolls.marked(line)
         _write_diary(saga, spell, line, members, [])
-        return notes(escape(line))
+        return _asked(saga, asks, rng, aura, notes(escape(line)))
     table_rolls.record(
         _record(
             magus,
@@ -1225,7 +1234,7 @@ def cast(
         )
     )
     vis.pay(_pool(saga, magus, values), spent)
-    tired = _take_ritual_cost(magus, done, chosen_vigil, ended)
+    tired = rituals.cost_text(rituals.take_cost(magus, done.fatigue, ended))
     line = _ritual_line(
         cast_as,
         done,
@@ -1236,6 +1245,8 @@ def cast(
         _extra_words(extra),
     )
     line += vigil_words
+    warped, asks = _warp(saga, gains, rng, aura)
+    line = " ".join([line, *warped])
     # What the Ritual did, for those the app keeps; what it changed has the
     # line in its Diary too.
     working: list[str] = []
@@ -1254,12 +1265,15 @@ def cast(
         written[:] = _write_diary(saga, spell, line, members, list(did.done.covenants))
 
     if did.posted is not None:
+        assert not asks, (
+            "a Vigil, the only Warping a cast Ritual has, isn't at a Session"
+        )
         return table_rolls.Posted(
             notes(escape(line)), did.posted.kept, did.posted.unless_kept, write_diary
         )
     if did.landed is not None:
         target = saga.character(values.get("target"))
-        return spell_target.result(
+        landed = spell_target.result(
             saga,
             target,
             did.landed,
@@ -1267,8 +1281,61 @@ def cast(
             write_diary,
             _rewritten(written, line, target, did.landed.to_confirm),
         )
+        return _asked(saga, asks, rng, aura, landed)
     write_diary()
-    return notes(escape(line))
+    return _asked(saga, asks, rng, aura, notes(escape(line)))
+
+
+def _gains(
+    magus: Character, rolls: _Rolled, members: Sequence[Character]
+) -> list[rituals.Gain]:
+    botched = [(v.magus, v.die) for v in rolls.vigils if v.botched]
+    return rituals.warping_gains(magus, rolls.ritual, members, botched)
+
+
+class _WarpOutcome(NamedTuple):
+    said: list[str]
+    asks: list[tuple[Character, seasons.Warped]]
+
+
+def _warp(
+    saga: Saga, gains: Sequence[rituals.Gain], rng: random.Random, aura: int
+) -> _WarpOutcome:
+    said: list[str] = []
+    asks: list[tuple[Character, seasons.Warped]] = []
+    for gain in gains:
+        warping_response.unless_kept(gain.character)
+        warped = seasons.add_warping(
+            saga,
+            gain.character,
+            gain.points,
+            magical_botch=gain.magical_botch,
+            lines=[gain.said()],
+        )
+        said += warped.lines
+        if warped.asks:
+            asks.append((gain.character, warped))
+        else:
+            said += seasons.respond_to_warping(
+                saga, gain.character, warped, rng, aura=aura
+            )
+    return _WarpOutcome(said, asks)
+
+
+def _asked(
+    saga: Saga,
+    asks: Sequence[tuple[Character, seasons.Warped]],
+    rng: random.Random,
+    aura: int,
+    told: list[str] | Then,
+) -> list[str] | Then:
+    if not asks:
+        return told
+    if isinstance(told, Then):
+        return after_ending(told, lambda said: _asked(saga, asks, rng, aura, said))
+    return warping_response.asked_in_turn(
+        saga, asks, rng, aura=aura, told=told, help_id=HELP_ID
+    )
 
 
 class _Did(NamedTuple):
@@ -1412,23 +1479,6 @@ def _vigil_words(chosen: _Vigil | None, rolls: _Rolled, spell: Spell) -> str:
         f"{vigil_rules.needed(spell.level or 0)} "
         "the Ritual needs."
     )
-
-
-def _take_ritual_cost(
-    magus: Character,
-    done: rituals.Casting,
-    chosen: _Vigil | None,
-    ended: list[str],
-) -> str:
-    """The Ritual's Fatigue and a tablet's Warping on the roller, and a
-    botch's Warping on every Vigil member (DE p. 390), in words."""
-    tired = rituals.cost_text(rituals.take_cost(magus, done.fatigue, ended))
-    if warped := rituals.take_warping(magus, done.warping):
-        tired += f"; {warped}"
-    if chosen is not None and done.botched:
-        warps = vigil_rules.warp_members(chosen.members, done.die.botches)
-        tired += "".join(f"; {w}" for w in warps)
-    return tired
 
 
 def _against(spell: Spell, chosen: _Vigil | None) -> str:

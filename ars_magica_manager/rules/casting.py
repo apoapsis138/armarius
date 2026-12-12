@@ -699,8 +699,6 @@ class TabletOutcome:
     cast: bool
     fatigue: int
     warping: int = 0
-    #: Two or more Warping Points: a check for Twilight.
-    twilight: bool = False
     #: A Ritual's Fatigue is long-term; a Formulaic spell's short-term.
     long_term: bool = False
 
@@ -732,7 +730,7 @@ def tablet_outcome(
         if margin >= floor:
             return TabletOutcome(True, fatigue, warping, long_term=ritual)
     points = magnitude(level if spell_level is None else spell_level)
-    return TabletOutcome(False, 5, points, twilight=points >= 2, long_term=ritual)
+    return TabletOutcome(False, 5, points, long_term=ritual)
 
 
 def spontaneous_fatiguing(score: int, die: int) -> int:

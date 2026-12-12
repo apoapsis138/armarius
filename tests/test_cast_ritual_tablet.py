@@ -11,8 +11,9 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from ars_magica_manager import vis
+from ars_magica_manager import vis, warping_response
 from ars_magica_manager.actions import NodeKind
+from ars_magica_manager.commands import Form, Then
 from ars_magica_manager.forms import cast_ritual, more
 from ars_magica_manager.forms.page import Page
 from ars_magica_manager.models import (
@@ -251,18 +252,20 @@ def test_far_short_of_the_tablet_s_level_costs_a_warping_point():
     assert "Twilight" not in told[0]
 
 
-def test_further_short_warps_by_the_magnitude_and_notes_a_twilight_check():
+def test_further_short_warps_by_the_magnitude_and_asks_about_twilight():
     saga, magus = _saga()
     # A 0 with no zero among the botch dice: 19, thirty-one short.
-    told = cast_ritual.cast(
+    result = cast_ritual.cast(
         saga, _values(saga, magus, tablet="lab_tower"), _Dice(0, *[5] * 11)
     )
-    assert "fails" in told[0]
-    # Level 50 is magnitude 10: ten Warping Points, and a Twilight check
-    # for the storyguide (not rolled here).
+    # Level 50 is magnitude 10: ten Warping Points, which risk Wizard's
+    # Twilight: Resist or Enter is asked next (DE pp. 228, 263).
+    assert isinstance(result, Then) and isinstance(result.step, Form)
+    told = " ".join(result.told)
+    assert "fails" in told
+    assert "Terrena gains 10 Warping Points from the Casting Tablet's table." in told
     assert warping.total_points(magus) == 10
-    assert "Twilight" in told[0]
-    assert "Twilight" in magus.diary[-1].details
+    assert result.step.title == warping_response.ROLL
 
 
 def test_the_tablet_is_paid_from_the_laboratory_when_chosen():
