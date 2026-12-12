@@ -83,13 +83,20 @@ def _ceremonial(saga: Saga, magus: Character, values: dict[str, Any]) -> bool:
 
 
 def _focus_fields(
-    magus: Character, spontaneous: Callable[[dict[str, Any]], bool]
+    saga: Saga, magus: Character, spontaneous: Callable[[dict[str, Any]], bool]
 ) -> list[DialogField]:
-    """The "Within my Focus" tick for a Spontaneous spell, when the magus
-    has a Magical Focus (DE p. 94)."""
+    """The "Within my Focus" tick for a Spontaneous spell or a Depends one,
+    when the magus has a Magical Focus (DE p. 94)."""
     if not casting_virtues.has_focus(magus):
         return []
-    return [focus_tick(spontaneous)]
+
+    def asked(values: dict[str, Any]) -> bool:
+        chosen = _chosen(saga, magus, values)
+        return spontaneous(values) or (
+            chosen is not None and magical_focus.asks(magus, chosen[0])
+        )
+
+    return [focus_tick(asked)]
 
 
 def lacuna_fields(saga: Saga, magus: Character) -> list[DialogField]:
@@ -119,6 +126,7 @@ def lacuna_fields(saga: Saga, magus: Character) -> list[DialogField]:
             spells[0][1],
             options=spells,
             required=True,
+            fills=lambda _values: {"in_focus": False},
         ),
         DialogField(
             "technique",
@@ -144,7 +152,7 @@ def lacuna_fields(saga: Saga, magus: Character) -> list[DialogField]:
             show_if=spontaneous,
             hint="A fatiguing Spontaneous spell: (score + stress die) / 2.",
         ),
-        *_focus_fields(magus, spontaneous),
+        *_focus_fields(saga, magus, spontaneous),
         DialogField(
             "city_aura",
             "The city's Dominion",
@@ -288,7 +296,7 @@ def _score(
         aura_realm=realm,
         mastery=known.mastery_score,
         mastery_abilities=casting.mastery_counts(known.mastery_abilities),
-        focus=magical_focus.counts(known),
+        focus=magical_focus.counts(known, bool(values.get("in_focus"))),
         **how,
     )
 

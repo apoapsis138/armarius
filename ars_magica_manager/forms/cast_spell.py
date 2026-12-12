@@ -167,17 +167,18 @@ def _focus_fields(saga: Saga, who: list[Character]) -> list[DialogField]:
     """The "Within my Focus" tick, when one of the casters has a Magical
     Focus, shown when one who has casts a Spontaneous spell or a spell whose
     answer depends on the target (DE p. 94)."""
-    focused = {c.id for c in who if casting_virtues.has_focus(c)}
+    focused = {c.id: c for c in who if casting_virtues.has_focus(c)}
     if not focused:
         return []
 
     def asked(values: dict[str, Any]) -> bool:
-        if values.get("caster") not in focused:
+        caster = focused.get(values.get("caster") or "")
+        if caster is None:
             return False
         if _spontaneous(values):
             return True
         chosen = _chosen(saga, values)
-        return chosen is not None and chosen[0].focus == "depends"
+        return chosen is not None and magical_focus.asks(caster, chosen[0])
 
     return [focus_tick(asked)]
 

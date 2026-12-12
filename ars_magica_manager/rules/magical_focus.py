@@ -172,6 +172,13 @@ def counts(known: KnownSpell | None, ticked: bool = False) -> bool:
     return answer == "always" or (answer != "never" and ticked)
 
 
+def asks(magus: Character, known: KnownSpell | None) -> bool:
+    """Whether a cast offers "Within my Focus": the magus has a Focus and
+    the spell is Spontaneous (None) or a known spell that Depends on the
+    target (DE p. 94). Every cast place decides its tick here."""
+    return has_focus(magus) and (known is None or known.focus == "depends")
+
+
 def starting_answer(magus: Character, spell: Spell) -> FocusAnswer:
     """A newly learned spell's answer: Depends when it falls in the focus
     by its Arts (in_focus), or when the focus records none (blank, or

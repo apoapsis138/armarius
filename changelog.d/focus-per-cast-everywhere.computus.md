@@ -1,0 +1,1 @@
+**More casts ask about a spell whose Focus depends on the target.** Cast a Ritual, Open a Tunnel, a cast in a lacuna or a dream, and the cast at the table have Within my Focus. Each member who casts a Wizard's Vigil has Vigil within caster's Focus below their row.

@@ -121,13 +121,22 @@ def _earlier(values: dict[str, Any]) -> dr.DreamWounds:
 
 
 def _focus_fields(
-    character: Character, spontaneous: Callable[[dict[str, Any]], bool]
+    saga: Saga, character: Character, spontaneous: Callable[[dict[str, Any]], bool]
 ) -> list[DialogField]:
-    """The "Within my Focus" tick for a Spontaneous spell, when the traveler
-    has a Magical Focus (DE p. 94)."""
+    """The "Within my Focus" tick for a Spontaneous spell or a Depends one,
+    when the traveler has a Magical Focus (DE p. 94)."""
     if not casting_virtues.has_focus(character):
         return []
-    return [focus_tick(spontaneous)]
+
+    def asked(values: dict[str, Any]) -> bool:
+        chosen = _chosen(saga, character, values)
+        return spontaneous(values) or (
+            _is(SPELL)(values)
+            and chosen is not None
+            and magical_focus.asks(character, chosen[0])
+        )
+
+    return [focus_tick(asked)]
 
 
 def dream_fields(saga: Saga, character: Character) -> list[DialogField]:
@@ -160,6 +169,7 @@ def dream_fields(saga: Saga, character: Character) -> list[DialogField]:
             options=spells,
             required=True,
             show_if=in_spell,
+            fills=lambda _values: {"in_focus": False},
             hint="Cast with their Technique and Imaginem, whatever its Form (TMRE p. "
             "103).",
         ),
@@ -180,7 +190,7 @@ def dream_fields(saga: Saga, character: Character) -> list[DialogField]:
             show_if=spontaneous,
             hint="Its guidelines are that Form's; the score used is Imaginem.",
         ),
-        *_focus_fields(character, spontaneous),
+        *_focus_fields(saga, character, spontaneous),
         DialogField(
             "aura_realm",
             "The dream setting's aura",
@@ -335,7 +345,7 @@ def _spell_score(
         spell.form,
         mastery=known.mastery_score,
         ritual=spell.ritual,
-        focus=magical_focus.counts(known),
+        focus=magical_focus.counts(known, bool(values.get("in_focus"))),
         **common,
     )
     return score, f"{spell.name} ({spell.level})", spell.level, False
