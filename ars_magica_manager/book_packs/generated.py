@@ -527,7 +527,7 @@ def check_built(key: str, b: Builder) -> None:
     """Refuse a pack any of whose generated characters breaks a creation
     must, naming the pack, the character and each must."""
     failures = [
-        f"{key}/{character.id}: {check.step} · {check.label}: {check.detail}"
+        f"{key}/{character.id} ({character.name}): {check.step} · {check.label}: {check.detail}"
         for character in b.saga.characters
         if character.id in b.sketches
         for check in creation_base.unmet_musts(_creation_checks(b.saga, character))

@@ -967,7 +967,9 @@ Uninspirational can't be taken while Presence or Communication is above 0. **Fil
 **Virtues and Flaws that change creation** (Definitive Edition, Chapters Three to Five):
 
 - Savantism halves the creation xp and caps every Ability at 3 but its favoured one, at 6 (p. 143).
-- Foreign Upbringing halves the caps of Languages, Area and Organization Lores and the social Abilities (p. 131).
+- Foreign Upbringing halves the caps of Languages, Area and Organization Lores and the social Abilities (p. 131). The Native Language and Organization Lore: Order of Hermes keep their full cap, as they go wherever the character goes.
+- A Rhine Tribunal rank, Journeyman, Master or Archmage, counts as Hermetic Magus (Guardians of the Forests p. 20).
+- A magus who learnt the Art in another language meets the Latin minimum with it: Classical Greek, with the specialty Hermetic usage, in the Theban Tribunal (The Sundered Eagle p. 29).
 - Sheltered Upbringing rules out Bargain, Charm, Etiquette, Folk Ken, Guile, Intrigue and Leadership (p. 144).
 - A Redcap's first fifteen Later Life years give 300 xp, the book's fifteen years of apprenticeship (p. 105).
 - Student of (Realm) opens its own realm's Lore, and Warped by Magic opens Magic Lore (pp. 110, 151).

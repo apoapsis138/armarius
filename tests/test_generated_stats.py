@@ -342,7 +342,9 @@ def test_a_pack_whose_generated_magus_breaks_a_creation_rule_fails_to_build(
 ):
     broken = creation_base.Check("gauntlet", "A rule", "warn", "broken", "DE p. 1")
     monkeypatch.setattr(creation_base, "checks", lambda saga, record: [broken])
-    with pytest.raises(ValueError, match=r"rhine/.*: gauntlet · A rule: broken"):
+    with pytest.raises(
+        ValueError, match=r"rhine/\S+ \(Murion\): gauntlet · A rule: broken"
+    ):
         RHINE.build()
 
 
