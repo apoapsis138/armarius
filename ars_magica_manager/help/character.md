@@ -641,9 +641,11 @@ A level 9 aura gives 4 points a year always, 2 half the time and 1 on
 frequent visits. One point every second year comes in even years.
 
 A comprehension roll that equals the Twilight's total comprehends it, as
-any roll that meets its target succeeds (DE pp. 7, 228). A botched
-Twilight comprehension adds a step on the time table for each zero. The steps can reach the table's row 10, Final Twilight, so a magus at
-Warping 8 who botches with two zeros is lost (DE p. 228).
+any roll that meets its target succeeds (DE pp. 7, 228), and the Twilight
+lasts its base time. When the Twilight's side botches, the magus must
+beat 0. A botched Twilight comprehension adds a step on the time table
+for each zero. The steps can reach the table's row 10, Final Twilight, so
+a magus at Warping 8 who botches with two zeros is lost (DE p. 228).
 
 A magus with the Lesser Elixir in force shows "Lesser Elixir: -N more".
 That's its Level, taken off their aging rolls with the Longevity Ritual's

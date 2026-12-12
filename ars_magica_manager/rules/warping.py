@@ -248,8 +248,10 @@ def twilight(
     their_die = dice.stress_die(rng, botch_dice, saga=saga)
     comprehend = int(comprehension(character).total) + my_die.value
     twilight_total = 0 if their_die.botched else a.warping_score + their_die.value
-    # A total that meets the target passes (DE p. 7); p. 228 is silent on ties.
-    understood = not botched and not my_die.botched and comprehend >= twilight_total
+    # p. 228 is silent on a tie, so a total that meets the target passes
+    # (DE p. 7); against a botched Twilight the magus must beat 0 (p. 228).
+    passes = comprehend > 0 if their_die.botched else comprehend >= twilight_total
+    understood = not botched and not my_die.botched and passes
     step = a.warping_score
     if understood:
         step -= steps_shorter(character, my_die.value, twilight_total)
