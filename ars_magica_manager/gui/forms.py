@@ -312,6 +312,7 @@ class FieldsDialog(FormWindow):
         self.values: dict[str, Any] = {}
         self.inputs: dict[str, QWidget] = {}
         self.rows: dict[str, tuple[QLabel, QWidget]] = {}
+        self._start_sections(fields)
         # refit's, made first: a field asks for it while it is built.
         self._refit = QTimer(self)
         self._refit.setSingleShot(True)
@@ -347,6 +348,8 @@ class FieldsDialog(FormWindow):
                 lambda _checked=False: self.show_preview()
             )
             self.buttons_row.insertWidget(0, self.preview_button)
+        if self.has_sections:
+            self.buttons_row.insertWidget(0, self.add_section)
         self._update_shown()
         self._size_window()
         #: What a window that keeps something opened with; a calculator's
@@ -469,10 +472,70 @@ class FieldsDialog(FormWindow):
             shown: QWidget = cell
         else:
             shown = widget
+        if spec.optional:
+            shown = self._removable(spec, shown)
         self.form.addRow(label, shown)
         self.rows[spec.key] = (label, shown)
         if spec.kind != "info":
             self.inputs[spec.key] = widget
+
+    def _start_sections(self, fields: list[DialogField]) -> None:
+        self.added = form_spec.opened_sections(fields)
+        self.has_sections = any(spec.optional for spec in fields)
+        self.removers: dict[str, QPushButton] = {}
+        self.section_menu = QMenu()
+        self.add_section = QPushButton("Add a section…")
+        self.add_section.setObjectName("add-section")
+        self.add_section.setAutoDefault(False)
+        self.add_section.clicked.connect(lambda _checked=False: self._offer_sections())
+
+    def _removable(self, spec: DialogField, shown: QWidget) -> QWidget:
+        cell = QWidget()
+        row = QHBoxLayout(cell)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(S)
+        row.addWidget(shown, 1)
+        remove = QPushButton("×")
+        remove.setObjectName("remove-section")
+        remove.setAutoDefault(False)
+        remove.setAccessibleName(f"Remove {plain(spec.label)}")
+        remove.setToolTip("Remove this section: it is emptied and hidden.")
+        remove.setFixedWidth(remove.fontMetrics().horizontalAdvance("×") + 2 * L)
+        remove.clicked.connect(
+            lambda _checked=False, key=spec.key: self.remove_section(key)
+        )
+        row.addWidget(remove, 0, Qt.AlignmentFlag.AlignTop)
+        self.removers[spec.key] = remove
+        return cell
+
+    def _offer_sections(self) -> None:
+        current = form_spec.current_values(self._readable(), self.read)
+        self.section_menu.clear()
+        for spec in form_spec.addable(self.fields, current, self.added):
+            action = self.section_menu.addAction(plain(spec.label).replace("&", "&&"))
+            action.triggered.connect(
+                lambda _checked=False, key=spec.key: self.show_section(key)
+            )
+        button = self.add_section
+        self.section_menu.popup(button.mapToGlobal(button.rect().bottomLeft()))
+
+    def show_section(self, key: str) -> None:
+        """Show the optional section `key` and put the keyboard in it."""
+        self.added.add(key)
+        self._update_shown()
+        _settle(self.rows[key][1])
+        self.area.ensureWidgetVisible(self.rows[key][1])
+        if (target := _takes_focus(self.inputs[key])) is not None:
+            target.setFocus()
+
+    def remove_section(self, key: str) -> None:
+        """Empty the optional section `key` and hide it again, without the
+        suggestions or side effects a change of it makes, and give the
+        keyboard to Add a section…."""
+        self.added.discard(key)
+        self._fill(key, None)
+        self._update_shown()
+        self.add_section.setFocus()
 
     def _tie_labels(self) -> None:
         """Make each label the buddy of the field it names, so a screen
@@ -664,10 +727,13 @@ class FieldsDialog(FormWindow):
             if spec.key not in self.rows:
                 continue  # a toggle, above the rows
             label, widget = self.rows[spec.key]
-            visible = form_spec.shown(spec, current)
+            visible = form_spec.shown(spec, current, self.added)
             if label.parentWidget() is not None:
                 label.setVisible(visible)  # a roster has none
             widget.setVisible(visible)
+        if self.has_sections:
+            more = form_spec.addable(self.fields, current, self.added)
+            self.add_section.setVisible(bool(more))
         self._mark_letters()
         self._retitle(current)
         if self.live is not None:

@@ -89,12 +89,38 @@ class DialogField:
     #: An Advanced row: shown, and counted, only while the form's Advanced
     #: toggle (with_advanced) is on, besides any `show_if`.
     advanced: bool = False
+    #: An optional section: hidden until it holds a value or the user adds
+    #: it (Add a section…); removing it blanks and hides it again. Hidden,
+    #: it is still saved, blank.
+    optional: bool = False
     #: Kind by option value, if a select lists more than one kind of record.
     #: Used when the select opens as a record picker.
     option_kinds: dict[str, str] = dataclass_field(default_factory=dict)
     #: An "info" field whose value's markup ([b]...[/]) is drawn; any other
     #: shows its text as typed.
     rich: bool = False
+
+    def __post_init__(self) -> None:
+        if self.optional and not _can_empty(self):
+            raise ValueError(
+                f"{self.key}: only a field that can be emptied can be optional "
+                "(text, a number, a tick, a list, or a select or chooser that "
+                "allows blank)."
+            )
+
+
+def _can_empty(spec: DialogField) -> bool:
+    if spec.kind == "picker" and spec.items is not None:
+        return True
+    if spec.kind == "picker":
+        return spec.choose is not None and spec.allow_blank
+    if spec.kind == "select":
+        return spec.allow_blank
+    return spec.kind in _EMPTIABLE
+
+
+#: Kinds of field the user can empty, so they may be optional sections.
+_EMPTIABLE = ("text", "int", "optint", "optfloat", "area", "check")
 
 
 #: The key of a form's Advanced toggle among its values, and the app
@@ -257,25 +283,59 @@ def first_choice(spec: DialogField, current: Any, values: dict[str, Any]) -> Any
     return spec.choose(current)
 
 
-def shown(spec: DialogField, values: dict[str, Any]) -> bool:
-    """Whether a field is shown for the form's current values."""
+def _counted(spec: DialogField, values: dict[str, Any]) -> bool:
     if spec.advanced and not values.get(ADVANCED):
         return False
     return spec.show_if is None or bool(spec.show_if(values))
 
 
+def shown(
+    spec: DialogField,
+    values: dict[str, Any],
+    added: Collection[str] | None = None,
+) -> bool:
+    """Whether a field is shown for the form's current values; an optional
+    one only once among the sections `added`, when the caller keeps them
+    (None: every optional field counts as shown)."""
+    if spec.optional and added is not None and spec.key not in added:
+        return False
+    return _counted(spec, values)
+
+
+def _blank(value: Any) -> bool:
+    return value is None or value is False or value == "" or value == []
+
+
+def opened_sections(fields: Iterable[DialogField]) -> set[str]:
+    """The optional fields that open already added: those holding a value."""
+    return {spec.key for spec in fields if spec.optional and not _blank(spec.value)}
+
+
+def addable(
+    fields: Iterable[DialogField], values: dict[str, Any], added: Collection[str]
+) -> list[DialogField]:
+    """The optional sections Add a section… offers: those that count for
+    the form's `values` and aren't among `added` yet, in form order."""
+    return [
+        spec
+        for spec in fields
+        if spec.optional and spec.key not in added and _counted(spec, values)
+    ]
+
+
 def result(
     fields: Iterable[DialogField], read: Callable[[DialogField], Any]
 ) -> dict[str, Any]:
-    """The finished form: {key: value} for every shown, non-info field,
-    given `read` (see current_values). Raises FieldError on the first field
-    that doesn't parse or is required and empty."""
+    """The finished form: {key: value} for every counted, non-info field,
+    given `read` (see current_values); an optional section not added is
+    there, blank. Raises FieldError on the first field that doesn't parse
+    or is required and empty."""
     fields = list(fields)
     current = current_values(fields, read)
     return {
         spec.key: parsed(spec, read(spec))
         for spec in fields
-        if spec.kind != "info" and shown(spec, current)
+        if spec.kind != "info" and _counted(spec, current)
     }
 
 
