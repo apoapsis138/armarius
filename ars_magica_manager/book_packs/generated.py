@@ -41,6 +41,7 @@ from ..arts import (
 from ..models import FULL, Character, CreationXp, Saga, Spell
 from ..models.checked import ordered
 from ..models.definitions import CharacteristicKey
+from ..models.mystery_cults import CATALOG_LORE_PREFIX
 from ..packs import INFERRED
 from ..rules import (
     confidence,
@@ -52,6 +53,7 @@ from ..rules import (
     creation_virtues,
     creation_xp,
     lab,
+    scores,
     warping,
 )
 from ..rules.creation_character import CHILDHOOD_ENDS
@@ -132,6 +134,16 @@ HOUSE_ABILITIES: dict[str, dict[str, int]] = {
     "house_tytalus": {"Guile": 1, "Intrigue": 1},
     "house_mercere": {"Ride": 2, "Area Lore: Rhine Tribunal": 1},
 }
+#: The Mystery Houses (The Mysteries Revised Edition p. 4), whose magi a pack initiates into
+#: nothing: their Mysteries are the storyguide's to give.
+MYSTERY_HOUSES = frozenset(
+    {"house_bjornaer", "house_criamon", "house_merinita", "house_verditius"}
+)
+#: Said on a generated magus of a Mystery House or a cult.
+MYSTERIES_NOTE = (
+    "Mysteries: the pack gives this magus no initiations. Which Mysteries "
+    "they hold, if any, is the storyguide's to decide."
+)
 #: Childhood's 45 xp, after the native language's 75.
 CHILDHOOD = {"Awareness": 15, "Brawl": 15, "Athletics": 15}
 #: A feral child's 75 more in place of a language (Feral Upbringing).
@@ -503,6 +515,14 @@ def apply(b: Builder, character: Character, profile: Profile) -> None:
     character.description.biography = note(
         b.source, age if assumed else None, by_default=profile.age is None
     )
+    if _initiated(character, profile):
+        character.description.biography += "\n\n" + MYSTERIES_NOTE
+
+
+def _initiated(character: Character, profile: Profile) -> bool:
+    return character.hermetic.house in MYSTERY_HOUSES or any(
+        name.startswith(CATALOG_LORE_PREFIX) for name in profile.abilities
+    )
 
 
 def check_built(key: str, b: Builder) -> None:
@@ -545,7 +565,15 @@ def age_before_play(saga: Saga, character: Character) -> None:
     their pre-play aging honestly (DE pp. 391-392) on a seed of their own;
     one who reaches Decrepitude 5 ages again on the next seed. An elder
     their own ritual can't carry on any seed has a specialist's instead
-    (DE p. 261: another magus may make it)."""
+    (DE p. 261: another magus may make it). An apparent age the book
+    prints is kept."""
+    printed = character.aging.apparent_age
+    _age_until_alive(saga, character)
+    if printed is not None:
+        character.aging.apparent_age = printed
+
+
+def _age_until_alive(saga: Saga, character: Character) -> None:
     _longevity_ritual(saga, character)
     if _aged(saga, character):
         return
@@ -599,9 +627,9 @@ def _longevity_ritual(saga: Saga, character: Character) -> None:
     if character.type == "magus":
         total = (
             character.characteristics.intelligence
-            + lab.ability_score(character, "Magic Theory")[0]
-            + lab.art_score(character, "Creo")[0]
-            + lab.art_score(character, "Corpus")[0]
+            + scores.effective_ability(character, "Magic Theory")
+            + scores.effective_art(character, "Creo")
+            + scores.effective_art(character, "Corpus")
             + _aura(saga, character)
         )
         character.aging.longevity_modifier = lab.longevity_modifier(max(total, 0))

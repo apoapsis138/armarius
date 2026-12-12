@@ -23060,7 +23060,7 @@
           "effects": "",
           "warping_score": 3,
           "warping_points": 12,
-          "longevity_modifier": 7,
+          "longevity_modifier": 8,
           "longevity_year": null,
           "longevity_by": "Ricardus Caespuus",
           "longevity_effects": [],
@@ -23068,7 +23068,7 @@
           "aging_points": {
             "stamina": 1
           },
-          "apparent_age": 41,
+          "apparent_age": 40,
           "recovering": "",
           "twilight_until": "",
           "aging_due": [],
@@ -23160,147 +23160,147 @@
             "year": 1199,
             "season": "Winter",
             "name": "Pre-play aging at 35: apparent age +1",
-            "details": "Aging Total 4 (die 8 + age 4 - Living Conditions +1 - Longevity Ritual 7).\nStress die 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 3 (die 8 + age 4 - Living Conditions +1 - Longevity Ritual 8).\nStress die 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1200,
             "season": "Winter",
             "name": "Pre-play aging at 36: no apparent aging",
-            "details": "Aging Total -2 (die 2 + age 4 - Living Conditions +1 - Longevity Ritual 7).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -3 (die 2 + age 4 - Living Conditions +1 - Longevity Ritual 8).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1201,
             "season": "Winter",
             "name": "Pre-play aging at 37: no apparent aging",
-            "details": "Aging Total -2 (die 2 + age 4 - Living Conditions +1 - Longevity Ritual 7).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -3 (die 2 + age 4 - Living Conditions +1 - Longevity Ritual 8).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1202,
             "season": "Winter",
             "name": "Pre-play aging at 38: apparent age +1",
-            "details": "Aging Total 4 (die 8 + age 4 - Living Conditions +1 - Longevity Ritual 7).\nStress die 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 3 (die 8 + age 4 - Living Conditions +1 - Longevity Ritual 8).\nStress die 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1203,
             "season": "Winter",
             "name": "Pre-play aging at 39: no apparent aging",
-            "details": "Aging Total 2 (die 6 + age 4 - Living Conditions +1 - Longevity Ritual 7).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 1 (die 6 + age 4 - Living Conditions +1 - Longevity Ritual 8).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1204,
             "season": "Winter",
             "name": "Pre-play aging at 40: apparent age +1",
-            "details": "Aging Total 5 (die 9 + age 4 - Living Conditions +1 - Longevity Ritual 7).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 4 (die 9 + age 4 - Living Conditions +1 - Longevity Ritual 8).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1205,
             "season": "Winter",
-            "name": "Pre-play aging at 41: apparent age +1",
-            "details": "Aging Total 3 (die 6 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "name": "Pre-play aging at 41: no apparent aging",
+            "details": "Aging Total 2 (die 6 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1206,
             "season": "Winter",
             "name": "Pre-play aging at 42: apparent age +1",
-            "details": "Aging Total 9 (die 12 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 1, 6 \u2192 6 \u00d7 2 = 12\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 8 (die 12 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 1, 6 \u2192 6 \u00d7 2 = 12\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1207,
             "season": "Winter",
             "name": "Pre-play aging at 43: no apparent aging",
-            "details": "Aging Total 2 (die 5 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 1 (die 5 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1208,
             "season": "Winter",
             "name": "Pre-play aging at 44: no apparent aging",
-            "details": "Aging Total -3 (die 0 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 0\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -4 (die 0 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 0\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1209,
             "season": "Winter",
             "name": "Pre-play aging at 45: no apparent aging",
-            "details": "Aging Total -3 (die 0 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 0\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -4 (die 0 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 0\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1210,
             "season": "Winter",
             "name": "Pre-play aging at 46: no apparent aging",
-            "details": "Aging Total -3 (die 0 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 0\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -4 (die 0 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 0\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1211,
             "season": "Winter",
             "name": "Pre-play aging at 47: no apparent aging",
-            "details": "Aging Total 2 (die 5 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 1 (die 5 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1212,
             "season": "Winter",
             "name": "Pre-play aging at 48: apparent age +1",
-            "details": "Aging Total 6 (die 9 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 5 (die 9 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1213,
             "season": "Winter",
             "name": "Pre-play aging at 49: no apparent aging",
-            "details": "Aging Total 0 (die 3 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 3 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1214,
             "season": "Winter",
             "name": "Pre-play aging at 50: no apparent aging",
-            "details": "Aging Total 1 (die 4 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 0 (die 4 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1215,
             "season": "Winter",
             "name": "Pre-play aging at 51: no apparent aging",
-            "details": "Aging Total 0 (die 2 + age 6 - Living Conditions +1 - Longevity Ritual 7).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 2 + age 6 - Living Conditions +1 - Longevity Ritual 8).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1216,
             "season": "Winter",
             "name": "Pre-play aging at 52: apparent age +1",
-            "details": "Aging Total 5 (die 7 + age 6 - Living Conditions +1 - Longevity Ritual 7).\nStress die 7\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 4 (die 7 + age 6 - Living Conditions +1 - Longevity Ritual 8).\nStress die 7\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1217,
             "season": "Winter",
             "name": "Pre-play aging at 53: no apparent aging",
-            "details": "Aging Total 2 (die 4 + age 6 - Living Conditions +1 - Longevity Ritual 7).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 1 (die 4 + age 6 - Living Conditions +1 - Longevity Ritual 8).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1218,
             "season": "Winter",
             "name": "Pre-play aging at 54: no apparent aging",
-            "details": "Aging Total 0 (die 2 + age 6 - Living Conditions +1 - Longevity Ritual 7).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 2 + age 6 - Living Conditions +1 - Longevity Ritual 8).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1219,
             "season": "Winter",
             "name": "Pre-play aging at 55: no apparent aging",
-            "details": "Aging Total 0 (die 2 + age 6 - Living Conditions +1 - Longevity Ritual 7).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 2 + age 6 - Living Conditions +1 - Longevity Ritual 8).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           }
         ],
@@ -27344,7 +27344,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely. The book gives no age: 70 is assumed from the magus's rank.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely. The book gives no age: 70 is assumed from the magus's rank.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -28239,7 +28239,7 @@
           "intelligence": 2,
           "perception": 1,
           "strength": 0,
-          "stamina": 1,
+          "stamina": 0,
           "presence": 0,
           "communication": 3,
           "dexterity": -2,
@@ -28681,16 +28681,15 @@
           "effects": "",
           "warping_score": 4,
           "warping_points": 0,
-          "longevity_modifier": 7,
+          "longevity_modifier": 8,
           "longevity_year": null,
           "longevity_by": "Xavier",
           "longevity_effects": [],
           "decrepitude_points": 2,
           "aging_points": {
-            "stamina": 1,
-            "perception": 1
+            "stamina": 0
           },
-          "apparent_age": 48,
+          "apparent_age": 44,
           "recovering": "",
           "twilight_until": "",
           "aging_due": [
@@ -28750,175 +28749,175 @@
             "year": 1195,
             "season": "Winter",
             "name": "Pre-play aging at 35: no apparent aging",
-            "details": "Aging Total 2 (die 6 + age 4 - Living Conditions +1 - Longevity Ritual 7).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 1 (die 6 + age 4 - Living Conditions +1 - Longevity Ritual 8).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1196,
             "season": "Winter",
             "name": "Pre-play aging at 36: no apparent aging",
-            "details": "Aging Total 0 (die 4 + age 4 - Living Conditions +1 - Longevity Ritual 7).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 4 + age 4 - Living Conditions +1 - Longevity Ritual 8).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1197,
             "season": "Winter",
             "name": "Pre-play aging at 37: no apparent aging",
-            "details": "Aging Total 0 (die 4 + age 4 - Living Conditions +1 - Longevity Ritual 7).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 4 + age 4 - Living Conditions +1 - Longevity Ritual 8).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1198,
             "season": "Winter",
             "name": "Pre-play aging at 38: apparent age +1",
-            "details": "Aging Total 5 (die 9 + age 4 - Living Conditions +1 - Longevity Ritual 7).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 4 (die 9 + age 4 - Living Conditions +1 - Longevity Ritual 8).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1199,
             "season": "Winter",
             "name": "Pre-play aging at 39: no apparent aging",
-            "details": "Aging Total 0 (die 4 + age 4 - Living Conditions +1 - Longevity Ritual 7).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 4 + age 4 - Living Conditions +1 - Longevity Ritual 8).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1200,
             "season": "Winter",
             "name": "Pre-play aging at 40: no apparent aging",
-            "details": "Aging Total 0 (die 4 + age 4 - Living Conditions +1 - Longevity Ritual 7).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 4 + age 4 - Living Conditions +1 - Longevity Ritual 8).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1201,
             "season": "Winter",
             "name": "Pre-play aging at 41: apparent age +1",
-            "details": "Aging Total 4 (die 7 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 7\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 3 (die 7 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 7\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1202,
             "season": "Winter",
             "name": "Pre-play aging at 42: no apparent aging",
-            "details": "Aging Total 0 (die 3 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 3 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1203,
             "season": "Winter",
             "name": "Pre-play aging at 43: apparent age +1, 1 Aging Point",
-            "details": "Aging Total 11 (die 14 + age 5 - Living Conditions +1 - Longevity Ritual 7).\n1 Aging Point in any Characteristic: the player places them (Place Aging Points).\nStress die 1, 7 \u2192 7 \u00d7 2 = 14\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 10 (die 14 + age 5 - Living Conditions +1 - Longevity Ritual 8).\n1 Aging Point in any Characteristic: the player places them (Place Aging Points).\nStress die 1, 7 \u2192 7 \u00d7 2 = 14\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1204,
             "season": "Winter",
             "name": "Pre-play aging at 44: no apparent aging",
-            "details": "Aging Total -1 (die 2 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -2 (die 2 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1205,
             "season": "Winter",
             "name": "Pre-play aging at 45: no apparent aging",
-            "details": "Aging Total -1 (die 2 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -2 (die 2 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1206,
             "season": "Winter",
             "name": "Pre-play aging at 46: apparent age +1",
-            "details": "Aging Total 5 (die 8 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 4 (die 8 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1207,
             "season": "Winter",
-            "name": "Pre-play aging at 47: apparent age +1",
-            "details": "Aging Total 3 (die 6 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "name": "Pre-play aging at 47: no apparent aging",
+            "details": "Aging Total 2 (die 6 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1208,
             "season": "Winter",
             "name": "Pre-play aging at 48: apparent age +1",
-            "details": "Aging Total 4 (die 7 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 7\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 3 (die 7 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 7\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1209,
             "season": "Winter",
             "name": "Pre-play aging at 49: apparent age +1",
-            "details": "Aging Total 5 (die 8 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 1, 4 \u2192 4 \u00d7 2 = 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 4 (die 8 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 1, 4 \u2192 4 \u00d7 2 = 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1210,
             "season": "Winter",
             "name": "Pre-play aging at 50: apparent age +1",
-            "details": "Aging Total 6 (die 9 + age 5 - Living Conditions +1 - Longevity Ritual 7).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 5 (die 9 + age 5 - Living Conditions +1 - Longevity Ritual 8).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1211,
             "season": "Winter",
             "name": "Pre-play aging at 51: no apparent aging",
-            "details": "Aging Total 1 (die 3 + age 6 - Living Conditions +1 - Longevity Ritual 7).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 0 (die 3 + age 6 - Living Conditions +1 - Longevity Ritual 8).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1212,
             "season": "Winter",
             "name": "Pre-play aging at 52: apparent age +1, 1 Aging Point",
-            "details": "Aging Total 16 (die 18 + age 6 - Living Conditions +1 - Longevity Ritual 7).\nAging Points: Perception 1.\nStress die 1, 9 \u2192 9 \u00d7 2 = 18\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 15 (die 18 + age 6 - Living Conditions +1 - Longevity Ritual 8).\nStamina falls to +0.\nAging Points: Stamina 1.\nStress die 1, 9 \u2192 9 \u00d7 2 = 18\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1213,
             "season": "Winter",
             "name": "Pre-play aging at 53: apparent age +1",
-            "details": "Aging Total 6 (die 8 + age 6 - Living Conditions +1 - Longevity Ritual 7).\nStress die 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 5 (die 8 + age 6 - Living Conditions +1 - Longevity Ritual 8).\nStress die 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1214,
             "season": "Winter",
             "name": "Pre-play aging at 54: apparent age +1",
-            "details": "Aging Total 4 (die 6 + age 6 - Living Conditions +1 - Longevity Ritual 7).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 3 (die 6 + age 6 - Living Conditions +1 - Longevity Ritual 8).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1215,
             "season": "Winter",
-            "name": "Pre-play aging at 55: apparent age +1",
-            "details": "Aging Total 3 (die 5 + age 6 - Living Conditions +1 - Longevity Ritual 7).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "name": "Pre-play aging at 55: no apparent aging",
+            "details": "Aging Total 2 (die 5 + age 6 - Living Conditions +1 - Longevity Ritual 8).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1216,
             "season": "Winter",
             "name": "Pre-play aging at 56: no apparent aging",
-            "details": "Aging Total -2 (die 0 + age 6 - Living Conditions +1 - Longevity Ritual 7).\nStress die 0\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -3 (die 0 + age 6 - Living Conditions +1 - Longevity Ritual 8).\nStress die 0\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1217,
             "season": "Winter",
             "name": "Pre-play aging at 57: no apparent aging",
-            "details": "Aging Total 0 (die 2 + age 6 - Living Conditions +1 - Longevity Ritual 7).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 2 + age 6 - Living Conditions +1 - Longevity Ritual 8).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1218,
             "season": "Winter",
-            "name": "Pre-play aging at 58: apparent age +1",
-            "details": "Aging Total 3 (die 5 + age 6 - Living Conditions +1 - Longevity Ritual 7).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "name": "Pre-play aging at 58: no apparent aging",
+            "details": "Aging Total 2 (die 5 + age 6 - Living Conditions +1 - Longevity Ritual 8).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1219,
             "season": "Winter",
-            "name": "Pre-play aging at 59: apparent age +1",
-            "details": "Aging Total 3 (die 5 + age 6 - Living Conditions +1 - Longevity Ritual 7).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "name": "Pre-play aging at 59: no apparent aging",
+            "details": "Aging Total 2 (die 5 + age 6 - Living Conditions +1 - Longevity Ritual 8).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           }
         ],
@@ -32770,7 +32769,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -44068,7 +44067,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -49514,7 +49513,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -56492,7 +56491,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -58793,7 +58792,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -62937,7 +62936,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely. The book gives no age: 55 is assumed from the magus's rank.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely. The book gives no age: 55 is assumed from the magus's rank.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -64081,7 +64080,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -64937,7 +64936,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -71469,7 +71468,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely. The book gives no age: 80 is assumed from the magus's rank.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely. The book gives no age: 80 is assumed from the magus's rank.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -72910,7 +72909,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely. The book gives no age: 60 is assumed from the magus's rank.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely. The book gives no age: 60 is assumed from the magus's rank.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -74163,7 +74162,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -77699,7 +77698,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -80392,7 +80391,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -82001,7 +82000,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -83355,7 +83354,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -84888,7 +84887,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -86074,7 +86073,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely. The book gives no age: 50 is assumed from the magus's rank.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely. The book gives no age: 50 is assumed from the magus's rank.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -87755,7 +87754,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -90022,7 +90021,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -91703,7 +91702,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -93034,7 +93033,7 @@
           "eyes": "",
           "handedness": "right",
           "physical_description": "",
-          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.",
+          "biography": "Guardians of the Forests: The Rhine Tribunal prints no stat block for this magus. These stats are not an official write-up: they are inferred from the book's description by the creation rules. The storyguide may change them freely.\n\nMysteries: the pack gives this magus no initiations. Which Mysteries they hold, if any, is the storyguide's to decide.",
           "complexion": "",
           "complexion_minor": ""
         },
@@ -95683,11 +95682,11 @@
           "intelligence": 3,
           "perception": 0,
           "strength": 0,
-          "stamina": -1,
+          "stamina": 1,
           "presence": 2,
           "communication": 1,
           "dexterity": -2,
-          "quickness": -1
+          "quickness": -2
         },
         "arts": {
           "creo": {
@@ -96258,24 +96257,22 @@
           "effects": "",
           "warping_score": 6,
           "warping_points": 27,
-          "longevity_modifier": 9,
+          "longevity_modifier": 10,
           "longevity_year": null,
           "longevity_by": "Igor Rastvan",
           "longevity_effects": [],
-          "decrepitude_points": 18,
+          "decrepitude_points": 17,
           "aging_points": {
-            "stamina": 0,
+            "stamina": 2,
             "strength": 2,
             "dexterity": 1,
             "quickness": 1,
             "perception": 1
           },
-          "apparent_age": 65,
+          "apparent_age": 58,
           "recovering": "",
           "twilight_until": "",
-          "aging_due": [
-            "Aging roll, Winter 1179: any Characteristic (suggested: Intelligence)"
-          ],
+          "aging_due": [],
           "aura_time": "always",
           "regimen": 0,
           "regimen_by": "",
@@ -96387,463 +96384,463 @@
           {
             "year": 1154,
             "season": "Winter",
-            "name": "Pre-play aging at 35: apparent age +1",
-            "details": "Aging Total 3 (die 9 + age 4 - Living Conditions +1 - Longevity Ritual 9).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "name": "Pre-play aging at 35: no apparent aging",
+            "details": "Aging Total 2 (die 9 + age 4 - Living Conditions +1 - Longevity Ritual 10).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1155,
             "season": "Winter",
             "name": "Pre-play aging at 36: no apparent aging",
-            "details": "Aging Total -4 (die 2 + age 4 - Living Conditions +1 - Longevity Ritual 9).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -5 (die 2 + age 4 - Living Conditions +1 - Longevity Ritual 10).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1156,
             "season": "Winter",
             "name": "Pre-play aging at 37: no apparent aging",
-            "details": "Aging Total -2 (die 4 + age 4 - Living Conditions +1 - Longevity Ritual 9).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -3 (die 4 + age 4 - Living Conditions +1 - Longevity Ritual 10).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1157,
             "season": "Winter",
             "name": "Pre-play aging at 38: no apparent aging",
-            "details": "Aging Total -6 (die 0 + age 4 - Living Conditions +1 - Longevity Ritual 9).\nStress die 0\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -7 (die 0 + age 4 - Living Conditions +1 - Longevity Ritual 10).\nStress die 0\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1158,
             "season": "Winter",
             "name": "Pre-play aging at 39: no apparent aging",
-            "details": "Aging Total 0 (die 6 + age 4 - Living Conditions +1 - Longevity Ritual 9).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 6 + age 4 - Living Conditions +1 - Longevity Ritual 10).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1159,
             "season": "Winter",
             "name": "Pre-play aging at 40: no apparent aging",
-            "details": "Aging Total -6 (die 0 + age 4 - Living Conditions +1 - Longevity Ritual 9).\nStress die 0\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -7 (die 0 + age 4 - Living Conditions +1 - Longevity Ritual 10).\nStress die 0\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1160,
             "season": "Winter",
             "name": "Pre-play aging at 41: no apparent aging",
-            "details": "Aging Total 1 (die 6 + age 5 - Living Conditions +1 - Longevity Ritual 9).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 0 (die 6 + age 5 - Living Conditions +1 - Longevity Ritual 10).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1161,
             "season": "Winter",
-            "name": "Pre-play aging at 42: apparent age +1",
-            "details": "Aging Total 3 (die 8 + age 5 - Living Conditions +1 - Longevity Ritual 9).\nStress die 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "name": "Pre-play aging at 42: no apparent aging",
+            "details": "Aging Total 2 (die 8 + age 5 - Living Conditions +1 - Longevity Ritual 10).\nStress die 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1162,
             "season": "Winter",
             "name": "Pre-play aging at 43: apparent age +1, 1 Aging Point",
-            "details": "Aging Total 15 (die 20 + age 5 - Living Conditions +1 - Longevity Ritual 9).\nStamina falls to +0.\nAging Points: Stamina 1.\nStress die 1, 10 \u2192 10 \u00d7 2 = 20\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 14 (die 20 + age 5 - Living Conditions +1 - Longevity Ritual 10).\nQuickness falls to -2.\nAging Points: Quickness 1.\nStress die 1, 10 \u2192 10 \u00d7 2 = 20\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1163,
             "season": "Winter",
             "name": "Pre-play aging at 44: no apparent aging",
-            "details": "Aging Total -2 (die 3 + age 5 - Living Conditions +1 - Longevity Ritual 9).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -3 (die 3 + age 5 - Living Conditions +1 - Longevity Ritual 10).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1164,
             "season": "Winter",
             "name": "Pre-play aging at 45: no apparent aging",
-            "details": "Aging Total 1 (die 6 + age 5 - Living Conditions +1 - Longevity Ritual 9).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 0 (die 6 + age 5 - Living Conditions +1 - Longevity Ritual 10).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1165,
             "season": "Winter",
             "name": "Pre-play aging at 46: no apparent aging",
-            "details": "Aging Total 1 (die 6 + age 5 - Living Conditions +1 - Longevity Ritual 9).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 0 (die 6 + age 5 - Living Conditions +1 - Longevity Ritual 10).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1166,
             "season": "Winter",
             "name": "Pre-play aging at 47: no apparent aging",
-            "details": "Aging Total -1 (die 4 + age 5 - Living Conditions +1 - Longevity Ritual 9).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -2 (die 4 + age 5 - Living Conditions +1 - Longevity Ritual 10).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1167,
             "season": "Winter",
             "name": "Pre-play aging at 48: apparent age +1, 1 Aging Point",
-            "details": "Aging Total 15 (die 20 + age 5 - Living Conditions +1 - Longevity Ritual 9).\nStamina falls to -1.\nAging Points: Stamina 1.\nStress die 1, 1, 5 \u2192 5 \u00d7 4 = 20\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 14 (die 20 + age 5 - Living Conditions +1 - Longevity Ritual 10).\nAging Points: Quickness 1.\nStress die 1, 1, 5 \u2192 5 \u00d7 4 = 20\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1168,
             "season": "Winter",
             "name": "Pre-play aging at 49: apparent age +1",
-            "details": "Aging Total 4 (die 9 + age 5 - Living Conditions +1 - Longevity Ritual 9).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 3 (die 9 + age 5 - Living Conditions +1 - Longevity Ritual 10).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1169,
             "season": "Winter",
             "name": "Pre-play aging at 50: no apparent aging",
-            "details": "Aging Total -1 (die 4 + age 5 - Living Conditions +1 - Longevity Ritual 9).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -2 (die 4 + age 5 - Living Conditions +1 - Longevity Ritual 10).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1170,
             "season": "Winter",
             "name": "Pre-play aging at 51: no apparent aging",
-            "details": "Aging Total 0 (die 4 + age 6 - Living Conditions +1 - Longevity Ritual 9).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 4 + age 6 - Living Conditions +1 - Longevity Ritual 10).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1171,
             "season": "Winter",
-            "name": "Pre-play aging at 52: apparent age +1",
-            "details": "Aging Total 3 (die 7 + age 6 - Living Conditions +1 - Longevity Ritual 9).\nStress die 7\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "name": "Pre-play aging at 52: no apparent aging",
+            "details": "Aging Total 2 (die 7 + age 6 - Living Conditions +1 - Longevity Ritual 10).\nStress die 7\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1172,
             "season": "Winter",
             "name": "Pre-play aging at 53: apparent age +1",
-            "details": "Aging Total 4 (die 8 + age 6 - Living Conditions +1 - Longevity Ritual 9).\nStress die 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 3 (die 8 + age 6 - Living Conditions +1 - Longevity Ritual 10).\nStress die 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1173,
             "season": "Winter",
             "name": "Pre-play aging at 54: no apparent aging",
-            "details": "Aging Total 0 (die 4 + age 6 - Living Conditions +1 - Longevity Ritual 9).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 4 + age 6 - Living Conditions +1 - Longevity Ritual 10).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1174,
             "season": "Winter",
             "name": "Pre-play aging at 55: apparent age +1",
-            "details": "Aging Total 5 (die 9 + age 6 - Living Conditions +1 - Longevity Ritual 9).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 4 (die 9 + age 6 - Living Conditions +1 - Longevity Ritual 10).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1175,
             "season": "Winter",
             "name": "Pre-play aging at 56: no apparent aging",
-            "details": "Aging Total -2 (die 2 + age 6 - Living Conditions +1 - Longevity Ritual 9).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -3 (die 2 + age 6 - Living Conditions +1 - Longevity Ritual 10).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1176,
             "season": "Winter",
             "name": "Pre-play aging at 57: no apparent aging",
-            "details": "Aging Total 1 (die 5 + age 6 - Living Conditions +1 - Longevity Ritual 9).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 0 (die 5 + age 6 - Living Conditions +1 - Longevity Ritual 10).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1177,
             "season": "Winter",
-            "name": "Pre-play aging at 58: apparent age +1",
-            "details": "Aging Total 3 (die 7 + age 6 - Living Conditions +1 - Longevity Ritual 9).\nStress die 7\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "name": "Pre-play aging at 58: no apparent aging",
+            "details": "Aging Total 2 (die 7 + age 6 - Living Conditions +1 - Longevity Ritual 10).\nStress die 7\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1178,
             "season": "Winter",
             "name": "Pre-play aging at 59: no apparent aging",
-            "details": "Aging Total 1 (die 5 + age 6 - Living Conditions +1 - Longevity Ritual 9).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 0 (die 5 + age 6 - Living Conditions +1 - Longevity Ritual 10).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1179,
             "season": "Winter",
-            "name": "Pre-play aging at 60: apparent age +1, 1 Aging Point",
-            "details": "Aging Total 10 (die 14 + age 6 - Living Conditions +1 - Longevity Ritual 9).\n1 Aging Point in any Characteristic: the player places them (Place Aging Points).\nStress die 1, 7 \u2192 7 \u00d7 2 = 14\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "name": "Pre-play aging at 60: apparent age +1",
+            "details": "Aging Total 9 (die 14 + age 6 - Living Conditions +1 - Longevity Ritual 10).\nStress die 1, 7 \u2192 7 \u00d7 2 = 14\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1180,
             "season": "Winter",
             "name": "Pre-play aging at 61: no apparent aging",
-            "details": "Aging Total 1 (die 4 + age 7 - Living Conditions +1 - Longevity Ritual 9).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 0 (die 4 + age 7 - Living Conditions +1 - Longevity Ritual 10).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1181,
             "season": "Winter",
             "name": "Pre-play aging at 62: no apparent aging",
-            "details": "Aging Total 0 (die 3 + age 7 - Living Conditions +1 - Longevity Ritual 9).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 3 + age 7 - Living Conditions +1 - Longevity Ritual 10).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1182,
             "season": "Winter",
             "name": "Pre-play aging at 63: no apparent aging",
-            "details": "Aging Total 1 (die 4 + age 7 - Living Conditions +1 - Longevity Ritual 9).\nStress die 1, 2 \u2192 2 \u00d7 2 = 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 0 (die 4 + age 7 - Living Conditions +1 - Longevity Ritual 10).\nStress die 1, 2 \u2192 2 \u00d7 2 = 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1183,
             "season": "Winter",
             "name": "Pre-play aging at 64: no apparent aging",
-            "details": "Aging Total -1 (die 2 + age 7 - Living Conditions +1 - Longevity Ritual 9).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -2 (die 2 + age 7 - Living Conditions +1 - Longevity Ritual 10).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1184,
             "season": "Winter",
             "name": "Pre-play aging at 65: no apparent aging",
-            "details": "Aging Total 0 (die 3 + age 7 - Living Conditions +1 - Longevity Ritual 9).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 3 + age 7 - Living Conditions +1 - Longevity Ritual 10).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1185,
             "season": "Winter",
             "name": "Pre-play aging at 66: no apparent aging",
-            "details": "Aging Total 1 (die 4 + age 7 - Living Conditions +1 - Longevity Ritual 9).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 0 (die 4 + age 7 - Living Conditions +1 - Longevity Ritual 10).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1186,
             "season": "Winter",
             "name": "Pre-play aging at 67: apparent age +1",
-            "details": "Aging Total 5 (die 8 + age 7 - Living Conditions +1 - Longevity Ritual 9).\nStress die 1, 4 \u2192 4 \u00d7 2 = 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 4 (die 8 + age 7 - Living Conditions +1 - Longevity Ritual 10).\nStress die 1, 4 \u2192 4 \u00d7 2 = 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1187,
             "season": "Winter",
-            "name": "Pre-play aging at 68: apparent age +1",
-            "details": "Aging Total 3 (die 6 + age 7 - Living Conditions +1 - Longevity Ritual 9).\nStress die 1, 3 \u2192 3 \u00d7 2 = 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "name": "Pre-play aging at 68: no apparent aging",
+            "details": "Aging Total 2 (die 6 + age 7 - Living Conditions +1 - Longevity Ritual 10).\nStress die 1, 3 \u2192 3 \u00d7 2 = 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1188,
             "season": "Winter",
             "name": "Pre-play aging at 69: no apparent aging",
-            "details": "Aging Total -1 (die 2 + age 7 - Living Conditions +1 - Longevity Ritual 9).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -2 (die 2 + age 7 - Living Conditions +1 - Longevity Ritual 10).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1189,
             "season": "Winter",
             "name": "Pre-play aging at 70: apparent age +1",
-            "details": "Aging Total 5 (die 8 + age 7 - Living Conditions +1 - Longevity Ritual 9).\nStress die 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 4 (die 8 + age 7 - Living Conditions +1 - Longevity Ritual 10).\nStress die 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1190,
             "season": "Winter",
             "name": "Pre-play aging at 71: no apparent aging",
-            "details": "Aging Total 2 (die 4 + age 8 - Living Conditions +1 - Longevity Ritual 9).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 1 (die 4 + age 8 - Living Conditions +1 - Longevity Ritual 10).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1191,
             "season": "Winter",
             "name": "Pre-play aging at 72: apparent age +1",
-            "details": "Aging Total 4 (die 6 + age 8 - Living Conditions +1 - Longevity Ritual 9).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 3 (die 6 + age 8 - Living Conditions +1 - Longevity Ritual 10).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1192,
             "season": "Winter",
             "name": "Pre-play aging at 73: apparent age +1",
-            "details": "Aging Total 4 (die 6 + age 8 - Living Conditions +1 - Longevity Ritual 9).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 3 (die 6 + age 8 - Living Conditions +1 - Longevity Ritual 10).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1193,
             "season": "Winter",
-            "name": "Pre-play aging at 74: apparent age +1",
-            "details": "Aging Total 3 (die 5 + age 8 - Living Conditions +1 - Longevity Ritual 9).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "name": "Pre-play aging at 74: no apparent aging",
+            "details": "Aging Total 2 (die 5 + age 8 - Living Conditions +1 - Longevity Ritual 10).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1194,
             "season": "Winter",
             "name": "Pre-play aging at 75: no apparent aging",
-            "details": "Aging Total 0 (die 2 + age 8 - Living Conditions +1 - Longevity Ritual 9).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 2 + age 8 - Living Conditions +1 - Longevity Ritual 10).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1195,
             "season": "Winter",
             "name": "Pre-play aging at 76: apparent age +1",
-            "details": "Aging Total 6 (die 8 + age 8 - Living Conditions +1 - Longevity Ritual 9).\nStress die 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 5 (die 8 + age 8 - Living Conditions +1 - Longevity Ritual 10).\nStress die 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1196,
             "season": "Winter",
             "name": "Pre-play aging at 77: apparent age +1",
-            "details": "Aging Total 5 (die 7 + age 8 - Living Conditions +1 - Longevity Ritual 9).\nStress die 7\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 4 (die 7 + age 8 - Living Conditions +1 - Longevity Ritual 10).\nStress die 7\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1197,
             "season": "Winter",
             "name": "Pre-play aging at 78: apparent age +1",
-            "details": "Aging Total 5 (die 7 + age 8 - Living Conditions +1 - Longevity Ritual 9).\nStress die 7\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 4 (die 7 + age 8 - Living Conditions +1 - Longevity Ritual 10).\nStress die 7\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1198,
             "season": "Winter",
             "name": "Pre-play aging at 79: no apparent aging",
-            "details": "Aging Total -2 (die 0 + age 8 - Living Conditions +1 - Longevity Ritual 9).\nStress die 0\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -3 (die 0 + age 8 - Living Conditions +1 - Longevity Ritual 10).\nStress die 0\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1199,
             "season": "Winter",
             "name": "Pre-play aging at 80: apparent age +1",
-            "details": "Aging Total 7 (die 9 + age 8 - Living Conditions +1 - Longevity Ritual 9).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 6 (die 9 + age 8 - Living Conditions +1 - Longevity Ritual 10).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1200,
             "season": "Winter",
             "name": "Pre-play aging at 81: no apparent aging",
-            "details": "Aging Total 1 (die 2 + age 9 - Living Conditions +1 - Longevity Ritual 9).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 0 (die 2 + age 9 - Living Conditions +1 - Longevity Ritual 10).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1201,
             "season": "Winter",
             "name": "Pre-play aging at 82: no apparent aging",
-            "details": "Aging Total 2 (die 3 + age 9 - Living Conditions +1 - Longevity Ritual 9).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 1 (die 3 + age 9 - Living Conditions +1 - Longevity Ritual 10).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1202,
             "season": "Winter",
             "name": "Pre-play aging at 83: apparent age +1",
-            "details": "Aging Total 4 (die 5 + age 9 - Living Conditions +1 - Longevity Ritual 9).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 3 (die 5 + age 9 - Living Conditions +1 - Longevity Ritual 10).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1203,
             "season": "Winter",
             "name": "Pre-play aging at 84: no apparent aging",
-            "details": "Aging Total 1 (die 2 + age 9 - Living Conditions +1 - Longevity Ritual 9).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 0 (die 2 + age 9 - Living Conditions +1 - Longevity Ritual 10).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1204,
             "season": "Winter",
             "name": "Pre-play aging at 85: no apparent aging",
-            "details": "Aging Total 1 (die 2 + age 9 - Living Conditions +1 - Longevity Ritual 9).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 0 (die 2 + age 9 - Living Conditions +1 - Longevity Ritual 10).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1205,
             "season": "Winter",
             "name": "Pre-play aging at 86: apparent age +1",
-            "details": "Aging Total 7 (die 8 + age 9 - Living Conditions +1 - Longevity Ritual 9).\nStress die 1, 1, 2 \u2192 2 \u00d7 4 = 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 6 (die 8 + age 9 - Living Conditions +1 - Longevity Ritual 10).\nStress die 1, 1, 2 \u2192 2 \u00d7 4 = 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1206,
             "season": "Winter",
             "name": "Pre-play aging at 87: apparent age +1",
-            "details": "Aging Total 9 (die 10 + age 9 - Living Conditions +1 - Longevity Ritual 9).\nStress die 1, 5 \u2192 5 \u00d7 2 = 10\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 8 (die 10 + age 9 - Living Conditions +1 - Longevity Ritual 10).\nStress die 1, 5 \u2192 5 \u00d7 2 = 10\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1207,
             "season": "Winter",
             "name": "Pre-play aging at 88: no apparent aging",
-            "details": "Aging Total 2 (die 3 + age 9 - Living Conditions +1 - Longevity Ritual 9).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 1 (die 3 + age 9 - Living Conditions +1 - Longevity Ritual 10).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1208,
             "season": "Winter",
             "name": "Pre-play aging at 89: apparent age +1",
-            "details": "Aging Total 8 (die 9 + age 9 - Living Conditions +1 - Longevity Ritual 9).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 7 (die 9 + age 9 - Living Conditions +1 - Longevity Ritual 10).\nStress die 9\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1209,
             "season": "Winter",
             "name": "Pre-play aging at 90: no apparent aging",
-            "details": "Aging Total 1 (die 2 + age 9 - Living Conditions +1 - Longevity Ritual 9).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 0 (die 2 + age 9 - Living Conditions +1 - Longevity Ritual 10).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1210,
             "season": "Winter",
             "name": "Pre-play aging at 91: apparent age +1",
-            "details": "Aging Total 8 (die 8 + age 10 - Living Conditions +1 - Longevity Ritual 9).\nStress die 1, 4 \u2192 4 \u00d7 2 = 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 7 (die 8 + age 10 - Living Conditions +1 - Longevity Ritual 10).\nStress die 1, 4 \u2192 4 \u00d7 2 = 8\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1211,
             "season": "Winter",
             "name": "Pre-play aging at 92: no apparent aging",
-            "details": "Aging Total 2 (die 2 + age 10 - Living Conditions +1 - Longevity Ritual 9).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 1 (die 2 + age 10 - Living Conditions +1 - Longevity Ritual 10).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1212,
             "season": "Winter",
             "name": "Pre-play aging at 93: apparent age +1",
-            "details": "Aging Total 4 (die 4 + age 10 - Living Conditions +1 - Longevity Ritual 9).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 3 (die 4 + age 10 - Living Conditions +1 - Longevity Ritual 10).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1213,
             "season": "Winter",
             "name": "Pre-play aging at 94: no apparent aging",
-            "details": "Aging Total 0 (die 0 + age 10 - Living Conditions +1 - Longevity Ritual 9).\nStress die 0\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total -1 (die 0 + age 10 - Living Conditions +1 - Longevity Ritual 10).\nStress die 0\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1214,
             "season": "Winter",
             "name": "Pre-play aging at 95: no apparent aging",
-            "details": "Aging Total 2 (die 2 + age 10 - Living Conditions +1 - Longevity Ritual 9).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 1 (die 2 + age 10 - Living Conditions +1 - Longevity Ritual 10).\nStress die 2\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1215,
             "season": "Winter",
-            "name": "Pre-play aging at 96: apparent age +1",
-            "details": "Aging Total 3 (die 3 + age 10 - Living Conditions +1 - Longevity Ritual 9).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "name": "Pre-play aging at 96: no apparent aging",
+            "details": "Aging Total 2 (die 3 + age 10 - Living Conditions +1 - Longevity Ritual 10).\nStress die 3\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1216,
             "season": "Winter",
             "name": "Pre-play aging at 97: apparent age +1",
-            "details": "Aging Total 4 (die 4 + age 10 - Living Conditions +1 - Longevity Ritual 9).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 3 (die 4 + age 10 - Living Conditions +1 - Longevity Ritual 10).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1217,
             "season": "Winter",
             "name": "Pre-play aging at 98: apparent age +1",
-            "details": "Aging Total 4 (die 4 + age 10 - Living Conditions +1 - Longevity Ritual 9).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 3 (die 4 + age 10 - Living Conditions +1 - Longevity Ritual 10).\nStress die 4\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1218,
             "season": "Winter",
             "name": "Pre-play aging at 99: apparent age +1",
-            "details": "Aging Total 5 (die 5 + age 10 - Living Conditions +1 - Longevity Ritual 9).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 4 (die 5 + age 10 - Living Conditions +1 - Longevity Ritual 10).\nStress die 5\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           },
           {
             "year": 1219,
             "season": "Winter",
             "name": "Pre-play aging at 100: apparent age +1",
-            "details": "Aging Total 6 (die 6 + age 10 - Living Conditions +1 - Longevity Ritual 9).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
+            "details": "Aging Total 5 (die 6 + age 10 - Living Conditions +1 - Longevity Ritual 10).\nStress die 6\nRule: Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393",
             "activity": "Aging"
           }
         ],

@@ -278,6 +278,27 @@ def test_an_age_with_nothing_to_go_on_says_it_is_the_default():
     assert "from the magus's rank" not in jorin.description.biography
 
 
+def test_a_mystery_house_or_cult_magus_leaves_their_initiations_to_the_storyguide(
+    saga,
+):
+    mysteries = "\n\nMysteries: the pack gives this magus no initiations."
+    for magus in _generated(saga):
+        mystery_house = magus.hermetic.house in generated.MYSTERY_HOUSES
+        assert (mysteries in magus.description.biography) == mystery_house, magus.id
+    assert any(m.hermetic.house == "house_bjornaer" for m in _generated(saga)), (
+        "the Rhine has a generated Bjornaer to check"
+    )
+    cultist = next(
+        c
+        for c in book_packs.PACKS["transylvania"].build().characters
+        if c.id == "oeagrus"
+    )
+    assert cultist.hermetic.house not in generated.MYSTERY_HOUSES
+    assert cultist.description.biography.endswith(
+        "Which Mysteries they hold, if any, is the storyguide's to decide."
+    )
+
+
 def test_an_ungifted_redcap_has_abilities_but_no_arts(saga):
     horst = next(c for c in saga.characters if c.id == "horst")
     names = {v.vf_id for v in horst.virtues_flaws}
