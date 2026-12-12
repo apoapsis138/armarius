@@ -1028,9 +1028,11 @@ class EffectParameter:
 
 def matches_listed(listed: VirtueFlawInstance, vf: VirtueFlawInstance) -> bool:
     """Whether the book's `listed` names `vf`: the same Virtue or Flaw,
-    with the spec the book gives where it gives one."""
-    return listed.vf_id == vf.vf_id and (
-        not listed.params or listed.params == vf.params
+    with the spec the book gives where it gives one, as the player may
+    have typed it ("pacifism")."""
+    return listed.vf_id == vf.vf_id and all(
+        str(vf.params.get(key, "")).strip().casefold() == str(value).casefold()
+        for key, value in listed.params.items()
     )
 
 
@@ -1141,11 +1143,6 @@ class TraditionDef:
     def title(self) -> str:
         """The chapter's title."""
         return self.chapter or self.name
-
-    @property
-    def suggested_ids(self) -> list[str]:
-        """The catalog ids of what the book only suggests, every group's."""
-        return [vf.vf_id for group in self.suggested_virtues for vf in group]
 
     def suggests(self, vf: VirtueFlawInstance) -> bool:
         """Whether the book suggests `vf`."""

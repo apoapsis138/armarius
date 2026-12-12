@@ -3,11 +3,13 @@
 import pytest
 from support import offer_only
 
+from ars_magica_manager.commands import Form
 from ars_magica_manager.forms import worksheet as wf
-from ars_magica_manager.forms.leave_tradition import LEAVE_KEY, leave_fields
+from ars_magica_manager.forms.leave_tradition import LEAVE_KEY, leave_fields, leave_then
 from ars_magica_manager.markup import plain
 from ars_magica_manager.models import Character, Saga, VirtueFlawInstance
 from ars_magica_manager.rules import creation_tradition as ct
+from ars_magica_manager.rules.creation_base import checks
 
 
 def _join(tradition_id: str) -> list[str]:
@@ -56,7 +58,7 @@ def test_the_details_list_what_joining_adds_and_the_flaw_it_requires():
         "• Minor Magical Focus\n\n"
         "Joining requires one of these Flaws\n"
         "• Soft-Hearted\n• Noncombatant\n• Vow (Pacifism)\n\n"
-        "Add your choice in the Virtues and Flaws step."
+        "Add your choice manually in the Virtues and Flaws step."
     )
 
 
@@ -92,7 +94,7 @@ def test_suggested_virtues_show_their_choose_one_groups_and_specs():
         "Suggested, choose one\n• Clerk\n• Educated\n\n"
         "Suggested\n• Enchanting Music\n\n"
         "Suggested, choose one\n• Sense Holiness and Unholiness\n• Wise One\n\n"
-        "Add any you want in the Virtues and Flaws step."
+        "Add any you want manually in the Virtues and Flaws step."
     )
 
 
@@ -156,14 +158,36 @@ def test_the_required_flaw_on_the_leave_list_starts_ticked():
     assert ticks == {"vf_noncombatant": True}
 
 
-def _choice_check(*held: VirtueFlawInstance) -> tuple[str, str, str]:
+def test_leaving_takes_back_the_vow_the_tradition_required_not_another():
     member = Character(id="c", name="A", type="companion")
+    member.traditions = ["trad_pharmacopoeians"]
+    member.virtues_flaws = [
+        VirtueFlawInstance("vf_vow", {"detail": "Pacifism"}),
+        VirtueFlawInstance("vf_vow", {"detail": "Chastity"}),
+    ]
+    form = leave_then(member, [], list)
+    assert isinstance(form, Form)
+    (tick,) = [f for f in form.fields() if f.key == LEAVE_KEY + "vf_vow"]
+    assert tick.label == "Vow (Pacifism)"
+    form.apply({LEAVE_KEY + "vf_vow": True})
+    assert member.virtues_flaws == [
+        VirtueFlawInstance("vf_vow", {"detail": "Chastity"})
+    ]
+
+
+def _choice_check(
+    *held: VirtueFlawInstance, magus: bool = True
+) -> tuple[str, str, str]:
+    member = Character(id="c", name="A", type="magus" if magus else "companion")
+    if magus:
+        member.hermetic.house = "house_ex_miscellanea"
+    member.in_creation = True
     member.traditions = ["trad_pharmacopoeians"]
     member.virtues_flaws = list(held)
     found = [
         c
-        for c in ct.tradition_concept_checks(Saga(id="s", name="S"), member)
-        if c.label.startswith("One of")
+        for c in checks(Saga(id="s", name="S"), member, "virtues_flaws")
+        if c.label.startswith("Take one of")
     ]
     assert len(found) == 1
     return found[0].step, found[0].status, found[0].detail
@@ -171,14 +195,29 @@ def _choice_check(*held: VirtueFlawInstance) -> tuple[str, str, str]:
 
 def test_a_member_without_the_required_flaw_is_told_to_take_one():
     # Houses of Hermes: Societates pp. 123, 125.
-    assert _choice_check() == ("virtues_flaws", "warn", "none taken")
+    assert _choice_check() == ("virtues_flaws", "todo", "none taken")
+    assert _choice_check(magus=False)[1] == "todo"
     other_vow = VirtueFlawInstance("vf_vow", {"detail": "Chastity"})
-    assert _choice_check(other_vow)[1] == "warn"
+    assert _choice_check(other_vow)[1] == "todo"
 
 
-def test_a_member_with_one_of_the_required_flaws_passes():
-    vow = VirtueFlawInstance("vf_vow", {"detail": "Pacifism"})
-    assert _choice_check(vow) == ("virtues_flaws", "pass", "Vow (Pacifism)")
+def test_the_required_flaws_check_names_the_group():
+    member = Character(id="c", name="A", type="companion")
+    member.in_creation = True
+    member.traditions = ["trad_pharmacopoeians"]
+    (found,) = [
+        c
+        for c in checks(Saga(id="s", name="S"), member, "virtues_flaws")
+        if c.label.startswith("Take one of")
+    ]
+    assert found.label == "Take one of Soft-Hearted, Noncombatant or Vow (Pacifism)"
+
+
+@pytest.mark.parametrize("detail", ["Pacifism", "pacifism ", " PACIFISM"])
+def test_a_member_with_one_of_the_required_flaws_passes(detail: str):
+    vow = VirtueFlawInstance("vf_vow", {"detail": detail})
+    step, status, _ = _choice_check(vow)
+    assert (step, status) == ("virtues_flaws", "pass")
 
 
 def test_leaving_keeps_what_a_kept_tradition_suggests():

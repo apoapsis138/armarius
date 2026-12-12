@@ -5,7 +5,7 @@ Choose a tradition (worksheet) and the Traditions form (sheet) both
 leave through it, before the new traditions are joined.
 
 What to take back is worked out from the catalog
-(creation_tradition.leave_list), so nothing new is saved.
+(creation_tradition.leave_offers), so nothing new is saved.
 """
 
 from __future__ import annotations
@@ -37,8 +37,7 @@ def leave_fields(
     Virtue and Flaw leaving offers to take back, ticked unless the
     tradition only suggested it."""
     by_id = catalog.load_virtue_flaw_catalog_by_id()
-    held = {vf.vf_id: vf for vf in character.virtues_flaws}
-    suggested = ct.only_suggested(character, left)
+    offers = ct.leave_offers(character, left, kept)
     return [
         DialogField(
             "intro",
@@ -50,29 +49,30 @@ def leave_fields(
         *(
             DialogField(
                 LEAVE_KEY + vf_id,
-                catalog.describe_virtue_flaw(held[vf_id], by_id),
+                catalog.describe_virtue_flaw(character.virtues_flaws[o.index], by_id),
                 "check",
-                vf_id not in suggested,
+                o.ticked,
             )
-            for vf_id in ct.leave_list(character, left, kept)
+            for vf_id, o in offers.items()
         ),
     ]
 
 
-def _remove(character: Character, values: dict[str, Any]) -> list[str]:
-    """Take one instance of each ticked Virtue or Flaw off the sheet; the
-    names taken."""
+def _remove(
+    character: Character, offers: dict[str, ct.LeaveOffer], values: dict[str, Any]
+) -> list[str]:
+    """Take each ticked Virtue or Flaw, the instance leaving offered, off
+    the sheet; the names taken."""
     by_id = catalog.load_virtue_flaw_catalog_by_id()
-    removed: list[str] = []
-    for key, ticked in values.items():
-        if not (key.startswith(LEAVE_KEY) and ticked):
-            continue
-        vf_id = key.removeprefix(LEAVE_KEY)
-        found = [i for i, vf in enumerate(character.virtues_flaws) if vf.vf_id == vf_id]
-        if found:
-            vf = character.virtues_flaws.pop(found[-1])
-            removed.append(catalog.describe_virtue_flaw(vf, by_id))
-    return removed
+    ticked = sorted(
+        (o.index for vf_id, o in offers.items() if values.get(LEAVE_KEY + vf_id)),
+        reverse=True,
+    )
+    removed = [
+        catalog.describe_virtue_flaw(character.virtues_flaws.pop(i), by_id)
+        for i in ticked
+    ]
+    return removed[::-1]
 
 
 def leave_then(
@@ -83,11 +83,11 @@ def leave_then(
     notes): through the leave list when leaving has anything to take back,
     at once otherwise. Cancelling the list changes nothing."""
     left = [i for i in character.traditions if i not in chosen]
-    if not ct.leave_list(character, left, chosen):
+    if not ct.leave_offers(character, left, chosen):
         return change()
 
     def apply(values: dict[str, Any]) -> list[str]:
-        removed = _remove(character, values)
+        removed = _remove(character, ct.leave_offers(character, left, chosen), values)
         told = change()
         return notes(
             f"Removed: {', '.join(escape(r) for r in removed)}." if removed else "",

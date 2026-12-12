@@ -656,23 +656,26 @@ def tradition_details(character: Character, t: TraditionDef) -> str:
         else "[b]Joining adds nothing[/b]",
     ]
     for group in t.required_choices:
-        flaws = all(
-            vf.vf_id in names and names[vf.vf_id].type == "Flaw" for vf in group
-        )
-        heading = (
-            "Joining requires one of these Flaws"
-            if flaws
-            else "Joining grants one of these Virtues as a free choice"
-        )
-        parts.append(f"[b]{heading}[/b]{listed(group)}")
+        parts.append(f"[b]{_required_heading(group, names)}[/b]{listed(group)}")
     if t.required_choices:
-        parts.append("[dim]Add your choice in the Virtues and Flaws step.[/]")
+        parts.append("[dim]Add your choice manually in the Virtues and Flaws step.[/]")
     for group in t.suggested_virtues:
         heading = "Suggested, choose one" if len(group) > 1 else "Suggested"
         parts.append(f"[b]{heading}[/b]{listed(group)}")
     if t.suggested_virtues:
-        parts.append("[dim]Add any you want in the Virtues and Flaws step.[/]")
+        parts.append("[dim]Add any you want manually in the Virtues and Flaws step.[/]")
     return "\n\n".join(p for p in parts if p)
+
+
+def _required_heading(
+    group: Sequence[VirtueFlawInstance], names: Mapping[str, VirtueFlawDef]
+) -> str:
+    kinds = {names[vf.vf_id].type if vf.vf_id in names else "" for vf in group}
+    if kinds == {"Flaw"}:
+        return "Joining requires one of these Flaws"
+    if kinds == {"Virtue"}:
+        return "Joining grants one of these Virtues as a free choice"
+    return "Joining requires one of these"
 
 
 def _listed_name(vf: VirtueFlawInstance, names: Mapping[str, VirtueFlawDef]) -> str:
