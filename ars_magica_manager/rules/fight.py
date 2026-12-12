@@ -3031,12 +3031,11 @@ def _casting_total(
     lines: list[str],
 ) -> tuple[int, int]:
     """The Casting Total, and the zeros on its botch dice (none unless it
-    botched): Casting Score + stress
-    die for a Formulaic spell; (score + stress die) / 2 for a fatiguing
-    spontaneous one, which costs a Fatigue level, and score / 5 for a
-    non-fatiguing one (DE pp. 214-215); a Deficient Art halves each after
-    the die (DE p. 125, TtA p. 78). A botch makes it 0, still read against
-    the level (DE pp. 213, 227)."""
+    botched): Casting Score + stress die for a Formulaic spell;
+    (score + stress die) / 2 for a fatiguing spontaneous one, which costs a
+    Fatigue level, and score / 5 for a non-fatiguing one (DE pp. 214-215); a
+    Deficient Art halves each after the die (DE p. 125, TtA p. 78). A botch
+    makes it 0, still read against the level (DE pp. 213, 227)."""
     score = odds_.score or 0
     breakdown = odds_.breakdown
     # A Deficient Art's ½, shown after the die it halves (TtA p. 78).
