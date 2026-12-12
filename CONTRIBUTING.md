@@ -272,8 +272,9 @@ Evidence and Merge Danger, then an Armarius block of Story, Pattern, Rules,
 Help, Changelog and Checks. Write "None" or "n/a" in a section that doesn't
 apply; never leave one empty.
 
-- **Summary**: what the change does, in a few sentences, with the smallest
-  diagram that shows it (a mermaid flowchart, a before/after table), or
+- **Summary**: opens with what the change does, in a few sentences, then
+  the smallest diagram that shows it (a mermaid flowchart or a
+  before/after table; not a diff, a text tree or other code block), or
   none when words are enough.
 - **Evidence**: before and after, as the template lays them out: a bullet
   with `**Before:**`, and `**After:**` on the same line or the next,
@@ -283,11 +284,15 @@ apply; never leave one empty.
   field renamed, a pack's ids changed: a revert won't undo it) or two-way
   (a revert puts everything back), then a `**Blast Radius:**` paragraph of
   one word, each followed by a paragraph of detail: what a revert puts
-  back, and which saves, screens, packs or seats it touches.
-- **Story** (STORY-n, or each story the change covers, and `fixes #n` for
-  each issue it fixes, so the issue closes when the pull request merges),
-  **Pattern** (the design pattern and why), **Rules**
-  (book and printed page, errata too), **Help** (topics changed),
+  back, and which saves, screens, packs or seats it touches (never just
+  None, n/a or TBD).
+- **Story** (STORY-n, or each story the change covers, then `Fixes #n` for
+  each issue it fixes, so the issue closes when the pull request merges,
+  or `Part of #n` for one it only partly fixes; each on its own line, with
+  at most a colon and what it covers after it),
+  **Pattern** (the design pattern and why), **Rules** (one line per rule:
+  the rule in a few words, its book and printed page, errata too; or
+  None), **Help** (topics changed),
   **Changelog** (the fragment's file) and **Checks** (`story_check --full`'s
   count, and anything else run).
 
@@ -297,9 +302,10 @@ every edit (`.github/workflows/pr-description.yml`; branch protection
 requires both `checks` and `pr-description`), and fails on:
 
 - a missing heading or an empty section;
-- an Evidence or Merge Danger section laid out otherwise than above
-  (unless it opens with None or n/a), or one of the template's
-  placeholders, such as `<one word>`, left in;
+- a Summary, Evidence, Merge Danger or Rules section laid out otherwise
+  than above (unless it opens with None or n/a), an issue reference
+  (`Fixes`, `Closes`, `Resolves`, `Part of`) sharing a line in Story, or one of the template's placeholders, such as
+  `<one word>`, left in;
 - first-person narration (I, I'm, I'd, me, my and the like);
 - attribution lines (Co-Authored-By and the like) anywhere;
 - he, she and the like, as in screen text (quoted book text aside);
