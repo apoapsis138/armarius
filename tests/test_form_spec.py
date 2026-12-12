@@ -64,6 +64,58 @@ def test_an_advanced_row_shows_and_counts_only_with_advanced_on():
     assert "note" not in fs.result(_with_an_advanced_row(), _reader(typed))
 
 
+def _with_optional_sections() -> list[DialogField]:
+    return [
+        DialogField("name", "Name", "text", "Keepers"),
+        DialogField("culture", "Culture", "text", "", optional=True),
+        DialogField("founded", "Year founded", "optint", 1004, optional=True),
+        DialogField("tribunals", "Favored Tribunals", "picker", [], optional=True),
+        DialogField("hidden", "Hidden", "text", "", optional=True, advanced=True),
+    ]
+
+
+def test_an_optional_field_holding_a_value_opens_added():
+    assert fs.opened_sections(_with_optional_sections()) == {"founded"}
+
+
+def test_an_optional_field_is_shown_only_once_added():
+    culture = _with_optional_sections()[1]
+
+    assert not fs.shown(culture, {"culture": ""})
+    assert fs.shown(culture, {"culture": ""}, added={"culture"})
+
+
+def test_a_field_not_marked_optional_needs_no_adding():
+    name = _with_optional_sections()[0]
+
+    assert fs.shown(name, {"name": ""})
+
+
+def test_the_sections_to_add_are_the_optional_fields_not_yet_added():
+    fields = _with_optional_sections()
+
+    addable = fs.addable(fields, {fs.ADVANCED: False}, added={"founded"})
+
+    assert [spec.label for spec in addable] == ["Culture", "Favored Tribunals"]
+
+
+def test_with_every_section_added_there_is_none_to_add():
+    fields = _with_optional_sections()
+
+    added = {"culture", "founded", "tribunals"}
+
+    assert fs.addable(fields, {fs.ADVANCED: False}, added=added) == []
+
+
+def test_an_optional_field_not_added_is_still_saved_blank():
+    typed: dict[str, object] = {"name": "Keepers", "culture": "", "founded": ""}
+
+    values = fs.result(_with_optional_sections()[:3], _reader(typed))
+
+    assert values["culture"] == ""
+    assert values["founded"] is None
+
+
 def test_each_form_remembers_its_own_advanced_choice():
     toggle = fs.with_advanced(_with_an_advanced_row(), "one-form")[0]
     assert toggle.on_change is not None

@@ -1,0 +1,1 @@
+**Forms can keep rarely used sections out of the way.** A form with optional sections has **Add a section…** at the left of its buttons, listing the ones not shown. A section that holds something is always shown, and its **×** empties and hides it again. Forms without optional sections are unchanged.
