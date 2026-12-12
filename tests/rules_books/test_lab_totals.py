@@ -274,6 +274,30 @@ TOTALS = [
         6,
     ),
     Case(
+        "Inventive Genius adds 3 to vis extraction",
+        "DE p. 87",
+        (worker("vf_inventive_genius"), {"activity": "extract_vis"}),
+        3,
+    ),
+    Case(
+        "Creative Block takes 3 from vis extraction",
+        "DE p. 124",
+        (worker("vf_creative_block"), {"activity": "extract_vis"}),
+        -3,
+    ),
+    Case(
+        "Inventive Genius adds nothing being taught",
+        "DE p. 87",
+        (worker("vf_inventive_genius"), {"activity": "invent_spells", "taught": True}),
+        0,
+    ),
+    Case(
+        "Creative Block takes nothing being taught",
+        "DE p. 124",
+        (worker("vf_creative_block"), {"activity": "invent_spells", "taught": True}),
+        0,
+    ),
+    Case(
         "Adept Laboratory Student adds 6 from another's Lab Text",
         "DE p. 69",
         (
