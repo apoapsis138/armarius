@@ -100,6 +100,28 @@ class DialogField:
     #: shows its text as typed.
     rich: bool = False
 
+    def __post_init__(self) -> None:
+        if self.optional and not _can_empty(self):
+            raise ValueError(
+                f"{self.key}: only a field that can be emptied can be optional "
+                "(text, a number, a tick, a list, or a select or chooser that "
+                "allows blank)."
+            )
+
+
+def _can_empty(spec: DialogField) -> bool:
+    if spec.kind == "picker" and spec.items is not None:
+        return True
+    if spec.kind == "picker":
+        return spec.choose is not None and spec.allow_blank
+    if spec.kind == "select":
+        return spec.allow_blank
+    return spec.kind in _EMPTIABLE
+
+
+#: Kinds of field the user can empty, so they may be optional sections.
+_EMPTIABLE = ("text", "int", "optint", "optfloat", "area", "check")
+
 
 #: The key of a form's Advanced toggle among its values, and the app
 #: setting that keeps each form's last choice on this computer, by form.
@@ -268,11 +290,14 @@ def _counted(spec: DialogField, values: dict[str, Any]) -> bool:
 
 
 def shown(
-    spec: DialogField, values: dict[str, Any], added: Collection[str] = ()
+    spec: DialogField,
+    values: dict[str, Any],
+    added: Collection[str] | None = None,
 ) -> bool:
     """Whether a field is shown for the form's current values; an optional
-    one only once among the sections `added`."""
-    if spec.optional and spec.key not in added:
+    one only once among the sections `added`, when the caller keeps them
+    (None: every optional field counts as shown)."""
+    if spec.optional and added is not None and spec.key not in added:
         return False
     return _counted(spec, values)
 

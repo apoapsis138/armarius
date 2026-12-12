@@ -1,6 +1,8 @@
 """form_spec: a form's values from what the user typed, with no screen
 involved (any front-end draws the fields; these rules are shared)."""
 
+from typing import Any
+
 import pytest
 
 from ars_magica_manager import form_spec as fs
@@ -69,7 +71,14 @@ def _with_optional_sections() -> list[DialogField]:
         DialogField("name", "Name", "text", "Keepers"),
         DialogField("culture", "Culture", "text", "", optional=True),
         DialogField("founded", "Year founded", "optint", 1004, optional=True),
-        DialogField("tribunals", "Favored Tribunals", "picker", [], optional=True),
+        DialogField(
+            "tribunals",
+            "Favored Tribunals",
+            "picker",
+            [],
+            items=fs.ListEditor(row=str, entry=_choose),
+            optional=True,
+        ),
         DialogField("hidden", "Hidden", "text", "", optional=True, advanced=True),
     ]
 
@@ -81,8 +90,63 @@ def test_an_optional_field_holding_a_value_opens_added():
 def test_an_optional_field_is_shown_only_once_added():
     culture = _with_optional_sections()[1]
 
-    assert not fs.shown(culture, {"culture": ""})
+    assert not fs.shown(culture, {"culture": ""}, added=set())
     assert fs.shown(culture, {"culture": ""}, added={"culture"})
+
+
+def test_a_reader_that_tracks_no_sections_shows_optional_fields():
+    culture = _with_optional_sections()[1]
+
+    assert fs.shown(culture, {"culture": ""})
+
+
+def _choose(_value: object) -> None:
+    return None
+
+
+@pytest.mark.parametrize(
+    ("kind", "extra"),
+    [
+        ("select", {"options": [("A", "a")]}),
+        ("info", {}),
+        ("picker", {}),
+        ("picker", {"choose": _choose}),
+        ("tiles", {}),
+        ("toggle", {}),
+        ("roster", {}),
+    ],
+    ids=[
+        "select-no-blank",
+        "info",
+        "held-picker",
+        "picker-no-blank",
+        "tiles",
+        "toggle",
+        "roster",
+    ],
+)
+def test_a_field_that_cannot_be_emptied_cannot_be_optional(
+    kind: str, extra: dict[str, Any]
+):
+    with pytest.raises(ValueError, match="optional"):
+        DialogField("k", "K", kind, None, optional=True, **extra)
+
+
+def test_fields_that_can_be_emptied_may_be_optional():
+    blank = {"allow_blank": True}
+    cases: tuple[tuple[str, dict[str, Any]], ...] = (
+        ("select", {"options": [("A", "a")], **blank}),
+        ("check", {}),
+        ("picker", {"choose": _choose, **blank}),
+        ("area", {}),
+        ("optint", {}),
+    )
+    made = [
+        DialogField("k", "K", kind, None, optional=True, **extra)
+        for kind, extra in cases
+    ]
+
+    assert all(spec.optional for spec in made)
 
 
 def test_a_field_not_marked_optional_needs_no_adding():

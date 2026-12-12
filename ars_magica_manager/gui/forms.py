@@ -340,8 +340,6 @@ class FieldsDialog(FormWindow):
         self.column.addLayout(under)
         self.save.clicked.connect(self.try_save)
         self.finish()
-        if self.has_sections:
-            self.buttons_row.insertWidget(0, self.add_section)
         if preview is not None:
             self.preview_button = QPushButton("Preview")
             self.preview_button.setObjectName("preview")
@@ -350,6 +348,8 @@ class FieldsDialog(FormWindow):
                 lambda _checked=False: self.show_preview()
             )
             self.buttons_row.insertWidget(0, self.preview_button)
+        if self.has_sections:
+            self.buttons_row.insertWidget(0, self.add_section)
         self._update_shown()
         self._size_window()
         #: What a window that keeps something opened with; a calculator's
@@ -483,7 +483,7 @@ class FieldsDialog(FormWindow):
         self.added = form_spec.opened_sections(fields)
         self.has_sections = any(spec.optional for spec in fields)
         self.removers: dict[str, QPushButton] = {}
-        self.section_menu = QMenu(self)
+        self.section_menu = QMenu()
         self.add_section = QPushButton("Add a section…")
         self.add_section.setObjectName("add-section")
         self.add_section.setAutoDefault(False)
@@ -512,7 +512,7 @@ class FieldsDialog(FormWindow):
         current = form_spec.current_values(self._readable(), self.read)
         self.section_menu.clear()
         for spec in form_spec.addable(self.fields, current, self.added):
-            action = self.section_menu.addAction(plain(spec.label))
+            action = self.section_menu.addAction(plain(spec.label).replace("&", "&&"))
             action.triggered.connect(
                 lambda _checked=False, key=spec.key: self.show_section(key)
             )
@@ -523,13 +523,19 @@ class FieldsDialog(FormWindow):
         """Show the optional section `key` and put the keyboard in it."""
         self.added.add(key)
         self._update_shown()
+        _settle(self.rows[key][1])
+        self.area.ensureWidgetVisible(self.rows[key][1])
         if (target := _takes_focus(self.inputs[key])) is not None:
             target.setFocus()
 
     def remove_section(self, key: str) -> None:
-        """Empty the optional section `key` and hide it again."""
+        """Empty the optional section `key` and hide it again, without the
+        suggestions or side effects a change of it makes, and give the
+        keyboard to Add a section…."""
         self.added.discard(key)
-        self.set_value(key, None)
+        self._fill(key, None)
+        self._update_shown()
+        self.add_section.setFocus()
 
     def _tie_labels(self) -> None:
         """Make each label the buddy of the field it names, so a screen

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from typing import Any
 
 import pytest
 
@@ -8,11 +9,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QLineEdit, QMenu, QPushButton, QWidget
 
+from ars_magica_manager import form_spec
 from ars_magica_manager.form_spec import DialogField, ListEditor
+from ars_magica_manager.forms import ability
 from ars_magica_manager.gui.forms import FieldsDialog
 from ars_magica_manager.gui.themes import PALETTES
+from ars_magica_manager.handout_layout import Preview
 
 
 @pytest.fixture(scope="module")
@@ -199,6 +203,115 @@ def test_a_list_section_opens_shown_and_removing_it_empties_the_list(
     assert not _row_shown(dialog, "virtues")
     QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
     assert dialog.values["virtues"] == []
+
+
+def test_an_existing_form_draws_as_before(app: QApplication) -> None:
+    fields = ability.ability_fields(None)
+    dialog = _open(app, fields)
+
+    assert _buttons(dialog) == [dialog.cancel, dialog.save]
+    assert dialog.findChildren(QMenu) == []
+    assert list(dialog.rows) == [f.key for f in fields if f.kind != "toggle"]
+    assert all(_row_shown(dialog, f.key) for f in fields if f.show_if is None)
+
+
+def test_add_a_section_stays_leftmost_beside_a_preview(app: QApplication) -> None:
+    def no_preview(_values: dict[str, Any]) -> Preview:
+        raise AssertionError("not drawn")
+
+    dialog = FieldsDialog("New Tradition", _fields(), PALETTES[0], preview=no_preview)
+
+    assert _buttons(dialog)[0] is _add_button(dialog)
+
+
+def test_an_ampersand_in_a_section_s_name_is_listed_as_itself(
+    app: QApplication,
+) -> None:
+    dialog = _open(
+        app,
+        [
+            DialogField("name", "Name", "text", "Keepers"),
+            DialogField("arts", "Arts & Abilities", "text", "", optional=True),
+        ],
+    )
+
+    QTest.mouseClick(_add_button(dialog), Qt.MouseButton.LeftButton)
+    action = dialog.section_menu.actions()[0]
+    dialog.section_menu.close()
+
+    assert action.iconText() == "Arts & Abilities"
+
+
+def test_removing_a_section_leaves_the_fields_it_suggests_alone(
+    app: QApplication,
+) -> None:
+    dialog = _open(
+        app,
+        [
+            DialogField("name", "Name", "text", "Keepers"),
+            DialogField(
+                "founder",
+                "Founder",
+                "text",
+                "Drest",
+                optional=True,
+                fills=lambda values: {"name": f"House of {values['founder']}"},
+            ),
+        ],
+    )
+
+    QTest.mouseClick(_remove_button(dialog, "founder"), Qt.MouseButton.LeftButton)
+    app.processEvents()
+
+    name = dialog.inputs["name"]
+    assert isinstance(name, QLineEdit)
+    assert name.text() == "Keepers"
+
+
+def test_after_removing_a_section_the_keyboard_is_on_add_a_section(
+    app: QApplication,
+) -> None:
+    dialog = _open(app, _fields(founder="Drest"))
+    dialog.activateWindow()
+
+    QTest.mouseClick(_remove_button(dialog, "founder"), Qt.MouseButton.LeftButton)
+    app.processEvents()
+
+    assert dialog.focusWidget() is _add_button(dialog)
+
+
+def test_an_advanced_section_is_offered_only_with_advanced_on(
+    app: QApplication,
+) -> None:
+    fields = form_spec.with_advanced(
+        [
+            DialogField("name", "Name", "text", "Keepers"),
+            DialogField("lore", "Lore", "text", "", optional=True, advanced=True),
+            DialogField("culture", "Culture", "text", "", optional=True),
+        ],
+        "optional-sections-test",
+    )
+    dialog = _open(app, fields)
+
+    assert _menu_labels(dialog, app) == ["Culture"]
+    dialog.set_value(form_spec.ADVANCED, True)
+    assert _menu_labels(dialog, app) == ["Lore", "Culture"]
+
+
+def test_a_section_emptied_by_hand_opens_hidden_next_time(
+    app: QApplication,
+) -> None:
+    dialog = _open(app, _fields(founder="Drest"))
+    founder = dialog.inputs["founder"]
+    assert isinstance(founder, QLineEdit)
+    founder.clear()
+    QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+
+    again = _open(app, _fields(founder=dialog.values["founder"]))
+
+    assert _row_shown(dialog, "founder")
+    assert not _row_shown(again, "founder")
+    assert "Founder" in _menu_labels(again, app)
 
 
 def test_with_every_section_added_add_a_section_hides(app: QApplication) -> None:
