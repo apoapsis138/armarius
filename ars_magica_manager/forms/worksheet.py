@@ -666,9 +666,6 @@ def tradition_details(character: Character, t: TraditionDef) -> str:
 
 
 def _suggested_name(vf: VirtueFlawInstance, names: Mapping[str, VirtueFlawDef]) -> str:
-    """A Virtue or Flaw as a tradition's details list it: with its params
-    where the book names them ("Vow (Pacifism)"), otherwise with what's
-    still to choose ("Puissant (Art)")."""
     if vf.vf_id not in names:
         return vf.vf_id
     if vf.params:
