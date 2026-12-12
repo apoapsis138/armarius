@@ -342,7 +342,6 @@ PROFILES: dict[str, Profile] = {
         },
         virtues=[
             vf_art("Affinity with {art}", "mentem"),
-            "Wealthy",
             "Proud (Minor)",
             "Avaricious (Minor)",
             "Dark Secret",
@@ -364,7 +363,8 @@ PROFILES: dict[str, Profile] = {
             "Animal Ken",
             "Reckless (Major)",
             "Overconfident (Minor)",
-            "Outlaw Leader",
+            # Journeyman is his one Social Status (DE p. 63).
+            "Inspirational",
             "Beloved Rival (Minor)",
         ],
     ),
@@ -389,7 +389,8 @@ PROFILES: dict[str, Profile] = {
             "Living Language: Low German": 2,
             "Profession: Sailor": 1,
         },
-        virtues=["Astrological Magic", "Pious (Minor)", "Lame", "Outsider (Minor)"],
+        # Journeyman is his one Social Status (DE p. 63).
+        virtues=["Astrological Magic", "Pious (Minor)", "Lame", "Social Handicap"],
     ),
     # -- Oculus Septentrionalis --
     "henri_de_tours": P(
@@ -405,7 +406,6 @@ PROFILES: dict[str, Profile] = {
             "Leadership": 2,
         },
         virtues=[
-            "Wealthy",
             _gild("Apple"),
             "Gentle Gift",
             "Ambitious (Major)",
@@ -459,7 +459,6 @@ PROFILES: dict[str, Profile] = {
         },
         virtues=[
             _gild("Apple"),
-            "Wealthy",
             vf_art("Affinity with {art}", "terram"),
             "Proud (Minor)",
             "Restriction",
@@ -499,7 +498,8 @@ PROFILES: dict[str, Profile] = {
             "Well-Traveled",
             "Slothful",
             "Avaricious (Minor)",
-            "Outsider (Minor)",
+            # Redcap is his one Social Status (DE p. 63).
+            "Social Handicap",
             "Poor Hearing",
         ],
     ),
@@ -739,7 +739,8 @@ PROFILES: dict[str, Profile] = {
             "Astrological Magic",
             "Clear Thinker",
             "Reclusive",
-            "Outsider (Minor)",
+            # Master is his one Social Status (DE p. 63).
+            "Social Handicap",
             "Pious (Minor)",
         ],
     ),

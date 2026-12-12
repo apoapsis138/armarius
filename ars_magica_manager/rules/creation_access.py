@@ -24,6 +24,7 @@ from ..models import (
 from ..models.common import AbilityCategory, XpTable
 from . import animal_grogs, grog_aging, schools, xp
 from .creation_character import THE_GIFT
+from .creation_xp import NATIVE
 from .rounding import round_up
 
 # The asterisk rule lives with the scores, which read it (DE p. 157).
@@ -742,7 +743,7 @@ def ability_cap_for(character: Character, age: int | None, ability: str) -> int 
     cap = character_ability_cap(character, age)
     if affinity_multiplier(character.virtues_flaws, ability) > 1:
         cap += AFFINITY_CAP_BONUS
-    if ability and FOREIGN in _ids(character) and local_ability(ability):
+    if ability and FOREIGN in _ids(character) and local_ability(character, ability):
         cap = round_up(cap / 2)
     favoured = savant_ability(character)
     if favoured is not None:
@@ -757,16 +758,28 @@ def ability_cap_for(character: Character, age: int | None, ability: str) -> int 
 
 #: Foreign Upbringing halves (rounding up) the creation caps of Abilities
 #: that depend on the locality: Language, Area Lore, Organization Lore and
-#: the social ones (DE p. 131).
+#: the social ones (DE p. 131). The native tongue and the Order's own lore
+#: go wherever the character goes, so they keep their full cap.
 FOREIGN = "vf_foreign_upbringing"
 _LOCAL_PREFIXES = ("Living Language: ", "Area Lore: ", "Organization Lore: ")
 _LOCAL_SOCIAL = frozenset(
     {"Charm", "Etiquette", "Folk Ken", "Guile", "Intrigue", "Leadership"}
 )
+_ORDER_LORE = "Organization Lore: Order of Hermes"
 
 
-def local_ability(name: str) -> bool:
+def local_ability(character: Character, name: str) -> bool:
+    if name == _ORDER_LORE or name in _native_tongues(character):
+        return False
     return name.startswith(_LOCAL_PREFIXES) or name in _LOCAL_SOCIAL
+
+
+def _native_tongues(character: Character) -> set[str]:
+    return {
+        x.target
+        for x in character.creation_xp
+        if x.step == "childhood" and x.note == NATIVE
+    }
 
 
 #: Savantism: no Ability above 3 at creation but the favoured one, up to 6

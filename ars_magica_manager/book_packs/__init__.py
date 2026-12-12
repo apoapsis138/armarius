@@ -75,6 +75,7 @@ def _finished(key: str, assemble: Callable[..., Builder]) -> Callable[..., Build
         pins.chart(key, b)
         builder.hide_holdings(b.saga)
         builder.settle_stories(b.saga)
+        generated.check_built(key, b)
         return b
 
     return finished
@@ -152,6 +153,7 @@ from . import (  # noqa: F401
     antagonists,
     builder,
     cradle,
+    generated,
     hibernia,
     iceland,
     legends_of_hermes,

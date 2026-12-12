@@ -2272,7 +2272,7 @@ PROFILES: dict[str, Profile] = {
             "Restriction",
             "Pious (Major)",
             "Vow (Minor)",
-            "Infatuation (Minor)",
+            "Humble",
         ],
         native=IRISH,
     ),

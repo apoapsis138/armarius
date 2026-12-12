@@ -2426,7 +2426,8 @@ PROFILES: dict[str, Profile] = {
         virtues=[
             "Summon Animals",
             "Small Frame",
-            "Outsider (Minor)",
+            # Hermetic Magus is her one Social Status (DE p. 63).
+            "Social Handicap",
             "Weakness (Minor)",
         ],
     ),
@@ -2461,7 +2462,8 @@ PROFILES: dict[str, Profile] = {
             ("Divination and Augury", {"method": "soothsaying"}),
             vf_focus("Minor Magical Focus", "healing"),
             "Necessary Condition",
-            "Wanderer",
+            # Rolling Stone carries her wandering: Hermetic Magus is her
+            # one Social Status (DE p. 63).
             "Rolling Stone",
         ],
     ),

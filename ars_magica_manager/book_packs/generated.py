@@ -21,13 +21,13 @@ magus and a printed one are filled the same way."""
 from __future__ import annotations
 
 import random
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from functools import cache
 from typing import Any
 
-from .. import sourcebooks
+from .. import catalog, creation, sourcebooks
 from ..arts import (
     ART_ABBREVIATIONS,
     ART_LOOKUP,
@@ -38,20 +38,32 @@ from ..arts import (
     abbreviation,
     is_form,
 )
-from ..models import FULL, Character, Spell
+from ..models import FULL, Character, CreationXp, Saga, Spell
 from ..models.checked import ordered
 from ..models.definitions import CharacteristicKey
 from ..packs import INFERRED
-from ..rules import creation_access, creation_virtues, warping
+from ..rules import (
+    confidence,
+    creation_access,
+    creation_base,
+    creation_finish,
+    creation_later,
+    creation_magus,
+    creation_virtues,
+    creation_xp,
+    lab,
+    warping,
+)
 from ..rules.creation_character import CHILDHOOD_ENDS
-from ..rules.creation_later import XP_A_YEAR
+from ..rules.creation_later import REDCAP_XP, REDCAP_YEARS
 from ..rules.creation_magus import (
-    APPRENTICESHIP_LEVELS,
-    APPRENTICESHIP_XP,
     APPRENTICESHIP_YEARS,
     CREATION_AURA,
+    GAUNTLET_SPELLS,
     POINTS_A_YEAR,
+    SPELLS_STEP,
 )
+from ..rules.creation_xp import NATIVE, NATIVE_XP
 from ..rules.xp import ABILITY_FACTOR, ability_xp, art_xp, score_from_xp
 from .builder import (
     NAMED_ONLY,
@@ -122,6 +134,8 @@ HOUSE_ABILITIES: dict[str, dict[str, int]] = {
 }
 #: Childhood's 45 xp, after the native language's 75.
 CHILDHOOD = {"Awareness": 15, "Brawl": 15, "Athletics": 15}
+#: A feral child's 75 more in place of a language (Feral Upbringing).
+FERAL_CHILDHOOD = {"Survival": 45, "Hunt": 30}
 #: An apprentice's must-haves, as scores, before the rest of the 240 xp
 #: goes to Arts and the profile's Abilities.
 APPRENTICE_MINIMUMS = {
@@ -182,10 +196,9 @@ SPELL_BOOKS = {"DE", "MoH", "GotF", "HoH:TL", "HoH:S", "HoH:MC", "Covenants"}
 #: leaving the rest at nothing (and the same, gentler, for Abilities).
 ART_SPREAD = 0.6
 ABILITY_SPREAD = 0.8
-#: The highest Art and Ability scores the generator buys, near the best
-#: the Rhine's printed archmagi hold.
+#: The highest Art score the generator buys, near the best the Rhine's
+#: printed archmagi hold. Abilities keep to the creation caps (DE p. 48).
 ART_CAP = 40
-ABILITY_CAP = 10
 MASTERY_ABILITIES = (
     "Fast Casting",
     "Penetration",
@@ -210,14 +223,22 @@ TRIBUNALS = {
 #: The language a book's magi learn their Art in, where it is not Latin.
 HERMETIC_LANGUAGES = {"TSE": "Classical Greek"}
 LATIN = "Dead Language: Latin"
+#: The Major Hermetic Flaws an Ex Miscellanea magus the book gives none
+#: is seeded from: its compulsory Flaw (DE p. 92), none of which bars a
+#: generated magus's spells.
+EX_MISC_FLAWS = (
+    "Restriction",
+    "Necessary Condition",
+    "Short-Ranged Magic",
+    "Weak Spontaneous Magic",
+    "Painful Magic",
+)
 #: An un-Gifted member of House Mercere's Social Status (DE p. 105).
 REDCAP = "Redcap"
 #: How a Living Language's Ability name begins.
 LIVING = "Living Language: "
 RHINE_LORE = "Area Lore: Rhine Tribunal"
 
-#: The Ability types later life (before apprenticeship) may buy.
-_LATER_LIFE = ("General", "Academic", "Martial")
 #: The most copies of Affinity with (Art) or Puissant (Art) a magus holds.
 ART_VIRTUE_COPIES = 2
 
@@ -270,14 +291,14 @@ class _Pool:
     weights: dict[str, float]
     cost: Any  # (name, next score) -> xp
     scores: dict[str, int] = field(default_factory=dict)
-    #: The highest score a step may reach.
-    cap: int = 99
+    #: The highest score a step may reach, by name.
+    cap: Callable[[str], int] = lambda _: 99
 
     def spend(self, xp: float) -> float:
         while True:
             best, best_value, best_cost = None, 0.0, 0.0
             for name, weight in self.weights.items():
-                if weight <= 0 or self.scores.get(name, 0) >= self.cap:
+                if weight <= 0 or self.scores.get(name, 0) >= self.cap(name):
                     continue
                 step = self.cost(name, self.scores.get(name, 0) + 1)
                 if step <= xp and weight / step > best_value:
@@ -368,6 +389,8 @@ def virtues(
     )
     if free is not None:
         entries.insert(2, free)
+    if profile.gifted:
+        _ex_miscellanea(character, entries)
     balance = _balance(character, entries)
     if balance < 0:
         raise ValueError(f"{character.name}'s Virtues outweigh the Flaws")
@@ -386,19 +409,46 @@ def virtues(
         if value in copies or (key == "art" and len(copies) >= ART_VIRTUE_COPIES):
             continue
         entries.append((name, {key: value}))
-        balance -= 1
+        # Not simply one less: the first may be the House's free Virtue.
+        balance = _balance(character, entries)
     return entries
+
+
+def _ex_miscellanea(character: Character, entries: list[Any]) -> None:
+    """An Ex Miscellanea magus's three from the House (DE p. 92): those
+    their tradition names, and failing that a compulsory Major Hermetic
+    Flaw seeded from EX_MISC_FLAWS. Free, so the balance is untouched."""
+    tradition = creation_virtues.house_tradition(_probe(character, entries))
+    if tradition is not None:
+        by_id = catalog.load_virtue_flaw_catalog_by_id()
+        held = {_virtue_flaw(e).vf_id for e in entries}
+        entries.extend(by_id[v].name for v in tradition.virtues if v not in held)
+    missing = creation_virtues.house_benefit(_probe(character, entries)).missing
+    if any(m.startswith("the compulsory") for m in missing):
+        entries.append(random.Random(character.id).choice(EX_MISC_FLAWS))
+
+
+def _probe(character: Character, entries: Sequence[Any]) -> Character:
+    """A stand-in with the character's type, House, traditions and
+    `entries`, for the creation rules to judge before the stats are set."""
+    probe = Character(id="probe", name="probe", type=character.type)
+    probe.hermetic.house = character.hermetic.house
+    probe.traditions = list(character.traditions)
+    probe.virtues_flaws = [_virtue_flaw(e) for e in entries]
+    return probe
 
 
 def _balance(character: Character, entries: Sequence[Any]) -> int:
     """The Virtue points the Flaws still allow (negative: too many)."""
-    probe = Character(id="probe", name="probe", type=character.type)
-    probe.hermetic.house = character.hermetic.house
-    probe.virtues_flaws = [_virtue_flaw(e) for e in entries]
+    probe = _probe(character, entries)
     found = creation_virtues.tally(probe)
     allowed, _ = creation_virtues.virtue_allowance(probe, found.flaw_points)
     if found.flaw_points > creation_virtues.MAX_FLAW_POINTS:
         raise ValueError(f"{character.name} has more than 10 points of Flaws")
+    # One Social Status (DE p. 63): a pack can't judge which fit together.
+    if len(found.social_statuses) != 1:
+        statuses = ", ".join(found.social_statuses) or "none"
+        raise ValueError(f"{character.name} needs one Social Status, not {statuses}")
     return allowed - found.virtue_points
 
 
@@ -423,10 +473,10 @@ def apply(b: Builder, character: Character, profile: Profile) -> None:
     the profile, and say on the sheet that they are inferred. An age the
     book leaves out is the one assumed, and the sheet says so too. An
     un-Gifted Redcap is a companion of House Mercere, not a magus (DE p.
-    46)."""
+    46), and so is a wizard who never swore the Oath (DE p. 85)."""
     if character.type != "magus" or character.detail == FULL:
         return
-    if not profile.gifted:
+    if not (profile.gifted and profile.sworn):
         character.type = "companion"
         # Not a magus, so no voting sigil of the Order's to hold.
         character.hermetic.held_sigils = []
@@ -434,11 +484,163 @@ def apply(b: Builder, character: Character, profile: Profile) -> None:
     block, age = stat_block(character, profile, b.year, b.source)
     assumed = character.background.year_born is None
     b.stats(character, block)
+    character.creation_xp = list(block["creation_xp"])
+    if block["apprenticed_at"] is not None:
+        character.hermetic.age_of_apprenticeship = block["apprenticed_at"]
+        _drop_refused_spells(character)
+    score, points = creation_finish.expected_confidence(character)
+    character.background.confidence_score = score
+    confidence.set_points(character, points)
+    # DE p. 236: a Merinita with no faerie Virtue or Flaw had a Warping
+    # Point from their parens.
+    if character.hermetic.house == "house_merinita" and not (
+        creation_finish.touched_by_the_fay(character)
+    ):
+        warping.set_total(character, max(warping.total_points(character), 1))
     if assumed:
         character.background.year_born = b.year - age
+    age_before_play(b.saga, character)
     character.description.biography = note(
         b.source, age if assumed else None, by_default=profile.age is None
     )
+
+
+def check_built(key: str, b: Builder) -> None:
+    """Refuse a pack any of whose generated characters breaks a creation
+    must, naming the pack, the character and each must."""
+    failures = [
+        f"{key}/{character.id}: {check.step} · {check.label}: {check.detail}"
+        for character in b.saga.characters
+        if character.id in b.sketches
+        for check in creation_base.unmet_musts(_creation_checks(b.saga, character))
+    ]
+    if failures:
+        raise ValueError(
+            "Generated characters break the creation rules:\n" + "\n".join(failures)
+        )
+
+
+def _creation_checks(saga: Saga, character: Character) -> list[creation_base.Check]:
+    probe = deepcopy(character)
+    probe.in_creation = True
+    return creation_base.checks(saga, probe)
+
+
+#: Decrepitude 5: bedridden and dying (DE p. 392). A pack never starts a
+#: saga with one.
+DYING = 5
+#: The seeds a magus's pre-play aging is tried on before the build gives
+#: up on them.
+AGING_SEEDS = 20
+#: The Lab Total of the ritual House Mercere gives a Redcap who starts to
+#: age (DE p. 105).
+REDCAP_RITUAL_TOTAL = 50
+REDCAP_ID = "vf_redcap"
+#: The Lab Total of a ritual bought from a specialist in Creo Corpus.
+SPECIALIST_TOTAL = 60
+
+
+def age_before_play(saga: Saga, character: Character) -> None:
+    """Give a character old enough to age their Longevity Ritual, then roll
+    their pre-play aging honestly (DE pp. 391-392) on a seed of their own;
+    one who reaches Decrepitude 5 ages again on the next seed. An elder
+    their own ritual can't carry on any seed has a specialist's instead
+    (DE p. 261: another magus may make it)."""
+    _longevity_ritual(saga, character)
+    if _aged(saga, character):
+        return
+    if character.aging.longevity_modifier:
+        character.aging.longevity_modifier = lab.longevity_modifier(SPECIALIST_TOTAL)
+        character.aging.longevity_by = "a specialist"
+        if _aged(saga, character):
+            return
+    raise ValueError(
+        f"{character.name} reaches Decrepitude {DYING} on every aging seed"
+    )
+
+
+def _aged(saga: Saga, character: Character) -> bool:
+    """Roll the aging on each seed in turn until one leaves the character
+    short of Decrepitude 5, and keep that one."""
+    for n in range(AGING_SEEDS):
+        trial = deepcopy(character)
+        _roll_aging(saga, trial, random.Random(f"{character.id}:aging:{n}"))
+        if trial.aging.decrepitude < DYING:
+            for f in fields(Character):
+                setattr(character, f.name, getattr(trial, f.name))
+            return True
+    return False
+
+
+def _roll_aging(saga: Saga, character: Character, rng: random.Random) -> None:
+    """creation.pre_play_aging a year at a time, renewing a ritual a Crisis
+    ended before the next Winter's roll and before play (DE p. 261: a new
+    one may be made)."""
+    years = creation_magus.age(saga, character) or 0
+    aging = character.aging
+    ritual, by = aging.longevity_modifier, aging.longevity_by
+    for age in range(creation_magus.aging_age(character), years):
+        aging.longevity_modifier, aging.longevity_by = ritual, by
+        year = saga.current_year
+        saga.current_year = year - years + age + 1
+        try:
+            creation.pre_play_aging(saga, character, rng)
+        finally:
+            saga.current_year = year
+    aging.longevity_modifier, aging.longevity_by = ritual, by
+
+
+def _longevity_ritual(saga: Saga, character: Character) -> None:
+    """A magus's own ritual from their Creo Corpus Lab Total (DE p. 261);
+    a Redcap's from House Mercere (DE p. 105). Only for one who ages."""
+    years = creation_magus.age(saga, character)
+    if years is None or years <= creation_magus.aging_age(character):
+        return
+    if character.type == "magus":
+        total = (
+            character.characteristics.intelligence
+            + lab.ability_score(character, "Magic Theory")[0]
+            + lab.art_score(character, "Creo")[0]
+            + lab.art_score(character, "Corpus")[0]
+            + _aura(saga, character)
+        )
+        character.aging.longevity_modifier = lab.longevity_modifier(max(total, 0))
+        character.aging.longevity_by = character.name
+    elif any(vf.vf_id == REDCAP_ID for vf in character.virtues_flaws):
+        character.aging.longevity_modifier = lab.longevity_modifier(
+            REDCAP_RITUAL_TOTAL, mundane=True
+        )
+        character.aging.longevity_by = "House Mercere"
+
+
+def _aura(saga: Saga, character: Character) -> int:
+    covenant = saga.covenant(character.covenant_id)
+    if covenant is None or not covenant.aura or covenant.aura_realm != "Magic":
+        return 0
+    return covenant.aura
+
+
+def _drop_refused_spells(character: Character) -> None:
+    """Forget each spell the creation rules refuse the finished magus: one
+    past their Lab Total once their Flaws are counted, or one their magic
+    can't learn. Its levels go unspent."""
+    saga = Saga(id="probe", name="probe")
+    refused = set()
+    for entry in character.creation_xp:
+        if entry.step not in (SPELLS_STEP, GAUNTLET_SPELLS):
+            continue
+        spell = catalog.find_spell(saga, entry.target)
+        if spell is None or (
+            creation_magus.spell_assessment(saga, character, spell, entry.xp)[0]
+            == "warn"
+        ):
+            refused.add(entry.target)
+    character.creation_xp = [
+        x for x in character.creation_xp if x.target not in refused
+    ]
+    character.spells_known = [
+        s for s in character.spells_known if s.spell_id not in refused
+    ]
 
 
 def note(
@@ -539,8 +741,6 @@ def stat_block(
     years_past = max(0, age - gauntlet)
     points = years_past * POINTS_A_YEAR
     arts_share, abilities_share, spells_share = profile.shares
-    if not profile.gifted:
-        arts_share, abilities_share, spells_share = 0.0, 1.0, 0.0
 
     local = _local(profile, source)
     ability_weights, specialties = _ability_weights(character, profile, ranked, local)
@@ -553,51 +753,56 @@ def stat_block(
     def art_cost(art: str, score: int) -> float:
         return _art_step(score, _factor(entries, "Affinity with {art}", "art", art))
 
-    native = f"Living Language: {profile.native}"
-    spread = {n: w**ABILITY_SPREAD for n, w in ability_weights.items()}
-    abilities = _Pool(spread, ability_cost, {native: 5}, ABILITY_CAP)
-    for name, xp in CHILDHOOD.items():
-        abilities.scores[name] = max(
-            abilities.scores.get(name, 0), score_from_xp(xp, ABILITY_FACTOR)
-        )
-    later = (start - CHILDHOOD_ENDS) * XP_A_YEAR
-    mundane = _Pool(
-        {
-            n: w
-            for n, w in spread.items()
-            if creation_access.ability_category(n) in _LATER_LIFE
-        },
-        ability_cost,
-        abilities.scores,
-        ABILITY_CAP,
-    )
-    mundane.spend(later)
-    arts = _Pool(
-        {a: w**ART_SPREAD for a, w in art_weights.items()}, art_cost, cap=ART_CAP
-    )
-    spell_levels = _apprenticeship(profile, abilities, arts, local)
-    left = arts.spend(points * arts_share)
-    left = abilities.spend(points * abilities_share + left)
-    spell_levels += points * spells_share + left
+    probe = deepcopy(character)
+    probe.virtues_flaws = [_virtue_flaw(entry) for entry in entries]
 
+    def ability_cap(name: str) -> int:
+        cap = creation_access.ability_cap_for(probe, age, name)
+        return 99 if cap is None else cap
+
+    spread = {n: w**ABILITY_SPREAD for n, w in ability_weights.items()}
+    abilities = _Pool(spread, ability_cost, {}, ability_cap)
+    record = _before_apprenticeship(probe, profile, age, start, abilities)
+    arts = _Pool(
+        {a: w**ART_SPREAD for a, w in art_weights.items()},
+        art_cost,
+        cap=lambda _: ART_CAP,
+    )
     chars = characteristics(profile, greats)
-    spells = (
-        _spells(
+    spells: list[tuple[Spell, int, tuple[str, ...]]] = []
+    if profile.gifted:
+        before = dict(abilities.scores)
+        _apprenticeship(abilities, arts, local, creation_magus.xp_budget(probe))
+        record += _spent("apprenticeship", abilities, before)
+        record += _spent("apprenticeship", arts, {})
+        before, arts_before = dict(abilities.scores), dict(arts.scores)
+        magus = _Pool(
+            {n: w for n, w in spread.items() if creation_magus.allowed(probe, n)},
+            ability_cost,
+            abilities.scores,
+            ability_cap,
+        )
+        left = arts.spend(points * arts_share)
+        left = magus.spend(points * abilities_share + left)
+        record += _spent("gauntlet", abilities, before)
+        record += _spent("gauntlet", arts, arts_before)
+        gauntlet_xp = sum(x.xp for x in record if x.step == "gauntlet")
+        spells = _spells(
             rng,
             arts.scores,
             art_weights,
             chars["intelligence"],
             abilities.scores,
-            spell_levels,
+            creation_magus.level_budget(probe) + points * spells_share + left,
             years_past,
             source,
         )
-        if profile.gifted
-        else []
-    )
+        spells, spell_record = _spell_steps(
+            spells, creation_magus.level_budget(probe), points - gauntlet_xp
+        )
+        record += spell_record
     block: StatBlock = {
         "characteristics": chars,
-        "confidence": (1 + min(2, years_past // 40), 3 + 2 * min(2, years_past // 40)),
         "virtues_flaws": entries,
         "abilities": [
             (name, score, specialties.get(name, local.specialty(name)))
@@ -610,28 +815,110 @@ def stat_block(
         "reputations": dict(profile.reputations),
         "spells": [(s.name, _arts(s), s.level, mastery) for s, mastery, _ in spells],
         "masteries": {s.name: list(found) for s, _, found in spells if found},
+        "creation_xp": record,
+        "apprenticed_at": start if profile.gifted else None,
         **_aging(age, profile.gifted, gauntlet),
     }
     return block, age
 
 
-def _apprenticeship(
-    profile: Profile, abilities: _Pool, arts: _Pool, local: _Local
-) -> float:
-    """Spend apprenticeship's 240 xp, the must-have Abilities first, and
-    return the spell levels it gives (none to an un-Gifted Redcap, whose
-    xp all goes on Abilities)."""
-    if not profile.gifted:
-        abilities.spend(APPRENTICESHIP_XP)
-        return 0.0
-    xp = float(APPRENTICESHIP_XP)
+def _before_apprenticeship(
+    probe: Character, profile: Profile, age: int, start: int, abilities: _Pool
+) -> list[CreationXp]:
+    """Childhood and later life, bought into `abilities`, as the worksheet
+    records them. An un-Gifted Redcap's later life runs to `age`."""
+    native = f"{LIVING}{profile.native}"
+    record: list[CreationXp] = []
+    childhood = dict(CHILDHOOD)
+    if creation_xp.feral(probe):
+        # A feral child has no language; later life teaches one (DE p. 129).
+        childhood |= FERAL_CHILDHOOD
+        abilities.weights[native] = 3.0
+    else:
+        abilities.scores[native] = score_from_xp(NATIVE_XP, ABILITY_FACTOR)
+        record.append(CreationXp("childhood", native, NATIVE_XP, NATIVE))
+    for name, xp in childhood.items():
+        abilities.scores[name] = score_from_xp(xp, ABILITY_FACTOR)
+        record.append(CreationXp("childhood", name, xp))
+    each = creation_later.xp_a_year(probe)
+    if profile.gifted:
+        later = (start - CHILDHOOD_ENDS) * each
+    else:
+        # DE p. 105: a Redcap's first 15 years are 300 xp, then the
+        # companion's later life (DE p. 49).
+        years = max(0, age - CHILDHOOD_ENDS)
+        trained = min(years, REDCAP_YEARS)
+        later = (years - trained) * each + trained * REDCAP_XP // REDCAP_YEARS
+    before = dict(abilities.scores)
+    # What the rules let later life buy (a Redcap's Arcane Abilities too).
+    _Pool(
+        {
+            n: w
+            for n, w in abilities.weights.items()
+            if creation_access.may_learn(probe, n)
+            or creation_access.gift_opens(probe, n)
+        },
+        abilities.cost,
+        abilities.scores,
+        abilities.cap,
+    ).spend(later)
+    return record + _spent("later_life", abilities, before)
+
+
+def _apprenticeship(abilities: _Pool, arts: _Pool, local: _Local, budget: int) -> None:
+    """Spend apprenticeship's xp, the must-have Abilities first."""
+    xp = float(budget)
     for name, score in APPRENTICE_MINIMUMS.items():
         name = local.name(name)
         while abilities.scores.get(name, 0) < score:
             xp -= abilities.cost(name, abilities.scores.get(name, 0) + 1)
             abilities.scores[name] = abilities.scores.get(name, 0) + 1
     arts.spend(xp)
-    return float(APPRENTICESHIP_LEVELS)
+
+
+def _spent(step: str, pool: _Pool, before: Mapping[str, int]) -> list[CreationXp]:
+    """The worksheet's record of what `pool` bought since `before`: the xp
+    spent (rounded down, so a step never shows more than its budget) and,
+    under an Affinity, the larger xp the score holds."""
+    found = []
+    for name, score in pool.scores.items():
+        start = before.get(name, 0)
+        if score <= start:
+            continue
+        levels = range(start + 1, score + 1)
+        spent = sum(pool.cost(name, s) for s in levels)
+        held = sum(
+            _art_step(s) if name in ARTS else _ability_step(name, s) for s in levels
+        )
+        xp = int(spent)
+        found.append(
+            CreationXp(step, name, xp, applied=None if held == xp else int(held))
+        )
+    return found
+
+
+def _spell_steps(
+    spells: list[tuple[Spell, int, tuple[str, ...]]],
+    room: int,
+    gauntlet_levels: float,
+) -> tuple[list[tuple[Spell, int, tuple[str, ...]]], list[CreationXp]]:
+    """Split the spells between apprenticeship's `room` levels (the largest
+    that fit first) and the points past Gauntlet; a spell neither has room
+    for is dropped, the smallest first. The worksheet names each by id."""
+    steps: dict[str, str] = {}
+    for spell, _, _ in sorted(spells, key=lambda s: -(s[0].level or 0)):
+        if (spell.level or 0) <= room:
+            steps[spell.id] = SPELLS_STEP
+            room -= spell.level or 0
+    later = sorted(
+        (s for s in spells if s[0].id not in steps), key=lambda s: s[0].level or 0
+    )
+    for spell, _, _ in later:
+        if (spell.level or 0) <= gauntlet_levels:
+            steps[spell.id] = GAUNTLET_SPELLS
+            gauntlet_levels -= spell.level or 0
+    kept = [s for s in spells if s[0].id in steps]
+    return kept, [CreationXp(steps[s.id], s.id, s.level or 0) for s, _, _ in kept]
 
 
 def _aging(age: int, gifted: bool, gauntlet: int) -> dict[str, Any]:

@@ -28804,7 +28804,7 @@
     "hidden_entries": {},
     "rule_options": {},
     "who_rolls": "app",
-    "puissant_limits": "as_ruled",
+    "puissant_limits": "counts",
     "traditions_off": [],
     "season_plans": [],
     "keep_season_records": true,

@@ -68,6 +68,26 @@ ADVISED: tuple[tuple[str, int], ...] = (
     ("Magic Theory", 3),
 )
 SPELLS_STEP = "apprenticeship_spells"
+#: The specialty a magus gives the language they learnt the Art in.
+HERMETIC_USAGE = "Hermetic usage"
+
+
+def minimum_level(character: Character, name: str) -> int:
+    """The learned score that counts toward a REQUIRED minimum. Latin's is
+    met by the language the magus learnt the Art in, where that is not
+    Latin: Classical Greek in the Theban Tribunal (The Sundered Eagle p.
+    29), marked by its Hermetic usage specialty."""
+    level = learned_level(character, name)
+    if name != LATIN:
+        return level
+    return max(
+        [level]
+        + [
+            learned_level(character, a.name)
+            for a in character.abilities
+            if a.specialty == HERMETIC_USAGE
+        ]
+    )
 
 
 def _parens(character: Character) -> int:
@@ -383,8 +403,8 @@ def _model_checks(
     found += [
         _check(
             f"{name.removeprefix('Dead Language: ')} at least {least} by Gauntlet",
-            learned_level(character, name) >= least,
-            f"{learned_level(character, name)}",
+            minimum_level(character, name) >= least,
+            f"{minimum_level(character, name)}",
             MINIMUMS_SOURCE,
             advice=True,
         )
@@ -397,7 +417,7 @@ def _gauntlet_minimums(character: Character) -> list[Check]:
     """The Abilities a magus must have at Gauntlet, and those advised."""
     found: list[Check] = []
     for name, least in REQUIRED:
-        level = learned_level(character, name)
+        level = minimum_level(character, name)
         found.append(
             _check(
                 f"{name.removeprefix('Dead Language: ')} at least {least}",

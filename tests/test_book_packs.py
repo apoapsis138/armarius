@@ -21,7 +21,7 @@ from ars_magica_manager.forms import creation as creation_forms
 from ars_magica_manager.models import Character, Neighbour, Saga, season_order
 from ars_magica_manager.models.common import split_secrets
 from ars_magica_manager.rules import creation_access as access
-from ars_magica_manager.rules import creation_virtues
+from ars_magica_manager.rules import creation_virtues, creation_xp
 from ars_magica_manager.rules.creation_character import (
     HERMETIC_MAGUS,
     STANDS_FOR,
@@ -645,10 +645,6 @@ _ESSENTIALS_EXCUSED: dict[tuple[str, str], tuple[set[str], str]] = {
         {"Hermetic Magus", "Parma Magica"},
         "TtA p. 74, an apprentice",
     ),
-    ("levant", "Arash"): (
-        {"Hermetic Magus", "a House"},
-        "B&S: he refused the Oath of Hermes",
-    ),
 }
 
 
@@ -679,7 +675,10 @@ def _missing_essentials(character: Character) -> set[str]:
     missing: set[str] = set()
     ids = {vf.vf_id for vf in character.virtues_flaws}
     names = {a.name: score_from_xp(a.xp, ABILITY_FACTOR) for a in character.abilities}
-    if not any(n.startswith(LIVING) and s >= NATIVE_SCORE for n, s in names.items()):
+    # A feral child learns no language in childhood (DE p. 129).
+    if not creation_xp.feral(character) and not any(
+        n.startswith(LIVING) and s >= NATIVE_SCORE for n, s in names.items()
+    ):
         missing.add("a native language at 5")
     t = creation_virtues.tally(character)
     if not t.social_statuses:

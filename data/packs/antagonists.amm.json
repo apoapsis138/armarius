@@ -17515,7 +17515,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sight_of_the_molting_magus",
@@ -17523,7 +17523,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_whispers_through_the_black_gate",
@@ -17531,7 +17531,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_whole_from_the_part",
@@ -17539,7 +17539,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_tangle_of_wood_and_thorns",
@@ -17547,7 +17547,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_ear_for_distant_voices",
@@ -17555,7 +17555,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_summoning_the_distant_image",
@@ -17563,7 +17563,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_aura_of_beguiling_appearance",
@@ -17571,7 +17571,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_disguise_of_the_transformed_image",
@@ -17579,7 +17579,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_by_his_works",
@@ -17587,7 +17587,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_words_of_the_unbroken_silence",
@@ -17595,7 +17595,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_good_witness",
@@ -17603,7 +17603,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_frosty_breath_of_the_spoken_lie",
@@ -17611,7 +17611,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_posing_the_silent_question",
@@ -17630,7 +17630,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_thoughts_within_babble",
@@ -17638,7 +17638,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_aura_of_rightful_authority",
@@ -17646,7 +17646,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_trust_me",
@@ -17654,7 +17654,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_invisible_sling_of_vilano",
@@ -17662,7 +17662,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_bitter_taste_of_betrayal",
@@ -17670,7 +17670,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_sense_of_the_lingering_magic",
@@ -17678,7 +17678,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "saga_maintaining_the_demanding_spell_20",
@@ -17686,7 +17686,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [
@@ -18367,7 +18367,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_gift_of_the_bear_s_fortitude",
@@ -18381,7 +18381,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_grip_of_the_choking_hand",
@@ -18405,7 +18405,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_invocation_of_weariness",
@@ -18419,7 +18419,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_endurance_of_the_berserkers_duration_diameter",
@@ -18433,7 +18433,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wizard_s_leap",
@@ -18447,7 +18447,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_crystal_dart",
@@ -18461,7 +18461,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_pit_of_the_gaping_earth",
@@ -18475,7 +18475,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_stone_to_falling_dust",
@@ -18489,7 +18489,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_invisible_sling_of_vilano",
@@ -18503,7 +18503,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_ominous_evitation_of_the_weighty_stone",
@@ -18517,7 +18517,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_trackless_step",
@@ -18531,7 +18531,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_unseen_porter",
@@ -18545,7 +18545,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [
@@ -24040,6 +24040,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24080,6 +24081,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24120,6 +24122,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24160,6 +24163,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24200,6 +24204,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24240,6 +24245,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24280,6 +24286,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24320,6 +24327,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24360,6 +24368,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24400,6 +24409,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24440,6 +24450,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24480,6 +24491,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24520,6 +24532,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24560,6 +24573,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24600,6 +24614,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24640,6 +24655,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24680,6 +24696,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24720,6 +24737,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -24760,6 +24778,7 @@
         "text_kind": "",
         "technique": "",
         "form": "",
+        "requisites": "",
         "effect_rdt": "",
         "device_type": "",
         "shape_material": "",
@@ -25032,6 +25051,7 @@
           "dexterity": -1,
           "quickness": 5
         },
+        "cunning": false,
         "base_soak": 0,
         "magic_resistance": 0,
         "wounds": {
@@ -39205,7 +39225,7 @@
     "hidden_entries": {},
     "rule_options": {},
     "who_rolls": "app",
-    "puissant_limits": "as_ruled",
+    "puissant_limits": "counts",
     "traditions_off": [],
     "season_plans": [],
     "keep_season_records": true,

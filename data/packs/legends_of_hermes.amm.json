@@ -12325,7 +12325,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_shape_of_the_creeping_ivy",
@@ -12333,7 +12333,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_conjure_the_sturdy_vine",
@@ -12341,7 +12341,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_giant_s_beanstalk",
@@ -12349,7 +12349,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_chokeweed_incantation",
@@ -12357,7 +12357,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_trap_of_the_entwining_vines",
@@ -12365,7 +12365,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_wall_of_thorns",
@@ -12373,7 +12373,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_envenomed_thorns",
@@ -12381,7 +12381,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_intuition_of_the_forest",
@@ -12389,7 +12389,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_piercing_shaft_of_wood",
@@ -12408,7 +12408,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_transformation_of_the_thorny_staff",
@@ -12427,7 +12427,7 @@
               }
             ],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_coils_of_the_entangling_plants",
@@ -12435,7 +12435,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_free_the_crawling_vine",
@@ -12443,7 +12443,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_lord_of_the_trees",
@@ -12451,7 +12451,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_the_treacherous_spear",
@@ -12459,7 +12459,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           },
           {
             "spell_id": "spell_free_the_striding_tree",
@@ -12467,7 +12467,7 @@
             "mastery_xp": 0,
             "mastery_abilities": [],
             "favourite": false,
-            "in_focus": false
+            "focus": "never"
           }
         ],
         "invented_spells": [
@@ -27884,7 +27884,7 @@
     "hidden_entries": {},
     "rule_options": {},
     "who_rolls": "app",
-    "puissant_limits": "as_ruled",
+    "puissant_limits": "counts",
     "traditions_off": [],
     "season_plans": [],
     "keep_season_records": true,

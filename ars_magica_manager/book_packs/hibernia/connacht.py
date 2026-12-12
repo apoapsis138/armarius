@@ -2097,7 +2097,8 @@ PROFILES: dict[str, Profile] = {
         },
         virtues=[
             vf_art("Affinity with {art}", "ignem"),
-            "Mercenary Captain",
+            # A magus holds one Social Status (DE p. 63): Hermetic Magus.
+            "Inspirational",
             "Overconfident (Minor)",
             "Wrathful (Minor)",
         ],
@@ -2154,7 +2155,8 @@ PROFILES: dict[str, Profile] = {
         virtues=[
             "Educated (Bardic)",
             "Weak Magic",
-            "Outcast",
+            # Hermetic Magus is his one Social Status (DE p. 63).
+            "Social Handicap",
         ],
         age=35,
         native=IRISH_TONGUE,
