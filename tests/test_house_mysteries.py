@@ -172,21 +172,6 @@ def test_faerie_magic_stands_in_for_magic_theory_and_raises_the_vis_limit():
     assert lab_virtues.faerie_vis_limit(_magus(), saga=None) == 0
 
 
-def test_faerie_work_is_experimenting_or_a_faerie_parameter():
-    plain = SeasonPlan("m", 1220, "Spring", lab_seasons.INVENT)
-    assert not lab_seasons._faerie_work(None, plain)
-    plain.experimenting = True
-    assert lab_seasons._faerie_work(None, plain)
-    designed = SeasonPlan(
-        "m",
-        1220,
-        "Spring",
-        lab_seasons.INVENT,
-        design=SpellDesign(key="k", duration="Year + 1"),
-    )
-    assert lab_seasons._faerie_work(None, designed)
-
-
 # -- Secret Name -----------------------------------------------------------------
 
 

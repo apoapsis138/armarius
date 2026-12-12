@@ -235,6 +235,22 @@ def test_the_lab_plan_form_offers_only_the_magus_s_own_options():
     )
 
 
+def test_a_magus_with_faerie_magic_ticks_which_lab_work_draws_on_it():
+    """DE p. 238: the storyguide says which work uses Faerie Magic."""
+    saga = _saga()
+    magus, lab = saga.characters[0], saga.laboratories[0]
+    keys = {f.key for f in LabPlanForm(saga, magus, lab, "Spring", 1220, None).fields()}
+    assert "faerie" not in keys
+    magus.virtues_flaws = [_vf("vf_faerie_magic")]
+    magus.abilities.append(Ability("Faerie Magic", xp=ability_xp(2)))
+    form = LabPlanForm(saga, magus, lab, "Spring", 1220, None)
+    tick = next(f for f in form.fields() if f.key == "faerie")
+    assert (tick.kind, tick.value) == ("check", False)
+    values = {"activity": lab_seasons.EXTRACT, "faerie": True}
+    assert form.plan_of(values).faerie
+    assert not form.plan_of({"activity": lab_seasons.EXTRACT}).faerie
+
+
 def test_lab_planning_has_no_typed_die_or_horoscope_die():
     """Every lab roll is asked for at Advance Season, Roll for me or I'll
     roll it: the plan keeps no die typed ahead."""

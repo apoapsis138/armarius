@@ -1085,8 +1085,8 @@ class LabPlanForm:
         ]
 
     def _theory_fields(self, plan: SeasonPlan | None) -> list[DialogField]:
-        """The Magical Focus, the Magic Theory Specialty and Chthonic Magic,
-        for the magus who has them."""
+        """The Magical Focus, the Magic Theory Specialty, Chthonic Magic and
+        Faerie Magic, for the magus who has them."""
         found: list[DialogField] = []
         if casting_virtues.has_focus(self.magus):
             found.append(self._focus_field(plan))
@@ -1112,6 +1112,19 @@ class LabPlanForm:
                     hint="Chthonic Magic stands in for Magic Theory, and adds to the "
                     "pawns of Infernal vis they may use (RoP: The Infernal p. "
                     "123).",
+                )
+            )
+        if lab_virtues.faerie_magic(self.magus):
+            found.append(
+                DialogField(
+                    "faerie",
+                    "Faerie work (Faerie Magic)",
+                    "check",
+                    bool(plan and plan.faerie),
+                    show_if=_chosen,
+                    hint="Faerie Magic stands in for Magic Theory when "
+                    "experimenting, using faerie vis or working magic tied to "
+                    "Faerie (DE p. 238).",
                 )
             )
         return found
@@ -1632,6 +1645,7 @@ class LabPlanForm:
             focus_by_arts=values.get("focus") == FOCUS_BY_ARTS,
             theory_specialty=bool(values.get("specialty")),
             chthonic=bool(values.get("chthonic")),
+            faerie=bool(values.get("faerie")),
             other_modifier=values.get("other_modifier") or 0,
             project_stage=values.get("project_stage") or "",
             potent=bool(values.get("potent")),

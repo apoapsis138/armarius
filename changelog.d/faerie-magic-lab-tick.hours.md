@@ -1,0 +1,1 @@
+**The storyguide says when Faerie Magic helps lab work.** A magus with Faerie Magic gets a Faerie work tick on the lab form. Ticked, Faerie Magic stands in for Magic Theory when it is higher, for experimenting, faerie vis or Faerie-realm magic. The app no longer guesses from the work itself, so tick it on seasons already planned.
