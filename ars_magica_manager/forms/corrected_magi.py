@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from .. import corrected_magi
-from ..commands import Answer, Confirm, Form, notes
+from ..commands import Answer, Confirm, Form, Then, notes
 from ..corrected_magi import Corrected
 from ..form_spec import DialogField
 from ..markup import escape
@@ -73,11 +73,31 @@ def _ticked(offered: Sequence[Corrected], values: dict[str, Any]) -> list[Correc
     return [o for o in offered if values.get(MAGUS_KEY + o.character.id)]
 
 
-def _converted(chosen: Sequence[Corrected]) -> list[str]:
-    return notes(
-        f"Converted {', '.join(escape(o.character.name) for o in chosen)}."
-        if chosen
-        else ""
+def _convert(saga: Saga, chosen: Sequence[Corrected]) -> Then:
+    """Convert `chosen`, then ask whether to keep the old copies."""
+    old = corrected_magi.replace(saga, chosen)
+    count = _plural(len(old), "old copy").replace("copys", "copies")
+    converted = f"Converted {_plural(len(chosen), 'NPC')}."
+
+    def delete() -> list[str]:
+        corrected_magi.drop(saga, old)
+        return notes(f"{converted} Deleted the {count}.")
+
+    def keep() -> list[str]:
+        return notes(f"{converted} Kept the {count} under Unassigned Characters.")
+
+    them = "it" if len(old) == 1 else "them"
+    return Then(
+        Confirm(
+            f"Keep the {count}? {'It is' if len(old) == 1 else 'They are'} kept "
+            f"as “Name (before correction)”, unassigned. You can delete {them} "
+            "now, or keep them to compare.",
+            delete,
+            yes_label=f"Delete {them}",
+            title=TITLE,
+            others=(Answer(f"Keep {them}", keep, safe=True),),
+            default=f"Keep {them}",
+        )
     )
 
 
@@ -90,11 +110,9 @@ def pick_form(saga: Saga, offered: Sequence[Corrected]) -> Form:
             "converted. The rest keep the copy you have."
         )
 
-    def apply(values: dict[str, Any]) -> list[str]:
+    def apply(values: dict[str, Any]) -> Then | list[str]:
         chosen = _ticked(offered, values)
-        if chosen:
-            corrected_magi.replace(saga, chosen)
-        return _converted(chosen)
+        return _convert(saga, chosen) if chosen else []
 
     return Form(
         TITLE,
@@ -110,9 +128,8 @@ def pick_form(saga: Saga, offered: Sequence[Corrected]) -> Form:
 def offer(saga: Saga, offered: Sequence[Corrected]) -> Confirm:
     """The offer for `saga`'s `offered` copies (corrected_magi.offered)."""
 
-    def convert_all() -> list[str]:
-        corrected_magi.replace(saga, offered)
-        return _converted(offered)
+    def convert_all() -> Then:
+        return _convert(saga, offered)
 
     def dont_ask() -> list[str]:
         corrected_magi.decline(saga)

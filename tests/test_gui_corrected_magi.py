@@ -25,6 +25,7 @@ from ars_magica_manager.models import Saga
 RHINE_TITLE = "Guardians of the Forests: The Rhine Tribunal"
 PICK = "Pick who to convert"
 DONT_ASK = "Don't ask again"
+KEEP = "Keep them"
 
 
 @pytest.fixture(scope="module")
@@ -90,13 +91,35 @@ def test_the_offer_asks_to_convert_all_or_pick_saying_how_many(saga: Saga):
     assert [b.text() for b in dialog.others] == [DONT_ASK, PICK]
 
 
-def test_convert_all_converts_every_old_magus(saga: Saga):
-    for _ in _open(saga, "Convert all"):
+def test_convert_all_converts_every_old_magus_and_keeps_the_old_copies(saga: Saga):
+    for _ in _open(saga, "Convert all", KEEP):
         pass
     by_name = _by_name(saga)
     assert by_name["Murion"].creation_xp and by_name["Caprea"].creation_xp
     assert "Murion (before correction)" in by_name
     assert storage.load_saga(saga.id).corrected_magi_answered == corrected_magi.OFFER
+
+
+def test_after_converting_it_asks_whether_to_keep_the_old_copies(saga: Saga):
+    shown: list[ConfirmDialog] = []
+
+    def look(dialog: ConfirmDialog) -> int:
+        shown.append(dialog)
+        return 0
+
+    for _ in _open(saga, "Convert all", look):
+        pass
+    assert shown[0].question.startswith("Keep the 2 old copies?")
+    assert [b.text() for b in shown[0].others] == [KEEP]
+    assert "Murion (before correction)" in _by_name(saga)
+
+
+def test_delete_them_removes_the_old_copies(saga: Saga):
+    for _ in _open(saga, "Convert all", "Delete them"):
+        pass
+    by_name = _by_name(saga)
+    assert by_name["Murion"].creation_xp
+    assert not any(n.endswith(corrected_magi.BEFORE) for n in by_name)
 
 
 def test_pick_lists_the_magi_under_their_book_with_select_all(saga: Saga):
@@ -125,7 +148,7 @@ def test_pick_lists_the_magi_under_their_book_with_select_all(saga: Saga):
 
 
 def test_convert_selected_converts_only_the_ticked_magus(saga: Saga):
-    for _ in _open(saga, PICK, {_murion_key(saga): True}):
+    for _ in _open(saga, PICK, {_murion_key(saga): True}, KEEP):
         pass
     by_name = _by_name(saga)
     assert by_name["Murion"].creation_xp

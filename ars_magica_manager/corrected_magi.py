@@ -89,15 +89,22 @@ def decline(saga: Saga) -> None:
     saga.corrected_magi_answered = OFFER
 
 
-def replace(saga: Saga, chosen: Sequence[Corrected]) -> None:
+def replace(saga: Saga, chosen: Sequence[Corrected]) -> list[Character]:
     """Swap each chosen copy for the corrected magus, keeping the old copy
-    aside, and mark the offer answered (the caller saves the saga)."""
-    for corrected in chosen:
-        _replace(saga, corrected)
+    aside, and mark the offer answered (the caller saves the saga). The
+    old copies kept."""
+    old = [_replace(saga, corrected) for corrected in chosen]
     decline(saga)
+    return old
 
 
-def _replace(saga: Saga, corrected: Corrected) -> None:
+def drop(saga: Saga, old: Sequence[Character]) -> None:
+    """Delete the `old` copies a replace kept: nothing names them."""
+    gone = {c.id for c in old}
+    saga.characters = [c for c in saga.characters if c.id not in gone]
+
+
+def _replace(saga: Saga, corrected: Corrected) -> Character:
     record = corrected.character
     old = copy.deepcopy(record)
     pack_saga = Saga.from_dict(corrected.pack["saga"])
@@ -118,3 +125,4 @@ def _replace(saga: Saga, corrected: Corrected) -> None:
     old.background.everyone_plays = False
     old.hermetic.held_sigils = []
     saga.characters.append(old)
+    return old
