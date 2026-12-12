@@ -304,6 +304,11 @@ FRAGMENTS = ROOT / "changelog.d"
 NOT_FRAGMENTS = {"README.md", "template.md.jinja"}
 #: A fragment: "<slug>.<feature type>.md", the slug in lowercase words.
 _FRAGMENT_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.([a-z]+)\.md$")
+_ISSUE_REFERENCE = re.compile(
+    r"(?<![\w#])#[0-9]+\b"
+    r"|(?<![\w./-])[A-Za-z0-9-]+/[A-Za-z0-9_.-]+#[0-9]+\b"
+    r"|https?://[^\s<>()]+/issues/[0-9]+\b"
+)
 #: The most words a fragment may have: one entry, not an essay.
 MOST_WORDS = 60
 
@@ -346,6 +351,36 @@ def test_every_fragment_is_one_short_entry_for_a_known_feature():
         _check_fragment(path)
 
 
+@pytest.mark.parametrize(
+    "reference",
+    [
+        "(#123)",
+        "#123",
+        "owner/repo#123",
+        "[the report](https://github.com/owner/repo/issues/123)",
+    ],
+)
+def test_a_fragment_cannot_name_an_issue(tmp_path: Path, reference: str):
+    path = tmp_path / "a-fix.fundamenta.md"
+    path.write_text(
+        f"**A fix.** Thanks for reporting it {reference}.\n", encoding="utf-8"
+    )
+
+    with pytest.raises(AssertionError, match=r"a-fix\.fundamenta\.md: .*issue"):
+        _check_fragment(path)
+
+
+def test_a_fragment_can_thank_a_reporter_and_use_ordinary_numbers(tmp_path: Path):
+    path = tmp_path / "a-fix.fundamenta.md"
+    path.write_text(
+        "**A fix.** Thanks to @reporter. See page 123, No. 3, "
+        "and the [heading](https://example.com/guide#123) `# 123` for item#123.\n",
+        encoding="utf-8",
+    )
+
+    _check_fragment(path)
+
+
 def _check_fragment(path: Path) -> None:
     match = _FRAGMENT_NAME.match(path.name)
     assert match, f"{path.name}: name it <slug>.<feature>.md"
@@ -361,6 +396,7 @@ def _check_fragment(path: Path) -> None:
     assert text.endswith((".", ")", "?", "!")), f"{path.name}: end with a full stop"
     words = len(text.split())
     assert words <= MOST_WORDS, f"{path.name}: {words} words, at most {MOST_WORDS}"
+    assert not _ISSUE_REFERENCE.search(text), f"{path.name}: no issue numbers or links"
 
 
 def _release_notes():
