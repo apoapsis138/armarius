@@ -316,15 +316,20 @@ FOCUS_TICK_HINT = (
 )
 
 
-def focus_tick(show_if: Callable[[dict[str, Any]], bool]) -> DialogField:
+def focus_tick(
+    show_if: Callable[[dict[str, Any]], bool],
+    *,
+    key: str = "in_focus",
+    label: str = FOCUS_TICK_LABEL,
+) -> DialogField:
     """The "Within my Focus" tick a cast offers a caster with a Magical
-    Focus (DE p. 94): Cast a Spell, a fight's turn, Cast in a Lacuna and
-    Dream Working build it here, so its words are one. It shows while
-    `show_if` says the cast asks: a Spontaneous spell, or a known spell
-    whose answer depends on the target."""
+    Focus (DE p. 94): every cast place builds it here, so its words are
+    one. It shows while `show_if` says the cast asks: a Spontaneous spell,
+    or a known spell whose answer depends on the target. A form asking
+    more than one caster gives each tick its own `key` and `label`."""
     return DialogField(
-        "in_focus",
-        FOCUS_TICK_LABEL,
+        key,
+        label,
         "check",
         False,
         hint=FOCUS_TICK_HINT,

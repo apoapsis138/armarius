@@ -17,7 +17,7 @@ from .. import dice_text, roll_record, scene_aura, table_rolls
 from .. import entered_dice as entering
 from ..catalog import find_spell
 from ..commands import Command, Form, Refuse, notes
-from ..form_spec import DialogField, pairs
+from ..form_spec import DialogField, focus_tick, pairs
 from ..markup import escape
 from ..models import Character, KnownSpell, Saga, Spell
 from ..rules import casting, dice, magical_focus, penetration
@@ -68,8 +68,22 @@ def _targets(saga: Saga, magus: Character) -> list[tuple[str, str]]:
     ]
 
 
+def _chosen(
+    saga: Saga, magus: Character, values: dict[str, Any]
+) -> tuple[KnownSpell, Spell] | None:
+    return next(
+        (p for p in known_tunnels(saga, magus) if p[1].id == values.get("tunnel")),
+        None,
+    )
+
+
 def tunnel_fields(saga: Saga, magus: Character) -> list[DialogField]:
     tunnels = known_tunnels(saga, magus)
+
+    def asked(values: dict[str, Any]) -> bool:
+        pair = _chosen(saga, magus, values)
+        return pair is not None and magical_focus.asks(magus, pair[0])
+
     return [
         DialogField(
             "tunnel",
@@ -78,7 +92,9 @@ def tunnel_fields(saga: Saga, magus: Character) -> list[DialogField]:
             tunnels[0][1].id if tunnels else None,
             options=[(escape(spell.name), spell.id) for _, spell in tunnels],
             required=True,
+            fills=lambda _values: {"in_focus": False},
         ),
+        focus_tick(asked),
         DialogField(
             "level",
             "Level cast",
@@ -181,12 +197,14 @@ def _bonus(saga: Saga, magus: Character, values: dict[str, Any]) -> tuple[int, s
     return int(found.total), words
 
 
-def _score(saga: Saga, magus: Character, known: KnownSpell, spell: Spell) -> Breakdown:
+def _score(
+    saga: Saga, magus: Character, known: KnownSpell, spell: Spell, in_focus: bool
+) -> Breakdown:
     return casting.spell_casting_score_in(
         scene_aura.roll_context(saga, magus),
         spell,
         mastery=known.mastery_score,
-        focus=magical_focus.counts(known),
+        focus=magical_focus.counts(known, in_focus),
     )
 
 
@@ -209,10 +227,7 @@ def _penetration_words(score: Breakdown, bonus: int, level: int, tone: str) -> s
 
 def tunnel_live(saga: Saga, magus: Character) -> Callable[[dict[str, Any]], str]:
     def live(values: dict[str, Any]) -> str:
-        pair = next(
-            (p for p in known_tunnels(saga, magus) if p[1].id == values.get("tunnel")),
-            None,
-        )
+        pair = _chosen(saga, magus, values)
         if pair is None:
             return "Choose the tunnel spell."
         known, spell = pair
@@ -220,7 +235,7 @@ def tunnel_live(saga: Saga, magus: Character) -> Callable[[dict[str, Any]], str]
         level = values.get("level") or 0
         aegis = None if values.get("token") else values.get("aegis")
         bonus, bonus_words = _bonus(saga, magus, values)
-        score = _score(saga, magus, known, spell)
+        score = _score(saga, magus, known, spell, bool(values.get("in_focus")))
         resistance, whose = _resistance(saga, values, "Vim")
         need = _die_to_beat(score, level, bonus, max(resistance, aegis or 0))
         limit = hp.tunnel_limit(tunnel, level)
@@ -256,7 +271,7 @@ def tunnel_live(saga: Saga, magus: Character) -> Callable[[dict[str, Any]], str]
             k, s = spells[index]
             if s.level is None:
                 continue
-            through = _score(saga, magus, k, s)
+            through = _score(saga, magus, k, s, in_focus=False)
             against, _ = _resistance(saga, values, s.form)
             short = _die_to_beat(through, s.level, bonus, max(against, aegis or 0))
             tone = "$text-success" if short <= 0 else "$text-warning"
@@ -287,17 +302,14 @@ def cast(
 ) -> list[str]:
     """Cast rolls the tunnel's stress die once: whether it opens. The
     spells cast through it are each rolled at the table."""
-    pair = next(
-        (p for p in known_tunnels(saga, magus) if p[1].id == values.get("tunnel")),
-        None,
-    )
+    pair = _chosen(saga, magus, values)
     if pair is None:
         return ["Choose the tunnel spell."]
     known, spell = pair
     level = values.get("level") or 0
     aegis = None if values.get("token") else values.get("aegis")
     bonus, _ = _bonus(saga, magus, values)
-    found = _score(saga, magus, known, spell)
+    found = _score(saga, magus, known, spell, bool(values.get("in_focus")))
     score = int(found.total)
     dice.rolling(rng, spell.name)
     die = dice.stress_die(rng, saga=saga)

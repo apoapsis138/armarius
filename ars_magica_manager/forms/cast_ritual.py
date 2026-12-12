@@ -53,7 +53,7 @@ from .. import entered_dice as entering
 from .. import spells as spl
 from ..commands import Command, Form, Refuse, Then, notes
 from ..dice_text import die_text
-from ..form_spec import DialogField
+from ..form_spec import DialogField, focus_tick
 from ..markup import escape
 from ..models import (
     Book,
@@ -115,6 +115,8 @@ VIGIL_PARTS = [
     ("Takes part", TAKES_PART),
     ("Casts the Vigil", CASTS),
 ]
+CASTER_VIGIL_FOCUS = "vigil_in_focus"
+VIGIL_FOCUS_LABEL = "Vigil within caster's Focus"
 
 
 # -- who casts what --
@@ -285,6 +287,24 @@ def vigil_key(magus_id: str) -> str:
     return f"vigil_{magus_id}"
 
 
+def vigil_focus_key(magus_id: str) -> str:
+    """The form's "Within my Focus" tick for that member's Wizard's Vigil."""
+    return f"vigil_in_focus_{magus_id}"
+
+
+def _vigil_asks(saga: Saga, magus: Character | None) -> bool:
+    if magus is None:
+        return False
+    found = vigil_rules.vigil_known(saga, magus)
+    return found is not None and magical_focus.asks(magus, found[0])
+
+
+def _vigil_ticked(values: dict[str, Any], magus: Character) -> bool:
+    if magus.id == values.get("caster"):
+        return bool(values.get(CASTER_VIGIL_FOCUS))
+    return bool(values.get(vigil_focus_key(magus.id)))
+
+
 def _vigil_magi(saga: Saga) -> list[Character]:
     """Who may be in a Wizard's Vigil from here: those whose Arts are
     opened, and whom whoever sits here may change (their Fatigue, Warping
@@ -337,6 +357,35 @@ def _vigil_fields(saga: Saga, fills: Any) -> list[DialogField]:
     def ticked(values: dict[str, Any]) -> bool:
         return bool(values.get(VIGIL))
 
+    def caster_asked(values: dict[str, Any]) -> bool:
+        return (
+            ticked(values)
+            and bool(values.get(CASTER_CASTS))
+            and _vigil_asks(saga, saga.character(values.get("caster")))
+        )
+
+    def member_rows(magus: Character) -> list[DialogField]:
+        def part(values: dict[str, Any]) -> bool:
+            return ticked(values) and values.get("caster") != magus.id
+
+        row = DialogField(
+            vigil_key(magus.id),
+            escape(magus.name),
+            "select",
+            NOT_IN,
+            options=list(VIGIL_PARTS),
+            show_if=part,
+            fills=fills,
+        )
+        if not _vigil_asks(saga, magus):
+            return [row]
+        tick = focus_tick(
+            lambda values: part(values) and values.get(vigil_key(magus.id)) == CASTS,
+            key=vigil_focus_key(magus.id),
+            label=VIGIL_FOCUS_LABEL,
+        )
+        return [row, tick]
+
     return [
         DialogField(
             VIGIL,
@@ -356,20 +405,8 @@ def _vigil_fields(saga: Saga, fills: Any) -> list[DialogField]:
             show_if=ticked,
             fills=fills,
         ),
-        *(
-            DialogField(
-                vigil_key(magus.id),
-                escape(magus.name),
-                "select",
-                NOT_IN,
-                options=list(VIGIL_PARTS),
-                show_if=lambda values, magus_id=magus.id: (
-                    ticked(values) and values.get("caster") != magus_id
-                ),
-                fills=fills,
-            )
-            for magus in _vigil_magi(saga)
-        ),
+        focus_tick(caster_asked, key=CASTER_VIGIL_FOCUS, label=VIGIL_FOCUS_LABEL),
+        *(row for magus in _vigil_magi(saga) for row in member_rows(magus)),
     ]
 
 
@@ -453,7 +490,18 @@ def _spell_fields(
                 ),
             ),
         ]
-    return spell_fields
+
+    def asked(values: dict[str, Any]) -> bool:
+        if _from_tablet(values):
+            return False
+        choice = _chosen(saga, values)
+        return (
+            choice.magus is not None
+            and choice.known is not None
+            and magical_focus.asks(choice.magus, choice.known)
+        )
+
+    return [*spell_fields, focus_tick(asked)]
 
 
 def _aegis_covenants(saga: Saga) -> list[Covenant]:
@@ -621,6 +669,7 @@ def fields(
             **_suggested(saga, values),
             EXTRA_FORM: 0,
             EXTRA_TECHNIQUE: 0,
+            "in_focus": False,
             **aim(values),
         }
 
@@ -645,6 +694,7 @@ def fields(
             "aura": aura,
             "aura_realm": realm,
             AEGIS_COVENANT: protected or magus.covenant_id,
+            CASTER_VIGIL_FOCUS: False,
         }
 
     def known_shown(values: dict[str, Any]) -> bool:
@@ -829,6 +879,7 @@ class _Terms(NamedTuple):
     aura_realm: str
     calm: bool
     aura_kind: str = ""
+    in_focus: bool = False
 
 
 def _terms(saga: Saga, values: dict[str, Any]) -> _Terms:
@@ -836,7 +887,9 @@ def _terms(saga: Saga, values: dict[str, Any]) -> _Terms:
     realm = values.get("aura_realm") or realms.HERMETIC
     magus = saga.character(values.get("caster"))
     kind = realms.kind_of_aura(saga, magus, aura, realm) if magus else ""
-    return _Terms(aura, realm, bool(values.get("calm")), kind)
+    return _Terms(
+        aura, realm, bool(values.get("calm")), kind, bool(values.get("in_focus"))
+    )
 
 
 def _paid(saga: Saga, choice: _Choice, values: dict[str, Any]) -> dict[str, int]:
@@ -926,7 +979,7 @@ def _score(
         mastery=choice.known.mastery_score,
         requisites=list(spell.requisites),
         mastery_abilities=casting.mastery_counts(choice.known.mastery_abilities),
-        focus=magical_focus.counts(choice.known),
+        focus=magical_focus.counts(choice.known, terms.in_focus),
         vis_pawns=extra,
     )
 
@@ -1027,6 +1080,7 @@ def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> _Rolled:
                     aura=terms.aura,
                     aura_realm=terms.aura_realm,
                     aura_kind=terms.aura_kind,
+                    in_focus=_vigil_ticked(values, member),
                 )
             )
         if vigil_rules.effective_level(vigils, spell) < vigil_rules.needed(spell.level):
@@ -1072,7 +1126,7 @@ def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> _Rolled:
             members=members,
             requisites=spell.requisites,
             mastery_abilities=casting.mastery_counts(known.mastery_abilities),
-            focus=magical_focus.counts(known),
+            focus=magical_focus.counts(known, terms.in_focus),
             vis_pawns=extra,
         ),
     )

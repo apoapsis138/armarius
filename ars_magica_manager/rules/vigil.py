@@ -126,13 +126,15 @@ def roll(
     aura: int = 0,
     aura_realm: str = realms.HERMETIC,
     aura_kind: str = "",
+    in_focus: bool = False,
 ) -> VigilRoll:
     """Cast the magus's Wizard's Vigil in the aura (of the kind `aura_kind`:
     an aligned Magic aura counts again, RoP: Magic p. 16): a simple die when
     the Ritual is cast calmly, a stress die with its botch dice when not; a
     mastered Vigil always takes a stress die, with no botch dice when calm
     (DE p. 225). A botch costs no Fatigue and casts nothing, as for any
-    Formulaic spell."""
+    Formulaic spell. `in_focus` is its caster's "Vigil within caster's Focus"
+    tick, read for a Vigil whose Focus answer depends on the target (DE p. 94)."""
     breakdown = casting.spell_casting_score_in(
         RollContext(
             roller=magus,
@@ -143,7 +145,7 @@ def roll(
         ),
         spell,
         mastery=known.mastery_score,
-        focus=magical_focus.counts(known),
+        focus=magical_focus.counts(known, in_focus),
     )
     dice.rolling(rng, whose(magus.name, VIGIL))
     die = casting.casting_die(

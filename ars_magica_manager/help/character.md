@@ -859,6 +859,12 @@ them as a term of their own, and the result and the Diary say how many
 were extra. Choosing another Ritual or caster clears them. A Casting
 Tablet takes none.
 
+For a magus with a Magical Focus, a Ritual whose Focus depends on the
+target has **Within my Focus** below it, unticked to start: tick it when
+this casting is inside the Focus, and its lowest applicable Art counts
+again (DE p. 94). Choosing another Ritual clears it; a Casting Tablet
+never asks.
+
 The line under the form gives the Casting Total before the die, the level,
 the botch dice and the pawns. A Ritual always rolls a stress die, with
 botch dice for its vis and the aura, and none for a mastered Ritual cast
@@ -910,7 +916,10 @@ and one more for every five levels of the Ritual, the caster among them,
 and at least one of them casts Wizard's Vigil, a General spell set to a
 level on their Known Spells (DE p. 370). The line under the form gives the
 level the caster rolls against: the Ritual's level shared by the members,
-rounded up.
+rounded up. A member who casts the Vigil, with a Magical Focus and their
+Wizard's Vigil set to depend on the target, has **Vigil within caster's
+Focus** just below their row: tick it when their Vigil is inside their
+Focus (DE p. 94).
 
 **Cast** rolls each Vigil first, a Formulaic spell with its own Fatigue: a
 simple die when cast calmly, a stress die with botch dice when not. A
@@ -1682,11 +1691,11 @@ five things and writes it in their Diary.
   Imaginem + 5 x Parma Magica + the aura, or 3 less with Parma stretched
   over body and spirit as two (p. 103). A botch gains real Warping Points,
   and Twilight is real, timed in the waking world (p. 106). With a Magical
-  Focus, a Spontaneous spell has **Within my Focus**: tick it when the
-  spell is inside the Focus, and the lower of its Technique and Imaginem
-  counts again (DE p. 94). While they
-  dream, **Enter or Leave a State** beside Health's buttons keeps their Fatigue
-  penalty off their totals (see [Virtues in a state](help:virtue-states)).
+  Focus, a Spontaneous spell, or a known spell whose Focus depends on the
+  target, has **Within my Focus**: tick it when the spell is inside the
+  Focus, and the lower of its Technique and Imaginem counts again (DE p.
+  94). While they dream, **Enter or Leave a State** beside Health's buttons
+  keeps their Fatigue penalty off their totals (see [Virtues in a state](help:virtue-states)).
 - **The dreamer notices travelers**: Perception + Awareness + a stress die
   against 9 (p. 105). This roll and the next are the dreamer's, whoever's
   dream it is. So the form asks for the **Dreamer**, usually someone else.
@@ -3523,9 +3532,12 @@ that Art (DE p. 94).
   halves the total after the die. A printed sheet and the Markdown export
   mark such a total with a † and a footnote naming the rule.
 - **Never**: no cast counts it.
-- **Depends on the target**: [Cast a Spell](help:cast-spell) asks each
-  time with **Within my Focus**, unticked to start. Other casts, and the
-  spell's score on the sheet, count it outside the Focus.
+- **Depends on the target**: [Cast a Spell](help:cast-spell) and the
+  cast at the table, Cast a Ritual, Open a Tunnel, a cast in a lacuna or
+  a dream ask each time with **Within my Focus**, unticked to start. The
+  Vigil asks each casting member with **Vigil within caster's Focus**,
+  just below their row. A fight's turn, and the spell's score on the
+  sheet, count it outside the Focus.
 
 A spell the magus learns starts at Depends on the target when its
 Technique, Form or a requisite is among the Arts the Focus's entry
@@ -3812,6 +3824,11 @@ It works out a Wizard's War tunnel (Hermetic Projects pp. 78-81; DE pp.
   Parma, True Faith, an office or relic, as in a fight or at the Table), or
   a Parma Magica typed, and any Aegis they shelter in.
 
+With a Magical Focus, a tunnel whose Focus depends on the target has
+**Within my Focus** below it: tick it when the tunnel is inside the Focus
+(DE p. 94). The spells listed as fitting through count outside it, since
+each is cast at the table, which asks then.
+
 The inspector gives the Penetration multiplier, 1 + the connection + the
 sympathies (DE p. 219), applied to Penetration with Puissant counted
 (DE p. 105). It gives the tunnel's Penetration against the
@@ -3853,7 +3870,8 @@ Hermetic Casting Score (p. 58). Subtle gestures and quiet words (-7), or
 neither (-15), keep witnesses from seeing a magus at work.
 
 A magus with a Magical Focus also has **Within my Focus** for a
-Spontaneous spell: tick it when the spell is inside the Focus, and its
+Spontaneous spell, or a known spell whose Focus depends on the target:
+tick it when the spell is inside the Focus, and its
 lowest Art counts again in the Casting Score (DE p. 94).
 
 Cast ceremonially, a spell adds Artes Liberales + Philosophiae and its
