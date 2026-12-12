@@ -262,8 +262,6 @@ def first_choice(spec: DialogField, current: Any, values: dict[str, Any]) -> Any
 
 
 def _counted(spec: DialogField, values: dict[str, Any]) -> bool:
-    """Whether a field counts for the form's current values: an Advanced
-    row only with Advanced on, and only while its `show_if` allows."""
     if spec.advanced and not values.get(ADVANCED):
         return False
     return spec.show_if is None or bool(spec.show_if(values))

@@ -1,8 +1,3 @@
-"""Optional sections on a desktop form (FieldsDialog): a field marked
-optional hides until it holds a value or is added with Add a section…,
-at the left of the buttons; an added one has a × that blanks and hides it
-again. A form with no optional field is drawn as it always was."""
-
 from __future__ import annotations
 
 import os

@@ -340,7 +340,7 @@ class FieldsDialog(FormWindow):
         self.column.addLayout(under)
         self.save.clicked.connect(self.try_save)
         self.finish()
-        if self.removers:
+        if self.has_sections:
             self.buttons_row.insertWidget(0, self.add_section)
         if preview is not None:
             self.preview_button = QPushButton("Preview")
@@ -480,9 +480,8 @@ class FieldsDialog(FormWindow):
             self.inputs[spec.key] = widget
 
     def _start_sections(self, fields: list[DialogField]) -> None:
-        """The optional sections shown (form_spec.shown), each one's ×, and
-        Add a section…, put by the buttons only when there is a section."""
         self.added = form_spec.opened_sections(fields)
+        self.has_sections = any(spec.optional for spec in fields)
         self.removers: dict[str, QPushButton] = {}
         self.section_menu = QMenu(self)
         self.add_section = QPushButton("Add a section…")
@@ -491,7 +490,6 @@ class FieldsDialog(FormWindow):
         self.add_section.clicked.connect(lambda _checked=False: self._offer_sections())
 
     def _removable(self, spec: DialogField, shown: QWidget) -> QWidget:
-        """An optional section's field with its × at the right."""
         cell = QWidget()
         row = QHBoxLayout(cell)
         row.setContentsMargins(0, 0, 0, 0)
@@ -511,7 +509,6 @@ class FieldsDialog(FormWindow):
         return cell
 
     def _offer_sections(self) -> None:
-        """Add a section…'s menu: the optional sections not shown yet."""
         current = form_spec.current_values(self._readable(), self.read)
         self.section_menu.clear()
         for spec in form_spec.addable(self.fields, current, self.added):
@@ -728,7 +725,7 @@ class FieldsDialog(FormWindow):
             if label.parentWidget() is not None:
                 label.setVisible(visible)  # a roster has none
             widget.setVisible(visible)
-        if self.removers:
+        if self.has_sections:
             more = form_spec.addable(self.fields, current, self.added)
             self.add_section.setVisible(bool(more))
         self._mark_letters()
