@@ -21495,7 +21495,7 @@
       "name": "Gather the Essence of the Beast",
       "technique": "Rego",
       "form": "Vim",
-      "level": null,
+      "level": 15,
       "requisites": [],
       "range": "Touch",
       "duration": "Momentary",
