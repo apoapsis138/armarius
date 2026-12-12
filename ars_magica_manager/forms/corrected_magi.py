@@ -14,7 +14,7 @@ from .. import corrected_magi
 from ..commands import Answer, Confirm, Form, Then, notes
 from ..corrected_magi import Corrected
 from ..form_spec import DialogField
-from ..markup import escape
+from ..markup import escape, plural
 from ..models import Saga
 
 TITLE = "Newer versions of the NPCs in your saga pack"
@@ -34,10 +34,6 @@ WARNING = (
 )
 
 
-def _plural(count: int, word: str) -> str:
-    return f"{count} {word}{'' if count == 1 else 's'}"
-
-
 def _books(offered: Sequence[Corrected]) -> dict[str, list[Corrected]]:
     books: dict[str, list[Corrected]] = {}
     for corrected in offered:
@@ -50,7 +46,9 @@ def _fields(offered: Sequence[Corrected]) -> list[DialogField]:
     for place, (book, magi) in enumerate(_books(offered).items()):
         keys = [MAGUS_KEY + o.character.id for o in magi]
         select = SELECT_KEY + str(place)
-        fields.append(DialogField(f"book-{place}", "", "info", f"[b]{escape(book)}[/]"))
+        fields.append(
+            DialogField(f"book-{place}", "", "info", f"[b]{escape(book)}[/]", rich=True)
+        )
         fields.append(
             DialogField(
                 select,
@@ -76,8 +74,8 @@ def _ticked(offered: Sequence[Corrected], values: dict[str, Any]) -> list[Correc
 def _convert(saga: Saga, chosen: Sequence[Corrected]) -> Then:
     """Convert `chosen`, then ask whether to keep the old copies."""
     old = corrected_magi.replace(saga, chosen)
-    count = _plural(len(old), "old copy").replace("copys", "copies")
-    converted = f"Converted {_plural(len(chosen), 'NPC')}."
+    count = f"{len(old)} old {'copy' if len(old) == 1 else 'copies'}"
+    converted = f"Converted {plural(len(chosen), 'NPC')}."
 
     def delete() -> list[str]:
         corrected_magi.drop(saga, old)
@@ -91,7 +89,7 @@ def _convert(saga: Saga, chosen: Sequence[Corrected]) -> Then:
         Confirm(
             f"Keep the {count}? {'It is' if len(old) == 1 else 'They are'} kept "
             f"as “Name (before correction)”, unassigned. You can delete {them} "
-            "now, or keep them to compare.",
+            f"now, or keep {them} to compare.",
             delete,
             yes_label=f"Delete {them}",
             title=TITLE,
@@ -139,7 +137,7 @@ def offer(saga: Saga, offered: Sequence[Corrected]) -> Confirm:
     count = "There is 1 NPC" if one else f"There are {len(offered)} NPCs"
     question = (
         f"{WARNING}\n\n{count} from "
-        f"{_plural(len(_books(offered)), 'book')} that {'isn' if one else 'aren'}'t current. "
+        f"{plural(len(_books(offered)), 'book')} that {'isn' if one else 'aren'}'t current. "
         "Do you want to convert all, or pick who to convert?"
     )
     return Confirm(

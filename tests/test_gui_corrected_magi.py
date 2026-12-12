@@ -13,12 +13,15 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QLabel
 
 from ars_magica_manager import corrected_magi, packs, storage, transfer
+from ars_magica_manager.form_spec import DialogField
 from ars_magica_manager.forms.corrected_magi import MAGUS_KEY, SELECT_KEY, TITLE
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import ConfirmDialog, FieldsDialog
+from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import Saga
 
@@ -175,3 +178,23 @@ def test_dont_ask_again_converts_nothing_and_stops_the_offer(saga: Saga):
     assert not any(c.name.endswith(corrected_magi.BEFORE) for c in saved.characters)
     for _, asked in _open(saga):
         assert asked == []
+
+
+def test_an_info_field_draws_markup_only_when_it_asks(app: QApplication):
+    dialog = FieldsDialog(
+        "Test",
+        [
+            DialogField("plain", "", "info", "[dim]as typed[/]"),
+            DialogField("rich", "", "info", "[b]Bold[/]", rich=True),
+        ],
+        PALETTES[0],
+    )
+    formats = [
+        (label.text(), label.textFormat())
+        for label in dialog.findChildren(QLabel)
+        if "typed" in label.text() or "Bold" in label.text()
+    ]
+    assert [f for t, f in formats if t == "as typed"] != [Qt.TextFormat.RichText]
+    assert [t for t, _ in formats if "typed" in t] == ["as typed"]
+    assert [f for t, f in formats if "Bold" in t] == [Qt.TextFormat.RichText]
+    dialog.close()

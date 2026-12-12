@@ -562,7 +562,7 @@ class FieldsDialog(FormWindow):
         if spec.kind == "info":
             words = _shown_text(spec.value)
             shown = text(plain(words), self.p["foreground"], serif(VALUE), wrap=True)
-            if plain(words) != words.replace("\\[", "["):
+            if spec.rich:
                 shown.setTextFormat(Qt.TextFormat.RichText)
                 shown.setText(to_html(words, self.p))
             return shown
