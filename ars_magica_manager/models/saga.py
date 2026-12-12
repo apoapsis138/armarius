@@ -616,6 +616,10 @@ class Saga:
     #: The app version that last saved this saga (storage.save_saga sets it;
     #: "" for a save older than versioning), for upgrading old saves later.
     app_version: str = ""
+    #: The corrected magi offer (corrected_magi.py) the troupe has
+    #: answered, by Replace or Don't ask again: its OFFER number, 0 for
+    #: none, so a later correction can ask again.
+    corrected_magi_answered: int = 0
     #: Who last saved the saga (storage.save_saga sets it, from
     #: storage.saved_by): a signed-in player's name, else "" for the
     #: storyguide. Shown when another copy picks up the change.

@@ -42,7 +42,7 @@ from ..models import FULL, Character, CreationXp, Saga, Spell
 from ..models.checked import ordered
 from ..models.definitions import CharacteristicKey
 from ..models.mystery_cults import CATALOG_LORE_PREFIX
-from ..packs import INFERRED
+from ..packs import INFERRED, NO_STAT_BLOCK
 from ..rules import (
     confidence,
     creation_access,
@@ -678,7 +678,7 @@ def note(
     assumed age is either the pack's reading of the magus's rank and
     standing, or, where the book gives nothing to go on, DEFAULT_AGE."""
     words = (
-        f"{sourcebooks.title_of(source)} prints no stat block for this magus. "
+        f"{sourcebooks.title_of(source)}{NO_STAT_BLOCK}"
         f"{INFERRED} The storyguide may change them freely."
     )
     if assumed_age is not None and by_default:

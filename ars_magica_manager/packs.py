@@ -500,6 +500,8 @@ def _is_place(neighbour: dict[str, Any]) -> bool:
 #: prints no stat block for, whose stats the pack generated
 #: (book_packs.generated): {character id: the character as a sketch}.
 GENERATED = "generated"
+#: What a generated magus's Biography says after the book's title.
+NO_STAT_BLOCK = " prints no stat block for this magus. "
 #: What a generated magus's sheet and the import form say of the stats.
 INFERRED = (
     "These stats are not an official write-up: they are inferred from the "
