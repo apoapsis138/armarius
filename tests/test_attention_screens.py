@@ -5,14 +5,12 @@ from __future__ import annotations
 
 import os
 
-import pytest
 from test_attention import _saga
 
 from ars_magica_manager.models import STORY_EVENT, CovenantDiaryEntry
 
 
 def test_the_desktop_seasons_page_has_a_needs_you_chapter():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication
 

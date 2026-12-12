@@ -9,9 +9,6 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-
-pytest.importorskip("PySide6")
-
 from gui_steps import answering, buttons, click, section_buttons
 from PySide6.QtWidgets import QApplication, QDialog, QPushButton, QWidget
 from sagas import _sample_saga_with_covenant

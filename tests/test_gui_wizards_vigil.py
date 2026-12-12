@@ -4,9 +4,6 @@ Known Spells button, the Vigil tick and a choice for each member."""
 from __future__ import annotations
 
 import pytest
-
-pytest.importorskip("PySide6")
-
 from gui_steps import answering, section_buttons
 from PySide6.QtWidgets import QApplication
 

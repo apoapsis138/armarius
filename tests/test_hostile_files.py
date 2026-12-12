@@ -661,5 +661,7 @@ def test_json_just_over_the_depth_limit_is_refused_and_at_it_is_read():
 
 
 def test_every_shipped_pack_is_well_within_the_depth_limit():
-    for path in packs.SHIPPED_DIR.glob(f"*{transfer.SUFFIX}"):
-        transfer.read(path)  # refused if it nested past MAX_DEPTH
+    shipped = list(packs.SHIPPED_DIR.glob(f"*{transfer.SUFFIX}"))
+    assert shipped
+    for path in shipped:
+        assert transfer.read(path)  # refused if it nested past MAX_DEPTH

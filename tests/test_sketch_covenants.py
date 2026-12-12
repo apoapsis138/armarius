@@ -196,7 +196,6 @@ def test_promoting_a_sketch_covenant_starts_its_creation():
     ],
 )
 def test_the_desktop_draws_a_sketch_covenant_on_one_chapter(detail, chapters):
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication
 

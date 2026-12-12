@@ -275,7 +275,6 @@ def test_starting_from_a_spell_clears_the_guideline():
 
 
 def test_the_desktop_guideline_fills_the_design():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication, QLineEdit
 

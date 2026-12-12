@@ -8,9 +8,6 @@ from __future__ import annotations
 import importlib
 
 import pytest
-
-pytest.importorskip("PySide6")
-
 from support import PAGE_MEMORY
 
 #: Each memory as its module holds it before any test runs.

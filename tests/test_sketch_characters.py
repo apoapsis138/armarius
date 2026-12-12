@@ -174,7 +174,6 @@ def test_promoting_a_sketch_to_full_starts_its_creation():
     ],
 )
 def test_the_desktop_sheet_has_the_chapters_of_its_level(detail, chapters):
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication
 

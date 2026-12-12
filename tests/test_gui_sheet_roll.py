@@ -11,9 +11,6 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-
-pytest.importorskip("PySide6")
-
 from gui_steps import answering, section_buttons
 from PySide6.QtCore import QModelIndex, Qt
 from PySide6.QtGui import QFontMetrics

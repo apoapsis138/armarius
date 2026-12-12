@@ -11,9 +11,6 @@ import statistics
 from collections.abc import Callable
 
 import pytest
-
-pytest.importorskip("PySide6")
-
 from PySide6.QtCore import QPoint, QPointF, QRectF
 from PySide6.QtGui import (
     QColor,

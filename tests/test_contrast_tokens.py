@@ -7,13 +7,10 @@ checked here with no change to this file."""
 
 from __future__ import annotations
 
-import pytest
-
-pytest.importorskip("PySide6")
-
 import math
 from pathlib import Path
 
+import pytest
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 

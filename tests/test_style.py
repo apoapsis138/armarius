@@ -4,8 +4,6 @@ import os
 import subprocess
 import sys
 
-import pytest
-
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
@@ -174,7 +172,6 @@ def test_every_theme_has_a_light_and_a_dark_palette_in_the_core():
 
 
 def test_every_page_piece_paints():
-    pytest.importorskip("PySide6")
     from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
     from ars_magica_manager.gui.style import frame, gilding, ornaments, paper, pieces

@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import os
 
-import pytest
 from test_seasons import everything_saga
 
 from ars_magica_manager.forms import activity as activity_forms
@@ -16,7 +15,6 @@ from ars_magica_manager.rules import activity_groups as groups
 
 
 def test_the_desktop_picker_has_the_same_filters_headings_and_recent():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication
 

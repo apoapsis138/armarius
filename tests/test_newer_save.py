@@ -123,7 +123,6 @@ def test_the_note_names_both_versions():
 
 
 def test_the_desktop_warns_on_opening_a_newer_save():
-    pytest.importorskip("PySide6")
     import os
 
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
