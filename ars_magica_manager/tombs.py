@@ -50,7 +50,7 @@ from .references import Fact
 from .rules import dice
 from .rules import egyptian_tombs as et
 from .rules.derived import carried_load, encumbrance
-from .rules.lab import ability_score
+from .rules.scores import effective_ability
 from .rules.sites import whole_number
 from .sections import (
     TOMB_CURSES_SECTION,
@@ -1119,9 +1119,9 @@ def roll_score(character: Character, roll: str) -> tuple[int, str]:
     value = getattr(character.characteristics, name)
     parts = [f"{name.capitalize()} {value}"]
     if ability:
-        score, bonus = ability_score(character, ability)
-        value += score + bonus
-        parts.append(f"{ability} {score + bonus}")
+        score = effective_ability(character, ability)
+        value += score
+        parts.append(f"{ability} {score}")
     words = " + ".join(parts)
     if less:
         load = encumbrance(

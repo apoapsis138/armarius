@@ -20,6 +20,7 @@ from ars_magica_manager.models.common import AuraRealm
 from ars_magica_manager.models.conflicts import Wounds
 from ars_magica_manager.rules import fight as rules
 from ars_magica_manager.rules import roll_engine
+from ars_magica_manager.rules.roll_engine import RollContext
 
 
 def _clumsy() -> Condition:
@@ -72,7 +73,7 @@ def _figure(
 ) -> float:
     fighter = rules.units(saga, fight)[who].vanguard
     inputs = rules.FigureInputs(label, written, takes_penalty, applies_to)
-    context = rules.fighter_context(saga, fight, fighter)
+    context = RollContext[Combatant](roller=fighter.combatant, saga=saga)
     return roll_engine.run(rules.FIGHTER_FIGURE, context, inputs).total
 
 
@@ -104,7 +105,9 @@ def test_a_typed_figure_lists_its_penalties_and_conditions() -> None:
     inputs = rules.FigureInputs("Attack", 9, True, "combat_attack")
 
     found = roll_engine.run(
-        rules.FIGHTER_FIGURE, rules.fighter_context(saga, fight, fighter), inputs
+        rules.FIGHTER_FIGURE,
+        RollContext[Combatant](roller=fighter.combatant, saga=saga),
+        inputs,
     )
 
     labels = [line.label for line in found.lines]

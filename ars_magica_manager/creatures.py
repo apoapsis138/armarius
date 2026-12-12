@@ -12,9 +12,12 @@ kind of Character; the rules here are plain functions."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from . import record_links, storage, viewing
 from .models import BodyVis, Creature, CreaturePower, Saga
-from .rules import derived, realms, scores
+from .rules import derived, realms, roll_engine, scores
+from .rules.breakdown import Breakdown, Line
 
 #: What the Bestiary calls a creature with no realm.
 MUNDANE = "Mundane"
@@ -67,6 +70,49 @@ def penetration_ability(creature: Creature, power: CreaturePower) -> int:
     )
 
 
+@dataclass(frozen=True)
+class PenetrationInputs:
+    power: CreaturePower
+    aura: int = 0
+    aura_realm: str = ""
+
+
+def _might_terms(creature: Creature, inputs: PenetrationInputs) -> list[Line]:
+    return [
+        Line("Might", creature.might),
+        Line("Might Point cost", -5 * inputs.power.might_cost),
+    ]
+
+
+def _ability_terms(creature: Creature, inputs: PenetrationInputs) -> list[Line]:
+    lines = [Line("Penetration", penetration_ability(creature, inputs.power))]
+    if inputs.power.penetration_bonus:
+        lines.append(Line("Penetration bonus", inputs.power.penetration_bonus))
+    return lines
+
+
+def _aura_terms(creature: Creature, inputs: PenetrationInputs) -> list[Line]:
+    """The aura's modifier for the creature's realm where the power is
+    used (no roll is made, so it applies directly; DE p. 412)."""
+    if not (inputs.aura and inputs.aura_realm and has_might(creature)):
+        return []
+    modifier = realms.aura_modifier(creature.realm, inputs.aura_realm, inputs.aura)
+    return [Line("aura", modifier)] if modifier else []
+
+
+PENETRATION = roll_engine.RollKind[PenetrationInputs, Creature](
+    "Penetration", sources=(_might_terms, _ability_terms, _aura_terms)
+)
+
+
+def penetration_breakdown(
+    creature: Creature, power: CreaturePower, *, aura: int = 0, aura_realm: str = ""
+) -> Breakdown:
+    return roll_engine.run(
+        PENETRATION, creature, PenetrationInputs(power, aura, aura_realm)
+    )
+
+
 def penetration(
     creature: Creature, power: CreaturePower, *, aura: int = 0, aura_realm: str = ""
 ) -> int:
@@ -76,18 +122,8 @@ def penetration(
     it is used (no roll is made, so it applies directly; DE p. 412). It
     may be zero or less, when the power affects only what has no Magic
     Resistance. The Bestiary shows it without an aura."""
-    modifier = (
-        realms.aura_modifier(creature.realm, aura_realm, aura)
-        if aura and aura_realm and has_might(creature)
-        else 0
-    )
-    return (
-        creature.might
-        - 5 * power.might_cost
-        + penetration_ability(creature, power)
-        + power.penetration_bonus
-        + modifier
-    )
+    found = penetration_breakdown(creature, power, aura=aura, aura_realm=aura_realm)
+    return int(found.total)
 
 
 def wound_ranges(creature: Creature) -> list[tuple[str, int, int | None]]:

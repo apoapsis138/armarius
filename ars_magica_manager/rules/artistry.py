@@ -73,7 +73,13 @@ from dataclasses import dataclass
 from ..models import ArtworkPlan, Character, Saga, ScoredTrait
 from . import confidence, derived, realms
 from .rounding import round_down, round_up
-from .scores import ability_score, effective_ability, effective_art, limit_ability
+from .scores import (
+    ability_conditions,
+    effective_ability,
+    effective_art,
+    learned_level,
+    limit_ability,
+)
 
 SOURCE = "Art & Academe, Chapter Eight: Artists, pp. 114-135"
 MAGIC_SOURCE = "Art & Academe, Chapter Eight: Artists, Art and Magic, p. 132"
@@ -269,16 +275,23 @@ def inclination_form(character: Character) -> str:
 def base_quality(
     character: Character, craft: str, characteristic: str = ""
 ) -> Aesthetic:
-    """The Characteristic + the Craft or Profession (+ Puissant) + Free
-    Expression and Inspirational: what every piece he makes starts from."""
+    """The Characteristic + the Craft or Profession (+ Puissant, + the
+    Conditions lasting the season) + Free Expression and Inspirational:
+    what every piece they make starts from."""
     name = characteristic_name(craft, characteristic)
     score = getattr(character.characteristics, name, 0)
-    level, puissant = ability_score(character, craft)
+    level = learned_level(character, craft)
+    held = ability_conditions(character, craft, season=True)
+    used = effective_ability(character, craft, season=True)
+    puissant = used - level - sum(amount for _, amount in held)
     terms = [f"{name.title()} {score:+d}", f"+ {craft} {level}"]
-    total = score + level
+    total = score + used
     if puissant:
         terms.append(f"+ Puissant {puissant}")
-        total += puissant
+    terms += [
+        f"{'+' if amount >= 0 else '-'} {condition} {abs(amount)}"
+        for condition, amount in held
+    ]
     ids = _ids(character)
     for vf_id, label in (
         (FREE_EXPRESSION, "Free Expression"),
@@ -555,19 +568,18 @@ def sponsor_ease(kind: str, status: str, sponsor_reputation: int) -> int:
 
 def sponsor_total(character: Character, craft: str) -> int:
     """Communication + Bargain + Artist Reputation."""
-    level, bonus = ability_score(character, "Bargain")
     return (
         character.characteristics.communication
-        + level
-        + bonus
+        + effective_ability(character, "Bargain")
         + reputation_score(character, craft)
     )
 
 
 def scout_total(character: Character) -> int:
     """Perception + Folk Ken, to pick the likeliest sponsor."""
-    level, bonus = ability_score(character, "Folk Ken")
-    return character.characteristics.perception + level + bonus
+    return character.characteristics.perception + effective_ability(
+        character, "Folk Ken"
+    )
 
 
 def sponsor_needs(reputation: int) -> str:
@@ -602,8 +614,9 @@ def performance_total(
     character: Character, craft: str, characteristic: str = ""
 ) -> int:
     name = characteristic_name(craft, characteristic)
-    level, bonus = ability_score(character, craft)
-    return getattr(character.characteristics, name, 0) + level + bonus
+    return getattr(character.characteristics, name, 0) + effective_ability(
+        character, craft
+    )
 
 
 def study_quality(quality: int) -> int:
@@ -613,11 +626,9 @@ def study_quality(quality: int) -> int:
 
 def magical_quality(character: Character, base: str) -> int:
     """Art made by magic: Intelligence + Finesse less the base's penalty."""
-    level, bonus = ability_score(character, "Finesse")
     return (
         character.characteristics.intelligence
-        + level
-        + bonus
+        + effective_ability(character, "Finesse", season=True)
         + MAGIC_PENALTY.get(base, -9)
     )
 
@@ -629,9 +640,10 @@ def instill_total(character: Character, craft: str, plan: ArtworkPlan) -> int:
     """Dexterity + Craft + Form (Communication + Profession for a
     performer) + the aura's realm interaction for his realm."""
     form = inclination_form(character)
-    level, bonus = ability_score(character, craft)
     name = "communication" if performed(craft) else "dexterity"
-    total = getattr(character.characteristics, name, 0) + level + bonus
+    total = getattr(character.characteristics, name, 0) + effective_ability(
+        character, craft, season=True
+    )
     # The Art as used, Puissant Art and all (DE p. 105).
     total += effective_art(character, form, season=True) if form else 0
     if plan.realm and plan.aura_realm and plan.aura:

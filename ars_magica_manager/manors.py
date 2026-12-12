@@ -82,7 +82,7 @@ from .references import Fact
 from .rules import dice, roll_engine, scores
 from .rules import marriage as marriage_rules
 from .rules.breakdown import Line
-from .rules.roll_engine import NoSheet, RollContext, Roller
+from .rules.roll_engine import NoSheet, RollContext
 from .rules.rounding import round_up
 from .sections import (
     ESTABLISHMENTS_SECTION,
@@ -1081,27 +1081,36 @@ class WinterInputs:
     score: int = 0
 
 
-def _husbandry_terms(context: RollContext[Roller], inputs: WinterInputs) -> list[Line]:
-    """Intelligence + the Profession or Animal Handling (p. 60): a sheet's
-    Ability counts the Conditions that last the season, as a year's
-    husbandry does."""
+def _sheet_husbandry(
+    context: RollContext[Character], inputs: WinterInputs
+) -> list[Line]:
+    """Intelligence + the Profession or Animal Handling (p. 60), from the
+    sheet: a season roll kind, so the Ability counts the Conditions that
+    last the season, as a year's husbandry does."""
     roller = context.roller
-    if isinstance(roller, Character):
-        return [
-            Line("Intelligence", roller.characteristics.intelligence),
-            Line(
-                inputs.ability,
-                scores.effective_ability(roller, inputs.ability, season=True),
-            ),
-        ]
+    return [
+        Line("Intelligence", roller.characteristics.intelligence),
+        Line(
+            inputs.ability,
+            scores.effective_ability(roller, inputs.ability, season=context.season),
+        ),
+    ]
+
+
+def _typed_husbandry(
+    _context: RollContext[NoSheet], inputs: WinterInputs
+) -> list[Line]:
     return [
         Line("Intelligence", inputs.intelligence),
         Line(inputs.ability, inputs.score),
     ]
 
 
-WINTER = roll_engine.RollKind[WinterInputs, RollContext[Roller]](
-    WINTER_ROLL, sources=(_husbandry_terms,)
+WINTER_SHEET = roll_engine.RollKind[WinterInputs, RollContext[Character]](
+    WINTER_ROLL, sources=(_sheet_husbandry,), season=True
+)
+WINTER_TYPED = roll_engine.RollKind[WinterInputs, RollContext[NoSheet]](
+    WINTER_ROLL, sources=(_typed_husbandry,)
 )
 
 
@@ -1115,17 +1124,16 @@ def husbandry(saga: Saga, entry: Establishment, values: dict[str, Any]) -> Husba
     typed = WinterInputs(
         ability, _n(values.get("intelligence")), _n(values.get("score"))
     )
-    roller: Roller = NoSheet() if character is None else character
-    found = roll_engine.run(WINTER, RollContext[Roller](roller=roller), typed)
-    intelligence, value = (int(line.amount or 0) for line in found.lines)
     if character is None:
-        return Husbandry(
-            entry.get("specialist") or "The specialist", ability, intelligence, value
-        )
+        who = entry.get("specialist") or "The specialist"
+        return Husbandry(who, ability, typed.intelligence, typed.score)
+    found = roll_engine.run(WINTER_SHEET, RollContext[Character](character), typed)
+    intelligence = character.characteristics.intelligence
     # The score as the sheet writes it, with Puissant and the season's
     # Conditions after it ("3+2").
-    level = scores.ability_score(character, ability)[0]
-    return Husbandry(character.name, ability, intelligence, level, value - level)
+    level = scores.learned_level(character, ability)
+    used = int(found.total) - intelligence
+    return Husbandry(character.name, ability, intelligence, level, used - level)
 
 
 def winter_fields(saga: Saga, entry: Establishment) -> list[DialogField]:

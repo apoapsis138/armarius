@@ -68,6 +68,7 @@ from ..models import (
     Session,
     Spell,
     SpellEffect,
+    VirtueFlawInstance,
     Wounds,
 )
 from . import (
@@ -97,7 +98,7 @@ from .apprentice_seasons import gifted
 from .breakdown import Breakdown, Line
 from .disputatio import GENTLE_GIFT
 from .roll_engine import RollContext
-from .scores import ability_score, effective_ability, score_words
+from .scores import ability_words, effective_ability
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Combat, pp. 393-398;"
@@ -324,11 +325,14 @@ class Fighter:
                 armour=derived.armour_soak(c),
             )
         typed = self.combatant
-        context = RollContext[Bearer](roller=self.bearer(), saga=self.saga)
 
         def figure(label: str, written: int, applies_to: str, *, penalty: bool) -> int:
             inputs = FigureInputs(label, written, penalty, applies_to)
-            return int(roll_engine.run(FIGHTER_FIGURE, context, inputs).total)
+            if c is not None:
+                sheet = RollContext[Character](roller=c, saga=self.saga)
+                return int(roll_engine.run(SHEET_FIGURE, sheet, inputs).total)
+            own = RollContext[Combatant](roller=typed, saga=self.saga)
+            return int(roll_engine.run(FIGHTER_FIGURE, own, inputs).total)
 
         defence = (
             None
@@ -2268,37 +2272,54 @@ class FigureInputs:
     applies_to: str
 
 
-def _written(_context: RollContext[Bearer], inputs: FigureInputs) -> list[Line]:
+def _written[R: Bearer](_context: RollContext[R], inputs: FigureInputs) -> list[Line]:
     return [Line(inputs.label, amount=inputs.written)]
 
 
-def _penalties(context: RollContext[Bearer], inputs: FigureInputs) -> list[Line]:
+def _penalty_lines(
+    bearer: Bearer, inputs: FigureInputs, vfs: list[VirtueFlawInstance]
+) -> list[Line]:
     if not inputs.takes_penalty:
         return []
-    roller = context.roller
-    vfs = roller.virtues_flaws if isinstance(roller, Character) else []
-    held = roller.conditions
+    held = bearer.conditions
     found = (
-        ("Wound Penalty", derived.wound_penalty(roller.wounds, vfs, conditions=held)),
+        ("Wound Penalty", derived.wound_penalty(bearer.wounds, vfs, conditions=held)),
         (
             "Fatigue Penalty",
-            derived.fatigue_penalty(roller.fatigue_level, vfs, conditions=held),
+            derived.fatigue_penalty(bearer.fatigue_level, vfs, conditions=held),
         ),
     )
     return [Line(label, amount=amount) for label, amount in found if amount]
 
 
-def _held_conditions(
-    context: RollContext[Bearer], inputs: FigureInputs
+def _sheet_penalties(
+    context: RollContext[Character], inputs: FigureInputs
+) -> list[Line]:
+    return _penalty_lines(context.roller, inputs, context.roller.virtues_flaws)
+
+
+def _typed_penalties(
+    context: RollContext[Combatant], inputs: FigureInputs
+) -> list[Line]:
+    return _penalty_lines(context.roller, inputs, [])
+
+
+def _held_conditions[R: Bearer](
+    context: RollContext[R], inputs: FigureInputs
 ) -> list[effects.Effect]:
     return effects.collect([conditions.source(context.conditions)], inputs.applies_to)
 
 
 #: A creature's or typed fighter's figure: what was written, less its
 #: penalties, with the Conditions it holds and no Virtues.
-FIGHTER_FIGURE = roll_engine.RollKind[FigureInputs, RollContext[Bearer]](
+FIGHTER_FIGURE = roll_engine.RollKind[FigureInputs, RollContext[Combatant]](
     "A fighter's figure",
-    sources=(_written, _penalties),
+    sources=(_written, _typed_penalties),
+    effects=_held_conditions,
+)
+SHEET_FIGURE = roll_engine.RollKind[FigureInputs, RollContext[Character]](
+    "A sheet's written figure",
+    sources=(_written, _sheet_penalties),
     effects=_held_conditions,
 )
 
@@ -3000,16 +3021,15 @@ def _battle_concentration(
     Factor (Lords of Men p. 109; the roll, DE p. 215)."""
     caster = who.vanguard.character
     stamina = caster.characteristics.stamina if caster is not None else 0
-    level, bonus = (
-        ability_score(caster, "Concentration") if caster is not None else (0, 0)
-    )
+    score = effective_ability(caster, "Concentration") if caster is not None else 0
+    words = ability_words(caster, "Concentration") if caster is not None else "0"
     ease = STANDING_OFF_CONCENTRATION if blow.standing_off else ENGAGED_CONCENTRATION
     dice.rolling(rng, whose(who.name, "Concentration"))
     die = dice.stress_die(rng, 1, saga=saga)
-    total = 0 if die.botched else stamina + level + bonus + die.value
+    total = 0 if die.botched else stamina + score + die.value
     lines.append(
         f"Concentration amid the battle: Stamina {stamina:+d} + Concentration "
-        f"{score_words(level, bonus)} + stress die {'(a botch)' if die.botched else die.value} = "
+        f"{words} + stress die {'(a botch)' if die.botched else die.value} = "
         f"{total} against {ease}"
     )
     return total >= ease

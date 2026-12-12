@@ -33,10 +33,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..models import Character
-from .lab import art_score
 from .lab_virtues import has
 from .rounding import round_up
-from .scores import effective_ability
+from .scores import effective_ability, effective_art
 
 SOURCE = "Houses of Hermes: True Lineages, Bonisagus, Example Discoveries, pp. 30-34"
 
@@ -129,10 +128,11 @@ def fold_resistance(
 ) -> int:
     """The magus's Magic Resistance against `form` with `fold` raised: the
     Form score + 5 x the folded Parma (no aura)."""
-    score, bonus = art_score(magus, form)
     parma = effective_ability(magus, "Parma Magica")
     return max(
-        0, score + bonus + 5 * folded_parma(parma, fold, chosen_form=chosen_form)
+        0,
+        effective_art(magus, form)
+        + 5 * folded_parma(parma, fold, chosen_form=chosen_form),
     )
 
 

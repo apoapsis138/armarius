@@ -73,8 +73,7 @@ PAWNS_PER_AURA_POINT = 5
 
 def score(character: Character) -> int:
     """The magus's Hermetic Viresculture, with any Puissant bonus."""
-    value, bonus = lab.ability_score(character, ABILITY)
-    return value + bonus
+    return scores.effective_ability(character, ABILITY, season=True)
 
 
 def can_practise(character: Character) -> bool:

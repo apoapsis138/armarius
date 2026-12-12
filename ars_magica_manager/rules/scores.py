@@ -276,20 +276,25 @@ def usable(character: HasAbilities, name: str) -> bool:
     return _held(character, name) is not None or not needs_experience(name)
 
 
-def ability_conditions(character: HasAbilities, name: str) -> list[tuple[str, int]]:
+def ability_conditions(
+    character: HasAbilities, name: str, *, season: bool = False
+) -> list[tuple[str, int]]:
     """Each held Condition's part of effective_ability for `name`, by name,
     for a breakdown that shows each on its own line: none on an Ability
     the character can't use, which no Condition changes."""
     if not usable(character, name):
         return []
-    return condition_parts(character, "ability_score_effective", name)
+    held = held_conditions(character, season=season)
+    return condition_parts(character, "ability_score_effective", name, held)
 
 
-def ability_lines(character: HasAbilities, name: str, source: str) -> list[Line]:
+def ability_lines(
+    character: HasAbilities, name: str, source: str, *, season: bool = False
+) -> list[Line]:
     """The Ability's line, citing `source`, and each Condition on it on a
     line of its own (ADR 0002): together they add up to effective_ability."""
-    held = ability_conditions(character, name)
-    own = effective_ability(character, name) - sum(a for _, a in held)
+    held = ability_conditions(character, name, season=season)
+    own = effective_ability(character, name, season=season) - sum(a for _, a in held)
     return [
         Line(name, amount=own, source=source),
         *(Line(n, amount=a, source=conditions.KIND) for n, a in held),
@@ -487,12 +492,12 @@ def limit_art(magus: Character, art: str, *, saga: Saga | None) -> int:
     return sum(_limit_parts(level, bonus, puissant, saga, False))
 
 
-def _condition_words(character: HasAbilities, name: str) -> tuple[str, int]:
+def _condition_words(
+    character: HasAbilities, name: str, *, season: bool = False
+) -> tuple[str, int]:
     """What the held Conditions add to the Ability `name` in a roll, as
     words (" (+2 Condition)", "" for none) and as a number."""
-    if not usable(character, name):
-        return "", 0
-    held = condition_parts(character, "ability_score_effective", name)
+    held = ability_conditions(character, name, season=season)
     if not held:
         return "", 0
     amount = sum(a for _, a in held)
@@ -500,10 +505,10 @@ def _condition_words(character: HasAbilities, name: str) -> tuple[str, int]:
     return f" ({amount:+d} {noun})", amount
 
 
-def ability_words(character: HasAbilities, name: str) -> str:
+def ability_words(character: HasAbilities, name: str, *, season: bool = False) -> str:
     """An Ability's value in use as a line writes it: "3+2" with Puissant,
     else "3", and what held Conditions add, "3 (+2 Condition)"."""
-    words, _ = _condition_words(character, name)
+    words, _ = _condition_words(character, name, season=season)
     return score_words(*ability_score(character, name)) + words
 
 

@@ -41,7 +41,7 @@ from ..models import (
     VirtueFlawInstance,
     new_instance_id,
 )
-from . import dice, lab
+from . import dice, lab, scores
 from .lab_stats import lab_characteristic_total, lab_free_virtues
 from .lab_work import LabWork
 
@@ -96,8 +96,7 @@ DEFECT_FOUND_AT = 15
 
 
 def magic_theory(character: Character) -> int:
-    score, bonus = lab.ability_score(character, "Magic Theory")
-    return score + bonus
+    return scores.effective_ability(character, "Magic Theory", season=True)
 
 
 def has_vf(lab_: Laboratory, vf_id: str) -> bool:
@@ -308,7 +307,7 @@ def _move_by_spell(
     Refinement (+3 if Highly Organized, -3 if Disorganized, + the room's
     difference typed as the plan's Other modifier). Failure: Disorganized, or
     Highly Organized lost; a botch: a Hidden Defect instead."""
-    finesse = next((a.level for a in magus.abilities if a.name == "Finesse"), 0)
+    finesse = scores.effective_ability(magus, "Finesse", season=True)
     base = magus.characteristics.perception + finesse
     ease = 9 + 3 * work_.refinement + plan.other_modifier
     die = dice.stress_die(rng, 1, saga=saga)

@@ -55,8 +55,7 @@ from dataclasses import dataclass, field
 
 from ..models import Character, Saga
 from . import dice, rhine_ranks
-from .lab import ability_score
-from .scores import effective_ability
+from .scores import effective_ability, learned_level
 
 SOURCE = (
     "Guardians of the Forests: The Rhine Tribunal pp. 55-57 (Studying in the "
@@ -102,12 +101,16 @@ def is_exempt(saga: Saga, magus: Character) -> bool:
 
 
 def durenmar_lore(magus: Character) -> int:
-    """The magus's Durenmar Lore (with any fixed bonus), 0 without it."""
-    best = 0
-    for name in DURENMAR_LORE:
-        score, bonus = ability_score(magus, name)
-        best = max(best, score + bonus if score else 0)
-    return best
+    return max(
+        [
+            0,
+            *(
+                effective_ability(magus, name, season=True)
+                for name in DURENMAR_LORE
+                if learned_level(magus, name)
+            ),
+        ]
+    )
 
 
 def lore_bonus(lore: int, earlier_uses: int) -> int:

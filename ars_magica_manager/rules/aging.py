@@ -35,7 +35,7 @@ from . import animal_aging, dice, effects, roll_engine, sites
 from . import xp as xp_rules
 from .breakdown import Breakdown, Line
 from .roll_engine import RollContext
-from .scores import season_sources, sources
+from .scores import sources
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393"
@@ -284,23 +284,45 @@ class AgingInputs:
 _LIVING = "Living Conditions"
 
 
-def _roll_terms(_context: RollContext, inputs: AgingInputs) -> list[Line]:
+def _own_terms(inputs: AgingInputs) -> list[tuple[Line, str]]:
     taken = (
-        (_LIVING, inputs.living),
         ("Longevity Ritual", inputs.longevity),
         ("Lesser Elixir", inputs.elixir),
         ("bronze cord", inputs.bronze_cord),
     )
-    return [Line("die", amount=inputs.die), Line("age", amount=inputs.age)] + [
-        Line(label, amount=-amount) for label, amount in taken if amount
+    terms = [
+        (Line("die", amount=inputs.die), f"die {inputs.die}"),
+        (Line("age", amount=inputs.age), _signed("age", inputs.age)),
     ]
+    if inputs.living:
+        terms.append(
+            (
+                Line(_LIVING, amount=-inputs.living),
+                f"- {_LIVING} {inputs.living:+d}",
+            )
+        )
+    terms += [
+        (Line(label, amount=-amount), _signed(label, -amount))
+        for label, amount in taken
+        if amount
+    ]
+    return terms
+
+
+def _signed(label: str, amount: float) -> str:
+    amount = int(amount)
+    return f"{'+' if amount >= 0 else '-'} {label} {abs(amount)}"
+
+
+def _roll_terms(_context: RollContext, inputs: AgingInputs) -> list[Line]:
+    return [line for line, _ in _own_terms(inputs)]
 
 
 def _roll_effects(context: RollContext, _inputs: AgingInputs) -> list[effects.Effect]:
     """The Virtues and Flaws, the Conditions lasting the season (the roll
     is made once a year, in Winter), and the site's, that change the
     roll."""
-    found = effects.collect(season_sources(context.roller), "aging_roll")
+    found = effects.collect(sources(context.roller, context.conditions), "aging_roll")
     if context.saga is not None:
         found += sites.character_effects(context.saga, context.roller, "aging_roll")
     return found
@@ -309,21 +331,16 @@ def _roll_effects(context: RollContext, _inputs: AgingInputs) -> list[effects.Ef
 #: Aging Total = die + age / 10 - Living Conditions - Longevity Ritual -
 #: bronze cord + Virtues and Flaws (DE pp. 391-392).
 AGING = roll_engine.RollKind[AgingInputs](
-    "Aging", sources=(_roll_terms,), effects=_roll_effects
+    "Aging", sources=(_roll_terms,), effects=_roll_effects, season=True
 )
 
 
-def _working(found: Breakdown) -> str:
+def _working(inputs: AgingInputs, found: Breakdown) -> str:
     """The Aging Total's working as the diary writes it: "die 8 + age 5 -
     Living Conditions +1 - Faerie Blood 1"."""
-    first, *rest = found.lines
-    parts = [f"{first.label} {int(first.amount or 0)}"]
-    for line in rest:
-        amount = int(line.amount or 0)
-        if line.label == _LIVING:
-            parts.append(f"- {_LIVING} {-amount:+d}")
-        else:
-            parts.append(f"{'+' if amount >= 0 else '-'} {line.label} {abs(amount)}")
+    own = _own_terms(inputs)
+    parts = [text for _, text in own]
+    parts += [_signed(line.label, line.amount or 0) for line in found.lines[len(own) :]]
     return " ".join(parts)
 
 
@@ -357,7 +374,7 @@ def roll(
     if age < start_age(character) and longevity and total >= 10:
         total = 9
     result = AgingResult(character.id, total, die)
-    result.notes.append(f"Aging Total {total} ({_working(found)}).")
+    result.notes.append(f"Aging Total {total} ({_working(inputs, found)}).")
     if total >= 3:
         result.apparent = True
     stats = character.characteristics

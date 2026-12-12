@@ -73,8 +73,8 @@ from .rules import (
     realms,
     senses,
 )
-from .rules.lab import ability_score
 from .rules.realms import settled_aura
+from .rules.scores import effective_ability
 from .rules.sites import (
     EFFECT_TYPES,
     PLACE,
@@ -473,8 +473,9 @@ def roll_total(character: Character, roll: Roll) -> int:
         ),
         roll.ability,
     )
-    score, bonus = ability_score(character, ability)
-    return getattr(character.characteristics, roll.characteristic) + score + bonus
+    return getattr(character.characteristics, roll.characteristic) + effective_ability(
+        character, ability
+    )
 
 
 def who_can(saga: Saga, words: str) -> list[tuple[str, int]]:

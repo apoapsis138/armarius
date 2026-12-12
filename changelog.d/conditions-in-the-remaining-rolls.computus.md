@@ -1,0 +1,1 @@
+**Conditions and Puissant count in more rolls.** Craft and art work, Bjornaer and faerie dealings, a ship's Profession, tombs, places, moving a lab by spell, breeding beasts, library searches and Area Lore count a Condition on the score. A guild's rank, moving a lab by spell and Area Lore count Puissant. Season work counts only season-long Conditions.
