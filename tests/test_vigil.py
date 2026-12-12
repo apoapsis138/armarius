@@ -9,6 +9,7 @@ from ars_magica_manager.models import (
     ArtScore,
     Character,
     Characteristics,
+    Familiar,
     KnownSpell,
     Saga,
     Spell,
@@ -147,6 +148,25 @@ def test_a_mastered_vigil_under_stress_keeps_its_botch_dice():
         aura_realm=realms.FAERIE,
     )
     assert rolled.botched and len(rolled.die.botch_faces) == 3
+
+
+def test_the_familiar_s_golden_cord_takes_botch_dice_off_a_vigil():
+    ada = _magus("ada")
+    saga = _saga(ada)
+    saga.familiars = [Familiar(id="f", name="Cat", character_id="ada", golden_cord=2)]
+    known, spell = vigil.vigil_known(saga, ada) or (None, None)
+    assert known is not None and spell is not None
+    rolled = vigil.roll(
+        saga,
+        ada,
+        known,
+        spell,
+        rng=_Dice(0, 0, 0, 0, 0),
+        calm=False,
+        aura=3,
+        aura_realm=realms.FAERIE,
+    )
+    assert len(rolled.die.botch_faces) == 4 - 2
 
 
 def test_a_vigil_under_stress_can_botch_and_is_not_cast():

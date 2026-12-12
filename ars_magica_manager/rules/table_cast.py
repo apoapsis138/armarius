@@ -60,7 +60,7 @@ SOURCE = (
     "Ars Magica Definitive Edition, Chapter 7: Hermetic Magic, Formulaic and "
     "Spontaneous spells, pp. 213-214; Penetration, p. 215; Magic Resistance, p. 221; "
     "Aiming, p. 223; Spell Mastery, p. 225; Botches, pp. 227-228; "
-    "Spell Damage, p. 394; Chapter Twelve: Realms, Regiones, p. 422; Errata "
+    "Chapter 9: Familiars, Golden Cord, p. 267; Spell Damage, p. 394; Chapter Twelve: Realms, Regiones, p. 422; Errata "
     "p. 26; Realms of Power: Magic pp. 16, 22"
 )
 

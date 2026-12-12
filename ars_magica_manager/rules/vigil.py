@@ -49,7 +49,7 @@ from .roll_engine import RollContext
 
 SOURCE = (
     "Ars Magica Definitive Edition pp. 98 (Mercurian Magic), 263 (Casting "
-    "Tablets), 225 (Spell Mastery), 369-370 (Wizard's Communion, Wizard's Vigil), 390 (botches); "
+    "Tablets), 225 (Spell Mastery), 227 and 267 (Golden Cord), 369-370 (Wizard's Communion, Wizard's Vigil), 390 (botches); "
     "Errata pp. 22, 36, 45"
 )
 
@@ -132,7 +132,8 @@ def roll(
     an aligned Magic aura counts again, RoP: Magic p. 16): a simple die when
     the Ritual is cast calmly, a stress die with its botch dice when not; a
     mastered Vigil always takes a stress die, with no botch dice when calm
-    (DE p. 225). A botch costs no Fatigue and casts nothing, as for any
+    (DE p. 225), and the familiar's Golden Cord takes dice off (DE pp. 227,
+    267). A botch costs no Fatigue and casts nothing, as for any
     Formulaic spell. `in_focus` is its caster's "Vigil within caster's Focus"
     tick, read for a Vigil whose Focus answer depends on the target (DE p. 94)."""
     breakdown = casting.spell_casting_score_in(
@@ -157,6 +158,7 @@ def roll(
             aura=aura,
             aura_realm=aura_realm,
             mastery=known.mastery_score,
+            golden_cord=casting.golden_cord(saga, magus),
             virtues_flaws=magus.virtues_flaws,
             calm=calm,
         ),

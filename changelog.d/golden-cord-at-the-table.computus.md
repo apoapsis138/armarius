@@ -1,0 +1,1 @@
+**Cast a Spell and Wizard's Vigil count the familiar's Golden Cord.** A magus whose bound familiar has a Golden Cord rolls that many fewer botch dice when casting at the table or keeping a Vigil, never fewer than one, as the Known Spells line already showed (DE pp. 227, 267).
