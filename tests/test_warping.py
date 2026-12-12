@@ -3,6 +3,8 @@
 import copy
 import random
 
+import pytest
+
 from ars_magica_manager import seasons
 from ars_magica_manager.models import (
     Aging,
@@ -98,6 +100,22 @@ def test_comprehending_twilight_shortens_it():
     assert "Twilight: comprehended" in notes[2]
     assert "lasts a Moon" in notes[2]
     assert person.aging.twilight_until == ""
+
+
+@pytest.mark.parametrize(
+    ("my_die", "comprehended"),
+    [(6, True), (7, True), (5, False)],
+    ids=["2+6 ties 6+2", "2+7 beats 6+2", "2+5 falls short of 6+2"],
+)
+def test_meeting_the_twilight_s_total_comprehends_it(
+    my_die: int, comprehended: bool
+) -> None:
+    person = _saga(warping_score=6).characters[0]
+    assert person.characteristics.intelligence == 2
+    extra_points_die, twilight_die = 4, 2
+    dice = _Dice(extra_points_die, my_die, twilight_die)
+    result = warping.twilight(person, 2, 3, dice, enter=True)
+    assert result.comprehended is comprehended
 
 
 def test_a_twilight_prone_magus_risks_twilight_on_one_point_from_a_botch():
