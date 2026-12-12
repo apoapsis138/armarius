@@ -6,8 +6,6 @@ from __future__ import annotations
 
 import os
 
-import pytest
-
 from ars_magica_manager import seasons
 from ars_magica_manager.commands import Confirm, Form, Refuse
 from ars_magica_manager.forms import season as season_forms
@@ -117,7 +115,6 @@ def test_the_current_season_is_still_planned_the_same_way():
 
 
 def test_the_desktop_planning_chapter_has_seasons_ahead():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication, QLabel
 

@@ -10,7 +10,6 @@ import random
 
 import pytest
 
-pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from chronicle_support import evening_with_damage, line_of, whole, written

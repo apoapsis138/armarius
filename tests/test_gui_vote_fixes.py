@@ -12,7 +12,6 @@ from collections.abc import Iterator
 
 import pytest
 
-pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering, open_chapter, section_buttons

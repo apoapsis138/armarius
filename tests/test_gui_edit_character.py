@@ -9,9 +9,6 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-
-pytest.importorskip("PySide6")
-
 from gui_steps import answering, section_buttons
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest

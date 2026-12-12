@@ -130,7 +130,6 @@ def test_a_neighbour_keeps_its_standing_through_a_save():
 
 
 def test_the_desktop_lists_neighbours_and_opens_one():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication, QLabel
 
@@ -264,7 +263,6 @@ def test_a_filter_that_lets_none_through_says_so_on_every_region_list():
 def test_the_desktop_filter_bar_narrows_the_region_s_cards(
     monkeypatch: pytest.MonkeyPatch,
 ):
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
@@ -334,7 +332,6 @@ def test_the_desktop_filter_bar_narrows_the_region_s_cards(
 
 def test_the_desktop_opens_the_threat_that_is_due_from_the_stories_chapter():
     """Story due is the Stories chapter's, not the Region's."""
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication, QLabel
 
@@ -357,7 +354,6 @@ def test_the_desktop_opens_the_threat_that_is_due_from_the_stories_chapter():
 
 
 def test_a_big_group_shows_a_dozen_cards_then_the_rest_when_asked():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication, QLabel
 
@@ -614,7 +610,6 @@ def _table_headed(page, column: str):
 
 
 def test_choosing_a_stage_shows_it_in_full_in_the_inspector():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication
 
@@ -640,7 +635,6 @@ def test_choosing_a_stage_shows_it_in_full_in_the_inspector():
 
 
 def test_choosing_a_row_of_another_list_shows_its_columns():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication
 
@@ -659,7 +653,6 @@ def test_choosing_a_row_of_another_list_shows_its_columns():
 
 
 def test_the_desktop_opens_a_name_on_the_page_and_a_link_s_record():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from gui_steps import section_buttons
     from PySide6.QtCore import Qt

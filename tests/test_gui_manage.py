@@ -9,7 +9,6 @@ import os
 import pytest
 import shiboken6
 
-pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering

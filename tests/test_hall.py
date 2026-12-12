@@ -315,7 +315,6 @@ def test_the_opening_card():
 
 
 def test_the_desktop_draws_the_hall_and_plays_the_opening_card():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication, QWidget
 
@@ -346,7 +345,6 @@ def test_the_desktop_draws_the_hall_and_plays_the_opening_card():
 
 
 def test_closing_the_opening_card_opens_the_step_that_follows():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication, QWidget
 

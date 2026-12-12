@@ -4,15 +4,12 @@ from __future__ import annotations
 
 import os
 
-import pytest
-
 from ars_magica_manager.models import Attitude, Reason
 
 WARY = Attitude("arnhaven", 0, [Reason("Took the ford source", -1)])
 
 
 def test_the_desktop_draws_the_seal_with_its_reasons():
-    pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication
 

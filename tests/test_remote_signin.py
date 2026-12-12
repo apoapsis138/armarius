@@ -525,6 +525,7 @@ async def test_a_seat_revoked_from_the_window_is_cut_off_by_the_watch(
             async with asyncio.timeout(3):
                 while seat.host.connected():
                     await asyncio.sleep(0.02)
+            assert not seat.host.connected()
     finally:
         watching.cancel()
 
