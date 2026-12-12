@@ -41,6 +41,7 @@ from PySide6.QtWidgets import (
 
 from ars_magica_manager.commands import Other
 from ars_magica_manager.gui.figures import FatigueLadder, WoundBox, WoundTrack
+from ars_magica_manager.gui.filter_bar import FilterBar
 from ars_magica_manager.gui.forms import (
     ChooseDialog,
     ConfirmDialog,
@@ -49,6 +50,19 @@ from ars_magica_manager.gui.forms import (
 )
 from ars_magica_manager.gui.widgets import Codex
 from ars_magica_manager.paths import APP_NAME
+
+
+def bar_overflow(bar: FilterBar) -> list[str]:
+    """The filter bar's controls cut short or running past its right edge."""
+    wrong = []
+    for name, control in bar.controls.items():
+        for each in control if isinstance(control, tuple) else (control,):
+            if not each.isVisible():
+                continue
+            right = each.mapTo(bar, each.rect().topRight()).x()
+            if each.width() < each.minimumSizeHint().width() or right > bar.width():
+                wrong.append(name)
+    return wrong
 
 
 def answering(window: Any, *answers: Any) -> list[QDialog]:

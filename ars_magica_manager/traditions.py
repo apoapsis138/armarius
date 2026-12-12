@@ -154,6 +154,20 @@ def joinable(
     ]
 
 
+FECTORES, HERMETIC_FECTORES = "trad_fectores", "trad_hermetic_fectores"
+
+
+def migrate_hermetic_fectores(saga: Saga) -> None:
+    """A magus saved in the Fectores belongs to the Hermetic Fectores, the
+    Ex Miscellanea societas (Against the Dark p. 44); the Fectores are the
+    hunters outside the Order."""
+    for character in saga.characters:
+        if character.type == "magus" and FECTORES in character.traditions:
+            character.traditions = [
+                HERMETIC_FECTORES if t == FECTORES else t for t in character.traditions
+            ]
+
+
 def set_on(saga: Saga, tradition_id: str, on: bool) -> None:
     """Turn a tradition on or off for the saga, keeping catalog order."""
     off = set(saga.traditions_off)

@@ -1,5 +1,5 @@
-"""The one Diary list every Diary page draws: a character's, a laboratory's
-and a covenant's. The bar and what is said over it are the same on each;
+"""The one Diary list every Diary page draws: a character's, a laboratory's,
+a covenant's and a Tribunal's. The bar and what is said over it are the same on each;
 each page brings only its own steps, how the entries the bar lets through
 are drawn and what an empty Diary shows."""
 

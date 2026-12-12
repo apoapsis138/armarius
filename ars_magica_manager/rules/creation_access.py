@@ -464,13 +464,28 @@ GRANTS_SUPERNATURAL: dict[str, tuple[str, ...]] = {
     "vf_galdor_enchantment": SONG_TALENTS,
     # Animal Healer gives Animal Healing (Hedge Magic RE p. 35).
     "vf_animal_healer": ("Animal Healing",),
+    # A Practice Art Virtue gives its Art (Against the Dark pp. 133-134).
+    "vf_scry_art": ("Scry",),
+    "vf_ban_art": ("Ban",),
+    "vf_slay_art": ("Slay",),
 }
+#: A (Foe) Art Virtue gives the Foe Art it names (Against the Dark p. 133).
+FOE_ART = "vf_foe_art"
+
+
+def _foe_arts(character: Character) -> set[str]:
+    return {
+        f"Foe: {foe}"
+        for vf in character.virtues_flaws
+        if vf.vf_id == FOE_ART
+        and (foe := str(vf.params.get("foe") or "").strip().title())
+    }
 
 
 def granted_supernatural(character: Character) -> set[str]:
     """The Supernatural Abilities the character's Virtues grant: a Virtue
-    named for the Ability (Second Sight grants Second Sight), or one
-    GRANTS_SUPERNATURAL names."""
+    named for the Ability (Second Sight grants Second Sight), one
+    GRANTS_SUPERNATURAL names, or the Foe Art a (Foe) Art Virtue names."""
     by_id = catalog.load_virtue_flaw_catalog_by_id()
     ids = _ids(character)
     names = {by_id[vf_id].name for vf_id in ids if vf_id in by_id}
@@ -479,7 +494,7 @@ def granted_supernatural(character: Character) -> set[str]:
         entry.name
         for entry in catalog.load_ability_catalog()
         if entry.category in SUPERNATURAL_CATEGORIES and entry.name in names
-    }
+    } | _foe_arts(character)
 
 
 def restricted_choices(character: Character, entries: Iterable[str]) -> list[str]:

@@ -21990,8 +21990,8 @@
       "name": "Fectores",
       "source": "AtD",
       "realm": "Magic",
-      "category": "Ex Miscellanea Tradition",
-      "description": "Gifted hunters trained at the Tremere oppidum of Laniena, who are Opened to all three Hunters' Arts (Scry, Ban, Slay) and three Foe Arts, and serve House Tremere's war on supernatural foes, usually as Gifted companions of House Ex Miscellanea.",
+      "category": "Hedge Tradition",
+      "description": "Gifted hunters trained at the Tremere oppidum of Laniena, who are Opened to all three Hunters' Arts (Scry, Ban, Slay) and three Foe Arts and serve House Tremere's war on supernatural foes; most join House Ex Miscellanea as Gifted companions (Against the Dark pp. 43-44).",
       "chapter": "Hunters' Arts",
       "abilities": [
         "Scry",
@@ -22020,7 +22020,6 @@
         "vf_second_sight"
       ],
       "social_status": "vf_fector",
-      "hermetic": "house",
       "notes": "A Fector takes the place of a magus. He has all three Practice Arts and chooses three Foe Arts from those Laniena teaches (Vampire, Werewolf, Ghost, Nightwalker, Witch); Second Sight is free. He may take Martial and Arcane Abilities and Latin at creation, other Academic Abilities only with a Virtue. Fectores have no Magical Defenses except their Ban amulets; those in the Order may learn Parma Magica. The Arts work as for every hunter (see Hunters): Difficult, Ability table, +10 levels against mortal foes, Penetration as a magus's. Laniena's initiation scripts can Open the Arts for a Gifted student or teach a new Foe Art, but none teach a single Practice Art, so there are no unGifted Fectores; the scripts are not printed.",
       "training": {
         "gift": "required",
@@ -22107,6 +22106,170 @@
         "aura": false,
         "notes": "Opening Total: the master's Intelligence + Scry. It opens Scry, Ban, Slay and three Foe Arts at 0."
       },
+      "advancement": {
+        "practice_arts": true,
+        "vis_study": false,
+        "notes": "Exposure, Adventure, Practice, Teaching and Books. Difficult Arts: the Ability table."
+      },
+      "guidelines": [
+        {
+          "name": "Direction and distance",
+          "arts": [
+            "Scry"
+          ],
+          "level": 3,
+          "summary": "Know the foe's direction and distance; no sympathetic bonus",
+          "page": 134
+        },
+        {
+          "name": "Smell and muffled sound",
+          "arts": [
+            "Scry"
+          ],
+          "level": 4,
+          "summary": "Smell what the foe smells, hear muffled sounds",
+          "page": 134
+        },
+        {
+          "name": "Hear and vague sight",
+          "arts": [
+            "Scry"
+          ],
+          "level": 5,
+          "summary": "Hear all the foe hears, foggy view; +1 sympathetic",
+          "page": 134
+        },
+        {
+          "name": "See and hear nearby",
+          "arts": [
+            "Scry"
+          ],
+          "level": 10,
+          "summary": "See and hear within five paces of foe; +2 sympathetic",
+          "page": 134
+        }
+      ],
+      "effect_parameters": [
+        {
+          "kind": "range",
+          "name": "Touch"
+        },
+        {
+          "kind": "range",
+          "name": "Sight",
+          "magnitudes": 1
+        },
+        {
+          "kind": "range",
+          "name": "Arcane Connection",
+          "magnitudes": 2
+        }
+      ],
+      "guideline_source": "Against the Dark p. 134; levels at Touch; against a mortal foe every level is 10 higher (two further magnitudes)"
+    },
+    {
+      "id": "trad_hermetic_fectores",
+      "name": "Hermetic Fectores",
+      "source": "AtD",
+      "realm": "Magic",
+      "category": "Ex Miscellanea Tradition",
+      "description": "A societas of magi Ex Miscellanea trained at Laniena, Gifted children of great promise who learn Hermetic magic and one of the Hunters' Practice Arts (Scry, Ban or Slay) with its Foe Art (Against the Dark pp. 43-44).",
+      "chapter": "Hunters' Arts",
+      "abilities": [
+        "Scry",
+        "Ban",
+        "Slay",
+        "Foe: Vampire",
+        "Foe: Werewolf",
+        "Foe: Ghost",
+        "Foe: Nightwalker",
+        "Foe: Witch"
+      ],
+      "favored": [
+        "Scry",
+        "Ban",
+        "Slay",
+        "Foe: Vampire",
+        "Foe: Werewolf",
+        "Foe: Ghost",
+        "Foe: Nightwalker",
+        "Foe: Witch"
+      ],
+      "virtues": [
+        "vf_minor_magical_focus",
+        "vf_weak_spontaneous_magic"
+      ],
+      "social_status": "vf_hermetic_magus",
+      "hermetic": "house",
+      "notes": "Just like other magi Ex Miscellanea (Against the Dark p. 44). The free Major non-Hermetic Virtue is one Practice Art (Scry Art, Ban Art or Slay Art), which brings one Foe Art free, picked by hand; the free Minor Hermetic Virtue is a Minor Magical Focus in harming one kind of supernatural creature; the Major Hermetic Flaw is Weak Spontaneous Magic. No Fector Virtue and no free Second Sight. The Arts work as for every hunter (see Hunters).",
+      "training": {
+        "gift": "required"
+      },
+      "casting": [
+        {
+          "name": "Scry",
+          "kind": "art_pair",
+          "techniques": [
+            "Scry"
+          ],
+          "characteristic": "Perception",
+          "die": "stress",
+          "against": "level",
+          "vis_cap": "none",
+          "notes": "As for Hunters: level 3 to 10 by the strength of the connection, +10 against a mortal foe; must penetrate."
+        },
+        {
+          "name": "Physical Ban",
+          "kind": "art_pair",
+          "techniques": [
+            "Ban"
+          ],
+          "characteristic": "Presence",
+          "die": "stress",
+          "against": "level",
+          "vis_cap": "none",
+          "penetrates": false,
+          "notes": "As for Hunters: level 5 (15 against a mortal foe); the excess is the Ban Strength that absorbs the foe's wounds."
+        },
+        {
+          "name": "Supernatural Ban",
+          "kind": "art_pair",
+          "techniques": [
+            "Ban"
+          ],
+          "characteristic": "Intelligence",
+          "die": "stress",
+          "against": "level",
+          "vis_cap": "none",
+          "penetrates": false,
+          "notes": "As for Hunters: level 10, 15 or 20 cuts the foe's first matching power."
+        },
+        {
+          "name": "Weakening Ban",
+          "kind": "art_pair",
+          "techniques": [
+            "Ban"
+          ],
+          "characteristic": "Intelligence",
+          "die": "stress",
+          "against": "level",
+          "vis_cap": "none",
+          "notes": "As for Hunters: hawthorn stakes ring an area for 3 days; the level is the Might suppressed; must penetrate."
+        },
+        {
+          "name": "Slay",
+          "kind": "art_pair",
+          "techniques": [
+            "Slay"
+          ],
+          "characteristic": "Dexterity",
+          "die": "stress",
+          "against": "level",
+          "vis_cap": "none",
+          "fatigue": "1 long-term Fatigue level",
+          "notes": "As for Hunters: level 25 (35 against a mortal foe), -5 per true fact, +5 per false one; a penetrating hit gives an Incapacitating Wound."
+        }
+      ],
       "advancement": {
         "practice_arts": true,
         "vis_study": false,

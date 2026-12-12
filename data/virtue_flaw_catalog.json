@@ -9996,6 +9996,11 @@
           "applies_to": "lab_total",
           "activity": "original_research",
           "amount": -3
+        },
+        {
+          "applies_to": "lab_total",
+          "activity": "extract_vis",
+          "amount": -3
         }
       ],
       "source": "DE",

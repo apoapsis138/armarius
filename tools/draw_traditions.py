@@ -1531,6 +1531,7 @@ FIGURES: dict[str, Callable[[], QPainterPath]] = {
     "trad_storm_wizards": storm_wizards,
     "trad_hunters": hunters,
     "trad_fectores": fectores,
+    "trad_hermetic_fectores": fectores,
     "trad_franciscans": franciscans,
     "trad_cult_of_mercury": cult_of_mercury,
     "trad_legion_of_mithras": legion_of_mithras,

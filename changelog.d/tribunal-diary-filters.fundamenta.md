@@ -1,0 +1,1 @@
+**Filter the Tribunal's Diary.** The Tribunal's Diary now has the filter bar every other Diary has: search the entries, or pick a Season or a span of years. Print, Disown, Edit and Delete act on the entry clicked, and the filters stay as you left them.

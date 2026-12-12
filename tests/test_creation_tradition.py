@@ -2,7 +2,7 @@
 
 from support import offer_only
 
-from ars_magica_manager import creation, traditions, worksheet
+from ars_magica_manager import creation, storage, traditions, worksheet
 from ars_magica_manager.forms import menu_steps
 from ars_magica_manager.forms import worksheet as wf
 from ars_magica_manager.models import Character, CreationXp, Saga, VirtueFlawInstance
@@ -158,6 +158,103 @@ def test_only_magi_are_offered_the_hermetic_house_traditions():
     assert [t.id for t in traditions.joinable(saga, _ex_misc())] == [
         "trad_beast_masters"
     ]
+
+
+def test_a_companion_is_offered_the_fectores_and_a_magus_the_hermetic_fectores():
+    # Against the Dark p. 44.
+    saga = _saga("trad_fectores", "trad_hermetic_fectores")
+    companion = Character(id="c", name="Bendis", type="companion")
+    assert [t.id for t in traditions.joinable(saga, companion)] == ["trad_fectores"]
+    assert [t.id for t in traditions.joinable(saga, _ex_misc())] == [
+        "trad_hermetic_fectores"
+    ]
+
+
+def test_a_fector_joins_with_the_gift_the_fector_virtue_and_second_sight():
+    # Against the Dark p. 44, "Fector Characters".
+    saga = _saga("trad_fectores")
+    fector = Character(id="c", name="Bendis", type="companion")
+    fector.virtues_flaws = [VirtueFlawInstance("vf_the_gift")]
+    wf.choose_tradition(saga, fector).apply("trad_fectores")
+    assert {vf.vf_id for vf in fector.virtues_flaws} >= {
+        "vf_the_gift",
+        "vf_fector",
+        "vf_second_sight",
+    }
+
+
+def test_a_hermetic_fector_joins_with_a_focus_and_weak_spontaneous_magic():
+    # Against the Dark p. 44, "Hermetic Fectores".
+    saga = _saga("trad_hermetic_fectores")
+    magus = Character(id="m", name="Murat", type="magus")
+    magus.hermetic.house = "house_ex_miscellanea"
+    wf.choose_tradition(saga, magus).apply("trad_hermetic_fectores")
+    held = {vf.vf_id for vf in magus.virtues_flaws}
+    assert {"vf_minor_magical_focus", "vf_weak_spontaneous_magic"} <= held
+    assert not held & {"vf_fector", "vf_second_sight"}
+    assert cv.house_slot_indices(magus, books=None)["major_virtue"] is None
+
+
+def test_a_practice_art_fills_a_hermetic_fectors_major_non_hermetic_slot():
+    # Against the Dark pp. 133-134.
+    magus = _member(
+        "trad_hermetic_fectores",
+        "vf_minor_magical_focus",
+        "vf_weak_spontaneous_magic",
+        "vf_slay_art",
+        kind="magus",
+    )
+    magus.hermetic.house = "house_ex_miscellanea"
+    assert cv.house_slot_indices(magus, books=None)["major_virtue"] == 2
+    assert "Slay" in access.granted_supernatural(magus)
+
+
+def test_a_magus_saved_in_the_fectores_opens_in_the_hermetic_fectores():
+    magus = _member("trad_fectores", "vf_the_gift", kind="magus")
+    companion = _member("trad_fectores", "vf_the_gift")
+    companion.id = "c2"
+    storage.save_saga(Saga(id="old", name="Old", characters=[magus, companion]))
+    loaded = {c.id: c.traditions for c in storage.load_saga("old").characters}
+    assert loaded == {"c": ["trad_hermetic_fectores"], "c2": ["trad_fectores"]}
+
+
+def test_a_foe_art_virtue_gives_the_foe_art_it_names():
+    # Against the Dark p. 133.
+    hunter = _member("trad_hunters", "vf_slay_art")
+    hunter.virtues_flaws.append(VirtueFlawInstance("vf_foe_art", {"foe": "vampire"}))
+    assert "Foe: Vampire" in access.granted_supernatural(hunter)
+    assert access.may_learn(hunter, "Foe: Vampire")
+    assert not access.may_learn(hunter, "Foe: Ghost")
+
+
+def test_the_first_practice_art_brings_one_foe_art_free():
+    # Against the Dark p. 132.
+    hunter = _member("trad_hunters", "vf_slay_art")
+    foe = {"foe": "vampire"}
+    hunter.virtues_flaws += [
+        VirtueFlawInstance("vf_foe_art", foe),
+        VirtueFlawInstance("vf_foe_art", {"foe": "ghost"}),
+    ]
+    benefit = cv.free_benefit(hunter, books=None)
+    assert 1 in benefit.free_indices and 2 not in benefit.free_indices
+    assert cv.virtue_allowance(hunter, 3, books=None) == (4, 4)
+    alone = _member("trad_hunters")
+    alone.virtues_flaws.append(VirtueFlawInstance("vf_foe_art", foe))
+    assert not cv.free_benefit(alone, books=None).free_indices
+
+
+def test_a_hermetic_fectors_foe_art_is_free_beside_the_house_package():
+    # Against the Dark pp. 44, 132.
+    magus = _member(
+        "trad_hermetic_fectores",
+        "vf_minor_magical_focus",
+        "vf_weak_spontaneous_magic",
+        "vf_ban_art",
+        kind="magus",
+    )
+    magus.hermetic.house = "house_ex_miscellanea"
+    magus.virtues_flaws.append(VirtueFlawInstance("vf_foe_art", {"foe": "vampire"}))
+    assert cv.free_benefit(magus, books=None).free_indices == frozenset({0, 1, 2, 3})
 
 
 def test_joining_house_criamon_adds_only_the_enigma():

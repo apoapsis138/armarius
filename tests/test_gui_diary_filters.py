@@ -11,7 +11,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from gui_steps import answering, section_buttons
+from gui_steps import answering, bar_overflow, section_buttons
 from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -195,19 +195,6 @@ def test_a_laboratorys_diary_is_filtered_and_searched(app: QApplication) -> None
     assert saved[3].name == "Read Tractatus"
 
 
-def _fits(bar: FilterBar) -> list[str]:
-    """The bar's controls cut short or running past its right edge."""
-    wrong = []
-    for name, control in bar.controls.items():
-        for each in control if isinstance(control, tuple) else (control,):
-            if not each.isVisible():
-                continue
-            right = each.mapTo(bar, each.rect().topRight()).x()
-            if each.width() < each.minimumSizeHint().width() or right > bar.width():
-                wrong.append(name)
-    return wrong
-
-
 def test_the_diary_bars_fit_a_1366_by_768_window(app: QApplication) -> None:
     saga = _saga()
     window = MainWindow(saga_ids=[saga.id])
@@ -217,13 +204,13 @@ def test_the_diary_bars_fit_a_1366_by_768_window(app: QApplication) -> None:
     sheet = _sheet(window)
     sheet.open_chapter("Diary")
     QApplication.processEvents()
-    assert _fits(sheet.diary_bar) == []
+    assert bar_overflow(sheet.diary_bar) == []
     window.open_laboratory(saga.laboratories[0].id)
     page = window.page()
     assert isinstance(page, LaboratoryPage)
     page.codex.open_chapter("Seasons")
     QApplication.processEvents()
-    assert _fits(page.lab_diary_bar) == []
+    assert bar_overflow(page.lab_diary_bar) == []
     window.close()
 
 
