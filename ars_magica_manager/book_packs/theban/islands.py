@@ -2836,7 +2836,13 @@ PROFILES: dict[str, Profile] = {
             "Etiquette": (3, "the imperial court"),
             "Code of Hermes": (5, "the polity"),
         },
-        virtues=["Archieunuch", "Dutybound", "Driven (Minor)", "Social Handicap"],
+        # Hermetic Magus is his one Social Status (DE p. 63).
+        virtues=[
+            ("Social Contacts", {"group": "the imperial court"}),
+            "Dutybound",
+            "Driven (Minor)",
+            "Social Handicap",
+        ],
         native=GREEK,
     ),
     "caterina": P(

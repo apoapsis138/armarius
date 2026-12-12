@@ -1723,7 +1723,8 @@ PROFILES: dict[str, Profile] = {
             "Gentle Gift",
             "Dutybound",
             "Proud (Minor)",
-            "Orphan",
+            # Covenant Upbringing tells of the orphan: Hermetic Magus is his
+            # one Social Status (DE p. 63).
             "Covenant Upbringing",
         ],
         native=FRENCH,

@@ -2605,7 +2605,9 @@ PROFILES: dict[str, Profile] = {
             "Warrior",
             "Hatred (Major)",
             "Reckless (Minor)",
-            "Wrathful (Minor)",
+            # TCI p. 120: Ríastradh needs Fury or Wrathful (Major), and
+            # Hatred is already his Major Personality Flaw.
+            "Fury",
             "Heroic Personality",
             "Covenant Upbringing",
         ],

@@ -1,0 +1,1 @@
+**Generated pack magi pass the creation rules.** Every magus a Tribunal pack builds from a book's description now passes the creation checks, aged before play under a Longevity Ritual. Opening a saga with the old copies offers, once, to convert them. Thanks to @Rokkantparaszt for reporting it.

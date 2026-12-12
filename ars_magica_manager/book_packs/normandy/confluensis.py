@@ -963,7 +963,8 @@ PROFILES: dict[str, Profile] = {
             "Self-Confident",
             "Warrior",
             "Dutybound",
-            "Outsider (Minor)",
+            # Hermetic Magus is her one Social Status (DE p. 63).
+            "Social Handicap",
             "Enemies",
         ],
         reputations={"The Traitor of House Tytalus (Hermetic)": 4},

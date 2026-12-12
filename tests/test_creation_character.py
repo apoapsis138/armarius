@@ -41,6 +41,15 @@ def test_a_magus_needs_the_gift_hermetic_magus_and_a_house():
     assert found["A magus belongs to a House"] == ("pass", "Bonisagus")
 
 
+def test_a_rhine_rank_stands_for_hermetic_magus():
+    # Guardians of the Forests pp. 19-20: Journeyman is Hermetic Magus
+    # renamed; Master and Archmage are taken in its place.
+    for rank in cc.STANDS_FOR[cc.HERMETIC_MAGUS]:
+        magus = _character("magus", 1195, "vf_the_gift", rank)
+        found = _by_label(rules.checks(_saga(), magus, "concept"))
+        assert found["A magus has Hermetic Magus"] == ("pass", "taken"), rank
+
+
 def test_an_unknown_age_is_a_must_not_done_yet():
     found = _by_label(rules.checks(_saga(), _character("grog", None), "concept"))
     assert found["Age is set"] == ("todo", "set Year Born")
@@ -663,6 +672,19 @@ def _magus_with(**arts):
     magus.characteristics.intelligence = 2
     magus.abilities.append(Ability("Magic Theory", "Arcane", 30))  # 3
     return magus
+
+
+def test_a_magus_who_learnt_the_art_in_greek_needs_no_latin():
+    # The Sundered Eagle p. 29: Classical Greek is the Theban Tribunal's
+    # Hermetic language; its magi need not learn Latin.
+    from ars_magica_manager.models import Ability
+
+    magus = _magus_with()
+    greek = Ability("Dead Language: Classical Greek", "Academic", 5, "Hermetic usage")
+    magus.abilities.append(greek)
+    assert _vf(magus, "apprenticeship")["Latin at least 1"] == ("pass", "1")
+    greek.specialty = "poetry"
+    assert _vf(magus, "apprenticeship")["Latin at least 1"] == ("todo", "0")
 
 
 def test_a_spells_creation_cap_is_the_lab_total_with_aura_3():

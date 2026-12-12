@@ -967,7 +967,9 @@ Uninspirational can't be taken while Presence or Communication is above 0. **Fil
 **Virtues and Flaws that change creation** (Definitive Edition, Chapters Three to Five):
 
 - Savantism halves the creation xp and caps every Ability at 3 but its favoured one, at 6 (p. 143).
-- Foreign Upbringing halves the caps of Languages, Area and Organization Lores and the social Abilities (p. 131).
+- Foreign Upbringing halves the caps of Languages, Area and Organization Lores and the social Abilities (p. 131). The Native Language and Organization Lore: Order of Hermes keep their full cap, as they go wherever the character goes.
+- A Rhine Tribunal rank, Journeyman, Master or Archmage, counts as Hermetic Magus (Guardians of the Forests p. 20).
+- A magus who learnt the Art in another language meets the Latin minimum with it: Classical Greek, with the specialty Hermetic usage, in the Theban Tribunal (The Sundered Eagle p. 29).
 - Sheltered Upbringing rules out Bargain, Charm, Etiquette, Folk Ken, Guile, Intrigue and Leadership (p. 144).
 - A Redcap's first fifteen Later Life years give 300 xp, the book's fifteen years of apprenticeship (p. 105).
 - Student of (Realm) opens its own realm's Lore, and Warped by Magic opens Magic Lore (pp. 110, 151).
@@ -1278,6 +1280,27 @@ A place, threat, faction or lord this saga already has is kept as it is, with on
 A saga starter built on a book pack, imported into a saga without that book's Tribunal (Dammërstein into a Transylvanian saga), first asks **First bring in the Rhine Tribunal**. It's ticked, with the book pack's own choices under it, so it can come in lightly. The preview shows the book pack's import, then the starter's over it. Untick it and the starter comes in alone, and the preview says its tables for the Tribunal's records come in on records of their own. A saga that has the Tribunal isn't asked.
 
 Importing a pack again, or a newer copy of it, leaves every record the saga already has as it is and adds the rest (see [Adding a book to a saga you already have](help:guide-book-packs-add)).
+
+### Generated magi and the creation rules
+<!-- help: import-pack-generated -->
+
+Every magus a pack generates passes the [creation checks](help:creation-worksheet-steps) a magus made on the worksheet does: the same experience by age, Virtues and Flaws, Abilities, Arts and spells, with the years before play aged, under a Longevity Ritual, so no magus begins too decrepit to play. A Wizard who never swore the Oath comes in as a companion. A pack whose generated magus breaks a rule isn't shipped.
+
+A magus of a Mystery House (Bjornaer, Criamon, Merinita or Verditius), or one who knows a Mystery Cult's Lore, gets a line in their Biography leaving their initiations to the storyguide. A magus whose Lab Total or magic can't hold a spell the pack would give them doesn't learn it, and their Biography says not all spell levels have been spent, so the storyguide may add more.
+
+### Newer versions of the NPCs in your saga pack
+<!-- help: corrected-magi -->
+
+Packs from before Armarius built their magi by the creation rules gave some magi stats that break them. Opening a saga that holds such a magus says how many aren't current, from how many books, and asks once whether to convert them. A magus you renamed isn't found, and keeps the copy you have.
+
+Converting replaces your saga's copy with the new version. The character keeps their place: covenant, laboratory, players and everything that names them. Seasons played, experience spent, Warping, items and your own edits on your copy don't carry over. Your old copy is kept as "*Name* (before correction)", unassigned (under Unassigned Characters on the Covenants page), with no players. You can't undo a conversion.
+
+After converting, it asks whether to keep the old copies: **Keep them** (or Cancel) leaves them unassigned to compare; **Delete them** deletes them all at once.
+
+- **Convert all** converts every magus that isn't current.
+- **Pick who to convert** lists them under the book each came from, none ticked. **Select all** under a book ticks that book's magi. **Convert selected** converts the ticked ones; **Not now** converts no one.
+- **Don't ask again** stops the question without converting anyone.
+- **Cancel** leaves the saga as it is, and asks again the next time it opens.
 
 **See also:** [Content packs](help:export-pack), [Import Data](help:import-data), [How to import and export](help:guide-import-export)
 

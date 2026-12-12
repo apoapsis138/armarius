@@ -92,6 +92,9 @@ class DialogField:
     #: Kind by option value, if a select lists more than one kind of record.
     #: Used when the select opens as a record picker.
     option_kinds: dict[str, str] = dataclass_field(default_factory=dict)
+    #: An "info" field whose value's markup ([b]...[/]) is drawn; any other
+    #: shows its text as typed.
+    rich: bool = False
 
 
 #: The key of a form's Advanced toggle among its values, and the app

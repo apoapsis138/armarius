@@ -158,14 +158,15 @@ def concept_checks(saga: Saga, record: Record) -> list[Check]:
     )
     if character.type == "magus":
         by_id = catalog.load_virtue_flaw_catalog_by_id()
+        missing = missing_type_virtues(character)
         for vf_id in MAGUS_VIRTUES:
             name = by_id[vf_id].name if vf_id in by_id else vf_id
             found.append(
                 Check(
                     "concept",
                     f"A magus has {name}",
-                    "pass" if vf_id in ids else "todo",
-                    "taken" if vf_id in ids else "missing",
+                    "todo" if vf_id in missing else "pass",
+                    "missing" if vf_id in missing else "taken",
                     DE_CH3,
                 )
             )

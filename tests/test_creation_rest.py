@@ -8,6 +8,7 @@ Guardian Angel."""
 from ars_magica_manager.models import (
     Ability,
     Character,
+    CreationXp,
     KnownSpell,
     VirtueFlawInstance,
 )
@@ -54,6 +55,21 @@ def test_foreign_upbringing_halves_local_caps_and_savantism_caps_at_three():
     assert creation_access.ability_cap_for(savant, 40, "Brawl") == 3
     assert creation_access.ability_cap_for(savant, 40, "Animal Handling") == 6
     assert creation_xp.childhood_xp(savant) == creation_xp.CHILDHOOD_XP // 2
+
+
+def test_foreign_upbringing_spares_the_native_tongue_and_the_order():
+    foreign = person(vf("vf_foreign_upbringing"))
+    foreign.creation_xp.append(
+        CreationXp("childhood", "Living Language: Arabic", 75, creation_xp.NATIVE)
+    )
+    assert creation_access.ability_cap_for(foreign, 25, "Living Language: Arabic") == 5
+    assert creation_access.ability_cap_for(foreign, 25, "Living Language: Greek") == 3
+    assert creation_access.ability_cap_for(foreign, 25, "Dead Language: Latin") == 5
+    lore = "Organization Lore: Order of Hermes"
+    assert creation_access.ability_cap_for(foreign, 25, lore) == 5
+    assert (
+        creation_access.ability_cap_for(foreign, 25, "Organization Lore: Church") == 3
+    )
 
 
 def test_student_of_realm_opens_only_its_own_lore():
