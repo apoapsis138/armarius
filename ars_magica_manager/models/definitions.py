@@ -1136,6 +1136,15 @@ class TraditionDef:
         """The catalog ids of what the book only suggests, every group's."""
         return [vf.vf_id for group in self.suggested_virtues for vf in group]
 
+    def suggests(self, vf: VirtueFlawInstance) -> bool:
+        """Whether the book suggests `vf`: the same Virtue or Flaw, with
+        the spec the book names where it names one."""
+        return any(
+            s.vf_id == vf.vf_id and (not s.params or s.params == vf.params)
+            for group in self.suggested_virtues
+            for s in group
+        )
+
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> TraditionDef:
         d = known_fields(cls, data)

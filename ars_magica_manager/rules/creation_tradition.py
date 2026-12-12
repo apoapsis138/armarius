@@ -196,13 +196,12 @@ def joining_adds(character: Character, t: TraditionDef) -> list[str]:
 
 
 def _gave(character: Character, t: TraditionDef) -> list[str]:
-    """What a member may hold from the tradition: what membership gives,
-    what the book suggests, and the Virtues its Initiation Scripts give (an
-    older sheet holding Criamon's Stations)."""
+    """What the tradition gave a member: what membership gives, and the
+    Virtues its Initiation Scripts give (an older sheet holding Criamon's
+    Stations)."""
     scripts = t.initiation.scripts if t.initiation is not None else []
     return [
         *_membership_virtues(character, t),
-        *t.suggested_ids,
         *(s.virtue for s in scripts if s.virtue),
     ]
 
@@ -223,16 +222,18 @@ def leave_list(character: Character, left: list[str], kept: list[str]) -> list[s
     the traditions `kept` needs or suggests, and that they don't hold for
     another reason (_held_anyway): what leaving offers to take back."""
     by_id = catalog.load_tradition_catalog_by_id()
-    gone = {v for i in left if (t := by_id.get(i)) for v in _gave(character, t)}
-    needed = {
-        v
-        for i in kept
-        if (t := by_id.get(i))
-        for v in (*_membership_virtues(character, t), *t.suggested_ids)
-    }
+    left_defs = [t for i in left if (t := by_id.get(i))]
+    kept_defs = [t for i in kept if (t := by_id.get(i))]
+    gone = {v for t in left_defs for v in _gave(character, t)}
+    needed = {v for t in kept_defs for v in _membership_virtues(character, t)}
     needed |= _held_anyway(character)
-    held = dict.fromkeys(vf.vf_id for vf in character.virtues_flaws)
-    return [v for v in held if v in gone and v not in needed]
+
+    def taken(vf: VirtueFlawInstance) -> bool:
+        from_left = vf.vf_id in gone or any(t.suggests(vf) for t in left_defs)
+        kept_for = vf.vf_id in needed or any(t.suggests(vf) for t in kept_defs)
+        return from_left and not kept_for
+
+    return list(dict.fromkeys(vf.vf_id for vf in character.virtues_flaws if taken(vf)))
 
 
 def only_suggested(character: Character, left: list[str]) -> set[str]:
@@ -241,10 +242,7 @@ def only_suggested(character: Character, left: list[str]) -> set[str]:
     by_id = catalog.load_tradition_catalog_by_id()
     left_defs = [t for i in left if (t := by_id.get(i))]
     suggested = {v for t in left_defs for v in t.suggested_ids}
-    given = {
-        v for t in left_defs for v in _gave(character, t) if v not in t.suggested_ids
-    }
-    return suggested - given
+    return suggested - {v for t in left_defs for v in _gave(character, t)}
 
 
 def opened_ability(name: str) -> Ability:

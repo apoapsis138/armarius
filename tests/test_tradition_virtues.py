@@ -128,6 +128,21 @@ def test_a_suggested_virtue_on_the_leave_list_starts_unticked():
     assert ticks == {"vf_folk_witch": True, "vf_skinchanger": False}
 
 
+@pytest.mark.parametrize(
+    ("detail", "offered"), [("Pacifism", True), ("Chastity", False)]
+)
+def test_leaving_offers_a_suggestion_only_with_the_spec_the_book_names(
+    detail: str, offered: bool
+):
+    # The Pharmacopoeians' Vow is Vow (Pacifism): Houses of Hermes:
+    # Societates pp. 123, 125. Another Vow is the player's own.
+    member = Character(id="c", name="A", type="companion")
+    member.traditions = ["trad_pharmacopoeians"]
+    member.virtues_flaws = [VirtueFlawInstance("vf_vow", {"detail": detail})]
+    taken = ct.leave_list(member, ["trad_pharmacopoeians"], [])
+    assert ("vf_vow" in taken) is offered
+
+
 def test_leaving_keeps_what_a_kept_tradition_suggests():
     # The faerie doctors require Wise One and the debterah suggest it.
     both = Character(id="c", name="A", type="companion")

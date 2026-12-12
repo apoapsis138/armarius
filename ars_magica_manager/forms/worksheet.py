@@ -645,7 +645,7 @@ def tradition_details(character: Character, t: TraditionDef) -> str:
     names = catalog.load_virtue_flaw_catalog_by_id()
 
     def listed(vfs: Sequence[VirtueFlawInstance]) -> str:
-        return "".join(f"\n{BULLET} {escape(_suggested_name(vf, names))}" for vf in vfs)
+        return "".join(f"\n{BULLET} {escape(_listed_name(vf, names))}" for vf in vfs)
 
     adds = ct.joining_adds(character, t)
     parts = [
@@ -665,7 +665,7 @@ def tradition_details(character: Character, t: TraditionDef) -> str:
     return "\n\n".join(p for p in parts if p)
 
 
-def _suggested_name(vf: VirtueFlawInstance, names: Mapping[str, VirtueFlawDef]) -> str:
+def _listed_name(vf: VirtueFlawInstance, names: Mapping[str, VirtueFlawDef]) -> str:
     if vf.vf_id not in names:
         return vf.vf_id
     if vf.params:
