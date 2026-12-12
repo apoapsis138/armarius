@@ -60,7 +60,7 @@ SOURCE = (
     "Ars Magica Definitive Edition, Chapter 7: Hermetic Magic, Formulaic and "
     "Spontaneous spells, pp. 213-214; Penetration, p. 215; Magic Resistance, p. 221; "
     "Aiming, p. 223; Spell Mastery, p. 225; Botches, pp. 227-228; "
-    "Spell Damage, p. 394; Chapter Twelve: Realms, Regiones, p. 422; Errata "
+    "Chapter 9: Familiars, Golden Cord, p. 267; Spell Damage, p. 394; Chapter Twelve: Realms, Regiones, p. 422; Errata "
     "p. 26; Realms of Power: Magic pp. 16, 22"
 )
 
@@ -362,9 +362,9 @@ class Cast:
 def botch_dice(saga: Saga | None, casting_: Casting) -> int:
     """The casting roll's botch dice: one, more in a foreign aura (twice
     that in a regio, DE p. 422) and at a Magic Realm boundary (RoP: Magic
-    p. 22), fewer for Mastery and the caster's Virtues (DE pp. 82, 183,
-    225, 411); none for a mastered spell cast calmly, even in a foreign
-    aura (DE p. 225)."""
+    p. 22), fewer for Mastery, the familiar's Golden Cord and the caster's
+    Virtues (DE pp. 82, 183, 225, 227, 267, 411); none for a mastered spell
+    cast calmly, even in a foreign aura (DE p. 225)."""
     magus = casting_.magus
     return casting.botch_dice(
         saga=saga,
@@ -374,6 +374,7 @@ def botch_dice(saga: Saga | None, casting_: Casting) -> int:
         in_regio=casting_.site.in_regio,
         boundary_dice=casting_.site.boundary_dice,
         mastery=casting_.mastery,
+        golden_cord=casting.golden_cord(saga, magus),
         virtues_flaws=magus.virtues_flaws,
         calm=casting_.calm,
     )
