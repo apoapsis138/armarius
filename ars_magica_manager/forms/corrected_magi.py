@@ -23,11 +23,14 @@ MAGUS_KEY = "magus-"
 #: A book's Select all is keyed by this and the book's place in the list.
 SELECT_KEY = "select-"
 WARNING = (
-    "These magi, companions and grogs came from content packs that now "
-    "build them by the creation rules. Converting one swaps your saga's copy "
-    "for the corrected version: seasons played, XP spent, Warping, items and your own edits on "
-    "that copy are not carried over. The old copy is kept, out of the "
-    "covenant, as “Name (before correction)”. Converting can't be undone."
+    "These magi, companions and grogs have new versions in your content "
+    "packs, built and validated by the rules.\n\n"
+    "Converting a character replaces your saga's copy with the new version. "
+    "These won't carry over from your copy: seasons played, XP spent, "
+    "Warping, items, your own edits.\n\n"
+    "Your old copy is kept as “Name (before correction)” and becomes "
+    "unassigned.\n\n"
+    "You can't undo a conversion."
 )
 
 
