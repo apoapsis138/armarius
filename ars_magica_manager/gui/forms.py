@@ -281,6 +281,9 @@ class FieldsDialog(FormWindow):
     """A form from `fields`; `values` holds what it saved, after exec()
     returns Accepted. `validate` and `live` are commands.Form's."""
 
+    #: commands.Form's hold_save; hold_save sets it.
+    save_held = False
+
     def __init__(
         self,
         title: str,
@@ -736,6 +739,8 @@ class FieldsDialog(FormWindow):
             self.add_section.setVisible(bool(more))
         self._mark_letters()
         self._retitle(current)
+        if self.save_held:
+            self._hold_save()
         if self.live is not None:
             words = self.live(current)
             self.live_line.setText(to_html(words, self.p))
@@ -757,6 +762,23 @@ class FieldsDialog(FormWindow):
         self.save.setDefault(False)
         self.save.setAutoDefault(False)
         self.cancel.setDefault(True)
+
+    def hold_save(self) -> None:
+        """Keep the save button off while `validate` refuses the values
+        (commands.Form's hold_save)."""
+        self.save_held = True
+        self._update_shown()
+
+    def _hold_save(self) -> None:
+        """Save on only while `validate` allows the values as saving reads
+        them; a value that doesn't read leaves it on, for Save to explain."""
+        try:
+            values = form_spec.result(self._readable(), self.read)
+        except FieldError:
+            self.save.setEnabled(True)
+            return
+        allowed = self.validate is None or self.validate(values) is None
+        self.save.setEnabled(allowed)
 
     def follow_title(self, live_title: Callable[[dict[str, Any]], str] | None) -> None:
         """Retitle the form by what the values give (commands.Form's
@@ -2072,6 +2094,8 @@ def step_dialog(
             dialog.cancel_first()
         dialog.memory = memory
         dialog.follow_title(step.live_title)
+        if step.hold_save:
+            dialog.hold_save()
         if step.printed is not None:
             offer_pdf(dialog, dialog.buttons_row, step.printed, p, ask)
         return dialog

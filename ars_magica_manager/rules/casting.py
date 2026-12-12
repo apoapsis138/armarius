@@ -389,7 +389,7 @@ def _effort_lines(context: RollContext, cast: _Cast) -> list[Line]:
             dedicated=cast.dedicated_pawns,
         )
     if cast.ritual or cast.ceremonial:
-        lines += _ritual_lines(context.roller, context.aura_realm, context.aura)
+        lines += learning_lines(context.roller, context.aura_realm, context.aura)
     if cast.ceremonial and cast.props:
         lines.append(
             Line(
@@ -451,12 +451,16 @@ CASTING_SCORE = roll_engine.RollKind[_Cast](
 )
 
 
-def _ritual_lines(
-    magus: Character, aura_realm: str = realms.HERMETIC, aura: int = 0
+def learning_lines(
+    magus: Character,
+    aura_realm: str = realms.HERMETIC,
+    aura: int = 0,
+    *,
+    zeros: bool = False,
 ) -> list[Line]:
     """Artes Liberales + Philosophiae (one of them the aura's realm's Lore
     under Insight of the Realms, when better), or a hybrid magus's Method +
-    Power when better."""
+    Power when better; a score of 0 left out unless `zeros`."""
     found = {
         ability: effective_ability(magus, ability) for ability in realm_insight.LEARNING
     }
@@ -468,7 +472,7 @@ def _ritual_lines(
             source=SOURCE if label in found else realm_insight.SOURCE,
         )
         for label, score in chosen.items()
-        if score
+        if score or zeros
     ]
     # (Ceremonial casting needs experience in one of them: can_ceremonial.)
     pair = hybrid.ritual_pair(magus)

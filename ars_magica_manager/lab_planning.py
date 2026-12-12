@@ -11,7 +11,7 @@ from .arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES
 from .markup import escape
 from .models import Character, Laboratory, Saga
 from .models.common import value_for
-from .models.definitions import RollCharacteristic
+from .models.definitions import CHARACTERISTIC_SHORT
 from .rules import effects, scores
 from .rules import lab as lab_rules
 from .rules.breakdown import Line
@@ -23,18 +23,6 @@ _SHARED_FIRST = "Intelligence"
 #: The grid's columns.
 _ROW_LABEL_WIDTH = 12
 _CELL_WIDTH = 5
-#: Characteristics as the Base Lab Total lists them (
-#: "Int +5, Magic Theory +7, Aura (Magic) +5").
-_SHORT: dict[RollCharacteristic, str] = {
-    "Intelligence": "Int",
-    "Perception": "Per",
-    "Strength": "Str",
-    "Stamina": "Sta",
-    "Presence": "Pre",
-    "Communication": "Com",
-    "Dexterity": "Dex",
-    "Quickness": "Qik",
-}
 
 
 def _no_totals(magus: Character | None) -> str | None:
@@ -109,7 +97,7 @@ def lab_totals_grid_text(saga: Saga, lab: Laboratory, magus: Character | None) -
 
 
 def _base_label(label: str) -> str:
-    label = value_for(_SHORT, label, label)
+    label = value_for(CHARACTERISTIC_SHORT, label, label)
     return re.sub(r"^Aura \((\w+) -?\d+\)$", r"Aura (\1)", label)
 
 

@@ -131,7 +131,8 @@ MAGNITUDE_LEVELS = 10
 class Ritual:
     """One way of conjuring the tower: its name, level, the levels it
     adds, the magnitudes of size beyond the printed ritual, and whether it
-    raises the foundations (Conjuring the Great Tower)."""
+    raises the foundations (Conjuring the Great Tower), with the known
+    spell it is cast from."""
 
     key: str
     name: str
@@ -139,10 +140,16 @@ class Ritual:
     levels: int
     extra: int = 0
     foundations: bool = False
+    spell_id: str = "spell_heights_of_the_great_tower"
 
     @property
     def ease(self) -> int:
         return FINESSE_EASE + MAGNITUDE_EASE * self.extra
+
+    @property
+    def spell_name(self) -> str:
+        """The spell it is cast from: its name without the size note."""
+        return self.name.split(",")[0]
 
     @property
     def label(self) -> str:
@@ -150,7 +157,14 @@ class Ritual:
 
 
 RITUALS: tuple[Ritual, ...] = (
-    Ritual("conjuring", "Conjuring the Great Tower", 55, 2, foundations=True),
+    Ritual(
+        "conjuring",
+        "Conjuring the Great Tower",
+        55,
+        2,
+        foundations=True,
+        spell_id="spell_conjuring_the_great_tower",
+    ),
     Ritual("heights", "Heights of the Great Tower", 50, 4),
     Ritual("heights_55", "Heights of the Great Tower, a magnitude larger", 55, 40, 1),
     Ritual(

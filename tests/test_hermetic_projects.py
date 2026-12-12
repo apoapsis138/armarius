@@ -380,6 +380,144 @@ def test_conjuring_the_great_tower_makes_an_aura_where_there_was_none():
     assert again.validate(_values(again, ritual="conjuring"))
 
 
+def test_conjure_levels_refuses_a_caster_who_doesnt_know_the_ritual():
+    # A Ritual is cast only from a spell the caster knows (DE p. 213).
+    saga = tower_saga(tower(works=[]))
+    form = hpc.conjure_form(saga, saga.covenants[0])
+    assert isinstance(form, Form) and form.validate is not None
+    why = form.validate(_values(form, ritual="conjuring"))
+    assert why is not None and "doesn't know Conjuring the Great Tower" in why
+    assert form.validate(_values(form, ritual="heights")) is None
+    assert form.hold_save
+
+
+def test_conjure_levels_shows_what_the_ritual_takes():
+    # Ritual Casting Total = Casting Score + Artes Liberales + Philosophiae
+    # + stress die; a pawn of Technique or Form vis a magnitude, 15 minutes
+    # a magnitude (DE p. 213). Conjuring is CrTe 55: 11 magnitudes.
+    saga = tower_saga(tower(works=[]))
+    place = saga.neighbour(PLACE)
+    assert place is not None
+    place.details["aura"], place.realm = 3, "Magic"
+    tandaline = saga.character("tandaline")
+    assert tandaline is not None
+    tandaline.arts["creo"] = ArtScore(xp=art_xp(10))
+    tandaline.arts["terram"] = ArtScore(xp=art_xp(5))
+    tandaline.characteristics.stamina = 1
+    tandaline.abilities.append(
+        Ability(name="Artes Liberales", category="Academic", xp=5)
+    )
+    form = hpc.conjure_form(saga, saga.covenants[0])
+    assert isinstance(form, Form) and form.live is not None
+    text = form.live(_values(form, ritual="conjuring", caster="tandaline"))
+    assert "[b]The Ritual[/] (DE p. 213)" in text
+    assert (
+        "Ritual Casting Total: Cr 10 + Te 5 + Sta +1 + aura 3 + Artes Liberales 1 "
+        "+ Philosophiae 0 + stress die = [b]20 + die[/] against 55; Fatigue by "
+        "the margin."
+    ) in text
+    assert "11 pawns of Creo or Terram vis, and 2 hours 45 minutes." in text
+    assert (
+        "[$text-error]✘ Tandaline doesn't know Conjuring the Great Tower: a Ritual "
+        "is cast only from a spell the caster knows. Cast stays off.[/]"
+    ) in text
+    assert (
+        text.index("The Ritual")
+        < text.index("✘")
+        < text.index("Ritual Casting Total")
+        < text.index("pawns of Creo")
+        < text.index("Botch dice")
+    )
+    heights = form.live(_values(form, ritual="heights", caster="tandaline"))
+    assert "✘" not in heights and "doesn't know" not in heights
+    assert "against 50" in heights
+    assert "10 pawns of Creo or Terram vis, and 2 hours 30 minutes." in heights
+
+
+def _magus_caster(saga: Saga) -> Character:
+    tandaline = saga.character("tandaline")
+    assert tandaline is not None
+    tandaline.arts["creo"] = ArtScore(xp=art_xp(10))
+    tandaline.arts["terram"] = ArtScore(xp=art_xp(5))
+    return tandaline
+
+
+def test_the_ritual_is_cast_in_the_aura_where_the_tower_stands():
+    saga = tower_saga(tower(works=[]))
+    saga.covenants[0].aura = 3
+    place = saga.neighbour(PLACE)
+    assert place is not None
+    place.details["aura"], place.realm = 1, "Magic"
+    _magus_caster(saga)
+    form = hpc.conjure_form(saga, saga.covenants[0])
+    assert isinstance(form, Form) and form.live is not None
+    text = form.live(_values(form, ritual="heights", caster="tandaline"))
+    assert "Cr 10 + Te 5 + aura 1 +" in text
+
+
+def test_the_ritual_counts_the_casters_mastery_of_it():
+    # A Ritual is cast like a Formulaic spell: its Mastery score adds to
+    # the Casting Score (DE p. 213).
+    saga = tower_saga(tower(works=[]))
+    tandaline = _magus_caster(saga)
+    tandaline.spells_known = [
+        KnownSpell("spell_heights_of_the_great_tower", mastery_score=3)
+    ]
+    form = hpc.conjure_form(saga, saga.covenants[0])
+    assert isinstance(form, Form) and form.live is not None
+    text = form.live(_values(form, ritual="heights", caster="tandaline"))
+    assert "Spell Mastery 3" in text and "= [b]18 + die[/]" in text
+
+
+def test_a_caster_who_cant_put_vis_in_a_casting_cant_conjure():
+    saga = tower_saga(tower(works=[]))
+    tandaline = _magus_caster(saga)
+    tandaline.virtues_flaws.append(VirtueFlawInstance(vf_id="vf_rigid_magic"))
+    form = hpc.conjure_form(saga, saga.covenants[0])
+    assert isinstance(form, Form) and form.live is not None
+    assert form.validate is not None
+    values = _values(form, ritual="heights", caster="tandaline")
+    why = form.validate(values)
+    assert why is not None and "can't cast a Ritual" in why
+    text = form.live(values)
+    assert "✘ Rigid Magic: Tandaline can't put vis into a casting" in text
+    assert "no vis" not in text
+
+
+def test_the_refusal_says_nothing_of_a_button_the_live_text_does():
+    saga = tower_saga(tower(works=[]))
+    form = hpc.conjure_form(saga, saga.covenants[0])
+    assert isinstance(form, Form) and form.live is not None
+    assert form.validate is not None
+    values = _values(form, ritual="conjuring", caster="tandaline")
+    why = form.validate(values)
+    assert why is not None and "Cast stays off" not in why
+    assert "Cast stays off." in form.live(values)
+
+
+def test_with_no_caster_the_ritual_shows_nothing():
+    saga = tower_saga(tower(works=[]))
+    form = hpc.conjure_form(saga, saga.covenants[0])
+    assert isinstance(form, Form) and form.live is not None
+    assert "The Ritual" not in form.live(_values(form, caster=None))
+
+
+def test_the_total_keeps_its_learning_in_order_and_subtracts_a_hostile_aura():
+    saga = tower_saga(tower(works=[]))
+    place = saga.neighbour(PLACE)
+    assert place is not None
+    place.details["aura"], place.realm = 3, "Divine"
+    tandaline = _magus_caster(saga)
+    tandaline.abilities.append(Ability(name="Philosophiae", category="Academic", xp=15))
+    form = hpc.conjure_form(saga, saga.covenants[0])
+    assert isinstance(form, Form) and form.live is not None
+    text = form.live(_values(form, ritual="heights", caster="tandaline"))
+    # A Divine aura takes 3 a point from Hermetic magic (DE p. 183).
+    assert (
+        "Cr 10 + Te 5 - 9 (Divine aura 3) + Artes Liberales 0 + Philosophiae 2 +"
+    ) in text
+
+
 def test_projects_ops_add_edit_delete_and_show():
     saga = tower_saga()
     covenant = saga.covenants[0]

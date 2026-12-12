@@ -44,6 +44,18 @@ def plural(count: float, noun: str) -> str:
     return f"{number} {noun}{'' if number == '1' else 's'}"
 
 
+def minutes_text(minutes: float) -> str:
+    """ "12 hours", "1 hour 12 minutes", "45 minutes", "under a minute"."""
+    whole = round(minutes)
+    if whole < 1:
+        return "under a minute"
+    hours, left = divmod(whole, 60)
+    parts = [plural(hours, "hour")] if hours else []
+    if left:
+        parts.append(plural(left, "minute"))
+    return " ".join(parts)
+
+
 def ordinal(number: int) -> str:
     """ "1st", "12th", "23rd": `number` with its English suffix."""
     if number % 100 in (11, 12, 13):

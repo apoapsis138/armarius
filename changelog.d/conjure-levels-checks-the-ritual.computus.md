@@ -1,0 +1,1 @@
+**Conjure Levels checks that the caster can cast the tower's Ritual.** Its form shows the Ritual Casting Total where the tower stands, the vis and the time the Ritual takes. Cast stays off for a caster who doesn't know the spell or can't put vis into a casting, and the form says why.

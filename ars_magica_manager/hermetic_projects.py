@@ -18,25 +18,29 @@ the staged projects (staged_projects.py) as three more."""
 from __future__ import annotations
 
 import random
+import re
 from collections.abc import Callable
 from typing import Any
 
 from . import menagerie as men
 from . import staged_projects as staged
 from . import table_rolls
+from .arts import abbreviation
 from .commands import Act, Command, Confirm, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
 from .manors import manors_of
-from .markup import add_title, cant_add_title, escape
+from .markup import add_title, cant_add_title, escape, minutes_text, plural, problem
 from .models import (
     SEASONS,
     Character,
     Covenant,
+    KnownSpell,
     Neighbour,
     Saga,
     Season,
 )
+from .models.definitions import CHARACTERISTIC_SHORT
 from .models.hermetic_projects import (
     BOTCHED,
     BUILDING,
@@ -66,10 +70,11 @@ from .models.hermetic_projects import (
 )
 from .neighbour_lists import KindBlock, KindList, KindTab, LedgerEntry, tab_ops
 from .references import Fact
-from .rules import dice, sites
+from .rules import casting, dice, magical_focus, realms, rituals, sites
 from .rules import hermetic_projects as hp
 from .rules import staged_projects as staged_rules
 from .rules.aura_change import number as aura_number
+from .rules.breakdown import Breakdown, Line
 from .sections import (
     PROJECT_DEVICES_SECTION,
     PROJECT_WORKS_SECTION,
@@ -1225,14 +1230,7 @@ def conjure_live(
                 "[$text-success]standard[/] if it reaches, "
                 "[$text-warning]shoddy[/] if not."
             )
-            spell = "spell_conjuring_the_great_tower"
-            if not ritual.foundations:
-                spell = "spell_heights_of_the_great_tower"
-            if not any(k.spell_id == spell for k in caster.spells_known):
-                lines.append(
-                    f"[$text-warning]{escape(caster.name)} doesn't know "
-                    f"{escape(ritual.name.split(',')[0])}.[/]"
-                )
+        lines += _ritual_block(saga, project, caster, ritual)
         terms = (
             [] if ritual.foundations else [f"{failed} for levels built on failed rolls"]
         )
@@ -1270,13 +1268,127 @@ def conjure_live(
     return live
 
 
+def _known(caster: Character, ritual: hp.Ritual) -> KnownSpell | None:
+    return next((k for k in caster.spells_known if k.spell_id == ritual.spell_id), None)
+
+
+def _cant_cast(caster: Character, ritual: hp.Ritual) -> list[str]:
+    """Why `caster` can't cast `ritual` (DE p. 213): they don't know it, or
+    can't put vis into a casting; none when they can."""
+    why = []
+    if _known(caster, ritual) is None:
+        why.append(
+            f"{escape(caster.name)} doesn't know {escape(ritual.spell_name)}: a "
+            "Ritual is cast only from a spell the caster knows."
+        )
+    if rituals.ritual_pawns(caster, ritual.level) is None:
+        why.append(
+            f"Rigid Magic: {escape(caster.name)} can't put vis into a casting, "
+            "so can't cast a Ritual."
+        )
+    return why
+
+
+#: A Breakdown's aura line: "Aura (Divine 3)".
+_AURA = re.compile(r"Aura \((\w+) (\d+)\)")
+
+
+def _term(line: Line) -> tuple[str, str]:
+    """A term of the total and the sign it's added with: a characteristic
+    keeps its own sign ("+ Sta -1"), anything else is taken away when it
+    is less than 0 ("- 9 (Divine aura 3)")."""
+    amount = line.amount or 0
+    sign = "-" if amount < 0 else "+"
+    if line.label in CHARACTERISTIC_SHORT:
+        return "+", f"{CHARACTERISTIC_SHORT[line.label]} {amount:+g}"
+    aura = _AURA.match(line.label)
+    if aura is None:
+        return sign, f"{abbreviation(line.label, line.label)} {abs(amount):g}"
+    realm, score = aura.groups()
+    if realm == realms.HERMETIC:
+        return sign, f"aura {abs(amount):g}"
+    return sign, f"{abs(amount):g} ({realm} aura {score})"
+
+
+def _total_words(score: Breakdown, learning: list[Line]) -> str:
+    """The Ritual Casting Total's terms, none of 0 but its `learning`
+    (Artes Liberales and Philosophiae named even at 0), where the score has
+    them, else last."""
+    named = {line.label for line in learning}
+    terms = [line for line in score.lines if line.amount or line.label in named]
+    at = next((i for i, line in enumerate(terms) if line.label in named), len(terms))
+    kept = [line for line in terms if line.label not in named]
+    words = ""
+    for line in kept[:at] + learning + kept[at:]:
+        sign, term = _term(line)
+        words += f" {sign} {term}" if words else ("-" if sign == "-" else "") + term
+    return words
+
+
+def _tower_aura(
+    saga: Saga, caster: Character, project: HermeticProject
+) -> tuple[int, str, str]:
+    """The aura the Ritual is cast in, its realm and kind: where the tower
+    stands, or the caster's home for no place named."""
+    place = sites.place(saga, project.place_id)
+    if place is None:
+        aura, realm = realms.home_aura(saga, caster)
+        return aura, realm, realms.home_aura_kind(saga, caster)
+    aura, realm = sites.aura_here(saga, place)
+    return aura, realm, sites.kind_where(saga, (place, 0))
+
+
+def _ritual_block(
+    saga: Saga, project: HermeticProject, caster: Character | None, ritual: hp.Ritual
+) -> list[str]:
+    """The Ritual's own requirements (DE p. 213): whether the caster can
+    cast it, their Ritual Casting Total against its level, its vis and
+    time; nothing until a caster is chosen."""
+    if caster is None:
+        return []
+    lines = ["", "[b]The Ritual[/] (DE p. 213)"]
+    lines += [problem(f"{why} Cast stays off.") for why in _cant_cast(caster, ritual)]
+    aura, realm, kind = _tower_aura(saga, caster, project)
+    known = _known(caster, ritual)
+    score = rituals.ritual_score(
+        caster,
+        "Creo",
+        "Terram",
+        aura=aura,
+        aura_realm=realm,
+        aura_kind=kind,
+        mastery=known.mastery_score if known else 0,
+        mastery_abilities=casting.mastery_counts(known.mastery_abilities)
+        if known
+        else {},
+        focus=magical_focus.counts(known),
+    )
+    learning = casting.learning_lines(caster, realm, aura, zeros=True)
+    lines.append(
+        f"Ritual Casting Total: {_total_words(score, learning)} + stress die = "
+        f"[b]{int(score.total)} + die[/]{casting.times_text(score)} against "
+        f"{ritual.level}; Fatigue by the margin."
+    )
+    pawns = rituals.ritual_pawns(caster, ritual.level)
+    if pawns is not None:
+        minutes = 15 * casting.magnitude(ritual.level)
+        lines.append(
+            f"{plural(pawns, 'pawn')} of Creo or Terram vis, and "
+            f"{minutes_text(minutes)}."
+        )
+    return lines
+
+
 def validate_conjure(
-    project: HermeticProject,
+    saga: Saga, project: HermeticProject
 ) -> Callable[[dict[str, Any]], str | None]:
     def check(values: dict[str, Any]) -> str | None:
-        if _ritual(values).foundations and hp.stands(project):
+        ritual = _ritual(values)
+        if ritual.foundations and hp.stands(project):
             return "The foundations already stand: cast Heights of the Great Tower."
-        return None
+        caster = saga.character(values.get("caster"))
+        why = _cant_cast(caster, ritual) if caster is not None else []
+        return why[0] if why else None
 
     return check
 
@@ -1394,9 +1506,10 @@ def _conjure_on(
         CONJURE_LEVELS,
         lambda: conjure_fields(saga, covenant, project),
         apply,
-        validate=validate_conjure(project),
+        validate=validate_conjure(saga, project),
         live=conjure_live(saga, covenant, project),
         save_label="Cast",
+        hold_save=True,
         inspector="The Ritual",
         help_id=TOWER_SECTION,
     )

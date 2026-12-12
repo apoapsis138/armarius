@@ -72,6 +72,7 @@ from dataclasses import dataclass
 
 from .. import sourcebooks
 from ..arts import TECHNIQUES, Art
+from ..markup import minutes_text
 from ..models import Character, Possession, Saga
 from ..models.common import value_for
 from ..models.holdings import VIS_KINDS
@@ -607,20 +608,6 @@ def might_recovery(aura: int, might: int) -> tuple[int, float] | None:
     return whole, whole / might
 
 
-def _duration(minutes: float) -> str:
-    """ "12 hours", "1 hour 12 minutes", "45 minutes", "under a minute"."""
-    whole = round(minutes)
-    if whole < 1:
-        return "under a minute"
-    hours, left = divmod(whole, 60)
-    parts = []
-    if hours:
-        parts.append(f"{hours} hour{'s' if hours != 1 else ''}")
-    if left:
-        parts.append(f"{left} minute{'s' if left != 1 else ''}")
-    return " ".join(parts)
-
-
 def recovery_text(aura: int, might: int) -> str:
     """ "All its Might in 12 hours' rest, a point every 1 hour 12 minutes",
     or "" when the aura is too weak for its Might."""
@@ -629,8 +616,8 @@ def recovery_text(aura: int, might: int) -> str:
         return ""
     whole, point = found
     return (
-        f"Resting in its Magic aura {aura}: all its Might in {_duration(whole)}, "
-        f"a point every {_duration(point)} (RoP: Magic p. 30)"
+        f"Resting in its Magic aura {aura}: all its Might in {minutes_text(whole)}, "
+        f"a point every {minutes_text(point)} (RoP: Magic p. 30)"
     )
 
 
