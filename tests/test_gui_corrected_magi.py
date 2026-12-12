@@ -148,12 +148,14 @@ def test_pick_lists_the_magi_under_their_book_with_select_all(saga: Saga):
 
 
 def test_convert_selected_converts_only_the_ticked_magus(saga: Saga):
-    for _ in _open(saga, PICK, {_murion_key(saga): True}, KEEP):
+    for _ in _open(saga, PICK, {_murion_key(saga): True}, "Keep it"):
         pass
     by_name = _by_name(saga)
     assert by_name["Murion"].creation_xp
     assert not by_name["Caprea"].creation_xp
-    assert storage.load_saga(saga.id).corrected_magi_answered == corrected_magi.OFFER
+    assert storage.load_saga(saga.id).corrected_magi_answered == 0, (
+        "Caprea is offered again next time"
+    )
 
 
 def test_cancel_changes_nothing_and_asks_again_next_time(saga: Saga):

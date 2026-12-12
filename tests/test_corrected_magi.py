@@ -4,6 +4,8 @@ the corrected one, once."""
 
 from __future__ import annotations
 
+from dataclasses import asdict
+
 import pytest
 
 from ars_magica_manager import corrected_magi, packs, transfer
@@ -65,6 +67,38 @@ def test_replacing_keeps_the_magus_s_place_and_the_old_copy_aside(rhine_data):
     assert kept.covenant_id is None and not kept.background.player_ids
     assert not kept.hermetic.held_sigils
     assert len(saga.characters) == count + 1
-    assert saga.corrected_magi_answered == corrected_magi.OFFER
     caprea = next(c for c in saga.characters if c.name == "Caprea")
     assert not caprea.creation_xp, "an unticked magus keeps the copy they have"
+
+
+def test_converting_some_leaves_the_rest_offered(rhine_data):
+    saga = _saga(rhine_data, "Murion", "Caprea")
+    murion = [o for o in corrected_magi.offered(saga) if o.character.name == "Murion"]
+    corrected_magi.replace(saga, murion)
+    assert saga.corrected_magi_answered == 0
+    assert [o.character.name for o in corrected_magi.offered(saga)] == ["Caprea"]
+
+
+def test_converting_every_one_answers_the_offer(rhine_data):
+    saga = _saga(rhine_data, "Murion", "Caprea")
+    corrected_magi.replace(saga, corrected_magi.offered(saga))
+    assert saga.corrected_magi_answered == corrected_magi.OFFER
+
+
+def test_a_conversion_that_fails_changes_no_one(rhine_data):
+    saga = _saga(rhine_data, "Murion", "Caprea")
+    offered = corrected_magi.offered(saga)
+    offered[-1].character.name = "No such magus"
+    before = asdict(saga)
+    with pytest.raises(ValueError):
+        corrected_magi.replace(saga, offered)
+    assert asdict(saga) == before
+
+
+def test_opening_again_reads_no_pack(rhine_data, monkeypatch):
+    saga = _saga(rhine_data, "Murion")
+    corrected_magi.offered(saga)
+    monkeypatch.setattr(
+        transfer, "read", lambda *_: pytest.fail("a pack was read again")
+    )
+    assert [o.character.name for o in corrected_magi.offered(saga)] == ["Murion"]
