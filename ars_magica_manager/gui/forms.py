@@ -281,6 +281,9 @@ class FieldsDialog(FormWindow):
     """A form from `fields`; `values` holds what it saved, after exec()
     returns Accepted. `validate` and `live` are commands.Form's."""
 
+    #: commands.Form's hold_save; hold_save sets it.
+    save_held = False
+
     def __init__(
         self,
         title: str,
@@ -301,8 +304,6 @@ class FieldsDialog(FormWindow):
         self.cancel.setText(cancel_label)
         #: commands.Form's live_title; follow_title sets it.
         self.live_title: Callable[[dict[str, Any]], str] | None = None
-        #: commands.Form's hold_save; hold_save sets it.
-        self.save_held = False
         #: The main window's memory of pickers' filters (step_dialog sets
         #: it), handed on to the pickers this form's fields open.
         self.memory: PickerMemory | None = None
