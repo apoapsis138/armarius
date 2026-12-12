@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from .. import catalog
 from ..models import Ability, Character, Saga, TraditionDef, VirtueFlawInstance
+from ..models.definitions import matches_listed
 from . import creation_access as access
 from .creation_base import CHARACTER_CHECKS, Check, Record, check, judged
 from .creation_character import THE_GIFT
@@ -228,9 +229,12 @@ def leave_list(character: Character, left: list[str], kept: list[str]) -> list[s
     needed = {v for t in kept_defs for v in _membership_virtues(character, t)}
     needed |= _held_anyway(character)
 
+    def named(vf: VirtueFlawInstance, defs: list[TraditionDef]) -> bool:
+        return any(t.suggests(vf) or t.required_choice(vf) for t in defs)
+
     def taken(vf: VirtueFlawInstance) -> bool:
-        from_left = vf.vf_id in gone or any(t.suggests(vf) for t in left_defs)
-        kept_for = vf.vf_id in needed or any(t.suggests(vf) for t in kept_defs)
+        from_left = vf.vf_id in gone or named(vf, left_defs)
+        kept_for = vf.vf_id in needed or named(vf, kept_defs)
         return from_left and not kept_for
 
     return list(dict.fromkeys(vf.vf_id for vf in character.virtues_flaws if taken(vf)))
@@ -293,6 +297,30 @@ def tradition_concept_checks(saga: Saga, record: Record) -> list[Check]:
             step="concept",
         )
     )
+    found += _required_choice_checks(record, t)
+    return found
+
+
+def _required_choice_checks(character: Character, t: TraditionDef) -> list[Check]:
+    """One of each group the tradition requires a member to choose from."""
+    names = catalog.load_virtue_flaw_catalog_by_id()
+    found = []
+    for group in t.required_choices:
+        listed = [catalog.describe_virtue_flaw(vf, names) for vf in group]
+        held = [
+            catalog.describe_virtue_flaw(vf, names)
+            for vf in character.virtues_flaws
+            if any(matches_listed(r, vf) for r in group)
+        ]
+        found.append(
+            judged(
+                "virtues_flaws",
+                f"One of {', '.join(listed[:-1])} or {listed[-1]}",
+                bool(held),
+                ", ".join(held) or "none taken",
+                f"{t.name}: {t.source}",
+            )
+        )
     return found
 
 

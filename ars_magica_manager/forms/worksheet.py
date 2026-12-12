@@ -641,7 +641,8 @@ def choose_tradition(saga: Saga, character: Character) -> Choose | Refuse:
 
 def tradition_details(character: Character, t: TraditionDef) -> str:
     """The tradition picker's details (markup): the description, what
-    joining would add, and what the book only suggests (never added)."""
+    joining would add, what membership requires the player to choose, and
+    what the book only suggests: neither of the last two is added."""
     names = catalog.load_virtue_flaw_catalog_by_id()
 
     def listed(vfs: Sequence[VirtueFlawInstance]) -> str:
@@ -654,14 +655,23 @@ def tradition_details(character: Character, t: TraditionDef) -> str:
         if adds
         else "[b]Joining adds nothing[/b]",
     ]
+    for group in t.required_choices:
+        flaws = all(
+            vf.vf_id in names and names[vf.vf_id].type == "Flaw" for vf in group
+        )
+        heading = (
+            "Joining requires one of these Flaws"
+            if flaws
+            else "Joining grants one of these Virtues as a free choice"
+        )
+        parts.append(f"[b]{heading}[/b]{listed(group)}")
+    if t.required_choices:
+        parts.append("[dim]Add your choice in the Virtues and Flaws step.[/]")
     for group in t.suggested_virtues:
         heading = "Suggested, choose one" if len(group) > 1 else "Suggested"
         parts.append(f"[b]{heading}[/b]{listed(group)}")
     if t.suggested_virtues:
-        parts.append(
-            "[dim]Suggested Virtues and Flaws are not automatically added to "
-            "the character.[/]"
-        )
+        parts.append("[dim]Add any you want in the Virtues and Flaws step.[/]")
     return "\n\n".join(p for p in parts if p)
 
 

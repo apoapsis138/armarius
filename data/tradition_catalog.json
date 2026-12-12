@@ -11650,7 +11650,7 @@
         "vf_deficient_technique",
         "vf_minor_magical_focus"
       ],
-      "suggested_virtues": [
+      "required_choices": [
         [
           {"vf_id": "vf_soft_hearted"},
           {"vf_id": "vf_noncombatant"},
@@ -11662,7 +11662,7 @@
       "notes": "Package: Mythic Herbalism, Root-Cutter, Deficient Technique (Perdo), and a Minor Magical Focus (Healing), with one of Soft-Hearted, Noncombatant or Vow (Pacifism). All have some Medicine, Chirurgy or Profession: Apothecary. Common choices: Puissant or Affinity with Creo, Corpus or Mythic Herbalism; Cyclic Magic (seasons); Purifying Touch. Brewing needs no lab, takes Ease Factor / 3 days, +1 Ease Factor per extra dose (+3 for a contact poison); products spoil after a season. The Ease Factor table (3 to 24) sets what a healing draught, poison or physical tonic does.",
       "training": {
         "gift": "required",
-        "notes": "A Hermetic magus of House Ex Miscellanea, with the tradition's free Virtues and compulsory Flaw; one of Soft-Hearted, Noncombatant or Vow (Pacifism) is also required."
+        "notes": "A Hermetic magus of House Ex Miscellanea, with the tradition's free Virtues and compulsory Flaw."
       },
       "casting": [
         {

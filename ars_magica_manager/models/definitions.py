@@ -1026,6 +1026,14 @@ class EffectParameter:
         return cls(**known_fields(cls, data))
 
 
+def matches_listed(listed: VirtueFlawInstance, vf: VirtueFlawInstance) -> bool:
+    """Whether the book's `listed` names `vf`: the same Virtue or Flaw,
+    with the spec the book gives where it gives one."""
+    return listed.vf_id == vf.vf_id and (
+        not listed.params or listed.params == vf.params
+    )
+
+
 @dataclass(frozen=True)
 class TraditionDef:
     """A catalog entry for a non-Hermetic magical tradition (shared
@@ -1064,6 +1072,9 @@ class TraditionDef:
     #: groups, each instance's vf_id with any params ("Vow (Pacifism)"): a
     #: group of several is one to choose. Shown before joining, never added.
     suggested_virtues: list[list[VirtueFlawInstance]] = field(default_factory=list)
+    #: Groups a member must take one of, the player choosing which, with
+    #: any params the book names: never added on joining.
+    required_choices: list[list[VirtueFlawInstance]] = field(default_factory=list)
     #: Seasons a year its members spend on their own work, and the xp
     #: they get from that work; 0 when the book sets none.
     working_seasons: int = 0
@@ -1137,21 +1148,25 @@ class TraditionDef:
         return [vf.vf_id for group in self.suggested_virtues for vf in group]
 
     def suggests(self, vf: VirtueFlawInstance) -> bool:
-        """Whether the book suggests `vf`: the same Virtue or Flaw, with
-        the spec the book names where it names one."""
+        """Whether the book suggests `vf`."""
         return any(
-            s.vf_id == vf.vf_id and (not s.params or s.params == vf.params)
-            for group in self.suggested_virtues
-            for s in group
+            matches_listed(s, vf) for group in self.suggested_virtues for s in group
+        )
+
+    def required_choice(self, vf: VirtueFlawInstance) -> bool:
+        """Whether `vf` is one of a group a member must take one of."""
+        return any(
+            matches_listed(r, vf) for group in self.required_choices for r in group
         )
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> TraditionDef:
         d = known_fields(cls, data)
-        d["suggested_virtues"] = [
-            [VirtueFlawInstance.from_dict(vf) for vf in group]
-            for group in d.get("suggested_virtues") or []
-        ]
+        for key in ("suggested_virtues", "required_choices"):
+            d[key] = [
+                [VirtueFlawInstance.from_dict(vf) for vf in group]
+                for group in d.get(key) or []
+            ]
         d["training"] = TraditionTraining.from_dict(d.get("training") or {})
         d["casting"] = [CastingRule.from_dict(c) for c in d.get("casting") or []]
         d["defenses"] = {

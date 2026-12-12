@@ -48,7 +48,8 @@ def test_every_tradition_names_catalog_abilities_and_virtues():
         assert not unknown, (tradition.id, unknown)
         assert set(tradition.favored) <= set(tradition.abilities), tradition.id
         assert set(tradition.virtues) <= set(virtues), tradition.id
-        for vf in (vf for group in tradition.suggested_virtues for vf in group):
+        groups = [*tradition.suggested_virtues, *tradition.required_choices]
+        for vf in (vf for group in groups for vf in group):
             assert vf.vf_id in virtues, (tradition.id, vf.vf_id)
             assert set(vf.params) <= set(virtues[vf.vf_id].parameters), tradition.id
         if tradition.social_status:
