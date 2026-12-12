@@ -132,6 +132,16 @@ def test_a_spell_that_doesnt_botch_warps_nothing() -> None:
     assert not magus.diary
 
 
+def test_a_caster_with_a_might_score_takes_no_warping() -> None:
+    saga, fight, magus = _in_a_fight()
+    magus.magic_might = 10
+
+    told = _cast(saga, fight, _spell("Palm of Flame"), 0, 0)
+
+    assert "Marcus is immune to Warping (a Might score)." in _said(told)
+    assert magus.aging.warping_points == 0
+
+
 def test_a_botched_aim_warps_nothing() -> None:
     saga, fight, magus = _in_a_fight()
     spell = _spell("Palm of Flame")

@@ -604,9 +604,9 @@ rolling to avoid Twilight against the **Aura where it happened**, or
 comprehending it (DE p. 228). Resist is chosen to begin with, and closing
 the question resists too. Left blank, the aura is where the character
 lives. A botched spell gives a Warping Point for each zero on the botch
-dice (DE p. 228). [Cast a Spell](help:cast-spell) adds them itself; for
-any other botched spell (a Ritual, or one cast in a fight), type them
-here as one event. While the saga allows entered dice, **Dice** on the
+dice (DE p. 228). [Cast a Spell](help:cast-spell) and a spell cast in a
+fight ([Conflicts](help:conflicts)) add them themselves; for any other
+botched spell (a Ritual), type them here as one event. While the saga allows entered dice, **Dice** on the
 question offers I'll roll it, which asks for each die the Twilight
 needs (see [Who rolls the dice](help:entered-dice)). While a Session is
 under way the Twilight is a Table roll of its own, with the host's dice,
