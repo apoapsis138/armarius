@@ -17,8 +17,11 @@ Rules: each Hedge Magic tradition's Character Creation.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from .. import catalog
 from ..models import Ability, Character, Saga, TraditionDef, VirtueFlawInstance
+from ..models.definitions import matches_listed
 from . import creation_access as access
 from .creation_base import CHARACTER_CHECKS, Check, Record, check, judged
 from .creation_character import THE_GIFT
@@ -196,13 +199,12 @@ def joining_adds(character: Character, t: TraditionDef) -> list[str]:
 
 
 def _gave(character: Character, t: TraditionDef) -> list[str]:
-    """What a member may hold from the tradition: what membership gives,
-    what the book suggests, and the Virtues its Initiation Scripts give (an
-    older sheet holding Criamon's Stations)."""
+    """What the tradition gave a member: what membership gives, and the
+    Virtues its Initiation Scripts give (an older sheet holding Criamon's
+    Stations)."""
     scripts = t.initiation.scripts if t.initiation is not None else []
     return [
         *_membership_virtues(character, t),
-        *t.suggested_virtues,
         *(s.virtue for s in scripts if s.virtue),
     ]
 
@@ -217,37 +219,45 @@ def _held_anyway(character: Character) -> set[str]:
     return {THE_GIFT, "vf_hermetic_magus", *own}
 
 
-def leave_list(character: Character, left: list[str], kept: list[str]) -> list[str]:
-    """The Virtues and Flaws (catalog ids, once each, in the sheet's
-    order) the character holds from the traditions `left` that none of
-    the traditions `kept` needs or suggests, and that they don't hold for
-    another reason (_held_anyway): what leaving offers to take back."""
-    by_id = catalog.load_tradition_catalog_by_id()
-    gone = {v for i in left if (t := by_id.get(i)) for v in _gave(character, t)}
-    needed = {
-        v
-        for i in kept
-        if (t := by_id.get(i))
-        for v in (*_membership_virtues(character, t), *t.suggested_virtues)
-    }
-    needed |= _held_anyway(character)
-    held = dict.fromkeys(vf.vf_id for vf in character.virtues_flaws)
-    return [v for v in held if v in gone and v not in needed]
+@dataclass(frozen=True)
+class LeaveOffer:
+    """One Virtue or Flaw leaving offers to take back: its place on the
+    sheet, and whether its tick starts on (off when the tradition only
+    suggested it, so the player may have bought it themselves)."""
+
+    index: int
+    ticked: bool
 
 
-def only_suggested(character: Character, left: list[str]) -> set[str]:
-    """What the traditions `left` only suggest (catalog ids) and none of
-    them gave: joining never added it, so leaving offers it unticked."""
+def leave_offers(
+    character: Character, left: list[str], kept: list[str]
+) -> dict[str, LeaveOffer]:
+    """What leaving offers to take back, by catalog id, once each in the
+    sheet's order: what the character holds from the traditions `left`
+    that none of the traditions `kept` needs, requires or suggests, and
+    that they don't hold for another reason (_held_anyway)."""
     by_id = catalog.load_tradition_catalog_by_id()
     left_defs = [t for i in left if (t := by_id.get(i))]
-    suggested = {v for t in left_defs for v in t.suggested_virtues}
-    given = {
-        v
-        for t in left_defs
-        for v in _gave(character, t)
-        if v not in t.suggested_virtues
-    }
-    return suggested - given
+    kept_defs = [t for i in kept if (t := by_id.get(i))]
+    gone = {v for t in left_defs for v in _gave(character, t)}
+    needed = {v for t in kept_defs for v in _membership_virtues(character, t)}
+    needed |= _held_anyway(character)
+
+    offers: dict[str, LeaveOffer] = {}
+    for index, vf in enumerate(character.virtues_flaws):
+        if vf.vf_id in offers or vf.vf_id in needed:
+            continue
+        if any(t.suggests(vf) or t.required_choice(vf) for t in kept_defs):
+            continue
+        ticked = vf.vf_id in gone or any(t.required_choice(vf) for t in left_defs)
+        if ticked or any(t.suggests(vf) for t in left_defs):
+            offers[vf.vf_id] = LeaveOffer(index, ticked)
+    return offers
+
+
+def leave_list(character: Character, left: list[str], kept: list[str]) -> list[str]:
+    """The catalog ids leave_offers offers to take back."""
+    return list(leave_offers(character, left, kept))
 
 
 def opened_ability(name: str) -> Ability:
@@ -298,6 +308,39 @@ def tradition_concept_checks(saga: Saga, record: Record) -> list[Check]:
             step="concept",
         )
     )
+    return found
+
+
+def _either(names: list[str]) -> str:
+    *rest, last = names
+    return f"{', '.join(rest)} or {last}" if rest else last
+
+
+@check("virtues_flaws", CHARACTER_CHECKS)
+def required_choice_checks(saga: Saga, record: Record) -> list[Check]:
+    """A member of each tradition, magi included, holds one of every
+    group it requires them to choose from."""
+    assert isinstance(record, Character)
+    names = catalog.load_virtue_flaw_catalog_by_id()
+    found = []
+    for t in access.traditions_of(record):
+        for group in t.required_choices:
+            held = [
+                catalog.describe_virtue_flaw(vf, names)
+                for vf in record.virtues_flaws
+                if any(matches_listed(r, vf) for r in group)
+            ]
+            found.append(
+                judged(
+                    "virtues_flaws",
+                    "Take one of "
+                    + _either([catalog.describe_virtue_flaw(r, names) for r in group]),
+                    bool(held),
+                    ", ".join(held) or "none taken",
+                    f"{t.name}: {t.source}",
+                    todo=True,
+                )
+            )
     return found
 
 

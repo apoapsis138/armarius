@@ -11,7 +11,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 import random
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from .. import aging_chart, catalog, creation, sourcebooks, table_rolls, traditions
@@ -641,27 +641,49 @@ def choose_tradition(saga: Saga, character: Character) -> Choose | Refuse:
 
 def tradition_details(character: Character, t: TraditionDef) -> str:
     """The tradition picker's details (markup): the description, what
-    joining would add, and what the book only suggests (never added)."""
+    joining would add, what membership requires the player to choose, and
+    what the book only suggests: neither of the last two is added."""
     names = catalog.load_virtue_flaw_catalog_by_id()
 
-    def listed(vf_ids: Sequence[str]) -> str:
-        return "".join(
-            f"\n{BULLET} {escape(catalog.blank_name(names[v].name) if v in names else v)}"
-            for v in vf_ids
-        )
+    def listed(vfs: Sequence[VirtueFlawInstance]) -> str:
+        return "".join(f"\n{BULLET} {escape(_listed_name(vf, names))}" for vf in vfs)
 
     adds = ct.joining_adds(character, t)
     parts = [
         escape(t.description),
-        f"[b]Joining adds[/b]{listed(adds)}" if adds else "[b]Joining adds nothing[/b]",
+        f"[b]Joining adds[/b]{listed([VirtueFlawInstance(v) for v in adds])}"
+        if adds
+        else "[b]Joining adds nothing[/b]",
     ]
+    for group in t.required_choices:
+        parts.append(f"[b]{_required_heading(group, names)}[/b]{listed(group)}")
+    if t.required_choices:
+        parts.append("[dim]Add your choice manually in the Virtues and Flaws step.[/]")
+    for group in t.suggested_virtues:
+        heading = "Suggested, choose one" if len(group) > 1 else "Suggested"
+        parts.append(f"[b]{heading}[/b]{listed(group)}")
     if t.suggested_virtues:
-        heading = "Suggested, choose one" if t.suggested_choose_one else "Suggested"
-        parts += [
-            f"[b]{heading}[/b]{listed(t.suggested_virtues)}",
-            "[dim]Suggested Virtues are never added.[/]",
-        ]
+        parts.append("[dim]Add any you want manually in the Virtues and Flaws step.[/]")
     return "\n\n".join(p for p in parts if p)
+
+
+def _required_heading(
+    group: Sequence[VirtueFlawInstance], names: Mapping[str, VirtueFlawDef]
+) -> str:
+    kinds = {names[vf.vf_id].type if vf.vf_id in names else "" for vf in group}
+    if kinds == {"Flaw"}:
+        return "Joining requires one of these Flaws"
+    if kinds == {"Virtue"}:
+        return "Joining grants one of these Virtues as a free choice"
+    return "Joining requires one of these"
+
+
+def _listed_name(vf: VirtueFlawInstance, names: Mapping[str, VirtueFlawDef]) -> str:
+    if vf.vf_id not in names:
+        return vf.vf_id
+    if vf.params:
+        return catalog.describe_virtue_flaw(vf, names)
+    return catalog.blank_name(names[vf.vf_id].name)
 
 
 def add_tradition_virtues(character: Character) -> Act:
