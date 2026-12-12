@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- What the change does, for the user or the code, in a few sentences. Add the smallest diagram that shows it (a mermaid flowchart or a before/after table), or None. -->
+<!-- Open with what the change does, for the user or the code, in a few sentences. Then the smallest diagram that shows it (a mermaid flowchart or a before/after table, not a diff, a text tree or other code block), or None. -->
 
 ## Evidence
 
@@ -11,7 +11,7 @@
 
 ## Merge Danger
 
-<!-- Keep the four paragraphs, with the blank lines between them. **Door:** says only one-way or two-way: two-way when a revert puts everything back, one-way when it can't (a saved field renamed, a pack's ids changed). **Blast Radius:** is one word. The detail goes in the paragraph after each. -->
+<!-- Keep the four paragraphs, with the blank lines between them. **Door:** says only one-way or two-way: two-way when a revert puts everything back, one-way when it can't (a saved field renamed, a pack's ids changed). **Blast Radius:** is one word. The detail goes in the paragraph after each, and says something (never just None or TBD). -->
 
 **Door:** <one-way or two-way>
 
@@ -25,7 +25,7 @@
 
 ### Story
 
-<!-- STORY-n, or each story the change covers, one per line; then "Fixes #n" for each issue it fixes. -->
+<!-- STORY-n, or each story the change covers, one per line; then "Fixes #n" for each issue it fixes, or "Part of #n" for one it only partly fixes, each on its own line. -->
 
 ### Pattern
 
@@ -33,7 +33,7 @@
 
 ### Rules
 
-<!-- Each rule built or changed, with book and printed page (and errata), or None. -->
+<!-- One line per rule built or changed: the rule in a few words, then its book and printed page (and errata), or None. -->
 
 ### Help
 

@@ -6,11 +6,13 @@ line by line)."""
 
 import importlib.util
 import os
+import subprocess
 import sys
 import threading
 import time
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import conftest
 import pytest
@@ -29,6 +31,9 @@ def check(tmp_path, monkeypatch):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     monkeypatch.setattr(module, "ROOT", tmp_path)
+    # A full run asks git about ROOT: never the repository this suite runs in.
+    for name in [k for k in os.environ if k.startswith("GIT_")]:
+        monkeypatch.delenv(name)
     monkeypatch.setattr(module, "FLAKY_LOG", tmp_path / ".pytest_cache" / "flaky.txt")
     monkeypatch.setattr(module, "RUNNING", tmp_path / "running")
     # The computer's turn, kept apart from the real one: this test may run
@@ -273,3 +278,97 @@ def test_each_run_has_its_own_running_note(monkeypatch) -> None:
     couldn't replace or delete the first's while it was open)."""
     monkeypatch.delenv("PYTEST_XDIST_WORKER", raising=False)
     assert conftest._running_file().name == f"main-{os.getpid()}.txt"
+
+
+def _git(where: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-C", str(where), "-c", "core.hooksPath=", *args],
+        capture_output=True,
+        text=True,
+        check=True,
+        env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
+    ).stdout.strip()
+
+
+@pytest.fixture
+def committed(check: SimpleNamespace, tmp_path: Path) -> Path:
+    _git(tmp_path, "init", "-q", "-b", "main")
+    _git(tmp_path, "config", "user.name", "Tester")
+    _git(tmp_path, "config", "user.email", "tester@example.invalid")
+    (tmp_path / ".gitignore").write_text("*\n", encoding="utf-8")
+    _git(tmp_path, "add", "-f", ".gitignore")
+    _git(tmp_path, "commit", "-q", "-m", "Start")
+    return tmp_path
+
+
+def _stamped(check: SimpleNamespace, where: Path) -> list[str]:
+    folder = where / ".git" / check.PASSED_COMMITS_DIR
+    return sorted(p.name for p in folder.iterdir()) if folder.is_dir() else []
+
+
+def test_a_passing_full_run_records_its_commit(
+    check: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, committed: Path
+) -> None:
+    fake_runs(check, monkeypatch, {})
+    assert check.main(["--full"]) == 0
+    assert _stamped(check, committed) == [_git(committed, "rev-parse", "HEAD")]
+
+
+def test_a_failing_full_run_records_nothing(
+    check: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, committed: Path
+) -> None:
+    fake_runs(check, monkeypatch, {"tests/test_a.py::test_x": True})
+    assert check.main(["--full"]) == 1
+    assert _stamped(check, committed) == []
+
+
+def test_a_slice_records_nothing(
+    check: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, committed: Path
+) -> None:
+    fake_runs(check, monkeypatch, {})
+    assert check.main([]) == 0
+    assert _stamped(check, committed) == []
+
+
+def test_uncommitted_work_is_not_recorded(
+    check: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    committed: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    (committed / ".gitignore").write_text("*\n# more\n", encoding="utf-8")
+    fake_runs(check, monkeypatch, {})
+    assert check.main(["--full"]) == 0
+    assert _stamped(check, committed) == []
+    assert "commit" in capsys.readouterr().out
+
+
+def test_an_untracked_file_does_not_stop_the_record(
+    check: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, committed: Path
+) -> None:
+    (committed / ".gitignore").write_text("*\n!probe.png\n", encoding="utf-8")
+    _git(committed, "commit", "-q", "-am", "Let probes show")
+    (committed / "probe.png").write_bytes(b"")
+    fake_runs(check, monkeypatch, {})
+    assert check.main(["--full"]) == 0
+    assert _stamped(check, committed) == [_git(committed, "rev-parse", "HEAD")]
+
+
+def test_a_commit_made_during_the_run_is_not_recorded(
+    check: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    committed: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    runs = fake_runs(check, monkeypatch, {})
+
+    def run_then_commit(*args: Any, **kwargs: Any) -> tuple[int, str]:
+        if not _git(committed, "log", "--oneline").count("\n"):
+            _git(committed, "commit", "-q", "--allow-empty", "-m", "Untested")
+        return runs(*args, **kwargs)
+
+    monkeypatch.setattr(check, "run", run_then_commit)
+    assert check.main(["--full"]) == 0
+    assert _stamped(check, committed) == []
+    out = capsys.readouterr().out
+    assert "ok    not recorded" not in out and "not recorded" in out
