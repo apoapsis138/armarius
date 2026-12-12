@@ -84,3 +84,12 @@ def test_the_shared_catalogs_cannot_be_changed_by_accident():
         by_id[some_id] = definition  # type: ignore[index]
     with pytest.raises(dataclasses.FrozenInstanceError):
         definition.name = "Changed"  # type: ignore[misc]
+
+
+def test_a_spell_with_a_fixed_base_has_its_level():
+    missing = [
+        spell.id
+        for spell in catalog.load_spell_catalog()
+        if spell.level is None and spell.base_level is not None
+    ]
+    assert missing == []

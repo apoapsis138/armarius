@@ -1,0 +1,1 @@
+**Gather the Essence of the Beast has its level.** The spell showed no level in the spell picker; it is now Rego Vim 15, as the Definitive Edition gives it, and the book packs that list it carry level 15.
