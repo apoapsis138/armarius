@@ -256,16 +256,6 @@ BOND_MODIFICATIONS: tuple[tuple[str, str, int], ...] = tuple(
 )
 
 
-def frequency_of(uses: int) -> UsesPerDay:
-    """The Effect Frequency row a bond power's count of uses a day is
-    priced at: the row at or above it, and 0 (or more than 50) unlimited
-    (DE p. 256). The rows are in order, fewest first."""
-    for row in EFFECT_FREQUENCIES:
-        if uses > 0 and row.isdigit() and int(row) >= uses:
-            return row
-    return "Unlimited"
-
-
 def bond_power_breakdown(power: BondPower) -> list[tuple[str, int]]:
     """What makes up a bond power's modified level. Investing a power in
     the bond follows the rules for an invested device's effect (DE pp.
@@ -276,7 +266,7 @@ def bond_power_breakdown(power: BondPower) -> list[tuple[str, int]]:
         return [("level", power.level)]
     return _level_parts(
         power.level,
-        frequency_of(power.uses_per_day),
+        power.uses_per_day,
         power.penetration,
         [
             (label, levels)
@@ -382,6 +372,13 @@ def pawns_used(device: EnchantedDevice, starting: InstilledEffect | None = None)
 
 def uses_text(uses_per_day: str) -> str:
     return "unlimited" if uses_per_day == "Unlimited" else f"{uses_per_day}/day"
+
+
+def frequency_options() -> list[tuple[str, str]]:
+    return [
+        (f"{uses_text(uses)} (+{added})", uses)
+        for uses, added in EFFECT_FREQUENCIES.items()
+    ]
 
 
 def effect_name(effect: InstilledEffect) -> str:

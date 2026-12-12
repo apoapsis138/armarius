@@ -14,6 +14,7 @@ from .. import possessions as pos
 from .. import sheet_text as st
 from .. import viewing
 from ..models import Familiar, Saga
+from ..models.devices import UsesPerDay
 from ..references import Fact
 from ..rules import derived, enchantment, familiar_seasons
 from . import character as cs
@@ -142,12 +143,18 @@ class BondPowerCard:
     level: int
     technique: str
     form: str
-    uses_per_day: int
+    uses_per_day: UsesPerDay
     penetration: int
 
     @property
     def arts(self) -> str:
         return " ".join(a for a in (self.technique, self.form) if a)
+
+    @property
+    def uses(self) -> str:
+        if self.uses_per_day == "Unlimited":
+            return "unlimited"
+        return f"{self.uses_per_day} a day"
 
 
 def bond_power_cards(familiar: Familiar) -> list[BondPowerCard]:

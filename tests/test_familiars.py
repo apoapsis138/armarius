@@ -180,7 +180,7 @@ def test_bond_power_rows_and_info_text():
             technique="Creo",
             form="Animal",
             target_controller="Familiar (controlled by Magus)",
-            uses_per_day=3,
+            uses_per_day="3",
             penetration=5,
             vis_spent=2,
             cosmetic_trait="A feathered crest",

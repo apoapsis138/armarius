@@ -53,6 +53,9 @@ LEGACY: dict[str, tuple[type, ...]] = {
     # Secrets were one piece of text before they were a list
     # (models.common.read_secrets).
     "*.secrets": (str,),
+    # A count of uses before it was an Effect Frequency row
+    # (models.familiar.BondPower.from_dict).
+    "BondPower.uses_per_day": (int,),
 }
 
 #: A plain id: lowercase letters, digits, _ and -, starting with a letter or
@@ -454,6 +457,10 @@ def _raw_record(data: object, cls: type, strict: bool, plain_ids: bool) -> None:
             continue
         value = data[name]
         if plan.kind >= LITERAL and type(value) not in (dict, list):
+            if strict and type(value) in _legacy(cls, name):
+                refused = _Refused(f"an older kind of value ({type(value).__name__})")
+                refused.parts.append(name)
+                raise refused
             continue  # a plain value where one belongs (inline: the commonest)
         if not strict and isinstance(value, _legacy(cls, name)):
             continue
