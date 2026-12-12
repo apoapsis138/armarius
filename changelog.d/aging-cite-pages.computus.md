@@ -1,0 +1,1 @@
+**The aging roll cites the right pages.** Its Diary line now cites Definitive Edition pp. 391-392, where Aging, Decrepitude and Crises are; p. 393 starts the next chapter. Diary entries already written keep their text.

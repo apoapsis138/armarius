@@ -38,7 +38,7 @@ from .roll_engine import RollContext
 from .scores import sources
 
 SOURCE = (
-    "Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393"
+    "Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-392"
 )
 
 START_AGE = 35
