@@ -155,8 +155,6 @@ _HELPER_ACTIVITY = {
     "bind_familiar": "bind_familiar",
     "empower_bond": "bind_familiar",
 }
-#: Work on the familiar itself, where it doesn't help.
-_HELPER_ACTIVITY_SELF = ("bind_familiar", "empower_bond")
 #: A Longevity Ritual for someone else needs at least this Lab Total.
 LONGEVITY_FOR_OTHERS = 30
 DIFFICULT_LONGEVITY = "vf_difficult_longevity_ritual"
@@ -1567,8 +1565,10 @@ def _helper_lines(
     extra: list[Line] = []
     activity = _TOTAL_ACTIVITY.get(plan.activity) or _HELPER_ACTIVITY.get(plan.activity)
     experimenting = plan.experimenting and plan.activity in EXPERIMENTAL
+    familiar = lab.helping_familiar(saga.familiar_of(magus.id), plan.activity)
     helpers = laboratory_seasons.assistants(saga, magus, plan)
-    for helper in helpers[: lab.max_assistants(magus, saga=saga)]:
+    most = lab.max_assistants(magus, saga=saga, besides_familiar=familiar is not None)
+    for helper in helpers[:most]:
         aid = lab.helper_lines(
             helper, technique, form, activity, experimenting=experimenting
         )
@@ -1576,14 +1576,7 @@ def _helper_lines(
         # An apprentice's uncontrolled Turbulence halves his aid
         # (Apprentices p. 56).
         extra += turbulence.halved_aid_lines(saga, helper, plan, aid)
-    # A bound familiar with Magic Theory helps too, besides the
-    # assistants Leadership allows (DE p. 265).
-    familiar = saga.familiar_of(magus.id)
-    if (
-        familiar is not None
-        and plan.activity not in _HELPER_ACTIVITY_SELF
-        and scores.effective_ability(familiar, "Magic Theory", season=True)
-    ):
+    if familiar is not None:
         extra += lab.helper_lines(
             familiar,
             technique,

@@ -115,6 +115,46 @@ def test_assistants_and_a_familiar_add_intelligence_and_magic_theory():
         saga, magus, "Creo", "Ignem", laboratory, assistants=[helper, helper]
     )
     assert "Leadership allows 1" in too_many.notes[0]
+    assert too_many.total == 27 + 3
+
+
+@pytest.mark.parametrize(
+    ("theory", "activity", "note"),
+    [
+        (
+            1,
+            None,
+            "2 assistants, but Magus's Leadership allows 1 besides the familiar.",
+        ),
+        (0, None, None),
+        (1, "bind_familiar", None),
+    ],
+)
+def test_a_helping_familiar_counts_within_a_leadership_of_two(
+    theory: int, activity: str | None, note: str | None
+) -> None:
+    """DE p. 265: Leadership 2 allows the familiar and one assistant; a
+    familiar with no Magic Theory, or being bound, doesn't help."""
+    saga, magus, laboratory = _saga()
+    magus.abilities.append(Ability("Leadership", xp=ability_xp(2)))
+    helper = Character(id="a", name="Apprentice", type="magus")
+    familiar = Familiar(
+        id="f",
+        name="Corax",
+        character_id="m",
+        abilities=[Ability("Magic Theory", xp=ability_xp(theory))] if theory else [],
+    )
+    total = lab.lab_total(
+        saga,
+        magus,
+        "Creo",
+        "Ignem",
+        laboratory,
+        activity=activity,
+        assistants=[helper, helper],
+        familiar=familiar,
+    )
+    assert total.notes == ([note] if note else [])
 
 
 @pytest.mark.parametrize(

@@ -98,10 +98,29 @@ ACTIVITY_SOURCE = (
 )
 
 
-def max_assistants(magus: Character, *, saga: Saga | None) -> int:
-    """How many helpers the lead may use: his Leadership, at least 1 (a
-    bound familiar may always help besides)."""
-    return max(1, limit_ability(magus, "Leadership", saga=saga))
+def max_assistants(
+    magus: Character, *, saga: Saga | None, besides_familiar: bool = False
+) -> int:
+    """How many assistants the lead may use, besides the familiar when it
+    helps: their Leadership, at least 1. A familiar counts within a
+    Leadership of 2 or more, and below that comes on top of the one (DE
+    p. 265)."""
+    leadership = limit_ability(magus, "Leadership", saga=saga)
+    return max(1, leadership - 1 if besides_familiar else leadership)
+
+
+def helping_familiar(
+    familiar: Familiar | None, activity: str | None
+) -> Familiar | None:
+    """The familiar, when it helps in the lab: it has Magic Theory and the
+    work isn't its own binding (DE p. 265)."""
+    if (
+        familiar is None
+        or activity == "bind_familiar"
+        or not scores.effective_ability(familiar, "Magic Theory", season=True)
+    ):
+        return None
+    return familiar
 
 
 def distraction_penalty(days_missed: int) -> int | None:
@@ -446,7 +465,7 @@ def _helper_source(context: RollContext, work: _Work) -> list[Line]:
         _saga_of(context),
         context.roller,
         work.terms.get("assistants", ()),
-        work.terms.get("familiar"),
+        helping_familiar(work.terms.get("familiar"), work.terms.get("activity")),
         work.notes,
     )
 
@@ -630,15 +649,19 @@ def _helper_lines(
     familiar: Familiar | None,
     notes: list[str],
 ) -> list[Line]:
-    """Each assistant's and the familiar's Intelligence + Magic Theory; a
-    note in `notes` when there are more assistants than Leadership allows."""
+    """The Intelligence + Magic Theory of each assistant Leadership allows
+    and of a helping familiar; a note in `notes` when there are more
+    assistants than that."""
     lines: list[Line] = []
     helpers = [*assistants]
-    if len(helpers) > (most := max_assistants(magus, saga=saga)):
+    most = max_assistants(magus, saga=saga, besides_familiar=familiar is not None)
+    if len(helpers) > most:
+        besides = " besides the familiar" if familiar is not None else ""
         notes.append(
-            f"{len(helpers)} assistants, but {magus.name}'s Leadership allows {most}."
+            f"{len(helpers)} assistants, but {magus.name}'s Leadership "
+            f"allows {most}{besides}."
         )
-    for helper in helpers:
+    for helper in helpers[:most]:
         lines += _theory_lines(helper, "assistant", SOURCE)
     if familiar is not None:
         lines += _theory_lines(familiar, "familiar", SOURCE)
