@@ -40,7 +40,7 @@ UNSEEDED_KEPT = {
     "forms.downtime": "downtime plays each season through Advance Season",
     "seasons.chance": "the season's source, through Advance Season's table",
     "seasons.experiment_results": "season rolls, through Advance Season's table",
-    "meeting": "the app's own world rolls (a Theban sortition, a lot)",
+    "meeting.base": "the app's own world rolls (a Theban sortition, a lot)",
 }
 
 

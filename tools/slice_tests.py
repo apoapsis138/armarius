@@ -501,7 +501,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     # hits pulse the speakers in the Hall.
     # Its steps' needs_answer and unattended answers, which Quick hold
     # and Hold unattended run on; the step bar's buttons for them.
-    "ars_magica_manager/meeting.py": (
+    "ars_magica_manager/meeting/": (
         "test_gui_debate_rounds.py",
         "test_meeting_run.py",
         "test_gui_meeting_run.py",

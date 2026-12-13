@@ -5,7 +5,7 @@ ars_magica_manager/churches.py 2
 ars_magica_manager/devotion.py 1
 ars_magica_manager/hibernia_meeting.py 1
 ars_magica_manager/lords.py 6
-ars_magica_manager/meeting.py 1
+ars_magica_manager/meeting/holding.py 1
 ars_magica_manager/stories.py 2
 ars_magica_manager/tourney_season.py 1
 ars_magica_manager/transylvania_meeting.py 1
