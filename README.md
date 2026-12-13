@@ -50,9 +50,16 @@ walkthrough guides, and the [docs](https://docs.armarius.apoapsis.me/)
 have the [install guide](https://docs.armarius.apoapsis.me/install/), the
 [FAQ](https://docs.armarius.apoapsis.me/faq/) and the whole Help.
 
-To run from the source, you need Python 3.14+ and [`uv`](https://docs.astral.sh/uv/):
+To run from the source, you need Python 3.14+ and [`uv`](https://docs.astral.sh/uv/).
+Check out the latest release's tag rather than running `main`, which has
+work not yet released (the
+[install guide](https://docs.armarius.apoapsis.me/install/#run-from-the-source)
+has the steps):
 
 ```bash
+git clone https://github.com/apoapsis138/armarius.git
+cd armarius
+git checkout vX.Y.Z   # the latest release's version
 uv sync
 uv run python gui.py
 ```
