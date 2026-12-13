@@ -49,15 +49,16 @@ Name the file `<slug>.<feature>.md`:
   own features.
 - One paragraph of plain English, at most 60 words: a bold headline, then
   the body, with no bullet or heading.
-- A fix, meaning any change to what the app already did, has a headline
-  that is a full sentence with "now": **A tie now comprehends Twilight.**
+- A fix, here meaning any change to what the app already did, has a
+  headline that is a full sentence with "now": **A tie now comprehends
+  Twilight.**
 - Its body says "Before, ..." with what the user saw go wrong, then what
   happens now. Check the diff; never guess the old behaviour.
 - A new feature's headline names the thing: **A filter bar on the
   Tribunal's Diary.**
-- A change to a rule cites the book and page. Don't write "our
-  interpretation", "by the book" or "as the book says": the citation does
-  that.
+- Cite the book and page for a change to a rule, and only then. Don't
+  write "our interpretation", "by the book" or "as the book says": the
+  citation does that.
 - Name the rolls or screens a user would look for. Don't list every one if
   a short group name covers them.
 - Fixes stay under their feature, with no Fixes heading.
@@ -81,14 +82,17 @@ uv run towncrier build --draft --version X.Y.Z
 
 ## The final pass at a release
 
-After the section is built and before it's committed:
+After the section is built and before it's committed, propose these changes
+without making them:
 
 1. Under each feature, merge entries about the same behaviour, roll or
    failure, even from different pull requests.
-2. Apply "Writing an entry" to every entry.
-3. List what was merged, dropped or reworded, and any entry whose old
-   behaviour is unclear. Wait for the maintainer's OK.
-4. Rerun `tests/test_changelog.py` and `tests/test_release_notes.py`.
+2. Drop entries a user wouldn't notice.
+3. Apply "Writing an entry" to every entry.
+
+Then list what would be merged, dropped or reworded, and any entry whose
+old behaviour is unclear. Edit the section once the maintainer says OK, and
+rerun `tests/test_changelog.py` and `tests/test_release_notes.py`.
 
 ## A new feature
 

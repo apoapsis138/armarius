@@ -311,8 +311,9 @@ _ISSUE_REFERENCE = re.compile(
 )
 #: The most words a fragment may have: one entry, not an essay.
 MOST_WORDS = 60
-#: Said by the citation, so an entry doesn't say it again.
-LEFT_TO_THE_CITATION = ("our interpretation", "by the book", "as the book says")
+_LEFT_TO_THE_CITATION = re.compile(
+    r"\bour interpretation\b|\bby the book\b(?! of\b)|\bas the book says\b"
+)
 
 
 def _towncrier() -> dict:
@@ -384,7 +385,8 @@ def test_a_fragment_can_thank_a_reporter_and_use_ordinary_numbers(tmp_path: Path
 
 
 @pytest.mark.parametrize(
-    "phrase", ["our interpretation", "By the book", "as the book says"]
+    "phrase",
+    ["our interpretation", "By the book", "as the book says", "as the\nbook says"],
 )
 def test_a_fragment_leaves_the_book_to_its_citation(tmp_path: Path, phrase: str):
     path = tmp_path / "a-fix.fundamenta.md"
@@ -399,6 +401,7 @@ def test_a_fragment_leaves_the_book_to_its_citation(tmp_path: Path, phrase: str)
     [
         "**A tie comprehends Twilight.** Before, the magus had to beat it.",
         "**A tie now comprehends Twilight.** The magus need not beat it.",
+        "**Security:** **Undo keeps to each storyguide.** Before, it did not.",
     ],
 )
 def test_a_fix_says_now_in_its_headline_and_before_in_its_body(
@@ -415,7 +418,10 @@ def test_a_fix_says_now_in_its_headline_and_before_in_its_body(
     "entry",
     [
         "**A tie now comprehends Twilight.** Before, the magus had to beat it.",
-        "**Security:** **Undo keeps to each storyguide.** Before, it did not.",
+        "**Security:** **Undo now keeps to each storyguide.** Before, it did not.",
+        "**Security:** A passcode is no longer logged.",
+        "**Now a tie comprehends Twilight.** Before, the magus had to beat it.",
+        "**Seasons sort by the Book of Hours.** Pick one, or by the bookmark.",
     ],
 )
 def test_a_fix_written_as_the_rules_say_passes(tmp_path: Path, entry: str):
@@ -441,11 +447,13 @@ def _check_fragment(path: Path) -> None:
     words = len(text.split())
     assert words <= MOST_WORDS, f"{path.name}: {words} words, at most {MOST_WORDS}"
     assert not _ISSUE_REFERENCE.search(text), f"{path.name}: no issue numbers or links"
-    said = [p for p in LEFT_TO_THE_CITATION if p in text.lower()]
-    assert not said, f"{path.name}: leave {said[0]!r} to the citation"
-    headline, body = text[2:].split("**", 1)
-    if headline != "Security:":
-        now = re.search(r"\bnow\b", headline) is not None
+    said = _LEFT_TO_THE_CITATION.search(" ".join(text.split()).lower())
+    assert not said, f"{path.name}: leave {said.group()!r} to the citation"
+    # A security fix's own headline follows the marker, when it has one.
+    entry = text.removeprefix("**Security:** ")
+    if entry.startswith("**") and not entry.startswith("**Security:**"):
+        headline, body = entry[2:].split("**", 1)
+        now = re.search(r"\bnow\b", headline, re.IGNORECASE) is not None
         assert now == ("Before," in body), (
             f'{path.name}: a fix has "now" in its headline and "Before," in its body'
         )
