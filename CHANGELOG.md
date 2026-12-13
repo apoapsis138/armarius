@@ -144,104 +144,83 @@ change in it.
 ## 5.3.0 — 2026-12-13
 
 ### Pagina
-
-- **A bound familiar gains human intelligence.** A new familiar starts with an animal's Cunning, shown as Cun, and its Characteristics form has a "Cunning, not Intelligence" tick for one that thinks like a person. Binding, before play or in a played season, gives a familiar with only Cunning Intelligence -3 (DE p. 267). Older sagas' familiars keep theirs.
-- **A Magical Focus's Arts are read strictly.** The Arts it spans take full names or two-letter abbreviations. Any other word is refused with the closest Art named ("Animl isn't an Art: did you mean Animal?"). A focus saved earlier with such a word shows ✘ on its card and counts as recording no Arts until it's fixed.
+- **A bound familiar now gains human intelligence.** Before, binding an animal kept its Cunning score as Intelligence. Now a familiar with only Cunning gets Intelligence -3, and a tick marks one that already thinks like a person. Older sagas' familiars keep theirs (DE p. 267).
+- **A Magical Focus now refuses words that aren't Arts.** Before, "Auram, Animl" saved without a word and counted as Auram alone. Now the closest Art is suggested, and a saved focus with such a word shows ✘ until it's fixed.
 
 ### Computus
-
-- **The aging roll cites the right pages.** Its Diary line now cites Definitive Edition pp. 391-392, where Aging, Decrepitude and Crises are; p. 393 starts the next chapter. Diary entries already written keep their text.
-- **An aligned aura counts in every Casting Score.** The sheet's Casting Scores, the casting text, rituals, Casting Tablets, a Wizard's Vigil, Open a Tunnel and a spell cast in a fight now all add an aligned Magic aura again when the spell uses its Art, as a cast at the Table already did, so every screen shows the same score.
-- **A bond power's uses a day are a row of the Effect Frequency Table.** Uses/Day is now a choice of 1, 2, 3, 6, 12, 24 or 50 a day or unlimited, each showing the levels it adds, as on a device. An older count opens as the row at or above it, and 0 as unlimited (DE p. 256).
-- **A spell botched in a fight warps its caster.** The botch's zeros are Warping Points on the caster's sheet, said in the fight's line and kept in the Diary, with Wizard's Twilight asked as at the table (DE pp. 228, 390).
-- **A botched spell in a fight is read as at the table.** Its Casting Total is 0, checked against the level for whether it goes off and its Fatigue, and the storyguide decides what it does (DE pp. 213, 227). A Formulaic spell more than 10 short now costs its Fatigue level, and Fatigue Virtues and Flaws count.
-- **A botched Ritual warps its caster.** Cast a Ritual gives a Warping Point a zero and asks about Twilight at two or more, as Cast a Spell does. A Casting Tablet's Warping and the botch's are one event. A botched Wizard's Vigil warps its caster, and each member is asked in turn.
-- **Cast a Spell rolls a regio's and a boundary's botch dice.** Cast a Spell and the Known Spells line count where the caster is: a foreign aura's dice twice over on a regio level (DE p. 422), and a Magic Realm boundary's level (RoP: Magic p. 22), on a seat too. A typed aura adds only its own.
-- **A Condition on Finesse shows in certamen.** Certamen's Initiative card lists a Condition that changes Finesse as a term of its own beside it, as a sheet roll already does. The total is the same.
-- **A Condition on an Art or Ability counts in more of the rolls that use that score.** Before, only casting, Penetration, Certamen and the Lab Total counted it. Now a fight, Twilight, Magic Resistance and the covenant's and town's rolls do too, naming it, as in "Charm 3 (+2 Condition)". A season's work counts only Conditions lasting the season.
-- **Conditions and Puissant count in more rolls.** Craft and art work, Bjornaer and faerie dealings, a ship's Profession, tombs, places, moving a lab by spell, breeding beasts, library searches and Area Lore count a Condition on the score. A guild's rank, moving a lab by spell and Area Lore count Puissant. Season work counts only season-long Conditions.
-- **Conjure Levels checks that the caster can cast the tower's Ritual.** Its form shows the Ritual Casting Total where the tower stands, the vis and the time the Ritual takes. Cast stays off for a caster who doesn't know the spell or can't put vis into a casting, and the form says why.
-- **Decrepitude rises past 5, and Needs You lists the dying.** Aging Points keep counting past 5 (105 make 6, 140 make 7). Needs You lists anyone at 5 or more first, as Dying, until marked dead; Unnatural Vitality excepted. A Terminal aging Crisis without a Longevity Ritual marks them dead. Its columns are now Subject, Reason and Go to.
-- **A creature with a Defense of n/a cannot be harmed by mundane means in a fight.** Our interpretation of the text: it makes no Defence roll, the blow lands unless its Attack botches, and its harm waits unticked for the storyguide's Confirm (DE pp. 454-456, 466, 479). A typed fighter with a blank Defence fights the same way.
-- **An enchantment's requisites count.** Instilling an effect, a lesser enchantment and a charged item take a requisite lower than the effect's own Art into the Lab Total, shown as "Animal (requisite Ignem)", and a Magical Focus may count it again. The effect form refuses requisites that aren't Arts, and a Lab Text keeps them.
-- **A familiar counts among the lab assistants Leadership allows.** With Leadership 2 or more, a magus's familiar is one of the helpers Leadership allows; below that it still helps besides one assistant. A familiar now also helps empower its own bond (DE p. 265).
-- **A known spell's Magical Focus is Always, Never or Depends on the target.** Cast a Spell asks about a Depends spell with Within my Focus, below Target. A learnt spell starts at Depends when its Arts touch the Focus's. Old ticks open as Always or Never; once saved, older versions read every spell as outside the Focus.
-- **More casts ask about a spell whose Focus depends on the target.** Cast a Ritual, Open a Tunnel, a cast in a lacuna or a dream, and the cast at the table have Within my Focus. Each member who casts a Wizard's Vigil has Vigil within caster's Focus below their row.
-- **Cast a Spell and Wizard's Vigil count the familiar's Golden Cord.** A magus whose bound familiar has a Golden Cord rolls that many fewer botch dice when casting at the table or keeping a Vigil, never fewer than one, as the Known Spells line already showed (DE pp. 227, 267).
-- **Independent Study in split Practice.** The Virtue adds 2 points to the season's Source Quality before you divide it between subjects. Ordinary Practice shares 6 points, with at least 1 point going to each subject.
-- **Inventive Genius and Creative Block follow the book's limits.** Creative Block now takes 3 from a season of vis extraction too, and neither it nor Inventive Genius changes the Lab Total of a magus learning spells from a teacher, since both count only when not using a Lab Text or being taught.
-- **Inventive Genius counts in vis extraction.** A magus with Inventive Genius now adds +3 to the Lab Total of a season of vis extraction, as the book says, so a total can cross a ten and yield another pawn.
-- **The lab grid counts a Magic Theory specialty.** As a season's work already did, so both give the same Lab Total. Open a Tunnel now counts a target magus's True Faith, office or relic when higher than their Parma, as a fight and the Table do.
-- **Cast in a Lacuna can be cast calmly.** As on Cast a Spell, a Formulaic spell cast calmly takes a simple die and can't botch, and a mastered spell cast calmly keeps its stress die with no botch dice; a Ritual still takes a stress die (DE pp. 213, 225).
-- **A Magical Focus is named, not counted, beside the grids.** A line under the Lab Totals grid and among the Hermetic Magic tab's casting notes names the focus. The lab grid no longer adds it wherever its Arts reach, since a focus is narrower than its Arts; a ticked season plan or spell still counts it.
-- **A mastered Wizard's Vigil cast calmly rolls a stress die, by the book.** Before, a calm Vigil always took a simple die. Now a Vigil the magus has mastered takes a stress die, with no botch dice when calm, as any mastered spell does.
-- **Zero-quality teaching and reading give zero experience.** Poor Student still leaves at least 1 XP when the student could otherwise learn from the teacher or book.
-- **Puissant counts in every limit.** A Puissant Ability or Art now counts in vis limits and in what a prerequisite asks for, such as a House's Lore for an Initiation, as in every total but learning, teaching or writing about it. Puissant in Limits offers Counts and Never; As ruled and Always read as Counts.
-- **A spell cast in a Scene counts the alignment of the Scene's own Place.** Before, an aligned aura's bonus came from wherever the caster was last placed, even when the Scene was set somewhere else. Where the Scene's aura was typed by hand and its Place isn't known, no alignment is counted.
-- **A roll from the sheet names a Condition on its Ability and reads the aura by the Ability's own realm.** A saga's own Faerie, Infernal or Divine Ability, or a hedge tradition's, takes that realm's aura modifier and botch dice, not Magic's. Certamen's Initiative and the Twilight rolls now take the Wound and Fatigue penalties too.
-- **A tie comprehends Twilight.** A comprehension roll that equals the Twilight's total now comprehends it, as any roll that meets its target succeeds (DE p. 7). Before, the magus had to beat it.
-- **A Philosophic Alchemy digestion survives an unplanned season.** When a magus has nothing planned, or the saga fills the season with Work / Exposure, the season is spent at home in the laboratory, so the digestion keeps going. A season away (an adventure, a journey), experimenting, or more than 20 days out still spoils it.
-- **Aging, recovery and the Winter Roll count only the Conditions that last.** The aging roll and a manor's Winter Roll count a Condition only when it lasts the season. A medic's Chirurgy or Medicine counts a Condition that lasts until the next recovery roll, as the patient's own already did.
+- **The aging roll now cites the right pages.** Before, its Diary line cited pp. 391-393. Now it cites DE pp. 391-392. Entries already written keep their text.
+- **An aligned aura now counts in every Casting Score.** Before, many screens left it out, and a Scene's cast could use the caster's last Place. Now every screen matches the Table and uses the Scene's own Place. A hand-typed aura with no Place counts none (RoP: Magic p. 16).
+- **A bond power's uses a day now come from the Effect Frequency Table.** Before, Uses/Day was any number, and unlimited read "0 a day". Now you pick a row, which shows the levels it adds. An older count opens at its row, or the next one up (DE p. 256).
+- **A spell botched in a fight now plays as at the Table.** Before, it showed no total, cost no Fatigue and gave no Warping. Now its Casting Total is 0, Fatigue applies, the caster gains Warping Points and Twilight is asked (DE pp. 213, 227, 390).
+- **A botched Ritual now warps its caster.** Before, Cast a Ritual gave no Warping and left Twilight to the storyguide. Now it works as Cast a Spell does, for Casting Tablets and a Wizard's Vigil too (DE pp. 228, 390).
+- **Cast a Spell now rolls a regio's and a boundary's botch dice.** Before, Cast a Spell and the Known Spells line could roll one botch die where the Place adds four (DE p. 422; RoP: Magic p. 22).
+- **Conditions and Puissant now count in more rolls.** Before, Conditions counted in casting and little else. Now they count in fights, Twilight, Magic Resistance, certamen, and covenant, craft and season rolls. Season work counts only season-long ones. Guild rank, moving a lab and Area Lore now count Puissant (DE p. 105).
+- **Conjure Levels now checks the caster can cast the tower's Ritual.** Before, **Cast** raised the levels even when the caster didn't know the spell. Now the form shows the Casting Total, vis and time, and says why Cast is off (DE p. 213).
+- **Decrepitude now rises past 5.** Before, 6 was refused and Aging Points stopped at 75. Needs You now lists the dying first, and a Terminal Crisis without a Longevity Ritual marks them dead (DE p. 392).
+- **A creature with a Defense of n/a now can't be harmed by mundane means.** Before, it rolled a Defence and took the wound at once. Now a hit waits unticked for the storyguide to Confirm, as does a blow on a fighter with a blank Defence (DE pp. 454-456, 466, 479).
+- **An enchantment's requisites now count.** Before, a MuAn(Ig) effect used Animal even when the magus's Ignem was lower. Now the lower Art goes into the Lab Total, and a Focus may count it again. Lab Texts keep requisites (DE pp. 258, 311-312).
+- **A familiar now counts among the assistants Leadership allows.** Before, it was extra, so a season could count twice the allowed help. At Leadership 2 or more it's now inside that limit. It also helps empower its own bond (DE p. 265).
+- **A spell's Magical Focus can now be Always, Never or Depends on the target.** Before, a spell was inside the Focus always or never. Now casts, Rituals, Vigils and tunnels ask about a Depends spell. Once saved, older versions read every spell as outside the Focus (DE pp. 94, 98-99).
+- **Casting at the Table now counts the familiar's Golden Cord.** Before, Cast a Spell and Wizard's Vigil rolled more botch dice than the Known Spells line showed (DE pp. 227, 267).
+- **Independent Study now adds once to a split Practice.** Before, the bonus applied to each share. Now it adds 2 to the season's Source Quality before you divide it (DE pp. 86, 377).
+- **Inventive Genius and Creative Block now apply to vis extraction but not to being taught.** Before, both showed on a taught spell's Lab Total, neither changed vis extraction, and a total could miss a pawn (DE pp. 87, 124).
+- **The arts grid now counts a Magic Theory specialty.** Before, the grid could read one lower than the same magus's inventing season (DE p. 249).
+- **Open a Tunnel now counts a target's True Faith, office or relic.** Before, only Parma counted. Now the higher applies, as in a fight and at the Table.
+- **Cast in a Lacuna now offers a calm cast.** Before, every known spell rolled a stress die with botch dice. Calm casting now works as on Cast a Spell (DE pp. 213, 225).
+- **A Magical Focus is now named beside the arts grid.** Before, the grid added it to every total in its Arts, so a bird focus raised all of Animal. A ticked season plan or spell still counts it (DE pp. 94, 99).
+- **A mastered Wizard's Vigil cast calmly now rolls a stress die.** Before, a calm Vigil always took a simple die. There are no botch dice (DE p. 225).
+- **Teaching and reading can now give zero experience.** Before, a zero total still gave 1. Only Poor Student keeps that minimum (DE p. 141).
+- **Puissant now counts in every limit.** Before, vis limits and prerequisites ignored it, such as a House Lore for an Initiation. Learning, teaching and writing still ignore it. Puissant in Limits now offers Counts and Never (DE p. 105).
+- **A roll from the sheet now reads the aura by the Ability's own realm.** Before, Faerie, Infernal, Divine and hedge Abilities took Magic's. The roll now names a Condition on the Ability. Certamen Initiative and Twilight rolls now take Wound and Fatigue penalties (DE pp. 403-404, 410-411).
+- **A tie now comprehends Twilight.** Before, the magus had to beat the Twilight's total (DE p. 7).
+- **A Philosophic Alchemy digestion now survives an unplanned season.** Before, Advance Season spoiled it when a magus had nothing planned. A journey, experimenting or more than 20 days out still spoils it (TMRE p. 41).
+- **Aging, recovery and the Winter Roll now count only lasting Conditions.** Before, an aging roll counted a Condition gone in a day. A medic counts one that lasts until the next recovery roll.
 
 ### Book of Hours
-
-- **An Adventure's experience goes to any number of subjects.** Plan Season's **Experience in** for an Adventure is now a list with Add, Edit and Delete, each subject taking 1 to 5 of its Source Quality, instead of three fixed rows (DE p. 376).
-- **An apprentice reads books on the Arts.** Once their Arts are opened, an apprentice can spend a season studying an Art from a summa or tractatus, or from the whole library with the Large Library rule, as a magus does (DE pp. 270-271). Before, only magi could.
-- **The storyguide says when Faerie Magic helps lab work.** A magus with Faerie Magic gets a Faerie work tick on the lab form. Ticked, Faerie Magic stands in for Magic Theory when it is higher, for experimenting, faerie vis or Faerie-realm magic. The app no longer guesses from the work itself, so tick it on seasons already planned.
-- **A story's experience goes to any number of subjects too.** Close the Chapter's Adventure and a grog's **Story Experience** now take the same **Experience in** list as Plan Season, with Add, Edit and Delete, instead of four or three fixed rows (DE p. 376).
-- **A Verditius's sacrificed item is checked.** A Script giving up a lesser or greater enchanted item is refused unless the device chosen under Sacrificed has powers of the 4th or 7th magnitude, or is a talisman for the greater (Houses of Hermes: Mystery Cults p. 117).
+- **Adventure and Story experience now go to any number of subjects.** Before, the forms stopped at three or four. Plan Season and Close the Chapter now have an **Experience in** list, each subject taking 1 to 5 of its Source Quality (DE p. 376).
+- **An apprentice with opened Arts can now read books on them.** Before, only magi could. A summa, a tractatus or the Large Library all work (DE pp. 270-271).
+- **The storyguide now says when Faerie Magic helps lab work.** Before, the app guessed from the work. Tick **Faerie work** on the lab form, including for seasons already planned.
+- **A Verditius's sacrificed item is now checked.** Before, a device with no powers still earned the +6. It now needs 4th or 7th magnitude powers, or to be a talisman for the greater (HoH: Mystery Cults p. 117).
 
 ### Gauntlet
-
-- **Latin with Covenant Upbringing.** Characters with this Flaw can spend Ability xp on Latin at any stage of creation, in any saga. The Native Language field refuses Latin.
-- **Add the House Virtues.** A magus of Ex Miscellanea with no tradition picks the House's free Minor Hermetic Virtue, Major non-Hermetic Virtue and Major Hermetic Flaw in one form on the Concept step, each row offering only what fits. With Houses of Hermes: Societates in play, Wealthy no longer counts as the free Major Virtue.
-- **Join the Fectores by the book.** Companions join the Fectores with The Gift, the Fector Virtue and Second Sight. Magi of Ex Miscellanea join the Hermetic Fectores with a Magical Focus, Weak Spontaneous Magic and a Practice Art. A Practice Art gives its Art, a (Foe) Art its Foe Art, and the first Practice Art brings one (Foe) Art free.
-- **Virtues and Flaws open what the book gives.** Custos, Templar Specialist and Wise One open one group of Abilities, which you name. Brother Sergeant, Emir, Prestigious Student, Templar Commander and Mentored by Demons open theirs. Pagan, Demonic Blood, Blood of the Nephilim and Sufi open their Abilities, Outsider none, and two Flaws hold a Lore to 1.
+- **Covenant Upbringing now opens Latin throughout creation.** Before, Later Life didn't offer it. The Native Language field refuses Latin.
+- **A form for Ex Miscellanea's House Virtues and Flaw.** A magus with no tradition picks all three on the Concept step, each row offering only what fits.
+- **Wealthy no longer counts as the free Major Virtue with Societates in play.** Before, an Ex Miscellanea magus could take it that way.
+- **Joining the Fectores now follows the book.** Before, only magi could join. Now companions and magi each join with their own requirements. A Practice Art gives its Art, and the first one adds a free (Foe) Art (Against the Dark pp. 43-44).
+- **Virtues and Flaws now open the Abilities the book gives.** Before, a Custos opened every group, a Brother Sergeant none and an Outsider two Lores.
 
 ### Fundamenta
-
-- **Five book creatures no longer stop the saga saving.** The Air and Fire Elementals, Zwergenstimme, Baal-Peor and the Great Lezi, picked from the Bestiary, let the saga save again. An attack's Defense can now be n/a, as the book prints it: left empty on the form and shown as n/a.
-- **A saga file with an impossible number in a covenant is refused by name.** A beast's Size past 30 either way, or a land project's measure, stored grain, Ritual magnitudes or pawns of vis past a million (trees past a billion), is past the app's safety limit, far beyond anything the books print, so a broken file can't hang it.
-- **A saga with an unknown word in a covenant or Tribunal opens again.** An unknown censure penalty, clause status, seal standing, possession or inhabitant kind, land shape, wall, fill or Tribunal Hall is reset to its default, and the saga says what was reset. A wrong kind of value there is refused by its field's name.
-- **Exports say which shape they're in.** Every export and content pack now carries a format version, and one made by a newer Armarius is turned away with a message to update, instead of being half-read. Exports made before import as they always did. The shipped packs are rebuilt to the current save shape, with no change to what they hold.
-- **Lists in forms show every row.** A long row wraps instead of adding a sideways scroll bar, and the list grows to fit, so only the form itself ever scrolls.
-- **Gather the Essence of the Beast has its level.** The spell showed no level in the spell picker; it is now Rego Vim 15, as the Definitive Edition gives it, and the book packs that list it carry level 15.
-- **Cleaner release notes.** Changelog checks catch issue numbers and issue links before they reach What's New. Contributors can still thank the people who reported a problem.
-- **Forms can keep rarely used sections out of the way.** A form with optional sections has **Add a section…** at the left of its buttons, listing the ones not shown. A section that holds something is always shown, and its **×** empties and hides it again. Forms without optional sections are unchanged.
-- **Every rule names its book and page.** The supplement season activities that only linked to a book's wiki page now cite the book and printed page they follow. Making an Armillary Sphere's citation covers all of pp. 51-53, and a later Initiation's Lore warning cites TMRE pp. 11 and 13.
-- **More unknown words are caught when a saga opens.** A neighbour's or character's detail, an Ability's category, a wound, an Ordeal, a fight's group or a marriage's ending outside the app's words is reset, with a note. An unknown Handout grant gives nothing, and an account line of unknown audience stays the storyguide's. Four Nile links now read as Places.
-- **Filter the Tribunal's Diary.** The Tribunal's Diary now has the filter bar every other Diary has: search the entries, or pick a Season or a span of years. Print, Disown, Edit and Delete act on the entry clicked, and the filters stay as you left them.
-- **Saved Tribunal records are checked when a saga opens.** A wrong kind of value in a Rhine library ledger, a Theban token or sherd record, or a Grand Tribunal delegate now stops the saga opening with the field named, instead of breaking a tab later. A number left out is read as none.
-- **Unknown bruises dropped when a saga opens.** A bruise of a severity the app doesn't know, or any other entry filed under a word outside its list, is dropped with a note instead of stopping the saga from opening.
-- **Wrong values in fights, sieges and supplement records are refused, not converted.** A wrong kind of value in a saved fight, siege, battle, cult, marriage or other supplement record, or a count past the app's limit, is refused by its field's name. Most unknown words there are reset, and the saga says so.
-- **An Aegis of the Hearth below level 20 is refused.** An Aegis is a Ritual, and every Ritual is at least level 20 (DE p. 311). Edit Aegis refuses a level from 1 to 19 (0 still means no Aegis), and Cast a Ritual refuses an Aegis spell or tablet below 20. An Aegis already held is kept.
+- **Five book creatures can now be saved.** Before, picking the Air or Fire Elemental, Zwergenstimme, Baal-Peor or the Great Lezi stopped the saga saving. An attack's Defense can now be n/a (DE pp. 454-456).
+- **Wrong values and impossible numbers in a saga file are now refused by name.** Before, "3" or True could load as a number, and a Tribunal or library record could break a tab later.
+- **Unknown words in a saga file are now reset or dropped, with a note.** Before, some were saved back unnoticed and others stopped the saga opening.
+- **Exports now say which format they're in.** Before, a file from a newer Armarius could import wrong. Now you're told to update. Older exports import as before.
+- **Lists in forms now show every row.** Before, a long row added a sideways scroll bar. Rows now wrap and the list grows.
+- **Gather the Essence of the Beast now has its level.** Before, the spell picker showed none. It's Rego Vim 15.
+- **Optional form sections.** **Add a section…** lists the hidden ones. A section that holds something always shows, and its **×** empties and hides it.
+- **A filter bar on the Tribunal's Diary.** Search entries, or pick a Season or span of years.
+- **An Aegis of the Hearth below level 20 is now refused.** Before, a level 15 Aegis could be saved or cast. An Aegis already held is kept (DE p. 311).
 
 ### Sodales
-
-- **A note isn't lost while a picture goes to the host.** When a joined seat sent a map or portrait up, a note that appeared meanwhile, such as the host saying your change was saved, could be replaced by "Sending the picture to the host…". It now stays showing.
+- **A note now stays while a picture goes to the host.** Before, "Sending the picture to the host…" could replace it.
 
 ### Orbis
-
-- **A fight's aura takes its realm.** Edit Fight now asks the Aura's realm too, and each fighter's magic takes the Realm Interaction Table's modifier: a Hermetic spell loses three times a Divine aura, and one cast in a foreign aura rolls a botch die more a point (DE pp. 410-411). Older fights keep the Scene's realm, else Magic.
+- **A fight's aura now takes its realm.** Before, it counted as Magic unless a Scene was playing, so a spell in a Divine aura gained instead of losing (DE pp. 410-411).
 
 ### Concilium
-
-- **Roll the debate and End debate finish cleanly.** Their last step no longer prints an error, so the save's chime plays and the page redraws as usual. With entered dice, a debate that used fewer faces than were entered now says so.
+- **Roll the debate and End debate now finish cleanly.** Before, their last step raised an error. With entered dice, a debate now says if some went unused.
 
 ### Peregrinatio
-
-- **Generated pack magi pass the creation rules.** Every magus a Tribunal pack builds from a book's description now passes the creation checks, aged before play under a Longevity Ritual. Opening a saga with the old copies offers, once, to convert them. Thanks to @Rokkantparaszt for reporting it.
+- **Generated pack magi now pass the creation rules.** Before, many broke them. Opening a saga with the old copies offers, once, to convert them. Thanks to @Rokkantparaszt for reporting it.
 
 ### Hedge Magic
 
-- **A hedge casting takes the Wound and Fatigue penalties and counts a Condition on its Art or Ability.** A vitki casting with a Mastered Rune takes half the penalties and three fewer botch dice (HMRE p. 121), Cautious Sorcerer and Careless Sorcerer change the botch dice, and a Lab Total or a season's work counts only a lasting Condition.
-- **A hedge effect's botch dice read the aura by the power's own realm.** The effects table now counts a sahir's aligned Sihr, a summoning art, a tradition outside Magic and Yatu Magic in a foreign aura by the power's realm, as the casting does (DE p. 411).
-- **Choose tradition shows what the book requires and suggests, as it groups them.** A Pharmacopoeian must take Soft-Hearted, Noncombatant or Vow (Pacifism) (Houses of Hermes: Societates pp. 123, 125), and Virtues and Flaws flags it until they do. The Debterah's suggestions show in their choose-one groups (Lands of the Nile p. 114).
-- **A vitki's Magical Deficiency halves a script or bars its rune.** A script holding one of the Flaw's runes casts at half, shown as × 1/2, and the sheet's die to beat follows; one rune of a Minor, or three of a Major, can't be used at all (HMRE pp. 122-123).
+- **A hedge casting now takes Wound and Fatigue penalties.** Before, a wounded caster rolled as if unhurt. It also counts Conditions, and Cautious and Careless Sorcerer change botch dice (DE pp. 403-404).
+- **A hedge effect's botch dice now read the aura by the power's realm.** Before, a sahir with Faerie-aligned Sihr in a Faerie aura rolled extra dice (DE p. 411).
+- **Choose tradition now shows what the book requires and suggests.** Before, required Flaws looked like suggestions and choose-one groups ran together (HoH: Societates pp. 123, 125; Lands of the Nile p. 114).
+- **A vitki's Magical Deficiency now halves a script or bars its rune.** Before, the script cast at its full total (HMRE pp. 122-123).
 
 ### Castellum
-
-- **Security:** **Undo Last Season keeps to each storyguide's stories.** While another storyguide runs some of the saga's stories, a storyguide's own computer leaves Undo Last Season to the host, as it already does Advance Season, so one storyguide can no longer put back another's records or see the names of records hidden from them.
+- **Security:** **Undo Last Season now keeps to each storyguide's stories.** Before, one storyguide could put back another's records and see hidden records' names.
 
 ## 5.2.0 — 2026-12-10
 
