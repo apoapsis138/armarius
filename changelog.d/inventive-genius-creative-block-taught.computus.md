@@ -1,1 +1,0 @@
-**Inventive Genius and Creative Block follow the book's limits.** Creative Block now takes 3 from a season of vis extraction too, and neither it nor Inventive Genius changes the Lab Total of a magus learning spells from a teacher, since both count only when not using a Lab Text or being taught.

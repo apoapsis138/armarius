@@ -1,6 +1,6 @@
 [project]
 name = "ars-magica-manager"
-version = "5.2.0"
+version = "5.3.0"
 description = "Armarius, a saga manager for Ars Magica: a GM-facing tool for Ars Magica 5th Edition covenants, characters, laboratories, and libraries."
 readme = "README.md"
 license = "GPL-3.0-only"
@@ -175,7 +175,7 @@ showcontent = true
 
 [[tool.towncrier.type]]
 directory = "hedge"
-name = "Hedge Magic"
+name = "Extra Ordinem"
 showcontent = true
 
 [[tool.towncrier.type]]
@@ -185,7 +185,7 @@ showcontent = true
 
 [[tool.towncrier.type]]
 directory = "liveries"
-name = "Liveries of the Houses"
+name = "Vestes Domuum"
 showcontent = true
 
 [[tool.towncrier.type]]

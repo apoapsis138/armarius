@@ -1,1 +1,0 @@
-**Unknown bruises dropped when a saga opens.** A bruise of a severity the app doesn't know, or any other entry filed under a word outside its list, is dropped with a note instead of stopping the saga from opening.

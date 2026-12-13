@@ -1,1 +1,0 @@
-**A hedge casting takes the Wound and Fatigue penalties and counts a Condition on its Art or Ability.** A vitki casting with a Mastered Rune takes half the penalties and three fewer botch dice (HMRE p. 121), Cautious Sorcerer and Careless Sorcerer change the botch dice, and a Lab Total or a season's work counts only a lasting Condition.

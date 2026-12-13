@@ -53,9 +53,9 @@ change in it.
 | Concilium | Tribunals | Tribunals, their customs and their meetings |
 | Insignia | Heraldry and artwork | Heraldry and the app's artwork |
 | Peregrinatio | Sourcebook packs | The Tribunal packs: each Tribunal book, ready to import |
-| Hedge Magic | Hedge Magic | The non-Hermetic traditions: their Arts, chapters and rules |
+| Extra Ordinem | Hedge Magic | The non-Hermetic traditions: their Arts, chapters and rules |
 | Mappa Mundi | Atlas | The Atlas: the saga's maps and the records pinned on them |
-| Liveries of the Houses | House looks | The desktop drawn in a House's own look: its family's form, colours, paper and mark |
+| Vestes Domuum | House looks | The desktop drawn in a House's own look: its family's form, colours, paper and mark |
 | Castellum | Self-hosting | Hosting a saga on a server or NAS, such as a Linux computer or a rented server, with no window |
 | Renovatio | App updates | App updates: finding, checking and installing a newer Release |
 | Folia | Printing and exports | Sheets and handouts printed from the saga for the troupe |
@@ -120,6 +120,8 @@ change in it.
 | Peregrinatio XVI | Between Sand and Sea | 3.60.0 | Mythic Africa as a region pack |
 | Peregrinatio XVII | Land of Fire and Ice | 3.61.0 | Iceland as a region pack, with The Icelandic Wars |
 | Peregrinatio XVIII | Antagonists | 3.61.0 | Ten recurring opponents for any saga, and templates from them |
+| Extra Ordinem I | Hedge traditions | 5.3.0 | The non-Hermetic traditions, with their Arts, chapters and rules, joined and left by the book |
+| Vestes Domuum I | The Houses' colours | 5.0.0 | The desktop drawn in a House's own look: its family's form, colours, paper and mark |
 | Castellum I | Vigilo Confido | 4.13.0 | A saga hosted day and night on your own NAS or server: the admin word, nightly backups and a container image |
 
 ## Major versions
@@ -140,6 +142,87 @@ change in it.
 | Armarius | 2.52.0 | the app's new name |
 
 <!-- towncrier release notes start -->
+
+## 5.3.0 — 2026-12-13
+
+### Pagina
+- **A bound familiar now gains human intelligence.** Before, binding an animal kept its Cunning score as Intelligence. Now a familiar with only Cunning gets Intelligence -3, and a tick marks one that already thinks like a person. Older sagas' familiars keep theirs (DE p. 267).
+- **A Magical Focus now refuses words that aren't Arts.** Before, "Auram, Animl" saved without a word and counted as Auram alone. Now the closest Art is suggested, and a saved focus with such a word shows ✘ until it's fixed.
+
+### Computus
+- **The aging roll now cites the right pages.** Before, its Diary line cited pp. 391-393. Now it cites DE pp. 391-392. Entries already written keep their text.
+- **An aligned aura now counts in every Casting Score.** Before, many screens left it out, and a Scene's cast could use the caster's last Place. Now every screen matches the Table and uses the Scene's own Place. A hand-typed aura with no Place counts none (RoP: Magic p. 16).
+- **A bond power's uses a day now come from the Effect Frequency Table.** Before, Uses/Day was any number, and unlimited read "0 a day". Now you pick a row, which shows the levels it adds. An older count opens at its row, or the next one up (DE p. 256).
+- **A spell botched in a fight now plays as at the Table.** Before, it showed no total, cost no Fatigue and gave no Warping. Now its Casting Total is 0, Fatigue applies, the caster gains Warping Points and Twilight is asked (DE pp. 213, 227, 390).
+- **A botched Ritual now warps its caster.** Before, Cast a Ritual gave no Warping and left Twilight to the storyguide. Now it works as Cast a Spell does, for Casting Tablets and a Wizard's Vigil too (DE pp. 228, 390).
+- **Cast a Spell now rolls a regio's and a boundary's botch dice.** Before, Cast a Spell and the Known Spells line could roll one botch die where the Place adds four (DE p. 422; RoP: Magic p. 22).
+- **Conditions and Puissant now count in more rolls.** Before, Conditions counted in casting and little else. Now they count in fights, Twilight, Magic Resistance, certamen, and covenant, craft and season rolls. Season work counts only season-long ones. Guild rank, moving a lab and Area Lore now count Puissant (DE p. 105).
+- **Conjure Levels now checks the caster can cast the tower's Ritual.** Before, **Cast** raised the levels even when the caster didn't know the spell. Now the form shows the Casting Total, vis and time, and says why Cast is off (DE p. 213).
+- **Decrepitude now rises past 5.** Before, 6 was refused and Aging Points stopped at 75. Needs You now lists the dying first, and a Terminal Crisis without a Longevity Ritual marks them dead (DE p. 392).
+- **A creature with a Defense of n/a now can't be harmed by mundane means.** Before, it rolled a Defence and took the wound at once. Now a hit waits unticked for the storyguide to Confirm, as does a blow on a fighter with a blank Defence (DE pp. 454-456, 466, 479).
+- **An enchantment's requisites now count.** Before, a MuAn(Ig) effect used Animal even when the magus's Ignem was lower. Now the lower Art goes into the Lab Total, and a Focus may count it again. Lab Texts keep requisites (DE pp. 258, 311-312).
+- **A familiar now counts among the assistants Leadership allows.** Before, it was extra, so a season could count twice the allowed help. At Leadership 2 or more it's now inside that limit. It also helps empower its own bond (DE p. 265).
+- **A spell's Magical Focus can now be Always, Never or Depends on the target.** Before, a spell was inside the Focus always or never. Now casts, Rituals, Vigils and tunnels ask about a Depends spell. Once saved, older versions read every spell as outside the Focus (DE pp. 94, 98-99).
+- **Casting at the Table now counts the familiar's Golden Cord.** Before, Cast a Spell and Wizard's Vigil rolled more botch dice than the Known Spells line showed (DE pp. 227, 267).
+- **Independent Study now adds once to a split Practice.** Before, the bonus applied to each share. Now it adds 2 to the season's Source Quality before you divide it (DE pp. 86, 377).
+- **Inventive Genius and Creative Block now apply to vis extraction but not to being taught.** Before, both showed on a taught spell's Lab Total, neither changed vis extraction, and a total could miss a pawn (DE pp. 87, 124).
+- **The arts grid now counts a Magic Theory specialty.** Before, the grid could read one lower than the same magus's inventing season (DE p. 249).
+- **Open a Tunnel now counts a target's True Faith, office or relic.** Before, only Parma counted. Now the higher applies, as in a fight and at the Table.
+- **Cast in a Lacuna now offers a calm cast.** Before, every known spell rolled a stress die with botch dice. Calm casting now works as on Cast a Spell (DE pp. 213, 225).
+- **A Magical Focus is now named beside the arts grid.** Before, the grid added it to every total in its Arts, so a bird focus raised all of Animal. A ticked season plan or spell still counts it (DE pp. 94, 99).
+- **A mastered Wizard's Vigil cast calmly now rolls a stress die.** Before, a calm Vigil always took a simple die. There are no botch dice (DE p. 225).
+- **Teaching and reading can now give zero experience.** Before, a zero total still gave 1. Only Poor Student keeps that minimum (DE p. 141).
+- **Puissant now counts in every limit.** Before, vis limits and prerequisites ignored it, such as a House Lore for an Initiation. Learning, teaching and writing still ignore it. Puissant in Limits now offers Counts and Never (DE p. 105).
+- **A roll from the sheet now reads the aura by the Ability's own realm.** Before, Faerie, Infernal, Divine and hedge Abilities took Magic's. The roll now names a Condition on the Ability. Certamen Initiative and Twilight rolls now take Wound and Fatigue penalties (DE pp. 403-404, 410-411).
+- **A tie now comprehends Twilight.** Before, the magus had to beat the Twilight's total (DE p. 7).
+- **A Philosophic Alchemy digestion now survives an unplanned season.** Before, Advance Season spoiled it when a magus had nothing planned. A journey, experimenting or more than 20 days out still spoils it (TMRE p. 41).
+- **Aging, recovery and the Winter Roll now count only lasting Conditions.** Before, an aging roll counted a Condition gone in a day. A medic counts one that lasts until the next recovery roll.
+
+### Book of Hours
+- **Adventure and Story experience now go to any number of subjects.** Before, the forms stopped at three or four. Plan Season and Close the Chapter now have an **Experience in** list, each subject taking 1 to 5 of its Source Quality (DE p. 376).
+- **An apprentice with opened Arts can now read books on them.** Before, only magi could. A summa, a tractatus or the Large Library all work (DE pp. 270-271).
+- **The storyguide now says when Faerie Magic helps lab work.** Before, the app guessed from the work. Tick **Faerie work** on the lab form, including for seasons already planned.
+- **A Verditius's sacrificed item is now checked.** Before, a device with no powers still earned the +6. It now needs 4th or 7th magnitude powers, or to be a talisman for the greater (HoH: Mystery Cults p. 117).
+
+### Gauntlet
+- **Covenant Upbringing now opens Latin throughout creation.** Before, Later Life didn't offer it. The Native Language field refuses Latin.
+- **A form for Ex Miscellanea's House Virtues and Flaw.** A magus with no tradition picks all three on the Concept step, each row offering only what fits.
+- **Wealthy no longer counts as the free Major Virtue with Societates in play.** Before, an Ex Miscellanea magus could take it that way.
+- **Joining the Fectores now follows the book.** Before, only magi could join. Now companions and magi each join with their own requirements. A Practice Art gives its Art, and the first one adds a free (Foe) Art (Against the Dark pp. 43-44).
+- **Virtues and Flaws now open the Abilities the book gives.** Before, a Custos opened every group, a Brother Sergeant none and an Outsider two Lores.
+
+### Fundamenta
+- **Five book creatures can now be saved.** Before, picking the Air or Fire Elemental, Zwergenstimme, Baal-Peor or the Great Lezi stopped the saga saving. An attack's Defense can now be n/a (DE pp. 454-456).
+- **Wrong values and impossible numbers in a saga file are now refused by name.** Before, "3" or True could load as a number, and a Tribunal or library record could break a tab later.
+- **Unknown words in a saga file are now reset or dropped, with a note.** Before, some were saved back unnoticed and others stopped the saga opening.
+- **Exports now say which format they're in.** Before, a file from a newer Armarius could import wrong. Now you're told to update. Older exports import as before.
+- **Lists in forms now show every row.** Before, a long row added a sideways scroll bar. Rows now wrap and the list grows.
+- **Gather the Essence of the Beast now has its level.** Before, the spell picker showed none. It's Rego Vim 15.
+- **Optional form sections.** **Add a section…** lists the hidden ones. A section that holds something always shows, and its **×** empties and hides it.
+- **A filter bar on the Tribunal's Diary.** Search entries, or pick a Season or span of years.
+- **An Aegis of the Hearth below level 20 is now refused.** Before, a level 15 Aegis could be saved or cast. An Aegis already held is kept (DE p. 311).
+
+### Sodales
+- **A note now stays while a picture goes to the host.** Before, "Sending the picture to the host…" could replace it.
+
+### Orbis
+- **A fight's aura now takes its realm.** Before, it counted as Magic unless a Scene was playing, so a spell in a Divine aura gained instead of losing (DE pp. 410-411).
+
+### Concilium
+- **Roll the debate and End debate now finish cleanly.** Before, their last step raised an error. With entered dice, a debate now says if some went unused.
+
+### Peregrinatio
+- **Generated pack magi now pass the creation rules.** Before, many broke them. Opening a saga with the old copies offers, once, to convert them. Thanks to @Rokkantparaszt for reporting it.
+
+### Extra Ordinem
+
+- **A hedge casting now takes Wound and Fatigue penalties.** Before, a wounded caster rolled as if unhurt. It also counts Conditions, and Cautious and Careless Sorcerer change botch dice (DE pp. 403-404).
+- **A hedge effect's botch dice now read the aura by the power's realm.** Before, a sahir with Faerie-aligned Sihr in a Faerie aura rolled extra dice (DE p. 411).
+- **Choose tradition now shows what the book requires and suggests.** Before, required Flaws looked like suggestions and choose-one groups ran together (HoH: Societates pp. 123, 125; Lands of the Nile p. 114).
+- **A vitki's Magical Deficiency now halves a script or bars its rune.** Before, the script cast at its full total (HMRE pp. 122-123).
+
+### Castellum
+- **Security:** **Undo Last Season now keeps to each storyguide's stories.** Before, one storyguide could put back another's records and see hidden records' names.
 
 ## 5.2.0 — 2026-12-10
 
@@ -227,7 +310,7 @@ change in it.
 
 - **War's End waits for the war.** A Wizard's War can no longer be closed before it has been fought: peace waits for the declaration, a slaying for the war to begin, and the month of war running out for its last full moon. A choice made too early says when it can be saved.
 
-### Hedge Magic
+### Extra Ordinem
 
 - **Leaving a tradition takes back what it gave.** Leaving one, by unticking it under Traditions or choosing (no tradition) or another tradition on the worksheet, first lists the Virtues and Flaws it gave, all ticked. Untick any to keep; Leave takes the rest off and says what went. Cancel changes nothing.
 - **Tradition eligibility fixed.** The worksheet and sheet show traditions the character can join. Existing memberships can still be unticked on the sheet. House Criamon membership adds The Enigma, and its Path Virtues are gained through Initiation.
@@ -341,7 +424,7 @@ change in it.
 - **The Dammërstein starter's stories carry their Tied lines.** Each of its stories now ties the Secrets it uncovers, and more of them have stages, Hildegund's peace with the Court among them. The Serpent Under the Watchtower's Might is Mentem, and a saga started from the starter no longer opens with values reset.
 - **Magic Resistance moves with the magus.** It counts the aura where they are, as their casting does: a Divine aura of 4 takes 12. The cast at a glance, Open a Tunnel's target and a blight now count it, the playing Scene's while present, else Current Location's or home's, where before they counted no aura at all.
 
-### Hedge Magic
+### Extra Ordinem
 
 - **A folk witch's healing spends its vis.** Cast a Power now takes Healing's Corpus vis, or Animal vis for Animal Healing or a familiar, from the witch's chosen stores, and won't cast without it. Animal Healer, when taken, gives Animal Healing at 1, and the kitchen's Seasons lines count Expert Potion Brewer and use Animal Ken to bind a familiar.
 
@@ -651,7 +734,7 @@ change in it.
 - **The packs' stories arrive linked.** A story imported from a book pack now Involves the place it plays out in and the faction behind it, and its antagonist is the record of that name where the pack has exactly one, so the story's page and the In stories list on each record show the links straight away.
 - **The Rhine Tribunal's stories, retold.** Each Guardians of the Forests story is now a Tale, Threat or Opportunity, led by the record the book names and Involving every record tied to it. Secrets about a covenant, magus or place live on that record, Part of the story, and where a stage's clues lead to one, that stage Gives it away.
 
-### Liveries of the Houses
+### Vestes Domuum
 
 - **Badge words that read on their badge.** The words on a solid badge, such as a Free tier, a familiar power's Level or the current Fatigue level, now read clearly in every theme, light and dark. Where the page colour was faint on the badge, the words take a shade that reads; the badge keeps its colour.
 - **Bjornaer, Ex Miscellanea and Jerbiton by night.** With the switch on Dark, these three Houses keep their own colours: a bear's pelt by night in pale pine and deep ochre, the lake at dusk in pale mist and dark lichen ochre, and a Byzantine hall by candle in pale lilac and deep mosaic teal.
@@ -992,7 +1075,7 @@ change in it.
 
 ## 4.9.0 — 2026-11-11
 
-### Liveries of the Houses
+### Vestes Domuum
 
 - **House Diedne.** A dark theme for the Renounced House, listed on its own under Renounced: a forbidden book read by a covered lamp. Its page is a palimpsest, the ghost of older writing in an invented hand scraped off the vellum and showing through, fine-scratched by the knife and almost gone behind the text. It belongs to no family, so it keeps Scriptorum's frame and ornaments, worn: its frames (the Inspector's too), its rules and the band over the page are broken off in places, and two corner flourishes are gone. Uncial headings in a pale ash-grey like faded chalk, oak-gall brown for frame and rules, plain initials, and, closing each chapter in the watermark's dark, the last traces of a triskelion gouged out of the page. The books give Diedne no symbol (its own was struck from the records), so this one is invented (Definitive Edition p. 12).
 - **The Order's sigil in Scriptorum.** Scriptorum and Scriptorum Dark, which belong to no House, show the Order of Hermes's sigil faintly at the foot of the Inspector, as the House themes show their signs: pale on Scriptorum, dark on Scriptorum Dark.
@@ -1010,7 +1093,7 @@ change in it.
 
 ## 4.7.0 — 2026-11-11
 
-### Liveries of the Houses
+### Vestes Domuum
 
 - **Nine more House themes.** Guernicus (a law tablet's marble with incised capitals, indigo and bronze), Mercere (folded letters on road-dust parchment, the cap's deep red and the triangle's deep blue), Tremere (worn flagstones on iron, steel and rust), Bjornaer (a stitched pale hide, pine and ochre, with fur and feathers), Merinita (the shadows of oak leaves at twilight, green-silver and heather), Verditius (hammered soot-dark metal, ring-gold and copper), Ex Miscellanea (a patchwork of pages on warm linen, lake slate and lichen, pennants in a colour for each tradition), Flambeau (a scorched page with the heat still in it, flame and crimson) and Jerbiton (cream vellum with a tapestry's faint weave, imperial purple and teal). Each has its own In Creation page, cooler and ruled, and each House's two main colours are set apart in lightness, so they part for red-green colourblind eyes.
 - **Backgrounds woven into the page.** Every House's texture is now part of its surface, faint and quiet, rather than things lying on it: Criamon's marks and Tremere's flagstones are fainter, Bjornaer's thread has faded into the hide, Tytalus's spirals have given way to banks of sea mist through its rain, Verditius's tools to soft glints on the metal, Flambeau's flames to scorch and ember glow, and Jerbiton's mosaics to a tapestry's weave. The ornaments at a frame's corners stay in its margin, clear of the boxes on the page.
@@ -1037,7 +1120,7 @@ change in it.
 
 ## 4.5.0 — 2026-11-10
 
-### Liveries of the Houses
+### Vestes Domuum
 
 - **The Settings window.** The gear at the right of the top bar now opens a Settings window instead of a menu. It stays open beside the page while you work, and holds the theme, the sounds and Reduce motion. Each theme is a row with a small sample of its page and a few words on it; click one and the whole app is drawn in it at once, the window too.
 - **House themes, more than colours.** A theme now chooses the paper, the frame, the ornaments and the heading type as well as the colours. The Houses fall into three families (Definitive Edition p. 12), and each family has its own form: the True Lineages square-cut and Roman, with a double rule, key patterns and inscriptional capitals; the Mystery Cults round, with ringed corners, chains of rings and uncials; the Societates angular, with cut corners, chevrons, a row of pennants across the band over the page and blackletter titles. A House's mark is a seal at the foot of the frame and a faint watermark at the foot of the Inspector, and an illuminated initial takes its pigments. Text stays as easy to read as in Scriptorum, a record In Creation is drawn on the theme's own drafting page, and the colours that mean something (a realm, a season's kind, Loyalty, a warning) and coats of arms keep their colours in every theme. Printed pages stay in Scriptorum.
@@ -1634,7 +1717,7 @@ change in it.
 
 ## 3.65.0 — 2026-11-01
 
-### Hedge Magic
+### Extra Ordinem
 
 - **Galdramen**: a new tradition from *Land of Fire & Ice*, with ten Songs and three new actions: Conjure a Spirit, Bargain with a Lord (with an optional roll) and Bind an Item. Its Virtues show the Galdor chapter even for someone without the full tradition.
 - **Trollsynir**: a new tradition on the Gruagach Arts, with the Jotnar language, as *Hedge Magic* describes them.
@@ -1841,7 +1924,7 @@ change in it.
 
 ## 3.56.0 — 2026-10-30
 
-### Hedge Magic
+### Extra Ordinem
 
 - **Yatu Magic works.** All of a sahir's magic reads the aura as Magic or
   Faerie, whichever suits it best, for its total and botch dice, and an
@@ -1853,7 +1936,7 @@ change in it.
 
 ## 3.55.0 — 2026-10-30
 
-### Hedge Magic
+### Extra Ordinem
 
 - **A sahir's Sihr can belong to another realm.** One with the Sihr Ability
   chooses its realm on the Traditions form: Magic, as most are, or Faerie,
@@ -1930,7 +2013,7 @@ change in it.
   overview, how much it holds and its special rules: optional rules,
   seasons, kinds of book and traditions. A saga source shows what cites it.
 
-### Hedge Magic
+### Extra Ordinem
 
 - Every tradition has a kind: Ex Miscellanea, Hedge, Mystery Cult, Faerie,
   Holy, Infernal, Rival or Ancient. Its realm follows only when that is
@@ -1951,7 +2034,7 @@ change in it.
 
 ## 3.51.0 — 2026-10-30
 
-### Hedge Magic
+### Extra Ordinem
 
 - **Every tradition of a book in play is offered until you turn it off.**
   A book put in play brings its traditions with it; sagas saved before
@@ -2949,7 +3032,7 @@ change in it.
 - New Character offers the dragon-born and varcolac templates (Against the
   Dark pp. 108, 122).
 
-### Hedge Magic
+### Extra Ordinem
 
 - **The Debterah** of Ethiopia, a holy societas of amulet makers (Lands of
   the Nile p. 114), with its symbol; the Cult of Dedun's Corpse Magic.
@@ -2987,7 +3070,7 @@ change in it.
 - House Verditius's prices to magi and to mundanes (HoH: Mystery Cults
   pp. 114-115), forge-companions and vendettas.
 
-### Hedge Magic
+### Extra Ordinem
 
 - **Folk witches**: Brew Potency, doses and the vis limit; two new
   kitchen seasons, extracting vis and fixing an Arcane Connection; the
@@ -3306,7 +3389,7 @@ change in it.
 - A church's Relics can hold its icons: an eikon's Aesthetic Quality and
   what venerating it adds to invoking its saint.
 
-### Hedge Magic
+### Extra Ordinem
 
 - The five Goetic traditions list their Arts' effects as guidelines, and
   their Goetic Art notes give each Art's target correctly.
@@ -3359,7 +3442,7 @@ change in it.
   (both points for a wondrous item), and a laborer's Labor Total (C&G pp.
   73-76).
 
-### Hedge Magic
+### Extra Ordinem
 
 - The **Hyperborean Hymns**: the seven hymns' guidelines and Powers, a
   Power's level cost and Ease Factor, infusion, relics, choirs and
@@ -3552,7 +3635,7 @@ change in it.
 - A regimen raises its patients' Inhabitant points; eucrasia is lost to
   convalescence, travel, disease or Twilight.
 
-### Hedge Magic
+### Extra Ordinem
 
 - A tradition's effects can be built on its book's guideline table, with
   its own Ranges, Durations and Targets: the gruagachan, the learned
@@ -4957,7 +5040,7 @@ Edition:
 
 ## 2.107.0 — 2026-10-20
 
-### Hedge Magic
+### Extra Ordinem
 
 - **Creating a tradition member.** A hedge wizard is created by the
   book: the tradition's free Virtues, its apprenticeship (the vitkir's
@@ -5016,7 +5099,7 @@ Edition:
 
 ## 2.106.0 — 2026-10-20
 
-### Hedge Magic
+### Extra Ordinem
 
 - **Hedge traditions.** The six traditions of Hedge Magic, Revised
   Edition (elementalists, folk witches, gruagachan, learned magicians,

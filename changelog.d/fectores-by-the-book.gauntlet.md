@@ -1,1 +1,0 @@
-**Join the Fectores by the book.** Companions join the Fectores with The Gift, the Fector Virtue and Second Sight. Magi of Ex Miscellanea join the Hermetic Fectores with a Magical Focus, Weak Spontaneous Magic and a Practice Art. A Practice Art gives its Art, a (Foe) Art its Foe Art, and the first Practice Art brings one (Foe) Art free.
