@@ -53,9 +53,9 @@ change in it.
 | Concilium | Tribunals | Tribunals, their customs and their meetings |
 | Insignia | Heraldry and artwork | Heraldry and the app's artwork |
 | Peregrinatio | Sourcebook packs | The Tribunal packs: each Tribunal book, ready to import |
-| Hedge Magic | Hedge Magic | The non-Hermetic traditions: their Arts, chapters and rules |
+| Extra Ordinem | Hedge Magic | The non-Hermetic traditions: their Arts, chapters and rules |
 | Mappa Mundi | Atlas | The Atlas: the saga's maps and the records pinned on them |
-| Liveries of the Houses | House looks | The desktop drawn in a House's own look: its family's form, colours, paper and mark |
+| Vestes Domuum | House looks | The desktop drawn in a House's own look: its family's form, colours, paper and mark |
 | Castellum | Self-hosting | Hosting a saga on a server or NAS, such as a Linux computer or a rented server, with no window |
 | Renovatio | App updates | App updates: finding, checking and installing a newer Release |
 | Folia | Printing and exports | Sheets and handouts printed from the saga for the troupe |
@@ -212,7 +212,7 @@ change in it.
 ### Peregrinatio
 - **Generated pack magi now pass the creation rules.** Before, many broke them. Opening a saga with the old copies offers, once, to convert them. Thanks to @Rokkantparaszt for reporting it.
 
-### Hedge Magic
+### Extra Ordinem
 
 - **A hedge casting now takes Wound and Fatigue penalties.** Before, a wounded caster rolled as if unhurt. It also counts Conditions, and Cautious and Careless Sorcerer change botch dice (DE pp. 403-404).
 - **A hedge effect's botch dice now read the aura by the power's realm.** Before, a sahir with Faerie-aligned Sihr in a Faerie aura rolled extra dice (DE p. 411).
@@ -308,7 +308,7 @@ change in it.
 
 - **War's End waits for the war.** A Wizard's War can no longer be closed before it has been fought: peace waits for the declaration, a slaying for the war to begin, and the month of war running out for its last full moon. A choice made too early says when it can be saved.
 
-### Hedge Magic
+### Extra Ordinem
 
 - **Leaving a tradition takes back what it gave.** Leaving one, by unticking it under Traditions or choosing (no tradition) or another tradition on the worksheet, first lists the Virtues and Flaws it gave, all ticked. Untick any to keep; Leave takes the rest off and says what went. Cancel changes nothing.
 - **Tradition eligibility fixed.** The worksheet and sheet show traditions the character can join. Existing memberships can still be unticked on the sheet. House Criamon membership adds The Enigma, and its Path Virtues are gained through Initiation.
@@ -422,7 +422,7 @@ change in it.
 - **The Dammërstein starter's stories carry their Tied lines.** Each of its stories now ties the Secrets it uncovers, and more of them have stages, Hildegund's peace with the Court among them. The Serpent Under the Watchtower's Might is Mentem, and a saga started from the starter no longer opens with values reset.
 - **Magic Resistance moves with the magus.** It counts the aura where they are, as their casting does: a Divine aura of 4 takes 12. The cast at a glance, Open a Tunnel's target and a blight now count it, the playing Scene's while present, else Current Location's or home's, where before they counted no aura at all.
 
-### Hedge Magic
+### Extra Ordinem
 
 - **A folk witch's healing spends its vis.** Cast a Power now takes Healing's Corpus vis, or Animal vis for Animal Healing or a familiar, from the witch's chosen stores, and won't cast without it. Animal Healer, when taken, gives Animal Healing at 1, and the kitchen's Seasons lines count Expert Potion Brewer and use Animal Ken to bind a familiar.
 
@@ -732,7 +732,7 @@ change in it.
 - **The packs' stories arrive linked.** A story imported from a book pack now Involves the place it plays out in and the faction behind it, and its antagonist is the record of that name where the pack has exactly one, so the story's page and the In stories list on each record show the links straight away.
 - **The Rhine Tribunal's stories, retold.** Each Guardians of the Forests story is now a Tale, Threat or Opportunity, led by the record the book names and Involving every record tied to it. Secrets about a covenant, magus or place live on that record, Part of the story, and where a stage's clues lead to one, that stage Gives it away.
 
-### Liveries of the Houses
+### Vestes Domuum
 
 - **Badge words that read on their badge.** The words on a solid badge, such as a Free tier, a familiar power's Level or the current Fatigue level, now read clearly in every theme, light and dark. Where the page colour was faint on the badge, the words take a shade that reads; the badge keeps its colour.
 - **Bjornaer, Ex Miscellanea and Jerbiton by night.** With the switch on Dark, these three Houses keep their own colours: a bear's pelt by night in pale pine and deep ochre, the lake at dusk in pale mist and dark lichen ochre, and a Byzantine hall by candle in pale lilac and deep mosaic teal.
@@ -1073,7 +1073,7 @@ change in it.
 
 ## 4.9.0 — 2026-11-11
 
-### Liveries of the Houses
+### Vestes Domuum
 
 - **House Diedne.** A dark theme for the Renounced House, listed on its own under Renounced: a forbidden book read by a covered lamp. Its page is a palimpsest, the ghost of older writing in an invented hand scraped off the vellum and showing through, fine-scratched by the knife and almost gone behind the text. It belongs to no family, so it keeps Scriptorum's frame and ornaments, worn: its frames (the Inspector's too), its rules and the band over the page are broken off in places, and two corner flourishes are gone. Uncial headings in a pale ash-grey like faded chalk, oak-gall brown for frame and rules, plain initials, and, closing each chapter in the watermark's dark, the last traces of a triskelion gouged out of the page. The books give Diedne no symbol (its own was struck from the records), so this one is invented (Definitive Edition p. 12).
 - **The Order's sigil in Scriptorum.** Scriptorum and Scriptorum Dark, which belong to no House, show the Order of Hermes's sigil faintly at the foot of the Inspector, as the House themes show their signs: pale on Scriptorum, dark on Scriptorum Dark.
@@ -1091,7 +1091,7 @@ change in it.
 
 ## 4.7.0 — 2026-11-11
 
-### Liveries of the Houses
+### Vestes Domuum
 
 - **Nine more House themes.** Guernicus (a law tablet's marble with incised capitals, indigo and bronze), Mercere (folded letters on road-dust parchment, the cap's deep red and the triangle's deep blue), Tremere (worn flagstones on iron, steel and rust), Bjornaer (a stitched pale hide, pine and ochre, with fur and feathers), Merinita (the shadows of oak leaves at twilight, green-silver and heather), Verditius (hammered soot-dark metal, ring-gold and copper), Ex Miscellanea (a patchwork of pages on warm linen, lake slate and lichen, pennants in a colour for each tradition), Flambeau (a scorched page with the heat still in it, flame and crimson) and Jerbiton (cream vellum with a tapestry's faint weave, imperial purple and teal). Each has its own In Creation page, cooler and ruled, and each House's two main colours are set apart in lightness, so they part for red-green colourblind eyes.
 - **Backgrounds woven into the page.** Every House's texture is now part of its surface, faint and quiet, rather than things lying on it: Criamon's marks and Tremere's flagstones are fainter, Bjornaer's thread has faded into the hide, Tytalus's spirals have given way to banks of sea mist through its rain, Verditius's tools to soft glints on the metal, Flambeau's flames to scorch and ember glow, and Jerbiton's mosaics to a tapestry's weave. The ornaments at a frame's corners stay in its margin, clear of the boxes on the page.
@@ -1118,7 +1118,7 @@ change in it.
 
 ## 4.5.0 — 2026-11-10
 
-### Liveries of the Houses
+### Vestes Domuum
 
 - **The Settings window.** The gear at the right of the top bar now opens a Settings window instead of a menu. It stays open beside the page while you work, and holds the theme, the sounds and Reduce motion. Each theme is a row with a small sample of its page and a few words on it; click one and the whole app is drawn in it at once, the window too.
 - **House themes, more than colours.** A theme now chooses the paper, the frame, the ornaments and the heading type as well as the colours. The Houses fall into three families (Definitive Edition p. 12), and each family has its own form: the True Lineages square-cut and Roman, with a double rule, key patterns and inscriptional capitals; the Mystery Cults round, with ringed corners, chains of rings and uncials; the Societates angular, with cut corners, chevrons, a row of pennants across the band over the page and blackletter titles. A House's mark is a seal at the foot of the frame and a faint watermark at the foot of the Inspector, and an illuminated initial takes its pigments. Text stays as easy to read as in Scriptorum, a record In Creation is drawn on the theme's own drafting page, and the colours that mean something (a realm, a season's kind, Loyalty, a warning) and coats of arms keep their colours in every theme. Printed pages stay in Scriptorum.
@@ -1715,7 +1715,7 @@ change in it.
 
 ## 3.65.0 — 2026-11-01
 
-### Hedge Magic
+### Extra Ordinem
 
 - **Galdramen**: a new tradition from *Land of Fire & Ice*, with ten Songs and three new actions: Conjure a Spirit, Bargain with a Lord (with an optional roll) and Bind an Item. Its Virtues show the Galdor chapter even for someone without the full tradition.
 - **Trollsynir**: a new tradition on the Gruagach Arts, with the Jotnar language, as *Hedge Magic* describes them.
@@ -1922,7 +1922,7 @@ change in it.
 
 ## 3.56.0 — 2026-10-30
 
-### Hedge Magic
+### Extra Ordinem
 
 - **Yatu Magic works.** All of a sahir's magic reads the aura as Magic or
   Faerie, whichever suits it best, for its total and botch dice, and an
@@ -1934,7 +1934,7 @@ change in it.
 
 ## 3.55.0 — 2026-10-30
 
-### Hedge Magic
+### Extra Ordinem
 
 - **A sahir's Sihr can belong to another realm.** One with the Sihr Ability
   chooses its realm on the Traditions form: Magic, as most are, or Faerie,
@@ -2011,7 +2011,7 @@ change in it.
   overview, how much it holds and its special rules: optional rules,
   seasons, kinds of book and traditions. A saga source shows what cites it.
 
-### Hedge Magic
+### Extra Ordinem
 
 - Every tradition has a kind: Ex Miscellanea, Hedge, Mystery Cult, Faerie,
   Holy, Infernal, Rival or Ancient. Its realm follows only when that is
@@ -2032,7 +2032,7 @@ change in it.
 
 ## 3.51.0 — 2026-10-30
 
-### Hedge Magic
+### Extra Ordinem
 
 - **Every tradition of a book in play is offered until you turn it off.**
   A book put in play brings its traditions with it; sagas saved before
@@ -3030,7 +3030,7 @@ change in it.
 - New Character offers the dragon-born and varcolac templates (Against the
   Dark pp. 108, 122).
 
-### Hedge Magic
+### Extra Ordinem
 
 - **The Debterah** of Ethiopia, a holy societas of amulet makers (Lands of
   the Nile p. 114), with its symbol; the Cult of Dedun's Corpse Magic.
@@ -3068,7 +3068,7 @@ change in it.
 - House Verditius's prices to magi and to mundanes (HoH: Mystery Cults
   pp. 114-115), forge-companions and vendettas.
 
-### Hedge Magic
+### Extra Ordinem
 
 - **Folk witches**: Brew Potency, doses and the vis limit; two new
   kitchen seasons, extracting vis and fixing an Arcane Connection; the
@@ -3387,7 +3387,7 @@ change in it.
 - A church's Relics can hold its icons: an eikon's Aesthetic Quality and
   what venerating it adds to invoking its saint.
 
-### Hedge Magic
+### Extra Ordinem
 
 - The five Goetic traditions list their Arts' effects as guidelines, and
   their Goetic Art notes give each Art's target correctly.
@@ -3440,7 +3440,7 @@ change in it.
   (both points for a wondrous item), and a laborer's Labor Total (C&G pp.
   73-76).
 
-### Hedge Magic
+### Extra Ordinem
 
 - The **Hyperborean Hymns**: the seven hymns' guidelines and Powers, a
   Power's level cost and Ease Factor, infusion, relics, choirs and
@@ -3633,7 +3633,7 @@ change in it.
 - A regimen raises its patients' Inhabitant points; eucrasia is lost to
   convalescence, travel, disease or Twilight.
 
-### Hedge Magic
+### Extra Ordinem
 
 - A tradition's effects can be built on its book's guideline table, with
   its own Ranges, Durations and Targets: the gruagachan, the learned
@@ -5038,7 +5038,7 @@ Edition:
 
 ## 2.107.0 — 2026-10-20
 
-### Hedge Magic
+### Extra Ordinem
 
 - **Creating a tradition member.** A hedge wizard is created by the
   book: the tradition's free Virtues, its apprenticeship (the vitkir's
@@ -5097,7 +5097,7 @@ Edition:
 
 ## 2.106.0 — 2026-10-20
 
-### Hedge Magic
+### Extra Ordinem
 
 - **Hedge traditions.** The six traditions of Hedge Magic, Revised
   Edition (elementalists, folk witches, gruagachan, learned magicians,

@@ -175,7 +175,7 @@ showcontent = true
 
 [[tool.towncrier.type]]
 directory = "hedge"
-name = "Hedge Magic"
+name = "Extra Ordinem"
 showcontent = true
 
 [[tool.towncrier.type]]
@@ -185,7 +185,7 @@ showcontent = true
 
 [[tool.towncrier.type]]
 directory = "liveries"
-name = "Liveries of the Houses"
+name = "Vestes Domuum"
 showcontent = true
 
 [[tool.towncrier.type]]
