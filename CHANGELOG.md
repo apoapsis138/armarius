@@ -120,6 +120,8 @@ change in it.
 | Peregrinatio XVI | Between Sand and Sea | 3.60.0 | Mythic Africa as a region pack |
 | Peregrinatio XVII | Land of Fire and Ice | 3.61.0 | Iceland as a region pack, with The Icelandic Wars |
 | Peregrinatio XVIII | Antagonists | 3.61.0 | Ten recurring opponents for any saga, and templates from them |
+| Extra Ordinem I | Hedge traditions | 5.3.0 | The non-Hermetic traditions, with their Arts, chapters and rules, joined and left by the book |
+| Vestes Domuum I | The Houses' colours | 5.0.0 | The desktop drawn in a House's own look: its family's form, colours, paper and mark |
 | Castellum I | Vigilo Confido | 4.13.0 | A saga hosted day and night on your own NAS or server: the admin word, nightly backups and a container image |
 
 ## Major versions
