@@ -335,7 +335,9 @@ def app_sections() -> set[str]:
 
 def test_every_section_is_listed_and_every_listed_section_exists():
     app, listed = app_sections(), _keys(il.SECTION)
-    assert app == listed, _offenders(app, listed, "Sections")
+    assert app == listed, _offenders(app, listed, "Sections") + (
+        "\nAn id that no page draws goes in NOT_SECTIONS, with its reason."
+    )
 
 
 def test_each_section_offers_its_own_verbs():

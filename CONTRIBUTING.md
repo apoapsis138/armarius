@@ -293,7 +293,8 @@ The description is about the change, not about who made it or how.
 every edit (branch protection requires both `checks` and
 `pr-description`): the headings and layout above, no first-person or
 gendered wording, no attribution lines, and no term or name from the
-repo's private lists. Its message says what to fix.
+repo's private lists. Its message says what to fix (for a list hit, the
+entry's position, never the word).
 
 Run it before opening the pull request: `uv run python
 tools/check_pr_body.py body.md`.
