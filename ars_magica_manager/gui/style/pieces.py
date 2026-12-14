@@ -377,15 +377,22 @@ class NameTitle(QWidget):
     it has one). Where it `cuts` (a header whose name row keeps clear of
     the portrait, sheet_header.HeaderGrid) each is cut short with "…"
     where room runs out: the line first, being as wide as the name or
-    wider, and then the name. Compact (set_compact), the name is at a
-    heading's size with the line beside it and only the line is cut, so
-    the header takes one row."""
+    wider, and then the name. `cut_subtitle` also allows the line to cut.
+    Compact (set_compact), the name is at a heading's size with the line
+    beside it and only the line is cut, so the header takes one row."""
 
     def __init__(
-        self, name: str, subtitle: str, p: Palette, cuts: bool = False
+        self,
+        name: str,
+        subtitle: str,
+        p: Palette,
+        cuts: bool = False,
+        *,
+        cut_subtitle: bool = False,
     ) -> None:
         super().__init__()
         self.cuts = cuts
+        self.cut_subtitle = cut_subtitle
         self.name = display_name(name, p)
         self.line = (
             EndLine(subtitle, p["label"], serif(VALUE, italic=True))
@@ -403,7 +410,7 @@ class NameTitle(QWidget):
 
     def _cut(self) -> None:
         if self.line is not None:
-            self.line.set_cut(self.cuts or self.compact)
+            self.line.set_cut(self.cuts or self.cut_subtitle or self.compact)
         self.name.set_cut(self.cuts and not self.compact)
 
     def set_compact(self, compact: bool) -> None:

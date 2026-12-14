@@ -1,0 +1,1 @@
+**Long record subtitles now fit narrow windows.** Before, a long subtitle could keep a Laboratory, covenant, or other record page from narrowing. When the line runs out of room, it now ends in an ellipsis. Hover over it to read the full subtitle.
