@@ -14,8 +14,8 @@ Tests run in two tiers.
   `pyright` in one call. `tools/slice_tests.py --dry-run` lists which tests
   it picks: the fast tier (every test file that isn't a screen test) plus
   the screen tests matching the files changed since the last commit.
-- **Runs share the computer's cores:** several worktrees on one computer
-  may test at once, and runs that together ask for far more workers than
+- **Runs share the computer's cores:** other test runs may be going
+  at once, and runs that together ask for far more workers than
   there are cores stop at their time limit and flake. So each run takes a
   fixed share (`tools/runner_turns.py`): a slice uses `-n 4` and starts
   at once; the full suite uses `-n 12` (half the cores on a smaller
@@ -114,17 +114,12 @@ section's verbs says `own_row=True`, and that section's page draws it
 with `Placer.split`; `tests/test_more_registry.py` and
 `tests/test_menu_items.py` hold the registry together.
 
-**The Index Locorum.** `index_locorum.py` lists every Place in the app (a
-page, tab, section or process dialog) by its Trail, with its plain name,
-Feature, help topic and actions. A new section, tab, page, process dialog
-or More action is listed there with its help topic in the same change;
-`tests/test_index_locorum.py` fails on one the list leaves out, one it
-lists that the app no longer has, and a help topic or Feature that doesn't
-exist. A tab whose title is worked out as its page is drawn goes in that
-test's `DYNAMIC_TABS`; an id written like a section's that no page draws,
-in its `NOT_SECTIONS`. `uv run python tools/places_by_feature.py` prints
-the Places under each Feature, in the changelog's order, with any Feature
-that has none and the "none fits" Places last.
+**The Index Locorum.** `index_locorum.py` lists every Place in the app
+by its Trail. A new section, tab, page, process dialog or More action is
+listed there with its help topic in the same change;
+`tests/test_index_locorum.py` fails otherwise and says what to add.
+`uv run python tools/places_by_feature.py` prints the Places under each
+Feature.
 
 ## Code rules
 
@@ -155,45 +150,31 @@ records' types (`data_type`, `meeting_type`) and the load checks them.
 against `tests/saved_reads_ratchet.txt`; a count may only go down, and
 its failure says which line to lower or remove.
 
-**A field with a fixed set of values gets a `Literal` alias.** Write the
-alias out (`BookType = Literal["Art Summa", "Tractatus", ...]`) and build the
-tuple the code loops over from it: `BOOK_TYPES: tuple[BookType, ...] =
-get_args(BookType)`, so there is one list to change. A set that is a
-table's keys keys the table by its alias (`SIZES: dict[BattleSize, int]`),
-and `tests/test_closed_sets.py` checks the two match. A word read from text
-or a form is narrowed with `models.common.is_one_of`, or looks a table up
-with `value_for` (a default) or `value_of` (KeyError). Where unset is
-allowed, `""` is in the field's type (`BookType | Literal[""]`). Free text
-and sets a pack can extend stay `str`. Name a value by its word, not its
-place in the tuple (`"Other"`, not `PURCHASE_KINDS[-1]`). Where a list
-needs its own order, `models.checked.ordered(Alias, (...))` keeps it and
-fails at import unless it holds exactly the alias's words.
-`tests/test_closed_sets_guard.py` fails on a word list in `models/` that
-isn't read from an alias, and on a list typed by an alias that writes out
-all its words by hand, anywhere, and on a table anywhere whose keys are
-all words of one set but whose key type isn't that set's alias;
-a list that must stay open goes in its `EXEMPT` table with its reason ("a
-pack or the user can add words", "display only" or "a subset of
-<SET>"), and a table in `TABLE_EXEMPT` with one of the first two. A saga
-file with
-a word outside the set opens with it reset and a note saying so; data from
-another computer is refused (ADR 0041).
+**A field with a fixed set of values gets a `Literal` alias**, and the
+tuple the code loops over is built from it:
+`BOOK_TYPES: tuple[BookType, ...] = get_args(BookType)`. A table keyed
+by the set is typed by the alias (`SIZES: dict[BattleSize, int]`).
+Narrow a word read from text with `models.common.is_one_of`, or look a
+table up with `value_for` or `value_of`; where unset is allowed, `""` is
+in the field's type. Name a value by its word, not its place in the
+tuple. A list in its own order uses `models.checked.ordered`. Free text
+and sets a pack can extend stay `str`. `tests/test_closed_sets.py` and
+`tests/test_closed_sets_guard.py` check this; a list or table that must
+stay open goes in the guard's `EXEMPT` or `TABLE_EXEMPT` with its
+reason. A saga file with a word outside the set opens with it reset and
+a note; data from another computer is refused (ADR 0041).
 
 **Renaming or moving a saved field breaks existing saves.** Add a load-time
 migration, or use `models.known_fields()` to filter a stale dict to the
 dataclass's current fields.
 
-**A saved value with a rule that must always hold changes only through its
-`rules/` function.** Warping, Decrepitude, Aging Points, Confidence Points
-and Fatigue each have one module that changes them (`rules/warping.py`,
-`rules/aging.py`, `rules/confidence.py`, `rules/fatigue.py`); a form or a
-season calls it instead of setting the field. A starting value, set as a
-record is made (a pack or template character), may be set directly. An old
-save outside the rule loads clamped inside it, never refused.
-`tests/test_guarded_writes.py` names the guarded fields and fails on a
-direct write anywhere else: an assignment (an item of it too), a `setattr`
-naming the field, or a dict method changing it in place. A `setattr` loop
-over a form's values isn't seen, so keep guarded keys out of one.
+**A saved value with a rule that must always hold changes only through
+its `rules/` function** (Warping, Decrepitude, Aging Points, Confidence
+Points, Fatigue). A starting value, set as a record is made, may be set
+directly. An old save outside the rule loads clamped inside it, never
+refused. `tests/test_guarded_writes.py` names each field and its module;
+it can't see a `setattr` loop over a form's values, so keep guarded keys
+out of one.
 
 **Look for an existing helper before writing one** (a season as a number,
 an Ability's score by name, finding a record by id or name). Helpers shared
@@ -309,20 +290,10 @@ apply; never leave one empty.
 
 The description is about the change, not about who made it or how.
 `tools/check_pr_body.py` checks it in the Checks workflow and again on
-every edit (`.github/workflows/pr-description.yml`; branch protection
-requires both `checks` and `pr-description`), and fails on:
-
-- a missing heading or an empty section;
-- a Summary, Evidence, Merge Danger or Rules section laid out otherwise
-  than above (unless it opens with None or n/a), an issue reference
-  (`Fixes`, `Closes`, `Resolves`, `Part of`) sharing a line in Story, or one of the template's placeholders, such as
-  `<one word>`, left in;
-- first-person narration (I, I'm, I'd, me, my and the like);
-- attribution lines (Co-Authored-By and the like) anywhere;
-- he, she and the like, as in screen text (quoted book text aside);
-- a term in the repo's private `BLOCKED_TERMS` secret, outside code, or a
-  name in its `BLOCKED_NAMES` secret, anywhere. The check names a term's
-  or name's place in its list, never the word.
+every edit (branch protection requires both `checks` and
+`pr-description`): the headings and layout above, no first-person or
+gendered wording, no attribution lines, and no term or name from the
+repo's private lists. Its message says what to fix.
 
 Run it before opening the pull request: `uv run python
 tools/check_pr_body.py body.md`.
