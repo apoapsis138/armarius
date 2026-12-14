@@ -118,12 +118,12 @@ When the steps finish, `run` saves the saga and redraws the page.
   back finds it.
 - **Declarative forms.** A form is a list of `form_spec.DialogField`s built
   by a `_*_fields` function; parsing and required-field rules live in
-  `form_spec`. Each front-end's `FieldsDialog` draws the same list, so a
-  form is written once and the contract tests drive it by its labels.
+  `form_spec`. The desktop's `FieldsDialog` draws that list, so a form is
+  written once and the contract tests drive it by its labels.
 - **Command, as a chain of steps.** `commands.py` turns a button into steps
   the user answers: `Form`, `Choose`, `Confirm`, `ChooseFile`, or `Act`.
   Answering runs `apply`, which changes the saga and returns the next step
-  (or notes, `Then`, `Go`, `Refuse`). A front-end only runs the steps,
+  (or notes, `Then`, `Go`, `Refuse`). The front-end only runs the steps,
   saves and redraws.
 - **Dispatch table: section verbs.** `actions.SECTION_VERBS` says which of
   add / edit / delete each section supports, and `section_verbs.py` says
