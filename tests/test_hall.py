@@ -66,7 +66,7 @@ def test_a_covenants_seats_go_for_then_undecided_then_against(
     case = rhine.cases[0]
     leaning = {"cov1": meeting.UNDECIDED, "cov_sketch": meeting.UNDECIDED}
     rhine.meeting.setdefault("votes", {})[case.id] = {"leanings": leaning}
-    monkeypatch.setattr(meeting, "strength", lambda _m, _c: (meeting.AGAINST, 1))
+    monkeypatch.setattr(meeting.base, "strength", lambda _m, _c: (meeting.AGAINST, 1))
     # Keep's one vote and one of Fengheld's.
     monkeypatch.setattr(meeting.debate, "swayed", lambda *_a: (2, 0))
     fengheld = hall.benches(saga, rhine, rhine.meeting, case)[1]
@@ -249,7 +249,7 @@ def test_a_motion_no_magus_present_can_speak_for_still_has_its_floor(
     rhine = _held(saga)
     case = rhine.cases[0]
     case.kind, case.prosecutor, case.brought_by = "motion", "", ""
-    monkeypatch.setattr(meeting, "magi_present", lambda *_a: [])
+    monkeypatch.setattr(meeting.hearing, "magi_present", lambda *_a: [])
     assert meeting.default_speaker(saga, rhine, rhine.meeting, case, meeting.FOR) == ""
     floor = {s.role: s for s in hall.speakers(saga, rhine, rhine.meeting, case)}
     assert floor[meeting.FOR].name == "No one yet"

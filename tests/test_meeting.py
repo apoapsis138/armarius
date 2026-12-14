@@ -177,7 +177,7 @@ def test_a_step_form_opens_with_one_line_and_what_happens_for_the_rest():
 def test_a_step_with_nothing_after_it_says_so_once(monkeypatch):
     saga = everything_saga()
     rhine = _rhine(saga)
-    monkeypatch.setattr(meeting, "next_step", lambda *_: None)
+    monkeypatch.setattr(meeting.holding, "next_step", lambda *_: None)
     roll = meeting.hold(saga, rhine)
     assert isinstance(roll, Form)
     words = [str(f.value) for f in roll.fields() if f.kind == "info"]
@@ -256,7 +256,7 @@ def test_with_no_case_to_vote_on_the_vote_table_s_edit_calls_the_roll_again(
     Edit re-holds the roll call (as the Attendance table's did)."""
     saga = everything_saga()
     rhine = _open(saga)
-    monkeypatch.setattr(meeting, "vote_case", lambda *_: None)
+    monkeypatch.setattr(meeting.holding, "vote_case", lambda *_: None)
     form = meeting.vote_ops(saga, rhine).edit(0)
     assert isinstance(form, Form)
     assert "roll call" in form.title.lower()

@@ -484,7 +484,8 @@ def test_a_tied_vote_asks_only_how_the_praeco_casts(monkeypatch: pytest.MonkeyPa
     vote = _to_the_vote(saga, monkeypatch)
     rhine = saga.tribunal("rhine")
     assert rhine is not None
-    monkeypatch.setattr(meeting, "tally", lambda *_args: (3, 3, 1))
+    monkeypatch.setattr(meeting.holding, "tally", lambda *_args: (3, 3, 1))
+    monkeypatch.setattr(meeting.vote, "tally", lambda *_args: (3, 3, 1))
     asked = meeting.hold_the_vote(saga, rhine)
     assert isinstance(asked, Form)
     assert [f.key for f in asked.fields() if f.kind != "info"] == ["tie"]
