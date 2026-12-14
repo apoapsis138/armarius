@@ -22,9 +22,8 @@ Tests run in two tiers.
   machine), and at most two full runs go at once: a third waits
   (story_check says whose runs it is waiting for). The lint and type
   checks don't wait, and neither does a single test run on its own
-  (`uv run python -m pytest -p no:xdist tests/<file>.py::<test>`). On
-  your own computer never run with `-n auto`, which takes every core; run
-  the suite through story_check, or give a bare pytest those counts.
+  (`uv run python -m pytest -p no:xdist tests/<file>.py::<test>`). A bare
+  `-n auto` is refused outside CI.
 - **Before handing a change over:** `uv run python tools/story_check.py
   --full` runs the whole suite in parallel (`python -m pytest -q -n 12
   --dist worksteal`), printing how far it has got every 30 seconds
