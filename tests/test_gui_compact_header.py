@@ -14,7 +14,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF
-from PySide6.QtGui import QPainterPath
+from PySide6.QtGui import QFontMetricsF, QPainterPath
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -28,7 +28,7 @@ from ars_magica_manager import page_summary, storage
 from ars_magica_manager.gui import pictures, sheet_header
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.covenant import CovenantPage
-from ars_magica_manager.gui.figures import Dial, Seal
+from ars_magica_manager.gui.figures import CompassRose, Dial, Seal
 from ars_magica_manager.gui.laboratory import LaboratoryPage
 from ars_magica_manager.gui.medallions import Medallion
 from ars_magica_manager.gui.season_panel import SeasonPanel
@@ -45,6 +45,7 @@ from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.widgets import Codex, Inspector
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.page_summary import Summary
+from ars_magica_manager.sheets import laboratory as lab_sheet
 
 
 @pytest.fixture(scope="module")
@@ -163,6 +164,114 @@ def test_a_long_laboratory_subtitle_cuts_without_widening_the_page(
     _settle(app)
     assert line.text() == whole
     assert line.toolTip() == ""
+
+
+def test_compass_rose_scales_up_to_300px_and_drops_rim_names_below_threshold(
+    app: QApplication,
+) -> None:
+    rows = [
+        lab_sheet.Characteristic("size", "Size", 1, 3, 0),
+        lab_sheet.Characteristic("refinement", "Refinement", 2, 0, 0),
+        lab_sheet.Characteristic("general_quality", "General Quality", 0, 0, 0),
+        lab_sheet.Characteristic("upkeep", "Upkeep", 0, 0, -2),
+        lab_sheet.Characteristic("safety", "Safety", -1, 0, 0),
+        lab_sheet.Characteristic("warping", "Warping", 0, 3, 0),
+        lab_sheet.Characteristic("health", "Health", 0, 0, 0),
+        lab_sheet.Characteristic("aesthetics", "Aesthetics", 0, 2, 0),
+    ]
+    rose = CompassRose(rows, PALETTES[0])
+    assert rose.hasHeightForWidth()
+    assert rose.heightForWidth(300) == 244
+    assert rose.heightForWidth(500) == 244
+    assert rose.heightForWidth(200) == round(200 * 244 / 300)
+    assert rose.minimumSizeHint().width() < CompassRose.NAME_THRESHOLD
+    assert rose.maximumWidth() == 300
+
+    holder = QWidget()
+    box = QHBoxLayout(holder)
+    box.setContentsMargins(0, 0, 0, 0)
+    box.addWidget(rose)
+    holder.resize(500, 300)
+    holder.show()
+    _settle(app)
+    assert rose.width() == 300
+    assert rose.height() == 244
+    assert rose.shows_names()
+    assert "Upkeep -2" in rose.toolTip()
+
+    holder.resize(CompassRose.NAME_THRESHOLD, 300)
+    _settle(app)
+    assert rose.shows_names()
+
+    holder.resize(CompassRose.NAME_THRESHOLD - 1, 300)
+    _settle(app)
+    assert not rose.shows_names()
+    assert not rose.grab().isNull()
+    assert "Size +4" in rose.toolTip()
+
+
+def test_laboratory_characteristic_card_wraps_working_line_when_narrow(
+    app: QApplication,
+) -> None:
+    window = _window(app, 1600, 930)
+    saga = window.saga
+    assert saga is not None
+    window.open_laboratory(saga.laboratories[0].id)
+    _settle(app)
+    page = window.page()
+    assert isinstance(page, LaboratoryPage)
+
+    card = page.characteristic_cards[0]
+    working = page.working_lines[0]
+    one_line = working.text()
+    assert " · " in one_line
+    assert "\n" not in one_line
+    one_line_width = QFontMetricsF(working.font()).horizontalAdvance(one_line)
+    assert card.minimumSizeHint().width() < one_line_width
+
+    window.resize(1052, 930)
+    _settle(app)
+    wrapped = working.text()
+    assert "\n" in wrapped
+    assert "entered" in wrapped and "Virtues & Flaws" in wrapped
+    assert " · " not in wrapped
+
+    window.resize(1600, 930)
+    _settle(app)
+    assert working.text() == one_line
+
+
+def test_laboratory_page_narrows_to_character_sheet_least_width(
+    app: QApplication,
+) -> None:
+    window = _window(app, 1600, 930)
+    window.show_character("char1")
+    _settle(app)
+    character_page = window.page()
+    assert isinstance(character_page, CharacterSheet)
+    character_least = character_page.minimumSizeHint().width()
+
+    saga = window.saga
+    assert saga is not None
+    lab = saga.laboratories[0]
+    lab.owner_id = ""
+    window.open_laboratory(lab.id)
+    _settle(app)
+    lab_page = window.page()
+    assert isinstance(lab_page, LaboratoryPage)
+    lab_least = lab_page.minimumSizeHint().width()
+    assert lab_least <= character_least
+
+    window.resize(lab_least, 930)
+    _settle(app)
+    assert lab_page.rose.isVisible()
+    assert lab_page.rose.width() <= 300
+    assert len({card.geometry().top() for card in lab_page.characteristic_cards}) == 2
+
+    window.resize(1366, 768)
+    _settle(app)
+    assert not lab_page.rose.isVisible()
+    assert len({card.geometry().top() for card in lab_page.characteristic_cards}) == 1
 
 
 def test_a_tall_window_shows_the_full_header(app):

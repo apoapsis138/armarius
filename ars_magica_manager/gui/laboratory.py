@@ -12,16 +12,18 @@ Delete act on the card or row last clicked.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from functools import partial
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QIcon
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QFontMetricsF, QIcon, QResizeEvent
 from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -80,12 +82,14 @@ from .editing import (
 )
 from .figures import CompassRose, aura_seal, bar_list, fact_grid, trait_list
 from .filter_bar import page_list_bar
+from .fold import QWIDGETSIZE_MAX
 from .manage import RecordControls
 from .markup_html import plain
 from .menus import Placer
 from .pages import HeaderSymbol, RecordHeader, action_rows, card_grid, record_header
 from .research import research_chapter
 from .style.pieces import heading as heading_font
+from .style.pieces import own_sheet
 from .style.tokens import HEADING, HINT, LABEL, PAGE_TITLE, VALUE, L, M, S
 from .themes import Palette
 from .timeline import Calendar, legend, season_text
@@ -125,9 +129,66 @@ def _sign_colour(value: float, p: Palette) -> str:
     return p["dim"]
 
 
-#: A Characteristic card's height: with its working line (full), and
-#: without it (compact).
+#: A Characteristic card's height: least height with its working line (full),
+#: and fixed height without it (compact).
 CARD_HEIGHT = (70, 56)
+
+
+class _WorkingLine(QLabel):
+    """A Characteristic card's working line: 'left · right' on one line where
+    there is room, split onto two lines when the card narrows."""
+
+    def __init__(self, left: str, right: str, colour: str) -> None:
+        self.left_text = left
+        self.right_text = right
+        self.one_line = f"{left} · {right}"
+        self.two_lines = f"{left}\n{right}"
+        super().__init__(self.one_line)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setStyleSheet(own_sheet(f"color:{colour}; background:transparent"))
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
+
+    def _one_line_width(self) -> int:
+        margins = self.contentsMargins()
+        width = math.ceil(QFontMetricsF(self.font()).horizontalAdvance(self.one_line))
+        return width + margins.left() + margins.right()
+
+    def _wrapped_width(self) -> int:
+        fm = QFontMetricsF(self.font())
+        margins = self.contentsMargins()
+        widest = max(
+            fm.horizontalAdvance(self.left_text), fm.horizontalAdvance(self.right_text)
+        )
+        return math.ceil(widest) + margins.left() + margins.right()
+
+    def _height_for_lines(self, lines: int) -> int:
+        fm = QFontMetricsF(self.font())
+        margins = self.contentsMargins()
+        return math.ceil(fm.lineSpacing() * lines) + margins.top() + margins.bottom()
+
+    def minimumSizeHint(self) -> QSize:
+        lines = 2 if "\n" in self.text() else 1
+        return QSize(self._wrapped_width(), self._height_for_lines(lines))
+
+    def sizeHint(self) -> QSize:
+        lines = 2 if "\n" in self.text() else 1
+        return QSize(self._one_line_width(), self._height_for_lines(lines))
+
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    def heightForWidth(self, width: int) -> int:
+        lines = 1 if width >= self._one_line_width() else 2
+        return self._height_for_lines(lines)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        want = (
+            self.one_line if self.width() >= self._one_line_width() else self.two_lines
+        )
+        if want != self.text():
+            self.setText(want)
+            self.updateGeometry()
 
 
 class LaboratoryPage(QWidget):
@@ -258,7 +319,11 @@ class LaboratoryPage(QWidget):
         across = len(self.characteristic_cards) if compact else 4
         for i, card in enumerate(self.characteristic_cards):
             grid.addWidget(card, i // across, i % across)
-            card.setFixedHeight(CARD_HEIGHT[compact])
+            if compact:
+                card.setFixedHeight(CARD_HEIGHT[1])
+            else:
+                card.setMinimumHeight(CARD_HEIGHT[0])
+                card.setMaximumHeight(QWIDGETSIZE_MAX)
         for working in self.working_lines:
             working.setVisible(not compact)
         # The rose is the cards' figures drawn again, as tall as two rows.
@@ -285,11 +350,11 @@ class LaboratoryPage(QWidget):
             caption = text(characteristic.name, p["label"], serif(LABEL, caps=True))
             caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
             from_vf = characteristic.virtues + characteristic.flaws
-            working = text(
-                f"{characteristic.manual:+d} entered · {from_vf:+d} Virtues & Flaws",
+            working = _WorkingLine(
+                f"{characteristic.manual:+d} entered",
+                f"{from_vf:+d} Virtues & Flaws",
                 p["dim"],
             )
-            working.setAlignment(Qt.AlignmentFlag.AlignCenter)
             self.working_lines.append(working)
             card.column.addWidget(number)
             card.column.addWidget(caption)
@@ -304,12 +369,12 @@ class LaboratoryPage(QWidget):
         line.setContentsMargins(0, 0, 0, 0)
         line.setSpacing(M)
         self.rose = CompassRose(rows, p)
-        line.addWidget(self.rose)
+        line.addWidget(self.rose, 1, Qt.AlignmentFlag.AlignVCenter)
         holder = QWidget()
         self.card_grid = QGridLayout(holder)
         self.card_grid.setContentsMargins(0, 0, 0, 0)
         self.card_grid.setSpacing(M)
-        line.addWidget(holder, 1)
+        line.addWidget(holder, 3, Qt.AlignmentFlag.AlignVCenter)
         self._lay_cards(self.header.compact)
         return section(
             "Characteristics",

@@ -38,6 +38,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QSizePolicy,
     QToolTip,
     QVBoxLayout,
     QWidget,
@@ -791,16 +792,42 @@ class FatigueLadder(QWidget):
 class CompassRose(QWidget):
     """A laboratory's eight Characteristics as the rose of a sea chart:
     a point each, as long as its score, in the mark colour when it adds
-    and red when it takes away, inside a ruled ring with the dotted circle at 0."""
+    and red when it takes away, inside a ruled ring with the dotted circle at 0.
+    Scales with its width up to 300 × 244 px, dropping the rim names below
+    NAME_THRESHOLD."""
 
     REACH = 6  # the score at the rim, either way
+    FULL_WIDTH = 300
+    FULL_HEIGHT = 244
+    MIN_WIDTH = 120
+    NAME_THRESHOLD = 200
     CENTRE, RADIUS = QPointF(150, 122), 70.0
 
     def __init__(self, rows: Sequence[cs_lab.Characteristic], p: Palette) -> None:
         super().__init__()
         self.rows, self.p = rows, p
-        self.setFixedSize(300, 244)
+        policy = QSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+        self.setMaximumSize(self.FULL_WIDTH, self.FULL_HEIGHT)
         self.setToolTip("\n".join(f"{row.name} {row.total:+d}" for row in rows))
+
+    def shows_names(self) -> bool:
+        """Whether the rose is wide enough to paint the eight names round its rim."""
+        return self.width() >= self.NAME_THRESHOLD
+
+    def sizeHint(self) -> QSize:
+        return QSize(self.FULL_WIDTH, self.FULL_HEIGHT)
+
+    def minimumSizeHint(self) -> QSize:
+        return QSize(self.MIN_WIDTH, self.heightForWidth(self.MIN_WIDTH))
+
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    def heightForWidth(self, width: int) -> int:
+        clamped = min(max(width, self.MIN_WIDTH), self.FULL_WIDTH)
+        return round(clamped * self.FULL_HEIGHT / self.FULL_WIDTH)
 
     def _length(self, value: float) -> float:
         """How far a point reaches: a stub at -REACH, the rim at +REACH."""
@@ -818,6 +845,12 @@ class CompassRose(QWidget):
         p = self.p
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        scale = min(self.width() / self.FULL_WIDTH, self.height() / self.FULL_HEIGHT)
+        painter.translate(
+            (self.width() - self.FULL_WIDTH * scale) / 2,
+            (self.height() - self.FULL_HEIGHT * scale) / 2,
+        )
+        painter.scale(scale, scale)
         c, r = self.CENTRE, self.RADIUS
         ink = QColor(p["rule"])
         # The ring: two circles with a tick every 10 degrees between them,
@@ -856,16 +889,17 @@ class CompassRose(QWidget):
         painter.setBrush(QColor(p["heading"]))
         painter.setPen(Qt.PenStyle.NoPen)
         painter.drawEllipse(c, 2.5, 2.5)
-        # The names outside the ring.
-        painter.setFont(serif(9, caps=True))
-        painter.setPen(QColor(p["label"]))
-        for i, row in enumerate(self.rows):
-            at = self._at(360 * i / n, r + 30)
-            painter.drawText(
-                QRectF(at.x() - 55, at.y() - 8, 110, 16),
-                Qt.AlignmentFlag.AlignCenter,
-                row.name,
-            )
+        if self.shows_names():
+            # The names outside the ring.
+            painter.setFont(serif(9, caps=True))
+            painter.setPen(QColor(p["label"]))
+            for i, row in enumerate(self.rows):
+                at = self._at(360 * i / n, r + 30)
+                painter.drawText(
+                    QRectF(at.x() - 55, at.y() - 8, 110, 16),
+                    Qt.AlignmentFlag.AlignCenter,
+                    row.name,
+                )
         painter.end()
 
 
