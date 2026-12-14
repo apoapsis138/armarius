@@ -9,6 +9,7 @@ import keyring.backend
 import keyring.errors
 import pytest
 import shards
+from runner_turns import every_core_refusal
 from support import PAGE_MEMORY
 from tiers import is_screen_test_file
 
@@ -55,7 +56,9 @@ def qt_problem(
 
 
 def pytest_configure(config):
-    problem = qt_problem()
+    problem = (
+        every_core_refusal(config.invocation_params.args, os.environ) or qt_problem()
+    )
     if problem is not None:
         raise pytest.UsageError(problem)
     config.addinivalue_line(

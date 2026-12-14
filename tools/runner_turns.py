@@ -30,7 +30,7 @@ import os
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Generator, Sequence
+from collections.abc import Callable, Generator, Mapping, Sequence
 from pathlib import Path
 from typing import IO
 
@@ -85,6 +85,34 @@ SLICE_WORKERS = slice_workers(CORES)
 def parallel(workers: int) -> list[str]:
     """The pytest options that spread a run over `workers` workers."""
     return ["-n", str(workers), "--dist", "worksteal"]
+
+
+#: xdist's words for "as many workers as there are cores".
+_EVERY_CORE = ("auto", "logical")
+
+
+def every_core_refusal(args: Sequence[str], env: Mapping[str, str]) -> str | None:
+    """Why a pytest run with these command-line `args` may not start, or None.
+    Only CI, which has a machine to itself, may take every core."""
+    if env.get("CI"):
+        return None
+    given = list(args)
+    for at, arg in enumerate(given):
+        if arg in ("-n", "--numprocesses"):
+            value = given[at + 1] if at + 1 < len(given) else ""
+        elif arg.startswith("--numprocesses="):
+            value = arg.partition("=")[2]
+        elif arg.startswith("-n"):
+            value = arg[2:].removeprefix("=")
+        else:
+            continue
+        if value in _EVERY_CORE:
+            return (
+                f"`-n {value}` takes every core, which other runs on this computer"
+                " share: use `-n 4` for a slice or `-n 12` for the full suite"
+                " (tools/story_check.py does both)."
+            )
+    return None
 
 
 def _turn_locks() -> list[Path]:
