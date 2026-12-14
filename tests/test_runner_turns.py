@@ -219,7 +219,8 @@ def test_a_run_that_died_holding_its_turn_frees_it(turns, monkeypatch) -> None:
 def test_every_core_is_refused_on_a_shared_computer(turns, args: list[str]) -> None:
     said = turns.every_core_refusal(args, env={})
     assert said is not None
-    assert "-n 4" in said and "-n 12" in said
+    assert f"-n {turns.SLICE_WORKERS}" in said
+    assert f"-n {turns.FULL_WORKERS}" in said
 
 
 @pytest.mark.parametrize("args", [["-n", "4"], ["-n12"], ["-k", "auto"], []])
@@ -234,3 +235,8 @@ def test_ci_may_take_every_core(turns) -> None:
 def test_every_core_from_the_environment_is_refused(turns) -> None:
     env = {"PYTEST_ADDOPTS": "-q -n auto"}
     assert turns.every_core_refusal([], env=env) is not None
+
+
+def test_a_later_count_overrides_every_core(turns) -> None:
+    env = {"PYTEST_ADDOPTS": "-n auto"}
+    assert turns.every_core_refusal(["-n", "4"], env=env) is None

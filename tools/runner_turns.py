@@ -97,22 +97,21 @@ def every_core_refusal(args: Sequence[str], env: Mapping[str, str]) -> str | Non
     if env.get("CI"):
         return None
     given = [*env.get("PYTEST_ADDOPTS", "").split(), *args]
+    workers = ""  # the last count wins, as it does in pytest
     for at, arg in enumerate(given):
         if arg in ("-n", "--numprocesses"):
-            value = given[at + 1] if at + 1 < len(given) else ""
+            workers = given[at + 1] if at + 1 < len(given) else ""
         elif arg.startswith("--numprocesses="):
-            value = arg.partition("=")[2]
+            workers = arg.partition("=")[2]
         elif arg.startswith("-n"):
-            value = arg[2:].removeprefix("=")
-        else:
-            continue
-        if value in _EVERY_CORE:
-            return (
-                f"`-n {value}` takes every core, which other runs on this computer"
-                " share: use `-n 4` for a slice or `-n 12` for the full suite"
-                " (tools/story_check.py does both)."
-            )
-    return None
+            workers = arg[2:].removeprefix("=")
+    if workers not in _EVERY_CORE:
+        return None
+    return (
+        f"`-n {workers}` takes every core, which other runs on this computer"
+        f" share: use `-n {SLICE_WORKERS}` for a slice or `-n {FULL_WORKERS}`"
+        " for the full suite (tools/story_check.py does both)."
+    )
 
 
 def _turn_locks() -> list[Path]:
