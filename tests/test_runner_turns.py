@@ -229,3 +229,8 @@ def test_a_worker_count_is_not_refused(turns, args: list[str]) -> None:
 
 def test_ci_may_take_every_core(turns) -> None:
     assert turns.every_core_refusal(["-n", "auto"], env={"CI": "true"}) is None
+
+
+def test_every_core_from_the_environment_is_refused(turns) -> None:
+    env = {"PYTEST_ADDOPTS": "-q -n auto"}
+    assert turns.every_core_refusal([], env=env) is not None

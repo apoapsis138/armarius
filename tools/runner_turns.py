@@ -96,7 +96,7 @@ def every_core_refusal(args: Sequence[str], env: Mapping[str, str]) -> str | Non
     Only CI, which has a machine to itself, may take every core."""
     if env.get("CI"):
         return None
-    given = list(args)
+    given = [*env.get("PYTEST_ADDOPTS", "").split(), *args]
     for at, arg in enumerate(given):
         if arg in ("-n", "--numprocesses"):
             value = given[at + 1] if at + 1 < len(given) else ""
