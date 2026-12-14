@@ -1,0 +1,1 @@
+**The Laboratory page now narrows with the window.** Before, its fixed-size compass rose and single-line Characteristic cards kept the page wide. Now the compass rose scales down with the window (dropping its rim names when narrow, while keeping them in its tooltip) and each card's working line wraps onto two lines.
