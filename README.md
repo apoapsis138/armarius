@@ -50,6 +50,10 @@ walkthrough guides, and the [docs](https://docs.armarius.apoapsis.me/)
 have the [install guide](https://docs.armarius.apoapsis.me/install/), the
 [FAQ](https://docs.armarius.apoapsis.me/faq/) and the whole Help.
 
+There's also
+[an Obsidian theme in Armarius's style](https://community.obsidian.md/themes/armarius),
+for notes that match the app.
+
 To run from the source, you need Python 3.14+ and [`uv`](https://docs.astral.sh/uv/).
 Check out the latest release's tag rather than running `main`, which has
 work not yet released (the
