@@ -329,20 +329,11 @@ tools/check_pr_body.py body.md`.
 
 ## Changelog and versioning
 
-**With each change** add a fragment to `changelog.d/`, one file per
-entry, and never edit CHANGELOG.md's versions by hand
-(`changelog.d/README.md` has the details). Name it
-`<slug>.<feature>.md`: a few lowercase words joined by hyphens, then the
-feature's key from `[tool.towncrier]` in `pyproject.toml` (`glossa`,
-`fundamenta`, `castellum`, ...), one per feature in CHANGELOG.md's
-Features table. Write one paragraph in plain English for the user,
-starting with a bold headline (`**A new guide.** ...`), at most 60 words,
-with no bullet or heading: a release adds those. Don't change the
-version. `tests/test_changelog.py` checks every fragment, and builds a
-release from them to check that What's New, the release notes and the
-site can read it. What's New shows released versions only. A security
-fix is a fragment that starts with `**Security:**`: the app's App update
-notice marks a Release with one as a security App update.
+**With each change a user would notice** add a fragment to `changelog.d/`.
+`changelog.d/README.md` has the naming and writing rules, which
+`tests/test_changelog.py` checks in part. Don't change the version, and
+never edit CHANGELOG.md's versions by hand, except in a release's final
+pass. What's New shows released versions only.
 
 **The version** is `MAJOR.MINOR.PATCH`, set only in `pyproject.toml`, and
 goes up once per release, by the largest change in it: a change that adds
@@ -373,7 +364,8 @@ until it has one.
    `tests/test_changelog.py`, `tests/test_release_notes.py`). It never
    commits or pushes. (`uv run towncrier build --draft --version X.Y.Z`
    shows the section beforehand without writing it.)
-2. Read the new section, then stage, commit and push as the script
+2. Do the final pass on the new section (`changelog.d/README.md`, "The
+   final pass at a release"). Then stage, commit and push as the script
    prints, and open the pull request into `main` from the link it gives.
    Merge it once the checks pass.
 3. Tag the merge commit on `main` with the commands the script printed

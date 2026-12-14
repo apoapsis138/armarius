@@ -171,7 +171,8 @@ def next_steps(version: str, branch: str, changed: tuple[list[str], list[str]]) 
     lines = [
         f"Release {version} is ready on {branch}. Nothing is committed.",
         "",
-        "1. Look over CHANGELOG.md's new section, then stage and commit:",
+        "1. Do the final pass on CHANGELOG.md's new section (changelog.d/README.md),",
+        "   then stage and commit:",
         f"   git add {' '.join(to_stage)}",
     ]
     if deleted:

@@ -130,7 +130,8 @@ def test_a_release_from_main_runs_every_step_in_order(repo: Path):
     assert out.splitlines() == [
         "Release 4.15.0 is ready on release/4.15.0. Nothing is committed.",
         "",
-        "1. Look over CHANGELOG.md's new section, then stage and commit:",
+        "1. Do the final pass on CHANGELOG.md's new section (changelog.d/README.md),",
+        "   then stage and commit:",
         "   git add CHANGELOG.md pyproject.toml uv.lock",
         "   (towncrier has already staged 1 deleted fragments)",
         '   git commit -m "Release 4.15.0"',
