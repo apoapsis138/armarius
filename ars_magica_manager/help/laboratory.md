@@ -7,8 +7,9 @@ owner. The owner is a magus whose lab work is planned on this sheet and
 whose Lab Totals it shows.
 
 The header names the laboratory and whose sanctum it is, with the room its
-Virtues leave and its aura as a seal. **Edit** beside it changes the
-[Identity](help:section-lab-identity). The eight
+Virtues leave and its aura as a seal. If the line under the name ends in
+an ellipsis, hover over it to read the full line.
+**Edit** beside the header changes the [Identity](help:section-lab-identity). The eight
 [Characteristics](help:section-lab-characteristics) sit under the header.
 The rail on the left holds the chapters:
 

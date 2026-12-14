@@ -257,7 +257,7 @@ def record_header(
 ) -> RecordHeader:
     """A record's header: `symbol`, the name with a rubricated initial and
     the line under it; the page adds the rest of the row after it."""
-    return RecordHeader(NameTitle(title, subtitle, p), symbol)
+    return RecordHeader(NameTitle(title, subtitle, p, cut_subtitle=True), symbol)
 
 
 def page_header(

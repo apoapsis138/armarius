@@ -126,6 +126,45 @@ def test_the_laboratory_is_compact_on_a_short_window(app):
     )
 
 
+def test_a_long_laboratory_subtitle_cuts_without_widening_the_page(
+    app: QApplication,
+) -> None:
+    window = _window(app, 1800, 930)
+    saga = window.saga
+    assert saga is not None
+    lab = saga.laboratories[0]
+    window.open_laboratory(lab.id)
+    _settle(app)
+    page = window.page()
+    assert isinstance(page, LaboratoryPage)
+    least_width = page.minimumSizeHint().width()
+
+    lab.location = "Beyond the glass-lined shrine at the end of the passage. " * 4
+    window.redraw()
+    _settle(app)
+    page = window.page()
+    assert isinstance(page, LaboratoryPage)
+    assert page.minimumSizeHint().width() == least_width
+
+    line = _title(page).line
+    assert line is not None
+    window.resize(3400, 930)
+    _settle(app)
+    whole = line.text()
+    assert lab.location in whole
+    assert line.toolTip() == ""
+
+    window.resize(least_width, 930)
+    _settle(app)
+    assert line.text().endswith("…")
+    assert line.toolTip() == whole
+
+    window.resize(3400, 930)
+    _settle(app)
+    assert line.text() == whole
+    assert line.toolTip() == ""
+
+
 def test_a_tall_window_shows_the_full_header(app):
     window = _window(app, 1440, 900)
     window.show_character("char1")

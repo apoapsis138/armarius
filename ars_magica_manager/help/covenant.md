@@ -8,8 +8,9 @@ characters and laboratories have pages of their own. Their cards are in
 the **People** and **Laboratories** chapters, and clicking one opens it.
 
 The header stays in view above the chapters. It shows the covenant's
-name, its Tribunal and season, the Aegis and the Living Conditions. Aura,
-Loyalty and Covenant Season are medallions in the saga's set. The aura's
+name, its Tribunal and season, the Aegis and the Living Conditions. If the
+line under the name ends in an ellipsis, hover over it to read the full
+line. Aura, Loyalty and Covenant Season are medallions in the saga's set. The aura's
 medallion is in its realm's colour. Loyalty's is teal above zero and rose
 below, whatever the season.
 
