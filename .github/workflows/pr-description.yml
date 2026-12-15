@@ -38,9 +38,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
           BLOCKED_NAMES: ${{ secrets.BLOCKED_NAMES }}
           BLOCKED_TERMS: ${{ secrets.BLOCKED_TERMS }}
         run: |
+          # Dependabot's pull requests write their own description (the
+          # release notes); the tests in Checks still judge the update.
+          if [ "$AUTHOR" = "dependabot[bot]" ]; then
+            echo "A Dependabot update; its description is its own."
+            exit 0
+          fi
           if [ ! -f tools/check_pr_body.py ]; then
             echo "main has no tools/check_pr_body.py yet; nothing to check with."
             exit 0
