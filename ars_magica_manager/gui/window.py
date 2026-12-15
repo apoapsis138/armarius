@@ -2555,9 +2555,12 @@ class MainWindow(QMainWindow):
         if isinstance(outcome, Refuse):
             sounds.play("tock")
             self.tell(outcome.title, outcome.why)
-        elif isinstance(outcome, Finished) and isinstance(outcome.end, list):
-            if outcome.end:
-                self.tell(_title(command), "\n".join(outcome.end))
+        elif (
+            isinstance(outcome, Finished)
+            and isinstance(outcome.end, list)
+            and outcome.end
+        ):
+            self.tell(_title(command), "\n".join(outcome.end))
 
     def _scene_changed(self) -> None:
         """A Scene was set or ended, or the Session ended: a Session's page
