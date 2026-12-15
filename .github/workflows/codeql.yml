@@ -1,0 +1,43 @@
+# CodeQL reads the Python source for security mistakes (a path built from
+# outside input, unsafe deserialising, a shell command made from a string)
+# and files what it finds under the Security tab's code scanning alerts. It
+# runs on every pull request to main, on each push to main, and once a week
+# so new queries reach code that hasn't changed. It reports; it doesn't
+# gate a merge. Dependabot's pull requests get a read-only token unless a
+# job asks for more, which is why `security-events: write` is spelled out.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: python
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:python
