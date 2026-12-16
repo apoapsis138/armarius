@@ -783,6 +783,25 @@ def test_a_fight_reads_the_magus_in_wolf_shape() -> None:
     assert fighter.weapon_name() == "Sword"
 
 
+def test_a_fighter_in_wolf_shape_takes_the_animal_s_virtues_and_abilities() -> None:
+    # DE p. 441: the animal's Virtues and Abilities in place of the magus's;
+    # Enduring Constitution takes 1 off the Wound Penalty (DE p. 49).
+    magus = _shifted()
+    assert magus.heartbeast is not None
+    magus.heartbeast.virtues_flaws.append(
+        VirtueFlawInstance("vf_enduring_constitution")
+    )
+    magus.abilities.append(Ability("Ride", xp=ability_xp(3)))
+    magus.wounds.light = 1
+    saga = Saga(id="s", name="S", characters=[magus])
+    fighter = fight.Fighter(
+        saga, Combatant(magus.name, "character", magus.id, mounted=True)
+    )
+    assert (fighter.wound_penalty(), fight.ride_bonus(fighter)) == (0, 0)
+    magus.shape = ""
+    assert (fighter.wound_penalty(), fight.ride_bonus(fighter)) == (-1, 3)
+
+
 def test_editing_a_fighter_in_wolf_shape_offers_its_natural_weapons() -> None:
     magus = _shifted()
     magus.inventory = [Possession("s", name="Sword", kind="weapon")]
@@ -822,6 +841,20 @@ def test_the_sheet_shows_the_wolf_s_natural_weapons_and_sets_gear_aside() -> Non
     assert cs.gear_title(magus) == "Personal Gear (1)"
 
 
+def test_the_wolf_s_health_block_sets_the_gear_s_load_aside() -> None:
+    # DE p. 441: the animal's Characteristics and Size; DE p. 395: walking
+    # pace 10 + Quickness - Encumbrance.
+    magus = _shifted()
+    magus.inventory = [Possession("c", name="Chain", kind="armor", load=6)]
+    facts = {f.label: f.value for f in cs.health_facts(magus)}
+    played = bj.as_played(magus)
+    assert facts["Encumbrance"] == "0"
+    assert facts["Carries"] == "Load 15"
+    assert facts["Walks"] == f"{10 + played.characteristics.quickness} paces a round"
+    magus.shape = ""
+    assert {f.label: f.value for f in cs.health_facts(magus)}["Encumbrance"] != "0"
+
+
 def test_a_scene_fight_joins_the_wolf_with_its_teeth() -> None:
     magus = _shifted()
     magus.inventory = [Possession("s", name="Sword", kind="weapon")]
@@ -838,6 +871,7 @@ def test_certamen_in_wolf_shape_uses_the_shape_s_characteristics() -> None:
     magus.characteristics.quickness = -1
     magus.characteristics.stamina = 1
     played = bj.as_played(magus).characteristics
+    assert (played.quickness, played.stamina, played.presence) != (-1, 1, 1)
     totals = certamen.certamen_totals(magus, "Creo", "Ignem")
     assert totals.initiative == played.quickness
     assert totals.resistance == played.stamina
@@ -860,6 +894,33 @@ def test_an_odd_attack_keeps_its_printed_totals_and_no_attack_dodges() -> None:
     magus.heartbeast.attacks = []
     [dodge] = bj.as_played(magus).inventory
     assert dodge.gear_id == "natural_dodge"
+
+
+def test_a_bite_antlers_or_a_kick_is_found_in_the_natural_weapons_table() -> None:
+    # HoH:MC p. 43: the Natural Weapons Table's Teeth, Large Horns/Antlers
+    # and Hooves; stat blocks print them as Bite, Antlers and Kick.
+    magus = _shifted()
+    assert magus.heartbeast is not None
+    magus.heartbeast.attacks = [
+        CreatureAttack("Bite", 2, 11, 9, 0),
+        CreatureAttack("Antlers", 2, 11, 9, 0),
+        CreatureAttack("Kick", 2, 11, 9, 0),
+    ]
+    found = [w.gear_id for w in bj.as_played(magus).inventory]
+    assert found == ["natural_teeth", "natural_large_horns", "natural_hooves"]
+
+
+def test_primitive_equipment_never_blunts_an_animal_s_own_attack() -> None:
+    # Primitive Equipment is -1 with any weapon not Inexpensive; a claw or a
+    # tail costs nothing.
+    magus = _shifted("vf_primitive_equipment")
+    assert magus.heartbeast is not None
+    magus.heartbeast.attacks = [CreatureAttack("Tail lash", 1, 6, 5, 2)]
+    played = bj.as_played(magus)
+    [lash] = played.inventory
+    attack = combat.combat_totals(played, lash).attack
+    assert attack is not None
+    assert all("Primitive" not in line.label for line in attack.lines)
 
 
 def test_ulf_in_wolf_shape_and_an_older_save() -> None:

@@ -77,7 +77,7 @@ from ..models import (
     Spell,
     SpellDesign,
 )
-from . import effects, lab_virtues
+from . import combat, effects, lab_virtues
 from .breakdown import Breakdown, Line
 from .languages import is_language
 from .rounding import round_up
@@ -397,23 +397,33 @@ def heartbeast_figures(magus: Character) -> HeartbeastFigures | None:
     )
 
 
-def _same_word(a: str, b: str) -> bool:
-    def plain(name: str) -> str:
-        return "".join(ch for ch in name.casefold() if ch.isalnum()).removesuffix("s")
+#: Stat blocks' names for the Natural Weapons Table's attacks (HoH:MC p. 43).
+_PRINTED_AS = {"bite": "Teeth", "fang": "Teeth", "beak": "Teeth", "kick": "Hooves"}
 
-    return plain(a) == plain(b)
+
+def _plain(name: str) -> str:
+    return "".join(ch for ch in name.casefold() if ch.isalnum()).removesuffix("s")
+
+
+def _same_word(a: str, b: str) -> bool:
+    return _plain(a) == _plain(b)
+
+
+def _table_entry(name: str) -> catalog.WeaponDef | None:
+    wanted = _PRINTED_AS.get(_plain(name), name)
+    return next(
+        (
+            w
+            for w in catalog.load_weapon_catalog(tables=["natural"])
+            if any(_same_word(each, wanted) for each in w.name.split("/"))
+        ),
+        None,
+    )
 
 
 def _natural_weapon(attack: CreatureAttack, animal: HeartbeastAnimal) -> Possession:
     beast = animal.characteristics
-    found = next(
-        (
-            w
-            for w in catalog.load_weapon_catalog(tables=["natural"])
-            if _same_word(w.name, attack.name)
-        ),
-        None,
-    )
+    found = _table_entry(attack.name)
     animal_skill = 0
     if found is not None and found.ability:
         brawl = next((a for a in animal.abilities if a.name == found.ability), None)
@@ -434,10 +444,13 @@ def _natural_weapon(attack: CreatureAttack, animal: HeartbeastAnimal) -> Possess
         weapon_attack=weapon_only(attack.attack, beast.dexterity, animal_skill),
         weapon_defense=weapon_only(attack.defense, beast.quickness, animal_skill) or 0,
         weapon_damage=weapon_only(attack.damage, beast.strength),
+        gear_quality=combat.INEXPENSIVE,
         load=0,
     )
 
 
+#: The gear id of the bare-bodied defence an animal with no attacks fights
+#: with: a Brawl dodge.
 NATURAL_DODGE = "natural_dodge"
 
 

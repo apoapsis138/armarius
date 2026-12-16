@@ -312,8 +312,16 @@ with the shape's totals, and marks Personal Gear as unavailable in that form:
 an animal carries no sword or armor. A fight, the cast sheet and certamen read
 the shape's Characteristics, Size, Abilities and weapons the same way. Wounds
 taken in the shape stay at the same severity after the change back (DE
-p. 441). A weapon the book gives no table entry keeps the totals printed for
-the animal. One with no attacks at all dodges.
+p. 441). The shape's Encumbrance, walking pace, Soak and wound penalties on
+the sheet are the animal's too.
+
+Each attack starts from the totals printed for the animal and is worked out
+again with the shape's own Characteristics and Brawl. The book doesn't match
+stat-block names to the table, so the app reads a Bite, Fangs or Beak as
+Teeth, a Kick as Hooves and Antlers as Large Horns/Antlers. An attack the table
+has no entry for, such as a tail lash, keeps its printed totals and uses no
+Ability. An animal with no attacks at all can still dodge. Natural weapons
+never count as costly gear, so Primitive Equipment takes nothing off them.
 
 **Roll to change** rolls Stamina + Heartbeast, which the book calls for only
 when something tries to stop the change, such as a shapechanging spell or an

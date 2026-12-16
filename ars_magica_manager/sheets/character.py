@@ -1041,17 +1041,18 @@ def fatigue_levels(
 
 def health_facts(character: Character, saga: Saga | None = None) -> list[Fact]:
     """Soak, Encumbrance and the penalties wounds and Fatigue give, then
-    what the wounds carry and how they recover."""
-    soak = derived.soak(character)
-    load = derived.carried_load(character.inventory)
-    encumbrance = derived.encumbrance(load, character.characteristics.strength)
-    wounds = derived.character_wound_penalty(character)
-    fatigue = derived.character_fatigue_penalty(character)
+    what the wounds carry and how they recover, in the shape it is in."""
+    played = bjornaer.as_played(character)
+    soak = derived.soak(played)
+    load = derived.carried_load(played.inventory)
+    encumbrance = derived.encumbrance(load, played.characteristics.strength)
+    wounds = derived.character_wound_penalty(played)
+    fatigue = derived.character_fatigue_penalty(played)
     return [
         _fact("Soak", int(soak.total)),
         _fact("Encumbrance", encumbrance),
-        _fact("Walks", f"{derived.walking_pace(character)} paces a round"),
-        _fact("Carries", f"Load {equipment.carrying(character)[0]}"),
+        _fact("Walks", f"{derived.walking_pace(played)} paces a round"),
+        _fact("Carries", f"Load {equipment.carrying(played)[0]}"),
         _fact("Wound Penalty", f"{wounds:+d}"),
         _fact("Total Penalty", f"{wounds + fatigue:+d}"),
         *(

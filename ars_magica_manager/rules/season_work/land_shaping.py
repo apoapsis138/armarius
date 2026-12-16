@@ -69,7 +69,9 @@ def _shape_land(
     # The Rituals are rolled against a stand-in that takes each one's cost:
     # the first finds the magus as they are, each later one rested but still
     # wounded. The season's apply takes the same costs on the magus.
-    caster = copy.deepcopy(character) if rng is not None else character
+    caster = (
+        copy.deepcopy(bjornaer.own_shape(character)) if rng is not None else character
+    )
     cast = 0
     for work in left:
         taken = rituals.draw_vis(

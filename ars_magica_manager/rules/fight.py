@@ -377,7 +377,7 @@ class Fighter:
 
     def wound_penalty(self) -> int:
         """The fighter's Wound Penalty (Fatigue apart)."""
-        c = self.character
+        c = self.played
         wounds = c.wounds if c is not None else self.combatant.wounds
         return derived.wound_penalty(
             wounds,
@@ -1516,16 +1516,15 @@ def shock_of_the_charge(
     if figures.size >= horse or struck.down():
         return []
     mounted = struck.combatant.mounted
+    played = struck.played
     if mounted:
         ride = struck.combatant.ride
-        if struck.character is not None:
-            ride = effective_ability(struck.character, "Ride")
-        dexterity = (
-            struck.character.characteristics.dexterity if struck.character else 0
-        )
+        if played is not None:
+            ride = effective_ability(played, "Ride")
+        dexterity = played.characteristics.dexterity if played else 0
         base = dexterity + ride + {"cantled": 3, "no stirrups": -3}.get(blow.saddle, 0)
     else:
-        strength = struck.character.characteristics.strength if struck.character else 0
+        strength = played.characteristics.strength if played else 0
         base = strength + figures.size + figures.ability
     dice.rolling(rng, whose(struck.name, "Shock of the charge"))
     die = dice.stress_die(rng, roll_engine.count_dice(BOTCH_DICE, None), saga=saga)
@@ -2110,7 +2109,7 @@ def ride_bonus(fighter: Fighter) -> int:
     foot (DE p. 397)."""
     if not fighter.combatant.mounted:
         return 0
-    c = fighter.character
+    c = fighter.played
     ride = effective_ability(c, "Ride") if c is not None else fighter.combatant.ride
     return max(0, min(MOST_RIDE, ride))
 
