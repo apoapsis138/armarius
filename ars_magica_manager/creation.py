@@ -28,6 +28,7 @@ from .models import (
     character_age,
 )
 from .models.common import AuraRealm
+from .rules import aging as aging_rules
 from .rules import (
     animal_aging,
     creation_access,
@@ -306,14 +307,18 @@ def forget_creation_spell(saga: Saga, character: Character, entry: CreationXp) -
     ]
 
 
-def pre_play_aging(saga: Saga, character: Character, rng: random.Random) -> list[str]:
+def pre_play_aging(
+    saga: Saga, character: Character, rng: random.Random, *, warping: bool = True
+) -> list[str]:
     """Roll the aging a character older than 35 makes before play: one roll
-    for each year from 35 (or from where it stopped) up to its age, each
-    written in its Diary. A magus uses the years-past-Gauntlet Living
+    for each year from 35 (or from where it stopped) up to its age, or to
+    the year a Crisis ends its Longevity Ritual, each written in its Diary.
+    A magus uses the years-past-Gauntlet Living
     Conditions; anyone else, their covenant's. Returns each
     roll's summary, marked with who entered its dice when a person did
     (or that the app rolled them under Every die entered: `rng` is then
-    Advance Season's table's, forms/season_dice)."""
+    Advance Season's table's, forms/season_dice). `warping` off leaves the
+    Warping to the caller (a book pack sets its own)."""
     years = character_age(character.background.year_born, saga.current_year)
     conditions = character.creation_conditions
     if years is None:
@@ -335,6 +340,8 @@ def pre_play_aging(saga: Saga, character: Character, rng: random.Random) -> list
                 (season, animal_aging.rolls_in_season(character, age, season))
                 for season in SEASONS
             ]
+        first_of_year = True
+        under_ritual = character.aging.longevity_modifier > 0
         for season, rolls in when:
             for n in range(rolls):
                 # Each roll's dice named for it: an animal's by its season too.
@@ -350,11 +357,23 @@ def pre_play_aging(saga: Saga, character: Character, rng: random.Random) -> list
                     when=(season, born + age),
                     label=f"Pre-play aging at {age}",
                     dice_at=at,
+                    ritual_warping=warping and first_of_year,
                 )
+                first_of_year = False
                 summaries.append(
                     chance.marked_since(f"{age}: {line.result}", rng, before)
                 )
+        # A kind that rolls less than once a year still warps in the others.
+        if (
+            warping
+            and first_of_year
+            and aging_rules.ritual_modifier(character, age) > 0
+            and (warped := seasons.ritual_warping_year(saga, character))
+        ):
+            summaries.append(f"{age}: {warped}")
         conditions.aged_to = age
+        if under_ritual and not character.aging.longevity_modifier:
+            break
     return summaries
 
 

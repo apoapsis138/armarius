@@ -410,6 +410,10 @@ OPENERS: dict[str, tuple[Step, ...]] = {
     "read-in-full": (SelectRow("Virtues"), Press("Read in full")),
     "handouts": (OpenRecord("character"), RunAction("my_handouts")),
     "cast-glance": (OpenRecord("session"), RunAction("cast_glance")),
+    "creation-worksheet-longevity": (
+        OpenTab("Years past Gauntlet"),
+        Press("Longevity Ritual…"),
+    ),
     "creation-worksheet-aging-chart": (
         OpenTab("Years past Gauntlet"),
         Press("Use the Grogs Aging Chart"),

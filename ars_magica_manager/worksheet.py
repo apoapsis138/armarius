@@ -69,6 +69,7 @@ from .models import (
     ScoredTrait,
     VirtueFlawInstance,
 )
+from .rules import aging as aging_rules
 from .rules import (
     animal_aging,
     base_covenants,
@@ -106,6 +107,9 @@ class Action:
     #: The anchor the button is marked with when `start` asks a menu (the
     #: menu's Choose.anchor); "" when it asks none.
     anchor: str = ""
+    #: The titled section the button is drawn in, apart from the step's
+    #: own buttons ("": beside the step's heading).
+    group: str = ""
 
 
 @dataclass
@@ -157,6 +161,11 @@ class Panel:
     actions: Callable[[Saga, Record], list[Action]] = lambda saga, record: []
     #: The step's list (None: it has none).
     list: StepList | None = field(default=None)
+    #: The line shown in the section holding the grouped buttons.
+    group_hint: Callable[[Saga, Record], str] = lambda saga, record: ""
+    #: A heading of its own for the step's table, below the grouped
+    #: section ("": the table sits under the step's heading).
+    table_title: str = ""
 
 
 #: (record kind, step key) -> the step's panel. Record kind:
@@ -1151,32 +1160,51 @@ PANELS[("character", "apprenticeship")] = Panel(
 # -- Years past Gauntlet and pre-play aging --
 
 
+AGING_GROUP = "Pre-play Aging"
+
+
 def _aging_actions(saga: Saga, character: Character) -> list[Action]:
-    """Roll pre-play aging (while due) or, for a grog while Grogs is in
-    play, use the Grogs Aging Chart instead, and the Aging form for a
-    Longevity Ritual."""
-    actions = []
+    """The Pre-play Aging section's buttons: the Longevity Ritual, Roll
+    pre-play aging (while due), for a grog while Grogs is in play the
+    Grogs Aging Chart, and past the first aging age the Aging form."""
+
+    def action(label: str, begin: Start) -> Action:
+        return Action(label, begin, group=AGING_GROUP)
+
+    actions = [
+        action("Longevity Ritual…", lambda: wf.longevity_ritual(saga, character))
+    ]
     if magus.aging_due(saga, character):
         actions.append(
-            Action(
+            action(
                 "Roll pre-play aging", lambda: wf.roll_pre_play_aging(saga, character)
             )
         )
     if aging_chart.offered(saga, character):
         actions.append(
-            Action(
+            action(
                 "Use the Grogs Aging Chart",
                 lambda: wf.grog_aging_chart(saga, character),
             )
         )
     if (cc.age(saga, character) or 0) > cc.aging_age(character):
         actions.append(
-            Action(
-                "Edit Aging (Longevity Ritual)",
-                _description_edit(saga, character, "Aging"),
-            )
+            action("Edit Aging", _description_edit(saga, character, "Aging"))
         )
     return actions
+
+
+def _aging_hint(saga: Saga, record: Record) -> str:
+    """The rolls still to make and the Longevity Ritual in force."""
+    character = _character(record)
+    due = magus.aging_due(saga, character)
+    rolls = f"{plural(due, 'roll')} to make" if due else "No rolls to make"
+    bonus = character.aging.longevity_modifier
+    if not bonus:
+        return f"{rolls} · no Longevity Ritual yet"
+    made = aging_rules.ritual_age(character)
+    when = "" if made is None else f", made at {made}"
+    return f"{rolls} · Longevity Ritual +{bonus}{when}"
 
 
 def _gauntlet_budget(saga: Saga, record: Record) -> str:
@@ -1196,9 +1224,6 @@ def _gauntlet_budget(saga: Saga, record: Record) -> str:
         f"{conditions.lab_quality:+d}, Living Conditions "
         f"{conditions.living_conditions:+d}",
     ]
-    due = magus.aging_due(saga, character)
-    if due:
-        lines.append(f"Pre-play aging: {due} roll(s) to make")
     return "\n".join(lines)
 
 
@@ -1218,6 +1243,8 @@ PANELS[("character", "gauntlet")] = Panel(
         lambda saga, c: magus.gauntlet_targets(c),
         add_label="Spend points on xp",
     ),
+    group_hint=_aging_hint,
+    table_title="Experience From These Years",
 )
 
 
@@ -1336,6 +1363,7 @@ PANELS[("character", "finish")] = Panel(
         "Trait or Add a Reputation puts the first here.",
         columns=["Name"],
     ),
+    group_hint=_aging_hint,
 )
 
 

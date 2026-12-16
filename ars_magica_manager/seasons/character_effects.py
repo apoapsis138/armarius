@@ -210,6 +210,23 @@ def _yearly_warping(saga: Saga, character: Character) -> str:
     return " ".join([text, *_warped_effects(saga, character, before, points)])
 
 
+def ritual_warping_year(saga: Saga, character: Character) -> str:
+    """A year's Warping under a Longevity Ritual before play, where no season
+    advance gives it (DE p. 390), a point more with Susceptibility to Warping
+    (p. 146). "" for one immune to Warping."""
+    if warping_rules.immune(character):
+        return ""
+    points = 2 if work_virtues.susceptible(character) else 1
+    before = character.aging.warping_score
+    warping_rules.set_total(character, warping_rules.total_points(character) + points)
+    realm_warping.record(character, "Magic", 1)
+    text = (
+        f"Warping Points +{points} (Longevity Ritual); Warping Score now "
+        f"{character.aging.warping_score}."
+    )
+    return " ".join([text, *_warped_effects(saga, character, before, points)])
+
+
 def _warped_effects(
     saga: Saga, character: Character, before: int, points: int = 0
 ) -> list[str]:
@@ -555,6 +572,7 @@ def age_character(
     young: bool = False,
     marked: Callable[[str], str] | None = None,
     dice_at: str = "",
+    ritual_warping: bool = False,
 ) -> SeasonRecordLine:
     """One character's aging roll: apparent age, Aging Points and
     Characteristics, Decrepitude, a Crisis; written in the Diary. Pre-play
@@ -565,7 +583,9 @@ def age_character(
     craftsman's exertion roll (aging_rules.roll); `marked`, a form's way
     of marking a dice line whose dice were entered (table_rolls.marked;
     a season's source marks its own). A being of Magic the
-    Great Elixir made immortal makes none (TMRE p. 44)."""
+    Great Elixir made immortal makes none (TMRE p. 44). `ritual_warping`
+    adds the year's Warping Point for a Longevity Ritual, where no season
+    advance does (DE p. 390)."""
     if character.being_of_magic:
         return SeasonRecordLine(
             character.id,
@@ -577,6 +597,7 @@ def age_character(
         )
     raw, before = rng, chance.counted(rng)
     rng = recorded = RecordingDice(rng)  # its dice go in the Diary line
+    warps = ritual_warping and aging_rules.ritual_modifier(character, age) > 0
     familiar = saga.familiar_of(character.id)
     bronze = familiar.bronze_cord if familiar is not None else 0
     season, year = (
@@ -604,6 +625,8 @@ def age_character(
     elif aging.apparent_age is None:
         aging.apparent_age = age - 1
     notes = list(result.notes) + camp
+    if warps and (warped := ritual_warping_year(saga, character)):
+        notes.append(warped)
     for name, points in result.points.items():
         notes += aging_rules.add_points(character, name, points)
     if result.points:

@@ -238,12 +238,24 @@ On a step with a list, its add button is named for what it adds, such as **Spend
 4. **Early Childhood.** Set the Native Language, then type the childhood Abilities' xp in the Abilities table and Save, or Use a sample childhood. With the Grogs book in play, Covenant Upbringing and Feral Upbringing offer those childhoods. An animal grog has **Pre-adult Life** instead (see [Animal grogs](help:animal-grogs)).
 5. **Later Life.** Type each Ability's xp in the Abilities table and Save, use the button for any Virtue that gives its own xp, or Take a training package where one is offered. The step shows the years, the xp a year, what's spent and left, and the Ability cap at this age.
 6. **Apprenticeship** (magi only). Type the Arts' xp in the Arts grid and the Abilities' xp in the Abilities table, then use Add a spell… below the Spells table. Choose a row to see its details, or × to remove it. Save keeps the whole step.
-7. **Years past Gauntlet** (magi only). Years and conditions sets the years and working conditions. Type the xp these years gave each Art under Add in the Arts grid, beside what it had Before, and each Ability's in the Abilities table, then use Add a spell… to spend points on spells. Save keeps the whole step. An older character can Roll pre-play aging here.
+7. **Years past Gauntlet** (magi only). Years and conditions sets the years and working conditions. Type the xp these years gave each Art under Add in the Arts grid, beside what it had Before, and each Ability's in the Abilities table, then use Add a spell… to spend points on spells. Save keeps the whole step. Under **Pre-play Aging**, **Longevity Ritual…** gives them a ritual, then **Roll pre-play aging** makes the years' rolls under it (see [Longevity Ritual before play](help:creation-worksheet-longevity)).
 8. **Equipment.** Add an item adds the weapons, armor and tools the character starts with (DE p. 44, the summary's step 11). They're kept in their Inventory. The step is advice (☞) until something is recorded.
 9. **Review Interests** (not an animal). The character starts with the interests that fit its type, House and Virtues and Flaws, and the step says where each one comes from. An interest that's off leaves its actions off the sheet. Edit Interests turns on the kinds of deed the character takes up, such as Knightly for a knight or Scholarly for a scholar, and turns off the rest. The interests follow the character until you save Edit Interests, and Restore the defaults, beside it, hands them back to the defaults. You can change them at any time (see [Interests](help:interests)).
-10. **Finishing Touches.** Add a Personality Trait, Add a Reputation and Edit Confidence, then read the review of every step. The step's list shows the Personality Traits and Reputations: choose one to Edit or Delete it. A character other than a magus older than 35 can Roll pre-play aging here. With the Grogs book in play, a grog can Use the Grogs Aging Chart instead (see [The Grogs Aging Chart](help:creation-worksheet-aging-chart)). With entered dice allowed, either can take the dice you roll at the table (see [Pre-play aging's dice](help:creation-worksheet-aging-dice)).
+10. **Finishing Touches.** Add a Personality Trait, Add a Reputation and Edit Confidence, then read the review of every step. The step's list shows the Personality Traits and Reputations: choose one to Edit or Delete it. A character other than a magus has the **Pre-play Aging** section here, with **Longevity Ritual…** and, when older than 35, **Roll pre-play aging**. With the Grogs book in play, a grog can Use the Grogs Aging Chart instead (see [The Grogs Aging Chart](help:creation-worksheet-aging-chart)). With entered dice allowed, either can take the dice you roll at the table (see [Pre-play aging's dice](help:creation-worksheet-aging-dice)).
 
 On these xp steps the Abilities are one table: each Ability with the xp earlier steps gave it, a box for this step's xp, the score as it is and as it would be, and its Specialty. Type in the boxes, watch the budget bars, then Save keeps every row at once; Undo changes drops what was typed, and Add an Ability… adds a row. A magus's Apprenticeship and years past Gauntlet put the Arts above it in a grid of three groups (the Techniques, the first five Forms, the last five), each Art with its box and Score, and on the years past Gauntlet what it had Before; the same Save keeps the Arts, Abilities and spells.
+
+### Give an older magus a Longevity Ritual
+<!-- help: guide-creation-longevity -->
+
+A magus who starts the saga old usually has one already.
+
+1. On **Years past Gauntlet**, set the years and working conditions with Years and conditions, and type the Arts and Magic Theory they had when they made it.
+2. Under **Pre-play Aging**, click **Longevity Ritual…**. Check the Lab Total, or type the bonus you agreed with the storyguide, and set the age it was made.
+3. Click **Roll pre-play aging**. The years from that age are rolled under the ritual.
+4. If a Crisis ends the ritual, the rolling stops. Choose **Renew the ritual** or **Carry on without it**, then click **Roll pre-play aging** again for the remaining years.
+
+See [Longevity Ritual before play](help:creation-worksheet-longevity).
 
 ### Marks: rule broken, not done yet, advice
 <!-- help: guide-creation-marks -->

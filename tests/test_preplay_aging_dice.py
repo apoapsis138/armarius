@@ -19,7 +19,14 @@ from typing import Any
 import pytest
 
 from ars_magica_manager import entered_dice, table_rolls
-from ars_magica_manager.commands import CANCELLED, Finished, Form, Question, drive
+from ars_magica_manager.commands import (
+    CANCELLED,
+    Finished,
+    Form,
+    Question,
+    Then,
+    drive,
+)
 from ars_magica_manager.entered_dice import ALLOWED, ENTER, EVERY_DIE, WhoRolls
 from ars_magica_manager.forms import season_dice
 from ars_magica_manager.forms import worksheet as wf
@@ -108,6 +115,30 @@ def test_i_ll_roll_it_opens_one_table_a_row_a_year() -> None:
         f"Paul's aging roll at {age}: stress die" for age in (35, 36, 37)
     ]
     assert season_dice.SET_ALL in [f.key for f in table.fields()]
+
+
+def test_typed_dice_reach_the_offer_after_a_crisis() -> None:
+    """A 9 on every die: a ritual of 1 ends in a Crisis at 41."""
+    saga = _saga(45)
+    _paul(saga).aging.longevity_modifier = 1
+    out = _entered(saga, wf.roll_pre_play_aging(saga, _paul(saga)), 9)
+    assert isinstance(out, Then)
+    assert _paul(saga).creation_conditions.aged_to == 41
+    assert out.step.title == "Longevity Ritual"
+    out.step.apply({})
+    assert _paul(saga).aging.longevity_modifier == 1
+
+
+def test_an_offer_keeps_the_note_on_faces_gone_astray() -> None:
+    saga = _saga(45)
+    _paul(saga).aging.longevity_modifier = 1
+    table = _table(wf.roll_pre_play_aging(saga, _paul(saga)))
+    _paul(saga).creation_conditions.aged_to = 35
+    out = table.apply(_faces(table, 9))
+    while isinstance(out, Form):
+        out = out.apply(_faces(out, 9))
+    assert isinstance(out, Then)
+    assert "in the Diary" in out.told[-1]
 
 
 def test_entered_years_are_marked_in_the_result_and_the_diary() -> None:

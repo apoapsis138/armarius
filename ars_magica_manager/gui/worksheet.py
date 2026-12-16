@@ -137,11 +137,12 @@ class WorksheetPage(QWidget):
             shown.append(slot)
         own = self._own_buttons(step, panel)
         typed = isinstance(record, Character) and step.key in ws.TABLE_STEPS
+        table_parts: list[QWidget] = [] if panel.table_title else shown
         if typed:
             assert isinstance(record, Character)
             # Under the meters, in the step's own section (as A4 drew it);
             # the budget lines move with the typing, as the meters do.
-            shown.append(
+            table_parts.append(
                 AbilitiesTable(
                     saga,
                     record,
@@ -174,6 +175,9 @@ class WorksheetPage(QWidget):
             if step_list is not None
             else section(step.title, p, *shown, buttons=own)
         ]
+        if typed and panel.table_title:
+            parts.extend(self._grouped(panel))
+            parts.append(section(panel.table_title, p, *table_parts))
         if step.key == "virtues_flaws" and isinstance(record, Character):
             # One row chosen across both tables: choosing a Virtue takes the
             # choice from the Flaws, so Edit never acts on a row the
@@ -202,6 +206,8 @@ class WorksheetPage(QWidget):
                         else hint_line("No experience spent yet.", p),
                     )
                 )
+        if not (typed and panel.table_title):
+            parts.extend(self._grouped(panel))
         found = rules.checks(saga, record, step.key)
         parts.append(section("Creation Checks", p, book_text(ws.check_lines(found), p)))
         return scrolling_page(p, *parts)
@@ -294,21 +300,44 @@ class WorksheetPage(QWidget):
                 )
         return section(title, p, table, buttons=buttons)
 
+    def _action_button(self, action: ws.Action) -> QPushButton:
+        return set_anchor(
+            edit_button(
+                action.label,
+                self.p,
+                lambda start=action.start: self.run(start()),
+                "edit",
+            ),
+            action.anchor,
+        )
+
+    def _grouped(self, panel: ws.Panel) -> list[QWidget]:
+        """The step's titled sections of grouped buttons, each with the
+        panel's line."""
+        saga, record, p = self.saga, self.record, self.p
+        groups: dict[str, list[QPushButton]] = {}
+        for action in panel.actions(saga, record):
+            if action.group:
+                button = self._action_button(action)
+                groups.setdefault(action.group, []).append(button)
+        return [
+            section(
+                title,
+                p,
+                hint_line(panel.group_hint(saga, record), p),
+                buttons=buttons,
+            )
+            for title, buttons in groups.items()
+        ]
+
     def _own_buttons(self, step: rules.Step, panel: ws.Panel) -> list[QPushButton]:
-        """The step's own buttons (its panel's actions; Move to In Play on
-        the last step), drawn as a section's are."""
+        """The step's own buttons (its panel's ungrouped actions; Move to In
+        Play on the last step), drawn as a section's are."""
         saga, record, p = self.saga, self.record, self.p
         buttons = [
-            set_anchor(
-                edit_button(
-                    action.label,
-                    p,
-                    lambda start=action.start: self.run(start()),
-                    "edit",
-                ),
-                action.anchor,
-            )
+            self._action_button(action)
             for action in panel.actions(saga, record)
+            if not action.group
         ]
         if step is self.steps[-1]:
             buttons.append(
