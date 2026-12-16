@@ -49,4 +49,4 @@ def test_codeql_scans_python_with_pinned_actions() -> None:
 def test_codeql_reports_quality_and_skips_the_tests() -> None:
     text = (WORKFLOWS / "codeql.yml").read_text(encoding="utf-8")
     assert "queries: security-and-quality" in text
-    assert re.search(r"paths-ignore:\s*\n\s*- tests\n", text)
+    assert re.search(r"config: \|\s*\n\s*paths-ignore:\s*\n\s*- \"?tests/?\"?\s", text)

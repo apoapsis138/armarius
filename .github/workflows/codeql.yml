@@ -3,9 +3,9 @@
 # and quality ones (unused imports, unreachable code), and files what it
 # finds under the Security tab's code scanning alerts. It runs on every
 # pull request to main, on each push to main, and once a week so new
-# queries reach code that hasn't changed. It reports; it doesn't
-# gate a merge. Dependabot's pull requests get a read-only token unless a
-# job asks for more, which is why `security-events: write` is spelled out.
+# queries reach code that hasn't changed. It reports; it doesn't gate a
+# merge. Dependabot's pull requests get a read-only token unless a job asks
+# for more, which is why `security-events: write` is spelled out.
 name: CodeQL
 
 on:
