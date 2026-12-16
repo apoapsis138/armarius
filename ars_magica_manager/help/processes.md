@@ -1009,6 +1009,13 @@ Saving sets the bonus, the maker and the age of the ritual they have. Change the
 
 **The app's assumption.** The ritual's Warping is counted once a year from the age it was made, however many aging rolls that year holds, and one more with Susceptibility to Warping (DE p. 146). A Crisis during pre-play aging ends the ritual, as it does in play (DE p. 392).
 
+**When a Crisis ends it.** **Roll pre-play aging** stops after that year, and with years still to roll asks:
+
+- **Renew the ritual** gives it again at the same bonus from the next year. It costs no points or lab season (DE p. 261). For a companion or grog, this stands for their magus performing it again (DE p. 262).
+- **Carry on without it**, or closing the question, changes nothing. You can still give a new one with **Longevity Ritual…**.
+
+Either way, click **Roll pre-play aging** again for the remaining years. Dice you typed for later years aren't used.
+
 ### The Grogs Aging Chart
 <!-- help: creation-worksheet-aging-chart -->
 

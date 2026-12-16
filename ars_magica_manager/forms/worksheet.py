@@ -33,6 +33,7 @@ from ..commands import (
     Picked,
     PickerKind,
     Refuse,
+    Then,
     not_offered,
     notes,
 )
@@ -1218,6 +1219,17 @@ def pre_play_aging_form(
     """Roll pre-play aging, drawing from `source`: a roll each year still
     to make, each written in the Diary."""
     due = magus.aging_due(saga, character)
+
+    def apply(_values: dict[str, Any]) -> list[str] | Then:
+        ritual = character.aging.longevity_modifier
+        said = creation.pre_play_aging(saga, character, source)
+        if ritual and not character.aging.longevity_modifier:
+            offer = _renewal_offer(saga, character, ritual, said)
+            if offer is not None:
+                return Then(offer, told=tuple(notes("; ".join(said))))
+        # The rolls may have been made elsewhere while the dice were typed.
+        return notes("; ".join(said) or NO_AGING)
+
     return Form(
         "Roll pre-play aging",
         lambda: [
@@ -1230,12 +1242,44 @@ def pre_play_aging_form(
                 "in the Diary and can't be undone.",
             )
         ],
-        # The rolls may have been made elsewhere while the dice were typed.
-        lambda _values: notes(
-            "; ".join(creation.pre_play_aging(saga, character, source)) or NO_AGING
-        ),
+        apply,
         save_label="Roll",
         help_id="creation-worksheet-aging-dice",
+    )
+
+
+def _renewal_offer(
+    saga: Saga, character: Character, ritual: int, said: list[str]
+) -> Form | None:
+    """After a Crisis ended a ritual of bonus `ritual` in pre-play aging:
+    renew it for the years still to roll (DE p. 261, no points or season),
+    or carry on without it. None with no year left."""
+    years = magus.age(saga, character)
+    born = character.background.year_born
+    aged_to = character.creation_conditions.aged_to
+    if years is None or born is None or aged_to is None:
+        return None
+    if not magus.aging_due(saga, character):
+        return None
+    left = years - aged_to - 1
+    text = "\n".join(escape(line) for line in said) + (
+        f"\n\n{escape(character.name)}'s Longevity Ritual ended in that Crisis. "
+        f"{left} {'year is' if left == 1 else 'years are'} still to roll."
+        f"\n\nRenew it at the same bonus (+{ritual}) from the next year, at no "
+        "cost, or carry on without it. Then click Roll pre-play aging again."
+    )
+
+    def renew(_values: dict[str, Any]) -> None:
+        character.aging.longevity_modifier = ritual
+        character.aging.longevity_year = born + aged_to + 1
+
+    return Form(
+        "Longevity Ritual",
+        lambda: [DialogField("_crisis", "", "info", text)],
+        renew,
+        save_label="Renew the ritual",
+        cancel_label="Carry on without it",
+        help_id="creation-worksheet-longevity",
     )
 
 

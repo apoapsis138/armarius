@@ -31,6 +31,7 @@ from typing import Any
 
 from .. import entered_dice, seasons, world_turns
 from ..commands import Answer, Confirm, Form
+from ..commands import Then as FollowOn
 from ..form_spec import DialogField, shown
 from ..markup import escape
 from ..models import Saga, SeasonPlan
@@ -389,6 +390,8 @@ def tabled(words: Words) -> Callable[[Tabled], Any]:
             note = astray_note(rng, words) if thrown else ""
             if note and isinstance(result, list):
                 return [*result, note.strip()]
+            if note and isinstance(result, FollowOn):
+                return result.telling(escape(note.strip()))
             return result
 
         return entering(roll.trial, played, roll.source, every=roll.every, words=words)

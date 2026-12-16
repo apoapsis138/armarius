@@ -253,6 +253,7 @@ A magus who starts the saga old usually has one already.
 1. On **Years past Gauntlet**, set the years and working conditions with Years and conditions, and type the Arts and Magic Theory they had when they made it.
 2. Under **Pre-play Aging**, click **Longevity Ritual…**. Check the Lab Total, or type the bonus you agreed with the storyguide, and set the age it was made.
 3. Click **Roll pre-play aging**. The years from that age are rolled under the ritual.
+4. If a Crisis ends the ritual, the rolling stops. Choose **Renew the ritual** or **Carry on without it**, then click **Roll pre-play aging** again for the remaining years.
 
 See [Longevity Ritual before play](help:creation-worksheet-longevity).
 
