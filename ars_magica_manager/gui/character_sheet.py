@@ -115,6 +115,7 @@ from ..forms import world as world_forms
 from ..markup import escape, plural
 from ..models import (
     CHARGED,
+    IN_HEARTBEAST,
     LINE,
     Agent,
     Character,
@@ -132,6 +133,7 @@ from ..rules import bjornaer as bj
 from ..rules import characteristics as characteristic_rules
 from ..rules import conditions, enchantment, faiths, hybrid_magic, library
 from ..rules import criamon as criamon_rules
+from ..rules.casting import shape_penalty
 from ..sections import (
     AGENTS_SECTION,
     CANON_SECTION,
@@ -178,6 +180,7 @@ from .figures import (
     trait_list,
 )
 from .filter_bar import FilterBar, page_list_bar
+from .heartbeast_banner import InShapeBanner, TakeShapeBanner
 from .manage import RecordControls
 from .markup_html import plain, to_html
 from .medallions import Medallion
@@ -847,20 +850,24 @@ class CharacterSheet(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)
+        # In heartbeast shape the cards show the shape's numbers, so they
+        # can't be typed into.
+        shaped = bj.in_shape(character)
         #: Laid out over the Codex's columns, and kept over them.
         self.header = SheetHeader(
             self._portrait(),
             self._header(),
             self._characteristics_side(),
             cards_for(
-                lambda: self.character.characteristics,
+                lambda: bj.as_played(self.character).characteristics,
                 palette,
                 self._inspect_characteristic,
                 # An animal grog has Cunning, not Intelligence.
                 characteristic_rules.captions(bool(character.animal)),
-                saved_on(saga, character, lambda: self.header, run),
-                self._typed_characteristic,
+                None if shaped else saved_on(saga, character, lambda: self.header, run),
+                None if shaped else self._typed_characteristic,
                 self._characteristic_roll(),
+                self._shape_banner if shaped else None,
             ),
             self.title,
         )
@@ -942,7 +949,7 @@ class CharacterSheet(QWidget):
         self.inspect(
             *characteristic_rules.inspected(
                 name,
-                getattr(c.characteristics, name),
+                getattr(bj.as_played(c).characteristics, name),
                 cunning=bool(c.animal),
                 aging_points=c.aging.aging_points.get(name, 0),
                 lowered_by_aging=not aging_rules.unaging(c),
@@ -1496,7 +1503,8 @@ class CharacterSheet(QWidget):
             self.run(heartbeast_forms.heartbeast_form(saga, c))
 
         beast = heartbeast_forms.view(c)
-        edits: dict[str, Callable[[], None]] = {}
+        buttons: list[QWidget] = []
+        below: list[QWidget] = []
         if beast is None:
             if seat.read_only():
                 return []
@@ -1511,8 +1519,47 @@ class CharacterSheet(QWidget):
             card = ClickableCard(p, pad=12)
             card_title(card, beast.species, beast.card_line, p, None)
             card.clicked = partial(self._show_heartbeast, beast)
-            edits["Edit"] = edit
-        return [section("Heartbeast", p, card_grid([card], 2), edits=edits)]
+            buttons = self._shape_buttons()
+            buttons.append(changing_button("Edit", p, edit))
+            if not bj.in_shape(c) and not seat.read_only():
+                take = heartbeast_forms.switch_shape(c, IN_HEARTBEAST)
+                banner = TakeShapeBanner(p, partial(self.run, take))
+                # The card's own track, so the two share their edges.
+                below = [card_grid([banner], 2)]
+        return [section("Heartbeast", p, card_grid([card], 2), *below, buttons=buttons)]
+
+    def _shape_buttons(self) -> list[QWidget]:
+        """Return (in the animal's shape) and Roll to change (where the
+        page offers a roll)."""
+        saga, c, p = self.saga, self.character, self.p
+        buttons: list[QWidget] = []
+        if bj.in_shape(c):
+            back = heartbeast_forms.switch_shape(c, "")
+            buttons.append(
+                changing_button("Return", p, partial(self.run, back), "familiar")
+            )
+        if self._characteristic_roll() is not None:
+            buttons.append(
+                edit_button(
+                    "Roll to change",
+                    p,
+                    lambda: self.run(heartbeast_forms.change_roll(saga, c)),
+                    "d10",
+                )
+            )
+        return buttons
+
+    def _shape_banner(self) -> QWidget:
+        magus = self.character
+        assert magus.heartbeast is not None
+        # Return at the banner's very end, where the heading leads with it.
+        buttons = self._shape_buttons()[::-1]
+        return InShapeBanner(
+            magus.heartbeast.species,
+            shape_penalty(magus),
+            self.p,
+            buttons,
+        )
 
     def _show_heartbeast(self, beast: heartbeast_forms.Heartbeast) -> None:
         p = self.p

@@ -63,6 +63,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
 from ..models import (
+    IN_HEARTBEAST,
+    PLAYED_AS_HEARTBEAST,
     Ability,
     Character,
     Characteristics,
@@ -72,13 +74,14 @@ from ..models import (
     Spell,
     SpellDesign,
 )
-from . import lab_virtues
+from . import effects, lab_virtues
 from .breakdown import Breakdown, Line
 from .languages import is_language
 from .rounding import round_up
 from .scores import (
     ability_lines,
     best_prerequisite,
+    character_source,
     effective_ability,
     limit_ability,
     prerequisite_level,
@@ -389,6 +392,54 @@ def heartbeast_figures(magus: Character) -> HeartbeastFigures | None:
             f"{species} Nature", round_up(heartbeast_level(magus) / 2)
         ),
     )
+
+
+def as_played(magus: Character) -> Character:
+    """`magus` itself, or in heartbeast shape a copy to play from: the
+    combined Characteristics, the animal's Size, the shape's Abilities, the
+    animal's Virtues, Flaws and Personality Trait added to the magus's, and
+    no carried gear (DE p. 441). Do not save the copy."""
+    if magus.shape != IN_HEARTBEAST or not heartbeast_level(magus):
+        return magus
+    figures = heartbeast_figures(magus)
+    animal = magus.heartbeast
+    if figures is None or animal is None:
+        return magus
+    own = {v.vf_id for v in magus.virtues_flaws}
+    virtues = [
+        *magus.virtues_flaws,
+        *(v for v in animal.virtues_flaws if v.vf_id not in own),
+    ]
+    # derived.size adds Size Virtues back; it must come out at the printed Size.
+    sized = effects.collect([character_source(virtues)], "size")
+    abilities = {a.name: a for a in figures.abilities}
+    for ability in figures.carried:
+        if ability.name not in abilities or ability.xp > abilities[ability.name].xp:
+            abilities[ability.name] = ability
+    return replace(
+        magus,
+        shape=PLAYED_AS_HEARTBEAST,
+        characteristics=figures.characteristics,
+        abilities=list(abilities.values()),
+        virtues_flaws=virtues,
+        background=replace(
+            magus.background,
+            size=animal.size - int(effects.amount_total(sized)),
+        ),
+        inventory=[],
+        personality_traits=[*magus.personality_traits, figures.personality],
+    )
+
+
+def in_shape(magus: Character) -> bool:
+    """Whether play reads the magus in heartbeast shape."""
+    return as_played(magus) is not magus
+
+
+def own_shape(magus: Character) -> Character:
+    """The magus in their own shape, for seasons and lab work, which the
+    shape held in play doesn't touch."""
+    return replace(magus, shape="") if magus.shape else magus
 
 
 # -- The Inner Mysteries (pp. 28-32) ------------------------------------------------

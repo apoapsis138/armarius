@@ -46,8 +46,8 @@ from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Character, Saga
 from ..models.definitions import ROLL_CHARACTERISTICS
+from ..rules import bjornaer, realms, scores, turbulence
 from ..rules import characteristics as characteristic_rules
-from ..rules import realms, scores, turbulence
 from . import free_roll
 
 HELP_ID = "sheet-roll"
@@ -168,6 +168,7 @@ def roll_form(
     session = chronicle.under_way(saga)
     if session is None:
         return Refuse("Roll", "No Session is under way.")
+    character = bjornaer.as_played(character)
     who = chronicle.here()
     table = host_table.here(saga, session, who)
     book = table.held()

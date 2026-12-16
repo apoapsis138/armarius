@@ -451,7 +451,8 @@ class CharacteristicCards(QWidget):
     else (let_go). With an `edit`, a card can be edited in place
     (CharacteristicCard), the finished edit told to `edit` and the score
     being typed to `typed`, if given (it may show it in the inspector).
-    With a `roll`, the chosen card's d10 (or R) rolls its Characteristic."""
+    With a `roll`, the chosen card's d10 (or R) rolls its Characteristic.
+    A `banner` lies across the cards' track, above them."""
 
     def __init__(
         self,
@@ -463,6 +464,7 @@ class CharacteristicCards(QWidget):
         edit: Edit | None = None,
         typed: Typed | None = None,
         roll: Roll | None = None,
+        banner: QWidget | None = None,
     ) -> None:
         super().__init__()
         self.chooser = Chooser()
@@ -501,7 +503,9 @@ class CharacteristicCards(QWidget):
             )
             card.clicked = partial(self._inspect, inspect, name)
             self.cards[name] = card
-            grid.addWidget(card, at // per_row, at % per_row)
+            grid.addWidget(card, at // per_row + (banner is not None), at % per_row)
+        if banner is not None:
+            grid.addWidget(banner, 0, 0, 1, per_row)
         for column in range(per_row):
             grid.setColumnStretch(column, 1)
         choose_cards(list(self.cards.values()), self.chooser)
@@ -980,6 +984,7 @@ def cards_for(
     edit: Edit | None = None,
     typed: Typed | None = None,
     roll: Roll | None = None,
+    banner: Callable[[], QWidget] | None = None,
 ) -> CardsFor:
     """The page's cards in any layout: its Characteristics as they are
     when laid out, with any `captions` (an animal's or a creature's
@@ -1000,6 +1005,7 @@ def cards_for(
         edit,
         typed,
         roll,
+        banner() if banner is not None else None,
     )
 
 
