@@ -498,7 +498,7 @@ The pawns of raw vis kept in the laboratory, one row per Art. You type the
 Art and the pawns. Lab work that pays with the laboratory's vis takes it
 from here when the season is advanced, and extracted vis can be sent here.
 The **Give** button here gives the chosen Art's pawns
-to another laboratory, covenant or magus, and both Diaries record it.
+to another laboratory, covenant or character, and both Diaries record it.
 
 ### Equipment & Stores
 <!-- help: section-lab-items -->

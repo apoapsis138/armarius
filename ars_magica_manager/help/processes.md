@@ -1146,13 +1146,13 @@ A covenant's, laboratory's, character's or familiar's **Manage** chapter has **P
 
 A character prints as a sheet laid out for paper, not a picture of the screen. Their name is set in the title lettering, with a bound edge down the left of each page. Whatever the theme, nothing on the page carries meaning by colour alone.
 
-The **play sheet** is about a page for a companion or grog and two for a magus. The first page has the Characteristics, the Virtues and Flaws by name, Personality Traits and Reputations, the Abilities and Combat & Condition. A magus's second has the Arts, Casting Scores, Raw Vis and the spells, a line each with their Arts and level, Range, Duration and Target, and Casting Total. It leaves off the description, biography, books and diary.
+The **play sheet** is about a page for a companion or grog and two for a magus. The first page has the Characteristics, the Virtues and Flaws by name, Personality Traits and Reputations, the Abilities and Combat & Condition. A magus's second has the Arts, Casting Scores, Raw Vis and the spells, a line each with their Arts and level, Range, Duration and Target, and Casting Total. A companion or grog who carries raw vis has it after Combat & Condition. It leaves off the description, biography, books and diary.
 
 The **full record** has everything, in this order:
 
 1. The Characteristics, Personality Traits and Reputations, the Abilities and Combat & Condition.
 2. Whatever of Combat & Condition didn't fit, then the Virtues and Flaws, each with what it does, in two columns that end level.
-3. For a magus, the Hermetic Background and Wizard's Sigil, then the Arts, Casting Scores, Raw Vis and research goals. This follows on from the Virtues and Flaws, and starts a page of its own when little of the page is left.
+3. For a magus, the Hermetic Background and Wizard's Sigil, then the Arts, Casting Scores, Raw Vis and research goals. This follows on from the Virtues and Flaws, and starts a page of its own when little of the page is left. For anyone else, the raw vis they carry, if any.
 4. From a new page, the description and biography, the familiar in short (its own sheet prints from its own page), books, diary, the player's notes and goals, and the Secrets the copy may hold, each marked revealed or not.
 5. Last, from a new page, the Grimoire: the spells by Form, each with its full description. A spell is never split between pages: one that won't fit starts the next page, and only a spell longer than a whole page runs on, its name marked continued.
 
@@ -1166,7 +1166,7 @@ Nothing else is cut by the page edge:
 - The Abilities are set in two columns by category, and the Arts in three, the Techniques beside the Forms. Each Art and Ability has its symbol beside it.
 - Anything taken more than once (a Virtue, Flaw, Boon or Hook) is printed once with its count, as **Great Intelligence × 2**. The screens still show each one.
 - Combat & Condition follows the published character sheet. It has a box for each Fatigue level and five for each Light, Medium and Heavy Wound, with the current ones ticked. It also has blank lines to pencil in weapons, armor and equipment, with the character's own already filled in.
-- Empty sections are left off, except Raw Vis, which keeps lines to pencil in what is gathered in play.
+- Empty sections are left off, except a magus's Raw Vis, which keeps lines to pencil in what is gathered in play. Anyone else's Raw Vis is printed only while they hold some, with no lines.
 
 Covenants, laboratories and familiars print the same way, as a full record laid out for paper, real text you can search and copy:
 
@@ -1227,7 +1227,7 @@ left to pencil in. See [How to export a sheet as Markdown](help:guide-export-mar
 
 It's a Give button beside the list's Add, Edit and Delete, acting on the row last clicked.
 
-It asks who gets it and, for vis and gear, how many. A book changes owner, and a device changes holder, its epitome going with it. Gear given in part is split, so both keep some. Vis goes to a covenant, a laboratory or a magus. A laboratory takes no gear or silver. A book bound in a codex takes its whole codex, and the form says so.
+It asks who gets it and, for vis and gear, how many. A book changes owner, and a device changes holder, its epitome going with it. Gear given in part is split, so both keep some. Vis goes to a covenant, a laboratory, a magus, or a companion or grog with a Full sheet. A laboratory takes no gear or silver. A book bound in a codex takes its whole codex, and the form says so.
 
 In [the Armarium](help:armarium) and [the Custodia Mirabilium](help:custodia), Give hands any book or device on. That's one already held, as above, or one nobody holds (Unassigned) to its first holder, with only the receiver's Diary recording it.
 

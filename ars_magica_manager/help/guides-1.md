@@ -160,7 +160,7 @@ The [Inventory](help:tab-cov-possessions) chapter holds what the covenant owns. 
 3. **Set each sanctum's Usage.** Every laboratory of the covenant is listed under [Sanctums](help:section-pos-sanctum) automatically. Set only its Usage here.
 4. **Add the vis sources.** Add each on [Vis Sources](help:section-pos-vis_source) with its Art, Season and pawns, and mark it Contested or Dwindling if it is. In its season each year, the harvest goes into the Raw Vis Stores and the Diary. With Harvest vis by hand on in the saga's settings, gather each in its season with [Harvest](help:harvest-vis) instead.
 5. **Settle a contested source.** An unsettled vis source shows a red **!** and gives nothing until a story settles it. Then click it and **Settle**.
-6. **Give vis away.** [Raw Vis Stores](help:section-pos-vis_store) lists the covenant's vis by Art. To hand vis to a laboratory, a magus or another covenant, click the store, then **Give** beside Add, Edit and Delete. Type the **Pawns**, choose **To** and choose Give. Both Diaries record it.
+6. **Give vis away.** [Raw Vis Stores](help:section-pos-vis_store) lists the covenant's vis by Art. To hand vis to a laboratory, a character or another covenant, click the store, then **Give** beside Add, Edit and Delete. Type the **Pawns**, choose **To** and choose Give. Both Diaries record it.
 7. **Use enchanted devices.** [Enchanted Devices](help:section-cov-devices) has **Instill** and **Use Charge** buttons beside Add, Edit and Delete, for the row last clicked.
 
 ### Money

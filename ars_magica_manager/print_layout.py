@@ -1033,22 +1033,32 @@ def _arts_and_casting(
     return blocks
 
 
+def _vis_held(character: Character) -> list[Block]:
+    vis = {art: pawns for art, pawns in character.raw_vis.items() if pawns}
+    if not vis:
+        return []
+    return [
+        Facts(
+            tuple(
+                (art.title(), f"{n} pawn{'' if n == 1 else 's'}")
+                for art, n in vis.items()
+            ),
+            5,
+        )
+    ]
+
+
 def _raw_vis(character: Character, lines: int = 2) -> list[Block]:
     """The magus's raw vis, then lines to pencil in what changes in play
     (`lines` of them alone when there is none yet, else one)."""
-    vis = {art: pawns for art, pawns in character.raw_vis.items() if pawns}
-    blocks: list[Block] = [Heading("Raw Vis", 2)]
-    if vis:
-        blocks.append(
-            Facts(
-                tuple(
-                    (art.title(), f"{n} pawn{'' if n == 1 else 's'}")
-                    for art, n in vis.items()
-                ),
-                5,
-            )
-        )
-    return [*blocks, Blanks(1 if vis else lines)]
+    held = _vis_held(character)
+    return [Heading("Raw Vis", 2), *held, Blanks(1 if held else lines)]
+
+
+def _carried_vis(character: Character) -> list[Block]:
+    # A Line or Sketch sheet has no Inventory to carry it in.
+    held = _vis_held(character) if not cs.has_statblock(character) else []
+    return [Heading("Raw Vis"), *held] if held else []
 
 
 def _hermetic_magic(saga: Saga, character: Character, reader: Viewer) -> list[Block]:
@@ -1360,7 +1370,8 @@ def play_sheet(saga: Saga, character: Character) -> Document:
     """A character's sheet to play from, about one page (two for a magus):
     the Characteristics, Virtues and Flaws by name, traits, Abilities and
     Combat & Condition; for a magus then the Arts, Casting Scores, raw vis
-    and the spells a line each. No story, books or diary."""
+    and the spells a line each; anyone else's raw vis while they hold
+    some. No story, books or diary."""
     subtitle = cs.subtitle(saga, character)
     blocks: list[Block] = [Title(character.name, subtitle), _characteristics(character)]
     blocks += _virtue_flaw_names(saga, character)
@@ -1371,6 +1382,8 @@ def play_sheet(saga: Saga, character: Character) -> Document:
         blocks += [NewPage(soft=True), *_arts_and_casting(saga, character, note=False)]
         blocks += _raw_vis(character, 1)
         blocks += _spell_lines(saga, character)
+    else:
+        blocks += _carried_vis(character)
     return Document(character.name, subtitle, blocks)
 
 
@@ -1383,7 +1396,8 @@ def full_record(
     """A character's whole printed record. Page 1: who they are, their
     Personality Traits, Abilities and Combat & Condition, which runs on to
     the next page with the Virtues and Flaws. For a magus, from a new page,
-    the Hermetic Background and Arts. From a new page their story, books,
+    the Hermetic Background and Arts; for anyone else, the raw vis they
+    carry, if any. From a new page their story, books,
     diary, notes and the Secrets the copy's reader may read; last, from a
     new page, the Grimoire, each spell in full and never split."""
     subtitle = cs.subtitle(saga, character)
@@ -1416,6 +1430,8 @@ def full_record(
     magus = character.type == "magus"
     if magus:
         blocks += _hermetic_magic(saga, character, reader)
+    else:
+        blocks += _carried_vis(character)
     blocks += _story(saga, character, reader)
     if magus:
         blocks += _grimoire(saga, character)

@@ -254,6 +254,21 @@ def test_raw_vis_keeps_lines_to_pencil_in():
     assert _blocks(doc, pl.Blanks)
 
 
+def test_a_companion_prints_raw_vis_only_while_holding_some():
+    saga, character = _leandro()
+    character.type = "companion"
+    character.raw_vis = {"vim": 2}
+    for doc in (pl.character_document(saga, character), _play(saga, character)):
+        assert pl.Heading("Raw Vis") in doc.blocks
+        assert not _blocks(doc, pl.Blanks)
+    character.detail = "Sketch"
+    assert "Raw Vis" not in _headings(pl.character_document(saga, character))
+    character.detail = "Full"
+    character.raw_vis = {"vim": 0}
+    for doc in (pl.character_document(saga, character), _play(saga, character)):
+        assert "Raw Vis" not in _headings(doc)
+
+
 def test_the_familiar_box_is_short_and_points_to_its_own_sheet():
     saga, magus = _leandro()
     saga.familiars.append(Familiar(id="fam", name="Grey", character_id=magus.id))

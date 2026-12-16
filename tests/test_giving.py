@@ -9,6 +9,7 @@ from ars_magica_manager import books as bk
 from ars_magica_manager import giving, vis
 from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.models import Character, EnchantedDevice, Possession
+from ars_magica_manager.models.world import LINE, SKETCH
 
 
 def _answer(form: Form, **chosen):
@@ -75,6 +76,44 @@ def test_a_store_with_no_art_is_not_given_until_it_has_one():
     assert problem == "Choose the store's Art before giving its vis."
 
 
+def test_vis_goes_to_and_from_a_companion_but_never_a_sketch_grog():
+    saga = _saga()
+    magus, companion = saga.characters[0], saga.characters[1]
+    saga.characters.append(
+        Character(id="grog1", name="Tomas", type="grog", detail=SKETCH)
+    )
+    saga.characters.append(Character(id="grog2", name="Bors", type="grog"))
+    companion.raw_vis = {"vim": 3}
+    before = magus.raw_vis.get("vim", 0)
+    form = giving.give(saga, giving.VIS, companion, vis.held(companion)[0])
+    assert isinstance(form, Form)
+    targets = dict(next(f for f in form.fields() if f.key == "to").options or [])
+    assert "character:grog1" not in targets.values()
+    assert "character:grog2" in targets.values()
+    form.apply(_answer(form, count=2, to=f"character:{magus.id}"))
+    assert companion.raw_vis.get("vim") == 1
+    assert magus.raw_vis.get("vim") == before + 2
+    assert companion.diary[-1].name == "Moved 2 pawns of Vim vis to Leandro"
+    assert magus.diary[-1].name == "Received 2 pawns of Vim vis from Hugo"
+
+
+def test_a_companion_takes_vis_from_the_covenant():
+    saga = _saga()
+    covenant = saga.covenants[0]
+    covenant.possessions.append(
+        Possession(id="v1", kind=vis.STORE, name="Vim store", art="Vim", pawns=4)
+    )
+    held = next(h for h in vis.held(covenant) if h.store and h.store.id == "v1")
+    form = giving.give(saga, giving.VIS, covenant, held)
+    assert isinstance(form, Form)
+    targets = dict(next(f for f in form.fields() if f.key == "to").options or [])
+    assert "character:comp1" in targets.values()
+    form.apply(_answer(form, count=3, to="character:comp1"))
+    assert saga.characters[1].raw_vis == {"vim": 3}
+    assert saga.characters[1].diary[-1].name.startswith("Received 3 pawns of Vim vis")
+    assert covenant.diary[-1].name == "Moved 3 pawns of Vim vis to Hugo"
+
+
 def test_a_book_changes_owner_wherever_it_is_listed():
     saga = _saga()
     book = bk.add_book(saga, "On Flames", "Tractatus")
@@ -107,15 +146,37 @@ def test_a_device_and_its_epitome_go_together():
     assert (epitome.owner_kind, epitome.owner_id) == ("laboratory", "lab1")
 
 
-def test_vis_goes_only_to_magi_and_places():
+def test_vis_goes_to_places_and_full_sheet_characters():
     saga = _saga()
     magus = saga.characters[0]
     magus.raw_vis = {"creo": 3}
     held = vis.held(magus)[0]
+    saga.characters.append(Character(id="line1", name="Ulf", type="grog", detail=LINE))
     takers = giving.receivers(saga, giving.VIS, magus)
-    assert saga.characters[1] not in takers
+    assert saga.characters[1] in takers
+    assert saga.characters[2] not in takers
     form = giving.give(saga, giving.VIS, magus, held)
     assert isinstance(form, Form)
     form.apply(_answer(form, count=2, to="laboratory:lab1"))
     assert magus.raw_vis == {"creo": 1}
     assert saga.laboratories[0].raw_vis.get("creo") == 2
+
+
+def test_a_sketch_magus_still_gives_and_takes_vis():
+    saga = _saga()
+    saga.characters.append(
+        Character(
+            id="sk1",
+            name="Ovid",
+            type="magus",
+            detail=SKETCH,
+            raw_vis={"ignem": 2},
+        )
+    )
+    sketch = saga.characters[-1]
+    assert sketch in giving.receivers(saga, giving.VIS, saga.characters[0])
+    held = vis.held(sketch)[0]
+    form = giving.give(saga, giving.VIS, sketch, held)
+    assert isinstance(form, Form)
+    form.apply(_answer(form, count=1, to="laboratory:lab1"))
+    assert sketch.raw_vis == {"ignem": 1}

@@ -661,7 +661,9 @@ Chamberlain, Turb Captain or Autocrat earns the covenant a Loyalty bonus
 of Presence plus the role's Ability, read from the character sheet. As
 with magi,
 **Delete** marks a listed companion as departed, and **Add** brings them
-back.
+back. A departed magus or companion keeps the raw vis on their sheet.
+If the covenant keeps it, **Give** it to the covenant from their
+[Raw Vis](help:section-raw-vis-inventory).
 
 ### Specialists
 <!-- help: section-inh-specialist -->
@@ -1232,7 +1234,7 @@ itself, one of its laboratories or one of its characters. Harvests from
 the Vis Sources land here. No store holds less than none: an older saga
 with one below none opens with it at none.
 **Give**, beside Add, Edit and Delete, sends the pawns of the store last
-clicked to another covenant, laboratory or magus ([Give](help:give)).
+clicked to another covenant, laboratory or character ([Give](help:give)).
 Both sides' Diaries record it.
 
 Tick **Infernal vis** on a store Hell has tainted, from a demon's corpse
