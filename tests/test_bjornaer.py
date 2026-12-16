@@ -16,6 +16,7 @@ from ars_magica_manager import (
     catalog,
     chronicle,
     fights,
+    print_layout,
     traditions,
 )
 from ars_magica_manager.commands import Choose, Form
@@ -855,6 +856,19 @@ def test_the_wolf_s_health_block_sets_the_gear_s_load_aside() -> None:
     assert {f.label: f.value for f in cs.health_facts(magus)}["Encumbrance"] != "0"
 
 
+def test_the_printed_combat_block_reads_the_wolf_throughout() -> None:
+    magus = _shifted()
+    magus.inventory = [
+        Possession("s", name="Sword", kind="weapon"),
+        Possession("c", name="Chain", kind="armor", load=6),
+    ]
+    blocks = print_layout.combat_blocks(magus, play=True)
+    summary = next(b for b in blocks if isinstance(b, print_layout.CombatSummary))
+    weapons = next(b for b in blocks if isinstance(b, print_layout.Weapons))
+    assert (summary.armour, summary.soak, summary.load) == ("", "+5", "0")
+    assert [(r.name, r.attack) for r in weapons.rows if r.name] == [("Teeth", "+12")]
+
+
 def test_a_scene_fight_joins_the_wolf_with_its_teeth() -> None:
     magus = _shifted()
     magus.inventory = [Possession("s", name="Sword", kind="weapon")]
@@ -908,6 +922,29 @@ def test_a_bite_antlers_or_a_kick_is_found_in_the_natural_weapons_table() -> Non
     ]
     found = [w.gear_id for w in bj.as_played(magus).inventory]
     assert found == ["natural_teeth", "natural_large_horns", "natural_hooves"]
+
+
+def test_a_heartbeast_with_no_soak_written_has_no_negative_hide() -> None:
+    magus = _shifted()
+    assert magus.heartbeast is not None
+    magus.heartbeast.soak = 0
+    soak = derived.soak(magus)
+    assert all(line.amount >= 0 for line in soak.lines)
+
+
+def test_a_brawl_specialty_named_as_printed_counts_once() -> None:
+    # DE p. 441: the shape keeps the animal's printed totals; a specialty
+    # naming the attack as the stat block prints it ("bite") is in them.
+    magus = _shifted()
+    magus.characteristics.dexterity = 0
+    assert magus.heartbeast is not None
+    magus.heartbeast.abilities[0].specialty = "bite"
+    magus.heartbeast.attacks = [CreatureAttack("Bite", 2, 11, 9, 0)]
+    played = bj.as_played(magus)
+    [bite] = played.inventory
+    attack = combat.combat_totals(played, bite).attack
+    assert attack is not None
+    assert attack.total == 11
 
 
 def test_primitive_equipment_never_blunts_an_animal_s_own_attack() -> None:

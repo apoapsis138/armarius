@@ -328,10 +328,11 @@ def soak(character: Character) -> Breakdown:
     animal = character.heartbeast
     if character.shape == PLAYED_AS_HEARTBEAST and animal is not None:
         # The stat block prints Soak: what is left once its own Stamina and
-        # Soak Virtues are out is the hide's Protection (DE p. 542).
+        # Soak Virtues are out is the hide's Protection (DE p. 542); a Soak
+        # left blank gives no hide, never a negative one.
         printed = effects.collect([character_source(animal.virtues_flaws)], "soak")
         hide = animal.soak - animal.characteristics.stamina
-        hide -= int(effects.amount_total(printed))
+        hide = max(0, hide - int(effects.amount_total(printed)))
         if hide:
             lines.append(
                 Line("Natural Protection", amount=hide, source=bjornaer.SOURCE)

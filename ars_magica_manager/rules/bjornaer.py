@@ -424,22 +424,25 @@ def _table_entry(name: str) -> catalog.WeaponDef | None:
 def _natural_weapon(attack: CreatureAttack, animal: HeartbeastAnimal) -> Possession:
     beast = animal.characteristics
     found = _table_entry(attack.name)
+    weapon = Possession(
+        attack.id,
+        name=attack.name,
+        kind="weapon",
+        gear_id=None if found is None else found.id,
+    )
     animal_skill = 0
     if found is not None and found.ability:
         brawl = next((a for a in animal.abilities if a.name == found.ability), None)
         if brawl is not None:
             animal_skill = brawl.level + int(
-                _same_word(brawl.specialty or "", found.name)
+                combat.specialty_names(brawl.specialty or "", weapon)
             )
 
     def weapon_only(printed: int | None, *animal_scores: int) -> int | None:
         return None if printed is None else printed - sum(animal_scores)
 
-    return Possession(
-        attack.id,
-        name=attack.name,
-        kind="weapon",
-        gear_id=None if found is None else found.id,
+    return replace(
+        weapon,
         weapon_init=attack.init - beast.quickness,
         weapon_attack=weapon_only(attack.attack, beast.dexterity, animal_skill),
         weapon_defense=weapon_only(attack.defense, beast.quickness, animal_skill) or 0,
