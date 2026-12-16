@@ -1,0 +1,1 @@
+**A Heartbeast section for Bjornaer magi.** Add heartbeast on the House Bjornaer chapter stats up the animal, from the Bestiary or by hand. Its card opens the magus in that shape: Characteristics, Soak, weapons and Abilities. Bind Familiar is no longer offered there (DE pp. 234, 441).
