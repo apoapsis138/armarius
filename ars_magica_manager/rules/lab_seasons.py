@@ -1004,6 +1004,42 @@ def _extract(
     return _extraction(saga, magus, plan, lab_, days)
 
 
+def _difficult_halved(total: lab.LabTotal, subject: Character) -> lab.LabTotal:
+    if not any(vf.vf_id == DIFFICULT_LONGEVITY for vf in subject.virtues_flaws):
+        return total
+    # Halves the whole Lab Total, rounded down (rounding.py).
+    return lab.with_lines(
+        total,
+        halvings=[
+            Line(
+                f"Difficult Longevity Ritual ({subject.name}): halved",
+                multiplier=0.5,
+                source=DIFFICULT_LONGEVITY_SOURCE,
+            ),
+        ],
+    )
+
+
+def longevity_total_at_creation(saga: Saga, magus: Character) -> int:
+    """The magus's Creo Corpus Lab Total for their own ritual before play:
+    no laboratory yet, so the aura and lab quality are the Creation
+    Worksheet's working conditions."""
+    conditions = magus.creation_conditions
+    total = lab.lab_total(
+        saga,
+        magus,
+        "Creo",
+        "Corpus",
+        Laboratory(id="", covenant_id=None, name=""),
+        activity=_TOTAL_ACTIVITY[LONGEVITY],
+    )
+    worked = [
+        Line("Aura", amount=conditions.aura),
+        Line("Lab quality", amount=conditions.lab_quality),
+    ]
+    return int(_difficult_halved(lab.with_lines(total, worked), magus).total)
+
+
 def _longevity(
     saga: Saga,
     magus: Character,
@@ -1052,19 +1088,7 @@ def _longevity(
     extra: list[Line] = []
     if plan.extra_vis:
         extra.append(Line("Extra vis", amount=plan.extra_vis, source=LONGEVITY_SOURCE))
-    total = lab.with_lines(total, extra)
-    if any(vf.vf_id == DIFFICULT_LONGEVITY for vf in subject.virtues_flaws):
-        # Halves the whole Lab Total, rounded down (rounding.py).
-        total = lab.with_lines(
-            total,
-            halvings=[
-                Line(
-                    f"Difficult Longevity Ritual ({subject.name}): halved",
-                    multiplier=0.5,
-                    source=DIFFICULT_LONGEVITY_SOURCE,
-                ),
-            ],
-        )
+    total = _difficult_halved(lab.with_lines(total, extra), subject)
     lab_total = int(total.total)
     if subject is not magus and lab_total < LONGEVITY_FOR_OTHERS:
         return [

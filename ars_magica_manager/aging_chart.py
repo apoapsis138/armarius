@@ -43,16 +43,23 @@ def offered(saga: Saga, character: Character) -> bool:
         and character.animal is None
         and sourcebooks.in_play(BOOK, sourcebooks.saga_books(saga))
         and magus.aging_due(saga, character) > 0
+        and bool(decades(saga, character, "average"))
     )
 
 
-def _span(saga: Saga, character: Character) -> tuple[int, int]:
-    """The ages the pre-play aging rolls still to make cover: (first, end),
-    end not included."""
-    years = character_age(character.background.year_born, saga.current_year) or 0
+def _first_due(character: Character) -> int:
+    """The first age whose pre-play aging is still to make."""
     done = character.creation_conditions.aged_to
-    first = magus.aging_age(character) if done is None else done + 1
-    return first, years
+    return magus.aging_age(character) if done is None else done + 1
+
+
+def _span(saga: Saga, character: Character) -> tuple[int, int]:
+    """The ages the chart covers of the pre-play aging still to make: (first,
+    end), end not included. It starts where aging does, a Longevity Ritual
+    made younger or not."""
+    years = character_age(character.background.year_born, saga.current_year) or 0
+    first = _first_due(character)
+    return max(first, aging_rules.start_age(character)), years
 
 
 def decades(saga: Saga, character: Character, kind: rules.Kind) -> list[rules.Decade]:
@@ -109,6 +116,11 @@ def apply(
     if not found:
         return []
     aging = character.aging
+    # The ritual's years, the ones before the chart's first decade included.
+    ritual_years = sum(
+        aging_rules.ritual_modifier(character, age) > 0
+        for age in range(_first_due(character), found[-1].last + 1)
+    )
     sum_up = rules.total(found, aging.decrepitude_points, take_crises)
     stats = character.characteristics
     scores = {name: getattr(stats, name) for name in aging_rules.CHARACTERISTICS}
@@ -137,6 +149,9 @@ def apply(
         gained = ", ".join(f"{n.title()} {p}" for n, p in applied.gained.items())
         notes.append(f"Aging Points: {gained}.")
     notes += applied.notes
+    for _ in range(ritual_years):
+        if warped := seasons.ritual_warping_year(saga, character):
+            notes.append(warped)
     notes.append(f"Apparent age {apparent}; Decrepitude {aging.decrepitude}.")
     conditions = character.creation_conditions
     conditions.aged_to = found[-1].last

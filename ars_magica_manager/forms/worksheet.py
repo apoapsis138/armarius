@@ -59,7 +59,8 @@ from ..models import (
     VirtueFlawInstance,
     new_instance_id,
 )
-from ..rules import base_covenants, grog_aging, library
+from ..rules import aging as aging_rules
+from ..rules import base_covenants, grog_aging, lab, lab_seasons, library
 from ..rules import creation as rules
 from ..rules import creation_access as access
 from ..rules import creation_character as cc
@@ -78,6 +79,7 @@ from . import creation as creation_forms
 from . import leave_tradition, season_dice
 from . import spell as spell_forms
 from . import virtue as virtue_forms
+from .character import drop_old_ritual
 from .familiar import ability_choices, parameter_fields
 
 Record = Character | Covenant | Laboratory
@@ -1028,6 +1030,109 @@ def gauntlet_conditions(character: Character) -> Form:
         lambda: gauntlet_conditions_fields(conditions),
         apply,
         validate=gauntlet_conditions_problem,
+    )
+
+
+def _earliest_ritual_age(character: Character, age: int) -> int:
+    """A magus makes their own ritual, so from Gauntlet on."""
+    if character.type != "magus":
+        return 0
+    return min(magus.gauntlet_age(character), age)
+
+
+def longevity_ritual_fields(saga: Saga, character: Character) -> list[DialogField]:
+    """A magus's ritual is their own work, from a Lab Total or an agreed
+    bonus; anyone else's is a magus's, so only the bonus, the maker and the age."""
+    aging = character.aging
+    born = character.background.year_born or saga.current_year
+    age = cc.age(saga, character) or 0
+    earliest = _earliest_ritual_age(character, age)
+    made = (
+        max(earliest, min(aging_rules.start_age(character), age))
+        if aging.longevity_year is None
+        else aging.longevity_year - born
+    )
+    age_field = DialogField("age", "Age when made", "int", made)
+    if character.type != "magus":
+        return [
+            DialogField(
+                "bonus",
+                "Bonus",
+                "int",
+                aging.longevity_modifier,
+                hint=f"The bonus of the ritual a magus made for {character.name}.",
+            ),
+            DialogField("by", "Made by", "text", aging.longevity_by),
+            age_field,
+        ]
+    return [
+        DialogField(
+            "total",
+            "Creo Corpus Lab Total",
+            "optint",
+            lab_seasons.longevity_total_at_creation(saga, character),
+            hint="Yours for this work. The bonus is 1 for every 5 points or "
+            "fraction (DE p. 261).",
+        ),
+        DialogField(
+            "bonus",
+            "Bonus",
+            "optint",
+            aging.longevity_modifier or None,
+            hint="Or type the bonus agreed with the storyguide; blank works it "
+            "out from the Lab Total.",
+        ),
+        age_field,
+        DialogField(
+            "lab_season",
+            "Counts as one of my lab seasons",
+            "check",
+            not aging.longevity_modifier,
+            hint="Costs 10 of your points past Gauntlet. No vis is tracked.",
+        ),
+    ]
+
+
+def longevity_ritual(saga: Saga, character: Character) -> Command:
+    """Give a Longevity Ritual before play, so the pre-play aging rolls are
+    made under it from the age it was made (DE pp. 261, 391)."""
+    age = cc.age(saga, character)
+    born = character.background.year_born
+    if age is None or born is None:
+        return Refuse("Longevity Ritual", f"Set {character.name}'s Year Born first.")
+    is_magus = character.type == "magus"
+    earliest = _earliest_ritual_age(character, age)
+    # The Lab Total the form opened on: another one means work the bonus out again.
+    opened = lab_seasons.longevity_total_at_creation(saga, character) if is_magus else 0
+
+    def validate(values: dict[str, Any]) -> str | None:
+        if (values.get("total") or 0) < 0 or (values["bonus"] or 0) < 0:
+            return "The Lab Total and the bonus can't be negative."
+        if not earliest <= values["age"] <= age:
+            return f"The age it was made must be from {earliest} to {age}."
+        return None
+
+    def apply(values: dict[str, Any]) -> None:
+        bonus = values["bonus"]
+        total = values.get("total")
+        kept = bonus == (character.aging.longevity_modifier or None)
+        if bonus is None or (kept and total != opened):
+            bonus = lab.longevity_modifier(total) if total else 0
+        aging = character.aging
+        drop_old_ritual(character, {"longevity_modifier": bonus})
+        aging.longevity_modifier = bonus
+        aging.longevity_year = born + values["age"] if bonus else None
+        by = character.name if is_magus else values["by"]
+        aging.longevity_by = by if bonus else ""
+        if bonus and values.get("lab_season"):
+            character.creation_conditions.lab_seasons += 1
+
+    return Form(
+        "Longevity Ritual",
+        lambda: longevity_ritual_fields(saga, character),
+        apply,
+        validate=validate,
+        help_id="creation-worksheet-longevity",
     )
 
 
