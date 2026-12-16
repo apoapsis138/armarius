@@ -14,15 +14,19 @@ from ars_magica_manager.forms import land_seasons, more
 from ars_magica_manager.forms import land_shaping as land_forms
 from ars_magica_manager.forms import menu as menu_forms
 from ars_magica_manager.models import (
+    IN_HEARTBEAST,
     LAND_KIND,
+    Ability,
     ArtScore,
     Character,
     Characteristics,
     Covenant,
+    HeartbeastAnimal,
     LandProject,
     Progress,
     Saga,
     SeasonPlan,
+    VirtueFlawInstance,
 )
 from ars_magica_manager.models.land_shaping import (
     BASE_METAL,
@@ -32,11 +36,12 @@ from ars_magica_manager.models.land_shaping import (
     SQUARE,
     STONE_FILL,
 )
+from ars_magica_manager.rules import bjornaer as bj
 from ars_magica_manager.rules import land_shaping as ls
 from ars_magica_manager.rules import rituals
 from ars_magica_manager.rules.season_work import base as season_base
 from ars_magica_manager.rules.season_work import land_shaping as lw
-from ars_magica_manager.rules.xp import art_xp
+from ars_magica_manager.rules.xp import ability_xp, art_xp
 from ars_magica_manager.seasons import lab_apply
 
 MILE = ls.PACES_PER_MILE
@@ -426,6 +431,19 @@ def test_later_rituals_find_the_magus_rested_but_still_wounded() -> None:
     saga = _saga(magus, LandProject("i", "Insula", grassland=False))
     work = _season(saga, magus, _Dice(7, 6))
     assert "): 30, cast" in work.notes[1]
+
+
+def test_a_magus_left_in_heartbeast_shape_casts_the_season_in_their_own() -> None:
+    # 10 + 10 + 2 + 3 + 7 = 32 against 30; the heartbeast's shape, -15
+    # for no words or gestures, doesn't reach seasons (DE p. 234).
+    magus = _magus(creo=10, terram=10)
+    magus.virtues_flaws = [VirtueFlawInstance(bj.HEARTBEAST)]
+    magus.abilities = [Ability(bj.ABILITY, xp=ability_xp(4))]
+    magus.heartbeast = HeartbeastAnimal(species="Wolf", size=-1)
+    magus.shape = IN_HEARTBEAST
+    saga = _saga(magus, LandProject("i", "Insula", grassland=False))
+    work = _season(saga, magus, _Dice(7))
+    assert "): 32, cast" in work.notes[0]
 
 
 def test_a_failed_ritual_still_costs_its_fatigue() -> None:

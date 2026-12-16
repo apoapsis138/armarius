@@ -303,6 +303,26 @@ it all back (DE pp. 37, 234). The book doesn't say whether the two help a
 ritual; the app reads that they do. Seasons, lab work and aging take no notice of
 the shape.
 
+#### Fighting in the shape
+
+In the shape, the magus fights with the animal's natural weapons: its
+claws, teeth or hooves use Brawl, as the Natural Weapons Table has them
+(HoH:MC p. 43). The Inventory chapter shows them under **Natural Weapons**,
+with the shape's totals, and marks Personal Gear as unavailable in that form:
+an animal carries no sword or armor. A fight, the cast sheet and certamen read
+the shape's Characteristics, Size, Abilities and weapons the same way. Wounds
+taken in the shape stay at the same severity after the change back (DE
+p. 441). The shape's Encumbrance, walking pace, Soak and wound penalties on
+the sheet are the animal's too.
+
+Each attack starts from the totals printed for the animal and is worked out
+again with the shape's own Characteristics and Brawl. The book doesn't match
+stat-block names to the table, so the app reads a Bite, Fangs or Beak as
+Teeth, a Kick as Hooves and Antlers as Large Horns/Antlers. An attack the table
+has no entry for, such as a tail lash, keeps its printed totals and uses no
+Ability. An animal with no attacks at all can still dodge. Natural weapons
+never count as costly gear, so Primitive Equipment takes nothing off them.
+
 **Roll to change** rolls Stamina + Heartbeast, which the book calls for only
 when something tries to stop the change, such as a shapechanging spell or an
 Aegis; 3 + the magnitude is its suggested Ease Factor (DE pp. 233-234). The

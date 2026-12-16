@@ -25,7 +25,7 @@ from . import catalog, sessions
 from .arts import FORMS
 from .markup import escape
 from .models import Character, Saga
-from .rules import combat, derived, penetration, realms, study
+from .rules import bjornaer, combat, derived, penetration, realms, study
 from .rules.fight import bare_hands
 
 #: The figures' column titles, in order.
@@ -52,9 +52,10 @@ def _signed(n: int) -> str:
 
 
 def _weapon(character: Character) -> tuple[str, combat.CombatTotals]:
-    weapons = [i for i in character.inventory if i.kind == "weapon"]
+    played = bjornaer.as_played(character)
+    weapons = [i for i in played.inventory if i.kind == "weapon"]
     weapon = weapons[0] if weapons else bare_hands()
-    return combat.row_label(weapon), combat.combat_totals(character, weapon)
+    return combat.row_label(weapon), combat.combat_totals(played, weapon)
 
 
 def _resistance(saga: Saga, character: Character, aura_of: AuraOf) -> str:

@@ -4,6 +4,7 @@ import pytest
 from gui_steps import answering, open_chapter, section_buttons
 from PySide6.QtWidgets import (
     QAbstractButton,
+    QAbstractItemView,
     QApplication,
     QComboBox,
     QLabel,
@@ -178,6 +179,29 @@ def test_take_heartbeast_form_from_the_banner_then_return(app: object) -> None:
     assert storage.load_saga("heartbeast").characters[0].shape == ""
     assert not _named(page, "In Wolf Shape, casting at −15")
     assert page.header.cards_widget().cards["quickness"].score == human
+
+
+def test_in_wolf_form_the_inventory_shows_its_teeth_and_sets_gear_aside(
+    app: object,
+) -> None:
+    window = _with_wolf()
+    open_chapter(_page(window), "Inventory")
+    assert "Natural Weapons" not in _words(_page(window))
+    [take] = _named(_page(window), "Take Heartbeast Form")
+    assert isinstance(take, QAbstractButton)
+
+    take.click()
+
+    open_chapter(_page(window), "Inventory")
+    words = _words(_page(window))
+    assert "Natural Weapons · Wolf shape" in words
+    cells = [
+        view.model().index(row, 0).data()
+        for view in _page(window).findChildren(QAbstractItemView)
+        for row in range(view.model().rowCount())
+    ]
+    assert "Teeth" in cells
+    assert "Personal Gear (0) · Unavailable in Wolf form" in words
 
 
 def test_roll_to_change_rolls_stamina_and_heartbeast(app: object) -> None:
