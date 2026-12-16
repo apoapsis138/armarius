@@ -2,20 +2,37 @@ from __future__ import annotations
 
 import pytest
 from gui_steps import answering, open_chapter, section_buttons
-from PySide6.QtWidgets import QApplication, QLabel, QWidget
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QAbstractItemView,
+    QApplication,
+    QComboBox,
+    QLabel,
+    QWidget,
+)
 
-from ars_magica_manager import seat, storage, traditions
+from ars_magica_manager import (
+    chronicle,
+    seat,
+    storage,
+    traditions,
+    viewing,
+    virtual_tabletop,
+)
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
+from ars_magica_manager.gui.forms import FieldsDialog
 from ars_magica_manager.gui.menus import NewCard
 from ars_magica_manager.gui.widgets import ClickableCard
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import (
+    IN_HEARTBEAST,
     Ability,
     Character,
     Characteristics,
     Covenant,
     Saga,
+    Session,
     VirtueFlawInstance,
 )
 from ars_magica_manager.rules import bjornaer as bj
@@ -128,3 +145,85 @@ def test_a_read_only_seat_is_offered_no_heartbeast_changes(
     _window, page = _sheet()
 
     assert "Add heartbeast" not in [c.words for c in page.findChildren(NewCard)]
+
+
+def _with_wolf() -> MainWindow:
+    window, page = _sheet()
+    [add] = [c for c in page.findChildren(NewCard) if c.words == "Add heartbeast"]
+    answering(window, {"from_book": "wolf"})
+    add.on_click()
+    return window
+
+
+def _named(widget: QWidget, name: str) -> list[QWidget]:
+    return [w for w in widget.findChildren(QWidget) if w.accessibleName() == name]
+
+
+def test_take_heartbeast_form_from_the_banner_then_return(app: object) -> None:
+    window = _with_wolf()
+    human = _page(window).header.cards_widget().cards["quickness"].score
+    [take] = _named(_page(window), "Take Heartbeast Form")
+    assert isinstance(take, QAbstractButton)
+
+    take.click()
+
+    page = _page(window)
+    assert storage.load_saga("heartbeast").characters[0].shape == IN_HEARTBEAST
+    assert _named(page, "In Wolf Shape, casting at −15")
+    assert not _named(page, "Take Heartbeast Form")
+    assert page.header.cards_widget().cards["quickness"].score != human
+
+    section_buttons(page, "Heartbeast")["Return"].click()
+
+    page = _page(window)
+    assert storage.load_saga("heartbeast").characters[0].shape == ""
+    assert not _named(page, "In Wolf Shape, casting at −15")
+    assert page.header.cards_widget().cards["quickness"].score == human
+
+
+def test_in_wolf_form_the_inventory_shows_its_teeth_and_sets_gear_aside(
+    app: object,
+) -> None:
+    window = _with_wolf()
+    open_chapter(_page(window), "Inventory")
+    assert "Natural Weapons" not in _words(_page(window))
+    [take] = _named(_page(window), "Take Heartbeast Form")
+    assert isinstance(take, QAbstractButton)
+
+    take.click()
+
+    open_chapter(_page(window), "Inventory")
+    words = _words(_page(window))
+    assert "Natural Weapons · Wolf shape" in words
+    cells = [
+        view.model().index(row, 0).data()
+        for view in _page(window).findChildren(QAbstractItemView)
+        for row in range(view.model().rowCount())
+    ]
+    assert "Teeth" in cells
+    assert "Personal Gear (0) · Unavailable in Wolf form" in words
+
+
+def test_roll_to_change_rolls_stamina_and_heartbeast(app: object) -> None:
+    virtual_tabletop.set_on(True)
+    window = _with_wolf()
+    saga = _page(window).saga
+    saga.sessions = [Session("s1")]
+    chronicle.begin(saga, saga.sessions[0], by=viewing.HOST)
+    window.show_character("u")
+    [cult] = [
+        t for t in traditions.of(_page(window).character) if t.id == bj.CULT_TRADITION
+    ]
+    open_chapter(_page(window), cult.title)
+    asked = answering(window, None)
+
+    section_buttons(_page(window), "Heartbeast")["Roll to change"].click()
+
+    [dialog] = asked
+    assert isinstance(dialog, FieldsDialog)
+    chosen = {}
+    for key in ("characteristic", "ability"):
+        box = dialog.inputs[key]
+        assert isinstance(box, QComboBox)
+        chosen[key] = box.currentData()
+    assert chosen == {"characteristic": "Stamina", "ability": bj.ABILITY}

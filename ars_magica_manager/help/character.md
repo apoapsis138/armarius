@@ -289,6 +289,46 @@ Personality Traits as carrying across, as wounds do. A magus who is very
 large or small is a notably large or small member of the species, which the
 figures don't change.
 
+#### Taking the shape
+
+Under the animal's card, **Take Heartbeast Form** puts the magus in the
+animal's shape; **Return** brings them back. The storyguide can switch any
+magus, and a Player at a Remote seat their own.
+
+While in the shape, the Characteristic cards, sheet rolls, Soak and casting
+use the numbers above, and a banner over the cards says so. The cards can't
+be typed into until you **Return**. Casting has no words or gestures, a
+ritual's too: -15, or -10 with Subtle Magic; Quiet and Subtle together take
+it all back (DE pp. 37, 234). The book doesn't say whether the two help a
+ritual; the app reads that they do. Seasons, lab work and aging take no notice of
+the shape.
+
+#### Fighting in the shape
+
+In the shape, the magus fights with the animal's natural weapons: its
+claws, teeth or hooves use Brawl, as the Natural Weapons Table has them
+(HoH:MC p. 43). The Inventory chapter shows them under **Natural Weapons**,
+with the shape's totals, and marks Personal Gear as unavailable in that form:
+an animal carries no sword or armor. A fight, the cast sheet and certamen read
+the shape's Characteristics, Size, Abilities and weapons the same way. Wounds
+taken in the shape stay at the same severity after the change back (DE
+p. 441). The shape's Encumbrance, walking pace, Soak and wound penalties on
+the sheet are the animal's too.
+
+Each attack starts from the totals printed for the animal and is worked out
+again with the shape's own Characteristics and Brawl. The book doesn't match
+stat-block names to the table, so the app reads a Bite, Fangs or Beak as
+Teeth, a Kick as Hooves and Antlers as Large Horns/Antlers. An attack the table
+has no entry for, such as a tail lash, keeps its printed totals and uses no
+Ability. An animal with no attacks at all can still dodge. Natural weapons
+never count as costly gear, so Primitive Equipment takes nothing off them.
+
+**Roll to change** rolls Stamina + Heartbeast, which the book calls for only
+when something tries to stop the change, such as a shapechanging spell or an
+Aegis; 3 + the magnitude is its suggested Ease Factor (DE pp. 233-234). The
+book doesn't say whose Stamina changes a magus back, so the app reads it as
+that of the shape they are in. The button shows where sheet rolls do.
+
 For a magus of House Tremere, **Holds own voting sigil** records that
 they've beaten their parens in certamen for their sigil. Until then the
 sheet says who holds it: the parens, or the first magus up the line of

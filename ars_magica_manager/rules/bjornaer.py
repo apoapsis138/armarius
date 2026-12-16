@@ -62,23 +62,29 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
+from .. import catalog
 from ..models import (
+    IN_HEARTBEAST,
+    PLAYED_AS_HEARTBEAST,
     Ability,
     Character,
     Characteristics,
     CreatureAttack,
+    HeartbeastAnimal,
+    Possession,
     Saga,
     ScoredTrait,
     Spell,
     SpellDesign,
 )
-from . import lab_virtues
+from . import combat, effects, lab_virtues
 from .breakdown import Breakdown, Line
 from .languages import is_language
 from .rounding import round_up
 from .scores import (
     ability_lines,
     best_prerequisite,
+    character_source,
     effective_ability,
     limit_ability,
     prerequisite_level,
@@ -389,6 +395,138 @@ def heartbeast_figures(magus: Character) -> HeartbeastFigures | None:
             f"{species} Nature", round_up(heartbeast_level(magus) / 2)
         ),
     )
+
+
+#: Stat blocks' names for the Natural Weapons Table's attacks (HoH:MC p. 43).
+_PRINTED_AS = {"bite": "Teeth", "fang": "Teeth", "beak": "Teeth", "kick": "Hooves"}
+
+
+def _plain(name: str) -> str:
+    return "".join(ch for ch in name.casefold() if ch.isalnum()).removesuffix("s")
+
+
+def _same_word(a: str, b: str) -> bool:
+    return _plain(a) == _plain(b)
+
+
+def _table_entry(name: str) -> catalog.WeaponDef | None:
+    wanted = _PRINTED_AS.get(_plain(name), name)
+    return next(
+        (
+            w
+            for w in catalog.load_weapon_catalog(tables=["natural"])
+            if any(_same_word(each, wanted) for each in w.name.split("/"))
+        ),
+        None,
+    )
+
+
+def _natural_weapon(attack: CreatureAttack, animal: HeartbeastAnimal) -> Possession:
+    beast = animal.characteristics
+    found = _table_entry(attack.name)
+    weapon = Possession(
+        attack.id,
+        name=attack.name,
+        kind="weapon",
+        gear_id=None if found is None else found.id,
+    )
+    animal_skill = 0
+    if found is not None and found.ability:
+        brawl = next((a for a in animal.abilities if a.name == found.ability), None)
+        if brawl is not None:
+            animal_skill = brawl.level + int(
+                combat.specialty_names(brawl.specialty or "", weapon)
+            )
+
+    def weapon_only(printed: int | None, *animal_scores: int) -> int | None:
+        return None if printed is None else printed - sum(animal_scores)
+
+    return replace(
+        weapon,
+        weapon_init=attack.init - beast.quickness,
+        weapon_attack=weapon_only(attack.attack, beast.dexterity, animal_skill),
+        weapon_defense=weapon_only(attack.defense, beast.quickness, animal_skill) or 0,
+        weapon_damage=weapon_only(attack.damage, beast.strength),
+        gear_quality=combat.INEXPENSIVE,
+        load=0,
+    )
+
+
+#: The gear id of the bare-bodied defence an animal with no attacks fights
+#: with: a Brawl dodge.
+NATURAL_DODGE = "natural_dodge"
+
+
+def natural_weapons(animal: HeartbeastAnimal) -> list[Possession]:
+    """The animal's attacks as weapons; one with none can still dodge."""
+    if animal.attacks:
+        return [_natural_weapon(a, animal) for a in animal.attacks]
+    dodge = catalog.load_weapon_catalog_by_id()[NATURAL_DODGE]
+    return [
+        Possession(
+            NATURAL_DODGE,
+            name=dodge.name,
+            kind="weapon",
+            gear_id=NATURAL_DODGE,
+            weapon_attack=None,
+            weapon_damage=None,
+            load=0,
+        )
+    ]
+
+
+def as_played(magus: Character) -> Character:
+    """`magus` itself, or in heartbeast shape a copy to play from: the
+    combined Characteristics, the animal's Size, the shape's Abilities, the
+    animal's Virtues, Flaws and Personality Trait added to the magus's, and
+    its natural weapons in place of carried gear (DE p. 441; HoH:MC p. 43).
+    Do not save the copy."""
+    if magus.shape != IN_HEARTBEAST or not heartbeast_level(magus):
+        return magus
+    figures = heartbeast_figures(magus)
+    animal = magus.heartbeast
+    if figures is None or animal is None:
+        return magus
+    own = {v.vf_id for v in magus.virtues_flaws}
+    virtues = [
+        *magus.virtues_flaws,
+        *(v for v in animal.virtues_flaws if v.vf_id not in own),
+    ]
+    # derived.size adds Size Virtues back; it must come out at the printed Size.
+    sized = effects.collect([character_source(virtues)], "size")
+    abilities = {a.name: a for a in figures.abilities}
+    for ability in figures.carried:
+        if ability.name not in abilities or ability.xp > abilities[ability.name].xp:
+            abilities[ability.name] = ability
+    return replace(
+        magus,
+        shape=PLAYED_AS_HEARTBEAST,
+        characteristics=figures.characteristics,
+        abilities=list(abilities.values()),
+        virtues_flaws=virtues,
+        background=replace(
+            magus.background,
+            size=animal.size - int(effects.amount_total(sized)),
+        ),
+        inventory=natural_weapons(animal),
+        personality_traits=[*magus.personality_traits, figures.personality],
+    )
+
+
+def in_shape(magus: Character) -> bool:
+    """Whether play reads the magus in heartbeast shape."""
+    return as_played(magus) is not magus
+
+
+def form_name(magus: Character) -> str:
+    """The animal whose shape play reads the magus in ("Wolf"), or ""."""
+    return magus.heartbeast.species if in_shape(magus) and magus.heartbeast else ""
+
+
+def own_shape(magus: Character) -> Character:
+    """The magus in their own shape, for seasons and lab work, which the
+    shape held in play doesn't touch."""
+    return replace(magus, shape="") if magus.shape else magus
 
 
 # -- The Inner Mysteries (pp. 28-32) ------------------------------------------------

@@ -37,7 +37,7 @@ from .casting_text import (
 )
 from .markup import plural
 from .models import Character, Saga, ScoredTrait
-from .rules import combat, derived
+from .rules import bjornaer, combat, derived
 from .rules.breakdown import Breakdown
 from .rules.roll_engine import RollContext
 from .sheets import character as cs
@@ -780,7 +780,9 @@ def condition_from(
 
 def combat_blocks(character: Character, *, play: bool = False) -> list[Block]:
     """Combat & Condition, as the printed ArM5 sheet sets it out; a play
-    sheet leaves fewer blank lines to pencil in."""
+    sheet leaves fewer blank lines to pencil in. A Bjornaer in heartbeast
+    shape is printed as the shape throughout."""
+    character = bjornaer.as_played(character)
     inventory = character.inventory
     load = derived.carried_load(inventory)
     encumbrance = derived.encumbrance(load, character.characteristics.strength)

@@ -59,6 +59,7 @@ from .models.common import AURA_REALMS, is_one_of
 from .recorded_dice import RecordingDice
 from .rules import (
     battle,
+    bjornaer,
     casting,
     casting_virtues,
     combat_groups,
@@ -331,7 +332,7 @@ def _weapon_options(saga: Saga) -> list[tuple[str, str]]:
     the value "<character id>|<weapon id>"."""
     found: list[tuple[str, str]] = []
     for c in saga.characters:
-        weapons = [i for i in c.inventory if i.kind == "weapon"]
+        weapons = [i for i in bjornaer.as_played(c).inventory if i.kind == "weapon"]
         for w in weapons:
             found.append((f"{escape(c.name)}, {escape(w.name)}", f"{c.id}|{w.id}"))
         if not weapons:
@@ -727,10 +728,15 @@ def edit_combatant(saga: Saga, fight: Fight | None) -> Command:
         if combatant.kind == CHARACTER_FIGHTER:
             character = saga.character(combatant.ref_id)
             weapons = (
-                [i for i in character.inventory if i.kind == "weapon"]
+                [
+                    i
+                    for i in bjornaer.as_played(character).inventory
+                    if i.kind == "weapon"
+                ]
                 if character
                 else []
             )
+            held = next((w.id for w in weapons if w.id == combatant.weapon_id), None)
 
             def apply_weapon(values: dict[str, Any]) -> None:
                 combatant.weapon_id = values.get("weapon") or ""
@@ -744,7 +750,7 @@ def edit_combatant(saga: Saga, fight: Fight | None) -> Command:
                         "weapon",
                         "Weapon",
                         "select",
-                        combatant.weapon_id or (weapons[0].id if weapons else None),
+                        held or (weapons[0].id if weapons else None),
                         options=[(escape(w.name), w.id) for w in weapons],
                     ),
                     *_stance_fields(saga, fight, combatant, lambda _v: True),

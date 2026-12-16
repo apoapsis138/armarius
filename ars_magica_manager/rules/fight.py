@@ -72,6 +72,7 @@ from ..models import (
     Wounds,
 )
 from . import (
+    bjornaer,
     casting,
     casting_virtues,
     combat,
@@ -234,6 +235,13 @@ class Fighter:
         return self.combatant.id
 
     @property
+    def played(self) -> Character | None:
+        """The sheet as play reads it: in heartbeast shape, the animal's
+        figures and natural weapons (DE p. 441). Wounds and Fatigue are
+        still borne by `character`."""
+        return None if self.character is None else bjornaer.as_played(self.character)
+
+    @property
     def name(self) -> str:
         if self.character is not None:
             return self.character.name
@@ -275,7 +283,7 @@ class Fighter:
             return False
         if not self.combatant.weapon_after_invisible or action in BARE_ACTIONS:
             return True
-        c = self.character
+        c = self.played
         return c is not None and _weapon(c, self.combatant.weapon_id).gear_id == FIST
 
     def handling(self) -> int:
@@ -288,7 +296,7 @@ class Fighter:
     def figures(self, *, bare: bool = False) -> Figures:
         """Its figures with its weapon, or with bare hands (`bare`, for a
         grapple, which needs Brawl and free hands)."""
-        c = self.character
+        c = self.played
         weapon = (
             (bare_hands() if bare else _weapon(c, self.combatant.weapon_id))
             if c is not None
@@ -369,7 +377,7 @@ class Fighter:
 
     def wound_penalty(self) -> int:
         """The fighter's Wound Penalty (Fatigue apart)."""
-        c = self.character
+        c = self.played
         wounds = c.wounds if c is not None else self.combatant.wounds
         return derived.wound_penalty(
             wounds,
@@ -405,7 +413,7 @@ class Fighter:
         """Whether it fights with a blunted weapon, which deals Bruises: a
         character's weapon item says, a typed fighter or creature its own
         tick."""
-        c = self.character
+        c = self.played
         if c is not None:
             return _weapon(c, self.combatant.weapon_id).blunted
         return self.combatant.blunted_weapon
@@ -413,7 +421,7 @@ class Fighter:
     def weapon_name(self) -> str:
         """What it fights with, as the inspector names it: a character's
         weapon item, else just "weapon"."""
-        c = self.character
+        c = self.played
         if c is not None:
             return _weapon(c, self.combatant.weapon_id).name or "weapon"
         return "weapon"
@@ -1508,16 +1516,15 @@ def shock_of_the_charge(
     if figures.size >= horse or struck.down():
         return []
     mounted = struck.combatant.mounted
+    played = struck.played
     if mounted:
         ride = struck.combatant.ride
-        if struck.character is not None:
-            ride = effective_ability(struck.character, "Ride")
-        dexterity = (
-            struck.character.characteristics.dexterity if struck.character else 0
-        )
+        if played is not None:
+            ride = effective_ability(played, "Ride")
+        dexterity = played.characteristics.dexterity if played else 0
         base = dexterity + ride + {"cantled": 3, "no stirrups": -3}.get(blow.saddle, 0)
     else:
-        strength = struck.character.characteristics.strength if struck.character else 0
+        strength = played.characteristics.strength if played else 0
         base = strength + figures.size + figures.ability
     dice.rolling(rng, whose(struck.name, "Shock of the charge"))
     die = dice.stress_die(rng, roll_engine.count_dice(BOTCH_DICE, None), saga=saga)
@@ -2102,7 +2109,7 @@ def ride_bonus(fighter: Fighter) -> int:
     foot (DE p. 397)."""
     if not fighter.combatant.mounted:
         return 0
-    c = fighter.character
+    c = fighter.played
     ride = effective_ability(c, "Ride") if c is not None else fighter.combatant.ride
     return max(0, min(MOST_RIDE, ride))
 

@@ -124,7 +124,7 @@ def carried_shield(character: Character) -> Possession | None:
     specialty = _specialty(character, SINGLE_WEAPON)
 
     def rank(shield: Possession) -> tuple[int, bool]:
-        named = bool(specialty) and _named(specialty, shield)
+        named = bool(specialty) and specialty_names(specialty, shield)
         made = shield.weapon_defense + equipment.quality_bonus(shield)
         return made + named, named
 
@@ -234,7 +234,7 @@ _SPECIALTY_WORDS: dict[str, frozenset[str]] = {
 }
 
 
-def _named(specialty: str, item: Possession) -> bool:
+def specialty_names(specialty: str, item: Possession) -> bool:
     """Whether the specialty names the weapon or shield."""
     words = _SPECIALTY_WORDS.get(item.gear_id or "", frozenset())
     names = {
@@ -263,9 +263,13 @@ def specialty_applies(
     specialty = _specialty(character, ability)
     if not specialty:
         return False
-    if _named(specialty, weapon):
+    if specialty_names(specialty, weapon):
         return True
-    return ability == SINGLE_WEAPON and shield is not None and _named(specialty, shield)
+    return (
+        ability == SINGLE_WEAPON
+        and shield is not None
+        and specialty_names(specialty, shield)
+    )
 
 
 def _cost(weapon: Possession) -> str:

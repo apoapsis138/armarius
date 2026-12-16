@@ -27,8 +27,8 @@ import random
 from ... import vis
 from ...models import LAND_KIND, Character, Saga, SeasonPlan
 from .. import activity_groups as groups
+from .. import bjornaer, realms, rituals
 from .. import land_shaping as ls
-from .. import realms, rituals
 from ..casting_virtues import ritual_vis
 from .base import MAGI, SimpleActivity, SupplementWork, register, source
 
@@ -69,7 +69,9 @@ def _shape_land(
     # The Rituals are rolled against a stand-in that takes each one's cost:
     # the first finds the magus as they are, each later one rested but still
     # wounded. The season's apply takes the same costs on the magus.
-    caster = copy.deepcopy(character) if rng is not None else character
+    caster = (
+        copy.deepcopy(bjornaer.own_shape(character)) if rng is not None else character
+    )
     cast = 0
     for work in left:
         taken = rituals.draw_vis(
@@ -86,7 +88,11 @@ def _shape_land(
         if rng is None:
             score = int(
                 rituals.ritual_score(
-                    character, work.technique, work.form, aura=aura, aura_realm=realm
+                    bjornaer.own_shape(character),
+                    work.technique,
+                    work.form,
+                    aura=aura,
+                    aura_realm=realm,
                 ).total
             )
             _spend(pool, taken, result.vis_cost)

@@ -28,6 +28,7 @@ from ..models import (
     Saga,
     Session,
 )
+from ..rules import bjornaer
 
 TITLE = "Start a Fight"
 #: What an actor's side choice is called: actor_0, actor_1...
@@ -118,7 +119,9 @@ def _combatants(saga: Saga, ref: str) -> list[Combatant]:
     kind, _, record_id = ref.partition(":")
     if kind == "characters":
         character = saga.character(record_id)
-        carried = character.inventory if character is not None else []
+        carried = (
+            bjornaer.as_played(character).inventory if character is not None else []
+        )
         weapon = next((i.id for i in carried if i.kind == "weapon"), "")
         return fights.combatants_of(
             saga, {"kind": CHARACTER_FIGHTER, "character": f"{record_id}|{weapon}"}

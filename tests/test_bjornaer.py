@@ -8,17 +8,33 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from ars_magica_manager import artwork, catalog, traditions
+import pytest
+
+from ars_magica_manager import (
+    artwork,
+    cast_sheet,
+    catalog,
+    chronicle,
+    fights,
+    print_layout,
+    traditions,
+)
+from ars_magica_manager.commands import Choose, Form
 from ars_magica_manager.forms import heartbeast as heartbeast_forms
+from ars_magica_manager.forms import scene_fight
 from ars_magica_manager.models import (
     Ability,
     Character,
     Characteristics,
+    Combatant,
     CreatureAttack,
     DiaryEntry,
     Familiar,
+    Fight,
+    FightSide,
     HeartbeastAnimal,
     Ordeal,
+    Possession,
     Saga,
     ScoredTrait,
     SeasonPlan,
@@ -26,11 +42,19 @@ from ars_magica_manager.models import (
     VirtueFlawInstance,
 )
 from ars_magica_manager.rules import bjornaer as bj
-from ars_magica_manager.rules import casting_virtues
+from ars_magica_manager.rules import (
+    casting,
+    casting_virtues,
+    certamen,
+    combat,
+    derived,
+    fight,
+)
 from ars_magica_manager.rules import supplement_work as sw
 from ars_magica_manager.rules import tradition_seasons as ts
 from ars_magica_manager.rules.activities import ACTIVITIES
 from ars_magica_manager.rules.xp import ability_xp
+from ars_magica_manager.sheets import character as cs
 
 LORE = bj.CULT_LORE
 
@@ -597,3 +621,350 @@ def test_the_animal_form_offers_no_virtue_that_needs_a_choice() -> None:
     offered = [value for _, value in choice.options]
     assert "vf_sharp_ears" in offered
     assert "vf_puissant_ability" not in offered
+
+
+def _shifted(*vf_ids: str) -> Character:
+    """Ulf with the Definitive Edition's wolf, in its shape."""
+    magus = _magus("m", "Ulf", bj.HEARTBEAST, *vf_ids)
+    magus.characteristics = Characteristics(
+        intelligence=2, strength=1, stamina=4, dexterity=3, quickness=3
+    )
+    magus.abilities = [Ability(bj.ABILITY, "Supernatural", ability_xp(4))]
+    magus.heartbeast = _wolf()
+    magus.shape = bj.IN_HEARTBEAST
+    return magus
+
+
+def test_a_magus_in_heartbeast_shape_plays_with_its_numbers() -> None:
+    # DE p. 441: combined Characteristics, the animal's Size and Abilities.
+    magus = _shifted()
+    played = bj.as_played(magus)
+    figures = bj.heartbeast_figures(magus)
+    assert figures is not None
+    assert played.characteristics == figures.characteristics
+    assert derived.size(played).total == -1
+    assert [a.name for a in played.abilities] == ["Brawl", "Hunt", bj.ABILITY]
+    assert bj.as_played(played) is played
+    # The real record is untouched, and a human-shaped magus plays as written.
+    assert magus.characteristics.strength == 1
+    magus.shape = ""
+    assert bj.as_played(magus) is magus
+
+
+def test_soak_in_heartbeast_shape_is_the_animals_protection_and_own_stamina() -> None:
+    # DE p. 542: Soak is Stamina + Protection; the wolf's fur is 4 - Sta 3.
+    assert derived.soak(_shifted()).total == 5
+    assert derived.soak(_shifted("vf_tough")).total == 8
+
+
+def test_casting_in_heartbeast_shape_has_no_words_or_gestures() -> None:
+    # DE p. 234: -15; Quiet Magic and Subtle Magic take it back (DE p. 37).
+    magus = _shifted()
+    magus.shape = ""
+    human = casting.casting_score(magus, "Creo", "Ignem").total
+    magus.shape = bj.IN_HEARTBEAST
+    stamina = bj.as_played(magus).characteristics.stamina - 4
+    assert casting.casting_score(magus, "Creo", "Ignem").total == human + stamina - 15
+    ritual = casting.casting_score(magus, "Creo", "Ignem", ritual=True)
+    assert [line.amount for line in ritual.lines if "None" in line.label] == [-10, -5]
+    magus.virtues_flaws.append(VirtueFlawInstance("vf_subtle_magic"))
+    assert casting.casting_score(magus, "Creo", "Ignem").total == human + stamina - 10
+
+
+def test_a_sheet_roll_in_heartbeast_shape_uses_its_numbers() -> None:
+    # DE p. 441: the shape's Characteristics and the animal's Abilities.
+    magus = _shifted()
+    saga = Saga(id="s", name="S", characters=[magus])
+    played = bj.as_played(magus)
+    request = chronicle.RollRequest(
+        character_id=magus.id, sheet=chronicle.SheetRoll("Quickness", "Brawl")
+    )
+    terms = dict(chronicle.sheet_terms(saga, request)[0])
+    assert terms["Quickness"] == played.characteristics.quickness
+    assert "Brawl" in terms
+
+
+def test_the_copy_play_reads_is_refused_as_a_record() -> None:
+    data = asdict(bj.as_played(_shifted()))
+    with pytest.raises(ValueError, match="shape"):
+        Character.from_dict(data)
+
+
+def test_without_the_ability_or_the_animal_a_magus_plays_as_human() -> None:
+    magus = _shifted()
+    magus.abilities = []
+    assert bj.as_played(magus) is magus
+    magus = _shifted()
+    magus.heartbeast = None
+    assert bj.as_played(magus) is magus
+
+
+def test_wound_bands_and_armour_in_heartbeast_shape_are_the_animals() -> None:
+    # DE p. 441: the animal's Size; a beast wears the magus's armour not at all.
+    magus = _shifted()
+    magus.inventory = [Possession("Leather", kind="armor", armor_protection=3)]
+    assert derived.size(magus).total == -1
+    assert derived.armour_soak(magus) == 0
+
+
+def test_concentration_speed_and_aiming_use_the_shapes_characteristics() -> None:
+    magus = _shifted()
+    magus.shape = ""
+    assert magus.heartbeast is not None
+    magus.heartbeast.characteristics.perception = 3
+    magus.characteristics.quickness = -1
+    magus.characteristics.stamina = 1
+    magus.characteristics.perception = -2
+
+    def figures() -> tuple[int, int, int]:
+        return (
+            casting.fast_casting_speed(magus),
+            casting.concentration_base(magus),
+            casting.aiming_base(magus),
+        )
+
+    human = figures()
+    magus.shape = bj.IN_HEARTBEAST
+    # DE p. 441: Quickness -1 and +2 add to +1, Stamina 1 and 3 take the
+    # higher, Perception -2 and +3 add to +1.
+    assert tuple(now - was for now, was in zip(figures(), human)) == (2, 2, 3)
+
+
+def test_quiet_and_subtle_magic_together_take_the_whole_penalty_back() -> None:
+    # DE p. 37.
+    magus = _shifted("vf_quiet_magic", "vf_quiet_magic", "vf_subtle_magic")
+    assert casting.shape_penalty(magus) == 0
+    assert casting.shape_penalty(_shifted()) == -15
+    assert casting.shape_penalty(_shifted("vf_subtle_magic")) == -10
+
+
+def test_in_heartbeast_shape_the_magus_fights_with_the_animal_s_teeth() -> None:
+    # HoH:MC p. 43: natural weapons use Brawl; DE p. 441: no carried gear.
+    magus = _shifted()
+    magus.inventory = [
+        Possession("s", name="Sword", kind="weapon", weapon_attack=4, load=1)
+    ]
+    played = bj.as_played(magus)
+    [teeth] = played.inventory
+    assert (teeth.name, teeth.gear_id, teeth.load) == ("Teeth", "natural_teeth", 0)
+    totals = combat.combat_totals(played, teeth)
+    assert totals.ability == "Brawl"
+    assert totals.attack is not None and totals.damage is not None
+    figures = bj.heartbeast_figures(magus)
+    assert figures is not None
+    [printed] = figures.attacks
+    found = (
+        totals.initiative.total,
+        totals.attack.total,
+        totals.defence.total,
+        totals.damage.total,
+    )
+    assert found == (printed.init, printed.attack, printed.defense, printed.damage)
+
+
+def test_a_fight_reads_the_magus_in_wolf_shape() -> None:
+    magus = _shifted()
+    magus.inventory = [
+        Possession("s", name="Sword", kind="weapon", weapon_attack=4, load=1)
+    ]
+    saga = Saga(id="s", name="S", characters=[magus])
+    fighter = fight.Fighter(saga, Combatant(magus.name, "character", magus.id))
+    figures = bj.heartbeast_figures(magus)
+    assert figures is not None
+    found = fighter.figures()
+    assert (found.attack, found.size, found.armour) == (
+        figures.attacks[0].attack,
+        -1,
+        0,
+    )
+    assert fighter.weapon_name() == "Teeth"
+    fighter.wound("light")
+    magus.shape = ""
+    assert magus.wounds.light == 1
+    assert fighter.weapon_name() == "Sword"
+
+
+def test_a_fighter_in_wolf_shape_takes_the_animal_s_virtues_and_abilities() -> None:
+    # DE p. 441: the animal's Virtues and Abilities in place of the magus's;
+    # Enduring Constitution takes 1 off the Wound Penalty (DE p. 49).
+    magus = _shifted()
+    assert magus.heartbeast is not None
+    magus.heartbeast.virtues_flaws.append(
+        VirtueFlawInstance("vf_enduring_constitution")
+    )
+    magus.abilities.append(Ability("Ride", xp=ability_xp(3)))
+    magus.wounds.light = 1
+    saga = Saga(id="s", name="S", characters=[magus])
+    fighter = fight.Fighter(
+        saga, Combatant(magus.name, "character", magus.id, mounted=True)
+    )
+    assert (fighter.wound_penalty(), fight.ride_bonus(fighter)) == (0, 0)
+    magus.shape = ""
+    assert (fighter.wound_penalty(), fight.ride_bonus(fighter)) == (-1, 3)
+
+
+def test_editing_a_fighter_in_wolf_shape_offers_its_natural_weapons() -> None:
+    magus = _shifted()
+    magus.inventory = [Possession("s", name="Sword", kind="weapon")]
+    ulf = Combatant(magus.name, "character", magus.id, id="ulf", weapon_id="s")
+    fray = Fight("Fray", sides=[FightSide("Ours", combatants=[ulf]), FightSide("Them")])
+    saga = Saga(id="s", name="S", characters=[magus], fights=[fray])
+    step = fights.edit_combatant(saga, fray)
+    assert isinstance(step, Choose)
+    form = step.apply(ulf.id)
+    assert isinstance(form, Form)
+    [weapon] = [f for f in form.fields() if f.key == "weapon"]
+    assert [label for label, _ in weapon.options or []] == ["Teeth"]
+    assert magus.heartbeast is not None
+    assert weapon.value == magus.heartbeast.attacks[0].id
+    [joining] = [f for f in fights.combatant_fields(saga, fray) if f.key == "character"]
+    assert [label for label, _ in joining.options or []] == ["Ulf, Teeth"]
+
+
+def test_the_cast_sheet_gives_the_wolf_s_teeth() -> None:
+    magus = _shifted()
+    magus.inventory = [Possession("s", name="Sword", kind="weapon")]
+    saga = Saga(id="s", name="S", characters=[magus])
+    found = cast_sheet.row(saga, magus)
+    assert (found.weapon, found.figures[1]) == ("Teeth", "+12")
+
+
+def test_the_sheet_shows_the_wolf_s_natural_weapons_and_sets_gear_aside() -> None:
+    magus = _shifted()
+    magus.inventory = [Possession("s", name="Sword", kind="weapon")]
+    natural = cs.natural_weapons_table(magus)
+    assert natural is not None
+    assert natural.columns == ["Name", "Init", "Atk", "Def", "Dmg"]
+    assert natural.rows == [["Teeth", "+3", "+12", "+10", "+1"]]
+    assert cs.gear_title(magus) == "Personal Gear (1) · Unavailable in Wolf form"
+    magus.shape = ""
+    assert cs.natural_weapons_table(magus) is None
+    assert cs.gear_title(magus) == "Personal Gear (1)"
+
+
+def test_the_wolf_s_health_block_sets_the_gear_s_load_aside() -> None:
+    # DE p. 441: the animal's Characteristics and Size; DE p. 395: walking
+    # pace 10 + Quickness - Encumbrance.
+    magus = _shifted()
+    magus.inventory = [Possession("c", name="Chain", kind="armor", load=6)]
+    facts = {f.label: f.value for f in cs.health_facts(magus)}
+    played = bj.as_played(magus)
+    assert facts["Encumbrance"] == "0"
+    assert facts["Carries"] == "Load 15"
+    assert facts["Walks"] == f"{10 + played.characteristics.quickness} paces a round"
+    magus.shape = ""
+    assert {f.label: f.value for f in cs.health_facts(magus)}["Encumbrance"] != "0"
+
+
+def test_the_printed_combat_block_reads_the_wolf_throughout() -> None:
+    magus = _shifted()
+    magus.inventory = [
+        Possession("s", name="Sword", kind="weapon"),
+        Possession("c", name="Chain", kind="armor", load=6),
+    ]
+    blocks = print_layout.combat_blocks(magus, play=True)
+    summary = next(b for b in blocks if isinstance(b, print_layout.CombatSummary))
+    weapons = next(b for b in blocks if isinstance(b, print_layout.Weapons))
+    assert (summary.armour, summary.soak, summary.load) == ("", "+5", "0")
+    assert [(r.name, r.attack) for r in weapons.rows if r.name] == [("Teeth", "+12")]
+
+
+def test_a_scene_fight_joins_the_wolf_with_its_teeth() -> None:
+    magus = _shifted()
+    magus.inventory = [Possession("s", name="Sword", kind="weapon")]
+    saga = Saga(id="s", name="S", characters=[magus])
+    [ulf] = scene_fight._combatants(saga, f"characters:{magus.id}")  # pyright: ignore[reportPrivateUsage]
+    assert magus.heartbeast is not None
+    assert ulf.weapon_id == magus.heartbeast.attacks[0].id
+
+
+def test_certamen_in_wolf_shape_uses_the_shape_s_characteristics() -> None:
+    # DE p. 441: the combined Characteristics; DE p. 231: Quickness + Finesse.
+    magus = _shifted()
+    magus.characteristics.presence = 1
+    magus.characteristics.quickness = -1
+    magus.characteristics.stamina = 1
+    played = bj.as_played(magus).characteristics
+    assert (played.quickness, played.stamina, played.presence) != (-1, 1, 1)
+    totals = certamen.certamen_totals(magus, "Creo", "Ignem")
+    assert totals.initiative == played.quickness
+    assert totals.resistance == played.stamina
+    terms = dict(certamen.total_terms(magus, "Creo", "Ignem", "Creo", attacking=True))
+    assert terms["Presence"] == played.presence
+
+
+def test_an_odd_attack_keeps_its_printed_totals_and_no_attack_dodges() -> None:
+    magus = _shifted()
+    assert magus.heartbeast is not None
+    magus.heartbeast.attacks = [CreatureAttack("Tail lash", 1, 6, 5, 2)]
+    played = bj.as_played(magus)
+    [lash] = played.inventory
+    totals = combat.combat_totals(played, lash)
+    assert totals.ability is None
+    assert totals.attack is not None
+    figures = bj.heartbeast_figures(magus)
+    assert figures is not None
+    assert totals.attack.total == figures.attacks[0].attack
+    magus.heartbeast.attacks = []
+    [dodge] = bj.as_played(magus).inventory
+    assert dodge.gear_id == "natural_dodge"
+
+
+def test_a_bite_antlers_or_a_kick_is_found_in_the_natural_weapons_table() -> None:
+    # HoH:MC p. 43: the Natural Weapons Table's Teeth, Large Horns/Antlers
+    # and Hooves; stat blocks print them as Bite, Antlers and Kick.
+    magus = _shifted()
+    assert magus.heartbeast is not None
+    magus.heartbeast.attacks = [
+        CreatureAttack("Bite", 2, 11, 9, 0),
+        CreatureAttack("Antlers", 2, 11, 9, 0),
+        CreatureAttack("Kick", 2, 11, 9, 0),
+    ]
+    found = [w.gear_id for w in bj.as_played(magus).inventory]
+    assert found == ["natural_teeth", "natural_large_horns", "natural_hooves"]
+
+
+def test_a_heartbeast_with_no_soak_written_has_no_negative_hide() -> None:
+    magus = _shifted()
+    assert magus.heartbeast is not None
+    magus.heartbeast.soak = 0
+    soak = derived.soak(magus)
+    assert all(line.amount >= 0 for line in soak.lines)
+
+
+def test_a_brawl_specialty_named_as_printed_counts_once() -> None:
+    # DE p. 441: the shape keeps the animal's printed totals; a specialty
+    # naming the attack as the stat block prints it ("bite") is in them.
+    magus = _shifted()
+    magus.characteristics.dexterity = 0
+    assert magus.heartbeast is not None
+    magus.heartbeast.abilities[0].specialty = "bite"
+    magus.heartbeast.attacks = [CreatureAttack("Bite", 2, 11, 9, 0)]
+    played = bj.as_played(magus)
+    [bite] = played.inventory
+    attack = combat.combat_totals(played, bite).attack
+    assert attack is not None
+    assert attack.total == 11
+
+
+def test_primitive_equipment_never_blunts_an_animal_s_own_attack() -> None:
+    # Primitive Equipment is -1 with any weapon not Inexpensive; a claw or a
+    # tail costs nothing.
+    magus = _shifted("vf_primitive_equipment")
+    assert magus.heartbeast is not None
+    magus.heartbeast.attacks = [CreatureAttack("Tail lash", 1, 6, 5, 2)]
+    played = bj.as_played(magus)
+    [lash] = played.inventory
+    attack = combat.combat_totals(played, lash).attack
+    assert attack is not None
+    assert all("Primitive" not in line.label for line in attack.lines)
+
+
+def test_ulf_in_wolf_shape_and_an_older_save() -> None:
+    # DE p. 441: Intelligence stays; mixed signs add (Str +1 and -1); both
+    # positive take the higher (Sta +4 and +3); both negative the lower.
+    ch = bj.as_played(_shifted()).characteristics
+    assert (ch.intelligence, ch.strength, ch.stamina, ch.presence) == (2, 0, 4, -2)
+    old = asdict(_magus("m", "Ulf", bj.HEARTBEAST))
+    del old["shape"]
+    assert Character.from_dict(old).shape == ""
