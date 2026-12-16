@@ -39,7 +39,7 @@ def _held(spec: Any, values: dict[str, Any]) -> Any:
     """What a field's widget would hold: a typed field's text, a choice's
     value."""
     value = values[spec.key]
-    if spec.kind in ("select", "check", "picker"):
+    if spec.kind in ("select", "check", "picker", "grid"):
         return value
     return "" if value is None else str(value)
 
