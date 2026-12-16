@@ -1,1 +1,1 @@
-**Renew a Longevity Ritual during pre-play aging.** When a Crisis ends the ritual, **Roll pre-play aging** now stops after that year and offers **Renew the ritual** or **Carry on without it** (DE p. 261). Thanks to kilgs for reporting it.
+**A Longevity Ritual can now be renewed during pre-play aging.** Before, the rolls carried on without it after a Crisis ended it. Now **Roll pre-play aging** stops after that year and offers **Renew the ritual** or **Carry on without it** (DE p. 261). Thanks to kilgs for reporting it.

@@ -64,7 +64,9 @@ def test_roll_pre_play_aging_takes_the_year_s_die_typed() -> None:
 
 
 @pytest.mark.usefixtures("app")
-@pytest.mark.parametrize(("choice", "bonus"), [({}, 1), (None, 0)])
+@pytest.mark.parametrize(
+    ("choice", "bonus"), [({}, 1), (None, 0)], ids=["renew", "carry-on"]
+)
 def test_a_crisis_in_pre_play_aging_offers_the_ritual_again(
     monkeypatch: pytest.MonkeyPatch, choice: dict[str, str] | None, bonus: int
 ) -> None:

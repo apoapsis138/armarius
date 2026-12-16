@@ -8,6 +8,7 @@ import random
 from ars_magica_manager import aging_chart, creation
 from ars_magica_manager.commands import Form, Then
 from ars_magica_manager.forms import worksheet as wf
+from ars_magica_manager.markup import plain
 from ars_magica_manager.models import (
     AnimalForm,
     Character,
@@ -154,6 +155,40 @@ def test_a_crisis_in_the_last_year_offers_nothing() -> None:
     saga = _saga(42, bonus=1)
     command = wf.pre_play_aging_form(saga, _berta(saga), _Nines())
     assert isinstance(command.apply({}), list)
+    assert _berta(saga).aging.longevity_modifier == 0
+    assert _berta(saga).creation_conditions.aged_to == 41
+
+
+def test_the_renewed_ritual_can_end_in_a_second_crisis() -> None:
+    saga = _saga(45, bonus=1)
+    _offer(saga).apply({})
+    assert isinstance(
+        wf.pre_play_aging_form(saga, _berta(saga), _Nines()).apply({}), Then
+    )
+    assert _berta(saga).creation_conditions.aged_to == 42
+
+
+def test_a_magus_s_renewal_keeps_its_maker() -> None:
+    saga = _saga(45, bonus=1)
+    _berta(saga).aging.longevity_by = "Lucan"
+    _offer(saga).apply({})
+    assert _berta(saga).aging.longevity_by == "Lucan"
+
+
+def test_a_name_with_brackets_is_kept_in_the_offer() -> None:
+    saga = _saga(45, bonus=1)
+    _berta(saga).name = "Berta [the Younger]"
+    said = plain(str(_offer(saga).fields()[0].value))
+    assert "Berta [the Younger]'s Longevity Ritual" in said
+
+
+def test_no_offer_when_the_years_left_hold_no_roll() -> None:
+    """A slow animal can have years to live through and no aging roll."""
+    saga = _saga(63, bonus=1)
+    _berta(saga).animal = AnimalForm("bird", "Raven", "Raven", None)
+    command = wf.pre_play_aging_form(saga, _berta(saga), _Nines())
+    assert isinstance(command.apply({}), list)
+    assert _berta(saga).creation_conditions.aged_to == 61
 
 
 def _born(saga: Saga) -> int:

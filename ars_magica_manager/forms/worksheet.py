@@ -1259,11 +1259,11 @@ def _renewal_offer(
     aged_to = character.creation_conditions.aged_to
     if years is None or born is None or aged_to is None:
         return None
-    left = years - aged_to - 1
-    if left < 1:
+    if not magus.aging_due(saga, character):
         return None
-    text = "\n".join(said) + (
-        f"\n\n{character.name}'s Longevity Ritual ended in that Crisis. "
+    left = years - aged_to - 1
+    text = "\n".join(escape(line) for line in said) + (
+        f"\n\n{escape(character.name)}'s Longevity Ritual ended in that Crisis. "
         f"{left} {'year is' if left == 1 else 'years are'} still to roll."
         f"\n\nRenew it at the same bonus (+{ritual}) from the next year, at no "
         "cost, or carry on without it. Then click Roll pre-play aging again."

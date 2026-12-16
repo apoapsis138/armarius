@@ -312,7 +312,8 @@ def pre_play_aging(
 ) -> list[str]:
     """Roll the aging a character older than 35 makes before play: one roll
     for each year from 35 (or from where it stopped) up to its age, or to
-    the year a Crisis ends its Longevity Ritual, each written in its Diary. A magus uses the years-past-Gauntlet Living
+    the year a Crisis ends its Longevity Ritual, each written in its Diary.
+    A magus uses the years-past-Gauntlet Living
     Conditions; anyone else, their covenant's. Returns each
     roll's summary, marked with who entered its dice when a person did
     (or that the app rolled them under Every die entered: `rng` is then
@@ -371,7 +372,6 @@ def pre_play_aging(
         ):
             summaries.append(f"{age}: {warped}")
         conditions.aged_to = age
-        # A Crisis ended the ritual: the player may renew it first.
         if under_ritual and not character.aging.longevity_modifier:
             break
     return summaries
