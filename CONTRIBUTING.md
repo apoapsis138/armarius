@@ -259,8 +259,9 @@ every tab of a sheet on open, is what a user waits for.
   actions, the server image), minor and patch updates grouped, a major one
   alone. Its description is its own, so the description check passes it;
   the tests still judge it. CodeQL (`.github/workflows/codeql.yml`) scans
-  the Python source on each pull request, push to `main` and weekly, and
-  files what it finds under the Security tab; it reports and doesn't gate.
+  the Python source (not `tests/`) for security and quality on each pull
+  request, push to `main` and weekly, and files what it finds under the
+  Security tab; it reports and doesn't gate.
 
 ## Writing a pull request
 
