@@ -5,7 +5,7 @@ from typing import Any
 
 from .. import bestiary_book, catalog, sourcebooks
 from ..book_packs.builder import ability_from_block
-from ..commands import Command, Form, Picked
+from ..commands import Act, Command, Form, Picked
 from ..form_spec import DialogField, attr, list_field
 from ..markup import escape
 from ..models import (
@@ -20,6 +20,7 @@ from ..references import Fact
 from ..rules import bjornaer as bj
 from ..rules.characteristics import signed
 from ..rules.scores import effective_ability
+from . import sheet_roll
 from .character import characteristics_fields, characteristics_from
 from .creature import attack_fields
 
@@ -264,6 +265,27 @@ def heartbeast_fields(saga: Saga, magus: Character) -> list[DialogField]:
             _virtue_entry,
         ),
     ]
+
+
+def in_shape(magus: Character) -> bool:
+    return bj.as_played(magus) is not magus
+
+
+def switch_shape(magus: Character, shape: str) -> Act:
+    """Take `shape` (IN_HEARTBEAST, or "" for the magus's own)."""
+
+    def apply() -> None:
+        magus.shape = shape
+
+    return Act(apply, "Heartbeast")
+
+
+def change_roll(saga: Saga, magus: Character) -> Command:
+    """Stamina + Heartbeast, for when something tries to stop the change
+    (DE pp. 233-234), with the Stamina of the shape the magus is in."""
+    return sheet_roll.roll_form(
+        saga, magus, ability=bj.ABILITY, characteristic="Stamina"
+    )
 
 
 def heartbeast_form(saga: Saga, magus: Character) -> Form:

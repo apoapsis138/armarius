@@ -1065,6 +1065,11 @@ class AnimalForm:
         return cls(**known_fields(cls, data))
 
 
+#: Character.shape: in the heartbeast's form, and the copy play reads.
+IN_HEARTBEAST: Final = "heartbeast"
+PLAYED_AS_HEARTBEAST: Final = "played as heartbeast"
+
+
 @dataclass
 class HeartbeastAnimal:
     """A Bjornaer magus's heartbeast as an animal of its kind (HoH:MC pp.
@@ -1154,6 +1159,16 @@ class LabTextAccess:
 
     level: int = 0
     via: str = ""
+
+
+def _saved_record(data: dict[str, Any]) -> dict[str, Any]:
+    """A Character's saved dict, ready to read: the copy play works out is
+    no record."""
+    # Older saves kept secrets under a heading in the summary.
+    d = move_secrets(dict(data), "summary")
+    if d.get("shape") == PLAYED_AS_HEARTBEAST:
+        raise ValueError(f"{d.get('name')!r}: unknown shape {d['shape']!r}.")
+    return d
 
 
 @dataclass
@@ -1342,6 +1357,10 @@ class Character:
     #: (Houses of Hermes: Mystery Cults pp. 50-73; empty for most).
     enigma: Enigma = field(default_factory=Enigma)
     heartbeast: HeartbeastAnimal | None = None
+    #: The shape a Bjornaer magus is in: "" their own (older saves load so),
+    #: IN_HEARTBEAST the animal's. PLAYED_AS_HEARTBEAST marks the copy
+    #: rules.bjornaer.as_played works out, and is never saved.
+    shape: str = ""
 
     @property
     def being_of_magic(self) -> bool:
@@ -1356,11 +1375,12 @@ class Character:
             raise ValueError(
                 f"{self.name!r}: unknown realm of Sihr {self.sihr_realm!r}."
             )
+        if self.shape not in ("", IN_HEARTBEAST, PLAYED_AS_HEARTBEAST):
+            raise ValueError(f"{self.name!r}: unknown shape {self.shape!r}.")
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Character:
-        # Older saves kept secrets under a heading in the summary.
-        d = move_secrets(dict(data), "summary")
+        d = _saved_record(data)
         d["characteristics"] = Characteristics.from_dict(d.get("characteristics") or {})
         d["arts"] = {
             art: ArtScore.from_dict(score) for art, score in d.get("arts", {}).items()

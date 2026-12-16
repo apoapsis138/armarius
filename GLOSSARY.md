@@ -925,6 +925,11 @@ magic; it keeps a will of its own. (DE p. 265)
 The one animal a Bjornaer magus can turn into, a part of their own nature
 and held in place of a familiar. (DE p. 234)
 
+**Heartbeast shape**:
+The Heartbeast's body, which the magus wears after changing: their rolls
+use the two sets of Characteristics combined, and they cast without words or
+gestures. (DE pp. 234, 441)
+
 **Apprentice**:
 A Gifted person being trained in Hermetic magic by a magus, from the season
 the master opens their Arts until they pass their Gauntlet, normally about

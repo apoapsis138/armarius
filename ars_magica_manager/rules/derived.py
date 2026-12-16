@@ -25,11 +25,18 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from .. import catalog
-from ..models import Character, Condition, Possession, VirtueFlawInstance, Wounds
+from ..models import (
+    PLAYED_AS_HEARTBEAST,
+    Character,
+    Condition,
+    Possession,
+    VirtueFlawInstance,
+    Wounds,
+)
 from ..models.character import WoundSeverity
 from ..models.common import FatigueLevel, value_for
 from . import armour as armour_rules
-from . import conditions, divine_state, effects
+from . import bjornaer, conditions, divine_state, effects
 from . import xp as xp_rules
 from .breakdown import Breakdown, Line
 from .rounding import round_up
@@ -302,7 +309,9 @@ def armour_soak(character: Character) -> int:
 
 
 def soak(character: Character) -> Breakdown:
-    """Stamina + armour Protection + Soak Virtues + the typed adjustment."""
+    """Stamina + armour Protection + Soak Virtues + the typed adjustment,
+    in the shape the character is in."""
+    character = bjornaer.as_played(character)
     lines = [Line("Stamina", amount=character.characteristics.stamina, source=SOURCE)]
     total = character.characteristics.stamina
     if character.animal is not None and character.animal.protection:
@@ -314,6 +323,18 @@ def soak(character: Character) -> Breakdown:
             )
         )
         total += character.animal.protection
+    animal = character.heartbeast
+    if character.shape == PLAYED_AS_HEARTBEAST and animal is not None:
+        # The stat block prints Soak: what is left once its own Stamina and
+        # Soak Virtues are out is the hide's Protection (DE p. 542).
+        printed = effects.collect([character_source(animal.virtues_flaws)], "soak")
+        hide = animal.soak - animal.characteristics.stamina
+        hide -= sum(int(e.amount or 0) for e in printed)
+        if hide:
+            lines.append(
+                Line("Natural Protection", amount=hide, source=bjornaer.SOURCE)
+            )
+            total += hide
     armour, worn = _armour(character)
     lines += armour
     total += worn

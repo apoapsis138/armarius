@@ -19,7 +19,15 @@ from test_seat_view import hidden_saga
 
 from ars_magica_manager import chronicle, handout_sharing, players, storage, viewing
 from ars_magica_manager.files import write_atomic
-from ars_magica_manager.models import Character, Handout, Player, Saga, Secret, Session
+from ars_magica_manager.models import (
+    IN_HEARTBEAST,
+    Character,
+    Handout,
+    Player,
+    Saga,
+    Secret,
+    Session,
+)
 from ars_magica_manager.remote import audit, events
 from ars_magica_manager.remote.audit import AuditLog, audit_path
 from ars_magica_manager.remote.changes import (
@@ -330,3 +338,31 @@ def test_a_change_too_large_unpacked_is_refused() -> None:
 def test_a_change_of_the_wrong_shape_is_refused(shape: bytes) -> None:
     with pytest.raises(Refused):
         unpack_change(zlib.compress(shape))
+
+
+@pytest.mark.parametrize(("magus_id", "taken"), [("leandro", True), ("other", False)])
+def test_a_seat_switches_its_own_magus_into_heartbeast_shape(
+    magus_id: str, taken: bool
+) -> None:
+    player = Player(id="anna", name="Anna")
+    mine = Character(id="leandro", name="Leandro", type="magus")
+    mine.background.player_ids = [player.id]
+    other = Character(id="other", name="Bertrand", type="magus")
+    saga = Saga(
+        id="hosted", name="Hosted Saga", players=[player], characters=[mine, other]
+    )
+    storage.save_saga(saga)
+    magus = next(c for c in saga.characters if c.id == magus_id)
+    before = asdict(magus)
+    change = pack_change(before, {**before, "shape": IN_HEARTBEAST})
+    changes = SeatChanges(saga.id, AuditLog(audit_path(saga.name)))
+    seated = SeatSession(player_id=player.id)
+
+    if taken:
+        changes.take(seated, "characters", magus_id, change)
+    else:
+        with pytest.raises(Refused):
+            changes.take(seated, "characters", magus_id, change)
+
+    saved = next(c for c in storage.load_saga(saga.id).characters if c.id == magus_id)
+    assert saved.shape == (IN_HEARTBEAST if taken else "")

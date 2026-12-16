@@ -289,6 +289,25 @@ Personality Traits as carrying across, as wounds do. A magus who is very
 large or small is a notably large or small member of the species, which the
 figures don't change.
 
+#### Taking the shape
+
+Under the animal's card, **Take Heartbeast Form** puts the magus in the
+animal's shape; **Return** brings them back. The storyguide can switch any
+magus of theirs, and a Player at a Remote seat their own.
+
+While in the shape, the Characteristic cards, sheet rolls, Soak and casting
+use the numbers above, and a banner over the cards says so. The cards can't
+be typed into until you **Return**. Casting has no words or gestures, a
+ritual's too: -15, or -10 with Subtle Magic; Quiet and Subtle together take
+it all back (DE pp. 37, 234). Seasons, lab work and aging take no notice of
+the shape.
+
+**Roll to change** rolls Stamina + Heartbeast, which the book calls for only
+when something tries to stop the change, such as a shapechanging spell or an
+Aegis; 3 + the magnitude is its suggested Ease Factor (DE pp. 233-234). The
+book doesn't say whose Stamina changes a magus back, so the app reads it as
+that of the shape they are in. The button shows where sheet rolls do.
+
 For a magus of House Tremere, **Holds own voting sigil** records that
 they've beaten their parens in certamen for their sigil. Until then the
 sheet says who holds it: the parens, or the first magus up the line of

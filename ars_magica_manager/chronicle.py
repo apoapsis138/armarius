@@ -60,8 +60,8 @@ from .markup import escape
 from .models import SUPERNATURAL_CATEGORIES, Ability, Character, Saga, Season, Session
 from .models.common import is_one_of
 from .models.definitions import ROLL_CHARACTERISTICS
-from .rules import characteristics as characteristic_rules
 from .rules import (
+    bjornaer,
     conditions,
     confidence,
     creation_access,
@@ -71,6 +71,7 @@ from .rules import (
     roll_engine,
     scores,
 )
+from .rules import characteristics as characteristic_rules
 from .rules import hedge_casting as hc
 from .rules.breakdown import Line
 from .rules.spell_effects import ConditionBody, WoundBody
@@ -671,6 +672,7 @@ def sheet_terms(saga: Saga, request: RollRequest) -> tuple[list[Term], int]:
     problem = why_not_act(character)
     if problem:
         raise ValueError(problem)
+    character = bjornaer.as_played(character)
     held = next((a for a in character.abilities if a.name == sheet.ability), None)
     if sheet.ability:
         if held is None and scores.needs_experience(sheet.ability):

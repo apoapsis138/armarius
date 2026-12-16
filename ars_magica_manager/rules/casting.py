@@ -58,13 +58,20 @@ from __future__ import annotations
 
 import random
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from typing import Any, TypedDict, Unpack
 
-from ..models import Character, Saga, Spell, VirtueFlawInstance
+from ..models import (
+    PLAYED_AS_HEARTBEAST,
+    Character,
+    Saga,
+    Spell,
+    VirtueFlawInstance,
+)
 from . import (
     aura_kinds,
+    bjornaer,
     casting_virtues,
     conditions,
     dice,
@@ -271,6 +278,11 @@ def casting_score_in(
         talisman=terms.get("talisman", 0),
         mastery_abilities=terms.get("mastery_abilities") or {},
     )
+    roller = bjornaer.as_played(context.roller)
+    if roller.shape == PLAYED_AS_HEARTBEAST:
+        # A beast has neither, whatever the casting (DE p. 234).
+        context = replace(context, roller=roller)
+        cast = replace(cast, words="None", gestures="None")
     return roll_engine.run(CASTING_SCORE, context, cast)
 
 
@@ -343,7 +355,9 @@ def _spoken_lines(context: RollContext, cast: _Cast) -> list[Line]:
     """The words and gestures, with what Quiet and Still Casting take off
     them, and an Afflicted Tongue."""
     magus, form, words, gestures = context.roller, cast.form, cast.words, cast.gestures
-    whole = cast.ritual or cast.ceremonial
+    whole = (
+        cast.ritual or cast.ceremonial
+    ) and context.roller.shape != PLAYED_AS_HEARTBEAST
     abilities = cast.mastery_abilities
     lines: list[Line] = []
     relief = {

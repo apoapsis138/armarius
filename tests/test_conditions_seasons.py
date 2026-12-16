@@ -337,7 +337,8 @@ def test_an_aging_condition_counts_on_a_grogs_aging_score() -> None:
 #: rules.scores.sources, so a Condition counts on it.
 _VIRTUES_ALONE = {
     "rules/scores.py": (3, "defines the source, builds sources() from it, Puissant"),
-    "rules/derived.py": (1, "pairs it with the Conditions held"),
+    "rules/bjornaer.py": (1, "a heartbeast's Size Virtues, taken back off"),
+    "rules/derived.py": (2, "pairs it with the Conditions; a heartbeast's Soak"),
     "rules/casting.py": (1, "fatigue_levels takes a bare Virtue list"),
     "rules/certamen.py": (1, "an Art Deficiency's halving, a Virtue's alone"),
     "rules/childhood.py": (1, "Size from Virtues as a child grows"),
