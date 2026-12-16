@@ -78,6 +78,16 @@ def test_both_raw_vis_sections_change_the_one_pool():
     assert leandro.raw_vis == {}
 
 
+def test_a_companions_inventory_raw_vis_adds_to_their_own_pool():
+    saga, leandro = _leandro()
+    leandro.type = "companion"
+    leandro.raw_vis = {}
+    add = _ops(saga, leandro, "section-raw-vis-inventory").add()
+    assert isinstance(add, Form)
+    add.apply({"art": "vim", "pawns": 3})
+    assert leandro.raw_vis == {"vim": 3}
+
+
 def test_inventory_asks_which_kind_then_adds_it():
     saga, leandro = _leandro()
     ops = _ops(saga, leandro, "section-inventory")

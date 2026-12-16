@@ -33,6 +33,7 @@ from .models import (
     Saga,
     new_instance_id,
 )
+from .models.world import FULL
 from .rules import library
 
 Holder = Character | Laboratory | Covenant
@@ -78,9 +79,12 @@ def _anyone(_holder: Holder) -> bool:
     return True
 
 
-def _magus_or_not_character(holder: Holder) -> bool:
-    # Only a magus's sheet has Raw Vis.
-    return not isinstance(holder, Character) or holder.type == "magus"
+def _holds_vis(holder: Holder) -> bool:
+    # A magus keeps vis on Hermetic Magic; anyone else in Inventory, which
+    # a Line or Sketch sheet leaves out.
+    if not isinstance(holder, Character):
+        return True
+    return holder.type == "magus" or holder.detail == FULL
 
 
 def _no_laboratory(holder: Holder) -> bool:
@@ -163,7 +167,7 @@ class Giver:
 GIVERS: dict[str, Giver] = {
     VIS: Giver(
         "raw vis",
-        _magus_or_not_character,
+        _holds_vis,
         _give_vis,
         _vis_words,
         lambda _holder, held: held.pawns,

@@ -1986,9 +1986,7 @@ class CharacterSheet(QWidget):
 
     def _inventory(self) -> QWidget:
         p, saga, c = self.p, self.saga, self.character
-        parts: list[QWidget] = []
-        if c.type == "magus":
-            parts.append(self._raw_vis())
+        parts: list[QWidget] = [self._raw_vis()]
         gear = Chooser()
 
         def show_item(index: int) -> None:
@@ -2128,8 +2126,8 @@ class CharacterSheet(QWidget):
         )
 
     def _raw_vis(self) -> QWidget:
-        """The magus's raw vis, by Art, with Add, Edit and Delete, and Give
-        while there is someone to give it to."""
+        """The character's raw vis, by Art, with Add, Edit and Delete, and
+        Give while there is someone to give it to."""
         c, p = self.character, self.p
         chooser = Chooser()
         # The Hermetic and Inventory chapters' lists share one set of verbs.

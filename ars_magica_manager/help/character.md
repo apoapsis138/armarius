@@ -3523,7 +3523,7 @@ A holder of a **Secret of the Grigori** has a note of its three Arts. Their vis 
 
 The pawns of raw vis the magus holds, by Art. It's the same pool as the Raw Vis section in [Inventory](help:section-raw-vis-inventory).
 **Give**, beside Add, Edit and Delete, gives the chosen Art's vis to a
-covenant, laboratory or another magus ([Give](help:give)). Both sides'
+covenant, laboratory or another character ([Give](help:give)). Both sides'
 Diaries record it.
 
 ### Known Spells
@@ -4583,11 +4583,11 @@ points and Warping it gave.
 ## Inventory
 <!-- help: tab-inventory -->
 
-What the character carries and owns: raw vis (magi only), Personal Gear,
-Enchanted Devices and Books. Clicking a row shows it in the inspector.
+What the character carries and owns: raw vis, Personal Gear, Enchanted
+Devices and Books. Clicking a row shows it in the inspector.
 
-**You type:** each item of gear, each enchanted device and its effects,
-and each book.
+**You type:** the raw vis, each item of gear, each enchanted device and
+its effects, and each book.
 
 **The app works out:** the combat totals of a chosen weapon, how a Lab
 Text stands for this character, and the load that the Health section
@@ -4599,10 +4599,14 @@ turns into Encumbrance.
 ### Raw Vis
 <!-- help: section-raw-vis-inventory -->
 
-The magus's raw vis, by Art. It's the same pool as Raw Vis on
+The raw vis the character carries, by Art. Any character can carry vis:
+a companion or grog sent to fetch it, or holding a pawn for the fight.
+For a magus it's the same pool as Raw Vis on
 [Hermetic Magic](help:section-raw-vis-hermetic), so a change in one shows
 in both, and it's given away the same way.
-**Give** is beside Add, Edit and Delete.
+**Give** is beside Add, Edit and Delete, to a covenant, a laboratory or
+another character. A Line or Sketch companion or grog has no Inventory,
+so they hold none and aren't offered as a receiver.
 
 ### Personal Gear
 <!-- help: section-inventory -->
