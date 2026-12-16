@@ -1005,9 +1005,9 @@ The review also advises:
 
 For anyone else, a magus made it: type its **Bonus**, who it was **Made by** and the **Age when made**.
 
-Saving replaces any ritual they had. A bonus of 0 removes it. No vis is tracked, and no Lab Text is written.
+Saving sets the bonus, the maker and the age of the ritual they have. Change the Lab Total and leave the bonus as it was to work the bonus out again. A bonus of 0 removes the ritual. Removing it doesn't give back the lab season: change that in **Years and conditions**. Aging rolls already made aren't changed. No vis is tracked, and no Lab Text is written.
 
-**The app's assumption.** The ritual's Warping is counted once a year from the age it was made, however many aging rolls that year holds. A Crisis during pre-play aging ends the ritual, as it does in play (DE p. 392).
+**The app's assumption.** The ritual's Warping is counted once a year from the age it was made, however many aging rolls that year holds, and one more with Susceptibility to Warping (DE p. 146). A Crisis during pre-play aging ends the ritual, as it does in play (DE p. 392).
 
 ### The Grogs Aging Chart
 <!-- help: creation-worksheet-aging-chart -->

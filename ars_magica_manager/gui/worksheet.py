@@ -137,12 +137,12 @@ class WorksheetPage(QWidget):
             shown.append(slot)
         own = self._own_buttons(step, panel)
         typed = isinstance(record, Character) and step.key in ws.TABLE_STEPS
-        typing: list[QWidget] = [] if panel.table_title else shown
+        table_parts: list[QWidget] = [] if panel.table_title else shown
         if typed:
             assert isinstance(record, Character)
             # Under the meters, in the step's own section (as A4 drew it);
             # the budget lines move with the typing, as the meters do.
-            typing.append(
+            table_parts.append(
                 AbilitiesTable(
                     saga,
                     record,
@@ -177,7 +177,7 @@ class WorksheetPage(QWidget):
         ]
         if typed and panel.table_title:
             parts.extend(self._grouped(panel))
-            parts.append(section(panel.table_title, p, *typing))
+            parts.append(section(panel.table_title, p, *table_parts))
         if step.key == "virtues_flaws" and isinstance(record, Character):
             # One row chosen across both tables: choosing a Virtue takes the
             # choice from the Flaws, so Edit never acts on a row the

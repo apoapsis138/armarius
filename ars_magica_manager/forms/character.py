@@ -507,7 +507,7 @@ def _sets_off(character: Character, values: dict[str, Any]) -> str | None:
     return seasons.sets_off(saved, gained, at_once=at_once)
 
 
-def _drop_old_ritual(character: Character, result: dict[str, Any]) -> None:
+def drop_old_ritual(character: Character, result: dict[str, Any]) -> None:
     """A Longevity Ritual removed by hand, or typed where there was none,
     takes the old one's effects and Lesser Elixir with it."""
     aging = character.aging
@@ -555,7 +555,7 @@ def apply_aging(
     # The score the points already give keeps every one of them.
     if typed_decrepitude and decrepitude != aging.decrepitude:
         aging_rules.set_decrepitude(aging, decrepitude)
-    _drop_old_ritual(character, result)
+    drop_old_ritual(character, result)
     score = result.pop("warping_score", aging.warping_score)
     points = result.pop("warping_points", aging.warping_points)
     warping_rules.set_total(character, warping_rules.points_for(score) + points)

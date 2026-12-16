@@ -112,3 +112,14 @@ def test_an_unknown_age_is_refused() -> None:
     saga = _saga()
     _who(saga).background.year_born = None
     assert not isinstance(wf.longevity_ritual(saga, _who(saga)), Form)
+
+
+def test_a_new_lab_total_works_the_bonus_out_again() -> None:
+    saga = _saga()
+    _save(saga, age=40)
+    _save(saga, total=41)
+    assert _who(saga).aging.longevity_modifier == 9
+
+
+def test_a_magus_younger_than_the_gauntlet_age_can_still_save() -> None:
+    _save(_saga(age=20), age=20)

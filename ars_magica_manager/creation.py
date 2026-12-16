@@ -28,6 +28,7 @@ from .models import (
     character_age,
 )
 from .models.common import AuraRealm
+from .rules import aging as aging_rules
 from .rules import (
     animal_aging,
     creation_access,
@@ -360,6 +361,14 @@ def pre_play_aging(
                 summaries.append(
                     chance.marked_since(f"{age}: {line.result}", rng, before)
                 )
+        # A kind that rolls less than once a year still warps in the others.
+        if (
+            warping
+            and first_of_year
+            and aging_rules.ritual_modifier(character, age) > 0
+            and (warped := seasons.ritual_warping_year(saga, character))
+        ):
+            summaries.append(f"{age}: {warped}")
         conditions.aged_to = age
     return summaries
 

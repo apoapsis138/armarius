@@ -210,6 +210,23 @@ def _yearly_warping(saga: Saga, character: Character) -> str:
     return " ".join([text, *_warped_effects(saga, character, before, points)])
 
 
+def ritual_warping_year(saga: Saga, character: Character) -> str:
+    """A year's Warping under a Longevity Ritual before play, where no season
+    advance gives it (DE p. 390), a point more with Susceptibility to Warping
+    (p. 146). "" for one immune to Warping."""
+    if warping_rules.immune(character):
+        return ""
+    points = 2 if work_virtues.susceptible(character) else 1
+    before = character.aging.warping_score
+    warping_rules.set_total(character, warping_rules.total_points(character) + points)
+    realm_warping.record(character, "Magic", 1)
+    text = (
+        f"Warping Points +{points} (Longevity Ritual); Warping Score now "
+        f"{character.aging.warping_score}."
+    )
+    return " ".join([text, *_warped_effects(saga, character, before, points)])
+
+
 def _warped_effects(
     saga: Saga, character: Character, before: int, points: int = 0
 ) -> list[str]:
@@ -608,15 +625,8 @@ def age_character(
     elif aging.apparent_age is None:
         aging.apparent_age = age - 1
     notes = list(result.notes) + camp
-    if warps and not warping_rules.immune(character):
-        score = aging.warping_score
-        warping_rules.set_total(character, warping_rules.total_points(character) + 1)
-        realm_warping.record(character, "Magic", 1)
-        notes.append(
-            f"Warping Points +1 (Longevity Ritual); Warping Score now "
-            f"{aging.warping_score}."
-        )
-        notes += _warped_effects(saga, character, score, 1)
+    if warps and (warped := ritual_warping_year(saga, character)):
+        notes.append(warped)
     for name, points in result.points.items():
         notes += aging_rules.add_points(character, name, points)
     if result.points:
