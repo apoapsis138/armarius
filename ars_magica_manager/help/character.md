@@ -264,7 +264,8 @@ A magus with the Heartbeast Ability has a **Heartbeast** section on their
 House Bjornaer (Mystery Cult) chapter. **Add heartbeast** stats up the
 animal: choose a creature under **Start from the Bestiary** to copy its
 figures, then change any of them, or type them in. Give the animal's own
-figures, as the book prints them; **Edit** changes them later.
+figures, as the book prints them; **Edit** changes them later. For a noble
+specimen of Size -5 or less, type a Size one larger (HoH:MC p. 21).
 
 Click the animal's card to see the magus in its shape, worked from the
 magus's own scores as they are now:
@@ -279,6 +280,8 @@ magus's own scores as they are now:
   Arcane and Supernatural Abilities (DE p. 441).
 - **Personality Trait:** the animal's nature, at half the Heartbeast score.
   The book gives no rounding, so the app rounds up (HoH:MC p. 38).
+- **Virtues and Flaws:** the list is the animal's. The magus's own still
+  apply where they make sense (DE p. 441); Tough is already in the Soak.
 - **Casting:** -15, unless the spell is Quiet and Subtle.
 
 The app reads Confidence, lost Fatigue levels and the magus's own

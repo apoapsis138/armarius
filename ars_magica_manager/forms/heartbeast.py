@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Any
 
 from .. import bestiary_book, catalog, sourcebooks
 from ..book_packs.builder import ability_from_block
 from ..commands import Command, Form, Picked
-from ..form_spec import DialogField, ListEditor, attr
+from ..form_spec import DialogField, attr, list_field
 from ..markup import escape
 from ..models import (
     Ability,
@@ -19,6 +18,8 @@ from ..models import (
 from ..models.traits import CreatureAttack
 from ..references import Fact
 from ..rules import bjornaer as bj
+from ..rules.characteristics import signed
+from ..rules.scores import effective_ability
 from .character import characteristics_fields, characteristics_from
 from .creature import attack_fields
 
@@ -61,16 +62,12 @@ class Heartbeast:
     notes: list[Fact]
 
 
-def _signed(value: int) -> str:
-    return f"+{value}" if value > 0 else str(value)
-
-
 def _total(label: str, value: int | None) -> Fact:
-    return Fact(label, "" if value is None else _signed(value))
+    return Fact(label, "" if value is None else signed(value))
 
 
-def _ability_line(ability: Ability) -> str:
-    line = f"{ability.name} {ability.level}"
+def _ability_line(ability: Ability, score: int | None = None) -> str:
+    line = f"{ability.name} {ability.level if score is None else score}"
     return f"{line} ({ability.specialty})" if ability.specialty else line
 
 
@@ -90,8 +87,8 @@ def view(magus: Character) -> Heartbeast | None:
     if figures is None or animal is None or not shown(magus):
         return None
     species = animal.species or "Animal"
-    size = _signed(figures.size)
-    trait = f"{figures.personality.name} {_signed(figures.personality.score)}"
+    size = signed(figures.size)
+    trait = f"{figures.personality.name} {signed(figures.personality.score)}"
     score = bj.heartbeast_level(magus)
     notes = [
         Fact(
@@ -100,7 +97,12 @@ def view(magus: Character) -> Heartbeast | None:
         ),
         Fact(
             "Yours that carry over",
-            _listed([_ability_line(a) for a in figures.carried]),
+            _listed(
+                [
+                    _ability_line(a, effective_ability(magus, a.name))
+                    for a in figures.carried
+                ]
+            ),
         ),
         Fact(
             "Virtues, Flaws and Qualities",
@@ -120,7 +122,7 @@ def view(magus: Character) -> Heartbeast | None:
         ],
         shape=f"Characteristics in {species.lower()} shape",
         characteristics=[
-            Fact(label, _signed(getattr(figures.characteristics, attribute)))
+            Fact(label, signed(getattr(figures.characteristics, attribute)))
             for label, attribute in _CHARACTERISTIC_LABELS
         ],
         weapons=[
@@ -174,6 +176,7 @@ def _ability_entry(current: Ability | None) -> Command:
 def _virtue_entry(current: VirtueFlawInstance | None) -> Command:
     def fields() -> list[DialogField]:
         known = catalog.load_virtue_flaw_catalog_by_id()
+        held = current.vf_id if current is not None else None
         return [
             DialogField(
                 "vf_id",
@@ -183,6 +186,7 @@ def _virtue_entry(current: VirtueFlawInstance | None) -> Command:
                 options=sorted(
                     (escape(definition.name), vf_id)
                     for vf_id, definition in known.items()
+                    if not definition.parameters or vf_id == held
                 ),
                 required=True,
                 allow_blank=True,
@@ -196,16 +200,6 @@ def _virtue_entry(current: VirtueFlawInstance | None) -> Command:
 
     title = "Add Virtue or Flaw" if current is None else "Edit Virtue or Flaw"
     return Form(title, fields, apply)
-
-
-def _list_field(
-    key: str,
-    label: str,
-    value: list[Any],
-    row: Callable[[Any], str],
-    entry: Callable[[Any], Command],
-) -> DialogField:
-    return DialogField(key, label, "picker", value, items=ListEditor(row, entry, label))
 
 
 def _copied(key: str) -> dict[str, Any]:
@@ -245,20 +239,27 @@ def heartbeast_fields(saga: Saga, magus: Character) -> list[DialogField]:
         *characteristics_fields(animal.characteristics),
         DialogField("size", "Size", "int", animal.size),
         DialogField("soak", "Soak", "int", animal.soak, hint="As the book prints it."),
-        _list_field(
-            "attacks", "Weapons", list(animal.attacks), lambda a: a.name, _attack_entry
+        list_field(
+            "attacks",
+            "Weapons",
+            list(animal.attacks),
+            "Weapons",
+            lambda a: a.name,
+            _attack_entry,
         ),
-        _list_field(
+        list_field(
             "abilities",
             "Abilities",
             list(animal.abilities),
+            "Abilities",
             lambda a: escape(_ability_line(a)),
             _ability_entry,
         ),
-        _list_field(
+        list_field(
             "virtues_flaws",
             "Virtues, Flaws and Qualities",
             list(animal.virtues_flaws),
+            "Virtues, Flaws and Qualities",
             lambda v: escape(_virtue_name(v)),
             _virtue_entry,
         ),

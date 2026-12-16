@@ -1511,8 +1511,7 @@ class CharacterSheet(QWidget):
             card = ClickableCard(p, pad=12)
             card_title(card, beast.species, beast.card_line, p, None)
             card.clicked = partial(self._show_heartbeast, beast)
-            if not seat.read_only():
-                edits["Edit"] = edit
+            edits["Edit"] = edit
         return [section("Heartbeast", p, card_grid([card], 2), edits=edits)]
 
     def _show_heartbeast(self, beast: heartbeast_forms.Heartbeast) -> None:

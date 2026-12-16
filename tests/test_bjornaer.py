@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import asdict
 
 from ars_magica_manager import artwork, catalog, traditions
+from ars_magica_manager.forms import heartbeast as heartbeast_forms
 from ars_magica_manager.models import (
     Ability,
     Character,
@@ -479,14 +480,16 @@ def test_the_wolf_s_totals_are_worked_from_the_magus_s_own_scores() -> None:
     # Natural Weapons Table and formulas, DE pp. 440, 542: Teeth Init 0,
     # Atk +3, Def +1, with the specialty's +1; Soak Sta + fur.
     magus = _magus("m", "Ulf", bj.HEARTBEAST)
-    magus.characteristics = Characteristics(stamina=4, dexterity=3, quickness=0)
+    magus.characteristics = Characteristics(
+        strength=1, stamina=4, dexterity=3, quickness=3
+    )
     magus.heartbeast = _wolf()
     figures = bj.heartbeast_figures(magus)
     assert figures is not None
     assert figures.size == -1
     assert figures.soak == 5
     teeth = figures.attacks[0]
-    assert (teeth.init, teeth.attack, teeth.defense, teeth.damage) == (2, 12, 9, 0)
+    assert (teeth.init, teeth.attack, teeth.defense, teeth.damage) == (3, 12, 10, 1)
 
 
 def test_the_magus_keeps_languages_lores_and_supernatural_abilities() -> None:
@@ -550,3 +553,47 @@ def test_the_magus_s_tough_adds_to_the_animal_s_soak_once() -> None:
     again = bj.heartbeast_figures(magus)
     assert again is not None
     assert again.soak == 7
+
+
+def _with_puissant(ability: str, score: int) -> Character:
+    magus = _magus("m", "Ulf", bj.HEARTBEAST)
+    magus.virtues_flaws.append(
+        VirtueFlawInstance("vf_puissant_ability", {"ability": ability})
+    )
+    magus.abilities = [Ability(ability, "Supernatural", ability_xp(score))]
+    magus.heartbeast = _wolf()
+    return magus
+
+
+def test_puissant_heartbeast_raises_the_nature_trait() -> None:
+    # DE p. 105: Puissant adds 2; half of 5, rounded up.
+    figures = bj.heartbeast_figures(_with_puissant(bj.ABILITY, 3))
+    assert figures is not None
+    assert figures.personality == ScoredTrait("Wolf Nature", 3)
+
+
+def test_the_pane_gives_carried_abilities_with_their_bonuses() -> None:
+    magus = _with_puissant("Magic Theory", 3)
+    magus.abilities.append(Ability(bj.ABILITY, "Supernatural", ability_xp(1)))
+    found = heartbeast_forms.view(magus)
+    assert found is not None
+    carried = next(f for f in found.notes if f.label == "Yours that carry over")
+    assert "Magic Theory 5" in carried.value
+
+
+def test_no_pane_once_the_ability_is_gone_but_the_animal_is_kept() -> None:
+    magus = _magus("m", "Ulf", bj.HEARTBEAST)
+    magus.heartbeast = _wolf()
+    assert heartbeast_forms.view(magus) is None
+    assert magus.heartbeast == _wolf()
+
+
+def test_the_animal_form_offers_no_virtue_that_needs_a_choice() -> None:
+    magus = _magus("m", "Ulf", bj.HEARTBEAST)
+    form = heartbeast_forms.heartbeast_form(_saga(), magus)
+    picker = next(f for f in form.fields() if f.key == "virtues_flaws")
+    assert picker.items is not None
+    [choice] = picker.items.entry(None).fields()
+    offered = [value for _, value in choice.options]
+    assert "vf_sharp_ears" in offered
+    assert "vf_puissant_ability" not in offered

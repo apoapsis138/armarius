@@ -21,6 +21,12 @@ from dataclasses import dataclass
 from ..models import Character
 from .scores import learned_level, prerequisite_level
 
+
+def is_language(ability: str) -> bool:
+    """Whether the Ability is a Living or Dead Language."""
+    return ability.startswith(("Living Language:", "Dead Language:"))
+
+
 SOURCE = (
     "The Sundered Eagle p. 42; Against the Dark p. 10; Guardians of the Forests "
     "p. 138; Houses of Hermes: Societates p. 53"

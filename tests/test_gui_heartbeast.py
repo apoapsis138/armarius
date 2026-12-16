@@ -4,7 +4,7 @@ import pytest
 from gui_steps import answering, open_chapter, section_buttons
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
-from ars_magica_manager import storage, traditions
+from ars_magica_manager import seat, storage, traditions
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.menus import NewCard
@@ -106,3 +106,25 @@ def test_add_heartbeast_from_the_bestiary_then_read_it_and_edit_it(
     assert animal.species == "Grey wolf"
     assert [a.name for a in animal.attacks] == ["Teeth"]
     assert animal.soak == 4
+    saved = storage.load_saga("heartbeast").characters[0].heartbeast
+    assert saved == animal
+
+
+def test_cancelling_add_heartbeast_keeps_no_animal(app: object) -> None:
+    window, page = _sheet()
+    [add] = [c for c in page.findChildren(NewCard) if c.words == "Add heartbeast"]
+    answering(window, None)
+
+    add.on_click()
+
+    assert _page(window).character.heartbeast is None
+
+
+def test_a_read_only_seat_is_offered_no_heartbeast_changes(
+    app: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(seat, "read_only", lambda _part="": True)
+
+    _window, page = _sheet()
+
+    assert "Add heartbeast" not in [c.words for c in page.findChildren(NewCard)]

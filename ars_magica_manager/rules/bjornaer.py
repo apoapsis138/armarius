@@ -74,6 +74,7 @@ from ..models import (
 )
 from . import lab_virtues
 from .breakdown import Breakdown, Line
+from .languages import is_language
 from .rounding import round_up
 from .scores import (
     ability_lines,
@@ -332,7 +333,7 @@ class HeartbeastFigures:
 def _carries(ability: Ability) -> bool:
     return (
         ability.category in ("Academic", "Arcane", "Supernatural")
-        or ability.name.startswith(("Living Language:", "Dead Language:"))
+        or is_language(ability.name)
         or "Lore" in ability.name
     )
 

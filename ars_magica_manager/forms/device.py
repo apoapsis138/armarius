@@ -33,7 +33,13 @@ from ..commands import (
     notes,
     picked,
 )
-from ..form_spec import DialogField, ListEditor, attr, description_field, pairs
+from ..form_spec import (
+    DialogField,
+    attr,
+    description_field,
+    list_field,
+    pairs,
+)
 from ..markup import escape, problem
 from ..models import (
     CHARGED,
@@ -454,27 +460,6 @@ def device_title(device: EnchantedDevice | None) -> str:
     return "Add an Enchanted Device" if device is None else "Edit an Enchanted Device"
 
 
-def _list_field(
-    key: str,
-    label: str,
-    items: list[Any],
-    title: str,
-    row: Callable[[Any], str],
-    entry: Callable[[Any], Form],
-    **extra: Any,
-) -> DialogField:
-    """A field holding a small list, edited entry by entry."""
-    return DialogField(
-        key,
-        label,
-        "picker",
-        list(items),
-        display=lambda chosen: "; ".join(row(item) for item in chosen) or "(none)",
-        items=ListEditor(row, entry, title),
-        **extra,
-    )
-
-
 def _is_type(*kinds: str) -> Callable[[dict[str, Any]], bool]:
     """A field's show_if: shown while the device's Type is one of `kinds`."""
     return lambda values: values.get("type") in kinds
@@ -568,7 +553,7 @@ def _device_opening_fields(base: EnchantedDevice) -> list[DialogField]:
     """An invested or lesser device's components and capacity, and how an
     invested one's opening was paid for and how far it is opened."""
     return [
-        _list_field(
+        list_field(
             "components",
             "Components",
             base.components,
@@ -613,7 +598,7 @@ def _device_bonus_fields(saga: Saga, base: EnchantedDevice) -> list[DialogField]
     """The device's Shape & Material bonuses, and a talisman's attunements."""
     books = sourcebooks.saga_books(saga)
     return [
-        _list_field(
+        list_field(
             "bonuses",
             "Shape & Material",
             base.bonuses,
@@ -622,7 +607,7 @@ def _device_bonus_fields(saga: Saga, base: EnchantedDevice) -> list[DialogField]
             lambda b: bonus_form(b, books=books),
             hint=ed.BONUS_HINT,
         ),
-        _list_field(
+        list_field(
             "attunements",
             "Attunements",
             base.attunements,
