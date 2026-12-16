@@ -491,6 +491,11 @@ def possession_groups(saga: Saga, covenant: Covenant) -> list[Group]:
 
 
 @dataclass(frozen=True)
+class Reckoned(Fact):
+    lines: tuple[Fact, ...] = ()
+
+
+@dataclass(frozen=True)
 class Treasury:
     wealth: list[Fact]
     income: int
@@ -498,7 +503,7 @@ class Treasury:
     balance: int  # income less expenditure
     status: str  # running at a deficit or broke, or ""
     groups: list[Group]  # Sources of Income, Yearly Expenditure, Cost Savings
-    reckoned: list[Fact]  # the points the costs are worked out from
+    reckoned: list[Reckoned]  # the points the costs are worked out from
     settling: str  # what settling its contested income would do, or ""
     ways_out: Table  # how to cover a deficit Wealth can't; no rows otherwise
     crafts: Table
@@ -689,9 +694,16 @@ def treasury(saga: Saga, covenant: Covenant) -> Treasury:
         Fact("Next Year's Inflation", f"+{rise}"),
     ]
     reckoned = [
-        Fact("Points of Inhabitants", money(summary.inhabitant_points)),
-        Fact("Points of Laboratories", money(summary.laboratory_points)),
-        Fact("Points of Weapons & Armor", money(summary.gear_points)),
+        Reckoned("Points of Inhabitants", money(summary.inhabitant_points)),
+        Reckoned("Points of Laboratories", money(summary.laboratory_points)),
+        Reckoned(
+            "Points of Weapons & Armor",
+            money(summary.gear.total),
+            lines=(
+                Fact("Stores", money(summary.gear.stores)),
+                Fact("Carried", money(summary.gear.carried)),
+            ),
+        ),
     ]
     return Treasury(
         wealth,

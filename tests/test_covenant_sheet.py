@@ -9,6 +9,7 @@ from ars_magica_manager.models import (
     CovenantDiaryEntry,
     IncomeSource,
     Inhabitant,
+    Possession,
     ScoredTrait,
     Tribunal,
     VirtueFlawInstance,
@@ -93,6 +94,38 @@ def test_the_treasury_sets_income_against_expenditure():
     titles = [g.title for g in account.groups]
     assert titles == ["Sources of Income (1)", "Yearly Expenditure", "Cost Savings"]
     assert account.groups[0].table.rows == [["Mill", "", "Typical", "40", "", ""]]
+
+
+def test_the_weapon_points_are_reckoned_as_stores_and_carried():
+    saga, covenant = _covenant()
+    covenant.possessions = [
+        Possession(
+            id="spears",
+            kind="weapon",
+            name="Spears",
+            quantity=5,
+            gear_type="Weapon or shield",
+            gear_quality="Standard",
+        )
+    ]
+    magus = saga.characters[0]
+    magus.covenant_id = covenant.id
+    magus.inventory = [
+        Possession(
+            id="mail",
+            kind="armor",
+            name="Mail",
+            gear_type="Full armor",
+            gear_quality="Standard",
+        )
+    ]
+    account = cvs.treasury(saga, covenant)
+    gear = next(f for f in account.reckoned if f.label == "Points of Weapons & Armor")
+    assert gear.value == "36"
+    assert [(line.label, line.value) for line in gear.lines] == [
+        ("Stores", "20"),
+        ("Carried", "16"),
+    ]
 
 
 def test_the_library_puts_each_book_on_its_shelf():

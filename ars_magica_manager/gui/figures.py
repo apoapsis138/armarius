@@ -54,6 +54,7 @@ from ..style import palettes as pal
 from . import motion, pictures
 from .markup_html import to_html
 from .medallions import figure_medallion, paint_season
+from .style.flourish import alpha
 from .style.paper import lift, shade
 from .style.pieces import initial_letter, own_sheet
 from .style.tokens import HEADING, HINT, LABEL, VALUE, XL, XS, L, M, S
@@ -246,6 +247,81 @@ def fact_grid(
             stack.addWidget(value)
         stack.addStretch(1)
         grid.addWidget(cell, i // columns, i % columns)
+    for column in range(columns):
+        grid.setColumnStretch(column, 1)
+    return box
+
+
+class LedgerFigure(QWidget):
+    def __init__(
+        self,
+        label: str,
+        total: str,
+        lines: Sequence[cs.Fact],
+        p: Palette,
+    ) -> None:
+        super().__init__()
+        self.label, self.total, self.lines = label, total, tuple(lines)
+        self.p = p
+        stack = QVBoxLayout(self)
+        stack.setContentsMargins(0, 0, 0, XS)
+        stack.setSpacing(XS)
+        title = text(label, p["label"], serif(LABEL, caps=True))
+        stack.addWidget(title)
+        width = math.ceil(QFontMetricsF(title.font()).horizontalAdvance(label))
+        self._names: list[QLabel] = []
+        for line in self.lines:
+            row = QHBoxLayout()
+            row.setContentsMargins(0, 0, 0, 0)
+            named = text(line.label, p["label"], serif(VALUE, italic=True))
+            row.addWidget(named)
+            row.addStretch(1)
+            row.addWidget(text(line.value, p["foreground"], serif(VALUE, italic=True)))
+            stack.addLayout(row)
+            self._names.append(named)
+        stack.addSpacing(XS)
+        self._total = text(total, p["foreground"], serif(VALUE))
+        self._total.setAlignment(Qt.AlignmentFlag.AlignRight)
+        stack.addWidget(self._total)
+        metrics = QFontMetricsF(self._total.font())
+        self.total_width = math.ceil(metrics.horizontalAdvance(total))
+        self.rule_width = max(
+            math.ceil(metrics.horizontalAdvance("00000")), self.total_width
+        )
+        self.setFixedWidth(max(width, self.rule_width))
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        painter = QPainter(self)
+        right = self.width()
+        painter.setPen(QPen(alpha(self.p["rule"], 110), 0.8))
+        for named in self._names:
+            y = named.geometry().bottom() + XS / 2
+            painter.drawLine(QPointF(0, y), QPointF(right, y))
+        painter.setPen(QPen(alpha(self.p["rule"], 230), 1))
+        left = right - self.rule_width
+        total = self._total.geometry()
+        for y in (total.top() - XS / 2, total.bottom() + 2, total.bottom() + 5):
+            painter.drawLine(QPointF(left, y), QPointF(right, y))
+
+
+def ledger_grid(
+    facts: Sequence[cs_cov.Reckoned],
+    p: Palette,
+    columns: int = 3,
+) -> QWidget:
+    box = QWidget()
+    grid = QGridLayout(box)
+    grid.setContentsMargins(0, 0, 0, 0)
+    grid.setHorizontalSpacing(XL)
+    grid.setVerticalSpacing(S)
+    for i, fact in enumerate(facts):
+        figure = LedgerFigure(fact.label, fact.value, fact.lines, p)
+        grid.addWidget(
+            figure,
+            i // columns,
+            i % columns,
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop,
+        )
     for column in range(columns):
         grid.setColumnStretch(column, 1)
     return box
