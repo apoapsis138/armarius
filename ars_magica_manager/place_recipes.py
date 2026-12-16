@@ -24,6 +24,10 @@ from .forms.more import registry
 class Driver(Protocol):
     """What the steps ask of whatever drives the app."""
 
+    def arrange(self, setup: str) -> None:
+        """Prepare the throwaway saga copy for a Place whose state conflicts
+        with other Places."""
+
     def open_record(self, page: str) -> None:
         """Open a record's page of this kind (a window page constant)."""
 
@@ -53,10 +57,16 @@ class Driver(Protocol):
     def click(self, label: str) -> None:
         """Click a button that changes the view without opening a window."""
 
-    def press(self, label: str, window: str = "", section: str = "") -> None:
+    def select_row(self, section: str, row: int = 0) -> None:
+        """Select a row in the section's visible list."""
+
+    def press(
+        self, label: str, window: str = "", section: str = "", *, picker: str = ""
+    ) -> None:
         """Press the button `label` on the page on show (given `section`,
         the one in the section of that title); the window it opens stays
-        on show for the screenshot, as for run_action."""
+        on show for the screenshot, as for run_action. A picker is opened
+        by field key in the first form."""
 
     def open_hosting(self) -> None:
         """Open the window the saga is hosted from, whose buttons a press
@@ -77,6 +87,17 @@ class NotFound(Exception):
 
 class RecipeFailed(Exception):
     """A recipe stopped at a step that couldn't find its target."""
+
+
+@dataclass(frozen=True)
+class Arrange:
+    setup: str
+
+    def run(self, driver: Driver) -> None:
+        driver.arrange(self.setup)
+
+    def __str__(self) -> str:
+        return f"Arrange {self.setup!r}"
 
 
 @dataclass(frozen=True)
@@ -191,13 +212,29 @@ class Press:
     window: str = ""
     #: The section the button is in, where other sections have one too.
     section: str = ""
+    picker: str = ""
 
     def run(self, driver: Driver) -> None:
-        driver.press(self.label, self.window, self.section)
+        if self.picker:
+            driver.press(self.label, self.window, self.section, picker=self.picker)
+        else:
+            driver.press(self.label, self.window, self.section)
 
     def __str__(self) -> str:
         where = f" in the section {self.section!r}" if self.section else ""
         return f"Press {self.label!r}{where}{_up_to(self.window)}"
+
+
+@dataclass(frozen=True)
+class SelectRow:
+    section: str
+    row: int = 0
+
+    def run(self, driver: Driver) -> None:
+        driver.select_row(self.section, self.row)
+
+    def __str__(self) -> str:
+        return f"Choose row {self.row + 1} in {self.section!r}"
 
 
 @dataclass(frozen=True)
@@ -240,7 +277,8 @@ def _up_to(window: str) -> str:
 
 
 Step = (
-    OpenRecord
+    Arrange
+    | OpenRecord
     | OpenTab
     | ShowSection
     | SeekSection
@@ -248,6 +286,7 @@ Step = (
     | PlayerView
     | RunAction
     | Press
+    | SelectRow
     | Click
     | AdvanceSeason
     | OpenHosting
@@ -295,7 +334,7 @@ OPENERS: dict[str, tuple[Step, ...]] = {
     "devotion": (RunAction("invoke_saint"),),
     "gods-aid": (RunAction("gods_aid"),),
     "mystic-path": (RunAction("mystic_path"),),
-    "plan-season": (Press("Plan"),),
+    "plan-season": (Press("Plan", window="plan-season", section="This Season"),),
     "chronicle-messages": (OpenRecord("session"), RunAction("send_message")),
     "chronicle-shows": (OpenRecord("session"), RunAction("show_at_session")),
     "chronicle": (OpenRecord("session"), RunAction("read_chronicle")),
@@ -323,40 +362,105 @@ OPENERS: dict[str, tuple[Step, ...]] = {
     "great-library-search": (Press("Search the Great Library"),),
     "guide-tutorials": (OpenRecord("shelf"), Press("Start a Tutorial")),
     "player-view": (OpenRecord("character"), RunAction("conceal")),
-    "issue-invite": (Press("Issue Invite"),),
+    "issue-invite": (
+        OpenRecord("saga"),
+        OpenTab("Saga Management"),
+        SelectRow("Players"),
+        Press("Issue Invite", section="Players"),
+    ),
     "tradition-chapter": (RunAction("edit_traditions", window="tradition-chapter"),),
-    "plan-season-activity": (Press("Plan", window="plan-season-activity"),),
-    "grog-year": (Press("Add", window="grog-year"),),
-    "free-roll": (Press("Roll"),),
-    "roll-requests": (Press("Roll Request"),),
+    "plan-season-activity": (
+        OpenRecord("character"),
+        OpenTab("Planning"),
+        Press(
+            "Plan",
+            window="plan-season-activity",
+            section="This Season",
+            picker="activity",
+        ),
+    ),
+    "grog-year": (Press("Yearly Update", window="grog-year", section="This Season"),),
+    "free-roll": (
+        OpenRecord("session"),
+        Click("Chronicle"),
+        Press("Roll", window="free-roll"),
+    ),
+    "roll-requests": (
+        OpenRecord("session"),
+        Click("Chronicle"),
+        Press("Roll Request", window="roll-requests"),
+    ),
     "sheet-roll": (OpenRecord("character"), RunAction("sheet_roll")),
-    "handouts-sharing": (RunAction("share_handout"),),
-    "harvest-vis": (RunAction("harvest_vis"),),
+    "handouts-sharing": (
+        OpenRecord("saga"),
+        OpenTab("Chronicle"),
+        SelectRow("Handouts"),
+        Press("Share", section="Handouts"),
+    ),
+    "harvest-vis": (
+        OpenRecord("covenant"),
+        SeekSection("Vis Sources"),
+        SelectRow("Vis Sources"),
+        Press("Harvest", section="Vis Sources"),
+    ),
+    "agent-task-resolve": (
+        SelectRow("Agents"),
+        Press("Resolve the Task", section="Agents"),
+    ),
+    "read-in-full": (SelectRow("Virtues"), Press("Read in full")),
+    "handouts": (OpenRecord("character"), RunAction("my_handouts")),
+    "cast-glance": (OpenRecord("session"), RunAction("cast_glance")),
     "creation-worksheet-aging-chart": (
         OpenTab("Years past Gauntlet"),
         Press("Use the Grogs Aging Chart"),
     ),
-    "fights": (OpenRecord("saga"), RunAction("start_fight")),
+    "fights": (OpenRecord("session"), RunAction("start_fight")),
     "spell-effects": (
         OpenRecord("character"),
         RunAction("cast_spell", window="spell-effects"),
     ),
-    "invent-spell-guideline": (Press("Plan", window="invent-spell-guideline"),),
-    "invent-spell-activity": (Press("Plan", window="invent-spell-activity"),),
-    "invent-spell-start": (Press("Plan", window="invent-spell-start"),),
+    "invent-spell-guideline": (
+        OpenRecord("laboratory"),
+        OpenTab("Seasons"),
+        SelectRow("Planning"),
+        Press(
+            "Plan",
+            window="invent-spell-guideline",
+            section="Planning",
+            picker="guideline",
+        ),
+    ),
+    "invent-spell-activity": (
+        OpenRecord("laboratory"),
+        OpenTab("Seasons"),
+        SelectRow("Planning"),
+        Press(
+            "Plan",
+            window="invent-spell-activity",
+            section="Planning",
+            picker="activity",
+        ),
+    ),
+    "invent-spell-start": (
+        OpenRecord("laboratory"),
+        OpenTab("Seasons"),
+        Press("New Spell", window="invent-spell-start", section="Planning"),
+    ),
     "close-chapter": (
         OpenRecord("session"),
         RunAction("close_session", window="close-chapter"),
     ),
     "draft-charter": (
-        OpenRecord("tribunal"),
-        OpenTab("Arguments"),
-        Press("Draft the Charter"),
+        OpenRecord("neighbour"),
+        SeekSection("Lords"),
+        SelectRow("Lords"),
+        Press("Draft the Charter", section="Lords"),
     ),
     "seek-loophole": (
-        OpenRecord("tribunal"),
-        OpenTab("Arguments"),
-        Press("Seek a Loophole"),
+        OpenRecord("neighbour"),
+        SeekSection("Lords"),
+        SelectRow("Lords"),
+        Press("Seek a Loophole", section="Lords"),
     ),
     "neighbour-ruler": (Press("Edit", window="neighbour-ruler"),),
     "import-spells": (
@@ -372,16 +476,26 @@ OPENERS: dict[str, tuple[Step, ...]] = {
         OpenTab("Seats"),
         Press("Idle Expiry"),
     ),
-    "sieges": (SeekSection("Sieges"), Press("Add", section="Sieges")),
+    "sieges": (
+        OpenRecord("saga"),
+        OpenTab("Conflicts"),
+        Press("Add", section="Sieges"),
+    ),
     "combat-options": (Press("Combat Options"),),
     "group-morale": (Press("Morale"),),
     "siege-actions": (Press("Siege Actions", window="siege-actions"),),
     "entered-dice": (
-        SeekSection("Sieges"),
-        Press("Siege Actions", window="entered-dice", section="Sieges"),
+        OpenRecord("character"),
+        RunAction("sheet_roll", window="entered-dice"),
     ),
     "atlas-place": (Press("Place on Map"),),
     "atlas-scale": (Press("Set Scale", window="atlas-scale"),),
+    "wars-end": (
+        OpenRecord("tribunal"),
+        OpenTab("Docket"),
+        SelectRow("Cases"),
+        Press("War's End", section="Cases"),
+    ),
     # The windows New Character asks, each when its kind is chosen.
     **{
         key: (RunAction("create_character", window=key),)
@@ -551,6 +665,33 @@ def _needs_tabletop(place: il.Place) -> bool:
     )
 
 
+#: Places whose required state conflicts with the shared fixture saga, so the
+#: driver arranges an in-memory copy before opening them.
+ARRANGED: frozenset[str] = frozenset(
+    {
+        "advance-unplanned",
+        "world-turns",
+        "advance-vis-waiting",
+        "advance-new-lab",
+        "advance-interrupted",
+        "advance-experiment-results",
+        "advance-retire-flawed",
+        "advance-season-dice",
+        "advance-twilight",
+        "harvest-vis",
+        "fights",
+        "spell-effects",
+        "boost-spell",
+        "invent-spell-guideline",
+        "issue-invite",
+        "handouts",
+        "entered-dice",
+        "house-acclaim",
+        "gauntlet",
+    }
+)
+
+
 def recipe(place: il.Place) -> Recipe:
     """The steps that open `place` and screenshot it; a KeyError if no
     recipe can be worked out for it."""
@@ -565,6 +706,8 @@ def recipe(place: il.Place) -> Recipe:
         steps = _dialog_steps(place)
     if _needs_tabletop(place):
         steps = [TabletopOn(), *steps]
+    if place.key in ARRANGED:
+        steps = [Arrange(place.key), *steps]
     return (*steps, Screenshot())
 
 

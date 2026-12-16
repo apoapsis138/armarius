@@ -13,6 +13,8 @@ are answered as they open, with what they show.
 from __future__ import annotations
 
 import contextlib
+import copy
+import random
 import re
 from collections.abc import Callable, Generator, Sequence
 from pathlib import Path
@@ -20,10 +22,12 @@ from tempfile import TemporaryDirectory
 from typing import Any, Self
 from unittest import mock
 
-from PySide6.QtCore import QPoint
+from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QPixmap
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
+    QAbstractItemView,
     QApplication,
     QDialog,
     QFileDialog,
@@ -33,12 +37,17 @@ from PySide6.QtWidgets import (
 )
 
 from ars_magica_manager import (
+    choice_templates,
+    chronicle,
+    grog_templates,
     hosting,
     library_holding,
     packs,
+    seasons,
     storage,
     stores,
     storyguides,
+    table_rolls,
     traditions,
     transfer,
     viewing,
@@ -47,13 +56,40 @@ from ars_magica_manager import (
 from ars_magica_manager import index_locorum as il
 from ars_magica_manager import place_recipes as pr
 from ars_magica_manager.commands import ChooseFile
+from ars_magica_manager.forms import advance, creation
+from ars_magica_manager.forms import choice_templates as choice_forms
 from ars_magica_manager.forms.more import registry
 from ars_magica_manager.gui import window as w
+from ars_magica_manager.gui.atlas import MapView
+from ars_magica_manager.gui.chronicle_pane import ChroniclePane
 from ars_magica_manager.gui.editing import Section
-from ars_magica_manager.gui.forms import MenuDrop, ask_question
+from ars_magica_manager.gui.forms import (
+    FieldsDialog,
+    MenuDrop,
+    _PickerField,
+    ask_question,
+)
 from ars_magica_manager.gui.hosting import HostingWindow, RailPages
-from ars_magica_manager.gui.widgets import Codex
-from ars_magica_manager.models import Character, Saga
+from ars_magica_manager.gui.widgets import ClickableCard, Codex
+from ars_magica_manager.models import (
+    Ability,
+    ArtScore,
+    Character,
+    ExperimentalEffect,
+    KnownSpell,
+    Possession,
+    Saga,
+    SeasonPlan,
+    Spell,
+    SpellDesign,
+    VirtueFlawInstance,
+    XpAllocation,
+)
+from ars_magica_manager.remote.identity import KeychainStore, MemoryStore
+from ars_magica_manager.remote.passcodes import RemotePasscodes, passcodes_path
+from ars_magica_manager.remote.plan import RemotePlan
+from ars_magica_manager.rules import activities, lab_seasons, laboratory_seasons
+from ars_magica_manager.rules.xp import ability_xp, art_xp
 from ars_magica_manager.sheets import region as region_sheet
 
 #: The window's size for a picture: room for the rail, a chapter and the
@@ -62,6 +98,199 @@ SIZE = (1400, 900)
 
 #: How many windows a step may answer on the way to the one pictured.
 ANSWERS = 40
+
+_SEASON_SEEDS = {"advance-experiment-results": 1, "advance-twilight": 10}
+
+
+def _arrange_season_plan(saga: Saga, kind: str) -> None:
+    if not saga.characters:
+        raise pr.NotFound("the saga has no character")
+    magus = saga.characters[0]
+    magus.abilities.append(Ability("Magic Theory", xp=ability_xp(6)))
+    magus.arts.update(creo=ArtScore(xp=art_xp(10)), ignem=ArtScore(xp=art_xp(10)))
+    plan = SeasonPlan(
+        magus.id, saga.current_year, saga.current_season, lab_seasons.INVENT
+    )
+    if kind == "advance-new-lab":
+        saga.laboratories.clear()
+        magus.assigned_lab_id = None
+        plan.activity = laboratory_seasons.NEW
+    elif kind == "advance-season-dice":
+        saga.who_rolls = "every"
+        plan.activity = activities.VIS_STUDY
+        plan.allocations = [XpAllocation("art:Creo")]
+        plan.vis_from = "character"
+    else:
+        if not saga.laboratories:
+            raise pr.NotFound("the saga has no laboratory")
+        plan.lab_id = saga.laboratories[0].id
+        plan.design = SpellDesign(
+            key="experimental-ward",
+            name="Hot Ward",
+            technique="Creo",
+            form="Ignem",
+            base_level=4,
+            range="Personal",
+            duration="Momentary",
+            target="Individual",
+        )
+        if kind == "advance-retire-flawed":
+            flawed = Spell(
+                "flawed-ward",
+                "Hot Ward",
+                "Creo",
+                "Ignem",
+                level=4,
+                experimental_effects=[
+                    ExperimentalEffect(
+                        "side",
+                        "major flaw",
+                        year=saga.current_year - 1,
+                        season="Spring",
+                        magic_theory=4,
+                    )
+                ],
+            )
+            magus.invented_spells.append(flawed)
+            magus.spells_known.append(KnownSpell(spell_id=flawed.id))
+            plan.design.source_spell_id = flawed.id
+            plan.recreating = f"spell:{flawed.id}"
+        elif kind == "advance-interrupted":
+            plan.until_done = True
+        else:
+            plan.experimenting = True
+            plan.risk = 1
+            if kind == "advance-twilight":
+                saga.laboratories[0].characteristics.safety = -5
+    seasons.set_plan(saga, plan)
+
+
+def _arrange_vis_waiting(saga: Saga) -> None:
+    if not saga.covenants:
+        raise pr.NotFound("the saga has no covenant")
+    saga.harvest_vis_by_hand = True
+    saga.covenants[0].possessions.append(
+        Possession(
+            id="spring-vis",
+            kind="vis_source",
+            name="The spring",
+            art="Aquam",
+            pawns=3,
+            season=saga.current_season,
+        )
+    )
+
+
+def _arrange_harvest_vis(saga: Saga) -> None:
+    if not saga.covenants:
+        raise pr.NotFound("the saga has no covenant")
+    saga.harvest_vis_by_hand = True
+    source = next(
+        (p for p in saga.covenants[0].possessions if p.kind == "vis_source"),
+        None,
+    )
+    if source is None:
+        raise pr.NotFound("the covenant has no vis source")
+    source.art, source.pawns, source.season = "Aquam", 3, saga.current_season
+
+
+def _arrange_invent_guideline(saga: Saga) -> None:
+    if not saga.characters or not saga.laboratories:
+        raise pr.NotFound("the saga needs a character and laboratory")
+    seasons.set_plan(
+        saga,
+        SeasonPlan(
+            saga.characters[0].id,
+            saga.current_year,
+            saga.current_season,
+            lab_seasons.INVENT,
+            lab_id=saga.laboratories[0].id,
+        ),
+    )
+
+
+def _arrange_issue_invite(saga: Saga) -> None:
+    if not saga.players:
+        raise pr.NotFound("the saga has no player")
+    RemotePlan(saga.id, saga.name, "https://walk.example.invalid").remember()
+    RemotePasscodes(passcodes_path(saga.name)).allow(saga.players[0])
+
+
+def _arrange_session_flag(saga: Saga, *, playing_scene: bool = False) -> None:
+    if not saga.sessions:
+        return
+    if playing_scene:
+        if saga.sessions[0].scenes:
+            saga.sessions[0].scenes[0].state = "playing"
+    else:
+        saga.sessions[0].under_way = False
+
+
+def _arrange_character_attr(saga: Saga, setup: str) -> None:
+    if not saga.characters:
+        raise pr.NotFound("the saga has no character")
+    magus = saga.characters[0]
+    if setup == "handouts":
+        magus.background.everyone_plays = True
+    elif setup == "house-acclaim":
+        magus.hermetic.house = "house_bonisagus"
+    elif setup == "gauntlet":
+        magus.virtues_flaws.append(VirtueFlawInstance("vf_apprentice"))
+
+
+_ARRANGEMENTS: dict[str, Callable[[Saga], None]] = {
+    "advance-unplanned": lambda s: setattr(s, "notify_npc_unplanned", True),
+    "world-turns": lambda s: setattr(s, "current_season", "Winter"),
+    "advance-vis-waiting": _arrange_vis_waiting,
+    "advance-new-lab": lambda s: _arrange_season_plan(s, "advance-new-lab"),
+    "advance-interrupted": lambda s: _arrange_season_plan(s, "advance-interrupted"),
+    "advance-experiment-results": lambda s: _arrange_season_plan(
+        s, "advance-experiment-results"
+    ),
+    "advance-retire-flawed": lambda s: _arrange_season_plan(s, "advance-retire-flawed"),
+    "advance-season-dice": lambda s: _arrange_season_plan(s, "advance-season-dice"),
+    "advance-twilight": lambda s: _arrange_season_plan(s, "advance-twilight"),
+    "harvest-vis": _arrange_harvest_vis,
+    "fights": lambda s: _arrange_session_flag(s, playing_scene=True),
+    "spell-effects": lambda s: _arrange_session_flag(s, playing_scene=False),
+    "boost-spell": lambda s: _arrange_session_flag(s, playing_scene=False),
+    "invent-spell-guideline": _arrange_invent_guideline,
+    "issue-invite": _arrange_issue_invite,
+    "handouts": lambda s: _arrange_character_attr(s, "handouts"),
+    "entered-dice": lambda s: setattr(s, "who_rolls", "every"),
+    "house-acclaim": lambda s: _arrange_character_attr(s, "house-acclaim"),
+    "gauntlet": lambda s: _arrange_character_attr(s, "gauntlet"),
+}
+
+
+def _template_values(saga: Saga, target: str) -> dict[str, str]:
+    if target == "grog-templates":
+        kind = "grog"
+        choices = [t.id for t in grog_templates.templates(saga)]
+    elif target == "animal-grogs":
+        kind = "grog"
+        choices = [t.id for t in grog_templates.animal_templates(saga)]
+    elif target == "grog-template-companion":
+        kind = "companion"
+        choices = [key for _, key in choice_forms.grog_companion_options(saga)]
+    else:
+        kind = (
+            "mythic companion"
+            if target == "mythic-companion-templates"
+            else "companion"
+        )
+        choices = [
+            t.id
+            for t in choice_templates.templates(saga, kind)
+            if choice_forms.HELP_IDS[t.kind] == target
+        ]
+    if not choices:
+        raise pr.NotFound(f"no template opens {target!r} with the books in play")
+    return {
+        "name": "A new character",
+        "type": kind,
+        creation.template_key(kind): choices[0],
+    }
 
 
 def _settle() -> None:
@@ -87,6 +316,22 @@ def _choose_menu(dialog: MenuDrop, choice: str) -> int:
     return int(dialog.result())
 
 
+def _save_defaults(dialog: QDialog, told: list[str]) -> int:
+    save = getattr(dialog, "try_save", None)
+    if save is None:
+        dialog.close()
+        return int(QDialog.DialogCode.Accepted)
+    save()
+    _settle()
+    done = dialog.result()
+    if done != QDialog.DialogCode.Accepted:
+        error = getattr(dialog, "error", None)
+        why = error.text() if error is not None else ""
+        told.append(f"{dialog.windowTitle()} refused{': ' + why if why else ''}")
+    dialog.close()
+    return int(done)
+
+
 #: Where a shown title's count or qualifier starts: in brackets, or after a "·".
 _SUFFIX = re.compile(r" \(|\s+·\s+")
 
@@ -94,12 +339,17 @@ _SUFFIX = re.compile(r" \(|\s+·\s+")
 def _bare_title(title: str) -> str:
     """A tab's or section's title with any count or qualifier left off, so
     "Effects and Items (Vitkir)" and "Seats · 2" match the Trail's words."""
-    return _SUFFIX.split(title, maxsplit=1)[0].strip()
+    title = _SUFFIX.split(title, maxsplit=1)[0].strip()
+    return "Cases" if re.fullmatch(r"Cases for \d+", title) else title
 
 
 def button_label(button: QAbstractButton) -> str:
     """A button's words, its shortcut mark and any trailing dots left off."""
-    return button.text().replace("&", "").strip().rstrip(".…").strip()
+    return _control_label(button.text() or button.accessibleName())
+
+
+def _control_label(text: str) -> str:
+    return text.replace("&", "").strip().rstrip(".…").strip()
 
 
 def _records(saga: Saga, page: str) -> Sequence[Any]:
@@ -167,10 +417,34 @@ class Desktop:
         self.surface: QWidget | None = None
 
     def __enter__(self) -> Self:
+        store = MemoryStore()
+        self.patches.enter_context(
+            mock.patch.multiple(
+                KeychainStore, get=store.get, set=store.set, delete=store.delete
+            )
+        )
         return self
 
     def __exit__(self, *_: object) -> None:
         self.patches.close()
+
+    def arrange(self, setup: str) -> None:
+        saga = self.window.saga
+        if saga is None:
+            raise pr.NotFound("no saga is open")
+        handler = _ARRANGEMENTS.get(setup)
+        if handler is None:
+            raise pr.NotFound(f"no arrangement {setup!r}")
+        original = saga
+        arranged = copy.deepcopy(saga)
+        self.window.saga = arranged
+        self.patches.callback(setattr, self.window, "saga", original)
+        if setup == "handouts" and arranged.players:
+            player_id = arranged.players[0].id
+            self.patches.enter_context(
+                mock.patch.object(chronicle, "here", lambda: player_id)
+            )
+        handler(arranged)
 
     def _codex(self) -> Codex:
         codex = getattr(self.window.page(), "codex", None)
@@ -257,7 +531,13 @@ class Desktop:
 
     @contextlib.contextmanager
     def _holding(
-        self, wanted: str, choice: str = "", file: Path | None = None
+        self,
+        wanted: str,
+        choice: str = "",
+        file: Path | None = None,
+        *,
+        fields: dict[str, str] | None = None,
+        picker: str = "",
     ) -> Generator[list[str]]:
         """While a step runs: the first window it opens (or, given
         `wanted`, the one with that help id) is held as it looks, then
@@ -280,6 +560,7 @@ class Desktop:
             return int(QDialog.DialogCode.Rejected)
 
         def accept(dialog: QDialog) -> int:
+            nonlocal reached
             if len(answered) >= ANSWERS:
                 raise pr.NotFound(f"no window {wanted!r} after {', '.join(answered)}")
             title = dialog.windowTitle() or "a window"
@@ -292,19 +573,19 @@ class Desktop:
             # Shown first, so its fields are drawn and give their values.
             dialog.show()
             _settle()
-            save = getattr(dialog, "try_save", None)
-            if save is None:
-                dialog.close()
-                return int(QDialog.DialogCode.Accepted)
-            save()
-            _settle()
-            done = dialog.result()
-            if done != QDialog.DialogCode.Accepted:
-                error = getattr(dialog, "error", None)
-                why = error.text() if error is not None else ""
-                told.append(f"{title} refused{': ' + why if why else ''}")
-            dialog.close()
-            return int(done)
+            if fields and len(answered) == 1 and isinstance(dialog, FieldsDialog):
+                for key, value in fields.items():
+                    dialog.set_value(key, value)
+            if picker and len(answered) == 1 and isinstance(dialog, FieldsDialog):
+                field = dialog.inputs.get(picker)
+                if not isinstance(field, _PickerField) or not field.isVisibleTo(dialog):
+                    raise pr.NotFound(f"no visible picker {picker!r} in {title}")
+                reached = True
+                dialog.ask = catch
+                dialog.pick(picker)
+                dialog.done(int(QDialog.DialogCode.Rejected))
+                return int(QDialog.DialogCode.Rejected)
+            return _save_defaults(dialog, told)
 
         given = window._answer
 
@@ -355,6 +636,15 @@ class Desktop:
             raise pr.NotFound("no page with actions is on show")
         with contextlib.ExitStack() as stack:
             file = None
+            fields = (
+                _template_values(page.saga, window)
+                if action == "create_character" and window
+                else None
+            )
+            if window == "spell-effects":
+                stack.enter_context(
+                    mock.patch.object(table_rolls, "dice", lambda: random.Random(5))
+                )
             if window == "import-pack" and action == "import_data":
                 folder = Path(
                     stack.enter_context(TemporaryDirectory(dir=self.picture.parent))
@@ -371,16 +661,77 @@ class Desktop:
                     characters_besides=[sample],
                 )
                 file = transfer.write_export(folder / "example.json", pack)
-            stack.enter_context(self._holding(window, choice, file))
+            stack.enter_context(self._holding(window, choice, file, fields=fields))
             self.window.run(registry.STEPS[action](page))
 
-    def press(self, label: str, window: str = "", section: str = "") -> None:
+    def select_row(self, section: str, row: int = 0) -> None:
+        holder = self._button_area(section)
+        for view in holder.findChildren(QAbstractItemView):
+            if not view.isVisibleTo(holder):
+                continue
+            model = view.model()
+            if model is not None:
+                rows = [
+                    index
+                    for i in range(model.rowCount())
+                    if (index := model.index(i, 0)).flags()
+                    & Qt.ItemFlag.ItemIsSelectable
+                ]
+                if row < len(rows):
+                    view.setFocus()
+                    view.setCurrentIndex(rows[row])
+                    _settle()
+                    return
+        cards = [
+            card
+            for card in holder.findChildren(ClickableCard)
+            if card.isVisibleTo(holder)
+        ]
+        if row < len(cards):
+            QTest.mouseClick(cards[row], Qt.MouseButton.LeftButton)
+            _settle()
+            return
+        raise pr.NotFound(f"no row {row + 1} in {section!r}")
+
+    def press(
+        self, label: str, window: str = "", section: str = "", *, picker: str = ""
+    ) -> None:
+        if isinstance(self.surface, ChroniclePane):
+            for action in self.surface.more_menu.actions():
+                if (
+                    action.isVisible()
+                    and action.isEnabled()
+                    and _control_label(action.text()) == label
+                ):
+                    with self._holding(window):
+                        action.trigger()
+                    return
         button = self._button(label, section)
-        with self._holding(window):
+        with self._holding(window, picker=picker):
             button.click()
+            if window == "atlas-scale":
+                view = self.window.findChild(MapView)
+                if view is None or view.picking is None:
+                    raise pr.NotFound("the Atlas did not ask for the scale bar")
+                rect = view.sceneRect()
+                for fraction in (0.25, 0.75):
+                    point = view.mapFromScene(
+                        QPointF(rect.width() * fraction, rect.height() / 2)
+                    )
+                    QTest.mouseClick(
+                        view.viewport(), Qt.MouseButton.LeftButton, pos=point
+                    )
             _settle()
 
     def click(self, label: str) -> None:
+        if label == "Chronicle":
+            if not self.window.chronicle_button.isVisible():
+                raise pr.NotFound("the Chronicle button is hidden")
+            self.surface = self.window.chronicle_pane
+            if self.window.chronicle_pane.collapsed:
+                self.window.chronicle_button.click()
+            _settle()
+            return
         button = self._button(label)
         if label == "By place" and (saga := self.window.saga) is not None:
             self.patches.callback(
@@ -393,16 +744,22 @@ class Desktop:
         button.click()
         _settle()
 
-    def _button(self, label: str, section: str = "") -> QAbstractButton:
+    def _button_area(self, section: str) -> QWidget:
         page = self.surface or self.window.page()
         if page is None:
             raise pr.NotFound("no page is on show")
-        holder: QWidget = page
         if section:
             shown = [s for s in page.findChildren(Section) if s.isVisibleTo(page)]
-            holder = _section(shown, section)
-        buttons = holder.findChildren(QAbstractButton)
-        shown = [b for b in buttons if b.isVisibleTo(page) and b.isEnabled()]
+            return _section(shown, section)
+        return page
+
+    def _button(self, label: str, section: str = "") -> QAbstractButton:
+        holder = self.window if label == "Read in full" else self._button_area(section)
+        shown = [
+            b
+            for b in holder.findChildren(QAbstractButton)
+            if b.isVisibleTo(holder) and b.isEnabled()
+        ]
         matching = [b for b in shown if button_label(b).casefold() == label.casefold()]
         if not matching:
             labels = sorted({button_label(b) for b in shown} - {""})
@@ -423,6 +780,18 @@ class Desktop:
 
     def advance_season(self, window: str) -> None:
         with self._holding(window):
+            if window in _SEASON_SEEDS:
+                form = advance.advance_season
+                seed = _SEASON_SEEDS[window]
+                self.patches.enter_context(
+                    mock.patch.object(
+                        advance,
+                        "advance_season",
+                        lambda saga, backup: form(
+                            saga, backup, lambda: random.Random(seed)
+                        ),
+                    )
+                )
             self.window.advance_season()
             _settle()
 

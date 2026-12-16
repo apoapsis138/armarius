@@ -2,12 +2,15 @@
 sieges and creatures on its sheets. No front-end: the core tests use them
 as they are."""
 
-from ars_magica_manager import catalog, traditions
+from ars_magica_manager import catalog, players, traditions
 from ars_magica_manager.models import (
     CHARGED,
     SKETCH,
     Ability,
+    Agent,
+    AnimalForm,
     ArtScore,
+    AtlasMap,
     Attitude,
     Background,
     Battle,
@@ -26,6 +29,7 @@ from ars_magica_manager.models import (
     Creature,
     CreatureAttack,
     CreaturePower,
+    DeepCover,
     DeviceComponent,
     DiaryEntry,
     EnchantedDevice,
@@ -34,6 +38,7 @@ from ars_magica_manager.models import (
     Fight,
     FightGroup,
     FightSide,
+    Handout,
     HermeticBackground,
     HermeticProject,
     IncomeSource,
@@ -48,6 +53,7 @@ from ars_magica_manager.models import (
     Link,
     NamedDescription,
     Neighbour,
+    Player,
     Possession,
     Reason,
     ResearchAttempt,
@@ -60,6 +66,8 @@ from ars_magica_manager.models import (
     Session,
     Siege,
     Spell,
+    SpellEffect,
+    TeachRequest,
     TreasuryEntry,
     Tribunal,
     TribunalDiaryEntry,
@@ -68,7 +76,11 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.models.hermetic_projects import CraftDevice, ProjectWork
 from ars_magica_manager.rules import options
-from ars_magica_manager.rules.xp import ability_xp
+from ars_magica_manager.rules.clergy import PRIEST
+from ars_magica_manager.rules.faerie_dealings import SUMMONING
+from ars_magica_manager.rules.gauntlet import CANTATIONS_IN_PLAY
+from ars_magica_manager.rules.hermetic_projects import TUNNELS
+from ars_magica_manager.rules.xp import ability_xp, art_xp
 
 
 def offer_only(saga: Saga, *offered: str) -> Saga:
@@ -723,7 +735,119 @@ def place_saga() -> Saga:
     _wounded_magus(saga)
     _session_under_way(saga)
     _bandits_grouped_under_morale_rules(saga)
+    _walk_characters(saga)
+    _walk_saga_state(saga)
     return saga
+
+
+_WALK_VIRTUES = (
+    "vf_dream_magic",
+    "vf_planetary_magic",
+    "vf_divination_and_augury",
+    "vf_hermetic_sacrifice",
+    "vf_hermetic_theurgy",
+    "vf_boosted_magic",
+    "vf_hubris",
+    "vf_hermetic_alchemy",
+    "vf_philosophic_alchemy",
+    "vf_unaging",
+    "vf_the_lesser_elixir",
+    "vf_the_great_elixir",
+)
+
+_WALK_ABILITIES = (
+    "Profession: Apothecary",
+    "Craft: Painting",
+    "Artes Liberales",
+    "Summoning",
+    SUMMONING,
+)
+
+
+def _walk_characters(saga: Saga) -> None:
+    magus = saga.characters[0]
+    magus.virtues_flaws[0:0] = [VirtueFlawInstance(vf) for vf in _WALK_VIRTUES]
+    magus.abilities.extend(Ability(name, xp=ability_xp(3)) for name in _WALK_ABILITIES)
+    magus.background.year_born = saga.current_year - 50
+    magus.aging.aging_due = ["Strength"]
+    magus.spells_known.append(KnownSpell(TUNNELS[0].spell_id))
+    magus.personality_traits.extend(
+        [
+            ScoredTrait("Flowing water", 2, type="Sympathy"),
+            ScoredTrait("Greedy", 3),
+        ]
+    )
+    magus.covers.append(DeepCover(name="Pietro", role="Scribe"))
+    magus.agents.append(Agent("The miller", bond=2, resistance=0))
+    _casting_example(saga, magus)
+    saga.characters[1].church.grade = PRIEST
+    saga.characters[2:2] = [
+        Character("walk-grog", "Gunnar", "grog", covenant_id="cov1"),
+        Character(
+            "walk-hound",
+            "Hound",
+            "grog",
+            covenant_id="cov1",
+            animal=AnimalForm(species="Dog", language="Dog"),
+        ),
+    ]
+
+
+def _walk_saga_state(saga: Saga) -> None:
+    magus = saga.characters[0]
+    saga.rule_options[CANTATIONS_IN_PLAY] = True
+    saga.rule_options[options.CHARTER_STRENGTH] = True
+    saga.teach_requests.append(
+        TeachRequest(
+            "walk-teaching",
+            saga.characters[1].id,
+            magus.id,
+            "ability:Latin",
+            saga.current_season,
+            saga.current_year,
+        )
+    )
+    saga.handouts.append(
+        Handout(
+            "walk-handout",
+            "A letter",
+            text="Meet at the ford.",
+            grants={"walk-player": "reads"},
+        )
+    )
+    player = Player("walk-player", "Alice")
+    players.set_passcode(player, "example walk passcode")
+    saga.players.append(player)
+    saga.neighbours.append(Neighbour(id="walk-double", name=magus.name, kind="faction"))
+    saga.maps.append(AtlasMap("walk-map", "The ford", width=800, height=600))
+    saga.tribunals[0].cases.insert(
+        0,
+        Case(
+            "Severinus's declaration",
+            kind="war",
+            brought_by="Severinus",
+            against="Leandro",
+        ),
+    )
+    town = next(n for n in saga.neighbours if n.kind == "town")
+    town.details["charter_lords"] = [{"lord": "Duke Berthold", "superior_strength": 14}]
+
+
+def _casting_example(saga: Saga, magus: Character) -> None:
+    magus.arts.update(perdo=ArtScore(xp=art_xp(10)), corpus=ArtScore(xp=art_xp(10)))
+    spell = Spell(
+        "walk-fatigue",
+        "A Tiring Charm",
+        "Perdo",
+        "Corpus",
+        level=5,
+        range="Personal",
+        duration="Momentary",
+        target="Individual",
+        effects=[SpellEffect("fatigue", amount=1)],
+    )
+    saga.spells.append(spell)
+    magus.spells_known.insert(0, KnownSpell(spell.id))
 
 
 def _tradition_followers(saga: Saga) -> None:
