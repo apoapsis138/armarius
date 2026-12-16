@@ -60,9 +60,18 @@ sense (sensory_line).
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from ..models import Character, Characteristics, Saga, Spell, SpellDesign
+from ..models import (
+    Ability,
+    Character,
+    Characteristics,
+    CreatureAttack,
+    Saga,
+    ScoredTrait,
+    Spell,
+    SpellDesign,
+)
 from . import lab_virtues
 from .breakdown import Breakdown, Line
 from .rounding import round_up
@@ -300,6 +309,85 @@ def animal_characteristics(
     else:
         found["intelligence"] = human.intelligence
     return found
+
+
+TOUGH, TOUGH_SOAK = "vf_tough", 3
+
+
+@dataclass(frozen=True)
+class HeartbeastFigures:
+    """The magus in his heartbeast's shape (DE p. 441)."""
+
+    characteristics: Characteristics
+    size: int
+    soak: int
+    attacks: list[CreatureAttack]
+    abilities: list[Ability]
+    carried: list[Ability]
+    #: The animal's Nature, at half the Heartbeast score (HoH:MC p. 38,
+    #: which names no rounding: rounded up).
+    personality: ScoredTrait
+
+
+def _carries(ability: Ability) -> bool:
+    return (
+        ability.category in ("Academic", "Arcane", "Supernatural")
+        or ability.name.startswith(("Living Language:", "Dead Language:"))
+        or "Lore" in ability.name
+    )
+
+
+def heartbeast_level(magus: Character) -> int:
+    """The magus's Heartbeast Ability score, Puissant counted (DE p. 105)."""
+    return prerequisite_level(magus, ABILITY)
+
+
+def heartbeast_figures(magus: Character) -> HeartbeastFigures | None:
+    """What the magus's shape is worth, worked out from his scores and the
+    animal's; None until the animal is written down.
+
+    A stat block prints combat totals, so each weapon's own modifiers (and
+    the fur's Protection) are what is left of them once the animal's scores
+    are taken out; they are then added to the combined scores (DE pp. 440,
+    542)."""
+    animal = magus.heartbeast
+    if animal is None:
+        return None
+    beast = animal.characteristics
+    human = magus.characteristics
+    mine = Characteristics(
+        intelligence=human.intelligence,
+        **{n: combine(getattr(human, n), getattr(beast, n)) for n in COMBINED},
+    )
+    fight = mine.quickness - beast.quickness
+    attacks = [
+        replace(
+            a,
+            init=a.init + fight,
+            attack=None
+            if a.attack is None
+            else a.attack - beast.dexterity + mine.dexterity,
+            defense=None if a.defense is None else a.defense + fight,
+            damage=None
+            if a.damage is None
+            else a.damage - beast.strength + mine.strength,
+        )
+        for a in animal.attacks
+    ]
+    own = {v.vf_id for v in animal.virtues_flaws}
+    tough = TOUGH in {v.vf_id for v in magus.virtues_flaws} and TOUGH not in own
+    species = animal.species.strip() or "Animal"
+    return HeartbeastFigures(
+        characteristics=mine,
+        size=animal.size,
+        soak=animal.soak - beast.stamina + mine.stamina + TOUGH_SOAK * tough,
+        attacks=attacks,
+        abilities=list(animal.abilities),
+        carried=[a for a in magus.abilities if _carries(a)],
+        personality=ScoredTrait(
+            f"{species} Nature", round_up(heartbeast_level(magus) / 2)
+        ),
+    )
 
 
 # -- The Inner Mysteries (pp. 28-32) ------------------------------------------------

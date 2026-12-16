@@ -20,6 +20,7 @@ from .common import (
 from .traits import (
     Ability,
     Characteristics,
+    CreatureAttack,
     ScoredTrait,
     VirtueFlawInstance,
     new_instance_id,
@@ -31,21 +32,6 @@ from .world import SKETCH, Attitude, DetailLevel, Favour, Link, read_standing
 FaerieRole = Literal[
     "Hero", "Villain", "Donor", "Helper", "Princess", "Task-Setter", "False Hero"
 ]
-
-
-@dataclass
-class CreatureAttack:
-    """One line of a creature's Combat: "Kick: Init +4, Attack +4, Defense
-    +8, Damage +5", typed as the book prints the totals. A None Attack,
-    Defense or Damage is the book's n/a (a Defense n/a makes no Defence
-    roll in a fight: rules.fight.odds)."""
-
-    name: str
-    init: int = 0
-    attack: int | None = 0
-    defense: int | None = 0
-    damage: int | None = 0
-    id: str = field(default_factory=new_instance_id, compare=False)
 
 
 @dataclass

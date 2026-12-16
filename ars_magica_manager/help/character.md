@@ -254,7 +254,37 @@ The **Texts Read** button sets an author, the level the magus reads them
 to (0 forgets the author) and whether the magus decoded them or was
 taught. It's beside the section, and beside the Lab Texts of the magus's
 laboratory. While a magus has no familiar, a blank **Bind Familiar** card
-stands under the section, where the familiar would be.
+stands under the section, where the familiar would be. A magus with the
+Heartbeast Ability is offered none (DE p. 234); see [Heartbeast](help:section-heartbeast).
+
+### Heartbeast
+<!-- help: section-heartbeast -->
+
+A magus with the Heartbeast Ability has a **Heartbeast** section on their
+House Bjornaer (Mystery Cult) chapter. **Add heartbeast** stats up the
+animal: choose a creature under **Start from the Bestiary** to copy its
+figures, then change any of them, or type them in. Give the animal's own
+figures, as the book prints them; **Edit** changes them later.
+
+Click the animal's card to see the magus in its shape, worked from the
+magus's own scores as they are now:
+
+- **Characteristics:** of each pair, two positive scores give the higher,
+  two negative the lower, and otherwise they're added. Intelligence stays
+  the magus's (DE p. 441).
+- **Size, Soak and weapons:** the animal's Size; its Soak with the magus's
+  Stamina in place of its own, and Tough counted once; its combat totals
+  with the magus's Strength, Dexterity and Quickness (DE pp. 440, 441).
+- **Abilities:** the animal's, and the magus's languages, lores, Academic,
+  Arcane and Supernatural Abilities (DE p. 441).
+- **Personality Trait:** the animal's nature, at half the Heartbeast score.
+  The book gives no rounding, so the app rounds up (HoH:MC p. 38).
+- **Casting:** -15, unless the spell is Quiet and Subtle.
+
+The app reads Confidence, lost Fatigue levels and the magus's own
+Personality Traits as carrying across, as wounds do. A magus who is very
+large or small is a notably large or small member of the species, which the
+figures don't change.
 
 For a magus of House Tremere, **Holds own voting sigil** records that
 they've beaten their parens in certamen for their sigil. Until then the

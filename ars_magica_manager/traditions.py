@@ -233,10 +233,12 @@ def set_book_on(saga: Saga, book: str, on: bool) -> None:
 
 
 #: A Virtue that gives a character part of a tradition's training: its
-#: chapter shows for them, though they aren't a member (LFI pp. 46, 49).
+#: chapter shows for them, though they aren't a member (LFI pp. 46, 49;
+#: HoH:MC p. 23).
 TRAINED_BY = {
     "vf_galdor_conjuring": "trad_galdramen",
     "vf_galdor_enchantment": "trad_galdramen",
+    "vf_heartbeast": "trad_bjornaer_mysteries",
 }
 
 

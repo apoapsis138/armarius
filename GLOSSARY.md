@@ -921,6 +921,10 @@ _Avoid_: Diet, herbivore (as a choice)
 A magical beast a magus befriends and then binds to himself by laboratory
 magic; it keeps a will of its own. (DE p. 265)
 
+**Heartbeast**:
+The one animal a Bjornaer magus can turn into, a part of their own nature
+and held in place of a familiar. (DE p. 234)
+
 **Apprentice**:
 A Gifted person being trained in Hermetic magic by a magus, from the season
 the master opens their Arts until they pass their Gauntlet, normally about
