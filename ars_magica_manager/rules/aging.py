@@ -110,6 +110,16 @@ def add_decrepitude(aging: Aging, points: int) -> None:
     aging.decrepitude = decrepitude_score(aging.decrepitude_points)
 
 
+def set_aging_points(aging: Aging, points: dict[str, int]) -> None:
+    """Correct the Aging Points of the Characteristics in `points` by hand.
+    Decrepitude's points move by as much (DE p. 392); no Characteristic
+    drops until a later roll places a point."""
+    new = {**aging.aging_points, **points}
+    moved = sum(new.values()) - sum(aging.aging_points.values())
+    aging.aging_points = {name: n for name, n in new.items() if n}
+    add_decrepitude(aging, max(-aging.decrepitude_points, moved))
+
+
 def _effects(character: Character, applies_to: str) -> list[effects.Effect]:
     return effects.collect(sources(character), applies_to)
 

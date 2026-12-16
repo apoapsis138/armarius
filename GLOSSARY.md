@@ -1350,6 +1350,24 @@ in the laboratory and gains experience. (DE pp. 249, 375)
 The yearly roll from age 35 that may add apparent age, Aging Points and
 Decrepitude, and can bring on a crisis. (DE p. 391)
 
+**Aging Points**:
+Points aging leaves in a Characteristic; once they pass the size of its
+score it drops by one and they are lost. Each also counts toward
+Decrepitude. (DE pp. 391-392)
+
+**Decrepitude**:
+A score that rises with every Aging Point as an Ability does with
+experience; at 4 a character is very frail, and at 5 bedridden and dying.
+(DE p. 392)
+
+**Apparent age**:
+How old a character looks, which each aging roll may raise by a year; it
+can be younger than their age, which is what aging rolls go by. (DE p. 391)
+
+**Longevity Ritual**:
+A season's work that takes a bonus off the subject's aging rolls, lasting
+until an aging crisis, which they survive and which spends it. (DE pp. 261, 391)
+
 **Confidence**:
 A score and a pool of points an important character spends to improve
 rolls; grogs have none. (DE p. 29)

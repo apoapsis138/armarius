@@ -9,7 +9,7 @@ and deciding which fields are shown."""
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from dataclasses import field as dataclass_field
 from typing import Any
 
@@ -41,7 +41,9 @@ class DialogField:
     `allow_blank`), "tiles" (one of `options`, as a "select", each drawn
     with its picture from `pictures`: the Roll form's dice), "toggle" (a
     boolean drawn above the rows rather than as one: the Advanced toggle
-    with_advanced adds), "roster" (a list of people under headings, `value`
+    with_advanced adds), "grid" (whole numbers in short-captioned boxes, four
+    to a row: `options` are the (caption, key) pairs, `value` and the value
+    read back {key: number}), "roster" (a list of people under headings, `value`
     a tuple of RosterSection, each row with a Show link: the value read back
     is the id of the one shown, and Show saves the form; else None) or "info"
     (read-only text, not returned).
@@ -231,9 +233,20 @@ def parse_float(spec: DialogField, raw: str) -> float | None:
         raise FieldError(f"{spec.label} must be a number.") from None
 
 
+def parse_grid(spec: DialogField, raw: dict[str, str]) -> dict[str, int]:
+    values: dict[str, int] = {}
+    for caption, key in spec.options:
+        box = replace(spec, label=f"{spec.label}, {caption}", kind="int")
+        number = parse_int(box, "0" if raw[key] == "" else raw[key])
+        assert number is not None
+        values[key] = number
+    return values
+
+
 #: Field kinds whose entered text becomes a number. Every other kind's value
 #: is what its widget holds.
-PARSERS: dict[str, Callable[[DialogField, str], Any]] = {
+PARSERS: dict[str, Callable[[DialogField, Any], Any]] = {
+    "grid": parse_grid,
     "int": parse_int,
     "optint": parse_int,
     "optfloat": parse_float,

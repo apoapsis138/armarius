@@ -598,6 +598,17 @@ no highest score: 75 points make 5, 105 make 6 and 140 make 7, and every
 Aging Point counts past 5 too (DE p. 392). An older saga with either out of
 range opens with them put right.
 
+The same form corrects what aging left, such as for a character who
+starts the saga old:
+
+- **Aging Points**, a box for each Characteristic. Decrepitude's points
+  move by as much as you add or take off (DE p. 392). No Characteristic
+  drops until a later roll places a point. A Decrepitude score changed in
+  the same save is kept as typed.
+- **Apparent age**. Blank is their actual age.
+- **Longevity Ritual bonus**, **Ritual made in** and **Ritual made by**. A
+  bonus of 0 removes the ritual.
+
 The same form has Gain Warping Points now, for points gained from one
 event. Two or more at once take a magus to the edge of Wizard's Twilight.
 Saving adds them, then asks, showing the new Warping Score: **Resist**,

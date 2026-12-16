@@ -155,7 +155,7 @@ For experience gained outside the planned seasons, or to correct a figure:
 1. **Edit an Ability.** In the Abilities chapter, click it and then **Edit**. Type the total **XP**, not the xp gained, and the **Specialty**. The score and the total XP the next score needs show as you type. **Add** adds a new Ability from the catalog.
 2. **Edit the Arts.** In the Hermetic Magic chapter, click **Edit** beside Magical Arts. Edit Arts shows all fifteen Arts. Type each one's total XP, and its score and the total XP the next score needs show beside it as you type.
 3. **Edit a Mastery.** In [Known Spells](help:section-known-spells), click the spell and then **Edit**.
-4. **Edit Aging and Warping.** In the Description chapter, click **Edit** beside Aging to change Decrepitude, the Effects of Aging, the Warping Score and Warping Points.
+4. **Edit Aging and Warping.** In the Description chapter, click **Edit** beside Aging to change Decrepitude, the Effects of Aging, Aging Points, apparent age, the Longevity Ritual, the Warping Score and Warping Points.
 
 A change made by hand writes no Diary entry. Click **Add** in the Diary chapter to record one if you want it kept.
 

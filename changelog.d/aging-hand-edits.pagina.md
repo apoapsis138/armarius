@@ -1,0 +1,1 @@
+**Edit Aging & Warping now corrects Aging Points and the Longevity Ritual.** Before, neither could be changed by hand, nor could apparent age. Each Characteristic now has its own box, and Decrepitude moves with the points (DE p. 392). Thanks to kilgs for reporting it.

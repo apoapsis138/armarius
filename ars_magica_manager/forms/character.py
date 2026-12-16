@@ -71,6 +71,7 @@ from ..models import (
     known_fields,
 )
 from ..models.character import MERCURIAN_MAGIC
+from ..models.definitions import CHARACTERISTIC_SHORT, ROLL_CHARACTERISTICS
 from ..models.religion import RELIGIONS, religion_from_text
 from ..rules import aging as aging_rules
 from ..rules import (
@@ -87,6 +88,7 @@ from ..rules import (
     research,
     scores,
     sigils,
+    tmre_alchemy,
 )
 from ..rules import warping as warping_rules
 from ..rules import xp as xp_rules
@@ -307,6 +309,7 @@ def aging_fields(
     return [
         DialogField("decrepitude", "Decrepitude", "int", aging.decrepitude),
         DialogField("effects", "Effects of Aging", "text", aging.effects),
+        *_aging_record_fields(aging),
         DialogField(
             "twilight_scars",
             "Twilight Scars",
@@ -388,6 +391,46 @@ def aging_fields(
     ]
 
 
+def _aging_record_fields(aging: Aging) -> list[DialogField]:
+    """What aging rolls and a Longevity Ritual record, to correct by hand."""
+    return [
+        DialogField(
+            "aging_points",
+            "Aging Points",
+            "grid",
+            {
+                key.lower(): aging.aging_points.get(key.lower(), 0)
+                for key in ROLL_CHARACTERISTICS
+            },
+            options=[
+                (CHARACTERISTIC_SHORT[key], key.lower()) for key in ROLL_CHARACTERISTICS
+            ],
+        ),
+        DialogField(
+            "apparent_age",
+            "Apparent age",
+            "optint",
+            aging.apparent_age,
+            hint="Blank: their actual age.",
+        ),
+        DialogField(
+            "longevity_modifier",
+            "Longevity Ritual bonus",
+            "int",
+            aging.longevity_modifier,
+            hint="0: no ritual.",
+        ),
+        DialogField(
+            "longevity_year",
+            "Ritual made in",
+            "optint",
+            aging.longevity_year,
+            hint="Blank: not recorded.",
+        ),
+        DialogField("longevity_by", "Ritual made by", "text", aging.longevity_by),
+    ]
+
+
 def _ascent_fields(aging: Aging, character: Character | None) -> list[DialogField]:
     if character is None or not realm_warping.may_seek_ascent(character):
         return []
@@ -464,6 +507,19 @@ def _sets_off(character: Character, values: dict[str, Any]) -> str | None:
     return seasons.sets_off(saved, gained, at_once=at_once)
 
 
+def _drop_old_ritual(character: Character, result: dict[str, Any]) -> None:
+    """A Longevity Ritual removed by hand, or typed where there was none,
+    takes the old one's effects and Lesser Elixir with it."""
+    aging = character.aging
+    typed = result.get("longevity_modifier", aging.longevity_modifier)
+    if bool(typed) == bool(aging.longevity_modifier):
+        return
+    if not typed:
+        result.update(longevity_year=None, longevity_by="")
+    aging.longevity_effects = []
+    tmre_alchemy.end_elixir(character)
+
+
 def apply_aging(
     saga: Saga,
     character: Character,
@@ -493,12 +549,17 @@ def apply_aging(
         result["regimen_by"] = result.get("regimen_by") or ""
     aging = character.aging
     decrepitude = result.pop("decrepitude", aging.decrepitude)
-    if decrepitude != aging.decrepitude:
+    typed_decrepitude = decrepitude != aging.decrepitude
+    if "aging_points" in result:
+        aging_rules.set_aging_points(aging, result.pop("aging_points"))
+    # The score the points already give keeps every one of them.
+    if typed_decrepitude and decrepitude != aging.decrepitude:
         aging_rules.set_decrepitude(aging, decrepitude)
+    _drop_old_ritual(character, result)
     score = result.pop("warping_score", aging.warping_score)
     points = result.pop("warping_points", aging.warping_points)
     warping_rules.set_total(character, warping_rules.points_for(score) + points)
-    # Only the fields on the form: the rest (Longevity, Aging Points) stays.
+    # Only the fields on the form: the rest stays.
     for key, value in result.items():
         setattr(aging, key, value)
     if gained <= 0:
@@ -526,12 +587,23 @@ def apply_aging(
     return [*warped.lines, *follow]
 
 
+def _negative_problem(values: dict[str, Any]) -> str | None:
+    if any(n < 0 for n in (values.get("aging_points") or {}).values()):
+        return "Aging Points can't be below 0."
+    if (values.get("longevity_modifier") or 0) < 0:
+        return "A Longevity Ritual's bonus can't be below 0."
+    if (values.get("apparent_age") or 0) < 0:
+        return "Apparent age can't be below 0."
+    return None
+
+
 def aging_problem(values: dict[str, Any]) -> str | None:
-    """Why the Aging & Warping form can't save as typed: a Decrepitude
-    below 0, or Warping Points past the next Score. The storyguide sees why rather than the app
-    quietly changing what was typed."""
-    return aging_rules.decrepitude_problem(
-        values.get("decrepitude") or 0
+    """Why the Aging & Warping form can't save as typed: a figure below 0,
+    or Warping Points past the next Score. The storyguide sees why rather
+    than the app quietly changing what was typed."""
+    return (
+        _negative_problem(values)
+        or aging_rules.decrepitude_problem(values.get("decrepitude") or 0)
     ) or warping_rules.typed_problem(
         values.get("warping_score") or 0, values.get("warping_points") or 0
     )

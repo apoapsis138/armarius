@@ -179,6 +179,8 @@ def _takes_focus(field: QWidget) -> QWidget | None:
     button, a list's rows, or the field itself; None for one shown only."""
     if isinstance(field, _PickerField):
         return field.button
+    if isinstance(field, _Grid):
+        return field.focusProxy()
     if isinstance(field, _ListField):
         return field.list
     if isinstance(field, Tiles):
@@ -601,6 +603,8 @@ class FieldsDialog(FormWindow):
             combo.view().setMinimumWidth(combo.view().sizeHintForColumn(0) + LIST_ROOM)
             combo.currentIndexChanged.connect(changed)
             return combo
+        if spec.kind == "grid":
+            return _Grid(spec, self.p, changed)
         if spec.kind == "tiles":
             return Tiles(spec, self.p, changed)
         if spec.kind == "toggle":
@@ -639,6 +643,8 @@ class FieldsDialog(FormWindow):
     def read(self, spec: DialogField) -> Any:
         """What a field's widget holds, as form_spec reads it."""
         widget = self.inputs[spec.key]
+        if isinstance(widget, _Grid):
+            return {key: box.text().strip() for key, box in widget.boxes.items()}
         if isinstance(widget, QLineEdit):
             return widget.text().strip()
         if isinstance(widget, QPlainTextEdit):
@@ -659,7 +665,10 @@ class FieldsDialog(FormWindow):
         self._changed(next(s for s in self.fields if s.key == key))()
 
     def _put(self, widget: QWidget, value: Any) -> None:
-        if isinstance(widget, QLineEdit):
+        if isinstance(widget, _Grid):
+            for key, box in widget.boxes.items():
+                box.setText(_shown_text(value[key]))
+        elif isinstance(widget, QLineEdit):
             widget.setText(_shown_text(value))
         elif isinstance(widget, QPlainTextEdit):
             widget.setPlainText(_shown_text(value))
@@ -822,6 +831,37 @@ class FieldsDialog(FormWindow):
     def _said_live(self, values: dict[str, Any], problem: str) -> bool:
         """Whether the live line shows `problem` already."""
         return self.live is not None and plain(problem) in plain(self.live(values))
+
+
+class _Grid(QWidget):
+    """A "grid" field: a box for each caption, four to a row."""
+
+    COLUMNS = 4
+
+    def __init__(
+        self,
+        spec: DialogField,
+        p: Palette,
+        changed: Callable[..., None],
+    ) -> None:
+        super().__init__()
+        grid = QGridLayout(self)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setVerticalSpacing(XS)
+        values = spec.value
+        assert isinstance(values, dict)
+        self.boxes: dict[str, QLineEdit] = {}
+        for at, (caption, key) in enumerate(spec.options):
+            row, column = divmod(at, self.COLUMNS)
+            box = QLineEdit(_shown_text(values[key]))
+            box.setAccessibleName(f"{plain(spec.label)}, {caption}")
+            box.textEdited.connect(changed)
+            words = text(caption, p["label"], serif(HINT))
+            words.setBuddy(box)
+            grid.addWidget(words, row * 2, column)
+            grid.addWidget(box, row * 2 + 1, column)
+            self.boxes[key] = box
+        self.setFocusProxy(next(iter(self.boxes.values())))
 
 
 class _Held(QLabel):

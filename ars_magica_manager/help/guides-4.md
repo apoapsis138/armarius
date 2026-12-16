@@ -1266,7 +1266,7 @@ In play, a galdraman works in three ways:
 2. **Go to a lord** with [Bargain with a Lord](help:galdor-bargain) for anything longer.
 3. **Make things** with [Bind an Item](help:galdor-bind), after a deal.
 
-For longevity, strike a deal with biarg-galdor, conjure the biarg spirit as a ritual, and enter the conjuring total as a Longevity Ritual on the character's sheet. The mead takes a pawn a decade of their age each year. The app doesn't track Galdor Wisdom falling to 0 in another country.
+For longevity, strike a deal with biarg-galdor, and conjure the biarg spirit as a ritual. Work out the bonus its conjuring total gives and enter it as **Longevity Ritual bonus** with **Edit** beside Aging on the character's sheet. The mead takes a pawn a decade of their age each year. The app doesn't track Galdor Wisdom falling to 0 in another country.
 
 Curse and Hamfarir roll through [Cast a Power](help:hedge-cast). Curse has its Ease Factors as guidelines. A nidstong is a Curse that rolls daily while it stands.
 
