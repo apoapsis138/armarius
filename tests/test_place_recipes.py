@@ -21,6 +21,9 @@ class Recording:
         self.calls: list[tuple[str, ...]] = []
         self.missing = missing
 
+    def arrange(self, setup: str) -> None:
+        self.calls.append(("arrange", setup))
+
     def open_record(self, page: str) -> None:
         self.calls.append(("open_record", page))
 
@@ -41,7 +44,15 @@ class Recording:
     def run_action(self, action: str, window: str = "") -> None:
         self.calls.append(("run_action", action, window))
 
-    def press(self, label: str, window: str = "", section: str = "") -> None:
+    def click(self, label: str) -> None:
+        self.calls.append(("click", label))
+
+    def select_row(self, section: str, row: int = 0) -> None:
+        self.calls.append(("select_row", section, str(row)))
+
+    def press(
+        self, label: str, window: str = "", section: str = "", *, picker: str = ""
+    ) -> None:
         self.calls.append(("press", label, window, section))
 
     def open_hosting(self) -> None:
@@ -246,3 +257,9 @@ def test_a_process_dialog_s_recipe_runs_its_action_then_screenshots():
 
 def test_a_dialog_whose_label_two_actions_share_is_told_apart_by_its_key():
     assert "Run the action 'trait_roll'" in _steps("Description", "Roll")
+
+
+def test_a_place_with_conflicting_state_arranges_its_copy_first():
+    driver = Recording()
+    pr.run(il.find(("Sagas", "Saga", "Seasons", "Unplanned seasons")), driver)
+    assert driver.calls[0] == ("arrange", "advance-unplanned")

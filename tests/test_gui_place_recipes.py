@@ -13,7 +13,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from pathlib import Path
 
-from place_driver import SIZE, Desktop, open_place, picture_name
+from place_driver import _ARRANGEMENTS, SIZE, Desktop, open_place, picture_name
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 from sagas import _sample_saga_with_covenant, place_saga
@@ -165,6 +165,14 @@ ONE_OF_EACH = (
     (il.DIALOG, "scenes"),
     (il.DIALOG, "host-remote-seats"),
     (il.DIALOG, "remote-seats-list"),
+    (il.DIALOG, "advance-unplanned"),
+    (il.DIALOG, "grog-pension"),
+    (il.DIALOG, "grog-templates"),
+    (il.DIALOG, "spell-effects"),
+    (il.DIALOG, "issue-invite"),
+    (il.DIALOG, "wars-end"),
+    (il.DIALOG, "handouts"),
+    (il.DIALOG, "entered-dice"),
 )
 
 
@@ -239,6 +247,10 @@ def test_a_label_two_buttons_share_needs_its_section(app, tmp_path):
         desktop.open_tab("Description")
         desktop.press("Add")
     assert "buttons 'Add'" in str(gone.value)
+
+
+def test_every_arranged_recipe_has_a_driver_handler():
+    assert pr.ARRANGED == set(_ARRANGEMENTS)
 
 
 def test_a_trail_that_leads_nowhere_fails_naming_the_step(app, tmp_path):
