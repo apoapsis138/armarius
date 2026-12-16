@@ -56,6 +56,7 @@ from ars_magica_manager.models import (
     Scene,
     SceneUse,
     ScoredTrait,
+    Secret,
     Session,
     Siege,
     Spell,
@@ -714,14 +715,44 @@ def everything_saga() -> Saga:
 
 
 def place_saga() -> Saga:
-    """The everything saga with what some Places need to open: a wounded
-    magus, a Session under way with a Scene, and bandits grouped under the
-    Morale and Discipline rules."""
+    """The everything saga with the records and conditions the walk needs."""
     saga = everything_saga()
+    _tradition_followers(saga)
+    saga.characters[0].hermetic.house = "house_criamon"
+    _revealed_secrets(saga)
     _wounded_magus(saga)
     _session_under_way(saga)
     _bandits_grouped_under_morale_rules(saga)
     return saga
+
+
+def _tradition_followers(saga: Saga) -> None:
+    followers = saga.characters
+    by_title: dict[str, set[str]] = {}
+    catalog = traditions.all_traditions()
+    for tradition in sorted(catalog, key=lambda t: t.id != traditions.FECTORES):
+        used = by_title.setdefault(tradition.title, set())
+        follower = next(
+            character
+            for character in followers
+            if character.id not in used
+            and (character.type != "magus" or tradition.id != traditions.FECTORES)
+            and (character.type == "magus" or not tradition.hermetic)
+        )
+        if tradition.id not in follower.traditions:
+            follower.traditions.append(tradition.id)
+        used.add(follower.id)
+
+
+def _revealed_secrets(saga: Saga) -> None:
+    for record in (
+        saga.characters[0],
+        saga.covenants[0],
+        saga.creatures[0],
+        saga.neighbours[0],
+        saga.tribunals[0],
+    ):
+        record.secrets.append(Secret("A hidden path", revealed_year=saga.current_year))
 
 
 def _wounded_magus(saga: Saga) -> None:

@@ -150,6 +150,7 @@ def chapter_title(
     # Beside buttons (no rule of its own), a long title wraps rather than
     # push them off the page.
     label = text(words, heading_ink(p), heading(HEADING, p, caps=True), wrap=not rule)
+    label.setProperty("chapterHeading", words)
     if emblem is None:
         column.addWidget(label)
     else:
