@@ -141,6 +141,7 @@ ONE_OF_EACH = (
     (il.SECTION, "section-conflict-battles"),
     (il.SECTION, "section-conflicts-info"),
     (il.SECTION, "section-stories"),
+    (il.SECTION, "section-world-turns"),
     (il.SECTION, "section-known-secrets"),
     (il.TAB, "character/Rune Magic"),
     (il.SECTION, "section-teff-trad_vitkir"),

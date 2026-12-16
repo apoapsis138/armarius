@@ -455,10 +455,11 @@ def _section_steps(place: il.Place) -> list[Step]:
         return [OpenRecord("saga"), OpenTab("Conflicts"), ShowSection(title)]
     for end in range(len(place.trail) - 1, 0, -1):
         ancestor = il.places_at(place.trail[:end])
-        if il.TAB in ancestor:
+        direct_parent = end == len(place.trail) - 1
+        if il.TAB in ancestor and (direct_parent or il.PAGE not in ancestor):
             return [*_tab_steps(ancestor[il.TAB]), ShowSection(title)]
         if il.PAGE in ancestor:
-            if end == len(place.trail) - 1:
+            if direct_parent:
                 return [OpenRecord(ancestor[il.PAGE].key)]
             break
         if il.DIALOG in ancestor:
