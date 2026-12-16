@@ -50,3 +50,15 @@ def test_codeql_reports_quality_and_skips_the_tests() -> None:
     text = (WORKFLOWS / "codeql.yml").read_text(encoding="utf-8")
     assert "queries: security-and-quality" in text
     assert re.search(r"config: \|\s*\n\s*paths-ignore:\s*\n\s*- \"?tests/?\"?\s", text)
+
+
+def test_codeql_drops_the_noisy_quality_rules() -> None:
+    text = (WORKFLOWS / "codeql.yml").read_text(encoding="utf-8")
+    found = re.search(r"query-filters:\s*- exclude:\s*id:((?:\s*- py/\S+)+)", text)
+    assert found
+    assert len(re.findall(r"- (?:exclude|include):", text)) == 1
+    assert re.findall(r"py/\S+", found[1]) == [
+        "py/cyclic-import",
+        "py/unsafe-cyclic-import",
+        "py/ineffectual-statement",
+    ]
