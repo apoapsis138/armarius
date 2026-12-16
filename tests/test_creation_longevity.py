@@ -6,6 +6,8 @@ from __future__ import annotations
 import random
 
 from ars_magica_manager import aging_chart, creation
+from ars_magica_manager.commands import Form, Then
+from ars_magica_manager.forms import worksheet as wf
 from ars_magica_manager.models import (
     AnimalForm,
     Character,
@@ -100,6 +102,64 @@ def test_a_caller_can_keep_the_warping_to_itself() -> None:
     saga = _saga(37, bonus=6)
     creation.pre_play_aging(saga, _berta(saga), random.Random(1), warping=False)
     assert _berta(saga).aging.warping_points == 0
+
+
+class _Nines(random.Random):
+    """Every die a 9: with bonus 1, a Crisis at 41 (9 + 5 - 1) and none
+    before."""
+
+    def randrange(self, *_args: object, **_kwargs: object) -> int:
+        return 9
+
+
+def test_the_rolls_stop_after_a_crisis_ends_the_ritual() -> None:
+    saga = _saga(45, bonus=1)
+    said = creation.pre_play_aging(saga, _berta(saga), _Nines())
+    assert [r.split(":")[0] for r in said] == [str(a) for a in range(35, 42)]
+    assert _berta(saga).creation_conditions.aged_to == 41
+    assert _berta(saga).aging.longevity_modifier == 0
+    assert creation_magus.aging_due(saga, _berta(saga)) == 3
+
+
+def _offer(saga: Saga) -> Form:
+    command = wf.pre_play_aging_form(saga, _berta(saga), _Nines())
+    ended = command.apply({})
+    assert isinstance(ended, Then)
+    assert isinstance(ended.step, Form)
+    return ended.step
+
+
+def test_a_crisis_offers_to_renew_the_ritual() -> None:
+    offer = _offer(_saga(45, bonus=1))
+    said = str(offer.fields()[0].value)
+    assert "41: " in said
+    assert "Berta's Longevity Ritual ended in that Crisis. 3 years are" in said
+    assert "Renew it at the same bonus (+1)" in said
+    assert (offer.save_label, offer.cancel_label) == (
+        "Renew the ritual",
+        "Carry on without it",
+    )
+
+
+def test_renewing_covers_the_years_after_the_crisis() -> None:
+    saga = _saga(45, bonus=1)
+    _offer(saga).apply({})
+    aging_ = _berta(saga).aging
+    assert aging_.longevity_modifier == 1
+    assert aging_.longevity_year == _born(saga) + 42
+    assert creation_magus.aging_due(saga, _berta(saga)) == 3
+
+
+def test_a_crisis_in_the_last_year_offers_nothing() -> None:
+    saga = _saga(42, bonus=1)
+    command = wf.pre_play_aging_form(saga, _berta(saga), _Nines())
+    assert isinstance(command.apply({}), list)
+
+
+def _born(saga: Saga) -> int:
+    born = _berta(saga).background.year_born
+    assert born is not None
+    return born
 
 
 def test_under_35_a_ritual_roll_never_reaches_10() -> None:
