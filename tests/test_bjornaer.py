@@ -6,15 +6,21 @@ Inner Heartbeast and its Refinements, and Sensory Magic in the lab
 
 from __future__ import annotations
 
-from ars_magica_manager import artwork, catalog
+from dataclasses import asdict
+
+from ars_magica_manager import artwork, catalog, traditions
+from ars_magica_manager.forms import heartbeast as heartbeast_forms
 from ars_magica_manager.models import (
     Ability,
     Character,
     Characteristics,
+    CreatureAttack,
     DiaryEntry,
     Familiar,
+    HeartbeastAnimal,
     Ordeal,
     Saga,
+    ScoredTrait,
     SeasonPlan,
     SpellDesign,
     VirtueFlawInstance,
@@ -416,3 +422,178 @@ def test_the_catalog_holds_the_houses_scripts():
             assert script.ease_factor == bj.REFINEMENTS[key].ease
     assert ts.belongs(_who(_saga(), "u"), bj.CULT_TRADITION)
     assert artwork.tradition_symbol(bj.CULT_TRADITION) is not None
+
+
+def test_the_heartbeast_virtue_alone_shows_the_cult_s_chapter() -> None:
+    magus = _magus("m", "Ulf", bj.HEARTBEAST)
+    assert [t.id for t in traditions.of(magus)] == [bj.CULT_TRADITION]
+    assert not traditions.of(_magus("n", "Nobody"))
+
+
+def test_ulf_s_characteristics_in_wolf_shape() -> None:
+    # DE p.441 (HoH:MC p.23, errata p.54: Per +1).
+    ulf = Characteristics(
+        intelligence=2,
+        perception=-1,
+        presence=2,
+        communication=0,
+        strength=-1,
+        stamina=1,
+        dexterity=1,
+        quickness=1,
+    )
+    wolf = Characteristics(
+        intelligence=1,
+        perception=2,
+        presence=0,
+        communication=1,
+        strength=-1,
+        stamina=3,
+        dexterity=2,
+        quickness=1,
+    )
+    magus = _magus("m", "Ulf", bj.HEARTBEAST)
+    magus.characteristics = ulf
+    magus.heartbeast = HeartbeastAnimal(species="Wolf", characteristics=wolf)
+    figures = bj.heartbeast_figures(magus)
+    assert figures is not None
+    assert figures.characteristics == Characteristics(2, 1, -1, 3, 2, 1, 2, 1)
+
+
+def _wolf() -> HeartbeastAnimal:
+    """The Definitive Edition's wolf (DE p. 435)."""
+    return HeartbeastAnimal(
+        species="Wolf",
+        characteristics=Characteristics(2, 0, -1, 3, -2, 0, 2, 2),
+        size=-1,
+        soak=4,
+        attacks=[CreatureAttack("Teeth", 2, 11, 9, 0)],
+        abilities=[
+            Ability("Brawl", xp=ability_xp(5), specialty="teeth"),
+            Ability("Hunt", xp=ability_xp(4)),
+        ],
+        virtues_flaws=[VirtueFlawInstance("vf_sharp_ears")],
+    )
+
+
+def test_the_wolf_s_totals_are_worked_from_the_magus_s_own_scores() -> None:
+    # Natural Weapons Table and formulas, DE pp. 440, 542: Teeth Init 0,
+    # Atk +3, Def +1, with the specialty's +1; Soak Sta + fur.
+    magus = _magus("m", "Ulf", bj.HEARTBEAST)
+    magus.characteristics = Characteristics(
+        strength=1, stamina=4, dexterity=3, quickness=3
+    )
+    magus.heartbeast = _wolf()
+    figures = bj.heartbeast_figures(magus)
+    assert figures is not None
+    assert figures.size == -1
+    assert figures.soak == 5
+    teeth = figures.attacks[0]
+    assert (teeth.init, teeth.attack, teeth.defense, teeth.damage) == (3, 12, 10, 1)
+
+
+def test_the_magus_keeps_languages_lores_and_supernatural_abilities() -> None:
+    # DE p. 441: the animal's General Abilities; his languages, lores,
+    # Arcane, Academic and Supernatural ones.
+    magus = _magus("m", "Ulf", bj.HEARTBEAST)
+    magus.abilities = [
+        Ability("Brawl", "Martial", ability_xp(1)),
+        Ability("Ride", "General", ability_xp(2)),
+        Ability("Living Language: German", "General", ability_xp(5)),
+        Ability("Area Lore: Bavaria", "General", ability_xp(2)),
+        Ability("Artes Liberales", "Academic", ability_xp(1)),
+        Ability("Magic Theory", "Arcane", ability_xp(3)),
+        Ability(bj.ABILITY, "Supernatural", ability_xp(4)),
+    ]
+    assert bj.heartbeast_figures(magus) is None
+    magus.heartbeast = _wolf()
+    figures = bj.heartbeast_figures(magus)
+    assert figures is not None
+    assert [a.name for a in figures.abilities] == ["Brawl", "Hunt"]
+    assert [a.name for a in figures.carried] == [
+        "Living Language: German",
+        "Area Lore: Bavaria",
+        "Artes Liberales",
+        "Magic Theory",
+        bj.ABILITY,
+    ]
+    assert figures.personality == ScoredTrait("Wolf Nature", 2)
+
+
+def test_a_heartbeast_is_saved_with_its_magus() -> None:
+    magus = _magus("m", "Ulf", bj.HEARTBEAST)
+    magus.heartbeast = _wolf()
+    loaded = Character.from_dict(asdict(magus))
+    assert loaded.heartbeast == magus.heartbeast
+    assert (
+        Character.from_dict({"id": "x", "name": "Old", "type": "magus"}).heartbeast
+        is None
+    )
+
+
+def test_an_odd_heartbeast_score_rounds_the_nature_trait_up() -> None:
+    # HoH:MC p. 38 names no direction; rounded up here, as the Help says.
+    magus = _magus("m", "Ulf", bj.HEARTBEAST)
+    magus.abilities = [Ability(bj.ABILITY, "Supernatural", ability_xp(3))]
+    magus.heartbeast = _wolf()
+    figures = bj.heartbeast_figures(magus)
+    assert figures is not None
+    assert figures.personality == ScoredTrait("Wolf Nature", 2)
+
+
+def test_the_magus_s_tough_adds_to_the_animal_s_soak_once() -> None:
+    # DE p. 441: both forms' Virtues and Flaws apply, a duplicate once.
+    magus = _magus("m", "Ulf", bj.HEARTBEAST, "vf_tough")
+    magus.heartbeast = _wolf()
+    figures = bj.heartbeast_figures(magus)
+    assert figures is not None
+    assert figures.soak == 7
+    magus.heartbeast.virtues_flaws.append(VirtueFlawInstance("vf_tough"))
+    magus.heartbeast.soak += 3
+    again = bj.heartbeast_figures(magus)
+    assert again is not None
+    assert again.soak == 7
+
+
+def _with_puissant(ability: str, score: int) -> Character:
+    magus = _magus("m", "Ulf", bj.HEARTBEAST)
+    magus.virtues_flaws.append(
+        VirtueFlawInstance("vf_puissant_ability", {"ability": ability})
+    )
+    magus.abilities = [Ability(ability, "Supernatural", ability_xp(score))]
+    magus.heartbeast = _wolf()
+    return magus
+
+
+def test_puissant_heartbeast_raises_the_nature_trait() -> None:
+    # DE p. 105: Puissant adds 2; half of 5, rounded up.
+    figures = bj.heartbeast_figures(_with_puissant(bj.ABILITY, 3))
+    assert figures is not None
+    assert figures.personality == ScoredTrait("Wolf Nature", 3)
+
+
+def test_the_pane_gives_carried_abilities_with_their_bonuses() -> None:
+    magus = _with_puissant("Magic Theory", 3)
+    magus.abilities.append(Ability(bj.ABILITY, "Supernatural", ability_xp(1)))
+    found = heartbeast_forms.view(magus)
+    assert found is not None
+    carried = next(f for f in found.notes if f.label == "Yours that carry over")
+    assert "Magic Theory 5" in carried.value
+
+
+def test_no_pane_once_the_ability_is_gone_but_the_animal_is_kept() -> None:
+    magus = _magus("m", "Ulf", bj.HEARTBEAST)
+    magus.heartbeast = _wolf()
+    assert heartbeast_forms.view(magus) is None
+    assert magus.heartbeast == _wolf()
+
+
+def test_the_animal_form_offers_no_virtue_that_needs_a_choice() -> None:
+    magus = _magus("m", "Ulf", bj.HEARTBEAST)
+    form = heartbeast_forms.heartbeast_form(_saga(), magus)
+    picker = next(f for f in form.fields() if f.key == "virtues_flaws")
+    assert picker.items is not None
+    [choice] = picker.items.entry(None).fields()
+    offered = [value for _, value in choice.options]
+    assert "vf_sharp_ears" in offered
+    assert "vf_puissant_ability" not in offered

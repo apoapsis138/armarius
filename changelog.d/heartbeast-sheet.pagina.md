@@ -1,0 +1,1 @@
+**A Heartbeast section for Bjornaer magi.** Add heartbeast, on the House Bjornaer chapter, stats up the animal. Its card shows the magus in that shape: Characteristics, Soak, weapons and Abilities. Such a magus is no longer offered Bind Familiar (DE pp. 234, 441). Thanks to kilgs for reporting it.

@@ -62,6 +62,7 @@ from .character import Discipline as Discipline
 from .character import Disease as Disease
 from .character import GrogYear as GrogYear
 from .character import GuestStay as GuestStay
+from .character import HeartbeastAnimal as HeartbeastAnimal
 from .character import HermeticBackground as HermeticBackground
 from .character import Investment as Investment
 from .character import LabTextAccess as LabTextAccess

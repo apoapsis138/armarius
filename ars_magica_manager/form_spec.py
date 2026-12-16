@@ -203,6 +203,27 @@ class RosterSection:
     rows: tuple[RosterRow, ...]
 
 
+def list_field(
+    key: str,
+    label: str,
+    items: list[Any],
+    title: str,
+    row: Callable[[Any], str],
+    entry: Callable[[Any], Any],
+    **extra: Any,
+) -> DialogField:
+    """A field holding a small list, edited entry by entry."""
+    return DialogField(
+        key,
+        label,
+        "picker",
+        list(items),
+        display=lambda chosen: "; ".join(row(item) for item in chosen) or "(none)",
+        items=ListEditor(row, entry, title),
+        **extra,
+    )
+
+
 def list_entry(editor: ListEditor, item: Any, values: dict[str, Any]) -> Any:
     """The first step of editing `item` in a list field (adding one when
     None), given the form's `values` when its entry reads them."""

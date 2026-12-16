@@ -95,6 +95,7 @@ from . import hybrid_magic as hybrid
 from . import lab as lab_rules
 from . import options as rule_options
 from .breakdown import Line
+from .languages import is_language
 from .scores import learned_level, prerequisite_level
 from .study import StudyResult, arts_opened, season_of_study
 
@@ -997,10 +998,7 @@ def shared_language(teacher: Character, student: Character) -> bool:
         return {
             a.name.partition(": ")[2] or a.name
             for a in person.abilities
-            if (
-                a.name.startswith(("Living Language:", "Dead Language:"))
-                or a.name == "Latin"
-            )
+            if (is_language(a.name) or a.name == "Latin")
             and a.level >= READING_LANGUAGE
         }
 

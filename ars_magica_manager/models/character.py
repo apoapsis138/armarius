@@ -36,6 +36,7 @@ from .tmre_alchemy import Alchemy
 from .traits import (
     Ability,
     Characteristics,
+    CreatureAttack,
     KnownSpell,
     ScoredTrait,
     Spell,
@@ -1064,6 +1065,35 @@ class AnimalForm:
         return cls(**known_fields(cls, data))
 
 
+@dataclass
+class HeartbeastAnimal:
+    """A Bjornaer magus's heartbeast as an animal of its kind (HoH:MC pp.
+    38-43), copied from a stat block or typed. Its Intelligence is Cunning.
+    The magus's own figures in its shape are derived, never stored."""
+
+    species: str = ""
+    characteristics: Characteristics = field(default_factory=Characteristics)
+    size: int = 0
+    soak: int = 0
+    attacks: list[CreatureAttack] = field(default_factory=list)
+    abilities: list[Ability] = field(default_factory=list)
+    virtues_flaws: list[VirtueFlawInstance] = field(default_factory=list)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> HeartbeastAnimal:
+        d = known_fields(cls, data)
+        d["characteristics"] = Characteristics.from_dict(d.get("characteristics") or {})
+        d["attacks"] = [
+            CreatureAttack(**known_fields(CreatureAttack, a))
+            for a in d.get("attacks", [])
+        ]
+        d["abilities"] = [Ability.from_dict(a) for a in d.get("abilities", [])]
+        d["virtues_flaws"] = [
+            VirtueFlawInstance.from_dict(vf) for vf in d.get("virtues_flaws", [])
+        ]
+        return cls(**d)
+
+
 #: How a guest pays for his hospitality: pawns of vis or pounds of silver
 #: a year, seasons of service a year, or nothing asked.
 FeeKind = Literal["vis", "silver", "service", "none"]
@@ -1311,6 +1341,7 @@ class Character:
     #: A Criamon magus's path, guide, stations' dates and stigmata
     #: (Houses of Hermes: Mystery Cults pp. 50-73; empty for most).
     enigma: Enigma = field(default_factory=Enigma)
+    heartbeast: HeartbeastAnimal | None = None
 
     @property
     def being_of_magic(self) -> bool:
@@ -1379,6 +1410,8 @@ class Character:
         d["bound_beings"] = [BoundBeing.from_dict(b) for b in d.get("bound_beings", [])]
         if d.get("grog_year") is not None:
             d["grog_year"] = GrogYear.from_dict(d["grog_year"])
+        if d.get("heartbeast") is not None:
+            d["heartbeast"] = HeartbeastAnimal.from_dict(d["heartbeast"])
         if d.get("animal") is not None:
             d["animal"] = AnimalForm.from_dict(d["animal"])
         d["progress"] = [Progress.from_dict(p) for p in d.get("progress", [])]

@@ -707,6 +707,9 @@ def _saga_with_every_record() -> Saga:  # noqa: PLR0915
             Possession(id="pos-ship", kind="ship", name="Möwe", ship=models.Ship()),
         ],
     )
+    saga.characters[0].heartbeast = models.HeartbeastAnimal(
+        "Wolf", attacks=[CreatureAttack("Bite")]
+    )
     saga.creatures.append(
         Creature(
             "boglin",

@@ -98,6 +98,7 @@ from ..forms import covers as cover_forms
 from ..forms import criamon as criamon_forms
 from ..forms import device as device_forms
 from ..forms import go_to as go_to_forms
+from ..forms import heartbeast as heartbeast_forms
 from ..forms import menu as menu_forms
 from ..forms import menu_steps, player_handouts, row_cast
 from ..forms import notes_goals as goal_forms
@@ -127,6 +128,7 @@ from ..references import Fact
 from ..rules import activities as season_rules
 from ..rules import agents as agent_rules
 from ..rules import aging as aging_rules
+from ..rules import bjornaer as bj
 from ..rules import characteristics as characteristic_rules
 from ..rules import conditions, enchantment, faiths, hybrid_magic, library
 from ..rules import criamon as criamon_rules
@@ -180,7 +182,7 @@ from .manage import RecordControls
 from .markup_html import plain, to_html
 from .medallions import Medallion
 from .menus import Placer
-from .pages import action_rows, card_grid, familiar_card
+from .pages import action_rows, card_grid, card_title, familiar_card
 from .research import research_chapter
 from .sheet_header import (
     Frame,
@@ -202,6 +204,7 @@ from .widgets import (
     ClickableCard,
     Codex,
     FlowBlock,
+    NewCard,
     Pips,
     Symbol,
     TallRows,
@@ -1228,7 +1231,7 @@ class CharacterSheet(QWidget):
                     ),
                 )
             )
-        elif self.placer is not None:
+        elif self.placer is not None and not heartbeast_forms.shown(c):
             bind = self.placer.new_card(
                 "Familiar", hint="Bind one: the familiar is shown here."
             )
@@ -1484,6 +1487,47 @@ class CharacterSheet(QWidget):
             ),
         )
 
+    def _heartbeast(self, tradition: TraditionDef) -> list[QWidget]:
+        saga, c, p = self.saga, self.character, self.p
+        if tradition.id != bj.CULT_TRADITION or not heartbeast_forms.shown(c):
+            return []
+
+        def edit() -> None:
+            self.run(heartbeast_forms.heartbeast_form(saga, c))
+
+        beast = heartbeast_forms.view(c)
+        edits: dict[str, Callable[[], None]] = {}
+        if beast is None:
+            if seat.read_only():
+                return []
+            card: QWidget = NewCard(
+                "Add heartbeast",
+                "familiar",
+                p,
+                edit,
+                "Stat it up: its shape's numbers are shown here.",
+            )
+        else:
+            card = ClickableCard(p, pad=12)
+            card_title(card, beast.species, beast.card_line, p, None)
+            card.clicked = partial(self._show_heartbeast, beast)
+            edits["Edit"] = edit
+        return [section("Heartbeast", p, card_grid([card], 2), edits=edits)]
+
+    def _show_heartbeast(self, beast: heartbeast_forms.Heartbeast) -> None:
+        p = self.p
+        box = QWidget()
+        column = QVBoxLayout(box)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.addWidget(fact_grid(beast.facts, p))
+        column.addWidget(text(beast.shape, p["heading"], serif(HINT, italic=True)))
+        column.addWidget(fact_grid(beast.characteristics, p, 4))
+        for weapon in beast.weapons:
+            column.addWidget(text(weapon.name, p["heading"], serif(HINT, italic=True)))
+            column.addWidget(fact_grid(weapon.totals, p, 4))
+        column.addWidget(fact_grid(beast.notes, p, 1))
+        self.inspect(beast.species, beast.owner, "", extra=box)
+
     def _tradition(self, tradition: TraditionDef) -> QWidget:
         """A tradition's chapter: what the tradition is, and the
         character's Arts and Abilities of it, grouped by the part they
@@ -1514,6 +1558,7 @@ class CharacterSheet(QWidget):
         return scrolling_page(
             p,
             prose(tradition.description, p),
+            *self._heartbeast(tradition),
             section(
                 f"Arts and Abilities ({len(rows)})",
                 p,
