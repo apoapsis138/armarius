@@ -55,7 +55,9 @@ from ..models.common import value_for
 from ..references import Fact
 from ..rules import (
     aging,
+    bjornaer,
     casting,
+    combat,
     complexion,
     derived,
     equipment,
@@ -484,7 +486,34 @@ def gear_title(character: Character) -> str:
     if character.silver:
         unit = "pound" if character.silver == 1 else "pounds"
         title += f" · {character.silver} {unit} of silver"
+    if form := bjornaer.form_name(character):
+        title += f" · Unavailable in {form} form"
     return title
+
+
+def natural_weapons_table(character: Character) -> Table | None:
+    """The weapons of the shape the character is in, with its totals, or
+    None in their own shape (HoH:MC p. 43)."""
+    played = bjornaer.as_played(character)
+    if played is character:
+        return None
+
+    def cell(value: Breakdown | None) -> str:
+        return "" if value is None else signed(int(value.total))
+
+    rows = []
+    for weapon in played.inventory:
+        totals = combat.combat_totals(played, weapon)
+        rows.append(
+            [
+                weapon.name,
+                cell(totals.initiative),
+                cell(totals.attack),
+                cell(totals.defence),
+                cell(totals.damage),
+            ]
+        )
+    return Table(["Name", "Init", "Atk", "Def", "Dmg"], rows)
 
 
 #: Personal Gear's groups, in display order, with their headers.

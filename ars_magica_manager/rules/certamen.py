@@ -28,8 +28,8 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from ..models import Character, Saga
+from . import bjornaer, effects, roll_engine, scores
 from . import certamen_styles as styles
-from . import effects, roll_engine, scores
 from .breakdown import Line
 from .derived import body_lines
 from .roll_engine import RollContext
@@ -94,6 +94,7 @@ def _certamen_terms(magus: Character, art: str | None) -> list[tuple[str, int]]:
 
 
 def certamen_totals(magus: Character, technique: str, form: str) -> CertamenTotals:
+    magus = bjornaer.as_played(magus)
     c = magus.characteristics
 
     def total(attacking: bool, art: str) -> int:
@@ -119,7 +120,8 @@ def certamen_totals(magus: Character, technique: str, form: str) -> CertamenTota
 def initiative_terms(magus: Character) -> list[tuple[str, int]]:
     """The Initiative Total's terms, as the roll card names them (DE
     p. 231), with the wound and Fatigue penalties (DE pp. 403-404)."""
-    found = roll_engine.run(INITIATIVE, RollContext(roller=magus), None)
+    played = bjornaer.as_played(magus)
+    found = roll_engine.run(INITIATIVE, RollContext(roller=played), None)
     return [(label, int(amount)) for label, amount in roll_engine.to_terms(found)]
 
 
@@ -163,6 +165,7 @@ def total_terms(
     Fatigue take from it (DE pp. 403-404), and a Deficiency halves it (DE
     p. 125), shown as what the halving takes. Each Condition on the Art,
     and each on certamen, is a term of its own."""
+    magus = bjornaer.as_played(magus)
     exchange = _Exchange(technique, form, art, attacking)
     found = roll_engine.run(EXCHANGE, RollContext(roller=magus), exchange)
     terms = [(label, int(amount)) for label, amount in roll_engine.to_terms(found)]

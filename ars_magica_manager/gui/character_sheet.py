@@ -2079,6 +2079,15 @@ class CharacterSheet(QWidget):
     def _inventory(self) -> QWidget:
         p, saga, c = self.p, self.saga, self.character
         parts: list[QWidget] = [self._raw_vis()]
+        natural = cs.natural_weapons_table(c)
+        if natural is not None:
+            parts.append(
+                section(
+                    f"Natural Weapons · {bj.form_name(c)} shape",
+                    p,
+                    table_view(natural, p, lambda _row: None),
+                )
+            )
         gear = Chooser()
 
         def show_item(index: int) -> None:

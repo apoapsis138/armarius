@@ -62,6 +62,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
+from .. import catalog
 from ..models import (
     IN_HEARTBEAST,
     PLAYED_AS_HEARTBEAST,
@@ -69,6 +70,8 @@ from ..models import (
     Character,
     Characteristics,
     CreatureAttack,
+    HeartbeastAnimal,
+    Possession,
     Saga,
     ScoredTrait,
     Spell,
@@ -394,11 +397,74 @@ def heartbeast_figures(magus: Character) -> HeartbeastFigures | None:
     )
 
 
+def _same_word(a: str, b: str) -> bool:
+    def plain(name: str) -> str:
+        return "".join(ch for ch in name.casefold() if ch.isalnum()).removesuffix("s")
+
+    return plain(a) == plain(b)
+
+
+def _natural_weapon(attack: CreatureAttack, animal: HeartbeastAnimal) -> Possession:
+    beast = animal.characteristics
+    found = next(
+        (
+            w
+            for w in catalog.load_weapon_catalog(tables=["natural"])
+            if _same_word(w.name, attack.name)
+        ),
+        None,
+    )
+    animal_skill = 0
+    if found is not None and found.ability:
+        brawl = next((a for a in animal.abilities if a.name == found.ability), None)
+        if brawl is not None:
+            animal_skill = brawl.level + int(
+                _same_word(brawl.specialty or "", found.name)
+            )
+
+    def weapon_only(printed: int | None, *animal_scores: int) -> int | None:
+        return None if printed is None else printed - sum(animal_scores)
+
+    return Possession(
+        attack.id,
+        name=attack.name,
+        kind="weapon",
+        gear_id=None if found is None else found.id,
+        weapon_init=attack.init - beast.quickness,
+        weapon_attack=weapon_only(attack.attack, beast.dexterity, animal_skill),
+        weapon_defense=weapon_only(attack.defense, beast.quickness, animal_skill) or 0,
+        weapon_damage=weapon_only(attack.damage, beast.strength),
+        load=0,
+    )
+
+
+NATURAL_DODGE = "natural_dodge"
+
+
+def natural_weapons(animal: HeartbeastAnimal) -> list[Possession]:
+    """The animal's attacks as weapons; one with none can still dodge."""
+    if animal.attacks:
+        return [_natural_weapon(a, animal) for a in animal.attacks]
+    dodge = catalog.load_weapon_catalog_by_id()[NATURAL_DODGE]
+    return [
+        Possession(
+            NATURAL_DODGE,
+            name=dodge.name,
+            kind="weapon",
+            gear_id=NATURAL_DODGE,
+            weapon_attack=None,
+            weapon_damage=None,
+            load=0,
+        )
+    ]
+
+
 def as_played(magus: Character) -> Character:
     """`magus` itself, or in heartbeast shape a copy to play from: the
     combined Characteristics, the animal's Size, the shape's Abilities, the
     animal's Virtues, Flaws and Personality Trait added to the magus's, and
-    no carried gear (DE p. 441). Do not save the copy."""
+    its natural weapons in place of carried gear (DE p. 441; HoH:MC p. 43).
+    Do not save the copy."""
     if magus.shape != IN_HEARTBEAST or not heartbeast_level(magus):
         return magus
     figures = heartbeast_figures(magus)
@@ -426,7 +492,7 @@ def as_played(magus: Character) -> Character:
             magus.background,
             size=animal.size - int(effects.amount_total(sized)),
         ),
-        inventory=[],
+        inventory=natural_weapons(animal),
         personality_traits=[*magus.personality_traits, figures.personality],
     )
 
@@ -434,6 +500,11 @@ def as_played(magus: Character) -> Character:
 def in_shape(magus: Character) -> bool:
     """Whether play reads the magus in heartbeast shape."""
     return as_played(magus) is not magus
+
+
+def form_name(magus: Character) -> str:
+    """The animal whose shape play reads the magus in ("Wolf"), or ""."""
+    return magus.heartbeast.species if in_shape(magus) and magus.heartbeast else ""
 
 
 def own_shape(magus: Character) -> Character:

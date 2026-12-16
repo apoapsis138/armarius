@@ -72,6 +72,7 @@ from ..models import (
     Wounds,
 )
 from . import (
+    bjornaer,
     casting,
     casting_virtues,
     combat,
@@ -234,6 +235,13 @@ class Fighter:
         return self.combatant.id
 
     @property
+    def played(self) -> Character | None:
+        """The sheet as play reads it: in heartbeast shape, the animal's
+        figures and natural weapons (DE p. 441). Wounds and Fatigue are
+        still borne by `character`."""
+        return None if self.character is None else bjornaer.as_played(self.character)
+
+    @property
     def name(self) -> str:
         if self.character is not None:
             return self.character.name
@@ -275,7 +283,7 @@ class Fighter:
             return False
         if not self.combatant.weapon_after_invisible or action in BARE_ACTIONS:
             return True
-        c = self.character
+        c = self.played
         return c is not None and _weapon(c, self.combatant.weapon_id).gear_id == FIST
 
     def handling(self) -> int:
@@ -288,7 +296,7 @@ class Fighter:
     def figures(self, *, bare: bool = False) -> Figures:
         """Its figures with its weapon, or with bare hands (`bare`, for a
         grapple, which needs Brawl and free hands)."""
-        c = self.character
+        c = self.played
         weapon = (
             (bare_hands() if bare else _weapon(c, self.combatant.weapon_id))
             if c is not None
@@ -405,7 +413,7 @@ class Fighter:
         """Whether it fights with a blunted weapon, which deals Bruises: a
         character's weapon item says, a typed fighter or creature its own
         tick."""
-        c = self.character
+        c = self.played
         if c is not None:
             return _weapon(c, self.combatant.weapon_id).blunted
         return self.combatant.blunted_weapon
@@ -413,7 +421,7 @@ class Fighter:
     def weapon_name(self) -> str:
         """What it fights with, as the inspector names it: a character's
         weapon item, else just "weapon"."""
-        c = self.character
+        c = self.played
         if c is not None:
             return _weapon(c, self.combatant.weapon_id).name or "weapon"
         return "weapon"
