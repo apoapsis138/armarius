@@ -70,7 +70,7 @@ from .models.hermetic_projects import (
 )
 from .neighbour_lists import KindBlock, KindList, KindTab, LedgerEntry, tab_ops
 from .references import Fact
-from .rules import casting, dice, magical_focus, realms, rituals, sites
+from .rules import bjornaer, casting, dice, magical_focus, realms, rituals, sites
 from .rules import hermetic_projects as hp
 from .rules import staged_projects as staged_rules
 from .rules.aura_change import number as aura_number
@@ -1351,7 +1351,7 @@ def _ritual_block(
     aura, realm, kind = _tower_aura(saga, caster, project)
     known = _known(caster, ritual)
     score = rituals.ritual_score(
-        caster,
+        bjornaer.own_shape(caster),
         "Creo",
         "Terram",
         aura=aura,

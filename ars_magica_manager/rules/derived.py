@@ -88,7 +88,9 @@ WOUND_BANDS: tuple[str, ...] = ("Light", "Medium", "Heavy", "Incapacitating")
 
 
 def size(character: Character) -> Breakdown:
-    """The character's Size: the typed base plus Size Virtues and Flaws."""
+    """The character's Size: the typed base plus Size Virtues and Flaws,
+    in the shape the character is in."""
+    character = bjornaer.as_played(character)
     found = effects.collect(sources(character), "size")
     return effects.combine(
         character.background.size,
@@ -305,7 +307,7 @@ def armour_soak(character: Character) -> int:
     """What the armour worn adds to Soak: its Protection, less 1 for
     Primitive Equipment (0 with none). Damage armour doesn't stop leaves
     this out (Wizard's Icy Grip, DE p. 346)."""
-    return _armour(character)[1]
+    return _armour(bjornaer.as_played(character))[1]
 
 
 def soak(character: Character) -> Breakdown:
@@ -329,7 +331,7 @@ def soak(character: Character) -> Breakdown:
         # Soak Virtues are out is the hide's Protection (DE p. 542).
         printed = effects.collect([character_source(animal.virtues_flaws)], "soak")
         hide = animal.soak - animal.characteristics.stamina
-        hide -= sum(int(e.amount or 0) for e in printed)
+        hide -= int(effects.amount_total(printed))
         if hide:
             lines.append(
                 Line("Natural Protection", amount=hide, source=bjornaer.SOURCE)

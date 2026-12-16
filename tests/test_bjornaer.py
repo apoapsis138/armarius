@@ -21,6 +21,7 @@ from ars_magica_manager.models import (
     Familiar,
     HeartbeastAnimal,
     Ordeal,
+    Possession,
     Saga,
     ScoredTrait,
     SeasonPlan,
@@ -675,3 +676,52 @@ def test_without_the_ability_or_the_animal_a_magus_plays_as_human() -> None:
     magus = _shifted()
     magus.heartbeast = None
     assert bj.as_played(magus) is magus
+
+
+def test_wound_bands_and_armour_in_heartbeast_shape_are_the_animals() -> None:
+    # DE p. 441: the animal's Size; a beast wears the magus's armour not at all.
+    magus = _shifted()
+    magus.inventory = [Possession("Leather", kind="armor", armor_protection=3)]
+    assert derived.size(magus).total == -1
+    assert derived.armour_soak(magus) == 0
+
+
+def test_concentration_speed_and_aiming_use_the_shapes_characteristics() -> None:
+    magus = _shifted()
+    magus.shape = ""
+    assert magus.heartbeast is not None
+    magus.heartbeast.characteristics.perception = 3
+    magus.characteristics.quickness = -1
+    magus.characteristics.stamina = 1
+    magus.characteristics.perception = -2
+
+    def figures() -> tuple[int, int, int]:
+        return (
+            casting.fast_casting_speed(magus),
+            casting.concentration_base(magus),
+            casting.aiming_base(magus),
+        )
+
+    human = figures()
+    magus.shape = bj.IN_HEARTBEAST
+    # DE p. 441: Quickness -1 and +2 add to +1, Stamina 1 and 3 take the
+    # higher, Perception -2 and +3 add to +1.
+    assert tuple(now - was for now, was in zip(figures(), human)) == (2, 2, 3)
+
+
+def test_quiet_and_subtle_magic_together_take_the_whole_penalty_back() -> None:
+    # DE p. 37.
+    magus = _shifted("vf_quiet_magic", "vf_quiet_magic", "vf_subtle_magic")
+    assert casting.shape_penalty(magus) == 0
+    assert casting.shape_penalty(_shifted()) == -15
+    assert casting.shape_penalty(_shifted("vf_subtle_magic")) == -10
+
+
+def test_ulf_in_wolf_shape_and_an_older_save() -> None:
+    # DE p. 441: Intelligence stays; mixed signs add (Str +1 and -1); both
+    # positive take the higher (Sta +4 and +3); both negative the lower.
+    ch = bj.as_played(_shifted()).characteristics
+    assert (ch.intelligence, ch.strength, ch.stamina, ch.presence) == (2, 0, 4, -2)
+    old = asdict(_magus("m", "Ulf", bj.HEARTBEAST))
+    del old["shape"]
+    assert Character.from_dict(old).shape == ""

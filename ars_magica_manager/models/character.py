@@ -1068,6 +1068,7 @@ class AnimalForm:
 #: Character.shape: in the heartbeast's form, and the copy play reads.
 IN_HEARTBEAST: Final = "heartbeast"
 PLAYED_AS_HEARTBEAST: Final = "played as heartbeast"
+HeartbeastShape = Literal["heartbeast", "played as heartbeast"]
 
 
 @dataclass
@@ -1360,7 +1361,7 @@ class Character:
     #: The shape a Bjornaer magus is in: "" their own (older saves load so),
     #: IN_HEARTBEAST the animal's. PLAYED_AS_HEARTBEAST marks the copy
     #: rules.bjornaer.as_played works out, and is never saved.
-    shape: str = ""
+    shape: HeartbeastShape | Literal[""] = ""
 
     @property
     def being_of_magic(self) -> bool:

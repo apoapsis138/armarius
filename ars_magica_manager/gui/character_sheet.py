@@ -133,6 +133,7 @@ from ..rules import bjornaer as bj
 from ..rules import characteristics as characteristic_rules
 from ..rules import conditions, enchantment, faiths, hybrid_magic, library
 from ..rules import criamon as criamon_rules
+from ..rules.casting import shape_penalty
 from ..sections import (
     AGENTS_SECTION,
     CANON_SECTION,
@@ -851,7 +852,7 @@ class CharacterSheet(QWidget):
         outer.setSpacing(S)
         # In heartbeast shape the cards show the shape's numbers, so they
         # can't be typed into.
-        shaped = heartbeast_forms.in_shape(character)
+        shaped = bj.in_shape(character)
         #: Laid out over the Codex's columns, and kept over them.
         self.header = SheetHeader(
             self._portrait(),
@@ -1520,7 +1521,7 @@ class CharacterSheet(QWidget):
             card.clicked = partial(self._show_heartbeast, beast)
             buttons = self._shape_buttons()
             buttons.append(changing_button("Edit", p, edit))
-            if not heartbeast_forms.in_shape(c) and not seat.read_only():
+            if not bj.in_shape(c) and not seat.read_only():
                 take = heartbeast_forms.switch_shape(c, IN_HEARTBEAST)
                 banner = TakeShapeBanner(p, partial(self.run, take))
                 # The card's own track, so the two share their edges.
@@ -1532,7 +1533,7 @@ class CharacterSheet(QWidget):
         page offers a roll)."""
         saga, c, p = self.saga, self.character, self.p
         buttons: list[QWidget] = []
-        if heartbeast_forms.in_shape(c):
+        if bj.in_shape(c):
             back = heartbeast_forms.switch_shape(c, "")
             buttons.append(
                 changing_button("Return", p, partial(self.run, back), "familiar")
@@ -1553,7 +1554,12 @@ class CharacterSheet(QWidget):
         assert magus.heartbeast is not None
         # Return at the banner's very end, where the heading leads with it.
         buttons = self._shape_buttons()[::-1]
-        return InShapeBanner(magus.heartbeast.species, self.p, buttons)
+        return InShapeBanner(
+            magus.heartbeast.species,
+            shape_penalty(magus),
+            self.p,
+            buttons,
+        )
 
     def _show_heartbeast(self, beast: heartbeast_forms.Heartbeast) -> None:
         p = self.p

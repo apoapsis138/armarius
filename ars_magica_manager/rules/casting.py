@@ -425,7 +425,7 @@ def _modifiers(context: RollContext, cast: _Cast) -> list[effects.Effect]:
     Method Caster's only with firm words and bold gestures."""
     magus, ritual, ceremonial = context.roller, cast.ritual, cast.ceremonial
     method = ritual or ceremonial or (cast.words, cast.gestures) == ("Firm", "Bold")
-    spoken = (
+    spoken = magus.shape != PLAYED_AS_HEARTBEAST and (
         ritual
         or ceremonial
         or (cast.words != "None" and not _silenced(magus, cast.form))
@@ -887,11 +887,19 @@ def _fatigue(magus: Character) -> int:
     return character_fatigue_penalty(magus)
 
 
+def shape_penalty(magus: Character) -> int:
+    """What having no words or gestures takes off a magus in heartbeast
+    shape, after Quiet and Subtle Magic (DE pp. 37, 234)."""
+    lines = casting_score(magus, "Creo", "Ignem").lines
+    return int(sum(line.amount or 0 for line in lines if "None" in line.label))
+
+
 def fast_casting_speed(magus: Character, quick: int = 0) -> int:
     """Fast Casting Speed before the stress die: Quickness + Finesse, +1
     for each Quick Casting on a mastered spell, +3 with Fast Caster, less
     the Wound and Fatigue penalties (DE pp. 80, 217, 226, 404); each spell
     after the first that round takes -6 more."""
+    magus = bjornaer.as_played(magus)
     return (
         magus.characteristics.quickness
         + effective_ability(magus, "Finesse")
@@ -907,6 +915,7 @@ def concentration_base(magus: Character, imperturbable: int = 0) -> int:
     Concentration, + the Mastery score with Imperturbable Casting, with
     three times the Wound Penalty (instead of the normal one) and the
     Fatigue penalty (DE pp. 215, 225, 404)."""
+    magus = bjornaer.as_played(magus)
     return (
         magus.characteristics.stamina
         + effective_ability(magus, "Concentration")
@@ -922,6 +931,7 @@ def aiming_base(magus: Character, precise: int = 0) -> int:
     of Clumsy and Inconstant Magic (DE pp. 122, 134); +6 for each
     size step past a basic Individual, -1 for each target of a Multiple
     Casting (DE pp. 223, 226, 404)."""
+    magus = bjornaer.as_played(magus)
     return (
         magus.characteristics.perception
         + effective_ability(magus, "Finesse")

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, Literal
 
 from .. import bestiary_book, catalog, sourcebooks
 from ..book_packs.builder import ability_from_block
@@ -15,6 +15,7 @@ from ..models import (
     Saga,
     VirtueFlawInstance,
 )
+from ..models.character import HeartbeastShape
 from ..models.traits import CreatureAttack
 from ..references import Fact
 from ..rules import bjornaer as bj
@@ -267,11 +268,7 @@ def heartbeast_fields(saga: Saga, magus: Character) -> list[DialogField]:
     ]
 
 
-def in_shape(magus: Character) -> bool:
-    return bj.as_played(magus) is not magus
-
-
-def switch_shape(magus: Character, shape: str) -> Act:
+def switch_shape(magus: Character, shape: HeartbeastShape | Literal[""]) -> Act:
     """Take `shape` (IN_HEARTBEAST, or "" for the magus's own)."""
 
     def apply() -> None:

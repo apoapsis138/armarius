@@ -293,13 +293,14 @@ figures don't change.
 
 Under the animal's card, **Take Heartbeast Form** puts the magus in the
 animal's shape; **Return** brings them back. The storyguide can switch any
-magus of theirs, and a Player at a Remote seat their own.
+magus, and a Player at a Remote seat their own.
 
 While in the shape, the Characteristic cards, sheet rolls, Soak and casting
 use the numbers above, and a banner over the cards says so. The cards can't
 be typed into until you **Return**. Casting has no words or gestures, a
 ritual's too: -15, or -10 with Subtle Magic; Quiet and Subtle together take
-it all back (DE pp. 37, 234). Seasons, lab work and aging take no notice of
+it all back (DE pp. 37, 234). The book doesn't say whether the two help a
+ritual; the app reads that they do. Seasons, lab work and aging take no notice of
 the shape.
 
 **Roll to change** rolls Stamina + Heartbeast, which the book calls for only

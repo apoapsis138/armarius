@@ -424,11 +424,22 @@ def as_played(magus: Character) -> Character:
         virtues_flaws=virtues,
         background=replace(
             magus.background,
-            size=animal.size - sum(int(e.amount or 0) for e in sized),
+            size=animal.size - int(effects.amount_total(sized)),
         ),
         inventory=[],
         personality_traits=[*magus.personality_traits, figures.personality],
     )
+
+
+def in_shape(magus: Character) -> bool:
+    """Whether play reads the magus in heartbeast shape."""
+    return as_played(magus) is not magus
+
+
+def own_shape(magus: Character) -> Character:
+    """The magus in their own shape, for seasons and lab work, which the
+    shape held in play doesn't touch."""
+    return replace(magus, shape="") if magus.shape else magus
 
 
 # -- The Inner Mysteries (pp. 28-32) ------------------------------------------------

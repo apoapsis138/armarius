@@ -27,8 +27,8 @@ import random
 from ... import vis
 from ...models import LAND_KIND, Character, Saga, SeasonPlan
 from .. import activity_groups as groups
+from .. import bjornaer, realms, rituals
 from .. import land_shaping as ls
-from .. import realms, rituals
 from ..casting_virtues import ritual_vis
 from .base import MAGI, SimpleActivity, SupplementWork, register, source
 
@@ -86,7 +86,11 @@ def _shape_land(
         if rng is None:
             score = int(
                 rituals.ritual_score(
-                    character, work.technique, work.form, aura=aura, aura_realm=realm
+                    bjornaer.own_shape(character),
+                    work.technique,
+                    work.form,
+                    aura=aura,
+                    aura_realm=realm,
                 ).total
             )
             _spend(pool, taken, result.vis_cost)

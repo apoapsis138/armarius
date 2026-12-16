@@ -25,7 +25,6 @@ from .themes import Palette
 HEIGHT = 56
 #: The leaf's centre and the words' left edge, from the banner's left.
 LEAF_AT, WORDS_AT = 32, 50
-NOTE = "casting at −15"
 TAKE = "Take Heartbeast Form"
 
 
@@ -65,11 +64,15 @@ def _leaf(painter: QPainter, rect: QRectF, p: Palette) -> None:
 class InShapeBanner(QWidget):
     """ "In Wolf Shape", with the casting note and `buttons` at its end."""
 
-    def __init__(self, shape: str, p: Palette, buttons: Sequence[QWidget]) -> None:
+    def __init__(
+        self, shape: str, penalty: int, p: Palette, buttons: Sequence[QWidget]
+    ) -> None:
         super().__init__()
+        #: Nothing when Quiet and Subtle Magic take the whole penalty back.
+        self.note = f"casting at −{-penalty}" if penalty else ""
         self.p = p
         self.title = f"In {shape.title()} Shape"
-        self.setAccessibleName(f"{self.title}, {NOTE}")
+        self.setAccessibleName(", ".join(filter(None, (self.title, self.note))))
         self.setFixedHeight(HEIGHT)
         row = QHBoxLayout(self)
         row.setContentsMargins(L, S, L, S)
@@ -93,7 +96,7 @@ class InShapeBanner(QWidget):
             painter,
             WORDS_AT + wide + 14,
             rect,
-            NOTE,
+            self.note,
             _face(self.p, 12, title=False),
             self.p["foreground"],
         )

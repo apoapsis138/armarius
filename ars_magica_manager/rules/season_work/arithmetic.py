@@ -27,7 +27,7 @@ from ...arts import FORMS, TECHNIQUES
 from ...markup import plural
 from ...models import Character, Saga, SeasonPlan
 from .. import activity_groups as groups
-from .. import casting, dice
+from .. import bjornaer, casting, dice
 from .. import tmre_numerology as tn
 from ..journeys import SEASON_DAYS
 from .base import MAGI, SimpleActivity, SupplementWork, register, source
@@ -137,7 +137,7 @@ def _bind(
     placing = character.characteristics.intelligence + tn.roll_bonus(
         character, tn.GEOMETRY_SPECIALTY
     )
-    score = tn.bind_casting_score(saga, character)
+    score = tn.bind_casting_score(saga, bjornaer.own_shape(character))
     result.vis_cost["Vim"] = pawns
     rework = _rework_days(plan) or tn.REWORK_DAYS_DEFAULT
     if rng is None:
