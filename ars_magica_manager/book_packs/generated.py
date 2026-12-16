@@ -621,7 +621,7 @@ def _roll_aging(saga: Saga, character: Character, rng: random.Random) -> None:
         year = saga.current_year
         saga.current_year = year - years + age + 1
         try:
-            creation.pre_play_aging(saga, character, rng)
+            creation.pre_play_aging(saga, character, rng, warping=False)
         finally:
             saga.current_year = year
     aging.longevity_modifier, aging.longevity_by = ritual, by

@@ -991,6 +991,24 @@ The review also advises:
   - Diedne and Mercurian Magic
   - Flawed and Stockade Parma Magica
 
+### Longevity Ritual before play
+<!-- help: creation-worksheet-longevity -->
+
+**Longevity Ritual…**, in the Creation Worksheet's **Pre-play Aging** section, gives a character the ritual they start the saga with. Pre-play aging rolls are then made under it from the age it was made: it gives a Warping Point each year (DE p. 390), and aging rolls are made under it at any age, not only from 35 (DE p. 391).
+
+**You type, for a magus:**
+
+- **Creo Corpus Lab Total**, filled in from their own Characteristics, Magic Theory, Arts and the working conditions. Change it to the total they had for this work. A Difficult Longevity Ritual halves it (DE p. 126).
+- **Bonus**, if you agreed one with the storyguide (DE p. 52). Blank works it out: 1 for every 5 points of the Lab Total, or fraction (DE p. 261).
+- **Age when made**, from their Gauntlet to their age now.
+- **Counts as one of my lab seasons**. Making the ritual is laboratory work, so it costs 10 of the points the years past Gauntlet give (DE pp. 50-51). Untick it if you don't want it charged.
+
+For anyone else, a magus made it: type its **Bonus**, who it was **Made by** and the **Age when made**.
+
+Saving replaces any ritual they had. A bonus of 0 removes it. No vis is tracked, and no Lab Text is written.
+
+**The app's assumption.** The ritual's Warping is counted once a year from the age it was made, however many aging rolls that year holds. A Crisis during pre-play aging ends the ritual, as it does in play (DE p. 392).
+
 ### The Grogs Aging Chart
 <!-- help: creation-worksheet-aging-chart -->
 

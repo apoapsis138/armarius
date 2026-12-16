@@ -10582,6 +10582,14 @@ PLACES: tuple[Place, ...] = (
         help="creation-worksheet-aging-dice",
     ),
     Place(
+        trail=("Sagas", "Saga", "Creation Worksheet", "Longevity Ritual"),
+        kind=DIALOG,
+        key="creation-worksheet-longevity",
+        name="Longevity Ritual",
+        feature="Gauntlet",
+        help="creation-worksheet-longevity",
+    ),
+    Place(
         trail=("Sagas", "Saga", "Creation Worksheet", "The Grogs Aging Chart"),
         kind=DIALOG,
         key="creation-worksheet-aging-chart",

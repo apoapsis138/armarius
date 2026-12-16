@@ -137,7 +137,7 @@ def pre_play_aging_rolls(saga: Saga, character: Character) -> int:
 
 def aging_age(character: Character) -> int:
     """The age the character's aging rolls start at."""
-    return aging.start_age(character)
+    return aging.first_roll_age(character)
 
 
 @check("concept", CHARACTER_CHECKS)

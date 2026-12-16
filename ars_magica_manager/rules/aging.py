@@ -247,7 +247,34 @@ def rolls_this_year(character: Character, age: int | None) -> bool:
     Great Elixir made immortal (TMRE p. 44)."""
     if age is None or character.being_of_magic:
         return False
-    return age >= start_age(character) or character.aging.longevity_modifier > 0
+    return age >= start_age(character) or ritual_modifier(character, age) > 0
+
+
+def ritual_age(character: Character) -> int | None:
+    """The age a Longevity Ritual in play was made at; None with no ritual,
+    or one whose year isn't recorded."""
+    made = character.aging.longevity_year
+    born = character.background.year_born
+    if not character.aging.longevity_modifier or made is None or born is None:
+        return None
+    return made - born
+
+
+def ritual_modifier(character: Character, age: int) -> int:
+    """What the Longevity Ritual takes off the roll made at `age`: nothing
+    before it was made. One with no year recorded covers every roll."""
+    made = ritual_age(character)
+    if made is not None and age < made:
+        return 0
+    return character.aging.longevity_modifier
+
+
+def first_roll_age(character: Character) -> int:
+    """The age the aging rolls begin: earlier than start_age for a ritual
+    made before it (DE p. 391)."""
+    made = ritual_age(character)
+    start = start_age(character)
+    return start if made is None else min(start, made)
 
 
 @dataclass
@@ -363,7 +390,7 @@ def roll(
     (workshop exertion under 35) takes a simple die for the stress die,
     and its 13 brings no Crisis (City & Guild p. 74)."""
     die = dice.simple_die(rng) if young else dice.stress_die(rng, 0, saga=saga).value
-    longevity = character.aging.longevity_modifier
+    longevity = ritual_modifier(character, age)
     # The Lesser Elixir, in a dose of his own ritual (TMRE p. 42).
     elixir = character.alchemy.elixir_bonus if character.alchemy is not None else 0
     inputs = AgingInputs(
@@ -482,7 +509,7 @@ def crisis(
     magic can change them)."""
     die = dice.simple_die(rng)
     total = die + animal_aging.age_modifier(character, age) + decrepitude
-    ritual = character.aging.longevity_modifier > 0
+    ritual = ritual_modifier(character, age) > 0
     what, against = TERMINAL, None
     for top, label, difficulty in CRISIS:
         if total <= top:

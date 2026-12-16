@@ -306,14 +306,17 @@ def forget_creation_spell(saga: Saga, character: Character, entry: CreationXp) -
     ]
 
 
-def pre_play_aging(saga: Saga, character: Character, rng: random.Random) -> list[str]:
+def pre_play_aging(
+    saga: Saga, character: Character, rng: random.Random, *, warping: bool = True
+) -> list[str]:
     """Roll the aging a character older than 35 makes before play: one roll
     for each year from 35 (or from where it stopped) up to its age, each
     written in its Diary. A magus uses the years-past-Gauntlet Living
     Conditions; anyone else, their covenant's. Returns each
     roll's summary, marked with who entered its dice when a person did
     (or that the app rolled them under Every die entered: `rng` is then
-    Advance Season's table's, forms/season_dice)."""
+    Advance Season's table's, forms/season_dice). `warping` off leaves the
+    Warping to the caller (a book pack sets its own)."""
     years = character_age(character.background.year_born, saga.current_year)
     conditions = character.creation_conditions
     if years is None:
@@ -335,6 +338,7 @@ def pre_play_aging(saga: Saga, character: Character, rng: random.Random) -> list
                 (season, animal_aging.rolls_in_season(character, age, season))
                 for season in SEASONS
             ]
+        first_of_year = True
         for season, rolls in when:
             for n in range(rolls):
                 # Each roll's dice named for it: an animal's by its season too.
@@ -350,7 +354,9 @@ def pre_play_aging(saga: Saga, character: Character, rng: random.Random) -> list
                     when=(season, born + age),
                     label=f"Pre-play aging at {age}",
                     dice_at=at,
+                    ritual_warping=warping and first_of_year,
                 )
+                first_of_year = False
                 summaries.append(
                     chance.marked_since(f"{age}: {line.result}", rng, before)
                 )
