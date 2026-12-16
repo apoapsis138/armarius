@@ -20,10 +20,11 @@ from ars_magica_manager import storage
 from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.covenant import CovenantPage
-from ars_magica_manager.gui.figures import BookSpine
+from ars_magica_manager.gui.figures import BookSpine, LedgerFigure
 from ars_magica_manager.gui.forms import ChooseDialog, ConfirmDialog, FieldsDialog
 from ars_magica_manager.gui.markup_html import plain
 from ars_magica_manager.gui.style.frame import SCREEN_SHARE
+from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.widgets import ClickableCard
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import (
@@ -378,3 +379,49 @@ def test_a_covenants_interests_take_manors_off_its_page(app):
     window = _window(saga)
     assert "Manors" not in _page(window).chapters()
     assert "Inventory" in _page(window).chapters()
+
+
+def test_the_treasury_reckons_weapon_points_as_a_ledger(app):
+    saga = _sample_saga_with_covenant()
+    covenant, magus = saga.covenants[0], saga.characters[0]
+    covenant.possessions.append(
+        Possession(
+            id="spears",
+            kind="weapon",
+            name="Spears",
+            quantity=5,
+            gear_type="Weapon or shield",
+            gear_quality="Standard",
+        )
+    )
+    magus.covenant_id = covenant.id
+    magus.inventory = [
+        Possession(
+            id="mail",
+            kind="armor",
+            name="Mail",
+            gear_type="Full armor",
+            gear_quality="Standard",
+        )
+    ]
+    page = _page(_window(saga))
+    page.codex.open_chapter("Treasury")
+    ledgers = {f.label: f for f in page.findChildren(LedgerFigure)}
+    assert set(ledgers) == {
+        "Points of Inhabitants",
+        "Points of Laboratories",
+        "Points of Weapons & Armor",
+    }
+    gear = ledgers["Points of Weapons & Armor"]
+    assert [(line.label, line.value) for line in gear.lines] == [
+        ("Stores", "20"),
+        ("Carried", "16"),
+    ]
+    assert gear.total == "36"
+    assert ledgers["Points of Inhabitants"].lines == ()
+
+
+def test_a_ledgers_rules_reach_across_a_long_total():
+    _window()
+    figure = LedgerFigure("Points of Inhabitants", "1,234,567", (), PALETTES[0])
+    assert figure.rule_width >= figure.total_width

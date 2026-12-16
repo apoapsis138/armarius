@@ -19,6 +19,7 @@ from .models import (
     SANCTUM_USAGE_DEFAULT,
     ArmorDef,
     ArmorPieceDef,
+    Character,
     Covenant,
     GearQuality,
     Laboratory,
@@ -68,6 +69,8 @@ QUANTITY_KINDS: tuple[PossessionKind, ...] = ("weapon", "armor", "item")
 #: (melee, with the shields, and missile).
 GEAR_WEAPON_TABLES: tuple[WeaponTable, ...] = ("melee", "missile")
 NATURAL_WEAPON_TABLES: tuple[WeaponTable, ...] = ("natural",)
+#: The kinds whose points make the Points of Weapons and Armor.
+GEAR_POINT_KINDS: tuple[PossessionKind, ...] = ("weapon", "armor")
 
 #: The armor Type that means a full suit (the other is partial).
 FULL_ARMOR = GEAR_TYPES_BY_KIND["armor"][1]
@@ -595,13 +598,46 @@ def vis_kind_lines(record: Possession | None) -> list[str]:
     return lines
 
 
-def gear_points(saga: Saga, covenant: Covenant) -> int:
-    """Points of Weapons and Armor: every weapon and armor entry's points."""
-    return sum(
+@dataclass(frozen=True)
+class GearPoints:
+    stores: int
+    carried: int
+
+    @property
+    def total(self) -> int:
+        return self.stores + self.carried
+
+
+def gear_holders(saga: Saga, covenant: Covenant) -> list[Character]:
+    departed = {r.character_id for r in covenant.inhabitants if r.departed}
+    return [
+        c
+        for c in saga.characters
+        if c.covenant_id == covenant.id and not c.wounds.dead and c.id not in departed
+    ]
+
+
+def gear_parts(saga: Saga, covenant: Covenant) -> GearPoints:
+    """Points of Weapons and Armor (DE p. 191; Covenants p. 64): the
+    weapons and armor its characters carry, as well as its stores."""
+    stores = sum(
         entry.points
-        for kind in ("weapon", "armor")
+        for kind in GEAR_POINT_KINDS
         for entry in entries_for_kind(saga, covenant, kind)
     )
+    weapons = catalog.load_weapon_catalog_by_id()
+    carried = sum(
+        PossessionEntry(item.kind, item).points
+        for character in gear_holders(saga, covenant)
+        for item in character.inventory
+        if item.kind in GEAR_POINT_KINDS and not _natural(item, weapons)
+    )
+    return GearPoints(stores, carried)
+
+
+def _natural(item: Possession, weapons: Mapping[str, WeaponDef]) -> bool:
+    found = weapons.get(item.gear_id or "")
+    return found is not None and found.table in NATURAL_WEAPON_TABLES
 
 
 # ------------------------------------------------------------------ changes

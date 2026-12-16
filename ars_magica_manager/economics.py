@@ -210,7 +210,7 @@ class CraftLine:
 class Summary:
     inhabitant_points: int
     laboratory_points: int
-    gear_points: int
+    gear: pos.GearPoints
     wealth: int
     income: int
     expenditure: list[Row]
@@ -754,7 +754,8 @@ def summarize(saga: Saga, covenant: Covenant) -> Summary:
     eco = covenant.economics
     people = covenfolk.inhabitant_points(saga, covenant)
     labs = laboratory_points(saga, covenant)
-    gear = pos.gear_points(saga, covenant)
+    gear_parts = pos.gear_parts(saga, covenant)
+    gear = gear_parts.total
     wage_multiplier = WAGE_MULTIPLIERS.get(covenant.loyalty.money, 1.0)
     # Pay and a Half, and retirees' pensions or rent (Grogs pp. 23-26).
     rewarded_pay = grog_discipline.wage_adjustment(saga, covenant, wage_multiplier)
@@ -895,7 +896,7 @@ def summarize(saga: Saga, covenant: Covenant) -> Summary:
     return Summary(
         inhabitant_points=people,
         laboratory_points=labs,
-        gear_points=gear,
+        gear=gear_parts,
         wealth=eco.wealth,
         income=income,
         expenditure=expenditure,
@@ -1072,7 +1073,9 @@ def wealth_texts(summary: Summary) -> tuple[str, str]:
         [
             ("Points of Inhabitants", money(summary.inhabitant_points)),
             ("Points of Laboratories", money(summary.laboratory_points)),
-            ("Points of Weapons and Armor", money(summary.gear_points)),
+            ("Points of Weapons and Armor", money(summary.gear.total)),
+            ("  Stores", money(summary.gear.stores)),
+            ("  Carried", money(summary.gear.carried)),
             ("Wealth", str(summary.wealth)),
         ]
     )

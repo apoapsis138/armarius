@@ -1,4 +1,5 @@
 import re
+from collections.abc import Callable
 from dataclasses import asdict
 
 import pytest
@@ -13,6 +14,7 @@ from ars_magica_manager.models import (
     Character,
     Covenant,
     Economics,
+    GuestStay,
     IncomeSource,
     Inhabitant,
     LabCharacteristics,
@@ -168,7 +170,172 @@ def test_weapon_and_armor_points_come_from_type_quality_and_quantity():
     ]
     from ars_magica_manager import possessions as pos
 
-    assert pos.gear_points(saga, cov) == 40 + 128 + 32 + 160
+    assert pos.gear_parts(saga, cov).total == 40 + 128 + 32 + 160
+
+
+def _sword(quality: str = "Standard", quantity: int = 1) -> Possession:
+    return Possession(
+        id=f"sword-{quality}",
+        kind="weapon",
+        name="Sword",
+        quantity=quantity,
+        gear_type="Weapon or shield",
+        gear_quality=quality,
+    )
+
+
+def _mail() -> Possession:
+    return Possession(
+        id="mail",
+        kind="armor",
+        name="Mail",
+        gear_type="Full armor",
+        gear_quality="Standard",
+    )
+
+
+def test_gear_carried_by_the_covenants_characters_counts_with_its_stores():
+    saga, cov = _sized_covenant()
+    grog = Character(id="g", name="Hugo", type="grog", covenant_id="cov1")
+    grog.inventory = [_sword(quantity=3), _mail()]
+    saga.characters = [grog]
+    summary = eco.summarize(saga, cov)
+    assert (summary.gear.stores, summary.gear.carried) == (320, 3 * 4 + 16)
+    assert summary.gear.total == 320 + 28
+
+
+def _away(c: Character, cov: Covenant) -> None:
+    c.away_place_id = "rome"
+
+
+def _guest_elsewhere(c: Character, cov: Covenant) -> None:
+    c.stay = GuestStay(host_id="cov2")
+
+
+def _departed(c: Character, cov: Covenant) -> None:
+    cov.inhabitants.append(
+        Inhabitant(id="d", kind="grog", character_id=c.id, departed=True)
+    )
+
+
+def _dead(c: Character, cov: Covenant) -> None:
+    c.wounds.dead = True
+
+
+def _elsewhere(c: Character, cov: Covenant) -> None:
+    c.covenant_id = "cov2"
+
+
+def _homeless(c: Character, cov: Covenant) -> None:
+    c.covenant_id = None
+
+
+@pytest.mark.parametrize(
+    ("change", "carried"),
+    [
+        (_away, 4),
+        (_guest_elsewhere, 4),
+        (_departed, 0),
+        (_dead, 0),
+        (_elsewhere, 0),
+        (_homeless, 0),
+    ],
+)
+def test_only_the_covenants_own_living_members_gear_counts(
+    change: Callable[[Character, Covenant], None], carried: int
+):
+    saga, cov = _sized_covenant()
+    grog = Character(id="g", name="Hugo", type="grog", covenant_id="cov1")
+    grog.inventory = [_sword()]
+    saga.characters = [grog]
+    change(grog, cov)
+    assert eco.summarize(saga, cov).gear.carried == carried
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        Possession(
+            id="claws",
+            kind="weapon",
+            name="Large Claws",
+            gear_id="natural_large_claws",
+            gear_type="Weapon or shield",
+            gear_quality="Standard",
+        ),
+        Possession(id="old", kind="weapon", name="Old, unsorted"),
+        Possession(
+            id="rope",
+            kind="item",
+            name="Rope",
+            quantity=3,
+            gear_type="Weapon or shield",
+            gear_quality="Standard",
+        ),
+    ],
+    ids=["natural weapon", "untyped weapon", "item"],
+)
+def test_natural_weapons_untyped_gear_and_items_carried_count_nothing(
+    item: Possession,
+):
+    saga, cov = _sized_covenant()
+    hound = Character(id="h", name="Brutus", type="grog", covenant_id="cov1")
+    hound.inventory = [item]
+    saga.characters = [hound]
+    assert eco.summarize(saga, cov).gear.carried == 0
+
+
+def test_a_guests_gear_costs_the_host_nothing():
+    saga, _ = _sized_covenant()
+    host = Covenant(id="cov2", saga_id="s", name="Fengheld")
+    saga.covenants.append(host)
+    guest = Character(id="g", name="Hugo", type="magus", covenant_id="cov1")
+    guest.stay = GuestStay(host_id="cov2")
+    guest.inventory = [_sword()]
+    saga.characters = [guest]
+    assert eco.summarize(saga, host).gear.carried == 0
+
+
+def test_carried_gear_adds_to_the_weapons_cost():
+    # 1 pound per 320 points (DE p. 193; Covenants p. 65): 320 stored and
+    # 320 carried cost 2 pounds.
+    saga, cov = _sized_covenant()
+    grog = Character(id="g", name="Hugo", type="grog", covenant_id="cov1")
+    grog.inventory = [_sword(quantity=80)]
+    saga.characters = [grog]
+    cost = {r.key: r.first for r in eco.summarize(saga, cov).expenditure}
+    assert cost["weapons"] == 2
+
+
+def test_giving_carried_gear_to_the_stores_leaves_its_points_alone():
+    from ars_magica_manager import giving
+    from ars_magica_manager.commands import Form
+
+    saga, cov = _sized_covenant()
+    grog = Character(id="g", name="Hugo", type="grog", covenant_id="cov1")
+    grog.inventory = [_sword(quantity=3)]
+    saga.characters = [grog]
+    form = giving.give(saga, giving.GEAR, grog, grog.inventory[0])
+    assert isinstance(form, Form)
+    values = {f.key: f.value for f in form.fields()}
+    assert form.apply({**values, "count": 2, "to": "covenant:cov1"}) == [
+        "Gave 2 × Sword to Dammerstein."
+    ]
+    summary = eco.summarize(saga, cov)
+    assert (summary.gear.stores, summary.gear.carried) == (320 + 8, 4)
+    assert summary.gear.total == 320 + 12
+
+
+def test_the_wealth_panel_splits_weapon_points_into_stores_and_carried():
+    saga, cov = _sized_covenant()
+    grog = Character(id="g", name="Hugo", type="grog", covenant_id="cov1")
+    grog.inventory = [_sword(quantity=3)]
+    saga.characters = [grog]
+    left, _ = (strip_markup(t) for t in eco.wealth_texts(eco.summarize(saga, cov)))
+    assert re.search(
+        r"Points of Weapons and Armor:\s+332\n\s+Stores:\s+320\n\s+Carried:\s+12\n",
+        left,
+    )
 
 
 # --------------------------------------------------------------- expenditure
@@ -208,7 +375,7 @@ def test_each_expenditure_category_follows_its_rule():
     summary = eco.summarize(saga, cov)
     assert summary.inhabitant_points == 100
     assert summary.laboratory_points == 62
-    assert summary.gear_points == 320
+    assert summary.gear.total == 320
     cost = {r.key: r.first for r in summary.expenditure}
     assert cost["buildings"] == 10
     assert cost["consumables"] == 20

@@ -1145,14 +1145,17 @@ Laboratories cost in Economics.
 The covenant's armoury. Choose a weapon from the catalogue and its book
 figures are filled in, or leave it custom and type them. Its Type and
 Quality, times the Quantity, give its points of weapons and armour. They
-set the Weapons cost in Economics.
+set the Weapons cost in Economics, with the gear the covenant's characters
+carry (see [Wealth](help:section-eco-wealth)).
 
 ### Armor
 <!-- help: section-pos-armor -->
 
 The covenant's armour, chosen from the catalogue by Material or typed as
 custom. Each has a Type (partial or full), Quality, Quantity, Protection
-and Load. As with weapons, its points feed the Weapons cost in Economics.
+and Load. As with weapons, its points feed the Weapons cost in Economics,
+with the armour the covenant's characters wear (see
+[Wealth](help:section-eco-wealth)).
 
 ### Vis Sources
 <!-- help: section-pos-vis_source -->
@@ -1841,6 +1844,16 @@ afford about a point of inhabitants for each pound of income (DE p. 191).
 It also shows what next year's Inflation will rise by. The points sit
 under their own heading, **What the Year Is Reckoned On**, since they
 aren't money.
+
+The points of weapons and armour count what the covenant has stored and
+what its characters carry (DE p. 191; Covenants p. 64), set out as a
+ledger: **Stores**, then **Carried**, then the total. Carried is the
+weapons and armour on the sheets of the characters whose covenant this is,
+those away or staying as a guest elsewhere included. A dead character's
+gear, and gear of one marked departed in Inhabitants, isn't counted until
+it is given to someone. Claws and other natural weapons count nothing. A
+weapon typed into both the covenant's Possessions and a character's sheet
+counts twice: move gear with [Give](help:give) rather than copying it.
 
 ### Land Works
 <!-- help: section-eco-land -->

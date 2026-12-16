@@ -131,6 +131,7 @@ from .figures import (
     attitude_seal,
     aura_seal,
     fact_grid,
+    ledger_grid,
     loyalty_seal,
     prose,
     shelf,
@@ -1188,7 +1189,9 @@ class CovenantPage(QWidget):
                 buttons=self.placer.buttons("Wealth") if self.placer else [],
             ),
             section(
-                "What the Year Is Reckoned On", p, fact_grid(figures.reckoned, p, 3)
+                "What the Year Is Reckoned On",
+                p,
+                ledger_grid(figures.reckoned, p, 3),
             ),
         ]
 

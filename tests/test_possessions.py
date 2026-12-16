@@ -515,4 +515,4 @@ def test_siege_engines_only_come_expensive_and_points_follow_the_table():
             gear_quality="Expensive",
         )
     ]
-    assert pos.gear_points(saga, cov) == 16
+    assert pos.gear_parts(saga, cov).total == 16
