@@ -41,10 +41,17 @@ class Driver(Protocol):
     def tabletop_on(self) -> None:
         """Turn the Virtual Tabletop preview on, for this run only."""
 
-    def run_action(self, action: str, window: str = "") -> None:
+    def player_view(self) -> None:
+        """Show the page to the table for this recipe."""
+
+    def run_action(self, action: str, window: str = "", *, choice: str = "") -> None:
         """Run a More action on the page on show; the window it opens
         stays on show for the screenshot (with `window`, the one with that
-        help id, the windows before it answered as they open)."""
+        help id, the windows before it answered as they open). If given,
+        `choice` names the menu entry to pick on the way."""
+
+    def click(self, label: str) -> None:
+        """Click a button that changes the view without opening a window."""
 
     def press(self, label: str, window: str = "", section: str = "") -> None:
         """Press the button `label` on the page on show (given `section`,
@@ -136,6 +143,15 @@ class TabletopOn:
 
 
 @dataclass(frozen=True)
+class PlayerView:
+    def run(self, driver: Driver) -> None:
+        driver.player_view()
+
+    def __str__(self) -> str:
+        return "Switch to Player view"
+
+
+@dataclass(frozen=True)
 class Screenshot:
     """Save what is on show."""
 
@@ -154,9 +170,13 @@ class RunAction:
     action: str
     #: The help id of the window to picture, where it isn't the first.
     window: str = ""
+    choice: str = ""
 
     def run(self, driver: Driver) -> None:
-        driver.run_action(self.action, self.window)
+        if self.choice:
+            driver.run_action(self.action, self.window, choice=self.choice)
+        else:
+            driver.run_action(self.action, self.window)
 
     def __str__(self) -> str:
         return f"Run the action {self.action!r}{_up_to(self.window)}"
@@ -178,6 +198,17 @@ class Press:
     def __str__(self) -> str:
         where = f" in the section {self.section!r}" if self.section else ""
         return f"Press {self.label!r}{where}{_up_to(self.window)}"
+
+
+@dataclass(frozen=True)
+class Click:
+    label: str
+
+    def run(self, driver: Driver) -> None:
+        driver.click(self.label)
+
+    def __str__(self) -> str:
+        return f"Click {self.label!r}"
 
 
 @dataclass(frozen=True)
@@ -214,8 +245,10 @@ Step = (
     | ShowSection
     | SeekSection
     | TabletopOn
+    | PlayerView
     | RunAction
     | Press
+    | Click
     | AdvanceSeason
     | OpenHosting
     | Screenshot
@@ -226,8 +259,30 @@ Recipe = tuple[Step, ...]
 #: by the heading they show.
 SECTION_TITLES: dict[str, str] = {
     "section-aging": "Aging",
+    "section-conflicts-info": "Conflicts",
     "section-cr-attacks": "Combat",
+    "section-bestiary": "The Bestiary",
+    "section-bestiary-info": "The Bestiary",
+    "section-lib-books": "Library",
+    "section-lib-summary": "Library",
+    "section-lib-subjects": "Library",
+    "section-known-secrets": "Known",
+    "section-nb-place-diary": "Diary",
+    "section-region-info": "Neighbours",
+    "section-sessions": "Sessions",
+    "section-stories": "Stories",
+    "section-trib-diary": "Diary",
+    "section-trib-treasury": "Treasury",
 }
+
+CONFLICT_SECTIONS = frozenset(
+    {
+        "section-conflict-battles",
+        "section-conflicts-info",
+        "section-fights",
+        "section-sieges",
+    }
+)
 
 #: How each process dialog that no More action or section button of
 #: its name opens is reached, by its key: the steps up to its window,
@@ -253,7 +308,7 @@ OPENERS: dict[str, tuple[Step, ...]] = {
     "export-pack": (RunAction("export_pack"),),
     "export-markdown": (OpenRecord("character"), RunAction("export_markdown")),
     "host-remote-seats": (RunAction("host_saga"),),
-    "import-data": (RunAction("import_data"),),
+    "import-data": (RunAction("import_data", window="import-data"),),
     "travel": (OpenRecord("seasons"), OpenTab("Ahead"), Press("Travel")),
     "scenes": (TabletopOn(), OpenRecord("session"), RunAction("set_scene")),
     "assign-storyguide": (RunAction("assign_storyguide"),),
@@ -304,8 +359,12 @@ OPENERS: dict[str, tuple[Step, ...]] = {
         Press("Seek a Loophole"),
     ),
     "neighbour-ruler": (Press("Edit", window="neighbour-ruler"),),
-    "import-spells": (RunAction("import_data", window="import-spells"),),
-    "import-pack": (RunAction("import_data", window="import-pack"),),
+    "import-spells": (
+        RunAction("import_data", window="import-spells", choice="Spells"),
+    ),
+    "import-pack": (
+        RunAction("import_data", window="import-pack", choice="A Content Pack"),
+    ),
     "print-record": (OpenRecord("character"), OpenTab("Manage"), Press("Print to PDF")),
     "remote-seats-list": (
         OpenRecord("saga"),
@@ -316,7 +375,7 @@ OPENERS: dict[str, tuple[Step, ...]] = {
     "sieges": (SeekSection("Sieges"), Press("Add", section="Sieges")),
     "combat-options": (Press("Combat Options"),),
     "group-morale": (Press("Morale"),),
-    "siege-actions": (Press("Siege Actions"),),
+    "siege-actions": (Press("Siege Actions", window="siege-actions"),),
     "entered-dice": (
         SeekSection("Sieges"),
         Press("Siege Actions", window="entered-dice", section="Sieges"),
@@ -369,18 +428,53 @@ def _page_of(trail: tuple[str, ...]) -> il.Place:
 
 
 def _section_steps(place: il.Place) -> list[Step]:
-    title = SECTION_TITLES.get(place.key, place.trail[-1])
-    above = il.places_at(place.trail[:-1])
-    if il.TAB in above:
-        return [*_tab_steps(above[il.TAB]), ShowSection(title)]
-    if il.PAGE in above:
-        # Drawn above the tabs, on show whichever tab is open.
-        return [OpenRecord(above[il.PAGE].key)]
-    if il.DIALOG in above:
-        # Part of a process window: the window is the picture.
-        return _dialog_steps(above[il.DIALOG])
+    title = _section_title(place)
+    if place.key == "section-known-secrets":
+        return [
+            OpenRecord(_page_of(place.trail).key),
+            PlayerView(),
+            OpenTab("Known"),
+            ShowSection(title),
+        ]
+    if place.key in {"section-lib-books", "section-lib-subjects"}:
+        view = "By subject" if place.key == "section-lib-subjects" else "Shelves"
+        return [
+            OpenRecord("covenant"),
+            OpenTab("Library"),
+            Click(view),
+            ShowSection(title),
+        ]
+    if place.key == "section-region-by-place":
+        return [
+            OpenRecord("saga"),
+            OpenTab("The Region"),
+            Click("By place"),
+            ShowSection("Neighbours"),
+        ]
+    if place.key in CONFLICT_SECTIONS:
+        return [OpenRecord("saga"), OpenTab("Conflicts"), ShowSection(title)]
+    for end in range(len(place.trail) - 1, 0, -1):
+        ancestor = il.places_at(place.trail[:end])
+        direct_parent = end == len(place.trail) - 1
+        if il.TAB in ancestor and (direct_parent or il.PAGE not in ancestor):
+            return [*_tab_steps(ancestor[il.TAB]), ShowSection(title)]
+        if il.PAGE in ancestor:
+            if direct_parent:
+                return [OpenRecord(ancestor[il.PAGE].key)]
+            break
+        if il.DIALOG in ancestor:
+            return _dialog_steps(ancestor[il.DIALOG])
     # A Trail that runs through no tab: the section is looked for on each.
     return [OpenRecord(_page_of(place.trail).key), SeekSection(title)]
+
+
+def _section_title(place: il.Place) -> str:
+    title = SECTION_TITLES.get(place.key, place.trail[-1])
+    if place.key.startswith("section-trad-trad_"):
+        return "Arts and Abilities"
+    if "-trad_" in place.key:
+        return title.split(" (", 1)[0]
+    return title
 
 
 def _opening(place: il.Place) -> list[Step]:
@@ -412,7 +506,7 @@ def _dialog_steps(place: il.Place) -> list[Step]:
             f"{len(actions)} More actions open {where}, and OPENERS has none"
         )
     section, label = buttons[0]
-    title = SECTION_TITLES.get(section.key, section.trail[-1])
+    title = _section_title(section)
     return [*_section_steps(section), Press(label, section=title)]
 
 

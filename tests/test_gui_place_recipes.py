@@ -13,7 +13,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from pathlib import Path
 
-from place_driver import Desktop, open_place, picture_name
+from place_driver import SIZE, Desktop, open_place, picture_name
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 from sagas import _sample_saga_with_covenant, place_saga
@@ -73,12 +73,30 @@ def test_a_place_only_a_later_record_has_opens_on_that_record(app, tmp_path):
     assert not QImage(str(open_place(magic, saga.id, tmp_path))).isNull()
 
 
+def test_a_tradition_with_the_same_tab_title_does_not_stand_in_for_the_target(
+    app, tmp_path
+):
+    saga = _sample_saga_with_covenant()
+    saga.characters[0].traditions = ["trad_hunters"]
+    storage.save_saga(saga)
+    fectores = _place(il.SECTION, "section-trad-trad_hermetic_fectores")
+    with pytest.raises(pr.RecipeFailed, match="No follower for"):
+        open_place(fectores, saga.id, tmp_path)
+    assert not list(tmp_path.glob("*.png"))
+
+
 def test_places_that_share_a_trail_get_pictures_of_their_own():
     tab = il.find((*ABILITIES[:3], "Ars Fabulosa"), il.TAB)
     dialog = replace(
         il.find((*ABILITIES[:3], "Deeds", "Ars Fabulosa")), trail=tab.trail
     )
     assert picture_name(tab) != picture_name(dialog)
+
+
+def test_sagas_saga_and_help_have_distinct_picture_names():
+    trails = (("Sagas",), ("Sagas", "Saga"), ("Help",))
+    names = {picture_name(il.find(trail, il.PAGE)) for trail in trails}
+    assert len(names) == len(trails)
 
 
 def test_a_page_with_no_record_of_its_own_opens(app, tmp_path):
@@ -103,7 +121,28 @@ def test_a_place_only_the_tabletop_preview_shows_opens(app, tmp_path):
     assert not QImage(str(open_place(chronicle, _saga(), tmp_path))).isNull()
 
 
+def test_region_by_place_leaves_the_neighbour_groups_available(app, tmp_path):
+    saga = place_saga()
+    storage.save_saga(saga)
+    land = _place(il.SECTION, "section-region-by-place")
+    lords = _place(il.SECTION, "section-region-lords")
+    land_picture = open_place(land, saga.id, tmp_path)
+    lords_picture = open_place(lords, saga.id, tmp_path)
+    assert land_picture.is_file() and lords_picture.is_file()
+
+
 ONE_OF_EACH = (
+    (il.TAB, "character/Folk Witch Magic"),
+    (il.TAB, "character/The Enigma"),
+    (il.SECTION, "section-trad-trad_hermetic_fectores"),
+    (il.SECTION, "section-lib-books"),
+    (il.SECTION, "section-lib-subjects"),
+    (il.SECTION, "section-trib-treasury"),
+    (il.SECTION, "section-conflict-battles"),
+    (il.SECTION, "section-conflicts-info"),
+    (il.SECTION, "section-stories"),
+    (il.SECTION, "section-world-turns"),
+    (il.SECTION, "section-known-secrets"),
     (il.TAB, "character/Rune Magic"),
     (il.SECTION, "section-teff-trad_vitkir"),
     (il.DIALOG, "recovery-roll"),
@@ -119,6 +158,9 @@ ONE_OF_EACH = (
     (il.DIALOG, "group-morale"),
     (il.PAGE, "siege"),
     (il.DIALOG, "siege-actions"),
+    (il.DIALOG, "import-data"),
+    (il.DIALOG, "import-spells"),
+    (il.DIALOG, "import-pack"),
     (il.PAGE, "session"),
     (il.DIALOG, "scenes"),
     (il.DIALOG, "host-remote-seats"),
@@ -137,8 +179,16 @@ def _place(kind: str, key: str) -> il.Place:
 def test_one_place_of_each_kind_opens_on_the_fixture_saga(app, tmp_path, kind, key):
     saga = place_saga()
     storage.save_saga(saga)
+    saved = storage.saga_path(saga.id)
+    before = saved.read_bytes()
     png = open_place(_place(kind, key), saga.id, tmp_path)
-    assert not QImage(str(png)).isNull()
+    image = QImage(str(png))
+    assert image.width() > 120 and image.height() > 100
+    if kind == il.DIALOG:
+        assert (image.width(), image.height()) != SIZE
+        sample = image.scaled(32, 24)
+        assert len({sample.pixel(x, y) for x in range(32) for y in range(24)}) > 1
+    assert saved.read_bytes() == before
 
 
 def _desktop(tmp_path: Path) -> Desktop:

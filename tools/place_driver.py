@@ -16,6 +16,7 @@ import contextlib
 import re
 from collections.abc import Callable, Generator, Sequence
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, Self
 from unittest import mock
 
@@ -25,20 +26,35 @@ from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
     QDialog,
+    QFileDialog,
+    QLabel,
     QScrollArea,
     QWidget,
 )
 
-from ars_magica_manager import hosting, storage, stores, virtual_tabletop
+from ars_magica_manager import (
+    hosting,
+    library_holding,
+    packs,
+    storage,
+    stores,
+    storyguides,
+    traditions,
+    transfer,
+    viewing,
+    virtual_tabletop,
+)
 from ars_magica_manager import index_locorum as il
 from ars_magica_manager import place_recipes as pr
+from ars_magica_manager.commands import ChooseFile
 from ars_magica_manager.forms.more import registry
 from ars_magica_manager.gui import window as w
 from ars_magica_manager.gui.editing import Section
-from ars_magica_manager.gui.forms import ask_question
+from ars_magica_manager.gui.forms import MenuDrop, ask_question
 from ars_magica_manager.gui.hosting import HostingWindow, RailPages
 from ars_magica_manager.gui.widgets import Codex
-from ars_magica_manager.models import Saga
+from ars_magica_manager.models import Character, Saga
+from ars_magica_manager.sheets import region as region_sheet
 
 #: The window's size for a picture: room for the rail, a chapter and the
 #: inspector.
@@ -51,6 +67,24 @@ ANSWERS = 40
 def _settle() -> None:
     for _ in range(8):
         QApplication.processEvents()
+
+
+def _capture(dialog: QDialog) -> QPixmap:
+    surface = dialog.menu if isinstance(dialog, MenuDrop) else dialog
+    if isinstance(surface, QFileDialog):
+        surface.setOption(QFileDialog.Option.DontUseNativeDialog)
+    surface.show()
+    _settle()
+    picture = surface.grab()
+    surface.close()
+    return picture
+
+
+def _choose_menu(dialog: MenuDrop, choice: str) -> int:
+    if choice not in dialog.entries():
+        raise pr.NotFound(f"no entry {choice!r} in {dialog.windowTitle()}")
+    dialog.choose(choice)
+    return int(dialog.result())
 
 
 #: Where a shown title's count or qualifier starts: in brackets, or after a "·".
@@ -182,26 +216,22 @@ class Desktop:
         tabs.setCurrentIndex(names.index(_bare_title(title)))
         _settle()
 
-    def _chapter_sections(self) -> list[Section]:
-        chapter = self._codex().pages.currentWidget()
-        return chapter.findChildren(Section) if chapter is not None else []
-
     def show_section(self, title: str) -> None:
-        _scroll_to(_section(self._chapter_sections(), title))
+        chapter = self._codex().pages.currentWidget()
+        _scroll_to(_heading(chapter, title))
         _settle()
 
     def seek_section(self, title: str) -> None:
         page = self.window.page()
         codex = getattr(page, "codex", None)
         if not isinstance(codex, Codex):
-            found = page.findChildren(Section) if page is not None else []
-            _scroll_to(_section(found, title))
+            _scroll_to(_heading(page, title))
             _settle()
             return
         for chapter in codex.chapters():
             codex.open_chapter(chapter)
             _settle()
-            found = _find_section(self._chapter_sections(), title)
+            found = _find_heading(codex.pages.currentWidget(), title)
             if found is not None:
                 _scroll_to(found)
                 _settle()
@@ -215,8 +245,20 @@ class Desktop:
             mock.patch.object(virtual_tabletop, "on", lambda: True)
         )
 
+    def player_view(self) -> None:
+        saga = self.window.saga
+        if saga is None:
+            raise pr.NotFound("no saga is open")
+        if not viewing.player_view_on(saga.id):
+            self.patches.enter_context(mock.patch.object(storyguides, "log_switch"))
+            self.window.toggle_player_view()
+            self.patches.callback(self.window.toggle_player_view)
+        _settle()
+
     @contextlib.contextmanager
-    def _holding(self, wanted: str) -> Generator[list[str]]:
+    def _holding(
+        self, wanted: str, choice: str = "", file: Path | None = None
+    ) -> Generator[list[str]]:
         """While a step runs: the first window it opens (or, given
         `wanted`, the one with that help id) is held as it looks, then
         closed unanswered, so the step ends cancelled; windows before it
@@ -234,10 +276,7 @@ class Desktop:
                 # A notice on the way to the window wanted.
                 return accept(dialog)
             if self.held is None:
-                dialog.show()
-                _settle()
-                self.held = dialog.grab()
-                dialog.close()
+                self.held = _capture(dialog)
             return int(QDialog.DialogCode.Rejected)
 
         def accept(dialog: QDialog) -> int:
@@ -245,6 +284,11 @@ class Desktop:
                 raise pr.NotFound(f"no window {wanted!r} after {', '.join(answered)}")
             title = dialog.windowTitle() or "a window"
             answered.append(title)
+            if isinstance(dialog, MenuDrop) and choice:
+                return _choose_menu(dialog, choice)
+            if isinstance(dialog, QFileDialog):
+                told.append(f"{title} needs a file")
+                return int(QDialog.DialogCode.Rejected)
             # Shown first, so its fields are drawn and give their values.
             dialog.show()
             _settle()
@@ -270,6 +314,13 @@ class Desktop:
             if not wanted or help_id == wanted or self.held is not None:
                 reached = True
                 return given(question)
+            if (
+                isinstance(question, ChooseFile)
+                and file is not None
+                and not question.save
+                and file.suffix in question.suffixes
+            ):
+                return file
             return ask_question(
                 question, window.palette_, window, accept, memory=window.picker_filters
             )
@@ -298,14 +349,51 @@ class Desktop:
             seen = f" (answered {', '.join(answered)})" if answered else ""
             raise pr.NotFound(("; ".join(told) or "it opened no window") + seen)
 
-    def run_action(self, action: str, window: str = "") -> None:
+    def run_action(self, action: str, window: str = "", *, choice: str = "") -> None:
         page = self.window.menu_page()
         if page is None:
             raise pr.NotFound("no page with actions is on show")
-        with self._holding(window):
+        with contextlib.ExitStack() as stack:
+            file = None
+            if window == "import-pack" and action == "import_data":
+                folder = Path(
+                    stack.enter_context(TemporaryDirectory(dir=self.picture.parent))
+                )
+                sample = Character(
+                    id="sample-companion", name="An example companion", type="companion"
+                )
+                pack = packs.pack_data(
+                    Saga(id="sample-saga", name="Example Saga"),
+                    "Example Content Pack",
+                    [],
+                    [],
+                    [],
+                    characters_besides=[sample],
+                )
+                file = transfer.write_export(folder / "example.json", pack)
+            stack.enter_context(self._holding(window, choice, file))
             self.window.run(registry.STEPS[action](page))
 
     def press(self, label: str, window: str = "", section: str = "") -> None:
+        button = self._button(label, section)
+        with self._holding(window):
+            button.click()
+            _settle()
+
+    def click(self, label: str) -> None:
+        button = self._button(label)
+        if label == "By place" and (saga := self.window.saga) is not None:
+            self.patches.callback(
+                region_sheet.choose_view, saga, region_sheet.view(saga)
+            )
+        elif label in {"Shelves", "By subject"}:
+            self.patches.callback(
+                library_holding.remember_library_view, library_holding.library_view()
+            )
+        button.click()
+        _settle()
+
+    def _button(self, label: str, section: str = "") -> QAbstractButton:
         page = self.surface or self.window.page()
         if page is None:
             raise pr.NotFound("no page is on show")
@@ -323,9 +411,7 @@ class Desktop:
             raise pr.NotFound(
                 f"{len(matching)} buttons {label!r}: name the section it's in"
             )
-        with self._holding(window):
-            matching[0].click()
-            _settle()
+        return matching[0]
 
     def open_hosting(self) -> None:
         self.window.open_hosting()
@@ -343,13 +429,40 @@ class Desktop:
     def screenshot(self) -> None:
         _settle()
         picture = self.held if self.held is not None else self.window.grab()
-        picture.save(str(self.picture))
+        if not picture.save(str(self.picture)):
+            raise pr.NotFound(f"couldn't save {self.picture.name}")
 
 
 def _find_section(sections: Sequence[Section], title: str) -> Section | None:
     """The section titled `title` among `sections`, or None."""
     wanted = _bare_title(title)
     return next((s for s in sections if _bare_title(s.title) == wanted), None)
+
+
+def _find_heading(root: QWidget | None, title: str) -> QWidget | None:
+    if root is None:
+        return None
+    sections = [s for s in root.findChildren(Section) if s.isVisibleTo(root)]
+    found = _find_section(sections, title)
+    if found is not None:
+        return found
+    wanted = _bare_title(title)
+    for label in root.findChildren(QLabel):
+        words = label.property("chapterHeading")
+        if (
+            isinstance(words, str)
+            and _bare_title(words) == wanted
+            and label.isVisibleTo(root)
+        ):
+            return label
+    return None
+
+
+def _heading(root: QWidget | None, title: str) -> QWidget:
+    found = _find_heading(root, title)
+    if found is None:
+        raise pr.NotFound(f"no section {title!r} on the chapter on show")
+    return found
 
 
 def _section(sections: Sequence[Section], title: str) -> Section:
@@ -376,12 +489,34 @@ def _scroll_to(found: QWidget) -> None:
 def picture_name(place: il.Place) -> str:
     """A file name for a Place's picture, from its Trail below the saga
     and its kind (two Places may share a Trail)."""
-    words = "-".join((*place.trail[2:], place.kind))
+    words = "-".join((*(place.trail[2:] or place.trail), place.kind))
     return re.sub(r"[^a-z0-9]+", "-", words.lower()).strip("-") + ".png"
 
 
 def _first_page(steps: pr.Recipe) -> str:
     return next((s.page for s in steps if isinstance(s, pr.OpenRecord)), "")
+
+
+def _record_indices(saga: Saga, page: str, place: il.Place) -> Sequence[int]:
+    records = _records(saga, page)
+    _, separator, tradition_suffix = place.key.partition("-trad_")
+    if page == w.CHARACTER and place.kind == il.SECTION and separator:
+        tradition = traditions.find(f"trad_{tradition_suffix}")
+        if tradition is not None:
+            return [
+                i
+                for i, character in enumerate(saga.characters)
+                if next(
+                    (
+                        t.id
+                        for t in traditions.of(character)
+                        if t.title == tradition.title
+                    ),
+                    None,
+                )
+                == tradition.id
+            ]
+    return range(max(len(records), 1))
 
 
 def open_place(place: il.Place, saga_id: str, out: Path) -> Path:
@@ -400,10 +535,12 @@ def open_place(place: il.Place, saga_id: str, out: Path) -> Path:
         page = _first_page(pr.recipe(place))
     except KeyError:
         page = ""
-    records = len(_records(saga, page)) if saga is not None and page else 1
+    records = _record_indices(saga, page, place) if saga is not None else [0]
     failed: pr.RecipeFailed | None = None
     try:
-        for record in range(max(records, 1)):
+        if not records:
+            raise pr.RecipeFailed(f"No follower for {il.trail_text(place.trail)}")
+        for record in records:
             try:
                 with Desktop(window, picture, record) as desktop:
                     pr.run(place, desktop)
