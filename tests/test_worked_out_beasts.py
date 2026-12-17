@@ -9,6 +9,7 @@ import pytest
 
 from ars_magica_manager import bestiary_book
 from ars_magica_manager.bestiary_book import BookCreature
+from ars_magica_manager.rules.hunting import PERSON_FATIGUE, fatigue_penalties
 
 
 class Mental(NamedTuple):
@@ -63,12 +64,11 @@ TEMPLATES = {
     "large fish": Template(-2, Physical(-4, 4, 0, 0)),
 }
 
-#: HoH:MC pp. 42-43. The sketches of p. 41 name Keen Eyesight "Keen Vision".
+#: HoH:MC pp. 40-43.
 MENTAL_QUALITIES = {
     "Aggressive": Effect("cun", "add", 1),
     "Crafty": Effect("cun", "raise"),
     "Keen Eyesight": Effect("per", "add", 1),
-    "Keen Vision": Effect("per", "add", 1),
     "Keen Sense of Smell": Effect("per", "add", 1),
     "Sharp Ears": Effect("per", "add", 1),
     "Imposing Appearance": Effect("pre", "raise"),
@@ -88,8 +88,6 @@ FATIGUE_QUALITIES = {
     "Defensive Fighter": 1,
 }
 
-STANDARD_LEVELS = ("0", "-1", "-3", "-5")
-
 
 def _changed(value: int, effect: Effect) -> int:
     match effect.how:
@@ -107,6 +105,10 @@ def _worked_out() -> list[BookCreature]:
     return [c for c in bestiary_book.catalog() if "worked_out" in c.entry]
 
 
+def _from_base(book: BookCreature) -> bool:
+    return "base" in book.entry["worked_out"]
+
+
 def _qualities(book: BookCreature) -> list[str]:
     return [
         v if isinstance(v, str) else v[0] for v in book.entry["block"]["virtues_flaws"]
@@ -116,16 +118,10 @@ def _qualities(book: BookCreature) -> list[str]:
 def _figures(book: BookCreature) -> Figures:
     creature = bestiary_book.build(book)
     c = creature.characteristics
-    levels = [
-        lv.strip()
-        for part in creature.fatigue_levels.split(",")
-        for lv in part.split("/")
-        if lv.strip() not in ("OK", "Unconscious", "")
-    ]
     return Figures(
         Mental(c.intelligence, c.perception, c.presence, c.communication),
         Physical(c.strength, c.stamina, c.dexterity, c.quickness),
-        len(levels),
+        len(fatigue_penalties(creature.fatigue_levels)),
     )
 
 
@@ -162,18 +158,19 @@ def _expected_from_sketch(book: BookCreature) -> Figures:
     physical = points._replace(
         strength=points.strength + 2 * grown, qik=points.qik - grown
     )
-    qualities = _qualities(book)
+    # The sketches of HoH:MC p. 41 name the Keen Eyesight Quality "Keen Vision".
+    qualities = ["Keen Eyesight" if q == "Keen Vision" else q for q in _qualities(book)]
     return Figures(
         _apply(MENTAL[how["type"]], qualities),
         physical,
-        len(STANDARD_LEVELS) + _extra_levels(qualities),
+        len(PERSON_FATIGUE) + _extra_levels(qualities),
     )
 
 
 def _expected_from_base(book: BookCreature) -> Figures:
     """The base's mental Characteristics and Fatigue Levels, moved only by the
-    Qualities this beast gains or loses. Its physical Characteristics are
-    printed (or follow its Size), so they are its own."""
+    Qualities this beast gains or loses. The books print its physical
+    Characteristics, which the printed-block tests hold."""
     base = bestiary_book.by_key(book.entry["worked_out"]["base"])
     assert base is not None
     from_base = _figures(base)
@@ -198,7 +195,7 @@ def _gained(qualities: list[str], extra: Counter[str]) -> list[str]:
 
 
 def _expected(book: BookCreature) -> Figures:
-    if "base" in book.entry["worked_out"]:
+    if _from_base(book):
         return _expected_from_base(book)
     return _expected_from_sketch(book)
 
@@ -213,13 +210,19 @@ def test_a_worked_out_beast_has_the_figures_its_qualities_give(key: str):
 def test_every_worked_out_beast_names_what_it_is_built_from():
     for book in _worked_out():
         how = book.entry["worked_out"]
-        if "base" in how:
+        if _from_base(book):
+            assert set(how) == {"base"}, book.key
+            assert how["base"] != book.key, book.key
             assert bestiary_book.by_key(how["base"]) is not None, book.key
+        elif "template" in how:
+            assert set(how) == {"template", "type"}, book.key
+            assert how["template"] in TEMPLATES, book.key
         else:
-            assert how.get("type") in MENTAL, book.key
-            assert how.get("template") in TEMPLATES or len(how.get("points", ())) == 4
+            assert set(how) == {"points", "type"}, book.key
+            assert len(how["points"]) == len(Physical._fields), book.key
+        if not _from_base(book):
+            assert how["type"] in MENTAL, book.key
 
 
 def test_the_guard_sees_beasts_of_both_kinds():
-    kinds = {"base" in c.entry["worked_out"] for c in _worked_out()}
-    assert kinds == {True, False}
+    assert {_from_base(c) for c in _worked_out()} == {True, False}
