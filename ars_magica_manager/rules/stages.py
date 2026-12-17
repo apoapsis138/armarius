@@ -83,8 +83,8 @@ class Finished:
         return round_down(self.total)
 
     def factors(self, *names: StageName) -> tuple[Fraction, ...]:
-        """What each stage named multiplied by, in the order they ran (every
-        stage, unnamed), leaving out any that multiplied by 1."""
+        """What each named stage (every stage when none is named) multiplied
+        by, in the order they ran, leaving out any that multiplied by 1."""
         return tuple(
             step.factor
             for step in self.worked

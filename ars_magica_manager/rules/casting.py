@@ -559,8 +559,7 @@ def fatigue_levels(
 def finish(score: Breakdown, die: int) -> stages.Finished:
     """A Casting Total as its stages ran: the score plus the die, then the
     stages the score carries (a Deficient Art halves it, DE p. 125;
-    Through the Aegis p. 78), each rounded once (rules.stages). The one
-    place they run, so the working shown can't disagree with the total."""
+    Through the Aegis p. 78), each rounded once (rules.stages)."""
     return stages.finish(score.total + die, stages.from_lines(score.lines))
 
 
@@ -575,7 +574,7 @@ def _factors(score: Breakdown) -> tuple[Fraction, ...]:
 
 def multiplier(score: Breakdown) -> float:
     """What the stages after the die multiply by together: 1, or ½ for
-    each Deficient Art (finish shows each stage on its own)."""
+    each Deficient Art."""
     product = Fraction(1)
     for factor in _factors(score):
         product *= factor

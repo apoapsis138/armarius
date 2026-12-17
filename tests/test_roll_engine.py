@@ -114,8 +114,7 @@ def test_an_effect_with_an_amount_and_a_multiplier_halves_once():
     assert casting.casting_total(found, 0) == 5
 
 
-#: What finishes a total: run here, a multiplier would be applied before
-#: the roll kind's own whole-sum terms and listed for it again (DICE-0140).
+#: DICE-0140.
 FINISHERS = frozenset({"combine", "finish", "finished"})
 
 
