@@ -1,6 +1,6 @@
-"""The gilt-leaf banners of a Bjornaer's two shapes: over the
-Characteristics while in heartbeast shape, and under the animal's card,
-as one button, to take it."""
+"""The gilt-leaf banners of a Bjornaer's shapes: over the
+Characteristics while in heartbeast shape, and under each animal's card,
+as one button, to take or leave it."""
 
 from __future__ import annotations
 
@@ -25,7 +25,6 @@ from .themes import Palette
 HEIGHT = 56
 #: The leaf's centre and the words' left edge, from the banner's left.
 LEAF_AT, WORDS_AT = 32, 50
-TAKE = "Take Heartbeast Form"
 
 
 def _face(p: Palette, size: float, *, title: bool) -> QFont:
@@ -109,13 +108,14 @@ class TakeShapeBanner(QAbstractButton):
     with the focus its inner rule lights and its words turn the heading's
     ink."""
 
-    def __init__(self, p: Palette, take: Callable[[], None]) -> None:
+    def __init__(self, p: Palette, words: str, take: Callable[[], None]) -> None:
         super().__init__()
         self.p = p
+        self.words = words
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
-        self.setAccessibleName(TAKE)
+        self.setAccessibleName(words)
         self.setFixedHeight(HEIGHT)
         self.clicked.connect(lambda _checked=False: take())
 
@@ -139,7 +139,7 @@ class TakeShapeBanner(QAbstractButton):
         fit = min(
             1.0,
             (rect.width() - WORDS_AT - 18)
-            / QFontMetricsF(font).horizontalAdvance(TAKE),
+            / QFontMetricsF(font).horizontalAdvance(self.words),
         )
         painter.translate(WORDS_AT, rect.center().y())
         painter.scale(fit, fit)
@@ -147,7 +147,7 @@ class TakeShapeBanner(QAbstractButton):
             painter,
             0,
             QRectF(0, -HEIGHT / 2, 0, HEIGHT),
-            TAKE,
+            self.words,
             font,
             self.p["heading" if lit else "label"],
         )

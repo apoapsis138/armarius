@@ -41,6 +41,7 @@ from .character import FEE_SERVICE as FEE_SERVICE
 from .character import FEE_SILVER as FEE_SILVER
 from .character import FEE_VIS as FEE_VIS
 from .character import IN_HEARTBEAST as IN_HEARTBEAST
+from .character import INNER_HEARTBEAST as INNER_HEARTBEAST
 from .character import PERSONA_KIND as PERSONA_KIND
 from .character import PLAYED_AS_HEARTBEAST as PLAYED_AS_HEARTBEAST
 from .character import TRADITION_EFFECT_KINDS as TRADITION_EFFECT_KINDS

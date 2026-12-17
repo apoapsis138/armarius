@@ -31,9 +31,12 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from typing import Any, cast
 
-from . import handout_access, players, storage, viewing, world
+from . import chronicle, handout_access, players, storage, viewing, world
+from . import entered_dice as entering
 from .merge import merge
 from .models import (
+    IN_HEARTBEAST,
+    INNER_HEARTBEAST,
     CovenantDiaryEntry,
     Handout,
     Link,
@@ -41,6 +44,7 @@ from .models import (
     Saga,
     known_fields,
 )
+from .rules import bjornaer as bj
 from .rules import sigils
 from .seat_view import knows_character, looking_as, seat_view
 
@@ -146,7 +150,49 @@ def apply_change(
         ) from unreadable
     if kind == "characters" and _casts_more(saga, changed_saga):
         raise ChangeRefused("Not the Player's to change: who casts a voting sigil.")
+    if kind == "characters" and _inner_unrolled(saga, changed_saga, key):
+        raise ChangeRefused(
+            "Not the Player's to change: the inner heartbeast is taken by the "
+            "host's roll."
+        )
     return Applied(changed_saga, [f"{kind}.{o}" for o in overlaps])
+
+
+def _latest_take_inner_roll(saga: Saga, key: str) -> dict[str, Any] | None:
+    session = chronicle.under_way(saga)
+    if session is None:
+        return None
+    book = chronicle.Chronicle(chronicle.path_of(saga, session), [])
+    book.refresh()
+    rolls = [
+        e.body
+        for e in book.entries
+        if e.kind == chronicle.FORM_ROLL and e.body.get("character_id") == key
+    ]
+    if not rolls or rolls[-1].get("cancelled"):
+        return None
+    latest = rolls[-1]
+    if not str(latest.get("form", "")).startswith(f"{bj.TAKE_INNER}:"):
+        return None
+    return latest
+
+
+def _inner_unrolled(saga: Saga, changed: Saga, key: str) -> bool:
+    before, after = saga.character(key), changed.character(key)
+    if after is None or after.shape != INNER_HEARTBEAST:
+        return False
+    if before is None or before.shape == INNER_HEARTBEAST:
+        return before is None
+    if before.shape != IN_HEARTBEAST:
+        return True
+    latest = _latest_take_inner_roll(saga, key)
+    if latest is None:
+        return True
+    try:
+        rolled = bj.inner_roll(before, entering.EnteringDice(latest["faces"]), saga)
+    except entering.NeedDie:
+        return True
+    return not rolled.succeeded
 
 
 def _casts_more(saga: Saga, changed: Saga) -> bool:

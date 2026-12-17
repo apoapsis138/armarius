@@ -11,9 +11,11 @@ import zlib
 from collections.abc import AsyncIterator
 from dataclasses import asdict
 from pathlib import Path
+from typing import Literal
 
 import pytest
 import pytest_asyncio
+from test_bjornaer import _shifted
 from test_remote_records import Hosted
 from test_seat_view import hidden_saga
 
@@ -21,6 +23,8 @@ from ars_magica_manager import chronicle, handout_sharing, players, storage, vie
 from ars_magica_manager.files import write_atomic
 from ars_magica_manager.models import (
     IN_HEARTBEAST,
+    INNER_HEARTBEAST,
+    Casting,
     Character,
     Handout,
     Player,
@@ -28,6 +32,7 @@ from ars_magica_manager.models import (
     Secret,
     Session,
 )
+from ars_magica_manager.models.character import HeartbeastShape
 from ars_magica_manager.remote import audit, events
 from ars_magica_manager.remote.audit import AuditLog, audit_path
 from ars_magica_manager.remote.changes import (
@@ -41,6 +46,7 @@ from ars_magica_manager.remote.changes import (
 from ars_magica_manager.remote.client import ChangeNotSaved
 from ars_magica_manager.remote.protocol import Refused
 from ars_magica_manager.remote.protocol import Session as SeatSession
+from ars_magica_manager.rules import bjornaer as bj
 from ars_magica_manager.seat_view import seat_view
 
 
@@ -366,3 +372,60 @@ def test_a_seat_switches_its_own_magus_into_heartbeast_shape(
 
     saved = next(c for c in storage.load_saga(saga.id).characters if c.id == magus_id)
     assert saved.shape == (IN_HEARTBEAST if taken else "")
+
+
+@pytest.mark.parametrize(
+    ("before", "faces", "taken"),
+    [
+        # 8 + 2 against 9 (HoH:MC p. 32)
+        pytest.param(IN_HEARTBEAST, [2], True, id="rolled"),
+        pytest.param(IN_HEARTBEAST, [0, 5], False, id="failed"),
+        pytest.param(IN_HEARTBEAST, None, False, id="never-rolled"),
+        pytest.param("", [2], False, id="not-from-the-outer"),
+    ],
+)
+def test_a_seat_takes_the_inner_heartbeast_only_on_the_host_s_roll(
+    before: HeartbeastShape | Literal[""], faces: list[int] | None, taken: bool
+) -> None:
+    player = Player(id="anna", name="Anna")
+    magus = _shifted(bj.EPITOME)
+    magus.background.player_ids = [player.id]
+    magus.shape = before
+    session = Session("s1", castings=[Casting(player_id="anna", character_id=magus.id)])
+    saga = Saga(
+        id="hosted",
+        name="Hosted Saga",
+        players=[player],
+        characters=[magus],
+        sessions=[session],
+    )
+    storage.save_saga(saga)
+    chronicle.forget_open()
+    chronicle.path_of(saga, session).unlink(missing_ok=True)
+    book = chronicle.begin(saga, session, by=viewing.HOST)
+    storage.save_saga(saga)
+    if faces is not None:
+        chronicle.form_roll(
+            book,
+            saga,
+            session,
+            form=f"{bj.TAKE_INNER}: {magus.name}",
+            character_id=magus.id,
+            visibility=chronicle.PUBLIC,
+            faces=faces,
+            lines=[],
+            by="anna",
+        )
+    old = asdict(magus)
+    change = pack_change(old, {**old, "shape": INNER_HEARTBEAST})
+    changes = SeatChanges(saga.id, AuditLog(audit_path(saga.name)))
+    seated = SeatSession(player_id=player.id)
+
+    if taken:
+        changes.take(seated, "characters", magus.id, change)
+    else:
+        with pytest.raises(Refused):
+            changes.take(seated, "characters", magus.id, change)
+
+    [saved] = storage.load_saga(saga.id).characters
+    assert saved.shape == (INNER_HEARTBEAST if taken else before)

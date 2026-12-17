@@ -59,12 +59,14 @@ sense (sensory_line).
 
 from __future__ import annotations
 
+import random
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
 from .. import catalog
 from ..models import (
     IN_HEARTBEAST,
+    INNER_HEARTBEAST,
     PLAYED_AS_HEARTBEAST,
     Ability,
     Character,
@@ -77,7 +79,7 @@ from ..models import (
     Spell,
     SpellDesign,
 )
-from . import combat, effects, lab_virtues
+from . import combat, dice, effects, lab_virtues
 from .breakdown import Breakdown, Line
 from .languages import is_language
 from .rounding import round_up
@@ -480,8 +482,11 @@ def as_played(magus: Character) -> Character:
     combined Characteristics, the animal's Size, the shape's Abilities, the
     animal's Virtues, Flaws and Personality Trait added to the magus's, and
     its natural weapons in place of carried gear (DE p. 441; HoH:MC p. 43).
+    The inner heartbeast plays as the outer until refined (HoH:MC p. 32).
     Do not save the copy."""
-    if magus.shape != IN_HEARTBEAST or not heartbeast_level(magus):
+    if magus.shape not in (IN_HEARTBEAST, INNER_HEARTBEAST) or not heartbeast_level(
+        magus
+    ):
         return magus
     figures = heartbeast_figures(magus)
     animal = magus.heartbeast
@@ -518,9 +523,59 @@ def in_shape(magus: Character) -> bool:
     return as_played(magus) is not magus
 
 
+def may_take_inner(magus: Character) -> bool:
+    """Whether the magus can try for the inner heartbeast: in the outer
+    heartbeast's shape, holding an Inner Mystery (HoH:MC p. 32)."""
+    return (
+        magus.shape == IN_HEARTBEAST
+        and in_shape(magus)
+        and bool(inner_heartbeast(magus))
+    )
+
+
+TAKE_INNER = "Take Inner Heartbeast Form"
+
+
+def inner_roll(
+    magus: Character, rng: random.Random, saga: Saga | None = None
+) -> dice.Roll:
+    """Stamina + Heartbeast, the outer form's Stamina, + a stress die
+    against 9 (HoH:MC p. 32)."""
+    total = int(change_total(as_played(magus)).total)
+    return dice.roll(rng, total, ease_factor=INNER_EASE, saga=saga)
+
+
+def take_inner(magus: Character, rng: random.Random, saga: Saga | None = None) -> str:
+    """The inner roll: success takes the inner heartbeast, failure stays in
+    the outer; a round defending only, either way (HoH:MC p. 32)."""
+    total = int(change_total(as_played(magus)).total)
+    rolled = inner_roll(magus, rng, saga)
+    if rolled.succeeded:
+        magus.shape = INNER_HEARTBEAST
+    outcome = "takes the inner heartbeast" if rolled.succeeded else "stays in the outer"
+    return (
+        f"Stamina + Heartbeast {total} + {rolled.die.value} = {rolled.total} "
+        f"against {INNER_EASE}: {magus.name} {outcome} ({MC} p. 32)."
+    )
+
+
+def in_inner(magus: Character) -> bool:
+    """Whether play reads the magus in the inner heartbeast's shape: without
+    an Inner Mystery the shape is kept but plays as the outer."""
+    return (
+        magus.shape == INNER_HEARTBEAST
+        and in_shape(magus)
+        and bool(inner_heartbeast(magus))
+    )
+
+
 def form_name(magus: Character) -> str:
-    """The animal whose shape play reads the magus in ("Wolf"), or ""."""
-    return magus.heartbeast.species if in_shape(magus) and magus.heartbeast else ""
+    """The animal whose shape play reads the magus in ("Wolf", "Inner
+    Wolf"), or ""."""
+    if not in_shape(magus) or magus.heartbeast is None:
+        return ""
+    species = magus.heartbeast.species
+    return f"Inner {species}" if in_inner(magus) else species
 
 
 def own_shape(magus: Character) -> Character:

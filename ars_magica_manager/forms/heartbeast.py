@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import random
 from dataclasses import dataclass, replace
 from typing import Any, Literal
 
-from .. import bestiary_book, catalog, sourcebooks
+from .. import bestiary_book, catalog, sourcebooks, table_rolls
+from .. import entered_dice as entering
 from ..book_packs.builder import ability_from_block
-from ..commands import Act, Command, Form, Picked
+from ..commands import Act, Command, Form, Picked, Refuse, notes
 from ..form_spec import DialogField, attr, list_field
 from ..markup import escape
 from ..models import (
@@ -56,6 +58,9 @@ class Heartbeast:
 
     species: str
     card_line: str
+    #: The inner heartbeast's card ("" without an Inner Mystery): it plays
+    #: as the outer until refined (HoH:MC p. 32).
+    inner_line: str
     owner: str
     facts: list[Fact]
     shape: str
@@ -116,6 +121,11 @@ def view(magus: Character) -> Heartbeast | None:
     return Heartbeast(
         species=species,
         card_line=f"Heartbeast {score}  ·  Size {size}  ·  {trait}",
+        inner_line=(
+            f"{bj.INNER_MYSTERIES[mystery]}  ·  as the outer form"
+            if (mystery := bj.inner_heartbeast(magus))
+            else ""
+        ),
         owner=f"{magus.name.split()[0] if magus.name else 'The magus'}'s heartbeast",
         facts=[
             Fact("Heartbeast", str(score)),
@@ -275,6 +285,43 @@ def switch_shape(magus: Character, shape: HeartbeastShape | Literal[""]) -> Act:
         magus.shape = shape
 
     return Act(apply, "Heartbeast")
+
+
+TAKE_OUTER = "Take Heartbeast Form"
+LEAVE_OUTER = "Leave Heartbeast Form"
+TAKE_INNER = bj.TAKE_INNER
+LEAVE_INNER = "Leave Inner Heartbeast Form"
+
+
+def take_inner(
+    saga: Saga, magus: Character, rng: random.Random | None = None
+) -> Command:
+    """From the outer heartbeast, Stamina + Heartbeast against 9 for the
+    inner (HoH:MC p. 32): the host's dice, a seat's included."""
+    if not bj.may_take_inner(magus):
+        return Refuse(
+            TAKE_INNER,
+            "The inner heartbeast is taken from the outer heartbeast, by a magus "
+            f"holding an Inner Mystery ({bj.MC} p. 32).",
+        )
+    character_id = magus.id
+    total = int(bj.change_total(bj.as_played(magus)).total)
+
+    def build(on: Saga, source: random.Random) -> Form:
+        found = entering.found(on.character(character_id))
+        return Form(
+            f"{TAKE_INNER}: {escape(found.name)}",
+            list,
+            lambda _values: notes(bj.take_inner(found, source, on)),
+            live=lambda _values: escape(
+                f"Stamina + Heartbeast ({total}) + a stress die against "
+                f"{bj.INNER_EASE}; a round defending only."
+            ),
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=magus.name
+    )
 
 
 def change_roll(saga: Saga, magus: Character) -> Command:

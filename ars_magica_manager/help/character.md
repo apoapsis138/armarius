@@ -292,7 +292,8 @@ figures don't change.
 #### Taking the shape
 
 Under the animal's card, **Take Heartbeast Form** puts the magus in the
-animal's shape; **Return** brings them back. The storyguide can switch any
+animal's shape; **Leave Heartbeast Form** there, or **Return** on the banner
+over the Characteristics, brings them back. The storyguide can switch any
 magus, and a Player at a Remote seat their own.
 
 While in the shape, the Characteristic cards, sheet rolls, Soak and casting
@@ -302,6 +303,23 @@ ritual's too: -15, or -10 with Subtle Magic; Quiet and Subtle together take
 it all back (DE pp. 37, 234). The book doesn't say whether the two help a
 ritual; the app reads that they do. Seasons, lab work and aging take no notice of
 the shape.
+
+#### The inner heartbeast
+
+A magus initiated into the Mystery of the Epitome, Chimera or Anima has a
+second card beside the animal's, the inner heartbeast (the **Inner Wolf**,
+say). The inner heartbeast is reached only from the outer one: in the
+animal's shape, **Take Inner Heartbeast Form** rolls Stamina + Heartbeast +
+a stress die against 9. The change takes a round, in which the magus can
+only defend; on a failure they stay in the outer shape (HoH:MC p. 32). The
+host's dice roll it, a Remote seat's too, and the roll goes in the Chronicle.
+
+Returning needs no roll (p. 32). In the inner shape, **Take Heartbeast
+Form** goes back to the outer animal, and **Leave Inner Heartbeast Form**,
+or **Return** on the banner, back to the magus's own shape. The book doesn't
+say whether a magus can go straight from the inner form to human; the app
+reads that they can. Until it is refined, the inner heartbeast has the outer
+one's figures, so the sheet reads the same numbers in either shape.
 
 #### Fighting in the shape
 

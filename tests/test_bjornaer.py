@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import asdict
 
 import pytest
+from chronicle_support import Faces
 
 from ars_magica_manager import (
     artwork,
@@ -968,3 +969,47 @@ def test_ulf_in_wolf_shape_and_an_older_save() -> None:
     old = asdict(_magus("m", "Ulf", bj.HEARTBEAST))
     del old["shape"]
     assert Character.from_dict(old).shape == ""
+
+
+def test_the_inner_heartbeast_shape_is_saved_and_plays_as_the_outer() -> None:
+    # HoH:MC p. 32: the inner form is reached through the outer; with nothing
+    # refined yet it has the outer heartbeast's figures.
+    magus = _shifted(bj.EPITOME)
+    outer = bj.as_played(magus)
+    magus.shape = bj.INNER_HEARTBEAST
+    saved = Character.from_dict(asdict(magus))
+    assert saved.shape == bj.INNER_HEARTBEAST
+    inner = bj.as_played(saved)
+    assert inner.characteristics == outer.characteristics
+    assert derived.soak(saved).total == derived.soak(_shifted(bj.EPITOME)).total
+    assert bj.in_inner(saved)
+    assert not bj.in_inner(_shifted(bj.EPITOME))
+    assert bj.form_name(saved) == "Inner Wolf"
+    assert bj.own_shape(saved).shape == ""
+    saved.virtues_flaws = [v for v in saved.virtues_flaws if v.vf_id != bj.EPITOME]
+    assert bj.in_shape(saved) and not bj.in_inner(saved)
+    assert bj.form_name(saved) == "Wolf"
+
+
+def test_taking_the_inner_heartbeast_rolls_stamina_and_heartbeast_against_9() -> None:
+    # HoH:MC p. 32: from the outer heartbeast, Stamina + Heartbeast against 9;
+    # the wolf's Stamina +4 and Heartbeast 4 make 8, so a 0 that doesn't
+    # botch fails and stays in the outer form, and a 2 succeeds.
+    magus = _shifted(bj.EPITOME)
+    saga = Saga(id="s", name="S", characters=[magus])
+    take = heartbeast_forms.take_inner(saga, magus, rng=Faces(0, 5))
+    assert isinstance(take, Form)
+    said = take.apply({})
+    assert magus.shape == bj.IN_HEARTBEAST
+    assert "against 9" in " ".join(said)
+    heartbeast_forms.take_inner(saga, magus, rng=Faces(2)).apply({})
+    assert magus.shape == bj.INNER_HEARTBEAST
+
+
+def test_only_a_magus_in_the_outer_form_with_an_inner_mystery_can_take_it() -> None:
+    human = _shifted(bj.EPITOME)
+    human.shape = ""
+    without = _shifted()
+    for magus in (human, without):
+        saga = Saga(id="s", name="S", characters=[magus])
+        assert not isinstance(heartbeast_forms.take_inner(saga, magus), Form)

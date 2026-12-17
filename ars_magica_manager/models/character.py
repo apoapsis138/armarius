@@ -1067,8 +1067,9 @@ class AnimalForm:
 
 #: Character.shape: in the heartbeast's form, and the copy play reads.
 IN_HEARTBEAST: Final = "heartbeast"
+INNER_HEARTBEAST: Final = "inner heartbeast"
 PLAYED_AS_HEARTBEAST: Final = "played as heartbeast"
-HeartbeastShape = Literal["heartbeast", "played as heartbeast"]
+HeartbeastShape = Literal["heartbeast", "inner heartbeast", "played as heartbeast"]
 
 
 @dataclass
@@ -1359,7 +1360,8 @@ class Character:
     enigma: Enigma = field(default_factory=Enigma)
     heartbeast: HeartbeastAnimal | None = None
     #: The shape a Bjornaer magus is in: "" their own (older saves load so),
-    #: IN_HEARTBEAST the animal's. PLAYED_AS_HEARTBEAST marks the copy
+    #: IN_HEARTBEAST the animal's, INNER_HEARTBEAST the inner heartbeast's
+    #: (reached through the outer). PLAYED_AS_HEARTBEAST marks the copy
     #: rules.bjornaer.as_played works out, and is never saved.
     shape: HeartbeastShape | Literal[""] = ""
 
@@ -1376,7 +1378,12 @@ class Character:
             raise ValueError(
                 f"{self.name!r}: unknown realm of Sihr {self.sihr_realm!r}."
             )
-        if self.shape not in ("", IN_HEARTBEAST, PLAYED_AS_HEARTBEAST):
+        if self.shape not in (
+            "",
+            IN_HEARTBEAST,
+            INNER_HEARTBEAST,
+            PLAYED_AS_HEARTBEAST,
+        ):
             raise ValueError(f"{self.name!r}: unknown shape {self.shape!r}.")
 
     @classmethod

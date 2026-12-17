@@ -1,0 +1,1 @@
+**Taking the inner heartbeast.** A Bjornaer initiated into the Epitome, Chimera or Anima has an inner heartbeast card beside the animal's. From the animal's shape, Take Inner Heartbeast Form rolls Stamina + Heartbeast against 9; Return or Leave brings the magus back without a roll (HoH:MC p. 32). Each card's banner now takes or leaves its own form.
