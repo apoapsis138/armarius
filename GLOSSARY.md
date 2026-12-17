@@ -181,6 +181,10 @@ _Avoid_: roll breakdown, roll widget
 One kind of roll the app works out, such as a Casting Score or a Lab Total, which names the sources its score gathers: the scores, the aura, wounds and Fatigue, Virtues, Conditions and the rest that count in it.
 _Avoid_: roll type, check type
 
+**Rule family**:
+One of the groups of related rules that move onto the recipe together, such as Dice and shared rules, Combat and war, or Covenant and vis. The recipe guard lists by family what still goes round the recipe (ADR 0045).
+_Avoid_: rules area, rule group
+
 **Roll request**:
 A storyguide's call for chosen characters to roll a Characteristic, with or without an Ability, saying what it is for, who sees each roll, and any Ease Factor, which the storyguide may keep to themselves. Each answer is a roll of its own, gathered under the request.
 _Avoid_: check, prompt

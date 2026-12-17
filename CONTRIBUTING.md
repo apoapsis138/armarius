@@ -170,12 +170,11 @@ migration, or use `models.known_fields()` to filter a stale dict to the
 dataclass's current fields.
 
 **A saved value with a rule that must always hold changes only through
-its `rules/` function** (Warping, Decrepitude, Aging Points, Confidence
-Points, Fatigue). A starting value, set as a record is made, may be set
-directly. An old save outside the rule loads clamped inside it, never
-refused. `tests/test_guarded_writes.py` names each field and its module;
-it can't see a `setattr` loop over a form's values, so keep guarded keys
-out of one.
+its `rules/` function** (the recipe's step 4, under "Rules and the
+books"). A starting value, set as a record is made, may be set directly.
+An old save outside the rule loads clamped inside it, never refused.
+`tests/test_recipe_guard.py` can't see a `setattr` loop over a form's
+values, so keep guarded keys out of one.
 
 **Look for an existing helper before writing one** (a season as a number,
 an Ability's score by name, finding a record by id or name). Helpers shared
@@ -210,6 +209,24 @@ Every book the app draws on is released under CC BY-SA 4.0 (see
 [NOTICE.md](NOTICE.md)), so a catalog or pack may hold a book's full text;
 a summary is used only where it reads better. Packs hold only what the
 books print: never invent lists or figures to fill a gap.
+
+**Every rule follows the recipe** (ADR 0045):
+
+1. Its numbers are data that cite book and page.
+2. A die thrown for it takes its score from its roll kind
+   (`roll_engine.run`, ADR 0044), and a stress die's total is
+   `dice.rolled_total`, which keeps a botch no higher than 0: the
+   modifiers when they are below it, else 0 (DE p. 7).
+3. Steps on the whole sum run after it, in the order its roll kind names.
+4. A record changes through one rules function per kind of change:
+   Warping, aging, Confidence, Fatigue, wounds, xp, raw vis.
+5. Its tests take their expected values from the book.
+
+`tests/test_recipe_guard.py` fails on a new roll, hand-made total or
+record write that goes round the recipe, and says what to use instead.
+What goes round it today is listed there by rule family; a list may only
+shrink, so lower or drop an entry once its site is on the recipe. A rule
+whose own book treats a botch otherwise goes in `OWN_BOTCH` with its page.
 
 ## Performance rules
 
