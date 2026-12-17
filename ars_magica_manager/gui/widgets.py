@@ -8,6 +8,7 @@ restyled) when the theme changes.
 
 from __future__ import annotations
 
+import math
 import weakref
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -29,6 +30,7 @@ from PySide6.QtGui import (
     QBrush,
     QColor,
     QFontMetrics,
+    QFontMetricsF,
     QIcon,
     QKeyEvent,
     QMouseEvent,
@@ -63,6 +65,7 @@ from PySide6.QtWidgets import (
     QStackedWidget,
     QStyle,
     QStyledItemDelegate,
+    QStyleOptionComboBox,
     QStyleOptionViewItem,
     QTableView,
     QTableWidget,
@@ -1994,10 +1997,56 @@ class WholeListCombo(QComboBox):
         super().showPopup()
 
 
+class NarrowCombo(QComboBox):
+    """A drop-down `minimumContentsLength` letters wide however long its
+    values, sized as Qt's AdjustToMinimumContentsLengthWithIcon sizes one,
+    without that policy: it restarts a 20 ms timer whenever it or its items
+    change, and Windows grants a program only 16 such timers at once."""
+
+    #: Qt's own sums for that policy's size (QComboBoxPrivate::recomputeSizeHint).
+    ICON_GAP, LEAST_LINE, LINE_PAD = 4, 14, 2
+
+    def sizeHint(self) -> QSize:
+        return self._narrowed()
+
+    def minimumSizeHint(self) -> QSize:
+        return self._narrowed()
+
+    def setMinimumContentsLength(self, characters: int) -> None:
+        super().setMinimumContentsLength(characters)
+        self.updateGeometry()
+
+    def _narrowed(self) -> QSize:
+        icon = self.iconSize()
+        chars = self.minimumContentsLength()
+        letter = self.fontMetrics().horizontalAdvance("X")
+        wide = chars * letter + icon.width() + self.ICON_GAP if chars else -1
+        line = math.ceil(QFontMetricsF(self.font()).height())
+        tall = max(line, self.LEAST_LINE, icon.height()) + self.LINE_PAD
+        option = QStyleOptionComboBox()
+        self.initStyleOption(option)
+        return self.style().sizeFromContents(
+            QStyle.ContentsType.CT_ComboBox, option, QSize(wide, tall), self
+        )
+
+
+class _NarrowWholeListCombo(NarrowCombo, WholeListCombo):
+    pass
+
+
+def narrow_choice(chars: int = 0, *, whole_list: bool = True) -> NarrowCombo:
+    """A drop-down `chars` letters wide, cutting a longer value short in
+    the box; with `whole_list`, its open list shows each value whole."""
+    combo = _NarrowWholeListCombo() if whole_list else NarrowCombo()
+    combo.setMinimumContentsLength(chars)
+    return combo
+
+
 def filter_choice(blank: str, options: Sequence[tuple[str, object]]) -> QComboBox:
     """A filter's drop-down: `blank` (no filter) first, then `options` as
-    (label, value), its open list showing each whole (WholeListCombo)."""
-    combo = WholeListCombo()
+    (label, value), as wide as `blank` however long a value, its open list
+    showing each whole."""
+    combo = narrow_choice(len(blank))
     combo.addItem(blank, None)
     for label, value in options:
         combo.addItem(label, value)
