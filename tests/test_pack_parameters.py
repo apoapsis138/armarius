@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Iterator
+from fractions import Fraction
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -222,8 +223,9 @@ def test_a_deficient_technique_saved_under_art_loads_as_its_technique() -> None:
     magus = saga.characters[0]
     [flaw] = magus.virtues_flaws
     assert flaw.params == {"technique": "Perdo"}
-    assert casting.multiplier(casting.casting_score(magus, "Perdo", "Corpus")) == 0.5
-    assert casting.multiplier(casting.casting_score(magus, "Creo", "Corpus")) == 1
+    perdo = casting.casting_score(magus, "Perdo", "Corpus")
+    assert casting.factors(perdo) == (Fraction(1, 2),)
+    assert casting.factors(casting.casting_score(magus, "Creo", "Corpus")) == ()
 
 
 def test_a_stray_art_beside_its_technique_is_dropped_on_load() -> None:

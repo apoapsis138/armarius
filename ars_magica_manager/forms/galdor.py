@@ -335,7 +335,7 @@ def conjure(
     )
     rolled, die_text = _roll(saga, character, rule, song, level, aura, aura_realm, rng)
     zeroes = rolled.botches
-    total = hc.casting_total(rule, int(score.total), rolled.value)
+    total = hc.casting_total(rule, score, rolled.value)
     result = galdor.conjured(total, level, duration)
     # The song must beat its level (p. 47): a tie fails.
     sung = roll_record.casting_roll(

@@ -7,7 +7,7 @@ styles (Holy or Chthonic Magic, Goetic Arts, Hermetic rites) close it."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from fractions import Fraction
 
 from . import catalog
@@ -188,21 +188,18 @@ _MULTIPLIER_PAGES = {"Deficient Technique": "DE p. 125", "Deficient Form": "DE p
 _MARKS = {Fraction(1, 2): "½", Fraction(1, 4): "¼"}
 
 
-def _mark(times: float) -> str:
-    fraction = casting.as_fraction(times)
-    return _MARKS.get(fraction, f"×{fraction}")
+def _mark(factors: Sequence[Fraction]) -> str:
+    return "".join(_MARKS.get(f, f"×{f}") for f in factors)
 
 
 def _marked_formulaic(grid: Mapping[tuple[str, str], Breakdown]) -> str:
     """What the sheet text's Formulaic line adds for marked cells:
     ", (score + die) × 1/2 on a ½ cell", one clause a mark."""
-    marked = sorted(
-        {casting.multiplier(s) for s in grid.values()} - {1.0}, reverse=True
-    )
+    marked = sorted({casting.factors(s) for s in grid.values()} - {()}, reverse=True)
     return (
         ", "
         + " and ".join(
-            f"(score + die) × {casting.as_fraction(t)} on a {_mark(t)} cell"
+            f"(score + die){''.join(f' × {f}' for f in t)} on a {_mark(t)} cell"
             for t in marked
         )
         if marked
@@ -212,9 +209,9 @@ def _marked_formulaic(grid: Mapping[tuple[str, str], Breakdown]) -> str:
 
 def halved_mark(score: Breakdown) -> str:
     """A Casting Score's mark when its Casting Total is multiplied after
-    the die (a Deficiency, DE p. 125): "½", "¼" for two; "" when whole."""
-    times = casting.multiplier(score)
-    return "" if times == 1 else _mark(times)
+    the die (a Deficiency, DE p. 125), a mark a stage: "½", "¼" for two
+    Deficiencies; "" when whole."""
+    return _mark(casting.factors(score))
 
 
 #: The mark beside a Casting Total that includes the Magical Focus, and
@@ -259,7 +256,7 @@ def halved_notes(grid: Mapping[tuple[str, str], Breakdown]) -> list[str]:
             )
             page = _MULTIPLIER_PAGES.get(label)
             notes.append(
-                f"{_mark(times)} {art}: the Casting Total, die included, is {how} "
+                f"{_mark((fraction,))} {art}: the Casting Total, die included, is {how} "
                 f"({label}{f', {page}' if page else ''})."
             )
     return notes

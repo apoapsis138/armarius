@@ -37,7 +37,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from math import ceil
+from math import ceil, prod
 
 from ..models import (
     EFFECT_PARAMETER_KINDS,
@@ -53,7 +53,7 @@ from ..models import (
 from ..models.checked import one_of
 from . import hedge_casting as hc
 from . import realms
-from .casting import multiplier
+from .casting import factors
 from .spell_levels import DURATION_STEPS, RANGE_STEPS, TARGET_STEPS, add_magnitudes
 
 SOURCE = "Hedge Magic, Revised Edition, Chapters Two to Seven, pp. 17-141"
@@ -299,7 +299,7 @@ def effect_total(
         saga=saga,
     )
     score = int(breakdown.total)
-    times = multiplier(breakdown)
+    times = float(prod(factors(breakdown)))
     level = effect_level(tradition, effect)
     ease = rule.against == "Ease Factor"
     equivalent = (

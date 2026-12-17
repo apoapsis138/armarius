@@ -27,6 +27,7 @@ from ars_magica_manager.models import (
 from ars_magica_manager.rules import creation_access as access
 from ars_magica_manager.rules import galdor, realms
 from ars_magica_manager.rules import hedge_casting as hc
+from ars_magica_manager.rules.breakdown import Breakdown
 from ars_magica_manager.rules.dice import DieResult
 
 
@@ -83,7 +84,7 @@ def test_a_total_equal_to_the_level_is_not_greater():
 
 def test_the_ground_halves_the_total_rounding_down():
     rule = galdor.tradition_rule(tradition(), galdor.GROUND_RULE)
-    assert hc.casting_total(rule, 26, 5) == 15
+    assert hc.casting_total(rule, Breakdown(total=26), 5) == 15
 
 
 def test_a_song_counts_no_higher_than_galdor_wisdom():

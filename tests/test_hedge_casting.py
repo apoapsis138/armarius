@@ -13,6 +13,7 @@ from ars_magica_manager.models import (
 from ars_magica_manager.rules import creation_access as access
 from ars_magica_manager.rules import creation_tradition as ct
 from ars_magica_manager.rules import hedge_casting as hc
+from ars_magica_manager.rules.breakdown import Breakdown
 from ars_magica_manager.rules.xp import xp_for_score
 
 
@@ -70,16 +71,17 @@ def test_a_gruagach_formulaic_score_adds_both_arts_and_stamina():
 
 def test_spontaneous_and_text_charms_divide_the_total():
     gruagach = _tradition("trad_gruagachan")
-    assert hc.casting_total(_rule(gruagach, "Spontaneous spell"), 15, 6) == 10
+    fifteen = Breakdown(total=15)
+    assert hc.casting_total(_rule(gruagach, "Spontaneous spell"), fifteen, 6) == 10
     learned = _tradition("trad_learned_magicians")
-    assert hc.casting_total(_rule(learned, "Known charm"), 15, 4) == 9
-    assert hc.casting_total(_rule(learned, "Charm from a text"), 15, 6) == 4
+    assert hc.casting_total(_rule(learned, "Known charm"), fifteen, 4) == 9
+    assert hc.casting_total(_rule(learned, "Charm from a text"), fifteen, 6) == 4
 
 
 def test_a_lab_total_adds_no_die():
     vitkir = _tradition("trad_vitkir")
     rule = _rule(vitkir, "Vitkar Lab Total")
-    assert hc.casting_total(rule, 20, 9) == 20
+    assert hc.casting_total(rule, Breakdown(total=20), 9) == 20
 
 
 def test_a_rune_script_uses_its_lowest_rune():
