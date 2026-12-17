@@ -363,7 +363,7 @@ class FieldsDialog(FormWindow):
         #: What a window that keeps something opened with; a calculator's
         #: Close (any other label) has nothing to lose.
         self.cancels = cancel_label == "Cancel"
-        self.opened_with = self._as_they_stand()
+        self.opened_with = self._as_typed()
 
     def _fields_area(self, fields: list[DialogField]) -> QScrollArea:
         """The fields, a labelled row each, in a box that scrolls once
@@ -718,11 +718,20 @@ class FieldsDialog(FormWindow):
     def _as_they_stand(self) -> dict[str, Any]:
         """The fields' values, leaving out the toggles: they change what
         is shown, not what is saved."""
-        kept = [spec for spec in self._readable() if spec.key in self.rows]
-        return form_spec.current_values(kept, self.read)
+        return form_spec.current_values(self._kept(), self.read)
+
+    def _as_typed(self) -> dict[str, Any]:
+        """What the kept fields' widgets hold, unparsed: a cleared number
+        box differs from the 0 it opened with."""
+        return {
+            spec.key: self.read(spec) for spec in self._kept() if spec.kind != "info"
+        }
+
+    def _kept(self) -> list[DialogField]:
+        return [spec for spec in self._readable() if spec.key in self.rows]
 
     def unsaved(self) -> bool:
-        return self.cancels and self._as_they_stand() != self.opened_with
+        return self.cancels and self._as_typed() != self.opened_with
 
     def _readable(self) -> list[DialogField]:
         return [spec for spec in self.fields if spec.key in self.inputs]

@@ -161,6 +161,19 @@ def test_removing_a_section_blanks_it_hides_it_and_offers_it_again(
     assert dialog.values["founder"] == ""
 
 
+@pytest.mark.parametrize("typed", ["", "-"])
+def test_clearing_a_whole_number_that_opened_at_0_is_a_change(
+    app: QApplication, typed: str
+) -> None:
+    dialog = _open(app, [DialogField("bonus", "Bonus", "int", 0)])
+    box = dialog.inputs["bonus"]
+    assert isinstance(box, QLineEdit)
+
+    box.setText(typed)
+
+    assert dialog.unsaved()
+
+
 def test_a_section_added_then_removed_leaves_nothing_unsaved(
     app: QApplication,
 ) -> None:

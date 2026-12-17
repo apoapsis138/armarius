@@ -234,6 +234,13 @@ def test_a_whole_number_being_typed_reads_as_0_and_an_optional_one_as_none(
     assert (values["count"], values["age"], values["weight"]) == (0, None, None)
 
 
+def test_a_grid_box_being_typed_reads_as_0_and_its_other_boxes_keep_theirs() -> None:
+    grid = DialogField("arts", "Arts", "grid", options=[("Cr", "cr"), ("Mu", "mu")])
+    typed: dict[str, object] = {"arts": {"cr": "-", "mu": "3"}}
+    values = fs.current_values([grid], _reader(typed))
+    assert values["arts"] == {"cr": 0, "mu": 3}
+
+
 def test_save_still_refuses_a_blank_whole_number() -> None:
     with pytest.raises(fs.FieldError, match="Count must be a whole number."):
         fs.result(_fields(), _reader({"name": "Ash", "count": ""}))
