@@ -86,8 +86,10 @@ def test_a_blank_select_and_an_unticked_box_are_swept() -> None:
         live=needs_both,
     )
     problems = form_sweep.sweep(form)
-    assert problems[0].startswith("'Chosen' with House emptied: AttributeError")
-    assert len(problems) == 2  # the unticked box alone is harmless
+    assert [line.split(":")[0] for line in problems] == [
+        "'Chosen' with House emptied",
+        "'Chosen' with every field emptied",
+    ]
 
 
 def test_a_select_that_cannot_be_blank_keeps_its_choice() -> None:

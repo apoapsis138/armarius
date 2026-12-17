@@ -1,36 +1,19 @@
-"""The guard that every form a test builds survives emptied fields.
-
-While a test runs, `watching` records each commands.Form it builds (a
-Decorator around Form's constructor, so no form has to say it is checked).
-When the test ends, before its teardown, conftest hands those forms to
-`problems`: each form's live line and fields' fills run again as the
-desktop runs them while the user types (form_spec.current_values), first
-with each field emptied in turn, then with every field emptied at once. An
-exception fails the test that built the form, naming the form and the
-field. A form is swept once per test worker, matched by its live and fills
-functions, so the suite pays for each kind of form once.
-
-Emptied is what the user can leave a field as: a number box blank, a
-select or chooser that allows blank set to None, a list cleared, a tick
-box unticked, text "". A select, chooser or tiles field with no blank, and
-a roster, keep the value they opened with.
-"""
+"""The guard that every form a test builds survives emptied fields."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Generator, Iterable
 from contextlib import contextmanager
+from functools import partial
 from typing import Any
 
 from ars_magica_manager import form_spec
 from ars_magica_manager.commands import Form
 from ars_magica_manager.form_spec import DialogField
 
-#: A field the user can't empty.
-_KEPT = object()
+_CANNOT_EMPTY = object()
 
-#: Kinds whose widget holds typed text.
-_TYPED = ("int", "optint", "optfloat", "text", "secret")
+_TEXT_KINDS = ("int", "optint", "optfloat", "text", "secret")
 
 
 def _text(value: object) -> str:
@@ -38,11 +21,10 @@ def _text(value: object) -> str:
 
 
 def _as_opened(spec: DialogField) -> Any:
-    """What the field's widget holds as the form opens (FieldsDialog.read)."""
     if spec.kind == "grid":
         boxes: dict[str, object] = spec.value if isinstance(spec.value, dict) else {}
         return {key: _text(boxes.get(key)) for _, key in spec.options}
-    if spec.kind in _TYPED:
+    if spec.kind in _TEXT_KINDS:
         return _text(spec.value).strip()
     if spec.kind == "area":
         return _text(spec.value).rstrip()
@@ -56,10 +38,9 @@ def _as_opened(spec: DialogField) -> Any:
 
 
 def _emptied(spec: DialogField) -> Any:
-    """What the field's widget holds once the user empties it, or _KEPT."""
     if spec.kind == "grid":
         return {key: "" for _, key in spec.options}
-    if spec.kind in (*_TYPED, "area"):
+    if spec.kind in (*_TEXT_KINDS, "area"):
         return ""
     if spec.kind in ("check", "toggle"):
         return False
@@ -67,7 +48,7 @@ def _emptied(spec: DialogField) -> Any:
         return []
     if spec.kind in ("select", "picker") and spec.allow_blank:
         return None
-    return _KEPT
+    return _CANNOT_EMPTY
 
 
 def _fails(run: Callable[[], object], where: str) -> list[str]:
@@ -105,12 +86,13 @@ def _sweep(form: Form, drawn: list[DialogField]) -> list[str]:
     opened = {spec.key: _as_opened(spec) for spec in fields}
     emptied = {spec.key: _emptied(spec) for spec in fields}
     every = {
-        key: opened[key] if value is _KEPT else value for key, value in emptied.items()
+        key: opened[key] if value is _CANNOT_EMPTY else value
+        for key, value in emptied.items()
     }
     found: list[str] = []
     for spec in fields:
         empty = emptied[spec.key]
-        if empty is _KEPT or empty == opened[spec.key]:
+        if empty is _CANNOT_EMPTY or empty == opened[spec.key]:
             continue
         raw = {**opened, spec.key: empty}
         found += _run(form, fields, raw, f"{form.title!r} with {spec.label} emptied")
@@ -118,11 +100,10 @@ def _sweep(form: Form, drawn: list[DialogField]) -> list[str]:
     return found
 
 
-def _identity(function: object) -> object:
-    """A function's code, which every form built by the same builder shares."""
+def _code_key(function: object) -> object:
     function = getattr(function, "__func__", function)
-    while hasattr(function, "func"):  # a functools.partial
-        function = function.func  # type: ignore[attr-defined]
+    while isinstance(function, partial):
+        function = function.func
     code = getattr(function, "__code__", None)
     if code is None:
         return function
@@ -132,7 +113,7 @@ def _identity(function: object) -> object:
 def _unswept(form: Form, fields: list[DialogField], seen: set[object]) -> bool:
     functions: list[object] = [form.live] if form.live is not None else []
     functions += [spec.fills for spec in fields if spec.fills is not None]
-    new = {_identity(function) for function in functions} - seen
+    new = {_code_key(function) for function in functions} - seen
     seen |= new
     return bool(new)
 
@@ -150,9 +131,9 @@ def problems(built: Iterable[Form], seen: set[object]) -> list[str]:
     desktop builds them once, as the form opens."""
     found: list[str] = []
     for form in built:
-        builder = ("built", _identity(form.fields), _identity(form.live))
+        builder = ("built", _code_key(form.fields), _code_key(form.live))
         if builder in seen:
-            continue  # swept already: no need to build its fields again
+            continue
         try:
             fields = form.dialog_fields()
         except LookupError, ValueError:

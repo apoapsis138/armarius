@@ -145,7 +145,6 @@ def pytest_collectreport(report):
         note_failed(report.nodeid, "collect")
 
 
-#: The live lines and fills this worker has swept already (form_sweep.py).
 _SWEPT: set[object] = set()
 
 
@@ -153,8 +152,7 @@ _SWEPT: set[object] = set()
 def pytest_runtest_call(item):
     """Every form the test builds survives its fields emptied, checked when
     the test ends and before its teardown, while its saga is still there
-    (form_sweep.py). A test of the guard itself, which builds forms that
-    crash on purpose, says `forms_not_swept`."""
+    (form_sweep.py)."""
     if item.get_closest_marker("forms_not_swept"):
         return (yield)
     with form_sweep.watching() as built:
