@@ -238,7 +238,9 @@ LAYERS: tuple[Layer, ...] = (
     ),
     Layer(
         "rules",
-        "the rules, which keep to the layers below",
+        "the rules package and the top-level modules that are rules too (a"
+        " covenant's Boons and Hooks, what a book is worth, raw vis, the dice"
+        " line every roll is written in)",
         frozenset(
             {
                 "rules",
@@ -474,8 +476,9 @@ LAYERS: tuple[Layer, ...] = (
     ),
     Layer(
         "sheets",
-        "what a page shows and does: the sheets, the forms and the pages"
-        " built from them",
+        "what a page shows and does: the sheets and forms, and the pages built"
+        " from them (the hall, Ahead, the saga overview, the creation"
+        " worksheet, the printed sheets, each section's verbs)",
         frozenset(
             {
                 "acta",
@@ -553,7 +556,7 @@ def _layer(module: str) -> int:
         for i, layer in enumerate(LAYERS):
             if name in layer.modules:
                 return i
-    raise KeyError(f"{module} is in no layer: {_placement_message([module])}")
+    raise LookupError(_placement_message([module]))
 
 
 def _top_level(root: Path = ROOT) -> set[str]:
@@ -570,6 +573,16 @@ def _top_level(root: Path = ROOT) -> set[str]:
 def _unplaced(root: Path = ROOT) -> list[str]:
     named = set().union(*(layer.modules for layer in LAYERS))
     return sorted(_top_level(root) - named)
+
+
+def _stale(root: Path = ROOT) -> set[str]:
+    """The names in LAYERS with no module or package of that name."""
+    gone = set()
+    for name in set().union(*(layer.modules for layer in LAYERS)):
+        path = root.joinpath(*name.split(".")) if name else root
+        if not (path.with_suffix(".py").is_file() or (path / "__init__.py").is_file()):
+            gone.add(name)
+    return gone
 
 
 def _placement_message(unplaced: list[str]) -> str:
@@ -636,6 +649,8 @@ def test_the_layer_check_catches_an_upward_import(tmp_path: Path):
     )
     (root / "rules" / "lab.py").write_text("")
     (root / "models" / "laboratory.py").write_text("from ..rules import lab\n")
+    # rules.xp is in the lowest layer, base, with models; rules.lab is not,
+    # and the rules package's empty __init__ isn't counted.
     assert _upward_imports(root) == {
         f"{PACKAGE}.models.laboratory -> {PACKAGE}.rules.lab",
         f"{PACKAGE}.rules.xp -> {PACKAGE}.catalog",
@@ -654,7 +669,29 @@ def test_the_placement_check_catches_a_module_no_layer_names(tmp_path: Path):
     (root / "rules" / "xp.py").write_text("")
     (root / "loose" / "__init__.py").write_text("")
     assert _unplaced(root) == ["loose", "stray"]
-    message = _placement_message(["stray"])
-    assert "stray" in message
-    places = [message.index(f"{layer.name}: {layer.holds}") for layer in LAYERS]
-    assert places == sorted(places)
+    with pytest.raises(LookupError) as raised:
+        _layer(f"{PACKAGE}.stray")
+    message = str(raised.value)
+    assert f"{PACKAGE}.stray" in message
+    listed = [
+        line.split(".", 1)[1].split(":")[0].strip()
+        for line in message.splitlines()
+        if line.startswith("  ")
+    ]
+    assert listed == ["base", "data", "rules", "app", "sheets", "front-ends"]
+
+
+def test_the_stale_check_catches_a_name_whose_module_has_gone(tmp_path: Path):
+    root = tmp_path / PACKAGE
+    (root / "rules").mkdir(parents=True)
+    (root / "__init__.py").write_text("")
+    (root / "svg_paths.py").write_text("")
+    (root / "rules" / "__init__.py").write_text("")
+    stale = _stale(root)
+    assert {"rules.xp", "catalog"} <= stale
+    assert not {"", "rules", "svg_paths"} & stale
+
+
+def test_every_name_in_a_layer_is_a_module():
+    stale = sorted(_stale())
+    assert not stale, f"LAYERS names modules that are gone: {', '.join(stale)}"
