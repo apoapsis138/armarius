@@ -102,7 +102,7 @@ def test_flat_amounts_are_added_before_multipliers():
 
 
 def test_a_combined_total_hands_back_no_multiplier_it_applied():
-    # DICE-0140.
+    # A multiplier it applied, listed again, would be applied twice.
     half = _entry("half", "Flaw", Modifier("vis_extraction", amount=2, multiplier=0.5))
     source = effects.EffectSource(
         "character", [VirtueFlawInstance(vf_id="half")], {"half": half, **CATALOG}

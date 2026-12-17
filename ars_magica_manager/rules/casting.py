@@ -568,23 +568,17 @@ def casting_total(score: Breakdown, die: int) -> int:
     return finish(score, die).whole
 
 
-def _factors(score: Breakdown) -> tuple[Fraction, ...]:
+def factors(score: Breakdown) -> tuple[Fraction, ...]:
+    """What each stage after the score and die multiplies by, in the order
+    they run, each rounded on its own: (1/2,) for a Deficient Art, (1/4,)
+    for two, () for none."""
     return finish(score, 0).factors(stages.HALVE, stages.INCREASE)
 
 
-def multiplier(score: Breakdown) -> float:
-    """What the stages after the die multiply by together: 1, or ½ for
-    each Deficient Art."""
-    product = Fraction(1)
-    for factor in _factors(score):
-        product *= factor
-    return float(product)
-
-
 def times_text(score: Breakdown) -> str:
-    """The stages after the score and die as a line shows them, each
-    rounded on its own: " × 1/2", " × 1/2 × 3/2"; "" when there are none."""
-    return "".join(f" × {factor}" for factor in _factors(score))
+    """The stages after the score and die as a line shows them:
+    " × 1/2", " × 1/2 × 3/2"; "" when there are none."""
+    return "".join(f" × {factor}" for factor in factors(score))
 
 
 def as_fraction(factor: float) -> Fraction:

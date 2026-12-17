@@ -114,6 +114,19 @@ def test_a_lab_total_shows_the_stages_its_total_ran():
     ]
 
 
+def test_a_lab_total_with_multipliers_but_no_flat_sum_shows_its_stages():
+    # Its total stands for the flat sum: 7 halved, rounded down (DE p. 125).
+    total = lab_rules.LabTotal(
+        total=7,
+        lines=[Line("Creo", amount=7)],
+        multipliers=[Line("Deficient Form", multiplier=0.5)],
+    )
+    assert ls.lab_total_text(total).splitlines()[2:4] == [
+        "[$label]Subtotal[/] 7",
+        "[$label]Halve (Deficient Form)[/] ×½ → 3, rounded down",
+    ]
+
+
 def test_a_lab_total_with_no_stages_shows_no_subtotal():
     total = lab_rules.LabTotal(total=9, lines=[Line("Creo", amount=9)], flat=9)
     assert ls.lab_total_text(total).splitlines() == [

@@ -660,25 +660,19 @@ def _used(character: Character, name: str, *, season: bool = False) -> Line:
     return Line(label, amount=amount, source=hybrid.GOETIC_SOURCE)
 
 
-def casting_total(
-    rule: CastingRule,
-    casting_score: int,
-    die: int = 0,
-    *,
-    carries: Sequence[Line] = (),
-) -> int:
+def casting_total(rule: CastingRule, score: Breakdown, die: int = 0) -> int:
     """(Casting Score + die) / divisor, rounded down unless the rule rounds
-    up, then the stages the score's multiplier lines (`carries`) make, each
-    on its own (below 1 halves, rounded down; above 1 increases, rounded
-    up: rules.stages); a lab rule adds no die."""
+    up, then the stages the score's multiplier lines make, each on its own
+    (below 1 halves, rounded down; above 1 increases, rounded up:
+    rules.stages); a lab rule adds no die."""
     if rule.lab or rule.die == "none":
         die = 0
     rounding = round_up if rule.rounds_up else round_down
     return stages.finished(
-        casting_score + die,
+        int(score.total) + die,
         [
             stages.divide(f"Divided by {rule.divisor}", rule.divisor, rounding),
-            *stages.from_lines(carries),
+            *stages.from_lines(score.lines),
         ],
     )
 

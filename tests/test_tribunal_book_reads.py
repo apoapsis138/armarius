@@ -5,7 +5,7 @@ from ars_magica_manager import catalog, meeting, theban_meeting, tribunal_packag
 from ars_magica_manager.book_packs.rhine import tribunal as rhine_tribunal
 from ars_magica_manager.models import Character, Saga, Tribunal, VirtueFlawInstance
 from ars_magica_manager.rules import creation_character, hedge_casting
-from ars_magica_manager.rules.breakdown import Line
+from ars_magica_manager.rules.breakdown import Breakdown, Line
 from ars_magica_manager.tribunal_packages import rhine as rhine_package
 from ars_magica_manager.tribunal_packages import theban as theban_package
 
@@ -14,7 +14,7 @@ def test_ice_harvesting_rounds_up():
     # Against the Dark p. 130: (Int + Lore + aura) / 3, rounded up.
     storm = catalog.load_tradition_catalog_by_id()["trad_storm_wizards"]
     rule = next(r for r in storm.casting if r.name == "Ice harvesting")
-    assert hedge_casting.casting_total(rule, 7) == 3
+    assert hedge_casting.casting_total(rule, Breakdown(total=7)) == 3
 
 
 def test_a_halved_ice_harvesting_divides_rounding_up_then_halves_down():
@@ -22,8 +22,8 @@ def test_a_halved_ice_harvesting_divides_rounding_up_then_halves_down():
     # a Magical Deficiency and rounded down (DE pp. 6, 125): 7 -> 3 -> 1.
     storm = catalog.load_tradition_catalog_by_id()["trad_storm_wizards"]
     rule = next(r for r in storm.casting if r.name == "Ice harvesting")
-    halved = [Line("Magical Deficiency", multiplier=0.5)]
-    assert hedge_casting.casting_total(rule, 7, carries=halved) == 1
+    halved = Breakdown(total=7, lines=[Line("Magical Deficiency", multiplier=0.5)])
+    assert hedge_casting.casting_total(rule, halved) == 1
 
 
 def test_a_hedge_total_runs_each_stage_its_score_carries():
@@ -32,8 +32,11 @@ def test_a_hedge_total_runs_each_stage_its_score_carries():
     # of 3/4 would give 4.
     storm = catalog.load_tradition_catalog_by_id()["trad_storm_wizards"]
     rule = next(r for r in storm.casting if r.name == "Ice harvesting")
-    both = [Line("Halved", multiplier=0.5), Line("Raised", multiplier=1.5)]
-    assert hedge_casting.casting_total(rule, 16, carries=both) == 5
+    both = Breakdown(
+        total=16,
+        lines=[Line("Halved", multiplier=0.5), Line("Raised", multiplier=1.5)],
+    )
+    assert hedge_casting.casting_total(rule, both) == 5
 
 
 def test_a_rhine_rank_stands_for_hermetic_magus():

@@ -114,7 +114,8 @@ def test_an_effect_with_an_amount_and_a_multiplier_halves_once():
     assert casting.casting_total(found, 0) == 5
 
 
-#: DICE-0140.
+#: What applies a multiplier: the roll engine only lists them, or the
+#: casting total would apply each one twice.
 FINISHERS = frozenset({"combine", "finish", "finished"})
 
 
