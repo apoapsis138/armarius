@@ -4,6 +4,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+import form_sweep
 import keyring
 import keyring.backend
 import keyring.errors
@@ -65,6 +66,8 @@ def pytest_configure(config):
         "markers",
         "ui: a screen test (Qt), marked automatically; -m 'not ui' runs the fast tier",
     )
+    # Every form a test builds survives its fields emptied (form_sweep.py).
+    config.pluginmanager.register(form_sweep.Guard(), "form_sweep")
 
 
 def pytest_collection_modifyitems(config, items):
