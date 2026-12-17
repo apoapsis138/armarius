@@ -190,11 +190,6 @@ class Disputatio:
         return 0 if self.lost[0] < self.lost[1] else 1
 
 
-def _counted(die: dice.DieResult) -> int:
-    """What a statement's or reply's stress die adds: nothing on a botch."""
-    return 0 if die.botched else die.value
-
-
 def _modifier_terms(side: Disputer, lost: int, exchange: int) -> list[tuple[str, int]]:
     """What a side adds to a roll in `exchange` (from 1), as the roll
     card's terms: its fixed die modifier (Poor Disputer, the Gift before a
@@ -252,7 +247,9 @@ def _statement(
     dice.rolling(rng, f"{a.name}'s statement, question {number}")
     a_terms = [("Attack", a.attack), *_modifier_terms(a, lost[attacker], number)]
     a_die = dice.stress_die(rng)
-    attack = sum(amount for _, amount in a_terms) + _counted(a_die)
+    attack = dice.rolled_total(
+        sum(amount for _, amount in a_terms), a_die.value, a_die.botched
+    )
     stated = f"Question {number}: states"
     if ease:  # a statement short of the Ease Factor goes unanswered
         short = attack < ease
@@ -274,7 +271,9 @@ def _statement(
     dice.rolling(rng, f"{d.name}'s reply, question {number}")
     d_terms = [("Defense", d.defence), *_modifier_terms(d, lost[defender], number)]
     d_die = dice.stress_die(rng)
-    defence = sum(amount for _, amount in d_terms) + _counted(d_die)
+    defence = dice.rolled_total(
+        sum(amount for _, amount in d_terms), d_die.value, d_die.botched
+    )
     replied = f"Question {number}: replies"
     # A reply that equals the statement answers it: the tie is the
     # defender's (Art & Academe p. 104).

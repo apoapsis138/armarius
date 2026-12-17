@@ -96,7 +96,7 @@ def present_context(saga: Saga, roller: Character) -> RollContext:
 
 type Source[I, C = RollContext] = Callable[[C, I], Sequence[Line]]
 type EffectsOf[I, C = RollContext] = Callable[[C, I], Sequence[effects.Effect]]
-type DiceSource[I] = Callable[[I], int]
+type DiceSource[I] = Callable[[RollContext | None, I], int]
 
 
 @dataclass(frozen=True)
@@ -114,8 +114,10 @@ class RollKind[I, C = RollContext]:
 
 @dataclass(frozen=True)
 class BotchKind[I]:
-    """A roll kind's botch dice: the sources that each add dice. What
-    doubles or floors the count is the roll kind's own named step."""
+    """A roll kind's botch dice: the sources that each add dice, each
+    reading the roll context (None for a roll with no roller placed, such
+    as a typed-in band's) and the roll kind's inputs. What doubles or
+    floors the count is the roll kind's own named step."""
 
     name: str
     sources: tuple[DiceSource[I], ...]
@@ -149,9 +151,9 @@ def run[I, C](kind: RollKind[I, C], context: C, inputs: I) -> Breakdown:
     )
 
 
-def count_dice[I](kind: BotchKind[I], inputs: I) -> int:
+def count_dice[I](kind: BotchKind[I], context: RollContext | None, inputs: I) -> int:
     """The botch dice the sources add up to."""
-    return sum(source(inputs) for source in kind.sources)
+    return sum(source(context, inputs) for source in kind.sources)
 
 
 def to_terms(breakdown: Breakdown) -> tuple[Term, ...]:

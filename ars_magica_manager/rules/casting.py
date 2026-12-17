@@ -1058,7 +1058,7 @@ def botch_dice(**terms: Unpack[BotchTerms]) -> int:
     if terms.get("calm") and terms.get("mastery"):
         return 0
     magus = terms.get("magus")
-    dice = roll_engine.count_dice(CASTING_BOTCH_DICE, terms)
+    dice = roll_engine.count_dice(CASTING_BOTCH_DICE, None, terms)
     change, _ = scores.botch_dice_change(
         magus if magus is not None else terms.get("virtues_flaws", ()),
         ("casting", "casting_gestures")
@@ -1087,7 +1087,7 @@ def _sordida_pawns(terms: BotchTerms) -> int:
     return _infernal_pawns(terms) if harsher else 0
 
 
-def _stress_dice(terms: BotchTerms) -> int:
+def _stress_dice(_context: roll_engine.RollContext | None, terms: BotchTerms) -> int:
     """The dice the casting itself brings: one, a die a pawn of vis (two
     for dedicated vis, RoP: Magic p. 122), fast casting's and a failed
     Concentration roll's (DE pp. 215, 217). Infernal vis doubles them
@@ -1108,7 +1108,7 @@ def _stress_dice(terms: BotchTerms) -> int:
     return dice + 2 * sordida if sordida else dice * 2
 
 
-def _aura_dice(terms: BotchTerms) -> int:
+def _aura_dice(_context: roll_engine.RollContext | None, terms: BotchTerms) -> int:
     """A foreign aura's points, twice that in a regio level, unless the
     magus is attuned to it (DE pp. 411, 422)."""
     magus = terms.get("magus")
@@ -1119,7 +1119,7 @@ def _aura_dice(terms: BotchTerms) -> int:
     return realms.extra_botch_dice(realms.HERMETIC, realm, aura, in_regio=in_regio)
 
 
-def _boundary_dice(terms: BotchTerms) -> int:
+def _boundary_dice(_context: roll_engine.RollContext | None, terms: BotchTerms) -> int:
     """A Magic Realm boundary's level, while the aura is Magic (RoP: Magic
     p. 22)."""
     if terms.get("aura_realm", realms.HERMETIC) != realms.HERMETIC:

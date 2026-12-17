@@ -3,8 +3,8 @@ totals:
 
 - Initiative (Quickness + Finesse + a stress die) is rolled once; the one
   who wins it attacks first each round, then the other. It is combat's
-  Initiative: a botch counts as 0 (DE p. 393), and a tie is rolled again
-  (DE p. 394).
+  Initiative: a botch totals 0 at most (DE pp. 7, 393), and a tie is
+  rolled again (DE p. 394).
 - Each attack: Attack Total (Presence + the Art attacked with + a stress
   die) against the defender's Defense Total (Perception + the other Art +
   a stress die); a tie goes to the defender. The Attack Advantage adds to
@@ -171,12 +171,20 @@ def _attack(
     theirs = certamen.certamen_totals(defender.magus, technique, form)
     a_vis = _vis(saga, attacker, art, attacker.plan.attack_vis)
     d_vis = _vis(saga, defender, guard, defender.plan.defence_vis)
-    botch = roll_engine.count_dice(certamen.BOTCH_DICE, None)
+    botch = roll_engine.count_dice(certamen.BOTCH_DICE, None, None)
     a_die = dice.stress_die(rng, botch, saga=saga)
     d_die = dice.stress_die(rng, botch, saga=saga)
     name, other = attacker.plan.magus.name, defender.plan.magus.name
-    attack = _total(mine, True, art, technique) + a_die.value + VIS_BONUS * a_vis
-    defence = _total(theirs, False, guard, technique) + d_die.value + VIS_BONUS * d_vis
+    attack = dice.rolled_total(
+        _total(mine, True, art, technique) + VIS_BONUS * a_vis,
+        a_die.value,
+        a_die.botched,
+    )
+    defence = dice.rolled_total(
+        _total(theirs, False, guard, technique) + VIS_BONUS * d_vis,
+        d_die.value,
+        d_die.botched,
+    )
     rolls.extend(
         _exchange(
             Thrown(attacker, art, a_vis, a_die, attack),
@@ -238,7 +246,8 @@ def _exchange(
 ) -> list[roll_record.Roll]:
     """An attack and the defense against it, as the standard card keeps
     them: the defense is against the Attack Total, and a tie goes to the
-    defender (DE p. 231). A botched die counts as 0 and says its zeroes."""
+    defender (DE p. 231). A botched total is 0 at most (DE p. 7), and the
+    card says its zeroes."""
     attack, defence = attacking.total, defending.total
     name, other = attacking.side.plan.magus.name, defending.side.plan.magus.name
     a_botch = roll_record.botch_of(attacking.die)
@@ -257,7 +266,7 @@ def _exchange(
             f"Round {number}: attacks with {attacking.art}",
             _terms(attacking, technique, form, attacking=True),
             attacking.die,
-            0 if a_botch else attack,
+            attack,
             against=None,
             verdict=roll_record.botch_words(*a_botch) if a_botch else "",
         ),
@@ -266,7 +275,7 @@ def _exchange(
             f"Round {number}: defends with {defending.art}",
             _terms(defending, technique, form, attacking=False),
             defending.die,
-            0 if d_botch else defence,
+            defence,
             against=None if a_botch else attack,
             verdict=said,
         ),
@@ -356,7 +365,7 @@ def _initiative(
     kept: list[roll_record.Roll],
 ) -> tuple[str, list[int]]:
     """Initiative, rolled once and the higher attacking first (DE p. 231),
-    as combat's is: a botch counts as 0 (DE p. 393), and a tie is rolled
+    as combat's is: a botch totals 0 at most (DE pp. 7, 393), and a tie is rolled
     again to say who goes first (DE p. 394). What the duel's line says of
     it, and the sides in the order they attack; each pair of rolls is kept
     as the standard card shows it (`kept`). Past MOST_ROUNDS ties, the
@@ -366,10 +375,10 @@ def _initiative(
     said: list[str] = []
     what = "Initiative"
     for _ in range(MOST_ROUNDS):
-        botch = roll_engine.count_dice(certamen.BOTCH_DICE, None)
+        botch = roll_engine.count_dice(certamen.BOTCH_DICE, None, None)
         thrown = [dice.stress_die(rng, botch, saga=saga) for _side in sides]
         totals = [
-            0 if die.botched else sum(a for _label, a in made) + die.value
+            dice.rolled_total(sum(a for _label, a in made), die.value, die.botched)
             for made, die in zip(terms, thrown, strict=True)
         ]
         shown = [

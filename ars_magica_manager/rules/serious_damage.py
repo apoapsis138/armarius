@@ -44,7 +44,7 @@ def roll(
     if not applies(saga):
         return []
     die = dice.stress_die(rng, saga=saga)
-    total = character.characteristics.stamina + (0 if die.botched else die.value)
+    total = dice.rolled_total(character.characteristics.stamina, die.value, die.botched)
     said = f"Stamina roll for lasting damage: {total} against {EASE}"
     if not die.botched and total >= EASE:
         return [f"{said}, no lasting complication."]

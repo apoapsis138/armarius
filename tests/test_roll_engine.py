@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from ars_magica_manager.models import Modifier, VirtueFlawInstance
+from ars_magica_manager.models import Character, Modifier, VirtueFlawInstance
 from ars_magica_manager.rules import (
     casting,
     effects,
@@ -125,8 +125,28 @@ def test_a_breakdown_becomes_a_records_terms_without_its_multipliers():
 
 
 def test_botch_dice_add_up_their_own_sources():
-    kind = roll_engine.BotchKind[int]("sample", sources=(lambda _n: 1, lambda n: n))
-    assert roll_engine.count_dice(kind, 3) == 4
+    kind = roll_engine.BotchKind[int](
+        "sample", sources=(lambda _c, _n: 1, lambda _c, n: n)
+    )
+    assert roll_engine.count_dice(kind, None, 3) == 4
+
+
+def _foreign_aura(context: roll_engine.RollContext | None, _inputs: int) -> int:
+    """DE p. 227: a non-Magic aura's level in botch dice."""
+    if context is None or context.aura_realm == realms.HERMETIC:
+        return 0
+    return context.aura
+
+
+@pytest.mark.parametrize(("realm", "expected"), [("Divine", 4), (realms.HERMETIC, 1)])
+def test_a_botch_dice_source_reads_the_roll_context(realm: str, expected: int) -> None:
+    kind = roll_engine.BotchKind[int](
+        "sample", sources=(lambda _c, _n: 1, _foreign_aura)
+    )
+    context = roll_engine.RollContext(
+        roller=Character(id="c", name="C", type="magus"), aura=3, aura_realm=realm
+    )
+    assert roll_engine.count_dice(kind, context, 0) == expected
 
 
 def test_the_context_holds_the_rollers_conditions():

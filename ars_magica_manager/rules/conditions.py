@@ -23,7 +23,7 @@ from ..models import (
     Saga,
     VirtueFlawInstance,
 )
-from . import effects
+from . import effects, rounding
 from .breakdown import Line
 
 SOURCE = (
@@ -75,8 +75,11 @@ def source(conditions: Sequence[Condition]) -> effects.EffectSource:
 
 def amount(conditions: Sequence[Condition], applies_to: str) -> int:
     """What the Conditions add to one total of a typed fighter or creature,
-    whose figures are written down rather than worked out."""
-    return int(effects.amount_total(effects.collect([source(conditions)], applies_to)))
+    whose figures are written down rather than worked out, rounded down
+    (DE p. 6)."""
+    return rounding.round_down(
+        effects.amount_total(effects.collect([source(conditions)], applies_to))
+    )
 
 
 def name(condition: Condition) -> str:

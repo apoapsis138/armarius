@@ -214,7 +214,7 @@ def _roll(
     rng: random.Random,
 ) -> Rolled:
     die = dice.stress_die(rng, disease.botch_dice(patient), saga=saga)
-    result = int(base.total) + (0 if die.botched else die.value)
+    result = dice.rolled_total(int(base.total), die.value, die.botched)
     return Rolled(result, not die.botched and result >= ease, die.botched)
 
 

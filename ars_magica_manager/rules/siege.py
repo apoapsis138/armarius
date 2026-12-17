@@ -699,7 +699,7 @@ def _supplies_roll(
     bread = (
         BREAD_BONUS if siege.bread_until is not None and day < siege.bread_until else 0
     )
-    total = 0 if die.botched else castle.supplies_bonus() + bread + die.value
+    total = dice.rolled_total(castle.supplies_bonus() + bread, die.value, die.botched)
     told = [
         f"Supplies roll: {total} ({dice_text.die_text(die)}) against {ease}"
         + (f" (Conjuration of Bread +{bread})" if bread else "")
