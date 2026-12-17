@@ -16,7 +16,7 @@ from ars_magica_manager.models import (
     VirtueFlawDef,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import effects, scores
+from ars_magica_manager.rules import effects, scores, stages
 from ars_magica_manager.rules.lab_stats import lab_characteristic_total
 from ars_magica_manager.rules.rounding import round_down
 
@@ -95,8 +95,23 @@ def test_flat_amounts_are_added_before_multipliers():
     assert [(line.amount, line.multiplier) for line in result.lines] == [
         (10, None),
         (3, None),
-        (None, 1.5),
     ]
+    assert [(w.stage.name, w.before, w.after) for w in result.worked] == [
+        ("Increase", 13, 19.5)
+    ]
+
+
+def test_a_combined_total_hands_back_no_multiplier_it_applied():
+    # Its halving is in the stages it ran, never a line a caller could
+    # run again (DICE-0140).
+    half = _entry("half", "Flaw", Modifier("vis_extraction", amount=2, multiplier=0.5))
+    source = effects.EffectSource(
+        "character", [VirtueFlawInstance(vf_id="half")], {"half": half, **CATALOG}
+    )
+    result = effects.combine(7, effects.collect([source], "vis_extraction"))
+    assert result.total == 4.5
+    assert stages.from_lines(result.lines) == []
+    assert [w.stage.name for w in result.worked] == [stages.HALVE]
 
 
 def test_several_multipliers_multiply_and_rounding_is_applied_last():

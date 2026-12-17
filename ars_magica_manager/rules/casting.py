@@ -556,29 +556,36 @@ def fatigue_levels(
     return max(0, levels + own)
 
 
+def finish(score: Breakdown, die: int) -> stages.Finished:
+    """A Casting Total as its stages ran: the score plus the die, then the
+    stages the score carries (a Deficient Art halves it, DE p. 125;
+    Through the Aegis p. 78), each rounded once (rules.stages). The one
+    place they run, so the working shown can't disagree with the total."""
+    return stages.finish(score.total + die, stages.from_lines(score.lines))
+
+
 def casting_total(score: Breakdown, die: int) -> int:
-    """A Casting Total: the score plus the die, then the stages the score
-    carries (a Deficient Art halves it), each rounded once (rules.stages)."""
-    return stages.finished(score.total + die, stages.from_lines(score.lines))
+    """A Casting Total (finish), rounded down."""
+    return finish(score, die).whole
+
+
+def _factors(score: Breakdown) -> tuple[Fraction, ...]:
+    return finish(score, 0).factors(stages.HALVE, stages.INCREASE)
 
 
 def multiplier(score: Breakdown) -> float:
-    """What casting_total() multiplies by after the die: 1, or ½ for each
-    Deficient Art (DE p. 125; Through the Aegis p. 78)."""
-    factor = 1.0
-    for line in score.lines:
-        if line.multiplier is not None:
-            factor *= line.multiplier
-    return factor
+    """What the stages after the die multiply by together: 1, or ½ for
+    each Deficient Art (finish shows each stage on its own)."""
+    product = Fraction(1)
+    for factor in _factors(score):
+        product *= factor
+    return float(product)
 
 
 def times_text(score: Breakdown) -> str:
-    """The multiplier as a line shows it after the score and die: " × 1/2",
-    or "" when there is none."""
-    factor = multiplier(score)
-    if factor == 1.0:
-        return ""
-    return f" × {as_fraction(factor)}"
+    """The stages after the score and die as a line shows them, each
+    rounded on its own: " × 1/2", " × 1/2 × 3/2"; "" when there are none."""
+    return "".join(f" × {factor}" for factor in _factors(score))
 
 
 def as_fraction(factor: float) -> Fraction:

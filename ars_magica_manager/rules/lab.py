@@ -138,15 +138,17 @@ class LabTotal(Breakdown):
     """A Lab Total's breakdown, plus anything that stops or limits it.
     `flat` is the sum before any halving, and `multipliers` the halvings
     (a Deficiency, Weak Enchanter...), kept apart so that whatever is
-    added to the total later is halved with the rest (with_lines)."""
+    added to the total later is halved with the rest (with_lines);
+    `worked` the stages its total ran, which the inspector shows."""
 
     notes: list[str] | None = None
     flat: float | None = None
     multipliers: list[Line] = field(default_factory=list)
+    worked: tuple[stages.Worked, ...] = ()
 
 
-def _halved(flat: float, multipliers: Sequence[Line]) -> int:
-    return stages.finished(flat, stages.from_lines(multipliers))
+def _finished(flat: float, multipliers: Sequence[Line]) -> stages.Finished:
+    return stages.finish(flat, stages.from_lines(multipliers))
 
 
 def with_lines(
@@ -166,13 +168,15 @@ def with_lines(
     )
     multipliers = [*total.multipliers, *halvings]
     plain = [line for line in total.lines if line.multiplier is None]
+    finished = _finished(flat, multipliers)
     return replace(
         total,
-        total=_halved(flat, multipliers),
+        total=finished.whole,
         lines=[*plain, *extra, *multipliers],
         notes=[*(total.notes or []), *notes] or None,
         flat=flat,
         multipliers=multipliers,
+        worked=finished.worked,
     )
 
 
@@ -398,12 +402,14 @@ def lab_total(
             )
         )
     plain = [line for line in found.lines if line.multiplier is None]
+    finished = _finished(found.total, multipliers)
     return LabTotal(
-        total=_halved(found.total, multipliers),
+        total=finished.whole,
         lines=plain + multipliers,
         notes=work.notes,
         flat=found.total,
         multipliers=multipliers,
+        worked=finished.worked,
     )
 
 

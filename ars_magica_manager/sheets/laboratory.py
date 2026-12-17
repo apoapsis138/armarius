@@ -225,11 +225,9 @@ def lab_total_text(total: lab_rules.LabTotal) -> str:
         for line in total.lines
         if line.amount is not None
     ]
-    subtotal = total.flat if total.flat is not None else total.total
-    _, worked = stages.finish(subtotal, stages.from_lines(total.multipliers))
-    if worked:
-        lines += ["", f"[$label]Subtotal[/] {subtotal:g}"]
-        lines += [_stage_text(step) for step in worked]
+    if total.worked:
+        lines += ["", f"[$label]Subtotal[/] {total.worked[0].before:g}"]
+        lines += [_stage_text(step) for step in total.worked]
     lines += ["", f"[b]Lab Total {int(total.total)}[/]"]
     for note in total.notes or ():
         lines.append(f"[$text-warning]{escape(note)}[/]")

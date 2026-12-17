@@ -183,6 +183,15 @@ def amount_total(effects: Iterable[Effect]) -> float:
     return sum(effect.amount or 0 for effect in effects)
 
 
+@dataclass
+class Combined(Breakdown):
+    """A total combine() finished: its lines are the terms added, and
+    `worked` the stages it ran, so no multiplier it applied comes back as
+    a line a caller could apply again."""
+
+    worked: tuple[stages.Worked, ...] = ()
+
+
 def combine(
     base: float,
     effects: Iterable[Effect],
@@ -190,12 +199,12 @@ def combine(
     base_label: str = "Base",
     base_source: str = "",
     rounding: Callable[[float], int] | None = None,
-) -> Breakdown:
-    """`base` with the effects applied: flat amounts added first, then the
-    multipliers as the total's stages (rules.stages: the halvings, then
-    the increases), with a line for each term. Given a `rounding`, the
-    owning rule rounds: each stage rounds as its own rule says, then the
-    total by `rounding`; without one nothing is rounded."""
+) -> Combined:
+    """`base` with the effects applied: flat amounts added first, a line
+    for each, then the multipliers as the total's stages (rules.stages:
+    the halvings, then the increases). Given a `rounding`, the owning rule
+    rounds: each stage rounds as its own rule says, then the total by
+    `rounding`; without one nothing is rounded."""
     effects = list(effects)
     lines = [Line(base_label, amount=base, source=base_source)]
     lines += [
@@ -211,7 +220,6 @@ def combine(
     found = stages.from_lines(multipliers)
     if rounding is None:
         found = [replace(stage, rounding=None) for stage in found]
-    total, _ = stages.finish(sum(line.amount or 0 for line in lines), found)
-    if rounding is not None:
-        total = rounding(total)
-    return Breakdown(total=total, lines=lines + multipliers)
+    finished = stages.finish(sum(line.amount or 0 for line in lines), found)
+    total = finished.total if rounding is None else rounding(finished.total)
+    return Combined(total=total, lines=lines, worked=finished.worked)

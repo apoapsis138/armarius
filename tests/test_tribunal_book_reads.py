@@ -5,6 +5,7 @@ from ars_magica_manager import catalog, meeting, theban_meeting, tribunal_packag
 from ars_magica_manager.book_packs.rhine import tribunal as rhine_tribunal
 from ars_magica_manager.models import Character, Saga, Tribunal, VirtueFlawInstance
 from ars_magica_manager.rules import creation_character, hedge_casting
+from ars_magica_manager.rules.breakdown import Line
 from ars_magica_manager.tribunal_packages import rhine as rhine_package
 from ars_magica_manager.tribunal_packages import theban as theban_package
 
@@ -21,7 +22,18 @@ def test_a_halved_ice_harvesting_divides_rounding_up_then_halves_down():
     # a Magical Deficiency and rounded down (DE pp. 6, 125): 7 -> 3 -> 1.
     storm = catalog.load_tradition_catalog_by_id()["trad_storm_wizards"]
     rule = next(r for r in storm.casting if r.name == "Ice harvesting")
-    assert hedge_casting.casting_total(rule, 7, times=0.5) == 1
+    halved = [Line("Magical Deficiency", multiplier=0.5)]
+    assert hedge_casting.casting_total(rule, 7, carries=halved) == 1
+
+
+def test_a_hedge_total_runs_each_stage_its_score_carries():
+    # Divided by 3, rounded up (Against the Dark p. 130): 16 -> 6; halved,
+    # rounded down (DE p. 125): 3; half again, rounded up: 5. One factor
+    # of 3/4 would give 4.
+    storm = catalog.load_tradition_catalog_by_id()["trad_storm_wizards"]
+    rule = next(r for r in storm.casting if r.name == "Ice harvesting")
+    both = [Line("Halved", multiplier=0.5), Line("Raised", multiplier=1.5)]
+    assert hedge_casting.casting_total(rule, 16, carries=both) == 5
 
 
 def test_a_rhine_rank_stands_for_hermetic_magus():

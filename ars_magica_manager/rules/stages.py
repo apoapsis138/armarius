@@ -67,6 +67,31 @@ class Worked:
         return _product(self.stage.steps)
 
 
+@dataclass(frozen=True)
+class Finished:
+    """A total once its stages have run: the subtotal they ran on, the
+    total, and each stage as it ran, so whatever shows the working reads
+    the stages that made the total."""
+
+    subtotal: float
+    total: float
+    worked: tuple[Worked, ...] = ()
+
+    @property
+    def whole(self) -> int:
+        """The total rounded down (DE p. 6)."""
+        return round_down(self.total)
+
+    def factors(self, *names: StageName) -> tuple[Fraction, ...]:
+        """What each stage named multiplied by, in the order they ran (every
+        stage, unnamed), leaving out any that multiplied by 1."""
+        return tuple(
+            step.factor
+            for step in self.worked
+            if (not names or step.stage.name in names) and step.factor != 1
+        )
+
+
 def divide(label: str, by: int, rounding: Rounding = round_down) -> Stage:
     """Dividing the total by `by`, rounded as the rule says."""
     return Stage(DIVIDE, (Line(label, multiplier=1 / by),), rounding)
@@ -108,19 +133,18 @@ def from_lines(lines: Iterable[Line]) -> list[Stage]:
 
 def finished(subtotal: float, stages: Iterable[Stage]) -> int:
     """The total once its stages have run on `subtotal`, rounded down."""
-    total, _ = finish(subtotal, stages)
-    return round_down(total)
+    return finish(subtotal, stages).whole
 
 
 def finish(
     subtotal: float, stages: Iterable[Stage], order: Sequence[StageName] = ORDER
-) -> tuple[float, tuple[Worked, ...]]:
-    """The total once its stages have run on `subtotal`, in `order`, and
+) -> Finished:
+    """The total once its stages have run on `subtotal`, in `order`, with
     each stage as it ran. Stages of the same name run as one, rounded
     once; a total with no stages is its subtotal."""
     merged = _merged(stages, order)
     if not merged:
-        return subtotal, ()
+        return Finished(subtotal, subtotal)
     value: Fraction | int = Fraction(subtotal)
     worked = []
     for name in order:
@@ -133,7 +157,7 @@ def finish(
             value = stage.rounding(value)
         worked.append(Worked(stage, float(before), float(value)))
     total = value if isinstance(value, int) else float(value)
-    return total, tuple(worked)
+    return Finished(subtotal, total, tuple(worked))
 
 
 def _merged(
