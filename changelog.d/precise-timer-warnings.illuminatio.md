@@ -1,0 +1,1 @@
+**A form with many drop-downs now opens without timer warnings on Windows.** Before, opening one with more than sixteen drop-downs filled the console with "Failed to create a precise timer" lines. Now drop-downs keep the same widths without asking Windows for those timers.
