@@ -4,7 +4,7 @@ list on a creature's sheet (commands.SectionOps).
 
 Every section of a creature's sheet is in `creature_ops`, so a page that
 draws a section under its id (sections.py) gets its Add, Edit and Delete.
-Pattern: the sheet's `_section_ops` table, as a neighbour's; Abilities,
+Pattern: the section_verbs table, as a neighbour's; Abilities,
 Virtues and Flaws and traits reuse the familiar's and character's ops."""
 
 from __future__ import annotations

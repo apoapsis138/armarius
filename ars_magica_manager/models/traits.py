@@ -377,7 +377,8 @@ class Spell:
 class MasteryAbility:
     """One Mastery Ability a magus has bought on a known spell (Fast
     Casting, Penetration, ...) -- its own name/level/xp, since some (e.g.
-    Multiple Casting) carry a score that matters."""
+    Multiple Casting) carry a score that matters. Its name is typed in,
+    checked against no catalog or rule."""
 
     name: str
     level: int = 0

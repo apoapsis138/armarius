@@ -48,9 +48,9 @@ where (`actions`). The seam stays although only one adapter is left (ADR
 0036): a later front-end, a web one say, would only draw.
 `tests/test_core_boundary.py` enforces the line, and that nothing imports
 the libraries of the terminal front-end that has gone. The core also runs
-with no window at all: the headless host (`armarius-host` in a Build,
-`remote/serve.py`) is the Remote seats listener, a process of its own that
-reads and saves the saga through the same core.
+with no window at all: the headless host (`armarius-host` in a Build) runs
+the Remote seats listener (`remote/serve.py`) or the host's chores from a
+terminal (`admin.py`), each a process of its own on the same core.
 
 | Package | What lives there |
 | --- | --- |
@@ -84,7 +84,7 @@ When the steps finish, `run` saves the saga and redraws the page.
   a spot with `placer.buttons(spot)`, or with `placer.split(spot)` to put
   the actions marked `own_row` on a row of their own under the section's
   title (`section(own_row=...)`). Section verbs (Add, Edit,
-  Delete) come from `actions.SECTION_VERBS` and each sheet's `_section_ops`.
+  Delete) come from `actions.SECTION_VERBS` and `section_verbs.ops_of`.
 - **Who a button is hidden from.** For a seat that may not change a record
   (`seat.may_change`), `section_verbs.ops_of` already returns its sections'
   ops with no Add, Edit or Delete, so a button drawn from the ops needs no
@@ -125,10 +125,10 @@ When the steps finish, `run` saves the saga and redraws the page.
   written once and the contract tests drive it by its labels.
 - **Command, as a chain of steps.** `commands.py` turns a button into steps
   the user answers: `Form`, `Choose`, `Confirm` or `ChooseFile`, or `Act`
-  with nothing to ask; a button that can't act here is a `Refuse`, which
-  changes nothing. Answering runs `apply`, which changes the saga and
+  with nothing to ask. Answering runs `apply`, which changes the saga and
   returns the next step, notes, `Then` (keep this and show another step)
-  or `Go` (open another record's page). The front-end only runs the steps,
+  or `Go` (open another record's page). A `Refuse`, as the first step or
+  the next, says why the button can't act there and changes nothing. The front-end only runs the steps,
   saves and redraws.
 - **Dispatch table: section verbs.** `actions.SECTION_VERBS` says which of
   add / edit / delete each section supports, and `section_verbs.py` says
@@ -140,8 +140,9 @@ When the steps finish, `run` saves the saga and redraws the page.
   whose rows count into what its page has chosen (a Tribunal's argument,
   Mystery Cults' cult) is left out of the table: the page builds its ops
   from its form module with the choice (`polemic.argument_ops`). A list a
-  filter narrows (a Diary) wraps the table's ops in `gui/editing.py`'s
-  `listed_ops`, so Edit and Delete act on the row clicked.
+  filter narrows either hands what it shows to its form module's ops (the
+  Spells list, a store) or wraps the table's ops in `gui/editing.py`'s
+  `listed_ops` (a Diary); either way Edit and Delete act on the row clicked.
   Edit and Delete rows are the section's own list index, except Virtues and
   Flaws and Boons and Hooks, whose core rows count within a side or kind
   (`section_verbs.table_row`); `section_verbs.refreshed` says what else a
@@ -275,8 +276,8 @@ NOTICE.md. Never art from an image generator, nor its mockups.
   dialog, opened on what has focus with `?` or F1. It has no front-end
   markers; `tests/test_help.py` fails on a missing topic.
 - **Global keys** (`hotkeys.py`): `?`/F1 Help, Esc cancels or goes back,
-  `q` quits, Ctrl+F Find, `c` My sheet; a typed key never acts while a field is being
-  filled in.
+  `q` quits, `Ctrl+F` Find, `c` My sheet; a typed key never acts while a
+  field is being filled in.
 
 **Colour vision** (every new screen)
 
@@ -346,7 +347,7 @@ fix afterwards.
 - **Printing** adapts the page already drawn, so the PDF says what the
   screen does.
 
-## 9. Open questions
+## 9. History and open questions
 
 What shipped in each release is in [CHANGELOG.md](CHANGELOG.md).
 

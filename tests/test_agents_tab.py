@@ -194,7 +194,7 @@ def test_a_task_needs_a_bond_and_its_inspector_reads_the_chosen_ability():
 
 @dataclass
 class _Facts:
-    """What actions.available asks, on Lord Robert's Agents list."""
+    """What the More registry's `available` asks, on Lord Robert's Agents list."""
 
     character: Character
     row: int | None
