@@ -1760,6 +1760,11 @@ def table_style(view: QAbstractItemView, p: Palette) -> None:
             )
 
 
+#: The heat (0 coolest, 1 hottest) above which an arts matrix total is
+#: set in bold.
+HOT = 0.55
+
+
 def arts_heat_grid(
     totals: dict[tuple[str, str], int],
     p: Palette,
@@ -1800,7 +1805,7 @@ def arts_heat_grid(
             cell.setBackground(QBrush(fill))
             cell.setForeground(QBrush(QColor(words_on(fill.name(), p))))
             font = data_font(DATA)
-            font.setBold(heat > 0.55)
+            font.setBold(heat > HOT)
             cell.setFont(font)
             cell.setToolTip(f"{technique} {form}: {total}{mark}")
             model.setItem(row, column, cell)

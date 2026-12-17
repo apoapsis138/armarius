@@ -8,6 +8,7 @@ checked here with no change to this file."""
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -177,13 +178,27 @@ def test_badge_words_read_on_their_fill_in_every_theme() -> None:
     assert not failing, "\n".join(failing)
 
 
-@pytest.mark.usefixtures("app")
-def test_the_arts_matrix_numbers_read_on_every_heat_in_every_theme() -> None:
-    totals = {
-        (technique, form): row * len(FORMS) + column
+def _arts_totals(total: Callable[[int], int]) -> dict[tuple[str, str], int]:
+    return {
+        (technique, form): total(row * len(FORMS) + column)
         for row, technique in enumerate(TECHNIQUES)
         for column, form in enumerate(FORMS)
     }
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize(
+    "total",
+    [lambda n: n, lambda n: 12, lambda n: 900 if n == 0 else n % 3],
+    ids=["every heat", "all the same", "one far ahead"],
+)
+def test_the_arts_matrix_numbers_read_on_every_heat_in_every_theme(
+    total: Callable[[int], int],
+) -> None:
+    """A cell is a solid fill with no paper grain under it, so its number
+    needs the text floor (WCAG 2.2 AA, 1.4.3: 4.5:1) without FLOOR_MARGIN,
+    the paper's allowance."""
+    totals = _arts_totals(total)
     failing = []
     for theme in liveries.THEMES:
         for p in theme.palettes:
@@ -196,7 +211,7 @@ def test_the_arts_matrix_numbers_read_on_every_heat_in_every_theme() -> None:
                     ink = cell.foreground().color().name()
                     ratio = pal.contrast(ink, fill)
                     if ratio < 4.5:
-                        failing.append(f"{p.name}: {cell.text()} {ratio:.2f}")
+                        failing.append(f"{p.name}: {cell.text()} on {fill} {ratio:.2f}")
     assert not failing, "\n".join(failing)
 
 
