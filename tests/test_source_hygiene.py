@@ -9,9 +9,6 @@ by eye: invisible characters, story numbers in the code, and rules-claim ids.
   pull requests, not in the code, the workflows or changelog fragments
   (CONTRIBUTING.md, "Code rules"): the code states the rule plainly. Test
   files that still carry one are listed below, and that list only shrinks.
-- No tracked text file names a rules-claim id (a family prefix and a number,
-  such as the dice family's): those labels live outside the repo, and the
-  code cites the book and printed page instead.
 """
 
 from __future__ import annotations
@@ -35,7 +32,6 @@ _INVISIBLE_CODES = (
 INVISIBLE = re.compile("[" + "".join(map(chr, _INVISIBLE_CODES)) + "]")
 STORY_NUMBER = re.compile(r"\b(?:STORY|FEAT)-\d+")
 
-#: The rules families' claim-id prefixes, one per family.
 CLAIM_PREFIXES = (
     "DICE", "BODY", "CREA", "CAST", "LABS", "LEAR", "COMB",
     "COVN", "HEDG", "TRIB", "BEIN", "FAIT", "SOCI", "TRAV",
