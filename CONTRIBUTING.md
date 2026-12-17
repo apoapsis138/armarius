@@ -222,7 +222,9 @@ alone, and runs the fast tests against each change. It runs the book tests
 and says when only an older test caught a change, so a book test can be
 added. Every change no test catches must be killed with a test, or listed
 in `tools/mutants_known.py` with why no caller could see it (at 0 both
-branches agree, say). That list only shrinks: a fixed entry is removed.
+branches agree, say). That list only shrinks: a fixed entry is removed,
+and each module's count is pinned in `tests/test_mutants.py`, set once on
+the family's first run.
 
 A family's run stops after 15 minutes (`--minutes` to change it); dice and
 rounding together take about 5 on 12 workers. A run that passes says the

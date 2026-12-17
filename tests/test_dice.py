@@ -100,6 +100,10 @@ def test_simple_dice_only_turns_stress_dice_into_simple_ones():
     assert result.faces == (0,)
 
 
+def test_no_ease_factor_falls_below_the_first_word():
+    assert min(threshold for threshold, _ in dice.EASE_FACTORS) == 0
+
+
 class Told(DrawnDice):
     """A source that notes each throw's part and each whole die made."""
 

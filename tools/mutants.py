@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import ast
 import copy
+import io
 import os
 import subprocess
 import sys
@@ -38,22 +39,25 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from types import CodeType
+from typing import Literal
 
 import mutants_known
 import pytest
 import runner_turns
+import tiers
 
 #: The variables that tell tools/mutant_hook.py which change to make.
 MODULE_ENV = "MUTANT_MODULE"
 SITE_ENV = "MUTANT_SITE"
 
 #: What a change touches, as a person reads it.
-THRESHOLD = "threshold"
-FORMULA = "formula"
-ROUNDING = "rounding"
-CAP = "cap"
-CONDITION = "condition"
-ORDER = "order"
+Kind = Literal["threshold", "formula", "rounding", "cap", "condition", "order"]
+THRESHOLD: Kind = "threshold"
+FORMULA: Kind = "formula"
+ROUNDING: Kind = "rounding"
+CAP: Kind = "cap"
+CONDITION: Kind = "condition"
+ORDER: Kind = "order"
 
 #: Each comparison and its neighbour: a threshold one step off, or turned.
 COMPARISONS: dict[type[ast.cmpop], type[ast.cmpop]] = {
@@ -75,7 +79,6 @@ OPERATORS: dict[type[ast.operator], type[ast.operator]] = {
     ast.Sub: ast.Add,
     ast.Mult: ast.Div,
     ast.Div: ast.Mult,
-    ast.FloorDiv: ast.Div,
     ast.Mod: ast.FloorDiv,
     ast.Pow: ast.Mult,
 }
@@ -103,6 +106,9 @@ CAPS = {"min": "max", "max": "min"}
 #: Fields that hold no rule logic: a type, a decorator.
 _SKIPPED_FIELDS = {"annotation", "returns", "decorator_list", "type_params"}
 
+#: Calls whose second argument is a tuple of types, in no order.
+_TYPE_CHECKS = {"isinstance", "issubclass"}
+
 
 @dataclass(frozen=True)
 class Site:
@@ -110,7 +116,7 @@ class Site:
     `<module>`), what it touches, the code before and after, and its line."""
 
     where: str
-    kind: str
+    kind: Kind
     was: str
     now: str
     line: int
@@ -176,6 +182,7 @@ class _Finder:
 
     def __init__(self) -> None:
         self.changes: list[_Change] = []
+        self._unordered: set[int] = set()
 
     def module(self, tree: ast.Module) -> None:
         self._scope(tree.body, "<module>", "")
@@ -185,7 +192,8 @@ class _Finder:
             if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 self._function(statement, prefix + statement.name)
             elif isinstance(statement, ast.ClassDef):
-                self._scope(statement.body, statement.name, f"{statement.name}.")
+                name = prefix + statement.name
+                self._scope(statement.body, name, f"{name}.")
             elif (
                 isinstance(statement, (ast.Assign, ast.AnnAssign))
                 and statement.value is not None
@@ -198,7 +206,7 @@ class _Finder:
     ) -> None:
         args = node.args
         positional = [*args.posonlyargs, *args.args]
-        for at, default in enumerate(args.defaults):
+        for at in range(len(args.defaults)):
             arg = positional[len(positional) - len(args.defaults) + at].arg
             self._default(_Slot(args, "defaults", at), arg, where)
         for at, default in enumerate(args.kw_defaults):
@@ -206,11 +214,8 @@ class _Finder:
                 self._default(
                     _Slot(args, "kw_defaults", at), args.kwonlyargs[at].arg, where
                 )
-        for at, statement in enumerate(node.body):
-            if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                self._function(statement, f"{where}.{statement.name}")
-            elif not isinstance(statement, ast.ClassDef):
-                self._visit(_Slot(node, "body", at), where)
+        for at in range(len(node.body)):
+            self._visit(_Slot(node, "body", at), where)
 
     def _default(self, slot: _Slot, arg: str, where: str) -> None:
         value = slot.get()
@@ -218,14 +223,10 @@ class _Finder:
             self._visit(slot, where)
             return
         assert isinstance(value, ast.Constant)
-        was = value.value
-        assert isinstance(was, (int, float))
-        now = was + 1
-
-        def change() -> None:
-            value.value = now
-
-        self._add(where, FORMULA, f"{arg} = {was!r}", f"{arg} = {now!r}", value, change)
+        was, change = _plus_one(value)
+        self._add(
+            where, FORMULA, f"{arg} = {was!r}", f"{arg} = {was + 1!r}", value, change
+        )
 
     def _children(self, node: ast.AST) -> Iterator[_Slot]:
         for field, value in ast.iter_fields(node):
@@ -240,15 +241,21 @@ class _Finder:
 
     def _visit(self, slot: _Slot, where: str) -> None:
         node = slot.get()
-        if isinstance(node, (ast.JoinedStr, ast.FunctionDef, ast.ClassDef)):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            self._function(node, f"{where}.{node.name}")
+            return
+        if isinstance(node, (ast.JoinedStr, ast.ClassDef)):
             return
         self._offer(slot, node, where)
+        # A statement with a block is too long to name a change by.
+        child_alone = isinstance(node, ast.stmt) and hasattr(node, "body")
         for child in self._children(node):
             value = child.get()
+            shown = value if child_alone else node
             if _is_number(value):
-                self._number(child, node, where)
+                self._number(child, shown, where)
             elif isinstance(value, ast.Constant) and isinstance(value.value, bool):
-                self._flag(child, node, where)
+                self._flag(child, shown, where)
             else:
                 self._visit(child, where)
 
@@ -262,6 +269,8 @@ class _Finder:
                         THRESHOLD,
                         lambda n, at=at, other=other: _set_op(n, at, other),
                     )
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.FloorDiv):
+            self._swap(slot, where, ROUNDING, lambda: _ceiling_division(node))
         elif isinstance(node, (ast.BinOp, ast.AugAssign)) and (
             other := OPERATORS.get(type(node.op))
         ):
@@ -286,12 +295,17 @@ class _Finder:
         elif isinstance(node, ast.comprehension):
             for at in range(len(node.ifs)):
                 self._negate(_Slot(node, "ifs", at), where)
-        if _references(node):
+        elif isinstance(node, ast.ExceptHandler) and node.type is not None:
+            self._unordered.add(id(node.type))
+        if _references(node) and id(node) not in self._unordered:
             self._order(slot, where)
 
     def _call(self, slot: _Slot, node: ast.Call, where: str) -> None:
         name = _name(node.func)
-        if (way := ROUNDINGS.get(name)) is not None:
+        if name in _TYPE_CHECKS and len(node.args) == 2:
+            self._unordered.add(id(node.args[1]))
+        alone = len(node.args) == 1 and not node.keywords
+        if alone and (way := ROUNDINGS.get(name)) is not None:
             func = ast.Attribute(ast.Name(MATH, ast.Load()), way, ast.Load())
             self._replace(
                 slot, where, ROUNDING, lambda n, func=func: _set(n, "func", func)
@@ -318,13 +332,7 @@ class _Finder:
     def _number(self, slot: _Slot, parent: ast.AST, where: str) -> None:
         value = slot.get()
         assert isinstance(value, ast.Constant)
-        was = value.value
-        assert isinstance(was, (int, float))
-        now = was + 1
-
-        def change() -> None:
-            value.value = now
-
+        was, change = _plus_one(value)
         self._shown_change(
             where, FORMULA, parent, change, lambda: setattr(value, "value", was)
         )
@@ -344,7 +352,7 @@ class _Finder:
     def _shown_change(
         self,
         where: str,
-        kind: str,
+        kind: Kind,
         shown: ast.AST,
         change: Callable[[], None],
         undo: Callable[[], None],
@@ -356,7 +364,7 @@ class _Finder:
         self._add(where, kind, before, after, shown, change)
 
     def _replace(
-        self, slot: _Slot, where: str, kind: str, edit: Callable[[ast.AST], None]
+        self, slot: _Slot, where: str, kind: Kind, edit: Callable[[ast.AST], None]
     ) -> None:
         """A change to a copy of the node in `slot`, put in its place."""
         original = slot.get()
@@ -369,7 +377,7 @@ class _Finder:
         self._swap(slot, where, kind, made)
 
     def _swap(
-        self, slot: _Slot, where: str, kind: str, made: Callable[[], ast.AST]
+        self, slot: _Slot, where: str, kind: Kind, made: Callable[[], ast.AST]
     ) -> None:
         """A change that puts the node `made` in `slot`'s place."""
         original = slot.get()
@@ -383,7 +391,7 @@ class _Finder:
     def _add(
         self,
         where: str,
-        kind: str,
+        kind: Kind,
         was: str,
         now: str,
         node: ast.AST,
@@ -391,6 +399,24 @@ class _Finder:
     ) -> None:
         line = getattr(node, "lineno", 0)
         self.changes.append((Site(where, kind, was, now, line), change))
+
+
+def _plus_one(value: ast.Constant) -> tuple[int | float, Callable[[], None]]:
+    """The number before, and the change that adds one to it."""
+    was = value.value
+    assert isinstance(was, (int, float))
+
+    def change() -> None:
+        value.value = was + 1
+
+    return was, change
+
+
+def _ceiling_division(node: ast.BinOp) -> ast.expr:
+    """`a // b` rounding up: `-(-a // b)`."""
+    left = ast.UnaryOp(ast.USub(), copy.deepcopy(node.left))
+    floored = ast.BinOp(left, ast.FloorDiv(), copy.deepcopy(node.right))
+    return ast.UnaryOp(ast.USub(), floored)
 
 
 def _set(node: ast.AST, field: str, value: object) -> None:
@@ -452,15 +478,22 @@ def compiled(source: str, index: int, filename: str) -> CodeType:
 
 
 #: What one run of the tests did with a mutant.
-CAUGHT = "caught"
-MISSED = "missed"
-HUNG = "hung"
+Verdict = Literal["caught", "missed", "hung"]
+CAUGHT: Verdict = "caught"
+MISSED: Verdict = "missed"
+HUNG: Verdict = "hung"
 
 #: What became of a mutant.
-BY_BOOK = "caught by a book test"
-BY_EXISTING = "caught only by an older test"
-TIMED_OUT = "never finished"
-SURVIVED = "survived"
+Result = Literal[
+    "caught by a book test",
+    "caught only by an older test",
+    "never finished",
+    "survived",
+]
+BY_BOOK: Result = "caught by a book test"
+BY_EXISTING: Result = "caught only by an older test"
+TIMED_OUT: Result = "never finished"
+SURVIVED: Result = "survived"
 
 
 class BrokenRun(Exception):
@@ -468,21 +501,21 @@ class BrokenRun(Exception):
     that counted it as a kill would hide every survivor."""
 
 
-def verdict(exit_code: int) -> str:
+def verdict(exit_code: int) -> Verdict:
     """What pytest's exit code says the tests did with a mutant. A failure
-    catches it, and so does an error collecting the tests, which the
+    catches it, and so does any error setting the tests up, which the
     mutant's import caused (the run checks first that they pass without
-    one)."""
+    one). Finding no tests at all is no verdict."""
     if exit_code == pytest.ExitCode.OK:
         return MISSED
-    if exit_code in (pytest.ExitCode.TESTS_FAILED, pytest.ExitCode.INTERRUPTED):
-        return CAUGHT
-    raise BrokenRun(f"pytest exited {exit_code}: the tests did not run")
+    if exit_code == pytest.ExitCode.NO_TESTS_COLLECTED:
+        raise BrokenRun(f"pytest exited {exit_code}: no tests ran")
+    return CAUGHT
 
 
 def try_mutant(
-    run: Callable[[list[str]], str], book: list[str], existing: list[str]
-) -> str:
+    run: Callable[[list[str]], Verdict], book: list[str], existing: list[str]
+) -> Result:
     """Run the book tests against a mutant, then, if they miss it, the
     older tests of its module."""
     first = run(book)
@@ -503,7 +536,7 @@ class Outcome:
 
     module: str
     site: Site
-    result: str
+    result: Result
 
     @property
     def key(self) -> str:
@@ -569,9 +602,12 @@ def _imports(tree: ast.Module, name: str) -> bool:
 
 
 def older_tests(name: str, tests: Path) -> list[Path]:
-    """The test files outside the book tests that import module `name`."""
+    """The fast test files outside the book tests that import module `name`
+    (a run leaves screen tests out)."""
     found = []
     for path in sorted(tests.glob("test_*.py")):
+        if tiers.is_screen_test_file(path):
+            continue
         if _imports(ast.parse(path.read_text(encoding="utf-8")), name):
             found.append(path)
     return found
@@ -585,7 +621,7 @@ HANG_TIMES = 4
 HANG_SECONDS = 30
 
 
-def _pytest(tests: list[str], env: dict[str, str], timeout: float) -> str:
+def _pytest(tests: list[str], env: dict[str, str], timeout: float) -> Verdict:
     command = [
         sys.executable,
         "-m",
@@ -648,13 +684,13 @@ def _module(given: str) -> _Module:
     )
 
 
-def _baseline(book: list[str], modules: list[_Module]) -> float:
+def _baseline(book: list[str], modules: list[_Module], minutes: float) -> float:
     """The tests' time with no mutant; they must pass, or no mutant's
     result would mean anything."""
     started = time.monotonic()
     older = sorted({test for module in modules for test in module.older})
     for tests in (book, older):
-        if tests and _pytest(tests, _env(), timeout=LIMIT_MINUTES * 60) != MISSED:
+        if tests and _pytest(tests, _env(), timeout=minutes * 60) != MISSED:
             raise BrokenRun(f"the tests fail with no mutant: {' '.join(tests[:3])}...")
     return time.monotonic() - started
 
@@ -677,12 +713,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("modules", nargs="+", help="rule modules, as paths")
     parser.add_argument("--minutes", type=float, default=LIMIT_MINUTES)
     args = parser.parse_args(argv)
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")
     modules = [_module(given) for given in args.modules]
     book = [BOOK_TESTS.relative_to(ROOT).as_posix()]
     deadline = time.monotonic() + args.minutes * 60
     with runner_turns.turn("mutants " + " ".join(m.package_path for m in modules)):
         started = time.monotonic()
-        alone = _baseline(book, modules)
+        alone = _baseline(book, modules, args.minutes)
         timeout = alone * HANG_TIMES + HANG_SECONDS
 
         def one(module: _Module, index: int) -> Outcome | None:
@@ -700,7 +738,11 @@ def main(argv: list[str] | None = None) -> int:
             made = list(pool.map(lambda job: one(*job), work))
         took = time.monotonic() - started
     outcomes = [o for o in made if o is not None]
-    judged = judge(outcomes, mutants_known.KNOWN, [m.package_path for m in modules])
+    tried = Counter(o.module for o in outcomes)
+    finished = [
+        m.package_path for m in modules if tried[m.package_path] == len(m.sites)
+    ]
+    judged = judge(outcomes, mutants_known.KNOWN, finished)
     _say_outcomes(outcomes, judged, took)
     if len(outcomes) < len(work):
         print(

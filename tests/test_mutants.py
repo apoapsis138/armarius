@@ -14,6 +14,8 @@ import mutants
 import mutants_known
 import pytest
 
+from ars_magica_manager.rules import rounding
+
 SAMPLE = '''
 """A rule module."""
 
@@ -101,6 +103,62 @@ def test_a_method_is_named_with_its_class():
     assert "Roll.doubled: die * 2 -> die / 2" in changes
 
 
+MORE = """
+def share(total: int, people: int, chance: float) -> int:
+    if isinstance(total, (int, float)):
+        while True:
+            return total // people + round(chance, 2)
+    return 0
+
+
+def outer(score: int) -> int:
+    if score:
+        def inner(n: int) -> int:
+            return n + 1
+        return inner(score)
+    return 0
+
+
+class Outer:
+    class Inner:
+        def m(self) -> int:
+            return 1 + 1
+"""
+
+
+def test_floor_division_rounds_up_instead():
+    assert "share: total // people -> -(-total // people)" in _changes(MORE)
+
+
+def test_a_rounding_to_places_is_left_alone():
+    assert not any("-> math." in change for change in _changes(MORE))
+
+
+def test_the_types_isinstance_accepts_are_not_an_order():
+    assert not any("(int, float) ->" in change for change in _changes(MORE))
+
+
+def test_a_flag_in_a_loops_test_is_shown_alone():
+    assert "share: True -> False" in _changes(MORE)
+
+
+def test_a_function_defined_in_a_block_is_changed_too():
+    assert "outer.inner: n + 1 -> n - 1" in _changes(MORE)
+
+
+def test_a_nested_class_is_named_with_its_outer_class():
+    assert "Outer.Inner.m: 1 + 1 -> 1 - 1" in _changes(MORE)
+
+
+def test_every_rounding_helper_turns_the_other_way():
+    helpers = {
+        name
+        for name, value in vars(rounding).items()
+        if name.startswith("round_") and callable(value)
+    }
+    assert helpers <= set(mutants.ROUNDINGS)
+
+
 def test_plain_table_rows_text_and_annotations_are_left_alone():
     touched = " ".join(_changes())
     for untouched in ("Trivial", "EASE", "(0,", "WEIGHT", "points", "| None", "9"):
@@ -175,7 +233,7 @@ def test_a_mutant_only_an_older_test_catches_says_a_book_test_is_missing():
     assert mutants.try_mutant(run, ["book"], ["older"]) == mutants.BY_EXISTING
 
 
-def test_a_mutant_that_never_finishes_counts_as_caught():
+def test_a_mutant_that_never_finishes_is_counted_apart():
     run, _ = _verdicts(mutants.HUNG, mutants.MISSED)
     assert mutants.try_mutant(run, ["book"], ["older"]) == mutants.TIMED_OUT
 
@@ -192,13 +250,14 @@ def test_pytests_exit_says_whether_the_tests_caught_it():
     assert mutants.verdict(2) == mutants.CAUGHT
 
 
-def test_a_run_that_could_not_test_stops_rather_than_counting_a_kill():
-    for broken in (3, 4, 5):
-        try:
-            mutants.verdict(broken)
-        except mutants.BrokenRun:
-            continue
-        raise AssertionError(f"exit {broken} was counted")
+def test_a_mutant_that_breaks_the_test_setup_is_caught():
+    assert mutants.verdict(pytest.ExitCode.INTERNAL_ERROR) == mutants.CAUGHT
+    assert mutants.verdict(pytest.ExitCode.USAGE_ERROR) == mutants.CAUGHT
+
+
+def test_a_run_that_found_no_tests_stops_rather_than_counting_a_kill():
+    with pytest.raises(mutants.BrokenRun):
+        mutants.verdict(pytest.ExitCode.NO_TESTS_COLLECTED)
 
 
 def _outcome(result: str, where: str = "half") -> mutants.Outcome:
@@ -242,6 +301,9 @@ def test_a_modules_older_tests_are_those_that_import_it(tmp_path: Path):
         "test_two.py": "from ars_magica_manager.rules.dice import roll\n",
         "test_three.py": "import ars_magica_manager.rules.dice as d\n",
         "test_other.py": "from ars_magica_manager.rules import dicey\n",
+        "test_gui_roll.py": (
+            "from PySide6 import QtWidgets\nfrom ars_magica_manager.rules import dice\n"
+        ),
         "rules_books/test_book.py": "from ars_magica_manager.rules import dice\n",
     }
     for name, text in files.items():
@@ -254,6 +316,21 @@ def test_a_module_path_names_its_module():
     assert mutants.module_name("ars_magica_manager/rules/dice.py") == (
         "ars_magica_manager.rules.dice"
     )
+
+
+#: How many harmless survivors each module may have: a count may fall,
+#: never rise. A family's first run adds its module's pin.
+KNOWN_PINS = {"rules/dice.py": 2, "rules/rounding.py": 2}
+
+
+def test_no_module_gains_a_harmless_survivor():
+    counts: dict[str, int] = {}
+    for key, (count, _) in mutants_known.KNOWN.items():
+        module = key.partition(":")[0]
+        counts[module] = counts.get(module, 0) + count
+    assert set(counts) <= set(KNOWN_PINS)
+    for module, count in counts.items():
+        assert count <= KNOWN_PINS[module], module
 
 
 def test_each_known_survivor_has_its_reason_and_names_a_module():
