@@ -29,7 +29,8 @@ class DialogField:
     """One row of a form.
 
     `kind`: "text" (a stripped string), "secret" (text shown as dots: a
-    passcode), "int" (a whole number), "optint" (a
+    passcode), "int" (a whole number; 0 while blank or half-typed, and
+    required on save), "optint" (a
     whole number or blank -> None), "optfloat" (a number, decimals allowed,
     or blank -> None), "select" (one of `options` as (label,
     value) pairs; blank -> None when `allow_blank`; a stored value that isn't
@@ -288,14 +289,15 @@ def parsed(spec: DialogField, raw: Any) -> Any:
 
 def lenient(spec: DialogField, raw: Any) -> Any:
     """A field's value as it stands while the user is still typing: a
-    number that doesn't parse (yet) is None, and nothing is required."""
+    whole number ("int") that doesn't parse (yet) is 0, any other number
+    None, and nothing is required."""
     parse = PARSERS.get(spec.kind)
     if parse is None:
         return raw
     try:
         return parse(spec, raw)
     except FieldError:
-        return None
+        return 0 if spec.kind == "int" else None
 
 
 def current_values(

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from support import strip_markup
 
 from ars_magica_manager import commands, form_spec
@@ -235,6 +236,30 @@ def test_an_effects_old_requisites_note_doesnt_block_an_edit():
     assert device.effects[0].requisites == "Rego (motion)"
     _values, problem = _answer(form, {"requisites": "Rego (for the motion)"})
     assert problem is not None
+
+
+def _live_while_typing(form: Any, typed: dict[str, Any]) -> str:
+    fields = form.fields()
+    raw = {f.key: f.value for f in fields} | typed
+    values = form_spec.current_values(fields, lambda f: raw[f.key])
+    return strip_markup(form.live(values))
+
+
+@pytest.mark.parametrize(
+    ("typed", "start"),
+    [
+        ({"level": "", "penetration": "10"}, "Modified level: 5 = 0 + 5 (Pen 10)"),
+        ({"level": "-", "penetration": "10"}, "Modified level: 5 = 0 + 5 (Pen 10)"),
+        ({"level": "20", "penetration": ""}, "Modified level: 20;"),
+    ],
+)
+def test_an_effects_live_line_reads_a_blank_number_as_0_while_typing(
+    typed: dict[str, Any], start: str
+) -> None:
+    effect = InstilledEffect(id="e1", name="Pilum", level=20)
+    device = _device(type=INVESTED, pawns_opened=1, effects=[effect])
+    form = _ops(_saga(device)).edit(1)
+    assert _live_while_typing(form, typed).startswith(start)
 
 
 def test_a_charged_items_effect_shows_no_vis_or_pawns():

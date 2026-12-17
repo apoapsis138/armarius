@@ -221,8 +221,22 @@ def test_result_names_the_first_problem(typed, message):
 def test_current_values_are_lenient():
     typed = {"name": "", "count": "lots"}
     values = fs.current_values(_fields(), _reader(typed))
-    assert values["name"] == "" and values["count"] is None
+    assert values["name"] == "" and values["count"] == 0
     assert "info" not in values
+
+
+@pytest.mark.parametrize("raw", ["", "-", "two"])
+def test_a_whole_number_being_typed_reads_as_0_and_an_optional_one_as_none(
+    raw: str,
+) -> None:
+    typed: dict[str, object] = {"count": raw, "age": raw, "weight": raw}
+    values = fs.current_values(_fields(), _reader(typed))
+    assert (values["count"], values["age"], values["weight"]) == (0, None, None)
+
+
+def test_save_still_refuses_a_blank_whole_number() -> None:
+    with pytest.raises(fs.FieldError, match="Count must be a whole number."):
+        fs.result(_fields(), _reader({"name": "Ash", "count": ""}))
 
 
 def test_select_keeps_a_stored_value_the_list_no_longer_offers():
