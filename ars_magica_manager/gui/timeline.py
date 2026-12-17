@@ -7,7 +7,9 @@ What each season was comes from the core (saga_overview); this draws it.
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Callable, Sequence
+from typing import NamedTuple
 
 from PySide6.QtCore import (
     QModelIndex,
@@ -22,6 +24,7 @@ from PySide6.QtGui import (
     QColor,
     QPainter,
     QPen,
+    QPixmap,
     QShowEvent,
     QStandardItem,
     QStandardItemModel,
@@ -40,10 +43,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .. import artwork
 from .. import saga_overview as ov
 from ..markup import markdown_text
 from ..models import SEASONS, Saga
 from ..models.common import Season
+from . import pictures
 from .medallions import paint_season
 from .style.pieces import data_font, own_sheet
 from .style.tokens import DATA, HINT, LABEL, VALUE, XS, M, S
@@ -52,17 +57,27 @@ from .widgets import serif, text
 
 #: The item-data role holding a cell's ov.Season.
 SEASON = Qt.ItemDataRole.UserRole + 2
-#: The palette colour of each kind of season.
-KIND_COLOURS = {
-    ov.LAB: "season-lab",
-    ov.STUDY: "season-study",
-    ov.WRITING: "season-writing",
-    ov.WORK: "season-work",
-    ov.ADVENTURE: "season-adventure",
-    ov.REST: "season-rest",
-    ov.OTHER: "season-other",
+
+
+class KindLook(NamedTuple):
+    """How a kind of season is drawn: its palette colour, and the icon
+    (an artwork concept) that tells it apart without that colour."""
+
+    colour: str
+    icon: str
+
+
+KIND_LOOKS = {
+    ov.LAB: KindLook("season-lab", "laboratory"),
+    ov.STUDY: KindLook("season-study", "library"),
+    ov.WRITING: KindLook("season-writing", "story"),
+    ov.WORK: KindLook("season-work", "silver"),
+    ov.ADVENTURE: KindLook("season-adventure", "combat"),
+    ov.REST: KindLook("season-rest", "twilight"),
+    ov.OTHER: KindLook("season-other", "more"),
 }
 CELL_WIDTH, CELL_HEIGHT = 104, 40
+MARK_SIDE, MARK_INSET = 14, 22
 SHORT: dict[Season, str] = {
     "Spring": "Sp",
     "Summer": "Su",
@@ -71,6 +86,19 @@ SHORT: dict[Season, str] = {
 }
 
 Choose = Callable[[str, str, ov.Season | None], None]
+
+
+@functools.cache
+def _mark(kind: str, ink: str) -> QPixmap:
+    return pictures.pixmap(artwork.icon(KIND_LOOKS[kind].icon), ink, MARK_SIDE, 2.0)
+
+
+def paint_mark(painter: QPainter, centre: QPointF, kind: str, ink: str) -> None:
+    """Draw `kind`'s icon in `ink`, centred on `centre`."""
+    painter.drawPixmap(
+        QPointF(centre.x() - MARK_SIDE / 2, centre.y() - MARK_SIDE / 2),
+        _mark(kind, ink),
+    )
 
 
 class SeasonDelegate(QStyledItemDelegate):
@@ -104,7 +132,7 @@ class SeasonDelegate(QStyledItemDelegate):
             painter.drawLine(cell.topLeft(), cell.bottomLeft())
         season = index.data(SEASON)
         if season is not None:
-            fill = KIND_COLOURS[season.kind]
+            fill = KIND_LOOKS[season.kind].colour
             colour = QColor(p[fill])
             pill = cell.adjusted(4, 7, -4, -7)
             if season.planned:
@@ -117,19 +145,25 @@ class SeasonDelegate(QStyledItemDelegate):
             painter.drawRoundedRect(pill, 6, 6)
             # Words on a fill take the fill's own ink; a planned season's,
             # on the bare page, the page's ink (the dashes carry its kind).
-            painter.setPen(
-                QColor(p["foreground"] if season.planned else p[f"on-{fill}"])
+            ink = p["foreground"] if season.planned else p[f"on-{fill}"]
+            paint_mark(
+                painter,
+                QPointF(pill.left() + 4 + MARK_SIDE / 2, pill.center().y()),
+                season.kind,
+                ink,
             )
+            painter.setPen(QColor(ink))
             painter.setFont(data_font(DATA))
+            words = pill.adjusted(MARK_INSET, 0, -3, 0)
             painter.drawText(
-                pill.adjusted(3, 0, -3, 0),
+                words,
                 Qt.AlignmentFlag.AlignCenter,
                 painter.fontMetrics().elidedText(
                     f"{season.label} · {season.result}"
                     if season.result
                     else season.label,
                     Qt.TextElideMode.ElideRight,
-                    round(pill.width()) - 6,
+                    round(words.width()),
                 ),
             )
         if option.state & QStyle.StateFlag.State_Selected:
@@ -139,33 +173,53 @@ class SeasonDelegate(QStyledItemDelegate):
         painter.restore()
 
 
+LEGEND_KEY_SIDE = 20
+
+
+def _legend_key(p: Palette, kind: str) -> QPixmap:
+    look = KIND_LOOKS[kind]
+    key = QPixmap(2 * LEGEND_KEY_SIDE, 2 * LEGEND_KEY_SIDE)
+    key.setDevicePixelRatio(2.0)
+    key.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(key)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(p[look.colour]))
+    painter.drawRoundedRect(QRectF(0, 0, LEGEND_KEY_SIDE, LEGEND_KEY_SIDE), 4, 4)
+    paint_mark(
+        painter,
+        QPointF(LEGEND_KEY_SIDE / 2, LEGEND_KEY_SIDE / 2),
+        kind,
+        p[f"on-{look.colour}"],
+    )
+    painter.end()
+    return key
+
+
 def legend(p: Palette) -> QWidget:
-    """A key to the colours, and how a planned season looks, four to a
-    line so it fits a narrow chapter."""
+    """A key to the kinds, each its colour and icon, and how a planned
+    season looks, four to a line so it fits a narrow chapter."""
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
     grid.setHorizontalSpacing(M)
     grid.setVerticalSpacing(XS)
-    keys: list[tuple[str, str]] = [
-        (kind, f"background:{p[KIND_COLOURS[kind]]}; border-radius:4px")
-        for kind in ov.KINDS
-    ]
-    keys.append(
-        (
-            "Planned",
-            f"border:2px dashed {p['label']}; border-radius:4px;"
-            " background:transparent",
-        )
-    )
-    for index, (words, style) in enumerate(keys):
+    for index, words in enumerate((*ov.KINDS, "Planned")):
         entry = QWidget()
         row = QHBoxLayout(entry)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(S)
         swatch = QLabel()
-        swatch.setFixedSize(14, 14)
-        swatch.setStyleSheet(own_sheet(style))
+        swatch.setFixedSize(LEGEND_KEY_SIDE, LEGEND_KEY_SIDE)
+        if words in KIND_LOOKS:
+            swatch.setPixmap(_legend_key(p, words))
+        else:
+            swatch.setStyleSheet(
+                own_sheet(
+                    f"border:2px dashed {p['label']}; border-radius:4px;"
+                    " background:transparent"
+                )
+            )
         row.addWidget(swatch)
         row.addWidget(text(words, p["label"]))
         row.addStretch(1)
