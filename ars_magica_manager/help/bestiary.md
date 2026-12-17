@@ -21,7 +21,7 @@ each marked with its page, such as "LoM p. 55":
 
 - the pets: magpie, monkey, squirrel (p. 45)
 - the hunting dogs: lymer, alaunt, greyhound, running dog, mastiff (p. 50)
-- the horses: destrier, courser or rouncey, palfrey or jennet, hackney,
+- the horses: destrier, courser, rouncey, palfrey or jennet, hackney,
   working pony (pp. 55-56)
 - the prey: partridge, hare, duck, goose, pheasant, heron, crane (p. 58)
 - the hawks (p. 59)

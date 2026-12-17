@@ -1,5 +1,5 @@
 {
-  "attribution": "Creatures from Ars Magica Fifth Edition, Definitive Edition, Chapter 13 (pp. 428-492), and Lords of Men (pp. 45, 50, 55-56, 59): stat blocks as printed, descriptions paraphrased. Based on the material for Ars Magica, ©1993–2024, licensed by Trident, Inc. d/b/a Atlas Games®, under Creative Commons Attribution-ShareAlike 4.0 International license 4.0 (\"CC-BY-SA 4.0\").",
+  "attribution": "Creatures from Ars Magica Fifth Edition, Definitive Edition, Chapter 13 (pp. 428-492), and Lords of Men (pp. 45, 50, 55-56, 58-59): stat blocks as printed, descriptions paraphrased. Other entries: Mythic Locations, Houses of Hermes: Mystery Cults, Magi of Hermes, Thrice-Told Tales, Between Sand and Sea, Lands of the Nile, The Cradle and the Crescent, Legends of Hermes and Faith & Flame, each at the page it names; where a book gives only changes or a sketch, the entry's figures are worked out and its notes say so. Based on the material for Ars Magica, ©1993–2024, licensed by Trident, Inc. d/b/a Atlas Games®, under Creative Commons Attribution-ShareAlike 4.0 International license 4.0 (\"CC-BY-SA 4.0\").",
   "entries": [
     {
       "key": "bear",
@@ -8367,7 +8367,7 @@
     },
     {
       "key": "lom_courser",
-      "name": "Horse, Warhorse (Courser or Rouncey)",
+      "name": "Horse, Warhorse (Courser)",
       "group": "Mundane Beasts",
       "book": "LoM",
       "page": 55,
@@ -8437,7 +8437,7 @@
       "powers": [],
       "vis": [],
       "appearance": "The common combat-trained warhorse, fourteen to fifteen hands.",
-      "notes": "Ferocity when ridden in battle. A courser costs 10 to 20 pounds (16 is usual); unsuited to pack, work or travel. A rouncey, a squire's utility horse, lacks Ferocity and Confidence and costs 5 to 10 pounds."
+      "notes": "Ferocity when ridden in battle. A courser costs 10 to 20 pounds (16 is usual); unsuited to pack, work or travel."
     },
     {
       "key": "lom_palfrey",
@@ -9412,7 +9412,7 @@
         ]
       ],
       "soak": 1,
-      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
       "notes": "A fish of Mythic Locations' template with the changes its kind prints. Its Accomplished Flyer is Accomplished Swimmer for a fish."
     },
     {
@@ -9678,7 +9678,7 @@
           "Dodge",
           2,
           null,
-          5,
+          7,
           null
         ]
       ],
@@ -9749,7 +9749,7 @@
         ]
       ],
       "soak": 1,
-      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "fatigue_levels": "OK, 0/0, -1/-1, -3, -5, Unconscious",
       "notes": "A fish of Mythic Locations' template with the changes its kind prints."
     },
     {
@@ -12034,7 +12034,8 @@
           "Grapple",
           "Herd Animal",
           "Sharp Ears",
-          "Tough Hide"
+          "Tough Hide",
+          "Thick Fur/Thick Scales"
         ],
         "abilities": [
           [
@@ -12094,7 +12095,7 @@
         }
       ],
       "appearance": "The Asian elephant: up to ten feet high and twenty long, weighing as much as 8,000 pounds. This block is the usual tamed cow; only bulls carry tusks worth fighting with.",
-      "notes": "Persia's ancient armies prized war elephants, and a few remain in the east, curiosities for nobles and shock troops for the Khwarazmian army. Elephants are famed foes of dragons and charge serpents without fear, but the squeal of a pig or boar terrifies them (their Fear) and they bolt unless held. They hear superbly and feel tremors through the trunk (+3 to hearing). Each Improved Characteristics gives a Size +4 beast 12 points. Its natural stomp is Init -1, Attack 0, Defense -1, Damage +3, and the trunk only grapples; one dropped from a height on a man does +15 damage. Thick Skin, which the app lacks, is left out; Tough Hide is kept.\n\nVariants. The bull: add Aggressive, Extra Natural Weapons, Imposing Appearance twice, Large Horns (tusks), Herd Leader and Ferocity (defending the herd), Presence +1 and Communication -4, Brawl (tusks) 5 and Leadership (elephants) 5; tusks Init +1, Attack +9, Defense +5, Damage +13. The war elephant: add Aggressive and Pack Animal, Brawl (stomp) 5; stomp Init -2, Attack +6, Defense +3, Damage +13. Persian ones wear the like of leather or metal scale (3 or more to Soak) and carry a howdah for up to six soldiers with javelins, polearms or bows, fighting as a Trained Group with them under the mahout.\n\nStory seeds:\nElephants of Alexander: the bones at ancient battlefields can call back war elephants' ghosts, which interest House Tremere; faerie elephants of Hind, many-tusked and swinging spiked balls, still roam the far eastern mountains and Persia's southern deserts."
+      "notes": "Persia's ancient armies prized war elephants, and a few remain in the east, curiosities for nobles and shock troops for the Khwarazmian army. Elephants are famed foes of dragons and charge serpents without fear, but the squeal of a pig or boar terrifies them (their Fear) and they bolt unless held. They hear superbly and feel tremors through the trunk (+3 to hearing). Each Improved Characteristics gives a Size +4 beast 12 points. Its natural stomp is Init -1, Attack 0, Defense -1, Damage +3, and the trunk only grapples; one dropped from a height on a man does +15 damage.\n\nVariants. The bull: add Aggressive, Extra Natural Weapons, Imposing Appearance twice, Large Horns (tusks), Herd Leader and Ferocity (defending the herd), Presence +1 and Communication -4, Brawl (tusks) 5 and Leadership (elephants) 5; tusks Init +1, Attack +9, Defense +5, Damage +13. The war elephant: add Aggressive and Pack Animal, Brawl (stomp) 5; stomp Init -2, Attack +6, Defense +3, Damage +13. Persian ones wear the like of leather or metal scale (3 or more to Soak) and carry a howdah for up to six soldiers with javelins, polearms or bows, fighting as a Trained Group with them under the mahout.\n\nStory seeds:\nElephants of Alexander: the bones at ancient battlefields can call back war elephants' ghosts, which interest House Tremere; faerie elephants of Hind, many-tusked and swinging spiked balls, still roam the far eastern mountains and Persia's southern deserts."
     },
     {
       "key": "tctc_steppe_pony",
@@ -12560,6 +12561,13 @@
           10,
           12,
           0
+        ],
+        [
+          "Grapple",
+          3,
+          4,
+          8,
+          null
         ]
       ],
       "soak": 3,
@@ -12579,7 +12587,7 @@
           0,
           3,
           -1,
-          2,
+          1,
           -8,
           0,
           1,
@@ -12730,7 +12738,8 @@
           "Proud (Minor)",
           "Fast Flyer",
           "Keen Vision",
-          "Pursuit Predator"
+          "Pursuit Predator",
+          "Extra Natural Weapons"
         ],
         "abilities": [
           [
@@ -13219,7 +13228,7 @@
       ],
       "soak": 1,
       "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
-      "notes": "Size, physical Characteristics, combat figures and Soak are printed (LoM p. 58). The mental Characteristics and Abilities are the basic ones of its type (HoH:MC pp. 39-40). Virtues, Flaws and Qualities from HoH:MC p. 41; Ferocity is when eluding predators."
+      "notes": "Size, physical Characteristics, combat figures and Soak are printed (LoM p. 58). The mental Characteristics and Abilities are worked from its type (HoH:MC pp. 39-40). Virtues, Flaws and Qualities from HoH:MC p. 41; Ferocity is when eluding predators."
     },
     {
       "key": "lom_duck",
@@ -13565,7 +13574,7 @@
       ],
       "soak": 3,
       "fatigue_levels": "OK, 0/0, -1/-1, -3, -5, Unconscious",
-      "notes": "A courser used as a general utility horse: no Ferocity or Confidence."
+      "notes": "A squire's utility horse: a courser without Ferocity or Confidence. It costs 5 to 10 pounds."
     },
     {
       "key": "bss_sheep",
@@ -13629,11 +13638,18 @@
           null,
           5,
           null
+        ],
+        [
+          "Hooves",
+          4,
+          6,
+          6,
+          -1
         ]
       ],
       "soak": 1,
       "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
-      "notes": "The goat's figures as the book changes them for a wild ewe. A wild ram is a male goat with Virile +3 and Violent +2. Domestic sheep have no Survival and Communication -4. +3 to climbing."
+      "notes": "The goat's figures as the book changes them for a wild ewe: Strength -2, Quickness +2, Size -2. A wild ram is a male goat with Virile +3 and Violent +2. Domestic sheep have no Survival and Communication -4. +3 to climbing."
     },
     {
       "key": "lotn_leopard",
@@ -13758,7 +13774,7 @@
         "characteristics": [
           -1,
           3,
-          -1,
+          1,
           -2,
           -6,
           2,
@@ -13828,7 +13844,7 @@
       ],
       "soak": -2,
       "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
-      "notes": "The burkit of the steppe: the falcon at Size -2 with Grapple and Imposing Appearance twice.",
+      "notes": "The burkit of the steppe: the falcon's figures, as the book gives them, at Size -2 with Grapple and Imposing Appearance twice (Presence +1).",
       "book": "TC&TC"
     },
     {
@@ -14095,7 +14111,7 @@
         ]
       ],
       "soak": -2,
-      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
+      "fatigue_levels": "OK, 0/0, -1/-1, -3/-3, -5, Unconscious",
       "notes": "The falcon as the book changes it for the Arab falconers' usual bird.",
       "book": "TC&TC"
     },
@@ -14185,7 +14201,7 @@
         ]
       ],
       "soak": -2,
-      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
       "notes": "The falcon as the book changes it for the small, fastest desert falcon.",
       "book": "TC&TC"
     },
@@ -14348,7 +14364,21 @@
       "soak": 2,
       "fatigue_levels": "OK, -1, -3, -5, Unconscious",
       "notes": "The adder as the book changes it for the winged snake of southern Arabia: it flies. Burning storax resin scatters them.",
-      "book": "TC&TC"
+      "book": "TC&TC",
+      "powers": [
+        {
+          "name": "Venomous Bite",
+          "might_cost": 0,
+          "init": 0,
+          "form": "",
+          "range": "",
+          "duration": "",
+          "target": "",
+          "level": null,
+          "penetration_bonus": 0,
+          "does": "If its Attack Advantage beats the victim's armor Protection (not Soak), the victim suffers adder venom (Poison Table, p. 406) whether or not a wound results; the storyguide may adjust for things like high boots."
+        }
+      ]
     },
     {
       "key": "lotn_cercopithecus",

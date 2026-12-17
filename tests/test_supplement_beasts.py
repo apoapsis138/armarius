@@ -1,8 +1,9 @@
-"""The mundane animals added from the supplements, as the books give them."""
+"""The supplements' mundane animals, as the books give them."""
 
 import pytest
 
-from ars_magica_manager import bestiary_book
+from ars_magica_manager import bestiary_book, sourcebooks
+from ars_magica_manager.models import Creature
 
 #: By catalog key: book, page, Size, Soak and Characteristics (Cun, Per, Pre,
 #: Com, Str, Sta, Dex, Qik). A kind of fish is the template (ML p. 58) with
@@ -49,24 +50,16 @@ FULL_BLOCKS = {
     "loh_shark": ("LoH", 105, 2, 6, (-3, -2, -5, -6, 4, 4, 1, -3)),
     "ff_sarda_whale": ("F&F", 66, 9, 10, (-3, -2, 2, 0, 19, 5, 2, -4)),
     "mc_badger": ("HoH:MC", 41, -3, 3, (1, 0, -2, -5, -4, 3, -1, 3)),
-    "mc_crow": ("HoH:MC", 41, -4, 0, (0, 3, -1, 2, -8, 0, 1, 7)),
+    "mc_crow": ("HoH:MC", 41, -4, 0, (0, 3, -1, 1, -8, 0, 1, 7)),
     "mc_dove": ("HoH:MC", 41, -5, 0, (-1, 2, -2, -2, -10, 0, 3, 6)),
     "mc_eagle": ("HoH:MC", 41, -2, 0, (-1, 3, -1, -2, -4, 0, 1, 5)),
     "mc_lizard": ("HoH:MC", 41, -6, 2, (-3, -2, -5, -6, -12, 2, 2, 5)),
     "mc_otter": ("HoH:MC", 41, -3, 0, (0, 0, -2, -5, -3, 0, 1, 3)),
     "mc_swan": ("HoH:MC", 41, -1, 3, (-1, 2, -2, 1, -2, 3, 2, 3)),
     "mc_weasel": ("HoH:MC", 41, -7, 0, (1, 0, -2, -5, -11, 0, 1, 7)),
-    "lom_partridge": ("LoM", 58, -5, 0, (-1, 2, -2, -2, -10, 0, 3, 6)),
-    "lom_hare": ("LoM", 58, -6, 1, (0, 1, -3, -5, -6, 1, 3, 4)),
-    "lom_duck": ("LoM", 58, -3, 0, (-1, 2, -1, -2, -6, 0, 3, 4)),
-    "lom_goose": ("LoM", 58, -2, 1, (-1, 2, -1, -2, -4, 1, 3, 3)),
-    "lom_pheasant": ("LoM", 58, -2, 0, (-1, 2, -1, -2, -4, 0, 3, 4)),
-    "lom_heron": ("LoM", 58, -2, -1, (-1, 2, -1, -2, -4, -1, 4, 4)),
-    "lom_crane": ("LoM", 58, -1, 0, (-1, 2, -1, -2, -2, 0, 3, 3)),
-    "lom_rouncey": ("LoM", 55, 2, 3, (-2, 0, 0, -4, 4, 3, 1, 0)),
     "bss_sheep": ("BS&S", 138, -2, 1, (-2, 1, -4, -5, -2, 1, 2, 2)),
     "lotn_leopard": ("LotN", 87, 1, 8, (2, 0, 0, 0, 4, 3, 2, 2)),
-    "tctc_golden_eagle": ("TC&TC", 177, -2, -2, (-1, 3, -1, -2, -6, 2, 1, 6)),
+    "tctc_golden_eagle": ("TC&TC", 177, -2, -2, (-1, 3, 1, -2, -6, 2, 1, 6)),
     "lotn_giant_eel": ("LotN", 97, 4, 3, (0, -2, -6, -6, 8, 2, 2, 0)),
     "tctc_saluqi": ("TC&TC", 104, -2, 3, (0, 1, 1, -4, -4, 3, 1, 5)),
     "tctc_saqr": ("TC&TC", 106, -3, -2, (-1, 3, -1, -2, -6, 2, 1, 6)),
@@ -98,3 +91,67 @@ def test_the_animal_is_in_the_bestiary_as_printed(key: str) -> None:
         c.dexterity,
         c.quickness,
     ) == chars
+
+
+@pytest.mark.parametrize(
+    "key, extra",
+    [
+        ("ml_salmon", 2),
+        ("ml_dolphin", 1),
+        ("tctc_saqr", 3),
+        ("tctc_shahin", 0),
+    ],
+)
+def test_the_animal_has_the_fatigue_levels_its_qualities_give(key: str, extra: int):
+    # HoH:MC p. 42: Tireless two more levels, Pursuit Predator one.
+    creature = _built(key)
+    assert creature.fatigue_levels.count("/") == extra
+
+
+@pytest.mark.parametrize(
+    "key, attack",
+    [
+        ("ml_octopus", ("Dodge", 2, None, 7, None)),
+        ("bss_sheep", ("Hooves", 4, 6, 6, -1)),
+        ("mc_badger", ("Grapple", 3, 4, 8, None)),
+    ],
+)
+def test_the_animal_attacks_as_its_changes_give(key: str, attack: tuple):
+    found = {
+        (a.name, a.init, a.attack, a.defense, a.damage) for a in _built(key).attacks
+    }
+    assert attack in found
+
+
+def test_the_flying_serpent_keeps_the_adders_venom():
+    assert [p.name for p in _built("tctc_flying_serpent").powers] == [
+        p.name for p in _built("adder").powers
+    ]
+
+
+def test_the_eagle_has_a_second_set_of_natural_weapons():
+    book = bestiary_book.by_key("mc_eagle")
+    assert book is not None
+    assert "Extra Natural Weapons" in book.entry["block"]["virtues_flaws"]
+
+
+@pytest.mark.parametrize("sourcebook", ["ML", "LotN", "TC&TC", "BS&S", "HoH:MC"])
+def test_a_books_animals_are_offered_only_while_it_is_in_play(sourcebook: str):
+    animals = {c.key for c in bestiary_book.catalog() if c.book == sourcebook}
+    with_it = {k for _l, k in bestiary_book.options(frozenset({"DE", sourcebook}))}
+    without = {k for _l, k in bestiary_book.options(frozenset({"DE"}))}
+    assert animals and animals <= with_it
+    assert not animals & without
+
+
+def test_the_source_line_names_every_book_the_bestiary_cites():
+    cited = {c.book for c in bestiary_book.catalog() if c.book}
+    for abbreviation in cited:
+        title = sourcebooks.SOURCEBOOKS[abbreviation].partition(": Mythic Africa")[0]
+        assert title in bestiary_book.SOURCE, abbreviation
+
+
+def _built(key: str) -> Creature:
+    book = bestiary_book.by_key(key)
+    assert book is not None, key
+    return bestiary_book.build(book)
