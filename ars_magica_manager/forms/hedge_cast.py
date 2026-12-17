@@ -307,9 +307,7 @@ def cast(
         zeroes = rolled.botches
         # The one dice line's words: each doubling and the botch dice.
         die_text = dice_words(rolled)
-    total = hc.casting_total(
-        rule, int(score.total), value, times=hermetic_casting.multiplier(score)
-    )
+    total = hc.casting_total(rule, score, value)
     against = "Ease Factor" if rule.against != "level" else "level"
     result = hc.outcome(rule, total, level)
     table_rolls.record(

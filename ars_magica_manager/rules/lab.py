@@ -144,9 +144,16 @@ class LabTotal(Breakdown):
     flat: float | None = None
     multipliers: list[Line] = field(default_factory=list)
 
+    @property
+    def worked(self) -> tuple[stages.Worked, ...]:
+        """The stages its total ran, which the inspector shows; with no
+        flat sum kept, the total stands for it."""
+        flat = self.flat if self.flat is not None else self.total
+        return _finished(flat, self.multipliers).worked
 
-def _halved(flat: float, multipliers: Sequence[Line]) -> int:
-    return stages.finished(flat, stages.from_lines(multipliers))
+
+def _finished(flat: float, multipliers: Sequence[Line]) -> stages.Finished:
+    return stages.finish(flat, stages.from_lines(multipliers))
 
 
 def with_lines(
@@ -168,7 +175,7 @@ def with_lines(
     plain = [line for line in total.lines if line.multiplier is None]
     return replace(
         total,
-        total=_halved(flat, multipliers),
+        total=_finished(flat, multipliers).whole,
         lines=[*plain, *extra, *multipliers],
         notes=[*(total.notes or []), *notes] or None,
         flat=flat,
@@ -399,7 +406,7 @@ def lab_total(
         )
     plain = [line for line in found.lines if line.multiplier is None]
     return LabTotal(
-        total=_halved(found.total, multipliers),
+        total=_finished(found.total, multipliers).whole,
         lines=plain + multipliers,
         notes=work.notes,
         flat=found.total,

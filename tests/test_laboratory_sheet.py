@@ -75,12 +75,13 @@ def test_a_halved_lab_total_shows_its_subtotal_then_one_line_for_the_stage():
         Line("Deficient Form", multiplier=0.5),
         Line("Holy Magic, from a Hermetic Lab Text", multiplier=0.5),
     ]
-    total = lab_rules.LabTotal(
-        total=5,
-        lines=[Line("Muto", amount=8), Line("Mentem", amount=15), *halvings],
-        flat=23,
-        multipliers=halvings,
+    plain = lab_rules.LabTotal(
+        total=23, lines=[Line("Muto", amount=8), Line("Mentem", amount=15)]
     )
+    total = lab_rules.with_lines(plain, halvings=halvings)
+    assert [(w.stage.name, w.before, w.after) for w in total.worked] == [
+        ("Halve", 23, 5)
+    ]
     assert ls.lab_total_text(total).splitlines() == [
         "[$label]Muto[/] +8",
         "[$label]Mentem[/] +15",
@@ -90,6 +91,39 @@ def test_a_halved_lab_total_shows_its_subtotal_then_one_line_for_the_stage():
         " ×¼ → 5, rounded down",
         "",
         "[b]Lab Total 5[/]",
+    ]
+
+
+def test_a_lab_total_shows_the_stages_its_total_ran():
+    # Halved, rounded down (DE p. 125), then half again, rounded up
+    # (Affinity, DE p. 69): 7 -> 3 -> 5; each step is a line of its own.
+    plain = lab_rules.LabTotal(total=7, lines=[Line("Creo", amount=7)])
+    total = lab_rules.with_lines(
+        plain,
+        halvings=[
+            Line("Deficient Form", multiplier=0.5),
+            Line("Affinity with Creo", multiplier=1.5),
+        ],
+    )
+    assert total.total == 5
+    assert ls.lab_total_text(total).splitlines()[2:6] == [
+        "[$label]Subtotal[/] 7",
+        "[$label]Halve (Deficient Form)[/] ×½ → 3, rounded down",
+        "[$label]Increase (Affinity with Creo)[/] ×1½ → 5, rounded up",
+        "",
+    ]
+
+
+def test_a_lab_total_with_multipliers_but_no_flat_sum_shows_its_stages():
+    # Its total stands for the flat sum: 7 halved, rounded down (DE p. 125).
+    total = lab_rules.LabTotal(
+        total=7,
+        lines=[Line("Creo", amount=7)],
+        multipliers=[Line("Deficient Form", multiplier=0.5)],
+    )
+    assert ls.lab_total_text(total).splitlines()[2:4] == [
+        "[$label]Subtotal[/] 7",
+        "[$label]Halve (Deficient Form)[/] ×½ → 3, rounded down",
     ]
 
 

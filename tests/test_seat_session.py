@@ -310,10 +310,13 @@ async def test_a_picture_given_up_leaves_a_newer_connection_open(
         monkeypatch.setattr(seat_session, "PICTURE_WAIT", 0.2)
         parts = RemoteClient._parts
         old = session._client
+        fresh = await _off(
+            session._loop.run, RemoteClient.connect(session.url, session.pin)
+        )
 
         async def reconnected(client: RemoteClient, head: Reply, cap: int) -> bytes:
             # As a reconnect does, while the parts are on their way.
-            session._client = await RemoteClient.connect(session.url, session.pin)
+            session._client = fresh
             await asyncio.sleep(1.0)
             return await parts(client, head, cap)
 

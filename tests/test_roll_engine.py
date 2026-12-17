@@ -4,7 +4,9 @@ kind on it."""
 
 from __future__ import annotations
 
+import ast
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import pytest
 
@@ -110,6 +112,31 @@ def test_an_effect_with_an_amount_and_a_multiplier_halves_once():
         ("Both", None, 0.5),
     ]
     assert casting.casting_total(found, 0) == 5
+
+
+#: What applies a multiplier: the roll engine only lists them, or the
+#: casting total would apply each one twice.
+FINISHERS = frozenset({"combine", "finish", "finished"})
+
+
+def finishing_calls(source: str) -> list[str]:
+    """The calls in `source` that finish a total (FINISHERS)."""
+    called = [
+        node.func.attr if isinstance(node.func, ast.Attribute) else node.func.id
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute | ast.Name)
+    ]
+    return [name for name in called if name in FINISHERS]
+
+
+def test_the_roll_engine_lists_a_multiplier_and_never_finishes_a_total():
+    source = Path(roll_engine.__file__).read_text(encoding="utf-8")
+    assert finishing_calls(source) == [], (
+        "roll_engine.run lists each multiplier as a line and leaves it to "
+        "the roll kind's stages (casting.finish, lab._finished): don't call "
+        "effects.combine or stages.finish there."
+    )
 
 
 def test_a_breakdown_becomes_a_records_terms_without_its_multipliers():

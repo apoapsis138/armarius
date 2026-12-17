@@ -164,9 +164,9 @@ def casting_roll(
 
 
 def multiplier_of(score: Breakdown) -> str:
-    """The multiplier a Casting Score carries after the die ("1/2"), or ""."""
-    factor = casting.multiplier(score)
-    return "" if factor == 1.0 else str(casting.as_fraction(factor))
+    """The stages a Casting Score carries after the die, each its own
+    factor ("1/2", "1/2 × 3/2"), or ""."""
+    return " × ".join(str(factor) for factor in casting.factors(score))
 
 
 def verdict(
@@ -698,8 +698,8 @@ def _with_steps(made: str, roll: Roll) -> str:
     steps = ""
     if roll.divisor != 1:
         steps += f" × {_part(Fraction(1, roll.divisor))}"
-    if roll.multiplier:
-        steps += f" × {_part(roll.multiplier)}"
+    for part in filter(None, roll.multiplier.split(" × ")):
+        steps += f" × {_part(part)}"
     if not steps:
         return made
     return f"({made}){steps}" if roll.die is not None else f"{made}{steps}"

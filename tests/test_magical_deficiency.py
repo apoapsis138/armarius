@@ -115,7 +115,7 @@ def test_the_roll_card_carries_the_half() -> None:
     tradition = _vitkir()
     rule = next(r for r in tradition.casting if r.kind == "rune" and not r.lab)
     score = hc.casting_score(vitki, tradition, rule, ("Fehu",), saga=saga)
-    total = hc.casting_total(rule, int(score.total), 7, times=0.5)
+    total = hc.casting_total(rule, score, 7)
     roll = hedge_cast.roll_of(
         vitki, "Fehu", score, None, total, rule, 10, hc.outcome(rule, total, 10)
     )
