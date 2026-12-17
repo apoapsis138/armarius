@@ -205,6 +205,12 @@ free licence, with its licence file beside it and a credit in
 A rule or game system is built from the books: the *Ars Magica Definitive
 Edition* first, then the supplements that extend it, with the Definitive
 Edition winning wherever they disagree, and the official errata over both.
+A supplement's rules count only while its book is in play in the saga
+(`Saga.books_in_play`): with it out of play, the Definitive Edition's rule
+applies, or none. A supplement goes further than the Definitive Edition
+only while it is in play, and only where the Definitive Edition touched the
+subject without settling it. A supplement rule's row or option carries a
+`book` field, filtered by `sourcebooks.in_play`, as `rules/options.py` does.
 Cite book and printed page in the module's `SOURCE` and the commit message.
 Every book the app draws on is released under CC BY-SA 4.0 (see
 [NOTICE.md](NOTICE.md)), so a catalog or pack may hold a book's full text;
