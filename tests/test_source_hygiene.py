@@ -1,5 +1,5 @@
-"""The repo's files stay clean of two things no reviewer should have to spot
-by eye: invisible characters, and story numbers in the code.
+"""The repo's files stay clean of three things no reviewer should have to spot
+by eye: invisible characters, story numbers in the code, and rules-claim ids.
 
 - No tracked text file holds a NUL byte, a zero-width character, a
   byte-order mark, a soft hyphen, a line or paragraph separator, or a
@@ -9,6 +9,9 @@ by eye: invisible characters, and story numbers in the code.
   pull requests, not in the code, the workflows or changelog fragments
   (CONTRIBUTING.md, "Code rules"): the code states the rule plainly. Test
   files that still carry one are listed below, and that list only shrinks.
+- No tracked text file names a rules-claim id (a family prefix and a number,
+  such as the dice family's): those labels live outside the repo, and the
+  code cites the book and printed page instead.
 """
 
 from __future__ import annotations
@@ -31,6 +34,13 @@ _INVISIBLE_CODES = (
 )  # fmt: skip
 INVISIBLE = re.compile("[" + "".join(map(chr, _INVISIBLE_CODES)) + "]")
 STORY_NUMBER = re.compile(r"\b(?:STORY|FEAT)-\d+")
+
+#: The rules families' claim-id prefixes, one per family.
+CLAIM_PREFIXES = (
+    "DICE", "BODY", "CREA", "CAST", "LABS", "LEAR", "COMB",
+    "COVN", "HEDG", "TRIB", "BEIN", "FAIT", "SOCI", "TRAV",
+)  # fmt: skip
+CLAIM_ID = re.compile(rf"\b(?:{'|'.join(CLAIM_PREFIXES)})-\d+")
 
 #: Where a story number may not go: code, workflows and changelog fragments.
 NUMBER_FREE = re.compile(r"\.py$|^\.github/.*\.ya?ml$|^changelog\.d/.*\.md$")
@@ -109,6 +119,19 @@ def test_story_numbers_stay_out_of_the_code():
     assert not clean, "now clean, take off STILL_NUMBERED:\n" + "\n".join(clean)
 
 
+def test_no_claim_ids_in_the_repo():
+    found = [
+        f"{name}:{number} {match.group()}"
+        for name, text in _tracked_text().items()
+        for number, line in enumerate(text.splitlines(), 1)
+        for match in CLAIM_ID.finditer(line)
+    ]
+    assert not found, (
+        "rules-claim ids in the repo (cite the book and page instead):\n"
+        + "\n".join(found)
+    )
+
+
 def test_the_checks_catch_what_they_look_for():
     assert INVISIBLE.search("a" + chr(0x200B) + "b")
     assert INVISIBLE.search(chr(0x202E) + "x")  # right-to-left override
@@ -121,3 +144,6 @@ def test_the_checks_catch_what_they_look_for():
     )
     assert NUMBER_FREE.search("changelog.d/a.glossa.md")
     assert not NUMBER_FREE.search("CHANGELOG.md")
+    assert CLAIM_ID.search("run again (DICE" + "-0140).")
+    assert CLAIM_ID.search("TRAV" + "-0001")
+    assert not CLAIM_ID.search("ISO-8601, UTF-8, SHA-256 and CASTING-12")
