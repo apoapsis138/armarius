@@ -7,6 +7,7 @@ from __future__ import annotations
 import dataclasses
 import itertools
 import os
+from collections.abc import Callable
 
 import pytest
 
@@ -14,7 +15,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QRect
 from PySide6.QtGui import QImage, QPainter, QStandardItem, QStandardItemModel
-from PySide6.QtWidgets import QApplication, QLabel, QStyleOptionViewItem
+from PySide6.QtWidgets import (
+    QAbstractItemDelegate,
+    QApplication,
+    QLabel,
+    QStyleOptionViewItem,
+    QWidget,
+)
 
 from ars_magica_manager import saga_overview as ov
 from ars_magica_manager.gui import pictures
@@ -24,9 +31,14 @@ from ars_magica_manager.gui.timeline import (
     CELL_WIDTH,
     KIND_LOOKS,
     SEASON,
-    SeasonDelegate,
+    Calendar,
+    SeasonTimeline,
     legend,
 )
+from ars_magica_manager.models import Saga
+
+# A drawn season view, kept alive beside the delegate that paints its pills.
+Delegate = Callable[[Palette], tuple[QWidget, QAbstractItemDelegate]]
 
 
 @pytest.fixture(scope="module")
@@ -39,13 +51,23 @@ def app() -> QApplication:
 
 def _colourless(p: Palette) -> Palette:
     colours = dict(p.colours)
-    for fill, _icon in KIND_LOOKS.values():
-        colours[fill] = p["season-other"]
-        colours[f"on-{fill}"] = p["on-season-other"]
+    for look in KIND_LOOKS.values():
+        colours[look.colour] = p["season-other"]
+        colours[look.ink] = p["on-season-other"]
     return dataclasses.replace(p, colours=colours)
 
 
-def _pill(p: Palette, season: ov.Season) -> QImage:
+def _timeline_delegate(p: Palette) -> tuple[QWidget, QAbstractItemDelegate]:
+    view = SeasonTimeline(ov.Timeline([("Spring", 1220)], 0, []), p, print)
+    return view, view.itemDelegate()
+
+
+def _calendar_delegate(p: Palette) -> tuple[QWidget, QAbstractItemDelegate]:
+    calendar = Calendar([], p, print, who="", saga=Saga(id="s", name="S"))
+    return calendar, calendar.view.itemDelegate()
+
+
+def _pill(delegate: QAbstractItemDelegate, season: ov.Season) -> QImage:
     model = QStandardItemModel(1, 1)
     item = QStandardItem()
     item.setData(season, SEASON)
@@ -55,7 +77,7 @@ def _pill(p: Palette, season: ov.Season) -> QImage:
     option = QStyleOptionViewItem()
     option.rect = QRect(0, 0, CELL_WIDTH, CELL_HEIGHT)
     painter = QPainter(image)
-    SeasonDelegate(p, -1, year_starts=()).paint(painter, option, model.index(0, 0))
+    delegate.paint(painter, option, model.index(0, 0))
     painter.end()
     return image
 
@@ -65,21 +87,27 @@ def _all_apart(images: list[QImage]) -> bool:
 
 
 @pytest.mark.parametrize("planned", [False, True], ids=["done", "planned"])
-@pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+@pytest.mark.parametrize(
+    "delegate",
+    [_timeline_delegate, _calendar_delegate],
+    ids=["timeline", "calendar"],
+)
 def test_each_kinds_pill_reads_apart_without_its_colour(
-    app: QApplication, planned: bool, dark: bool
+    app: QApplication, delegate: Delegate, planned: bool
 ) -> None:
-    p = _colourless(next(q for q in PALETTES if q.dark == dark))
-    pills = [_pill(p, ov.Season(kind, "Season", "", planned)) for kind in ov.KINDS]
-    assert _all_apart(pills)
+    for palette in PALETTES:
+        _view, drawn = delegate(_colourless(palette))
+        pills = [_pill(drawn, ov.Season(k, "Season", "", planned)) for k in ov.KINDS]
+        assert _all_apart(pills), palette.name
 
 
 def test_each_kinds_legend_key_reads_apart_without_its_colour(
     app: QApplication,
 ) -> None:
-    key = legend(_colourless(PALETTES[0]))
-    key.show()
-    swatches = [label for label in key.findChildren(QLabel) if not label.text()]
-    keys = [s.grab().toImage() for s in swatches[: len(ov.KINDS)]]
-    assert len(keys) == len(ov.KINDS)
-    assert _all_apart(keys)
+    for palette in PALETTES:
+        key = legend(_colourless(palette))
+        swatches = [label for label in key.findChildren(QLabel) if not label.text()]
+        keys = [s.grab().toImage() for s in swatches[: len(ov.KINDS)]]
+        assert len(keys) == len(ov.KINDS)
+        assert _all_apart(keys), palette.name
+        key.deleteLater()

@@ -5731,11 +5731,11 @@ the year.
 
 A record of the character's seasons. Seasons at the top is a calendar, a
 row per year, of what the character did each season and plans to do. Each
-season is a pill in its kind's colour, with the kind's icon at its left, so
-it can be read without the colour: a flask for Laboratory, an open book for
+season is a pill in its kind's colour, marked with the kind's icon, so it
+can be read without the colour: a flask for Laboratory, an open book for
 Study, a quill for Teaching & Writing, a hand with coins for Work, a sword
 for Adventure & Travel, a moon and stars for Recovery and three dots for
-Other. The key above the calendar shows each one. A
+Other. The calendar's key shows each one. A
 planned season has a dashed outline, and also says what it's expected to
 give, worked out as for the [Seasons Ahead](help:section-char-ahead).
 Clicking one shows it in the inspector. The Diary below lists the

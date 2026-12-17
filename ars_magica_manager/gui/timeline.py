@@ -7,7 +7,6 @@ What each season was comes from the core (saga_overview); this draws it.
 
 from __future__ import annotations
 
-import functools
 from collections.abc import Callable, Sequence
 from typing import NamedTuple
 
@@ -60,11 +59,16 @@ SEASON = Qt.ItemDataRole.UserRole + 2
 
 
 class KindLook(NamedTuple):
-    """How a kind of season is drawn: its palette colour, and the icon
-    (an artwork concept) that tells it apart without that colour."""
+    """How a kind of season is drawn: its palette colour, and the artwork
+    concept whose icon tells it apart without that colour."""
 
     colour: str
-    icon: str
+    concept: str
+
+    @property
+    def ink(self) -> str:
+        """The palette ink for words and the icon on this colour."""
+        return f"on-{self.colour}"
 
 
 KIND_LOOKS = {
@@ -77,7 +81,8 @@ KIND_LOOKS = {
     ov.OTHER: KindLook("season-other", "more"),
 }
 CELL_WIDTH, CELL_HEIGHT = 104, 40
-MARK_SIDE, MARK_INSET = 14, 22
+MARK_SIDE = 14
+MARK_INSET = XS + MARK_SIDE + XS
 SHORT: dict[Season, str] = {
     "Spring": "Sp",
     "Summer": "Su",
@@ -88,16 +93,12 @@ SHORT: dict[Season, str] = {
 Choose = Callable[[str, str, ov.Season | None], None]
 
 
-@functools.cache
-def _mark(kind: str, ink: str) -> QPixmap:
-    return pictures.pixmap(artwork.icon(KIND_LOOKS[kind].icon), ink, MARK_SIDE, 2.0)
-
-
 def paint_mark(painter: QPainter, centre: QPointF, kind: str, ink: str) -> None:
     """Draw `kind`'s icon in `ink`, centred on `centre`."""
+    icon = artwork.icon(KIND_LOOKS[kind].concept)
     painter.drawPixmap(
         QPointF(centre.x() - MARK_SIDE / 2, centre.y() - MARK_SIDE / 2),
-        _mark(kind, ink),
+        pictures.pixmap(icon, ink, MARK_SIDE, 2.0),
     )
 
 
@@ -132,8 +133,8 @@ class SeasonDelegate(QStyledItemDelegate):
             painter.drawLine(cell.topLeft(), cell.bottomLeft())
         season = index.data(SEASON)
         if season is not None:
-            fill = KIND_LOOKS[season.kind].colour
-            colour = QColor(p[fill])
+            look = KIND_LOOKS[season.kind]
+            colour = QColor(p[look.colour])
             pill = cell.adjusted(4, 7, -4, -7)
             if season.planned:
                 pen = QPen(colour, 2, Qt.PenStyle.DashLine)
@@ -143,12 +144,12 @@ class SeasonDelegate(QStyledItemDelegate):
                 painter.setPen(Qt.PenStyle.NoPen)
                 painter.setBrush(colour)
             painter.drawRoundedRect(pill, 6, 6)
-            # Words on a fill take the fill's own ink; a planned season's,
-            # on the bare page, the page's ink (the dashes carry its kind).
-            ink = p["foreground"] if season.planned else p[f"on-{fill}"]
+            # The icon and words on a fill take the fill's own ink; a
+            # planned season's, on the bare page, the page's ink.
+            ink = p["foreground"] if season.planned else p[look.ink]
             paint_mark(
                 painter,
-                QPointF(pill.left() + 4 + MARK_SIDE / 2, pill.center().y()),
+                QPointF(pill.left() + XS + MARK_SIDE / 2, pill.center().y()),
                 season.kind,
                 ink,
             )
@@ -190,7 +191,7 @@ def _legend_key(p: Palette, kind: str) -> QPixmap:
         painter,
         QPointF(LEGEND_KEY_SIDE / 2, LEGEND_KEY_SIDE / 2),
         kind,
-        p[f"on-{look.colour}"],
+        p[look.ink],
     )
     painter.end()
     return key
