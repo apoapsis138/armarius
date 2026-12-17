@@ -487,15 +487,6 @@ def text_markup(saga: Saga, handout: Handout) -> str:
     return blocks_markup(handout.text, names)
 
 
-def copy_markup(stationery: str, text: str, pictures: int) -> str:
-    """A shown written Handout's copy as one block of markup:
-    its text under its Stationery's name, its pictures by their place
-    alone (a copy names no file)."""
-    body = blocks_markup(text, [""] * pictures)
-    named = escape(stationery.capitalize())
-    return f"[$label]Stationery:[/] {named}\n\n{body}"
-
-
 def detail(saga: Saga, handout: Handout | None) -> str:
     """The details panel (markup) for a chosen Handout: what it is, then
     its text under its Stationery's name."""

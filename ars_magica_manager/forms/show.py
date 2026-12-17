@@ -47,6 +47,7 @@ from ..commands import (
     Form,
     Picked,
     PickerKind,
+    Read,
     Refuse,
     notes,
 )
@@ -396,35 +397,30 @@ def show_form(
     )
 
 
-def copy_form(shown: shows.Shown) -> Form:
+def copy_form(shown: shows.Shown) -> Read:
     """A Show's Handout to read: a record's sheet as its reader may read it
     now; for a picture, its name (the desktop draws the picture itself); for a
     written Handout, its Reading (laid out only through the tag parser),
-    which the desktop draws in place of the fields, its text under its
-    Stationery's name (handouts.copy_markup) kept as the field's words.
-    A copy whose pictures are still coming isn't printed until they come."""
-    reading = None
+    which the desktop draws on its Stationery. A copy whose pictures are
+    still coming isn't printed until they come."""
+    page: handout_layout.Reading | str
     if shown.picture_name:
-        words = f"A picture: {escape(shown.title)}. Open it on the desktop to see it."
+        page = f"A picture: {escape(shown.title)}. Open it on the desktop to see it."
     elif shown.written:
-        words = handouts.copy_markup(shown.stationery, shown.text, len(shown.pictures))
         # A reader's copy: a picture that can't be drawn says only that.
-        reading = handout_layout.reading(
+        page = handout_layout.reading(
             shown.title, shown.stationery, shown.text, shown.pictures
         )
         if shown.coming:
             missing = tuple(handout_layout.WAITING for _ in shown.pictures)
-            reading = replace(reading, missing=missing)
+            page = replace(page, missing=missing)
     else:
-        words = escape(shown.text)
-    return Form(
+        page = escape(shown.text)
+    return Read(
         f"Shown: {escape(shown.title)}",
-        lambda: [DialogField("_shown", "", "info", words)],
-        lambda _values: None,
-        save_label="Close",
-        help_id=HELP_ID,
-        reading=reading,
+        page,
         printed=None if shown.coming else lambda: print_handouts.document(shown),
+        help_id=HELP_ID,
     )
 
 

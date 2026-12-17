@@ -78,7 +78,7 @@ def test_a_long_virtues_inspector_opens_it_in_full_on_vellum() -> None:
     button.click()
 
     [form] = ran
-    assert isinstance(form, commands.Form)
+    assert isinstance(form, commands.Read)
     window = step_dialog(form, SCRIPTORUM, None)
     assert isinstance(window, HandoutWindow)
     assert window.handout.laid.title == "Verditius Elder Runes"

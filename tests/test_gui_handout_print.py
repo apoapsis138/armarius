@@ -28,8 +28,10 @@ from sagas import _sample_saga_with_covenant
 from ars_magica_manager import markdown_sheet, shows
 from ars_magica_manager import print_handouts as ph
 from ars_magica_manager import print_layout as pl
+from ars_magica_manager.commands import Read
 from ars_magica_manager.forms import printing
 from ars_magica_manager.forms import show as show_forms
+from ars_magica_manager.forms.handouts import preview_handout
 from ars_magica_manager.gui.chronicle_pane import ShownCopy, ShownPicture
 from ars_magica_manager.gui.forms import (
     Ask,
@@ -37,11 +39,19 @@ from ars_magica_manager.gui.forms import (
     NoticeDialog,
     delete_once_closed,
     offer_pdf,
+    reply,
     step_dialog,
 )
+from ars_magica_manager.gui.handout_page import HandoutWindow
 from ars_magica_manager.gui.handout_print import StationerySheet, print_handout
 from ars_magica_manager.gui.themes import SCRIPTORUM
-from ars_magica_manager.models import PROCLAMATION, SEALED_LETTER, VELLUM
+from ars_magica_manager.models import (
+    PROCLAMATION,
+    SEALED_LETTER,
+    VELLUM,
+    Handout,
+    Saga,
+)
 from ars_magica_manager.shows import GONE_NOTE
 
 
@@ -223,6 +233,46 @@ def test_save_as_pdf_from_an_opened_handout_asks_the_paper_then_where(
     assert told == [f"1 page saved to {target}."]
     # The paper is kept for next time; nothing else is asked.
     assert printing.saved_options().paper == pl.A4
+
+
+def test_a_handout_s_preview_is_a_read_step_and_its_save_as_pdf_writes_the_file(
+    app: QCoreApplication, tmp_path: Path
+) -> None:
+    saga = Saga(id="handout-print", name="Fengheld")
+    saga.handouts = [Handout("h1", title="A letter", text="The bridge is down.")]
+    step = preview_handout(saga, 0)
+    assert isinstance(step, Read)
+    target = tmp_path / "letter.pdf"
+    told: list[str] = []
+    window = step_dialog(step, SCRIPTORUM, None, ask=_save_with(target, pl.A4, told))
+    assert isinstance(window, HandoutWindow)
+    button = window.findChild(QPushButton, "save-pdf")
+    assert isinstance(button, QPushButton)
+
+    button.click()
+
+    assert _media_boxes(target.read_bytes()) == {(595, 842)}
+    assert told == [f"1 page saved to {target}."]
+    assert reply(step, window) == {}
+
+
+def test_a_record_s_copy_reads_as_words_with_close_and_save_as_pdf(
+    app: QCoreApplication, tmp_path: Path
+) -> None:
+    shown = shows.Shown("Hilda", "Old Hilda keeps the mill.")
+    step = show_forms.copy_form(shown)
+    target = tmp_path / "hilda.pdf"
+    told: list[str] = []
+
+    dialog = step_dialog(step, SCRIPTORUM, None, ask=_save_with(target, pl.A4, told))
+
+    assert isinstance(dialog, FieldsDialog)
+    assert dialog.save.text() == "Close"
+    button = dialog.findChild(QPushButton, "save-pdf")
+    assert isinstance(button, QPushButton)
+    button.click()
+    assert told == [f"1 page saved to {target}."]
+    assert reply(step, dialog) == {}
 
 
 def test_a_show_withdrawn_while_saving_is_not_saved(

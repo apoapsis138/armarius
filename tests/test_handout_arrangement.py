@@ -212,7 +212,7 @@ def test_the_players_list_holds_the_handouts_they_own_or_are_given(
     menu = listed.apply(diary.value)
     assert isinstance(menu, commands.Choose)
     opened = menu.apply(player_handouts.OPEN)
-    assert isinstance(opened, commands.Form) and opened.reading is not None
+    assert isinstance(opened, commands.Read) and not isinstance(opened.page, str)
 
 
 def test_the_players_list_offers_live_handouts_with_nothing_shown_yet(

@@ -17,7 +17,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from .. import entry_reading
-from ..commands import Form, Refuse
+from ..commands import Read, Refuse
 from ..handout_layout import Reading
 from ..markup import escape
 from ..section_verbs import (
@@ -88,19 +88,16 @@ def offered(record: object, section: str, index: int | None) -> bool:
     return _found(record, section, index) is not None
 
 
-def read_in_full(record: object, section: str, index: int | None) -> Form | Refuse:
+def read_in_full(record: object, section: str, index: int | None) -> Read | Refuse:
     """Read in full on the row at `index` of `section` of `record`: its
-    catalog entry on a reading page, which the desktop draws in place of
-    fields. Only a long entry is offered it; closing it changes nothing."""
+    catalog entry on a reading page. Only a long entry is offered it;
+    closing it changes nothing."""
     found = _found(record, section, index)
     if found is None:
         return Refuse(entry_reading.READ_TITLE, entry_reading.READ_REFUSED)
     reading, name = found
-    return Form(
+    return Read(
         f"{entry_reading.READ_TITLE}: {escape(name)}",
-        list,
-        lambda _values: None,
-        save_label="Close",
+        reading,
         help_id=entry_reading.READ_HELP,
-        reading=reading,
     )

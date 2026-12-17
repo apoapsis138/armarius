@@ -1,10 +1,10 @@
 """What a sheet's Add, Edit and Delete buttons do, independent of how
 they are drawn.
 
-A command is one step the user answers: a form to fill (`Form`), a list
-to choose from (`Choose`), a question to confirm (`Confirm`) or a file to
-read (`ChooseFile`); an `Act` asks nothing and runs at once. Answering
-it runs its `apply`, which changes the saga and returns the next step: a
+A command is one step the user answers: a form to fill (`Form`), a page
+to read (`Read`), a list to choose from (`Choose`), a question to confirm
+(`Confirm`) or a file to read (`ChooseFile`); an `Act` asks nothing and
+runs at once. Answering it runs its `apply`, which changes the saga and returns the next step: a
 further command (choose an Ability, then fill in its score), the notes to
 show the user, None when there is nothing more, a `Then`: the steps so
 far kept and saved, and another begun, or a `Go`: another record's page
@@ -112,14 +112,6 @@ class Form:
     #: values as they stand will look like, without saving: a written
     #: Handout on its Stationery.
     preview: Callable[[dict[str, Any]], Preview] | None = None
-    #: When set, the form only reads: the desktop draws this shown
-    #: written Handout on its Stationery in place of the fields, and
-    #: closing it answers with no values.
-    reading: Reading | None = None
-    #: When set, the desktop offers Save as PDF beside Close: this builds
-    #: the print_layout.Document to print (a Handout's copy;
-    #: print_handouts).
-    printed: Callable[[], Any] | None = None
     #: When set, closing the form without saving answers it too: this runs
     #: and what it returns is the next step, as `apply`'s would be (a
     #: question whose silence has a meaning, such as Wizard's Twilight's,
@@ -135,6 +127,30 @@ class Form:
             _picker_for_long_select(spec, picker=f"form-select:{form_id}:{spec.key}")
             for spec in self.fields()
         ]
+
+
+def _nothing(_values: dict[str, Any]) -> None:
+    return None
+
+
+@dataclass(frozen=True)
+class Read:
+    """A page to read, with nothing to fill in: `page` is a written
+    Handout or a long catalog entry laid out on its Stationery (a Reading),
+    or words (markup) for any other shown copy (a record's, or a picture's
+    name). Closing it answers with no values, or, when one of the Reading's
+    links was followed, with that record under handout_layout.FOLLOW;
+    `apply` gets the answer and returns the next step."""
+
+    title: str
+    page: Reading | str
+    apply: Callable[[dict[str, Any]], Any] = _nothing
+    #: When set, the desktop offers Save as PDF beside Close: this builds
+    #: the print_layout.Document to print (a Handout's copy;
+    #: print_handouts).
+    printed: Callable[[], Any] | None = None
+    #: The page's own help page (help/*.md), if it has one.
+    help_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -680,10 +696,10 @@ class Then:
         return replace(self, step=step, told=tuple(told))
 
 
-Command = Form | Choose | Confirm | Act | Refuse | ChooseFile
+Command = Form | Read | Choose | Confirm | Act | Refuse | ChooseFile
 
 #: The steps the desktop shows: each is answered, or the whole run cancelled.
-Question = Form | Choose | Confirm | ChooseFile
+Question = Form | Read | Choose | Confirm | ChooseFile
 
 
 @dataclass(frozen=True)
@@ -738,25 +754,25 @@ def saves(outcome: Outcome) -> bool:
 
 def steps(first: object) -> Generator[Question, object, Outcome]:
     """Run `first` and each step it leads to: yields every step that needs
-    an answer (a Form, Choose, Confirm or ChooseFile) and is sent the
-    answer (the form's values, the chosen value, True or Other, the file's
-    path) or CANCELLED (a Form with `closed` then goes on with what that
-    returns); an Act runs at once. Returns the Outcome. Drawing the steps,
-    saving and redrawing are the desktop's."""
+    an answer (a Form, Read, Choose, Confirm or ChooseFile) and is sent the
+    answer (the form's values, the page's, the chosen value, True or Other,
+    the file's path) or CANCELLED (a Form with `closed` then goes on with
+    what that returns); an Act runs at once. Returns the Outcome. Drawing
+    the steps, saving and redrawing are the desktop's."""
     step = first
     while True:
         if isinstance(step, Act):
             step = step.apply()
         elif isinstance(step, Choose) and not step.choices() and step.others is None:
             return Empty(step.title, step.empty or NOTHING_MATCHES_UNFILTERED)
-        elif isinstance(step, Form | Choose | Confirm | ChooseFile):
+        elif isinstance(step, Form | Read | Choose | Confirm | ChooseFile):
             given: Any = yield step
             if isinstance(given, Cancelled) and isinstance(step, Form) and step.closed:
                 step = step.closed()
                 continue
             if isinstance(given, Cancelled):
                 return CANCELLED
-            if isinstance(step, Form | Choose | ChooseFile):
+            if isinstance(step, Form | Read | Choose | ChooseFile):
                 step = step.apply(given)
             elif isinstance(given, Other):
                 if not 0 <= given.index < len(step.others):
@@ -858,7 +874,7 @@ def after_ending(step: object, after: Callable[[list[str]], Any]) -> Any:
         )
     if isinstance(step, Form):
         return followed(step, lambda done: after_ending(done, after))
-    if isinstance(step, Choose | ChooseFile):
+    if isinstance(step, Read | Choose | ChooseFile):
         given = step.apply
         return replace(step, apply=lambda value: after_ending(given(value), after))
     if step is None:

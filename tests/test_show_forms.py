@@ -297,10 +297,9 @@ def test_open_a_show_lists_those_the_reader_sees_and_opens_the_copy(
     assert only.label == "To Ana"
     opened = chooser.apply(only.value)
 
-    assert isinstance(opened, commands.Form)
-    [field] = opened.fields()
-    assert "Old Hilda" in str(field.value)
-    assert "KEPT-SECRET" not in str(field.value)
+    assert isinstance(opened, commands.Read)
+    assert "Old Hilda" in str(opened.page)
+    assert "KEPT-SECRET" not in str(opened.page)
 
 
 def test_withdraw_chooses_a_show_still_out_then_asks_first() -> None:

@@ -38,6 +38,7 @@ from ..commands import (
     Go,
     Picked,
     PickerKind,
+    Read,
     Refuse,
     SectionOps,
     confirm_delete,
@@ -410,11 +411,11 @@ def offers_preview(saga: Saga, row: int | None) -> bool:
     return row is not None and 0 <= row < len(handouts.shown(saga))
 
 
-def preview_handout(saga: Saga, row: int | None) -> Form | Refuse:
+def preview_handout(saga: Saga, row: int | None) -> Read | Refuse:
     """Preview, from the Handouts list: the saved Handout at `row` laid on
     its Stationery (a record or picture one as its Show opens it:
-    read_now), as a Reading the desktop draws in place of fields (the
-    window a player's Handout opens in), its pictures named.
+    read_now), as a Read the desktop draws (the window a player's Handout
+    opens in), its pictures named.
     Closing it changes nothing, and nobody else sees it; following one of
     its links opens that record (the reading's values carry FOLLOW)."""
     listed = handouts.shown(saga)
@@ -425,7 +426,7 @@ def preview_handout(saga: Saga, row: int | None) -> Form | Refuse:
     return read_now(saga, handout, title, HANDOUTS_SECTION)
 
 
-def read_now(saga: Saga, handout: Handout, title: str, help_id: str) -> Form | Refuse:
+def read_now(saga: Saga, handout: Handout, title: str, help_id: str) -> Read | Refuse:
     """`handout` as it is now: a written one on its Stationery (`reading`),
     a record or picture one as its Show opens it (forms/show.py), or why
     that can't be read."""
@@ -443,9 +444,9 @@ def read_now(saga: Saga, handout: Handout, title: str, help_id: str) -> Form | R
     return show_forms.copy_form(found)
 
 
-def reading(saga: Saga, handout: Handout, title: str, help_id: str) -> Form:
-    """`handout` as it is now, read on its Stationery: a Reading in place
-    of fields, closed with no change; following one of its links opens
+def reading(saga: Saga, handout: Handout, title: str, help_id: str) -> Read:
+    """`handout` as it is now, read on its Stationery: a Read of its
+    Reading, closed with no change; following one of its links opens
     that record. Save as PDF prints it on its Stationery, as a shown copy
     prints (print_handouts)."""
 
@@ -475,14 +476,12 @@ def reading(saga: Saga, handout: Handout, title: str, help_id: str) -> Form:
             for p, why in zip(handout.pictures, read.missing, strict=True)
         ),
     )
-    return Form(
+    return Read(
         title,
-        list,
+        read,
         follow,
-        save_label="Close",
-        help_id=help_id,
-        reading=read,
         printed=None if waiting else lambda: print_handouts.reading_document(read),
+        help_id=help_id,
     )
 
 

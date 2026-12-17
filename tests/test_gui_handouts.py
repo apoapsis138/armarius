@@ -32,7 +32,7 @@ from PySide6.QtWidgets import (
 from ars_magica_manager import handout_layout as layout
 from ars_magica_manager import handouts
 from ars_magica_manager import page_lists as pls
-from ars_magica_manager.commands import Form, Go, search_prompt
+from ars_magica_manager.commands import Form, Go, Read, search_prompt
 from ars_magica_manager.forms.handouts import GRANT, handout_form, preview_handout
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.filter_bar import FilterBar
@@ -512,7 +512,7 @@ def test_a_page_s_link_opens_its_record_from_the_list_s_preview(
     assert saga.handouts[0].links == ["covenants:c"]
 
     reading = preview_handout(saga, 0)
-    assert isinstance(reading, Form)
+    assert isinstance(reading, Read)
     window = step_dialog(reading, SCRIPTORUM, None)
     assert isinstance(window, HandoutWindow)
     (link,) = [w for w in window.findChildren(QLabel) if "<a href" in w.text()]

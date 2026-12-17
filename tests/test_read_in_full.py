@@ -4,6 +4,8 @@ read_in_full)."""
 
 from __future__ import annotations
 
+from read_steps import reading_of
+
 from ars_magica_manager import (
     catalog,
     entry_reading,
@@ -13,7 +15,7 @@ from ars_magica_manager import (
 from ars_magica_manager import handout_markup as hm
 from ars_magica_manager import sheet_text as st
 from ars_magica_manager.actions import NodeKind
-from ars_magica_manager.commands import Form, Refuse
+from ars_magica_manager.commands import Read, Refuse
 from ars_magica_manager.forms import menu as menu_forms
 from ars_magica_manager.forms import more
 from ars_magica_manager.forms import read_in_full as read_forms
@@ -78,10 +80,8 @@ def test_read_in_full_opens_the_chosen_long_virtue_on_a_reading_page() -> None:
 
     form = read_forms.read_in_full(magus, VIRTUES, 1)
 
-    assert isinstance(form, Form) and form.reading is not None
-    assert form.reading.laid.title == entry.name
-    assert form.save_label == "Close" and form.fields() == []
-    assert form.help_id == entry_reading.READ_HELP
+    assert reading_of(form).laid.title == entry.name
+    assert isinstance(form, Read) and form.help_id == entry_reading.READ_HELP
 
 
 def test_read_in_full_refuses_a_short_entry_or_no_row() -> None:
@@ -122,10 +122,8 @@ def test_more_read_in_full_opens_the_chosen_row_and_saves_nothing() -> None:
     flaw = menu_forms.command(_page(2, "section-vf-flaws"), "read_in_full")
     virtue = menu_forms.command(_page(1), "read_in_full")
 
-    assert isinstance(flaw, Form) and flaw.reading is not None
-    assert isinstance(virtue, Form) and virtue.reading is not None
-    assert flaw.reading.laid.title == "Abandoned Apprentice"
-    assert virtue.reading.laid.title == "Verditius Elder Runes"
+    assert reading_of(flaw).laid.title == "Abandoned Apprentice"
+    assert reading_of(virtue).laid.title == "Verditius Elder Runes"
     assert more.REFRESH["read_in_full"].saves is False
 
 
@@ -148,8 +146,7 @@ def test_a_familiars_long_virtue_reads_in_full_too() -> None:
 
     assert more.available("read_in_full", page)
     form = menu_forms.command(page, "read_in_full")
-    assert isinstance(form, Form) and form.reading is not None
-    assert form.reading.laid.title == "Verditius Elder Runes"
+    assert reading_of(form).laid.title == "Verditius Elder Runes"
 
 
 def test_a_player_or_a_seat_may_read_in_full() -> None:

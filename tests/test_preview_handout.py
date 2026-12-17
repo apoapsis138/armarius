@@ -10,6 +10,7 @@ import copy
 from typing import cast
 
 import pytest
+from read_steps import read_of, reading_of
 from test_shows import PICTURE, _begun
 
 from ars_magica_manager import (
@@ -22,7 +23,7 @@ from ars_magica_manager import (
     virtual_tabletop,
 )
 from ars_magica_manager.actions import ActionFacts
-from ars_magica_manager.commands import Form, Refuse
+from ars_magica_manager.commands import Read, Refuse
 from ars_magica_manager.forms import handouts as handout_forms
 from ars_magica_manager.forms import more
 from ars_magica_manager.forms.more import rules as more_rules
@@ -49,19 +50,16 @@ def _letter(saga: Saga) -> Handout:
     return letter
 
 
-def _preview(saga: Saga) -> Form:
-    form = handout_forms.preview_handout(saga, 0)
-    assert isinstance(form, Form)
-    return form
+def _preview(saga: Saga) -> Read:
+    return read_of(handout_forms.preview_handout(saga, 0))
 
 
 def test_preview_lays_the_handout_on_its_stationery_with_the_sagas_pictures() -> None:
     saga, _session, _book = _begun()
     _letter(saga)
 
-    reading = _preview(saga).reading
+    reading = reading_of(_preview(saga))
 
-    assert reading is not None
     assert reading.laid.title == "The Count's Letter"
     assert reading.laid.stationery.name == PROCLAMATION
     assert reading.pictures == (PICTURE, None)
@@ -78,9 +76,8 @@ def test_each_picture_is_named_so_a_missing_one_says_which() -> None:
     saga, _session, _book = _begun()
     letter = _letter(saga)
 
-    reading = _preview(saga).reading
+    reading = reading_of(_preview(saga))
 
-    assert reading is not None
     captions = [b.caption for b in reading.laid.blocks if b.picture]
     assert captions == [handouts.picture_name(saga, p) for p in letter.pictures]
     assert captions[1] and "shown with it" not in captions
@@ -93,9 +90,8 @@ def test_each_picture_keeps_its_place_as_a_show_numbers_it() -> None:
     letter = _letter(saga)
     letter.pictures = [HandoutPicture("nowhere", "x.png"), letter.pictures[0]]
 
-    reading = _preview(saga).reading
+    reading = reading_of(_preview(saga))
 
-    assert reading is not None
     assert reading.pictures == (None, PICTURE)
     assert [b.picture for b in reading.laid.blocks if b.picture] == [1, 2]
 
@@ -136,7 +132,6 @@ def test_previewing_writes_nothing_to_the_saga_chronicle_or_handout() -> None:
     book.refresh()
     assert len(book.entries) == entries
     assert saga == before and letter == before.handouts[0]
-    assert form.save_label == "Close"
     assert form.help_id == HANDOUTS_SECTION
 
 
@@ -145,7 +140,7 @@ def test_it_works_with_no_session_under_way() -> None:
     _letter(saga)
 
     assert chronicle.under_way(saga) is None
-    assert _preview(saga).reading is not None
+    assert reading_of(_preview(saga)).laid.blocks
 
 
 def test_preview_needs_a_handout_chosen() -> None:
@@ -160,9 +155,9 @@ def test_a_record_handout_previews_as_its_show_opens_it() -> None:
     saga, _session, _book = _begun()
     saga.handouts = [Handout("shown", "Hilda", source="characters:hilda")]
 
-    form = handout_forms.preview_handout(saga, 0)
+    form = _preview(saga)
 
-    assert isinstance(form, Form) and form.reading is None
+    assert isinstance(form.page, str)
     assert form.title.endswith("Hilda")
     assert form.printed is not None and "Old Hilda" in str(form.printed())
 
@@ -174,7 +169,7 @@ def test_a_written_handout_read_now_saves_as_a_pdf_on_its_stationery() -> None:
     letter = _letter(saga)
 
     for form in (_preview(saga), handout_forms.read_now(saga, letter, "x", "")):
-        assert isinstance(form, Form) and form.printed is not None
+        assert isinstance(form, Read) and form.printed is not None
         printed = form.printed()
         assert printed.title == "The Count's Letter"
         assert printed.stationery == PROCLAMATION
@@ -193,8 +188,7 @@ def test_a_written_handout_reads_its_pictures_where_a_show_would(
     )
     form = handout_forms.read_now(saga, letter, "x", "")
     # The PDF is printed from the Reading's pictures.
-    assert isinstance(form, Form) and form.reading is not None
-    assert tuple(form.reading.pictures) == (PICTURE, PICTURE)
+    assert tuple(reading_of(form).pictures) == (PICTURE, PICTURE)
 
 
 def test_a_record_or_picture_handout_is_never_edited() -> None:

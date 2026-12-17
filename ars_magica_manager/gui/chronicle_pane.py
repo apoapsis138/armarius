@@ -74,6 +74,7 @@ from ..forms import action_card, free_roll, roll_request, scene_verbs
 from ..forms import message as message_forms
 from ..forms import now_playing as now_verbs
 from ..forms import show as show_forms
+from ..handout_layout import Reading
 from ..markup import escape
 from ..models import Saga, Session
 from ..picture_files import PictureSource
@@ -2128,21 +2129,21 @@ class ChroniclePane(FoldingPane):
             else:
                 self.run(Refuse(show_forms.TITLE, escape(found)))
             return
-        form = show_forms.copy_form(found)
+        read = show_forms.copy_form(found)
         if found.picture_name:
             window: ShownPicture | ShownCopy | HandoutWindow = ShownPicture(
                 found, self.p, self
             )
-        elif form.reading is not None:
+        elif isinstance(read.page, Reading):
             # A written Handout: on its Stationery, as its Preview draws it.
-            window = handout_copy.copy_window(form.reading, self.p, self)
+            window = handout_copy.copy_window(read.page, self.p, self)
         else:
             window = ShownCopy(found, self.p, self)
-        if form.printed is not None:
+        if read.printed is not None:
             offer_pdf(
                 window,
                 window.buttons_row,
-                form.printed,
+                read.printed,
                 self.p,
                 # Withdrawn meanwhile (_close_withdrawn): nothing is saved.
                 still=lambda: self.open_shows.get(number) is window,

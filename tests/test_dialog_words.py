@@ -19,6 +19,7 @@ from ars_magica_manager.commands import (
     Confirm,
     Form,
     PickerKind,
+    Read,
     Refuse,
 )
 from ars_magica_manager.markup import a_or_an, add_title, cant_add_title
@@ -171,6 +172,11 @@ def test_the_word_reaches_every_form_the_add_leads_to():
 def test_a_form_reached_through_a_step_done_at_once_takes_the_verb():
     done_first = Act(lambda: _form("Save"))
     assert section_verbs.worded(done_first, "Add").apply().save_label == "Add"
+
+
+def test_a_form_reached_through_a_page_read_takes_the_verb():
+    read = Read("A letter", "words", lambda _values: _form("Save"))
+    assert section_verbs.worded(read, "Add").apply({}).save_label == "Add"
 
 
 def test_an_action_keeps_its_own_verb():
