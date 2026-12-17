@@ -101,6 +101,8 @@ marked as such.
 
 This list is **Planning**, at the top of the laboratory's
 **Seasons** chapter, above the calendar of its seasons and the Diary.
+The calendar marks each season with its kind's icon as well as its colour,
+as a character's [Diary](help:tab-diary) does.
 
 **You type:** nothing here directly.
 

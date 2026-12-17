@@ -877,7 +877,9 @@ shows the chosen person's plan in full, then each season ahead. **Open**
 opens the chosen person's page, and so does double-clicking them. People
 marked departed in Inhabitants are left out.
 The Seasons chapter also draws a timeline of everyone's seasons below the
-lists. Click a season on it to read it in the inspector.
+lists. Each season shows its kind by colour and by icon, as the timeline's
+key shows and as a character's [Diary](help:tab-diary) calendar does. Click
+a season on it to read it in the inspector.
 
 **You type:** each magus's and companion's plan for the season, and each
 grog's yearly update.
