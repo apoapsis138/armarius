@@ -29,7 +29,8 @@ class DialogField:
     """One row of a form.
 
     `kind`: "text" (a stripped string), "secret" (text shown as dots: a
-    passcode), "int" (a whole number), "optint" (a
+    passcode), "int" (a whole number; 0 while blank or half-typed, and
+    required on save), "optint" (a
     whole number or blank -> None), "optfloat" (a number, decimals allowed,
     or blank -> None), "select" (one of `options` as (label,
     value) pairs; blank -> None when `allow_blank`; a stored value that isn't
@@ -286,9 +287,33 @@ def parsed(spec: DialogField, raw: Any) -> Any:
     return value
 
 
+def _int_as_typed(spec: DialogField, raw: str) -> int | None:
+    try:
+        return parse_int(spec, raw)
+    except FieldError:
+        return 0
+
+
+def _grid_as_typed(spec: DialogField, raw: dict[str, str]) -> dict[str, int]:
+    box = replace(spec, kind="int")
+    return {key: _int_as_typed(box, raw[key] or "0") or 0 for _, key in spec.options}
+
+
+#: How the whole-number kinds read while being typed: a box that doesn't
+#: parse (yet) is 0, so a live line or fill can add it up.
+_AS_TYPED: dict[str, Callable[[DialogField, Any], Any]] = {
+    "grid": _grid_as_typed,
+    "int": _int_as_typed,
+}
+
+
 def lenient(spec: DialogField, raw: Any) -> Any:
     """A field's value as it stands while the user is still typing: a
-    number that doesn't parse (yet) is None, and nothing is required."""
+    whole number ("int", or a grid's box) that doesn't parse (yet) is 0,
+    any other number None, and nothing is required."""
+    as_typed = _AS_TYPED.get(spec.kind)
+    if as_typed is not None:
+        return as_typed(spec, raw)
     parse = PARSERS.get(spec.kind)
     if parse is None:
         return raw

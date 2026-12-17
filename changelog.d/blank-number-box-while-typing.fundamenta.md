@@ -1,0 +1,1 @@
+**Clearing a number box now leaves a form's running total working.** Before, emptying a whole-number box, such as an instilled effect's Effect level or Penetration, made the form's live line throw an error on every keystroke until the box held a number again. Now a blank box counts as 0 while typing, and Save still asks for a number.
