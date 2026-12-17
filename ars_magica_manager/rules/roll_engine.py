@@ -10,10 +10,10 @@ and gestures) stay that roll kind's argument.
 A roll kind is its sources, each a plain function from the context and
 the inputs to the lines it adds, in the order the Breakdown lists them;
 then the Virtues, Flaws and Conditions that change the whole roll
-(effects.collect), combined as ADR 0002 orders them (effects.combine:
-flat amounts added, a multiplier listed and left to the roll kind's own
-whole-sum step, such as a Deficiency halving the Casting Total after the
-die). Its botch dice are sources of their own, each a count of dice.
+(effects.collect): flat amounts added, a multiplier listed and left to
+the total's stages (rules.stages), such as a Deficiency halving the
+Casting Total after the die. Its botch dice are sources of their own, each
+a count of dice.
 
 A Breakdown becomes a Chronicle record's (label, number) terms with
 to_terms when the record is written, so saved records keep their shape.
@@ -123,23 +123,29 @@ class BotchKind[I]:
 
 def run[I, C](kind: RollKind[I, C], context: C, inputs: I) -> Breakdown:
     """The roll's Breakdown: its sources' lines in order, then its effects'
-    flat amounts combined onto their sum (effects.combine), then each
-    multiplier listed for the roll kind's own whole-sum step."""
+    flat amounts, totalled; then each multiplier listed, never applied: it
+    is a step of the total's Halve or Increase stage (rules.stages), which
+    the roll kind runs once its own whole-sum terms, such as the die, are
+    in."""
     if kind.season:
         if not isinstance(context, RollContext):
             raise TypeError(f"{kind.name} is a season's work and needs a RollContext")
         context = cast(C, replace(context, season=True))
     lines = [line for source in kind.sources for line in source(context, inputs)]
     found = list(kind.effects(context, inputs)) if kind.effects is not None else []
-    base = sum(line.amount or 0 for line in lines)
-    combined = effects.combine(base, [e for e in found if e.amount is not None])
+    amounts = [
+        Line(e.name, amount=e.amount, source=e.kind)
+        for e in found
+        if e.amount is not None
+    ]
     multipliers = [
         Line(e.name, multiplier=e.modifier.multiplier, source=e.kind)
         for e in found
         if e.modifier.multiplier is not None
     ]
+    terms = lines + amounts
     return Breakdown(
-        total=combined.total, lines=lines + combined.lines[1:] + multipliers
+        total=sum(line.amount or 0 for line in terms), lines=terms + multipliers
     )
 
 

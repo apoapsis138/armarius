@@ -47,7 +47,7 @@ from ..models import Book, Character, Saga, SeasonPlan
 from ..models.common import VirtueFlawTier
 from ..models.traits import is_hubris
 from . import hybrid_magic as hybrid
-from . import work_virtues
+from . import stages, work_virtues
 from .breakdown import Line
 from .rounding import round_down, round_up
 from .scores import effective_ability, limit_ability
@@ -275,10 +275,10 @@ def halving_lines(
 
 
 def halved(total: int, lines: list[Line]) -> int:
-    for line in lines:
-        if line.multiplier is not None:
-            total = round_down(total * line.multiplier)
-    return total
+    """`total` through the halvings `lines` hold, multiplied and rounded
+    down once (rules.stages)."""
+    found, _ = stages.finish(total, stages.from_lines(lines))
+    return round_down(found)
 
 
 def remembers(magus: Character, text: Book) -> bool:

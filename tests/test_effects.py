@@ -18,6 +18,7 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.rules import effects, scores
 from ars_magica_manager.rules.lab_stats import lab_characteristic_total
+from ars_magica_manager.rules.rounding import round_down
 
 
 def _entry(id_: str, type_: str, *modifiers: Modifier, **kw) -> VirtueFlawDef:
@@ -109,6 +110,21 @@ def test_several_multipliers_multiply_and_rounding_is_applied_last():
     found = effects.collect([source], "vis_extraction")
     assert effects.combine(7, found).total == 7
     assert effects.combine(3, found[1:], rounding=int).total == 1
+
+
+def test_a_rounded_total_halves_then_increases_each_rounded_once():
+    # The stages' order (rules.stages): halved, rounded down (DE p. 125),
+    # then increased by half, rounded up (DE p. 69): 2 -> 1 -> 2, where
+    # one rounding of 2 x 3/4 would give 1.
+    half = _entry("half", "Flaw", Modifier("vis_extraction", multiplier=0.5))
+    more = _entry("more", "Virtue", Modifier("vis_extraction", multiplier=1.5))
+    source = effects.EffectSource(
+        "character",
+        [VirtueFlawInstance(vf_id="more"), VirtueFlawInstance(vf_id="half")],
+        {"half": half, "more": more, **CATALOG},
+    )
+    found = effects.collect([source], "vis_extraction")
+    assert effects.combine(2, found, rounding=round_down).total == 2
 
 
 def test_lab_catalog_effects_are_modifiers():

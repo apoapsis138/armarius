@@ -82,6 +82,7 @@ from . import (
     realms,
     roll_engine,
     scores,
+    stages,
 )
 from . import hybrid_magic as hybrid
 from .breakdown import Breakdown, Line
@@ -556,12 +557,9 @@ def fatigue_levels(
 
 
 def casting_total(score: Breakdown, die: int) -> int:
-    """A Casting Total: the score plus the die, then any multiplier the
-    score carries (Deficient Art halves it), rounded down."""
-    total: float = score.total + die
-    for line in score.lines:
-        if line.multiplier is not None:
-            total *= line.multiplier
+    """A Casting Total: the score plus the die, then the stages the score
+    carries (a Deficient Art halves it), each rounded once (rules.stages)."""
+    total, _ = stages.finish(score.total + die, stages.from_lines(score.lines))
     return round_down(total)
 
 
@@ -800,24 +798,25 @@ def non_fatiguing_level(magus: Character, score: Breakdown) -> int | None:
     mode = spontaneous_mode(magus)
     if mode in (DIFFICULT, NO_SPONTANEOUS):
         return None
-    total: float = score.total
-    for line in score.lines:
-        if line.multiplier is not None:
-            total *= line.multiplier
-    return round_down(total / (2 if mode == DIEDNE else 5))
+    by = 2 if mode == DIEDNE else 5
+    return _spontaneous(score.total, score, stages.divide(f"Divided by {by}", by))
 
 
 def spontaneous_total(score: Breakdown, die: int | None = None) -> int:
     """A Spontaneous Casting Total from the spontaneous Casting Score
     (casting_score(..., spontaneous=True)): its total / 5 without a die
     (no Fatigue), (total + stress die) / 2 with one (a Fatigue level), with
-    any multiplier the score carries (a Deficiency halves it), rounded down
-    once."""
-    total: float = score.total + (die or 0)
-    for line in score.lines:
-        if line.multiplier is not None:
-            total *= line.multiplier
-    return round_down(total / (5 if die is None else 2))
+    the stages the score carries after (a Deficiency halves it), each
+    rounded down once (DE p. 214; rules.stages)."""
+    by = 5 if die is None else 2
+    return _spontaneous(
+        score.total + (die or 0), score, stages.divide(f"Divided by {by}", by)
+    )
+
+
+def _spontaneous(subtotal: float, score: Breakdown, divided: stages.Stage) -> int:
+    total, _ = stages.finish(subtotal, [divided, *stages.from_lines(score.lines)])
+    return round_down(total)
 
 
 def can_ceremonial(magus: Character) -> bool:
