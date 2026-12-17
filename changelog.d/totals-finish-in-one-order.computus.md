@@ -1,0 +1,1 @@
+**Every total finishes in the same order:** divided, added to, halved, increased, then capped, each step rounded once. A divided hedge total rounded up, then halved, now rounds down after the halving (Ice harvesting at 7 with a Deficiency: 1, not 2). An effect with both an amount and a multiplier is no longer halved twice.

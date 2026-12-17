@@ -60,7 +60,7 @@ from .lab_stats import (
 from .magical_focus import focus_line, has_focus
 from .realms import covenant_effective_aura
 from .roll_engine import RollContext
-from .rounding import round_down, round_up
+from .rounding import round_up
 from .scores import ability_score, art_score, limit_ability, limit_art
 
 __all__ = ["ability_score", "art_score"]  # scores', named here for their old readers
@@ -146,8 +146,7 @@ class LabTotal(Breakdown):
 
 
 def _halved(flat: float, multipliers: Sequence[Line]) -> int:
-    total, _ = stages.finish(flat, stages.from_lines(multipliers))
-    return round_down(total)
+    return stages.finished(flat, stages.from_lines(multipliers))
 
 
 def with_lines(

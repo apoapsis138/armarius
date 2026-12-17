@@ -559,8 +559,7 @@ def fatigue_levels(
 def casting_total(score: Breakdown, die: int) -> int:
     """A Casting Total: the score plus the die, then the stages the score
     carries (a Deficient Art halves it), each rounded once (rules.stages)."""
-    total, _ = stages.finish(score.total + die, stages.from_lines(score.lines))
-    return round_down(total)
+    return stages.finished(score.total + die, stages.from_lines(score.lines))
 
 
 def multiplier(score: Breakdown) -> float:
@@ -799,7 +798,7 @@ def non_fatiguing_level(magus: Character, score: Breakdown) -> int | None:
     if mode in (DIFFICULT, NO_SPONTANEOUS):
         return None
     by = 2 if mode == DIEDNE else 5
-    return _spontaneous(score.total, score, stages.divide(f"Divided by {by}", by))
+    return _divided(score.total, score, by)
 
 
 def spontaneous_total(score: Breakdown, die: int | None = None) -> int:
@@ -809,14 +808,12 @@ def spontaneous_total(score: Breakdown, die: int | None = None) -> int:
     the stages the score carries after (a Deficiency halves it), each
     rounded down once (DE p. 214; rules.stages)."""
     by = 5 if die is None else 2
-    return _spontaneous(
-        score.total + (die or 0), score, stages.divide(f"Divided by {by}", by)
-    )
+    return _divided(score.total + (die or 0), score, by)
 
 
-def _spontaneous(subtotal: float, score: Breakdown, divided: stages.Stage) -> int:
-    total, _ = stages.finish(subtotal, [divided, *stages.from_lines(score.lines)])
-    return round_down(total)
+def _divided(subtotal: float, score: Breakdown, by: int) -> int:
+    divide = stages.divide(f"Divided by {by}", by)
+    return stages.finished(subtotal, [divide, *stages.from_lines(score.lines)])
 
 
 def can_ceremonial(magus: Character) -> bool:

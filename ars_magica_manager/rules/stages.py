@@ -15,15 +15,17 @@ A total uses only the stages it needs. Each stage rounds once, as its
 rule says; where a rule doesn't say, down (DE p. 6). A rule that gives its
 own order passes it to finish().
 
-Pattern: a Pipeline of plain stages, each a name, its steps (breakdown
-Lines) and its rounding; a roll kind (roll_engine, Strategy) carries the
-halvings and increases its effects found, as multiplier lines."""
+Pattern: a fixed-order Pipeline, which in Python is one function, finish(),
+running plain Stage values in ORDER; stages of one name merge into one. The
+Breakdown's multiplier lines carry the halvings and increases a total's
+effects found, and from_lines() turns them into stages."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
+from typing import Literal, get_args
 
 from .breakdown import Line
 from .rounding import round_down, round_up
@@ -35,22 +37,18 @@ SOURCE = (
 
 type Rounding = Callable[[Fraction], int]
 
-DIVIDE = "Divide"
-ADD = "Add"
-HALVE = "Halve"
-INCREASE = "Increase"
-CAP = "Cap"
-
-#: The order every total's stages run in, unless its rule gives another.
-ORDER = (DIVIDE, ADD, HALVE, INCREASE, CAP)
+#: The stages, in the order every total runs them unless its rule gives another.
+StageName = Literal["Divide", "Add", "Halve", "Increase", "Cap"]
+ORDER: tuple[StageName, ...] = get_args(StageName)
+DIVIDE, ADD, HALVE, INCREASE, CAP = ORDER
 
 
 @dataclass(frozen=True)
 class Stage:
-    """One stage of a total: its name (one of ORDER), its steps and how it
-    rounds (None: it leaves the number as it is)."""
+    """One stage of a total: its name, its steps and how it rounds (None:
+    it leaves the number as it is)."""
 
-    name: str
+    name: StageName
     steps: tuple[Line, ...]
     rounding: Rounding | None = None
 
@@ -108,8 +106,14 @@ def from_lines(lines: Iterable[Line]) -> list[Stage]:
     return found
 
 
+def finished(subtotal: float, stages: Iterable[Stage]) -> int:
+    """The total once its stages have run on `subtotal`, rounded down."""
+    total, _ = finish(subtotal, stages)
+    return round_down(total)
+
+
 def finish(
-    subtotal: float, stages: Iterable[Stage], order: Sequence[str] = ORDER
+    subtotal: float, stages: Iterable[Stage], order: Sequence[StageName] = ORDER
 ) -> tuple[float, tuple[Worked, ...]]:
     """The total once its stages have run on `subtotal`, in `order`, and
     each stage as it ran. Stages of the same name run as one, rounded
@@ -132,8 +136,10 @@ def finish(
     return total, tuple(worked)
 
 
-def _merged(stages: Iterable[Stage], order: Sequence[str]) -> dict[str, Stage]:
-    merged: dict[str, Stage] = {}
+def _merged(
+    stages: Iterable[Stage], order: Sequence[StageName]
+) -> dict[StageName, Stage]:
+    merged: dict[StageName, Stage] = {}
     for stage in stages:
         if stage.name not in order:
             raise ValueError(f"{stage.name} is not a stage of this total")

@@ -49,7 +49,7 @@ from ..models.traits import is_hubris
 from . import hybrid_magic as hybrid
 from . import stages, work_virtues
 from .breakdown import Line
-from .rounding import round_down, round_up
+from .rounding import round_up
 from .scores import effective_ability, limit_ability
 
 SOURCE = "Ars Magica Definitive Edition, Chapter Four: Virtues and Flaws, pp. 59-154"
@@ -277,8 +277,7 @@ def halving_lines(
 def halved(total: int, lines: list[Line]) -> int:
     """`total` through the halvings `lines` hold, multiplied and rounded
     down once (rules.stages)."""
-    found, _ = stages.finish(total, stages.from_lines(lines))
-    return round_down(found)
+    return stages.finished(total, stages.from_lines(lines))
 
 
 def remembers(magus: Character, text: Book) -> bool:

@@ -87,6 +87,8 @@ class _Entry:
 
 
 def test_an_effect_with_an_amount_and_a_multiplier_halves_once():
+    # A halving applies to the total once (DE p. 125), however many lines
+    # carry the effect that halves it.
     both = effects.Effect(
         "character",
         _Entry(),

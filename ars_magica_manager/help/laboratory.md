@@ -206,7 +206,9 @@ Every total finishes in the same order after its sum: divide (a
 Spontaneous spell's Casting Score by five, or by two with a die, DE p.
 214), add what applies to the whole total, halve, increase (an Affinity's
 "increased by one half, rounded up", DE p. 69), then any cap. A total
-shows only the steps it uses.
+shows only the steps it uses. The books give each step's rule but no one
+order for all of them, so the app reads this order as the one every total
+follows, each step rounded once.
 
 ### Base Lab Total
 <!-- help: section-lab-totals-base -->

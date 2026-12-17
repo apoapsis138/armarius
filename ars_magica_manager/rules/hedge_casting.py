@@ -664,19 +664,19 @@ def casting_total(
     rule: CastingRule, casting_score: int, die: int = 0, *, times: float = 1.0
 ) -> int:
     """(Casting Score + die) / divisor, rounded down unless the rule rounds
-    up, then halved by any multiplier the score carries, rounded down
-    (rules.stages); a lab rule adds no die."""
+    up, then the multiplier the score carries as its own stage (below 1
+    halves, rounded down; above 1 increases, rounded up: rules.stages); a
+    lab rule adds no die."""
     if rule.lab or rule.die == "none":
         die = 0
     rounding = round_up if rule.rounds_up else round_down
-    total, _ = stages.finish(
+    return stages.finished(
         casting_score + die,
         [
             stages.divide(f"Divided by {rule.divisor}", rule.divisor, rounding),
             *stages.from_lines([Line("Score's multiplier", multiplier=times)]),
         ],
     )
-    return round_down(total)
 
 
 @dataclass(frozen=True)

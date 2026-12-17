@@ -16,6 +16,14 @@ def test_ice_harvesting_rounds_up():
     assert hedge_casting.casting_total(rule, 7) == 3
 
 
+def test_a_halved_ice_harvesting_divides_rounding_up_then_halves_down():
+    # Divided by 3 and rounded up (Against the Dark p. 130), then halved by
+    # a Magical Deficiency and rounded down (DE pp. 6, 125): 7 -> 3 -> 1.
+    storm = catalog.load_tradition_catalog_by_id()["trad_storm_wizards"]
+    rule = next(r for r in storm.casting if r.name == "Ice harvesting")
+    assert hedge_casting.casting_total(rule, 7, times=0.5) == 1
+
+
 def test_a_rhine_rank_stands_for_hermetic_magus():
     # Guardians of the Forests p. 20.
     magus = Character(

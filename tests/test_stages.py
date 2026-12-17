@@ -65,9 +65,10 @@ def test_what_applies_to_the_casting_total_is_added_after_the_divide():
 
 def test_a_halving_then_an_increase_round_down_then_up():
     # Halved and rounded down (DE p. 125), then increased by one half,
-    # rounded up (Affinity, DE p. 69): 7 -> 3 -> 5, not 7 x 3/4 -> 5.25.
+    # rounded up (Affinity, DE p. 69): 6 -> 3 -> 5. Rounded once it would
+    # be 6 x 3/4 -> 4; increased first, 6 -> 9 -> 4.
     total, _ = stages.finish(
-        7,
+        6,
         [
             stages.increase(Line("Affinity with Creo", multiplier=1.5)),
             stages.halve(Line("Deficient Technique", multiplier=0.5)),
@@ -91,6 +92,12 @@ def test_a_rule_that_gives_its_own_order_runs_in_it():
     total, worked = stages.finish(5, both, order=(stages.INCREASE, stages.HALVE))
     assert total == 4
     assert [w.stage.name for w in worked] == [stages.INCREASE, stages.HALVE]
+
+
+def test_finished_rounds_the_total_down():
+    # A total that isn't whole after its stages rounds down (DE p. 6).
+    assert stages.finished(9.5, [stages.cap("Ceiling", 20)]) == 9
+    assert stages.finished(9.5, []) == 9
 
 
 def test_a_stage_its_order_leaves_out_is_refused():

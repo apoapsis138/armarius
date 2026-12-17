@@ -241,15 +241,7 @@ _ROUNDED: dict[stages.Rounding | None, str] = {
     round_up: ", rounded up",
 }
 
-_VULGAR = {
-    Fraction(1, 2): "½",
-    Fraction(1, 3): "⅓",
-    Fraction(2, 3): "⅔",
-    Fraction(1, 4): "¼",
-    Fraction(3, 4): "¾",
-    Fraction(1, 5): "⅕",
-    Fraction(1, 8): "⅛",
-}
+_VULGAR = {Fraction(1, 2): "½", Fraction(1, 4): "¼"}
 
 
 def _stage_text(step: stages.Worked) -> str:
