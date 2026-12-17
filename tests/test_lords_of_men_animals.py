@@ -1,6 +1,6 @@
 """Lords of Men's animals in the Bestiary: its pets (p. 45), hunting dogs
-(p. 50), horses (pp. 55-56) and hawks (p. 59, the other hawks as the book's
-changes to its gyrfalcon), offered only while the book is in play."""
+(p. 50), horses (pp. 55-56), prey (p. 58) and hawks (p. 59, the other hawks as
+the book's changes to its gyrfalcon), offered only while the book is in play."""
 
 from ars_magica_manager import bestiary_book, sourcebooks
 from ars_magica_manager.forms import creature as creature_forms
@@ -30,6 +30,14 @@ ANIMALS = {
     "lom_merlin": (59, -5, -2, (-1, 3, -1, -2, -10, -2, 1, 8)),
     "lom_lanner": (59, -4, -2, (-1, 3, -1, -2, -8, -2, 1, 7)),
     "lom_sparrowhawk": (59, -4, -3, (-1, 3, -1, -2, -6, -3, 1, 6)),
+    "lom_rouncey": (55, 2, 3, (-2, 0, 0, -4, 4, 3, 1, 0)),
+    "lom_partridge": (58, -5, 0, (-1, 2, -2, -2, -10, 0, 3, 6)),
+    "lom_hare": (58, -6, 1, (0, 1, -3, -5, -6, 1, 3, 4)),
+    "lom_duck": (58, -3, 0, (-1, 2, -1, -2, -6, 0, 3, 4)),
+    "lom_goose": (58, -2, 1, (-1, 2, -1, -2, -4, 1, 3, 3)),
+    "lom_pheasant": (58, -2, 0, (-1, 2, -1, -2, -4, 0, 3, 4)),
+    "lom_heron": (58, -2, -1, (-1, 2, -1, -2, -4, -1, 4, 4)),
+    "lom_crane": (58, -1, 0, (-1, 2, -1, -2, -2, 0, 3, 3)),
 }
 
 
@@ -86,7 +94,8 @@ def test_the_animals_are_offered_only_while_lords_of_men_is_in_play():
     core = [key for _label, key in bestiary_book.options(frozenset({"DE"}))]
     assert set(ANIMALS) <= set(every)
     assert not set(ANIMALS) & set(core)
-    assert len(core) == len(every) - len(ANIMALS)
+    lords = [key for _label, key in bestiary_book.options(frozenset({"DE", "LoM"}))]
+    assert set(lords) == set(core) | set(ANIMALS)
     labels = {key: label for label, key in bestiary_book.options()}
     assert labels["lom_destrier"] == (
         "Mundane Beasts: Horse, Noble Warhorse (Destrier) (mundane, LoM p. 55)"

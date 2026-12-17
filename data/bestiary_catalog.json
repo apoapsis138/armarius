@@ -9146,6 +9146,5490 @@
       "vis": [],
       "appearance": "The commonest hawk of Mythic Europe, often caught wild.",
       "notes": "No Fast Flyer (talons Init -3). Notoriously hard to raise: Aging rolls at -3, and an Aging roll every winter from its first year. Six untrained birds cost a pound. Otherwise as the gyrfalcon (LoM p. 59)."
+    },
+    {
+      "key": "ml_fish",
+      "name": "Fish",
+      "group": "Mundane Beasts",
+      "book": "ML",
+      "page": 58,
+      "size": -4,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -3,
+          -2,
+          -5,
+          -6,
+          -8,
+          3,
+          0,
+          4
+        ],
+        "virtues_flaws": [
+          "Aquatic",
+          "Slippery",
+          "Defensive Fighter",
+          "Pack Animal"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "food"
+          ],
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "sea"
+          ],
+          [
+            "Swim",
+            5,
+            "sea"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Dodge",
+          2,
+          null,
+          5,
+          null
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "A fish of Mythic Locations' template with the changes its kind prints. About a foot long."
+    },
+    {
+      "key": "ml_crab",
+      "name": "Crab",
+      "group": "Mundane Beasts",
+      "book": "ML",
+      "page": 58,
+      "size": -5,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -2,
+          -2,
+          -5,
+          -6,
+          -7,
+          3,
+          0,
+          5
+        ],
+        "virtues_flaws": [
+          "Aquatic",
+          "Slippery",
+          "Defensive Fighter",
+          "Pack Animal",
+          "Improved Characteristics",
+          "Improved Characteristics",
+          "Aggressive",
+          "Large Claws",
+          "Shell"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "food"
+          ],
+          [
+            "Brawl",
+            5,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "sea"
+          ],
+          [
+            "Swim",
+            5,
+            "sea"
+          ]
+        ],
+        "traits": {
+          "Grumpy": 3
+        }
+      },
+      "attacks": [
+        [
+          "Pincers",
+          5,
+          9,
+          11,
+          -4
+        ]
+      ],
+      "soak": 5,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "A fish of Mythic Locations' template with the changes its kind prints. Soak includes the Shell. It prints its pincers as Large Horns (Claws)."
+    },
+    {
+      "key": "ml_dogfish",
+      "name": "Dogfish",
+      "group": "Mundane Beasts",
+      "book": "ML",
+      "page": 58,
+      "size": -3,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -2,
+          -2,
+          -5,
+          -6,
+          -6,
+          3,
+          0,
+          3
+        ],
+        "virtues_flaws": [
+          "Aquatic",
+          "Slippery",
+          "Defensive Fighter",
+          "Pack Animal",
+          "Aggressive"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "food"
+          ],
+          [
+            "Brawl",
+            5,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "sea"
+          ],
+          [
+            "Swim",
+            5,
+            "sea"
+          ]
+        ],
+        "traits": {
+          "Loyal": 3
+        }
+      },
+      "attacks": [
+        [
+          "Teeth",
+          1,
+          9,
+          6,
+          -5
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "A fish of Mythic Locations' template with the changes its kind prints."
+    },
+    {
+      "key": "ml_dolphin",
+      "name": "Dolphin",
+      "group": "Mundane Beasts",
+      "book": "ML",
+      "page": 58,
+      "size": 0,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          0,
+          -2,
+          -5,
+          -6,
+          0,
+          3,
+          0,
+          0
+        ],
+        "virtues_flaws": [
+          "Aquatic",
+          "Slippery",
+          "Defensive Fighter",
+          "Pack Animal",
+          "Accomplished Flyer",
+          "Crafty",
+          "Good Jumper",
+          "Pursuit Predator"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "food"
+          ],
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "sea"
+          ],
+          [
+            "Swim",
+            5,
+            "sea"
+          ],
+          [
+            "Hunt",
+            4,
+            "prey"
+          ]
+        ],
+        "traits": {
+          "Cheerful": 3
+        }
+      },
+      "attacks": [
+        [
+          "Bludgeon",
+          0,
+          5,
+          3,
+          2
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "A fish of Mythic Locations' template with the changes its kind prints. Its Accomplished Flyer is Accomplished Swimmer for a fish."
+    },
+    {
+      "key": "ml_eel",
+      "name": "Eel",
+      "group": "Mundane Beasts",
+      "book": "ML",
+      "page": 58,
+      "size": -5,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -3,
+          -2,
+          -5,
+          -6,
+          -10,
+          3,
+          0,
+          5
+        ],
+        "virtues_flaws": [
+          "Aquatic",
+          "Slippery",
+          "Defensive Fighter",
+          "Pack Animal",
+          "Fast Flyer",
+          "Grapple",
+          "Slippery"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "food"
+          ],
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "sea"
+          ],
+          [
+            "Swim",
+            5,
+            "sea"
+          ]
+        ],
+        "traits": {
+          "Sly": 3
+        }
+      },
+      "attacks": [
+        [
+          "Dodge",
+          3,
+          null,
+          6,
+          null
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "A fish of Mythic Locations' template with the changes its kind prints. Its Fast Flyer is Fast Swimmer for a fish."
+    },
+    {
+      "key": "ml_grey_mullet",
+      "name": "Grey Mullet",
+      "group": "Mundane Beasts",
+      "book": "ML",
+      "page": 58,
+      "size": -4,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -3,
+          -2,
+          -5,
+          -6,
+          -8,
+          3,
+          0,
+          6
+        ],
+        "virtues_flaws": [
+          "Aquatic",
+          "Slippery",
+          "Defensive Fighter",
+          "Pack Animal",
+          "Improved Characteristics",
+          "Improved Characteristics",
+          "Accomplished Flyer"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "food"
+          ],
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "sea"
+          ],
+          [
+            "Swim",
+            5,
+            "sea"
+          ]
+        ],
+        "traits": {
+          "Depressed": 3
+        }
+      },
+      "attacks": [
+        [
+          "Dodge",
+          4,
+          null,
+          7,
+          null
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "A fish of Mythic Locations' template with the changes its kind prints. Its Accomplished Flyer is Accomplished Swimmer for a fish."
+    },
+    {
+      "key": "ml_mackerel",
+      "name": "Mackerel",
+      "group": "Mundane Beasts",
+      "book": "ML",
+      "page": 58,
+      "size": -4,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -3,
+          -2,
+          -5,
+          -6,
+          -8,
+          3,
+          0,
+          4
+        ],
+        "virtues_flaws": [
+          "Aquatic",
+          "Slippery",
+          "Defensive Fighter",
+          "Pack Animal",
+          "Fast Flyer"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "food"
+          ],
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "sea"
+          ],
+          [
+            "Swim",
+            5,
+            "sea"
+          ]
+        ],
+        "traits": {
+          "Jumpy": 3
+        }
+      },
+      "attacks": [
+        [
+          "Dodge",
+          2,
+          null,
+          5,
+          null
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "A fish of Mythic Locations' template with the changes its kind prints. Its Fast Flyer is Fast Swimmer for a fish."
+    },
+    {
+      "key": "ml_octopus",
+      "name": "Octopus",
+      "group": "Mundane Beasts",
+      "book": "ML",
+      "page": 58,
+      "size": -4,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -3,
+          -2,
+          -5,
+          -6,
+          -8,
+          3,
+          0,
+          4
+        ],
+        "virtues_flaws": [
+          "Aquatic",
+          "Slippery",
+          "Defensive Fighter",
+          "Pack Animal",
+          [
+            "Puissant {ability}",
+            {
+              "ability": "Brawl"
+            }
+          ],
+          "Grapple",
+          "Slippery"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "food"
+          ],
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "sea"
+          ],
+          [
+            "Swim",
+            5,
+            "sea"
+          ]
+        ],
+        "traits": {
+          "Tenacious": 3
+        }
+      },
+      "attacks": [
+        [
+          "Dodge",
+          2,
+          null,
+          5,
+          null
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "A fish of Mythic Locations' template with the changes its kind prints."
+    },
+    {
+      "key": "ml_salmon",
+      "name": "Salmon",
+      "group": "Mundane Beasts",
+      "book": "ML",
+      "page": 58,
+      "size": -2,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -3,
+          -2,
+          -5,
+          -6,
+          -4,
+          3,
+          0,
+          2
+        ],
+        "virtues_flaws": [
+          "Aquatic",
+          "Slippery",
+          "Defensive Fighter",
+          "Pack Animal",
+          "Good Jumper",
+          "Tireless"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "food"
+          ],
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "sea"
+          ],
+          [
+            "Swim",
+            5,
+            "sea"
+          ]
+        ],
+        "traits": {
+          "Wise": 3
+        }
+      },
+      "attacks": [
+        [
+          "Dodge",
+          0,
+          null,
+          3,
+          null
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "A fish of Mythic Locations' template with the changes its kind prints."
+    },
+    {
+      "key": "ml_sole",
+      "name": "Sole",
+      "group": "Mundane Beasts",
+      "book": "ML",
+      "page": 58,
+      "size": -4,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -3,
+          -2,
+          -5,
+          -6,
+          -8,
+          3,
+          0,
+          4
+        ],
+        "virtues_flaws": [
+          "Aquatic",
+          "Slippery",
+          "Defensive Fighter",
+          "Pack Animal",
+          "Camouflage"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "food"
+          ],
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "sea"
+          ],
+          [
+            "Swim",
+            5,
+            "sea"
+          ]
+        ],
+        "traits": {
+          "Timid": 3
+        }
+      },
+      "attacks": [
+        [
+          "Dodge",
+          2,
+          null,
+          5,
+          null
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "A fish of Mythic Locations' template with the changes its kind prints."
+    },
+    {
+      "key": "ml_grey_seal",
+      "name": "Grey Seal",
+      "group": "Mundane Beasts",
+      "book": "ML",
+      "page": 59,
+      "size": 1,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          0,
+          0,
+          -2,
+          -5,
+          2,
+          3,
+          1,
+          1
+        ],
+        "virtues_flaws": [
+          "Improved Characteristics",
+          "Long-Winded",
+          [
+            "Puissant {ability}",
+            {
+              "ability": "Swim"
+            }
+          ],
+          "Carefree",
+          "Amphibious",
+          "Pursuit Predator",
+          "Tireless",
+          "Tough Hide"
+        ],
+        "abilities": [
+          [
+            "Brawl",
+            3,
+            "bite"
+          ],
+          [
+            "Athletics",
+            3,
+            "acrobatic turns"
+          ],
+          [
+            "Awareness",
+            3,
+            "fish"
+          ],
+          [
+            "Hunt",
+            4,
+            "fish"
+          ],
+          [
+            "Swim",
+            4,
+            "pursuit"
+          ],
+          [
+            "Survival",
+            3,
+            "at sea"
+          ]
+        ],
+        "traits": {
+          "Seal": 3,
+          "Playful": 3,
+          "Brave": 0
+        }
+      },
+      "attacks": [
+        [
+          "Teeth",
+          1,
+          8,
+          6,
+          3
+        ]
+      ],
+      "soak": 5,
+      "fatigue_levels": "OK, 0/0, -1/-1, -3/-3, -5, Unconscious",
+      "appearance": "Grey with darker spots and a cream belly. Cows are under six feet long; bulls are darker and can pass seven.",
+      "notes": "A cow seal. For a bull add Large: Size +2, Strength and Damage +2, Quickness, Initiative and Defense -1. It holds its breath twice as long as usual."
+    },
+    {
+      "key": "moh_asp",
+      "name": "Asp (Egyptian Cobra)",
+      "group": "Mundane Beasts",
+      "book": "MoH",
+      "page": 10,
+      "size": -3,
+      "cunning": true,
+      "confidence": [
+        1,
+        3
+      ],
+      "block": {
+        "characteristics": [
+          -1,
+          -2,
+          -6,
+          -6,
+          -6,
+          2,
+          2,
+          2
+        ],
+        "virtues_flaws": [
+          "Ferocity",
+          "Lightning Reflexes",
+          "Infamous",
+          "Ambush Predator",
+          "Loathsome Appearance",
+          "Venomous"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "prey"
+          ],
+          [
+            "Brawl",
+            2,
+            "fangs"
+          ],
+          [
+            "Hunt",
+            4,
+            "rodents"
+          ],
+          [
+            "Stealth",
+            4,
+            "stalking prey"
+          ],
+          [
+            "Survival",
+            3,
+            "local environment"
+          ]
+        ],
+        "reputations": {
+          "Venomous (much of Arabia)": 5,
+          "Venomous (literati of Europe)": 3
+        }
+      },
+      "attacks": [
+        [
+          "Bite",
+          2,
+          8,
+          6,
+          -5
+        ]
+      ],
+      "soak": 2,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "powers": [
+        {
+          "name": "Venomous Bite",
+          "does": "Compare the bite's Attack Advantage with the victim's armor Protection, not Soak. If it is higher the victim suffers asp venom, wounded or not."
+        }
+      ],
+      "appearance": "A snake of up to three paces and twenty pounds that raises a hand-wide hood when threatened.",
+      "notes": "Ferocity: self-defense. Errata p. 69."
+    },
+    {
+      "key": "moh_bat",
+      "name": "Bat",
+      "group": "Mundane Beasts",
+      "book": "MoH",
+      "page": 10,
+      "size": -9,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -1,
+          3,
+          0,
+          -2,
+          -18,
+          0,
+          2,
+          11
+        ],
+        "virtues_flaws": [
+          "Nocturnal",
+          "Accomplished Flyer",
+          "Sharp Ears"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            5,
+            "flying"
+          ],
+          [
+            "Awareness",
+            4,
+            "food"
+          ],
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ]
+        ],
+        "reputations": {
+          "Servant of evil (much of Europe)": 1
+        }
+      },
+      "attacks": [
+        [
+          "Bite",
+          11,
+          7,
+          14,
+          -17
+        ]
+      ],
+      "soak": 0,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "powers": [
+        {
+          "name": "Eyes of the Bat",
+          "does": "It sees as a magus under the spell Eyes of the Bat does, in complete darkness too."
+        }
+      ],
+      "appearance": "A leathery flying rodent.",
+      "notes": "Any wound Incapacitates it."
+    },
+    {
+      "key": "ttt_spider_swarm",
+      "name": "Spider Swarm",
+      "group": "Mundane Beasts",
+      "book": "TTT",
+      "page": 120,
+      "size": 1,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -1,
+          -2,
+          -5,
+          -6,
+          2,
+          0,
+          2,
+          4
+        ],
+        "virtues_flaws": [
+          "Lightning Reflexes",
+          "Infamous",
+          "Skilled Climber",
+          "Venomous"
+        ],
+        "abilities": [
+          [
+            "Area Lore",
+            4,
+            "ambushes"
+          ],
+          [
+            "Athletics",
+            5,
+            "running"
+          ],
+          [
+            "Awareness",
+            2,
+            "prey"
+          ],
+          [
+            "Brawl",
+            4,
+            "bite"
+          ],
+          [
+            "Hunt",
+            4,
+            "insects"
+          ],
+          [
+            "Stealth",
+            4,
+            "stalking prey"
+          ],
+          [
+            "Survival",
+            3,
+            "caves"
+          ]
+        ],
+        "traits": {
+          "Spider": 5
+        },
+        "reputations": {
+          "Deadly (Local)": 4
+        }
+      },
+      "attacks": [
+        [
+          "Bite",
+          8,
+          9,
+          3,
+          3
+        ]
+      ],
+      "soak": 0,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "appearance": "A silent, scuttling mass of glossy bodies and spindly legs.",
+      "notes": "Swarms ignore defenders and may attack as many targets as their Size each round. Venom: compare the Attack Advantage with Protection, not Soak; one Stamina roll a round, the wound a step worse for every 2 points of Size above +1, the Ease Factor +1 for each round of combat. A swarm not destroyed outright returns after rounds equal to its highest Wound penalty. Two, five or ten swarms combine for +1, +2 or +3 Size, each point adding 2 Strength and taking 1 Quickness."
+    },
+    {
+      "key": "bss_camel",
+      "name": "Camel (Dromedary)",
+      "group": "Mundane Beasts",
+      "book": "BS&S",
+      "page": 136,
+      "size": 2,
+      "cunning": true,
+      "confidence": [
+        0,
+        0
+      ],
+      "how_many": "Herds",
+      "block": {
+        "characteristics": [
+          -2,
+          0,
+          -4,
+          -5,
+          1,
+          3,
+          0,
+          -2
+        ],
+        "virtues_flaws": [
+          "Herd Animal",
+          "Smell Water",
+          "Survive Without Water"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            4,
+            "running"
+          ],
+          [
+            "Awareness",
+            3,
+            "predators"
+          ],
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ]
+        ],
+        "reputations": {
+          "Cranky (much of Africa)": 1
+        }
+      },
+      "attacks": [
+        [
+          "Kick",
+          0,
+          4,
+          2,
+          2
+        ]
+      ],
+      "soak": 3,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "appearance": "A single-humped Arabian camel.",
+      "notes": "The common riding dromedary (Jamal), first given under Alexander of Jerbiton in Magi of Hermes pp. 10-11. Camels smell drinkable water up to two miles off by its air-after-rain scent, go up to two weeks without it and can walk through mild sandstorms unharmed. Splayed feet carry them faster over sand than horses and tire them less.\n\nRiding camel, the mehari of the lower classes' races: add Fast Runner (+3 to running) and Improved Characteristics, Quickness +0. War camel: add Aggressive, Pack Animal and Ferocity (when ridden in battle), Brawl (hooves) 5; kick Init +0, Attack +8, Defense +5, Damage +2; it can train to attack in a Trained Group with its rider. Bactrian camel: Hardy, Long-Winded and Feral Scent, fully given in The Cradle and the Crescent p. 170.\n\nThe block's wound ranges stop at Incapacitated 22+."
+    },
+    {
+      "key": "bss_painted_dog",
+      "name": "Painted Dog",
+      "group": "Mundane Beasts",
+      "book": "BS&S",
+      "page": 137,
+      "size": -1,
+      "cunning": true,
+      "confidence": [
+        0,
+        0
+      ],
+      "how_many": "Packs of one sex, up to 30",
+      "block": {
+        "characteristics": [
+          0,
+          0,
+          -2,
+          -4,
+          -3,
+          2,
+          3,
+          2
+        ],
+        "virtues_flaws": [
+          "Improved Characteristics",
+          "Improved Characteristics",
+          [
+            "Puissant {ability}",
+            {
+              "ability": "Brawl"
+            }
+          ],
+          "Sharp Ears",
+          "Infamous",
+          "Pack Mentality",
+          "Crushing Jaws",
+          "Fast Runner",
+          "Pack Animal",
+          "Pack/Herd Leader",
+          "Pursuit Predator",
+          "Tireless"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            5,
+            "distance running"
+          ],
+          [
+            "Awareness",
+            3,
+            "smell"
+          ],
+          [
+            "Brawl",
+            3,
+            "teeth"
+          ],
+          [
+            "Hunt",
+            4,
+            "pursuit"
+          ],
+          [
+            "Survival",
+            3,
+            "desert"
+          ]
+        ],
+        "traits": {
+          "Brave": 3,
+          "Social": 3
+        },
+        "reputations": {
+          "Bloodthirsty (local)": 4
+        }
+      },
+      "attacks": [
+        [
+          "Dodge",
+          2,
+          null,
+          7,
+          null
+        ],
+        [
+          "Bite",
+          2,
+          12,
+          9,
+          1
+        ]
+      ],
+      "soak": 2,
+      "fatigue_levels": "OK, 0/0, -1/-1, -3/-3, -5, Unconscious",
+      "appearance": "A large, lean canine with long legs and oversized round ears standing up like a wolf's. Its short mottled fur of red, black, brown, white and yellow looks painted. Its cry is more a bird's chirp than a bark.",
+      "notes": "The kalb, far more social than the small northern jackal. Packs often range near the Tuareg's desert strongholds, preying on their goats, sheep and camels, and run down gazelles and other antelope on the plains. Its habit of disembowelling prey earns its name as a killer.\n\nIts Strength is misprinted; -3 is what its bite's Damage +1 requires (teeth +1, Crushing Jaws +3). Natural weapon: teeth Init 0, Atk +3, Def +1, Dam +1. Puissant Brawl +2 is in the block. All get +3 to running and can pursue prey long and far.\n\nBjornaer heartbeast: choleric with a melancholic aspect."
+    },
+    {
+      "key": "bss_fox",
+      "name": "Fox",
+      "group": "Mundane Beasts",
+      "book": "BS&S",
+      "page": 138,
+      "size": -4,
+      "cunning": true,
+      "confidence": [
+        0,
+        0
+      ],
+      "block": {
+        "characteristics": [
+          1,
+          0,
+          -2,
+          -5,
+          -6,
+          -1,
+          2,
+          6
+        ],
+        "virtues_flaws": [
+          "Perfect Balance",
+          "Nocturnal",
+          "Ambush Predator",
+          "Crafty",
+          "Good Jumper",
+          "Hardy",
+          "Sharp Ears"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            4,
+            "running"
+          ],
+          [
+            "Awareness",
+            3,
+            "food"
+          ],
+          [
+            "Brawl",
+            3,
+            "bite"
+          ],
+          [
+            "Hunt",
+            4,
+            "prey"
+          ],
+          [
+            "Stealth",
+            4,
+            "stalking prey"
+          ],
+          [
+            "Survival",
+            4,
+            "desert"
+          ]
+        ],
+        "traits": {
+          "Sly": 3
+        },
+        "reputations": {
+          "Wily (local)": 3
+        }
+      },
+      "attacks": [
+        [
+          "Dodge",
+          6,
+          null,
+          8,
+          null
+        ],
+        [
+          "Bite",
+          6,
+          9,
+          10,
+          -5
+        ]
+      ],
+      "soak": -1,
+      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
+      "appearance": "Much smaller and slighter than a wolf, long in the body with a narrow head and short limbs; sandy fur and very large ears.",
+      "notes": "The tha'lab, smaller in Africa than in Europe and no less sly. Arabic stories like those of Reynard call the fox Abu Hassan or Abu Suleiman. All foxes get +3 to jumping. Natural weapon: teeth Init 0, Atk +3, Def +1, Dam +1.\n\nThe tiny fanak (fennec, Size -5, about 3 pounds) lives all over Mythic Africa and the Middle East. A larger, redder sand fox (Size -3) lives only in 'Uman: wounds adjust, combat is the same.\n\nCleverer foxes: Crafty x2 (Cun +3) and Guile 3 (animals). Vafer the Magical Fox and Felix the Lucky Fox are in Tales of Mythic Europe p. 14 and Magi of Hermes p. 123, a Fox of Virtue in Realms of Power: Magic p. 67. Faerie and Infernal foxes are known too.\n\nBjornaer heartbeast: choleric with a sanguine aspect."
+    },
+    {
+      "key": "bss_goat",
+      "name": "Goat",
+      "group": "Mundane Beasts",
+      "book": "BS&S",
+      "page": 138,
+      "size": -1,
+      "cunning": true,
+      "how_many": "Herds",
+      "block": {
+        "characteristics": [
+          -1,
+          1,
+          -4,
+          -5,
+          0,
+          1,
+          2,
+          1
+        ],
+        "virtues_flaws": [
+          "Long-Winded",
+          "Perfect Balance",
+          "Lecherous (Minor)",
+          "Aggressive",
+          "Extra Natural Weapons",
+          "Hardy",
+          "Herd Animal",
+          "Keen Eyesight",
+          "Skilled Climber"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            4,
+            "running"
+          ],
+          [
+            "Awareness",
+            3,
+            "predators"
+          ],
+          [
+            "Brawl",
+            5,
+            "horns"
+          ],
+          [
+            "Survival",
+            5,
+            "hills"
+          ]
+        ],
+        "traits": {
+          "Lustful": 1
+        },
+        "reputations": {
+          "Lecherous (local)": 2
+        }
+      },
+      "attacks": [
+        [
+          "Horns",
+          2,
+          11,
+          6,
+          2
+        ],
+        [
+          "Hooves",
+          3,
+          9,
+          8,
+          1
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
+      "appearance": "A small wild she-goat ('anaza) such as an Arabian tahr, with short knobbly horns; males of many breeds carry larger ones.",
+      "notes": "The ma'ez. Valued for meat, milk and hairy hides, and moved between coast and mountain pasture through the year, above all in Provence and the Maghreb. Christian tales show the Devil as a black goat over a coven, folklore turns hedge magicians into goats, and moralists call them lechers for the rut.\n\nThe book's first Ability has lost its name; Athletics is entered, as every other beast's first is. Natural weapons: horns Init +1, Atk +3, Def -1, Dam +2; hooves Init +2, Atk +2, Def +2, Dam +1. All goats and sheep get +3 to climbing.\n\nMale goat (hircus): can be larger (Size 0, Strength +2, Quickness 0), Lustful +3, Ferocity (romantic rival). Larger breeds to Size +1, the mouflon, the Levant's ibex, Morocco's Barbary sheep: large horns Init +2, Atk +3, Def +2, Dam +3.\n\nSheep, wild ewe (ovis): Peaceful +3, Obedient +3, no Aggressive or Extra Natural Weapons, Cunning -1 lower, Brawl (dodge) 2, usually Size -2 (Strength 2 lower, Quickness +2), not all horned. Wild ram (aries): as a male goat with Virile +3, Violent +2. Domestic goats and sheep have no Survival and Communication -4.\n\nBjornaer heartbeast: wild goat melancholic; wild sheep melancholic with a choleric aspect."
+    },
+    {
+      "key": "bss_hyena",
+      "name": "Hyena",
+      "group": "Mundane Beasts",
+      "book": "BS&S",
+      "page": 139,
+      "size": -1,
+      "cunning": true,
+      "confidence": [
+        0,
+        0
+      ],
+      "block": {
+        "characteristics": [
+          1,
+          2,
+          -4,
+          -1,
+          -1,
+          2,
+          1,
+          2
+        ],
+        "virtues_flaws": [
+          "Improved Characteristics",
+          "Keen Vision",
+          [
+            "Puissant {ability}",
+            {
+              "ability": "Guile"
+            }
+          ],
+          "Social Handicap",
+          "Nocturnal",
+          "Crafty",
+          "Crushing Jaws",
+          "Keen Eyesight",
+          "Large Teeth",
+          "Mimicry",
+          "Pursuit Predator",
+          "Thick Fur/Thick Scales"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            3,
+            "running"
+          ],
+          [
+            "Awareness",
+            3,
+            "food"
+          ],
+          [
+            "Brawl",
+            3,
+            "bite"
+          ],
+          [
+            "Guile",
+            1,
+            "feign dead"
+          ],
+          [
+            "Hunt",
+            4,
+            "tracking"
+          ],
+          [
+            "Survival",
+            3,
+            "desert"
+          ]
+        ],
+        "traits": {
+          "Cowardly": 3,
+          "Sly": 2
+        },
+        "reputations": {
+          "Treacherous": 2
+        }
+      },
+      "attacks": [
+        [
+          "Bite",
+          2,
+          9,
+          7,
+          5
+        ],
+        [
+          "Dodge",
+          2,
+          null,
+          5,
+          null
+        ]
+      ],
+      "soak": 3,
+      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
+      "appearance": "The commoner striped hyena: a massive torso on short hind legs, so the back slopes down, and a large short-muzzled head on a long, thick, stiff neck.",
+      "notes": "The dhubba, found through the Levant, North Africa, Iraq, Persia and beyond. Striped hyenas tame and train like dogs, even joining a pack if raised with hounds; the Egyptians used them to hunt desert game. Greater African ones (Size +1) are ridden by jinn or witches, and ghuls often take the shape.\n\nIts Social Handicap is an unpleasant odor. Natural weapon: bite Init 0, Atk +4, Def +1, Dam +3 (+6 with Crushing Jaws, p. 139)."
+    },
+    {
+      "key": "bss_jackal",
+      "name": "Jackal",
+      "group": "Mundane Beasts",
+      "book": "BS&S",
+      "page": 140,
+      "size": -2,
+      "cunning": true,
+      "confidence": [
+        0,
+        0
+      ],
+      "block": {
+        "characteristics": [
+          0,
+          0,
+          -2,
+          -4,
+          -3,
+          2,
+          3,
+          3
+        ],
+        "virtues_flaws": [
+          "Improved Characteristics",
+          "Improved Characteristics",
+          "Long-Winded",
+          "Sharp Ears",
+          "Fast Runner",
+          "Keen Sense of Smell",
+          "Pursuit Predator",
+          "Tireless"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            5,
+            "distance running"
+          ],
+          [
+            "Awareness",
+            3,
+            "smell"
+          ],
+          [
+            "Brawl",
+            3,
+            "teeth"
+          ],
+          [
+            "Hunt",
+            4,
+            "track by smell"
+          ],
+          [
+            "Survival",
+            3,
+            "desert"
+          ]
+        ],
+        "traits": {
+          "Friendly": 3
+        },
+        "reputations": {
+          "Scavenger (local)": 4
+        }
+      },
+      "attacks": [
+        [
+          "Dodge",
+          3,
+          null,
+          6,
+          null
+        ],
+        [
+          "Bite",
+          3,
+          10,
+          8,
+          -2
+        ]
+      ],
+      "soak": 2,
+      "fatigue_levels": "OK, 0/0, -1/-1, -3/-3, -5, Unconscious",
+      "appearance": "Smaller and shorter-legged than a wolf, slight, long in the body and short in the tail; mostly reddish-yellow, some marked black or grey.",
+      "notes": "The wawi or ibn 'awa, no pack animal: it hunts alone or in mated pairs or scavenges at the edge of settlements. Friendlier to man than the wolf, it can be tamed and trained as a guard, not for hunting. Black jackals are signs of Anubis, and a favoured shape of Faerie and Infernal jinn, especially ghuls, for their habit of lurking near graves.\n\nAll get +3 to running and can pursue prey long and far. Natural weapon: teeth Init 0, Atk +3, Def +1, Dam +1."
+    },
+    {
+      "key": "bss_waral",
+      "name": "Waral (Monitor Lizard)",
+      "group": "Mundane Beasts",
+      "book": "BS&S",
+      "page": 140,
+      "size": 2,
+      "cunning": true,
+      "confidence": [
+        1,
+        3
+      ],
+      "block": {
+        "characteristics": [
+          1,
+          0,
+          -6,
+          -6,
+          5,
+          2,
+          2,
+          -1
+        ],
+        "virtues_flaws": [
+          "Ferocity",
+          [
+            "Greater Immunity",
+            {
+              "hazard": "Poison"
+            }
+          ],
+          "Tough",
+          "Depressed",
+          "Poor Eyesight",
+          "Aggressive",
+          "Crafty",
+          "Grapple",
+          "Hardy",
+          "Loathsome Appearance",
+          "Keen Sense of Smell",
+          "Thick Fur/Thick Scales",
+          "Tough Hide",
+          "Venomous"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            3,
+            "running"
+          ],
+          [
+            "Awareness",
+            3,
+            "food"
+          ],
+          [
+            "Brawl",
+            5,
+            "bite"
+          ],
+          [
+            "Survival",
+            5,
+            "desert"
+          ]
+        ],
+        "traits": {
+          "Languid": 2
+        },
+        "reputations": {
+          "Dangerous (local)": 2
+        }
+      },
+      "attacks": [
+        [
+          "Bite",
+          -1,
+          11,
+          6,
+          9
+        ],
+        [
+          "Grapple",
+          -1,
+          7,
+          4,
+          null
+        ]
+      ],
+      "soak": 8,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "powers": [
+        {
+          "name": "Venomous Bite",
+          "does": "If its Attack Advantage beats the victim's armour Protection (not Soak), he suffers an exceptionally debilitating poison, Stamina against 12 or Incapacitating, whether or not the bite wounds. Boots do not stop it, and it serves well on a victim held in its locking bite."
+        }
+      ],
+      "appearance": "A large grey lizard, some over 8 feet long like this one, size and colour varying with habitat. It lashes its tail when roused. Slow of gait, its powerful jaws snap shut fast to lock on prey.",
+      "notes": "The waran. Tuareg myth makes these desert lizards ancestors of the tribes, and to harm, kill or eat one is taboo. Other desert peoples think them sinister. They shelter in rock clefts and bask on flat outcrops throughout the desert.\n\nCunning, Communication, Soak and Survival follow the errata (p. 86). Presence is -6, or +3 for Loathsome Appearance. Ferocity defends food or a fresh kill, with Confidence 1 (3) in that only. The Bite's Damage includes +3 from Crushing Jaws (p. 139), which its Qualities do not list."
+    },
+    {
+      "key": "bss_ostrich",
+      "name": "Ostrich",
+      "group": "Mundane Beasts",
+      "book": "BS&S",
+      "page": 140,
+      "size": 1,
+      "cunning": true,
+      "confidence": [
+        0,
+        0
+      ],
+      "how_many": "Great flocks",
+      "block": {
+        "characteristics": [
+          -2,
+          2,
+          -1,
+          -2,
+          2,
+          2,
+          2,
+          3
+        ],
+        "virtues_flaws": [
+          "Improved Characteristics",
+          "Keen Vision",
+          "Perfect Balance",
+          "Sharp Ears",
+          "Fragile Constitution",
+          "Camouflage",
+          "Defensive Fighter",
+          "Fast Runner",
+          "Hardy",
+          "Herd Animal",
+          "Keen Eyesight",
+          "Thick Fur/Thick Scales"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            3,
+            "running"
+          ],
+          [
+            "Awareness",
+            4,
+            "predators"
+          ],
+          [
+            "Brawl",
+            4,
+            "dodging"
+          ],
+          [
+            "Survival",
+            5,
+            "home terrain"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Dodge",
+          3,
+          null,
+          8,
+          null
+        ],
+        [
+          "Kick (as hoof)",
+          5,
+          8,
+          7,
+          3
+        ]
+      ],
+      "soak": 3,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "appearance": "A large bird with a long neck and legs and huge eyes. Males are typically black with white tail plumes, females a discreet grey.",
+      "notes": "The na'aam, scattered over northern Africa and commonest in Egypt; a slightly smaller kind ranges northern Arabia and the Levant. Prized for feathers and leather, less for meat, they roam the semi-arid plains in great flocks and avoid the deep desert. Hunting them is a favourite sport of nobles and rich sahirs. They cannot fly or glide, but run as fast as a gazelle (+3 to running, like horses).\n\nNatural weapon: kick Init +2, Atk +2, Def +2, Dam +1. Thick Feathers is the app's Thick Fur/Thick Scales.\n\nSome evil jinn keep bigger birds as mounts in place of horses, or trade them to nobles and sahirs who like an exotic mount: Size +2 or more, perhaps Great or Mythic Quickness, Perfect Balance and Unaffected by the Gift. Some jnun tribes have bred Faerie flocks with powers of travel and distance."
+    },
+    {
+      "key": "bss_scorpion",
+      "name": "Scorpion, Monstrous",
+      "group": "Mundane Beasts",
+      "book": "BS&S",
+      "page": 141,
+      "size": -5,
+      "cunning": true,
+      "confidence": [
+        0,
+        0
+      ],
+      "block": {
+        "characteristics": [
+          -2,
+          -2,
+          -5,
+          -6,
+          -10,
+          2,
+          2,
+          6
+        ],
+        "virtues_flaws": [
+          "Lightning Reflexes",
+          "Infamous",
+          "Aggressive",
+          "Ambush Predator",
+          "Extra Natural Weapons",
+          "Grapple",
+          "Tough Hide",
+          "Venomous"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            3,
+            "running"
+          ],
+          [
+            "Awareness",
+            3,
+            "food"
+          ],
+          [
+            "Brawl",
+            5,
+            "sting"
+          ],
+          [
+            "Hunt",
+            4,
+            "rodents"
+          ],
+          [
+            "Stealth",
+            4,
+            "ambush"
+          ],
+          [
+            "Survival",
+            3,
+            "desert"
+          ]
+        ],
+        "traits": {
+          "Fierce": 3
+        },
+        "reputations": {
+          "Deadly (local)": 5
+        }
+      },
+      "attacks": [
+        [
+          "Pincers",
+          6,
+          10,
+          14,
+          -6
+        ],
+        [
+          "Grapple",
+          6,
+          7,
+          11,
+          null
+        ],
+        [
+          "Sting",
+          10,
+          10,
+          6,
+          -9
+        ]
+      ],
+      "soak": 4,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "powers": [
+        {
+          "name": "Venomous Sting",
+          "does": "If its Attack Advantage beats the victim's armour Protection (not Soak), he suffers an exceptionally debilitating poison, Stamina against 6 or Incapacitating, whether or not the sting wounds. High leather boots and other simple measures hinder it."
+        }
+      ],
+      "appearance": "A black creature with oversized pincers and an arched, barbed tail.",
+      "notes": "Al 'Aqrab, a favoured shape of evil jinn. This is the 'giant' black scorpion of the Arabian deserts, the size of a small rabbit; most are Size -8 or smaller. The book's Sting Damage has an asterisk with no note. Natural weapons: pincers Init +0, Atk +3, Def +3, Dam +4; sting Init +4, Atk +2, Def -6, Dam +1.\n\nThe lighter ones are worse, for stronger venom (at least 12, Fatal), and blending with the sand: add Camouflage, drop Aggressive, Brawl 3. Venom ranges from a Medium wound to Fatal, and even small ones may reach 15.\n\nLarger kinds are rumoured in the deep desert: Size +3 or more guarding old tombs and sand-choked ruins in Egypt. Stories tell of winged Mesopotamian scorpion-men, scorpion-human centaurs guarding temples of old gods, and winged scorpions in Egypt and India.\n\nSwarms (Legends of Hermes p. 44): attack with +10 damage automatically each round, Soaked normally. A normal scorpion's sting is painful and rarely fatal; the allergy that makes it fatal may be a Minor Flaw in Africa. A jinni taking the form of a swarm would suit."
+    },
+    {
+      "key": "bss_karkadann",
+      "name": "Karkadann (Eastern Unicorn)",
+      "group": "Mundane Beasts",
+      "book": "BS&S",
+      "page": 142,
+      "size": 4,
+      "cunning": true,
+      "confidence": [
+        1,
+        3
+      ],
+      "block": {
+        "characteristics": [
+          -1,
+          0,
+          -4,
+          -5,
+          8,
+          1,
+          0,
+          -1
+        ],
+        "virtues_flaws": [
+          "Ferocity",
+          "Improved Characteristics",
+          [
+            "Puissant {ability}",
+            {
+              "ability": "Brawl"
+            }
+          ],
+          "Tough",
+          "Oversensitive (Minor)",
+          "Weakness (Minor)",
+          "Aggressive",
+          "Defensive Fighter",
+          "Extra Natural Weapons",
+          "Hardy",
+          "Imposing Appearance",
+          "Imposing Appearance",
+          "Imposing Appearance",
+          "Large Horns/Antlers",
+          "Shell",
+          "Thick Fur/Thick Scales",
+          "Tough Hide"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            3,
+            "running"
+          ],
+          [
+            "Awareness",
+            3,
+            "opponents"
+          ],
+          [
+            "Brawl",
+            5,
+            "horn"
+          ],
+          [
+            "Survival",
+            5,
+            "plains"
+          ]
+        ],
+        "traits": {
+          "Belligerent": 2,
+          "Intolerant": 3
+        }
+      },
+      "attacks": [
+        [
+          "Horn",
+          1,
+          11,
+          9,
+          11
+        ],
+        [
+          "Trample",
+          1,
+          9,
+          8,
+          9
+        ]
+      ],
+      "soak": 11,
+      "fatigue_levels": "OK, 0/0, -1/-1, -3, -5, Unconscious",
+      "powers": [
+        {
+          "name": "Charge of the Karkadann",
+          "does": "A natural power. It spends a Fatigue level to charge over flat ground with its horn, adding its Combat Ability to its Attack roll; anything smaller it strikes is knocked prone (Lords of Men p. 123)."
+        }
+      ],
+      "appearance": "A large grey beast with a thick armoured hide and a bull's body. A large conical horn juts from the nose and curves back above a finger-shaped lip.",
+      "notes": "The karkadann, the Lord of the Desert, of the Persian deserts and the plains of North Africa, nothing like Europe's romantic beast. Famous for charging elephants in the belly and skewering them. A virgin's care soothes it, but its horn is no antidote to poison.\n\nIt has -3 to fast or nimble movement, melee included, charging excepted. Weakness is maidens; Oversensitive, threats; Ferocity, defending territory. Its Thick Skin is the app's Thick Fur/Thick Scales. Natural weapons: Large Horn Init +2, Atk +3, Def +2, Dam +3; trample Init +2, Atk +2, Def +2, Dam +1. Puissant Brawl +2 is in the block. Wounds as printed: -1 (1-9), -3 (10-18), -5 (19-26), Incapacitated (27-34), Dead (35+).\n\nBigger ones (Size +5) and Faerie kinds live on the southern plains and foothills at the desert's edge, and the fabled Eastern Unicorn of Virtue is said to dwell in Ethiopia. Folklore tells of jinn with its head guarding the ways to Jinnistan and marching in the armies of Suleiman and Balquis. Too large for a Bjornaer heartbeast unless the magus has Giant Blood and a good story."
+    },
+    {
+      "key": "bss_vulture",
+      "name": "Vulture, Egyptian",
+      "group": "Mundane Beasts",
+      "book": "BS&S",
+      "page": 143,
+      "size": -4,
+      "cunning": true,
+      "confidence": [
+        0,
+        0
+      ],
+      "block": {
+        "characteristics": [
+          0,
+          4,
+          -6,
+          -2,
+          -4,
+          3,
+          1,
+          4
+        ],
+        "virtues_flaws": [
+          [
+            "Lesser Immunity",
+            {
+              "hazard": "Rotten Meat"
+            }
+          ],
+          "Long-Winded",
+          "Feral Scent",
+          "Infamous",
+          "Accomplished Flyer",
+          "Extra Natural Weapons",
+          "Keen Sense of Smell",
+          "Loathsome Appearance"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            5,
+            "swift flight"
+          ],
+          [
+            "Awareness",
+            4,
+            "spotting corpses"
+          ],
+          [
+            "Brawl",
+            2,
+            "talons"
+          ],
+          [
+            "Survival",
+            3,
+            "deserts or mountains"
+          ],
+          [
+            "Thrown Weapon",
+            2,
+            "rock"
+          ]
+        ],
+        "traits": {
+          "Morbid": 2,
+          "Patient": 1
+        },
+        "reputations": {
+          "Omen of impending death (local)": 2
+        }
+      },
+      "attacks": [
+        [
+          "Talons",
+          3,
+          6,
+          10,
+          -4
+        ],
+        [
+          "Beak",
+          4,
+          6,
+          7,
+          -3
+        ],
+        [
+          "Stone (dropped)",
+          4,
+          -1,
+          0,
+          null
+        ],
+        [
+          "Stone (bludgeon)",
+          4,
+          0,
+          6,
+          -2
+        ]
+      ],
+      "soak": 3,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "appearance": "A large ugly raptor with a bald head and bright orange face, white plumage and black-tipped wings, often fouled with blood and carrion.",
+      "notes": "The nasr, found all through the Levant, the Mythic Middle East and North Africa, called the Pharaoh's Chicken for its place in royal Egyptian carvings. Anciently tied to Isis, Mut and Nekhbet, and the sign of Upper Egypt, its wings spread over the pharaoh. Vultures are clever, breaking eggs with rocks and dropping stones on prey; the Greeks said one killed Aeschylus, taking his bald head for a tortoise.\n\nPresence is -6, or +3 for Loathsome Appearance. The dropped stone has no Defense (n/a in the book). It counts as No Hands, -5 with stones. A half-fist stone does +3 and +1 for every two feet dropped (ArM5 p. 181), Range 10. Natural weapons: talons Init -1, Atk +2, Def +3, Dam +2; beak Init 0, Atk +3, Def +1, Dam +1; dropped stone Init 0, Atk +1, Def 0. By Pliny, +3 to smell rolls and +2 to Hunt.\n\nLarger vultures to Size -1, slower and fiercer: Aggressive, Cunning +1, Brawl (talons) 5; they attack flamingoes and smaller creatures. Those nesting in Magic auras on remote crags warp to brilliant colours; some have Premonitions or Visions, and old females may have Divination (The Mysteries Revised Edition pp. 58-62) with Divination 4 (death), +3 to Ceremonial Augury for misfortune and +5 for death. It is a common form of ghuls and Infernal hedge wizards.\n\nBjornaer heartbeast: sanguine with a choleric aspect, almost always female."
+    },
+    {
+      "key": "lotn_hippopotamus",
+      "name": "Hippopotamus",
+      "group": "Mundane Beasts",
+      "book": "LotN",
+      "page": 18,
+      "size": 4,
+      "cunning": true,
+      "confidence": [
+        1,
+        3
+      ],
+      "block": {
+        "characteristics": [
+          -1,
+          0,
+          -4,
+          -5,
+          8,
+          3,
+          1,
+          -4
+        ],
+        "virtues_flaws": [
+          "Ferocity",
+          "Obese",
+          "Poor Eyesight",
+          "Aggressive",
+          "Amphibious",
+          "Extra Natural Weapons",
+          "Herd Animal",
+          "Large Teeth",
+          "Overrun",
+          "Tough Hide"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            3,
+            "interlopers"
+          ],
+          [
+            "Athletics",
+            4,
+            "running"
+          ],
+          [
+            "Brawl",
+            5,
+            "tusks"
+          ],
+          [
+            "Survival",
+            3,
+            "rivers"
+          ],
+          [
+            "Swim",
+            4,
+            "rivers"
+          ]
+        ],
+        "traits": {
+          "Bad Tempered": 3,
+          "Territorial": 2
+        }
+      },
+      "attacks": [
+        [
+          "Bite",
+          -4,
+          10,
+          4,
+          13
+        ],
+        [
+          "Stomp",
+          -5,
+          9,
+          0,
+          11
+        ]
+      ],
+      "soak": 6,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "appearance": "A huge pig-like beast with a wide mouth of long, peg-like tusks, five feet at the shoulder, up to twelve feet long, over 5000 pounds.",
+      "notes": "Dozing in the mud it looks gentle, but it is fierce, territorial and shares the river with nobody. It gives way only to boats larger than itself, and overturns smaller ones by rising under them. By night it grazes on land, and people die when it thinks its way back to the water is cut off. It walks backwards into fields to fool trackers.\n\nFerocity applies against those in its way. Natural weapons: Stomp Init -1, Atk +3, Def -1, Dam +3; Tusks Init 0, Atk +4, Def +2, Dam +5.\n\nOverrun is the errata's reading (p. 86)."
+    },
+    {
+      "key": "lotn_crocodile",
+      "name": "Crocodile",
+      "group": "Mundane Beasts",
+      "book": "LotN",
+      "page": 19,
+      "size": 3,
+      "cunning": true,
+      "confidence": [
+        1,
+        3
+      ],
+      "block": {
+        "characteristics": [
+          1,
+          0,
+          -2,
+          -5,
+          6,
+          2,
+          1,
+          1
+        ],
+        "virtues_flaws": [
+          [
+            "Great {characteristic}",
+            {
+              "characteristic": "Quickness"
+            }
+          ],
+          "Ferocity",
+          "Improved Abilities",
+          "Tough",
+          "Enemies",
+          "Infamous",
+          "Aggressive",
+          "Ambush Predator",
+          "Amphibious",
+          "Camouflage",
+          "Crushing Jaws",
+          "Roll Attack",
+          "Thick Fur/Thick Scales",
+          "Tough Hide"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            2,
+            "short sprints and lunges"
+          ],
+          [
+            "Awareness",
+            3,
+            "food"
+          ],
+          [
+            "Brawl",
+            5,
+            "in water"
+          ],
+          [
+            "Hunt",
+            4,
+            "prey"
+          ],
+          [
+            "Stealth",
+            4,
+            "stalking prey"
+          ],
+          [
+            "Survival",
+            3,
+            "river"
+          ],
+          [
+            "Swim",
+            2,
+            "rivers"
+          ]
+        ],
+        "traits": {
+          "Phlegmatic": 3,
+          "Patient": 3
+        },
+        "reputations": {
+          "Killer (local)": 4
+        }
+      },
+      "attacks": [
+        [
+          "Bite",
+          2,
+          10,
+          7,
+          12
+        ]
+      ],
+      "soak": 12,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "appearance": "Fifteen to eighteen feet of thick scales, in yellows, greens and browns that hide it perfectly in water or out. Its name is said to come from the yellow of the crocus.",
+      "notes": "The corkendrile is the feared killer of the Nile and its tributaries. It dreads the mongoose, which finds its nest to kill the young and will even crawl down its throat. These figures are for fifteen feet; thirty-foot (Size +5) or larger beasts are reported. This is tougher than the crocodile of Magi of Hermes p. 11.\n\nFerocity applies in ambush. Natural weapon: Init 0, Atk +4, Def +1, Dam +3, before Crushing Jaws (p. 22). Its scales count as Protection 5 besides its Virtues and Qualities. Roll Attack is the book's Death Roll (errata p. 87).\n\nIt holds its breath half an hour moderately active, two hours inactive. +3 to Stealth when still or slow in water. If it takes its victim unawares it automatically wins Initiative and has +3 to Attack Totals in the first round."
+    },
+    {
+      "key": "lotn_elephant",
+      "name": "Elephant, African",
+      "group": "Mundane Beasts",
+      "book": "LotN",
+      "page": 20,
+      "size": 5,
+      "cunning": true,
+      "confidence": [
+        1,
+        3
+      ],
+      "block": {
+        "characteristics": [
+          1,
+          1,
+          1,
+          -5,
+          12,
+          3,
+          0,
+          -3
+        ],
+        "virtues_flaws": [
+          "Improved Characteristics",
+          "Ferocity",
+          "Tough",
+          "Fear",
+          "Aggressive",
+          "Amphibious",
+          "Crafty",
+          "Defensive Fighter",
+          "Extra Natural Weapons",
+          "Grapple",
+          "Herd Animal",
+          "Imposing Appearance",
+          "Imposing Appearance",
+          "Large Horns/Antlers",
+          "Overrun",
+          "Sharp Ears",
+          "Thick Fur/Thick Scales",
+          "Tough Hide",
+          "Trunk"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            3,
+            "running"
+          ],
+          [
+            "Awareness",
+            3,
+            "food"
+          ],
+          [
+            "Brawl",
+            5,
+            "tusks"
+          ],
+          [
+            "Leadership",
+            5,
+            "elephants"
+          ],
+          [
+            "Survival",
+            3,
+            "forests or plains"
+          ],
+          [
+            "Swim",
+            4,
+            "rivers"
+          ]
+        ],
+        "traits": {
+          "Lustful": -3,
+          "Wise": 2
+        }
+      },
+      "attacks": [
+        [
+          "Tusks",
+          -3,
+          12,
+          6,
+          15
+        ],
+        [
+          "Stomp",
+          -3,
+          8,
+          2,
+          15
+        ],
+        [
+          "Trunk (grapple)",
+          -2,
+          5,
+          2,
+          null
+        ]
+      ],
+      "soak": 10,
+      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
+      "appearance": "The African elephant stands up to 12 feet, 22 feet long, up to 14,000 pounds. These are the fiercer male's figures; a female can weigh half as much, with small, useless tusks.",
+      "notes": "Once down an elephant cannot get up, so it sleeps leaning on a tree, and hunters cut part way through its favourite. Dragons and great serpents by the Nile prey on it, yet a pig's squeal terrifies it. It has no wish to mate: the pair must eat of one mandragora root. A cow carries two years and bears one calf, and an elephant may live three hundred years.\n\nNatural weapons: Stomp Init -1, Atk +3, Def -1, Dam +3; Tusks Init 0, Atk +6, Def +4, Dam +3; the trunk only grapples. Ferocity defends its family; Fear is of a pig's squeal. Excellent hearing and a sense of vibration through the trunk give +3 on rolls of hearing.\n\nOnly the herd leader has Leadership, and the Pack/Herd Leader Quality rather than Herd Animal. The errata (p. 87) give Com -5/-4* and do not explain the asterisk. Reading it as the book's own footnote, 'herd leader only' (p. 20), Com is -5 and herd leaders have -4; this is an inference, not a printed rule.\n\nFemale: Size +4, -2 Strength, +1 Quickness; no Aggressive, Extra Natural Weapons or Large Horns (Tusks) Qualities and no Ferocity; Brawl 4 (dodge); no Tusk attack; Communication -5."
+    },
+    {
+      "key": "lotn_mongoose",
+      "name": "Mongoose",
+      "group": "Mundane Beasts",
+      "book": "LotN",
+      "page": 21,
+      "size": -4,
+      "cunning": true,
+      "confidence": [
+        1,
+        3
+      ],
+      "block": {
+        "characteristics": [
+          1,
+          0,
+          -2,
+          -5,
+          -5,
+          2,
+          1,
+          4
+        ],
+        "virtues_flaws": [
+          "Berserk",
+          "Ferocity",
+          [
+            "Immune to {source} (Minor)",
+            {
+              "source": "venom"
+            }
+          ],
+          "Improved Characteristics",
+          "Reckless (Minor)",
+          "Crafty",
+          "Pursuit Predator",
+          "Skilled Climber",
+          "Tireless"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            3,
+            "chasing"
+          ],
+          [
+            "Awareness",
+            3,
+            "rodents"
+          ],
+          [
+            "Brawl",
+            3,
+            "bite"
+          ],
+          [
+            "Hunt",
+            4,
+            "snakes"
+          ],
+          [
+            "Survival",
+            3,
+            "riverbanks"
+          ]
+        ],
+        "traits": {
+          "Fearless": 5,
+          "Curious": 3
+        }
+      },
+      "attacks": [
+        [
+          "Teeth",
+          4,
+          8,
+          9,
+          -4
+        ]
+      ],
+      "soak": 3,
+      "fatigue_levels": "OK, 0/0, -1/-1, -3/-3, -5, Unconscious",
+      "appearance": "A long animal of grizzled gray fur with a black tuft on its tail, about 3.5 feet nose to tail, eight pounds.",
+      "notes": "The ichneumon, bane of all snakes. Egyptians welcome it in houses and grain stores, where it kills mice, rats and every reptile, and it flies at any asp and fights until the snake is dead. Pliny says it rolls in mud that dries like stone against the fangs. One kind, the enhydrus, hates crocodiles: it waits for one to sleep open-mouthed, crawls in, and eats its way out.\n\nFerocity is against serpents; the book names its Immunity without a tier. Natural weapon: Init 0, Atk +3, Def +1, Dam +1. +3 to climbing. Dried mud gives +5 Protection, takes at least three hours to dry, and loses 1 every three rounds of combat. An enhydrus inside a crocodile faces zero Defense and Soak Total."
+    },
+    {
+      "key": "lotn_baboon",
+      "name": "Baboon",
+      "group": "Mundane Beasts",
+      "book": "LotN",
+      "page": 22,
+      "size": -2,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          2,
+          0,
+          -2,
+          0,
+          -4,
+          0,
+          2,
+          1
+        ],
+        "virtues_flaws": [
+          "Berserk",
+          [
+            "Learn {ability} From Mistakes",
+            {
+              "ability": "Athletics"
+            }
+          ],
+          "Oversensitive (Minor)",
+          "Short Attention Span",
+          "Aggressive",
+          "Ambush Predator",
+          "Crafty",
+          "Pack Animal",
+          "Skilled Climber",
+          "Vocal"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            3,
+            "climbing"
+          ],
+          [
+            "Awareness",
+            3,
+            "food"
+          ],
+          [
+            "Brawl",
+            5,
+            "bite"
+          ],
+          [
+            "Hunt",
+            4,
+            "prey"
+          ],
+          [
+            "Stealth",
+            4,
+            "stalking prey"
+          ],
+          [
+            "Survival",
+            3,
+            "savannah"
+          ]
+        ],
+        "traits": {
+          "Mischievous": 2,
+          "Brave": 2
+        }
+      },
+      "attacks": [
+        [
+          "Bite",
+          2,
+          11,
+          9,
+          -3
+        ],
+        [
+          "Evasion",
+          2,
+          null,
+          9,
+          null
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "appearance": "A fierce dog-faced monkey, olive brown; the males have a silvery gray cape and mane.",
+      "notes": "The hamadryas or cynocephalus, 'dog head', most aggressive of African monkeys and the chief of the region's many kinds. All monkeys fight as a trained group when threatened; only baboons attack so, and even hunt that way. A monkey always bears twins, hugging the one she loves and leaving the other to ride on her back, but she drops the loved one to escape a predator.\n\nOversensitive is to threats. Pack leaders also have Pack/Herd Leader. Characteristics, Qualities and Abilities follow the errata (p. 87), whose list drops the book's Leadership 5 (monkeys) for troop leaders. It gives Com 0/+1* and does not explain the asterisk. Reading it as the book's own footnote, 'troop leaders only' (p. 22), Com is 0 and troop leaders have +1; this is an inference, not a printed rule. Natural weapon: Init +1, Atk +3, Def +2, Dam +1."
+    },
+    {
+      "key": "lotn_serpent",
+      "name": "Elephant-Eating Serpent",
+      "group": "Mundane Beasts",
+      "book": "LotN",
+      "page": 23,
+      "size": 4,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          0,
+          -2,
+          -6,
+          -6,
+          8,
+          2,
+          2,
+          0
+        ],
+        "virtues_flaws": [
+          [
+            "Great {characteristic}",
+            {
+              "characteristic": "Quickness"
+            }
+          ],
+          "Improved Characteristics",
+          "Poor Eyesight",
+          "Aggressive",
+          "Ambush Predator",
+          "Camouflage",
+          "Constriction",
+          "Grapple",
+          "Keen Sense of Smell",
+          "Slippery",
+          "Swallow Whole",
+          "Tireless"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "avoiding being trodden on"
+          ],
+          [
+            "Brawl",
+            5,
+            "grapple"
+          ],
+          [
+            "Hunt",
+            4,
+            "elephants"
+          ],
+          [
+            "Stealth",
+            4,
+            "among rocks"
+          ],
+          [
+            "Survival",
+            3,
+            "ravines"
+          ],
+          [
+            "Swim",
+            3,
+            "rivers"
+          ]
+        ],
+        "traits": {
+          "Dispassionate": 3
+        }
+      },
+      "attacks": [
+        [
+          "Bite",
+          0,
+          10,
+          6,
+          9
+        ],
+        [
+          "Grapple",
+          0,
+          8,
+          12,
+          null
+        ]
+      ],
+      "soak": 3,
+      "fatigue_levels": "OK, 0/0, -1/-1, -3, -5, Unconscious",
+      "appearance": "Over 45 feet long and nearly two feet through at the thickest, mottled brown with swirls of olive, black and yellow.",
+      "notes": "They lie in ravines at the foot of hills and deep caves, and gather to feed at rivers where elephants come. Several often attack one elephant as an untrained group; all may grapple, but only one can constrict. They take other prey gladly. One lassoes the legs in a knot of its tail, then smothers the beast, spending a Fatigue level on its first bite and another when it throws its coils. It takes hours to work a dead creature of up to Size +5 into its jaws.\n\nConstriction takes a victim of Size +5 or less; Swallow Whole takes prey of Size -1 or less alive. Prey not first subdued by Constriction can struggle, still constricted (errata p. 87: both are Qualities).\n\nThe Grapple's Defense includes +6 for Slippery. Natural weapon: Init 0, Atk +3, Def +1, Dam +1. If it takes its victim unawares it automatically wins Initiative and has +3 to Attack Totals in the first round. +3 to Stealth when still, and +3 to Perception by smell."
+    },
+    {
+      "key": "lotn_scorpion_fish",
+      "name": "Scorpion Fish",
+      "group": "Mundane Beasts",
+      "book": "LotN",
+      "page": 97,
+      "size": 5,
+      "cunning": true,
+      "confidence": [
+        1,
+        3
+      ],
+      "block": {
+        "characteristics": [
+          -2,
+          -2,
+          -5,
+          -6,
+          10,
+          3,
+          1,
+          0
+        ],
+        "virtues_flaws": [
+          "Improved Characteristics",
+          "Ferocity",
+          "Tough",
+          "Greedy (Major)",
+          "Aggressive",
+          "Aquatic",
+          "Large Teeth",
+          "Pursuit Predator",
+          "Swallow Whole",
+          "Thick Fur/Thick Scales",
+          "Tough Hide"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "prey"
+          ],
+          [
+            "Brawl",
+            5,
+            "teeth"
+          ],
+          [
+            "Hunt",
+            4,
+            "large fish"
+          ],
+          [
+            "Survival",
+            3,
+            "Red Sea"
+          ],
+          [
+            "Swim",
+            5,
+            "deep water"
+          ]
+        ],
+        "traits": {
+          "Hungry": 6
+        },
+        "reputations": {
+          "Killer (Local)": 2
+        }
+      },
+      "attacks": [
+        [
+          "Bite",
+          0,
+          11,
+          7,
+          13
+        ]
+      ],
+      "soak": 10,
+      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
+      "appearance": "A hideous red fish over six paces long, with a toad's mouth full of razor teeth and a body covered in rough nodules and long spines.",
+      "notes": "Ferocity applies in shallow water. Wound ranges: -1 (1-10), -3 (11-20), -5 (21-30), Incapacitated (31-40), Dead (41+).\n\nSwallow Whole is a Quality by the errata (p. 87); the book prints it under Powers. It takes any creature of Size 0 or less, which can struggle only with Brawl.\n\nSmall ones, two feet or so, sometimes turn up in fishermen's nets; these are the figures for a twenty-foot horror. With the Fast Swimmer Quality the block serves for the Red Sea's giant sharks.\n\nGiant eels use the elephant-eating serpent (p. 23) with the Aquatic Quality and the Slippery Quality twice: Swim 5, water-breathing and +9 to Defense Totals in a grapple."
+    },
+    {
+      "key": "tctc_gazelle",
+      "name": "Gazelle, Persian",
+      "group": "Mundane Beasts",
+      "book": "TC&TC",
+      "page": 155,
+      "size": -1,
+      "cunning": true,
+      "how_many": "herds, led by a male",
+      "block": {
+        "characteristics": [
+          -2,
+          1,
+          -4,
+          -4,
+          -2,
+          3,
+          1,
+          3
+        ],
+        "virtues_flaws": [
+          "Improved Abilities",
+          "Long-Winded",
+          "Well-Traveled",
+          "Compassionate (Minor)",
+          "Defensive Fighter",
+          "Fast Runner",
+          "Pack/Herd Leader",
+          "Keen Eyesight",
+          "Large Horns/Antlers",
+          "Herd Animal",
+          "Tireless"
+        ],
+        "abilities": [
+          [
+            "Area Lore: Dasht-i Kavir",
+            4,
+            "finding water"
+          ],
+          [
+            "Athletics",
+            4,
+            "running"
+          ],
+          [
+            "Awareness",
+            3,
+            "predators"
+          ],
+          [
+            "Brawl",
+            4,
+            "dodging"
+          ],
+          [
+            "Leadership",
+            5,
+            "gazelles"
+          ],
+          [
+            "Survival",
+            3,
+            "semi-desert"
+          ]
+        ],
+        "traits": {
+          "Gentle": 3
+        }
+      },
+      "attacks": [
+        [
+          "Horns",
+          5,
+          8,
+          9,
+          1
+        ],
+        [
+          "Dodge",
+          3,
+          null,
+          10,
+          null
+        ]
+      ],
+      "soak": 4,
+      "fatigue_levels": "OK, 0/0, -1/-1, -3/-3, -5, Unconscious",
+      "appearance": "A small, delicate antelope with a fawn hide and a dark stripe along each flank; the male's horns are his defence.",
+      "notes": "The ghazal, the dorcas of Western bestiaries, common in Persia's Dasht-i Kavir. It sees very keenly (+3 to rolls of sight) and runs fast (+3 to running). Only males have the herd leader's Quality, the large horns and Leadership, and only a male fights; when forced to he gains Ferocity for the while, with 3 temporary Confidence Points."
+    },
+    {
+      "key": "tctc_bactrian_camel",
+      "name": "Camel (Bactrian)",
+      "group": "Mundane Beasts",
+      "book": "TC&TC",
+      "page": 170,
+      "size": 2,
+      "cunning": true,
+      "confidence": [
+        0,
+        0
+      ],
+      "how_many": "strings of them in every caravan",
+      "block": {
+        "characteristics": [
+          -2,
+          -1,
+          -4,
+          -5,
+          3,
+          4,
+          -1,
+          -2
+        ],
+        "virtues_flaws": [
+          "Long-Winded",
+          "Feral Scent",
+          "Hardy",
+          "Herd Animal"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            4,
+            "running"
+          ],
+          [
+            "Awareness",
+            3,
+            "predators"
+          ],
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            5,
+            "home terrain"
+          ]
+        ],
+        "reputations": {
+          "Ill-tempered beast (Mythic Middle East)": 3
+        }
+      },
+      "attacks": [
+        [
+          "Kick (hooves)",
+          0,
+          3,
+          2,
+          4
+        ]
+      ],
+      "soak": 4,
+      "fatigue_levels": "OK, 0/0, -1/-1, -3/-3, -5, Unconscious",
+      "powers": [
+        {
+          "name": "Smell Water",
+          "form": "Animal",
+          "does": "Scents water fit to drink up to two miles off."
+        },
+        {
+          "name": "Survive Without Water",
+          "form": "Animal",
+          "does": "Lasts up to two weeks without drinking."
+        }
+      ],
+      "appearance": "The common two-humped riding camel: stubborn, tough and rank, placid most of the year but quick to turn savage in the rutting season. Going weeks without water and finding it underground make it the beast of choice for crossing deserts.",
+      "notes": "The camel of the wider Middle East, beside the one-humped dromedary of North Africa, Egypt, Arabia and the Levant. Wild ones are rare and live only in the far east. Its humour is melancholic with a choleric streak; a few Bjornaer born on Europe's south-eastern edge have a camel heartbeast.\n\nVariants. The pack camel, most of a caravan's: add Domesticated and the Minor Heroic Virtue Great Bearer (Houses of Hermes: True Lineages p. 105: twice the load before it is burdened, and twice the distance before a journey tires it), and drop Survival. The wild camel: add Wilderness Sense and Greater Immunity to thirst, Communication -6, the Defensive Fighter (with its extra Fatigue level), Fast Runner and Herd Animal Qualities, Brawl (dodging) 4 and Wilderness Sense (sense sandstorms) 3; kick Init +0, Atk +5, Dfn +3, Dam +4. The war camel (from a Bactrian or a dromedary): add Aggressive, Pack Animal and Ferocity (when ridden into battle), Brawl (hooves) 5; kick Init +0, Atk +4, Dfn +3, Dam +0; trained, it fights in a Trained Group with its rider."
+    },
+    {
+      "key": "tctc_asian_elephant",
+      "name": "Elephant, Asian",
+      "group": "Mundane Beasts",
+      "book": "TC&TC",
+      "page": 173,
+      "size": 4,
+      "cunning": true,
+      "confidence": [
+        0,
+        0
+      ],
+      "how_many": "a few, kept by nobles or the Khwarazmian army",
+      "block": {
+        "characteristics": [
+          0,
+          1,
+          -4,
+          -5,
+          10,
+          3,
+          0,
+          -2
+        ],
+        "virtues_flaws": [
+          "Improved Characteristics",
+          "Improved Characteristics",
+          "Improved Characteristics",
+          "Tough",
+          "Fear",
+          "Amphibious",
+          "Crafty",
+          "Defensive Fighter",
+          "Grapple",
+          "Herd Animal",
+          "Sharp Ears",
+          "Tough Hide"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            3,
+            "running"
+          ],
+          [
+            "Awareness",
+            3,
+            "food"
+          ],
+          [
+            "Brawl",
+            4,
+            "dodge"
+          ],
+          [
+            "Survival",
+            3,
+            "forests or plains"
+          ],
+          [
+            "Swim",
+            4,
+            "rivers"
+          ]
+        ],
+        "traits": {
+          "Lustful": -3,
+          "Wise": 2
+        }
+      },
+      "attacks": [
+        [
+          "Stomp",
+          -2,
+          4,
+          2,
+          13
+        ],
+        [
+          "Trunk (grapple)",
+          -1,
+          4,
+          2,
+          null
+        ]
+      ],
+      "soak": 9,
+      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
+      "powers": [
+        {
+          "name": "Trunk",
+          "form": "Animal",
+          "does": "Always active: the trunk handles things like a hand, though work needing two hands is at -3."
+        }
+      ],
+      "appearance": "The Asian elephant: up to ten feet high and twenty long, weighing as much as 8,000 pounds. This block is the usual tamed cow; only bulls carry tusks worth fighting with.",
+      "notes": "Persia's ancient armies prized war elephants, and a few remain in the east, curiosities for nobles and shock troops for the Khwarazmian army. Elephants are famed foes of dragons and charge serpents without fear, but the squeal of a pig or boar terrifies them (their Fear) and they bolt unless held. They hear superbly and feel tremors through the trunk (+3 to hearing). Each Improved Characteristics gives a Size +4 beast 12 points. Its natural stomp is Init -1, Attack 0, Defense -1, Damage +3, and the trunk only grapples; one dropped from a height on a man does +15 damage. Thick Skin, which the app lacks, is left out; Tough Hide is kept.\n\nVariants. The bull: add Aggressive, Extra Natural Weapons, Imposing Appearance twice, Large Horns (tusks), Herd Leader and Ferocity (defending the herd), Presence +1 and Communication -4, Brawl (tusks) 5 and Leadership (elephants) 5; tusks Init +1, Attack +9, Defense +5, Damage +13. The war elephant: add Aggressive and Pack Animal, Brawl (stomp) 5; stomp Init -2, Attack +6, Defense +3, Damage +13. Persian ones wear the like of leather or metal scale (3 or more to Soak) and carry a howdah for up to six soldiers with javelins, polearms or bows, fighting as a Trained Group with them under the mahout.\n\nStory seeds:\nElephants of Alexander: the bones at ancient battlefields can call back war elephants' ghosts, which interest House Tremere; faerie elephants of Hind, many-tusked and swinging spiked balls, still roam the far eastern mountains and Persia's southern deserts."
+    },
+    {
+      "key": "tctc_steppe_pony",
+      "name": "Steppe Pony",
+      "group": "Mundane Beasts",
+      "book": "TC&TC",
+      "page": 179,
+      "size": 1,
+      "cunning": true,
+      "confidence": [
+        0,
+        0
+      ],
+      "how_many": "the nomads' herds; most horses of the eastern provinces",
+      "block": {
+        "characteristics": [
+          -2,
+          0,
+          0,
+          -4,
+          2,
+          4,
+          -2,
+          3
+        ],
+        "virtues_flaws": [
+          "Enduring Constitution",
+          "Long-Winded",
+          "Improved Characteristics",
+          "Simple-Minded"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            4,
+            "long-distance running"
+          ],
+          [
+            "Survival",
+            3,
+            "steppe"
+          ]
+        ],
+        "traits": {
+          "Brave": 2
+        },
+        "reputations": {
+          "Hardy (local)": 1
+        }
+      },
+      "attacks": [
+        [
+          "Kick",
+          5,
+          0,
+          5,
+          3
+        ]
+      ],
+      "soak": 4,
+      "fatigue_levels": "OK, 0/0, -1/-1, -3, -5, Unconscious",
+      "appearance": "A little smaller than Europe's horses, light grey to dappled brown, and very hardy.",
+      "notes": "The tarpan of the steppe, bred from its wild horses by every nomad tribe, and unlike the bigger breeds of Europe, Arabia and southern Persia (the Book of Mundane Beasts; Lords of Men, ch. 5). The nomads value most the ponies that have Great Bearer and Sure Traveler, Minor Heroic Virtues (Houses of Hermes: True Lineages pp. 105-107). Like all light horses it has +3 to running and jumping."
+    },
+    {
+      "key": "loh_scorpion_swarm",
+      "name": "Scorpion Swarm",
+      "group": "Mundane Beasts",
+      "book": "LoH",
+      "page": 44,
+      "size": 1,
+      "cunning": true,
+      "how_many": "In swarms",
+      "block": {
+        "characteristics": [
+          -1,
+          -2,
+          -5,
+          -6,
+          2,
+          0,
+          2,
+          4
+        ],
+        "virtues_flaws": [
+          "Lightning Reflexes",
+          "Infamous",
+          "Venomous"
+        ],
+        "abilities": [
+          [
+            "Area Lore: Narixa Caves",
+            4,
+            "regiones"
+          ],
+          [
+            "Athletics",
+            5,
+            "running"
+          ],
+          [
+            "Awareness",
+            2,
+            "prey"
+          ],
+          [
+            "Brawl",
+            4,
+            "sting"
+          ],
+          [
+            "Hunt",
+            4,
+            "rodents"
+          ],
+          [
+            "Stealth",
+            4,
+            "stalking prey"
+          ],
+          [
+            "Survival",
+            3,
+            "caves"
+          ]
+        ],
+        "traits": {
+          "Scorpion": 5
+        },
+        "reputations": {
+          "Deadly (Local)": 4
+        }
+      },
+      "attacks": [
+        [
+          "Sting",
+          8,
+          9,
+          3,
+          3
+        ]
+      ],
+      "soak": 0,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "appearance": "A great shifting black sand of chitin and noise, covering everything in its path.",
+      "notes": "Venomous (Houses of Hermes: Mystery Cults p. 43), at the level of an Asp's bite (ArM5 p. 180). The scent of magic maddens them, and they surge past defenders to reach magi (p. 44). The book prints wounds of -1 (1-6), -3 (7-12), -5 (13-18), Incapacitated (19-24), Dead (21+); by those ranges Dead would be 25+.\n\nOptional swarm rules, for creatures of Size -3 or less totalling Size +1 or more: a swarm ignores defenders; it attacks as many targets each round as its Size; at the storyguide's discretion it may resist or ignore regular weapons; and unless destroyed outright it can disengage and come back at full strength after as many rounds as its highest wound penalty."
+    },
+    {
+      "key": "loh_large_fish",
+      "name": "Large Fish",
+      "group": "Mundane Beasts",
+      "book": "LoH",
+      "page": 105,
+      "size": 0,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -3,
+          -2,
+          -5,
+          -6,
+          0,
+          4,
+          0,
+          -2
+        ],
+        "virtues_flaws": [
+          "Aquatic",
+          "Hardy",
+          "Herd Animal",
+          "Slippery",
+          "Thick Fur/Thick Scales"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "food"
+          ],
+          [
+            "Brawl",
+            2,
+            "dodge"
+          ],
+          [
+            "Survival",
+            3,
+            "home territory"
+          ],
+          [
+            "Swim",
+            5,
+            "home territory"
+          ]
+        ],
+        "traits": {
+          "Phlegmatic": 2
+        }
+      },
+      "attacks": [
+        [
+          "Teeth",
+          -2,
+          5,
+          1,
+          3
+        ],
+        [
+          "Dodge",
+          -2,
+          null,
+          2,
+          null
+        ]
+      ],
+      "soak": 5,
+      "fatigue_levels": "OK, OK, 0, -1, -3, -5, Unconscious",
+      "appearance": "A fish about the size of a person, 80 to 250 pounds.",
+      "notes": "The form given by Cloak of Fins and Scales. Defense +4 with Teeth and +5 with Dodge against grapples. Confidence 0; a group under attack gains the Ferocity Virtue, so Confidence 1 (3), but one attacked alone does not. Wounds: -1 (1-5), -3 (6-10), -5 (11-15), Incapacitated (16-20), Dead (21+).",
+      "encumbrance": "0"
+    },
+    {
+      "key": "loh_shark",
+      "name": "Shark, Large",
+      "group": "Mundane Beasts",
+      "book": "LoH",
+      "page": 105,
+      "size": 2,
+      "cunning": true,
+      "confidence": [
+        1,
+        3
+      ],
+      "block": {
+        "characteristics": [
+          -3,
+          -2,
+          -5,
+          -6,
+          4,
+          4,
+          1,
+          -3
+        ],
+        "virtues_flaws": [
+          [
+            "Ferocity",
+            {
+              "detail": "attacking prey"
+            }
+          ],
+          "Improved Characteristics",
+          "Greedy (Major)",
+          "Wrathful (Major)",
+          "Aggressive",
+          "Aquatic",
+          "Large Teeth",
+          "Pursuit Predator",
+          "Slippery",
+          "Tough Hide"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "food"
+          ],
+          [
+            "Brawl",
+            5,
+            "teeth"
+          ],
+          [
+            "Hunt",
+            4,
+            "prey"
+          ],
+          [
+            "Survival",
+            3,
+            "home territory"
+          ],
+          [
+            "Swim",
+            5,
+            "home territory"
+          ]
+        ],
+        "traits": {
+          "Greedy": 3,
+          "Wrathful": 3,
+          "Phlegmatic": 2
+        }
+      },
+      "attacks": [
+        [
+          "Large Teeth",
+          -3,
+          11,
+          8,
+          7
+        ],
+        [
+          "Dodge",
+          -3,
+          null,
+          2,
+          null
+        ]
+      ],
+      "soak": 6,
+      "fatigue_levels": "OK, OK, 0, -1, -3, -5, Unconscious",
+      "appearance": "A shark of Size +2.",
+      "notes": "The form given by Form of the Aquatic Predator. Ferocity lets it spend Confidence only when attacking prey (Houses of Hermes: Mystery Cults p. 40). Wounds: -1 (1-7), -3 (8-14), -5 (15-21), Incapacitated (22-28), Dead (29+)."
+    },
+    {
+      "key": "ff_sarda_whale",
+      "name": "Sarda Whale",
+      "group": "Mundane Beasts",
+      "book": "F&F",
+      "page": 66,
+      "size": 9,
+      "cunning": true,
+      "confidence": [
+        0,
+        0
+      ],
+      "how_many": "pods off the Basque coast",
+      "block": {
+        "characteristics": [
+          -3,
+          -2,
+          2,
+          0,
+          19,
+          5,
+          2,
+          -4
+        ],
+        "virtues_flaws": [
+          "Improved Characteristics",
+          "Reserves of Strength",
+          "Tough",
+          "Poor Eyesight",
+          "Aquatic",
+          "Defensive Fighter",
+          "Hardy",
+          "Imposing Appearance",
+          "Imposing Appearance",
+          "Imposing Appearance",
+          "Tireless",
+          "Tough Hide",
+          "Vocal"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "food"
+          ],
+          [
+            "Brawl",
+            4,
+            "dodge"
+          ],
+          [
+            "Music",
+            3,
+            "bellowing"
+          ],
+          [
+            "Survival",
+            5,
+            "coastlines"
+          ],
+          [
+            "Swim",
+            5,
+            "coastlines"
+          ]
+        ],
+        "traits": {
+          "Patient": 3,
+          "Cruel": 2,
+          "Hungry": 2
+        },
+        "reputations": {
+          "Creature which drowns sailors (coastlines)": 3
+        }
+      },
+      "attacks": [
+        [
+          "Tail",
+          -4,
+          10,
+          2,
+          24
+        ]
+      ],
+      "soak": 10,
+      "fatigue_levels": "OK, 0, 0, -1, -1, -3, -3, -5, -5, Unconscious",
+      "appearance": "A huge, odd fish with a sweet smell from its great mouth, thick pebbled skin instead of scales, and a tail that lies flat.",
+      "notes": "A mundane beast. Natural weapon: tail (Init 0, Atk +4, Def +2, Dam +5). Ill-tempered, it smashes or overturns the boats of fishermen who harass it. The whalers of Bayonne hunt it; the bones of a Whale of Virtue hold Animal vis and its baleen Aquam vis."
+    },
+    {
+      "key": "mc_badger",
+      "name": "Badger",
+      "group": "Mundane Beasts",
+      "book": "HoH:MC",
+      "page": 41,
+      "size": -3,
+      "cunning": true,
+      "confidence": [
+        1,
+        3
+      ],
+      "block": {
+        "characteristics": [
+          1,
+          0,
+          -2,
+          -5,
+          -4,
+          3,
+          -1,
+          3
+        ],
+        "virtues_flaws": [
+          "Enduring Constitution",
+          "Ferocity",
+          "Aggressive",
+          "Grapple",
+          "Large Claws",
+          "Tireless"
+        ],
+        "abilities": [
+          [
+            "Brawl",
+            5,
+            "claws"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ],
+          [
+            "Awareness",
+            3,
+            "food"
+          ],
+          [
+            "Athletics",
+            3,
+            "running"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Claws",
+          3,
+          10,
+          12,
+          0
+        ]
+      ],
+      "soak": 3,
+      "fatigue_levels": "OK, 0/0, -1/-1, -3, -5, Unconscious",
+      "notes": "The book gives this beast only as a sketch: its Virtues, Flaws and Qualities (p. 41). Its figures are worked out by the rules of pp. 38-43. Characteristics follow the large predator of p. 40 at Size -3. Add Pack/Herd Leader or Pack Mentality; Ferocity is when cornered."
+    },
+    {
+      "key": "mc_crow",
+      "name": "Crow",
+      "group": "Mundane Beasts",
+      "book": "HoH:MC",
+      "page": 41,
+      "size": -4,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          0,
+          3,
+          -1,
+          2,
+          -8,
+          0,
+          1,
+          7
+        ],
+        "virtues_flaws": [
+          "Second Sight",
+          "Visions",
+          "Accomplished Flyer",
+          "Crafty",
+          "Keen Vision",
+          "Mimicry",
+          "Vocal"
+        ],
+        "abilities": [
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ],
+          [
+            "Awareness",
+            4,
+            "food"
+          ],
+          [
+            "Athletics",
+            5,
+            "flying"
+          ],
+          [
+            "Music",
+            3,
+            "calls"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Dodge",
+          7,
+          null,
+          10,
+          null
+        ]
+      ],
+      "soak": 0,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "The book gives this beast only as a sketch: its Virtues, Flaws and Qualities (p. 41). Its figures are worked out by the rules of pp. 38-43. Characteristics follow the predatory bird of p. 40 at Size -4."
+    },
+    {
+      "key": "mc_dove",
+      "name": "Dove",
+      "group": "Mundane Beasts",
+      "book": "HoH:MC",
+      "page": 41,
+      "size": -5,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -1,
+          2,
+          -2,
+          -2,
+          -10,
+          0,
+          3,
+          6
+        ],
+        "virtues_flaws": [
+          "Premonitions",
+          "Pious (Minor)",
+          "Timid"
+        ],
+        "abilities": [
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ],
+          [
+            "Awareness",
+            4,
+            "food"
+          ],
+          [
+            "Athletics",
+            3,
+            "flying"
+          ],
+          [
+            "Stealth",
+            4,
+            "hiding"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Dodge",
+          6,
+          null,
+          9,
+          null
+        ]
+      ],
+      "soak": 0,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "The book gives this beast only as a sketch: its Virtues, Flaws and Qualities (p. 41). Its figures are worked out by the rules of pp. 38-43. Characteristics follow the songbird of p. 40 at Size -5."
+    },
+    {
+      "key": "mc_eagle",
+      "name": "Eagle",
+      "group": "Mundane Beasts",
+      "book": "HoH:MC",
+      "page": 41,
+      "size": -2,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -1,
+          3,
+          -1,
+          -2,
+          -4,
+          0,
+          1,
+          5
+        ],
+        "virtues_flaws": [
+          [
+            "Lesser Immunity",
+            {
+              "hazard": "blindness"
+            }
+          ],
+          "Piercing Gaze",
+          "Proud (Minor)",
+          "Fast Flyer",
+          "Keen Vision",
+          "Pursuit Predator"
+        ],
+        "abilities": [
+          [
+            "Brawl",
+            2,
+            "claws"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ],
+          [
+            "Awareness",
+            4,
+            "food"
+          ],
+          [
+            "Athletics",
+            3,
+            "flying"
+          ],
+          [
+            "Hunt",
+            4,
+            "prey"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Beak",
+          5,
+          6,
+          8,
+          -3
+        ],
+        [
+          "Claws",
+          4,
+          6,
+          11,
+          -2
+        ]
+      ],
+      "soak": 0,
+      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
+      "notes": "The book gives this beast only as a sketch: its Virtues, Flaws and Qualities (p. 41). Its figures are worked out by the rules of pp. 38-43. Characteristics follow the predatory bird of p. 40 at Size -2."
+    },
+    {
+      "key": "mc_lizard",
+      "name": "Lizard",
+      "group": "Mundane Beasts",
+      "book": "HoH:MC",
+      "page": 41,
+      "size": -6,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -3,
+          -2,
+          -5,
+          -6,
+          -12,
+          2,
+          2,
+          5
+        ],
+        "virtues_flaws": [
+          [
+            "Greater Immunity",
+            {
+              "hazard": "fire"
+            }
+          ],
+          "Rapid Convalescence",
+          "Depressed (Minor)",
+          "Poor Eyesight",
+          "Camouflage",
+          "Slippery",
+          "Venomous"
+        ],
+        "abilities": [
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ],
+          [
+            "Awareness",
+            2,
+            "food"
+          ],
+          [
+            "Swim",
+            5,
+            "home terrain"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Teeth",
+          5,
+          7,
+          8,
+          -11
+        ]
+      ],
+      "soak": 2,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "The book gives this beast only as a sketch: its Virtues, Flaws and Qualities (p. 41). Its figures are worked out by the rules of pp. 38-43. Characteristics follow the reptile of p. 40 at Size -6. Its Greater Immunity is to fire or to poison."
+    },
+    {
+      "key": "mc_otter",
+      "name": "Otter",
+      "group": "Mundane Beasts",
+      "book": "HoH:MC",
+      "page": 41,
+      "size": -3,
+      "cunning": true,
+      "confidence": [
+        1,
+        3
+      ],
+      "block": {
+        "characteristics": [
+          0,
+          0,
+          -2,
+          -5,
+          -3,
+          0,
+          1,
+          3
+        ],
+        "virtues_flaws": [
+          "Ferocity",
+          [
+            "Puissant {ability}",
+            {
+              "ability": "Swim"
+            }
+          ],
+          "Carefree",
+          "Amphibious",
+          "Pursuit Predator"
+        ],
+        "abilities": [
+          [
+            "Brawl",
+            3,
+            "teeth"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ],
+          [
+            "Awareness",
+            3,
+            "food"
+          ],
+          [
+            "Athletics",
+            3,
+            "running"
+          ],
+          [
+            "Swim",
+            4,
+            "home terrain"
+          ],
+          [
+            "Hunt",
+            4,
+            "prey"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Teeth",
+          3,
+          8,
+          8,
+          -2
+        ]
+      ],
+      "soak": 0,
+      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
+      "notes": "The book gives this beast only as a sketch: its Virtues, Flaws and Qualities (p. 41). Its figures are worked out by the rules of pp. 38-43. Characteristics follow the small predator of p. 40 at Size -3. Ferocity is against water creatures."
+    },
+    {
+      "key": "mc_swan",
+      "name": "Swan",
+      "group": "Mundane Beasts",
+      "book": "HoH:MC",
+      "page": 41,
+      "size": -1,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -1,
+          2,
+          -2,
+          1,
+          -2,
+          3,
+          2,
+          3
+        ],
+        "virtues_flaws": [
+          "Luck",
+          "Inspirational",
+          [
+            "Puissant {ability}",
+            {
+              "ability": "Music"
+            }
+          ],
+          "Humble",
+          "Accomplished Flyer",
+          "Timid",
+          "Vocal",
+          "Vocal"
+        ],
+        "abilities": [
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ],
+          [
+            "Awareness",
+            4,
+            "food"
+          ],
+          [
+            "Athletics",
+            5,
+            "flying"
+          ],
+          [
+            "Music",
+            5,
+            "song"
+          ],
+          [
+            "Stealth",
+            4,
+            "hiding"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Dodge",
+          3,
+          null,
+          6,
+          null
+        ]
+      ],
+      "soak": 3,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "The book gives this beast only as a sketch: its Virtues, Flaws and Qualities (p. 41). Its figures are worked out by the rules of pp. 38-43. Its seven Characteristic points are Sta +3, Dex +2 and Qik +2."
+    },
+    {
+      "key": "mc_weasel",
+      "name": "Weasel",
+      "group": "Mundane Beasts",
+      "book": "HoH:MC",
+      "page": 41,
+      "size": -7,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          1,
+          0,
+          -2,
+          -5,
+          -11,
+          0,
+          1,
+          7
+        ],
+        "virtues_flaws": [
+          "Greater Purifying Touch",
+          "Short Attention Span",
+          "Aggressive",
+          "Fast Runner",
+          "Pursuit Predator",
+          "Skilled Climber"
+        ],
+        "abilities": [
+          [
+            "Brawl",
+            5,
+            "teeth"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ],
+          [
+            "Awareness",
+            3,
+            "food"
+          ],
+          [
+            "Athletics",
+            3,
+            "running"
+          ],
+          [
+            "Hunt",
+            4,
+            "prey"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Teeth",
+          7,
+          10,
+          14,
+          -10
+        ]
+      ],
+      "soak": 0,
+      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
+      "notes": "The book gives this beast only as a sketch: its Virtues, Flaws and Qualities (p. 41). Its figures are worked out by the rules of pp. 38-43. Characteristics follow the small predator of p. 40 at Size -7. Its Greater Purifying Touch is against venom."
+    },
+    {
+      "key": "lom_partridge",
+      "name": "Partridge",
+      "group": "Mundane Beasts",
+      "book": "LoM",
+      "page": 58,
+      "size": -5,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -1,
+          2,
+          -2,
+          -2,
+          -10,
+          0,
+          3,
+          6
+        ],
+        "virtues_flaws": [
+          [
+            "Puissant {ability}",
+            {
+              "ability": "Stealth"
+            }
+          ],
+          "Fragile Constitution",
+          "Camouflage",
+          "Timid"
+        ],
+        "abilities": [
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ],
+          [
+            "Awareness",
+            4,
+            "predators"
+          ],
+          [
+            "Athletics",
+            3,
+            "flying"
+          ],
+          [
+            "Stealth",
+            4,
+            "hiding"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Beak",
+          6,
+          5,
+          9,
+          -9
+        ]
+      ],
+      "soak": 0,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "Size, physical Characteristics, combat figures and Soak are printed (LoM p. 58). The mental Characteristics and Abilities are the basic ones of its type (HoH:MC pp. 39-40). Virtues, Flaws and Qualities from HoH:MC p. 41."
+    },
+    {
+      "key": "lom_hare",
+      "name": "Hare",
+      "group": "Mundane Beasts",
+      "book": "LoM",
+      "page": 58,
+      "size": -6,
+      "cunning": true,
+      "confidence": [
+        1,
+        3
+      ],
+      "block": {
+        "characteristics": [
+          0,
+          1,
+          -3,
+          -5,
+          -6,
+          1,
+          3,
+          4
+        ],
+        "virtues_flaws": [
+          "Ferocity",
+          "Pious (Minor)",
+          "Fast Runner",
+          "Good Jumper",
+          "Keen Sense of Smell",
+          "Timid"
+        ],
+        "abilities": [
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ],
+          [
+            "Awareness",
+            4,
+            "predators"
+          ],
+          [
+            "Athletics",
+            3,
+            "running"
+          ],
+          [
+            "Stealth",
+            4,
+            "hiding"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Dodge",
+          4,
+          null,
+          4,
+          null
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "Size, physical Characteristics, combat figures and Soak are printed (LoM p. 58). The mental Characteristics and Abilities are the basic ones of its type (HoH:MC pp. 39-40). Virtues, Flaws and Qualities from HoH:MC p. 41; Ferocity is when eluding predators."
+    },
+    {
+      "key": "lom_duck",
+      "name": "Duck",
+      "group": "Mundane Beasts",
+      "book": "LoM",
+      "page": 58,
+      "size": -3,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -1,
+          2,
+          -1,
+          -2,
+          -6,
+          0,
+          3,
+          4
+        ],
+        "virtues_flaws": [],
+        "abilities": [
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ],
+          [
+            "Awareness",
+            4,
+            "food"
+          ],
+          [
+            "Athletics",
+            3,
+            "flying"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Beak",
+          4,
+          5,
+          7,
+          -5
+        ]
+      ],
+      "soak": 0,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "Size, physical Characteristics, combat figures and Soak are printed (LoM p. 58). The mental Characteristics and Abilities are the basic ones of its type (HoH:MC pp. 39-40). "
+    },
+    {
+      "key": "lom_goose",
+      "name": "Goose",
+      "group": "Mundane Beasts",
+      "book": "LoM",
+      "page": 58,
+      "size": -2,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -1,
+          2,
+          -1,
+          -2,
+          -4,
+          1,
+          3,
+          3
+        ],
+        "virtues_flaws": [],
+        "abilities": [
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ],
+          [
+            "Awareness",
+            4,
+            "food"
+          ],
+          [
+            "Athletics",
+            3,
+            "flying"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Beak",
+          3,
+          5,
+          6,
+          -3
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "Size, physical Characteristics, combat figures and Soak are printed (LoM p. 58). The mental Characteristics and Abilities are the basic ones of its type (HoH:MC pp. 39-40). "
+    },
+    {
+      "key": "lom_pheasant",
+      "name": "Pheasant",
+      "group": "Mundane Beasts",
+      "book": "LoM",
+      "page": 58,
+      "size": -2,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -1,
+          2,
+          -1,
+          -2,
+          -4,
+          0,
+          3,
+          4
+        ],
+        "virtues_flaws": [],
+        "abilities": [
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ],
+          [
+            "Awareness",
+            4,
+            "food"
+          ],
+          [
+            "Athletics",
+            3,
+            "flying"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Dodge",
+          4,
+          null,
+          7,
+          null
+        ]
+      ],
+      "soak": 0,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "Size, physical Characteristics, combat figures and Soak are printed (LoM p. 58). The mental Characteristics and Abilities are the basic ones of its type (HoH:MC pp. 39-40). "
+    },
+    {
+      "key": "lom_heron",
+      "name": "Heron",
+      "group": "Mundane Beasts",
+      "book": "LoM",
+      "page": 58,
+      "size": -2,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -1,
+          2,
+          -1,
+          -2,
+          -4,
+          -1,
+          4,
+          4
+        ],
+        "virtues_flaws": [],
+        "abilities": [
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ],
+          [
+            "Awareness",
+            4,
+            "food"
+          ],
+          [
+            "Athletics",
+            3,
+            "flying"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Beak",
+          2,
+          3,
+          7,
+          -5
+        ]
+      ],
+      "soak": -1,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "Size, physical Characteristics, combat figures and Soak are printed (LoM p. 58). The mental Characteristics and Abilities are the basic ones of its type (HoH:MC pp. 39-40). "
+    },
+    {
+      "key": "lom_crane",
+      "name": "Crane",
+      "group": "Mundane Beasts",
+      "book": "LoM",
+      "page": 58,
+      "size": -1,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -1,
+          2,
+          -1,
+          -2,
+          -2,
+          0,
+          3,
+          3
+        ],
+        "virtues_flaws": [],
+        "abilities": [
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ],
+          [
+            "Survival",
+            3,
+            "home terrain"
+          ],
+          [
+            "Awareness",
+            4,
+            "food"
+          ],
+          [
+            "Athletics",
+            3,
+            "flying"
+          ]
+        ]
+      },
+      "attacks": [
+        [
+          "Beak",
+          2,
+          5,
+          5,
+          -1
+        ]
+      ],
+      "soak": 0,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "Size, physical Characteristics, combat figures and Soak are printed (LoM p. 58). The mental Characteristics and Abilities are the basic ones of its type (HoH:MC pp. 39-40). "
+    },
+    {
+      "key": "lom_rouncey",
+      "name": "Horse, Rouncey",
+      "group": "Mundane Beasts",
+      "book": "LoM",
+      "page": 55,
+      "size": 2,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -2,
+          0,
+          0,
+          -4,
+          4,
+          3,
+          1,
+          0
+        ],
+        "virtues_flaws": [
+          "Improved Characteristics",
+          "Long-Winded",
+          "Proud (Minor)",
+          "Domesticated",
+          "Fast Runner",
+          "Herd Animal",
+          "Imposing Appearance",
+          "Tireless"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            5,
+            "in battle"
+          ],
+          [
+            "Awareness",
+            2,
+            "bad footing"
+          ],
+          [
+            "Brawl",
+            3,
+            "hooves"
+          ]
+        ],
+        "traits": {
+          "Proud": 3,
+          "Loyal": 2,
+          "Brave": 1
+        },
+        "reputations": {}
+      },
+      "attacks": [
+        [
+          "Hooves",
+          2,
+          7,
+          7,
+          5
+        ]
+      ],
+      "soak": 3,
+      "fatigue_levels": "OK, 0/0, -1/-1, -3, -5, Unconscious",
+      "notes": "A courser used as a general utility horse: no Ferocity or Confidence."
+    },
+    {
+      "key": "bss_sheep",
+      "name": "Sheep (wild ewe)",
+      "group": "Mundane Beasts",
+      "book": "BS&S",
+      "page": 138,
+      "size": -2,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          -2,
+          1,
+          -4,
+          -5,
+          -2,
+          1,
+          2,
+          2
+        ],
+        "virtues_flaws": [
+          "Long-Winded",
+          "Perfect Balance",
+          "Lecherous (Minor)",
+          "Hardy",
+          "Herd Animal",
+          "Keen Eyesight",
+          "Skilled Climber"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            4,
+            "running"
+          ],
+          [
+            "Awareness",
+            3,
+            "predators"
+          ],
+          [
+            "Survival",
+            5,
+            "hills"
+          ],
+          [
+            "Brawl",
+            2,
+            "dodging"
+          ]
+        ],
+        "traits": {
+          "Peaceful": 3,
+          "Obedient": 3
+        }
+      },
+      "attacks": [
+        [
+          "Dodge",
+          2,
+          null,
+          5,
+          null
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
+      "notes": "The goat's figures as the book changes them for a wild ewe. A wild ram is a male goat with Virile +3 and Violent +2. Domestic sheep have no Survival and Communication -4. +3 to climbing."
+    },
+    {
+      "key": "lotn_leopard",
+      "name": "Leopard",
+      "group": "Mundane Beasts",
+      "page": 87,
+      "size": 1,
+      "cunning": true,
+      "confidence": [
+        2,
+        6
+      ],
+      "block": {
+        "characteristics": [
+          2,
+          0,
+          0,
+          0,
+          4,
+          3,
+          2,
+          2
+        ],
+        "virtues_flaws": [
+          "Ferocity",
+          "Improved Characteristics",
+          "Improved Characteristics",
+          [
+            "Puissant {ability}",
+            {
+              "ability": "Brawl"
+            }
+          ],
+          "Self-Confident",
+          "Tough",
+          "Proud (Minor)",
+          "Weakness (Minor)",
+          "Aggressive",
+          "Ambush Predator",
+          "Crafty",
+          "Good Jumper",
+          "Hardy",
+          "Imposing Appearance",
+          "Large Claws",
+          "Large Teeth",
+          "Tough Hide",
+          "Vocal"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            5,
+            "pouncing"
+          ],
+          [
+            "Awareness",
+            2,
+            "smell"
+          ],
+          [
+            "Brawl",
+            5,
+            "claws"
+          ],
+          [
+            "Hunt",
+            4,
+            "deer"
+          ],
+          [
+            "Stealth",
+            4,
+            "stalking"
+          ],
+          [
+            "Survival",
+            5,
+            "arid climates"
+          ]
+        ],
+        "traits": {
+          "Brave": 5,
+          "Fierce": 5
+        },
+        "reputations": {
+          "Fierce (local)": 4
+        }
+      },
+      "attacks": [
+        [
+          "Claws",
+          2,
+          15,
+          13,
+          8
+        ],
+        [
+          "Bite",
+          2,
+          13,
+          10,
+          7
+        ]
+      ],
+      "soak": 8,
+      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
+      "notes": "The lion's figures reduced to Size +1, as the book gives the leopards of the Gilif Hills.",
+      "book": "LotN"
+    },
+    {
+      "key": "tctc_golden_eagle",
+      "name": "Golden Eagle",
+      "group": "Mundane Beasts",
+      "page": 177,
+      "size": -2,
+      "cunning": true,
+      "confidence": [
+        1,
+        3
+      ],
+      "block": {
+        "characteristics": [
+          -1,
+          3,
+          -1,
+          -2,
+          -6,
+          2,
+          1,
+          6
+        ],
+        "virtues_flaws": [
+          "Ferocity",
+          "Keen Vision",
+          "Fragile Constitution",
+          "Accomplished Flyer",
+          "Extra Natural Weapons",
+          "Fast Flyer",
+          "Keen Eyesight",
+          "Pursuit Predator",
+          "Grapple",
+          "Imposing Appearance",
+          "Imposing Appearance"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            5,
+            "swift flight"
+          ],
+          [
+            "Awareness",
+            4,
+            "spotting prey"
+          ],
+          [
+            "Brawl",
+            2,
+            "talons"
+          ],
+          [
+            "Hunt",
+            4,
+            "game birds"
+          ],
+          [
+            "Survival",
+            3,
+            "cold climates"
+          ]
+        ],
+        "traits": {
+          "Fierce": 3
+        },
+        "reputations": {}
+      },
+      "attacks": [
+        [
+          "Talons",
+          5,
+          6,
+          12,
+          -4
+        ],
+        [
+          "Beak",
+          6,
+          6,
+          9,
+          -5
+        ]
+      ],
+      "soak": -2,
+      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
+      "notes": "The burkit of the steppe: the falcon at Size -2 with Grapple and Imposing Appearance twice.",
+      "book": "TC&TC"
+    },
+    {
+      "key": "lotn_giant_eel",
+      "name": "Giant Eel",
+      "group": "Mundane Beasts",
+      "book": "LotN",
+      "page": 97,
+      "size": 4,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          0,
+          -2,
+          -6,
+          -6,
+          8,
+          2,
+          2,
+          0
+        ],
+        "virtues_flaws": [
+          [
+            "Great {characteristic}",
+            {
+              "characteristic": "Quickness"
+            }
+          ],
+          "Improved Characteristics",
+          "Poor Eyesight",
+          "Aggressive",
+          "Ambush Predator",
+          "Camouflage",
+          "Constriction",
+          "Grapple",
+          "Keen Sense of Smell",
+          "Slippery",
+          "Swallow Whole",
+          "Tireless",
+          "Aquatic",
+          "Slippery",
+          "Slippery"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "avoiding being trodden on"
+          ],
+          [
+            "Brawl",
+            5,
+            "grapple"
+          ],
+          [
+            "Hunt",
+            4,
+            "elephants"
+          ],
+          [
+            "Stealth",
+            4,
+            "among rocks"
+          ],
+          [
+            "Survival",
+            3,
+            "ravines"
+          ],
+          [
+            "Swim",
+            5,
+            "deep water"
+          ]
+        ],
+        "traits": {
+          "Dispassionate": 3
+        }
+      },
+      "attacks": [
+        [
+          "Bite",
+          0,
+          10,
+          6,
+          9
+        ],
+        [
+          "Grapple",
+          0,
+          8,
+          15,
+          null
+        ]
+      ],
+      "soak": 3,
+      "fatigue_levels": "OK, 0/0, -1/-1, -3, -5, Unconscious",
+      "notes": "The elephant-eating serpent with the Aquatic Quality and Slippery twice: it breathes water and has +9 to Defense Totals in a grapple."
+    },
+    {
+      "key": "tctc_saluqi",
+      "name": "Saluqi",
+      "group": "Mundane Beasts",
+      "book": "TC&TC",
+      "page": 104,
+      "size": -2,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          0,
+          1,
+          1,
+          -4,
+          -4,
+          3,
+          1,
+          5
+        ],
+        "virtues_flaws": [
+          "Domesticated",
+          "Fast Runner",
+          "Grapple",
+          "Keen Eyesight",
+          "Pursuit Predator",
+          "Imposing Appearance",
+          "Imposing Appearance",
+          "Enduring Constitution",
+          "Improved Characteristics"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            3,
+            "running"
+          ],
+          [
+            "Awareness",
+            3,
+            "deer"
+          ],
+          [
+            "Brawl",
+            3,
+            "bite"
+          ],
+          [
+            "Hunt",
+            4,
+            "track by sight"
+          ]
+        ],
+        "traits": {
+          "Persistent": 3
+        },
+        "reputations": {}
+      },
+      "attacks": [
+        [
+          "Bite",
+          5,
+          8,
+          10,
+          -3
+        ],
+        [
+          "Dodge",
+          5,
+          null,
+          8,
+          null
+        ],
+        [
+          "Grapple",
+          5,
+          4,
+          8,
+          null
+        ]
+      ],
+      "soak": 3,
+      "fatigue_levels": "OK, 0, -1, -1, -3, -5, Unconscious",
+      "notes": "The greyhound (LoM p. 50) as the book changes it for the Bedouin's hound."
+    },
+    {
+      "key": "tctc_saqr",
+      "name": "Saqr Falcon",
+      "group": "Mundane Beasts",
+      "page": 106,
+      "size": -3,
+      "cunning": true,
+      "confidence": [
+        1,
+        3
+      ],
+      "block": {
+        "characteristics": [
+          -1,
+          3,
+          -1,
+          -2,
+          -6,
+          2,
+          1,
+          6
+        ],
+        "virtues_flaws": [
+          "Ferocity",
+          "Keen Vision",
+          "Fragile Constitution",
+          "Accomplished Flyer",
+          "Extra Natural Weapons",
+          "Fast Flyer",
+          "Keen Eyesight",
+          "Pursuit Predator",
+          "Tireless",
+          "Long-Winded"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            5,
+            "swift flight"
+          ],
+          [
+            "Awareness",
+            4,
+            "spotting prey"
+          ],
+          [
+            "Brawl",
+            2,
+            "talons"
+          ],
+          [
+            "Hunt",
+            4,
+            "game birds"
+          ],
+          [
+            "Survival",
+            3,
+            "cold climates"
+          ]
+        ],
+        "traits": {
+          "Fierce": 3
+        },
+        "reputations": {}
+      },
+      "attacks": [
+        [
+          "Talons",
+          5,
+          6,
+          12,
+          -4
+        ],
+        [
+          "Beak",
+          6,
+          6,
+          9,
+          -5
+        ]
+      ],
+      "soak": -2,
+      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
+      "notes": "The falcon as the book changes it for the Arab falconers' usual bird.",
+      "book": "TC&TC"
+    },
+    {
+      "key": "tctc_shahin",
+      "name": "Shahin Falcon",
+      "group": "Mundane Beasts",
+      "page": 106,
+      "size": -4,
+      "cunning": true,
+      "confidence": [
+        1,
+        3
+      ],
+      "block": {
+        "characteristics": [
+          -1,
+          3,
+          -1,
+          -2,
+          -8,
+          2,
+          1,
+          7
+        ],
+        "virtues_flaws": [
+          "Ferocity",
+          "Keen Vision",
+          "Fragile Constitution",
+          "Accomplished Flyer",
+          "Extra Natural Weapons",
+          "Fast Flyer",
+          "Keen Eyesight",
+          "Ambush Predator"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            4,
+            "spotting prey"
+          ],
+          [
+            "Brawl",
+            2,
+            "talons"
+          ],
+          [
+            "Hunt",
+            4,
+            "game birds"
+          ],
+          [
+            "Survival",
+            3,
+            "cold climates"
+          ],
+          [
+            "Stealth",
+            3,
+            "ambush prey"
+          ],
+          [
+            "Athletics",
+            3,
+            "climbing flight"
+          ]
+        ],
+        "traits": {
+          "Fierce": 3
+        },
+        "reputations": {}
+      },
+      "attacks": [
+        [
+          "Talons",
+          6,
+          6,
+          13,
+          -6
+        ],
+        [
+          "Beak",
+          7,
+          6,
+          10,
+          -7
+        ]
+      ],
+      "soak": -2,
+      "fatigue_levels": "OK, 0/0, -1, -3, -5, Unconscious",
+      "notes": "The falcon as the book changes it for the small, fastest desert falcon.",
+      "book": "TC&TC"
+    },
+    {
+      "key": "tctc_arabian_racehorse",
+      "name": "Horse, Arabian Racehorse",
+      "group": "Mundane Beasts",
+      "page": 104,
+      "size": 2,
+      "cunning": true,
+      "confidence": [
+        0,
+        0
+      ],
+      "block": {
+        "characteristics": [
+          -2,
+          0,
+          1,
+          -4,
+          4,
+          3,
+          -2,
+          3
+        ],
+        "virtues_flaws": [
+          "Long-Winded",
+          "Improved Characteristics",
+          "Fear",
+          "Noncombatant",
+          "Domesticated",
+          "Fast Runner",
+          "Good Jumper",
+          "Herd Animal",
+          "Imposing Appearance",
+          "Tireless",
+          "Imposing Appearance",
+          "Imposing Appearance",
+          [
+            "Great {characteristic}",
+            {
+              "characteristic": "Quickness"
+            }
+          ]
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            4,
+            "long-distance running"
+          ],
+          [
+            "Awareness",
+            3,
+            "noises"
+          ]
+        ],
+        "traits": {
+          "Skittish": 3,
+          "Brave": -2
+        },
+        "reputations": {}
+      },
+      "attacks": [
+        [
+          "Hooves",
+          5,
+          0,
+          5,
+          5
+        ]
+      ],
+      "soak": 3,
+      "fatigue_levels": "OK, 0/0, -1/-1, -3, -5, Unconscious",
+      "notes": "The courser with Imposing Appearance twice and Great Quickness.",
+      "book": "TC&TC"
+    },
+    {
+      "key": "tctc_flying_serpent",
+      "name": "Flying Serpent (Iaculus)",
+      "group": "Mundane Beasts",
+      "page": 117,
+      "size": -4,
+      "cunning": true,
+      "confidence": [
+        1,
+        3
+      ],
+      "block": {
+        "characteristics": [
+          -1,
+          -2,
+          -6,
+          -6,
+          -8,
+          2,
+          2,
+          4
+        ],
+        "virtues_flaws": [
+          "Lightning Reflexes",
+          "Infamous",
+          "Ambush Predator",
+          "Loathsome Appearance",
+          "Slippery",
+          "Venomous",
+          "Ferocity",
+          "Improved Characteristics",
+          "Fast Flyer",
+          "Good Jumper"
+        ],
+        "abilities": [
+          [
+            "Awareness",
+            2,
+            "prey"
+          ],
+          [
+            "Brawl",
+            2,
+            "fangs"
+          ],
+          [
+            "Hunt",
+            4,
+            "rodents"
+          ],
+          [
+            "Stealth",
+            4,
+            "stalking prey"
+          ],
+          [
+            "Survival",
+            3,
+            "grassy areas"
+          ],
+          [
+            "Athletics",
+            4,
+            "jumping"
+          ]
+        ],
+        "traits": {
+          "Hostile": 2
+        },
+        "reputations": {
+          "Venomous (local)": 4
+        }
+      },
+      "attacks": [
+        [
+          "Fangs",
+          4,
+          8,
+          8,
+          -7
+        ]
+      ],
+      "soak": 2,
+      "fatigue_levels": "OK, -1, -3, -5, Unconscious",
+      "notes": "The adder as the book changes it for the winged snake of southern Arabia: it flies. Burning storax resin scatters them.",
+      "book": "TC&TC"
+    },
+    {
+      "key": "lotn_cercopithecus",
+      "name": "Monkey, Cercopithecus",
+      "group": "Mundane Beasts",
+      "book": "LotN",
+      "page": 22,
+      "size": -4,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          2,
+          0,
+          -3,
+          0,
+          -8,
+          0,
+          2,
+          4
+        ],
+        "virtues_flaws": [
+          [
+            "Learn {ability} From Mistakes",
+            {
+              "ability": "Athletics"
+            }
+          ],
+          "Short Attention Span",
+          "Aggressive",
+          "Ambush Predator",
+          "Crafty",
+          "Pack Animal",
+          "Skilled Climber",
+          "Vocal",
+          "Light Touch",
+          "Carefree",
+          "Fast Runner",
+          "Timid"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            3,
+            "climbing"
+          ],
+          [
+            "Awareness",
+            3,
+            "food"
+          ],
+          [
+            "Brawl",
+            5,
+            "bite"
+          ],
+          [
+            "Hunt",
+            4,
+            "prey"
+          ],
+          [
+            "Survival",
+            3,
+            "savannah"
+          ],
+          [
+            "Stealth",
+            4,
+            "stalking prey"
+          ]
+        ],
+        "traits": {
+          "Mischievous": 2,
+          "Brave": 2
+        }
+      },
+      "attacks": [
+        [
+          "Bite",
+          5,
+          11,
+          12,
+          -7
+        ],
+        [
+          "Evasion",
+          5,
+          null,
+          12,
+          null
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "The baboon as the book changes it for the small thieving monkey (patas, vervet)."
+    },
+    {
+      "key": "lotn_callithrix",
+      "name": "Monkey, Callithrix",
+      "group": "Mundane Beasts",
+      "book": "LotN",
+      "page": 22,
+      "size": -3,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          2,
+          0,
+          -2,
+          0,
+          -6,
+          0,
+          2,
+          3
+        ],
+        "virtues_flaws": [
+          [
+            "Learn {ability} From Mistakes",
+            {
+              "ability": "Athletics"
+            }
+          ],
+          "Short Attention Span",
+          "Aggressive",
+          "Ambush Predator",
+          "Crafty",
+          "Pack Animal",
+          "Skilled Climber",
+          "Vocal",
+          "Perfect Balance",
+          "Palsied Hands"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            3,
+            "climbing"
+          ],
+          [
+            "Awareness",
+            3,
+            "food"
+          ],
+          [
+            "Brawl",
+            5,
+            "bite"
+          ],
+          [
+            "Hunt",
+            4,
+            "prey"
+          ],
+          [
+            "Stealth",
+            4,
+            "stalking prey"
+          ],
+          [
+            "Survival",
+            3,
+            "savannah"
+          ]
+        ],
+        "traits": {
+          "Mischievous": 2,
+          "Brave": 2
+        }
+      },
+      "attacks": [
+        [
+          "Bite",
+          4,
+          11,
+          11,
+          -5
+        ],
+        [
+          "Evasion",
+          4,
+          null,
+          11,
+          null
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "The baboon as the book changes it for the colobus of the Horn of Africa; it has no thumb."
+    },
+    {
+      "key": "lotn_sphinx",
+      "name": "Monkey, Sphinx (mandrill)",
+      "group": "Mundane Beasts",
+      "book": "LotN",
+      "page": 22,
+      "size": -2,
+      "cunning": true,
+      "block": {
+        "characteristics": [
+          2,
+          0,
+          -2,
+          0,
+          -4,
+          0,
+          2,
+          1
+        ],
+        "virtues_flaws": [
+          [
+            "Learn {ability} From Mistakes",
+            {
+              "ability": "Athletics"
+            }
+          ],
+          "Short Attention Span",
+          "Aggressive",
+          "Ambush Predator",
+          "Crafty",
+          "Pack Animal",
+          "Skilled Climber",
+          "Vocal",
+          "Piercing Gaze",
+          "Noncombatant"
+        ],
+        "abilities": [
+          [
+            "Athletics",
+            3,
+            "climbing"
+          ],
+          [
+            "Awareness",
+            3,
+            "food"
+          ],
+          [
+            "Brawl",
+            5,
+            "bite"
+          ],
+          [
+            "Hunt",
+            4,
+            "prey"
+          ],
+          [
+            "Stealth",
+            4,
+            "stalking prey"
+          ],
+          [
+            "Survival",
+            3,
+            "savannah"
+          ]
+        ],
+        "traits": {
+          "Mischievous": 2,
+          "Brave": 2
+        }
+      },
+      "attacks": [
+        [
+          "Bite",
+          2,
+          11,
+          9,
+          -3
+        ],
+        [
+          "Evasion",
+          2,
+          null,
+          9,
+          null
+        ]
+      ],
+      "soak": 1,
+      "fatigue_levels": "OK, 0, -1, -3, -5, Unconscious",
+      "notes": "The baboon as the book changes it for the docile mandrill of the far south."
     }
   ]
 }

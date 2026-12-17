@@ -23,11 +23,26 @@ each marked with its page, such as "LoM p. 55":
 - the hunting dogs: lymer, alaunt, greyhound, running dog, mastiff (p. 50)
 - the horses: destrier, courser or rouncey, palfrey or jennet, hackney,
   working pony (pp. 55-56)
+- the prey: partridge, hare, duck, goose, pheasant, heron, crane (p. 58)
 - the hawks (p. 59)
 
 The book prints only the gyrfalcon in full. The peregrine, goshawk, merlin,
 lanner and sparrowhawk are the gyrfalcon with the book's changes for each,
 and the gyrfalcon has the Errata's Com -2 (Errata p. 74).
+
+Other books' mundane beasts are offered too, each while its book is in
+play:
+
+- fish (with the crab, dolphin, eel, octopus, salmon and others), the grey
+  seal, asp and bat
+- the beasts of Africa, the Nile and the desert, such as the camel,
+  hippopotamus, elephant, monkeys, saluqi and saqr falcon
+- the spider and scorpion swarms, sharks and the sardine whale
+- the badger, crow, dove, eagle, lizard, otter, swan and weasel of Houses of
+  Hermes: Mystery Cults (pp. 38-43)
+
+Where a book gives a beast only as changes to another, or as a sketch, the
+entry's notes say what was changed or worked out.
 
 The chosen creature's whole stat block is copied into the saga under the
 name you give, or the book's when you leave it blank. Change it as you

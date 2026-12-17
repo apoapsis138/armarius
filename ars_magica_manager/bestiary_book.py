@@ -1,6 +1,6 @@
-"""The Definitive Edition's creatures (DE pp. 428-492), and the animals
-Lords of Men prints (its pets, hounds, horses and hawks, LoM pp. 45-59),
-as stat blocks to pick in the Bestiary: each entry of
+"""The Definitive Edition's creatures (DE pp. 428-492), and the mundane
+beasts other books print (Lords of Men's animals, those of the Africa, Nile
+and Cradle books, and others), as stat blocks to pick in the Bestiary: each entry of
 data/bestiary_catalog.json is a template, copied into the saga when chosen
 (the Prototype pattern, as a character template is), never shared. An
 entry with a "book" is that book's (a SOURCEBOOKS abbreviation) and is
@@ -41,7 +41,8 @@ from .models import (
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 13: Bestiary, pp. 428-492; "
-    "Lords of Men pp. 45, 50, 55-56, 59 (Errata p. 74)"
+    "Lords of Men pp. 45, 50, 55-56, 58-59 (Errata p. 74); other books as "
+    "each entry says"
 )
 #: The book's heading for creatures of no realm.
 MUNDANE_BEASTS = "Mundane Beasts"
