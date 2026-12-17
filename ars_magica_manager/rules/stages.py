@@ -1,5 +1,5 @@
 """What happens to a total after its sum: the same stages, in one order,
-for every total (Apoapsis's ruling of 2026-12-15).
+for every total.
 
 1. Divide: a spontaneous spell's Casting Score by 5, or by 2 with a stress
    die (DE p. 214).

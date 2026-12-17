@@ -1,6 +1,6 @@
 """Every total finishes in the same stages after its sum: divide, add,
-halve, increase, cap (Apoapsis's ruling of 2026-12-15). Each stage rounds
-once, as its rule says, or down when it doesn't (DE p. 6)."""
+halve, increase, cap. Each stage rounds once, as its rule says, or down
+when it doesn't (DE p. 6)."""
 
 from __future__ import annotations
 
@@ -87,9 +87,9 @@ def test_a_rule_that_gives_its_own_order_runs_in_it():
         stages.halve(Line("Halved", multiplier=0.5)),
         stages.increase(Line("Increased", multiplier=1.5)),
     ]
-    assert stages.finish(5, both)[0] == 3  # 5 -> 2 -> 3
+    assert stages.finish(5, both)[0] == 3
     total, worked = stages.finish(5, both, order=(stages.INCREASE, stages.HALVE))
-    assert total == 4  # 5 -> 8 -> 4
+    assert total == 4
     assert [w.stage.name for w in worked] == [stages.INCREASE, stages.HALVE]
 
 

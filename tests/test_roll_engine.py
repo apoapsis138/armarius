@@ -87,8 +87,6 @@ class _Entry:
 
 
 def test_an_effect_with_an_amount_and_a_multiplier_halves_once():
-    # The amount joins the sum; the halving is left to the total's Halve
-    # stage (rules.stages), listed once, never also applied here.
     both = effects.Effect(
         "character",
         _Entry(),

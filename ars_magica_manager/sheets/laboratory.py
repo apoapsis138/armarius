@@ -253,7 +253,6 @@ _VULGAR = {
 
 
 def _stage_text(step: stages.Worked) -> str:
-    """ "Halve (Deficient Form) ×½ → 5, rounded down"."""
     names = ", ".join(line.label for line in step.stage.steps)
     rounded = _ROUNDED.get(step.stage.rounding, "")
     return (
@@ -263,7 +262,6 @@ def _stage_text(step: stages.Worked) -> str:
 
 
 def _fraction(value: Fraction) -> str:
-    """½, 1½, 2/7: a factor as a line names it."""
     whole, part = divmod(value, 1)
     if not part:
         return f"{whole}"

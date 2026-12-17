@@ -146,8 +146,6 @@ class LabTotal(Breakdown):
 
 
 def _halved(flat: float, multipliers: Sequence[Line]) -> int:
-    """The flat sum through its stages: every halving multiplied and
-    rounded down once (rules.stages)."""
     total, _ = stages.finish(flat, stages.from_lines(multipliers))
     return round_down(total)
 
