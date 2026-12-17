@@ -315,8 +315,12 @@ fix afterwards.
   a third cue, never the only one.
 - **What this covers.** This is the rule new work follows, and the
   checks above hold it for the screens that have them. The older screens
-  have not been audited against it yet, so the app doesn't claim WCAG
-  conformance as a whole; a screen found to break the rule is a bug.
+  have been audited against it: for colour alone, the pages, tabs and
+  dialogs a sample saga opens, in Scriptorum; for contrast, every page and
+  a dozen busy tabs and dialogs, in every theme, light and dark. States
+  the sample saga doesn't reach and printed copies were not audited, so
+  the app doesn't claim WCAG conformance as a whole; a screen found to
+  break the rule is a bug.
 
 **The desktop** (PySide6)
 
