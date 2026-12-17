@@ -578,7 +578,7 @@ def roll(
     base = int(recovery_total(saga, character, disease, living, days=days).total)
     disease.surgery = 0  # it helps the next roll only
     die = dice.stress_die(rng, botch_dice(character), saga=saga)
-    total = base + (0 if die.botched else die.value)
+    total = dice.rolled_total(base, die.value, die.botched)
     stable = disease.stable if disease.stable is not None else 0
     improve = disease.improve if disease.improve is not None else stable + 1
     before = disease.level

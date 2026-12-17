@@ -228,10 +228,12 @@ def twilight(
         notes.append("The magus chooses to enter Twilight.")
     else:
         mine = dice.stress_die(
-            rng, roll_engine.count_dice(AVOIDANCE_BOTCH_DICE, gained), saga=saga
+            rng, roll_engine.count_dice(AVOIDANCE_BOTCH_DICE, None, gained), saga=saga
         )
         theirs = dice.stress_die(rng, 0, saga=saga).value
-        resist = int(avoidance(character).total) + mine.value
+        resist = dice.rolled_total(
+            int(avoidance(character).total), mine.value, mine.botched
+        )
         # The local aura counts as it is, whatever its realm (DE pp. 228-230).
         against = a.warping_score + gained + wisdom + aura + theirs
         notes.append(
@@ -246,7 +248,9 @@ def twilight(
     botch_dice = comprehension_botch_dice(gained)
     my_die = dice.stress_die(rng, botch_dice, saga=saga)
     their_die = dice.stress_die(rng, botch_dice, saga=saga)
-    comprehend = int(comprehension(character).total) + my_die.value
+    comprehend = dice.rolled_total(
+        int(comprehension(character).total), my_die.value, my_die.botched
+    )
     twilight_total = 0 if their_die.botched else a.warping_score + their_die.value
     # p. 228 is silent on a tie, so a total that meets the target passes
     # (DE p. 7); against a botched Twilight the magus must beat 0 (p. 228).
@@ -316,12 +320,12 @@ def comprehension(character: Character) -> Breakdown:
     return roll_engine.run(COMPREHENSION, RollContext(roller=character), None)
 
 
-def _one_die(_: int) -> int:
+def _one_die(_context: roll_engine.RollContext | None, _: int) -> int:
     """One botch die (DE pp. 228-230)."""
     return 1
 
 
-def _gained_dice(gained: int) -> int:
+def _gained_dice(_context: roll_engine.RollContext | None, gained: int) -> int:
     """One more botch die for each Warping Point gained (DE pp. 228-230)."""
     return gained
 
@@ -346,7 +350,7 @@ def steps_shorter(character: Character, die: int, twilight_total: int) -> int:
 def comprehension_botch_dice(gained: int) -> int:
     """Each side's botch dice in comprehending Twilight: 1 + the points
     gained (DE pp. 228-230)."""
-    return roll_engine.count_dice(COMPREHENSION_BOTCH_DICE, gained)
+    return roll_engine.count_dice(COMPREHENSION_BOTCH_DICE, None, gained)
 
 
 def _twilight_time(

@@ -423,8 +423,8 @@ def divine_ascent(
     enter: bool,
 ) -> warping_rules.TwilightResult:
     """The roll to avoid the Divine Ascent and, failing it, the Ascent
-    (RoP: The Divine p. 63). With `enter` he seeks it: no roll, and no
-    points for a margin."""
+    (RoP: The Divine p. 63), its stress dice with no botch. With `enter`
+    the character seeks it: no roll, and no points for a margin."""
     a = character.aging
     faith = character.background.true_faith_score
     notes: list[str] = []
@@ -436,15 +436,13 @@ def divine_ascent(
             effective_ability(character, "Concentration"),
             effective_ability(character, "Meditation"),
         )
-        mine = dice.stress_die(rng, 1, saga=saga)
+        mine = dice.stress_die(rng, 0, saga=saga).value
         theirs = dice.stress_die(rng, 0, saga=saga).value
-        resist = character.characteristics.presence + focus + mine.value
+        resist = character.characteristics.presence + focus + mine
         against = a.warping_score + gained + faith + aura + theirs
         notes.append(
             f"Divine Ascension: {resist} (Presence + Concentration or "
-            f"Meditation) against {against} (True Faith {faith}, aura {aura})"
-            + (" (botched)" if mine.botched else "")
-            + "."
+            f"Meditation) against {against} (True Faith {faith}, aura {aura})."
         )
         if resist >= against:
             notes.append("Too tied to the mundane world, they don't ascend.")
@@ -522,7 +520,9 @@ def vituperation(
     else:
         mine = dice.stress_die(rng, 1, saga=saga)
         theirs = dice.stress_die(rng, 0, saga=saga).value
-        resist = infernalists.avoid_total(character) + mine.value
+        resist = dice.rolled_total(
+            infernalists.avoid_total(character), mine.value, mine.botched
+        )
         against = infernalists.against_total(character, gained, aura) + theirs
         botched = mine.botched
         notes.append(
@@ -573,7 +573,11 @@ def faerie_calling(
     score = character.aging.warping_score
     act = CALLING_FACTOR * (score + gained)
     die = dice.stress_die(rng, 1, saga=saga)
-    total = stats.perception + effective_ability(character, "Concentration") + die.value
+    total = dice.rolled_total(
+        stats.perception + effective_ability(character, "Concentration"),
+        die.value,
+        die.botched,
+    )
     rank = good_calling_rank(score, total)
     notes = [
         "Faerie Calling: dazed until the scene ends; to act, Perception + "

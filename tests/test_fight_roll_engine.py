@@ -70,7 +70,7 @@ def test_a_combat_roll_s_botch_dice_come_from_its_botch_kind() -> None:
     found.sides[0].groups = [FightGroup("Band", ["a", "b", "c"], id="band")]
     every = fight.units(saga, found)
 
-    assert roll_engine.count_dice(fight.BOTCH_DICE, None) == 1
-    assert roll_engine.count_dice(fight.BOTCH_DICE, every["foe"]) == 1
-    assert roll_engine.count_dice(fight.BOTCH_DICE, every["band"]) == 3
+    assert roll_engine.count_dice(fight.BOTCH_DICE, None, None) == 1
+    assert roll_engine.count_dice(fight.BOTCH_DICE, None, every["foe"]) == 1
+    assert roll_engine.count_dice(fight.BOTCH_DICE, None, every["band"]) == 3
     assert fight.group_dice(every["band"]) == 3

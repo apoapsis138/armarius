@@ -412,11 +412,12 @@ def disguise_form(
             if _talks(values):
                 score = hm.deceive_total(who)
                 mine = roll(f"{who.name}'s Presence + Guile")
-                own = int(score.total) + mine.value
+                own = dice.rolled_total(int(score.total), mine.value, mine.botched)
                 against = int(values.get("against") or 0)
                 their_die = roll("Their Intelligence + Folk Ken")
-                theirs = against + their_die.value
-                fooled = "they are fooled" if own > theirs else "they see through it"
+                theirs = dice.rolled_total(against, their_die.value, their_die.botched)
+                fools = not mine.botched and own > theirs
+                fooled = "they are fooled" if fools else "they see through it"
                 said = f"Presence + Guile {own} against {theirs}: {fooled}."
                 table_rolls.record(
                     roll_record.opposed_roll(
@@ -442,9 +443,10 @@ def disguise_form(
                 return notes(said)
             score = hm.disguise_total(who)
             die = roll(f"{who.name}'s Disguise")
-            own = int(score.total) + die.value
+            own = dice.rolled_total(int(score.total), die.value, die.botched)
             ease = _ease(who, values)
-            holds = "the disguise holds" if own >= ease else "the disguise fails"
+            held = not die.botched and own >= ease
+            holds = "the disguise holds" if held else "the disguise fails"
             said = f"Disguise {own} against {ease}: {holds}."
             table_rolls.record(
                 roll_record.check_roll(

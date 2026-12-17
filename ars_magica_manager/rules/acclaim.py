@@ -457,7 +457,7 @@ def roll(
     """A stress die added to `modifiers`: (die, total, botched); a botch
     totals 0 at most."""
     rolled = dice.stress_die(rng, 1, saga=saga)
-    total = min(0, modifiers) if rolled.botched else modifiers + rolled.value
+    total = dice.rolled_total(modifiers, rolled.value, rolled.botched)
     return rolled, total, rolled.botched
 
 

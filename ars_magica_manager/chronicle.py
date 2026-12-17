@@ -687,10 +687,11 @@ def sheet_terms(saga: Saga, request: RollRequest) -> tuple[list[Term], int]:
         saga=saga,
         aura=sheet.aura,
         aura_realm=sheet.aura_realm or realms.HERMETIC,
+        in_regio=sheet.in_regio,
     )
     breakdown = roll_engine.run(SHEET_ROLL, context, inputs)
     terms = [(label, int(amount)) for label, amount in roll_engine.to_terms(breakdown)]
-    return terms, roll_engine.count_dice(SHEET_BOTCH_DICE, inputs)
+    return terms, roll_engine.count_dice(SHEET_BOTCH_DICE, context, inputs)
 
 
 @dataclass(frozen=True)
@@ -777,12 +778,12 @@ SHEET_ROLL = roll_engine.RollKind[_Sheet](
 )
 
 
-def _untrained_dice(roll: _Sheet) -> int:
+def _untrained_dice(_context: roll_engine.RollContext | None, roll: _Sheet) -> int:
     """Three more botch dice for an Ability with no score (DE p. 157)."""
     return UNTRAINED_BOTCH_DICE if roll.sheet.ability and roll.held is None else 0
 
 
-def _foreign_aura_dice(roll: _Sheet) -> int:
+def _foreign_aura_dice(_context: roll_engine.RollContext | None, roll: _Sheet) -> int:
     """One botch die a point of a foreign realm's aura, twice that in a
     regio (DE pp. 411, 422), on a supernatural Ability."""
     sheet = roll.sheet
