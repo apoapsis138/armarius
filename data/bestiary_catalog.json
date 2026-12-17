@@ -9215,6 +9215,9 @@
       "book": "ML",
       "page": 58,
       "size": -5,
+      "worked_out": {
+        "base": "ml_fish"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -9284,6 +9287,9 @@
       "book": "ML",
       "page": 58,
       "size": -3,
+      "worked_out": {
+        "base": "ml_fish"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -9349,6 +9355,9 @@
       "book": "ML",
       "page": 58,
       "size": 0,
+      "worked_out": {
+        "base": "ml_fish"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -9422,6 +9431,9 @@
       "book": "ML",
       "page": 58,
       "size": -5,
+      "worked_out": {
+        "base": "ml_fish"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -9489,6 +9501,9 @@
       "book": "ML",
       "page": 58,
       "size": -4,
+      "worked_out": {
+        "base": "ml_fish"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -9556,6 +9571,9 @@
       "book": "ML",
       "page": 58,
       "size": -4,
+      "worked_out": {
+        "base": "ml_fish"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -9621,6 +9639,9 @@
       "book": "ML",
       "page": 58,
       "size": -4,
+      "worked_out": {
+        "base": "ml_fish"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -9693,6 +9714,9 @@
       "book": "ML",
       "page": 58,
       "size": -2,
+      "worked_out": {
+        "base": "ml_fish"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -9759,6 +9783,9 @@
       "book": "ML",
       "page": 58,
       "size": -4,
+      "worked_out": {
+        "base": "ml_fish"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -12507,6 +12534,10 @@
       "book": "HoH:MC",
       "page": 41,
       "size": -3,
+      "worked_out": {
+        "template": "large predator",
+        "type": "Clawed Beast"
+      },
       "cunning": true,
       "confidence": [
         1,
@@ -12581,6 +12612,10 @@
       "book": "HoH:MC",
       "page": 41,
       "size": -4,
+      "worked_out": {
+        "template": "predatory bird",
+        "type": "Bird"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -12650,6 +12685,10 @@
       "book": "HoH:MC",
       "page": 41,
       "size": -5,
+      "worked_out": {
+        "template": "songbird",
+        "type": "Bird"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -12715,6 +12754,10 @@
       "book": "HoH:MC",
       "page": 41,
       "size": -2,
+      "worked_out": {
+        "template": "predatory bird",
+        "type": "Bird"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -12796,6 +12839,10 @@
       "book": "HoH:MC",
       "page": 41,
       "size": -6,
+      "worked_out": {
+        "template": "reptile",
+        "type": "Fish"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -12865,6 +12912,10 @@
       "book": "HoH:MC",
       "page": 41,
       "size": -3,
+      "worked_out": {
+        "template": "small predator",
+        "type": "Clawed Beast"
+      },
       "cunning": true,
       "confidence": [
         1,
@@ -12946,6 +12997,15 @@
       "book": "HoH:MC",
       "page": 41,
       "size": -1,
+      "worked_out": {
+        "points": [
+          0,
+          3,
+          2,
+          2
+        ],
+        "type": "Bird"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -13026,6 +13086,10 @@
       "book": "HoH:MC",
       "page": 41,
       "size": -7,
+      "worked_out": {
+        "template": "small predator",
+        "type": "Clawed Beast"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -13583,6 +13647,9 @@
       "book": "BS&S",
       "page": 138,
       "size": -2,
+      "worked_out": {
+        "base": "bss_goat"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -13765,6 +13832,9 @@
       "group": "Mundane Beasts",
       "page": 177,
       "size": -2,
+      "worked_out": {
+        "base": "falcon"
+      },
       "cunning": true,
       "confidence": [
         1,
@@ -13951,6 +14021,9 @@
       "book": "TC&TC",
       "page": 104,
       "size": -2,
+      "worked_out": {
+        "base": "lom_greyhound"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -14034,6 +14107,9 @@
       "group": "Mundane Beasts",
       "page": 106,
       "size": -3,
+      "worked_out": {
+        "base": "falcon"
+      },
       "cunning": true,
       "confidence": [
         1,
@@ -14121,6 +14197,9 @@
       "group": "Mundane Beasts",
       "page": 106,
       "size": -4,
+      "worked_out": {
+        "base": "falcon"
+      },
       "cunning": true,
       "confidence": [
         1,
@@ -14285,6 +14364,9 @@
       "group": "Mundane Beasts",
       "page": 117,
       "size": -4,
+      "worked_out": {
+        "base": "adder"
+      },
       "cunning": true,
       "confidence": [
         1,
@@ -14387,6 +14469,9 @@
       "book": "LotN",
       "page": 22,
       "size": -4,
+      "worked_out": {
+        "base": "lotn_baboon"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -14482,6 +14567,9 @@
       "book": "LotN",
       "page": 22,
       "size": -3,
+      "worked_out": {
+        "base": "lotn_baboon"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
@@ -14575,6 +14663,9 @@
       "book": "LotN",
       "page": 22,
       "size": -2,
+      "worked_out": {
+        "base": "lotn_baboon"
+      },
       "cunning": true,
       "block": {
         "characteristics": [
