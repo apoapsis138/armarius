@@ -350,7 +350,11 @@ def test_a_dials_fill_stands_apart_from_its_track_by_width(p: pal.Palette) -> No
 
 #: Where each token is drawn: a file and the words that draw with it.
 DRAWN_WITH = {
-    "gui/timeline.py": ('p[f"on-{fill}"]', 'p["rule-strong"]'),
+    "gui/timeline.py": (
+        'return f"on-{self.colour}"',
+        "p[look.ink]",
+        'p["rule-strong"]',
+    ),
     "gui/saga_settings.py": ('p["text-accent"]',),
     "gui/figures.py": ('p["track"]',),
     "gui/style/sheet.py": ('p["rule-strong"]', 'p["disabled"]'),
