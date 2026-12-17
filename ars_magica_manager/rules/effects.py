@@ -1,4 +1,4 @@
-"""The one lookup every total uses (DESIGN.md section 5.1): collect every
+"""The one lookup every total uses (DESIGN.md section 5): collect every
 Modifier of a type from the Virtues, Flaws, Boons and Hooks attached to the
 records involved, then combine them with a base figure.
 

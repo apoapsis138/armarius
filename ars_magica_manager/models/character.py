@@ -169,8 +169,8 @@ class Description:
 
 @dataclass
 class Aging:
-    """Decrepitude and Warping. Warping is tracked as Score/Points; both are
-    typed for now (deriving the Score is Phase 4)."""
+    """Decrepitude and Warping. Warping Score and Points are both typed
+    in."""
 
     decrepitude: int = 0
     effects: str = ""

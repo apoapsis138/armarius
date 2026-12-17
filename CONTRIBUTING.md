@@ -105,7 +105,8 @@ updates its help in the same change.
 
 **Verbs and More actions.** A new section gets its Add, Edit and Delete
 buttons from its entry in `actions.SECTION_VERBS` plus its handlers in
-`_section_ops` (`tests/test_section_verbs.py` checks the two agree);
+its record's builder in `section_verbs.py` (`tests/test_section_verbs.py`
+checks the two agree);
 Delete always confirms. A new rare action is one `MoreAction` entry in its
 area's module of `forms/more/` (its label, where it shows, when it's
 offered, its first step and what it changes) plus its id in

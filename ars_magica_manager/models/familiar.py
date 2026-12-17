@@ -124,8 +124,7 @@ class Familiar:
     #: gives it human intelligence (familiars.grant_bond). False for an
     #: older save, whose familiar keeps its Intelligence.
     cunning: bool = False
-    #: Both typed in, no formula computed -- same "tracker, not rules engine"
-    #: treatment as Wounds.soak (see DESIGN.md).
+    #: Both typed in, no formula computed, as Wounds.soak is.
     base_soak: int = 0
     magic_resistance: int = 0
     wounds: Wounds = field(default_factory=Wounds)

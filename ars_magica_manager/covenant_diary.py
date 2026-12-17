@@ -1,6 +1,6 @@
 """The covenant's Diary tab: its rows, details panel and the
 Loyalty points its entries add into the Loyalty block's Actions and Events.
-Pounds and vis on an entry are a record only (Phase 4 covenant finances)."""
+Pounds and vis on an entry are a record only."""
 
 from __future__ import annotations
 

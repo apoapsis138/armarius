@@ -147,7 +147,7 @@ class LabVirtueFlawDef:
     catalogs, even though both use Free/Minor/Major tiers).
 
     `modifiers` carries its effects in the shared Modifier shape (DESIGN.md
-    section 5.1): an effect on a Characteristic is a `lab_characteristic`
+    section 5): an effect on a Characteristic is a `lab_characteristic`
     modifier whose `target` names one of LAB_CHARACTERISTICS (Superior
     Construction: Safety +1, Aesthetics +1). They feed the virtue/flaw
     component of each Characteristic's manual + virtue_sum + flaw_sum =
