@@ -46,3 +46,14 @@ refused by name, so a script still asking for the terminal fails plainly.
 - A settings file that saved the old browser host is read as no host
   chosen.
 - ADR 0025 described the terminal's screens, which are gone with it.
+
+## Addition: a command's hints state intent only
+
+With one adapter left, a command could start telling the desktop how to
+draw it, and the seam would turn into a Qt protocol by small steps. So a
+command's hints (a Form's `cards` or `inspector`, a menu's `anchor`) say
+what a step means and carry only core values: never a widget, a size or a
+position. Each front-end decides how to show that meaning, and a later one
+still only has to draw. `tests/test_command_hints.py` reads `commands.py`
+and refuses Qt module or class names, pixel or point sizes and position
+names in its code; its docstrings may still speak of the desktop.
