@@ -541,9 +541,11 @@ def _initiative_total(
     above 0, so a negative Init stays negative (p. 7; p. 393)."""
     asked, said = roll
     dice.rolling(rng, whose(unit.name, asked))
-    die = dice.stress_die(rng, roll_engine.count_dice(BOTCH_DICE, None), saga=saga)
+    die = dice.stress_die(
+        rng, roll_engine.count_dice(BOTCH_DICE, None, None), saga=saga
+    )
     init = unit.vanguard.figures().init
-    total = min(0, init) if die.botched else init + die.value
+    total = dice.rolled_total(init, die.value, die.botched)
     lines.append(f"{unit.name}: {said} {total}{' (a botch)' if die.botched else ''}")
     return total
 
@@ -717,7 +719,7 @@ def _roll(
     """A stress roll on `base`, its chronicle line added to `lines`; its
     botch dice a combat roll's (BOTCH_DICE) unless given."""
     if botch_dice is None:
-        botch_dice = roll_engine.count_dice(BOTCH_DICE, None)
+        botch_dice = roll_engine.count_dice(BOTCH_DICE, None, None)
     dice.rolling(rng, whose(who, label) if who else label)
     die = dice.stress_die(rng, botch_dice, saga=saga)
     if die.botched:
@@ -1527,8 +1529,10 @@ def shock_of_the_charge(
         strength = played.characteristics.strength if played else 0
         base = strength + figures.size + figures.ability
     dice.rolling(rng, whose(struck.name, "Shock of the charge"))
-    die = dice.stress_die(rng, roll_engine.count_dice(BOTCH_DICE, None), saga=saga)
-    total = base + (0 if die.botched else die.value)
+    die = dice.stress_die(
+        rng, roll_engine.count_dice(BOTCH_DICE, None, None), saga=saga
+    )
+    total = dice.rolled_total(base, die.value, die.botched)
     against = damage + horse
     line = (
         f"Shock of the charge: {struck.name} {base} + stress die = {total} "
@@ -1566,12 +1570,14 @@ def morale_due(saga: Saga, target: Unit) -> list[str]:
     return []
 
 
-def _one_die(_: Unit | None) -> int:
+def _one_die(_context: roll_engine.RollContext | None, _: Unit | None) -> int:
     """A combat roll's own botch die."""
     return 1
 
 
-def _invisible_members(unit: Unit | None) -> int:
+def _invisible_members(
+    _context: roll_engine.RollContext | None, unit: Unit | None
+) -> int:
     """One more for each invisible member of a group (HoH:S p. 33); none
     for a lone fighter, or a roll no unit makes."""
     if unit is None or unit.group is None:
@@ -1591,13 +1597,13 @@ BOTCH_DICE = roll_engine.BotchKind[Unit | None](
 def group_dice(unit: Unit, lines: list[str] | None = None) -> int:
     """A unit's botch dice on its Attack and Defence (BOTCH_DICE), with a
     chronicle line for its invisible members' when `lines` is given."""
-    extra = _invisible_members(unit)
+    extra = _invisible_members(None, unit)
     if extra and lines is not None:
         lines.append(
             f"{unit.name}: {extra} more botch dice for its invisible members "
             "(HoH:S p. 33)"
         )
-    return roll_engine.count_dice(BOTCH_DICE, unit)
+    return roll_engine.count_dice(BOTCH_DICE, None, unit)
 
 
 def _land(victims: list[Fighter], blows: int, excess: int, leaves: str) -> list[str]:
@@ -3040,7 +3046,7 @@ def _battle_concentration(
     ease = STANDING_OFF_CONCENTRATION if blow.standing_off else ENGAGED_CONCENTRATION
     dice.rolling(rng, whose(who.name, "Concentration"))
     die = dice.stress_die(rng, 1, saga=saga)
-    total = 0 if die.botched else stamina + score + die.value
+    total = dice.rolled_total(stamina + score, die.value, die.botched)
     lines.append(
         f"Concentration amid the battle: Stamina {stamina:+d} + Concentration "
         f"{words} + stress die {'(a botch)' if die.botched else die.value} = "

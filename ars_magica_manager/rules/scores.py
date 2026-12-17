@@ -18,7 +18,7 @@ from ..models import (
     VirtueFlawInstance,
 )
 from ..models.saga import PuissantLimits
-from . import conditions, effects
+from . import conditions, effects, rounding
 from .breakdown import Line
 
 SOURCE = (
@@ -103,7 +103,7 @@ def _targeted(holder: Holder, applies_to: str, target: str) -> list[effects.Effe
 
 def _bonus(holder: Holder, applies_to: str, target: str) -> tuple[int, list[str]]:
     found = _targeted(holder, applies_to, target)
-    return int(effects.amount_total(found)), effect_names(found)
+    return rounding.round_down(effects.amount_total(found)), effect_names(found)
 
 
 def condition_parts(
@@ -121,7 +121,9 @@ def condition_parts(
         return []
     found = effects.collect([conditions.source(held)], applies_to, target=target)
     return [
-        (e.name, int(e.amount or 0)) for e in found if e.target is not None and e.amount
+        (e.name, rounding.round_down(e.amount or 0))
+        for e in found
+        if e.target is not None and e.amount
     ]
 
 

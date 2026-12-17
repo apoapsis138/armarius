@@ -296,8 +296,8 @@ def _stamina_check(
 ) -> tuple[int, bool]:
     dice.rolling(rng, f"{character.name}'s Stamina check{which}")
     die = dice.stress_die(rng, saga=saga)
-    result = (
-        character.characteristics.stamina + bonus + (0 if die.botched else die.value)
+    result = dice.rolled_total(
+        character.characteristics.stamina + bonus, die.value, die.botched
     )
     return result, not die.botched and result >= ease
 
@@ -534,7 +534,7 @@ def catch_disease(
     living_now = living.living_conditions(saga, character) if saga is not None else 0
     total = int(disease.avoidance_total(character, living_now).total)
     die = dice.stress_die(rng, saga=saga)
-    rolled = total + (0 if die.botched else die.value)
+    rolled = dice.rolled_total(total, die.value, die.botched)
     caught = disease.from_def(found, worse=die.botched and found.avoidable)
     if not found.avoidable:
         done = Harmed(
@@ -674,7 +674,7 @@ def roll_bruises(
             # An injury's Recovery Total, over the bruise's own interval.
             base = recovery.total(saga, character, WoundState(), days=hours / 24).total
             die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
-            result = int(base) + (0 if die.botched else die.value)
+            result = dice.rolled_total(int(base), die.value, die.botched)
             if result < improve:
                 lines.append(f"{severity.title()} Bruise holds ({result})")
                 continue

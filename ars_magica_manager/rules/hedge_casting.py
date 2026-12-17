@@ -763,7 +763,7 @@ def botch_dice(
     terms = _HedgeBotch(
         tradition, rule, level, vis_pawns, aura, aura_realm, in_regio, realm
     )
-    dice = roll_engine.count_dice(HEDGE_BOTCH_DICE, terms)
+    dice = roll_engine.count_dice(HEDGE_BOTCH_DICE, None, terms)
     if rule.kind == "rune" and _mastered(character, uses):
         dice = scores.with_botch_change(dice, -MASTERED_RUNE_BOTCH_DICE)
     change, _ = scores.botch_dice_change(character, ("casting",))
@@ -785,7 +785,7 @@ class _HedgeBotch:
     realm: str
 
 
-def _rule_dice(terms: _HedgeBotch) -> int:
+def _rule_dice(_context: roll_engine.RollContext | None, terms: _HedgeBotch) -> int:
     """The rule's own count: its magnitude and the aura for an Amazon rite,
     or one die and one a pawn of vis."""
     if terms.rule.botch == "magnitude":
@@ -793,7 +793,7 @@ def _rule_dice(terms: _HedgeBotch) -> int:
     return 1 + terms.vis_pawns
 
 
-def _aura_dice(terms: _HedgeBotch) -> int:
+def _aura_dice(_context: roll_engine.RollContext | None, terms: _HedgeBotch) -> int:
     """Another realm's aura, a die a point, twice that in a regio (an
     Amazon rite counts its aura in its own count)."""
     if terms.rule.botch == "magnitude":
@@ -804,7 +804,7 @@ def _aura_dice(terms: _HedgeBotch) -> int:
     )
 
 
-def _extra_dice(terms: _HedgeBotch) -> int:
+def _extra_dice(_context: roll_engine.RollContext | None, terms: _HedgeBotch) -> int:
     """The extra dice the tradition's rule names for every casting."""
     return terms.rule.botch_extra
 

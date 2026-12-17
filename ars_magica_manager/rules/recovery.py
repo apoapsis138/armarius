@@ -375,8 +375,7 @@ def roll_wound(
     worsen. `days` as for `total`."""
     base = int(total(saga, character, state, days=days).total)
     die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
-    value = 0 if die.botched else die.value
-    result = base + value
+    result = dice.rolled_total(base, die.value, die.botched)
     _, stable, improve = TABLE[state.severity]
     before = state.severity
     stalled = state.source != INJURY and _infernal_aura(saga, character) > 0
@@ -412,7 +411,7 @@ def roll_incapacitated(
     cumulative -1 kept on the character's wounds; `days` as for `total`."""
     base = int(total(saga, character, state, days=days).total) - character.wounds.crisis
     die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
-    result = base + (0 if die.botched else die.value)
+    result = dice.rolled_total(base, die.value, die.botched)
     if result <= INCAPACITATED_DIES:
         character.wounds.dead = True
         return Roll("incapacitating", "dead", result, f"Dies ({result})")

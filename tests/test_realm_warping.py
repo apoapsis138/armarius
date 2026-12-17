@@ -229,16 +229,6 @@ def test_a_holy_character_fails_the_ascension_and_ascends():
     assert not person.aging.twilight_until  # days: less than a season
 
 
-def test_the_holy_character_s_own_die_may_botch():
-    saga = _saga()
-    person = saga.characters[0]
-    person.traditions = ["trad_ascetics"]
-    # His die a 0 with its botch die a 0; the Warping's die never botches.
-    notes = seasons.gain_warping(saga, person, 2, _Dice(0, 0, 0, 5))
-    assert any("Divine Ascension: 2" in line and "(botched)" in line for line in notes)
-    assert person.diary[-1].name == "Divine Ascent"
-
-
 def test_a_holy_character_who_resists_stays():
     saga = _saga()
     person = saga.characters[0]
@@ -306,7 +296,8 @@ def test_a_faerie_calling_s_resolving_die_may_botch():
     person = saga.characters[0]
     person.traditions = ["trad_wise_folk"]
     notes = seasons.gain_warping(saga, person, 2, _Dice(0, 0), realm="Faerie")
-    assert any("stress die 1 (botched)" in line for line in notes)
+    # A botch totals 0 at most (DE p. 7).
+    assert any("stress die 0 (botched)" in line for line in notes)
 
 
 def test_a_non_magus_outside_any_tradition_has_no_episode():

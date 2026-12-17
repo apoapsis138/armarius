@@ -146,7 +146,7 @@ INITIATIVE = roll_engine.RollKind[None](
 )
 
 
-def _one_die(_: object) -> int:
+def _one_die(_context: roll_engine.RollContext | None, _: object) -> int:
     """A magus can botch in certamen (DE p. 231): one botch die, as the
     book gives no more."""
     return 1
