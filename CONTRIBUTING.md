@@ -81,7 +81,8 @@ terminal front-end that has gone. Logic a screen needs that isn't about
 drawing belongs in the core (as with `form_spec.py` and `actions.py`), so
 that a later front-end would only draw (docs/adr/0036). A new core module
 goes in `LAYERS` in `tests/test_core_boundary.py`, in the lowest layer
-whose modules are all it imports.
+whose modules are all it imports; the test fails, naming the layers, on
+any top-level module no layer names, and on a name whose module has gone.
 
 **The look lives in the app.** The palettes and bundled fonts are in
 `style/`, with no UI library; the desktop's ornaments, paper, gilding,

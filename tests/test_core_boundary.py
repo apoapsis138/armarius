@@ -9,6 +9,7 @@ TYPE_CHECKING counts too."""
 
 import ast
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 
@@ -166,13 +167,21 @@ def test_the_check_catches_the_front_end_importing_a_gone_library():
 
 # -- the core's layers --
 
+
+class Layer(NamedTuple):
+    name: str
+    holds: str
+    modules: frozenset[str]
+
+
 #: The core's layers, lowest first: a module may import its own layer or
 #: one below it, never one above. The package itself (`ROOT`, `DATA_DIR`,
 #: the version) is in the lowest.
-LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
-    (
-        "models",
-        # shapes: the shape check, which imports nothing of the app's.
+LAYERS: tuple[Layer, ...] = (
+    Layer(
+        "base",
+        "the lowest: the models and plain data and helpers, which import"
+        " nothing of the app's but each other",
         frozenset(
             {
                 "",
@@ -213,9 +222,9 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
             }
         ),
     ),
-    # The catalogs and the books they come from: data the rules look up.
-    (
+    Layer(
         "data",
+        "the catalogs and the books they come from: data the rules look up",
         frozenset(
             {
                 "book_kinds",
@@ -227,11 +236,11 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
             }
         ),
     ),
-    # The rules, and the top-level modules that are rules too (a covenant's
-    # Boons and Hooks, what a book is worth, raw vis, the dice line every
-    # roll is written in): they keep to the layers below.
-    (
+    Layer(
         "rules",
+        "the rules package and the top-level modules that are rules too (a"
+        " covenant's Boons and Hooks, what a book is worth, raw vis, the dice"
+        " line every roll is written in)",
         frozenset(
             {
                 "rules",
@@ -248,13 +257,228 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
             }
         ),
     ),
-    ("app", frozenset()),  # every other top-level module and package
-    # What a page shows and does: the sheets and forms, and the pages
-    # built from them (the hall and the meeting held in it, Ahead, the
-    # saga overview, the creation worksheet, the printed sheets, each
-    # section's verbs).
-    (
+    Layer(
+        "app",
+        "the rest of the core: the records' verbs, seasons, saving, the"
+        " Chronicle, seats and hosting, and the commands a page runs",
+        frozenset(
+            {
+                "action_books",
+                "adventure_subjects",
+                "aegis",
+                "aegis_invites",
+                "after_session",
+                "aging_chart",
+                "aging_due",
+                "armies",
+                "arms",
+                "artwork",
+                "at_table",
+                "atlas",
+                "attention",
+                "baraka",
+                "battle_fights",
+                "battle_leader",
+                "battle_muster",
+                "battles",
+                "bestiary_book",
+                "bestiary_filter",
+                "blocs",
+                "book_holds",
+                "book_overviews",
+                "book_packs",
+                "books",
+                "boon_hook_text",
+                "cast_posts",
+                "casting_text",
+                "changelog",
+                "character_templates",
+                "charter_templates",
+                "choice_templates",
+                "chronicle",
+                "chronicle_commands",
+                "churches",
+                "coinage",
+                "combat_options_form",
+                "commands",
+                "conflicts",
+                "connections",
+                "corrected_magi",
+                "covenant_build",
+                "covenant_charter",
+                "covenant_diary",
+                "covenant_templates",
+                "covenfolk_ledger",
+                "crash_log",
+                "creation",
+                "creatures",
+                "csv_import",
+                "cult_transfer",
+                "customs",
+                "deeds",
+                "deletion",
+                "devotion",
+                "diaries",
+                "disputations",
+                "economics",
+                "enchanted_devices",
+                "entered_dice",
+                "evening",
+                "experiment_text",
+                "factions",
+                "faith",
+                "familiars",
+                "fight_morale",
+                "fight_posts",
+                "fight_turns",
+                "fights",
+                "files",
+                "filter_state",
+                "fleet_battles",
+                "form_spec",
+                "gifted_children",
+                "giving",
+                "goods",
+                "grids",
+                "grog_templates",
+                "guest_stays",
+                "handout_access",
+                "handout_arrangement",
+                "handout_list",
+                "handout_sharing",
+                "handouts",
+                "health",
+                "health_edits",
+                "help_text",
+                "hermetic_projects",
+                "host_backup",
+                "host_table",
+                "hosting",
+                "hotkeys",
+                "house_rules",
+                "ids",
+                "incoming",
+                "inhabitants",
+                "joined_games",
+                "lab_planning",
+                "lab_texts",
+                "labor",
+                "laboratories",
+                "library_holding",
+                "lineage",
+                "lords",
+                "manors",
+                "marriages",
+                "medallions",
+                "melee_events",
+                "memberships",
+                "menagerie",
+                "merge",
+                "merges",
+                "mobile_covenants",
+                "mystery_cults",
+                "mystic_paths",
+                "neighbour_filter",
+                "neighbour_lists",
+                "neighbours",
+                "overviews",
+                "own_abilities",
+                "packs",
+                "page_lists",
+                "picture_files",
+                "picture_tidy",
+                "place_events",
+                "places",
+                "players",
+                "polemic",
+                "portraits",
+                "possessions",
+                "presence",
+                "recap",
+                "record_update",
+                "recorded_dice",
+                "remote",
+                "research_text",
+                "revealing",
+                "ritual_posts",
+                "ruling_templates",
+                "saga_content",
+                "saga_delta",
+                "saga_index",
+                "saga_store",
+                "scene_aura",
+                "scene_play",
+                "scenes",
+                "seasons",
+                "seat",
+                "seat_changes",
+                "seat_view",
+                "sections",
+                "selling",
+                "session_end",
+                "settings",
+                "sheet_text",
+                "ships",
+                "shows",
+                "siege_actions",
+                "sieges",
+                "sigil_casting",
+                "spell_parameters",
+                "spells",
+                "spotlight",
+                "staged_projects",
+                "start_up",
+                "storage",
+                "stores",
+                "stories",
+                "story_aftermath",
+                "story_chapters",
+                "story_filter",
+                "story_lines",
+                "storyguides",
+                "study_path",
+                "style",
+                "svg_paths",
+                "table_rolls",
+                "table_rules",
+                "tables",
+                "teaching",
+                "theban_customs",
+                "tied_lines",
+                "title_page",
+                "tombs",
+                "tourney_season",
+                "town_charter",
+                "town_court",
+                "town_guilds",
+                "towns",
+                "tradition_text",
+                "traditions",
+                "transfer",
+                "treasury",
+                "tribunal_packages",
+                "tribunal_proxies",
+                "tribunal_terms",
+                "tribunals",
+                "tutorials",
+                "undo_season",
+                "universities",
+                "updates",
+                "vassals",
+                "viewing",
+                "virtual_tabletop",
+                "vis_sites",
+                "warping_response",
+                "world",
+                "world_turns",
+            }
+        ),
+    ),
+    Layer(
         "sheets",
+        "what a page shows and does: the sheets and forms, and the pages built"
+        " from them (the hall, Ahead, the saga overview, the creation"
+        " worksheet, the printed sheets, each section's verbs)",
         frozenset(
             {
                 "acta",
@@ -316,9 +540,12 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
             }
         ),
     ),
-    ("front-ends", frozenset(FRONT_ENDS)),
+    Layer(
+        "front-ends",
+        "each front-end package, which only it imports",
+        frozenset(FRONT_ENDS),
+    ),
 )
-APP = next(i for i, (name, _) in enumerate(LAYERS) if name == "app")
 
 
 def _layer(module: str) -> int:
@@ -326,10 +553,51 @@ def _layer(module: str) -> int:
     its top-level module's or package's."""
     parts = module.split(".")[1:]
     for name in (".".join(parts[:2]), parts[0] if parts else ""):
-        for i, (_, tops) in enumerate(LAYERS):
-            if name in tops:
+        for i, layer in enumerate(LAYERS):
+            if name in layer.modules:
                 return i
-    return APP
+    raise LookupError(_placement_message([module]))
+
+
+def _top_level(root: Path = ROOT) -> set[str]:
+    modules = {
+        "" if path.stem == "__init__" else path.stem for path in root.glob("*.py")
+    }
+    return modules | {
+        path.name
+        for path in root.iterdir()
+        if path.is_dir() and any(path.rglob("*.py"))
+    }
+
+
+def _unplaced(root: Path = ROOT) -> list[str]:
+    named = set().union(*(layer.modules for layer in LAYERS))
+    return sorted(_top_level(root) - named)
+
+
+def _stale(root: Path = ROOT) -> set[str]:
+    """The names in LAYERS with no module or package of that name."""
+    gone = set()
+    for name in set().union(*(layer.modules for layer in LAYERS)):
+        path = root.joinpath(*name.split(".")) if name else root
+        if not (path.with_suffix(".py").is_file() or (path / "__init__.py").is_file()):
+            gone.add(name)
+    return gone
+
+
+def _placement_message(unplaced: list[str]) -> str:
+    layers = "\n".join(
+        f"  {i}. {layer.name}: {layer.holds}" for i, layer in enumerate(LAYERS, 1)
+    )
+    return (
+        f"Name the layer of {', '.join(unplaced)} in LAYERS. A module may import"
+        f" its own layer or one below it. The layers, lowest first:\n{layers}"
+    )
+
+
+def test_every_top_level_module_is_in_a_layer():
+    unplaced = _unplaced()
+    assert not unplaced, _placement_message(unplaced)
 
 
 def _runs_code(path: Path) -> bool:
@@ -381,9 +649,49 @@ def test_the_layer_check_catches_an_upward_import(tmp_path: Path):
     )
     (root / "rules" / "lab.py").write_text("")
     (root / "models" / "laboratory.py").write_text("from ..rules import lab\n")
-    # rules.xp is in the lowest layer, with models; rules.lab is not, and
-    # the rules package's empty __init__ isn't counted.
+    # rules.xp is in the lowest layer, base, with models; rules.lab is not,
+    # and the rules package's empty __init__ isn't counted.
     assert _upward_imports(root) == {
         f"{PACKAGE}.models.laboratory -> {PACKAGE}.rules.lab",
         f"{PACKAGE}.rules.xp -> {PACKAGE}.catalog",
     }
+
+
+def test_the_placement_check_catches_a_module_no_layer_names(tmp_path: Path):
+    root = tmp_path / PACKAGE
+    (root / "rules").mkdir(parents=True)
+    (root / "loose").mkdir()
+    (root / "no_python").mkdir()
+    (root / "__init__.py").write_text("")
+    (root / "catalog.py").write_text("")
+    (root / "stray.py").write_text("")
+    (root / "rules" / "__init__.py").write_text("")
+    (root / "rules" / "xp.py").write_text("")
+    (root / "loose" / "__init__.py").write_text("")
+    assert _unplaced(root) == ["loose", "stray"]
+    with pytest.raises(LookupError) as raised:
+        _layer(f"{PACKAGE}.stray")
+    message = str(raised.value)
+    assert f"{PACKAGE}.stray" in message
+    listed = [
+        line.split(".", 1)[1].split(":")[0].strip()
+        for line in message.splitlines()
+        if line.startswith("  ")
+    ]
+    assert listed == ["base", "data", "rules", "app", "sheets", "front-ends"]
+
+
+def test_the_stale_check_catches_a_name_whose_module_has_gone(tmp_path: Path):
+    root = tmp_path / PACKAGE
+    (root / "rules").mkdir(parents=True)
+    (root / "__init__.py").write_text("")
+    (root / "svg_paths.py").write_text("")
+    (root / "rules" / "__init__.py").write_text("")
+    stale = _stale(root)
+    assert {"rules.xp", "catalog"} <= stale
+    assert not {"", "rules", "svg_paths"} & stale
+
+
+def test_every_name_in_a_layer_is_a_module():
+    stale = sorted(_stale())
+    assert not stale, f"LAYERS names modules that are gone: {', '.join(stale)}"
