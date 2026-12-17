@@ -1070,6 +1070,7 @@ IN_HEARTBEAST: Final = "heartbeast"
 INNER_HEARTBEAST: Final = "inner heartbeast"
 PLAYED_AS_HEARTBEAST: Final = "played as heartbeast"
 HeartbeastShape = Literal["heartbeast", "inner heartbeast", "played as heartbeast"]
+HEARTBEAST_SHAPES: tuple[HeartbeastShape, ...] = get_args(HeartbeastShape)
 
 
 @dataclass
@@ -1378,12 +1379,7 @@ class Character:
             raise ValueError(
                 f"{self.name!r}: unknown realm of Sihr {self.sihr_realm!r}."
             )
-        if self.shape not in (
-            "",
-            IN_HEARTBEAST,
-            INNER_HEARTBEAST,
-            PLAYED_AS_HEARTBEAST,
-        ):
+        if self.shape and self.shape not in HEARTBEAST_SHAPES:
             raise ValueError(f"{self.name!r}: unknown shape {self.shape!r}.")
 
     @classmethod

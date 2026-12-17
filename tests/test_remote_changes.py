@@ -375,17 +375,22 @@ def test_a_seat_switches_its_own_magus_into_heartbeast_shape(
 
 
 @pytest.mark.parametrize(
-    ("before", "faces", "taken"),
+    ("before", "faces", "taken", "ended"),
     [
         # 8 + 2 against 9 (HoH:MC p. 32)
-        pytest.param(IN_HEARTBEAST, [2], True, id="rolled"),
-        pytest.param(IN_HEARTBEAST, [0, 5], False, id="failed"),
-        pytest.param(IN_HEARTBEAST, None, False, id="never-rolled"),
-        pytest.param("", [2], False, id="not-from-the-outer"),
+        pytest.param(IN_HEARTBEAST, [2], True, "", id="rolled"),
+        pytest.param(IN_HEARTBEAST, [0, 5], False, "", id="failed"),
+        pytest.param(IN_HEARTBEAST, None, False, "", id="never-rolled"),
+        pytest.param("", [2], False, "", id="not-from-the-outer"),
+        pytest.param(IN_HEARTBEAST, [2], False, "cancelled", id="cancelled"),
+        pytest.param(IN_HEARTBEAST, [2], False, "struck", id="struck"),
     ],
 )
 def test_a_seat_takes_the_inner_heartbeast_only_on_the_host_s_roll(
-    before: HeartbeastShape | Literal[""], faces: list[int] | None, taken: bool
+    before: HeartbeastShape | Literal[""],
+    faces: list[int] | None,
+    taken: bool,
+    ended: str,
 ) -> None:
     player = Player(id="anna", name="Anna")
     magus = _shifted(bj.EPITOME)
@@ -405,7 +410,7 @@ def test_a_seat_takes_the_inner_heartbeast_only_on_the_host_s_roll(
     book = chronicle.begin(saga, session, by=viewing.HOST)
     storage.save_saga(saga)
     if faces is not None:
-        chronicle.form_roll(
+        roll = chronicle.form_roll(
             book,
             saga,
             session,
@@ -415,7 +420,11 @@ def test_a_seat_takes_the_inner_heartbeast_only_on_the_host_s_roll(
             faces=faces,
             lines=[],
             by="anna",
+            cancelled=ended == "cancelled",
         )
+        if ended == "struck":
+            sg = chronicle.storyguide_of(session, saga)
+            chronicle.strike(book, session, roll.number, "Misread.", by=sg, saga=saga)
     old = asdict(magus)
     change = pack_change(old, {**old, "shape": INNER_HEARTBEAST})
     changes = SeatChanges(saga.id, AuditLog(audit_path(saga.name)))

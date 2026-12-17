@@ -311,12 +311,15 @@ second card beside the animal's, the inner heartbeast (the **Inner Wolf**,
 say). The inner heartbeast is reached only from the outer one: in the
 animal's shape, **Take Inner Heartbeast Form** rolls Stamina + Heartbeast +
 a stress die against 9. The change takes a round, in which the magus can
-only defend; on a failure they stay in the outer shape (HoH:MC p. 32). The
-host's dice roll it, a Remote seat's too, and the roll goes in the Chronicle.
+only defend; on a failure, a botch included, they stay in the outer shape
+(HoH:MC p. 32). The host's dice roll it, and the roll goes in the
+Chronicle; a Remote seat takes it only while a Session is under way, since
+away from one its dice would be its own.
 
 Returning needs no roll (p. 32). In the inner shape, **Take Heartbeast
-Form** goes back to the outer animal, and **Leave Inner Heartbeast Form**,
-or **Return** on the banner, back to the magus's own shape. The book doesn't
+Form**, or **Return to Heartbeast Form** on the banner, goes back to the
+outer animal, and **Leave Inner Heartbeast Form**, or **Return** on the
+banner, back to the magus's own shape. The book doesn't
 say whether a magus can go straight from the inner form to human; the app
 reads that they can. Until it is refined, the inner heartbeast has the outer
 one's figures, so the sheet reads the same numbers in either shape.

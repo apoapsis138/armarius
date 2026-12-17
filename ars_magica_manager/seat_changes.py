@@ -158,23 +158,28 @@ def apply_change(
     return Applied(changed_saga, [f"{kind}.{o}" for o in overlaps])
 
 
-def _latest_take_inner_roll(saga: Saga, key: str) -> dict[str, Any] | None:
+def _latest_take_inner_roll(saga: Saga, key: str) -> chronicle.FormRollBody | None:
     session = chronicle.under_way(saga)
     if session is None:
         return None
     book = chronicle.Chronicle(chronicle.path_of(saga, session), [])
     book.refresh()
     rolls = [
-        e.body
+        e
         for e in book.entries
         if e.kind == chronicle.FORM_ROLL and e.body.get("character_id") == key
     ]
-    if not rolls or rolls[-1].get("cancelled"):
+    if not rolls:
         return None
     latest = rolls[-1]
-    if not str(latest.get("form", "")).startswith(f"{bj.TAKE_INNER}:"):
+    body = cast(chronicle.FormRollBody, latest.body)
+    if (
+        body.get("cancelled")
+        or latest.number in chronicle.voided(book)
+        or not body["form"].startswith(f"{bj.TAKE_INNER}:")
+    ):
         return None
-    return latest
+    return body
 
 
 def _inner_unrolled(saga: Saga, changed: Saga, key: str) -> bool:

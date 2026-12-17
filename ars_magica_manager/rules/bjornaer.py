@@ -536,26 +536,33 @@ def may_take_inner(magus: Character) -> bool:
 TAKE_INNER = "Take Inner Heartbeast Form"
 
 
+def inner_total(magus: Character) -> int:
+    """Stamina + Heartbeast, with the outer form's Stamina (HoH:MC p. 32)."""
+    return int(change_total(as_played(magus)).total)
+
+
 def inner_roll(
     magus: Character, rng: random.Random, saga: Saga | None = None
 ) -> dice.Roll:
-    """Stamina + Heartbeast, the outer form's Stamina, + a stress die
-    against 9 (HoH:MC p. 32)."""
-    total = int(change_total(as_played(magus)).total)
-    return dice.roll(rng, total, ease_factor=INNER_EASE, saga=saga)
+    """Stamina + Heartbeast + a stress die against 9 (HoH:MC p. 32)."""
+    dice.rolling(rng, f"{magus.name}'s inner heartbeast")
+    return dice.roll(rng, inner_total(magus), ease_factor=INNER_EASE, saga=saga)
 
 
 def take_inner(magus: Character, rng: random.Random, saga: Saga | None = None) -> str:
     """The inner roll: success takes the inner heartbeast, failure stays in
     the outer; a round defending only, either way (HoH:MC p. 32)."""
-    total = int(change_total(as_played(magus)).total)
     rolled = inner_roll(magus, rng, saga)
     if rolled.succeeded:
         magus.shape = INNER_HEARTBEAST
-    outcome = "takes the inner heartbeast" if rolled.succeeded else "stays in the outer"
+        outcome = "takes the inner heartbeast"
+    elif rolled.die.botched:
+        outcome = "botches and stays in the outer"
+    else:
+        outcome = "stays in the outer"
     return (
-        f"Stamina + Heartbeast {total} + {rolled.die.value} = {rolled.total} "
-        f"against {INNER_EASE}: {magus.name} {outcome} ({MC} p. 32)."
+        f"Stamina + Heartbeast {rolled.modifiers} + {rolled.die.value} = "
+        f"{rolled.total} against {INNER_EASE}: {magus.name} {outcome} ({MC} p. 32)."
     )
 
 

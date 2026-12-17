@@ -262,6 +262,21 @@ def test_the_inner_wolf_s_card_and_its_banners_take_and_leave_each_form(
     assert _banners(window) == {"Take Heartbeast Form"}
 
 
+def test_a_failed_inner_roll_leaves_the_wolf_with_its_banners(
+    app: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Ulf's Stamina + Heartbeast is 4 here: 4 + 2 misses 9 (HoH:MC p. 32).
+    monkeypatch.setattr(table_rolls, "dice", lambda: Faces(2))
+    window = _with_inner_wolf()
+    _click(window, "Take Heartbeast Form")
+    answering(window, {})
+
+    _click(window, "Take Inner Heartbeast Form")
+
+    assert _shape() == IN_HEARTBEAST
+    assert _banners(window) == {"Leave Heartbeast Form", "Take Inner Heartbeast Form"}
+
+
 def test_the_inner_shape_banner_returns_to_the_outer_or_to_human(
     app: object, monkeypatch: pytest.MonkeyPatch
 ) -> None:
