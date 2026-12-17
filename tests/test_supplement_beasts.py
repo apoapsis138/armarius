@@ -147,7 +147,9 @@ def test_a_books_animals_are_offered_only_while_it_is_in_play(sourcebook: str):
 def test_the_source_line_names_every_book_the_bestiary_cites():
     cited = {c.book for c in bestiary_book.catalog() if c.book}
     for abbreviation in cited:
-        title = sourcebooks.SOURCEBOOKS[abbreviation].partition(": Mythic Africa")[0]
+        title = sourcebooks.SOURCEBOOKS[abbreviation]
+        for subtitle in (": Mythic Africa", ": The Provençal Tribunal"):
+            title = title.removesuffix(subtitle)
         assert title in bestiary_book.SOURCE, abbreviation
 
 
