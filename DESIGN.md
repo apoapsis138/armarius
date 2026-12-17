@@ -47,7 +47,10 @@ form as fields (`form_spec`), a list as cells (`grids`), what can be done
 where (`actions`). The seam stays although only one adapter is left (ADR
 0036): a later front-end, a web one say, would only draw.
 `tests/test_core_boundary.py` enforces the line, and that nothing imports
-the libraries of the terminal front-end that has gone. The core also runs
+the libraries of the terminal front-end that has gone. A command's hints
+(`cards`, `anchor`, `inspector`) state what a step means and carry only
+core values, never a widget, a size or a position;
+`tests/test_command_hints.py` holds `commands.py` to it. The core also runs
 with no window at all: the headless host (`armarius-host` in a Build) runs
 the Remote seats listener (`remote/serve.py`) or the host's chores from a
 terminal (`admin.py`), each a process of its own on the same core.
