@@ -3,6 +3,8 @@ Introduction states it (DE pp. 6-8)."""
 
 from __future__ import annotations
 
+import pytest
+
 from ars_magica_manager.models import Character, Condition, Modifier, Saga
 from ars_magica_manager.rules import conditions, dice, rounding, scores
 
@@ -61,6 +63,56 @@ def test_a_stress_die(case: Case) -> None:
     assert (die.value, die.botches) == case.expected
 
 
+def test_one_botch_die_unless_told_otherwise() -> None:
+    """DE p. 7: the base for most situations is a single botch die, so a
+    first zero throws one: here a 5, and the 0 after it is left over."""
+    thrown = Dice([0, 5, 0])
+    assert dice.stress_die(thrown).botches == 0
+    assert thrown.faces == [0]
+    assert dice.roll(Dice([0, 5, 0]), 9).die.botches == 0
+
+
+DOUBLINGS = [
+    Case("two ones quadruple the third throw", "DE p. 7", (True, [1, 1, 5]), (20, 2)),
+    Case("a one on a simple die is only one", "DE p. 7", (False, [1, 5]), (1, 0)),
+]
+
+
+@table(DOUBLINGS)
+def test_how_often_a_die_doubled(case: Case) -> None:
+    stress, faces = case.inputs
+    die = dice.roll(Dice(faces), 0, stress=stress).die
+    assert (die.value, die.doublings) == case.expected
+
+
+class Told(Dice):
+    """Dice that note each whole die they are told was made."""
+
+    def __init__(self, faces: list[int]) -> None:
+        super().__init__(faces)
+        self.made: list[dice.DieResult] = []
+
+    def rolling(self, label: str) -> None:
+        pass
+
+    def throwing(self, throw: dice.Throw) -> None:
+        pass
+
+    def taking_botch_dice(self, count: int) -> None:
+        pass
+
+    def die_made(self, die: dice.DieResult) -> None:
+        self.made.append(die)
+
+
+def test_a_simple_die_is_kept_with_its_zero_as_ten() -> None:
+    """DE p. 7: on a simple die a zero counts as ten, in the die a recording
+    keeps as in the number rolled."""
+    told = Told([0])
+    dice.simple_die(told)
+    assert [made.value for made in told.made] == [10]
+
+
 def test_no_botch_dice_throws_none() -> None:
     """DE p. 7: with no botch dice a first zero is simply zero, and the
     next throw is left for the next die."""
@@ -80,6 +132,89 @@ def test_the_simple_dice_only_option(case: Case) -> None:
     saga = Saga(id="s", name="S", rule_options={"simple_dice_only": case.inputs})
     die = dice.stress_die(Dice([0, 0]), 1, saga=saga)
     assert (die.value, die.botched) == case.expected
+
+
+LONE_BOTCH_DICE = [
+    Case("zeroes on the botch dice are the botches", "DE p. 7", (3, [0, 4, 0]), 2),
+    Case("no botch dice roll nothing", "DE p. 7", (0, [0]), 0),
+]
+
+
+@table(LONE_BOTCH_DICE)
+def test_a_roll_of_botch_dice_alone(case: Case) -> None:
+    count, faces = case.inputs
+    assert dice.botch_roll(Dice(faces), count) == case.expected
+
+
+def test_simple_dice_only_rolls_no_botch_dice_alone() -> None:
+    """DE p. 7: with simple dice only, nothing botches."""
+    saga = Saga(id="s", name="S", rule_options={"simple_dice_only": True})
+    assert dice.botch_roll(Dice([0, 0]), 2, saga=saga) == 0
+
+
+BOTCH_CHANCES = [
+    Case(f"{count} botch dice", "DE p. 8", count, chance)
+    for count, chance in (
+        (1, 0.01),
+        (2, 0.019),
+        (3, 0.027),
+        (4, 0.034),
+        (5, 0.041),
+        (6, 0.047),
+        (7, 0.052),
+        (8, 0.057),
+        (9, 0.061),
+        (10, 0.065),
+    )
+] + [
+    Case("no botch dice cannot botch", "DE p. 7", 0, 0.0),
+    Case("botch dice reduced below none cannot botch", "DE p. 7", -1, 0.0),
+]
+
+
+@table(BOTCH_CHANCES)
+def test_the_chance_of_a_botch(case: Case) -> None:
+    assert dice.botch_chance(case.inputs) == pytest.approx(case.expected, abs=0.0005)
+
+
+EASE_FACTORS = [
+    Case(f"{ease_factor} is {label}", "DE p. 8", ease_factor, label)
+    for ease_factor, label in (
+        (0, "Trivial"),
+        (2, "Trivial"),
+        (3, "Simple"),
+        (6, "Easy"),
+        (9, "Average"),
+        (11, "Average"),
+        (12, "Hard"),
+        (15, "Very Hard"),
+        (18, "Impressive"),
+        (21, "Remarkable"),
+        (24, "Almost impossible"),
+        (30, "Almost impossible"),
+    )
+]
+
+
+@table(EASE_FACTORS)
+def test_an_ease_factors_word(case: Case) -> None:
+    assert dice.ease_factor_label(case.inputs) == case.expected
+
+
+AGAINST_AN_EASE_FACTOR = [
+    Case("a total that equals it succeeds", "DE p. 7", (4, [5], 9), (True, 0)),
+    Case("a total below it fails", "DE p. 7", (4, [4], 9), (False, -1)),
+    Case("the margin is how far it exceeds", "DE p. 7", (9, [6], 12), (True, 3)),
+    Case("a botch fails even at zero", "DE p. 7", (3, [0, 0], 0), (False, 0)),
+    Case("no Ease Factor, no verdict", "DE p. 7", (4, [5], None), (None, None)),
+]
+
+
+@table(AGAINST_AN_EASE_FACTOR)
+def test_a_roll_against_an_ease_factor(case: Case) -> None:
+    modifiers, faces, ease_factor = case.inputs
+    rolled = dice.roll(Dice(faces), modifiers, ease_factor=ease_factor)
+    assert (rolled.succeeded, rolled.margin) == case.expected
 
 
 ROLLED_TOTALS = [

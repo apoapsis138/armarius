@@ -64,6 +64,8 @@ def test_a_removed_option_is_dropped():
         (-37.5, -38, -37, -37, -38),  # Covenants' Base Loyalty example
         (55.5, 55, 56, 55, 56),  # Affinity with Perdo: 37 xp x1.5 -> 56
         (4.0, 4, 4, 4, 4),
+        (-2.4, -3, -2, -2, -2),
+        (0.5, 0, 1, 0, 1),
     ],
 )
 def test_rounding(value, down, up, toward_zero, nearest):
@@ -71,3 +73,10 @@ def test_rounding(value, down, up, toward_zero, nearest):
     assert rounding.round_up(value) == up
     assert rounding.round_toward_zero(value) == toward_zero
     assert rounding.round_nearest(value) == nearest
+
+
+@pytest.mark.parametrize(
+    ("value", "rounded"), [(2.4, 3), (-2.4, -3), (0.5, 1), (-0.5, -1), (4.0, 4)]
+)
+def test_covenant_finances_round_fractions_away_from_zero(value, rounded):
+    assert rounding.round_away_from_zero(value) == rounded

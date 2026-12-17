@@ -97,6 +97,47 @@ def test_simple_dice_only_turns_stress_dice_into_simple_ones():
     saga = Saga(id="s", name="S", rule_options={"simple_dice_only": True})
     result = dice.stress_die(Scripted(0), botch_dice=5, saga=saga)
     assert (result.value, result.botched, result.stress) == (10, False, False)
+    assert result.faces == (0,)
+
+
+def test_no_ease_factor_falls_below_the_first_word():
+    assert min(threshold for threshold, _ in dice.EASE_FACTORS) == 0
+
+
+class Told(DrawnDice):
+    """A source that notes each throw's part and each whole die made."""
+
+    def __init__(self, *faces: int) -> None:
+        super().__init__(0)
+        self.faces = list(faces)
+        self.throws: list[dice.Throw] = []
+        self.made: list[dice.DieResult] = []
+
+    def throwing(self, throw: dice.Throw) -> None:
+        self.throws.append(throw)
+
+    def die_made(self, die: dice.DieResult) -> None:
+        self.made.append(die)
+
+    def randrange(self, start: int, stop: int | None = None, step: int = 1) -> int:
+        return self.faces.pop(0)
+
+
+def test_a_roll_of_botch_dice_alone_is_told_as_one_die():
+    source = Told(0, 4, 0)
+    dice.botch_roll(source, 3)
+    assert source.throws == [
+        dice.Throw("botch die 1 of 3", continues=False, botch_dice_alone=3),
+        dice.Throw("botch die 2 of 3", continues=True),
+        dice.Throw("botch die 3 of 3", continues=True),
+    ]
+    assert source.made == [dice.DieResult(value=0, faces=(), botch_faces=(0, 4, 0))]
+
+
+def test_no_botch_dice_alone_tells_of_no_die():
+    source = Told()
+    dice.botch_roll(source, 0)
+    assert (source.throws, source.made) == ([], [])
 
 
 @pytest.mark.parametrize(
