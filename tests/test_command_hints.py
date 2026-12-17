@@ -1,8 +1,3 @@
-"""A command's hints state intent only (ADR 0036): the commands module
-carries core values, never a widget, a size or a position, so the seam
-stays one a later front-end could draw from. The scan reads its code
-names and string values; docstrings are words and are not read."""
-
 import ast
 import re
 from collections.abc import Iterator
@@ -10,10 +5,10 @@ from pathlib import Path
 
 COMMANDS = Path(__file__).resolve().parent.parent / "ars_magica_manager" / "commands.py"
 
-#: A Qt module or class: QComboBox, Qt, QtWidgets, PySide6, PyQt6, shiboken6.
-_QT = re.compile(r"\b(?:Q[A-Z][a-z]\w*|Qt\w*|PySide\d\w*|PyQt\d\w*|shiboken\d\w*)\b")
-#: The words of a name that make it a size or a position (width_px, pos).
-_LAYOUT = {
+_QT_NAME = re.compile(
+    r"\b(?:Q[A-Z][a-z]\w*|Qt\w*|PySide\d\w*|PyQt\d\w*|shiboken\d\w*)\b"
+)
+_LAYOUT_NAME_WORDS = {
     "px",
     "pt",
     "pixel",
@@ -24,12 +19,10 @@ _LAYOUT = {
     "position",
     "geometry",
 }
-#: A size written out in a string: "12px", "9 pt".
 _SIZE = re.compile(r"\d\s*(?:px|pt)\b")
 
 
 def _docstrings(tree: ast.Module) -> set[ast.AST]:
-    """The docstring nodes of `tree`'s module, classes and functions."""
     holders = [tree] + [
         node
         for node in ast.walk(tree)
@@ -46,7 +39,6 @@ def _docstrings(tree: ast.Module) -> set[ast.AST]:
 
 
 def _names(node: ast.AST) -> Iterator[str]:
-    """The code names `node` itself gives or uses."""
     if isinstance(node, ast.ImportFrom) and node.module:
         yield node.module
     elif isinstance(node, ast.alias):
@@ -64,7 +56,6 @@ def _names(node: ast.AST) -> Iterator[str]:
 
 
 def _breaches(text: str) -> list[str]:
-    """Each Qt name, size or position in `text`'s code, as "line: what"."""
     tree = ast.parse(text)
     skip = _docstrings(tree)
     found: list[tuple[int, int, str]] = []
@@ -72,13 +63,13 @@ def _breaches(text: str) -> list[str]:
         line, column = getattr(node, "lineno", 0), getattr(node, "col_offset", 0)
         for name in _names(node):
             words = set(name.lower().split("_"))
-            if _QT.search(name) or words & _LAYOUT:
+            if _QT_NAME.search(name) or words & _LAYOUT_NAME_WORDS:
                 found.append((line, column, name))
         if (
             isinstance(node, ast.Constant)
             and isinstance(node.value, str)
             and node not in skip
-            and (_QT.search(node.value) or _SIZE.search(node.value))
+            and (_QT_NAME.search(node.value) or _SIZE.search(node.value))
         ):
             found.append((line, column, repr(node.value)))
     return [f"{line}: {what}" for line, _column, what in sorted(found)]
