@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QApplication, QComboBox, QVBoxLayout, QWidget
 
 from ars_magica_manager import gui
 from ars_magica_manager.form_spec import DialogField
+from ars_magica_manager.gui.choices import ink_choices
 from ars_magica_manager.gui.forms import FieldsDialog
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.widgets import filter_choice, narrow_choice
@@ -117,6 +118,21 @@ def test_only_a_whole_list_choice_opens_wider_than_its_box(
     box.showPopup()
     assert (box.view().minimumWidth() > 0) is widened
     box.hidePopup()
+
+
+@pytest.mark.parametrize("whole_list", [True, False])
+def test_a_narrow_choice_is_inked_with_its_purple_bookmark(
+    app: QApplication, whole_list: bool
+) -> None:
+    ink_choices(app, PALETTES[0])
+    box = narrow_choice(16, whole_list=whole_list)
+    box.addItems(["Creo"])
+    box.show()
+    QApplication.processEvents()
+    closed = box.grab().toImage()
+    ribbon = closed.pixelColor(closed.width() - 12, closed.height() // 2)
+    assert ribbon.blue() > ribbon.green() + 40
+    box.close()
 
 
 def _form_select(option: str) -> QComboBox:

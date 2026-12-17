@@ -1992,19 +1992,35 @@ class WholeListCombo(QComboBox):
     opens, in the font the list is drawn in then."""
 
     def showPopup(self) -> None:
-        view = self.view()
-        view.setMinimumWidth(view.sizeHintForColumn(0) + LIST_ROOM)
+        _widen_list(self)
         super().showPopup()
+
+
+def _widen_list(combo: QComboBox) -> None:
+    view = combo.view()
+    view.setMinimumWidth(view.sizeHintForColumn(0) + LIST_ROOM)
 
 
 class NarrowCombo(QComboBox):
     """A drop-down `minimumContentsLength` letters wide however long its
     values, sized as Qt's AdjustToMinimumContentsLengthWithIcon sizes one,
     without that policy: it restarts a 20 ms timer whenever it or its items
-    change, and Windows grants a program only 16 such timers at once."""
+    change, and Windows grants a program only 16 such timers at once. With
+    `whole_list`, its open list is as wide as its longest value. One class,
+    not a mix-in with WholeListCombo: PySide can't paint on a widget whose
+    class has two Python QComboBox bases."""
 
     #: Qt's own sums for that policy's size (QComboBoxPrivate::recomputeSizeHint).
     ICON_GAP, LEAST_LINE, LINE_PAD = 4, 14, 2
+
+    def __init__(self, whole_list: bool = True) -> None:
+        super().__init__()
+        self.whole_list = whole_list
+
+    def showPopup(self) -> None:
+        if self.whole_list:
+            _widen_list(self)
+        super().showPopup()
 
     def sizeHint(self) -> QSize:
         return self._narrowed()
@@ -2030,14 +2046,10 @@ class NarrowCombo(QComboBox):
         )
 
 
-class _NarrowWholeListCombo(NarrowCombo, WholeListCombo):
-    pass
-
-
 def narrow_choice(chars: int = 0, *, whole_list: bool = True) -> NarrowCombo:
     """A drop-down `chars` letters wide, cutting a longer value short in
     the box; with `whole_list`, its open list shows each value whole."""
-    combo = _NarrowWholeListCombo() if whole_list else NarrowCombo()
+    combo = NarrowCombo(whole_list)
     combo.setMinimumContentsLength(chars)
     return combo
 
