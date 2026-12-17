@@ -1,85 +1,86 @@
 """A beast the books give only as a sketch, or as changes to another beast,
 has the Characteristics and Fatigue Levels its Qualities give (HoH:MC
-pp. 39-43). A catalog entry built that way says so in "worked_out": the
-p. 40 template (or its own Characteristic points) and its creature type, or
-the catalog key of the beast it changes. Printed blocks have no such field
-and stay as printed."""
+pp. 39-43)."""
 
 from collections import Counter
-from collections.abc import Callable
+from typing import Literal, NamedTuple
 
 import pytest
 
 from ars_magica_manager import bestiary_book
 from ars_magica_manager.bestiary_book import BookCreature
 
-#: HoH:MC p. 39: Cunning, Perception, Presence, Communication by type.
+
+class Mental(NamedTuple):
+    cun: int
+    per: int
+    pre: int
+    com: int
+
+
+class Physical(NamedTuple):
+    strength: int
+    sta: int
+    dex: int
+    qik: int
+
+
+class Template(NamedTuple):
+    size: int
+    physical: Physical
+
+
+class Figures(NamedTuple):
+    mental: Mental
+    physical: Physical
+    fatigue_levels: int
+
+
+class Effect(NamedTuple):
+    on: Literal["cun", "per", "pre", "com"]
+    how: Literal["add", "raise", "raise_if_negative", "set"]
+    n: int = 0
+
+
+#: HoH:MC p. 39.
 MENTAL = {
-    "Clawed Beast": (0, 0, -2, -5),
-    "Hoofed Beast": (-2, 0, -4, -5),
-    "Bird": (-1, 2, -1, -2),
-    "Fish": (-3, -2, -5, -6),
+    "Clawed Beast": Mental(0, 0, -2, -5),
+    "Hoofed Beast": Mental(-2, 0, -4, -5),
+    "Bird": Mental(-1, 2, -1, -2),
+    "Fish": Mental(-3, -2, -5, -6),
 }
 
-#: HoH:MC p. 40: Size, then Str, Sta, Dex, Qik, by type of creature.
+#: HoH:MC p. 40.
 TEMPLATES = {
-    "small predator": (-5, (-7, 0, 1, 5)),
-    "large predator": (-1, (0, 3, -1, 1)),
-    "rodent": (-7, (-12, 1, 3, 5)),
-    "small herbivore": (-3, (-7, 3, 2, 2)),
-    "large herbivore": (0, (2, 2, 0, 1)),
-    "songbird": (-6, (-12, 0, 3, 7)),
-    "predatory bird": (-3, (-6, 0, 1, 6)),
-    "reptile": (-4, (-8, 2, 2, 3)),
-    "large fish": (-2, (-4, 4, 0, 0)),
+    "small predator": Template(-5, Physical(-7, 0, 1, 5)),
+    "large predator": Template(-1, Physical(0, 3, -1, 1)),
+    "rodent": Template(-7, Physical(-12, 1, 3, 5)),
+    "small herbivore": Template(-3, Physical(-7, 3, 2, 2)),
+    "large herbivore": Template(0, Physical(2, 2, 0, 1)),
+    "songbird": Template(-6, Physical(-12, 0, 3, 7)),
+    "predatory bird": Template(-3, Physical(-6, 0, 1, 6)),
+    "reptile": Template(-4, Physical(-8, 2, 2, 3)),
+    "large fish": Template(-2, Physical(-4, 4, 0, 0)),
 }
 
-CUN, PER, PRE, COM = range(4)
-
-
-def _add(n: int) -> Callable[[int], int]:
-    return lambda v: v + n
-
-
-def _raise(v: int) -> int:
-    """Raise to 0 if negative, or add 1."""
-    return 0 if v < 0 else v + 1
-
-
-def _if_negative(v: int) -> int:
-    return v + 1 if v < 0 else v
-
-
-#: HoH:MC pp. 42-43: what a Quality does to a mental Characteristic. The
-#: sketches of p. 41 name Keen Eyesight "Keen Vision".
-MENTAL_QUALITIES: dict[str, tuple[int, Callable[[int], int]]] = {
-    "Aggressive": (CUN, _add(1)),
-    "Crafty": (CUN, _raise),
-    "Keen Eyesight": (PER, _add(1)),
-    "Keen Vision": (PER, _add(1)),
-    "Keen Sense of Smell": (PER, _add(1)),
-    "Sharp Ears": (PER, _add(1)),
-    "Imposing Appearance": (PRE, _raise),
-    "Loathsome Appearance": (PRE, lambda _v: -6),
-    "Timid": (PRE, _add(-1)),
-    "Domesticated": (COM, _if_negative),
-    "Mimicry": (COM, _raise),
-    "Vocal": (COM, _raise),
-    "Pack/Herd Leader": (COM, _add(1)),
+#: HoH:MC pp. 42-43. The sketches of p. 41 name Keen Eyesight "Keen Vision".
+MENTAL_QUALITIES = {
+    "Aggressive": Effect("cun", "add", 1),
+    "Crafty": Effect("cun", "raise"),
+    "Keen Eyesight": Effect("per", "add", 1),
+    "Keen Vision": Effect("per", "add", 1),
+    "Keen Sense of Smell": Effect("per", "add", 1),
+    "Sharp Ears": Effect("per", "add", 1),
+    "Imposing Appearance": Effect("pre", "raise"),
+    "Loathsome Appearance": Effect("pre", "set", -6),
+    "Timid": Effect("pre", "add", -1),
+    "Domesticated": Effect("com", "raise_if_negative"),
+    "Mimicry": Effect("com", "raise"),
+    "Vocal": Effect("com", "raise"),
+    "Pack/Herd Leader": Effect("com", "add", 1),
 }
 
-#: The Qualities that undo cleanly, for a Quality a changed beast loses.
-REVERSIBLE = {
-    "Aggressive": 1,
-    "Keen Eyesight": 1,
-    "Keen Vision": 1,
-    "Keen Sense of Smell": 1,
-    "Sharp Ears": 1,
-    "Timid": -1,
-    "Pack/Herd Leader": 1,
-}
-
-#: HoH:MC pp. 42-43: extra Fatigue levels a Quality grants.
+#: HoH:MC pp. 42-43.
 FATIGUE_QUALITIES = {
     "Tireless": 2,
     "Pursuit Predator": 1,
@@ -87,8 +88,19 @@ FATIGUE_QUALITIES = {
     "Defensive Fighter": 1,
 }
 
-#: The standard track between OK and Unconscious: 0, -1, -3, -5.
-STANDARD_LEVELS = 4
+STANDARD_LEVELS = ("0", "-1", "-3", "-5")
+
+
+def _changed(value: int, effect: Effect) -> int:
+    match effect.how:
+        case "add":
+            return value + effect.n
+        case "raise":
+            return 0 if value < 0 else value + 1
+        case "raise_if_negative":
+            return value + 1 if value < 0 else value
+        case "set":
+            return effect.n
 
 
 def _worked_out() -> list[BookCreature]:
@@ -101,10 +113,7 @@ def _qualities(book: BookCreature) -> list[str]:
     ]
 
 
-def _figures(book: BookCreature) -> tuple[tuple[int, ...], int]:
-    """Its built Characteristics in the book's order (Cun, Per, Pre, Com,
-    Str, Sta, Dex, Qik) and how many Fatigue levels lie between OK and
-    Unconscious."""
+def _figures(book: BookCreature) -> Figures:
     creature = bestiary_book.build(book)
     c = creature.characteristics
     levels = [
@@ -113,71 +122,72 @@ def _figures(book: BookCreature) -> tuple[tuple[int, ...], int]:
         for lv in part.split("/")
         if lv.strip() not in ("OK", "Unconscious", "")
     ]
-    chars = (
-        c.intelligence,
-        c.perception,
-        c.presence,
-        c.communication,
-        c.strength,
-        c.stamina,
-        c.dexterity,
-        c.quickness,
+    return Figures(
+        Mental(c.intelligence, c.perception, c.presence, c.communication),
+        Physical(c.strength, c.stamina, c.dexterity, c.quickness),
+        len(levels),
     )
-    return chars, len(levels)
 
 
-def _apply(mental: tuple[int, ...], qualities: list[str]) -> tuple[int, ...]:
-    out = list(mental)
+def _apply(mental: Mental, qualities: list[str]) -> Mental:
     for q in qualities:
-        if q in MENTAL_QUALITIES:
-            which, effect = MENTAL_QUALITIES[q]
-            out[which] = effect(out[which])
-    return tuple(out)
+        if effect := MENTAL_QUALITIES.get(q):
+            value = _changed(getattr(mental, effect.on), effect)
+            mental = mental._replace(**{effect.on: value})
+    return mental
+
+
+def _undo(mental: Mental, qualities: list[str], key: str) -> Mental:
+    for q in qualities:
+        if effect := MENTAL_QUALITIES.get(q):
+            assert effect.how == "add", f"{key}: can't undo its base's {q}"
+            mental = mental._replace(
+                **{effect.on: getattr(mental, effect.on) - effect.n}
+            )
+    return mental
 
 
 def _extra_levels(qualities: list[str]) -> int:
     return sum(FATIGUE_QUALITIES.get(q, 0) for q in qualities)
 
 
-def _expected_from_sketch(book: BookCreature) -> tuple[tuple[int, ...], int]:
+def _expected_from_sketch(book: BookCreature) -> Figures:
     how = book.entry["worked_out"]
     size = int(book.entry["size"])
     if "template" in how:
-        t_size, (st, sta, dex, qik) = TEMPLATES[how["template"]]
-        st, qik = st + 2 * (size - t_size), qik - (size - t_size)
+        template = TEMPLATES[how["template"]]
+        points, grown = template.physical, size - template.size
     else:
-        st, sta, dex, qik = how["points"]
-        st, qik = st + 2 * size, qik - size
+        points, grown = Physical(*how["points"]), size
+    physical = points._replace(
+        strength=points.strength + 2 * grown, qik=points.qik - grown
+    )
     qualities = _qualities(book)
-    mental = _apply(MENTAL[how["type"]], qualities)
-    return (*mental, st, sta, dex, qik), STANDARD_LEVELS + _extra_levels(qualities)
+    return Figures(
+        _apply(MENTAL[how["type"]], qualities),
+        physical,
+        len(STANDARD_LEVELS) + _extra_levels(qualities),
+    )
 
 
-def _expected_from_base(book: BookCreature) -> tuple[tuple[int, ...], int]:
+def _expected_from_base(book: BookCreature) -> Figures:
     """The base's mental Characteristics and Fatigue Levels, moved only by the
     Qualities this beast gains or loses. Its physical Characteristics are
     printed (or follow its Size), so they are its own."""
     base = bestiary_book.by_key(book.entry["worked_out"]["base"])
     assert base is not None
-    base_chars, base_levels = _figures(base)
+    from_base = _figures(base)
     mine, theirs = Counter(_qualities(book)), Counter(_qualities(base))
     lost = list((theirs - mine).elements())
     gained = _gained(_qualities(book), mine - theirs)
-    mental = list(base_chars[:4])
-    for q in lost:
-        if q in MENTAL_QUALITIES:
-            if q not in REVERSIBLE:
-                raise AssertionError(f"{book.key}: can't undo {q} of its base")
-            which, _ = MENTAL_QUALITIES[q]
-            mental[which] -= REVERSIBLE[q]
-    mental = _apply(tuple(mental), gained)
-    levels = base_levels + _extra_levels(gained) - _extra_levels(lost)
-    return (*mental, *_figures(book)[0][4:]), levels
+    return Figures(
+        _apply(_undo(from_base.mental, lost, book.key), gained),
+        _figures(book).physical,
+        from_base.fatigue_levels + _extra_levels(gained) - _extra_levels(lost),
+    )
 
 
 def _gained(qualities: list[str], extra: Counter[str]) -> list[str]:
-    """The Qualities in `extra`, each as often as it is gained, in the
-    beast's own order."""
     left = Counter(extra)
     out = []
     for q in qualities:
@@ -187,7 +197,7 @@ def _gained(qualities: list[str], extra: Counter[str]) -> list[str]:
     return out
 
 
-def _expected(book: BookCreature) -> tuple[tuple[int, ...], int]:
+def _expected(book: BookCreature) -> Figures:
     if "base" in book.entry["worked_out"]:
         return _expected_from_base(book)
     return _expected_from_sketch(book)
