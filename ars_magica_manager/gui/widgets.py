@@ -81,6 +81,7 @@ from ..arts import ART_ABBREVIATIONS, ARTS, FORMS, TECHNIQUES, Technique
 from ..arts import Form as ArtForm
 from ..catalog_filters import HIGHEST_LEVEL, LOWEST_LEVEL
 from ..page_summary import Summary
+from ..style.palettes import words_on
 from ..tables import Table
 from ..tribunal_packages.rhine import gild_tree
 from . import marks, motion, pictures, sounds
@@ -1759,6 +1760,11 @@ def table_style(view: QAbstractItemView, p: Palette) -> None:
             )
 
 
+#: The heat (0 coolest, 1 hottest) above which an arts matrix total is
+#: set in bold.
+HOT = 0.55
+
+
 def arts_heat_grid(
     totals: dict[tuple[str, str], int],
     p: Palette,
@@ -1795,14 +1801,11 @@ def arts_heat_grid(
             cell = QStandardItem(f"{total}{mark}")
             cell.setEditable(False)
             cell.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            cell.setBackground(
-                QBrush(mix(p["surface"], p["primary"], 0.08 + 0.62 * heat))
-            )
-            cell.setForeground(
-                QBrush(QColor(p["background"] if heat > 0.55 else p["foreground"]))
-            )
+            fill = mix(p["surface"], p["primary"], 0.08 + 0.62 * heat)
+            cell.setBackground(QBrush(fill))
+            cell.setForeground(QBrush(QColor(words_on(fill.name(), p))))
             font = data_font(DATA)
-            font.setBold(heat > 0.55)
+            font.setBold(heat > HOT)
             cell.setFont(font)
             cell.setToolTip(f"{technique} {form}: {total}{mark}")
             model.setItem(row, column, cell)

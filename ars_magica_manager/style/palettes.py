@@ -313,7 +313,8 @@ def readable(p: Palette) -> Palette:
 
 
 def words_on(fill: str, p: Palette) -> str:
-    """The colour a badge's words are written in on its solid `fill`: the
+    """The colour words are written in on a solid `fill` (a badge, a
+    Hall seat, an arts matrix cell): the
     page colour wherever it reads there (READABLE plus FLOOR_MARGIN), else
     whichever of the page colour and the foreground reads better, made
     deeper or lighter in its own hue only as far as it must be to read."""
