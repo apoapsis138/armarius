@@ -199,7 +199,7 @@ def test_the_list_s_preview_draws_the_links_the_reader_may_open():
 def test_following_a_link_from_the_list_s_preview_opens_the_record():
     saga, _handout = _linked()
     form = preview_handout(saga, 0)
-    assert isinstance(form, commands.Form)
+    assert isinstance(form, commands.Read)
     assert form.apply({layout.FOLLOW: FENGHELD}) == commands.Go(FENGHELD)
     assert form.apply({}) is None
 

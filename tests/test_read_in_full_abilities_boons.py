@@ -7,11 +7,12 @@ and Hooks (forms/read_in_full)."""
 from __future__ import annotations
 
 import pytest
+from read_steps import reading_of
 
 from ars_magica_manager import boon_hook_text, catalog, entry_reading, familiars
 from ars_magica_manager import sheet_text as st
 from ars_magica_manager.actions import NodeKind
-from ars_magica_manager.commands import Form, Refuse
+from ars_magica_manager.commands import Read, Refuse
 from ars_magica_manager.forms import ability as ability_forms
 from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.forms import familiar as familiar_forms
@@ -240,10 +241,8 @@ def test_more_offers_read_in_full_on_a_chosen_long_ability() -> None:
 def test_more_reads_a_long_ability_in_full() -> None:
     form = menu_forms.command(_character_page(1), "read_in_full")
 
-    assert isinstance(form, Form) and form.reading is not None
-    assert form.reading.laid.title == "Hex"
-    assert form.save_label == "Close" and form.fields() == []
-    assert form.help_id == entry_reading.READ_HELP
+    assert reading_of(form).laid.title == "Hex"
+    assert isinstance(form, Read) and form.help_id == entry_reading.READ_HELP
 
 
 def test_a_templated_abilitys_read_in_full_is_titled_with_its_own_name(
@@ -260,7 +259,7 @@ def test_a_templated_abilitys_read_in_full_is_titled_with_its_own_name(
 
     form = read_forms.read_in_full(witch, ABILITIES_SECTION, 0)
 
-    assert isinstance(form, Form)
+    assert isinstance(form, Read)
     assert form.title == f"{entry_reading.READ_TITLE}: Area Lore: Rhine"
 
 
@@ -288,7 +287,7 @@ def test_a_familiars_long_ability_reads_in_full() -> None:
 
     assert more.available("read_in_full", page)
     form = menu_forms.command(page, "read_in_full")
-    assert isinstance(form, Form) and form.reading is not None
+    assert reading_of(form).laid.blocks
     assert "Read in full" in plain(
         familiars.ability_info_text(familiar, 1, "Read in full")
     )
@@ -305,10 +304,8 @@ def test_more_reads_the_chosen_boon_in_full() -> None:
     boon = menu_forms.command(_covenant_page(2, BOONS_SECTION), "read_in_full")
     hook = menu_forms.command(_covenant_page(1, HOOKS_SECTION), "read_in_full")
 
-    assert isinstance(boon, Form) and boon.reading is not None
-    assert isinstance(hook, Form) and hook.reading is not None
-    assert boon.reading.laid.title == "Chase"
-    assert hook.reading.laid.title == "Infants"
+    assert reading_of(boon).laid.title == "Chase"
+    assert reading_of(hook).laid.title == "Infants"
 
 
 def test_read_in_full_refuses_a_short_entry_another_section_or_no_row() -> None:

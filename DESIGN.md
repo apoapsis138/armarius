@@ -127,12 +127,13 @@ When the steps finish, `run` saves the saga and redraws the page.
   `form_spec`. The desktop's `FieldsDialog` draws that list, so a form is
   written once and the contract tests drive it by its labels.
 - **Command, as a chain of steps.** `commands.py` turns a button into steps
-  the user answers: `Form`, `Choose`, `Confirm` or `ChooseFile`, or `Act`
-  with nothing to ask. Answering runs `apply`, which changes the saga and
-  returns the next step, notes, `Then` (keep this and show another step)
-  or `Go` (open another record's page). A `Refuse`, as the first step or
-  the next, says why the button can't act there and changes nothing. The front-end only runs the steps,
-  saves and redraws.
+  the user answers: `Form`, `Read` (a page to read and close), `Choose`,
+  `Confirm` or `ChooseFile`, or `Act` with nothing to ask. Answering runs
+  `apply`, which changes the saga and returns the next step, notes, `Then`
+  (keep this and show another step) or `Go` (open another record's page).
+  A `Refuse`, as the first step or the next, says why the button can't act
+  there and changes nothing. The front-end only runs the steps, saves and
+  redraws.
 - **Dispatch table: section verbs.** `actions.SECTION_VERBS` says which of
   add / edit / delete each section supports, and `section_verbs.py` says
   what they do: a plain dict of builders keyed by the record's type (a

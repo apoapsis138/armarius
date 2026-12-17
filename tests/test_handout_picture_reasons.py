@@ -16,6 +16,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QBuffer, QIODevice
 from PySide6.QtGui import QColor, QImage, QImageReader
 from PySide6.QtWidgets import QApplication
+from read_steps import read_of, reading_of
 from test_shows import _begun
 
 from ars_magica_manager import handout_layout as layout
@@ -29,7 +30,7 @@ from ars_magica_manager.gui.handout_page import HandoutPage, preview_window
 from ars_magica_manager.gui.handout_print import StationerySheet
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.markup import PROBLEM_GLYPH
-from ars_magica_manager.models import VELLUM, Handout, HandoutPicture, Player
+from ars_magica_manager.models import VELLUM, Handout, HandoutPicture, Player, Saga
 
 
 @pytest.fixture(scope="module")
@@ -163,8 +164,8 @@ def test_a_shown_copy_is_a_readers_and_waits_for_pictures_on_their_way(
 ) -> None:
     shown = shows.Shown("A letter", "[picture 1]", stationery=VELLUM, pictures=(None,))
     form = show_forms.copy_form(shown)
-    reading = form.reading
-    assert reading is not None and not reading.author and not reading.missing
+    reading = reading_of(form)
+    assert not reading.author and not reading.missing
     assert form.printed is not None
     (box,) = handout_copy.copy_window(reading, SCRIPTORUM).handout.drawn
     assert box.lines[1] == f"{PROBLEM_GLYPH} This picture can't be shown."  # type: ignore[attr-defined]
@@ -173,8 +174,8 @@ def test_a_shown_copy_is_a_readers_and_waits_for_pictures_on_their_way(
         "A letter", "[picture 1]", stationery=VELLUM, pictures=(None,), coming=True
     )
     form = show_forms.copy_form(coming)
-    reading = form.reading
-    assert reading is not None and reading.why_missing(1) == layout.WAITING
+    reading = reading_of(form)
+    assert reading.why_missing(1) == layout.WAITING
     # No PDF until its pictures come.
     assert form.printed is None
     (box,) = handout_copy.copy_window(reading, SCRIPTORUM).handout.drawn
@@ -192,7 +193,7 @@ def test_a_copy_s_damaged_picture_is_read_through_the_loader(
 # -- the Handouts list's Preview: its author, or a reader --
 
 
-def _letter_with_a_missing_picture() -> tuple[object, Handout]:
+def _letter_with_a_missing_picture() -> tuple[Saga, Handout]:
     saga, _session, _book = _begun()
     letter = Handout(
         "letter",
@@ -207,10 +208,11 @@ def _letter_with_a_missing_picture() -> tuple[object, Handout]:
 
 def test_the_lists_preview_tells_whoever_may_edit_it_why(app: QApplication) -> None:
     saga, letter = _letter_with_a_missing_picture()
-    form = handout_forms.read_now(saga, letter, "x", "")  # type: ignore[arg-type]
-    assert form.reading is not None and form.reading.author  # type: ignore[union-attr]
+    form = read_of(handout_forms.read_now(saga, letter, "x", ""))
+    assert reading_of(form).author
     # Its PDF is the author's too, the picture named as on screen.
-    printed = form.printed()  # type: ignore[misc]
+    assert form.printed is not None
+    printed = form.printed()
     assert printed.author
     assert printed.blocks[1].caption == "gone.png"
 
@@ -223,10 +225,10 @@ def test_a_player_given_reads_is_a_reader(
     letter.owner = "p2"
     letter.grants = {"p1": "reads"}
     monkeypatch.setattr(viewing, "current", lambda: viewing.viewer_for(player))
-    form = handout_forms.read_now(saga, letter, "x", "")  # type: ignore[arg-type]
-    reading = form.reading  # type: ignore[union-attr]
-    assert reading is not None and not reading.author
-    assert not form.printed().author  # type: ignore[misc]
+    form = read_of(handout_forms.read_now(saga, letter, "x", ""))
+    reading = reading_of(form)
+    assert not reading.author
+    assert form.printed is not None and not form.printed().author
     # A file's name is the author's to see, not a reader's.
     (block,) = reading.laid.blocks
     assert block.caption == layout.COPY_CAPTION
@@ -263,10 +265,9 @@ def test_the_lists_preview_waits_for_a_picture_on_its_way(
     monkeypatch.setattr(
         handout_forms.show_forms, "picture_coming", lambda: lambda _f, _n: True
     )
-    form = handout_forms.read_now(saga, letter, "x", "")  # type: ignore[arg-type]
-    assert form.reading is not None  # type: ignore[union-attr]
-    assert form.reading.why_missing(1) == layout.WAITING  # type: ignore[union-attr]
-    assert form.printed is None  # type: ignore[union-attr]
+    form = read_of(handout_forms.read_now(saga, letter, "x", ""))
+    assert reading_of(form).why_missing(1) == layout.WAITING
+    assert form.printed is None
 
 
 # -- on paper --

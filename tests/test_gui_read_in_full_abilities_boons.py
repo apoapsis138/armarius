@@ -55,7 +55,7 @@ def _read_buttons(inspector: QWidget) -> list[QPushButton]:
 
 
 def _opened(form: commands.Command) -> HandoutWindow:
-    assert isinstance(form, commands.Form)
+    assert isinstance(form, commands.Read)
     window = step_dialog(form, SCRIPTORUM, None)
     assert isinstance(window, HandoutWindow)
     return window

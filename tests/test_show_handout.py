@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import cast
 
 import pytest
+from read_steps import reading_of
 from test_shows import PICTURE, _begun, _read, _show
 
 from ars_magica_manager import (
@@ -119,12 +120,14 @@ def test_a_handout_not_in_the_saga_or_with_a_record_too_isnt_shown() -> None:
 # -- reading the copy --
 
 
-def _info(form: Form) -> str:
-    [field] = cast(list[DialogField], form.fields())
-    return str(field.value)
+def test_a_record_s_copy_is_its_words_escaped() -> None:
+    read = show_forms.copy_form(shows.Shown("Hilda", "[b]words[/]"))
+
+    assert read.page == "\\[b]words\\[/]"
+    assert read.title == "Shown: Hilda"
 
 
-def test_the_copy_is_read_through_the_tag_parser_only() -> None:
+def test_a_written_copy_is_read_through_the_tag_parser_only() -> None:
     shown = shows.Shown(
         "T",
         "[heading] Hail\n[script] alert(1)\n<img src=http://x>\n[picture 2]",
@@ -132,19 +135,14 @@ def test_the_copy_is_read_through_the_tag_parser_only() -> None:
         pictures=(None,),
     )
 
-    words = _info(show_forms.copy_form(shown))
+    blocks = reading_of(show_forms.copy_form(shown)).laid.blocks
 
-    assert words.startswith("[$label]Stationery:[/] Proclamation")
-    assert "[b]Hail[/]" in words and "[heading]" not in words
-    assert "\\[script] alert(1)" in words
-    assert "<img src=http://x>" in words
-    assert "\\[picture 2]" in words  # it has only one picture
-
-
-def test_a_copys_picture_is_named_by_its_place_alone() -> None:
-    shown = shows.Shown("T", "[picture 1]", stationery=VELLUM, pictures=(None,))
-
-    assert "(picture 1)" in _info(show_forms.copy_form(shown))
+    assert [(b.kind, b.text) for b in blocks] == [
+        ("heading", "Hail"),
+        # It has only one picture, so [picture 2] is words, as is any tag
+        # the parser doesn't know.
+        ("text", "\\[script] alert(1)\n<img src=http://x>\n\\[picture 2]"),
+    ]
 
 
 # -- in each Player's list --
@@ -234,14 +232,14 @@ def test_the_copy_is_laid_out_for_each_front_end_naming_no_file() -> None:
         "A letter", LETTER + "\n[script] x", stationery=PROCLAMATION, pictures=(None,)
     )
 
-    reading = show_forms.copy_form(shown).reading
+    reading = reading_of(show_forms.copy_form(shown))
 
-    assert reading is not None and reading.pictures == (None,)
+    assert reading.pictures == (None,)
     assert reading.laid.stationery.name == PROCLAMATION
     [picture] = [b for b in reading.laid.blocks if b.kind == "picture"]
     assert picture.caption == handout_layout.COPY_CAPTION
     assert all("[heading]" not in b.text for b in reading.laid.blocks)
-    assert show_forms.copy_form(shows.Shown("Hilda", "words")).reading is None
+    assert isinstance(show_forms.copy_form(shows.Shown("Hilda", "words")).page, str)
 
 
 def test_show_from_the_list_needs_a_row_and_a_session_under_way() -> None:

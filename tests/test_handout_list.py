@@ -138,8 +138,8 @@ def test_a_player_opens_their_handouts_from_a_character_they_play(
         player_handouts.MOVE,
     ]  # a Show's Handout isn't Edited
     opened = what.apply(player_handouts.OPEN)
-    assert isinstance(opened, commands.Form)
-    assert "Old Hilda" in str(opened.fields()[0].value)
+    assert isinstance(opened, commands.Read)
+    assert "Old Hilda" in str(opened.page)
 
 
 def test_the_storyguide_opens_any_players_handouts_from_their_row() -> None:
@@ -152,7 +152,7 @@ def test_the_storyguide_opens_any_players_handouts_from_their_row() -> None:
     assert listed.title == "Ben's Handouts"
     [only] = listed.choices()
     opened = listed.apply(only.value)
-    assert isinstance(opened, commands.Form)
+    assert isinstance(opened, commands.Read)
     assert isinstance(player_handouts.of_player(saga, None), commands.Refuse)
 
 

@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QToolButton,
     QWidget,
 )
+from read_steps import reading_of
 from test_shows import PICTURE, _begun
 
 from ars_magica_manager import (
@@ -186,7 +187,9 @@ def test_a_picture_not_to_hand_is_a_placeholder_naming_no_file() -> None:
     shown = shows.Shown(
         "A letter", "[picture 1]", stationery=PROCLAMATION, pictures=(None,)
     )
-    window = handout_copy.copy_window(show_forms.copy_form(shown).reading, SCRIPTORUM)  # type: ignore[arg-type]
+    window = handout_copy.copy_window(
+        reading_of(show_forms.copy_form(shown)), SCRIPTORUM
+    )
 
     placeholder = window.handout.findChild(QLabel, "handout-placeholder")
     assert isinstance(placeholder, QLabel)

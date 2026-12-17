@@ -98,7 +98,7 @@ def test_preview_opens_the_chosen_handout_on_its_stationery() -> None:
     button.click()
 
     [form] = ran
-    assert isinstance(form, commands.Form)
+    assert isinstance(form, commands.Read)
     window = step_dialog(form, SCRIPTORUM, None)
     assert isinstance(window, HandoutWindow)
     assert_framed(window)

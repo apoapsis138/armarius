@@ -78,6 +78,7 @@ from ..commands import (
     Picked,
     PickerKind,
     Question,
+    Read,
     Refuse,
     bar,
     counted,
@@ -91,7 +92,7 @@ from ..commands import (
 from ..filter_state import PickerMemory, passes, remembered, restored
 from ..form_spec import DialogField, FieldError, ListEditor
 from ..forms import printing
-from ..handout_layout import FOLLOW, Preview
+from ..handout_layout import FOLLOW, Preview, Reading
 from ..markup import PROBLEM_GLYPH, escape
 from ..shows import GONE_NOTE
 from . import shields, sounds
@@ -2099,11 +2100,8 @@ def step_dialog(
     form hands it on to the pickers its fields open."""
     if isinstance(step, ChooseFile):
         return file_dialog(step, parent)
-    if isinstance(step, Form) and step.reading is not None:
-        window = copy_window(step.reading, p, parent, follows=True)
-        if step.printed is not None:
-            offer_pdf(window, window.buttons_row, step.printed, p, ask)
-        return window
+    if isinstance(step, Read):
+        return read_dialog(step, p, parent, ask)
     if isinstance(step, Form) and step.cards is not None:
         return CardsDialog(
             step.title,
@@ -2141,8 +2139,6 @@ def step_dialog(
         dialog.follow_title(step.live_title)
         if step.hold_save:
             dialog.hold_save()
-        if step.printed is not None:
-            offer_pdf(dialog, dialog.buttons_row, step.printed, p, ask)
         return dialog
     if isinstance(step, Choose):
         choices = step.choices()
@@ -2174,13 +2170,35 @@ def step_dialog(
     )
 
 
+def read_dialog(
+    step: Read, p: Palette, parent: QWidget | None, ask: Ask | None = None
+) -> QDialog:
+    """The window that shows `step`: a Reading on its Stationery, or its
+    words under its title, with Save as PDF beside Close when it prints."""
+    if isinstance(step.page, Reading):
+        window: HandoutWindow | FieldsDialog = copy_window(
+            step.page, p, parent, follows=True
+        )
+    else:
+        window = FieldsDialog(
+            step.title,
+            [DialogField("_shown", "", "info", step.page)],
+            p,
+            parent,
+            save_label="Close",
+            ask=ask,
+        )
+    if step.printed is not None:
+        offer_pdf(window, window.buttons_row, step.printed, p, ask)
+    return window
+
+
 def reply(step: Step, dialog: QDialog) -> Any:
     """What an (accepted) dialog holds, as commands.steps wants the answer:
-    the form's values, the chosen value, the file's path, or True (an
-    Other for one of a question's other answers)."""
-    if isinstance(step, Form) and step.reading is not None:
-        # A copy to read: closing it answers with no values, following a
-        # link with the record followed.
+    the form's values, a page's (none, or the record a link followed),
+    the chosen value, the file's path, or True (an Other for one of a
+    question's other answers)."""
+    if isinstance(step, Read):
         if isinstance(dialog, HandoutWindow) and dialog.followed is not None:
             return {FOLLOW: dialog.followed}
         return {}
