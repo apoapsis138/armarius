@@ -11,14 +11,16 @@ import math
 from pathlib import Path
 
 import pytest
-from PySide6.QtGui import QColor, QImage
+from PySide6.QtGui import QColor, QImage, QStandardItemModel
 from PySide6.QtWidgets import QApplication
 
+from ars_magica_manager.arts import FORMS, TECHNIQUES
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.figures import Dial
 from ars_magica_manager.gui.style import liveries
 from ars_magica_manager.gui.style.pieces import heading_ink, status_tint
 from ars_magica_manager.gui.style.vellum import worst_ground
+from ars_magica_manager.gui.widgets import arts_heat_grid
 from ars_magica_manager.sheets import character as cs
 from ars_magica_manager.style import palettes as pal
 
@@ -172,6 +174,32 @@ def test_badge_words_read_on_their_fill_in_every_theme() -> None:
                 ratio = pal.contrast(pal.words_on(p[fill], p), p[fill])
                 if ratio < floor:
                     failing.append(f"{p.name}: words on {fill} {ratio:.2f}")
+    assert not failing, "\n".join(failing)
+
+
+@pytest.mark.usefixtures("app")
+def test_the_arts_matrix_numbers_read_on_every_heat_in_every_theme() -> None:
+    """Each cell's number in the arts matrix (Lab Totals, Casting Scores)
+    reads at 4.5:1 on its fill, from the coolest cell to the hottest: light
+    and dark, In Play and In Creation."""
+    totals = {
+        (technique, form): row * len(FORMS) + column
+        for row, technique in enumerate(TECHNIQUES)
+        for column, form in enumerate(FORMS)
+    }
+    failing = []
+    for theme in liveries.THEMES:
+        for p in theme.palettes:
+            model = arts_heat_grid(totals, p, lambda technique, form: None).model()
+            assert isinstance(model, QStandardItemModel)
+            for row in range(model.rowCount()):
+                for column in range(model.columnCount()):
+                    cell = model.item(row, column)
+                    fill = cell.background().color().name()
+                    ink = cell.foreground().color().name()
+                    ratio = pal.contrast(ink, fill)
+                    if ratio < 4.5:
+                        failing.append(f"{p.name}: {cell.text()} {ratio:.2f}")
     assert not failing, "\n".join(failing)
 
 
