@@ -112,7 +112,7 @@ def relic_bonus(saga: Saga, neighbour: Neighbour) -> int:
     """What its holiest relic adds to its aura: 1 for each point of Faith
     score above 5 (RoP: The Divine p. 12), with or without the growth
     option."""
-    if not sourcebooks.in_play("RoP:D", sourcebooks.saga_books(saga)):
+    if not sourcebooks.rules_apply(saga, "RoP:D"):
         return 0
     strongest = max((_faith(r) for r in relics(neighbour)), default=0)
     return max(0, strongest - 5)
@@ -183,7 +183,7 @@ def fields(saga: Saga, neighbour: Neighbour | None) -> list[DialogField]:
             placeholder="e.g. Benedictine, or the secular clergy",
         ),
     ]
-    if sourcebooks.in_play("RoP:D", sourcebooks.saga_books(saga)):
+    if sourcebooks.rules_apply(saga, "RoP:D"):
         found += [
             DialogField(
                 "founded",
@@ -220,7 +220,7 @@ def relics_title(_saga: Saga, neighbour: Neighbour) -> str:
 def relics_grid(saga: Saga, neighbour: Neighbour) -> Grid:
     """Each relic: its saint, Faith Points, Might, the Magic Resistance it
     gives its bearer and what it adds to invoking its saint."""
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.rule_books(saga)
     the_church = sourcebooks.in_play(devotion.TC, books)
     invoked = the_church or sourcebooks.in_play("RoP:D", books)
     rows = []
@@ -288,7 +288,7 @@ def relic_fields(
             show_if=not_eikon,
         ),
     ]
-    if not sourcebooks.in_play(customs.TSE, sourcebooks.saga_books(saga)):
+    if not sourcebooks.rules_apply(saga, customs.TSE):
         return found
     return [
         *found,

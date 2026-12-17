@@ -44,7 +44,7 @@ _IRISH = ("irish", "ireland", "hibern")
 
 
 def _books(saga: Saga) -> frozenset[str] | None:
-    return sourcebooks.saga_books(saga)
+    return sourcebooks.rule_books(saga)
 
 
 def invokes(saga: Saga) -> bool:

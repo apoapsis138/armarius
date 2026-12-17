@@ -578,7 +578,7 @@ def test_shape_and_material_offers_books_in_play_and_shows_everything_with_why()
     )
     saga.hidden_entries = {"shapes_materials": [hearth.id]}
     catalog.use_saga(saga)
-    step = device_forms.choose_shape_material(sourcebooks.saga_books(saga))
+    step = device_forms.choose_shape_material(sourcebooks.content_books(saga))
     offered = step.choices()
     # The core book's rows and Covenants' Book (p. 88); not Mystery Cults'
     # Platinum (HoH:MC p. 137), nor the hidden Hearth.

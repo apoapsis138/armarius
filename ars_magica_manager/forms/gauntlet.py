@@ -266,7 +266,7 @@ def cantation_spells(saga: Saga, character: Character) -> list[Spell]:
     level is the limit. Never a Ritual spell: spontaneous magic can never
     replicate a Ritual's effect (DE p. 311)."""
     known = {k.spell_id for k in character.spells_known}
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.content_books(saga)
     found: dict[str, Spell] = {}
     for spell, origin in spl.pickable_spells(saga):
         if (

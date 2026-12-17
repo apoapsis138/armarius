@@ -70,7 +70,7 @@ def in_play(saga: Saga | None, guideline: SpellGuidelineDef) -> bool:
     """Whether the saga offers `guideline`: the Definitive Edition prints
     it too, or its book is in play."""
     return guideline.de_page is not None or sourcebooks.in_play(
-        guideline.source, sourcebooks.saga_books(saga)
+        guideline.source, sourcebooks.content_books(saga)
     )
 
 

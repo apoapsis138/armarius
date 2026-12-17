@@ -211,7 +211,7 @@ def threshold_form(saga: Saga, place: Neighbour | None) -> Command:
 def offers(saga: Saga, place: Neighbour) -> bool:
     """A place with a Faerie aura, while Realms of Power: Faerie is in play."""
     return (
-        sourcebooks.in_play("RoP:F", sourcebooks.saga_books(saga))
+        sourcebooks.rules_apply(saga, "RoP:F")
         and sites.is_place(place)
         and bool(_levels(place))
     )

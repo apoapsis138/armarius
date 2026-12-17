@@ -460,7 +460,7 @@ def _one_event(values: dict[str, Any]) -> bool:
 
 
 def _regimen_fields(aging: Aging, saga: Saga | None) -> list[DialogField]:
-    if saga is None or not sourcebooks.in_play("A&A", sourcebooks.saga_books(saga)):
+    if saga is None or not sourcebooks.rules_apply(saga, "A&A"):
         return []
     physicians = [c for c in saga.characters if medicine.medicine(c) > 0]
     if not physicians and not aging.regimen:
@@ -1470,7 +1470,7 @@ def inventory_ops(
     """Add (which kind first: the section is one combined list, unlike
     the covenant's per-kind sections), Edit and Delete for Personal
     Gear; a weapon is chosen from the `books` in play
-    (sourcebooks.saga_books; None: every book) and, with Lords of Men's
+    (sourcebooks.content_books; None: every book) and, with Lords of Men's
     Bruises option on (`bruises`), may be marked blunted."""
     inventory = character.inventory
 

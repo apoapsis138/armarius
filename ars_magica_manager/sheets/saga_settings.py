@@ -174,7 +174,7 @@ def season_cards(saga: Saga) -> list[SettingCard]:
 
 def _rule_card(saga: Saga, option: rule_options.RuleOption) -> SettingCard:
     book = sourcebooks.title_of(option.book, saga) if option.book else ""
-    usable = sourcebooks.in_play(option.book, sourcebooks.saga_books(saga))
+    usable = sourcebooks.rules_apply(saga, option.book)
     refused = "" if usable else f"Put {book} in play on Books in Play to turn it on."
     lines = [escape(option.effect), f"Source: {escape(option.source)}."]
     if refused:

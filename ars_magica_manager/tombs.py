@@ -1856,11 +1856,7 @@ def mark_fields(saga: Saga, place: Neighbour | None) -> list[DialogField]:
     play, or on a place already marked (and always to New Place's list
     of the keys its details keep)."""
     marked = place is not None and is_tomb(place)
-    offered = (
-        place is None
-        or marked
-        or sourcebooks.in_play("LotN", sourcebooks.saga_books(saga))
-    )
+    offered = place is None or marked or sourcebooks.rules_apply(saga, "LotN")
     if not offered:
         return []
     return [

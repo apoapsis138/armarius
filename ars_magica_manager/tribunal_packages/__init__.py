@@ -385,7 +385,7 @@ def offered(saga: Saga, current: str | None = None) -> list[TribunalPackage]:
     """The packages a Tribunal of `saga` may follow: the core, and each
     whose book is in play (and the one it follows now, whatever its
     book)."""
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.rule_books(saga)
     return [
         p
         for p in PACKAGES.values()

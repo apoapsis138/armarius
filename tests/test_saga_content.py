@@ -62,10 +62,10 @@ def test_a_source_is_a_book_its_house_rules_cite():
     entry = _house_rule(saga, "Storm-Touched", source="HR")
     catalog.use_saga(saga)
     assert entry.id in _ids(catalog.load_virtue_flaw_catalog())
-    assert sourcebooks.in_play(entry.source, sourcebooks.saga_books(saga))
+    assert sourcebooks.content_offered(saga, entry.source)
     # Out of play, like a book: its entries leave the pickers.
     sc.set_books_in_play(saga, [])
-    assert not sourcebooks.in_play(entry.source, sourcebooks.saga_books(saga))
+    assert not sourcebooks.content_offered(saga, entry.source)
     assert "(not in play)" in hr.detail_text(saga, (hr.CHARACTER, entry))
 
     # A new abbreviation goes with the entries citing it, in play or not.
@@ -109,7 +109,7 @@ def test_why_a_picker_leaves_an_entry_out():
         for name in ("Hearth", "Book", "Platinum")
     )
     sc.hide_entry(saga, "shapes_materials", hearth.id)
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.content_books(saga)
     assert catalog.why_not_offered(book, books) == ""
     assert catalog.why_not_offered(hearth, books) == "hidden in this saga"
     assert catalog.why_not_offered(platinum, books) == "book not in play"

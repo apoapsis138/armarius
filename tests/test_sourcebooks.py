@@ -2,8 +2,10 @@
 which entries are in play, the saga setting, and the pickers hiding the
 rest."""
 
+import pytest
+
 from ars_magica_manager import catalog, sourcebooks
-from ars_magica_manager.models import Saga
+from ars_magica_manager.models import Saga, SagaSource
 
 
 def test_every_book_the_catalogs_cite_is_listed():
@@ -40,10 +42,46 @@ def test_in_play():
 
 def test_a_saga_has_every_book_until_narrowed():
     saga = Saga(id="s", name="S")
-    assert sourcebooks.saga_books(saga) is None
+    assert sourcebooks.content_books(saga) is None
+    assert sourcebooks.rule_books(saga) is None
     assert Saga.from_dict({"id": "s", "name": "S"}).books_in_play is None  # old save
     saga.books_in_play = ["Covenants"]
-    assert sourcebooks.saga_books(saga) == {"DE", "Covenants"}
+    assert sourcebooks.content_books(saga) == {"DE", "Covenants"}
+    assert sourcebooks.rule_books(saga) == {"DE", "Covenants"}
+
+
+def _sagas() -> list[Saga | None]:
+    def saga(books: list[str] | None) -> Saga:
+        made = Saga(id="s", name="S", books_in_play=books)
+        made.sources = [SagaSource(abbreviation="HR", title="House rules")]
+        return made
+
+    return [
+        None,
+        saga(None),
+        saga([]),
+        saga(["Covenants", "RoP:F"]),
+        saga(["HR"]),
+        saga([*sourcebooks.SUPPLEMENTS]),
+    ]
+
+
+@pytest.mark.parametrize("saga", _sagas())
+def test_a_books_content_and_its_rules_give_the_same_answer_today(saga: Saga | None):
+    assert sourcebooks.content_books(saga) == sourcebooks.rule_books(saga)
+    for source in (*sourcebooks.SOURCEBOOKS, "HR", "ArM5", "", "RoP:F; TC&TC"):
+        offered = sourcebooks.content_offered(saga, source)
+        assert offered == sourcebooks.rules_apply(saga, source), source
+
+
+def test_the_two_questions_follow_the_books_in_play():
+    saga = Saga(id="s", name="S", books_in_play=["Covenants"])
+    assert sourcebooks.content_offered(saga, "Covenants")
+    assert sourcebooks.rules_apply(saga, "Covenants")
+    assert not sourcebooks.content_offered(saga, "RoP:F")
+    assert not sourcebooks.rules_apply(saga, "RoP:F")
+    assert sourcebooks.rules_apply(saga, "DE")
+    assert sourcebooks.content_offered(None, "RoP:F")
 
 
 def test_choosing_every_supplement_stores_every_book():

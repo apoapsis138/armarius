@@ -101,7 +101,7 @@ def aura_realms(saga: Saga | None, current: str = "") -> tuple[str, ...]:
     Lunar while Dies Irae is in play (or while `current` is already Lunar,
     so a saved choice stays shown)."""
     if current == lunar.LUNAR or sourcebooks.in_play(
-        "DI", sourcebooks.saga_books(saga)
+        "DI", sourcebooks.rule_books(saga)
     ):
         return AURA_REALMS
     return REALMS

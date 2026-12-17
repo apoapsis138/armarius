@@ -1417,8 +1417,7 @@ def _hidden_study_fields(saga: Saga, character: Character, gloss: bool) -> set[s
     only its holders see."""
     hidden = (
         set()
-        if gloss
-        or sourcebooks.in_play(book_kinds.GLOSS.book, sourcebooks.saga_books(saga))
+        if gloss or sourcebooks.rules_apply(saga, book_kinds.GLOSS.book)
         else {"gloss"}
     )
     if not study_virtues.needs_presence(character):
@@ -1873,7 +1872,7 @@ def _correspondence_fields(
 ) -> list[DialogField]:
     """Useful correspondence alongside the season (Covenants in play): the
     subject it is on, +1 xp in it."""
-    if not sourcebooks.in_play("Covenants", sourcebooks.saga_books(saga)):
+    if not sourcebooks.rules_apply(saga, "Covenants"):
         return []
     return [
         DialogField(

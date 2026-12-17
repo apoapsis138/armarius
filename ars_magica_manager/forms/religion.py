@@ -31,7 +31,7 @@ TITLE = "Religion"
 
 
 def _books(saga: Saga) -> frozenset[str] | None:
-    return sourcebooks.saga_books(saga)
+    return sourcebooks.rule_books(saga)
 
 
 def shows(saga: Saga, character: Character) -> bool:

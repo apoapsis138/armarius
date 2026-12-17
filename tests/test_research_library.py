@@ -84,7 +84,7 @@ def test_the_desktop_library_button_walks_the_subjects(tmp_path):
 
     QApplication.instance() or QApplication([])
     saga, covenant = _library()
-    assert sourcebooks.in_play("Covenants", sourcebooks.saga_books(saga))
+    assert sourcebooks.rules_apply(saga, "Covenants")
     storage.save_saga(saga)
     window = MainWindow(saga_ids=[saga.id])
     window.open_covenant(covenant.id)

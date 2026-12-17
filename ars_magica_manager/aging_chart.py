@@ -41,7 +41,7 @@ def offered(saga: Saga, character: Character) -> bool:
     return (
         character.type in CHART_TYPES
         and character.animal is None
-        and sourcebooks.in_play(BOOK, sourcebooks.saga_books(saga))
+        and sourcebooks.rules_apply(saga, BOOK)
         and magus.aging_due(saga, character) > 0
         and bool(decades(saga, character, "average"))
     )
