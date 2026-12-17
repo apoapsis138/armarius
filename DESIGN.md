@@ -47,7 +47,10 @@ form as fields (`form_spec`), a list as cells (`grids`), what can be done
 where (`actions`). The seam stays although only one adapter is left (ADR
 0036): a later front-end, a web one say, would only draw.
 `tests/test_core_boundary.py` enforces the line, and that nothing imports
-the libraries of the terminal front-end that has gone.
+the libraries of the terminal front-end that has gone. The core also runs
+with no window at all: the headless host (`armarius-host` in a Build,
+`remote/serve.py`) is the Remote seats listener, a process of its own that
+reads and saves the saga through the same core.
 
 | Package | What lives there |
 | --- | --- |
@@ -67,7 +70,7 @@ the libraries of the terminal front-end that has gone.
 ### How a desktop page runs a command
 
 A button never changes the saga itself. It asks the core for a command
-(`commands.py`: a `Form`, `Choose`, `Confirm`, `Act` or `Refuse`) and hands
+(`commands.py`; its steps are listed under Command in section 3) and hands
 it to `MainWindow.run` (`gui/window.py`). `run` steps through it with
 `commands.drive`, showing each question as a window through
 `gui/forms.py`'s `ask_question` (`step_dialog` picks `FieldsDialog`,
@@ -121,9 +124,11 @@ When the steps finish, `run` saves the saga and redraws the page.
   `form_spec`. The desktop's `FieldsDialog` draws that list, so a form is
   written once and the contract tests drive it by its labels.
 - **Command, as a chain of steps.** `commands.py` turns a button into steps
-  the user answers: `Form`, `Choose`, `Confirm`, `ChooseFile`, or `Act`.
-  Answering runs `apply`, which changes the saga and returns the next step
-  (or notes, `Then`, `Go`, `Refuse`). The front-end only runs the steps,
+  the user answers: `Form`, `Choose`, `Confirm` or `ChooseFile`, or `Act`
+  with nothing to ask; a button that can't act here is a `Refuse`, which
+  changes nothing. Answering runs `apply`, which changes the saga and
+  returns the next step, notes, `Then` (keep this and show another step)
+  or `Go` (open another record's page). The front-end only runs the steps,
   saves and redraws.
 - **Dispatch table: section verbs.** `actions.SECTION_VERBS` says which of
   add / edit / delete each section supports, and `section_verbs.py` says
@@ -131,9 +136,12 @@ When the steps finish, `run` saves the saga and redraws the page.
   Strategy; Python needs no class for it) gives, per record, each sheet
   section's id and its `SectionOps` (the three commands). The desktop's
   Add, Edit and Delete buttons look their section up instead of branching
-  on it, so each section offers the same verbs wherever it is drawn. A list whose rows count into what its sheet has
-  chosen (Mystery Cults' cult, the Spells list's filters, a Tribunal's
-  argument) is given by the sheet itself (`state_ops`), ahead of the table.
+  on it, so each section offers the same verbs wherever it is drawn. A list
+  whose rows count into what its page has chosen (a Tribunal's argument,
+  Mystery Cults' cult) is left out of the table: the page builds its ops
+  from its form module with the choice (`polemic.argument_ops`). A list a
+  filter narrows (a Diary) wraps the table's ops in `gui/editing.py`'s
+  `listed_ops`, so Edit and Delete act on the row clicked.
   Edit and Delete rows are the section's own list index, except Virtues and
   Flaws and Boons and Hooks, whose core rows count within a side or kind
   (`section_verbs.table_row`); `section_verbs.refreshed` says what else a
@@ -240,7 +248,8 @@ NOTICE.md. Never art from an image generator, nor its mockups.
 
 - **The same verbs in the same places.** Each section's Add / Edit /
   Delete come from `actions.SECTION_VERBS` and `section_verbs`, and the
-  More and New menus from `actions.available`; Delete always confirms,
+  More and New menus from the More registry's `available`
+  (`forms/more/registry.py`); Delete always confirms,
   and Edit and Delete act on the chosen row.
 - **The same forms.** Every add/edit form is `form_spec` fields, drawn by
   the desktop's `FieldsDialog`.
@@ -266,7 +275,7 @@ NOTICE.md. Never art from an image generator, nor its mockups.
   dialog, opened on what has focus with `?` or F1. It has no front-end
   markers; `tests/test_help.py` fails on a missing topic.
 - **Global keys** (`hotkeys.py`): `?`/F1 Help, Esc cancels or goes back,
-  `q` quits, `c` My sheet; a typed key never acts while a field is being
+  `q` quits, Ctrl+F Find, `c` My sheet; a typed key never acts while a field is being
   filled in.
 
 **Colour vision** (every new screen)
@@ -337,16 +346,9 @@ fix afterwards.
 - **Printing** adapts the page already drawn, so the PDF says what the
   screen does.
 
-## 9. Phases
+## 9. Open questions
 
-| Phase | What | Status |
-| --- | --- | --- |
-| 0–1 | Scaffolding; the core tracker and catalogs | 1.0.0 (Folio) |
-| 2 | Rules Engine | done, grows with each rule |
-| 3 | Seasons, aging, warping | done, grows with each activity |
-| 4 | Creation by the book | 2.0.0 (Codex) |
-| 5 | The Saga World, and the desktop at parity | 3.0.0 (Nomen Novum) |
-| 6+ | Open-ended: more books, the desktop's polish, printing | in progress |
+What shipped in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 Open question (not blocking): a history of ownership changes, such as who
 owned this laboratory in 1215.
