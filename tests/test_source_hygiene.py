@@ -1,5 +1,5 @@
 """The repo's files stay clean of three things no reviewer should have to spot
-by eye: invisible characters, story numbers in the code, and rules-claim ids.
+by eye: invisible characters, story numbers in the code, and tracker ids.
 
 - No tracked text file holds a NUL byte, a zero-width character, a
   byte-order mark, a soft hyphen, a line or paragraph separator, or a
@@ -9,10 +9,13 @@ by eye: invisible characters, story numbers in the code, and rules-claim ids.
   pull requests, not in the code, the workflows or changelog fragments
   (CONTRIBUTING.md, "Code rules"): the code states the rule plainly. Test
   files that still carry one are listed below, and that list only shrinks.
+- No tracked text file names a tracker id (a prefix in CLAIM_PREFIXES, a dash
+  and a number): a rule in the code cites the book and printed page.
 """
 
 from __future__ import annotations
 
+import functools
 import re
 import subprocess
 from pathlib import Path
@@ -32,11 +35,12 @@ _INVISIBLE_CODES = (
 INVISIBLE = re.compile("[" + "".join(map(chr, _INVISIBLE_CODES)) + "]")
 STORY_NUMBER = re.compile(r"\b(?:STORY|FEAT)-\d+")
 
+#: Tracker-id prefixes: a new prefix in the tracker is added here too.
 CLAIM_PREFIXES = (
     "DICE", "BODY", "CREA", "CAST", "LABS", "LEAR", "COMB",
     "COVN", "HEDG", "TRIB", "BEIN", "FAIT", "SOCI", "TRAV",
 )  # fmt: skip
-CLAIM_ID = re.compile(rf"\b(?:{'|'.join(CLAIM_PREFIXES)})-\d+")
+CLAIM_ID = re.compile(r"\b(?:" + "|".join(CLAIM_PREFIXES) + ")[-–]" + r"\d+")
 
 #: Where a story number may not go: code, workflows and changelog fragments.
 NUMBER_FREE = re.compile(r"\.py$|^\.github/.*\.ya?ml$|^changelog\.d/.*\.md$")
@@ -76,6 +80,7 @@ STILL_NUMBERED: set[str] = {
 }
 
 
+@functools.cache
 def _tracked_text() -> dict[str, str]:
     """Each tracked text file's name and contents (undecodable bytes shown
     as replacement characters, so one bad file is named, not fatal)."""
@@ -90,12 +95,19 @@ def _tracked_text() -> dict[str, str]:
     return texts
 
 
-def test_no_invisible_characters():
-    found = [
-        f"{name}:{number} U+{ord(match.group()):04X}"
+def _hits(pattern: re.Pattern[str]) -> list[tuple[str, int, str]]:
+    """Each match of `pattern` in a tracked text file: file, line, text."""
+    return [
+        (name, number, match.group())
         for name, text in _tracked_text().items()
         for number, line in enumerate(text.splitlines(), 1)
-        for match in INVISIBLE.finditer(line)
+        for match in pattern.finditer(line)
+    ]
+
+
+def test_no_invisible_characters():
+    found = [
+        f"{name}:{number} U+{ord(hit):04X}" for name, number, hit in _hits(INVISIBLE)
     ]
     assert not found, "invisible characters (delete them):\n" + "\n".join(found)
 
@@ -116,15 +128,9 @@ def test_story_numbers_stay_out_of_the_code():
 
 
 def test_no_claim_ids_in_the_repo():
-    found = [
-        f"{name}:{number} {match.group()}"
-        for name, text in _tracked_text().items()
-        for number, line in enumerate(text.splitlines(), 1)
-        for match in CLAIM_ID.finditer(line)
-    ]
+    found = [f"{name}:{number} {hit}" for name, number, hit in _hits(CLAIM_ID)]
     assert not found, (
-        "rules-claim ids in the repo (cite the book and page instead):\n"
-        + "\n".join(found)
+        "tracker ids in the repo (cite the book and page instead):\n" + "\n".join(found)
     )
 
 
@@ -141,5 +147,9 @@ def test_the_checks_catch_what_they_look_for():
     assert NUMBER_FREE.search("changelog.d/a.glossa.md")
     assert not NUMBER_FREE.search("CHANGELOG.md")
     assert CLAIM_ID.search("run again (DICE" + "-0140).")
-    assert CLAIM_ID.search("TRAV" + "-0001")
+    assert all(CLAIM_ID.search(f"{prefix}-0001") for prefix in CLAIM_PREFIXES)
+    assert len(set(CLAIM_PREFIXES)) == 14 and all(
+        len(prefix) == 4 and prefix.isupper() for prefix in CLAIM_PREFIXES
+    )
+    assert CLAIM_ID.search("CAST" + "\N{EN DASH}0213")
     assert not CLAIM_ID.search("ISO-8601, UTF-8, SHA-256 and CASTING-12")
