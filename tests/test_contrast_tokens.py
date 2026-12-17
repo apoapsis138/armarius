@@ -179,9 +179,6 @@ def test_badge_words_read_on_their_fill_in_every_theme() -> None:
 
 @pytest.mark.usefixtures("app")
 def test_the_arts_matrix_numbers_read_on_every_heat_in_every_theme() -> None:
-    """Each cell's number in the arts matrix (Lab Totals, Casting Scores)
-    reads at 4.5:1 on its fill, from the coolest cell to the hottest: light
-    and dark, In Play and In Creation."""
     totals = {
         (technique, form): row * len(FORMS) + column
         for row, technique in enumerate(TECHNIQUES)
