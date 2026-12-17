@@ -104,7 +104,7 @@ class DialogField:
     rich: bool = False
 
     def __post_init__(self) -> None:
-        if self.optional and not _can_empty(self):
+        if self.optional and not can_empty(self):
             raise ValueError(
                 f"{self.key}: only a field that can be emptied can be optional "
                 "(text, a number, a tick, a list, or a select or chooser that "
@@ -112,7 +112,9 @@ class DialogField:
             )
 
 
-def _can_empty(spec: DialogField) -> bool:
+def can_empty(spec: DialogField) -> bool:
+    """Whether the user can leave the field empty: text, a number, a tick,
+    a list, or a select or chooser that allows blank."""
     if spec.kind == "picker" and spec.items is not None:
         return True
     if spec.kind == "picker":

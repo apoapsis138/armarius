@@ -1,6 +1,7 @@
 """The guard that reruns every form a test builds with its fields emptied
 (form_sweep.py)."""
 
+from pathlib import Path
 from typing import Any
 
 import form_sweep
@@ -42,8 +43,10 @@ def test_a_live_line_that_adds_an_emptied_optional_number_is_named() -> None:
 
     problems = form_sweep.sweep(_level_form(adds_bonus))
     assert len(problems) == 2
-    assert problems[0].startswith("'Planted' with Bonus emptied: TypeError")
-    assert problems[1].startswith("'Planted' with every field emptied: TypeError")
+    assert problems[0].startswith("'Planted' with Bonus emptied, live line: TypeError")
+    assert problems[1].startswith(
+        "'Planted' with every field emptied, live line: TypeError"
+    )
 
 
 def test_a_live_line_that_survives_every_emptied_field_passes() -> None:
@@ -65,7 +68,31 @@ def test_a_fill_that_divides_by_an_emptied_number_is_named() -> None:
     )
 
 
-def test_a_blank_select_and_an_unticked_box_are_swept() -> None:
+def _first_words(problems: list[str]) -> list[str]:
+    return [line.split(":")[0] for line in problems]
+
+
+def test_an_unticked_box_and_an_emptied_text_are_swept() -> None:
+    def needs_both(values: dict[str, Any]) -> str:
+        return str(1 // int(values["loud"])) + values["name"][0]
+
+    form = Form(
+        "Ticked",
+        lambda: [
+            DialogField("loud", "Loud", "check", True),
+            DialogField("name", "Name", "text", "Ash"),
+        ],
+        _ignore,
+        live=needs_both,
+    )
+    assert _first_words(form_sweep.sweep(form)) == [
+        "'Ticked' with Loud emptied, live line",
+        "'Ticked' with Name emptied, live line",
+        "'Ticked' with every field emptied, live line",
+    ]
+
+
+def test_a_blank_select_is_swept() -> None:
     def needs_both(values: dict[str, Any]) -> str:
         return values["house"].upper() + ("!" if values["loud"] else "")
 
@@ -85,33 +112,58 @@ def test_a_blank_select_and_an_unticked_box_are_swept() -> None:
         _ignore,
         live=needs_both,
     )
-    problems = form_sweep.sweep(form)
-    assert [line.split(":")[0] for line in problems] == [
-        "'Chosen' with House emptied",
-        "'Chosen' with every field emptied",
+    assert _first_words(form_sweep.sweep(form)) == [
+        "'Chosen' with House emptied, live line",
+        "'Chosen' with every field emptied, live line",
     ]
 
 
-def test_a_select_that_cannot_be_blank_keeps_its_choice() -> None:
-    def needs_house(values: dict[str, Any]) -> str:
-        return values["house"].upper()
+def test_a_select_or_chooser_that_cannot_be_blank_keeps_its_choice() -> None:
+    def needs_both(values: dict[str, Any]) -> str:
+        return values["house"].upper() + values["held"].upper() + values["name"]
 
     form = Form(
         "Fixed",
         lambda: [
             DialogField(
                 "house", "House", "select", "Bonisagus", options=[("B", "Bonisagus")]
-            )
+            ),
+            DialogField("held", "Held", "picker", "kept", allow_blank=True),
+            DialogField("name", "Name", "text", "Ash"),
         ],
         _ignore,
-        live=needs_house,
+        live=needs_both,
     )
     assert form_sweep.sweep(form) == []
 
 
-def test_a_grid_is_emptied_box_by_box() -> None:
+def test_a_title_picture_and_show_if_run_on_the_emptied_fields_too() -> None:
+    def half(values: dict[str, Any]) -> str:
+        return str(10 // values["level"])
+
+    form = Form(
+        "Shown",
+        lambda: [
+            DialogField("level", "Level", "int", 5),
+            DialogField("note", "Note", "text", "", show_if=lambda v: 1 // v["level"]),
+        ],
+        _ignore,
+        live_title=half,
+        picture=half,
+    )
+    assert _first_words(form_sweep.sweep(form)) == [
+        "'Shown' with Level emptied, live title",
+        "'Shown' with Level emptied, picture",
+        "'Shown' with Level emptied, Note's show_if",
+        "'Shown' with every field emptied, live title",
+        "'Shown' with every field emptied, picture",
+        "'Shown' with every field emptied, Note's show_if",
+    ]
+
+
+def test_a_grid_is_emptied() -> None:
     def creo(values: dict[str, Any]) -> str:
-        return f"Cr {values['arts']['cr'] * 2}"
+        return f"Cr {10 // values['arts']['cr']}"
 
     form = Form(
         "Grid",
@@ -127,43 +179,100 @@ def test_a_grid_is_emptied_box_by_box() -> None:
         _ignore,
         live=creo,
     )
-    assert form_sweep.sweep(form) == []
+    assert _first_words(form_sweep.sweep(form)) == [
+        "'Grid' with Arts emptied, live line",
+        "'Grid' with every field emptied, live line",
+    ]
 
 
-def test_a_form_is_swept_once_per_live_function() -> None:
+def _adds_bonus(values: dict[str, Any]) -> str:
+    return f"Total {values['level'] + values['bonus']}"
+
+
+def test_one_kind_of_form_is_swept_once() -> None:
     seen: set[object] = set()
-    first = form_sweep.unswept(_level_form(), seen)
-    second = form_sweep.unswept(_level_form(), seen)
-    assert (first, second) == (True, False)
+    first = form_sweep.problems([_level_form(_adds_bonus)], seen)
+    again = form_sweep.problems([_level_form(_adds_bonus)], seen)
+    assert (len(first), again) == (2, [])
 
 
-def test_a_form_with_no_live_line_and_no_fills_is_never_swept() -> None:
+def test_one_builder_with_other_fields_is_another_kind_of_form() -> None:
+    def step(fields: list[DialogField]) -> Form:
+        return Form("Step", lambda: fields, _ignore, live=_adds_bonus)
+
+    level = DialogField("level", "Level", "int", 5)
+    seen: set[object] = set()
+    first = form_sweep.problems(
+        [step([level, DialogField("bonus", "Bonus", "int", 1)])], seen
+    )
+    second = form_sweep.problems(
+        [step([level, DialogField("bonus", "Bonus", "optint", 1)])], seen
+    )
+    assert (first, len(second)) == ([], 2)
+
+
+def test_a_form_that_runs_nothing_while_typing_is_never_swept() -> None:
     bare = Form("Bare", lambda: [DialogField("name", "Name", "text", "")], _ignore)
-    assert form_sweep.unswept(bare, set()) is False
+    seen: set[object] = set()
+    assert form_sweep.problems([bare], seen) == [] and seen == set()
 
 
-def test_a_form_whose_record_the_test_deleted_is_left_for_another_test() -> None:
-    pool: dict[str, int] = {}
-
+@pytest.mark.parametrize("gone", [KeyError("creo"), AttributeError("no name")])
+def test_a_form_whose_record_the_test_deleted_is_left_for_another_test(
+    gone: Exception,
+) -> None:
     def edits_gone_record() -> list[DialogField]:
-        return [DialogField("amount", "Amount", "int", pool["creo"])]
+        raise gone
 
-    gone = Form("Gone", edits_gone_record, _ignore, live=_adds_level)
+    form = Form("Gone", edits_gone_record, _ignore, live=_adds_level)
     seen: set[object] = set()
-    assert form_sweep.problems([gone], seen) == [] and seen == set()
+    assert form_sweep.problems([form], seen) == [] and seen == set()
 
 
-def test_problems_names_each_crash_of_the_forms_built_once() -> None:
-    def adds_bonus(values: dict[str, Any]) -> str:
-        return f"Total {values['level'] + values['bonus']}"
+class _Item:
+    def __init__(self, file: str, marked: bool = False) -> None:
+        self.path = Path(file)
+        self.marked = marked
 
-    seen: set[object] = set()
-    forms = [_level_form(adds_bonus), _level_form(adds_bonus)]
-    assert len(form_sweep.problems(forms, seen)) == 2
+    def get_closest_marker(self, name: str) -> object:
+        return name if self.marked and name == form_sweep.NOT_SWEPT else None
 
 
-def test_the_spy_records_every_form_built_while_it_watches() -> None:
-    with form_sweep.watching() as built:
-        form = _level_form()
-    after = _level_form()
-    assert built == [form] and after not in built
+def _call(guard: form_sweep.Guard, item: _Item) -> object:
+    run = guard.pytest_runtest_call(item)  # type: ignore[arg-type]
+    next(run)
+    try:
+        run.send("passed")
+    except StopIteration as done:
+        return done.value
+    raise AssertionError("the hook went on past the test's outcome")
+
+
+def test_the_guard_fails_the_test_that_built_a_crashing_form(
+    request: pytest.FixtureRequest,
+) -> None:
+    guard = form_sweep.Guard()
+    guard.pytest_configure(request.config)
+    try:
+        guard.pytest_runtest_setup()
+        _level_form(_adds_bonus)
+    finally:
+        guard.pytest_unconfigure()
+    _level_form(_adds_bonus)
+    assert len(guard.built) == 1
+    with pytest.raises(pytest.fail.Exception, match="with Bonus emptied, live line"):
+        _call(guard, _Item("test_vis.py"))
+
+
+def test_a_test_with_no_crashing_form_keeps_its_outcome() -> None:
+    guard = form_sweep.Guard()
+    guard.built.append(_level_form())
+    assert _call(guard, _Item("test_vis.py")) == "passed"
+
+
+def test_only_the_guard_s_own_tests_may_go_unswept() -> None:
+    guard = form_sweep.Guard()
+    guard.built.append(_level_form(_adds_bonus))
+    assert _call(guard, _Item(form_sweep.GUARD_TESTS, marked=True)) == "passed"
+    with pytest.raises(pytest.fail.Exception, match="Only test_form_sweep.py may"):
+        _call(guard, _Item("test_vis.py", marked=True))

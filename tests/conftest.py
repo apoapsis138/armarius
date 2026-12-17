@@ -66,10 +66,8 @@ def pytest_configure(config):
         "markers",
         "ui: a screen test (Qt), marked automatically; -m 'not ui' runs the fast tier",
     )
-    config.addinivalue_line(
-        "markers",
-        "forms_not_swept: a test of the emptied-field guard, whose forms crash on purpose",
-    )
+    # Every form a test builds survives its fields emptied (form_sweep.py).
+    config.pluginmanager.register(form_sweep.Guard(), "form_sweep")
 
 
 def pytest_collection_modifyitems(config, items):
@@ -143,28 +141,6 @@ def pytest_runtest_logreport(report):
 def pytest_collectreport(report):
     if report.failed:
         note_failed(report.nodeid, "collect")
-
-
-_SWEPT: set[object] = set()
-
-
-@pytest.hookimpl(wrapper=True)
-def pytest_runtest_call(item):
-    """Every form the test builds survives its fields emptied, checked when
-    the test ends and before its teardown, while its saga is still there
-    (form_sweep.py)."""
-    if item.get_closest_marker("forms_not_swept"):
-        return (yield)
-    with form_sweep.watching() as built:
-        outcome = yield
-    crashes = form_sweep.problems(built, _SWEPT)
-    if crashes:
-        pytest.fail(
-            "A form crashes on an emptied field, as the user typing could "
-            "leave it:\n" + "\n".join(crashes),
-            pytrace=False,
-        )
-    return outcome
 
 
 @pytest.fixture(autouse=True)
