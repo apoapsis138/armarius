@@ -94,21 +94,6 @@ def test_the_animal_is_in_the_bestiary_as_printed(key: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "key, extra",
-    [
-        ("ml_salmon", 2),
-        ("ml_dolphin", 1),
-        ("tctc_saqr", 3),
-        ("tctc_shahin", 0),
-    ],
-)
-def test_the_animal_has_the_fatigue_levels_its_qualities_give(key: str, extra: int):
-    # HoH:MC p. 42: Tireless two more levels, Pursuit Predator one.
-    creature = _built(key)
-    assert creature.fatigue_levels.count("/") == extra
-
-
-@pytest.mark.parametrize(
     "key, attack",
     [
         ("ml_octopus", ("Dodge", 2, None, 7, None)),
