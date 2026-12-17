@@ -299,6 +299,10 @@ ALLOWED_SKIPS: dict[tuple[str, str], str] = {
     ),
     ("test_file_key_store.py", "posix_only"): "POSIX file modes and owners",
     ("test_file_key_store.py", "windows_only"): "the refusal only Windows gives",
+    (
+        "test_gui_narrow_choice.py",
+        "test_a_form_of_thirty_drop_downs_asks_for_no_precise_timers",
+    ): "only Windows limits a program to 16 precise timers",
     ("test_host_backup.py", "test_a_backup_is_the_owners_alone"): "POSIX file modes",
 }
 

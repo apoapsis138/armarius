@@ -125,13 +125,13 @@ from .style.window_frame import Window
 from .themes import Palette
 from .widgets import (
     ANCHOR,
-    LIST_ROOM,
     ClickableCard,
     Inspector,
     TitledRows,
     ToggleSwitch,
     card_grid,
     edit_button,
+    narrow_choice,
     rule,
     serif,
     table_style,
@@ -141,6 +141,9 @@ from .widgets import (
 #: Shows a step's dialog and waits: Accepted or Rejected. The window's
 #: `ask`, which tests replace to answer without showing anything.
 Ask = Callable[[QDialog], int]
+
+#: How many letters a form's drop-down shows before it cuts a choice short.
+FORM_CHOICE_LETTERS = 16
 
 #: Field kinds the dialog reads as typed text, parsed by form_spec.
 _LINE_KINDS = {"text", "secret", "int", "optint", "optfloat"}
@@ -587,20 +590,13 @@ class FieldsDialog(FormWindow):
             box.textChanged.connect(changed)
             return box
         if spec.kind == "select":
-            combo = QComboBox()
+            combo = narrow_choice(FORM_CHOICE_LETTERS)
             options, chosen = form_spec.select_choices(spec)
             if spec.allow_blank:
                 combo.addItem(plain(spec.placeholder) or "(none)", None)
             for label, value in options:
                 combo.addItem(plain(label), value)
             combo.setCurrentIndex(max(0, combo.findData(chosen)))
-            # A long choice is cut short in the box, not let widen the
-            # form; its list still opens wide enough to read it.
-            combo.setSizeAdjustPolicy(
-                QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
-            )
-            combo.setMinimumContentsLength(16)
-            combo.view().setMinimumWidth(combo.view().sizeHintForColumn(0) + LIST_ROOM)
             combo.currentIndexChanged.connect(changed)
             return combo
         if spec.kind == "grid":

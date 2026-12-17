@@ -17,7 +17,6 @@ from collections.abc import Callable
 from PySide6.QtCore import QEvent, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QAction, QColor, QKeyEvent, QPainter, QPaintEvent, QTextCursor
 from PySide6.QtWidgets import (
-    QComboBox,
     QHBoxLayout,
     QLabel,
     QMenu,
@@ -35,7 +34,7 @@ from . import pictures
 from .style.pieces import own_sheet
 from .style.tokens import HINT, LABEL, XS
 from .themes import Palette
-from .widgets import serif, text
+from .widgets import narrow_choice, serif, text
 
 #: What the die's menu items do, to find each by.
 LINK_RECORD, ROLL_REQUEST = "link_record", "roll_request"
@@ -189,13 +188,10 @@ class ChronicleFoot(QWidget):
         column.setSpacing(XS)
         row = QHBoxLayout()
         row.setSpacing(XS)
-        self.speaking_as = QComboBox()
+        self.speaking_as = narrow_choice(whole_list=False)
         self.speaking_as.setAccessibleName("Speaking as")
         self.speaking_as.setToolTip(
             "Speaking as: who your Messages are spoken as; Yourself is out of character"
-        )
-        self.speaking_as.setSizeAdjustPolicy(
-            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
         self.speaking_as.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
