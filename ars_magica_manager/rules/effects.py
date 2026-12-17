@@ -7,8 +7,9 @@ twice. An entry's effect is data on the catalog entry (`modifiers`); nothing
 here looks an entry up by name or id to decide what it does.
 
 How flat amounts and multipliers stack: every flat
-amount is added to the base first, then each multiplier multiplies that sum,
-several multipliers multiplying together. This follows the Definitive
+amount is added to the base first, then the multipliers run as the total's
+stages (rules.stages): the halvings multiplied together, then the
+increases. This follows the Definitive
 Edition's advancement pipeline, where the xp gained is the Advancement Total
 (with its flat bonuses) "then modified by e.g. Affinity" (rules reference
 section 10, Advancement Total and xp pipeline). Rounding a multiplied total
@@ -20,10 +21,11 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Protocol
 
 from ..models import Modifier, VirtueFlawInstance
+from . import stages
 from .breakdown import Breakdown, Line
 
 
@@ -190,25 +192,26 @@ def combine(
     rounding: Callable[[float], int] | None = None,
 ) -> Breakdown:
     """`base` with the effects applied: flat amounts added first, then the
-    multipliers (see the module docstring), with a line for each term.
-    `rounding` is applied to the result when the owning rule says how."""
+    multipliers as the total's stages (rules.stages: the halvings, then
+    the increases), with a line for each term. Given a `rounding`, the
+    owning rule rounds: each stage rounds as its own rule says, then the
+    total by `rounding`; without one nothing is rounded."""
     effects = list(effects)
     lines = [Line(base_label, amount=base, source=base_source)]
-    total = base
-    for effect in effects:
-        if effect.amount is not None:
-            total += effect.amount
-            lines.append(Line(effect.name, amount=effect.amount, source=effect.kind))
-    for effect in effects:
-        if effect.modifier.multiplier is not None:
-            total *= effect.modifier.multiplier
-            lines.append(
-                Line(
-                    effect.name,
-                    multiplier=effect.modifier.multiplier,
-                    source=effect.kind,
-                )
-            )
+    lines += [
+        Line(effect.name, amount=effect.amount, source=effect.kind)
+        for effect in effects
+        if effect.amount is not None
+    ]
+    multipliers = [
+        Line(effect.name, multiplier=effect.modifier.multiplier, source=effect.kind)
+        for effect in effects
+        if effect.modifier.multiplier is not None
+    ]
+    found = stages.from_lines(multipliers)
+    if rounding is None:
+        found = [replace(stage, rounding=None) for stage in found]
+    total, _ = stages.finish(sum(line.amount or 0 for line in lines), found)
     if rounding is not None:
         total = rounding(total)
-    return Breakdown(total=total, lines=lines)
+    return Breakdown(total=total, lines=lines + multipliers)

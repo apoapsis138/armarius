@@ -4,9 +4,11 @@ kind on it."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+
 import pytest
 
-from ars_magica_manager.models import Character
+from ars_magica_manager.models import Character, Modifier, VirtueFlawInstance
 from ars_magica_manager.rules import (
     casting,
     effects,
@@ -74,6 +76,40 @@ def test_a_roll_kind_adds_its_sources_lines_in_order_then_its_effects():
         ("Method Caster", 3, None),
         ("Deficient Form", None, 0.5),
     ]
+
+
+@dataclass
+class _Entry:
+    id: str = "vf_both"
+    name: str = "Both"
+    type: str = "Flaw"
+    modifiers: list[Modifier] = field(default_factory=list)
+
+
+def test_an_effect_with_an_amount_and_a_multiplier_halves_once():
+    # A halving applies to the total once (DE p. 125), however many lines
+    # carry the effect that halves it.
+    both = effects.Effect(
+        "character",
+        _Entry(),
+        VirtueFlawInstance(vf_id="vf_both"),
+        Modifier("casting_total", amount=4, multiplier=0.5),
+        None,
+        4,
+    )
+    kind = roll_engine.RollKind[int](
+        "sample",
+        sources=(lambda _ctx, n: [Line("First", amount=n)],),
+        effects=lambda _ctx, _n: [both],
+    )
+    found = roll_engine.run(kind, _context(), 6)
+    assert found.total == 10
+    assert [(line.label, line.amount, line.multiplier) for line in found.lines] == [
+        ("First", 6, None),
+        ("Both", 4, None),
+        ("Both", None, 0.5),
+    ]
+    assert casting.casting_total(found, 0) == 5
 
 
 def test_a_breakdown_becomes_a_records_terms_without_its_multipliers():

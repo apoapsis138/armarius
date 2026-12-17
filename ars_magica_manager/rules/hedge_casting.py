@@ -54,7 +54,7 @@ from ..models import (
 )
 from ..models.common import Realm, value_of
 from ..models.definitions import CastingKind, DefenseKind
-from . import conditions, penetration, realms, roll_engine, scores
+from . import conditions, penetration, realms, roll_engine, scores, stages
 from . import hybrid_magic as hybrid
 from .breakdown import Breakdown, Line
 from .casting import magnitude
@@ -663,13 +663,20 @@ def _used(character: Character, name: str, *, season: bool = False) -> Line:
 def casting_total(
     rule: CastingRule, casting_score: int, die: int = 0, *, times: float = 1.0
 ) -> int:
-    """(Casting Score + die) / divisor, times any multiplier the score
-    carries, rounded down unless the rule rounds up; a lab rule adds no
-    die."""
+    """(Casting Score + die) / divisor, rounded down unless the rule rounds
+    up, then the multiplier the score carries as its own stage (below 1
+    halves, rounded down; above 1 increases, rounded up: rules.stages); a
+    lab rule adds no die."""
     if rule.lab or rule.die == "none":
         die = 0
-    divided = (casting_score + die) * times / rule.divisor
-    return round_up(divided) if rule.rounds_up else round_down(divided)
+    rounding = round_up if rule.rounds_up else round_down
+    return stages.finished(
+        casting_score + die,
+        [
+            stages.divide(f"Divided by {rule.divisor}", rule.divisor, rounding),
+            *stages.from_lines([Line("Score's multiplier", multiplier=times)]),
+        ],
+    )
 
 
 @dataclass(frozen=True)

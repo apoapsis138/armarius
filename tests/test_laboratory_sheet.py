@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from sagas import _saga_with_bare_laboratory, _sample_saga_with_covenant
 
+from ars_magica_manager.rules import lab as lab_rules
+from ars_magica_manager.rules.breakdown import Line
 from ars_magica_manager.sheets import laboratory as ls
 
 
@@ -64,6 +66,40 @@ def test_lab_totals_cover_every_art_pair_for_a_magus_only():
     bare = _saga_with_bare_laboratory()
     bare.characters[0].type = "companion"
     assert ls.lab_totals(bare, bare.laboratories[0]) is None
+
+
+def test_a_halved_lab_total_shows_its_subtotal_then_one_line_for_the_stage():
+    # Deficient Form and Holy Magic each halve (DE p. 125; RoP: The Divine
+    # p. 67), multiplied and rounded down once: 23 x 1/4 -> 5.
+    halvings = [
+        Line("Deficient Form", multiplier=0.5),
+        Line("Holy Magic, from a Hermetic Lab Text", multiplier=0.5),
+    ]
+    total = lab_rules.LabTotal(
+        total=5,
+        lines=[Line("Muto", amount=8), Line("Mentem", amount=15), *halvings],
+        flat=23,
+        multipliers=halvings,
+    )
+    assert ls.lab_total_text(total).splitlines() == [
+        "[$label]Muto[/] +8",
+        "[$label]Mentem[/] +15",
+        "",
+        "[$label]Subtotal[/] 23",
+        "[$label]Halve (Deficient Form, Holy Magic, from a Hermetic Lab Text)[/]"
+        " ×¼ → 5, rounded down",
+        "",
+        "[b]Lab Total 5[/]",
+    ]
+
+
+def test_a_lab_total_with_no_stages_shows_no_subtotal():
+    total = lab_rules.LabTotal(total=9, lines=[Line("Creo", amount=9)], flat=9)
+    assert ls.lab_total_text(total).splitlines() == [
+        "[$label]Creo[/] +9",
+        "",
+        "[b]Lab Total 9[/]",
+    ]
 
 
 def test_a_feature_card_names_what_it_still_needs():

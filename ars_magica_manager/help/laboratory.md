@@ -193,6 +193,23 @@ within your focus, add the lowest applicable Art score twice..." (DE pp.
 Each square is shaded by its total. Clicking one shows that Lab Total line
 by line in the inspector.
 
+When something halves the total, such as a Deficient Art, the terms are
+followed by a **Subtotal** line, their sum, and then one line for the
+halving, such as "Halve (Deficient Form) ×½ → 5, rounded down". A Deficient
+Art halves "any total including that Art" (DE p. 125). Two halvings, such
+as a Deficient Form and Holy Magic from a Hermetic Lab Text, show on one
+line as ×¼: they are multiplied together and the result rounded down once.
+The books don't say how two halvings combine, so the app reads them as one
+step, rounded once, the default rounding being down (DE p. 6).
+
+Every total finishes in the same order after its sum: divide (a
+Spontaneous spell's Casting Score by five, or by two with a die, DE p.
+214), add what applies to the whole total, halve, increase (an Affinity's
+"increased by one half, rounded up", DE p. 69), then any cap. A total
+shows only the steps it uses. The books give each step's rule but no one
+order for all of them, so the app reads this order as the one every total
+follows, each step rounded once.
+
 ### Base Lab Total
 <!-- help: section-lab-totals-base -->
 

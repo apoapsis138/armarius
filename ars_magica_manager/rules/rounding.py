@@ -10,16 +10,17 @@ come, and only the tests call it."""
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 
 SOURCE = "Ars Magica Definitive Edition, Chapter One: Introduction, Rounding, p. 6"
 
 
-def round_down(value: float) -> int:
+def round_down(value: float | Fraction) -> int:
     """The default: the next whole number down (2.5 -> 2, -2.5 -> -3)."""
     return math.floor(value)
 
 
-def round_up(value: float) -> int:
+def round_up(value: float | Fraction) -> int:
     """For a rule that says to round up (2.1 -> 3), such as Affinity."""
     return math.ceil(value)
 

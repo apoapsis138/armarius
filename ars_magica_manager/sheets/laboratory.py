@@ -11,6 +11,7 @@ markup, from laboratories.py and lab_planning.py.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from fractions import Fraction
 
 from .. import catalog, viewing
 from .. import laboratories as labs
@@ -18,9 +19,10 @@ from ..arts import FORMS, TECHNIQUES
 from ..markup import escape
 from ..models import LAB_CHARACTERISTICS, Character, Laboratory, Saga
 from ..references import Fact
-from ..rules import effects, lab_items, lab_stats, realms, sites
+from ..rules import effects, lab_items, lab_stats, realms, sites, stages
 from ..rules import lab as lab_rules
 from ..rules.realms import covenant_effective_aura
+from ..rules.rounding import round_down, round_up
 
 
 def owner(saga: Saga, lab: Laboratory) -> Character | None:
@@ -216,17 +218,48 @@ def lab_totals(
 
 
 def lab_total_text(total: lab_rules.LabTotal) -> str:
-    """One Lab Total's terms (app markup)."""
-    lines = []
-    for line in total.lines:
-        if line.amount is not None:
-            lines.append(f"[$label]{escape(line.label)}[/] {line.amount:+g}")
-        elif line.multiplier is not None:
-            lines.append(f"[$label]{escape(line.label)}[/] x{line.multiplier:g}")
+    """One Lab Total's terms, then, when stages follow its sum, the
+    Subtotal and a line for each stage (app markup)."""
+    lines = [
+        f"[$label]{escape(line.label)}[/] {line.amount:+g}"
+        for line in total.lines
+        if line.amount is not None
+    ]
+    subtotal = total.flat if total.flat is not None else total.total
+    _, worked = stages.finish(subtotal, stages.from_lines(total.multipliers))
+    if worked:
+        lines += ["", f"[$label]Subtotal[/] {subtotal:g}"]
+        lines += [_stage_text(step) for step in worked]
     lines += ["", f"[b]Lab Total {int(total.total)}[/]"]
     for note in total.notes or ():
         lines.append(f"[$text-warning]{escape(note)}[/]")
     return "\n".join(lines)
+
+
+_ROUNDED: dict[stages.Rounding | None, str] = {
+    round_down: ", rounded down",
+    round_up: ", rounded up",
+}
+
+_VULGAR = {Fraction(1, 2): "½", Fraction(1, 4): "¼"}
+
+
+def _stage_text(step: stages.Worked) -> str:
+    names = ", ".join(line.label for line in step.stage.steps)
+    rounded = _ROUNDED.get(step.stage.rounding, "")
+    return (
+        f"[$label]{escape(step.stage.name)} ({escape(names)})[/]"
+        f" ×{_fraction(step.factor)} → {step.after:g}{rounded}"
+    )
+
+
+def _fraction(value: Fraction) -> str:
+    whole, part = divmod(value, 1)
+    if not part:
+        return f"{whole}"
+    if part in _VULGAR:
+        return f"{whole or ''}{_VULGAR[part]}"
+    return f"{value}"
 
 
 @dataclass(frozen=True)
