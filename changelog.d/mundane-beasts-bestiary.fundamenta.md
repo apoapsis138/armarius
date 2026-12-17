@@ -1,0 +1,1 @@
+**More mundane beasts in the Bestiary.** Start from the book now also offers the fish, the grey seal, the beasts of Africa, the Nile and the desert, Lords of Men's prey, and the badger, crow, otter, weasel and others, each while its book is in play.
