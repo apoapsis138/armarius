@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from chronicle_support import Faces
 from gui_steps import answering, open_chapter, section_buttons
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -15,6 +16,7 @@ from ars_magica_manager import (
     chronicle,
     seat,
     storage,
+    table_rolls,
     traditions,
     viewing,
     virtual_tabletop,
@@ -27,6 +29,7 @@ from ars_magica_manager.gui.widgets import ClickableCard
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import (
     IN_HEARTBEAST,
+    INNER_HEARTBEAST,
     Ability,
     Character,
     Characteristics,
@@ -173,12 +176,122 @@ def test_take_heartbeast_form_from_the_banner_then_return(app: object) -> None:
     assert not _named(page, "Take Heartbeast Form")
     assert page.header.cards_widget().cards["quickness"].score != human
 
-    section_buttons(page, "Heartbeast")["Return"].click()
+    assert "Return" not in section_buttons(page, "Heartbeast")
+    [leave] = _named(page, "Leave Heartbeast Form")
+    assert isinstance(leave, QAbstractButton)
+
+    leave.click()
 
     page = _page(window)
     assert storage.load_saga("heartbeast").characters[0].shape == ""
     assert not _named(page, "In Wolf Shape, casting at −15")
     assert page.header.cards_widget().cards["quickness"].score == human
+
+
+def _with_inner_wolf() -> MainWindow:
+    window = _with_wolf()
+    page = _page(window)
+    page.character.virtues_flaws.append(VirtueFlawInstance(bj.EPITOME))
+    storage.save_saga(page.saga)
+    window.show_character("u")
+    [cult] = [
+        t for t in traditions.of(_page(window).character) if t.id == bj.CULT_TRADITION
+    ]
+    open_chapter(_page(window), cult.title)
+    return window
+
+
+def _click(window: MainWindow, name: str) -> None:
+    [button] = _named(_page(window), name)
+    assert isinstance(button, QAbstractButton)
+    button.click()
+
+
+def _banners(window: MainWindow) -> set[str]:
+    return {
+        name
+        for name in (
+            "Take Heartbeast Form",
+            "Leave Heartbeast Form",
+            "Take Inner Heartbeast Form",
+            "Leave Inner Heartbeast Form",
+        )
+        if _named(_page(window), name)
+    }
+
+
+def _shape() -> str:
+    return storage.load_saga("heartbeast").characters[0].shape
+
+
+def test_the_inner_wolf_s_card_and_its_banners_take_and_leave_each_form(
+    app: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(table_rolls, "dice", lambda: Faces(5))
+    window = _with_inner_wolf()
+    [inner] = [
+        c
+        for c in _page(window).findChildren(ClickableCard)
+        if "Inner Wolf" in _words(c)
+    ]
+    assert "Mystery of the Epitome" in _words(inner)
+    assert _banners(window) == {"Take Heartbeast Form"}
+
+    _click(window, "Take Heartbeast Form")
+
+    assert _shape() == IN_HEARTBEAST
+    assert _banners(window) == {"Leave Heartbeast Form", "Take Inner Heartbeast Form"}
+    assert "Return" not in section_buttons(_page(window), "Heartbeast")
+    answering(window, {})
+
+    _click(window, "Take Inner Heartbeast Form")
+
+    assert _shape() == INNER_HEARTBEAST
+    assert _named(_page(window), "In Inner Wolf Shape, casting at −15")
+    assert _banners(window) == {"Take Heartbeast Form", "Leave Inner Heartbeast Form"}
+
+    _click(window, "Take Heartbeast Form")
+
+    assert _shape() == IN_HEARTBEAST
+    answering(window, {})
+    _click(window, "Take Inner Heartbeast Form")
+
+    _click(window, "Leave Inner Heartbeast Form")
+
+    assert _shape() == ""
+    assert _banners(window) == {"Take Heartbeast Form"}
+
+
+def test_a_failed_inner_roll_leaves_the_wolf_with_its_banners(
+    app: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Ulf's Stamina + Heartbeast is 4 here: 4 + 2 misses 9 (HoH:MC p. 32).
+    monkeypatch.setattr(table_rolls, "dice", lambda: Faces(2))
+    window = _with_inner_wolf()
+    _click(window, "Take Heartbeast Form")
+    answering(window, {})
+
+    _click(window, "Take Inner Heartbeast Form")
+
+    assert _shape() == IN_HEARTBEAST
+    assert _banners(window) == {"Leave Heartbeast Form", "Take Inner Heartbeast Form"}
+
+
+def test_the_inner_shape_banner_returns_to_the_outer_or_to_human(
+    app: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(table_rolls, "dice", lambda: Faces(5))
+    window = _with_inner_wolf()
+    _click(window, "Take Heartbeast Form")
+    answering(window, {})
+    _click(window, "Take Inner Heartbeast Form")
+    [banner] = _named(_page(window), "In Inner Wolf Shape, casting at −15")
+    words = {b.text().strip(): b for b in banner.findChildren(QAbstractButton)}
+    assert set(words) == {"Return", "Return to Heartbeast Form"}
+
+    words["Return to Heartbeast Form"].click()
+
+    assert _shape() == IN_HEARTBEAST
 
 
 def test_in_wolf_form_the_inventory_shows_its_teeth_and_sets_gear_aside(

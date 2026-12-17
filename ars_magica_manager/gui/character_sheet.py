@@ -1508,36 +1508,64 @@ class CharacterSheet(QWidget):
         if beast is None:
             if seat.read_only():
                 return []
-            card: QWidget = NewCard(
-                "Add heartbeast",
-                "familiar",
-                p,
-                edit,
-                "Stat it up: its shape's numbers are shown here.",
-            )
+            cards: list[QWidget] = [
+                NewCard(
+                    "Add heartbeast",
+                    "familiar",
+                    p,
+                    edit,
+                    "Stat it up: its shape's numbers are shown here.",
+                )
+            ]
         else:
             card = ClickableCard(p, pad=12)
             card_title(card, beast.species, beast.card_line, p, None)
             card.clicked = partial(self._show_heartbeast, beast)
+            cards = [card]
+            if beast.inner_line:
+                inner = ClickableCard(p, pad=12)
+                card_title(inner, f"Inner {beast.species}", beast.inner_line, p, None)
+                inner.clicked = partial(self._show_heartbeast, beast)
+                cards.append(inner)
             buttons = self._shape_buttons()
             buttons.append(changing_button("Edit", p, edit))
-            if not bj.in_shape(c) and not seat.read_only():
-                take = heartbeast_forms.switch_shape(c, IN_HEARTBEAST)
-                banner = TakeShapeBanner(p, partial(self.run, take))
-                # The card's own track, so the two share their edges.
-                below = [card_grid([banner], 2)]
-        return [section("Heartbeast", p, card_grid([card], 2), *below, buttons=buttons)]
+            if not seat.read_only():
+                below = [card_grid(self._take_banners(), 2)]
+        return [section("Heartbeast", p, card_grid(cards, 2), *below, buttons=buttons)]
+
+    def _take_banners(self) -> list[QWidget]:
+        saga, c, p = self.saga, self.character, self.p
+        outer = bj.in_shape(c) and not bj.in_inner(c)
+        banners: list[QWidget] = [
+            TakeShapeBanner(
+                p,
+                heartbeast_forms.LEAVE_OUTER if outer else heartbeast_forms.TAKE_OUTER,
+                partial(
+                    self.run,
+                    heartbeast_forms.switch_shape(c, "" if outer else IN_HEARTBEAST),
+                ),
+            )
+        ]
+        if bj.in_inner(c):
+            leave = heartbeast_forms.switch_shape(c, "")
+            banners.append(
+                TakeShapeBanner(
+                    p, heartbeast_forms.LEAVE_INNER, partial(self.run, leave)
+                )
+            )
+        elif bj.may_take_inner(c):
+            banners.append(
+                TakeShapeBanner(
+                    p,
+                    heartbeast_forms.TAKE_INNER,
+                    lambda: self.run(heartbeast_forms.take_inner(saga, c)),
+                )
+            )
+        return banners
 
     def _shape_buttons(self) -> list[QWidget]:
-        """Return (in the animal's shape) and Roll to change (where the
-        page offers a roll)."""
         saga, c, p = self.saga, self.character, self.p
         buttons: list[QWidget] = []
-        if bj.in_shape(c):
-            back = heartbeast_forms.switch_shape(c, "")
-            buttons.append(
-                changing_button("Return", p, partial(self.run, back), "familiar")
-            )
         if self._characteristic_roll() is not None:
             buttons.append(
                 edit_button(
@@ -1550,12 +1578,24 @@ class CharacterSheet(QWidget):
         return buttons
 
     def _shape_banner(self) -> QWidget:
-        magus = self.character
-        assert magus.heartbeast is not None
-        # Return at the banner's very end, where the heading leads with it.
-        buttons = self._shape_buttons()[::-1]
+        magus, p = self.character, self.p
+        back = heartbeast_forms.switch_shape(magus, "")
+        buttons = [
+            *self._shape_buttons(),
+            changing_button("Return", p, partial(self.run, back), "familiar"),
+        ]
+        if bj.in_inner(magus):
+            outer = heartbeast_forms.switch_shape(magus, IN_HEARTBEAST)
+            buttons.append(
+                changing_button(
+                    "Return to Heartbeast Form",
+                    p,
+                    partial(self.run, outer),
+                    "familiar",
+                )
+            )
         return InShapeBanner(
-            magus.heartbeast.species,
+            bj.form_name(magus),
             shape_penalty(magus),
             self.p,
             buttons,

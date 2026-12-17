@@ -83,6 +83,7 @@ TABLE: frozenset[str] = frozenset(
         "forms.faerie_dealings",
         "forms.galdor",
         "forms.goetic",
+        "forms.heartbeast",
         "forms.hedge_cast",
         "forms.holy_influence",
         "forms.hubris",

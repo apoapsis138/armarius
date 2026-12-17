@@ -1,14 +1,24 @@
 from __future__ import annotations
 
+import random
 from dataclasses import dataclass, replace
 from typing import Any, Literal
 
-from .. import bestiary_book, catalog, sourcebooks
+from .. import (
+    at_table,
+    bestiary_book,
+    catalog,
+    chronicle,
+    sourcebooks,
+    table_rolls,
+)
+from .. import entered_dice as entering
 from ..book_packs.builder import ability_from_block
-from ..commands import Act, Command, Form, Picked
+from ..commands import Act, Command, Form, Picked, Refuse, notes
 from ..form_spec import DialogField, attr, list_field
 from ..markup import escape
 from ..models import (
+    IN_HEARTBEAST,
     Ability,
     Character,
     HeartbeastAnimal,
@@ -56,6 +66,9 @@ class Heartbeast:
 
     species: str
     card_line: str
+    #: The inner heartbeast's card ("" without an Inner Mystery): it plays
+    #: as the outer until refined (HoH:MC p. 32).
+    inner_line: str
     owner: str
     facts: list[Fact]
     shape: str
@@ -116,6 +129,11 @@ def view(magus: Character) -> Heartbeast | None:
     return Heartbeast(
         species=species,
         card_line=f"Heartbeast {score}  ·  Size {size}  ·  {trait}",
+        inner_line=(
+            f"{bj.INNER_MYSTERIES[mystery]}  ·  as the outer form"
+            if (mystery := bj.inner_heartbeast(magus))
+            else ""
+        ),
         owner=f"{magus.name.split()[0] if magus.name else 'The magus'}'s heartbeast",
         facts=[
             Fact("Heartbeast", str(score)),
@@ -269,12 +287,68 @@ def heartbeast_fields(saga: Saga, magus: Character) -> list[DialogField]:
 
 
 def switch_shape(magus: Character, shape: HeartbeastShape | Literal[""]) -> Act:
-    """Take `shape` (IN_HEARTBEAST, or "" for the magus's own)."""
+    """Take `shape` with no roll: IN_HEARTBEAST (from the magus's own shape
+    or back from the inner), or "" for the magus's own. The inner form is
+    only rolled for (`take_inner`)."""
 
     def apply() -> None:
         magus.shape = shape
 
     return Act(apply, "Heartbeast")
+
+
+TAKE_OUTER = "Take Heartbeast Form"
+LEAVE_OUTER = "Leave Heartbeast Form"
+TAKE_INNER = bj.TAKE_INNER
+LEAVE_INNER = "Leave Inner Heartbeast Form"
+
+_FROM_THE_OUTER = (
+    "The inner heartbeast is taken from the outer heartbeast, by a magus "
+    f"holding an Inner Mystery ({bj.MC} p. 32)."
+)
+_AT_A_SESSION = (
+    "At a Remote seat the inner heartbeast is taken at a Session under way, "
+    "with the host's dice."
+)
+
+
+def take_inner(
+    saga: Saga, magus: Character, rng: random.Random | None = None
+) -> Command:
+    """From the outer heartbeast, Stamina + Heartbeast against 9 for the
+    inner (HoH:MC p. 32): the host's dice, a seat's included."""
+    if not bj.may_take_inner(magus):
+        return Refuse(TAKE_INNER, _FROM_THE_OUTER)
+    if at_table.seat() is not None and chronicle.under_way(saga) is None:
+        return Refuse(TAKE_INNER, _AT_A_SESSION)
+    character_id = magus.id
+    total = bj.inner_total(magus)
+
+    def build(on: Saga, source: random.Random) -> Form:
+        found = entering.found(on.character(character_id))
+
+        def back_to_the_outer() -> None:
+            found.shape = IN_HEARTBEAST
+
+        def apply(_values: dict[str, Any]) -> list[str]:
+            if not bj.may_take_inner(found):
+                return notes(_FROM_THE_OUTER)
+            table_rolls.unless_kept(back_to_the_outer)
+            return notes(bj.take_inner(found, source, on))
+
+        return Form(
+            f"{TAKE_INNER}: {escape(found.name)}",
+            list,
+            apply,
+            live=lambda _values: escape(
+                f"Stamina + Heartbeast ({total}) + a stress die against "
+                f"{bj.INNER_EASE}; a round defending only."
+            ),
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=magus.name
+    )
 
 
 def change_roll(saga: Saga, magus: Character) -> Command:

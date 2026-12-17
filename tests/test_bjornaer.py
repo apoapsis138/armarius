@@ -6,20 +6,24 @@ Inner Heartbeast and its Refinements, and Sensory Magic in the lab
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import asdict
 
 import pytest
+from chronicle_support import Faces
 
 from ars_magica_manager import (
     artwork,
+    at_table,
     cast_sheet,
     catalog,
     chronicle,
     fights,
     print_layout,
+    table_rolls,
     traditions,
 )
-from ars_magica_manager.commands import Choose, Form
+from ars_magica_manager.commands import Choose, Form, Refuse
 from ars_magica_manager.forms import heartbeast as heartbeast_forms
 from ars_magica_manager.forms import scene_fight
 from ars_magica_manager.models import (
@@ -968,3 +972,123 @@ def test_ulf_in_wolf_shape_and_an_older_save() -> None:
     old = asdict(_magus("m", "Ulf", bj.HEARTBEAST))
     del old["shape"]
     assert Character.from_dict(old).shape == ""
+
+
+def test_the_inner_heartbeast_shape_is_saved_and_plays_as_the_outer() -> None:
+    # HoH:MC p. 32: the inner form is reached through the outer; with nothing
+    # refined yet it has the outer heartbeast's figures.
+    magus = _shifted(bj.EPITOME)
+    outer = bj.as_played(magus)
+    magus.shape = bj.INNER_HEARTBEAST
+    saved = Character.from_dict(asdict(magus))
+    assert saved.shape == bj.INNER_HEARTBEAST
+    inner = bj.as_played(saved)
+    assert inner.characteristics == outer.characteristics
+    assert derived.soak(saved).total == derived.soak(_shifted(bj.EPITOME)).total
+    assert bj.in_inner(saved)
+    assert not bj.in_inner(_shifted(bj.EPITOME))
+    assert bj.form_name(saved) == "Inner Wolf"
+    assert bj.own_shape(saved).shape == ""
+    saved.virtues_flaws = [v for v in saved.virtues_flaws if v.vf_id != bj.EPITOME]
+    assert bj.in_shape(saved) and not bj.in_inner(saved)
+    assert bj.form_name(saved) == "Wolf"
+
+
+def test_taking_the_inner_heartbeast_rolls_stamina_and_heartbeast_against_9() -> None:
+    # HoH:MC p. 32: from the outer heartbeast, Stamina + Heartbeast against 9;
+    # the wolf's Stamina +4 and Heartbeast 4 make 8, so a 0 that doesn't
+    # botch fails and stays in the outer form, and a 2 succeeds.
+    magus = _shifted(bj.EPITOME)
+    saga = Saga(id="s", name="S", characters=[magus])
+    take = heartbeast_forms.take_inner(saga, magus, rng=Faces(0, 5))
+    assert isinstance(take, Form)
+    said = take.apply({})
+    assert magus.shape == bj.IN_HEARTBEAST
+    assert "against 9" in " ".join(said)
+    heartbeast_forms.take_inner(saga, magus, rng=Faces(2)).apply({})
+    assert magus.shape == bj.INNER_HEARTBEAST
+
+
+def _with_heartbeast(score: int) -> Character:
+    magus = _shifted(bj.EPITOME)
+    magus.abilities = [Ability(bj.ABILITY, "Supernatural", ability_xp(score))]
+    return magus
+
+
+@pytest.mark.parametrize(
+    ("score", "shape"),
+    [
+        pytest.param(3, bj.INNER_HEARTBEAST, id="4 + 3 + 2 is 9: taken"),
+        pytest.param(2, bj.IN_HEARTBEAST, id="4 + 2 + 2 is 8: stays outer"),
+    ],
+)
+def test_the_inner_roll_succeeds_at_exactly_9(score: int, shape: str) -> None:
+    # HoH:MC p. 32: Stamina + Heartbeast + a stress die against 9.
+    magus = _with_heartbeast(score)
+    saga = Saga(id="s", name="S", characters=[magus])
+    take = heartbeast_forms.take_inner(saga, magus, rng=Faces(2))
+    assert isinstance(take, Form)
+    take.apply({})
+    assert magus.shape == shape
+
+
+def test_a_botched_inner_roll_says_so_and_stays_in_the_outer() -> None:
+    magus = _shifted(bj.EPITOME)
+    saga = Saga(id="s", name="S", characters=[magus])
+    take = heartbeast_forms.take_inner(saga, magus, rng=Faces(0, 0, 0, 0))
+    assert isinstance(take, Form)
+    said = " ".join(take.apply({}))
+    assert "botch" in said
+    assert magus.shape == bj.IN_HEARTBEAST
+
+
+def test_the_inner_heartbeast_is_taken_back_if_its_roll_isn_t_kept() -> None:
+    magus = _shifted(bj.EPITOME)
+    saga = Saga(id="s", name="S", characters=[magus])
+    take = heartbeast_forms.take_inner(saga, magus, rng=Faces(5))
+    assert isinstance(take, Form)
+    taken: list[Callable[[], None]] = []
+    token = table_rolls._taking_back.set(taken)
+    try:
+        take.apply({})
+    finally:
+        table_rolls._taking_back.reset(token)
+    assert magus.shape == bj.INNER_HEARTBEAST
+    for take_back in taken:
+        take_back()
+    assert magus.shape == bj.IN_HEARTBEAST
+
+
+def test_a_magus_who_left_the_outer_form_while_the_roll_was_open_rolls_nothing() -> (
+    None
+):
+    magus = _shifted(bj.EPITOME)
+    saga = Saga(id="s", name="S", characters=[magus])
+    take = heartbeast_forms.take_inner(saga, magus, rng=Faces(5))
+    assert isinstance(take, Form)
+    magus.shape = ""
+    take.apply({})
+    assert magus.shape == ""
+
+
+def test_only_a_magus_in_the_outer_form_with_an_inner_mystery_can_take_it() -> None:
+    human = _shifted(bj.EPITOME)
+    human.shape = ""
+    without = _shifted()
+    inner = _shifted(bj.EPITOME)
+    inner.shape = bj.INNER_HEARTBEAST
+    for magus in (human, without, inner):
+        saga = Saga(id="s", name="S", characters=[magus])
+        assert not isinstance(heartbeast_forms.take_inner(saga, magus), Form)
+
+
+def test_a_seat_takes_the_inner_heartbeast_only_at_a_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Away from a Session a seat's dice are its own, which the host won't take.
+    magus = _shifted(bj.EPITOME)
+    saga = Saga(id="s", name="S", characters=[magus])
+    monkeypatch.setattr(at_table, "_seat", object())
+    refused = heartbeast_forms.take_inner(saga, magus)
+    assert isinstance(refused, Refuse)
+    assert "Session" in refused.why
