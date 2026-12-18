@@ -27,6 +27,15 @@ from .themes import Palette
 HEIGHT = 56
 #: The leaf's centre and the words' left edge, from the banner's left.
 LEAF_AT, WORDS_AT = 32, 50
+GAP = 14
+
+
+def word_scale(room: float, needed: float) -> float:
+    """How far the band's words shrink to fit `room`: never larger, and
+    never below nothing, however little room the buttons leave."""
+    if needed <= 0:
+        return 1.0
+    return max(0.0, min(1.0, room / needed))
 
 
 def _face(p: Palette, size: float, *, title: bool) -> QFont:
@@ -71,9 +80,6 @@ class Filling:
     note: str = ""
 
 
-GAP = 14
-
-
 class StateBanner(QWidget):
     """The band over the Characteristics, at one height whatever it holds:
     each state or shape held (`held`) on one line, `buttons` at its end, or
@@ -87,6 +93,7 @@ class StateBanner(QWidget):
         super().__init__()
         self.p = p
         self.held = list(held)
+        self.buttons = list(buttons)
         self.setAccessibleName(
             ", ".join(said for f in self.held for said in (f.title, f.note) if said)
         )
@@ -94,7 +101,7 @@ class StateBanner(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(L, S, L, S)
         row.addStretch(1)
-        for button in buttons:
+        for button in self.buttons:
             row.addWidget(button)
 
     def _spans(self) -> list[tuple[str, QFont, str]]:
@@ -119,19 +126,18 @@ class StateBanner(QWidget):
         spans = self._spans()
         needed = sum(QFontMetricsF(f).horizontalAdvance(s) for s, f, _c in spans)
         needed += GAP * (len(spans) - 1)
-        buttons = [
-            w
-            for w in self.findChildren(
-                QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly
-            )
-            if w.isVisible()
-        ]
         room = (
-            min((b.geometry().left() for b in buttons), default=rect.width() - L)
+            min(
+                (b.geometry().left() for b in self.buttons if b.isVisible()),
+                default=rect.width() - L,
+            )
             - WORDS_AT
             - GAP
         )
-        fit = min(1.0, room / needed) if needed else 1.0
+        fit = word_scale(room, needed)
+        if not fit:
+            painter.end()
+            return
         painter.translate(WORDS_AT, rect.center().y())
         painter.scale(fit, fit)
         x = 0.0

@@ -13,24 +13,31 @@ from ars_magica_manager.commands import Act, Confirm, Form, Refuse
 from ars_magica_manager.forms import certamen_duel
 from ars_magica_manager.forms import condition as condition_forms
 from ars_magica_manager.forms import galdor as galdor_forms
+from ars_magica_manager.forms import heartbeast as heartbeast_forms
 from ars_magica_manager.forms import menu as menu_forms
 from ars_magica_manager.forms import page as page_forms
 from ars_magica_manager.forms import virtue_states as state_forms
 from ars_magica_manager.forms.more import available
 from ars_magica_manager.models import (
+    IN_HEARTBEAST,
+    Ability,
     Character,
+    Characteristics,
     Combatant,
     Fight,
     FightSide,
+    HeartbeastAnimal,
     Modifier,
     Saga,
     SpellEffect,
     VirtueFlawInstance,
 )
+from ars_magica_manager.rules import bjornaer as bj
 from ars_magica_manager.rules import body, certamen, derived, harm
 from ars_magica_manager.rules import fight as fight_rules
 from ars_magica_manager.rules import virtue_states as states
 from ars_magica_manager.rules.dice import DieResult
+from ars_magica_manager.rules.xp import ability_xp
 from ars_magica_manager.sheets import character as sheet
 
 
@@ -279,12 +286,48 @@ def test_the_held_states_name_their_note_and_leave_them() -> None:
     states.enter(raisa, "vf_r_astradh")
     states.enter(raisa, "vf_dream_magic")
     held = state_forms.held(raisa)
-    assert [(h.name, h.note) for h in held] == [
-        ("Ríastradh", "Fatigue level penalty ignored"),
-        ("Dream Magic", "Total Wound penalty ignored; Fatigue level penalty ignored"),
+    assert [(h.title, h.note, h.leave_label) for h in held] == [
+        ("Ríastradh", "Fatigue level penalty ignored", "Leave Ríastradh"),
+        (
+            "Dream Magic",
+            "Total Wound penalty ignored; Fatigue level penalty ignored",
+            "Leave Dream Magic",
+        ),
     ]
     held[0].leave.apply()
-    assert [c.name for c in raisa.conditions] == ["Dream Magic"]
+    [alone] = state_forms.held(raisa)
+    assert (alone.title, alone.leave_label) == ("Dream Magic", "Leave")
+
+
+def _ulf_in_wolf_shape() -> Character:
+    ulf = Character(id="u", name="Ulf", type="magus")
+    ulf.virtues_flaws = [VirtueFlawInstance(bj.HEARTBEAST)]
+    ulf.abilities = [Ability(bj.ABILITY, xp=ability_xp(4))]
+    ulf.heartbeast = HeartbeastAnimal(
+        species="Wolf", characteristics=Characteristics(2, 0, -1, 3, -2, 0, 2, 2)
+    )
+    ulf.shape = IN_HEARTBEAST
+    return ulf
+
+
+def test_a_state_held_in_heartbeast_shape_names_itself_on_its_leave() -> None:
+    ulf = _ulf_in_wolf_shape()
+    ulf.virtues_flaws.append(VirtueFlawInstance("vf_r_astradh"))
+    states.enter(ulf, "vf_r_astradh")
+    [held] = state_forms.held(ulf)
+    assert held.leave_label == "Leave Ríastradh"
+    ulf.shape = ""
+    [held] = state_forms.held(ulf)
+    assert held.leave_label == "Leave"
+
+
+def test_the_shape_s_band_words_name_it_and_its_casting_penalty() -> None:
+    # No words and no gestures in animal shape: rules.casting's WORDS and
+    # GESTURES "None", -10 and -5.
+    ulf = _ulf_in_wolf_shape()
+    assert heartbeast_forms.band_words(ulf) == ("In Wolf Shape", "casting at −15")
+    ulf.shape = ""
+    assert heartbeast_forms.band_words(ulf) is None
 
 
 def test_a_state_whose_virtue_is_gone_is_still_held_and_left() -> None:

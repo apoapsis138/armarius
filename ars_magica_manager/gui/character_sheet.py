@@ -134,7 +134,6 @@ from ..rules import bjornaer as bj
 from ..rules import characteristics as characteristic_rules
 from ..rules import conditions, enchantment, faiths, hybrid_magic, library
 from ..rules import criamon as criamon_rules
-from ..rules.casting import shape_penalty
 from ..sections import (
     AGENTS_SECTION,
     CANON_SECTION,
@@ -1599,20 +1598,15 @@ class CharacterSheet(QWidget):
         c, p = self.character, self.p
         fillings: list[Filling] = []
         buttons: list[QWidget] = []
-        if bj.in_shape(c):
-            penalty = shape_penalty(c)
-            fillings.append(
-                Filling(
-                    f"In {bj.form_name(c).title()} Shape",
-                    f"casting at −{-penalty}" if penalty else "",
-                )
-            )
+        shape = heartbeast_forms.band_words(c)
+        if shape is not None:
+            fillings.append(Filling(*shape))
             buttons += self._return_buttons()
-        held = state_forms.held(c)
-        for state in held:
-            fillings.append(Filling(state.name, state.note))
-            words = "Leave" if len(held) == 1 else f"Leave {state.name}"
-            buttons.append(changing_button(words, p, partial(self.run, state.leave)))
+        for state in state_forms.held(c):
+            fillings.append(Filling(state.title, state.note))
+            buttons.append(
+                changing_button(state.leave_label, p, partial(self.run, state.leave))
+            )
         return StateBanner(p, fillings, buttons)
 
     def _return_buttons(self) -> list[QWidget]:

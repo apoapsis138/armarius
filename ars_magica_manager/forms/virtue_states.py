@@ -14,6 +14,7 @@ from ..commands import Act, Command, Confirm, Form, Refuse
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Character, Saga
+from ..rules import bjornaer as bj
 from ..rules import virtue_states as states
 from ..totals import describe_modifier
 
@@ -32,10 +33,12 @@ class Offer:
 @dataclass(frozen=True)
 class Held:
     """A state the character is in, as its band shows it: the Condition's
-    name, what its Modifiers do, and the step that leaves it."""
+    name, what its Modifiers do, and its button's words and step leaving
+    it."""
 
-    name: str
+    title: str
     note: str
+    leave_label: str
     leave: Act
 
 
@@ -53,30 +56,47 @@ def health_offer(character: Character) -> Offer | None:
     if len(unheld) == 1:
         [state] = unheld
         return Offer(f"Enter {state.name}", partial(_enter, character, state.vf_id))
-
-    def fields() -> list[DialogField]:
-        options = [(escape(s.name), s.vf_id) for s in unheld]
-        return [
-            DialogField("state", "State", "select", unheld[0].vf_id, options=options)
-        ]
-
-    def apply(values: dict[str, Any]) -> None:
-        states.enter(character, values["state"])
-
     return Offer(
         ENTER_A_STATE,
-        lambda: Form(
-            f"{ENTER_A_STATE}: {escape(character.name)}",
-            fields,
-            apply,
-            save_label="Enter",
-            help_id="virtue-states",
+        lambda: _choose(
+            character,
+            ENTER_A_STATE,
+            [(escape(s.name), s.vf_id) for s in unheld],
+            states.enter,
+            "Enter",
         ),
     )
 
 
+def _choose(
+    character: Character,
+    title: str,
+    options: list[tuple[str, str]],
+    act: Callable[[Character, str], object],
+    save_label: str,
+) -> Form:
+    """A choice among the character's states, `act` run on the one chosen."""
+
+    def fields() -> list[DialogField]:
+        return [DialogField("state", "State", "select", options[0][1], options=options)]
+
+    def apply(values: dict[str, Any]) -> None:
+        act(character, values["state"])
+
+    return Form(
+        f"{title}: {escape(character.name)}",
+        fields,
+        apply,
+        save_label=save_label,
+        help_id="virtue-states",
+    )
+
+
 def held(character: Character) -> list[Held]:
-    """The states the character is in, in the order entered."""
+    """The states the character is in, in the order entered. A state's
+    button is plain "Leave" only when nothing else shares the band."""
+    conditions = [c for c in character.conditions if c.virtue_id]
+    alone = len(conditions) == 1 and not bj.in_shape(character)
     return [
         Held(
             c.name,
@@ -84,10 +104,10 @@ def held(character: Character) -> list[Held]:
                 describe_modifier(m.applies_to, m.activity, m.amount, m.multiplier)
                 for m in c.modifiers
             ),
+            "Leave" if alone else f"Leave {c.name}",
             Act(partial(states.leave, character, c.virtue_id), ""),
         )
-        for c in character.conditions
-        if c.virtue_id
+        for c in conditions
     ]
 
 
@@ -115,20 +135,10 @@ def state_step(saga: Saga, character: Character) -> Command:
             lambda: states.toggle(character, state.vf_id),
             yes_label=verb,
         )
-
-    def fields() -> list[DialogField]:
-        options = [(f"{_verb(s)} {escape(s.name)}", s.vf_id) for s in offered]
-        return [
-            DialogField("state", "State", "select", offered[0].vf_id, options=options)
-        ]
-
-    def apply(values: dict[str, Any]) -> None:
-        states.toggle(character, values["state"])
-
-    return Form(
-        f"{TITLE}: {escape(character.name)}",
-        fields,
-        apply,
-        save_label="Go",
-        help_id="virtue-states",
+    return _choose(
+        character,
+        TITLE,
+        [(f"{_verb(s)} {escape(s.name)}", s.vf_id) for s in offered],
+        states.toggle,
+        "Go",
     )

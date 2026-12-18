@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QAbstractButton, QApplication
 from ars_magica_manager import seat, storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
-from ars_magica_manager.gui.state_banner import HEIGHT, StateBanner
+from ars_magica_manager.gui.state_banner import HEIGHT, StateBanner, word_scale
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import Character, Saga, VirtueFlawInstance
 from ars_magica_manager.rules import virtue_states as states
@@ -119,4 +119,29 @@ def test_a_seat_that_may_not_change_the_sheet_sees_the_band_without_buttons(
     window = _open("vf_r_astradh", entered=("vf_r_astradh",))
     band = _band(window)
     assert band.accessibleName() == "Ríastradh, Fatigue level penalty ignored"
-    assert all(b.isHidden() for b in _band_buttons(window).values())
+    buttons = _band_buttons(window)
+    assert set(buttons) == {"Leave"}
+    assert all(b.isHidden() for b in buttons.values())
+
+
+def test_an_unheld_state_s_enter_is_hidden_from_a_seat_that_may_not_change(
+    app: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(seat, "read_only", lambda _part="": True)
+    window = _open("vf_r_astradh")
+    shown = [
+        b
+        for b in _page(window).findChildren(QAbstractButton)
+        if b.text().strip() == "Enter Ríastradh" and not b.isHidden()
+    ]
+    assert shown == []
+
+
+@pytest.mark.parametrize(
+    ("room", "needed", "scale"),
+    [(200.0, 100.0, 1.0), (50.0, 100.0, 0.5), (0.0, 100.0, 0.0), (-30.0, 100.0, 0.0)],
+)
+def test_the_band_s_words_shrink_to_their_room_and_never_turn_over(
+    room: float, needed: float, scale: float
+) -> None:
+    assert word_scale(room, needed) == scale
