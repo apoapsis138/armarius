@@ -42,6 +42,7 @@ from __future__ import annotations
 import random
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING
 
 from .. import book_kinds, catalog, sourcebooks, vis
 from ..arts import ART_BY_NAME, ARTS
@@ -98,6 +99,9 @@ from .breakdown import Line
 from .languages import is_language
 from .scores import learned_level, prerequisite_level
 from .study import StudyResult, arts_opened, season_of_study
+
+if TYPE_CHECKING:
+    from .season_work.base import SeasonTotal
 
 ASSIGNING_SOURCE = (
     "Ars Magica Definitive Edition, Chapter 10: Long Term Events, Assigning Seasons, p. "
@@ -201,6 +205,8 @@ class Activity:
     tradition: str = ""
     #: What the season is for (activity_groups): the picker's Type.
     group: str = ""
+    #: The roll kind (or kinds) its outcome runs for the season's total.
+    total: SeasonTotal | None = None
 
 
 ACTIVITIES: dict[str, Activity] = {
@@ -703,6 +709,7 @@ ACTIVITIES.update(
             book=a.book,
             hidden=a.retired,
             group=a.group,
+            total=a.total,
         )
         for a in supplement_seasons.ACTIVITIES
     }

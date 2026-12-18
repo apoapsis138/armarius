@@ -232,9 +232,15 @@ books print: never invent lists or figures to fill a gap.
 4. A record changes through one rules function per kind of change:
    Warping, aging, Confidence, Fatigue, wounds, xp, raw vis.
 5. Its tests take their expected values from the book.
+6. A Virtue's effect is a Modifier or declared field on its catalog entry,
+   never a check of its id; a Structural Virtue (GLOSSARY) is listed in
+   `STRUCTURAL` with its page and checked with `catalog.has_virtue`.
+7. An activity declares the roll kind behind its season's total
+   (`total=`), or is in `NO_SEASON_TOTAL` with its reason.
 
-`tests/test_recipe_guard.py` fails on a new roll, hand-made total or
-record write that goes round the recipe, and says what to use instead.
+`tests/test_recipe_guard.py` fails on a new roll, hand-made total,
+record write, Virtue id check or undeclared season total that goes round
+the recipe, and says what to use instead.
 What goes round it today is listed there by rule family; a list may only
 shrink, so lower or drop an entry once its site is on the recipe. A rule
 whose own book treats a botch otherwise goes in `OWN_BOTCH` with its page.
