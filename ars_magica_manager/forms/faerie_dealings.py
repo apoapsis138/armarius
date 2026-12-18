@@ -694,7 +694,7 @@ def faerie_bargain_form(
 def offer_fields(saga: Saga, character: Character) -> list[DialogField]:
     """What An Offer to Faerie asks."""
     held = fd.offer_abilities(character)
-    academe = sourcebooks.in_play("A&A", sourcebooks.saga_books(saga))
+    academe = sourcebooks.rules_apply(saga, "A&A")
     fields = [
         DialogField(
             "change_text", "The change they ask for", "text", "", required=True

@@ -687,7 +687,7 @@ def _count(count: int, limit: int) -> str:
 def virtue_flaw_checks(saga: Saga, record: Record) -> list[Check]:
     assert isinstance(record, Character)
     t = tally(record)
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.rule_books(saga)
     return [
         *_budget_checks(record, t, books),
         *_flaw_limit_checks(record, t, books),

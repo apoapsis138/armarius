@@ -687,7 +687,7 @@ def virtue_flaw_cards(
 
 
 def _free(character: Character, saga: Saga | None) -> frozenset[int]:
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.rule_books(saga)
     return cv.free_benefit(character, books=books).free_indices
 
 

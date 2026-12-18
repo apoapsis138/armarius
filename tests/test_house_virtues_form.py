@@ -139,7 +139,7 @@ def test_picking_all_three_adds_them_free():
         "vf_entrancement",
         "vf_necessary_condition",
     ]
-    benefit = cv.house_benefit(magus, books=sourcebooks.saga_books(saga))
+    benefit = cv.house_benefit(magus, books=sourcebooks.rule_books(saga))
     assert (benefit.missing, len(benefit.held)) == ((), 3)
 
 
@@ -162,7 +162,7 @@ def test_changing_a_held_pick_swaps_only_that_instance():
         "vf_necessary_condition",
     ]
     assert magus.virtues_flaws[3] is perdo
-    benefit = cv.house_benefit(magus, books=sourcebooks.saga_books(saga))
+    benefit = cv.house_benefit(magus, books=sourcebooks.rule_books(saga))
     assert (benefit.missing, len(benefit.held)) == ((), 3)
 
 
@@ -193,7 +193,7 @@ def test_a_changed_row_keeps_the_new_pick_as_the_counted_one():
     form = _form(saga, magus)
     picked = VirtueFlawInstance("vf_affinity_with_art", {"art": "creo"})
     form.apply(_values(form, minor_virtue=picked))
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.rule_books(saga)
     minor = cv.house_slot_indices(magus, books=books)["minor_virtue"]
     assert minor is not None and magus.virtues_flaws[minor] is picked
     assert _fields(_form(saga, magus))["minor_virtue"].value is picked
@@ -228,7 +228,7 @@ def test_a_sagas_own_virtue_fills_its_row():
         form.apply(
             _values(form, minor_virtue=VirtueFlawInstance("custom_vf_old_storms"))
         )
-        books = sourcebooks.saga_books(saga)
+        books = sourcebooks.rule_books(saga)
         assert "a Minor Hermetic Virtue" in cv.house_benefit(magus, books=books).held
     finally:
         catalog.use_saga(None)
@@ -249,5 +249,5 @@ def test_joining_a_tradition_afterwards_counts_its_own_three():
     magus.traditions = ["trad_tempestaria"]
     wf.add_tradition_virtues(magus).apply()
     assert ADD not in _labels(saga, magus)
-    benefit = cv.house_benefit(magus, books=sourcebooks.saga_books(saga))
+    benefit = cv.house_benefit(magus, books=sourcebooks.rule_books(saga))
     assert (benefit.virtue_points, benefit.flaw_points, benefit.missing) == (4, 3, ())

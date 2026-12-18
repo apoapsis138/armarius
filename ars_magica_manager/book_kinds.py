@@ -296,7 +296,7 @@ EPITOME_BOOK = "Covenants"
 def offered[K: str](
     kinds: Mapping[K, Kind], books: Collection[str] | None, keep: str = ""
 ) -> list[Kind]:
-    """The kinds a form offers with `books` in play (sourcebooks.saga_books),
+    """The kinds a form offers with `books` in play (sourcebooks.rule_books),
     and `keep`, the kind a book already is, whatever its book."""
     return [
         k

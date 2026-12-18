@@ -93,7 +93,7 @@ def choose_activity(
     """The activity picker for `character`'s season: on the character
     sheet, everything but lab work; with `lab`, the lab work. Activities
     from books not in play are listed only when asked for, marked."""
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.rule_books(saga)
     order = groups.LAB_GROUPS if lab else groups.GROUPS
     if lab:
         offered = [season_rules.ACTIVITIES[key] for key in lab_seasons.LAB_ACTIVITIES]

@@ -83,7 +83,7 @@ def every_book(saga: Saga) -> list[str]:
 
 
 def is_in_play(saga: Saga, book: str) -> bool:
-    return sourcebooks.in_play(book, sourcebooks.saga_books(saga))
+    return sourcebooks.chosen(saga, book)
 
 
 def set_books_in_play(saga: Saga, ticked: Iterable[str]) -> None:

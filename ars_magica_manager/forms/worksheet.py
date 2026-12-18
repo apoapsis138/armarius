@@ -568,7 +568,7 @@ def _virtue_catalog_picker[T](
     """A picker over `items` of the Virtue catalog (each its catalog
     `entry`, shown as its `choice`) with its filters: those from books in
     play and not hidden, and Show everything the rest, each with why."""
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.content_books(saga)
 
     def why(item: T) -> str:
         found = entry(item)
@@ -764,7 +764,7 @@ def add_house_virtue(saga: Saga, character: Character) -> Command:
 def _house_virtues_fields(
     saga: Saga, character: Character, indices: dict[cv.HouseSlotKey, int | None]
 ) -> list[DialogField]:
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.rule_books(saga)
     by_id = catalog.load_virtue_flaw_catalog_by_id()
 
     def display(instance: VirtueFlawInstance) -> str:
@@ -807,7 +807,7 @@ def add_house_virtues(saga: Saga, character: Character) -> Form:
     """Pick Ex Miscellanea's free Minor Hermetic Virtue, Major non-Hermetic
     Virtue and compulsory Major Hermetic Flaw in one form (DE p. 46; HoH:
     Societates p. 103). A changed row swaps the one entry counted in it."""
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.rule_books(saga)
     house = catalog.load_house_catalog_by_id().get(character.hermetic.house or "")
     name = house.name if house is not None else "Ex Miscellanea"
 
@@ -1521,7 +1521,7 @@ def covenant_situation(saga: Saga, covenant: Covenant) -> Choose:
     """Add one of the books' Covenant Situations: a ready-made set of Boons
     and Hooks, on top of any the user added. One applied before is
     replaced, after a warning."""
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.content_books(saga)
     by_id = catalog.load_covenant_boon_hook_catalog_by_id()
     every = catalog.load_covenant_situation_catalog()
 

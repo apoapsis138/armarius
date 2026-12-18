@@ -593,7 +593,7 @@ class _Adder:
     ):
         self.saga, self.owner, self.side = saga, owner, side
         self.category, self.fits = category, fits
-        books = sourcebooks.saga_books(saga)
+        books = sourcebooks.content_books(saga)
         self.chooser = (
             VirtueFlawChooser.for_familiar(owner, books)
             if isinstance(owner, Familiar)
@@ -904,7 +904,7 @@ def lab_virtue_flaw_facets(entry: LabVirtueFlawDef) -> tuple[tuple[str, str], ..
 
 
 def _lab_add(saga: Saga, lab: Laboratory, side: str | None) -> Choose:
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.content_books(saga)
     held = {vf.vf_id for vf in lab.virtues_flaws}
 
     def add(entry: LabVirtueFlawDef, params: dict[str, str]) -> None:

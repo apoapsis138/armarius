@@ -311,7 +311,7 @@ ENTRIES: tuple[MoreAction, ...] = (
             section == "section-eco-income"
             and facts.selected_kind == NodeKind.COVENANT
             and facts.selected_covenant is not None
-            and sourcebooks.in_play("TME", sourcebooks.saga_books(facts.saga))
+            and sourcebooks.rules_apply(facts.saga, "TME")
         ),
     ),
     # A covenant's Hermetic Projects: the tower's stress check and rituals,

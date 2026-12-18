@@ -175,7 +175,7 @@ def spell_choices(
     invented spells) but those in `exclude`, in play: its name, Arts and
     where it is from, with its details beside the list. `in_play` False:
     those out of play instead, marked why (for Show everything)."""
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.content_books(saga)
     found = []
     for spell, origin in spl.pickable_spells(saga):
         if spell.id in exclude:

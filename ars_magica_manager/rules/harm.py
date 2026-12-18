@@ -229,7 +229,7 @@ SEVERITY_OF_BAND = {
 
 def volcanoes(saga: Saga | None) -> bool:
     """Whether a volcano's hazards are offered: Hermetic Projects in play."""
-    return sourcebooks.in_play(VOLCANO_BOOK, sourcebooks.saga_books(saga))
+    return sourcebooks.rules_apply(saga, VOLCANO_BOOK)
 
 
 def heat_table(saga: Saga | None) -> tuple[tuple[str, int], ...]:

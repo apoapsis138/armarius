@@ -41,7 +41,7 @@ HELP_AURA = "commanding-aura"
 
 
 def _books(saga: Saga) -> frozenset[str] | None:
-    return sourcebooks.saga_books(saga)
+    return sourcebooks.rule_books(saga)
 
 
 def the_church(saga: Saga) -> bool:
@@ -66,7 +66,7 @@ def _bullets(lines: list[str]) -> str:
 
 
 def _catalog(saga: Saga) -> list[VirtueFlawDef]:
-    books = _books(saga)
+    books = sourcebooks.content_books(saga)
     return [
         d
         for d in catalog.load_virtue_flaw_catalog()

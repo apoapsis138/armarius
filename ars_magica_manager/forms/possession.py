@@ -66,7 +66,7 @@ def possession_fields(
     is kept: one of `places` (vis.location_options), `place` to start with.
     A vis source or store offers `vis_kind_options` as its kind of vis
     (vis_kinds.kind_options; None: every kind). A weapon's book entries
-    are those of the `books` in play (sourcebooks.saga_books; None: every
+    are those of the `books` in play (sourcebooks.content_books; None: every
     book), and the one it was filled from; `bruises`: Lords of Men's
     Bruises option is on, so a weapon may be blunted."""
     auto = entry is not None and entry.auto
@@ -661,7 +661,7 @@ def covenant_possession_form(
         places=places,
         place=place,
         vis_kind_options=vis_kinds.kind_options(saga, keep),
-        books=sourcebooks.saga_books(saga),
+        books=sourcebooks.content_books(saga),
     )
     if kind != "vis_source":
         return form

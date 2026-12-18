@@ -461,7 +461,7 @@ def offered(saga: Saga, character: Character) -> bool:
     animal grog, whose Abilities are too few for them."""
     if character.animal is not None:
         return False
-    return sourcebooks.in_play("Grogs", sourcebooks.saga_books(saga))
+    return sourcebooks.rules_apply(saga, "Grogs")
 
 
 @dataclass(frozen=True)

@@ -324,7 +324,7 @@ def _book_kind_fields(
             and values.get("opus") == book_kinds.COMMENTARY
         )
 
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.rule_books(saga)
     opus = book_kinds.offered(book_kinds.OPUS_TYPES, books, attr(book, "opus", ""))
     forms = book_kinds.offered(
         book_kinds.PHYSICAL_FORMS, books, attr(book, "physical_form", "")
@@ -704,7 +704,7 @@ def _book_ownership_fields(
 ) -> list[DialogField]:
     """Who keeps the book, and the codex it is bound in."""
     codex = library.codex_of(saga, book) if book is not None else None
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.rule_books(saga)
     collections = book_kinds.offered(
         book_kinds.COLLECTIONS, books, codex.collection if codex is not None else ""
     )

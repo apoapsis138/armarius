@@ -791,7 +791,7 @@ def activities_for(
     """The activities `character` may plan, in menu order: lab work (on the
     laboratory's Planning tab) or everything else (on the character sheet,
     with the lab work that takes over a laboratory not yet theirs).
-    With `books` (sourcebooks.saga_books), a supplement's activities only
+    With `books` (sourcebooks.rule_books), a supplement's activities only
     while it is in play -- except `keep`, a plan's activity already chosen,
     so editing that plan still shows it."""
     return [
