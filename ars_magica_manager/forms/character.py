@@ -1463,7 +1463,7 @@ INVENTORY_KINDS: list[tuple[str, PossessionKind]] = [
 
 def inventory_ops(
     character: Character,
-    books: sourcebooks.ContentBooks | None = None,
+    books: sourcebooks.ContentBooks = sourcebooks.ContentBooks.ALL,
     *,
     bruises: bool = False,
 ) -> SectionOps:

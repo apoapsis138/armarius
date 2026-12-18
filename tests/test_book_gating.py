@@ -60,7 +60,7 @@ def test_every_book_kind_names_a_known_book():
 
 def test_supplement_activities_leave_the_menu_with_their_book():
     magus = Character(id="m", name="M", type="magus")
-    core = {sourcebooks.CORE}
+    core = sourcebooks.RuleBooks.of()
     offered = {a.key for a in activities.activities_for(magus, books=core)} | {
         a.key for a in activities.activities_for(magus, lab=True, books=core)
     }

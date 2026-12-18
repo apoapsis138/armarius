@@ -5,7 +5,7 @@ with its book and offered only with that book in play."""
 
 import pytest
 
-from ars_magica_manager import catalog
+from ars_magica_manager import catalog, sourcebooks
 from ars_magica_manager import possessions as pos
 from ars_magica_manager.forms.possession import possession_fields
 from ars_magica_manager.models import (
@@ -206,7 +206,7 @@ def test_an_unknown_cost_or_table_is_refused():
 
 
 def _weapon_choices(
-    books: set[str] | None, entry: pos.PossessionEntry | None = None
+    books: sourcebooks.ContentBooks, entry: pos.PossessionEntry | None = None
 ) -> list[str]:
     [book] = [
         f for f in possession_fields("weapon", entry, books=books) if f.key == "gear_id"
@@ -216,10 +216,12 @@ def _weapon_choices(
 
 def test_a_supplements_weapon_is_offered_only_with_its_book_in_play():
     siphon = "weapon_greek_fire_siphon"
-    assert siphon in _weapon_choices(None)  # every book
-    assert siphon in _weapon_choices({"DE", "TSE"})
-    assert siphon not in _weapon_choices({"DE"})
-    assert "weapon_long_bow" in _weapon_choices({"DE"})
+    assert siphon in _weapon_choices(sourcebooks.ContentBooks.ALL)
+    assert siphon in _weapon_choices(sourcebooks.ContentBooks.of("DE", "TSE"))
+    assert siphon not in _weapon_choices(sourcebooks.ContentBooks.of("DE"))
+    assert "weapon_long_bow" in _weapon_choices(sourcebooks.ContentBooks.of("DE"))
     # One already filled from it keeps its entry with the book set aside.
     held = Possession(id="s", kind="weapon", name="Siphon", gear_id=siphon)
-    assert siphon in _weapon_choices({"DE"}, pos.PossessionEntry("weapon", held))
+    assert siphon in _weapon_choices(
+        sourcebooks.ContentBooks.of("DE"), pos.PossessionEntry("weapon", held)
+    )

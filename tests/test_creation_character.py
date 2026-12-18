@@ -138,7 +138,9 @@ def test_jerbiton_and_ex_miscellanea_house_benefits():
         "magus", 1195, "vf_the_gift", "vf_hermetic_magus", "vf_improved_characteristics"
     )
     jerbiton.hermetic.house = "house_jerbiton"
-    assert cv.house_benefit(jerbiton, books=None).virtue_points == 1
+    assert (
+        cv.house_benefit(jerbiton, books=sourcebooks.RuleBooks.ALL).virtue_points == 1
+    )
     assert _vf(jerbiton)["Virtue points balance Flaw points"][0] == "pass"
 
     ex_misc = _character("magus", 1195, "vf_the_gift", "vf_hermetic_magus")
@@ -150,7 +152,7 @@ def test_jerbiton_and_ex_miscellanea_house_benefits():
     )
     for vf_id in ("vf_hermetic_prestige", "vf_wealthy", "vf_chthonic_magic"):
         ex_misc.virtues_flaws.append(VirtueFlawInstance(vf_id))
-    benefit = cv.house_benefit(ex_misc, books=frozenset({sourcebooks.CORE}))
+    benefit = cv.house_benefit(ex_misc, books=sourcebooks.RuleBooks.of())
     assert (benefit.virtue_points, benefit.flaw_points) == (4, 0)
 
 
@@ -163,11 +165,14 @@ def test_wealthy_is_not_the_ex_miscellanea_major_virtue_with_societates():
     ex_misc = _character("magus", 1195, "vf_the_gift", "vf_hermetic_magus")
     ex_misc.hermetic.house = "house_ex_miscellanea"
     ex_misc.virtues_flaws.append(VirtueFlawInstance("vf_wealthy"))
-    with_societates = cv.house_benefit(ex_misc, books=None)
+    with_societates = cv.house_benefit(ex_misc, books=sourcebooks.RuleBooks.ALL)
     assert with_societates.virtue_points == 0
     assert "a free Major non-Hermetic Virtue" in with_societates.missing
-    assert cv.house_benefit(ex_misc, books=frozenset({"HoH:S"})).virtue_points == 0
-    core_only = cv.house_benefit(ex_misc, books=frozenset({sourcebooks.CORE}))
+    assert (
+        cv.house_benefit(ex_misc, books=sourcebooks.RuleBooks.of("HoH:S")).virtue_points
+        == 0
+    )
+    core_only = cv.house_benefit(ex_misc, books=sourcebooks.RuleBooks.of())
     assert core_only.virtue_points == 3
     assert core_only.free_indices == frozenset({2})
 
@@ -183,7 +188,7 @@ def test_free_house_virtue_counts_no_sheet_points():
     )
     jerbiton.hermetic.house = "house_jerbiton"
     vfs = jerbiton.virtues_flaws
-    free = cv.house_benefit(jerbiton, books=None).free_indices
+    free = cv.house_benefit(jerbiton, books=sourcebooks.RuleBooks.ALL).free_indices
     assert free == frozenset({2})
     assert st.vf_points(vfs, "Virtue") == 1
     assert st.vf_points(vfs, "Virtue", free) == 0
@@ -195,13 +200,16 @@ def test_free_house_virtue_counts_no_sheet_points():
     ex_misc.hermetic.house = "house_ex_miscellanea"
     for vf_id in ("vf_hermetic_prestige", "vf_wealthy", "vf_chthonic_magic"):
         ex_misc.virtues_flaws.append(VirtueFlawInstance(vf_id))
-    free = cv.house_benefit(ex_misc, books=frozenset({sourcebooks.CORE})).free_indices
+    free = cv.house_benefit(ex_misc, books=sourcebooks.RuleBooks.of()).free_indices
     assert free == frozenset({2, 3})
     assert st.vf_points(ex_misc.virtues_flaws, "Virtue", free) == 3
 
     # Not a magus: nothing is free.
     jerbiton.type = "companion"
-    assert cv.house_benefit(jerbiton, books=None).free_indices == frozenset()
+    assert (
+        cv.house_benefit(jerbiton, books=sourcebooks.RuleBooks.ALL).free_indices
+        == frozenset()
+    )
 
 
 def test_a_mystery_house_virtue_starts_its_ability_at_one():

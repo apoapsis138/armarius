@@ -12,7 +12,7 @@ from dataclasses import replace
 
 import pytest
 
-from ars_magica_manager import churches, seasons
+from ars_magica_manager import churches, seasons, sourcebooks
 from ars_magica_manager import devotion as forms
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Form, Refuse
@@ -310,12 +310,14 @@ def test_the_ranks_of_saints():
 
 
 def test_saints_are_offered_by_the_books_in_play():
-    assert set(sr.in_play(["RoP:D"])) == {
+    assert set(sr.in_play(sourcebooks.ContentBooks.of("RoP:D"))) == {
         k for k, s in sr.SAINTS.items() if s.book == "RoP:D"
     }
-    assert "patrick" in sr.in_play(["TCI"]) and "patrick" not in sr.in_play(["TSE"])
-    assert "demetrios" in sr.in_play(["TSE"])
-    assert sr.in_play(None) == sr.SAINTS
+    assert "patrick" in sr.in_play(
+        sourcebooks.ContentBooks.of("TCI")
+    ) and "patrick" not in sr.in_play(sourcebooks.ContentBooks.of("TSE"))
+    assert "demetrios" in sr.in_play(sourcebooks.ContentBooks.of("TSE"))
+    assert sr.in_play(sourcebooks.ContentBooks.ALL) == sr.SAINTS
 
 
 def test_greek_saints_have_the_powers_greek_saints_favour():

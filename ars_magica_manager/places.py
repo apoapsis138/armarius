@@ -654,9 +654,7 @@ def world_fields(saga: Saga, d: Mapping[str, Any]) -> list[DialogField]:
     offered while the realm's book is in play."""
     books = sourcebooks.rule_books(saga)
     worlds = [
-        name
-        for name, book in otherworlds.WORLD_BOOKS.items()
-        if sourcebooks.rules_apply_in(books, book)
+        name for name, book in otherworlds.WORLD_BOOKS.items() if books.apply_to(book)
     ]
     if not worlds:
         return []

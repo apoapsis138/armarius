@@ -102,7 +102,9 @@ def choose_activity(
         offered = season_rules.activities_for(
             character, books=books, keep=current or ""
         )
-        everything = season_rules.activities_for(character, books=None)
+        everything = season_rules.activities_for(
+            character, books=sourcebooks.RuleBooks.ALL
+        )
         others = [a for a in everything if a not in offered]
     offered = _in_order(offered, order, lab)
     keys = {a.key for a in offered}

@@ -63,11 +63,7 @@ def _bullets(lines: list[str]) -> str:
 
 def _catalog(saga: Saga) -> list[VirtueFlawDef]:
     books = sourcebooks.content_books(saga)
-    return [
-        d
-        for d in catalog.load_virtue_flaw_catalog()
-        if sourcebooks.content_offered_in(books, d.source)
-    ]
+    return [d for d in catalog.load_virtue_flaw_catalog() if books.offers(d.source)]
 
 
 def _gain(saga: Saga, character: Character, vf_id: str) -> str:

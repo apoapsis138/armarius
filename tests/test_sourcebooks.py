@@ -3,8 +3,10 @@ which entries are in play, the saga setting, and the pickers hiding the
 rest."""
 
 import ast
+import operator
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
@@ -43,21 +45,43 @@ def test_other_spellings_of_a_book_are_the_same_book():
     assert sourcebooks.books_of("HoHTL") == {"HoH:TL"}
 
 
+def _offers(books: sourcebooks.ContentBooks) -> Callable[[str], bool]:
+    return books.offers
+
+
+def _applies(books: sourcebooks.RuleBooks) -> Callable[[str], bool]:
+    return books.apply_to
+
+
 @pytest.mark.parametrize(
-    "ask, books",
+    "kind, ask",
     [
-        (sourcebooks.content_offered_in, sourcebooks.ContentBooks),
-        (sourcebooks.rules_apply_in, sourcebooks.RuleBooks),
+        (sourcebooks.ContentBooks, _offers),
+        (sourcebooks.RuleBooks, _applies),
     ],
 )
 def test_a_set_of_books_answers_its_own_question(
-    ask: Callable[..., bool], books: type[frozenset[str]]
+    kind: type[sourcebooks.ContentBooks | sourcebooks.RuleBooks],
+    ask: Callable[..., Callable[[str], bool]],
 ):
-    assert ask(None, "RoP:F")
-    assert not ask(books({"TMRE"}), "RoP:F")
-    assert ask(books({"TC&TC"}), "RoP:F; TC&TC")
-    assert ask(books(), "ArM5")
-    assert ask(books(), "")
+    assert ask(kind.ALL)("RoP:F")
+    assert not ask(kind.of("TMRE"))("RoP:F")
+    assert ask(kind.of("TC&TC"))("RoP:F; TC&TC")
+    assert ask(kind.of())("ArM5")
+    assert ask(kind.of())("")
+
+
+@pytest.mark.parametrize(
+    "books", [sourcebooks.ContentBooks.of("A&A"), sourcebooks.RuleBooks.of("A&A")]
+)
+def test_a_set_of_books_is_asked_only_through_its_query(
+    books: sourcebooks.ContentBooks | sourcebooks.RuleBooks,
+):
+    unchecked = cast(Any, books)
+    with pytest.raises(TypeError):
+        operator.contains(unchecked, "A&A")
+    with pytest.raises(TypeError):
+        iter(unchecked)
 
 
 def test_each_getter_gives_its_own_kind_of_set():
@@ -127,12 +151,13 @@ def test_only_sourcebooks_holds_the_bare_set_test():
 
 def test_a_saga_has_every_book_until_narrowed():
     saga = Saga(id="s", name="S")
-    assert sourcebooks.content_books(saga) is None
-    assert sourcebooks.rule_books(saga) is None
+    for unnarrowed in (saga, None):
+        assert sourcebooks.content_books(unnarrowed) is sourcebooks.ContentBooks.ALL
+        assert sourcebooks.rule_books(unnarrowed) is sourcebooks.RuleBooks.ALL
     assert Saga.from_dict({"id": "s", "name": "S"}).books_in_play is None  # old save
     saga.books_in_play = ["Covenants"]
-    assert sourcebooks.content_books(saga) == {"DE", "Covenants"}
-    assert sourcebooks.rule_books(saga) == {"DE", "Covenants"}
+    assert sourcebooks.content_books(saga) == sourcebooks.ContentBooks.of("Covenants")
+    assert sourcebooks.rule_books(saga) == sourcebooks.RuleBooks.of("Covenants")
 
 
 def _sagas() -> list[Saga | None]:
@@ -153,7 +178,6 @@ def _sagas() -> list[Saga | None]:
 
 @pytest.mark.parametrize("saga", _sagas())
 def test_a_books_content_and_its_rules_give_the_same_answer_today(saga: Saga | None):
-    assert sourcebooks.content_books(saga) == sourcebooks.rule_books(saga)
     for source in (*sourcebooks.SOURCEBOOKS, "HR", "ArM5", "", "RoP:F; TC&TC"):
         offered = sourcebooks.content_offered(saga, source)
         assert offered == sourcebooks.rules_apply(saga, source), source
@@ -169,8 +193,12 @@ def test_the_two_questions_follow_the_books_in_play():
     assert sourcebooks.content_offered(None, "RoP:F")
 
 
-def _core_only(saga: Saga | None) -> frozenset[str]:
-    return frozenset({sourcebooks.CORE})
+def _core_content(saga: Saga | None) -> sourcebooks.ContentBooks:
+    return sourcebooks.ContentBooks.of(sourcebooks.CORE)
+
+
+def _core_rules(saga: Saga | None) -> sourcebooks.RuleBooks:
+    return sourcebooks.RuleBooks.of(sourcebooks.CORE)
 
 
 def _supplement_traditions(saga: Saga) -> list[str]:
@@ -185,7 +213,7 @@ def test_a_caller_that_offers_content_asks_the_content_question(
     monkeypatch: pytest.MonkeyPatch,
 ):
     saga = Saga(id="s", name="S")
-    monkeypatch.setattr(sourcebooks, "content_books", _core_only)
+    monkeypatch.setattr(sourcebooks, "content_books", _core_content)
     assert not grog_templates.in_play(saga)
     assert childhood.in_play(saga)
     assert _supplement_traditions(saga)
@@ -196,7 +224,7 @@ def test_a_caller_that_applies_a_rule_asks_the_rule_question(
     monkeypatch: pytest.MonkeyPatch,
 ):
     saga = Saga(id="s", name="S")
-    monkeypatch.setattr(sourcebooks, "rule_books", _core_only)
+    monkeypatch.setattr(sourcebooks, "rule_books", _core_rules)
     assert grog_templates.in_play(saga)
     assert not childhood.in_play(saga)
     assert not _supplement_traditions(saga)

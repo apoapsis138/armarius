@@ -10,7 +10,7 @@ from typing import Any
 
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import form_spec
+from ars_magica_manager import form_spec, sourcebooks
 from ars_magica_manager.commands import Choose, Confirm, Form, Refuse
 from ars_magica_manager.forms import ability as ability_forms
 from ars_magica_manager.forms import character as cf
@@ -154,7 +154,7 @@ def test_an_ability_already_held_is_not_offered_again():
 def test_show_everything_lists_the_abilities_from_books_out_of_play():
     _, magus = _magus()
     ops = ability_forms.ability_ops(
-        magus.abilities, magus.virtues_flaws, books=frozenset({"DE"})
+        magus.abilities, magus.virtues_flaws, books=sourcebooks.ContentBooks.of("DE")
     )
     assert ops.add is not None
     step = ops.add()

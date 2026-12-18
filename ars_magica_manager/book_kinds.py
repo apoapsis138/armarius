@@ -294,15 +294,11 @@ EPITOME_BOOK = "Covenants"
 
 
 def offered[K: str](
-    kinds: Mapping[K, Kind], books: sourcebooks.RuleBooks | None, keep: str = ""
+    kinds: Mapping[K, Kind], books: sourcebooks.RuleBooks, keep: str = ""
 ) -> list[Kind]:
     """The kinds a form offers with `books` in play (sourcebooks.rule_books),
     and `keep`, the kind a book already is, whatever its book."""
-    return [
-        k
-        for k in kinds.values()
-        if k.name == keep or sourcebooks.rules_apply_in(books, k.book)
-    ]
+    return [k for k in kinds.values() if k.name == keep or books.apply_to(k.book)]
 
 
 RESONANCE = ("resonance", "story_resonance")

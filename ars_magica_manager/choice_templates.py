@@ -187,9 +187,7 @@ def templates(saga: Saga | None, character_type: str) -> list[ChoiceTemplateDef]
     those whose book is in play."""
     books = sourcebooks.content_books(saga)
     return [
-        t
-        for t in load_catalog()
-        if t.type == character_type and sourcebooks.content_offered_in(books, t.book)
+        t for t in load_catalog() if t.type == character_type and books.offers(t.book)
     ]
 
 

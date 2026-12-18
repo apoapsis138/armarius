@@ -785,7 +785,7 @@ def activities_for(
     character: Character,
     *,
     lab: bool = False,
-    books: sourcebooks.RuleBooks | None = None,
+    books: sourcebooks.RuleBooks = sourcebooks.RuleBooks.ALL,
     keep: str = "",
 ) -> list[Activity]:
     """The activities `character` may plan, in menu order: lab work (on the
@@ -800,7 +800,7 @@ def activities_for(
         if character.type in a.who
         and (a.lab == lab or (a.sheet and not lab))
         and not a.hidden
-        and (a.key == keep or sourcebooks.rules_apply_in(books, a.book))
+        and (a.key == keep or books.apply_to(a.book))
         and _member(character, a.tradition)
     ]
 

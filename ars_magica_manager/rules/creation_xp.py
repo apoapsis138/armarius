@@ -180,7 +180,7 @@ def childhoods_in_play(
     return [
         c
         for c in CHILDHOODS
-        if sourcebooks.content_offered_in(books, c.book)
+        if books.offers(c.book)
         and (character is None or not c.needs or _held(character, c.needs))
     ]
 
