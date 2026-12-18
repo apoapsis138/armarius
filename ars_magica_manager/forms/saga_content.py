@@ -947,14 +947,15 @@ def source_ops(saga: Saga) -> SectionOps:
 def set_book_state(saga: Saga, book: str, state: str) -> Act:
     """Put one supplement or saga source In play, Content only or Out of
     play, leaving the others as they are."""
-    return Act(lambda: sc.set_book_states(saga, {book: state}))
+    return set_books_state(saga, [book], state)
 
 
 def set_books_state(saga: Saga, books: Iterable[str], state: str) -> Act:
     """Put every book in `books` in one state; the core book and a pack's
-    book stay In play."""
+    book stay In play. ValueError for a word that names no state."""
     chosen = list(books)
-    return Act(lambda: sc.set_book_states(saga, dict.fromkeys(chosen, state)))
+    wanted = sc.as_state(state)
+    return Act(lambda: sc.set_book_states(saga, dict.fromkeys(chosen, wanted)))
 
 
 # ------------------------------------------------------------- traditions

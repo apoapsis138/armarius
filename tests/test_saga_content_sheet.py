@@ -209,15 +209,27 @@ def test_a_group_switch_sets_every_book_in_it_and_clears_mixed():
         scs.group_state(regrouped[realms.heading, realms.subheading].cards)
         == scs.CONTENT_ONLY
     )
+    assert sc.book_state(saga, "HP") == scs.OUT_OF_PLAY
     scf.set_books_state(saga, books, scs.OUT_OF_PLAY).apply()
     assert (saga.books_in_play, saga.content_only) == ([], [])
+
+
+def test_all_books_counts_the_saga_sources():
+    saga = _saga()
+    sc.add_source(saga, {"abbreviation": "HR", "title": "Our rules"})
+    sc.set_books_in_play(saga, [*sourcebooks.SUPPLEMENTS])
+    assert scs.group_state(scs.book_cards(saga)) == scs.MIXED
+    scf.set_books_state(saga, sc.every_book(saga), scs.CONTENT_ONLY).apply()
+    assert sc.book_state(saga, "HR") == scs.IN_PLAY
+    assert scs.group_state(scs.book_cards(saga)) == scs.CONTENT_ONLY
 
 
 def test_all_books_skips_the_core_book_and_a_packs_book():
     saga = _saga()
     sc.set_books_in_play(saga, [])
     packs.after_import(saga, {"book": "GotF", "name": "The Rhine Tribunal"})
-    every = sc.every_book(saga)
+    every = [c.book for c in scs.switched(scs.book_cards(saga))]
+    assert "DE" not in every and "GotF" not in every
     assert scs.group_state(scs.book_cards(saga)) == scs.OUT_OF_PLAY
     scf.set_books_state(saga, every, scs.CONTENT_ONLY).apply()
     states = {c.book: c.state for c in scs.book_cards(saga)}
@@ -288,6 +300,14 @@ def test_traditions_are_grouped_by_book_and_out_of_play_books_greyed():
     groups = {g.book: g for g in scs.tradition_groups(saga)}
     assert groups["HMRE"].state == scs.NONE_OFFERED
     assert sc.traditions_title(saga).startswith("Traditions Offered (")
+
+
+def test_a_content_only_books_traditions_are_greyed_like_an_out_of_play_book():
+    saga = _saga()
+    sc.set_books_in_play(saga, ["HMRE"])
+    sc.set_book_states(saga, {"HMRE": sc.CONTENT_ONLY})
+    group = {g.book: g for g in scs.tradition_groups(saga)}["HMRE"]
+    assert not group.in_play and group.state == scs.BOOK_OUT
 
 
 def _sourced_saga():

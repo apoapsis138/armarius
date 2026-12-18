@@ -265,6 +265,7 @@ class ContentBooks:
     through `offers`: no `in`, no looping over it."""
 
     _books: frozenset[str] | None
+    _without: frozenset[str] = frozenset()
     #: Every book: no saga, or a saga that hasn't narrowed them.
     ALL: ClassVar[ContentBooks]
 
@@ -275,7 +276,7 @@ class ContentBooks:
 
     def offers(self, source: str) -> bool:
         """Whether an entry citing `source` is offered to pick."""
-        return _in_play(source, self._books)
+        return _in_play(source, self._books, self._without)
 
 
 @dataclass(frozen=True, slots=True)
@@ -284,6 +285,7 @@ class RuleBooks:
     through `apply_to`: no `in`, no looping over it."""
 
     _books: frozenset[str] | None
+    _without: frozenset[str] = frozenset()
     #: Every book: no saga, or a saga that hasn't narrowed them.
     ALL: ClassVar[RuleBooks]
 
@@ -294,7 +296,7 @@ class RuleBooks:
 
     def apply_to(self, source: str) -> bool:
         """Whether the rules of the book(s) `source` cites apply."""
-        return _in_play(source, self._books)
+        return _in_play(source, self._books, self._without)
 
 
 ContentBooks.ALL = ContentBooks(None)
@@ -304,13 +306,17 @@ RuleBooks.ALL = RuleBooks(None)
 CORE_RULE_BOOKS = RuleBooks.of()
 
 
-def _in_play(source: str, books: Collection[str] | None) -> bool:
+def _in_play(
+    source: str, books: Collection[str] | None, without: frozenset[str] = frozenset()
+) -> bool:
     """Whether an entry citing `source` is in play with `books` (None: every
-    book). In play if it cites no book, or any book in play."""
-    if books is None:
-        return True
+    book) less `without`. In play if it cites no book, or any book in play."""
     cited = books_of(source)
-    return not cited or bool(cited & {CORE, *books})
+    if not cited:
+        return True
+    if books is None:
+        return bool(cited - without)
+    return bool(cited & ({CORE, *books} - without))
 
 
 def _books_in_play(saga: Saga | None) -> frozenset[str] | None:
@@ -319,12 +325,8 @@ def _books_in_play(saga: Saga | None) -> frozenset[str] | None:
     return frozenset({CORE, *saga.books_in_play})
 
 
-def _whole_books(saga: Saga | None) -> frozenset[str] | None:
-    books = _books_in_play(saga)
-    if saga is None or not saga.content_only:
-        return books
-    every = books or frozenset({CORE, *SUPPLEMENTS, *saga_sources(saga)})
-    return every - set(saga.content_only)
+def _content_only(saga: Saga | None) -> frozenset[str]:
+    return frozenset(saga.content_only) if saga else frozenset()
 
 
 def content_books(saga: Saga | None, *, listed: bool = True) -> ContentBooks:
@@ -334,16 +336,21 @@ def content_books(saga: Saga | None, *, listed: bool = True) -> ContentBooks:
     `listed` False: content that isn't one of Saga Content's lists (a
     template, a saint or miracle, a childhood, a Covenant Situation, a
     neighbour's kind), which a Content only book doesn't offer."""
-    books = _books_in_play(saga) if listed else _whole_books(saga)
-    return ContentBooks.ALL if books is None else ContentBooks.of(*books)
+    books = _books_in_play(saga)
+    without = frozenset() if listed else _content_only(saga)
+    if books is None and not without:
+        return ContentBooks.ALL
+    return ContentBooks(books, without)
 
 
 def rule_books(saga: Saga | None) -> RuleBooks:
     """The books whose rules apply in `saga`: a total, a roll, a season's
     result, an activity. Core book included, a Content only book left out;
     RuleBooks.ALL for a saga that hasn't narrowed them, or none."""
-    books = _whole_books(saga)
-    return RuleBooks.ALL if books is None else RuleBooks.of(*books)
+    books, without = _books_in_play(saga), _content_only(saga)
+    if books is None and not without:
+        return RuleBooks.ALL
+    return RuleBooks(books, without)
 
 
 def content_offered(saga: Saga | None, source: str, *, listed: bool = True) -> bool:
