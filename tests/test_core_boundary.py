@@ -228,6 +228,7 @@ LAYERS: tuple[Layer, ...] = (
         frozenset(
             {
                 "book_kinds",
+                "book_content",
                 "catalog",
                 # The interests a new character starts with, by its House
                 # and Virtues read from the catalogs: `deeds` asks it.

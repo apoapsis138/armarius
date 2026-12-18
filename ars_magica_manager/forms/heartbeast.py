@@ -29,6 +29,7 @@ from ..models.character import HeartbeastShape
 from ..models.traits import CreatureAttack
 from ..references import Fact
 from ..rules import bjornaer as bj
+from ..rules.casting import shape_penalty
 from ..rules.characteristics import signed
 from ..rules.scores import effective_ability
 from . import sheet_roll
@@ -52,6 +53,19 @@ _CASTING = "-15, unless the spell is Quiet and Subtle"
 def shown(character: Character) -> bool:
     """Whether the character's House Bjornaer page has a Heartbeast section."""
     return bj.heartbeast_level(character) > 0
+
+
+def band_words(magus: Character) -> tuple[str, str] | None:
+    """The state band's title and note for the shape the magus is in ("In
+    Wolf Shape", "casting at −15"; no note once Quiet and Subtle Magic
+    take the whole penalty back), or None in their own shape."""
+    if not bj.in_shape(magus):
+        return None
+    penalty = shape_penalty(magus)
+    return (
+        f"In {bj.form_name(magus).title()} Shape",
+        f"casting at −{-penalty}" if penalty else "",
+    )
 
 
 @dataclass(frozen=True)
@@ -249,7 +263,7 @@ def heartbeast_fields(saga: Saga, magus: Character) -> list[DialogField]:
             "Start from the Bestiary",
             "select",
             None,
-            options=bestiary_book.options(sourcebooks.content_books(saga)),
+            options=bestiary_book.options(sourcebooks.content_books(saga), saga),
             allow_blank=True,
             placeholder="(type it in)",
             hint="Copies the creature's figures below, to change as you like.",

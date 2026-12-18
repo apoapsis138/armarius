@@ -255,10 +255,11 @@ def test_a_seat_sees_each_books_state_but_cannot_switch_it(app, monkeypatch):
     assert storage.load_saga(saga_id).books_in_play == before
 
 
-#: Widgets the Books chapter builds for the sample saga (47 book cards
-#: and their group headings, and the sources); the traditions are
-#: drawn on their own chapter. Raise a budget only deliberately.
-BOOKS_WIDGET_BUDGET = 370
+#: Widgets the Books chapter builds for the sample saga (47 book cards,
+#: each with its options line, their group headings, and the sources);
+#: the traditions are drawn on their own chapter. Raise a budget only
+#: deliberately.
+BOOKS_WIDGET_BUDGET = 410
 
 
 def test_the_books_chapter_stays_within_its_widget_budget(app):

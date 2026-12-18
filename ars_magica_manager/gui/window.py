@@ -78,6 +78,7 @@ from .. import (
     seat,
     sessions,
     siblings,
+    sourcebooks,
     storage,
     stores,
     storyguides,
@@ -404,6 +405,8 @@ class Place:
         with no covenant is the saga's unassigned characters'."""
         if self.kind == COVENANT and self.id is None:
             return Where(NodeKind.CHARACTER_GROUP)
+        if self.kind == CONTENT:
+            return Where(NodeKind.SAGA_CONTENT)
         kind = _PLACE_NODES.get(self.kind)
         return Where(kind, self.id) if kind is not None else None
 
@@ -2232,7 +2235,15 @@ class MainWindow(QMainWindow):
                 return QLabel("No Session chosen.")
             return SessionPage(saga, session, p, self.run)
         if place.kind == CONTENT:
-            return SagaContentPage(saga, p, self.run)
+            content = [*self._up_to(SAGA), Place(CONTENT)]
+            return SagaContentPage(
+                saga,
+                p,
+                self.run,
+                book=place.id,
+                open_book=lambda book: self.go([*content, Place(CONTENT, book)]),
+                back=lambda chapter: self._go_at(content, chapter),
+            )
         if place.kind in stores.STORES:
             return StorePage(saga, stores.STORES[place.kind], p, self.run)
         where = place.where
@@ -2471,7 +2482,11 @@ class MainWindow(QMainWindow):
         if place.kind == SAGA:
             return saga.name
         if place.kind == CONTENT:
-            return "Saga Content"
+            return (
+                "Saga Content"
+                if place.id is None
+                else sourcebooks.title_of(place.id, saga)
+            )
         if place.kind in stores.STORES:
             return stores.STORES[place.kind].title
         if place.kind == SEASONS:

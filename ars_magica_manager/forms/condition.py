@@ -19,7 +19,6 @@ from ..rules import conditions
 from ..rules import virtue_states as states
 from ..tables import Table
 from ..totals import describe_modifier
-from . import virtue_states as state_forms
 
 
 def title(character: Character) -> str:
@@ -79,7 +78,7 @@ def info(character: Character, index: int | None) -> str:
     if c.virtue_id:
         lines.append(
             f"The state of {escape(_origin(c))}. Its player leaves it with "
-            f"{state_forms.TITLE}, beside Health's buttons."
+            "Leave, on the state band over the Characteristics."
         )
     elif c.spell_name:
         lines.append(f"Left by {escape(c.spell_name)}.")

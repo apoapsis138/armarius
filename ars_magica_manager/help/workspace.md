@@ -871,19 +871,17 @@ Every sourcebook as a card, with whether it's in play. The core book comes first
 
 A book line's books that the app doesn't have yet are left out until it does.
 
-Each card says what its book brings. That's how many Virtues & Flaws, Laboratory Virtues & Flaws, Boons & Hooks, Abilities, spells, Shapes & Materials and Goods it adds to the catalogs, and how many optional rules, season activities, kinds of book and traditions. A saga source counts the saga's own entries that cite it. A book the app has nothing from yet says so. A book out of play is drawn faded.
+Each card says what its book brings. That's how many Virtues & Flaws, Laboratory Virtues & Flaws, Boons & Hooks, Abilities, spells, Shapes & Materials and Goods it adds to the catalogs, and how many optional rules, season activities, kinds of book and traditions. A saga source counts the saga's own entries that cite it. A book the app has nothing from yet says so. Under that, a line such as "5 of 6 options in play" counts the switches on [the book's sheet](help:section-book-sheet) that are on. A Disabled book is drawn faded, and its line counts none.
 
-Each supplement's card has a switch with three stops, its state written beside it: **Out of play** on the left, **Content only** in the middle and **In play** on the right. Click a stop to set it, or press the arrow keys with the switch chosen. The chapter's count changes with it and the saga is saved. A book that is Content only counts as in play.
+Each supplement's card has a switch with three stops, its state written beside it: **Disabled** on the left, **Content only** in the middle and **In play** on the right. Click a stop to set it, or press the arrow keys with the switch chosen. The chapter's count changes with it and the saga is saved. A book that is Content only counts as in play.
 
 - **In play:** the book's content is offered and its rules apply.
-- **Content only:** the pickers offer its Virtues, Flaws, Boons, Hooks, Abilities, spells, Shapes & Materials, Goods and beasts, and nothing else of it applies. Its optional rules, season activities, kinds of book, character templates, childhoods, saints and Covenant Situations are left out, as they are for a book out of play.
-- **Out of play:** nothing of it is offered or applies.
+- **Content only:** the pickers offer its Virtues, Flaws, Boons, Hooks, Abilities, spells, Shapes & Materials, Goods and beasts, and nothing else of it applies. Its optional rules, season activities, kinds of book, character templates, childhoods, saints and Covenant Situations are left out, as they are for a Disabled book.
+- **Disabled:** nothing of it is offered or applies. The book is out of play.
 
-A saga source's switch has two stops, Out of play and In play, since its entries are the saga's own. The core book's **Always** is a label, since it's always in play. So is the **In play** of a book a pack brought into the saga, such as The Rhine Tribunal's: it stays in play while the pack is in the saga, and its tooltip names the pack. A player, who can't change the saga, sees each switch as it stands but can't move it.
+A saga source's switch has two stops, Disabled and In play, since its entries are the saga's own. The core book's **Always** is a label, since it's always in play. So is the **In play** of a book a pack brought into the saga, such as The Rhine Tribunal's: it stays in play while the pack is in the saga, and its tooltip names the pack. A player, who can't change the saga, sees each switch as it stands but can't move it.
 
-Each book line, and each part of The Order, has its own switch beside its heading, which sets every book under it at once. **All books**, at the section's top, sets every book. Neither moves the core book or a pack's book. Where the books under one are in different states, it's an outline with a dot at each stop, until you click a stop. Click a card itself to see the book in the Inspector, with its state.
-
-A book's details give a short overview of it, how much it holds, and its special rules. Those are its optional rules by name, and for a supplement its season activities, kinds of book and traditions. A saga source's details give what it holds and what cites it.
+Each book line, and each part of The Order, has its own switch beside its heading, which sets every book under it at once. **All books**, at the section's top, sets every book. Neither moves the core book or a pack's book. Where the books under one are in different states, it's an outline with a dot at each stop, until you click a stop. Click a card itself to open [the book's sheet](help:section-book-sheet).
 
 While a book is out of play, everything it adds is switched off:
 
@@ -893,6 +891,21 @@ While a book is out of play, everything it adds is switched off:
 - The library's book form leaves out its kinds of books and their fields. A book already using one keeps it.
 
 A covenant Library's research bonuses need Covenants.
+
+### A Book's Sheet
+<!-- help: section-book-sheet -->
+
+Click a book's card on Books in Play to open its sheet. The trail at the top gains the book's name after Saga Content, and the page's title is the book's. Beside it are its state, how many of its options are in play, how many rule systems it has and how many content lists. The chapters stay on the left: click Books, or any other chapter, to go back to Saga Content. With nothing chosen, the Inspector shows the book's details: a short overview of it, how much it holds, and its special rules. Those are its optional rules by name, and for a supplement its season activities, kinds of book and traditions. A saga source's details give what it holds and what cites it.
+
+The book's state switch is at the sheet's top, the same switch as on its card. While the book is Content only or Disabled, a line under it says what that leaves out.
+
+**Rules** lists the systems the book brings, under their families, such as Learning and books. Each card is one system: one rule or several that go together, with a line saying what it does and the pages it's on. Click a card to see its rules in the Inspector, each with its page and what it does. Whether each is on is set on Saga Settings for now. A book whose rules aren't sorted yet says so. They work as they did before, while the book is In play. Rules are greyed out while the book is Content only.
+
+**Content** lists what the book adds to the saga's lists, under three headings: Characters (Virtues & Flaws, Boons & Hooks, Abilities), Magic (spells, Laboratory Virtues & Flaws, Shapes & Materials) and The world (Goods, the Bestiary's creatures and its traditions). Each card counts its entries, such as "12 of 40 entries" where the saga hides some of them one by one. Click a card to list its entries in the Inspector, those hidden marked, with a button to the chapter where they're hidden or shown.
+
+Each card's switch offers that list or stops. Off, the pickers leave out the book's entries of that kind, and the Bestiary leaves out its creatures, as Content only leaves out its rules. An entry another book in play also prints stays. Nothing is deleted: a character who has a Virtue keeps it, and a creature already in the saga stays in the saga. Turned on again, the list is offered as before, and an entry hidden one by one stays hidden. A heading's switch sets every list under it to the stop you click. It shows **Mixed**, an outline with a dot at each stop, while they differ. The Traditions card is the same switch as the book's on the Traditions chapter.
+
+While the book is Disabled its switches are greyed out, and what they're set to is kept for when it comes back. A player, who can't change the saga, sees each switch as it stands but can't move it.
 
 ### Saga Sources
 <!-- help: section-saga-sources -->

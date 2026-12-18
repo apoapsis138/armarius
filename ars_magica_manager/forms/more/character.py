@@ -896,7 +896,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         state_forms.TITLE,
         step=needs(character, state_forms.state_step),
         refresh=changes(whole_page=True),
-        places=((NodeKind.CHARACTER, "Health"),),
+        places=(),
         on_record=has_a_state,
     ),
     # House Verditius's Hubris and vendettas (HoH:MC, DE).

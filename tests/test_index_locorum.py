@@ -301,6 +301,7 @@ _SECTION_ID = re.compile(r"section-[a-z0-9]+(?:-[a-z0-9]+)*")
 #: Ids written like a section's that no page draws as one.
 NOT_SECTIONS = {
     "section-creation": "a refresh id: what a new record redraws",
+    "section-book-sheet": "a help topic id: a book's rules and content share it",
 }
 
 
