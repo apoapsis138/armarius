@@ -57,12 +57,13 @@ def test_catalog_counts_after_adding_the_supplements():
     # plus Through the Aegis's Faeborchless,
     # plus 21 from the Nile, Africa and Antagonists packs' books, plus 16
     # from Land of Fire & Ice,
-    # less The Church's Brother-Priest, which is the DE's Brother Chaplain.
+    # less The Church's Brother-Priest, which is the DE's Brother Chaplain,
+    # plus the DE's Eyes of the Bat and Fins Qualities (pp. 438-439).
     entries = catalog.load_virtue_flaw_catalog()
-    assert len(entries) == 1411
+    assert len(entries) == 1413
     counts = Counter(e.type for e in entries)
-    assert counts == {"Virtue": 830, "Flaw": 484, "Quality": 77, "Inferiority": 20}
-    assert sum(e.source == "DE" for e in entries) == 660
+    assert counts == {"Virtue": 830, "Flaw": 484, "Quality": 79, "Inferiority": 20}
+    assert sum(e.source == "DE" for e in entries) == 662
 
 
 def test_every_entry_names_known_source_books():
@@ -120,15 +121,15 @@ def test_the_jinni_free_virtue_is_for_spirits_of_its_book():
         ("vf_supernaturally_fragile", "Flaw", "Major", -3, "Ant"),
         ("vf_antaeus_bloodline", "Virtue", "Minor", 1, "BS&S"),
         ("vf_antaeus_bloodline_major", "Virtue", "Major", 3, "BS&S"),
-        ("vf_crushing_jaws", "Quality", "Free", 0, "LotN; BS&S"),
-        ("vf_swallow_whole", "Quality", "Free", 0, "LotN"),
-        ("vf_constriction", "Quality", "Free", 0, "LotN"),
-        ("vf_overrun", "Quality", "Free", 0, "LotN"),
+        ("vf_crushing_jaws", "Quality", "Free", 0, "DE; LotN; BS&S"),
+        ("vf_swallow_whole", "Quality", "Free", 0, "DE; LotN"),
+        ("vf_constriction", "Quality", "Free", 0, "DE; LotN"),
+        ("vf_overrun", "Quality", "Free", 0, "DE; LotN"),
         ("vf_trunk", "Quality", "Free", 0, "LotN"),
-        ("vf_roll_attack", "Quality", "Free", 0, "LotN"),
+        ("vf_roll_attack", "Quality", "Free", 0, "DE; LotN"),
         ("vf_fast_swimmer", "Quality", "Free", 0, "LotN; ML"),
-        ("vf_smell_water", "Quality", "Free", 0, "BS&S"),
-        ("vf_survive_without_water", "Quality", "Free", 0, "BS&S"),
+        ("vf_smell_water", "Quality", "Free", 0, "DE; BS&S"),
+        ("vf_survive_without_water", "Quality", "Free", 0, "DE; BS&S"),
         ("vf_gift_of_thumbs", "Quality", "Minor", 1, "BS&S; TtA"),
     ],
 )

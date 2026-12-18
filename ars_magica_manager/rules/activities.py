@@ -425,11 +425,11 @@ ACTIVITIES: dict[str, Activity] = {
             "Lab Text of its Form at hand) - its Might each season, until the "
             "points exceed its Might; they last only over consecutive seasons "
             "(DE p. 384). Tamed, a creature of the saga gains Loyal +0 to the "
-            "magus; a Lab Text of it.",
+            "magus, or keeps its Loyal score turned to the magus (DE p. 385); "
+            "a Lab Text of it.",
             lab_seasons.TAMING_SOURCE,
             who=("magus",),
             lab=True,
-            book="RoP:M",
             group=groups.FAMILIAR,
         ),
         Activity(

@@ -4,6 +4,8 @@
   {
     "id": "labvf_greater_feature",
     "name": "Greater Feature",
+    "source": "DE; Covenants",
+    "de_page": 293,
     "type": "Virtue",
     "category": "Structure",
     "tier": "Major",
@@ -21,6 +23,8 @@
   {
     "id": "labvf_natural_environment",
     "name": "Natural Environment",
+    "source": "DE; Covenants",
+    "de_page": 293,
     "type": "Virtue",
     "category": "Structure",
     "tier": "Major",
@@ -66,6 +70,8 @@
   {
     "id": "labvf_extensive_stores",
     "name": "Extensive Stores",
+    "source": "DE; Covenants",
+    "de_page": 293,
     "type": "Virtue",
     "category": "Structure",
     "tier": "Minor",
@@ -82,6 +88,8 @@
   {
     "id": "labvf_gallery",
     "name": "Gallery",
+    "source": "DE; Covenants",
+    "de_page": 293,
     "type": "Virtue",
     "category": "Structure",
     "tier": "Minor",
@@ -108,6 +116,8 @@
   {
     "id": "labvf_lesser_feature",
     "name": "Lesser Feature",
+    "source": "DE; Covenants",
+    "de_page": 293,
     "type": "Virtue",
     "category": "Structure",
     "tier": "Minor",
@@ -167,6 +177,8 @@
   {
     "id": "labvf_dedicated_building",
     "name": "Dedicated Building",
+    "source": "DE; Covenants",
+    "de_page": 293,
     "type": "Virtue",
     "category": "Structure",
     "tier": "Free",
@@ -275,6 +287,8 @@
   {
     "id": "labvf_mobile",
     "name": "Mobile",
+    "source": "DE; Covenants",
+    "de_page": 293,
     "type": "Virtue",
     "category": "Structure",
     "tier": "Free",
@@ -322,6 +336,8 @@
   {
     "id": "labvf_superior_construction",
     "name": "Superior Construction",
+    "source": "DE; Covenants",
+    "de_page": 293,
     "type": "Virtue",
     "category": "Structure",
     "tier": "Free",
@@ -352,6 +368,8 @@
   {
     "id": "labvf_deformed",
     "name": "Deformed",
+    "source": "DE; Covenants",
+    "de_page": 293,
     "type": "Flaw",
     "category": "Structure",
     "tier": "Free",
@@ -397,6 +415,8 @@
   {
     "id": "labvf_empty",
     "name": "Empty",
+    "source": "DE; Covenants",
+    "de_page": 293,
     "type": "Flaw",
     "category": "Structure",
     "tier": "Free",
@@ -431,6 +451,8 @@
   {
     "id": "labvf_low_ceiling",
     "name": "Low Ceiling",
+    "source": "DE; Covenants",
+    "de_page": 293,
     "type": "Flaw",
     "category": "Structure",
     "tier": "Free",
@@ -458,6 +480,8 @@
   {
     "id": "labvf_subterranean",
     "name": "Subterranean",
+    "source": "DE; Covenants",
+    "de_page": 293,
     "type": "Flaw",
     "category": "Structure",
     "tier": "Free",
@@ -559,6 +583,8 @@
   {
     "id": "labvf_unstable",
     "name": "Unstable",
+    "source": "DE; Covenants",
+    "de_page": 293,
     "type": "Flaw",
     "category": "Structure",
     "tier": "Free",
@@ -647,6 +673,8 @@
   {
     "id": "labvf_cramped",
     "name": "Cramped",
+    "source": "DE; Covenants",
+    "de_page": 293,
     "type": "Flaw",
     "category": "Structure",
     "tier": "Minor",
@@ -726,6 +754,8 @@
   {
     "id": "labvf_lesser_focus",
     "name": "Lesser Focus",
+    "source": "DE; Covenants",
+    "de_page": 293,
     "type": "Flaw",
     "category": "Structure",
     "tier": "Minor",
@@ -742,6 +772,8 @@
   {
     "id": "labvf_no_stores",
     "name": "No Stores",
+    "source": "DE; Covenants",
+    "de_page": 293,
     "type": "Flaw",
     "category": "Structure",
     "tier": "Minor",
@@ -779,6 +811,8 @@
   {
     "id": "labvf_greater_focus",
     "name": "Greater Focus",
+    "source": "DE; Covenants",
+    "de_page": 294,
     "type": "Flaw",
     "category": "Structure",
     "tier": "Major",
@@ -831,6 +865,8 @@
   {
     "id": "labvf_greater_expansion",
     "name": "Greater Expansion",
+    "source": "DE; Covenants",
+    "de_page": 294,
     "type": "Virtue",
     "category": "Outfittings",
     "tier": "Major",
@@ -948,6 +984,8 @@
   {
     "id": "labvf_lesser_expansion",
     "name": "Lesser Expansion",
+    "source": "DE; Covenants",
+    "de_page": 294,
     "type": "Virtue",
     "category": "Outfittings",
     "tier": "Minor",
@@ -977,6 +1015,8 @@
   {
     "id": "labvf_living_quarters",
     "name": "Living Quarters",
+    "source": "DE; Covenants",
+    "de_page": 294,
     "type": "Virtue",
     "category": "Outfittings",
     "tier": "Minor",
@@ -1130,6 +1170,8 @@
   {
     "id": "labvf_specimens",
     "name": "Specimens",
+    "source": "DE; Covenants",
+    "de_page": 294,
     "type": "Virtue",
     "category": "Outfittings",
     "tier": "Minor",
@@ -1248,6 +1290,8 @@
   {
     "id": "labvf_assistant",
     "name": "Assistant",
+    "source": "DE; Covenants",
+    "de_page": 294,
     "type": "Virtue",
     "category": "Outfittings",
     "tier": "Free",
@@ -1258,6 +1302,8 @@
   {
     "id": "labvf_guard",
     "name": "Guard",
+    "source": "DE; Covenants",
+    "de_page": 294,
     "type": "Virtue",
     "category": "Outfittings",
     "tier": "Free",
@@ -1275,6 +1321,8 @@
   {
     "id": "labvf_highly_organized",
     "name": "Highly Organized",
+    "source": "DE; Covenants",
+    "de_page": 294,
     "type": "Virtue",
     "category": "Outfittings",
     "tier": "Free",
@@ -1291,6 +1339,8 @@
   {
     "id": "labvf_person",
     "name": "Person",
+    "source": "DE; Covenants",
+    "de_page": 294,
     "type": "Virtue",
     "category": "Outfittings",
     "tier": "Free",
@@ -1368,6 +1418,8 @@
   {
     "id": "labvf_servant",
     "name": "Servant",
+    "source": "DE; Covenants",
+    "de_page": 294,
     "type": "Virtue",
     "category": "Outfittings",
     "tier": "Free",
@@ -1396,6 +1448,8 @@
   {
     "id": "labvf_spotless",
     "name": "Spotless",
+    "source": "DE; Covenants",
+    "de_page": 294,
     "type": "Virtue",
     "category": "Outfittings",
     "tier": "Free",
@@ -1479,6 +1533,8 @@
   {
     "id": "labvf_basic",
     "name": "Basic",
+    "source": "DE; Covenants",
+    "de_page": 294,
     "type": "Flaw",
     "category": "Outfittings",
     "tier": "Free",
@@ -1495,6 +1551,8 @@
   {
     "id": "labvf_damaged",
     "name": "Damaged",
+    "source": "DE; Covenants",
+    "de_page": 294,
     "type": "Flaw",
     "category": "Outfittings",
     "tier": "Free",
@@ -1614,6 +1672,8 @@
   {
     "id": "labvf_disorganized",
     "name": "Disorganized",
+    "source": "DE; Covenants",
+    "de_page": 294,
     "type": "Flaw",
     "category": "Outfittings",
     "tier": "Free",
@@ -1669,6 +1729,8 @@
   {
     "id": "labvf_hidden_defect",
     "name": "Hidden Defect",
+    "source": "DE; Covenants",
+    "de_page": 294,
     "type": "Flaw",
     "category": "Outfittings",
     "tier": "Free",
@@ -1778,6 +1840,8 @@
   {
     "id": "labvf_missing_ingredients",
     "name": "Missing Ingredients",
+    "source": "DE; Covenants",
+    "de_page": 294,
     "type": "Flaw",
     "category": "Outfittings",
     "tier": "Free",
@@ -1809,6 +1873,8 @@
   {
     "id": "labvf_missing_sanctum_marker",
     "name": "Missing Sanctum Marker",
+    "source": "DE; Covenants",
+    "de_page": 295,
     "type": "Flaw",
     "category": "Outfittings",
     "tier": "Free",
@@ -1825,6 +1891,8 @@
   {
     "id": "labvf_wrecked",
     "name": "Wrecked",
+    "source": "DE; Covenants",
+    "de_page": 295,
     "type": "Flaw",
     "category": "Outfittings",
     "tier": "Free",
@@ -1913,6 +1981,8 @@
   {
     "id": "labvf_missing_equipment",
     "name": "Missing Equipment",
+    "source": "DE; Covenants",
+    "de_page": 295,
     "type": "Flaw",
     "category": "Outfittings",
     "tier": "Minor",
@@ -1934,6 +2004,8 @@
   {
     "id": "labvf_undecorated",
     "name": "Undecorated",
+    "source": "DE; Covenants",
+    "de_page": 295,
     "type": "Flaw",
     "category": "Outfittings",
     "tier": "Minor",
@@ -1959,6 +2031,8 @@
   {
     "id": "labvf_elementary",
     "name": "Elementary",
+    "source": "DE; Covenants",
+    "de_page": 295,
     "type": "Flaw",
     "category": "Outfittings",
     "tier": "Major",
@@ -2019,6 +2093,8 @@
   {
     "id": "labvf_greater_guardian",
     "name": "Greater Guardian",
+    "source": "DE; Covenants",
+    "de_page": 295,
     "type": "Virtue",
     "category": "Supernatural",
     "tier": "Major",
@@ -2094,6 +2170,8 @@
   {
     "id": "labvf_familiar",
     "name": "Familiar",
+    "source": "DE; Covenants",
+    "de_page": 295,
     "type": "Virtue",
     "category": "Supernatural",
     "tier": "Minor",
@@ -2132,6 +2210,8 @@
   {
     "id": "labvf_lesser_guardian",
     "name": "Lesser Guardian",
+    "source": "DE; Covenants",
+    "de_page": 295,
     "type": "Virtue",
     "category": "Supernatural",
     "tier": "Minor",
@@ -2195,6 +2275,8 @@
   {
     "id": "labvf_vis_source",
     "name": "Vis Source",
+    "source": "DE; Covenants",
+    "de_page": 295,
     "type": "Virtue",
     "category": "Supernatural",
     "tier": "Minor",
@@ -2287,6 +2369,8 @@
   {
     "id": "labvf_enchantment",
     "name": "Enchantment",
+    "source": "DE; Covenants",
+    "de_page": 295,
     "type": "Virtue",
     "category": "Supernatural",
     "tier": "Free",
@@ -2422,6 +2506,8 @@
   {
     "id": "labvf_inexhaustible_supplies",
     "name": "Inexhaustible Supplies",
+    "source": "DE; Covenants",
+    "de_page": 295,
     "type": "Virtue",
     "category": "Supernatural",
     "tier": "Free",
@@ -2464,6 +2550,8 @@
   {
     "id": "labvf_magic_item",
     "name": "Magic Item",
+    "source": "DE; Covenants",
+    "de_page": 296,
     "type": "Virtue",
     "category": "Supernatural",
     "tier": "Free",
@@ -2528,6 +2616,8 @@
   {
     "id": "labvf_regio",
     "name": "Regio",
+    "source": "DE; Covenants",
+    "de_page": 296,
     "type": "Virtue",
     "category": "Supernatural",
     "tier": "Free",
@@ -2617,6 +2707,8 @@
   {
     "id": "labvf_abyss",
     "name": "Abyss",
+    "source": "DE; Covenants",
+    "de_page": 296,
     "type": "Flaw",
     "category": "Supernatural",
     "tier": "Free",
@@ -2802,6 +2894,8 @@
   {
     "id": "labvf_haunted",
     "name": "Haunted",
+    "source": "DE; Covenants",
+    "de_page": 296,
     "type": "Flaw",
     "category": "Supernatural",
     "tier": "Free",
@@ -2828,6 +2922,8 @@
   {
     "id": "labvf_impregnable",
     "name": "Impregnable",
+    "source": "DE; Covenants",
+    "de_page": 296,
     "type": "Flaw",
     "category": "Supernatural",
     "tier": "Free",
@@ -2844,6 +2940,8 @@
   {
     "id": "labvf_inhabitants",
     "name": "Inhabitants",
+    "source": "DE; Covenants",
+    "de_page": 296,
     "type": "Flaw",
     "category": "Supernatural",
     "tier": "Free",
@@ -2961,6 +3059,8 @@
   {
     "id": "labvf_predecessor",
     "name": "Predecessor",
+    "source": "DE; Covenants",
+    "de_page": 296,
     "type": "Flaw",
     "category": "Supernatural",
     "tier": "Free",
@@ -2987,6 +3087,8 @@
   {
     "id": "labvf_restriction",
     "name": "Restriction",
+    "source": "DE; Covenants",
+    "de_page": 296,
     "type": "Flaw",
     "category": "Supernatural",
     "tier": "Free",
@@ -3095,6 +3197,8 @@
   {
     "id": "labvf_lesser_illusion",
     "name": "Lesser Illusion",
+    "source": "DE; Covenants",
+    "de_page": 296,
     "type": "Flaw",
     "category": "Supernatural",
     "tier": "Minor",
@@ -3123,6 +3227,8 @@
   {
     "id": "labvf_lightless",
     "name": "Lightless",
+    "source": "DE; Covenants",
+    "de_page": 296,
     "type": "Flaw",
     "category": "Supernatural",
     "tier": "Minor",
@@ -3173,6 +3279,8 @@
   {
     "id": "labvf_greater_illusion",
     "name": "Greater Illusion",
+    "source": "DE; Covenants",
+    "de_page": 296,
     "type": "Flaw",
     "category": "Supernatural",
     "tier": "Major",

@@ -10920,7 +10920,8 @@
     {
       "id": "trad_beast_masters",
       "name": "Beast Masters",
-      "source": "HoH:S",
+      "source": "DE; HoH:S",
+      "de_page": 243,
       "realm": "Magic",
       "category": "Ex Miscellanea Tradition",
       "description": "Magi Ex Miscellanea who call animals to them with a cry or whistle and keep a close bond with the beasts of one kind.",
@@ -10980,12 +10981,13 @@
         }
       ],
       "level_steps": "none",
-      "guideline_source": "HoH: Societates p. 105"
+      "guideline_source": "HoH: Societates p. 105; DE p. 244"
     },
     {
       "id": "trad_tempestaria",
       "name": "Tempestaria",
-      "source": "HoH:S",
+      "source": "DE; HoH:S",
+      "de_page": 245,
       "realm": "Magic",
       "category": "Ex Miscellanea Tradition",
       "description": "Saxon weather witches of the House who whistle up winds from a breeze to a hurricane, and must use their tools for every spell.",

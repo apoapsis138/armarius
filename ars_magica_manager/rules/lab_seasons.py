@@ -108,7 +108,9 @@ LONGEVITY_SOURCE = (
 
 TAMING = "hermetic_taming"
 TAMING_SOURCE = (
-    "Realms of Power: Magic, Chapter Five: Magic Animals, Taming Animals, p. 81"
+    "Ars Magica Definitive Edition, Chapter 10: Long-Term Events, A Hermetic "
+    "Tamer, pp. 384-385; Realms of Power: Magic, Chapter Five: Magic Animals, "
+    "Taming Animals, p. 81"
 )
 INVENT = "invent_spell"
 LAB_TEXT = "lab_text_spell"

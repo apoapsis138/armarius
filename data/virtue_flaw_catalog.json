@@ -4170,7 +4170,8 @@
       "audience": [
         "corrupted beast"
       ],
-      "source": "RoP:I",
+      "source": "DE; RoP:I",
+      "de_page": 487,
       "summary": "+5 Infernal Might and one Infernal Power that needs Penetration, level up to Might+10; costs its magnitude in Might, Init Qik+magnitude.",
       "description": "Choosing this Virtue adds 5 to the Infernal Might of the corrupted beast and gives the creature an Infernal Power, which it may activate by spending points from its Might Pool. Design the effect as an Infernal Power (see Chapter 10: Maleficia), with a level of effect that cannot exceed the corrupted beast's (Infernal Might + 10). Such a Power typically costs its magnitude in Might Points to activate, and has an Initiative bonus equal to Quickness + magnitude.\n\nA given Power is appropriate for this Virtue only if it requires a Penetration Total to work. (Otherwise, it is a Lesser Infernal Power.) To calculate a Penetration Total, see ArM5, page 191. Corrupted beasts may have this Virtue more than once, each for a different Power, and Infernal Might increases for each Power acquired."
     },
@@ -5540,7 +5541,8 @@
       "audience": [
         "corrupted beast"
       ],
-      "source": "RoP:I",
+      "source": "DE; RoP:I",
+      "de_page": 487,
       "summary": "+2 Infernal Might and one Infernal Power needing no Penetration, level up to Might; costs 0-2 Might Points, Init = magnitude.",
       "description": "Choosing this Virtue adds 2 to the Infernal Might of the corrupted beast and gives the creature an Infernal Power, which either affects it constantly or may be activated by spending points from its Might Pool. Design the effect as an Infernal Power (see Chapter 10: Maleficia, making sure to adjust the level for constant effect or maintaining concentration if appropriate (and ignoring other effect modifications). The level of effect cannot exceed the corrupted beast's Infernal Might. A Power granted by this Virtue typically costs 0-2 Might Points to activate and has an Initiative bonus equal to magnitude.\n\nA given Power is only appropriate for this Virtue if it does not require a Penetration Total; if the Power would have to exceed the Magic Resistance of a target to operate (even if a given target might lack such), then it must be a Greater Infernal Power instead. Corrupted beasts may have this Virtue more than once, each for a different Power, and Infernal Might increases for each Power acquired."
     },
@@ -7510,7 +7512,8 @@
       "category": "Mystery",
       "tier": "Minor",
       "cost": 1,
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 235,
       "summary": "Old Arcane Connections expire and sympathetic connections never work on you; anyone knowing the secret name ignores spell level when penetrating your Magic Resistance.",
       "description": "This mystery permanently severs the sympathetic resonances of the magus's name, and forges them anew with a name known only to the Mystagogue and the Initiate. All Arcane Connections to the magus which date from before the ritual immediately expire upon its completion, and all Sympathetic Connections become invalid. The magus produces new Arcane Connections after the ritual has taken place, but no Sympathetic Connection will ever work against him again, even if created after the ritual. The Mystagogue provides a secret name which allows the magus to work magic upon himself; without this he would not be able to use the Personal Range. However, anyone knowing the secret name — such as the Mystagogue, or wizards who know the mystery of Synthemata Magic (see *The Mysteries Revised Edition*) — need not subtract the spell level from the Penetration total of any spells cast against the target, much like the Weak Magic Resistance Flaw. Clan Ilfetu considers these secret names to be a sacred trust, and has never been suspected of misusing them.\n\nThe Initiate chooses a new public name as well as receiving the secret one. There is inevitably a time of confusion while sodales get used to referring to the magus by his new public name, but this is part of the symbolic sacrifice of this Mystery. This Mystery can benefit any person (Gifted or not) who possesses Magic Resistance, and those few magi outside the House who learn of it occasionally ask the House to perform it on their behalf.\n\nThe Initiation of this Mystery fails if the magus has a Talisman or a Familiar; these enchantments form too great a tie to the magus's past identity to be broken by the Initiation process.\n\n**Initiation of Secret Name**\n\n**Ease Factor:** 15 (Minor Virtue known to the Mystagogue)\n**Script Bonus:** +8\n**Script Details:** On the anniversary of the Initiate's birth, the Mystagogue and the Initiate enter a round tent which has been set up on an ancestor site (+3) and perform a ritual cleansing together which must end at the hour of the Initiate's birth (+2); Initiate acquires a minor version of the Weak Magic Resistance Flaw (+3 for Minor Ordeal)."
     },
@@ -7855,7 +7858,8 @@
       "category": "Mystery",
       "tier": "Minor",
       "cost": 1,
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 239,
       "summary": "New spell durations (Held, Midday/Midnight, Season, While, Not, If) and ritual recurring spells triggered by conditions.",
       "description": "This Mystery gives a maga access to several new Durations for her spells. Only those who have Initiated this Mystery may cast or invent spells and effects that use them.\n\nThree of these new durations allow the maga to cast the spell but keep it dormant, \"holding\" it for a specified length of time. The effect and its Penetration are evaluated when it is released, as if she had just cast the spell. If the parameters are no longer applicable (the target has moved out of range, for example, or dramatically changed size), the spell has no effect.\n\n- **Held (Duration):** This duration is the same level as Concentration. The maga may cast the spell as normal, but the effect is delayed for as long as she concentrates. When she releases it, treat it as if cast with Momentary duration.\n- **Midday/Midnight (Duration):** This duration is equivalent to Sun, but does not manifest until dawn, dusk, noon, or midnight. It then lasts until the next dawn, dusk, noon, or midnight. For example, a spell cast just after dawn would not manifest until noon, and would then last until dusk.\n- **Season (Duration):** This duration is held until the start of the next equinox or solstice, and lasts only until the following equinox or solstice. It is the same level as Moon, but requires a ritual spell like Year.\n\nThree other durations have conditions that must be built into the spell when it is designed, similar to the Until (Condition) Duration.\n\n- **While (Condition) (Duration):** The target must perform some activity, such as a musical performance or reading a book, or fulfill some common and temporary physical condition, such as sleeping or being drunk. As long as that condition lasts, the spell remains in effect. This is the same level as Concentration.\n- **Not (Condition) (Duration):** The spell lasts for as long as the target does not fulfill some common physical condition, such as sleeping or speaking. It is equivalent in level to Sun duration, but cannot last longer than a month.\n- **If (Condition) (Duration):** This effect triggers if the target fulfills a specific condition. It has an additional Duration which determines how long the triggered spell lasts after it takes effect. To determine the level, you should add four magnitudes to the level calculated based on the Duration that the spell has when it takes effect, and it must be cast as a ritual spell. The spell expires without triggering if the caster passes into Twilight, even temporarily, if the caster dies, or if a year passes.\n\nIn addition, this Mystery allows the Merinita's spells to have recurring effects—she designs the spell so that from then on it always triggers in response to an environmental or physical condition, increasing its level as described on the chart below. The recurring spell must be cast as a ritual, and effects that require a ritual because of their unusual effects or non-Hermetic origins (not because of their level or spell parameters) cannot recur. For example, a ritual with Year duration can be made to recur, but a lasting effect like *Chirurgeon's Healing Touch* (CrCo20) or a unique effect like *Breath of the Open Sky* (ReAu40) cannot.\n\nRecurring spells may be given triggers, using the special (Condition) durations above. The cost for making them recur is based on how often they can be activated; if a daily-recurring effect is activated twice in one day, the second trigger will have no effect. Also, spells cannot stack; when a spell recurs, it cancels before starting again. This is not a noticeable interruption; as with an enchanted device, the transition usually appears constant.\n\n**Recurring Spells**\n\nUse the frequency that most closely matches how often the spell recurs, rounding up to the next greater magnitude. For example, a spell that recurs every ten minutes adds five magnitudes. Spells cannot recur more often than once per minute.\n\n| Frequency | Magnitudes |\n|---|---|\n| minute | +5 |\n| day | +4 |\n| month | +3 |\n| year | +2 |\n| decade | +1 |\n\n**Sample Followers of Pendule Initiation: Spell Timing**\n\n**Ease Factor:** 15 (Minor Virtue known to the Mystagogue)\n**Script Bonus:** +12\n**Script Details:** The Initiate undergoes a ceremony wherein she must go an entire day and night without sleeping, casting a non-Fatiguing Imaginem spell every round to count how many individual moments pass (+3). After this rite she gains three Minor Flaws to represent how her magic becomes more illusionary, and her way of thinking about time becomes more rigid: Harmless Magic (+3), Poor Memory (faces) (+3), and a Social Handicap (+3). Because of this ordeal, the Initiate is said to begin to more closely resemble Pendule, and many of his followers adopt wild, multicolored clothing, dye their hair, or radically alter their physical appearance soon after their Initiation."
     },
@@ -9924,7 +9928,8 @@
         "corrupted beast",
         "animal"
       ],
-      "source": "RoP:I",
+      "source": "DE; RoP:I",
+      "de_page": 486,
       "summary": "Animal gains Infernal Might 5, a sinful Personality Trait +6, Presence -6 (+6 to intimidate) and Tainted with Evil; ignores The Gift.",
       "description": "The creature has been corrupted by Infernal power, and acquires an Infernal Might of 5. The negative side of its character is brought to the fore and it receives one sinful Personality Trait at +6, such as Violent, Gluttonous, or Lustful. As part of the corruption, the beast takes on some sort of disgusting or repellent appearance, decreasing its Presence to -6. However, should the animal make any attempt to scare or intimidate an opponent, this should be treated as a Presence of +6. Despite the creature's deformity, it is possible (although difficult) to pass the animal off as a natural member of its species. Finally, the creature is afflicted with the Tainted with Evil Flaw, which affects the reactions of both humans and other animals towards it. Corrupted beasts do not react negatively to The Gift."
     },
@@ -10231,7 +10236,8 @@
       "audience": [
         "corrupted beast"
       ],
-      "source": "RoP:I",
+      "source": "DE; RoP:I",
+      "de_page": 487,
       "summary": "Beast suffers one demon-style weakness from Chapter 4's Demonic Weaknesses list, but not Ordering or Compulsion.",
       "description": "The beast has a weakness similar to those of demons. Choose an appropriate limitation from the list given in Chapter 4: The Infernal Legions, Demonic Weaknesses. Corrupted beasts cannot, however, have the Ordering or Compulsion weaknesses."
     },
@@ -11452,7 +11458,8 @@
       "parameters": [
         "deformity"
       ],
-      "source": "RoP:I; RM; TSE",
+      "source": "DE; RoP:I; RM; TSE",
+      "de_page": 487,
       "summary": "Hideous deformity that is a major hindrance (may have a minor side benefit); the beast can never pass as its species.",
       "description": "The creature is hideously deformed in some waythat is a major hindrance in its life. Such a deformity may have some minor side benefit (a creature without a skeleton can seep through cracks, for example), but prevents the animal from ever being passed off as a member of its original species."
     },
@@ -11474,7 +11481,8 @@
       "category": "Personality",
       "tier": "Minor",
       "cost": -1,
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 241,
       "summary": "Hubris Personality Trait 1 that grows by xp (sales, Contests, Initiations); add Hubris to talisman, casting tool, automata, attuned-item and creature-binding Lab Totals.",
       "description": "A magus's first Initiation into an Inner Mystery of House Verditius is always accompanied by an Ordeal that gives him the minor Flaw: Hubris. Every Verditius magus who seeks knowledge of the Inner Mysteries is plagued by this psychological shortcoming, the growth of exaggerated self-esteem. The magus realizes the worldly benefits he can reap from his magical creations, and his prideful image of himself blossoms. At first this is just a slight personality shift, but as the Verditius magus profits from his magical craft, his hubris grows. This trait, which beleaguered the founder, is inherent in the magic of the Inner Mysteries. In game terms, characters receive the Minor Personality Flaw: Hubris and the corresponding Personality Trait: Hubris 1.\n\nHubris is more than merely a Personality Trait. While it contains all the game aspects of a Personality Trait, it is also a measure of the degree that a character has succumbed to the curse of pride that plagued the founder. A propensity for pride is part and parcel of the Mysteries of House Verditius. The intrinsic magical link between Verditius' hubris and his arcane crafting, carries through to his descendants. A Verditius magus's pride is mystically coupled with his Gift, and as his Hubris increases so does his ability to instill greater amounts of magic in items that are similarly connected to him. A Verditius magus can add his Hubris score to his Lab Totals for creating a talisman, enchanting casting tools (Minor House Inner Mystery), binding magical animals, making automata, and creating attuned items (Major House Inner Mysteries).\n\nFor role-playing purposes, the specific flavor of a magus' Hubris should be noted in parentheses after the Personality score. Hubris does not manifest in all magi exactly the same way. Some are overly proud, some arrogant, some pompous. Characters that already have the Minor Personality Flaw: Proud have their Hubris score automatically increased by +1, and those with the Major version of the Flaw increase their Hubris by +3.\n\nHubris increases over time, building like an Ability. Hubris cannot be deliberately changed by the player, unlike other Personality Traits. Specific situations grant Experience Points that are applied to a character's Hubris score. If a Verditius magus receives recognition, fame, money, or vis for his magical efforts, his Hubris score increases. While a degree of pride is inevitable for every Verditius magus, a completely conceited nature is avoidable. Those wishing to keep their Hubris score low need merely avoid many of the behaviors that result in increasing that score.\n\n| Experience Points | Behavior |\n|---|---|\n| 1 | Selling a charged item or an item of quality. Manufacturing a similar item for another person and receiving pay for your efforts (either money or vis). |\n| 1 | Repairing or reforging an item for another for pay. |\n| 1 | Selling or manufacturing for another a lesser enchanted device. |\n| 3 | Selling or manufacturing for another a greater enchanted device. |\n| 6 | Selling or manufacturing for another an attuned item. |\n| 1/Magnitude of Might | Selling an automaton. |\n| 1 | Winning the apprentice category of the Contest (see *Houses of Hermes: Mystery Cults*, page 116). |\n| 3 | Winning the journeymen category of the Contest. |\n| 6 | Winning the master category of the Contest. |\n| 1 | Learning a new minor House Inner Mystery. |\n| 3 | Learning a new major House Inner Mystery. |\n| 1 | Declaring a vendetta |\n| 3 | Winning a vendetta |\n\nThe higher a magus's Hubris score grows, the harder it is for him to resist situations that will further increase it. A magus with Hubris 4 will be quite tempted to continue to sell magical items, for example. If a character wishes to resist such temptations, in hopes of maintaining a low Hubris score, you can make opposed Personality Trait rolls. This assumes the character has a Personality Trait that she can uses against her Hubris score. She can also spend a Confidence Point to walk away from the situation.\n\nMagi with Hubris scores of 6 and higher are extremely self-centered. These are the magi most prone to engage in vendettas with other Verditius magi, usually with those as self-centered as themselves. Resisting a declared vendetta is difficult. If the maga wishes to resist, you must make an opposed Personality Trait + stress die roll against an Ease Factor of your maga's Hubris score + her challenger's Hubris score. You may substitute her Intelligence if she does not have a Personality Trait that works opposite Hubris.\n\nDemons and other Infernal agents are quite aware that Verditius magi are susceptible to the great sin of pride, and many lick their chops in anticipation as a maga advances through the Inner Mysteries. Some will offer seemingly innocuous assistance to young magi to propel them on their hubristic path: anonymous gifts of vis, coincidental deliveries of Verditius Cult Lore texts to copy, and accidental meetings with wealthy clients willing to pay large amounts for minor magical gewgaws."
     },
@@ -14659,7 +14667,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 438,
       "summary": "Powerful or acrobatic flier: grants Athletics 5 (flying).",
       "description": "This bird is either a particularly powerful flier, or an acrobatic one. Grants Athletics 5 (flying); the creature must be capable of flight."
     },
@@ -14673,7 +14682,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 438,
       "summary": "+1 Cunning; grants Brawl 5 (natural weapons).",
       "description": "Add 1 to Cunning; grants Brawl 5 (natural weapons)."
     },
@@ -14687,7 +14697,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 438,
       "summary": "Stealth 4 (stalking prey), Hunt 4 (prey); after sneaking up, automatically wins first-round Initiative with +3 Attack that round.",
       "description": "The beast lies in wait for its prey and catches it by surprise. Grants Stealth 4 (stalking prey) and Hunt 4 (prey). The beast's specialization for Brawl changes to one of the beast's natural weapons. If it has successfully crept up on its prey, it automatically wins Initiative in the first round of combat and gains a +3 to its Attack Total for the first round only."
     },
@@ -14701,7 +14712,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 438,
       "summary": "Grants Swim 4 (home terrain); holds its breath twice as long as normal.",
       "description": "Grants Swim 4 (home terrain). The beast can hold its breath for twice as long as normal."
     },
@@ -14715,7 +14727,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 438,
       "summary": "Grants Swim 5 (home terrain); can breathe water.",
       "description": "Grants Swim 5 (home terrain). The beast can breathe water."
     },
@@ -14729,7 +14742,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 438,
       "summary": "+3 to all rolls to hide while not moving.",
       "description": "Add +3 to all rolls to hide, whenever the creature is not moving."
     },
@@ -14744,7 +14758,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 438,
       "summary": "Raises Cunning to 0 if negative, otherwise +1.",
       "description": "Raise Cunning to 0 (if currently negative), or add 1. This Quality may be taken more than once for exceptionally cunning animals."
     },
@@ -14758,7 +14773,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 438,
       "summary": "Fights only in self-defense; grants Brawl 4 (dodging) and one extra Fatigue level.",
       "description": "The creature only fights to defend itself. Grants Brawl (dodging) 4 and an extra Fatigue level."
     },
@@ -14772,7 +14788,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 438,
       "summary": "Loses any Survival Ability; gains 1 point of Communication if currently negative.",
       "description": "The beast loses any Survival Ability that it might have, but gains 1 point of Communication, if currently negative."
     },
@@ -14787,9 +14804,24 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 438,
       "summary": "An extra set of natural weapons (horns/antlers, teeth/tusks, claws or hooves); only one set usable per combat round.",
       "description": "Gain an extra set of natural weapons, such as horns/antlers, teeth/tusks, claws, or hooves. Only one set of weapons may be used in each round of combat. This Quality may be taken more than once."
+    },
+    {
+      "id": "vf_eyes_of_the_bat",
+      "name": "Eyes of the Bat",
+      "type": "Quality",
+      "category": "Mundane Beast",
+      "tier": "Free",
+      "cost": 0,
+      "audience": [
+        "animal"
+      ],
+      "source": "DE",
+      "summary": "Sees as a magus under the spell Eyes of the Bat.",
+      "description": "The creature sees in much the same way as magi using the spell Eyes of the Bat."
     },
     {
       "id": "vf_fast_flyer",
@@ -14801,7 +14833,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "+3 to all rolls involving speed while flying.",
       "description": "Add +3 to all rolls involving speed while flying; the creature must be capable of flight."
     },
@@ -14815,7 +14848,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "+3 to all rolls involving running.",
       "description": "Add +3 to all rolls involving running."
     },
@@ -14935,7 +14969,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "+3 to all rolls involving jumping.",
       "description": "Add +3 to all rolls involving jumping."
     },
@@ -14949,7 +14984,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "May grapple opponents up to its own Size +1; later rounds add Grapple Strength to its other natural-weapon Attack Totals.",
       "description": "The creature may make a grapple attack instead of a normal attack. This attack may only be employed against an opponent that is less than or equal to the creature's (Size + 1). See Non-Lethal Combat (ArM5, page 174) for rules on grappling. If the creature has another natural weapon (such as a bite), it may add its current Grapple Strength to its Attack Total in subsequent rounds, until the opponent breaks free. The creature must defend against any opponent outside the grapple with its Grapple Defense (see Natural Weapons Table, below)."
     },
@@ -14981,7 +15017,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "Used to harsh conditions: Survival 5 (home terrain) and one extra Fatigue level.",
       "description": "The creature is used to harsh conditions; it has a Survival 5 (home terrain) and an extra Fatigue level."
     },
@@ -14995,7 +15032,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "Brave in groups: temporarily gains Ferocity when forced to fight as a group, to stampede or escape.",
       "description": "The creature is brave when with others of its own kind. When forced to fight as a group, herd animals temporarily gain the Ferocity Virtue, which they may use to stampede or escape whatever is threatening them as a group. These animals do not have the Ferocity Virtue when caught on their own, unless taken as a Virtue. For example, a stag might have the Virtue, whereas the deer in his herd have this Quality."
     },
@@ -15010,7 +15048,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "Majestic appearance: raises Presence to 0 if negative, otherwise +1.",
       "description": "The creature has a beautiful, majestic, or awe-inspiring appearance that appeals even to humans. Raise Presence to 0 (if negative), or increase by 1 otherwise. This Quality may be taken more than once for exceptionally beautiful or impressive creatures."
     },
@@ -15254,7 +15293,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "+1 Perception and +3 to all rolls involving eyesight.",
       "description": "Add 1 to Perception and +3 to all rolls involving eyesight."
     },
@@ -15275,7 +15315,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "+1 Perception, +3 to all rolls using smell, and +2 to all Hunt rolls.",
       "description": "Add 1 to Perception, +3 to all rolls using the sense of smell, and +2 to all Hunt rolls."
     },
@@ -15289,7 +15330,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "Uses Large Claw weapon statistics (Init 0, Atk +5, Dfn +3, Dam +4).",
       "description": "The creature's claws are larger than average for a creature of its Size. Use the weapon statistics for Large Claws listed below."
     },
@@ -15303,7 +15345,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "Uses Large Horns/Antlers weapon statistics (Init +2, Atk +3, Dfn +2, Dam +3).",
       "description": "The creature's horns or antlers are larger than average for a creature of its Size. Use the weapon statistics for Large Horns listed below."
     },
@@ -15317,7 +15360,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "Uses Large Teeth weapon statistics (Init 0, Atk +4, Dfn +1, Dam +3).",
       "description": "The creature's teeth are larger than average for a creature of its Size. Use the weapon statistics for Large Teeth listed below."
     },
@@ -15349,7 +15393,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "Presence drops to -6, but counts as +3 when trying to scare or intimidate.",
       "description": "The creature is so repulsive that its Presence drops to -6. However, this should be treated as a Presence of +3 if the animal makes any attempt to scare or intimidate an opponent."
     },
@@ -15395,7 +15440,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "Mimics noises such as a human voice: Communication to 0 or +1; if intelligent, Living Language 3, but cannot voice spells.",
       "description": "The creature is capable of mimicking other noises, such as a human voice. Raise Communication to 0 (if negative) or increase it by 1. It does not understand the meaning of the sounds it makes, unless the creature has Intelligence rather than Cunning, in which case the creature acquires Living Language 3. Note that a magus shapechanged into a creature with this Quality cannot form the precise and complex sounds required for spellcasting."
     },
@@ -15461,7 +15507,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "Fights as a Trained Group when a Pack Leader is present, otherwise as an Untrained Group.",
       "description": "These creatures may fight as a Trained Group when a Pack Leader is present. If the Pack Leader is not present, they may still fight as an Untrained Group."
     },
@@ -15475,7 +15522,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "+1 Communication and grants Leadership 5 (own species).",
       "description": "Add 1 to Communication and grant Leadership 5 (own species)."
     },
@@ -15507,7 +15555,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "Tracks or chases prey: Hunt 4 (prey) and one extra Fatigue level; Brawl specialty becomes a natural weapon.",
       "description": "The beast actively hunts for its prey, either tracking its scent or chasing it down. Grants Hunt 4 (prey) and an extra Fatigue level. The beast's Specialization for Brawl changes to one of the beast's natural weapons."
     },
@@ -15539,7 +15588,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "+1 Perception and +3 to rolls involving hearing.",
       "description": "Add 1 to Perception and +3 to rolls involving hearing."
     },
@@ -15559,7 +15609,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "Protective shell: +4 Protection, but -3 to all rolls involving fast or nimble movement.",
       "description": "The creature is encased in a protective shell. Grants a +4 to Protection, but the creature suffers a -3 to all rolls involving fast or nimble movement."
     },
@@ -15573,7 +15624,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "+3 to all rolls involving climbing.",
       "description": "Add +3 to all rolls involving climbing."
     },
@@ -15588,7 +15640,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "+6 to Defense against Grapple attacks, +3 more for each additional time taken.",
       "description": "This creature has a +6 to Defense rolls against Grapple attacks. This Quality may be taken more than once; the bonus rises by +3 each additional time it is taken."
     },
@@ -15608,7 +15661,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 439,
       "summary": "+1 Protection; opponents striking with bite, claw or fist take +5 damage in return (venom if spines are venomous).",
       "description": "The creature is covered in spines; these grant a +1 bonus to Protection. If any opponent strikes at the creature with a bite, claw, or fist attack, he inflicts damage as normal, but suffers +5 damage in return. Some creatures have poison spines (see Venomous, below), in which case the attacker's own Attack Advantage is used against itself to determine the success of the Venom counterattack only."
     },
@@ -15628,7 +15682,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 440,
       "summary": "+1 Protection; stacks with the Tough Virtue and Tough Hide Quality.",
       "description": "Add 1 to Protection; this Quality stacks with the Tough Virtue and the Tough Hide Quality."
     },
@@ -15642,7 +15697,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 440,
       "summary": "-1 Presence; grants Stealth 4 (hiding) and Awareness 4 (predators); usually lacks natural weapons.",
       "description": "Subtract 1 from Presence; grant Stealth 4 (hiding) and Awareness 4 (predators). Timid creatures usually lack natural weapons."
     },
@@ -15656,7 +15712,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 440,
       "summary": "Gains two extra Fatigue levels.",
       "description": "The creature gains two extra Fatigue levels."
     },
@@ -15676,7 +15733,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 440,
       "summary": "+2 Protection; stacks with the Tough Virtue and Thick Fur Quality.",
       "description": "Add 2 to Protection; this Quality stacks with the Tough Virtue and the Thick Fur Quality."
     },
@@ -15687,12 +15745,14 @@
       "category": "Mundane Beast",
       "tier": "Free",
       "cost": 0,
+      "repeatable": true,
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
-      "summary": "One attack delivers venom if Attack Advantage exceeds victim's Protection (not Soak); venom Ease Factor 3 to 15.",
-      "description": "One of the creature's attacks (usually the bite) also delivers venom into the wounds it causes. Compare the creature's Attack Advantage to the victim's Protection (not Soak). If the creature's Advantage is higher, then the victim suffers the effect of the venom, regardless of whether the bite inflicts an actual wound. The Ease Factor to avoid damage from venom varies from 3 to 15 (see ArM5, page 180)."
+      "source": "DE; HoH:MC",
+      "de_page": 440,
+      "summary": "One attack delivers venom if Attack Advantage exceeds the victim's Protection (not Soak): a Light Wound unless a Stamina roll of 12 is made, or a Medium Wound against 9. Again: a worse wound or +3 to the Ease Factor.",
+      "description": "One of the creature's attacks (usually the bite) also delivers venom into the wound. Compare the creature's Attack Advantage to the victim's Protection (not Soak). If the creature's Advantage is higher, the victim suffers the venom, whether or not the bite inflicts a wound. The venom is one of two strengths, chosen when the Quality is taken: a Light Wound if a Stamina roll against Ease Factor 12 fails, or a Medium Wound with Ease Factor 9 to avoid it. Each further time the Quality is taken raises the wound's severity or adds 3 to the Ease Factor."
     },
     {
       "id": "vf_vis_mastery",
@@ -15720,7 +15780,8 @@
       "audience": [
         "animal"
       ],
-      "source": "HoH:MC",
+      "source": "DE; HoH:MC",
+      "de_page": 440,
       "summary": "Impressive calls: Communication to 0 or +1 and Music 3; taken twice, Music 5.",
       "description": "The creature can produce impressive vocalizations, such as a powerful roar or howl, beautiful birdsong, or the like. Communication is raised to 0 (if negative) or increased by 1: gain Music 3. This Quality may be taken twice for particularly impressive vocal ability, increasing Music to 5."
     },
@@ -17932,7 +17993,8 @@
       "audience": [
         "animal"
       ],
-      "source": "LotN; BS&S",
+      "source": "DE; LotN; BS&S",
+      "de_page": 438,
       "summary": "+3 Damage to any bite, but a successful Grapple holds the jaws shut.",
       "description": "The muscles that close the mouth are far stronger than the rest of the beast, and those that open it are weak. Add 3 to the Damage of any bite; a human can hold the jaws shut with a successful Grapple. (Lands of the Nile p. 22; Between Sand and Sea p. 139)"
     },
@@ -17946,9 +18008,10 @@
       "audience": [
         "animal"
       ],
-      "source": "LotN",
-      "summary": "Swallows prey up to a Size set by its block; the victim cannot breathe, then acid does +9 a round, +36 if immersed.",
-      "description": "The creature swallows prey alive, up to a Size its description gives. Nothing can breathe inside, so deprivation rolls apply (ArM5 p. 180). Three rounds on the victim reaches the stomach, where acid does +9 damage a round, or +36 if wholly immersed (ArM5 p. 181). Each round he may roll Strength + Athletics to brace: Ease Factor 6 for half immersion (triple damage), 9 for a limb (double), 12 for a splash (normal). It cannot swallow again until the last meal reaches the stomach. (Lands of the Nile pp. 23, 97; a Quality by Errata p. 87)"
+      "source": "DE; LotN",
+      "de_page": 440,
+      "summary": "Swallows prey of Size 4 or more smaller than itself; the victim cannot breathe and may make only Brawl attacks, then acid does +9 a round, +36 if immersed.",
+      "description": "The creature can swallow whole any creature of Size 4 or more smaller than itself. The victim may struggle, but the gullet permits only Brawl attacks. Nothing can breathe inside, so deprivation rolls apply, even if the victim escapes the grapple. Three rounds after being swallowed the victim reaches the stomach, where acid does +9 damage a round, or +36 if wholly immersed. Each round the victim may roll Strength + Athletics to brace: Ease Factor 6 for half immersion (triple damage), 9 for a limb (double), 12 for a splash (normal). It cannot swallow again until the last meal reaches the stomach. (Lands of the Nile pp. 23, 97; a Quality by Errata p. 87)"
     },
     {
       "id": "vf_constriction",
@@ -17960,9 +18023,10 @@
       "audience": [
         "animal"
       ],
-      "source": "LotN",
-      "summary": "A grapple that smothers: the victim is deprived of air, and later rounds it may bite as well, adding Grapple Strength to hit him.",
-      "description": "Uses the grappling rules (ArM5 p. 174) on a victim up to a Size its description gives. While the hold lasts he is deprived of air (ArM5 p. 180), with a Stamina check every five rounds. On later rounds it can keep constricting and also bite, adding its Grapple Strength to the Attack Total against the victim, or bite someone else. It constricts one creature at a time. (Lands of the Nile p. 23; a Quality by Errata p. 87)"
+      "source": "DE; LotN",
+      "de_page": 438,
+      "summary": "A Brawl grapple (Init 0, Atk +3, Dfn 0) on a smaller foe that smothers it; on later rounds it may also attack with other weapons.",
+      "description": "The creature has a long sinuous body or muscular tail and can constrict an opponent whose Size is less than its own, by the grappling rules. The Attack Total uses Brawl, with Init 0, Atk +3, Dfn 0, Dam n/a. While the grapple lasts the victim is deprived of air, with a Stamina check every five rounds. Once it has a hold, on later rounds it can keep constricting and still attack with other weapons, at the victim or at another opponent. (Lands of the Nile p. 23; a Quality by Errata p. 87)"
     },
     {
       "id": "vf_overrun",
@@ -17974,7 +18038,8 @@
       "audience": [
         "animal"
       ],
-      "source": "LotN",
+      "source": "DE; LotN",
+      "de_page": 439,
       "summary": "After a charge that hits, the foe rolls Dex + Athletics or is knocked flying, takes falling damage and must spend an action rising.",
       "description": "Applies only when the creature charged and exerted itself. If the attack hits, the foe makes a Dexterity + Athletics stress roll against Damage Total before soak + the creature's Size - his Size. On failure he lands as many feet away as its Size, with falling damage, and spends his next action rising; it normally tramples him next. A prone character cannot parry and defends with Brawl. (Lands of the Nile p. 20; a Quality by Errata pp. 86-87)"
     },
@@ -18002,9 +18067,10 @@
       "audience": [
         "animal"
       ],
-      "source": "LotN",
-      "summary": "The round after a bite it rolls, tearing flesh for +6 with no attack roll, or drags the victim under to drown.",
-      "description": "Printed as Death Roll. The round after a successful bite, the creature may roll and twist away flesh for +6 damage with no attack roll; the victim soaks without armor's Protection, the teeth being through it. More often it drags him under and waits, by its Amphibious Quality, for him to drown. Each round he may try to break free by overcoming a Grapple of Strength 10. (Lands of the Nile p. 19; renamed a Quality by Errata p. 87)"
+      "source": "DE; LotN",
+      "de_page": 439,
+      "summary": "The round after a bite it rolls, tearing flesh for +6 or dragging the victim under the water; resisting or breaking free takes beating an Attack Advantage of 10.",
+      "description": "The round after a successful bite, the creature may roll: it twists away a chunk of flesh (+6 damage) or, if it can, drags the victim beneath the water. To prevent the injury or submersion, the victim treats the roll as a successful grappling attack with an Attack Advantage of 10. A victim being drowned may try each round to break free of the jaws, overcoming a Grapple attack with an Attack Advantage of 10. Printed as Death Roll in Lands of the Nile (p. 19), where the victim soaks without armor's Protection, the teeth being through it."
     },
     {
       "id": "vf_fast_swimmer",
@@ -18021,6 +18087,20 @@
       "description": "Add 3 to all rolls involving speed when swimming. (Lands of the Nile p. 97; Mythic Locations p. 58)"
     },
     {
+      "id": "vf_fins",
+      "name": "Fins",
+      "type": "Quality",
+      "category": "Mundane Beast",
+      "tier": "Free",
+      "cost": 0,
+      "audience": [
+        "animal"
+      ],
+      "source": "DE",
+      "summary": "No penalties to actions taken underwater.",
+      "description": "The creature suffers no penalties to actions taken underwater."
+    },
+    {
       "id": "vf_smell_water",
       "name": "Smell Water",
       "type": "Quality",
@@ -18030,7 +18110,8 @@
       "audience": [
         "animal"
       ],
-      "source": "BS&S",
+      "source": "DE; BS&S",
+      "de_page": 439,
       "summary": "Smells drinkable water up to two miles off.",
       "description": "The creature can smell drinkable water up to two miles away. (Between Sand and Sea p. 136; a Quality by Errata p. 86)"
     },
@@ -18044,7 +18125,8 @@
       "audience": [
         "animal"
       ],
-      "source": "BS&S",
+      "source": "DE; BS&S",
+      "de_page": 440,
       "summary": "Lives up to two weeks without water.",
       "description": "The creature can live up to two weeks without water. (Between Sand and Sea p. 136; a Quality by Errata p. 86)"
     },
