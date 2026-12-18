@@ -17,7 +17,7 @@ from ars_magica_manager.models import (
 from ars_magica_manager.rules import activities, lab_seasons
 
 DE_ONLY = Saga(id="s", name="S", books_in_play=[])
-BOOKS = sourcebooks.saga_books(DE_ONLY)
+BOOKS = sourcebooks.content_books(DE_ONLY)
 
 #: Mundane beast Qualities, DE pp. 438-440.
 QUALITIES = (
@@ -99,7 +99,8 @@ def test_an_ex_miscellanea_tradition_printed_in_de_is_offered_with_de_alone(
 
 def test_hermetic_taming_is_offered_with_de_alone() -> None:
     magus = Character(id="m", name="M", type="magus")
-    offered = activities.activities_for(magus, lab=True, books=BOOKS)
+    books = sourcebooks.rule_books(DE_ONLY)
+    offered = activities.activities_for(magus, lab=True, books=books)
     assert lab_seasons.TAMING in {a.key for a in offered}
 
 
