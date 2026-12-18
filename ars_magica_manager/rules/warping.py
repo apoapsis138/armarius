@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass, field
-from typing import Final
+from typing import Final, NamedTuple
 
 from ..models import SEASONS, Character, ConstantEffect, Saga
 from ..models.character import AuraTime
@@ -220,8 +220,8 @@ def twilight(
     from one event, already added to the character's Warping. With
     `enter`, the magus chooses Twilight and makes no avoidance roll."""
     a = character.aging
-    wisdom = effective_ability(character, "Enigmatic Wisdom")
     vim = form_bonus(character, "Vim")
+    context = RollContext(roller=character)
     notes: list[str] = []
     botched = False
     if enter:
@@ -230,12 +230,9 @@ def twilight(
         mine = dice.stress_die(
             rng, roll_engine.count_dice(AVOIDANCE_BOTCH_DICE, None, gained), saga=saga
         )
-        theirs = dice.stress_die(rng, 0, saga=saga).value
-        resist = dice.rolled_total(
-            int(avoidance(character).total), mine.value, mine.botched
-        )
-        # The local aura counts as it is, whatever its realm (DE pp. 228-230).
-        against = a.warping_score + gained + wisdom + aura + theirs
+        theirs = dice.stress_die(rng, 0, saga=saga)
+        resist = roll_engine.rolled(AVOIDANCE, context, None, mine)
+        against = roll_engine.rolled(PULL, context, Pull(gained, aura), theirs)
         notes.append(
             f"Avoiding Twilight: {resist} (Vim Form Bonus {vim:+d}) against "
             f"{against}" + (" (botched)" if mine.botched else "") + "."
@@ -248,10 +245,8 @@ def twilight(
     botch_dice = comprehension_botch_dice(gained)
     my_die = dice.stress_die(rng, botch_dice, saga=saga)
     their_die = dice.stress_die(rng, botch_dice, saga=saga)
-    comprehend = dice.rolled_total(
-        int(comprehension(character).total), my_die.value, my_die.botched
-    )
-    twilight_total = 0 if their_die.botched else a.warping_score + their_die.value
+    comprehend = roll_engine.rolled(COMPREHENSION, context, None, my_die)
+    twilight_total = roll_engine.rolled(TWILIGHT_SIDE, context, None, their_die)
     # p. 228 is silent on a tie, so a total that meets the target passes
     # (DE p. 7); against a botched Twilight the magus must beat 0 (p. 228).
     passes = comprehend > 0 if their_die.botched else comprehend >= twilight_total
@@ -302,11 +297,50 @@ def _body(context: RollContext, _: object) -> list[Line]:
     return body_lines(context.roller)
 
 
+class Pull(NamedTuple):
+    """What pulls a character toward Twilight: the Warping Points one
+    event gained them and the local aura."""
+
+    gained: int
+    aura: int
+
+
+def _pull_lines(context: RollContext, pull: Pull) -> list[Line]:
+    """Warping Score + the points gained + Enigmatic Wisdom + the local
+    aura, which counts as it is, whatever its realm (DE pp. 228-230)."""
+    character = context.roller
+    return [
+        Line(
+            "Warping Score",
+            amount=character.aging.warping_score,
+            source=TWILIGHT_SOURCE,
+        ),
+        Line("Warping Points gained", amount=pull.gained, source=TWILIGHT_SOURCE),
+        *ability_lines(character, "Enigmatic Wisdom", TWILIGHT_SOURCE),
+        Line("Aura", amount=pull.aura, source=TWILIGHT_SOURCE),
+    ]
+
+
+def _score_line(context: RollContext, _: object) -> list[Line]:
+    """The Twilight's side of comprehension: the Warping Score (DE p. 228)."""
+    return [
+        Line(
+            "Warping Score",
+            amount=context.roller.aging.warping_score,
+            source=TWILIGHT_SOURCE,
+        )
+    ]
+
+
 AVOIDANCE = roll_engine.RollKind[object](
     "Avoiding Twilight", sources=(_avoidance_lines, _body)
 )
+PULL = roll_engine.RollKind[Pull]("Twilight's pull", sources=(_pull_lines,))
 COMPREHENSION = roll_engine.RollKind[object](
     "Comprehending Twilight", sources=(_comprehension_lines, _body)
+)
+TWILIGHT_SIDE = roll_engine.RollKind[object](
+    "The Twilight's roll", sources=(_score_line,)
 )
 
 
@@ -365,9 +399,19 @@ def _twilight_time(
     if step < 1:
         return "a mere moment", 0
     if step == FINAL_STEP - 1:
-        years = 7 + dice.stress_die(rng, 0, saga=saga).value
+        die = dice.stress_die(rng, 0, saga=saga)
+        years = roll_engine.rolled(LONGEST, None, None, die)
         return f"{years} years", 4 * years
     return TWILIGHT_TIME[step - 1]
+
+
+def _seven_years(_context: None, _: None) -> list[Line]:
+    """The table's last row before Final Twilight: seven years + a stress
+    die of years (DE p. 228)."""
+    return [Line("Seven years", amount=7, source=TWILIGHT_SOURCE)]
+
+
+LONGEST = roll_engine.RollKind[None, None]("Twilight's years", sources=(_seven_years,))
 
 
 def time_for_score(

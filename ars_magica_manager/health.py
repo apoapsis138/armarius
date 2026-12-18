@@ -9,8 +9,8 @@ import random
 from dataclasses import dataclass
 from typing import Any
 
+from . import dice_text, table_rolls
 from . import entered_dice as entering
-from . import table_rolls
 from .commands import Command, Confirm, Form, Refuse
 from .form_spec import DialogField, pairs
 from .markup import a_or_an, escape
@@ -570,8 +570,29 @@ def _first_aid(
     rolled, lines = chirurgy.first_aid(saga, character, chirurgeon, ease, found, rng)
     body.set_states(character.wounds, found)
     if rolled is not None and rolled.botched:
-        lines += recovery.roll_now(saga, character, rng, worst_only=True)
+        lines += recovery.texts(
+            recovery.roll_now(saga, character, rng, worst_only=True)
+        )
     return lines
+
+
+def _shown(said: recovery.Roll | str) -> str:
+    if isinstance(said, str):
+        return escape(said)
+    note = f" ({escape(said.note)})" if said.note else ""
+    return f"[b]{escape(said.head)}[/]{note}:\n[i]{escape(_working(said))}[/]"
+
+
+def _working(rolled: recovery.Roll) -> str:
+    """A botch counts no more than 0 (DE p. 7)."""
+    if rolled.die.botched:
+        return f"Recovery Total {rolled.total} (botch)"
+    terms = "".join(
+        f" {'+' if line.amount >= 0 else '−'} {line.label} {abs(int(line.amount))}"
+        for line in rolled.lines
+        if line.amount
+    )
+    return f"Recovery Total {rolled.total} (die {dice_text.doubled(rolled.die)}{terms})"
 
 
 def _surgery(
@@ -591,7 +612,7 @@ def _surgery(
         ended: list[str] = []
         harm.lose_fatigue(character, long_term=False, said=ended)
         return [*done.lines, *ended]
-    body.add_wound(character.wounds, done.wound)
+    harm.take_wound(character.wounds, done.wound)
     return done.lines
 
 
@@ -621,6 +642,7 @@ def recovery_form(
             chosen = _chirurgeon_id(values)
             chirurgeon = entering.found(on.character(chosen)) if chosen else None
             surgeon = None
+            rolled: list[recovery.Roll | str] = []
             if which == FIRST_AID and chirurgeon is not None:
                 title = "First aid"
                 dice.rolling(source, f"{chirurgeon.name}'s first aid")
@@ -635,13 +657,16 @@ def recovery_form(
                     surgeon = chirurgy.Surgeon(
                         chirurgeon, str(values.get("location") or "torso")
                     )
-                lines = recovery.roll_now(
+                rolled = recovery.roll_now(
                     on, patient, source, worst_only=which == WORST, surgeon=surgeon
-                ) + disease.roll_now(
+                )
+                lines = disease.roll_now(
                     on, patient, living.living_conditions(on, patient), source
                 )
                 if which != WORST:  # a bruise heals only at rest
                     lines += harm.roll_bruises(on, patient, source)
+            shown = [_shown(said) for said in rolled] + [escape(line) for line in lines]
+            lines = recovery.texts(rolled) + lines
             # Marked now: Keep comes after the roll is played.
             kept = _marked_last(lines)
             if surgeon is not None:
@@ -658,7 +683,7 @@ def recovery_form(
                 )
 
             return Confirm(
-                "\n".join(escape(line) for line in lines),
+                "\n".join(shown),
                 keep,
                 yes_label="Keep",
                 title=RECOVERY_TITLE,

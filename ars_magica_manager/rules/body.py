@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from typing import Final
 
 from ..models import Disease, Wounds, WoundState, without_one
-from ..models.character import WOUND_SEVERITIES, BruiseSeverity
+from ..models.character import WOUND_SEVERITIES, BruiseSeverity, WoundSeverity
 from ..models.common import WOUND_SOURCES, is_one_of
 
 SOURCE = (
@@ -20,6 +20,9 @@ SOURCE = (
 )
 
 INJURY: Final = "injury"
+#: What a Recovery roll that reaches the Stable Ease Factor adds to the
+#: wound's next rolls (DE p. 405).
+STABLE_BONUS: Final = 3
 
 
 def states(wounds: Wounds) -> list[WoundState]:
@@ -50,11 +53,8 @@ def set_states(wounds: Wounds, found: Sequence[WoundState]) -> None:
         wounds.crisis = 0
 
 
-def add_wound(wounds: Wounds, severity: str, source: str = INJURY) -> None:
-    """One more wound of `severity` ("dead" marks the character dead)."""
-    if severity == "dead":
-        die(wounds)
-        return
+def add_wound(wounds: Wounds, severity: WoundSeverity, source: str = INJURY) -> None:
+    """One more wound of `severity`."""
     if not is_one_of(severity, WOUND_SEVERITIES) or not is_one_of(
         source, WOUND_SOURCES
     ):
@@ -73,13 +73,11 @@ def add_wounds(wounds: Wounds, *, heavy: int, incapacitated: bool) -> None:
         add_wound(wounds, "incapacitating")
 
 
-def heal_wound(wounds: Wounds, severity: str) -> None:
+def heal_wound(wounds: Wounds, severity: WoundSeverity) -> None:
     """One fewer wound of `severity`, its state gone with it: a plain wound
-    first, so those that matter for Recovery stay, else the most recent
-    ("dead" clears the mark, as add_wound sets it)."""
-    if severity == "dead":
-        wounds.dead = False
-        return
+    first, so those that matter for Recovery stay, else the most recent."""
+    if not is_one_of(severity, WOUND_SEVERITIES):
+        raise ValueError(f"There is no {severity!r} wound to heal.")
     set_states(wounds, without_one(states(wounds), severity))
 
 
@@ -91,6 +89,40 @@ def revive(wounds: Wounds, *, crisis: int) -> None:
     """Back from death to an Incapacitating wound at its crisis so far (a
     successful surgical intervention, Art & Academe p. 62)."""
     wounds.dead, wounds.crisis = False, crisis
+
+
+def clear_death(wounds: Wounds) -> None:
+    """The storyguide takes back a Dead mark: the wounds stay as they
+    were."""
+    wounds.dead = False
+
+
+def hold_wound(state: WoundState) -> None:
+    """A Recovery roll that reaches the Stable Ease Factor: +3 to the
+    wound's next rolls (DE p. 405)."""
+    state.bonus += STABLE_BONUS
+
+
+def improve_wound(state: WoundState) -> None:
+    """A Recovery roll that reaches the Improvement Ease Factor: a level
+    better, the +3s lost (DE p. 405). A Light wound that improves heals,
+    which its caller records by leaving it out."""
+    index = WOUND_SEVERITIES.index(state.severity)
+    state.severity, state.bonus = WOUND_SEVERITIES[max(index - 1, 0)], 0
+
+
+def worsen_wound(state: WoundState) -> None:
+    """A Recovery roll short of the Stable Ease Factor: a level worse, the
+    +3s lost (DE p. 405)."""
+    index = WOUND_SEVERITIES.index(state.severity)
+    last = len(WOUND_SEVERITIES) - 1
+    state.severity, state.bonus = WOUND_SEVERITIES[min(index + 1, last)], 0
+
+
+def set_wound(state: WoundState, severity: WoundSeverity, bonus: int) -> None:
+    """A wound put back as it was before a roll (a surgical intervention,
+    Art & Academe p. 62)."""
+    state.severity, state.bonus = severity, bonus
 
 
 def worsen_crisis(wounds: Wounds) -> None:

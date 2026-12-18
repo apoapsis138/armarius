@@ -101,11 +101,21 @@ from dataclasses import dataclass
 from .. import catalog
 from ..markup import plural
 from ..models import Character, Saga
-from . import confidence, dice, faerie_sympathy, hybrid_magic, infernalists, mysticism
+from . import (
+    confidence,
+    dice,
+    faerie_sympathy,
+    hybrid_magic,
+    infernalists,
+    mysticism,
+    roll_engine,
+)
 from . import divine_state as ds
 from . import warping as warping_rules
+from .breakdown import Line
 from .realms import home_aura
-from .scores import effective_ability
+from .roll_engine import RollContext
+from .scores import ability_lines, effective_ability
 
 FAERIE_SOURCE = (
     "Realms of Power: Faerie, Homunculi Wizards, p. 118; Faerie Warping and "
@@ -414,6 +424,48 @@ def ascent_time(score: int, points: int, faith: int) -> tuple[int, str, int]:
     return count, "days", 0
 
 
+def _ascension_lines(context: RollContext, _: object) -> list[Line]:
+    """Presence + Concentration or Meditation, whichever is higher (RoP:
+    The Divine p. 63)."""
+    character = context.roller
+    focus = max(
+        ("Concentration", "Meditation"),
+        key=lambda name: effective_ability(character, name),
+    )
+    return [
+        Line(
+            "Presence", amount=character.characteristics.presence, source=DIVINE_SOURCE
+        ),
+        *ability_lines(character, focus, DIVINE_SOURCE),
+    ]
+
+
+def _ascent_pull_lines(context: RollContext, pull: warping_rules.Pull) -> list[Line]:
+    """Warping Score + Warping Points gained + True Faith + the local aura
+    (RoP: The Divine p. 63)."""
+    character = context.roller
+    return [
+        Line(
+            "Warping Score", amount=character.aging.warping_score, source=DIVINE_SOURCE
+        ),
+        Line("Warping Points gained", amount=pull.gained, source=DIVINE_SOURCE),
+        Line(
+            "True Faith",
+            amount=character.background.true_faith_score,
+            source=DIVINE_SOURCE,
+        ),
+        Line("Aura", amount=pull.aura, source=DIVINE_SOURCE),
+    ]
+
+
+ASCENSION = roll_engine.RollKind[object](
+    "Divine Ascension", sources=(_ascension_lines,)
+)
+ASCENT_PULL = roll_engine.RollKind[warping_rules.Pull](
+    "The Ascent's pull", sources=(_ascent_pull_lines,)
+)
+
+
 def divine_ascent(
     character: Character,
     gained: int,
@@ -423,8 +475,9 @@ def divine_ascent(
     enter: bool,
 ) -> warping_rules.TwilightResult:
     """The roll to avoid the Divine Ascent and, failing it, the Ascent
-    (RoP: The Divine p. 63), its stress dice with no botch. With `enter`
-    the character seeks it: no roll, and no points for a margin."""
+    (RoP: The Divine p. 63): the character's stress die may botch, the
+    Warping's has no botch. With `enter` the character seeks it: no roll,
+    and no points for a margin."""
     a = character.aging
     faith = character.background.true_faith_score
     notes: list[str] = []
@@ -432,17 +485,18 @@ def divine_ascent(
     if enter:
         notes.append("The holy character seeks the Ascent: no roll to avoid it.")
     else:
-        focus = max(
-            effective_ability(character, "Concentration"),
-            effective_ability(character, "Meditation"),
+        context = RollContext(roller=character)
+        mine = dice.stress_die(rng, 1, saga=saga)
+        theirs = dice.stress_die(rng, 0, saga=saga)
+        resist = roll_engine.rolled(ASCENSION, context, None, mine)
+        against = roll_engine.rolled(
+            ASCENT_PULL, context, warping_rules.Pull(gained, aura), theirs
         )
-        mine = dice.stress_die(rng, 0, saga=saga).value
-        theirs = dice.stress_die(rng, 0, saga=saga).value
-        resist = character.characteristics.presence + focus + mine
-        against = a.warping_score + gained + faith + aura + theirs
         notes.append(
             f"Divine Ascension: {resist} (Presence + Concentration or "
-            f"Meditation) against {against} (True Faith {faith}, aura {aura})."
+            f"Meditation) against {against} (True Faith {faith}, aura {aura})"
+            + (" (botched)" if mine.botched else "")
+            + "."
         )
         if resist >= against:
             notes.append("Too tied to the mundane world, they don't ascend.")
@@ -518,12 +572,13 @@ def vituperation(
     if enter:
         notes.append("The infernalist accepts Vituperation without the roll.")
     else:
+        context = RollContext(roller=character)
         mine = dice.stress_die(rng, 1, saga=saga)
-        theirs = dice.stress_die(rng, 0, saga=saga).value
-        resist = dice.rolled_total(
-            infernalists.avoid_total(character), mine.value, mine.botched
+        theirs = dice.stress_die(rng, 0, saga=saga)
+        resist = roll_engine.rolled(infernalists.RESISTING, context, None, mine)
+        against = roll_engine.rolled(
+            infernalists.PULL, context, warping_rules.Pull(gained, aura), theirs
         )
-        against = infernalists.against_total(character, gained, aura) + theirs
         botched = mine.botched
         notes.append(
             f"Resisting Vituperation: {resist} (Stamina + Concentration + "
@@ -559,6 +614,24 @@ def good_calling_rank(score: int, total: int) -> int:
     return math.floor(score - total / CALLING_FACTOR) + 1
 
 
+def _calling_lines(context: RollContext, _: object) -> list[Line]:
+    """Perception + Concentration, resolving a Calling (RoP: Faerie p. 120)."""
+    character = context.roller
+    return [
+        Line(
+            "Perception",
+            amount=character.characteristics.perception,
+            source=FAERIE_SOURCE,
+        ),
+        *ability_lines(character, "Concentration", FAERIE_SOURCE),
+    ]
+
+
+CALLING = roll_engine.RollKind[object](
+    "Resolving a Faerie Calling", sources=(_calling_lines,)
+)
+
+
 def faerie_calling(
     character: Character,
     gained: int,
@@ -569,15 +642,10 @@ def faerie_calling(
 ) -> warping_rules.TwilightResult:
     """A Faerie Calling (RoP: Faerie p. 120): the Ease Factor to act while
     it lasts, and the roll that resolves it, read against Faerie Rank."""
-    stats = character.characteristics
     score = character.aging.warping_score
     act = CALLING_FACTOR * (score + gained)
     die = dice.stress_die(rng, 1, saga=saga)
-    total = dice.rolled_total(
-        stats.perception + effective_ability(character, "Concentration"),
-        die.value,
-        die.botched,
-    )
+    total = roll_engine.rolled(CALLING, RollContext(roller=character), None, die)
     rank = good_calling_rank(score, total)
     notes = [
         "Faerie Calling: dazed until the scene ends; to act, Perception + "

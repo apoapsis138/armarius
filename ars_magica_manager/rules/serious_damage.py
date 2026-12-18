@@ -20,11 +20,20 @@ from __future__ import annotations
 import random
 
 from ..models import Character, Saga
-from . import chirurgy, dice
+from . import chirurgy, dice, roll_engine
+from .breakdown import Line
+from .roll_engine import RollContext
 
 SOURCE = "Art & Academe, Optional Rule: Lasting Consequences of Serious Damage, p. 43"
 EASE = 6
 INCAPACITATING = "incapacitating"
+
+
+def _stamina(context: RollContext, _inputs: None) -> list[Line]:
+    return [Line("Stamina", context.roller.characteristics.stamina, source=SOURCE)]
+
+
+LASTING = roll_engine.RollKind[None]("Lasting damage", sources=(_stamina,))
 
 
 def applies(saga: Saga | None) -> bool:
@@ -44,7 +53,8 @@ def roll(
     if not applies(saga):
         return []
     die = dice.stress_die(rng, saga=saga)
-    total = dice.rolled_total(character.characteristics.stamina, die.value, die.botched)
+    base = roll_engine.run(LASTING, RollContext(roller=character), None)
+    total = dice.rolled_total(int(base.total), die.value, die.botched)
     said = f"Stamina roll for lasting damage: {total} against {EASE}"
     if not die.botched and total >= EASE:
         return [f"{said}, no lasting complication."]

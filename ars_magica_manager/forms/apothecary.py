@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Callable
-from typing import Any
+from typing import Any, NamedTuple
 
 from .. import diaries, dice_text, table_rolls
 from ..commands import Command, Form, Refuse, notes
@@ -16,8 +16,9 @@ from ..form_spec import DialogField
 from ..markup import escape, plural
 from ..models import Character, Saga
 from ..rules import apothecary as ap
-from ..rules import dice
+from ..rules import dice, roll_engine
 from ..rules import philosophy as ph
+from ..rules.roll_engine import RollContext
 
 LIGATURE_TITLE = "Make a Ligature"
 LIGATURE_HELP = "ligature"
@@ -29,14 +30,29 @@ SEARCH, PRESERVE = "search", "preserve"
 # -- shared: the die, rolled or entered ----------------------------------------
 
 
-def _roll(saga: Saga, rng: random.Random, stress: bool) -> tuple[int, bool, str]:
-    """The die: (its value, whether it botched, as shown in the one dice
-    line's words)."""
+class _Rolled(NamedTuple):
+    total: int
+    botched: bool
+    shown: str
+
+
+def _roll[I](
+    saga: Saga,
+    character: Character,
+    kind: roll_engine.RollKind[I],
+    inputs: I,
+    rng: random.Random,
+    stress: bool,
+) -> _Rolled:
+    base = int(
+        roll_engine.run(kind, RollContext(roller=character, saga=saga), inputs).total
+    )
     if not stress:
         die = dice.simple_die(rng)
-        return die, False, dice_text.die_text(dice_text.simple(die))
+        return _Rolled(base + die, False, dice_text.die_text(dice_text.simple(die)))
     found = dice.stress_die(rng, 1, saga=saga)
-    return found.value, found.botched, dice_text.die_text(found)
+    total = dice.rolled_total(base, found.value, found.botched)
+    return _Rolled(total, found.botched, dice_text.die_text(found))
 
 
 # -- Make a Ligature -----------------------------------------------------------
@@ -117,9 +133,9 @@ def apply_ligature(
 ) -> list[str]:
     ability = str(values.get("ability") or "")
     purpose = str(values.get("purpose") or "").strip()
-    die, botched, shown = _roll(saga, rng, stress=True)
-    base = ph.ligature_base(character, ability)
-    total = base + die
+    total, botched, shown = _roll(
+        saga, character, ph.LIGATURE, ability, rng, stress=True
+    )
     if botched:
         outcome = (
             f"Botched, unknown to them: the action takes {ph.LIGATURE_BOTCH_PENALTY} "
@@ -344,8 +360,7 @@ def apply_store(
     ingredient = str(values.get("ingredient") or "").strip()
     if (values.get("roll") or SEARCH) == PRESERVE:
         duration = str(values.get("duration") or "Seasons")
-        die, _, shown = _roll(saga, rng, stress=False)
-        total = ap.preserve_base(character) + die
+        total, _, shown = _roll(saga, character, ap.PRESERVING, None, rng, stress=False)
         ease = ap.preserve_ease(duration)
         kept = ap.kept_for(total)
         if total >= ease:
@@ -359,8 +374,9 @@ def apply_store(
     else:
         search = _search(values)
         ease = search.ease()
-        die, botched, shown = _roll(saga, rng, stress=True)
-        total = ap.search_base(character) + die
+        total, botched, shown = _roll(
+            saga, character, ap.SEARCHING, None, rng, stress=True
+        )
         if botched:
             outcome = (
                 "A botch: the wrong ground or time of year; they can't find it, nor a "

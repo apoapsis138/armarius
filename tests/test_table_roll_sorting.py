@@ -106,6 +106,7 @@ WRITES_ITS_OWN_DIE = {
     "devotion": "a preview before rolling",
     "forms.ships": "a preview before rolling",
     "forms.tmre_spirits": "a preview before rolling",
+    "health": "a Recovery Total's sum, die first",
 }
 
 

@@ -18,6 +18,7 @@ from ars_magica_manager.models import (
     VirtueFlawInstance,
 )
 from ars_magica_manager.rules import hybrid_magic, realm_warping, warping
+from ars_magica_manager.rules.xp import ability_xp
 from ars_magica_manager.sheets.character import aging_text
 
 
@@ -238,6 +239,20 @@ def test_a_holy_character_who_resists_stays():
     assert person.diary[-1].name == "Warping +2"
 
 
+def test_a_botched_ascension_roll_totals_no_more_than_zero():
+    """Presence + Concentration (or Meditation) + stress die against the
+    Warping's side (RoP: The Divine p. 63); a botch keeps the roll's total
+    no higher than zero (DE p. 7), so the holy character ascends."""
+    person = _saga().characters[0]
+    person.abilities = [Ability("Meditation", xp=ability_xp(4))]
+    zero, botch, theirs = 0, 0, 4
+    result = realm_warping.divine_ascent(
+        person, 2, 0, _Dice(zero, botch, theirs), None, False
+    )
+    assert result.entered
+    assert result.extra_points == 6
+
+
 def test_an_infernalist_s_vituperation_hardens_his_confidence_once_over():
     saga = _saga(realm="Infernal", aura=4)
     person = saga.characters[0]
@@ -292,11 +307,13 @@ def test_a_faerie_calling_says_from_which_rank_it_is_good():
 
 
 def test_a_faerie_calling_s_resolving_die_may_botch():
+    """Perception + Concentration + stress die resolves the Calling (RoP:
+    Faerie p. 120); a botch totals no more than zero (DE p. 7)."""
     saga = _saga()
     person = saga.characters[0]
     person.traditions = ["trad_wise_folk"]
+    person.characteristics.perception = 3
     notes = seasons.gain_warping(saga, person, 2, _Dice(0, 0), realm="Faerie")
-    # A botch totals 0 at most (DE p. 7).
     assert any("stress die 0 (botched)" in line for line in notes)
 
 

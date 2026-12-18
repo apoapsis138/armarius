@@ -1301,7 +1301,8 @@ a disease and deprivation ask the same rows either way.
   corrosion multiply their bonus by how much of the body they cover, from
   a hand x1, a limb x2 and half the body x3 to all of it x4. Untick
   **Armour protects** for boiling water and the like (Definitive Edition
-  p. 407).
+  p. 407). A botched damage roll does no damage, even against a Soak
+  below 0 (p. 407).
   - With Hermetic Projects in play, the tables add a volcano's hazards
     (pp. 13-14). Lava is +15 each round, x2 a limb, x3 half the body and x4
     immersed. Armour counts against it only while it covers less than half
@@ -1419,7 +1420,10 @@ such as a Zenodochium's +9 (Against the Dark p. 98). A healing spell's aid,
 such as Purification of the Festering Wounds, is a Condition instead,
 counted on the rolls its Duration lasts through (see
 [Conditions](help:section-char-conditions)). Only the better of the two
-counts. It rolls each disease once too. Keep applies the rolls.
+counts. It rolls each disease once too. Each wound's result shows what
+became of it, with the bonus or penalty it carries, and under it the
+Recovery Total, the die first and then each thing added. Keep applies the
+rolls.
 
 With the **Bruises** rule option, Recovery Roll for every wound also rolls
 once for each bruise, after its rest: a quarter hour for a Light one, an
@@ -3233,7 +3237,7 @@ An infernalist's **Vituperation** is worked out on their tradition's Warping (Re
 
 Two or more Warping Points at once roll the tradition's answer straight away, as Twilight is rolled for a magus, and write it in the Diary. Each roll's Ability, and the Vim Form Bonus avoiding Twilight, counts Puissant (DE p. 105).
 
-- **Divine Ascent**, for a holy tradition's member or anyone with a holy Method or Power (Realms of Power: The Divine pp. 63-65). The roll is Presence + Concentration (or Meditation) + stress die against Warping Score + the points + True Faith + the aura + stress die. The book rolls it as a stress die with no botch, so neither die botches and a 0 counts as 0 (Realms of Power: The Divine p. 63). Failing, they gain the margin in Warping Points more. They ascend for Warping Score + every point gained - True Faith days, at least 1, or months from Warping Score 6. The Diary gives what each of the three forms brings: Gloom, Form and Unity.
+- **Divine Ascent**, for a holy tradition's member or anyone with a holy Method or Power (Realms of Power: The Divine pp. 63-65). The roll is Presence + Concentration (or Meditation) + stress die against Warping Score + the points + True Faith + the aura + stress die. The book writes "(no botch)" after the second die only, so the app reads it as the Warping's die alone, as Twilight's avoidance roll is written. The character's own die may botch, with one botch die, and a botch totals no more than 0 (Realms of Power: The Divine p. 63; DE p. 7). Failing, they gain the margin in Warping Points more. They ascend for Warping Score + every point gained - True Faith days, at least 1, or months from Warping Score 6. The Diary gives what each of the three forms brings: Gloom, Form and Unity.
 - **Vituperation**, for an infernalist (Realms of Power: The Infernal p. 95). Failing, they're torn away as long as Twilight's table gives their Warping Score. The app writes the Aging roll they must make, adding their Warping Score. They gain a Confidence Point a Warping Point at once, unless they botched the avoidance roll. Once the ordeal is over, their Confidence Score rises by 1 if it's below their Warping Score or their Decrepitude. When it's already below the Warping Score, the Diary says so outright. Otherwise it says it depends on the Aging roll's Decrepitude, for you to change on the Character Info form.
 - **Faerie Calling**, for a Faerie tradition's member (Realms of Power: Faerie p. 120). It gives the Ease Factor to act while dazed, the roll that resolves it (a stress die that can botch), and the Faerie Rank from which it's a good Calling. The character's own Faerie Rank shows under [Aging & Warping](help:section-aging).
 

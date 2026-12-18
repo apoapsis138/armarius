@@ -16,7 +16,14 @@ from ars_magica_manager.models import (
     Disease,
     Saga,
 )
-from ars_magica_manager.rules import complexion, disease, harm, serious_damage
+from ars_magica_manager.rules import (
+    complexion,
+    disease,
+    harm,
+    roll_engine,
+    serious_damage,
+)
+from ars_magica_manager.rules.roll_engine import RollContext
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 from ars_magica_manager.sheets import character as sheet
 
@@ -170,6 +177,14 @@ def test_a_failed_stamina_roll_leaves_a_minor_flaw_fitting_the_place():
     botched = serious_damage.roll(saga, c, "head", Dice(0, 0))
     assert "botched" in botched[0] and "Missing Eye" in botched[0]
     assert serious_damage.roll(_saga(c, on=False), c, "head", Dice(4)) == []
+
+
+def test_the_lasting_damage_roll_is_stamina_on_the_roll_engine():
+    """A&A p. 43: "a Stamina roll against an Ease Factor of 6"."""
+    c = _person(stamina=2)
+    found = roll_engine.run(serious_damage.LASTING, RollContext(roller=c), None)
+    assert [(line.label, line.amount) for line in found.lines] == [("Stamina", 2)]
+    assert found.total == 2
 
 
 def test_an_injury_dealing_an_incapacitating_wound_rolls_for_it(monkeypatch):

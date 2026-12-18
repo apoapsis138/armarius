@@ -27,7 +27,10 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.rules import apothecary as ap
 from ars_magica_manager.rules import philosophy as ph
+from ars_magica_manager.rules import roll_engine
 from ars_magica_manager.rules import supplement_work as sw
+from ars_magica_manager.rules.breakdown import Breakdown
+from ars_magica_manager.rules.roll_engine import RollContext
 from ars_magica_manager.rules.xp import ability_xp
 from ars_magica_manager.seasons.lab_apply import year_end_business
 
@@ -42,6 +45,30 @@ def _martin(**abilities: int) -> Character:
         *(Ability(name, xp=ability_xp(score)) for name, score in abilities.items()),
     ]
     return martin
+
+
+def _lines(found: Breakdown) -> list[tuple[str, float | None]]:
+    return [(line.label, line.amount) for line in found.lines]
+
+
+def test_the_apothecary_s_and_the_ligature_s_rolls_run_on_the_roll_engine():
+    """A&A p. 65: preserving is Dexterity + Profession: Apothecary, searching
+    Perception + Profession: Apothecary; A&A p. 69: a ligature is
+    Intelligence + the Ability it is tied to; each + a die."""
+    martin = _martin(**{"Profession: Apothecary": 3})
+    on = RollContext(roller=martin)
+    assert _lines(roll_engine.run(ap.PRESERVING, on, None)) == [
+        ("Dexterity", 1),
+        ("Profession: Apothecary", 3),
+    ]
+    assert _lines(roll_engine.run(ap.SEARCHING, on, None)) == [
+        ("Perception", 1),
+        ("Profession: Apothecary", 3),
+    ]
+    assert _lines(roll_engine.run(ph.LIGATURE, on, "Philosophiae")) == [
+        ("Intelligence", 2),
+        ("Philosophiae", 5),
+    ]
 
 
 def _saga(*characters: Character) -> Saga:

@@ -23,7 +23,11 @@ Vituperation in place of Wizard's Twilight, sacrifice and profaning.
 from __future__ import annotations
 
 from ..models import Character
-from .scores import effective_ability
+from . import roll_engine
+from .breakdown import Line
+from .roll_engine import RollContext
+from .scores import ability_lines
+from .warping import Pull
 
 SOURCE = (
     "Realms of Power: The Infernal, Chapter Nine: Infernal Characters, "
@@ -52,19 +56,48 @@ def hierarchy(character: Character) -> int:
     )
 
 
+def _resisting_lines(context: RollContext, _: object) -> list[Line]:
+    """Stamina + Concentration + Confidence Score (p. 95)."""
+    character = context.roller
+    return [
+        Line("Stamina", amount=character.characteristics.stamina, source=SOURCE),
+        *ability_lines(character, "Concentration", SOURCE),
+        Line(
+            "Confidence Score",
+            amount=character.background.confidence_score,
+            source=SOURCE,
+        ),
+    ]
+
+
+def _pull_lines(context: RollContext, pull: Pull) -> list[Line]:
+    """Warping Score + Warping Points gained + Hierarchy + the local aura
+    (p. 95)."""
+    character = context.roller
+    return [
+        Line("Warping Score", amount=character.aging.warping_score, source=SOURCE),
+        Line("Warping Points gained", amount=pull.gained, source=SOURCE),
+        Line("Hierarchy", amount=hierarchy(character), source=SOURCE),
+        Line("Aura", amount=pull.aura, source=SOURCE),
+    ]
+
+
+RESISTING = roll_engine.RollKind[object](
+    "Resisting Vituperation", sources=(_resisting_lines,)
+)
+PULL = roll_engine.RollKind[Pull]("Vituperation's pull", sources=(_pull_lines,))
+
+
 def avoid_total(character: Character) -> int:
     """Stamina + Concentration + Confidence Score, before the stress die."""
-    return (
-        character.characteristics.stamina
-        + effective_ability(character, "Concentration")
-        + character.background.confidence_score
-    )
+    return int(roll_engine.run(RESISTING, RollContext(roller=character), None).total)
 
 
 def against_total(character: Character, points: int, aura: int) -> int:
     """Warping Score + points gained + Hierarchy + aura, before the stress
     die (no botch)."""
-    return character.aging.warping_score + points + hierarchy(character) + aura
+    context = RollContext(roller=character)
+    return int(roll_engine.run(PULL, context, Pull(points, aura)).total)
 
 
 def confidence_after(

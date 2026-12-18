@@ -16,6 +16,7 @@ from typing import Protocol
 from .commands import Act, Confirm
 from .markup import escape
 from .models import Character, FatigueLevel, Wounds
+from .models.character import WoundSeverity
 from .rules import body, fatigue, virtue_states
 from .rules.fatigue import HasFatigue
 
@@ -55,13 +56,13 @@ class HasWounds(Protocol):
     wounds: Wounds
 
 
-def add_wound(record: HasWounds, severity: str) -> Act:
+def add_wound(record: HasWounds, severity: WoundSeverity) -> Act:
     """Add one plain wound of `severity` (light, medium or heavy): any
     number, with no cap."""
     return Act(lambda: body.add_wound(record.wounds, severity))
 
 
-def heal_wound(record: HasWounds, severity: str) -> Act | None:
+def heal_wound(record: HasWounds, severity: WoundSeverity) -> Act | None:
     """Heal one wound of `severity`, its state with it; None if there is
     none, so there is nothing to run or save."""
     if not getattr(record.wounds, severity):
@@ -94,11 +95,11 @@ def toggle_dead(record: NamedWithWounds) -> Confirm | Act:
     it here; nothing works it out from the other wounds."""
     wounds = record.wounds
     if wounds.dead:
-        return Act(lambda: body.heal_wound(wounds, "dead"))
+        return Act(lambda: body.clear_death(wounds))
     whom = f" {escape(record.name)}" if record.name else ""
     return Confirm(
         f"Mark{whom} as Dead?",
-        lambda: body.add_wound(wounds, "dead"),
+        lambda: body.die(wounds),
         yes_label="Mark as Dead",
         title="Mark as Dead",
     )
