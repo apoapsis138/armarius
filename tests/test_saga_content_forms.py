@@ -5,16 +5,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from ars_magica_manager import commands, form_spec, sourcebooks
+from ars_magica_manager import commands, form_spec
 from ars_magica_manager import house_rules as hr
 from ars_magica_manager import players as pl
-from ars_magica_manager import saga_content as sc
 from ars_magica_manager import spells as spl
 from ars_magica_manager.forms import saga_content as scf
 from ars_magica_manager.models import (
     Character,
     Saga,
-    SagaSource,
     VirtueFlawInstance,
 )
 from ars_magica_manager.remote.passcodes import RemotePasscodes, passcodes_path
@@ -204,23 +202,6 @@ def test_a_saga_source_is_added_renamed_and_refused_while_cited():
     assert isinstance(confirm, commands.Confirm)
     confirm.apply()
     assert saga.sources == []
-
-
-def test_the_books_in_play_are_ticked():
-    saga = _saga()
-    saga.sources.append(SagaSource(abbreviation="HR", title="Ours"))
-    form = scf.books_form(saga)
-    fields = form.fields()
-    keys = [f.key for f in fields if f.kind == "check"]
-    assert keys[-1] == scf.BOOK_KEY + "HR"
-    assert len(keys) == len(sourcebooks.SUPPLEMENTS) + 1
-    assert all(f.value for f in fields if f.kind == "check")
-    ticked = {key: key == scf.BOOK_KEY + "HR" for key in keys}
-    _save(form, ticked)
-    assert [b for b in sc.every_book(saga) if sc.is_in_play(saga, b)] == [
-        sourcebooks.CORE,
-        "HR",
-    ]
 
 
 def test_a_catalog_is_offered_or_not():

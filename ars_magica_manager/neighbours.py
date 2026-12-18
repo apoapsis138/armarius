@@ -313,7 +313,7 @@ def group(key: str) -> Group:
 
 def in_play(saga: Saga, kind: NeighbourKind) -> bool:
     """Whether `kind`'s book is in play."""
-    return not kind.book or sourcebooks.content_offered(saga, kind.book)
+    return not kind.book or sourcebooks.content_offered(saga, kind.book, listed=False)
 
 
 def kinds_of(group_key: str) -> list[NeighbourKind]:

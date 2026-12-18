@@ -92,7 +92,7 @@ class Choices:
 
 
 def in_play(saga: Saga | None) -> bool:
-    return sourcebooks.content_offered(saga, BOOK)
+    return sourcebooks.content_offered(saga, BOOK, listed=False)
 
 
 def templates(saga: Saga | None) -> list[GrogTemplateDef]:

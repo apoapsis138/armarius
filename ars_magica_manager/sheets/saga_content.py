@@ -29,7 +29,8 @@ from ..rules import activities
 from ..rules import options as rule_options
 from .covenant import Table
 
-ALWAYS, IN_PLAY, OUT_OF_PLAY = "Always", "In play", "Not in play"
+ALWAYS = "Always"
+IN_PLAY, CONTENT_ONLY, OUT_OF_PLAY = sc.IN_PLAY, sc.CONTENT_ONLY, sc.OUT_OF_PLAY
 
 
 def header_facts(saga: Saga) -> list[Fact]:
@@ -47,13 +48,15 @@ def header_facts(saga: Saga) -> list[Fact]:
 class BookCard:
     """A book the saga can have in play: its abbreviation, title, whether
     it is in play, whether it is one of the saga's own sources, and what
-    it brings (brought), "" for nothing the app counts."""
+    it brings (brought), "" for nothing the app counts; `pack` names the
+    pack that keeps it In play ("" for none)."""
 
     book: str
     title: str
     state: str
     own: bool
     brings: str = ""
+    pack: str = ""
 
 
 #: A card's line for a book that brings nothing the app counts.
@@ -241,16 +244,38 @@ def book_cards(saga: Saga) -> list[BookCard]:
         BookCard(
             book,
             sourcebooks.title_of(book, saga),
-            ALWAYS
-            if book == sourcebooks.CORE
-            else IN_PLAY
-            if sc.is_in_play(saga, book)
-            else OUT_OF_PLAY,
+            ALWAYS if book == sourcebooks.CORE else sc.book_state(saga, book),
             book in own,
             brings.get(book, ""),
+            saga.pack_books.get(book, ""),
         )
         for book in sc.every_book(saga)
     ]
+
+
+MIXED = "Mixed"
+
+
+def switched(cards: Sequence[BookCard]) -> list[BookCard]:
+    """The cards a group or All books switch sets: not the core book or a
+    pack's book, which stay In play."""
+    return [c for c in cards if c.state != ALWAYS and not c.pack]
+
+
+def group_state(cards: Sequence[BookCard]) -> str:
+    """The state a group or All books switch shows: the state that setting
+    it would leave every book in, else MIXED; "" when it sets none."""
+    books = switched(cards)
+    if not books:
+        return ""
+    return next(
+        (
+            state
+            for state in (IN_PLAY, CONTENT_ONLY, OUT_OF_PLAY)
+            if all(c.state == sc.settled_state(c.own, state) for c in books)
+        ),
+        MIXED,
+    )
 
 
 @dataclass(frozen=True)
@@ -348,7 +373,7 @@ def tradition_groups(saga: Saga) -> list[TraditionGroup]:
         TraditionGroup(
             book,
             sourcebooks.title_of(book, saga) or book,
-            sc.is_in_play(saga, book),
+            sourcebooks.rules_apply(saga, book),
             tuple(rows),
         )
         for book, rows in groups.items()

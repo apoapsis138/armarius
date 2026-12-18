@@ -1221,7 +1221,7 @@ A hedge wizard belongs to a non-Hermetic tradition, such as the folk witches, th
 ### Offering the tradition
 <!-- help: guide-hedge-magic-offer -->
 
-1. **Put the book in play.** On [Saga Content](help:section-books-in-play), click the **Not in play** chip on Hedge Magic Revised Edition's card, under Non-Hermetic Magic. Or click **Edit** in Books in Play and tick it.
+1. **Put the book in play.** On [Saga Content](help:section-books-in-play), click the **In play** stop of the switch on Hedge Magic Revised Edition's card, under Non-Hermetic Magic.
 2. **Trim the list.** Its traditions are offered at once. To keep the pickers short, flip the switches of the ones your saga doesn't use in the [Traditions](help:section-traditions) chapter. Or flip the book's heading switch to offer none, then turn on the few you want.
 
 ### Joining it

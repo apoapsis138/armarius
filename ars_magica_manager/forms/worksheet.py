@@ -1521,7 +1521,7 @@ def covenant_situation(saga: Saga, covenant: Covenant) -> Choose:
     """Add one of the books' Covenant Situations: a ready-made set of Boons
     and Hooks, on top of any the user added. One applied before is
     replaced, after a warning."""
-    books = sourcebooks.content_books(saga)
+    books = sourcebooks.content_books(saga, listed=False)
     by_id = catalog.load_covenant_boon_hook_catalog_by_id()
     every = catalog.load_covenant_situation_catalog()
 

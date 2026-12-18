@@ -11,9 +11,9 @@ catalog.SAGA_CATALOG_KINDS, where the pickers' hidden() check lives.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from . import catalog, sourcebooks, traditions
 from . import house_rules as hr
@@ -90,7 +90,62 @@ def set_books_in_play(saga: Saga, ticked: Iterable[str]) -> None:
     """Put the `ticked` supplements and sources in play, and every other
     one out (the core book is always in play)."""
     saga.books_in_play = sourcebooks.normalized(ticked, sourcebooks.saga_sources(saga))
+    saga.content_only = [b for b in saga.content_only if is_in_play(saga, b)]
     catalog.use_saga(saga)
+
+
+BookState = Literal["In play", "Content only", "Out of play"]
+IN_PLAY: BookState = "In play"
+CONTENT_ONLY: BookState = "Content only"
+OUT_OF_PLAY: BookState = "Out of play"
+
+#: Each state as the two saved flags (in `books_in_play`, in
+#: `content_only`): its content offered and its rules applying, its
+#: content offered alone, or neither.
+_FLAGS: dict[BookState, tuple[bool, bool]] = {
+    IN_PLAY: (True, False),
+    CONTENT_ONLY: (True, True),
+    OUT_OF_PLAY: (False, False),
+}
+_STATES: dict[tuple[bool, bool], BookState] = {
+    flags: state for state, flags in _FLAGS.items()
+}
+
+
+def as_state(word: str) -> BookState:
+    """The state named `word`; ValueError for any other word."""
+    for state in _FLAGS:
+        if state == word:
+            return state
+    raise ValueError(f"No book state {word!r}")
+
+
+def book_state(saga: Saga, book: str) -> BookState:
+    in_play = is_in_play(saga, book)
+    return _STATES[in_play, in_play and book in saga.content_only]
+
+
+def settled_state(own: bool, wanted: BookState) -> BookState:
+    """The state a book goes to when set to `wanted`: a saga source (`own`)
+    has no Content only, and goes In play."""
+    return IN_PLAY if own and wanted == CONTENT_ONLY else wanted
+
+
+def set_book_states(saga: Saga, states: Mapping[str, BookState]) -> None:
+    """Set each book in `states` to its state, leaving the others as they
+    are (the core book is always in play, and a pack's book stays so)."""
+    own = sourcebooks.saga_sources(saga)
+    every = [b for b in every_book(saga) if b != sourcebooks.CORE]
+    flags = {
+        b: _FLAGS[
+            book_state(saga, b)
+            if b in saga.pack_books or b not in states
+            else settled_state(b in own, states[b])
+        ]
+        for b in every
+    }
+    saga.content_only = [b for b in every if flags[b][1]]
+    set_books_in_play(saga, [b for b in every if flags[b][0]])
 
 
 # ------------------------------------------------------------- saga sources
@@ -225,7 +280,7 @@ def book_detail(saga: Saga, book: str | None) -> str:
     if book == sourcebooks.CORE:
         lines.append("The core book: always in play.")
     else:
-        lines.append("In play." if is_in_play(saga, book) else "Not in play.")
+        lines.append(f"{book_state(saga, book)}.")
     if book in sourcebooks.saga_sources(saga):
         cited = hr.citing(saga, book)
         lines.append(
@@ -290,7 +345,7 @@ def tradition_text(saga: Saga, tradition: TraditionDef) -> str:
 
 def source_detail(saga: Saga, source: SagaSource) -> str:
     cited = hr.citing(saga, source.abbreviation)
-    state = "In play" if is_in_play(saga, source.abbreviation) else "Not in play"
+    state = book_state(saga, source.abbreviation)
     lines = [
         f"[b]{escape(source.title or source.abbreviation)}[/] "
         f"({escape(source.abbreviation)})",

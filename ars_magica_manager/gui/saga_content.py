@@ -10,6 +10,8 @@ modules behind it), and what its buttons do from forms/saga_content.py.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
+
 from PySide6.QtCore import QModelIndex, QSize, QSortFilterProxyModel, Qt
 from PySide6.QtGui import QFont, QIcon, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
@@ -38,7 +40,7 @@ from .. import page_lists as pls
 from .. import saga_content as sc
 from .. import spells as spl
 from ..arts import FORMS
-from ..commands import Choice
+from ..commands import Act, Choice
 from ..forms import goods as goods_forms
 from ..forms import saga_content as scf
 from ..models import Saga, Spell
@@ -68,11 +70,11 @@ from .style.pieces import heading as heading_font
 from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
 from .widgets import (
-    FILTER,
     ROW_HEIGHT,
     STATUS,
     ClickableCard,
     Codex,
+    StateSwitch,
     Symbol,
     ToggleSwitch,
     badge,
@@ -98,6 +100,16 @@ CHAPTERS = (
     ("Mystery Cults", "secrets"),
     ("Spells", "enchanted_item"),
 )
+
+BOOK_STOPS = (scs.OUT_OF_PLAY, scs.CONTENT_ONLY, scs.IN_PLAY)
+SOURCE_STOPS = (scs.OUT_OF_PLAY, scs.IN_PLAY)
+BOOK_TONES = {
+    scs.IN_PLAY: "text-success",
+    scs.CONTENT_ONLY: "text-accent",
+    scs.OUT_OF_PLAY: "dim",
+}
+
+ALL_BOOKS = "All books"
 
 #: The written Handouts' chapter, shown to the storyguide only.
 HANDOUTS_CHAPTER = ("Handouts", "lab_text")
@@ -191,11 +203,28 @@ class SagaContentPage(QWidget):
                 column.addWidget(
                     text(heading, p["heading"], heading_font(HEADING, p, caps=True))
                 )
-            if group.subheading:
-                column.addWidget(
-                    text(group.subheading, p["label"], serif(LABEL, italic=True))
-                )
+            switch = self._group_switch(group.cards)
+            if group.subheading or switch:
+                row = QWidget()
+                line = QHBoxLayout(row)
+                line.setContentsMargins(0, 0, 0, 0)
+                line.setSpacing(XS)
+                if group.subheading:
+                    line.addWidget(
+                        text(group.subheading, p["label"], serif(LABEL, italic=True))
+                    )
+                line.addStretch(1)
+                for widget in switch:
+                    line.addWidget(widget)
+                column.addWidget(row)
             column.addWidget(card_grid([self._book_card(b) for b in group.cards], 3))
+        every = QWidget()
+        line = QHBoxLayout(every)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.setSpacing(S)
+        line.addWidget(text(ALL_BOOKS, p["label"], serif(LABEL, italic=True)))
+        for widget in self._group_switch(cards):
+            line.addWidget(widget)
         in_play = sum(1 for c in cards if c.state != scs.OUT_OF_PLAY)
         sources_chooser = Chooser()
         sources = scs.sources_table(saga)
@@ -216,7 +245,7 @@ class SagaContentPage(QWidget):
                 f"Books in Play ({in_play} of {len(cards)})",
                 p,
                 groups,
-                edits={"Edit": lambda: self.run(scf.books_form(saga))},
+                buttons=[every],
             ),
             section(
                 f"Saga Sources ({len(saga.sources)})",
@@ -233,42 +262,59 @@ class SagaContentPage(QWidget):
             ),
         )
 
+    def _state_switch(
+        self, state: str, stops: Sequence[str], pick: Callable[[str], Act]
+    ) -> list[QWidget]:
+        p = self.p
+        word = text(
+            state,
+            p[BOOK_TONES.get(state, "label")],
+            serif(HINT, italic=True),
+        )
+        switch = StateSwitch(
+            stops,
+            state,
+            BOOK_TONES,
+            p,
+            None if seat.read_only() else lambda chosen: self.run(pick(chosen)),
+        )
+        return [word, switch]
+
+    def _group_switch(self, cards: Sequence[scs.BookCard]) -> list[QWidget]:
+        state = scs.group_state(cards)
+        if not state:
+            return []
+        books = [c.book for c in scs.switched(cards)]
+        whole = any(not c.own for c in scs.switched(cards))
+        return self._state_switch(
+            state,
+            BOOK_STOPS if whole else SOURCE_STOPS,
+            lambda chosen: scf.set_books_state(self.saga, books, chosen),
+        )
+
     def _book_card(self, book: scs.BookCard) -> ClickableCard:
-        """A book's card: its abbreviation, whether it is in play (a
-        supplement's chip puts it in or out), its title and what it brings;
-        faded while out of play. Clicking it shows it in the inspector."""
         p, saga = self.p, self.saga
-        tone = {
-            scs.ALWAYS: p["mark"],
-            scs.IN_PLAY: p["text-success"],
-            scs.OUT_OF_PLAY: p["dim"],
-        }[book.state]
+        tone = p["mark"] if book.state == scs.ALWAYS else p[BOOK_TONES[book.state]]
         card = ClickableCard(p, pad=12, edge=tone)
         top = QHBoxLayout()
+        top.setSpacing(XS)
         top.addWidget(badge(book.book, tone, p))
         top.addStretch(1)
-        state: QWidget
-        if book.state == scs.ALWAYS:
+        if book.state == scs.ALWAYS or book.pack:
             state = pill(STATUS, book.state, tone, p)
-            state.setToolTip("The core book is always in play.")
-        elif seat.read_only():
-            # Whoever sits here can't change the saga: a status, not a chip.
-            state = pill(STATUS, book.state, tone, p)
-        else:
-            state = pill(
-                FILTER,
-                book.state,
-                tone,
-                p,
-                on_click=lambda: self.run(scf.toggle_book(saga, book.book)),
-                chosen=book.state == scs.IN_PLAY,
-            )
             state.setToolTip(
-                "Click to take it out of play."
-                if book.state == scs.IN_PLAY
-                else "Click to put it in play."
+                "The core book is always in play."
+                if book.state == scs.ALWAYS
+                else f"In play while {book.pack} is in the saga."
             )
-        top.addWidget(state)
+            top.addWidget(state)
+        else:
+            for widget in self._state_switch(
+                book.state,
+                SOURCE_STOPS if book.own else BOOK_STOPS,
+                lambda chosen: scf.set_book_state(saga, book.book, chosen),
+            ):
+                top.addWidget(widget)
         card.column.addLayout(top)
         card.column.addWidget(
             text(book.title, p["foreground"], serif(HEADING, bold=True), wrap=True)

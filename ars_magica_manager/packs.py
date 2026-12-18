@@ -1197,6 +1197,13 @@ def _check_section(saga: Saga, section: dict[str, Any], index: int) -> None:
             _rebuilt(record, change)
 
 
+def _lock_book(saga: Saga, book: str, pack: str) -> None:
+    if book not in sourcebooks.SUPPLEMENTS:
+        return
+    saga.pack_books.setdefault(book, pack)
+    saga.content_only = [b for b in saga.content_only if b != book]
+
+
 def apply_overlay(
     saga: Saga, data: dict[str, Any], values: dict[str, Any] | None = None
 ) -> list[str]:
@@ -1211,6 +1218,7 @@ def apply_overlay(
     book = str(data.get("book") or "")
     if book not in saga.overlays:
         saga.overlays.append(book)
+    _lock_book(saga, book, str(data.get("name") or sourcebooks.title_of(book)))
     sourcebooks.put_in_play(saga, book)
     reset: list[str] = []
     for section in found:
@@ -1467,6 +1475,7 @@ def after_import(saga: Saga, data: dict[str, Any]) -> list[str]:
             saga.overlays.append(stem)
         found += _replace_sketches(saga, data)
     _settle_homes(saga)
+    _lock_book(saga, book, str(data.get("name") or title))
     if sourcebooks.put_in_play(saga, book):
         found += notes(escape(f"{title} is now in play."))
     if data.get(ASSUMPTIONS):

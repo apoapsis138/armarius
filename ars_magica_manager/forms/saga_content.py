@@ -10,7 +10,7 @@ source an entry cites, a catalog spell) is a commands.Refuse saying why.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
 from .. import house_rules as hr
@@ -943,69 +943,19 @@ def source_ops(saga: Saga) -> SectionOps:
 
 # ----------------------------------------------------------- books in play
 
-#: A books-in-play form's check for a book is keyed by this and the book.
-BOOK_KEY = "book:"
+
+def set_book_state(saga: Saga, book: str, state: str) -> Act:
+    """Put one supplement or saga source In play, Content only or Out of
+    play, leaving the others as they are."""
+    return set_books_state(saga, [book], state)
 
 
-def books_fields(saga: Saga) -> list[DialogField]:
-    """A tick for each supplement and saga source, ticked while it is in
-    play; the core book is always in play."""
-    own = {s.abbreviation: s for s in saga.sources}
-    fields = [
-        DialogField(
-            "_core",
-            "Always in play",
-            "info",
-            f"{sourcebooks.SOURCEBOOKS[sourcebooks.CORE]} ({sourcebooks.CORE})",
-        )
-    ]
-    for book in sc.every_book(saga):
-        if book == sourcebooks.CORE:
-            continue
-        if book in own:
-            source = own[book]
-            label = f"{source.title or book} ({book}, the saga's own)"
-        else:
-            label = f"{sourcebooks.SOURCEBOOKS[book]} ({book})"
-        fields.append(
-            DialogField(BOOK_KEY + book, label, "check", sc.is_in_play(saga, book))
-        )
-    return fields
-
-
-def books_form(saga: Saga) -> Form:
-    """Edit which books are in play."""
-
-    def apply(values: dict[str, Any]) -> None:
-        sc.set_books_in_play(
-            saga,
-            [
-                key.removeprefix(BOOK_KEY)
-                for key, ticked in values.items()
-                if key.startswith(BOOK_KEY) and ticked
-            ],
-        )
-
-    return Form("Books in play", lambda: books_fields(saga), apply)
-
-
-def toggle_book(saga: Saga, book: str) -> Act:
-    """Put one supplement or saga source in play, or out of it, leaving
-    the others as they are (a card's in-play chip); saved as the books
-    form is."""
-
-    def apply() -> None:
-        sc.set_books_in_play(
-            saga,
-            [
-                other
-                for other in sc.every_book(saga)
-                if other != sourcebooks.CORE
-                and sc.is_in_play(saga, other) != (other == book)
-            ],
-        )
-
-    return Act(apply)
+def set_books_state(saga: Saga, books: Iterable[str], state: str) -> Act:
+    """Put every book in `books` in one state; the core book and a pack's
+    book stay In play. ValueError for a word that names no state."""
+    chosen = list(books)
+    wanted = sc.as_state(state)
+    return Act(lambda: sc.set_book_states(saga, dict.fromkeys(chosen, wanted)))
 
 
 # ------------------------------------------------------------- traditions

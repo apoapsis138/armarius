@@ -5,6 +5,7 @@ rest."""
 import ast
 import operator
 from collections.abc import Callable
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any, TypeGuard, cast
 
@@ -12,13 +13,14 @@ import pytest
 
 from ars_magica_manager import (
     catalog,
+    choice_templates,
     grog_templates,
     saga_content,
     sourcebooks,
     traditions,
 )
 from ars_magica_manager.models import Saga, SagaSource
-from ars_magica_manager.rules import childhood
+from ars_magica_manager.rules import childhood, creation_xp
 
 
 def test_every_book_the_catalogs_cite_is_listed():
@@ -220,7 +222,63 @@ def test_the_two_questions_follow_the_books_in_play():
     assert sourcebooks.content_offered(None, "RoP:F")
 
 
-def _core_content(saga: Saga | None) -> sourcebooks.ContentBooks:
+@pytest.mark.parametrize("books", [None, ["Covenants", "RoP:F"]])
+def test_a_content_only_book_is_offered_and_its_rules_do_not_apply(
+    books: list[str] | None,
+):
+    saga = Saga(id="s", name="S", books_in_play=books, content_only=["RoP:F"])
+    assert sourcebooks.content_offered(saga, "RoP:F")
+    assert not sourcebooks.rules_apply(saga, "RoP:F")
+    assert sourcebooks.rules_apply(saga, "Covenants")
+    assert sourcebooks.rules_apply(saga, "DE")
+    assert sourcebooks.rules_apply(saga, "RoP:F; Covenants")
+    assert sourcebooks.rules_apply(saga, "RoP:F; RoP:I") == (books is None)
+
+
+@pytest.mark.parametrize("books", [None, ["Covenants", "RoP:F"]])
+def test_a_content_only_book_offers_only_its_listed_content(books: list[str] | None):
+    saga = Saga(id="s", name="S", books_in_play=books, content_only=["RoP:F"])
+    assert sourcebooks.content_offered(saga, "RoP:F")
+    assert not sourcebooks.content_offered(saga, "RoP:F", listed=False)
+    assert sourcebooks.content_offered(saga, "Covenants", listed=False)
+    assert sourcebooks.content_offered(saga, "DE", listed=False)
+
+
+def test_a_content_only_book_offers_no_templates_saints_or_childhoods():
+    every = [*sourcebooks.SUPPLEMENTS]
+    whole = Saga(id="s", name="S", books_in_play=every)
+    listed = Saga(id="s", name="S", books_in_play=every, content_only=every)
+    assert grog_templates.in_play(whole) and not grog_templates.in_play(listed)
+    assert choice_templates.templates(whole, "grog")
+    assert not [t for t in choice_templates.templates(listed, "grog") if t.book != "DE"]
+    assert len(creation_xp.childhoods_in_play(listed)) < len(
+        creation_xp.childhoods_in_play(whole)
+    )
+
+
+def test_content_only_leaves_a_book_it_does_not_name_in_play_with_every_book():
+    saga = Saga(id="s", name="S", content_only=["RoP:F"])
+    assert sourcebooks.rules_apply(saga, "A pack's own book")
+    assert sourcebooks.content_offered(saga, "A pack's own book", listed=False)
+    assert not sourcebooks.rules_apply(saga, "RoP:F")
+
+
+def test_content_only_in_an_old_save_is_empty():
+    assert Saga.from_dict({"id": "s", "name": "S"}).content_only == []
+
+
+@pytest.mark.parametrize("books", [None, ["Covenants", "HR"]])
+def test_an_old_save_loads_with_the_same_books_in_play(books: list[str] | None):
+    old = {"id": "s", "name": "S", "books_in_play": books}
+    saga = Saga.from_dict(old)
+    assert (saga.books_in_play, saga.content_only, saga.pack_books) == (books, [], {})
+    again = Saga.from_dict(asdict(saga))
+    assert (again.books_in_play, again.content_only) == (books, [])
+
+
+def _core_content(
+    saga: Saga | None, *, listed: bool = True
+) -> sourcebooks.ContentBooks:
     return sourcebooks.ContentBooks.of(sourcebooks.CORE)
 
 

@@ -1,0 +1,1 @@
+**Content only, a third state for each book.** Each supplement's card on Saga Content's Books chapter has a three-stop switch: Out of play, Content only or In play. Content only offers a book's Virtues, Flaws, spells and other entries without its rules. Each book line has a switch for its books, and All books, replacing Edit, sets them all.
