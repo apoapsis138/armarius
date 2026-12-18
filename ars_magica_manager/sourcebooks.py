@@ -8,9 +8,14 @@ always in play. Pickers hide an entry whose books are all out of play (with
 a toggle to show them); an entry already attached to a record stays shown.
 An entry with no book (a user-made one) is always in play.
 
-Callers ask one of two questions: whether a book's content is offered
-(content_books, content_offered: a picker, a menu, a catalog) or whether
-its rules apply (rule_books, rules_apply: a total, a roll, a season).
+Callers ask one of two questions. Content (content_books, content_offered):
+whether a book's catalog entries are offered, the ones a record holds once
+picked (a Virtue, Flaw, spell, Ability, creature, template, piece of gear,
+Boon or Hook, saint or miracle). Rules (rule_books, rules_apply): whether
+anything else the book adds applies, a total, a roll, a season, a kind or
+realm to choose, a package, a tradition, a spell guideline, an option, or
+a field, tab or menu entry that runs one of its procedures. The Books
+chapter reads the saved choice itself (chosen).
 
 A saga can also have sources of its own (Saga.sources: a house-rules list,
 a fan supplement), which its user-made entries cite like a book and which
@@ -229,6 +234,11 @@ def content_offered(saga: Saga | None, source: str) -> bool:
 def rules_apply(saga: Saga | None, source: str) -> bool:
     """Whether the rules of the book(s) `source` cites apply in `saga`."""
     return in_play(source, rule_books(saga))
+
+
+def chosen(saga: Saga | None, book: str) -> bool:
+    """Whether `saga` has `book` ticked in play: the saved choice."""
+    return in_play(book, _books_in_play(saga))
 
 
 def saga_sources(saga: Saga | None) -> tuple[str, ...]:

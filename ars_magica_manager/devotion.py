@@ -114,7 +114,11 @@ def _diary(saga: Saga, character: Character, name: str, text: str) -> None:
 def catalog_saint(saga: Saga, name: str) -> sr.Saint | None:
     """The book's saint of that name, among the books in play."""
     return next(
-        (s for s in sr.in_play(_books(saga)).values() if dv.same_saint(s.name, name)),
+        (
+            s
+            for s in sr.in_play(sourcebooks.content_books(saga)).values()
+            if dv.same_saint(s.name, name)
+        ),
         None,
     )
 
@@ -135,7 +139,7 @@ def saint_options(saga: Saga, character: Character) -> list[tuple[str, str]]:
     for church in byzantine.church_list(saga):
         for relic in churches.relics(church):
             offer(relic.get("saint", ""), relic.get("saint", ""))
-    for saint in sr.in_play(_books(saga)).values():
+    for saint in sr.in_play(sourcebooks.content_books(saga)).values():
         offer(saint.name, f"{saint.name} ({saint.rank}, Might {saint.might})")
     return [*found, ("(another saint)", OTHER)]
 
@@ -186,7 +190,7 @@ def _refused_fields(character: Character) -> list[DialogField]:
 
 
 def _power_field(saga: Saga) -> DialogField:
-    offered = sr.powers_in_play(_books(saga))
+    offered = sr.powers_in_play(sourcebooks.content_books(saga))
     return DialogField(
         "power",
         "The miracle asked",

@@ -652,7 +652,7 @@ def realm_is(realm: str) -> Callable[[dict[str, Any]], bool]:
 def world_fields(saga: Saga, d: Mapping[str, Any]) -> list[DialogField]:
     """Which realm a place or level lies in, and its Magic Realm boundary:
     offered while the realm's book is in play."""
-    books = sourcebooks.content_books(saga)
+    books = sourcebooks.rule_books(saga)
     worlds = [
         name
         for name, book in otherworlds.WORLD_BOOKS.items()

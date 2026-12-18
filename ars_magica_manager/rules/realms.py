@@ -100,9 +100,7 @@ def aura_realms(saga: Saga | None, current: str = "") -> tuple[str, ...]:
     """The realms an aura may be given in `saga`'s forms: the four, and
     Lunar while Dies Irae is in play (or while `current` is already Lunar,
     so a saved choice stays shown)."""
-    if current == lunar.LUNAR or sourcebooks.in_play(
-        "DI", sourcebooks.rule_books(saga)
-    ):
+    if current == lunar.LUNAR or sourcebooks.rules_apply(saga, "DI"):
         return AURA_REALMS
     return REALMS
 

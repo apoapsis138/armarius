@@ -108,7 +108,7 @@ def in_play(saga: Saga | None) -> list[TraditionDef]:
     """The traditions whose book is in the saga's play: the ones the
     troupe can turn on. The saga's own Mystery Cults aren't among them:
     they are always offered (Saga Content's Mystery Cults tab)."""
-    books = sourcebooks.content_books(saga)
+    books = sourcebooks.rule_books(saga)
     return [
         t
         for t in all_traditions()
@@ -186,7 +186,7 @@ def book_of(tradition: TraditionDef, saga: Saga | None) -> str:
     that the saga has in play, else the first it cites (Hedge Magic,
     Revised Edition when it cites none). A tradition is offered through
     any of its books, so it is greyed out only when none is in play."""
-    books = sourcebooks.content_books(saga)
+    books = sourcebooks.rule_books(saga)
     cited = [sourcebooks.first_book(part) for part in tradition.source.split(";")]
     found = [book for book in cited if book is not None]
     playing = [book for book in found if sourcebooks.in_play(book, books)]

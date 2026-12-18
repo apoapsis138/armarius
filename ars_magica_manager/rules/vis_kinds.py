@@ -221,7 +221,7 @@ def kind_of(possession: Possession) -> VisKind:
 def kind_options(saga: Saga | None, keep: str = "") -> list[tuple[str, str]]:
     """The special kinds a vis form offers (blank is ordinary vis): those of
     the books the saga has in play, and the store's own `keep`."""
-    books = sourcebooks.content_books(saga)
+    books = sourcebooks.rule_books(saga)
     return [
         (kind.label, kind.key)
         for kind in KINDS
