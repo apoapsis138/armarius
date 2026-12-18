@@ -97,10 +97,8 @@ def test_the_siege_weapon_ability_loads_with_its_book_and_page():
         "LoM",
     )
     assert "p. 114" in siege.description
-    assert sourcebooks.content_offered_in(
-        sourcebooks.ContentBooks({"LoM"}), siege.source
-    )
-    assert not sourcebooks.content_offered_in(sourcebooks.ContentBooks(), siege.source)
+    assert sourcebooks.ContentBooks.of("LoM").offers(siege.source)
+    assert not sourcebooks.ContentBooks.of().offers(siege.source)
     assert creation_access.ability_category("Siege Weapon") == "Martial"
 
 

@@ -350,7 +350,7 @@ def _writer(where: str, function: str, field: str) -> str | None:
     return None
 
 
-BOOK_ASKS = frozenset({"rules_apply", "rules_apply_in", "rule_books", "apply_to"})
+BOOK_ASKS = frozenset({"rules_apply", "rule_books", "apply_to"})
 OPTIONS_MODULE = "rules/options.py"
 
 
@@ -767,7 +767,7 @@ def bare(saga):
 
 def looped(saga, entries):
     books = sourcebooks.rule_books(saga)
-    return [e for e in entries if sourcebooks.rules_apply_in(books, e.book)]
+    return [e for e in entries if books.apply_to(e.book)]
 
 def content(saga):
     return sourcebooks.content_offered(saga, "A&A")

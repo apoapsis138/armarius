@@ -672,7 +672,7 @@ SWITCHES: tuple[RuleOption, ...] = tuple(o for o in OPTIONS if o.key == o.system
 def offered(saga: Saga | None) -> list[RuleOption]:
     """The switches `saga` can turn on: those whose book is in play."""
     books = sourcebooks.rule_books(saga)
-    return [o for o in SWITCHES if sourcebooks.rules_apply_in(books, o.book)]
+    return [o for o in SWITCHES if books.apply_to(o.book)]
 
 
 def rule_for(
@@ -695,9 +695,7 @@ def rule_for(
             for rule in OPTIONS
             if rule.subject == subject
             and chosen(saga, rule.key)
-            and (
-                sourcebooks.rules_apply_in(books, rule.book) or held & {*rule.needed_by}
-            )
+            and (books.apply_to(rule.book) or held & {*rule.needed_by})
         ),
         None,
     )

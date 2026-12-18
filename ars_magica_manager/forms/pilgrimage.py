@@ -41,11 +41,7 @@ def _is(*whats: str) -> Any:
 
 def _catalog(saga: Saga) -> list[VirtueFlawDef]:
     books = sourcebooks.content_books(saga)
-    return [
-        d
-        for d in catalog.load_virtue_flaw_catalog()
-        if sourcebooks.content_offered_in(books, d.source)
-    ]
+    return [d for d in catalog.load_virtue_flaw_catalog() if books.offers(d.source)]
 
 
 def _record(character: Character, values: dict[str, Any]) -> Progress | None:

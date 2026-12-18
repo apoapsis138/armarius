@@ -104,13 +104,15 @@ def by_key(key: str) -> BookCreature | None:
     return next((c for c in catalog() if c.key == key), None)
 
 
-def options(books: sourcebooks.ContentBooks | None = None) -> list[tuple[str, str]]:
+def options(
+    books: sourcebooks.ContentBooks = sourcebooks.ContentBooks.ALL,
+) -> list[tuple[str, str]]:
     """(label, key) for a picker, group by group: the creatures of the
-    books in play (`books`, as sourcebooks.content_books; None: every book)."""
+    books in play (`books`, as sourcebooks.content_books)."""
     return [
         (f"{c.group}: {c.label()}", c.key)
         for c in sorted(catalog(), key=lambda c: GROUPS.index(c.group))
-        if sourcebooks.content_offered_in(books, c.book)
+        if books.offers(c.book)
     ]
 
 

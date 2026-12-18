@@ -252,11 +252,11 @@ def hidden(entry: Any) -> bool:
     return entry_id in ids or (whole and entry_id not in _OWN_IDS)
 
 
-def why_not_offered(entry: Any, books: sourcebooks.ContentBooks | None) -> str:
+def why_not_offered(entry: Any, books: sourcebooks.ContentBooks) -> str:
     """Why a picker leaves `entry` out with `books` in play (None: every
     book): its book is out of play, or the saga in use hides it. Empty when
     it is offered."""
-    if not sourcebooks.content_offered_in(books, getattr(entry, "source", "")):
+    if not books.offers(getattr(entry, "source", "")):
         return OUT_OF_PLAY
     return HIDDEN_HERE if hidden(entry) else ""
 

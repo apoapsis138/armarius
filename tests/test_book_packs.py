@@ -687,9 +687,9 @@ def _missing_essentials(character: Character) -> set[str]:
     if character.type == "magus":
         if not character.hermetic.house:
             missing.add("a House")
-        elif creation_virtues.house_benefit(character, books=None).missing and (
-            character.hermetic.house != "house_ex_miscellanea"
-        ):
+        elif creation_virtues.house_benefit(
+            character, books=sourcebooks.RuleBooks.ALL
+        ).missing and (character.hermetic.house != "house_ex_miscellanea"):
             missing.add("the House Virtue")
         if THE_GIFT not in ids:
             missing.add("The Gift")
@@ -706,7 +706,7 @@ def _missing_essentials(character: Character) -> set[str]:
     if character.type not in ("companion", "mythic companion", "grog"):
         return missing
     fewest, most = creation_virtues.virtue_allowance(
-        character, t.flaw_points, books=None
+        character, t.flaw_points, books=sourcebooks.RuleBooks.ALL
     )
     if character.type == "grog":
         within = (

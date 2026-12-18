@@ -2,7 +2,7 @@
 
 from support import offer_only
 
-from ars_magica_manager import creation, storage, traditions, worksheet
+from ars_magica_manager import creation, sourcebooks, storage, traditions, worksheet
 from ars_magica_manager.forms import menu_steps
 from ars_magica_manager.forms import worksheet as wf
 from ars_magica_manager.models import Character, CreationXp, Saga, VirtueFlawInstance
@@ -98,19 +98,19 @@ def test_a_nightwalker_has_no_training_step():
 
 def test_the_opening_gives_free_virtues_outside_the_balance():
     magician = _member("trad_learned_magicians", "vf_the_gift", "vf_entreat_the_powers")
-    benefit = cv.free_benefit(magician, books=None)
+    benefit = cv.free_benefit(magician, books=sourcebooks.RuleBooks.ALL)
     assert benefit.virtue_points == 3
     assert benefit.giver == "the tradition"
-    assert cv.virtue_allowance(magician, 0, books=None) == (3, 3)
+    assert cv.virtue_allowance(magician, 0, books=sourcebooks.RuleBooks.ALL) == (3, 3)
 
 
 def test_a_vitki_takes_one_free_minor_supernatural_virtue():
     vitki = _member("trad_vitkir", "vf_the_gift", "vf_vitki")
-    assert cv.free_benefit(vitki, books=None).missing == (
+    assert cv.free_benefit(vitki, books=sourcebooks.RuleBooks.ALL).missing == (
         "a Minor Supernatural Virtue from the master",
     )
     vitki.virtues_flaws.append(VirtueFlawInstance("vf_fast_caster_runes"))
-    assert cv.free_benefit(vitki, books=None).virtue_points == 1
+    assert cv.free_benefit(vitki, books=sourcebooks.RuleBooks.ALL).virtue_points == 1
 
 
 def test_the_worksheet_offers_the_tradition_on_concept():
@@ -192,7 +192,10 @@ def test_a_hermetic_fector_joins_with_a_focus_and_weak_spontaneous_magic():
     held = {vf.vf_id for vf in magus.virtues_flaws}
     assert {"vf_minor_magical_focus", "vf_weak_spontaneous_magic"} <= held
     assert not held & {"vf_fector", "vf_second_sight"}
-    assert cv.house_slot_indices(magus, books=None)["major_virtue"] is None
+    assert (
+        cv.house_slot_indices(magus, books=sourcebooks.RuleBooks.ALL)["major_virtue"]
+        is None
+    )
 
 
 def test_a_practice_art_fills_a_hermetic_fectors_major_non_hermetic_slot():
@@ -205,7 +208,10 @@ def test_a_practice_art_fills_a_hermetic_fectors_major_non_hermetic_slot():
         kind="magus",
     )
     magus.hermetic.house = "house_ex_miscellanea"
-    assert cv.house_slot_indices(magus, books=None)["major_virtue"] == 2
+    assert (
+        cv.house_slot_indices(magus, books=sourcebooks.RuleBooks.ALL)["major_virtue"]
+        == 2
+    )
     assert "Slay" in access.granted_supernatural(magus)
 
 
@@ -235,12 +241,12 @@ def test_the_first_practice_art_brings_one_foe_art_free():
         VirtueFlawInstance("vf_foe_art", foe),
         VirtueFlawInstance("vf_foe_art", {"foe": "ghost"}),
     ]
-    benefit = cv.free_benefit(hunter, books=None)
+    benefit = cv.free_benefit(hunter, books=sourcebooks.RuleBooks.ALL)
     assert 1 in benefit.free_indices and 2 not in benefit.free_indices
-    assert cv.virtue_allowance(hunter, 3, books=None) == (4, 4)
+    assert cv.virtue_allowance(hunter, 3, books=sourcebooks.RuleBooks.ALL) == (4, 4)
     alone = _member("trad_hunters")
     alone.virtues_flaws.append(VirtueFlawInstance("vf_foe_art", foe))
-    assert not cv.free_benefit(alone, books=None).free_indices
+    assert not cv.free_benefit(alone, books=sourcebooks.RuleBooks.ALL).free_indices
 
 
 def test_a_hermetic_fectors_foe_art_is_free_beside_the_house_package():
@@ -254,7 +260,9 @@ def test_a_hermetic_fectors_foe_art_is_free_beside_the_house_package():
     )
     magus.hermetic.house = "house_ex_miscellanea"
     magus.virtues_flaws.append(VirtueFlawInstance("vf_foe_art", {"foe": "vampire"}))
-    assert cv.free_benefit(magus, books=None).free_indices == frozenset({0, 1, 2, 3})
+    assert cv.free_benefit(
+        magus, books=sourcebooks.RuleBooks.ALL
+    ).free_indices == frozenset({0, 1, 2, 3})
 
 
 def test_joining_house_criamon_adds_only_the_enigma():
@@ -296,14 +304,14 @@ def test_a_magus_of_ex_miscellanea_chooses_his_houses_tradition():
 
 def test_the_ex_miscellanea_package_is_the_traditions_virtues():
     magus = _ex_misc()
-    assert cv.house_benefit(magus, books=None).missing == (
+    assert cv.house_benefit(magus, books=sourcebooks.RuleBooks.ALL).missing == (
         "Affinity with Art (a free Minor Hermetic Virtue, from the Tempestaria)",
         "Whistle Up The Wind (a free Major non-Hermetic Virtue, from the Tempestaria)",
         "Necessary Condition (the compulsory Major Hermetic Flaw, from the Tempestaria)",
     )
     # Another Major Supernatural Virtue isn't the tradition's free one.
     magus.virtues_flaws.append(VirtueFlawInstance("vf_entrancement"))
-    assert cv.house_benefit(magus, books=None).virtue_points == 0
+    assert cv.house_benefit(magus, books=sourcebooks.RuleBooks.ALL).virtue_points == 0
     wf.add_tradition_virtues(magus).apply()
-    benefit = cv.house_benefit(magus, books=None)
+    benefit = cv.house_benefit(magus, books=sourcebooks.RuleBooks.ALL)
     assert (benefit.virtue_points, benefit.flaw_points, benefit.missing) == (4, 3, ())

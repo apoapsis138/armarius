@@ -141,7 +141,7 @@ def test_an_entry_credited_to_de_first_has_a_de_page_and_is_offered_with_de_alon
         )
         assert (entry.de_page is not None) == credited, entry
         if entry.de_page is not None:
-            assert sourcebooks.content_offered_in(BOOKS, entry.source), entry
+            assert BOOKS.offers(entry.source), entry
 
 
 #: The pages of DE each catalog's credited entries are printed on.

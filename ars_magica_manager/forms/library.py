@@ -335,15 +335,9 @@ def _book_kind_fields(
         hidden |= {"opus", "commentary_on"}
     if not forms:
         hidden.add("physical_form")
-    if not (
-        sourcebooks.rules_apply_in(books, book_kinds.EPITOME_BOOK)
-        or attr(book, "device_id", None)
-    ):
+    if not (books.apply_to(book_kinds.EPITOME_BOOK) or attr(book, "device_id", None)):
         hidden.add("epitome")
-    if not (
-        sourcebooks.rules_apply_in(books, book_kinds.GLOSS.book)
-        or attr(book, "glossed", False)
-    ):
+    if not (books.apply_to(book_kinds.GLOSS.book) or attr(book, "glossed", False)):
         hidden.add("glossed")
     fields = [
         DialogField(
@@ -713,12 +707,12 @@ def _book_ownership_fields(
     if not collections:
         hidden |= {"collection", "florilegium_bonus"}
     if not (
-        sourcebooks.rules_apply_in(books, book_kinds.PALIMPSEST_BOOK)
+        books.apply_to(book_kinds.PALIMPSEST_BOOK)
         or (codex is not None and codex.palimpsest)
     ):
         hidden.add("palimpsest")
     if not (
-        sourcebooks.rules_apply_in(books, book_kinds.ENCYCLOPEDIA_BOOK)
+        books.apply_to(book_kinds.ENCYCLOPEDIA_BOOK)
         or (codex is not None and codex.encyclopedia)
     ):
         hidden.add("encyclopedia")

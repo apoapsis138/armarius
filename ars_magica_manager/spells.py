@@ -309,7 +309,7 @@ def out_of_play(saga: Saga, spell: Spell) -> str:
 
 
 def why_not_pickable(
-    saga: Saga, spell: Spell, origin: str, books: sourcebooks.ContentBooks | None
+    saga: Saga, spell: Spell, origin: str, books: sourcebooks.ContentBooks
 ) -> str:
     """Why a spell picker leaves out a spell pickable_spells gives with
     `origin`, `books` in play, or "" if it offers it: a catalog spell's
@@ -318,9 +318,7 @@ def why_not_pickable(
     is always in play."""
     if origin == SAGA:
         return out_of_play(saga, spell)
-    if origin == spell.source and not sourcebooks.content_offered_in(
-        books, spell.source
-    ):
+    if origin == spell.source and not books.offers(spell.source):
         return cf.OUT_OF_PLAY
     return ""
 

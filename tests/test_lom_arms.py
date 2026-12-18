@@ -8,7 +8,7 @@ import random
 
 import pytest
 
-from ars_magica_manager import catalog
+from ars_magica_manager import catalog, sourcebooks
 from ars_magica_manager import possessions as pos
 from ars_magica_manager.forms.possession import possession_fields
 from ars_magica_manager.models import (
@@ -113,7 +113,7 @@ def test_the_crossbow_ability_comes_with_lords_of_men():
     )
 
 
-def _weapon_choices(books: set[str] | None) -> list[str]:
+def _weapon_choices(books: sourcebooks.ContentBooks) -> list[str]:
     [book] = [
         f for f in possession_fields("weapon", None, books=books) if f.key == "gear_id"
     ]
@@ -121,12 +121,14 @@ def _weapon_choices(books: set[str] | None) -> list[str]:
 
 
 def test_lords_of_mens_weapons_are_offered_only_with_a_book_that_prints_them():
-    assert "weapon_halberd" in _weapon_choices({"DE", "LoM"})
-    assert "weapon_halberd" not in _weapon_choices({"DE"})
+    assert "weapon_halberd" in _weapon_choices(sourcebooks.ContentBooks.of("LoM"))
+    assert "weapon_halberd" not in _weapon_choices(sourcebooks.ContentBooks.of())
     # A row Lords of Men reprints from Ancient Magic comes with either book.
-    assert "weapon_composite_bow" in _weapon_choices({"DE", "AM"})
-    assert "weapon_composite_bow" not in _weapon_choices({"DE", "GotF"})
-    assert "weapon_trident" in _weapon_choices({"DE", "GotF"})
+    assert "weapon_composite_bow" in _weapon_choices(sourcebooks.ContentBooks.of("AM"))
+    assert "weapon_composite_bow" not in _weapon_choices(
+        sourcebooks.ContentBooks.of("GotF")
+    )
+    assert "weapon_trident" in _weapon_choices(sourcebooks.ContentBooks.of("GotF"))
 
 
 def test_the_pieces_are_lords_of_mens_expanded_armor_table():
@@ -163,24 +165,28 @@ def test_a_piece_has_a_known_slot_and_cost():
 # The armour form
 
 
-def _armor_fields(books: set[str] | None, entry: pos.PossessionEntry | None = None):
+def _armor_fields(
+    books: sourcebooks.ContentBooks, entry: pos.PossessionEntry | None = None
+):
     return {f.key: f for f in possession_fields("armor", entry, books=books)}
 
 
 def test_the_pieces_and_where_they_are_worn_come_with_lords_of_men():
-    fields = _armor_fields({"DE", "LoM"})
+    fields = _armor_fields(sourcebooks.ContentBooks.of("LoM"))
     materials = [value for _, value in fields["gear_id"].options]
     assert "armor_chain_mail" in materials and "armor_piece_helm" in materials
     assert [value for _, value in fields["armor_slot"].options] == [
         "",
         *ARMOR_SLOTS,
     ]
-    plain = _armor_fields({"DE"})
+    plain = _armor_fields(sourcebooks.ContentBooks.of())
     assert "armor_slot" not in plain
     assert "armor_piece_helm" not in [value for _, value in plain["gear_id"].options]
     # A piece already worn keeps its entry and slot with the book set aside.
     helm = _piece("armor_piece_helm")
-    kept = _armor_fields({"DE"}, pos.PossessionEntry("armor", helm))
+    kept = _armor_fields(
+        sourcebooks.ContentBooks.of(), pos.PossessionEntry("armor", helm)
+    )
     assert kept["armor_slot"].value == "Helmet"
     assert "armor_piece_helm" in [value for _, value in kept["gear_id"].options]
 

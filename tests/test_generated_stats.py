@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from ars_magica_manager import book_packs, catalog
+from ars_magica_manager import book_packs, catalog, sourcebooks
 from ars_magica_manager.book_packs import generated
 from ars_magica_manager.book_packs.rhine.stats_sketched import PROFILES
 from ars_magica_manager.models import Character, Saga
@@ -56,7 +56,7 @@ def test_a_generated_magus_balances_their_virtues_and_flaws(saga):
     for magus in _generated(saga):
         found = creation_virtues.tally(magus)
         allowed, _ = creation_virtues.virtue_allowance(
-            magus, found.flaw_points, books=None
+            magus, found.flaw_points, books=sourcebooks.RuleBooks.ALL
         )
         assert found.virtue_points == allowed, magus.name
         assert found.flaw_points <= creation_virtues.MAX_FLAW_POINTS, magus.name

@@ -9,6 +9,7 @@ import random
 
 from chronicle_support import Faces
 
+from ars_magica_manager import sourcebooks
 from ars_magica_manager.forms import acclaim as forms
 from ars_magica_manager.models import (
     Ability,
@@ -316,7 +317,9 @@ def test_jerbitons_free_virtue_prefers_a_suited_one():
         VirtueFlawInstance("vf_affinity_with_art", {"art": "ignem"}),
         VirtueFlawInstance("vf_gossip"),
     ]
-    assert cv.house_benefit(character, books=None).free_indices == frozenset({1})
+    assert cv.house_benefit(
+        character, books=sourcebooks.RuleBooks.ALL
+    ).free_indices == frozenset({1})
 
 
 # -- tournaments --
