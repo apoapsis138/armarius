@@ -279,7 +279,7 @@ def test_lab_texts_copy_flawlessly_only_with_enough_finesse():
     assert "botched page" in result.notes[0]
     saga.rule_options[options.HAZARDOUS_LAB_TEXTS] = True
     assert "risk +1" in work(saga, magus, plan, None).notes[0]  # 2 in 10 spoiled
-    saga.rule_options[options.NO_MAGICAL_LAB_TEXTS] = True
+    saga.rule_options = options.picked(saga.rule_options, options.NO_MAGICAL_LAB_TEXTS)
     assert "written by hand" in problems(saga, magus, plan)[0]
     few = _plan(saga, book_id="lt", book_level=4)  # 120 levels: 11 needed
     saga.rule_options.clear()

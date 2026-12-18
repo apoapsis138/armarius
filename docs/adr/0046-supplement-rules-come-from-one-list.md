@@ -13,10 +13,10 @@ So supplement rules come from one list, `rules/options.py`:
 - **In play means all on.** A book in play offers its rules, and those that only add or extend are on. Until saves are migrated, each keeps the default it had.
 - **Replacements wait.** A rule that replaces the Definitive Edition's is used only once the troupe picks it, and picking it turns off any other replacement on the same subject.
 - **A book's rules switch as one system.** Entries sharing a `system` are one switch, saved under the system's key, so Art & Academe's injuries and disease are on or off together.
-- **The newer book until picked.** Where two supplements clash and the Definitive Edition is silent, the newer book's rule applies until the troupe picks one. `sourcebooks.PUBLISHED` holds each book's year and order for this; no listed subject has such a clash yet, so `rule_for` doesn't read it.
+- **Neither until settled.** Where two replacements on one subject are both on (two books, or a save from before they shared a subject), neither applies until the troupe turns one off. Both keep their saved choice, so turning one off settles it. This supersedes the earlier "newer book until picked"; `sourcebooks.PUBLISHED` isn't read for it.
 - **A Virtue keeps its rule.** A rule a character's Virtue needs stays on for that character even with its book out of play, once the troupe has picked it.
 
-A rules module asks `options.rule_for(saga, subject)`, which returns the rule that settles the subject or `None` for the Definitive Edition's, and raises `KeyError` for a subject that isn't listed. The recipe guard (ADR 0045) lists the rules modules that still ask a book themselves; the list may only shrink.
+A rules module asks `options.rule_for(saga, subject)`, which returns the replacement that settles the subject or `None` for the Definitive Edition's, and raises `KeyError` for a subject that isn't listed. A rule that adds to or extends a subject applies beside whatever settles it, so a module asks `options.is_on(saga, key)` for it. The recipe guard (ADR 0045) lists the rules modules that still ask a book themselves; the list may only shrink.
 
 ## Consequences
 
