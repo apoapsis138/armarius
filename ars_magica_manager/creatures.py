@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from . import record_links, storage, viewing
+from . import book_content, record_links, storage, viewing
 from .models import BodyVis, Creature, CreaturePower, Saga
 from .rules import derived, realms, roll_engine, scores
 from .rules.breakdown import Breakdown, Line
@@ -35,8 +35,16 @@ def add(saga: Saga, name: str) -> Creature:
 
 def listed(saga: Saga) -> list[Creature]:
     """The Bestiary in order, by name: the creatures whoever is looking
-    may read (viewing.shown)."""
-    return sorted(viewing.shown(saga.creatures), key=lambda c: c.name.casefold())
+    may read (viewing.shown), less those of a book with its Bestiary
+    switched off (book_content)."""
+    return sorted(
+        (
+            c
+            for c in viewing.shown(saga.creatures)
+            if book_content.creature_offered(saga, c.source)
+        ),
+        key=lambda c: c.name.casefold(),
+    )
 
 
 def vis_text(vis: BodyVis) -> str:

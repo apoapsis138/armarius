@@ -238,9 +238,15 @@ _Avoid_: Supplement (when the core book is meant too), source
 **Books in play**:
 The sourcebooks a saga uses; only their entries, rules and activities are
 offered, and the core book is always among them. Each other book is In
-play, Content only or Out of play; a book a pack brought into the saga
-stays In play while the pack is there.
+play, Content only or Out of play (shown as Disabled); a book a pack
+brought into the saga stays In play while the pack is there.
 _Avoid_: Enabled books, active books
+
+**Book's sheet**:
+A book's own page under Saga Content: its state, its rules grouped by
+family, and its content lists, each of which the saga can switch off for
+that book alone.
+_Avoid_: Book page, book details
 
 **Content only**:
 A book in play for its listed entries alone (Virtues, Flaws, Boons,

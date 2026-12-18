@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 
 from .. import (
     artwork,
+    book_content,
     page_summary,
     seat,
     section_verbs,
@@ -70,6 +71,7 @@ from .style.pieces import heading as heading_font
 from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
 from .widgets import (
+    READ_ONLY_SWITCH,
     ROW_HEIGHT,
     STATUS,
     ClickableCard,
@@ -121,8 +123,29 @@ SPELL_COLUMNS = ["Spell", "Arts", "Level", "Range/Duration/Target", "Ritual", "S
 SORT = Qt.ItemDataRole.UserRole + 2
 
 
+# The Saga Content chapter each content list is kept in; the bestiary has none.
+_CONTENT_CHAPTERS: dict[str, str | None] = {
+    "virtues_flaws": "Catalogs",
+    "boons_hooks": "Catalogs",
+    "abilities": "Catalogs",
+    "spells": "Spells",
+    "lab_virtues_flaws": "Catalogs",
+    "shapes_materials": "Catalogs",
+    "goods": "Goods",
+    book_content.BESTIARY: None,
+    scs.TRADITIONS: "Traditions",
+}
+assert _CONTENT_CHAPTERS.keys() == {*book_content.LISTS, scs.TRADITIONS}
+
+
 def _none(words: str, p: Palette) -> QLabel:
     return text(words, p["dim"], serif(VALUE, italic=True))
+
+
+def _fade(widget: QWidget) -> None:
+    faded = QGraphicsOpacityEffect(widget)
+    faded.setOpacity(0.45)
+    widget.setGraphicsEffect(faded)
 
 
 class SagaContentPage(QWidget):
@@ -134,29 +157,52 @@ class SagaContentPage(QWidget):
     reopen = ""
 
     def __init__(
-        self, saga: Saga, p: Palette, run: Run = lambda _command: None
+        self,
+        saga: Saga,
+        p: Palette,
+        run: Run = lambda _command: None,
+        *,
+        book: str | None = None,
+        open_book: Callable[[str], None] = lambda _book: None,
+        back: Callable[[str], None] = lambda _chapter: None,
     ) -> None:
         super().__init__()
         self.saga, self.p = saga, p
         self.run = run
+        self.book, self.open_book, self.back = book, open_book, back
         outer = QVBoxLayout(self)
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)
-        header = self.header = page_header(
-            "Saga Content",
-            f"What {saga.name}'s pickers offer: books, catalogs, House Rules"
-            " and spells",
-            p,
-            "library",
-        )
+        if book is None:
+            header = page_header(
+                "Saga Content",
+                f"What {saga.name}'s pickers offer: books, catalogs, House Rules"
+                " and spells",
+                p,
+                "library",
+            )
+            facts = scs.header_facts(saga)
+            summary = page_summary.saga_content(saga)
+        else:
+            self.sheet = scs.book_sheet(saga, book)
+            card = self.sheet.card
+            header = page_header(
+                card.title,
+                f"{book} · The saga's own source" if card.own else scs.sheet_line(book),
+                p,
+                "library",
+            )
+            facts = scs.sheet_facts(self.sheet)
+            summary = page_summary.book_sheet(saga, book, card.title)
+        self.header = header
         top = QHBoxLayout()
         top.addWidget(header, 1)
-        top.addWidget(fact_grid(scs.header_facts(saga), p, 2))
+        top.addWidget(fact_grid(facts, p, 2))
         outer.addLayout(top)
-        self.codex = Codex(p, page_summary.saga_content(saga))
+        self.codex = Codex(p, summary)
         self.inspector = self.codex.inspector
-        builders = {
-            BOOKS_CHAPTER: self._books,
+        builders: dict[str, Callable[[], QWidget]] = {
+            BOOKS_CHAPTER: self._books if book is None else self._sheet,
             "Traditions": self._traditions,
             "Catalogs": self._catalogs,
             "Goods": self._goods,
@@ -172,10 +218,22 @@ class SagaContentPage(QWidget):
             viewing.reads(part=CONTENT_HANDOUTS_TAB) and not virtual_tabletop.on()
         )
         shown = CHAPTERS + ((HANDOUTS_CHAPTER,) if handouts_here else ())
-        # Each chapter is built when first on show (Codex.add).
         for name, concept in shown:
-            self.codex.add(name, concept, builders[name])
+            build = builders[name] if book is None or name == BOOKS_CHAPTER else QWidget
+            self.codex.add(name, concept, build)
+        if book is not None:
+            self.codex.rail.currentRowChanged.connect(self._leave_sheet)
         outer.addWidget(self.codex, 1)
+
+    def _leave_sheet(self, row: int) -> None:
+        item = self.codex.rail.item(row)
+        if item is None or item.text() == BOOKS_CHAPTER:
+            return
+        rail = self.codex.rail
+        rail.blockSignals(True)
+        rail.setCurrentRow(0)
+        rail.blockSignals(False)
+        self.back(item.text())
 
     def chapters(self) -> list[str]:
         return self.codex.chapters()
@@ -196,6 +254,7 @@ class SagaContentPage(QWidget):
         column = QVBoxLayout(groups)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(S)
+        sheets = scs.book_sheets(saga, cards)
         heading = ""
         for group in scs.book_groups(saga, cards):
             if group.heading != heading:
@@ -217,7 +276,15 @@ class SagaContentPage(QWidget):
                 for widget in switch:
                     line.addWidget(widget)
                 column.addWidget(row)
-            column.addWidget(card_grid([self._book_card(b) for b in group.cards], 3))
+            column.addWidget(
+                card_grid(
+                    [
+                        self._book_card(b, scs.options_line(sheets[b.book]))
+                        for b in group.cards
+                    ],
+                    3,
+                )
+            )
         every = QWidget()
         line = QHBoxLayout(every)
         line.setContentsMargins(0, 0, 0, 0)
@@ -267,7 +334,7 @@ class SagaContentPage(QWidget):
     ) -> list[QWidget]:
         p = self.p
         word = text(
-            state,
+            scs.state_word(state),
             p[BOOK_TONES.get(state, "label")],
             serif(HINT, italic=True),
         )
@@ -278,6 +345,8 @@ class SagaContentPage(QWidget):
             p,
             None if seat.read_only() else lambda chosen: self.run(pick(chosen)),
         )
+        if switch.read_only:
+            switch.setToolTip(READ_ONLY_SWITCH.format(scs.state_word(state)))
         return [word, switch]
 
     def _group_switch(self, cards: Sequence[scs.BookCard]) -> list[QWidget]:
@@ -292,7 +361,7 @@ class SagaContentPage(QWidget):
             lambda chosen: scf.set_books_state(self.saga, books, chosen),
         )
 
-    def _book_card(self, book: scs.BookCard) -> ClickableCard:
+    def _book_card(self, book: scs.BookCard, options: str) -> ClickableCard:
         p, saga = self.p, self.saga
         tone = p["mark"] if book.state == scs.ALWAYS else p[BOOK_TONES[book.state]]
         card = ClickableCard(p, pad=12, edge=tone)
@@ -330,16 +399,197 @@ class SagaContentPage(QWidget):
                 scs.NOTHING_COUNTED, p["dim"], serif(HINT, italic=True), wrap=True
             )
         )
+        if options:
+            card.column.addWidget(
+                text(options, p["label"], serif(HINT, italic=True), wrap=True)
+            )
         card.column.addStretch(1)
-        card.clicked = lambda: self.inspect(
-            book.title, book.book, scs.book_text(saga, book.book)
-        )
+        card.clicked = lambda: self.open_book(book.book)
         if book.state == scs.OUT_OF_PLAY:
             # Faded in place of the lift's shadow: a card has one effect.
-            faded = QGraphicsOpacityEffect(card)
-            faded.setOpacity(0.45)
-            card.setGraphicsEffect(faded)
+            _fade(card)
         return card
+
+    def _sheet(self) -> QWidget:
+        p, sheet = self.p, self.sheet
+        card = sheet.card
+        state = QWidget()
+        line = QHBoxLayout(state)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.setSpacing(XS)
+        line.addStretch(1)
+        if card.state == scs.ALWAYS or card.pack:
+            tone = p["mark"] if card.state == scs.ALWAYS else p[BOOK_TONES[card.state]]
+            chip = pill(STATUS, card.state, tone, p)
+            chip.setToolTip(
+                "The core book is always in play."
+                if card.state == scs.ALWAYS
+                else f"In play while {card.pack} is in the saga."
+            )
+            line.addWidget(chip)
+        else:
+            for widget in self._state_switch(
+                card.state,
+                SOURCE_STOPS if card.own else BOOK_STOPS,
+                lambda chosen: scf.set_book_state(self.saga, card.book, chosen),
+            ):
+                line.addWidget(widget)
+        rules_on = card.state in (scs.ALWAYS, scs.IN_PLAY)
+        content_on = card.state != scs.OUT_OF_PLAY
+        systems = [c for g in sheet.rules for c in g.cards]
+        on = sum(c.on for c in systems)
+        return scrolling_page(
+            p,
+            state,
+            section(
+                f"Rules ({on} of {len(systems)} systems on)",
+                p,
+                self._rule_groups(rules_on),
+            ),
+            section(
+                f"Content ({len(sheet.content)} lists)",
+                p,
+                self._content_groups(content_on),
+            ),
+        )
+
+    def _heading_row(self, words: str, switch: list[QWidget]) -> QWidget:
+        p = self.p
+        row = QWidget()
+        line = QHBoxLayout(row)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.setSpacing(XS)
+        line.addWidget(text(words, p["heading"], heading_font(HEADING, p, caps=True)))
+        line.addStretch(1)
+        for widget in switch:
+            line.addWidget(widget)
+        return row
+
+    def _on_off_switch(
+        self, state: str, pick: Callable[[], Act] | None, enabled: bool
+    ) -> list[QWidget]:
+        p = self.p
+        word = text(state, p["label"], serif(HINT, italic=True))
+        tones = {scs.ON: "text-success", scs.OFF: "dim"}
+        switch = StateSwitch(
+            (scs.OFF, scs.ON),
+            state,
+            tones,
+            p,
+            None
+            if pick is None or seat.read_only()
+            else lambda _chosen: self.run(pick()),
+        )
+        switch.setEnabled(enabled)
+        return [word, switch]
+
+    def _rule_groups(self, enabled: bool) -> QWidget:
+        p, sheet = self.p, self.sheet
+        body = QWidget()
+        column = QVBoxLayout(body)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(S)
+        if not sheet.rules:
+            column.addWidget(_none(scs.RULES_NOT_SORTED, p))
+            return body
+        for group in sheet.rules:
+            column.addWidget(
+                self._heading_row(
+                    group.family,
+                    self._on_off_switch(sheet.family_state(group), None, enabled),
+                )
+            )
+            cards = card_grid([self._rule_card(group, c) for c in group.cards], 2)
+            if not enabled:
+                _fade(cards)
+            column.addWidget(cards)
+        return body
+
+    def _rule_card(self, group: scs.RuleGroup, rule: scs.RuleCard) -> ClickableCard:
+        p = self.p
+        tone = p["text-success"] if rule.on else p["dim"]
+        card = ClickableCard(p, pad=12, edge=tone)
+        top = QHBoxLayout()
+        top.addWidget(
+            text(rule.label, p["foreground"], serif(VALUE, bold=True), wrap=True), 1
+        )
+        top.addWidget(pill(STATUS, scs.ON if rule.on else scs.OFF, tone, p))
+        card.column.addLayout(top)
+        card.column.addWidget(text(rule.brief, p["label"], serif(HINT), wrap=True))
+        card.column.addStretch(1)
+        card.column.addWidget(
+            text(rule.pages_text, p["label"], serif(HINT, italic=True))
+        )
+        card.clicked = lambda: self.inspect(
+            rule.label,
+            f"{self.sheet.card.book} · {group.family}",
+            scs.rule_card_text(rule),
+        )
+        return card
+
+    def _content_groups(self, enabled: bool) -> QWidget:
+        p, sheet, saga = self.p, self.sheet, self.saga
+        body = QWidget()
+        column = QVBoxLayout(body)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(S)
+        if not sheet.content:
+            column.addWidget(_none(scs.NOTHING_COUNTED, p))
+            return body
+        for heading in book_content.HEADINGS:
+            cards = [c for c in sheet.content if c.heading == heading]
+            if not cards:
+                continue
+            column.addWidget(
+                self._heading_row(
+                    heading,
+                    self._on_off_switch(
+                        sheet.heading_state(heading),
+                        lambda heading=heading: scf.set_heading(saga, sheet, heading),
+                        enabled,
+                    ),
+                )
+            )
+            grid = card_grid([self._content_card(c, enabled) for c in cards], 3)
+            if not enabled:
+                _fade(grid)
+            column.addWidget(grid)
+        return body
+
+    def _content_card(self, content: scs.ContentCard, enabled: bool) -> ClickableCard:
+        p, saga, book = self.p, self.saga, self.sheet.card.book
+        tone = p["text-success"] if content.on is not False else p["dim"]
+        card = ClickableCard(p, pad=12, edge=tone)
+        top = QHBoxLayout()
+        top.addWidget(
+            text(content.label, p["foreground"], serif(VALUE, bold=True), wrap=True), 1
+        )
+        switch = ToggleSwitch(
+            content.on is not False,
+            p,
+            None
+            if seat.read_only()
+            else lambda: self.run(scf.toggle_book_list(saga, book, content.key)),
+        )
+        switch.setEnabled(enabled)
+        top.addWidget(switch)
+        card.column.addLayout(top)
+        card.column.addStretch(1)
+        card.column.addWidget(text(content.count_text, p["label"], serif(HINT)))
+        chapter = _CONTENT_CHAPTERS[content.key]
+        card.clicked = lambda: self.codex.inspect(
+            content.label,
+            f"{book} · {content.heading}",
+            scs.content_text(saga, book, content.key),
+            None,
+            self._chapter_link(chapter) if chapter else None,
+        )
+        return card
+
+    def _chapter_link(self, chapter: str) -> QWidget:
+        return edit_button(
+            f"Open {chapter}", self.p, lambda: self.back(chapter), "library"
+        )
 
     def _traditions(self) -> QWidget:
         """Every tradition as a card under its book's heading: the
@@ -384,9 +634,7 @@ class SagaContentPage(QWidget):
             column.addLayout(head)
             cards = card_grid([self._tradition_card(group, r) for r in group.rows], 3)
             if not group.in_play:
-                faded = QGraphicsOpacityEffect(cards)
-                faded.setOpacity(0.45)
-                cards.setGraphicsEffect(faded)
+                _fade(cards)
             column.addWidget(cards)
         return scrolling_page(p, section(sc.traditions_title(saga), p, body))
 

@@ -537,6 +537,9 @@ class Saga:
     #: Single shared catalog entries the saga doesn't offer, by catalog
     #: (saga_catalogs keys) -- entry ids.
     hidden_entries: dict[str, list[str]] = field(default_factory=dict)
+    #: The content lists switched off on a book's sheet, by book
+    #: (book_content.LISTS keys): that book's entries in them aren't offered.
+    book_content_off: dict[str, list[str]] = field(default_factory=dict)
     #: The optional rules the troupe has turned on (rules.options keys);
     #: an option not listed is off, its default.
     rule_options: dict[str, bool] = field(default_factory=dict)

@@ -241,6 +241,10 @@ def saga_content(saga: Saga) -> Summary:
     )
 
 
+def book_sheet(saga: Saga, book: str, title: str) -> Summary:
+    return Summary(title, book, note=scs.book_text(saga, book))
+
+
 def worksheet(saga: Saga, record: Character | Covenant | Laboratory) -> Summary:
     """A Creation Worksheet: only what its header lacks (which gives its
     mode, how many steps are done and every check's tally): the step to

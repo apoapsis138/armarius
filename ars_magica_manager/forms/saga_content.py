@@ -13,10 +13,10 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
+from .. import book_content, record_links, sourcebooks, storyguides, traditions, viewing
 from .. import house_rules as hr
 from .. import own_abilities as oa
 from .. import players as pl
-from .. import record_links, sourcebooks, storyguides, traditions, viewing
 from .. import saga_content as sc
 from .. import spells as spl
 from ..arts import FORMS, TECHNIQUES
@@ -50,6 +50,7 @@ from ..remote.audit import AuditLog, audit_path
 from ..remote.devices import DeviceBook, devices_path
 from ..remote.passcodes import RemotePasscodes, passcodes_path
 from ..rules import spell_levels
+from ..sheets import saga_content as scs
 from . import ability as ability_forms
 from . import covenant as covenant_forms
 from . import device as device_forms
@@ -982,6 +983,31 @@ def toggle_tradition_book(saga: Saga, book: str) -> Act:
         traditions.set_book_on(saga, book, not every)
 
     return Act(apply)
+
+
+def _set_lists(saga: Saga, book: str, keys: Iterable[str], on: bool) -> None:
+    keys = list(keys)
+    if scs.TRADITIONS in keys:
+        traditions.set_book_on(saga, book, on)
+    book_content.set_on(saga, book, [k for k in keys if k != scs.TRADITIONS], on)
+
+
+def toggle_book_list(saga: Saga, book: str, key: str) -> Act:
+    """Switch one of `book`'s content lists (or its traditions, all of
+    them) off, or on when it is off or only some are offered."""
+    if key == scs.TRADITIONS:
+        card = scs.book_sheet(saga, book).content_card(key)
+        on = card is None or card.on is not True
+    else:
+        on = not book_content.is_on(saga, book, key)
+    return Act(lambda: _set_lists(saga, book, [key], on))
+
+
+def set_heading(saga: Saga, sheet: scs.BookSheet, heading: str) -> Act:
+    """Switch every list under `heading` on, or off when all are on."""
+    on = sheet.heading_state(heading) != scs.ON
+    keys = [c.key for c in sheet.content if c.heading == heading]
+    return Act(lambda: _set_lists(saga, sheet.card.book, keys, on))
 
 
 # ---------------------------------------------------------------- catalogs
