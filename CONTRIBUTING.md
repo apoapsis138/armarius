@@ -192,7 +192,9 @@ titles or descriptions, not in changelog fragments (they're for the user),
 code comments or docstrings. `tests/test_source_hygiene.py` fails on a new
 STORY-n or FEAT-nn in code, a workflow or a fragment, and on an invisible
 character (a NUL, a zero-width space, a byte-order mark, a bidirectional
-control) in any tracked text file.
+control) in any tracked text file. It also fails on a tracker id (one of its
+`CLAIM_PREFIXES` and a number) in any tracked text file: a rule cites the
+book and printed page instead.
 
 **No generative-AI art.** Every image, icon, symbol, texture or font the
 app ships or draws is either drawn in code or taken from a source under a
