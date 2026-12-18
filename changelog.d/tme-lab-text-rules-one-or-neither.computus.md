@@ -1,0 +1,1 @@
+**Transforming Mythic Europe's two Lab Text rules are one or neither.** The book offers No magical copying of Lab Texts (p. 104) as an alternative to Hazardous Laboratory Texts (p. 103), so ticking one in Saga Settings now turns the other off.
