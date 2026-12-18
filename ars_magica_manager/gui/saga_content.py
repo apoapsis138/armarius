@@ -452,9 +452,15 @@ class SagaContentPage(QWidget):
         content_on = card.state != scs.OUT_OF_PLAY
         systems = [c for g in sheet.rules for c in g.cards]
         on = sum(c.on for c in systems)
+        why = (
+            [text(sheet.why, p["label"], serif(VALUE, italic=True), wrap=True)]
+            if sheet.why
+            else []
+        )
         return scrolling_page(
             p,
             state,
+            *why,
             section(
                 f"Rules ({on} of {len(systems)} systems on)",
                 p,

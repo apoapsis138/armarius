@@ -175,6 +175,15 @@ def test_a_book_disabled_and_back_keeps_its_lists_off() -> None:
     assert spells is not None and spells.state == scs.OFF
 
 
+def test_the_sheet_says_why_its_groups_are_greyed() -> None:
+    saga = _saga()
+    assert _sheet(saga, "Covenants").why == ""
+    sc.set_book_states(saga, {"Covenants": sc.CONTENT_ONLY})
+    assert _sheet(saga, "Covenants").why == scs.WHY_CONTENT_ONLY
+    sc.set_book_states(saga, {"Covenants": sc.OUT_OF_PLAY})
+    assert _sheet(saga, "Covenants").why == scs.WHY_DISABLED
+
+
 def test_a_heading_switch_sets_every_list_to_the_stop_picked() -> None:
     saga = _saga()
     book_content.set_on(saga, "Covenants", ["spells"], False)

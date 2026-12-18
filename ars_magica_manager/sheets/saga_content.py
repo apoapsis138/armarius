@@ -332,6 +332,15 @@ RULES_NOT_SORTED = "Rules not sorted yet: they work as now while the book is In 
 TRADITIONS = "traditions"
 #: Beside a book's state on its sheet, when it can't be switched.
 ALWAYS_REASON = "The core book is always in play"
+#: Under a book's state on its sheet, saying why groups are greyed.
+WHY_CONTENT_ONLY = (
+    "Content only: Only content options are active. This book's special rules "
+    "and other options are disabled for this Saga and are not in use."
+)
+WHY_DISABLED = (
+    "Disabled: All content, rules, and other options in this book are disabled "
+    "for this Saga and are not in use."
+)
 
 
 def pack_reason(pack: str) -> str:
@@ -386,6 +395,13 @@ class BookSheet:
     card: BookCard
     rules: tuple[RuleGroup, ...]
     content: tuple[ContentCard, ...]
+
+    @property
+    def why(self) -> str:
+        """Why the sheet's groups are greyed, or "" when they aren't."""
+        return {CONTENT_ONLY: WHY_CONTENT_ONLY, OUT_OF_PLAY: WHY_DISABLED}.get(
+            self.card.state, ""
+        )
 
     def content_card(self, key: str) -> ContentCard | None:
         return next((c for c in self.content if c.key == key), None)
