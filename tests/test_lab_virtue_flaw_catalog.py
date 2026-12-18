@@ -47,9 +47,11 @@ def test_unknown_characteristic_is_rejected():
 
 def test_lab_catalog_has_every_entry_in_the_book():
     """Covenants, Chapter 9 lists 128 laboratory Virtues and Flaws;
-    Hermetic Projects adds six volcanic ones (pp. 19, 26-27)."""
+    Hermetic Projects adds six volcanic ones (pp. 19, 26-27). The
+    Definitive Edition prints 54 of Covenants' (pp. 293-296)."""
     entries = catalog.load_lab_virtue_flaw_catalog()
-    assert sum(e.source == "Covenants" for e in entries) == 128
+    assert sum(e.source in ("Covenants", "DE; Covenants") for e in entries) == 128
+    assert sum(e.source == "DE; Covenants" for e in entries) == 54
     assert len(entries) == 134
 
 

@@ -246,7 +246,8 @@ app works out from them:
 <!-- help: tab-lab-vf -->
 
 The laboratory's own Virtues and Flaws, from Covenants Chapter 9, side by
-side.
+side. The Definitive Edition prints 54 of them (pp. 293-296), so those are
+offered with no supplement in play; the rest need Covenants.
 
 **You type:** which Virtues and Flaws the laboratory has, chosen from the
 catalog.

@@ -146,8 +146,11 @@ class LabFeatureDef:
     name: str
     description: str
     specializations: tuple[str, ...]
-    #: The book(s) it's from (sourcebooks); every entry so far is Covenants'.
+    #: The book(s) it's from (sourcebooks).
     source: str = "Covenants"
+    #: The Definitive Edition's page, for an entry both it and a supplement
+    #: print (`source` then cites DE first).
+    de_page: int | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> LabFeatureDef:
@@ -163,6 +166,7 @@ class LabFeatureDef:
             data["description"],
             tuple(specializations),
             data.get("source", "Covenants"),
+            data.get("de_page"),
         )
 
 

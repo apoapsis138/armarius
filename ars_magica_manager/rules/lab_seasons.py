@@ -108,7 +108,9 @@ LONGEVITY_SOURCE = (
 
 TAMING = "hermetic_taming"
 TAMING_SOURCE = (
-    "Realms of Power: Magic, Chapter Five: Magic Animals, Taming Animals, p. 81"
+    "Ars Magica Definitive Edition, Chapter 10: Long-Term Events, A Hermetic "
+    "Tamer, pp. 384-385; Realms of Power: Magic, Chapter Five: Magic Animals, "
+    "Taming Animals, p. 81"
 )
 INVENT = "invent_spell"
 LAB_TEXT = "lab_text_spell"
@@ -1295,7 +1297,7 @@ def _taming(
     lab_: Laboratory,
     options: lab.LabOptions,
 ) -> tuple[list[str], LabWork | None]:
-    """Hermetic taming (Realms of Power: Magic): the creature housed in the
+    """Hermetic taming (DE pp. 384-385; RoP:M p. 81): the creature housed in the
     lab; Rego + its Form Lab Total (+ Animal Handling + Animal Ken) - its
     Might each season, until the points exceed its Might (DE p. 384)."""
     if not plan.title.strip():

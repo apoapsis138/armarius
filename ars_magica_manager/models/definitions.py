@@ -77,6 +77,9 @@ class VirtueFlawDef:
     max_count: int | None = None
     max_per_parameter: int | None = 1
     source: str = ""
+    #: The Definitive Edition's page, for an entry both it and a supplement
+    #: print (`source` then cites DE first).
+    de_page: int | None = None
     summary: str = ""
     audience: list[VirtueFlawAudience] = field(default_factory=list)
     #: What grants the entry by rule rather than purchase ("familiar_bond":
@@ -183,8 +186,11 @@ class LabVirtueFlawDef:
     choices: dict[str, list[str]] = field(default_factory=dict)
     parameters: list[LabVfParameter] = field(default_factory=list)
     description: str = ""
-    #: The book(s) it's from (sourcebooks); every entry so far is Covenants'.
+    #: The book(s) it's from (sourcebooks).
     source: str = "Covenants"
+    #: The Definitive Edition's page, for an entry both it and a supplement
+    #: print (`source` then cites DE first).
+    de_page: int | None = None
 
     def __post_init__(self) -> None:
         _validate_vf_tier_cost(self.id, self.tier, self.cost)
@@ -1049,6 +1055,9 @@ class TraditionDef:
     name: str
     #: The book(s) it's from (sourcebooks), as on the other catalogs.
     source: str = "HMRE"
+    #: The Definitive Edition's page, for an entry both it and a supplement
+    #: print (`source` then cites DE first).
+    de_page: int | None = None
     realm: TraditionRealm = "Magic"
     #: The realm its magic reads an aura as outside a Magic aura, when not
     #: `realm`: the landvaettir's Faerie (Land of Fire & Ice p. 33).
