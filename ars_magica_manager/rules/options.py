@@ -1,20 +1,26 @@
-"""Optional rules: saga settings that change how the Rules Engine works,
-each off until the troupe turns it on unless it says it starts on. The
-options come from the rules review's decisions (rules reference section 22); each later
-story adds the options its rules use.
+"""Optional rules: the list of rules a troupe can switch, each settling one
+subject (SUBJECTS) instead of, or beside, the Definitive Edition's rule.
 
-A supplement's own rules have no switch here: they apply when its book is
-in play (Saga.books_in_play, see sourcebooks). An option that comes from a
-supplement names its book: it is offered, and can be on, only while that
-book is in play.
+Code asks the list which rule settles a subject in a saga (rule_for): the
+entry the troupe picked whose book is in play, or None for the Definitive
+Edition's own rule. A system is what the troupe switches: one switch, saved
+under the system's key in Saga.rule_options, turns every entry of the
+system on (Art & Academe's medicine settles both disease and wound
+recovery). Picking a replacement turns the others on its subject off; a
+saga saved with two on reads the first in list order.
+
+An entry from a supplement is offered, and applies, only while its book is
+in play (Saga.books_in_play, see sourcebooks), or for a character holding a
+Virtue that needs it (needed_by).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal, get_args
 
 from .. import sourcebooks
-from ..models import Saga
+from ..models import Character, Saga
 
 #: Where the core book suggests house rules: the two options citing it are
 #: house rules it offers as examples, not rules of the game.
@@ -61,6 +67,100 @@ CONFIRM_SPELL_EFFECTS = "confirm_spell_effects"
 #: (longevity_vis), not only Creo, Corpus and Vim.
 LONGEVITY_SUBSTITUTE_VIS = "longevity_substitute_vis"
 
+#: Art & Academe's medicine (pp. 45-62): one switch, two subjects.
+ART_ACADEME_MEDICINE = "art_academe_medicine"
+ART_ACADEME_WOUND_RECOVERY = "art_academe_wound_recovery"
+
+#: How an entry stands to the Definitive Edition's rule on its subject.
+Kind = Literal["adds", "extends", "replaces"]
+KINDS: tuple[Kind, ...] = get_args(Kind)
+
+Family = Literal[
+    "Dice and shared rules",
+    "Body, aging and Warping",
+    "Creation and advancement",
+    "Casting, certamen and auras",
+    "Lab and enchanted items",
+    "Learning and books",
+    "Combat and war",
+    "Covenant and vis",
+    "Hedge traditions and Mysteries",
+    "Tribunal and law",
+    "Beings and realms",
+    "Faith and Church",
+    "Society, trade and land",
+    "Travel, places and projects",
+]
+FAMILIES: tuple[Family, ...] = get_args(Family)
+
+
+@dataclass(frozen=True)
+class Subject:
+    """What a rule settles, which code asks the list about."""
+
+    description: str
+    #: Where the Definitive Edition settles it ("" where it is silent).
+    de: str
+
+
+def _de(where: str) -> str:
+    return f"Ars Magica Definitive Edition, {where}"
+
+
+SUBJECTS: dict[str, Subject] = {
+    "stress_dice": Subject("Rolling a stress die", _de("Stress Die, p. 7")),
+    "spell_effects": Subject(
+        "When a spell's damage, wounds and Fatigue land", _de("Spell Damage, p. 394")
+    ),
+    "dominion_magic_resistance": Subject("Magic Resistance from a Dominion aura", ""),
+    "infernal_vis": Subject("Infernal vis in casting", _de("Vis Sources, p. 422")),
+    "starting_income": Subject(
+        "A new covenant's starting income", _de("Covenant Finances, Baseline, p. 189")
+    ),
+    "creation_rules": Subject(
+        "Whether a record breaking a creation rule may enter play",
+        _de("Detailed Character Creation Summary, p. 44"),
+    ),
+    "spell_parameters": Subject(
+        "The Ranges, Durations and Targets a new spell may take",
+        _de("Changing Ranges, Durations, and Targets, p. 302"),
+    ),
+    "longevity_vis": Subject(
+        "The vis a Longevity Ritual takes", _de("Longevity Rituals, p. 261")
+    ),
+    "book_quality": Subject("A book's Quality", _de("Books, p. 378")),
+    "research_aids": Subject(
+        "Realia and expert correspondence on one subject together", ""
+    ),
+    "non_lethal_damage": Subject("Non-lethal blows", _de("Non-Lethal Combat, p. 397")),
+    "wound_recovery": Subject(
+        "Recovering from wounds", _de("Recovering From Wounds, p. 405")
+    ),
+    "disease": Subject("Disease", _de("Diseases, p. 406")),
+    "dominion_auras": Subject(
+        "A Dominion aura's strength", _de("Divine Auras, p. 418")
+    ),
+    "magic_auras": Subject(
+        "A Magic aura's strength over the years", _de("Magical Auras, p. 413")
+    ),
+    "apprenticeship": Subject(
+        "A magus's experience from apprenticeship",
+        _de("Magus Apprenticeship, p. 49"),
+    ),
+    "cantations": Subject("Learning a spontaneous spell as a formulaic one", ""),
+    "magical_lab_text_copies": Subject(
+        "Whether Laboratory Texts can be copied by magic", ""
+    ),
+    "flawed_lab_text_copies": Subject(
+        "What a Laboratory Text copied by magic with errors is worth", ""
+    ),
+    "library_holdings": Subject(
+        "Studying a library's books on one subject", _de("Summae, p. 379")
+    ),
+    "combat_group_morale": Subject("A combat group's morale and discipline", ""),
+    "charters": Subject("A charter's strength and loopholes", ""),
+}
+
 
 #: The headings of Saga Settings' optional rules, in order.
 DICE = "Dice and Combat"
@@ -83,17 +183,34 @@ class RuleOption:
     effect: str
     #: The rule it changes, as cited in the rules reference.
     source: str
+    chapter: str
+    #: Its printed pages in that book ("45-62").
+    pages: str
+    family: Family
+    kind: Kind
+    subject: str
     #: The sourcebook it comes from ("" for the core book): offered, and
     #: on, only while the saga has that book in play.
     book: str = ""
     #: Whether it's on in a saga that hasn't chosen: a house rule of the
     #: app's own that most troupes want starts on.
     default: bool = False
+    system: str = ""
+    needed_by: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not self.system:
+            object.__setattr__(self, "system", self.key)
 
 
 OPTIONS: tuple[RuleOption, ...] = (
     RuleOption(
         key="simple_dice_only",
+        chapter="Chapter Sixteen: Sagas",
+        pages="524",
+        family="Dice and shared rules",
+        kind="replaces",
+        subject="stress_dice",
         label="Simple dice only",
         brief="Simple dice replace stress dice: no explosions, no botches.",
         group=DICE,
@@ -105,6 +222,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     ),
     RuleOption(
         key=CONFIRM_SPELL_EFFECTS,
+        chapter="Chapter Eleven: Obstacles",
+        pages="394",
+        family="Casting, certamen and auras",
+        kind="extends",
+        subject="spell_effects",
         label="The storyguide confirms spell effects",
         brief="A spell's damage, wounds and Fatigue wait for the storyguide.",
         group=DICE,
@@ -122,6 +244,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     ),
     RuleOption(
         key="dominion_magic_resistance",
+        chapter="Chapter Sixteen: Sagas",
+        pages="524",
+        family="Casting, certamen and auras",
+        kind="adds",
+        subject="dominion_magic_resistance",
         label="Dominion Magic Resistance",
         brief="The faithful resist magic in a Dominion aura.",
         group=REALMS,
@@ -133,6 +260,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     ),
     RuleOption(
         key="harsher_infernal_vis",
+        chapter="Chapter One: The Infernal Realm",
+        pages="18-19",
+        family="Casting, certamen and auras",
+        kind="replaces",
+        subject="infernal_vis",
         label="Harsher Infernal vis",
         brief="Infernal vis in casting adds more botch dice.",
         group=REALMS,
@@ -148,6 +280,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     ),
     RuleOption(
         key="income_per_magus",
+        chapter="Chapter Six: Covenants",
+        pages="189",
+        family="Covenant and vis",
+        kind="extends",
+        subject="starting_income",
         label="Starting income by number of magi",
         brief="A new covenant's income rises or falls with its number of magi.",
         group=COVENANTS,
@@ -163,6 +300,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     ),
     RuleOption(
         key="strict_creation",
+        chapter="Chapter Three: Characters",
+        pages="44",
+        family="Creation and advancement",
+        kind="extends",
+        subject="creation_rules",
         label="Enforce creation rules strictly",
         brief="A record that breaks a creation rule stays In Creation.",
         group=MAGI,
@@ -178,6 +320,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     ),
     RuleOption(
         key=ANY_SPELL_PARAMETER,
+        chapter="Chapter Nine: Spells",
+        pages="302",
+        family="Lab and enchanted items",
+        kind="replaces",
+        subject="spell_parameters",
         label="Any spell parameter",
         brief="Invent Spell can take any Range, Duration or Target.",
         group=MAGI,
@@ -193,6 +340,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     ),
     RuleOption(
         key=LONGEVITY_SUBSTITUTE_VIS,
+        chapter="Chapter Eight: The Laboratory",
+        pages="261",
+        family="Body, aging and Warping",
+        kind="extends",
+        subject="longevity_vis",
         label="Substitute vis for Longevity Rituals",
         brief="A Longevity Ritual can be paid with vis of any Art the troupe approves.",
         group=MAGI,
@@ -209,6 +361,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     ),
     RuleOption(
         key=EXTENDED_BOOK_QUALITY,
+        chapter="Chapter Seven: Library",
+        pages="87-90",
+        family="Learning and books",
+        kind="replaces",
+        subject="book_quality",
         label="Extended book Quality",
         brief="A book's Quality is built up from its makers and materials.",
         group=LIBRARY,
@@ -226,6 +383,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     ),
     RuleOption(
         key=RESEARCH_AIDS_STACK,
+        chapter="Chapter Seven: Library",
+        pages="90, 102",
+        family="Learning and books",
+        kind="replaces",
+        subject="research_aids",
         label="Research aids stack",
         brief="Realia and expert correspondence both add to research.",
         group=LIBRARY,
@@ -242,6 +404,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     ),
     RuleOption(
         key="bruises",
+        chapter="Chapter Nine: Optional Combat Rules",
+        pages="131-132",
+        family="Combat and war",
+        kind="replaces",
+        subject="non_lethal_damage",
         label="Bruises",
         brief="Non-lethal blows leave bruises instead of costing Fatigue.",
         group=DICE,
@@ -256,7 +423,12 @@ OPTIONS: tuple[RuleOption, ...] = (
         book="LoM",
     ),
     RuleOption(
-        key="art_academe_medicine",
+        key=ART_ACADEME_MEDICINE,
+        chapter="Chapter Three: Medicine",
+        pages="45-62",
+        family="Body, aging and Warping",
+        kind="replaces",
+        subject="disease",
         label="Art & Academe medicine",
         brief="A disease is its own record, with stages and its own treatment.",
         group=MAGI,
@@ -277,7 +449,32 @@ OPTIONS: tuple[RuleOption, ...] = (
         book="A&A",
     ),
     RuleOption(
+        key=ART_ACADEME_WOUND_RECOVERY,
+        chapter="Chapter Three: Medicine",
+        pages="45-62",
+        family="Body, aging and Warping",
+        kind="replaces",
+        subject="wound_recovery",
+        label="Art & Academe medicine: injuries",
+        brief="An injury heals with first aid and palliative care.",
+        group=MAGI,
+        effect=(
+            "An injury heals with first aid and palliative care (half a "
+            "chirurgeon's Chirurgy each, together at most the nurse's "
+            "Chirurgy) instead of the medic's whole Chirurgy, and a "
+            "chirurgeon can intervene when a wound worsens, at a lasting cost."
+        ),
+        source="Art & Academe, Chapter Three: Medicine, pp. 45-62",
+        book="A&A",
+        system=ART_ACADEME_MEDICINE,
+    ),
+    RuleOption(
         key="dominion_growth",
+        chapter="Chapter Two: Heaven and Earth",
+        pages="11-12",
+        family="Casting, certamen and auras",
+        kind="extends",
+        subject="dominion_auras",
         label="Dominion growth",
         brief="A church's aura grows with its years of worship.",
         group=REALMS,
@@ -294,6 +491,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     ),
     RuleOption(
         key="aura_change",
+        chapter="Chapter Two: Magic Auras",
+        pages="7-12",
+        family="Casting, certamen and auras",
+        kind="extends",
+        subject="magic_auras",
         label="Auras change",
         brief="Each winter a Magic aura may strengthen or weaken.",
         group=REALMS,
@@ -314,6 +516,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     # Young characters (Apprentices).
     RuleOption(
         key=STANDARD_APPRENTICESHIP,
+        chapter="Chapter Two: Creating Young Characters",
+        pages="14-16",
+        family="Creation and advancement",
+        kind="replaces",
+        subject="apprenticeship",
         label="Standard apprenticeship model",
         brief="A magus part way through apprenticeship has experience by the year.",
         group=MAGI,
@@ -334,6 +541,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     # An apprentice's cantations (Apprentices).
     RuleOption(
         key="cantations_in_play",
+        chapter="Chapter Four: Pueritia",
+        pages="46",
+        family="Creation and advancement",
+        kind="adds",
+        subject="cantations",
         label="Learning cantations in play",
         brief="A spontaneous spell cast often enough can be learned as formulaic.",
         group=MAGI,
@@ -352,6 +564,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     # Copying Lab Texts by magic (Transforming Mythic Europe).
     RuleOption(
         key=HAZARDOUS_LAB_TEXTS,
+        chapter="Chapter Four: Magic as Technology",
+        pages="103",
+        family="Learning and books",
+        kind="replaces",
+        subject="flawed_lab_text_copies",
         label="Hazardous Laboratory Texts",
         brief="A Lab Text badly copied by magic is risky rather than useless.",
         group=LIBRARY,
@@ -368,6 +585,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     ),
     RuleOption(
         key=NO_MAGICAL_LAB_TEXTS,
+        chapter="Chapter Four: Magic as Technology",
+        pages="104",
+        family="Learning and books",
+        kind="replaces",
+        subject="magical_lab_text_copies",
         label="No magical copying of Lab Texts",
         brief="Every Lab Text is copied by hand.",
         group=LIBRARY,
@@ -383,6 +605,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     ),
     RuleOption(
         key=LARGE_LIBRARY,
+        chapter="Chapter Four: Magic as Technology",
+        pages="105",
+        family="Learning and books",
+        kind="extends",
+        subject="library_holdings",
         label="Rules for a Large Library",
         brief="A library's holding of a subject is one Level and Quality.",
         group=LIBRARY,
@@ -398,6 +625,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     # Lords of Men's optional combat rules.
     RuleOption(
         key=MORALE_DISCIPLINE,
+        chapter="Chapter Nine: Optional Combat Rules",
+        pages="134-135",
+        family="Combat and war",
+        kind="adds",
+        subject="combat_group_morale",
         label="Morale and Discipline for combat groups",
         brief="Combat groups can break, until their leader rallies them.",
         group=DICE,
@@ -414,6 +646,11 @@ OPTIONS: tuple[RuleOption, ...] = (
     # Charter Strength (Transforming Mythic Europe).
     RuleOption(
         key=CHARTER_STRENGTH,
+        chapter="Chapter Two: The Fourth Estate",
+        pages="36",
+        family="Society, trade and land",
+        kind="adds",
+        subject="charters",
         label="Charter Strength",
         brief="A charter has two scores, and loopholes can be sought in it.",
         group=COVENANTS,
@@ -429,46 +666,89 @@ OPTIONS: tuple[RuleOption, ...] = (
 
 OPTIONS_BY_KEY: dict[str, RuleOption] = {option.key: option for option in OPTIONS}
 
+SWITCHES: tuple[RuleOption, ...] = tuple(o for o in OPTIONS if o.key == o.system)
+
 
 def offered(saga: Saga | None) -> list[RuleOption]:
-    """The options `saga` can turn on: those whose book is in play."""
+    """The switches `saga` can turn on: those whose book is in play."""
     books = sourcebooks.rule_books(saga)
-    return [o for o in OPTIONS if sourcebooks.rules_apply_in(books, o.book)]
+    return [o for o in SWITCHES if sourcebooks.rules_apply_in(books, o.book)]
 
 
-def is_on(saga: Saga | None, key: str) -> bool:
-    """Whether optional rule `key` applies to the saga: turned on (or on by
-    default and not turned off), and its book in play (never, for no saga;
-    a key the app doesn't know is an error). Taking the book out of play
-    keeps the choice for when it comes back."""
-    option = OPTIONS_BY_KEY.get(key)
-    if option is None:
-        raise KeyError(f"Unknown rule option {key!r}")
-    return (
-        saga is not None
-        and chosen(saga, key)
-        and sourcebooks.rules_apply(saga, option.book)
+def rule_for(
+    saga: Saga | None, subject: str, character: Character | None = None
+) -> RuleOption | None:
+    """The entry that settles `subject` in the saga, for `character` if
+    given: the first in list order the troupe picked whose book is in play
+    or whose rule a Virtue of the character's needs. None means the
+    Definitive Edition's own rule (always, for no saga); a subject the list
+    doesn't know is an error."""
+    if subject not in SUBJECTS:
+        raise KeyError(f"Unknown rule subject {subject!r}")
+    if saga is None:
+        return None
+    books = sourcebooks.rule_books(saga)
+    held = {vf.vf_id for vf in character.virtues_flaws} if character else set()
+    return next(
+        (
+            rule
+            for rule in OPTIONS
+            if rule.subject == subject
+            and chosen(saga, rule.key)
+            and (
+                sourcebooks.rules_apply_in(books, rule.book) or held & {*rule.needed_by}
+            )
+        ),
+        None,
     )
 
 
+def is_on(saga: Saga | None, key: str) -> bool:
+    """Whether optional rule `key` settles its subject in the saga (a key
+    the app doesn't know is an error). Taking the book out of play keeps
+    the choice for when it comes back."""
+    option = OPTIONS_BY_KEY.get(key)
+    if option is None:
+        raise KeyError(f"Unknown rule option {key!r}")
+    rule = rule_for(saga, option.subject)
+    return rule is not None and rule.key == key
+
+
 def chosen(saga: Saga, key: str) -> bool:
-    """The saga's choice for option `key`, its default if it hasn't made
-    one, whether or not its book is in play."""
-    return bool(saga.rule_options.get(key, OPTIONS_BY_KEY[key].default))
+    """The saga's choice for option `key`'s system, its default if it
+    hasn't made one, whether or not its book is in play."""
+    system = OPTIONS_BY_KEY[key].system
+    return bool(saga.rule_options.get(system, OPTIONS_BY_KEY[system].default))
+
+
+def picked(rule_options: dict[str, bool], key: str) -> dict[str, bool]:
+    """`rule_options` with switch `key` turned on, and, for a replacement,
+    every other system replacing a subject of its own turned off."""
+    system = OPTIONS_BY_KEY[key].system
+    mine = [o for o in OPTIONS if o.system == system]
+    subjects = {o.subject for o in mine if o.kind == "replaces"}
+    rivals = {
+        o.system
+        for o in OPTIONS
+        if o.system != system and o.kind == "replaces" and o.subject in subjects
+    }
+    return normalized({**rule_options, **dict.fromkeys(rivals, False), system: True})
 
 
 def summary(saga: Saga) -> str:
-    """The options a saga has on, for its summary: "none" or their
+    """The switches a saga has on, for its summary: "none" or their
     labels."""
-    on = [option.label for option in OPTIONS if is_on(saga, option.key)]
+    on = [option.label for option in SWITCHES if is_on(saga, option.key)]
     return ", ".join(on) if on else "none (the book's standard rules)"
 
 
 def normalized(rule_options: dict[str, bool]) -> dict[str, bool]:
-    """Only the options that still exist and differ from their default: a
+    """Only the switches that still exist and differ from their default: a
     save keeps just what the troupe changed, so a default can change."""
     return {
         key: bool(on)
         for key, on in rule_options.items()
-        if key in OPTIONS_BY_KEY and bool(on) != OPTIONS_BY_KEY[key].default
+        if key in OPTIONS_BY_KEY
+        and OPTIONS_BY_KEY[key].system == key
+        and bool(on) != OPTIONS_BY_KEY[key].default
     }

@@ -1,0 +1,59 @@
+import re
+from collections import defaultdict
+
+from ars_magica_manager import catalog, sourcebooks
+from ars_magica_manager.rules import options
+
+
+def test_every_entry_names_a_known_book_pages_family_kind_and_subject():
+    bad = [
+        o.key
+        for o in options.OPTIONS
+        if not (o.book == "" or o.book in sourcebooks.SOURCEBOOKS)
+        or not re.fullmatch(r"\d+(-\d+)?(, \d+(-\d+)?)*", o.pages)
+        or not o.chapter.startswith("Chapter ")
+        or o.family not in options.FAMILIES
+        or o.kind not in options.KINDS
+        or o.subject not in options.SUBJECTS
+    ]
+    assert bad == []
+
+
+def test_every_subject_is_settled_by_an_entry():
+    unused = set(options.SUBJECTS) - {o.subject for o in options.OPTIONS}
+    assert unused == set()
+
+
+def test_the_entries_of_a_system_share_a_book_and_have_one_switch():
+    books: defaultdict[str, set[str]] = defaultdict(set)
+    for o in options.OPTIONS:
+        books[o.system].add(o.book)
+    assert {s: b for s, b in books.items() if len(b) > 1} == {}
+    assert {o.key for o in options.SWITCHES} == set(books)
+
+
+def test_a_virtue_that_needs_a_rule_is_in_the_catalog():
+    known = catalog.load_virtue_flaw_catalog_by_id()
+    missing = {v for o in options.OPTIONS for v in o.needed_by} - set(known)
+    assert missing == set()
+
+
+def test_one_book_settles_a_subject_once_unless_it_replaces():
+    kinds: defaultdict[tuple[str, str], list[str]] = defaultdict(list)
+    for o in options.OPTIONS:
+        kinds[o.book, o.subject].append(o.kind)
+    clashing = {
+        where: k for where, k in kinds.items() if len(k) > 1 and "replaces" not in k
+    }
+    assert clashing == {}
+
+
+def test_every_book_has_its_year_and_books_of_a_year_an_order():
+    assert set(sourcebooks.PUBLISHED) | sourcebooks.UNDATED == set(
+        sourcebooks.SOURCEBOOKS
+    )
+    assert not set(sourcebooks.PUBLISHED) & sourcebooks.UNDATED
+    by_year: defaultdict[int, list[int]] = defaultdict(list)
+    for year, order in sourcebooks.PUBLISHED.values():
+        by_year[year].append(order)
+    assert {y: o for y, o in by_year.items() if len(o) != len(set(o))} == {}

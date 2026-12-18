@@ -108,7 +108,7 @@ BRINGS: tuple[tuple[str, str, Cited], ...] = (
     (
         "optional rule",
         "optional rules",
-        _named(lambda: (o.book for o in rule_options.OPTIONS)),
+        _named(lambda: (o.book for o in rule_options.SWITCHES)),
     ),
     (
         "season activity",
@@ -176,7 +176,7 @@ def _special_rules(book: str) -> list[str]:
             "Optional rules",
             [
                 o.label
-                for o in rule_options.OPTIONS
+                for o in rule_options.SWITCHES
                 if (o.book or sourcebooks.CORE) == book
             ],
         ),

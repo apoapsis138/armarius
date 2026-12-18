@@ -220,15 +220,19 @@ def saga_rule_options(
     """The optional rules chosen on the saga form, taken out of `values` (so
     what's left are plain Saga fields). An option the form didn't offer (its
     book out of play) keeps its value from `kept`, the saga's own."""
-    chosen = {
-        **(kept or {}),
-        **{
-            key.removeprefix(RULE_OPTION_PREFIX): bool(values.pop(key))
-            for key in list(values)
-            if key.startswith(RULE_OPTION_PREFIX)
-        },
+    ticked = {
+        key.removeprefix(RULE_OPTION_PREFIX): bool(values.pop(key))
+        for key in list(values)
+        if key.startswith(RULE_OPTION_PREFIX)
     }
-    return rule_options.normalized(chosen)
+    was = rule_options.normalized(kept or {})
+    chosen = rule_options.normalized({**was, **ticked})
+    on = [key for key, ticks in ticked.items() if ticks]
+    for key in sorted(
+        on, key=lambda k: not was.get(k, rule_options.OPTIONS_BY_KEY[k].default)
+    ):
+        chosen = rule_options.picked(chosen, key)
+    return chosen
 
 
 def apply_saga(saga: Saga, values: dict[str, Any]) -> None:

@@ -66,7 +66,7 @@ PROGNOSIS_SOURCE = "Art & Academe, Diagnosis and Prognosis, p. 58"
 MODIFIERS_SOURCE = "Art & Academe, Recovery Modifiers, p. 54"
 SURGERY_SOURCE = "Art & Academe, Chapter Three: Medicine, Surgery, p. 61"
 PESTILENCE_SOURCE = "Dies Irae, The Great Pestilence, pp. 86-98"
-OPTION = "art_academe_medicine"
+OPTION = options.ART_ACADEME_MEDICINE
 
 LEVELS: tuple[str, ...] = ("Minor", "Serious", "Major", "Critical")
 CRITICAL = "Critical"
@@ -364,7 +364,7 @@ CATALOG_BY_NAME = {d.name: d for d in CATALOG}
 
 
 def on(saga: Saga | None) -> bool:
-    return options.is_on(saga, OPTION)
+    return options.rule_for(saga, "disease") is not None
 
 
 def severity_of(

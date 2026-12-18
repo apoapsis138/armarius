@@ -256,7 +256,7 @@ def rule_groups(saga: Saga) -> list[SettingGroup]:
                 *([puissant_limits_card(saga)] if heading == rule_options.MAGI else []),
                 *(
                     _rule_card(saga, option)
-                    for option in rule_options.OPTIONS
+                    for option in rule_options.SWITCHES
                     if option.group == heading
                 ),
             ],
@@ -283,7 +283,7 @@ def tribunal_cards(saga: Saga) -> list[SettingCard]:
 
 def rules_lead(saga: Saga) -> str:
     """The line over the optional rules: how many are on."""
-    on = sum(1 for o in rule_options.OPTIONS if rule_options.is_on(saga, o.key))
+    on = sum(1 for o in rule_options.SWITCHES if rule_options.is_on(saga, o.key))
     every = saga_content.every_book(saga)
     in_play = sum(1 for book in every if saga_content.is_in_play(saga, book))
     return (

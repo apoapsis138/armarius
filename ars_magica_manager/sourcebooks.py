@@ -94,6 +94,60 @@ SOURCEBOOKS: dict[str, str] = {
     "TTT": "Thrice-Told Tales",
 }
 
+#: Abbreviation -> (year, order): the year its credits' copyright line
+#: gives for the first printing, and, to order books of the same year,
+#: Atlas Games' product number (0 for a book whose credits print none).
+PUBLISHED: dict[str, tuple[int, int]] = {
+    CORE: (2025, 215),
+    "A&A": (2011, 287),
+    "AM": (2007, 284),
+    "Ant": (2013, 303),
+    "App": (2012, 300),
+    "AtD": (2012, 302),
+    "B&S": (2002, 269),
+    "BS&S": (2014, 310),
+    "C&G": (2006, 283),
+    "Cal": (2004, 275),
+    "Covenants": (2006, 280),
+    "D&B": (1999, 260),
+    "DI": (2016, 314),
+    "F&F": (2014, 308),
+    "GotF": (2005, 276),
+    "Grogs": (2012, 301),
+    "HMRE": (2011, 289),
+    "HoH:MC": (2006, 281),
+    "HoH:S": (2007, 285),
+    "HoH:TL": (2005, 277),
+    "Hooks": (2014, 307),
+    "HP": (2012, 299),
+    "HtM": (1999, 0),
+    "L&L": (2011, 286),
+    "LoH": (2012, 297),
+    "LFI": (2003, 270),
+    "LotN": (2015, 313),
+    "LoM": (2011, 293),
+    "ML": (2014, 309),
+    "MoH": (2011, 292),
+    "RM": (2011, 294),
+    "RoP:D": (2005, 278),
+    "RoP:F": (2011, 290),
+    "RoP:I": (2006, 282),
+    "RoP:M": (2011, 288),
+    "SoI": (2003, 0),
+    "TC": (2012, 296),
+    "TC&TC": (2011, 298),
+    "TCI": (2013, 305),
+    "TME": (2013, 306),
+    "TMRE": (2006, 279),
+    "ToME": (2011, 291),
+    "ToP": (2013, 304),
+    "TSE": (2011, 295),
+    "TtA": (2015, 311),
+    "TTT": (2015, 312),
+}
+
+UNDATED = frozenset({"GGHS", "SiS", "MC"})
+
 #: How Saga Content's Books chapter groups the supplements, in order, as
 #: (group, subgroup, books): the book lines redcap.org sorts the line
 #: into. A book the app doesn't have yet is listed by the abbreviation it

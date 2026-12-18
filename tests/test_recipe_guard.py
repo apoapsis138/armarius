@@ -350,18 +350,38 @@ def _writer(where: str, function: str, field: str) -> str | None:
     return None
 
 
+BOOK_ASKS = frozenset({"rules_apply", "rules_apply_in", "rule_books", "apply_to"})
+OPTIONS_MODULE = "rules/options.py"
+
+
+def book_asks(source: str) -> list[tuple[int, str]]:
+    return _book_asks(_parse(source))
+
+
+def _book_asks(module: Module) -> list[tuple[int, str]]:
+    return sorted(
+        (n.lineno, name)
+        for name, nodes in module.scopes
+        for n in nodes
+        if isinstance(n, ast.Call) and _call_name(n) in BOOK_ASKS
+    )
+
+
 class Sites(NamedTuple):
     rolls: Counter[str]
     totals: Counter[str]
     writes: Counter[str]
     excused: set[str]
+    books: Counter[str]
 
 
 def _sites(root: Path = PACKAGE) -> Sites:
-    sites = Sites(Counter(), Counter(), Counter(), set())
+    sites = Sites(Counter(), Counter(), Counter(), set(), Counter())
     for path in sorted(root.rglob("*.py")):
         where = path.relative_to(root).as_posix()
         module = _parse(path.read_text(encoding="utf-8"))
+        if where.startswith("rules/") and where != OPTIONS_MODULE:
+            sites.books.update(f"{where}:{fn}" for _, fn in _book_asks(module))
         if where != DICE_MODULE:
             sites.rolls.update(f"{where}:{fn}" for _, fn in _rolls(module))
             for _, fn in _totals(module):
@@ -691,7 +711,7 @@ def test_the_recipes_own_places_and_allowed_writers_pass(tmp_path: Path):
 
 
 def test_the_lists_hold_each_site_once_and_cite_each_exception():
-    for known in (ROLLS_KNOWN, TOTALS_KNOWN, WRITES_KNOWN):
+    for known in (ROLLS_KNOWN, TOTALS_KNOWN, WRITES_KNOWN, BOOK_CALLS_KNOWN):
         sites = [site for family in known.values() for site in family]
         assert len(sites) == len(set(sites))
     assert all(RECORDS[_field(site)] is None for site in _listed(WRITES_KNOWN))
@@ -735,12 +755,66 @@ def test_no_new_code_writes_a_record_field_itself():
     )
 
 
+ASKS = """
+from .. import sourcebooks
+from ..sourcebooks import rules_apply
+
+def gated(saga):
+    return sourcebooks.rules_apply(saga, "A&A")
+
+def bare(saga):
+    return rules_apply(saga, "LoM")
+
+def looped(saga, entries):
+    books = sourcebooks.rule_books(saga)
+    return [e for e in entries if sourcebooks.rules_apply_in(books, e.book)]
+
+def content(saga):
+    return sourcebooks.content_offered(saga, "A&A")
+
+def held(saga, source):
+    return sourcebooks.RuleBooks.of(saga).apply_to(source)
+"""
+
+
+def test_a_rules_module_asking_a_book_itself_is_found():
+    assert book_asks(ASKS) == [
+        (6, "gated"),
+        (9, "bare"),
+        (12, "looped"),
+        (13, "looped"),
+        (19, "held"),
+    ]
+
+
+def test_only_rules_modules_but_the_list_count_as_asking_a_book(tmp_path: Path):
+    _plant(
+        tmp_path,
+        {"rules/medicine.py": ASKS, OPTIONS_MODULE: ASKS, "forms/medicine.py": ASKS},
+    )
+    assert _sites(tmp_path).books == {
+        "rules/medicine.py:gated": 1,
+        "rules/medicine.py:bare": 1,
+        "rules/medicine.py:looped": 2,
+        "rules/medicine.py:held": 1,
+    }
+
+
+def test_no_new_rules_module_asks_a_book_itself():
+    new = _beyond_list(_package_sites().books, BOOK_CALLS_KNOWN)
+    assert not new, (
+        "Put the rule on the list of rules (rules/options.py) and ask "
+        f"options.rule_for which rule settles its subject: {new}"
+    )
+
+
 def test_the_known_lists_only_shrink():
     sites = _package_sites()
     gone = (
         _below_list(sites.rolls, ROLLS_KNOWN)
         + _below_list(sites.totals, TOTALS_KNOWN)
         + _below_list(sites.writes, WRITES_KNOWN)
+        + _below_list(sites.books, BOOK_CALLS_KNOWN)
     )
     assert not gone, (
         f"These are on the recipe now: lower or drop them in the lists: {gone}"
@@ -1038,5 +1112,29 @@ WRITES_KNOWN: dict[str, dict[str, int]] = {
     },
     "Faith and Church": {
         "rules/pilgrimage.py:grant_ability:xp": 1,
+    },
+}
+
+
+BOOK_CALLS_KNOWN: dict[str, dict[str, int]] = {
+    "Body, aging and Warping": {
+        "rules/harm.py:volcanoes": 1,
+    },
+    "Creation and advancement": {
+        "rules/childhood.py:in_play": 1,
+        "rules/creation_covenant.py:costs": 1,
+        "rules/creation_packages.py:offered": 1,
+        "rules/creation_virtues.py:_wealthy_barred": 1,
+        "rules/creation_virtues.py:virtue_flaw_checks": 1,
+    },
+    "Casting, certamen and auras": {
+        "rules/realms.py:aura_realms": 1,
+    },
+    "Lab and enchanted items": {
+        "rules/activities.py:activities_for": 1,
+        "rules/spell_guidelines.py:in_play": 1,
+    },
+    "Covenant and vis": {
+        "rules/vis_kinds.py:kind_options": 2,
     },
 }
