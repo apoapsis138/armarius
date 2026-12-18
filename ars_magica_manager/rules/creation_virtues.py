@@ -327,7 +327,7 @@ def house_slot_fits(
     entry: VirtueFlawDef, slot: HouseSlot, books: sourcebooks.RuleBooks
 ) -> bool:
     """Whether `entry` can fill the Ex Miscellanea package's `slot` with
-    `books` in play (None: every book): its side, tier and Hermetic-ness,
+    `books` in play: its side, tier and Hermetic-ness,
     and never Wealthy as the Major Virtue with Societates in play."""
     hermetic = "Hermetic" in (entry.category, *entry.extra_categories)
     if (entry.side, entry.tier, hermetic) != (slot.side, slot.tier, slot.hermetic):
@@ -364,7 +364,7 @@ def house_benefit(
     character: Character, *, books: sourcebooks.RuleBooks
 ) -> HouseBenefit:
     """The free House Virtue a magus holds (or still has to take), with
-    `books` in play (None: every book)."""
+    `books` in play."""
     if character.type != "magus":
         return HouseBenefit()
     house = catalog.load_house_catalog_by_id().get(character.hermetic.house or "")
@@ -610,7 +610,7 @@ def _with(benefit: HouseBenefit, extra: HouseBenefit) -> HouseBenefit:
 
 def free_benefit(character: Character, *, books: sourcebooks.RuleBooks) -> HouseBenefit:
     """The Virtues a character has free at creation, with `books` in
-    play (None: every book), outside the balance: a magus's from the
+    play, outside the balance: a magus's from the
     House, a hedge wizard's from the tradition, a crowned Slavic, Magyar
     or Vlach king's Shapeshifter, the Foe Art a Practice Art brings; the
     Flaws an animal holds free."""
@@ -630,7 +630,7 @@ def virtue_allowance(
     character: Character, flaw_points: int, *, books: sourcebooks.RuleBooks
 ) -> tuple[int, int]:
     """The (fewest, most) Virtue points the character's Flaw points allow
-    with `books` in play (None: every book):
+    with `books` in play:
     equal for most; a magus adds the free House Virtue held (and Ex
     Miscellanea's compulsory Flaw pays for nothing); a Mythic Companion
     gets 2 per Flaw point plus the free Minor Virtue, up to 21 (fewer is

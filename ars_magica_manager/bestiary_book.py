@@ -108,7 +108,7 @@ def options(
     books: sourcebooks.ContentBooks = sourcebooks.ContentBooks.ALL,
 ) -> list[tuple[str, str]]:
     """(label, key) for a picker, group by group: the creatures of the
-    books in play (`books`, as sourcebooks.content_books; None: every book)."""
+    books in play (`books`, as sourcebooks.content_books)."""
     return [
         (f"{c.group}: {c.label()}", c.key)
         for c in sorted(catalog(), key=lambda c: GROUPS.index(c.group))

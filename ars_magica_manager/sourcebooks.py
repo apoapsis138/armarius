@@ -243,7 +243,7 @@ ContentBooks.ALL = ContentBooks(None)
 RuleBooks.ALL = RuleBooks(None)
 
 #: The core book's rules alone: what a total figured by the core book uses.
-CORE_RULE_BOOKS = RuleBooks.of(CORE)
+CORE_RULE_BOOKS = RuleBooks.of()
 
 
 def _in_play(source: str, books: Collection[str] | None) -> bool:

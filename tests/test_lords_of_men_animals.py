@@ -91,16 +91,11 @@ def test_the_hawks_follow_the_books_changes_to_the_gyrfalcon():
 
 def test_the_animals_are_offered_only_while_lords_of_men_is_in_play():
     every = [key for _label, key in bestiary_book.options()]
-    core = [
-        key for _label, key in bestiary_book.options(sourcebooks.ContentBooks.of("DE"))
-    ]
+    core = [key for _label, key in bestiary_book.options(sourcebooks.ContentBooks.of())]
     assert set(ANIMALS) <= set(every)
     assert not set(ANIMALS) & set(core)
     lords = [
-        key
-        for _label, key in bestiary_book.options(
-            sourcebooks.ContentBooks.of("DE", "LoM")
-        )
+        key for _label, key in bestiary_book.options(sourcebooks.ContentBooks.of("LoM"))
     ]
     assert set(lords) == set(core) | set(ANIMALS)
     labels = {key: label for label, key in bestiary_book.options()}

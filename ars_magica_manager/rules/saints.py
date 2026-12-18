@@ -1076,7 +1076,7 @@ SAINTS: dict[str, Saint] = {
 
 
 def in_play(books: sourcebooks.ContentBooks) -> dict[str, Saint]:
-    """The saints of the books in play (None: every book)."""
+    """The saints of the books in play."""
     return {key: saint for key, saint in SAINTS.items() if books.offers(saint.book)}
 
 

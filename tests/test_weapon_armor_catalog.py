@@ -217,11 +217,11 @@ def _weapon_choices(
 def test_a_supplements_weapon_is_offered_only_with_its_book_in_play():
     siphon = "weapon_greek_fire_siphon"
     assert siphon in _weapon_choices(sourcebooks.ContentBooks.ALL)
-    assert siphon in _weapon_choices(sourcebooks.ContentBooks.of("DE", "TSE"))
-    assert siphon not in _weapon_choices(sourcebooks.ContentBooks.of("DE"))
-    assert "weapon_long_bow" in _weapon_choices(sourcebooks.ContentBooks.of("DE"))
+    assert siphon in _weapon_choices(sourcebooks.ContentBooks.of("TSE"))
+    assert siphon not in _weapon_choices(sourcebooks.ContentBooks.of())
+    assert "weapon_long_bow" in _weapon_choices(sourcebooks.ContentBooks.of())
     # One already filled from it keeps its entry with the book set aside.
     held = Possession(id="s", kind="weapon", name="Siphon", gear_id=siphon)
     assert siphon in _weapon_choices(
-        sourcebooks.ContentBooks.of("DE"), pos.PossessionEntry("weapon", held)
+        sourcebooks.ContentBooks.of(), pos.PossessionEntry("weapon", held)
     )

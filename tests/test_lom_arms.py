@@ -121,18 +121,14 @@ def _weapon_choices(books: sourcebooks.ContentBooks) -> list[str]:
 
 
 def test_lords_of_mens_weapons_are_offered_only_with_a_book_that_prints_them():
-    assert "weapon_halberd" in _weapon_choices(sourcebooks.ContentBooks.of("DE", "LoM"))
-    assert "weapon_halberd" not in _weapon_choices(sourcebooks.ContentBooks.of("DE"))
+    assert "weapon_halberd" in _weapon_choices(sourcebooks.ContentBooks.of("LoM"))
+    assert "weapon_halberd" not in _weapon_choices(sourcebooks.ContentBooks.of())
     # A row Lords of Men reprints from Ancient Magic comes with either book.
-    assert "weapon_composite_bow" in _weapon_choices(
-        sourcebooks.ContentBooks.of("DE", "AM")
-    )
+    assert "weapon_composite_bow" in _weapon_choices(sourcebooks.ContentBooks.of("AM"))
     assert "weapon_composite_bow" not in _weapon_choices(
-        sourcebooks.ContentBooks.of("DE", "GotF")
+        sourcebooks.ContentBooks.of("GotF")
     )
-    assert "weapon_trident" in _weapon_choices(
-        sourcebooks.ContentBooks.of("DE", "GotF")
-    )
+    assert "weapon_trident" in _weapon_choices(sourcebooks.ContentBooks.of("GotF"))
 
 
 def test_the_pieces_are_lords_of_mens_expanded_armor_table():
@@ -176,20 +172,20 @@ def _armor_fields(
 
 
 def test_the_pieces_and_where_they_are_worn_come_with_lords_of_men():
-    fields = _armor_fields(sourcebooks.ContentBooks.of("DE", "LoM"))
+    fields = _armor_fields(sourcebooks.ContentBooks.of("LoM"))
     materials = [value for _, value in fields["gear_id"].options]
     assert "armor_chain_mail" in materials and "armor_piece_helm" in materials
     assert [value for _, value in fields["armor_slot"].options] == [
         "",
         *ARMOR_SLOTS,
     ]
-    plain = _armor_fields(sourcebooks.ContentBooks.of("DE"))
+    plain = _armor_fields(sourcebooks.ContentBooks.of())
     assert "armor_slot" not in plain
     assert "armor_piece_helm" not in [value for _, value in plain["gear_id"].options]
     # A piece already worn keeps its entry and slot with the book set aside.
     helm = _piece("armor_piece_helm")
     kept = _armor_fields(
-        sourcebooks.ContentBooks.of("DE"), pos.PossessionEntry("armor", helm)
+        sourcebooks.ContentBooks.of(), pos.PossessionEntry("armor", helm)
     )
     assert kept["armor_slot"].value == "Helmet"
     assert "armor_piece_helm" in [value for _, value in kept["gear_id"].options]

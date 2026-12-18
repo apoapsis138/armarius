@@ -154,7 +154,7 @@ def test_an_ability_already_held_is_not_offered_again():
 def test_show_everything_lists_the_abilities_from_books_out_of_play():
     _, magus = _magus()
     ops = ability_forms.ability_ops(
-        magus.abilities, magus.virtues_flaws, books=sourcebooks.ContentBooks.of("DE")
+        magus.abilities, magus.virtues_flaws, books=sourcebooks.ContentBooks.of()
     )
     assert ops.add is not None
     step = ops.add()

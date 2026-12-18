@@ -6,7 +6,7 @@ import ast
 import operator
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, TypeGuard, cast
 
 import pytest
 
@@ -65,7 +65,9 @@ def test_a_set_of_books_answers_its_own_question(
     ask: Callable[..., Callable[[str], bool]],
 ):
     assert ask(kind.ALL)("RoP:F")
+    assert ask(kind.ALL)("")
     assert not ask(kind.of("TMRE"))("RoP:F")
+    assert ask(kind.of("TMRE"))("ArM5")
     assert ask(kind.of("TC&TC"))("RoP:F; TC&TC")
     assert ask(kind.of())("ArM5")
     assert ask(kind.of())("")
@@ -91,15 +93,27 @@ def test_each_getter_gives_its_own_kind_of_set():
 
 
 _BARE = {"in_play", "_in_play"}
+_SEALED = {"ContentBooks", "RuleBooks"}
+
+
+def _built_by_hand(node: ast.AST) -> TypeGuard[ast.Call]:
+    if not isinstance(node, ast.Call):
+        return False
+    func = node.func
+    name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+    return name in _SEALED
 
 
 def _bare_uses(source: str) -> list[int]:
     found = []
     for node in ast.walk(ast.parse(source)):
         if (
-            isinstance(node, ast.Attribute)
+            _built_by_hand(node)
+            or isinstance(node, ast.Attribute)
             and (
                 node.attr == "_in_play"
+                or node.attr == "_books"
+                and not (isinstance(node.value, ast.Name) and node.value.id == "self")
                 or (
                     node.attr == "in_play"
                     and isinstance(node.value, ast.Name)
@@ -127,10 +141,17 @@ def _bare_uses(source: str) -> list[int]:
         "sb._in_play(s, b)",
         "from .. import sourcebooks as sb",
         "from ..sourcebooks import _in_play",
+        "sourcebooks.RuleBooks(None)",
+        "ContentBooks(frozenset())",
+        "books._books",
     ],
 )
 def test_the_guard_sees_each_way_round_the_door(source: str):
     assert _bare_uses(source) == [1]
+
+
+def test_the_guard_leaves_a_pages_own_books_alone():
+    assert _bare_uses("self._books") == []
 
 
 def test_only_sourcebooks_holds_the_bare_set_test():
@@ -178,7 +199,13 @@ def _sagas() -> list[Saga | None]:
 
 @pytest.mark.parametrize("saga", _sagas())
 def test_a_books_content_and_its_rules_give_the_same_answer_today(saga: Saga | None):
-    for source in (*sourcebooks.SOURCEBOOKS, "HR", "ArM5", "", "RoP:F; TC&TC"):
+    for source in (
+        *sourcebooks.SOURCEBOOKS,
+        *sourcebooks.saga_sources(saga),
+        "ArM5",
+        "",
+        "RoP:F; TC&TC",
+    ):
         offered = sourcebooks.content_offered(saga, source)
         assert offered == sourcebooks.rules_apply(saga, source), source
 

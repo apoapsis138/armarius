@@ -36,7 +36,7 @@ class VirtueFlawChooser:
 
     `audiences` are the VIRTUE_FLAW_AUDIENCES this chooser belongs to (an
     entry with an audience is only for those); `books` the sourcebooks in
-    play, or None for every book.
+    play.
     """
 
     grog: bool = False

@@ -223,8 +223,7 @@ def shape_material_others(
 def choose_shape_material(
     books: sourcebooks.ContentBooks = sourcebooks.ContentBooks.ALL,
 ) -> Choose:
-    """Choose a bonus from the table: those from books in play (`books`;
-    None: every book), Show everything the rest."""
+    """Choose a bonus from the table: those from books in play (`books`), Show everything the rest."""
     return Choose(
         "Choose a Shape & Material bonus",
         lambda: shape_material_choices(books),
@@ -252,7 +251,7 @@ def bonus_fields(
     books: sourcebooks.ContentBooks = sourcebooks.ContentBooks.ALL,
 ) -> list[DialogField]:
     """A Shape & Material bonus, picked from DE's table (from `books`, the
-    saga's books in play; None: every book) or typed; for an attunement,
+    saga's books in play) or typed; for an attunement,
     also the season and year it was gained."""
     fields = [
         DialogField(

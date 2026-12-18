@@ -1470,7 +1470,7 @@ def inventory_ops(
     """Add (which kind first: the section is one combined list, unlike
     the covenant's per-kind sections), Edit and Delete for Personal
     Gear; a weapon is chosen from the `books` in play
-    (sourcebooks.content_books; None: every book) and, with Lords of Men's
+    (sourcebooks.content_books) and, with Lords of Men's
     Bruises option on (`bruises`), may be marked blunted."""
     inventory = character.inventory
 
