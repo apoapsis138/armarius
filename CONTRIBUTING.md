@@ -212,8 +212,9 @@ applies, or none. A supplement goes further than the Definitive Edition
 only while it is in play, and only where the Definitive Edition touched the
 subject without settling it. A supplement rule is an entry in the list in
 `rules/options.py`, with its book, pages and the subject it settles, and a
-rules module asks `options.rule_for(saga, subject)` which rule applies
-rather than asking for the book itself (ADR 0046).
+rules module asks `options.rule_for(saga, subject)` which replacement
+settles a subject, or `options.is_on(saga, key)` whether a rule that adds
+or extends applies, rather than asking for the book itself (ADR 0046).
 Cite book and printed page in the module's `SOURCE` and the commit message.
 Every book the app draws on is released under CC BY-SA 4.0 (see
 [NOTICE.md](NOTICE.md)), so a catalog or pack may hold a book's full text;

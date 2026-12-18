@@ -8,8 +8,8 @@ applies beside whatever settles it, so code asks is_on for it. A system is
 what the troupe switches: one switch, saved under the system's key in
 Saga.rule_options, turns every entry of the system on (Art & Academe's
 medicine settles both disease and wound recovery). Picking a replacement
-turns the others on its subject off; a saga saved with two on reads the
-first in list order.
+turns the others on its subject off; a saga saved with two on is a clash,
+and neither applies until the troupe turns one off.
 
 An entry from a supplement is offered, and applies, only while its book is
 in play (Saga.books_in_play, see sourcebooks), or for a character holding a
@@ -201,6 +201,12 @@ class RuleOption:
     def __post_init__(self) -> None:
         if not self.system:
             object.__setattr__(self, "system", self.key)
+
+    @property
+    def replaces(self) -> bool:
+        """Whether it settles its subject in place of the Definitive
+        Edition's rule, one per subject; the others apply beside it."""
+        return self.kind == "replaces"
 
 
 OPTIONS: tuple[RuleOption, ...] = (
@@ -679,25 +685,25 @@ def rule_for(
     saga: Saga | None, subject: str, character: Character | None = None
 ) -> RuleOption | None:
     """The replacement that settles `subject` in the saga, for `character`
-    if given: the first in list order the troupe picked whose book is in
-    play or whose rule a Virtue of the character's needs. None means the
-    Definitive Edition's own rule (always, for no saga); a subject the list
+    if given: the one the troupe picked whose book is in play or whose rule
+    a Virtue of the character's needs. None means the Definitive Edition's
+    own rule: always for no saga, and while two replacements apply, a clash
+    that holds both until the troupe turns one off. A subject the list
     doesn't know is an error. Rules that add to or extend a subject are
     never the answer: ask is_on for those."""
     if subject not in SUBJECTS:
         raise KeyError(f"Unknown rule subject {subject!r}")
     if saga is None:
         return None
-    return next(
-        (
-            rule
-            for rule in OPTIONS
-            if rule.subject == subject
-            and rule.kind == "replaces"
-            and _applies(saga, rule, character)
-        ),
-        None,
-    )
+    books = sourcebooks.rule_books(saga)
+    applying = [
+        rule
+        for rule in OPTIONS
+        if rule.subject == subject
+        and rule.replaces
+        and _applies(saga, books, rule, character)
+    ]
+    return applying[0] if len(applying) == 1 else None
 
 
 def is_on(saga: Saga | None, key: str, character: Character | None = None) -> bool:
@@ -711,19 +717,22 @@ def is_on(saga: Saga | None, key: str, character: Character | None = None) -> bo
         raise KeyError(f"Unknown rule option {key!r}")
     if saga is None:
         return False
-    if option.kind != "replaces":
-        return _applies(saga, option, character)
+    if not option.replaces:
+        return _applies(saga, sourcebooks.rule_books(saga), option, character)
     rule = rule_for(saga, option.subject, character)
     return rule is not None and rule.key == key
 
 
-def _applies(saga: Saga, rule: RuleOption, character: Character | None) -> bool:
+def _applies(
+    saga: Saga,
+    books: sourcebooks.RuleBooks,
+    rule: RuleOption,
+    character: Character | None,
+) -> bool:
     if not chosen(saga, rule.key):
         return False
     held = {vf.vf_id for vf in character.virtues_flaws} if character else set()
-    return sourcebooks.rule_books(saga).apply_to(rule.book) or bool(
-        held & {*rule.needed_by}
-    )
+    return books.apply_to(rule.book) or bool(held & {*rule.needed_by})
 
 
 def chosen(saga: Saga, key: str) -> bool:
@@ -738,11 +747,11 @@ def picked(rule_options: dict[str, bool], key: str) -> dict[str, bool]:
     every other system replacing a subject of its own turned off."""
     system = OPTIONS_BY_KEY[key].system
     mine = [o for o in OPTIONS if o.system == system]
-    subjects = {o.subject for o in mine if o.kind == "replaces"}
+    subjects = {o.subject for o in mine if o.replaces}
     rivals = {
         o.system
         for o in OPTIONS
-        if o.system != system and o.kind == "replaces" and o.subject in subjects
+        if o.system != system and o.replaces and o.subject in subjects
     }
     return normalized({**rule_options, **dict.fromkeys(rivals, False), system: True})
 
