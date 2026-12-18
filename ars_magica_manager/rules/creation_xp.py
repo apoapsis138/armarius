@@ -176,7 +176,7 @@ def childhoods_in_play(
 ) -> list[Childhood]:
     """The sample childhoods from the books in play; with `character`,
     only those it may take (an Upbringing's own childhood needs it)."""
-    books = sourcebooks.content_books(saga)
+    books = sourcebooks.content_books(saga, listed=False)
     return [
         c
         for c in CHILDHOODS

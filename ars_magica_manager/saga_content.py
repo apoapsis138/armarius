@@ -90,7 +90,28 @@ def set_books_in_play(saga: Saga, ticked: Iterable[str]) -> None:
     """Put the `ticked` supplements and sources in play, and every other
     one out (the core book is always in play)."""
     saga.books_in_play = sourcebooks.normalized(ticked, sourcebooks.saga_sources(saga))
+    saga.content_only = [b for b in saga.content_only if is_in_play(saga, b)]
     catalog.use_saga(saga)
+
+
+#: A book's three states: its content offered and its rules applying,
+#: its content offered alone, or neither.
+IN_PLAY, CONTENT_ONLY, OUT_OF_PLAY = "In play", "Content only", "Out of play"
+
+
+def book_state(saga: Saga, book: str) -> str:
+    if not is_in_play(saga, book):
+        return OUT_OF_PLAY
+    return CONTENT_ONLY if book in saga.content_only else IN_PLAY
+
+
+def set_book_states(saga: Saga, states: dict[str, str]) -> None:
+    """Set each book in `states` to its state, leaving the others as they
+    are (the core book is always in play)."""
+    every = [b for b in every_book(saga) if b != sourcebooks.CORE]
+    state = {b: states.get(b) or book_state(saga, b) for b in every}
+    saga.content_only = [b for b in every if state[b] == CONTENT_ONLY]
+    set_books_in_play(saga, [b for b in every if state[b] != OUT_OF_PLAY])
 
 
 # ------------------------------------------------------------- saga sources
@@ -128,6 +149,7 @@ def update_source(saga: Saga, source: SagaSource, values: dict[str, Any]) -> Non
         hr.recite(saga, old, new)
         if saga.books_in_play is not None:
             saga.books_in_play = [new if b == old else b for b in saga.books_in_play]
+        saga.content_only = [new if b == old else b for b in saga.content_only]
         source.abbreviation = new
     catalog.use_saga(saga)
 
@@ -137,6 +159,7 @@ def remove_source(saga: Saga, source: SagaSource) -> None:
     saga.sources.remove(source)
     if saga.books_in_play is not None:
         saga.books_in_play = [b for b in saga.books_in_play if b != source.abbreviation]
+    saga.content_only = [b for b in saga.content_only if b != source.abbreviation]
     catalog.use_saga(saga)
 
 

@@ -8,10 +8,14 @@ always in play. Pickers hide an entry whose books are all out of play (with
 a toggle to show them); an entry already attached to a record stays shown.
 An entry with no book (a user-made one) is always in play.
 
+A book in play can be in play for its content alone (Saga.content_only):
+its entries on Saga Content's lists are offered, and nothing else of it.
+
 Callers ask one of two questions. Content (content_books, content_offered):
 whether a book's catalog entries are offered, the ones a record holds once
-picked (a Virtue, Flaw, spell, Ability, creature, template, piece of gear,
-Boon or Hook, saint or miracle). Rules (rule_books, rules_apply): whether
+picked (a Virtue, Flaw, spell, Ability, creature, piece of gear, Boon or
+Hook; with `listed` False, a template, saint or miracle, which a Content
+only book doesn't offer). Rules (rule_books, rules_apply): whether
 anything else the book adds applies, a total, a roll, a season, a kind or
 realm to choose, a package, a tradition, a spell guideline, an option, or
 a field, tab or menu entry that runs one of its procedures. The Books
@@ -315,25 +319,39 @@ def _books_in_play(saga: Saga | None) -> frozenset[str] | None:
     return frozenset({CORE, *saga.books_in_play})
 
 
-def content_books(saga: Saga | None) -> ContentBooks:
+def _whole_books(saga: Saga | None) -> frozenset[str] | None:
+    """The books in play less those in play for their listed content
+    alone (Saga.content_only); None for every book."""
+    books = _books_in_play(saga)
+    if saga is None or not saga.content_only:
+        return books
+    every = books or frozenset({CORE, *SUPPLEMENTS, *saga_sources(saga)})
+    return every - set(saga.content_only)
+
+
+def content_books(saga: Saga | None, *, listed: bool = True) -> ContentBooks:
     """The books whose content `saga` offers: what is picked from a list
     (Virtues, Flaws, spells, Abilities, creatures). Core book included;
-    ContentBooks.ALL for a saga that hasn't narrowed them, or none."""
-    books = _books_in_play(saga)
+    ContentBooks.ALL for a saga that hasn't narrowed them, or none.
+    `listed` False: content that isn't one of Saga Content's lists (a
+    template, a saint or miracle, a childhood, a Covenant Situation, a
+    neighbour's kind), which a Content only book doesn't offer."""
+    books = _books_in_play(saga) if listed else _whole_books(saga)
     return ContentBooks.ALL if books is None else ContentBooks.of(*books)
 
 
 def rule_books(saga: Saga | None) -> RuleBooks:
     """The books whose rules apply in `saga`: a total, a roll, a season's
-    result, an activity. Core book included; RuleBooks.ALL for a saga that
-    hasn't narrowed them, or none."""
-    books = _books_in_play(saga)
+    result, an activity. Core book included, a Content only book left out;
+    RuleBooks.ALL for a saga that hasn't narrowed them, or none."""
+    books = _whole_books(saga)
     return RuleBooks.ALL if books is None else RuleBooks.of(*books)
 
 
-def content_offered(saga: Saga | None, source: str) -> bool:
-    """Whether `saga` offers an entry citing `source` to pick."""
-    return content_books(saga).offers(source)
+def content_offered(saga: Saga | None, source: str, *, listed: bool = True) -> bool:
+    """Whether `saga` offers an entry citing `source` to pick (`listed`:
+    see content_books)."""
+    return content_books(saga, listed=listed).offers(source)
 
 
 def rules_apply(saga: Saga | None, source: str) -> bool:

@@ -989,23 +989,10 @@ def books_form(saga: Saga) -> Form:
     return Form("Books in play", lambda: books_fields(saga), apply)
 
 
-def toggle_book(saga: Saga, book: str) -> Act:
-    """Put one supplement or saga source in play, or out of it, leaving
-    the others as they are (a card's in-play chip); saved as the books
-    form is."""
-
-    def apply() -> None:
-        sc.set_books_in_play(
-            saga,
-            [
-                other
-                for other in sc.every_book(saga)
-                if other != sourcebooks.CORE
-                and sc.is_in_play(saga, other) != (other == book)
-            ],
-        )
-
-    return Act(apply)
+def set_book_state(saga: Saga, book: str, state: str) -> Act:
+    """Put one supplement or saga source In play, Content only or Out of
+    play, leaving the others as they are (a stop of its card's switch)."""
+    return Act(lambda: sc.set_book_states(saga, {book: state}))
 
 
 # ------------------------------------------------------------- traditions

@@ -29,7 +29,8 @@ from ..rules import activities
 from ..rules import options as rule_options
 from .covenant import Table
 
-ALWAYS, IN_PLAY, OUT_OF_PLAY = "Always", "In play", "Not in play"
+ALWAYS = "Always"
+IN_PLAY, CONTENT_ONLY, OUT_OF_PLAY = sc.IN_PLAY, sc.CONTENT_ONLY, sc.OUT_OF_PLAY
 
 
 def header_facts(saga: Saga) -> list[Fact]:
@@ -241,11 +242,7 @@ def book_cards(saga: Saga) -> list[BookCard]:
         BookCard(
             book,
             sourcebooks.title_of(book, saga),
-            ALWAYS
-            if book == sourcebooks.CORE
-            else IN_PLAY
-            if sc.is_in_play(saga, book)
-            else OUT_OF_PLAY,
+            ALWAYS if book == sourcebooks.CORE else sc.book_state(saga, book),
             book in own,
             brings.get(book, ""),
         )

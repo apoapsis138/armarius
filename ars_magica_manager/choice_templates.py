@@ -185,7 +185,7 @@ def load_catalog(path: Path = CATALOG_PATH) -> list[ChoiceTemplateDef]:
 def templates(saga: Saga | None, character_type: str) -> list[ChoiceTemplateDef]:
     """The templates offered for a new character of `character_type`:
     those whose book is in play."""
-    books = sourcebooks.content_books(saga)
+    books = sourcebooks.content_books(saga, listed=False)
     return [
         t for t in load_catalog() if t.type == character_type and books.offers(t.book)
     ]

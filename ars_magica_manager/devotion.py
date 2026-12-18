@@ -112,7 +112,7 @@ def catalog_saint(saga: Saga, name: str) -> sr.Saint | None:
     return next(
         (
             s
-            for s in sr.in_play(sourcebooks.content_books(saga)).values()
+            for s in sr.in_play(sourcebooks.content_books(saga, listed=False)).values()
             if dv.same_saint(s.name, name)
         ),
         None,
@@ -135,7 +135,7 @@ def saint_options(saga: Saga, character: Character) -> list[tuple[str, str]]:
     for church in byzantine.church_list(saga):
         for relic in churches.relics(church):
             offer(relic.get("saint", ""), relic.get("saint", ""))
-    for saint in sr.in_play(sourcebooks.content_books(saga)).values():
+    for saint in sr.in_play(sourcebooks.content_books(saga, listed=False)).values():
         offer(saint.name, f"{saint.name} ({saint.rank}, Might {saint.might})")
     return [*found, ("(another saint)", OTHER)]
 
@@ -186,7 +186,7 @@ def _refused_fields(character: Character) -> list[DialogField]:
 
 
 def _power_field(saga: Saga) -> DialogField:
-    offered = sr.powers_in_play(sourcebooks.content_books(saga))
+    offered = sr.powers_in_play(sourcebooks.content_books(saga, listed=False))
     return DialogField(
         "power",
         "The miracle asked",

@@ -172,13 +172,39 @@ def test_the_cards_come_grouped_core_book_first_and_saga_sources_last():
     assert sorted(shown) == sorted(sc.every_book(saga))
 
 
-def test_the_chip_toggles_one_book_and_leaves_the_others():
+def test_a_card_switch_sets_one_book_and_leaves_the_others():
     saga = _saga()
     sc.set_books_in_play(saga, ["Covenants", "HP"])
-    scf.toggle_book(saga, "RoP:F").apply()
-    assert saga.books_in_play == ["Covenants", "HP", "RoP:F"]
-    scf.toggle_book(saga, "Covenants").apply()
-    assert saga.books_in_play == ["HP", "RoP:F"]
+    scf.set_book_state(saga, "RoP:F", scs.CONTENT_ONLY).apply()
+    assert (saga.books_in_play, saga.content_only) == (
+        ["Covenants", "HP", "RoP:F"],
+        ["RoP:F"],
+    )
+    cards = {c.book: c.state for c in scs.book_cards(saga)}
+    assert (cards["RoP:F"], cards["HP"]) == (scs.CONTENT_ONLY, scs.IN_PLAY)
+    scf.set_book_state(saga, "RoP:F", scs.IN_PLAY).apply()
+    scf.set_book_state(saga, "Covenants", scs.OUT_OF_PLAY).apply()
+    assert (saga.books_in_play, saga.content_only) == (["HP", "RoP:F"], [])
+
+
+def test_a_content_only_source_renamed_or_removed_carries_its_state():
+    saga = _saga()
+    source = sc.add_source(saga, {"abbreviation": "RhT", "title": "Rhine"})
+    sc.set_books_in_play(saga, ["RhT"])
+    scf.set_book_state(saga, "RhT", scs.CONTENT_ONLY).apply()
+    sc.update_source(saga, source, {"abbreviation": "RhX", "title": "Rhine"})
+    assert saga.content_only == ["RhX"]
+    sc.remove_source(saga, source)
+    assert saga.content_only == []
+
+
+def test_a_content_only_book_taken_out_of_play_leaves_content_only():
+    saga = _saga()
+    sc.set_books_in_play(saga, ["HP"])
+    scf.set_book_state(saga, "HP", scs.CONTENT_ONLY).apply()
+    scf.set_book_state(saga, "HP", scs.OUT_OF_PLAY).apply()
+    assert (saga.books_in_play, saga.content_only) == ([], [])
+    assert {c.book: c.state for c in scs.book_cards(saga)}["HP"] == scs.OUT_OF_PLAY
 
 
 def test_traditions_are_grouped_by_book_and_out_of_play_books_greyed():

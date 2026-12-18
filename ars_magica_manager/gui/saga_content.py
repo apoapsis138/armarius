@@ -260,7 +260,15 @@ class SagaContentPage(QWidget):
                 book.state,
                 tone,
                 p,
-                on_click=lambda: self.run(scf.toggle_book(saga, book.book)),
+                on_click=lambda: self.run(
+                    scf.set_book_state(
+                        saga,
+                        book.book,
+                        scs.IN_PLAY
+                        if book.state == scs.OUT_OF_PLAY
+                        else scs.OUT_OF_PLAY,
+                    )
+                ),
                 chosen=book.state == scs.IN_PLAY,
             )
             state.setToolTip(
