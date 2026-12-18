@@ -25,8 +25,7 @@ ABILITY_FACTOR = 5
 
 def xp_for_score(score: int, factor: int) -> int:
     """Total xp needed to reach `score` (0 for a score of 0 or less)."""
-    score = max(score, 0)
-    return factor * score * (score + 1) // 2
+    return factor * math.comb(max(score, 0) + 1, 2)
 
 
 def score_from_xp(xp: int, factor: int) -> int:
@@ -35,10 +34,9 @@ def score_from_xp(xp: int, factor: int) -> int:
 
     Score s costs factor * s(s+1)/2, so s is the highest with
     s(s+1) <= m, m being 2 * xp // factor (a whole number even when xp
-    isn't); that holds exactly when 2s+1 <= isqrt(4m+1)."""
-    if xp <= 0:
-        return 0
-    m = int(2 * xp // factor)
+    isn't); that holds exactly when 2s+1 <= isqrt(4m+1). No xp, or less,
+    buys a score of 0."""
+    m = int(2 * max(xp, 0) // factor)
     return (math.isqrt(4 * m + 1) - 1) // 2
 
 
@@ -82,8 +80,10 @@ def migrate_level_xp(level: int, xp: int, factor: int) -> tuple[int, bool]:
       set to its cost) and the pair is reported as ambiguous.
     """
     level = max(level, 0)
-    if score_from_xp(xp, factor) == level and xp >= 0:
+    if xp < 0:
+        return xp_for_score(level, factor), True
+    if score_from_xp(xp, factor) == level:
         return xp, False
-    if 0 <= xp < factor * (level + 1):
+    if xp < factor * (level + 1):
         return xp_for_score(level, factor) + xp, False
     return xp_for_score(level, factor), True

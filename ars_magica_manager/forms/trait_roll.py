@@ -3,25 +3,27 @@ resist mental influence, or the familiar's rescue of a mind overcome,
 each with the bond's Silver Cord added (DE p. 267). Results are shown,
 not kept. Both the magus's and the familiar's sheets offer it.
 
-Pattern: ROLLS is a dict from a kind of roll to the function that rolls
-it (Strategy, reduced to a dict of functions), as Combat Options is; a
-later bonus (Strong-Willed, Confidence) is one more term in a roll.
+Pattern: ROLLS is a dict from a kind of roll to its roll kind and how
+its line reads (Strategy, reduced to a dict), as Combat Options is; a
+later bonus (Strong-Willed, Confidence) is one more source in a roll kind.
 """
 
 from __future__ import annotations
 
 import random
 from collections.abc import Callable
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, Literal, get_args
 
 from .. import entered_dice as entering
 from .. import table_rolls
 from ..commands import Form, notes
-from ..dice_text import dice_line, value_of
+from ..dice_text import dice_line
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Character, Familiar, Saga
-from ..rules import dice
+from ..rules import dice, roll_engine
+from ..rules.breakdown import Breakdown, Line
 
 TITLE = "Roll"
 HELP_ID = "trait-roll"
@@ -30,7 +32,8 @@ SOURCE = "Ars Magica Definitive Edition, The Three Cords, p. 267"
 #: Silver Cord, one try a day; a botch overcomes its mind too (p. 267).
 RESCUE_EASE = 9
 
-TRAIT, RESIST, RESCUE = "trait", "resist", "rescue"
+TraitRollName = Literal["trait", "resist", "rescue"]
+TRAIT, RESIST, RESCUE = get_args(TraitRollName)
 KINDS: list[tuple[str, str]] = [
     ("A Personality Trait roll", TRAIT),
     ("Resisting mental influence", RESIST),
@@ -101,49 +104,75 @@ def _trait_score(bearer: Bearer, values: dict[str, Any]) -> tuple[str, int]:
     return trait.name, trait.score
 
 
-def _roll_trait(
-    saga: Saga, bearer: Bearer, values: dict[str, Any], die: dice.DieResult
-) -> str:
-    name, score = _trait_score(bearer, values)
-    cord = silver_cord(saga, bearer)
-    total = score + cord + value_of(die)
-    ease = values.get("ease") or 0
-    terms = [(name or "Personality Trait", score), ("Silver Cord", cord)]
-    return f"{dice_line(die, terms, total, ease)}. " + (
-        "It holds." if total >= ease else "It fails."
-    )
+@dataclass(frozen=True)
+class _Asked:
+    bearer: Bearer
+    values: dict[str, Any]
 
 
-def _roll_resist(
-    saga: Saga, bearer: Bearer, values: dict[str, Any], die: dice.DieResult
-) -> str:
-    own = values.get("score") or 0
-    cord = silver_cord(saga, bearer)
-    total = own + cord + value_of(die)
-    ease = values.get("ease") or 0
-    terms = [("Own total", own), ("Silver Cord", cord)]
-    return f"Resisting: {dice_line(die, terms, total, ease)}. " + (
-        "Resisted." if total >= ease else "Overcome."
-    )
+def _trait_line(_: Saga, asked: _Asked) -> list[Line]:
+    name, score = _trait_score(asked.bearer, asked.values)
+    return [Line(name or "Personality Trait", amount=score, source=SOURCE)]
 
 
-def _roll_rescue(
-    saga: Saga, bearer: Bearer, _values: dict[str, Any], die: dice.DieResult
-) -> str:
-    cord = silver_cord(saga, bearer)
-    total = cord + value_of(die)
-    line = dice_line(die, [("Silver Cord", cord)], total, RESCUE_EASE)
-    return f"The familiar's rescue: {line}. " + (
-        "The mind is freed." if total >= RESCUE_EASE else "Not today: try tomorrow."
-    )
+def _own_line(_: Saga, asked: _Asked) -> list[Line]:
+    return [Line("Own total", amount=asked.values.get("score") or 0, source=SOURCE)]
 
 
-#: Each kind of roll and what it does with the die.
-ROLLS: dict[str, Callable[[Saga, Bearer, dict[str, Any], dice.DieResult], str]] = {
-    TRAIT: _roll_trait,
-    RESIST: _roll_resist,
-    RESCUE: _roll_rescue,
+def _cord_line(saga: Saga, asked: _Asked) -> list[Line]:
+    cord = silver_cord(saga, asked.bearer)
+    return [Line("Silver Cord", amount=cord, source=SOURCE)]
+
+
+@dataclass(frozen=True)
+class _TraitRoll:
+    kind: roll_engine.RollKind[_Asked, Saga]
+    ease: Callable[[dict[str, Any]], int]
+    lead: str
+    passed: str
+    failed: str
+
+
+def _typed_ease(values: dict[str, Any]) -> int:
+    return values.get("ease") or 0
+
+
+ROLLS: dict[TraitRollName, _TraitRoll] = {
+    TRAIT: _TraitRoll(
+        roll_engine.RollKind(
+            "Personality Trait roll", sources=(_trait_line, _cord_line)
+        ),
+        ease=_typed_ease,
+        lead="",
+        passed="It holds.",
+        failed="It fails.",
+    ),
+    RESIST: _TraitRoll(
+        roll_engine.RollKind(
+            "Resisting mental influence", sources=(_own_line, _cord_line)
+        ),
+        ease=_typed_ease,
+        lead="Resisting: ",
+        passed="Resisted.",
+        failed="Overcome.",
+    ),
+    RESCUE: _TraitRoll(
+        roll_engine.RollKind("The familiar's rescue", sources=(_cord_line,)),
+        ease=lambda _values: RESCUE_EASE,
+        lead="The familiar's rescue: ",
+        passed="The mind is freed.",
+        failed="Not today: try tomorrow.",
+    ),
 }
+
+
+def _rolled(
+    roll: _TraitRoll, breakdown: Breakdown, die: dice.DieResult, ease: int
+) -> str:
+    terms = [(label, int(amount)) for label, amount in roll_engine.to_terms(breakdown)]
+    total = dice.rolled_total(sum(a for _l, a in terms), die.value, die.botched)
+    outcome = roll.passed if total >= ease else roll.failed
+    return f"{roll.lead}{dice_line(die, terms, total, ease)}. {outcome}"
 
 
 def live(saga: Saga, bearer: Bearer, values: dict[str, Any]) -> str:
@@ -167,7 +196,9 @@ def roll_form(saga: Saga, bearer: Bearer, rng: random.Random | None = None) -> F
         who = _bearer_on(on, saga, bearer)
 
         def apply(values: dict[str, Any]) -> list[str]:
-            kind = values.get("kind") or TRAIT
+            kind: TraitRollName = values.get("kind") or TRAIT
+            roll = ROLLS[kind]
+            breakdown = roll_engine.run(roll.kind, on, _Asked(who, values))
             die = dice.stress_die(source, 1, saga=on)
             if die.botched:
                 return notes(
@@ -177,7 +208,7 @@ def roll_form(saga: Saga, bearer: Bearer, rng: random.Random | None = None) -> F
                         else "A botch."
                     )
                 )
-            return notes(escape(ROLLS[kind](on, who, values, die)))
+            return notes(escape(_rolled(roll, breakdown, die, roll.ease(values))))
 
         return Form(
             f"{TITLE}: {escape(who.name or 'the familiar')}",

@@ -661,9 +661,25 @@ def sheet_terms(saga: Saga, request: RollRequest) -> tuple[list[Term], int]:
     anything typed beyond; an Ability with no score is rolled at 0 with
     three extra botch dice (DE p. 157). A Free roll's one term is its
     modifier. ValueError says why the sheet can't be rolled."""
+    asked = _sheet_roll_inputs(saga, request)
+    if asked is None:
+        breakdown, extra = roll_engine.run(FREE_ROLL, None, request.modifier), 0
+    else:
+        breakdown = roll_engine.run(SHEET_ROLL, *asked)
+        extra = roll_engine.count_dice(SHEET_BOTCH_DICE, *asked)
+    return _terms(breakdown), extra
+
+
+def _terms(breakdown: roll_engine.Breakdown) -> list[Term]:
+    return [(label, int(amount)) for label, amount in roll_engine.to_terms(breakdown)]
+
+
+def _sheet_roll_inputs(
+    saga: Saga, request: RollRequest
+) -> tuple[roll_engine.RollContext, _Sheet] | None:
     sheet = request.sheet
     if sheet is None:
-        return [("Modifier", request.modifier)], 0
+        return None
     character = _character(saga, request.character_id)
     if character is None:
         raise ValueError("Roll from a character's sheet.")
@@ -673,7 +689,10 @@ def sheet_terms(saga: Saga, request: RollRequest) -> tuple[list[Term], int]:
     if problem:
         raise ValueError(problem)
     character = bjornaer.as_played(character)
-    held = next((a for a in character.abilities if a.name == sheet.ability), None)
+    wanted = sheet.ability.casefold()
+    held = next((a for a in character.abilities if a.name.casefold() == wanted), None)
+    if held is not None:
+        sheet = replace(sheet, ability=held.name)
     if sheet.ability:
         if held is None and scores.needs_experience(sheet.ability):
             raise ValueError(f"{sheet.ability} can't be used without experience in it.")
@@ -681,7 +700,6 @@ def sheet_terms(saga: Saga, request: RollRequest) -> tuple[list[Term], int]:
             raise ValueError(f"{character.name} has no Specialty in {sheet.ability}.")
     elif sheet.specialty:
         raise ValueError("A Specialty belongs to an Ability.")
-    inputs = _Sheet(character, sheet, held, request.modifier)
     context = roll_engine.RollContext(
         roller=character,
         saga=saga,
@@ -689,9 +707,7 @@ def sheet_terms(saga: Saga, request: RollRequest) -> tuple[list[Term], int]:
         aura_realm=sheet.aura_realm or realms.HERMETIC,
         in_regio=sheet.in_regio,
     )
-    breakdown = roll_engine.run(SHEET_ROLL, context, inputs)
-    terms = [(label, int(amount)) for label, amount in roll_engine.to_terms(breakdown)]
-    return terms, roll_engine.count_dice(SHEET_BOTCH_DICE, context, inputs)
+    return context, _Sheet(character, sheet, held, request.modifier)
 
 
 @dataclass(frozen=True)
@@ -800,6 +816,13 @@ def _foreign_aura_dice(_context: roll_engine.RollContext | None, roll: _Sheet) -
 SHEET_BOTCH_DICE = roll_engine.BotchKind[_Sheet](
     "Roll from the sheet", sources=(_untrained_dice, _foreign_aura_dice)
 )
+
+
+def _free_modifier(_: None, modifier: int) -> list[Line]:
+    return [Line("Modifier", amount=modifier)]
+
+
+FREE_ROLL = roll_engine.RollKind[int, None]("Free roll", sources=(_free_modifier,))
 
 
 def ability_realm(
@@ -911,7 +934,13 @@ def rolled_for(
     """`request`'s terms, and its die rolled once from `rng` on them: the
     roll a Free roll writes (raises ValueError for terms the sheet can't
     give)."""
-    terms, extra = sheet_terms(saga, request)
+    asked = _sheet_roll_inputs(saga, request)
+    if asked is None:
+        breakdown, extra = roll_engine.run(FREE_ROLL, None, request.modifier), 0
+    else:
+        breakdown = roll_engine.run(SHEET_ROLL, *asked)
+        extra = roll_engine.count_dice(SHEET_BOTCH_DICE, *asked)
+    terms = _terms(breakdown)
     result = dice.roll(
         rng,
         sum(amount for _label, amount in terms),

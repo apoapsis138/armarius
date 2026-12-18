@@ -96,3 +96,25 @@ def test_recent_activities_come_from_plans_and_the_diary_newest_first():
     step = activity_forms.choose_activity(saga, magus)
     assert step.recent is not None
     assert [c.value for c in step.recent()] == [rules.TEACH, rules.PRACTICE, rules.READ]
+
+
+def test_the_pickers_list_the_groups_in_their_order():
+    assert groups.GROUPS == (
+        "Study",
+        "Writing & books",
+        "Work & trade",
+        "Teaching & apprentices",
+        "Faith",
+        "Order & covenant",
+        "Mysteries",
+        "Adventure & travel",
+        "Rest & other",
+        "Tradition",
+    )
+    assert groups.LAB_GROUPS == (
+        "Inventing",
+        "Enchanting",
+        "Familiar",
+        "Texts and vis",
+        "The laboratory",
+    )

@@ -16,6 +16,15 @@ def test_every_option_starts_at_its_default():
     assert options.summary(saga) == "The storyguide confirms spell effects"
 
 
+def test_with_every_supplement_out_of_play_only_the_core_books_rules_apply():
+    saga = Saga(id="s", name="S", books_in_play=[])
+    saga.rule_options = {o.system: True for o in options.OPTIONS}
+    settled = [options.rule_for(saga, subject) for subject in options.SUBJECTS]
+    applied = {rule.key for rule in settled if rule is not None}
+    assert applied == {o.key for o in options.OPTIONS if not o.book}
+    assert not any(options.is_on(saga, o.key) for o in options.OPTIONS if o.book)
+
+
 def test_an_option_on_by_default_can_be_turned_off_and_saved():
     saga = Saga(id="s", name="S")
     saga.rule_options = options.normalized({options.CONFIRM_SPELL_EFFECTS: False})
@@ -80,3 +89,13 @@ def test_rounding(value, down, up, toward_zero, nearest):
 )
 def test_covenant_finances_round_fractions_away_from_zero(value, rounded):
     assert rounding.round_away_from_zero(value) == rounded
+
+
+def test_saga_settings_lists_the_headings_in_their_order():
+    assert options.GROUPS == (
+        "Dice and Combat",
+        "Magi and Characters",
+        "Realms and Auras",
+        "Books and the Library",
+        "Covenants and Charters",
+    )

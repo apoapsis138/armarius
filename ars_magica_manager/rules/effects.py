@@ -109,7 +109,7 @@ def _same(a: str, b: str) -> bool:
     name it begins ("Craft: *" names "Craft: Smith")."""
     a, b = a.strip().casefold(), b.strip().casefold()
     if a.endswith("*"):
-        return b.startswith(a[:-1].strip())
+        return b.startswith(a.removesuffix("*").strip())
     return a == b
 
 
@@ -180,7 +180,7 @@ def collect(
 
 def amount_total(effects: Iterable[Effect]) -> float:
     """The sum of the effects' flat amounts."""
-    return sum(effect.amount or 0 for effect in effects)
+    return sum(effect.amount for effect in effects if effect.amount is not None)
 
 
 @dataclass

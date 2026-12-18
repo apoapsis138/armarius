@@ -6,6 +6,8 @@ to roll, never a number from the sheet."""
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from ars_magica_manager import (
@@ -172,6 +174,121 @@ def test_untrained_offers_the_abilities_without_a_score_but_not_asterisked_ones(
     assert untrained.show_if is not None
     assert untrained.show_if({"ability": sheet_roll.UNTRAINED})
     assert not untrained.show_if({"ability": "Athletics"})
+
+
+@pytest.mark.usefixtures("preview")
+def test_untrained_offers_craft_and_profession_named_in_a_box() -> None:
+    # Anyone may try a Craft or Profession with no score (DE p. 157,
+    # p. 159); the box below names which one.
+    saga, aelfric = _saga()
+    _begin(saga)
+    fields = _fields(_form(saga, aelfric))
+
+    offered = {value: label for label, value in fields["untrained"].options}
+    craft, profession = fields["craft_type"], fields["profession_type"]
+
+    assert offered["Craft"] == "Craft (name it below)"
+    assert offered["Profession"] == "Profession (name it below)"
+    assert craft.label == "Which craft"
+    assert profession.label == "Which profession"
+    assert craft.show_if is not None and profession.show_if is not None
+    assert craft.show_if({"ability": sheet_roll.UNTRAINED, "untrained": "Craft"})
+    assert not craft.show_if(
+        {"ability": sheet_roll.UNTRAINED, "untrained": "Profession"}
+    )
+    assert profession.show_if(
+        {"ability": sheet_roll.UNTRAINED, "untrained": "Profession"}
+    )
+    assert not craft.show_if({"ability": "Craft", "untrained": "Craft"})
+
+
+@pytest.mark.usefixtures("preview")
+def test_an_untrained_craft_is_rolled_by_the_name_given_with_no_score() -> None:
+    saga, aelfric = _saga()
+    book = _begin(saga)
+    step = _form(saga, aelfric)
+
+    step.apply(
+        {
+            "characteristic": "Dexterity",
+            "ability": sheet_roll.UNTRAINED,
+            "untrained": "Craft",
+            "craft_type": " Blacksmith ",
+            "die": "simple",
+        }
+    )
+
+    assert chronicle.terms_of(_the_roll_entry(book).body)[1] == (
+        "Craft: Blacksmith (no score)",
+        0,
+    )
+
+
+@pytest.mark.usefixtures("preview")
+def test_the_roll_waits_for_the_craft_to_be_named() -> None:
+    saga, aelfric = _saga()
+    _begin(saga)
+    unnamed: dict[str, object] = {
+        "ability": sheet_roll.UNTRAINED,
+        "untrained": "Craft",
+    }
+
+    assert _the_roll(saga, aelfric, unnamed) == ""
+    assert _the_roll(saga, aelfric, unnamed | {"craft_type": "Smith"}).endswith(
+        "Craft: Smith (no score) +0, three more botch dice."
+    )
+
+
+@pytest.mark.usefixtures("preview")
+def test_a_named_craft_the_character_holds_rolls_its_score_whatever_the_case():
+    saga, aelfric = _saga()
+    aelfric.abilities.append(Ability("Craft: Blacksmith", xp=50))
+    _begin(saga)
+
+    rolled = _the_roll(
+        saga,
+        aelfric,
+        {
+            "ability": sheet_roll.UNTRAINED,
+            "untrained": "Craft",
+            "craft_type": "blacksmith",
+        },
+    )
+
+    assert "Craft: Blacksmith +4" in rolled
+    assert "botch" not in rolled
+
+
+def test_the_untrained_list_is_in_order_of_the_abilitys_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    entries = [SimpleNamespace(name=name, parameters=()) for name in ("A&B", "A B")]
+    monkeypatch.setattr(sheet_roll.catalog, "load_ability_catalog", lambda: entries)
+    monkeypatch.setattr(sheet_roll.scores, "needs_experience", lambda _name: False)
+    _, aelfric = _saga()
+
+    names = [value for _label, value in sheet_roll.untrained_options(aelfric)]
+
+    assert names[:2] == ["A B", "A&B"]
+
+
+@pytest.mark.usefixtures("preview")
+def test_an_untrained_profession_with_no_name_given_is_refused() -> None:
+    saga, aelfric = _saga()
+    _begin(saga)
+    step = _form(saga, aelfric)
+    assert step.validate is not None
+
+    why = step.validate(
+        {
+            "characteristic": "Intelligence",
+            "ability": sheet_roll.UNTRAINED,
+            "untrained": "Profession",
+            "profession_type": "  ",
+        }
+    )
+
+    assert why == "Name the profession."
 
 
 @pytest.mark.usefixtures("preview")

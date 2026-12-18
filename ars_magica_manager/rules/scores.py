@@ -121,7 +121,7 @@ def condition_parts(
         return []
     found = effects.collect([conditions.source(held)], applies_to, target=target)
     return [
-        (e.name, rounding.round_down(e.amount or 0))
+        (e.name, rounding.round_down(e.amount))
         for e in found
         if e.target is not None and e.amount
     ]
@@ -182,9 +182,9 @@ def _legacy_bonus(virtues_flaws: Sequence[VirtueFlawInstance], ability: str) -> 
     for vf in virtues_flaws:
         if vf.vf_id in ("vf_faerie_blood", "vf_strong_faerie_blood"):
             blood = vf.params.get("blood", "").casefold()
-            name, more = LEGACY_ABILITIES.get(blood, ("", 0))
-            if name.casefold() == wanted:
-                return more
+            raised = LEGACY_ABILITIES.get(blood)
+            if raised is not None and raised[0].casefold() == wanted:
+                return raised[1]
             prefix = LEGACY_FAVORED.get(blood, "").casefold()
             if prefix and wanted.startswith(prefix) and favored == wanted:
                 return 1
@@ -198,7 +198,7 @@ def ability_def(name: str) -> AbilityDef | None:
         if not entry.parameters:
             if entry.name == name:
                 return entry
-        elif name.startswith(entry.name.split("{", 1)[0]):
+        elif name.startswith(entry.name.partition("{")[0]):
             return entry
     return None
 
@@ -319,7 +319,7 @@ def effective_ability(
     as ability_score says, which no Condition makes usable. Every roll and
     total that uses an Ability reads it here; learning, teaching and
     writing about it read learned_level."""
-    level, bonus = ability_score(character, name)
+    scored = sum(ability_score(character, name))
     held = _held(character, name)
     wanted = (specialty or "").strip().casefold()
     matches = bool(
@@ -334,7 +334,7 @@ def effective_ability(
         if usable(character, name)
         else 0
     )
-    return level + bonus + matches + changed
+    return scored + matches + changed
 
 
 def effective_art(magus: Character, art: str, *, season: bool = False) -> int:
@@ -489,9 +489,10 @@ def limit_art(magus: Character, art: str, *, saga: Saga | None) -> int:
     """The most pawns of vis of `art` a magus can use at once (one casting,
     ritual or round of Certamen): the score with Puissant (DE p. 105),
     unless the saga's setting is Never."""
-    level, bonus = art_score(magus, art)
-    puissant = _puissant_part(magus.virtues_flaws, "art_score_effective", art)
-    return sum(_limit_parts(level, bonus, puissant, saga, False))
+    level, _ = art_score(magus, art)
+    if not puissant_counts(saga):
+        return level
+    return level + _puissant_part(magus.virtues_flaws, "art_score_effective", art)
 
 
 def _condition_words(

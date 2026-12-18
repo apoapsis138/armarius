@@ -29,7 +29,7 @@ once, as the Free roll's does."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal, get_args
 
 from .. import (
     catalog,
@@ -113,18 +113,48 @@ def ability_options(character: Character) -> list[tuple[str, str]]:
     return shown
 
 
+#: The typed Abilities anyone may try with no score, each named in a box
+#: of its own: any Craft or Profession (DE p. 157, p. 159).
+NamedInABox = Literal["Craft", "Profession"]
+NAMED_IN_A_BOX: tuple[NamedInABox, ...] = get_args(NamedInABox)
+
+
 def untrained_options(character: Character) -> list[tuple[str, str]]:
     """The Abilities the character holds no score in that the book lets
     anyone try (DE p. 157): not one that needs experience (asterisked, or
-    Supernatural), nor one with a parameter."""
+    Supernatural), nor one with a parameter but Craft and Profession,
+    whose box names which."""
     held = {a.name for a in character.abilities}
-    return [
+    shown = [
         (escape(entry.name), entry.name)
-        for entry in sorted(catalog.load_ability_catalog(), key=lambda a: a.name)
+        for entry in catalog.load_ability_catalog()
         if not entry.parameters
         and entry.name not in held
         and not scores.needs_experience(entry.name)
     ]
+    shown += [(f"{name} (name it below)", name) for name in NAMED_IN_A_BOX]
+    return sorted(shown, key=lambda option: option[1])
+
+
+def typed_fields() -> list[DialogField]:
+    """A box for each of Craft and Profession, shown while it is the
+    untrained choice: it names which craft or profession is tried."""
+    return [
+        DialogField(
+            _typed_key(name),
+            f"Which {name.casefold()}",
+            "text",
+            "",
+            show_if=lambda values, name=name: (
+                values.get("ability") == UNTRAINED and values.get("untrained") == name
+            ),
+        )
+        for name in NAMED_IN_A_BOX
+    ]
+
+
+def _typed_key(name: str) -> str:
+    return f"{name.casefold()}_type"
 
 
 def specialty_fields(character: Character) -> list[DialogField]:
@@ -148,12 +178,16 @@ def _specialty_key(ability: str) -> str:
 
 
 def _rolled_ability(values: dict[str, Any]) -> str:
-    """The Ability the form's values roll: the untrained list's choice
-    when Untrained… is chosen."""
     ability = values.get("ability") or ""
-    if ability == UNTRAINED:
-        return values.get("untrained") or ""
-    return ability
+    if ability != UNTRAINED:
+        return ability
+    chosen = values.get("untrained") or ""
+    named = _typed_name(values, chosen) if chosen in NAMED_IN_A_BOX else ""
+    return f"{chosen}: {named}" if named else chosen
+
+
+def _typed_name(values: dict[str, Any], name: str) -> str:
+    return (values.get(_typed_key(name)) or "").strip()
 
 
 def roll_form(
@@ -210,6 +244,7 @@ def roll_form(
                 show_if=lambda values: values.get("ability") == UNTRAINED,
                 hint="Rolled at 0, with three more botch dice.",
             ),
+            *typed_fields(),
             *specialty_fields(character),
             DialogField(
                 "ease_factor",
@@ -283,6 +318,9 @@ def roll_form(
     def validate(values: dict[str, Any]) -> str | None:
         if values.get("ability") == UNTRAINED and not values.get("untrained"):
             return "Choose the untrained Ability."
+        typed = values.get("untrained") if values.get("ability") == UNTRAINED else ""
+        if typed in NAMED_IN_A_BOX and not _typed_name(values, typed):
+            return f"Name the {typed.casefold()}."
         return chronicle.why_not_roll(saga, session, request_of(values), who)
 
     def the_roll(values: dict[str, Any]) -> str:

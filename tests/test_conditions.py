@@ -349,3 +349,30 @@ def test_an_unnamed_condition_reads_the_same_on_every_front_end():
     hugo = Character(id="h", name="Hugo", type="grog", conditions=[Condition("")])
     assert conditions.name(hugo.conditions[0]) == "(unnamed)"
     assert condition_forms.table(hugo).rows[0][0] == "(unnamed)"
+
+
+def test_only_magical_aid_counts_as_aid():
+    hugo = Character(id="h", name="Hugo", type="grog")
+    hugo.conditions = [
+        Condition("Clumsy", modifiers=[Modifier("combat_attack", amount=7)])
+    ]
+    assert conditions.magical_aid(hugo, 0) == 0
+
+
+def test_casting_a_spell_again_replaces_its_condition_and_no_other():
+    hugo = Character(id="h", name="Hugo", type="grog", conditions=[_aid()])
+    again = _aid()
+    assert conditions.refresh(hugo, again) is not None
+    assert hugo.conditions == [again] and not again.kept_up
+    other = _clumsy()
+    assert conditions.refresh(hugo, other) is None
+    assert hugo.conditions == [again, other]
+
+
+def test_a_condition_put_back_replaces_only_its_own():
+    first, second, back = _aid(), _clumsy(), _clumsy()
+    hugo = Character(id="h", name="Hugo", type="grog", conditions=[first, second])
+    conditions.swap(hugo, second.id, back)
+    assert hugo.conditions == [first, back]
+    conditions.swap(hugo, "ended", _aid())
+    assert hugo.conditions == [first, back]
