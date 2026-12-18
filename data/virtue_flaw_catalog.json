@@ -4173,7 +4173,7 @@
       "source": "DE; RoP:I",
       "de_page": 487,
       "summary": "+5 Infernal Might and one Infernal Power that needs Penetration, level up to Might+10; costs its magnitude in Might, Init Qik+magnitude.",
-      "description": "Choosing this Virtue adds 5 to the Infernal Might of the corrupted beast and gives the creature an Infernal Power, which it may activate by spending points from its Might Pool. Design the effect as an Infernal Power (see Chapter 10: Maleficia), with a level of effect that cannot exceed the corrupted beast's (Infernal Might + 10). Such a Power typically costs its magnitude in Might Points to activate, and has an Initiative bonus equal to Quickness + magnitude.\n\nA given Power is appropriate for this Virtue only if it requires a Penetration Total to work. (Otherwise, it is a Lesser Infernal Power.) To calculate a Penetration Total, see ArM5, page 191. Corrupted beasts may have this Virtue more than once, each for a different Power, and Infernal Might increases for each Power acquired."
+      "description": "Choosing this Virtue adds 5 to the Infernal Might of the corrupted beast and gives the creature an Infernal Power, which it may activate by spending points from its Might Pool. Design the effect as if it were a Hermetic spell, or as an Infernal Power if Realms of Power: The Infernal is in play, with a level of effect that cannot exceed the corrupted beast's (Infernal Might + 10). Such a Power typically costs its magnitude in Might Points to activate, and has an Initiative bonus equal to Quickness + magnitude.\n\nA given Power is appropriate for this Virtue only if it requires a Penetration Total to work. (Otherwise, it is a Lesser Infernal Power.) Corrupted beasts may have this Virtue more than once, each for a different Power, and Infernal Might increases for each Power acquired."
     },
     {
       "id": "vf_greater_power",
@@ -5544,7 +5544,7 @@
       "source": "DE; RoP:I",
       "de_page": 487,
       "summary": "+2 Infernal Might and one Infernal Power needing no Penetration, level up to Might; costs 0-2 Might Points, Init = magnitude.",
-      "description": "Choosing this Virtue adds 2 to the Infernal Might of the corrupted beast and gives the creature an Infernal Power, which either affects it constantly or may be activated by spending points from its Might Pool. Design the effect as an Infernal Power (see Chapter 10: Maleficia, making sure to adjust the level for constant effect or maintaining concentration if appropriate (and ignoring other effect modifications). The level of effect cannot exceed the corrupted beast's Infernal Might. A Power granted by this Virtue typically costs 0-2 Might Points to activate and has an Initiative bonus equal to magnitude.\n\nA given Power is only appropriate for this Virtue if it does not require a Penetration Total; if the Power would have to exceed the Magic Resistance of a target to operate (even if a given target might lack such), then it must be a Greater Infernal Power instead. Corrupted beasts may have this Virtue more than once, each for a different Power, and Infernal Might increases for each Power acquired."
+      "description": "Choosing this Virtue adds 2 to the Infernal Might of the corrupted beast and gives the creature an Infernal Power, which either affects it constantly or may be activated by spending points from its Might Pool. Design the effect as if it were a Hermetic spell, or as an Infernal Power if Realms of Power: The Infernal is in play, adjusting the level for Constant Effect or Maintaining Concentration if appropriate (and ignoring other Effect Modifications). The level of effect cannot exceed the corrupted beast's Infernal Might. A Power granted by this Virtue typically costs 0-2 Might Points to activate and has an Initiative bonus equal to magnitude.\n\nA given Power is only appropriate for this Virtue if it does not require a Penetration Total; if the Power would have to exceed the Magic Resistance of a target to operate (even if a given target might lack such), then it must be a Greater Infernal Power instead. Corrupted beasts may have this Virtue more than once, each for a different Power, and Infernal Might increases for each Power acquired."
     },
     {
       "id": "vf_lesser_power",
@@ -10238,8 +10238,8 @@
       ],
       "source": "DE; RoP:I",
       "de_page": 487,
-      "summary": "Beast suffers one demon-style weakness from Chapter 4's Demonic Weaknesses list, but not Ordering or Compulsion.",
-      "description": "The beast has a weakness similar to those of demons. Choose an appropriate limitation from the list given in Chapter 4: The Infernal Legions, Demonic Weaknesses. Corrupted beasts cannot, however, have the Ordering or Compulsion weaknesses."
+      "summary": "Beast suffers one weakness like a demon's, but not Ordering or Compulsion.",
+      "description": "The beast has a weakness similar to that of a demon. Corrupted beasts cannot, however, have the Ordering or Compulsion weaknesses."
     },
     {
       "id": "vf_dependence",

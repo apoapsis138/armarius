@@ -148,7 +148,8 @@ class LabFeatureDef:
     specializations: tuple[str, ...]
     #: The book(s) it's from (sourcebooks).
     source: str = "Covenants"
-    #: The Definitive Edition's page, where it prints the Feature too.
+    #: The Definitive Edition's page, for an entry both it and a supplement
+    #: print (`source` then cites DE first).
     de_page: int | None = None
 
     @classmethod

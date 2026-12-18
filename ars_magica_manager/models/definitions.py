@@ -77,8 +77,8 @@ class VirtueFlawDef:
     max_count: int | None = None
     max_per_parameter: int | None = 1
     source: str = ""
-    #: The Definitive Edition's page, for an entry it prints that a
-    #: supplement prints too (`source` then cites DE first).
+    #: The Definitive Edition's page, for an entry both it and a supplement
+    #: print (`source` then cites DE first).
     de_page: int | None = None
     summary: str = ""
     audience: list[VirtueFlawAudience] = field(default_factory=list)
@@ -188,7 +188,8 @@ class LabVirtueFlawDef:
     description: str = ""
     #: The book(s) it's from (sourcebooks).
     source: str = "Covenants"
-    #: The Definitive Edition's page, where it prints the entry too.
+    #: The Definitive Edition's page, for an entry both it and a supplement
+    #: print (`source` then cites DE first).
     de_page: int | None = None
 
     def __post_init__(self) -> None:
@@ -1054,7 +1055,8 @@ class TraditionDef:
     name: str
     #: The book(s) it's from (sourcebooks), as on the other catalogs.
     source: str = "HMRE"
-    #: The Definitive Edition's page, where it prints the tradition too.
+    #: The Definitive Edition's page, for an entry both it and a supplement
+    #: print (`source` then cites DE first).
     de_page: int | None = None
     realm: TraditionRealm = "Magic"
     #: The realm its magic reads an aura as outside a Magic aura, when not

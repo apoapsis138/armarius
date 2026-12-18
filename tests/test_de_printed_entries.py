@@ -1,5 +1,5 @@
 """Entries the Definitive Edition prints are offered with no supplement in
-play (DE pp. 235-245, 292-297, 384-385, 438-440, 486-487)."""
+play (DE pp. 235-246, 293-297, 384-385, 438-440, 486-487)."""
 
 from __future__ import annotations
 
@@ -130,16 +130,61 @@ def _de_paged() -> list[
     ]
 
 
-def _cited(source: str) -> list[str]:
-    return [book.strip() for book in source.split(";")]
-
-
 def test_an_entry_credited_to_de_first_has_a_de_page_and_is_offered_with_de_alone() -> (
     None
 ):
     for entry in _de_paged():
-        cited = _cited(entry.source)
-        credited = cited[0] == "DE" and len(cited) > 1
+        credited = (
+            sourcebooks.first_book(entry.source) == sourcebooks.CORE
+            and len(sourcebooks.books_of(entry.source)) > 1
+        )
         assert (entry.de_page is not None) == credited, entry
         if entry.de_page is not None:
             assert sourcebooks.in_play(entry.source, BOOKS), entry
+
+
+#: The pages of DE each catalog's credited entries are printed on.
+DE_PAGES = {
+    VirtueFlawDef: {235, 239, 241, 242, 438, 439, 440, 486, 487},
+    LabVirtueFlawDef: set(range(293, 297)),
+    LabFeatureDef: {296, 297},
+    TraditionDef: {243, 245},
+}
+
+
+def test_a_de_page_is_one_the_entrys_kind_is_printed_on() -> None:
+    for entry in _de_paged():
+        if entry.de_page is not None:
+            assert entry.de_page in DE_PAGES[type(entry)], entry
+
+
+@pytest.mark.parametrize("vf_id", ["vf_trunk", "vf_fast_swimmer"])
+def test_a_quality_de_does_not_print_still_needs_its_supplement(vf_id: str) -> None:
+    entry = catalog.load_virtue_flaw_catalog_by_id()[vf_id]
+    assert catalog.why_not_offered(entry, BOOKS)
+
+
+def test_a_laboratory_virtue_de_does_not_print_still_needs_its_supplement() -> None:
+    volcano = catalog.load_lab_virtue_flaw_catalog_by_id()["labvf_dormant_volcano"]
+    assert catalog.why_not_offered(volcano, BOOKS)
+
+
+@pytest.mark.parametrize(
+    "vf_id",
+    ["vf_demonic_weakness", "vf_greater_infernal_power", "vf_lesser_infernal_power"],
+)
+def test_an_infernal_beast_entry_does_not_send_de_alone_to_a_supplement_chapter(
+    vf_id: str,
+) -> None:
+    """DE p. 487 designs the Power as a Hermetic spell, or by Realms of
+    Power: The Infernal if it is in play."""
+    description = catalog.load_virtue_flaw_catalog_by_id()[vf_id].description
+    assert "Chapter" not in description
+
+
+@pytest.mark.parametrize(
+    ("tradition_id", "page"),
+    [("trad_beast_masters", "DE pp. 243-244"), ("trad_tempestaria", "DE p. 246")],
+)
+def test_a_de_tradition_cites_des_guideline_page(tradition_id: str, page: str) -> None:
+    assert page in catalog.load_tradition_catalog_by_id()[tradition_id].guideline_source
