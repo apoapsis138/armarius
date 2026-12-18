@@ -1139,10 +1139,6 @@ def interests_command(page: Page, names: Mapping[str, str]) -> Command:
     return Refuse("Interests", "That isn't available here.")
 
 
-def _laboratory(page: Page) -> Laboratory | None:
-    return page.laboratory
-
-
 def found_command(page: Page) -> Command:
     record = page.record_to_delete()
     if not isinstance(record, Neighbour) or not places.is_ruin(record):

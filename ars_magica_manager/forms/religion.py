@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import deeds, sourcebooks
+from .. import deeds
 from .. import devotion as devotion_forms
 from ..commands import Form, SectionOps
 from ..markup import escape
@@ -28,10 +28,6 @@ from .character import religion_field
 
 HELP_ID = "religion"
 TITLE = "Religion"
-
-
-def _books(saga: Saga) -> frozenset[str] | None:
-    return sourcebooks.saga_books(saga)
 
 
 def shows(saga: Saga, character: Character) -> bool:
