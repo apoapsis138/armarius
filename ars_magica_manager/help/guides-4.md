@@ -992,7 +992,7 @@ A pack can also bring its Tribunal's maps, with a pin for each of its covenants 
 2. **Pick the book.** In **Start from a pack**, choose it. The list shows the shipped book packs first, then the saga starters, such as Dammërstein, then any pack in your exports folder.
 3. **Read its introduction.** A pack with an introduction shows it under the choice while it's chosen: what the pack sets up and where the saga begins. The form scrolls to read it all.
 4. **Choose the stories that begin.** Under the introduction is a **Begin** tick for each of the pack's stories, its threats. Untick the ones to keep for later. They come in dormant, to begin from their More when you want them.
-5. **Create the saga.** It begins with everything in the pack, and the pack's book is put in play (see [The saga](help:saga)), so the book's rules and neighbour kinds show.
+5. **Start the saga**, or **Set up** to open it on its books first. It begins with everything in the pack, and the pack's book is put in play (see [The saga](help:saga)), so the book's rules and neighbour kinds show.
 
 A saga starter is a ready-made covenant or saga shipped with the app. One built on a book pack says so under the choice (Dammërstein is built on the Rhine's). The saga then starts from that book pack first, with its stories and supplements asked about too, and the starter comes in over it, its records matched to the book's by name.
 

@@ -87,8 +87,10 @@ from .widgets import (
     tier_badge,
 )
 
+BOOKS_CHAPTER = "Books"
+
 CHAPTERS = (
-    ("Books", "library"),
+    (BOOKS_CHAPTER, "library"),
     ("Traditions", "magic"),
     ("Catalogs", "lab_text"),
     ("Goods", "silver"),
@@ -142,7 +144,7 @@ class SagaContentPage(QWidget):
         self.codex = Codex(p, page_summary.saga_content(saga))
         self.inspector = self.codex.inspector
         builders = {
-            "Books": self._books,
+            BOOKS_CHAPTER: self._books,
             "Traditions": self._traditions,
             "Catalogs": self._catalogs,
             "Goods": self._goods,

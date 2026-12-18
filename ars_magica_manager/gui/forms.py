@@ -63,6 +63,7 @@ from .. import form_spec
 from ..catalog_filters import nothing_listed
 from ..catalog_filters import problem as filter_problem
 from ..commands import (
+    ALTERNATIVE,
     CANCELLED,
     RECENT,
     Cancelled,
@@ -289,6 +290,7 @@ class FieldsDialog(FormWindow):
 
     #: commands.Form's hold_save; hold_save sets it.
     save_held = False
+    alternative: QPushButton | None = None
 
     def __init__(
         self,
@@ -790,10 +792,12 @@ class FieldsDialog(FormWindow):
         try:
             values = form_spec.result(self._readable(), self.read)
         except FieldError:
-            self.save.setEnabled(True)
-            return
-        allowed = self.validate is None or self.validate(values) is None
-        self.save.setEnabled(allowed)
+            allowed = True
+        else:
+            allowed = self.validate is None or self.validate(values) is None
+        for button in (self.save, self.alternative):
+            if button is not None:
+                button.setEnabled(allowed)
 
     def follow_title(self, live_title: Callable[[dict[str, Any]], str] | None) -> None:
         """Retitle the form by what the values give (commands.Form's
@@ -813,9 +817,23 @@ class FieldsDialog(FormWindow):
         assert self.preview is not None
         self.ask(preview_window(self.preview(self._as_they_stand()), self.p, self))
 
-    def try_save(self) -> None:
+    def offer_alternative(self, label: str) -> None:
+        """A second saving button called `label`, left of the form's own
+        (commands.Form's `alternative`); Enter never presses it."""
+        self.alternative = QPushButton(label)
+        self.alternative.setObjectName("alternative")
+        self.alternative.setAutoDefault(False)
+        self.alternative.clicked.connect(
+            lambda _checked=False: self.try_save(alternative=True)
+        )
+        self.buttons_row.insertWidget(
+            self.buttons_row.indexOf(self.save), self.alternative
+        )
+
+    def try_save(self, *, alternative: bool = False) -> None:
         """Save if every field parses and `validate` allows it, else say
-        what is wrong and stay."""
+        what is wrong and stay; by the form's `alternative` button, the
+        values say so (commands.ALTERNATIVE)."""
         try:
             values = form_spec.result(self._readable(), self.read)
         except FieldError as error:
@@ -831,6 +849,8 @@ class FieldsDialog(FormWindow):
         if problem:
             self.refuse(problem)
             return
+        if self.alternative is not None:
+            values[ALTERNATIVE] = alternative
         self.values = values
         self.accept()
 
@@ -2133,6 +2153,8 @@ def step_dialog(
             cancel_label=step.cancel_label,
             preview=step.preview,
         )
+        if step.alternative:
+            dialog.offer_alternative(step.alternative)
         if step.cancel_by_default:
             dialog.cancel_first()
         dialog.memory = memory

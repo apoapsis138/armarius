@@ -5,11 +5,12 @@ deleting one, and the folder the saves are kept in.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from .. import crash_log, creation, hosting, packs, paths, storage, tutorials
-from ..commands import Confirm, Form, Picked, notes
+from ..commands import ALTERNATIVE, Confirm, Form, Picked, notes
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Saga
@@ -32,19 +33,30 @@ def create_saga(values: dict[str, Any]) -> Saga:
     return saga
 
 
+@dataclass(frozen=True)
+class MadeSaga:
+    """What Create a New Saga ends with: the new saga's id, and whether
+    it was Set up rather than Started."""
+
+    saga_id: str
+    set_up: bool
+
+
 def new_saga_form() -> Form:
     """Create a New Saga: its name, storyguide, starting date and
-    premise, and the pack it starts from, if any; saved at once, ending
-    with the new saga's id."""
+    premise, and the pack it starts from, if any. Start and Set up both
+    save it at once, ending with a MadeSaga."""
 
     def apply(values: dict[str, Any]) -> Picked:
-        return Picked(create_saga(values).id)
+        made = create_saga(values)
+        return Picked(MadeSaga(made.id, bool(values.get(ALTERNATIVE))))
 
     return Form(
         "Create a New Saga",
         lambda: creation_forms.saga_fields(None),
         apply,
-        save_label="Create",
+        save_label="Start",
+        alternative="Set up",
     )
 
 

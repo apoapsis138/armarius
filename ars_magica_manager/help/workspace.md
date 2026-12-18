@@ -5,7 +5,7 @@ The page the app opens on. It shows the illuminated A and the name Armarius, the
 
 - **Open Saga** opens the saga you had open last, or the only saga if there's just one. It isn't offered when there's no saga to open.
 - **All Sagas** goes to the [saga picker](help:saga-picker), to choose a saga, start a new one or delete one.
-- **New Saga** goes to the saga picker and opens its New Saga form at once. The new saga opens when you save it. Cancel the form and you stay on the picker.
+- **New Saga** goes to the saga picker and opens its New Saga form at once. Start opens the new saga on its page, and Set up opens it on Saga Content's Books chapter. Cancel the form and you stay on the picker, with no saga made.
 - **Learn** shows two more ways on in their place, with **Back** to return.
   - **Tutorials** goes to the saga picker and opens [Start a Tutorial](help:saga-picker-actions).
   - **General Help** opens Help. `?` (or F1) opens it from the title page too.
@@ -63,13 +63,13 @@ The default is Armarius in your app data folder (C:\Users\you\AppData\Local\Arma
 
 **You type:** for a new saga, its Name and Storyguide (both required), the Start Year and Start Season, and an optional one-line Description.
 
-**The app works out:** nothing here. The saga starts on the date you give and is saved at once.
+**The app works out:** nothing here. The saga starts on the date you give, with only the Definitive Edition in play (and a pack's book, if it starts from one), and is saved at once.
 
 ### Opening, creating and deleting
 <!-- help: saga-picker-actions -->
 
 - Click a saga's card to open it on its own page. If the saga holds a value this version doesn't know in a field with fixed choices (say, a book type from a newer version), the value is reset to the field's usual choice and a note lists each one. The next save keeps the reset.
-- **New Saga** opens the Create a New Saga form.
+- **New Saga** opens the Create a New Saga form. **Start** makes the saga and opens it on its page. **Set up** makes the same saga and opens it on Saga Content's Books chapter, to choose the books in play, with the saga's Saga Settings a click back on the trail.
 - **Start a Tutorial** makes a fresh copy of a walkthrough guide's saga and opens it (see [How to learn with the tutorials](help:guide-tutorials)).
 - **Delete**, on a saga's card, deletes that saga after a confirmation.
 - **Change Save Folder** lets you choose a folder in the system's folder dialog, then whether to move the saves there.

@@ -176,10 +176,16 @@ from .manage import Moded, RecordControls
 from .markup_html import plain
 from .medallions import SeasonHeadpiece
 from .menus import Placer
-from .pages import CONFLICTS_CHAPTER, JoinedShelf, SagaPage, SagaShelf
+from .pages import (
+    CONFLICTS_CHAPTER,
+    SETTINGS_CHAPTER,
+    JoinedShelf,
+    SagaPage,
+    SagaShelf,
+)
 from .players_section import players_section
 from .region import NeighbourPage
-from .saga_content import SagaContentPage
+from .saga_content import BOOKS_CHAPTER, SagaContentPage
 from .scenes_section import sessions_and_scenes
 from .season_panel import SeasonPanel
 from .seasons import SeasonsPage
@@ -886,11 +892,18 @@ class MainWindow(QMainWindow):
         self.go([Place(SHELF)])
 
     def new_saga(self) -> None:
-        """Create a New Saga and open it."""
+        """Create a New Saga and open it, on Saga Content's Books if it was
+        Set up."""
         answered, end = self._run_on_shelf(saga_forms.new_saga_form())
-        if answered and isinstance(end, Picked):
-            self.saga_ids = storage.list_sagas()
-            self.open_saga(end.value)
+        if not (answered and isinstance(end, Picked)):
+            return
+        made: saga_forms.MadeSaga = end.value
+        self.saga_ids = storage.list_sagas()
+        self.open_saga(made.saga_id)
+        codex = _codex_of(self.page())
+        if made.set_up and self.saga is not None and codex is not None:
+            codex.open_chapter(SETTINGS_CHAPTER)
+            self._go_at([*self.trail, Place(CONTENT)], BOOKS_CHAPTER)
 
     def start_tutorial(self) -> None:
         """Start a Tutorial: a fresh copy of a walkthrough guide's saga,
@@ -1605,11 +1618,7 @@ class MainWindow(QMainWindow):
             return
         place = Place(SAGA)
         self._jumped_from = list(self.trail)
-        self._switched_to = troupe_row.TROUPE
-        try:
-            self.go([*self.trail, place])
-        finally:
-            self._switched_to = None
+        self._go_at([*self.trail, place], troupe_row.TROUPE)
 
     def my_sheet_key(self) -> None:
         """c: on your own sheet reached by a jump, back to where you jumped
@@ -1668,9 +1677,13 @@ class MainWindow(QMainWindow):
             return
         # The chapter on show; one they have no such chapter opens where it
         # was last left instead (_reopen_chapter), the only one built.
+        self._go_at([*self.trail[:-1], place], chapter)
+
+    def _go_at(self, trail: list[Place], chapter: str) -> None:
+        """Go to `trail`, its last page opened at `chapter`."""
         self._switched_to = chapter
         try:
-            self.go([*self.trail[:-1], place])
+            self.go(trail)
         finally:
             self._switched_to = None
 

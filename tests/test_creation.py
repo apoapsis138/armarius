@@ -1,4 +1,6 @@
-from ars_magica_manager import creation, storage
+import json
+
+from ars_magica_manager import creation, sourcebooks, storage
 from ars_magica_manager.models import Saga
 
 
@@ -14,6 +16,23 @@ def test_new_saga_takes_the_form_values_and_a_fresh_id():
     assert (saga.name, saga.storyguide, saga.description) == ("Rhine", "Ann", "A saga")
     assert (saga.current_year, saga.current_season) == (1221, "Summer")
     assert saga.covenants == [] and saga.characters == []
+
+
+def test_a_new_saga_has_only_the_definitive_edition_in_play():
+    saga = creation.new_saga("Rhine", "Ann", "", 1220, "Spring")
+    assert saga.books_in_play == []
+    assert sourcebooks.summary(saga.books_in_play) == "Core book only"
+    storage.save_saga(saga)
+    assert storage.load_saga(saga.id).books_in_play == []
+
+
+def test_an_existing_saga_loads_with_every_book_in_play():
+    storage.save_saga(Saga(id="old", name="Old", books_in_play=[]))
+    path = storage.saga_path("old")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    del data["books_in_play"]
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert storage.load_saga("old").books_in_play is None
 
 
 def test_add_covenant_appends_one_with_a_unique_id():
