@@ -81,6 +81,7 @@ from ..rules import laboratory_seasons as ls
 from ..rules import supplement_work as sw
 from ..rules import viresculture as vc
 from ..rules.season_work import city_guild as cg
+from ..rules.xp import add_xp
 from ..story_kinds import TALE, THREAT
 from ..world import lives_seasons
 from . import chance, twilight_held
@@ -1490,7 +1491,7 @@ def _goal_reached(magus: Character, goal: Breakthrough) -> list[str]:
                 xp_table=access.ability_xp_table(goal.grant),
             )
             magus.abilities.append(found)
-        found.xp += goal.points
+        add_xp(found, goal.points)
         lines.append(f"{goal.grant}: +{goal.points} xp.")
     elif goal.grant_kind == "Virtue" and goal.grant:
         magus.virtues_flaws.append(VirtueFlawInstance(goal.grant))

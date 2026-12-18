@@ -31,6 +31,7 @@ from ars_magica_manager.models import (
 from ars_magica_manager.rules import activities, experiment, lab_seasons, warping
 from ars_magica_manager.rules import laboratory_seasons as ls
 from ars_magica_manager.rules.xp import ability_xp, art_xp
+from ars_magica_manager.seasons import twilight_held
 
 TITLE = warping_response.ROLL
 
@@ -472,3 +473,11 @@ def test_the_question_is_asked_before_anything_is_kept():
         )
         outcome = commands.drive(outcome.step, ask)
     assert saga.current_season == "Summer"
+
+
+def test_a_disasters_wounds_with_no_twilight_held_land_at_once():
+    """Another answer held, or none, spares no wounds (DE p. 275)."""
+    magus = Character(id="flavia", name="Flavia", type="magus")
+    magus.wounds.heavy = 1
+    twilight_held.wound(magus, None, heavy=2, incapacitated=True)
+    assert (magus.wounds.heavy, magus.wounds.incapacitated) == (3, True)

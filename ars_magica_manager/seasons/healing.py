@@ -8,7 +8,7 @@ from __future__ import annotations
 import random
 
 from ..models import Character, DiaryEntry, Saga, SeasonRecordLine
-from ..rules import conditions, disease, harm, recovery
+from ..rules import body, conditions, disease, harm, recovery
 from ..rules import living as living_rules
 from ..world import takes_part_in_play
 from . import chance
@@ -23,7 +23,7 @@ def season_healing(saga: Saga, rng: random.Random) -> list[SeasonRecordLine]:
             conditions.season_end(character)
             continue
         bruised = harm.heal_bruises(character)
-        had = bool(recovery.states(character.wounds))
+        had = bool(body.states(character.wounds))
         sick = bool(character.wounds.diseases)
         living = living_rules.living_conditions(saga, character) if sick else 0
         before = chance.counted(rng)
@@ -86,7 +86,7 @@ def season_healing(saga: Saga, rng: random.Random) -> list[SeasonRecordLine]:
 def _left(character: Character) -> str:
     """What the season's healing leaves: the wounds by level and the
     diseases, or "healed"."""
-    left = recovery.states(character.wounds)
+    left = body.states(character.wounds)
     return (
         ", ".join(
             [

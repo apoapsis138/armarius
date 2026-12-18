@@ -24,7 +24,7 @@ from .models import (
     Wounds,
     character_age,
 )
-from .rules import chirurgy, dice, disease, harm, living, recovery
+from .rules import body, chirurgy, dice, disease, harm, living, recovery
 from .seasons.character_effects import age_character
 
 HARM_TITLE = "Take Harm"
@@ -434,11 +434,11 @@ def recovery_fields(
     to intervene when a roll fails."""
     academe = saga is not None and chirurgy.on(saga)
     which = list(pairs(ROLLS))
-    if not recovery.states(character.wounds):  # a bruise heals only at rest
+    if not body.states(character.wounds):  # a bruise heals only at rest
         which = [(value, label) for value, label in which if value != WORST]
     chirurgeons: list[Character] = []
     if academe and saga is not None:
-        if any(s.source == recovery.INJURY for s in recovery.states(character.wounds)):
+        if any(s.source == body.INJURY for s in body.states(character.wounds)):
             which.append((FIRST_AID, FIRST_AID))
         if character.wounds.diseases:
             which.append((SURGERY, SURGERY))
@@ -564,11 +564,11 @@ def recovery_problem(
 def _first_aid(
     saga: Saga, character: Character, chirurgeon: Character, rng: random.Random
 ) -> list[str]:
-    found = recovery.states(character.wounds)
+    found = body.states(character.wounds)
     worst = found[-1].severity if found else ""
     ease = recovery.TABLE[worst][2] if worst in recovery.TABLE else None
     rolled, lines = chirurgy.first_aid(saga, character, chirurgeon, ease, found, rng)
-    recovery.set_states(character.wounds, found)
+    body.set_states(character.wounds, found)
     if rolled is not None and rolled.botched:
         lines += recovery.roll_now(saga, character, rng, worst_only=True)
     return lines
@@ -591,7 +591,7 @@ def _surgery(
         ended: list[str] = []
         harm.lose_fatigue(character, long_term=False, said=ended)
         return [*done.lines, *ended]
-    recovery.add_wound(character.wounds, done.wound)
+    body.add_wound(character.wounds, done.wound)
     return done.lines
 
 
@@ -605,7 +605,7 @@ def recovery_form(
     if character is None:
         return Refuse(RECOVERY_TITLE, "Choose a character first.")
     wounds = character.wounds
-    if not (recovery.states(wounds) or wounds.diseases or wounds.bruises):
+    if not (body.states(wounds) or wounds.diseases or wounds.bruises):
         return Refuse(RECOVERY_TITLE, f"{character.name} has no wounds.")
     patient_id = character.id
 
@@ -616,7 +616,7 @@ def recovery_form(
             # The whole patient: a surgery's Aging rolls change more than
             # their health, and are rolled now, with the roll's own dice.
             before = copy.deepcopy(patient)
-            patient.wounds.aid = int(values.get("aid") or 0)
+            body.set_aid(patient.wounds, int(values.get("aid") or 0))
             which = values.get("which") or "all"
             chosen = _chirurgeon_id(values)
             chirurgeon = entering.found(on.character(chosen)) if chosen else None

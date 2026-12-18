@@ -62,7 +62,7 @@ from ..models import (
     VirtueFlawInstance,
 )
 from . import creation_access, sin
-from .xp import xp_for_score
+from .xp import set_xp, xp_for_score
 
 SOURCE = "The Church, Chapter 1: Faith, Pilgrimages, pp. 15-19"
 
@@ -330,7 +330,7 @@ def grant_ability(character: Character, virtue: VirtueFlawDef) -> Ability | None
         return None
     table = creation_access.ability_xp_table(entry.name)
     ability = Ability(entry.name, entry.category, xp_table=table)
-    ability.xp = xp_for_score(GAINED_ABILITY_SCORE, ability.factor)
+    set_xp(ability, xp_for_score(GAINED_ABILITY_SCORE, ability.factor))
     character.abilities.append(ability)
     return ability
 

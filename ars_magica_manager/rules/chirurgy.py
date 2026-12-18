@@ -229,7 +229,7 @@ def first_aid(
     rng: random.Random,
 ) -> tuple[Rolled | None, list[str]]:
     """First aid for the patient's injuries (`wounds`, every wound's state,
-    as rules.recovery.states gives them): each injury without it yet
+    as rules.body.states gives them): each injury without it yet
     keeps the chirurgeon's Chirurgy for its first-aid bonus, and the roll
     against `ease` (the worst wound's Improvement Ease Factor; None for an
     Incapacitated patient, who can do nothing anyway) says whether he may

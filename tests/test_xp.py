@@ -30,6 +30,24 @@ def test_score_is_the_highest_the_xp_pays_for(total, factor, score):
     assert xp.score_from_xp(total, factor) == score
 
 
+def test_xp_gained_then_taken_back_counts_up_and_down():
+    art = ArtScore(xp=10)
+    xp.add_xp(art, 5)
+    assert art.xp == 15
+    xp.add_xp(art, -5)
+    assert art.xp == 10
+
+
+def test_xp_taken_back_stops_at_none_and_can_be_set_outright():
+    art = ArtScore(xp=10)
+    assert xp.add_xp(art, -25) == -10
+    assert art.xp == 0
+    xp.set_xp(art, 30)
+    assert art.xp == 30
+    xp.add_xp(art, -5)
+    assert art.xp == 25
+
+
 def test_progress_keeps_the_total():
     # Magic Theory with 85 xp: score 5, and the total keeps counting (it
     # doesn't reset at 75); score 6 needs 105 in total.

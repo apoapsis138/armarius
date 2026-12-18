@@ -22,8 +22,8 @@ from ars_magica_manager.models import (
     SpellEffect,
     WoundState,
 )
+from ars_magica_manager.rules import body, options, spell_effects
 from ars_magica_manager.rules import fight as rules
-from ars_magica_manager.rules import options, recovery, spell_effects
 from ars_magica_manager.rules.spell_effects import Harm, Landing
 
 
@@ -305,15 +305,13 @@ def test_undoing_a_heal_gives_back_the_wound_as_it_was(holder):
     assert not holder.wounds.incapacitated and holder.wounds.crisis == 0
     spell_effects.undo(applied, holder)
     assert holder.wounds.incapacitated and holder.wounds.crisis == 2
-    assert recovery.states(holder.wounds) == [
+    assert body.states(holder.wounds) == [
         WoundState("heavy", bonus=3, first_aid=4),
         WoundState("incapacitating", source="disease", first_aid=1),
     ]
     applied = spell_effects.apply(Harm(heal="heavy"), holder)
     spell_effects.undo(applied, holder)
-    assert recovery.states(holder.wounds)[0] == WoundState(
-        "heavy", bonus=3, first_aid=4
-    )
+    assert body.states(holder.wounds)[0] == WoundState("heavy", bonus=3, first_aid=4)
 
 
 def test_a_healing_effect_loads_the_wound_sources_it_heals():
@@ -365,7 +363,7 @@ def test_healing_heals_only_a_wound_of_its_sources(holder):
         Harm(heal="light", sources=("poison", "disease")), holder
     )
     assert applied["healed"] == "light"
-    assert recovery.states(holder.wounds) == [WoundState("light", source="injury")]
+    assert body.states(holder.wounds) == [WoundState("light", source="injury")]
     spell_effects.undo(applied, holder)
     assert holder.wounds.light == 2
 

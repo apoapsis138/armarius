@@ -205,13 +205,13 @@ RECORDS: dict[str, str | None] = {
     "confidence_points": "rules/confidence.py",
     "fatigue_level": "rules/fatigue.py",
     "long_term_fatigue": "rules/fatigue.py",
-    "wounds": None,
-    "xp": None,
+    "wounds": "rules/body.py",
+    "xp": "rules/xp.py",
     "raw_vis": None,
 }
 UNOWNED = frozenset(field for field, owner in RECORDS.items() if owner is None)
 CONTAINERS = frozenset({"wounds", "raw_vis", "aging_points"})
-NOT_RECORDS = frozenset({"result"})
+NOT_RECORDS = frozenset({"result", "done"})
 
 MUTATORS = frozenset(
     {
@@ -229,7 +229,7 @@ MUTATORS = frozenset(
 
 
 def _aliases(nodes: list[ast.AST]) -> dict[str, str]:
-    return {
+    return {field: field for field in CONTAINERS} | {
         target.id: node.value.attr
         for node in nodes
         if isinstance(node, ast.Assign)
@@ -321,7 +321,10 @@ class Writer(NamedTuple):
 WRITERS: dict[str, Writer] = {
     "models/": Writer("loading a save, clamped to its rule"),
     "book_packs/builder.py": Writer("a pack character's starting values"),
-    "book_packs/": Writer("a pack character's starting xp, wounds and vis", UNOWNED),
+    "book_packs/": Writer(
+        "a pack character's starting xp, wounds and vis",
+        frozenset({"xp", "wounds", "raw_vis"}),
+    ),
     "character_templates.py": Writer("a template's starting values"),
     "health.py::_restore": Writer("undo puts back the snapshot taken before a change"),
     "forms/character.py::description_edits.set_wounds": Writer(
@@ -330,6 +333,13 @@ WRITERS: dict[str, Writer] = {
     ),
     "forms/familiar.py::edits.set_wounds": Writer(
         "a storyguide's edit of a familiar's wounds (DE p. 407)",
+        frozenset({"wounds"}),
+    ),
+    "creation.py::change_creation_xp": Writer(
+        "a creation entry's planned xp, not a score's", frozenset({"xp"})
+    ),
+    "forms/creature.py::health_form.apply": Writer(
+        "a storyguide's edit of a creature's wounds (DE p. 407)",
         frozenset({"wounds"}),
     ),
 }
@@ -827,7 +837,6 @@ def test_the_lists_hold_each_site_once_and_cite_each_exception():
         sites = [site for family in known.values() for site in family]
         assert len(sites) == len(set(sites))
     assert all(NO_SEASON_TOTAL.values())
-    assert all(RECORDS[_field(site)] is None for site in _listed(WRITES_KNOWN))
     assert not unpaged(OWN_BOTCH)
     assert not unpaged(STRUCTURAL)
     assert all(writer.why for writer in WRITERS.values())
@@ -873,6 +882,7 @@ def test_no_new_total_adds_a_stress_die_by_hand():
 
 
 def test_no_new_code_writes_a_record_field_itself():
+    assert all(RECORDS[_field(site)] is None for site in _listed(WRITES_KNOWN))
     new = _beyond_list(_package_sites().writes, WRITES_KNOWN)
     owned = [site for site in new if RECORDS[_field(site)]]
     unowned = [site for site in new if site not in owned]
@@ -880,8 +890,7 @@ def test_no_new_code_writes_a_record_field_itself():
         f"{site} (only {RECORDS[_field(site)]} may)" for site in owned
     )
     assert not unowned, (
-        "Wounds, xp and raw vis have no one rules function yet; add no new "
-        f"writer of them: {unowned}"
+        f"Raw vis has no one rules function yet; add no new writer of it: {unowned}"
     )
 
 
@@ -1501,57 +1510,22 @@ TOTALS_KNOWN: dict[str, dict[str, int]] = {
 
 
 WRITES_KNOWN: dict[str, dict[str, int]] = {
-    "Body, aging and Warping": {
-        "forms/twilight.py:_give_xp:xp": 2,
-        "health.py:recovery_form.build.apply:wounds": 1,
-        "rules/disease.py:roll:wounds": 1,
-        "rules/disease.py:roll_now:wounds": 1,
-        "rules/disease.py:season:wounds": 1,
-        "rules/harm.py:_debilitation.apply:wounds": 1,
-        "rules/harm.py:catch_disease:wounds": 2,
-        "rules/harm.py:deprivation:wounds": 1,
-        "rules/harm.py:heal_bruises:wounds": 2,
-        "rules/harm.py:injury:wounds": 1,
-        "rules/recovery.py:_intervene:wounds": 3,
-        "rules/recovery.py:roll_incapacitated:wounds": 3,
-        "seasons/character_effects.py:_add_xp:xp": 2,
-        "seasons/character_effects.py:_aging_crisis:wounds": 2,
-        "seasons/twilight_held.py:wound:wounds": 2,
-    },
-    "Creation and advancement": {
-        "creation.py:_add_xp:xp": 2,
-        "creation.py:change_creation_xp:xp": 1,
-    },
     "Casting, certamen and auras": {
         "forms/certamen_duel.py:_take:raw_vis": 2,
-        "rules/spell_effects.py:apply:wounds": 1,
-        "rules/spell_effects.py:undo:wounds": 2,
     },
     "Lab and enchanted items": {
-        "seasons/lab_apply.py:_goal_reached:xp": 1,
         "seasons/lab_apply.py:apply_supplement:raw_vis": 2,
         "seasons/lab_apply.py:season_stirpes:raw_vis": 1,
     },
     "Covenant and vis": {
-        "forms/grogs.py:_harm:wounds": 1,
         "vis.py:_credit:raw_vis": 1,
         "vis.py:_debit:raw_vis": 2,
-    },
-    "Hedge traditions and Mysteries": {
-        "rules/folk_witches.py:grant_virtue:xp": 1,
-        "rules/folk_witches.py:ungrant_virtue:xp": 1,
     },
     "Tribunal and law": {
         "theban_meeting.py:_return_reparations:raw_vis": 1,
         "theban_meeting.py:_take_reparation:raw_vis": 2,
         "tribunal_packages/theban.py:lend_form.apply:raw_vis": 1,
         "tribunal_packages/theban.py:repay_form.apply:raw_vis": 2,
-    },
-    "Beings and realms": {
-        "forms/creature.py:health_form.apply:wounds": 1,
-    },
-    "Faith and Church": {
-        "rules/pilgrimage.py:grant_ability:xp": 1,
     },
 }
 

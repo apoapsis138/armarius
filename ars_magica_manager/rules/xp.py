@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import Protocol
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Three: Characters, Advancement Table, p. 49"
@@ -21,6 +22,21 @@ SOURCE = (
 #: xp per score step: an Art's step to score n costs n, an Ability's 5n.
 ART_FACTOR = 1
 ABILITY_FACTOR = 5
+
+
+class Scored(Protocol):
+    xp: int
+
+
+def add_xp(trait: Scored, amount: int) -> int:
+    """A gain, or a loss that stops at no xp; the change made."""
+    before = trait.xp
+    trait.xp = max(0, before + amount)
+    return trait.xp - before
+
+
+def set_xp(trait: Scored, total: int) -> None:
+    trait.xp = total
 
 
 def xp_for_score(score: int, factor: int) -> int:
