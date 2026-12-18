@@ -57,7 +57,7 @@ import random
 from dataclasses import dataclass, replace
 
 from ..models import Character, Disease, Saga
-from . import conditions, derived, dice, options
+from . import body, conditions, derived, dice, options
 from .breakdown import Breakdown, Line
 from .scores import effective_ability
 
@@ -584,7 +584,7 @@ def roll(
     before = disease.level
     if disease.level == CRITICAL:
         if total <= CRISIS_DIES:
-            character.wounds.dead = True
+            body.die(character.wounds)
             return f"{disease.name}, in Crisis: {total}, the terminal stage: dies."
         if total >= stable:
             disease.level, disease.crisis = "Major", 0
@@ -653,7 +653,7 @@ def season(
                     f"Week {week}: "
                     + roll(saga, character, disease, living, rng, days=days)
                 )
-        wounds.diseases = [d for d in wounds.diseases if d.level]
+        body.drop_cured(wounds)
         if wounds.dead:
             break
     return lines
@@ -668,7 +668,7 @@ def roll_now(
     for each in wounds.diseases:
         dice.rolling(rng, f"{character.name}'s Recovery roll, {each.name}")
         lines.append(roll(saga, character, each, living, rng))
-    wounds.diseases = [d for d in wounds.diseases if d.level]
+    body.drop_cured(wounds)
     return lines
 
 

@@ -334,7 +334,7 @@ class Disease:
 class Wounds:
     """Per-severity counts -- the boxes on the paper sheet -- with, for each
     wound, its source and stable-roll bonus in `states` (lined up with the
-    counts by rules.recovery.states; a wound with none is an injury with no
+    counts by rules.body.states; a wound with none is an injury with no
     bonus)."""
 
     light: int = 0
@@ -391,7 +391,7 @@ class Wounds:
             ("heavy", self.heavy, counts.get("heavy", 0)),
             ("incapacitating", int(self.incapacitated), int(incapacitated)),
         ):
-            # The states the wounds now show (rules.recovery.states); a
+            # The states the wounds now show (rules.body.states); a
             # count below nothing is none.
             shown = [s for s in self.states if s.severity == severity]
             shown = shown[: max(0, before)]

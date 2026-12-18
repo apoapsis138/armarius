@@ -27,7 +27,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 
 from ..models import Character, Saga
-from ..rules import realm_warping
+from ..rules import body, realm_warping
 from .character_effects import Warped, add_warping, respond_to_warping
 
 SOURCE = (
@@ -77,8 +77,7 @@ def wound(
         held.heavy_wounds += heavy
         held.incapacitated |= incapacitated
     else:
-        person.wounds.heavy += heavy
-        person.wounds.incapacitated |= incapacitated
+        body.add_wounds(person.wounds, heavy=heavy, incapacitated=incapacitated)
 
 
 _HELD: ContextVar[list[Held] | None] = ContextVar("twilight_held", default=None)

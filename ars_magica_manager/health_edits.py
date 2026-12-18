@@ -16,7 +16,7 @@ from typing import Protocol
 from .commands import Act, Confirm
 from .markup import escape
 from .models import Character, FatigueLevel, Wounds
-from .rules import fatigue, recovery, virtue_states
+from .rules import body, fatigue, virtue_states
 from .rules.fatigue import HasFatigue
 
 SOURCE = (
@@ -58,7 +58,7 @@ class HasWounds(Protocol):
 def add_wound(record: HasWounds, severity: str) -> Act:
     """Add one plain wound of `severity` (light, medium or heavy): any
     number, with no cap."""
-    return Act(lambda: recovery.add_wound(record.wounds, severity))
+    return Act(lambda: body.add_wound(record.wounds, severity))
 
 
 def heal_wound(record: HasWounds, severity: str) -> Act | None:
@@ -66,7 +66,7 @@ def heal_wound(record: HasWounds, severity: str) -> Act | None:
     none, so there is nothing to run or save."""
     if not getattr(record.wounds, severity):
         return None
-    return Act(lambda: recovery.heal_wound(record.wounds, severity))
+    return Act(lambda: body.heal_wound(record.wounds, severity))
 
 
 # -- Incapacitated and Dead: marked or not (DE pp. 404-405) --
@@ -77,8 +77,8 @@ def toggle_incapacitated(record: HasWounds) -> Act:
     wound, with its state (clearing forgets its rolls' -1s, as the Wounds
     form does). Not Unconscious: Fatigue stays as it is (DE pp. 403-405)."""
     if record.wounds.incapacitated:
-        return Act(lambda: recovery.heal_wound(record.wounds, "incapacitating"))
-    return Act(lambda: recovery.add_wound(record.wounds, "incapacitating"))
+        return Act(lambda: body.heal_wound(record.wounds, "incapacitating"))
+    return Act(lambda: body.add_wound(record.wounds, "incapacitating"))
 
 
 class NamedWithWounds(HasWounds, Protocol):
@@ -94,11 +94,11 @@ def toggle_dead(record: NamedWithWounds) -> Confirm | Act:
     it here; nothing works it out from the other wounds."""
     wounds = record.wounds
     if wounds.dead:
-        return Act(lambda: recovery.heal_wound(wounds, "dead"))
+        return Act(lambda: body.heal_wound(wounds, "dead"))
     whom = f" {escape(record.name)}" if record.name else ""
     return Confirm(
         f"Mark{whom} as Dead?",
-        lambda: recovery.add_wound(wounds, "dead"),
+        lambda: body.add_wound(wounds, "dead"),
         yes_label="Mark as Dead",
         title="Mark as Dead",
     )

@@ -55,7 +55,7 @@ from .creation_access import ability_xp_table
 from .lab_virtues import has
 from .rounding import round_down, round_up
 from .scores import limit_ability
-from .xp import xp_for_score
+from .xp import add_xp, xp_for_score
 
 SOURCE = "Hedge Magic, Revised Edition, Folk Witches, pp. 33-54"
 KITCHEN_SOURCE = "Hedge Magic, Revised Edition, Witch's Kitchen, pp. 38-42"
@@ -223,7 +223,7 @@ def grant_virtue(character: Character, vf_id: str) -> None:
             ANIMAL_HEALING, "Supernatural", xp_table=ability_xp_table(ANIMAL_HEALING)
         )
         character.abilities.append(held)
-    held.xp += xp_for_score(ANIMAL_HEALER_SCORE, held.factor)
+    add_xp(held, xp_for_score(ANIMAL_HEALER_SCORE, held.factor))
 
 
 def ungrant_virtue(character: Character, vf_id: str) -> None:
@@ -234,7 +234,7 @@ def ungrant_virtue(character: Character, vf_id: str) -> None:
     held = _held(character, ANIMAL_HEALING)
     if held is None:
         return
-    held.xp = max(held.xp - xp_for_score(ANIMAL_HEALER_SCORE, held.factor), 0)
+    add_xp(held, -xp_for_score(ANIMAL_HEALER_SCORE, held.factor))
     if not held.xp and not held.specialty:
         character.abilities.remove(held)
 

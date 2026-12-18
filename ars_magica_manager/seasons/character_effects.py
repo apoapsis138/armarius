@@ -23,6 +23,7 @@ from ..recorded_dice import RecordingDice
 from ..rules import activities as rules
 from ..rules import aging as aging_rules
 from ..rules import (
+    body,
     casting,
     divine_state,
     grog_discipline,
@@ -52,9 +53,9 @@ def _add_xp(character: Character, subject: str, amount: int) -> None:
             # Taught, trained or read in an Ability they didn't have yet.
             ability = Ability(name, xp_table=access.ability_xp_table(name))
             character.abilities.append(ability)
-        ability.xp += amount
+        xp_rules.add_xp(ability, amount)
     elif kind == "art":
-        character.arts.setdefault(name.lower(), ArtScore()).xp += amount
+        xp_rules.add_xp(character.arts.setdefault(name.lower(), ArtScore()), amount)
     elif kind == "mastery":
         known = next(k for k in character.spells_known if k.spell_id == name)
         known.mastery_xp += amount
@@ -542,7 +543,7 @@ def _aging_crisis(
             "Stamina may lower it."
         )
     if aging_rules.terminal_crisis(text, ends):
-        character.wounds.dead = True
+        body.die(character.wounds)
         notes.append("They die of it; untick Dead if Creo Corpus 40 saves them.")
     if ends:
         aging.longevity_modifier = 0
@@ -555,7 +556,7 @@ def _aging_crisis(
         after, after_year = next_season(*when)
         aging.recovering = f"{after} {after_year}"
     if aging_rules.leper(character):
-        character.wounds.heavy += 1
+        body.add_wound(character.wounds, "heavy")
         notes.append("Leprosy: a Heavy Wound with the Crisis (DE p. 135).")
     return notes
 

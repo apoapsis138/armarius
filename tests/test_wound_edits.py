@@ -30,7 +30,7 @@ from ars_magica_manager.models import (
     Wounds,
     WoundState,
 )
-from ars_magica_manager.rules import derived, recovery
+from ars_magica_manager.rules import body, derived
 
 Record = Character | Familiar | Creature
 
@@ -60,7 +60,7 @@ def _run(step: Act | None) -> None:
 
 
 def _kept(record: Record) -> list[tuple[str, str, int]]:
-    return [(s.severity, s.source, s.bonus) for s in recovery.states(record.wounds)]
+    return [(s.severity, s.source, s.bonus) for s in body.states(record.wounds)]
 
 
 @pytest.mark.parametrize("kind", KINDS)
