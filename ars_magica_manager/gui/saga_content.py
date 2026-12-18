@@ -101,8 +101,6 @@ CHAPTERS = (
     ("Spells", "enchanted_item"),
 )
 
-#: A book's switch, left to right, and a saga source's (it has no
-#: Content only); each state's tone, a palette key.
 BOOK_STOPS = (scs.OUT_OF_PLAY, scs.CONTENT_ONLY, scs.IN_PLAY)
 SOURCE_STOPS = (scs.OUT_OF_PLAY, scs.IN_PLAY)
 BOOK_TONES = {
@@ -111,7 +109,6 @@ BOOK_TONES = {
     scs.OUT_OF_PLAY: "dim",
 }
 
-#: The Books section's own switch, over every book.
 ALL_BOOKS = "All books"
 
 #: The written Handouts' chapter, shown to the storyguide only.
@@ -268,8 +265,6 @@ class SagaContentPage(QWidget):
     def _state_switch(
         self, state: str, stops: Sequence[str], pick: Callable[[str], Act]
     ) -> list[QWidget]:
-        """The state's word in its tone, then the switch that sets it (read
-        only for a seat, which can't change the saga)."""
         p = self.p
         word = text(
             state,
@@ -286,8 +281,6 @@ class SagaContentPage(QWidget):
         return [word, switch]
 
     def _group_switch(self, cards: Sequence[scs.BookCard]) -> list[QWidget]:
-        """The switch over a group of cards (or every card, for All books),
-        setting each book it may: none when it may set none."""
         state = scs.group_state(cards)
         if not state:
             return []
@@ -300,9 +293,6 @@ class SagaContentPage(QWidget):
         )
 
     def _book_card(self, book: scs.BookCard) -> ClickableCard:
-        """A book's card: its abbreviation, its state (a supplement's
-        switch sets it), its title and what it brings; faded while out of
-        play. Clicking it shows it in the inspector."""
         p, saga = self.p, self.saga
         tone = p["mark"] if book.state == scs.ALWAYS else p[BOOK_TONES[book.state]]
         card = ClickableCard(p, pad=12, edge=tone)

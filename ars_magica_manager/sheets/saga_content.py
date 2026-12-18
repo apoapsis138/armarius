@@ -253,7 +253,6 @@ def book_cards(saga: Saga) -> list[BookCard]:
     ]
 
 
-#: A group switch whose books are in different states.
 MIXED = "Mixed"
 
 
@@ -263,12 +262,14 @@ def switched(cards: Sequence[BookCard]) -> list[BookCard]:
     return [c for c in cards if c.state != ALWAYS and not c.pack]
 
 
+def _three_state_unless_sources_alone(cards: list[BookCard]) -> list[BookCard]:
+    return [c for c in cards if not c.own] or cards
+
+
 def group_state(cards: Sequence[BookCard]) -> str:
     """The state a group or All books switch shows: its books' one state,
-    else MIXED; "" when it sets none. A saga source has no Content only, so
-    it counts only in a group of sources alone."""
-    shown = switched(cards)
-    books = [c for c in shown if not c.own] or shown
+    else MIXED; "" when it sets none."""
+    books = _three_state_unless_sources_alone(switched(cards))
     states = {c.state for c in books}
     if not states:
         return ""

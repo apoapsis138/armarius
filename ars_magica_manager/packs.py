@@ -1198,8 +1198,6 @@ def _check_section(saga: Saga, section: dict[str, Any], index: int) -> None:
 
 
 def _lock_book(saga: Saga, book: str, pack: str) -> None:
-    """Keep a supplement a pack brings In play while the pack is in the
-    saga (Saga.pack_books): neither out of play nor Content only."""
     if book not in sourcebooks.SUPPLEMENTS:
         return
     saga.pack_books.setdefault(book, pack)

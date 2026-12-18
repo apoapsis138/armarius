@@ -218,7 +218,6 @@ def test_all_books_skips_the_core_book_and_a_packs_book():
     sc.set_books_in_play(saga, [])
     packs.after_import(saga, {"book": "GotF", "name": "The Rhine Tribunal"})
     every = sc.every_book(saga)
-    # The pack's book and the core book don't make the switch Mixed.
     assert scs.group_state(scs.book_cards(saga)) == scs.OUT_OF_PLAY
     scf.set_books_state(saga, every, scs.CONTENT_ONLY).apply()
     states = {c.book: c.state for c in scs.book_cards(saga)}

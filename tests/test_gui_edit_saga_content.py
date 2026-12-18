@@ -159,8 +159,6 @@ def _switch(holder: QWidget) -> StateSwitch:
 
 
 def _group_switch(page: SagaContentPage, subheading: str) -> StateSwitch:
-    """The switch on a group's heading row, by its subheading (or "All
-    books" for the section's own)."""
     label = next(
         label for label in page.findChildren(QLabel) if label.text() == subheading
     )
@@ -170,7 +168,6 @@ def _group_switch(page: SagaContentPage, subheading: str) -> StateSwitch:
 
 
 def _pick(switch: StateSwitch, state: str) -> None:
-    """Click the stop of `switch` that stands for `state`."""
     stop = switch.stops.index(state)
     width = switch.width() / len(switch.stops)
     QTest.mouseClick(
@@ -244,7 +241,6 @@ def test_a_group_switch_and_all_books_set_every_book_under_them(app):
         sc.book_state(saved, "HP") == sc.book_state(saved, "HoH:S") == sc.CONTENT_ONLY
     )
     assert _group_switch(_page(window), "All books").state == scs.CONTENT_ONLY
-    # No Edit beside the section: the switches are its controls.
     with pytest.raises(AssertionError, match="with buttons"):
         section_buttons(_page(window), "Books in Play")
 
@@ -261,8 +257,7 @@ def test_a_seat_sees_each_books_state_but_cannot_switch_it(app, monkeypatch):
 
 #: Widgets the Books chapter builds for the sample saga (47 book cards
 #: and their group headings, and the sources); the traditions are
-#: drawn on their own chapter. Raise a budget only deliberately: each
-#: card's and group's switch has its state written beside it (365).
+#: drawn on their own chapter. Raise a budget only deliberately.
 BOOKS_WIDGET_BUDGET = 370
 
 

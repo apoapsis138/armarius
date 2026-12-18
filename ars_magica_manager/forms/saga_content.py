@@ -946,13 +946,13 @@ def source_ops(saga: Saga) -> SectionOps:
 
 def set_book_state(saga: Saga, book: str, state: str) -> Act:
     """Put one supplement or saga source In play, Content only or Out of
-    play, leaving the others as they are (a stop of its card's switch)."""
+    play, leaving the others as they are."""
     return Act(lambda: sc.set_book_states(saga, {book: state}))
 
 
 def set_books_state(saga: Saga, books: Iterable[str], state: str) -> Act:
-    """Put every book in `books` in one state (a group's switch, or All
-    books); the core book and a pack's book stay In play."""
+    """Put every book in `books` in one state; the core book and a pack's
+    book stay In play."""
     chosen = list(books)
     return Act(lambda: sc.set_book_states(saga, dict.fromkeys(chosen, state)))
 

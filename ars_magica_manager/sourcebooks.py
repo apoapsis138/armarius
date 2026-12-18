@@ -320,8 +320,6 @@ def _books_in_play(saga: Saga | None) -> frozenset[str] | None:
 
 
 def _whole_books(saga: Saga | None) -> frozenset[str] | None:
-    """The books in play less those in play for their listed content
-    alone (Saga.content_only); None for every book."""
     books = _books_in_play(saga)
     if saga is None or not saga.content_only:
         return books

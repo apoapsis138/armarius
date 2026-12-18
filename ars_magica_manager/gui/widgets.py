@@ -619,7 +619,7 @@ class StateSwitch(QWidget):
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         if self.read_only or event.button() != Qt.MouseButton.LeftButton:
-            event.ignore()  # on to the card under it
+            event.ignore()
             return
         event.accept()
 
