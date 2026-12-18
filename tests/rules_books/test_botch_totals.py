@@ -112,17 +112,18 @@ def test_a_botched_statement_in_a_disputatio_goes_unanswered() -> None:
 
 
 def test_the_roll_against_the_divine_ascent_cannot_botch() -> None:
-    """RoP: The Divine p. 63 rolls it "stress die (no botch)": a 0 counts
-    as 0, so Presence 3 holds against 2 Warping Points with no botch."""
+    """RoP: The Divine p. 63 rolls the Warping's side with a "stress die (no
+    botch)": its 0 counts as 0, with no botch dice thrown, so Presence 3 and
+    a 3 hold against 2 Warping Points."""
     holy = Character(
         id="h",
         name="Agnes",
         type="companion",
         characteristics=Characteristics(presence=3),
     )
-    held = realm_warping.divine_ascent(holy, 2, 0, Dice([0, 0, 0]), None, False)
+    held = realm_warping.divine_ascent(holy, 2, 0, Dice([3, 0]), None, False)
     assert held.notes[0] == (
-        "Divine Ascension: 3 (Presence + Concentration or Meditation) "
+        "Divine Ascension: 6 (Presence + Concentration or Meditation) "
         "against 2 (True Faith 0, aura 0)."
     )
 

@@ -54,6 +54,9 @@ from typing import Final, Literal
 
 from ..models import Character, Formula, Possession, new_instance_id
 from ..models.philosophy import FormulaKind
+from . import roll_engine
+from .breakdown import Line
+from .roll_engine import RollContext
 from .rounding import round_up
 from .scores import effective_ability, limit_ability, prerequisite_level
 from .spell_levels import add_magnitudes
@@ -310,11 +313,30 @@ LIGATURE_BOTCH_DICE = 2
 LIGATURE_LABOR = 1
 
 
+def _ligature_lines(context: RollContext, ability: str) -> list[Line]:
+    character = context.roller
+    return [
+        Line(
+            "Intelligence",
+            amount=character.characteristics.intelligence,
+            source=LIGATURE_SOURCE,
+        ),
+        Line(
+            ability,
+            amount=effective_ability(character, ability),
+            source=LIGATURE_SOURCE,
+        ),
+    ]
+
+
+#: A ligature: Intelligence + the Ability it is tied to + stress die (pp.
+#: 68-69).
+LIGATURE = roll_engine.RollKind[str]("Ligature", sources=(_ligature_lines,))
+
+
 def ligature_base(character: Character, ability: str) -> int:
     """Intelligence + the Ability, the ligature roll before its die."""
-    return character.characteristics.intelligence + effective_ability(
-        character, ability
-    )
+    return int(roll_engine.run(LIGATURE, RollContext(roller=character), ability).total)
 
 
 def ligature_bonus(total: int) -> int:

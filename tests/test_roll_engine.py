@@ -13,6 +13,7 @@ import pytest
 from ars_magica_manager.models import Character, Modifier, VirtueFlawInstance
 from ars_magica_manager.rules import (
     casting,
+    dice,
     effects,
     lab,
     penetration,
@@ -78,6 +79,21 @@ def test_a_roll_kind_adds_its_sources_lines_in_order_then_its_effects():
         ("Method Caster", 3, None),
         ("Deficient Form", None, 0.5),
     ]
+
+
+def test_a_kind_rolled_with_its_die_totals_no_more_than_zero_on_a_botch():
+    """The kind's sum + the die; a botch leaves no more than 0, or the sum
+    when it is below 0 (DE p. 7)."""
+    kind = roll_engine.RollKind[int, None]("sample", sources=(_amount,))
+    seven = dice.DieResult(value=7, faces=(7,))
+    botch = dice.DieResult(value=0, faces=(0,), botch_faces=(0,))
+    assert roll_engine.rolled(kind, None, 3, seven) == 10
+    assert roll_engine.rolled(kind, None, 3, botch) == 0
+    assert roll_engine.rolled(kind, None, -2, botch) == -2
+
+
+def _amount(_context: None, n: int) -> list[Line]:
+    return [Line("Sum", amount=n)]
 
 
 @dataclass

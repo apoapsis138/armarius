@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from ..models import Aging, Character, Saga
 from . import animal_aging, dice, effects, roll_engine, sites
@@ -497,6 +498,24 @@ PHYSICIAN = (
 )
 
 
+class CrisisInputs(NamedTuple):
+    age: int
+    decrepitude: int
+
+
+def _crisis_terms(_context: RollContext, inputs: CrisisInputs) -> list[Line]:
+    return [
+        Line("Age", amount=inputs.age, source=SOURCE),
+        Line("Decrepitude", amount=inputs.decrepitude, source=SOURCE),
+    ]
+
+
+#: A Crisis: a simple die + age / 10 + Decrepitude (DE p. 392).
+CRISIS_ROLL = roll_engine.RollKind[CrisisInputs](
+    "Aging Crisis", sources=(_crisis_terms,)
+)
+
+
 def crisis(
     character: Character,
     age: int,
@@ -508,7 +527,11 @@ def crisis(
     Survival rolls are reported, not decided (the storyguide, medicine and
     magic can change them)."""
     die = dice.simple_die(rng)
-    total = die + animal_aging.age_modifier(character, age) + decrepitude
+    inputs = CrisisInputs(animal_aging.age_modifier(character, age), decrepitude)
+    found = roll_engine.run(
+        CRISIS_ROLL, RollContext(roller=character, saga=saga), inputs
+    )
+    total = die + int(found.total)
     ritual = ritual_modifier(character, age) > 0
     what, against = TERMINAL, None
     for top, label, difficulty in CRISIS:

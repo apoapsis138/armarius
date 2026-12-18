@@ -44,13 +44,13 @@ from __future__ import annotations
 import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Final, NamedTuple
 
 from .. import sourcebooks
 from ..arts import Form
 from ..markup import a_or_an
 from ..models import BRUISE_SEVERITIES, Character, Saga, Wounds, WoundState
-from ..models.character import BruiseSeverity
+from ..models.character import WOUND_SEVERITIES, BruiseSeverity
 from ..models.checked import one_of
 from ..models.common import is_one_of
 from . import (
@@ -66,10 +66,13 @@ from . import (
     penetration,
     realms,
     recovery,
+    roll_engine,
     serious_damage,
     virtue_states,
 )
+from .breakdown import Line
 from .devotion import capitalised
+from .roll_engine import RollContext
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Other Perils, "
@@ -226,6 +229,26 @@ SEVERITY_OF_BAND = {
     "Incapacitating": "incapacitating",
     "Dead": "dead",
 }
+#: The Damage Table's last column: no wound but death (DE p. 404).
+DEAD: Final = "dead"
+
+
+def take_wound(wounds: Wounds, severity: str, source: str = body.INJURY) -> None:
+    """A wound of the Damage Table's `severity` onto `wounds`; its "dead"
+    is death, which is no wound (DE p. 404)."""
+    if severity == DEAD:
+        body.die(wounds)
+        return
+    body.add_wound(wounds, one_of(severity, WOUND_SEVERITIES, "a wound"), source)
+
+
+def take_back_wound(wounds: Wounds, severity: str) -> None:
+    """Take back a wound `take_wound` gave: its "dead" clears the Dead
+    mark."""
+    if severity == DEAD:
+        body.clear_death(wounds)
+        return
+    body.heal_wound(wounds, one_of(severity, WOUND_SEVERITIES, "a wound"))
 
 
 def volcanoes(saga: Saga | None) -> bool:
@@ -287,6 +310,23 @@ def _sources(
     return entry[1] if entry is not None else ()
 
 
+def _form_bonus_line(bonus: int) -> list[Line]:
+    """The Form Bonus resisting the harm (DE pp. 206-209)."""
+    return [Line("Form Bonus", amount=bonus, source=SOURCE)] if bonus else []
+
+
+def _resisted_lines(context: RollContext, form_bonus: int) -> list[Line]:
+    """Stamina, and the Form Bonus resisting the harm (DE pp. 406-407)."""
+    stamina = context.roller.characteristics.stamina
+    return [Line("Stamina", amount=stamina, source=SOURCE)] + _form_bonus_line(
+        form_bonus
+    )
+
+
+#: A Stamina check against poison, disease or deprivation (DE pp. 406-407).
+STAMINA_CHECK = roll_engine.RollKind[int]("Stamina check", sources=(_resisted_lines,))
+
+
 def _stamina_check(
     character: Character,
     ease: int,
@@ -297,10 +337,36 @@ def _stamina_check(
 ) -> tuple[int, bool]:
     dice.rolling(rng, f"{character.name}'s Stamina check{which}")
     die = dice.stress_die(rng, saga=saga)
-    result = dice.rolled_total(
-        character.characteristics.stamina + bonus, die.value, die.botched
-    )
+    base = roll_engine.run(STAMINA_CHECK, RollContext(roller=character), bonus)
+    result = dice.rolled_total(int(base.total), die.value, die.botched)
     return result, not die.botched and result >= ease
+
+
+class Guard(NamedTuple):
+    """What changes Soak against a non-combat blow: the Form Bonus that
+    adds to it, and whether the armour counts."""
+
+    form_bonus: int
+    armour: bool
+
+
+def _bonus_line(_context: None, bonus: int) -> list[Line]:
+    return [Line("Damage bonus", amount=bonus, source=SOURCE)]
+
+
+def _soak_lines(context: RollContext, guard: Guard) -> list[Line]:
+    """Soak, with the Form Bonus, and without the armour where it doesn't
+    count (DE p. 407)."""
+    character = context.roller
+    lines = list(derived.soak(character).lines) + _form_bonus_line(guard.form_bonus)
+    if not guard.armour and (worn := derived.armour_soak(character)):
+        lines.append(Line("Armour left out", amount=-worn, source=SOURCE))
+    return lines
+
+
+#: A non-combat blow's damage and the Soak against it (DE p. 407).
+DAMAGE = roll_engine.RollKind[int, None]("The harm's damage", sources=(_bonus_line,))
+SOAK = roll_engine.RollKind[Guard]("Soak", sources=(_soak_lines,))
 
 
 def damage(
@@ -314,17 +380,20 @@ def damage(
 ) -> tuple[int, int, str | None]:
     """A non-combat blow: (damage total, soak total, the wound it deals or
     None). `armour` False leaves the armour out of Soak (boiling water);
-    `form_bonus` is the Form Bonus that adds to Soak against it."""
+    `form_bonus` is the Form Bonus that adds to Soak against it. A botch
+    does no damage, however low the Soak (DE p. 407)."""
     dice.rolling(rng, "The harm's damage")
     die = dice.stress_die(rng, saga=saga)
-    hit = 0 if die.botched else bonus + die.value
-    soak = derived.soak(character)
-    base = int(soak.total) + form_bonus
-    if not armour:
-        base -= derived.armour_soak(character)
+    blow = roll_engine.run(DAMAGE, None, bonus)
+    hit = dice.rolled_total(int(blow.total), die.value, die.botched)
     dice.rolling(rng, f"{character.name}'s Soak")
     guard = dice.stress_die(rng, 0, saga=saga)
-    soaked = base + guard.value
+    soak = roll_engine.run(
+        SOAK, RollContext(roller=character), Guard(form_bonus, armour)
+    )
+    soaked = dice.rolled_total(int(soak.total), guard.value, guard.botched)
+    if die.botched:
+        return hit, soaked, None
     size = int(derived.size(character).total)
     band = derived.wound_for(hit - soaked, size)
     return hit, soaked, SEVERITY_OF_BAND[band] if band is not None else None
@@ -349,10 +418,10 @@ def injury(
     if wound is None:
         done.lines.append("No wound.")
         return done
-    body.add_wound(character.wounds, wound)
+    take_wound(character.wounds, wound)
     done.wounds.append(wound)
     done.lines.append(
-        "Killed outright." if wound == "dead" else f"A {wound.title()} Wound."
+        "Killed outright." if wound == DEAD else f"A {wound.title()} Wound."
     )
     return done
 
@@ -377,8 +446,11 @@ def _debilitation(source: str) -> Callable[..., Harmed]:
         if resisted:
             done.lines.append("Resisted: nothing more than discomfort.")
             return done
-        body.add_wound(character.wounds, wound, source)
+        take_wound(character.wounds, wound, source)
         done.wounds.append(wound)
+        if wound == DEAD:
+            done.lines.append("Killed outright.")
+            return done
         done.lines.append(f"A {wound.title()} Wound ({source}), healed with Medicine.")
         return done
 
@@ -532,9 +604,11 @@ def catch_disease(
             ]
         )
     living_now = living.living_conditions(saga, character) if saga is not None else 0
-    total = int(disease.avoidance_total(character, living_now).total)
+    avoidance = roll_engine.run(
+        disease.AVOIDANCE, RollContext(roller=character), living_now
+    )
     die = dice.stress_die(rng, saga=saga)
-    rolled = dice.rolled_total(total, die.value, die.botched)
+    rolled = dice.rolled_total(int(avoidance.total), die.value, die.botched)
     caught = disease.from_def(found, worse=die.botched and found.avoidable)
     if not found.avoidable:
         done = Harmed(
@@ -672,9 +746,13 @@ def roll_bruises(
                 rng, f"{character.name}'s Recovery roll, {severity.title()} Bruise"
             )
             # An injury's Recovery Total, over the bruise's own interval.
-            base = recovery.total(saga, character, WoundState(), days=hours / 24).total
+            base = roll_engine.run(
+                recovery.RECOVERY,
+                RollContext(roller=character, saga=saga),
+                recovery.RecoveryInputs(WoundState(), hours / 24),
+            )
             die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
-            result = dice.rolled_total(int(base), die.value, die.botched)
+            result = dice.rolled_total(int(base.total), die.value, die.botched)
             if result < improve:
                 lines.append(f"{severity.title()} Bruise holds ({result})")
                 continue
@@ -708,7 +786,7 @@ def _leave_wound(wounds: Wounds, residual: str) -> bool:
     count); whether one was left."""
     if residual == "incapacitating" and wounds.incapacitated:
         return False
-    body.add_wound(wounds, residual)
+    take_wound(wounds, residual)
     return True
 
 

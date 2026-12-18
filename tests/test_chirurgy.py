@@ -19,7 +19,15 @@ from ars_magica_manager.models import (
     Wounds,
     WoundState,
 )
-from ars_magica_manager.rules import body, chirurgy, dice, disease, recovery
+from ars_magica_manager.rules import (
+    body,
+    chirurgy,
+    dice,
+    disease,
+    recovery,
+    roll_engine,
+)
+from ars_magica_manager.rules.roll_engine import RollContext
 from ars_magica_manager.rules.xp import ability_xp
 
 
@@ -60,6 +68,20 @@ def _person(id: str, name: str, chirurgy_score: int = 0, specialty=None, **kw):
 
 def _labels(total):
     return {line.label: line.amount for line in total.lines}
+
+
+def test_the_surgery_roll_runs_on_the_roll_engine():
+    """A&A p. 61: Surgery is "Dexterity + Chirurgy + Recovery Modifiers +
+    stress die"."""
+    patient = _person("p", "Halfgrim")
+    medic = _person("m", "Medicus", 3, characteristics=Characteristics(dexterity=2))
+    found = roll_engine.run(
+        chirurgy.SURGERY_ROLL,
+        RollContext(roller=patient),
+        chirurgy.Tending(medic, chirurgy.SURGERY, chirurgy.SURGERY_SOURCE),
+    )
+    assert _labels(found) == {"Dexterity (Medicus)": 2, "Chirurgy": 3}
+    assert found.total == 5
 
 
 def test_half_rounds_up():

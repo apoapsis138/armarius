@@ -55,10 +55,12 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass, replace
+from typing import NamedTuple
 
 from ..models import Character, Disease, Saga
-from . import body, conditions, derived, dice, options
+from . import body, conditions, derived, dice, options, roll_engine
 from .breakdown import Breakdown, Line
+from .roll_engine import RollContext
 from .scores import effective_ability
 
 SOURCE = "Art & Academe, Chapter Three: Medicine, Disease, pp. 45-51"
@@ -415,6 +417,13 @@ def corpus_bonus(character: Character) -> int:
 def avoidance_total(character: Character, living: int) -> Breakdown:
     """The Disease Avoidance Total before the die; `living` is the
     character's Living Conditions Modifier."""
+    return roll_engine.run(AVOIDANCE, RollContext(roller=character), living)
+
+
+def _avoidance_lines(context: RollContext, living: int) -> list[Line]:
+    """Stamina + Living Conditions + Corpus / 5 + the Wound Penalty (A&A p.
+    46)."""
+    character = context.roller
     lines = [
         Line("Stamina", amount=character.characteristics.stamina, source=SOURCE),
         Line("Living Conditions", amount=living, source=SOURCE),
@@ -423,7 +432,10 @@ def avoidance_total(character: Character, living: int) -> Breakdown:
         lines.append(Line("Corpus Form Bonus", amount=corpus, source=SOURCE))
     if wounded := derived.character_wound_penalty(character, diseases=False):
         lines.append(Line("Wound Penalty", amount=wounded, source=SOURCE))
-    return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)
+    return lines
+
+
+AVOIDANCE = roll_engine.RollKind[int]("Disease Avoidance", sources=(_avoidance_lines,))
 
 
 def avoids(total: int, disease: Disease) -> bool:
@@ -512,20 +524,20 @@ def interval_days(disease: Disease) -> float:
     return INTERVAL_DAYS.get(disease.interval, DAYS)
 
 
-def recovery_total(
-    saga: Saga | None,
-    character: Character,
-    disease: Disease,
-    living: int,
-    *,
-    days: float | None = None,
-) -> Breakdown:
-    """The Disease Recovery Total before the die, for a roll whose interval
-    ends `days` from its start (its own Interval for None), which says
-    which spells' magical aid lasts it out: the same aid as a wound's
-    (AID_SOURCE)."""
+class Ailing(NamedTuple):
+    """The disease a Recovery roll is for, the patient's Living Conditions,
+    and the days its interval lasts (its own Interval for None)."""
+
+    disease: Disease
+    living: int
+    days: float | None = None
+
+
+def _recovery_lines(context: RollContext, ailing: Ailing) -> list[Line]:
+    saga, character, disease = context.saga, context.roller, ailing.disease
+    days = ailing.days
     lines = [Line("Stamina", amount=character.characteristics.stamina, source=SOURCE)]
-    planned = prognosis(saga, character, living)
+    planned = prognosis(saga, character, ailing.living)
     if planned.lines and planned.total > severity(disease):
         physician = _best(saga, character, "Medicine")
         lines.append(
@@ -549,7 +561,33 @@ def recovery_total(
         lines.append(Line("In Crisis", amount=-disease.crisis, source=SOURCE))
     if disease.surgery:
         lines.append(Line("Surgery", amount=disease.surgery, source=SURGERY_SOURCE))
-    return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)
+    return lines
+
+
+#: Disease Recovery: Stamina + Medicine + Recovery Modifiers + stress die
+#: (A&A p. 47).
+RECOVERY_ROLL = roll_engine.RollKind[Ailing](
+    "Disease Recovery", sources=(_recovery_lines,)
+)
+
+
+def recovery_total(
+    saga: Saga | None,
+    character: Character,
+    disease: Disease,
+    living: int,
+    *,
+    days: float | None = None,
+) -> Breakdown:
+    """The Disease Recovery Total before the die, for a roll whose interval
+    ends `days` from its start (its own Interval for None), which says
+    which spells' magical aid lasts it out: the same aid as a wound's
+    (AID_SOURCE)."""
+    return roll_engine.run(
+        RECOVERY_ROLL,
+        RollContext(roller=character, saga=saga),
+        Ailing(disease, living, days),
+    )
 
 
 def botch_dice(character: Character) -> int:
@@ -575,7 +613,12 @@ def roll(
     `days` as for `recovery_total`."""
     if disease.interval == LIFELONG:
         return f"{disease.name} is lifelong: no Recovery roll."
-    base = int(recovery_total(saga, character, disease, living, days=days).total)
+    found = roll_engine.run(
+        RECOVERY_ROLL,
+        RollContext(roller=character, saga=saga),
+        Ailing(disease, living, days),
+    )
+    base = int(found.total)
     disease.surgery = 0  # it helps the next roll only
     die = dice.stress_die(rng, botch_dice(character), saga=saga)
     total = dice.rolled_total(base, die.value, die.botched)

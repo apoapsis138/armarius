@@ -7,6 +7,7 @@ import pytest
 
 from ars_magica_manager import seasons
 from ars_magica_manager.models import (
+    Ability,
     Aging,
     ArtScore,
     Character,
@@ -18,7 +19,8 @@ from ars_magica_manager.models import (
     VirtueFlawInstance,
 )
 from ars_magica_manager.rules import activities as rules
-from ars_magica_manager.rules import realm_warping, warping
+from ars_magica_manager.rules import realm_warping, roll_engine, warping
+from ars_magica_manager.rules.roll_engine import RollContext
 from ars_magica_manager.rules.xp import art_xp
 
 
@@ -110,12 +112,37 @@ def test_comprehending_twilight_shortens_it():
 def test_meeting_the_twilight_s_total_comprehends_it(
     my_die: int, comprehended: bool
 ) -> None:
+    """DE p. 228 is silent on a tie; a total that meets its target
+    succeeds (DE p. 7), so a tie comprehends the Twilight."""
     person = _saga(warping_score=6).characters[0]
     assert person.characteristics.intelligence == 2
     extra_points_die, twilight_die = 4, 2
     dice = _Dice(extra_points_die, my_die, twilight_die)
     result = warping.twilight(person, 2, 3, dice, enter=True)
     assert result.comprehended is comprehended
+
+
+def test_the_pull_toward_twilight_shows_each_term() -> None:
+    """Warping Score + Warping Points gained + Enigmatic Wisdom + the local
+    aura, against which the magus avoids Twilight (DE p. 228)."""
+    person = _saga(warping_score=3).characters[0]
+    person.abilities = [Ability("Enigmatic Wisdom", xp=5)]
+    pull = roll_engine.run(
+        warping.PULL, RollContext(roller=person), warping.Pull(gained=2, aura=4)
+    )
+    assert [(line.label, line.amount) for line in pull.lines] == [
+        ("Warping Score", 3),
+        ("Warping Points gained", 2),
+        ("Enigmatic Wisdom", 1),
+        ("Aura", 4),
+    ]
+    assert pull.total == 10
+
+
+def test_twilight_s_ninth_row_is_seven_years_and_a_stress_die() -> None:
+    """Row 9 of the Twilight table: seven years + a stress die (DE p. 228)."""
+    time, seasons = warping.time_for_score(9, _Dice(3), None)
+    assert (time, seasons) == ("10 years", 40)
 
 
 def test_a_tied_twilight_lasts_its_base_time() -> None:
@@ -139,6 +166,23 @@ def test_against_a_botched_twilight_the_magus_must_beat_zero(
     their_botch = (zero, zero, no_zero, no_zero)
     dice = _Dice(4, *my_die, *their_botch)
     result = warping.twilight(person, 2, 3, dice, enter=True)
+    assert result.comprehended is comprehended
+
+
+@pytest.mark.parametrize(("avoid_botch", "comprehended"), [(5, True), (0, False)])
+def test_a_botched_avoidance_leaves_the_twilight_not_comprehended(
+    avoid_botch: int, comprehended: bool
+) -> None:
+    """A botched avoidance roll means the magus does not comprehend the
+    Twilight (DE p. 228), however well the comprehension roll goes: Int 2
+    and a 9 beat the Twilight's 7 only when the avoidance did not botch."""
+    person = _saga().characters[0]
+    avoidance = (0, avoid_botch, 5, 5)
+    pull, extra = 5, 5
+    mine, theirs = (9,), (2,)
+    dice = _Dice(*avoidance, pull, extra, *mine, *theirs)
+    result = warping.twilight(person, 2, 3, dice)
+    assert result.entered
     assert result.comprehended is comprehended
 
 

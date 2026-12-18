@@ -21,6 +21,7 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.rules import creation_access as access
 from ars_magica_manager.rules import grog_aging as rules
+from ars_magica_manager.rules import roll_engine
 
 
 def _grog(age: int = 45, **kw) -> Character:
@@ -151,6 +152,13 @@ def test_apparent_age_moves_the_whole_decade_at_or_under_the_points():
     assert rules.apparent_years(decade, 7) == 7
     short = rules.Decade(35, 39, 4, 2, 1)
     assert rules.apparent_years(short, 8) == 4
+
+
+def test_the_apparent_age_die_runs_on_the_roll_engine_with_nothing_added():
+    """Grogs p. 66: "roll a simple die" for each decade, read against its
+    Aging Points; nothing is added to it."""
+    found = roll_engine.run(rules.APPARENT_AGE, None, rules.Decade(35, 44, 4, 3, 0))
+    assert found.lines == [] and found.total == 0
 
 
 # -- applying it to a grog --

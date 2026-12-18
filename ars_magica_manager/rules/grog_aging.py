@@ -31,7 +31,8 @@ from typing import Literal, get_args
 
 from ..markup import plural
 from ..models import Character, Saga
-from . import aging, dice, effects, sites
+from . import aging, dice, effects, roll_engine, sites
+from .breakdown import Line
 from .rounding import round_up
 from .scores import sources
 
@@ -265,6 +266,16 @@ def apparent_years(decade: Decade, die: int) -> int:
     return min(decade.years, round_up(die * decade.years / YEARS_A_DECADE))
 
 
+def _nothing_added(_context: None, _decade: Decade) -> list[Line]:
+    return []
+
+
+#: Apparent age: a simple die for each decade (Grogs p. 66).
+APPARENT_AGE = roll_engine.RollKind[Decade, None](
+    "Apparent age", sources=(_nothing_added,)
+)
+
+
 def roll_apparent(
     found: Sequence[Decade], rng: random.Random, whose: str = ""
 ) -> list[tuple[int, int]]:
@@ -274,7 +285,9 @@ def roll_apparent(
     rolled = []
     for decade in found:
         dice.rolling(rng, f"{whose}apparent age, ages {decade.first}-{decade.last}")
-        die = dice.simple_die(rng)
+        die = dice.simple_die(rng) + int(
+            roll_engine.run(APPARENT_AGE, None, decade).total
+        )
         rolled.append((die, apparent_years(decade, die)))
     return rolled
 
