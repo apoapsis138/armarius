@@ -19,7 +19,7 @@ own columns have other ratios.
 
 from __future__ import annotations
 
-from . import catalog
+from . import book_content, catalog, sourcebooks
 from .models import COMMODITY, GoodDef, GoodPurity, Saga
 
 #: The catalog's key in Saga Content's catalogs (saga_content.CATALOGS),
@@ -121,14 +121,21 @@ def buying_prices(good: GoodDef) -> list[tuple[str, float]]:
 def listed(saga: Saga) -> list[GoodDef]:
     """The goods the saga's Goods tab lists, in order: the catalog's
     commodities by class (bulk, manufactured, luxury), then its common
-    goods, each in the book's order, less those the saga hides (the whole catalog switched off, or single
-    goods), then the saga's own."""
+    goods, each in the book's order, less those the saga hides (the whole
+    catalog switched off, or single goods), then the saga's own; a good
+    whose books all have their Goods switched off is left out."""
     hidden = set(saga.hidden_entries.get(CATALOG_KEY, ()))
     whole = CATALOG_KEY in saga.hidden_catalogs
+    off = book_content.books_off(saga, CATALOG_KEY)
+
+    def book_on(good: GoodDef) -> bool:
+        cited = sourcebooks.books_of(good.source)
+        return not cited or not cited <= off
+
     shared = [
         g
         for g in catalog.load_goods_catalog()
-        if g.source and not whole and g.id not in hidden
+        if g.source and not whole and g.id not in hidden and book_on(g)
     ]
     order = list(CLASSES)
     commodities = sorted(
@@ -138,7 +145,7 @@ def listed(saga: Saga) -> list[GoodDef]:
         ),
     )
     common = [g for g in shared if not is_commodity(g)]
-    return [*commodities, *common, *saga.custom_goods]
+    return [*commodities, *common, *filter(book_on, saga.custom_goods)]
 
 
 def is_own(saga: Saga, good: GoodDef) -> bool:

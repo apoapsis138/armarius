@@ -184,6 +184,7 @@ def use_saga(saga: Saga | None) -> None:
     )
     _MERGED_BY_ID.clear()
     _HIDDEN.clear()
+    _BOOKS_OFF.clear()
     # A cult's Scripts name its Virtues, the saga's own among them: made
     # once the Virtue/Flaw catalog has them.
     _SAGA_ENTRIES["traditions"] = ()
@@ -199,6 +200,16 @@ def use_saga(saga: Saga | None) -> None:
         whole = key in saga.hidden_catalogs
         if whole or ids:
             _HIDDEN[kind] = (whole, ids)
+        off = frozenset(b for b, keys in saga.book_content_off.items() if key in keys)
+        if off:
+            _BOOKS_OFF[kind] = off
+    _UNOFFERED.clear()
+    if _BOOKS_OFF:
+        _UNOFFERED.update(
+            b
+            for b in (*sourcebooks.SUPPLEMENTS, *sourcebooks.saga_sources(saga))
+            if not sourcebooks.content_offered(saga, b)
+        )
     _OWN_IDS.clear()
     _OWN_IDS.update(
         entry.id
@@ -233,23 +244,34 @@ SAGA_CATALOG_KINDS: dict[str, type] = {
 _HIDDEN: dict[type, tuple[bool, frozenset[str]]] = {}
 #: The ids of the saga in use's own entries, which a hidden catalog keeps.
 _OWN_IDS: set[str] = set()
+#: The saga in use's books with a list switched off on their sheet, by the
+#: kind of entry in that list.
+_BOOKS_OFF: dict[type, frozenset[str]] = {}
+_UNOFFERED: set[str] = set()
 
 
 def hides_any() -> bool:
     """Whether the saga in use hides any catalog or entry."""
-    return bool(_HIDDEN)
+    return bool(_HIDDEN or _BOOKS_OFF)
 
 
 def hidden(entry: Any) -> bool:
     """Whether the saga in use doesn't offer `entry`: its catalog is hidden
-    (the saga's own entries excepted) or the entry is. A picker treats it
-    like an entry from a book out of play."""
-    found = _HIDDEN.get(type(entry))
-    if found is None:
-        return False
-    whole, ids = found
+    (the saga's own entries excepted), the entry is, or every book it cites
+    has that list switched off (or isn't offered), the saga's own entries
+    included. A picker treats it like
+    an entry from a book out of play."""
     entry_id = getattr(entry, "id", "")
-    return entry_id in ids or (whole and entry_id not in _OWN_IDS)
+    found = _HIDDEN.get(type(entry))
+    if found is not None:
+        whole, ids = found
+        if entry_id in ids or (whole and entry_id not in _OWN_IDS):
+            return True
+    off = _BOOKS_OFF.get(type(entry))
+    if off is None:
+        return False
+    cited = sourcebooks.books_of(getattr(entry, "source", ""))
+    return bool(cited & off) and cited <= off | _UNOFFERED
 
 
 def why_not_offered(entry: Any, books: sourcebooks.ContentBooks) -> str:

@@ -249,7 +249,7 @@ def heartbeast_fields(saga: Saga, magus: Character) -> list[DialogField]:
             "Start from the Bestiary",
             "select",
             None,
-            options=bestiary_book.options(sourcebooks.content_books(saga)),
+            options=bestiary_book.options(sourcebooks.content_books(saga), saga),
             allow_blank=True,
             placeholder="(type it in)",
             hint="Copies the creature's figures below, to change as you like.",

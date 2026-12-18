@@ -10,9 +10,17 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 
-from .. import book_kinds, book_overviews, sourcebooks, traditions, updates
+from .. import (
+    bestiary_book,
+    book_content,
+    book_kinds,
+    book_overviews,
+    sourcebooks,
+    traditions,
+    updates,
+)
 from .. import house_rules as hr
 from .. import own_abilities as oa
 from .. import players as pl
@@ -310,6 +318,319 @@ def book_groups(saga: Saga, cards: Sequence[BookCard]) -> list[BookGroup]:
     if own:
         groups.append(BookGroup("The Saga's Own Sources", "", own))
     return groups
+
+
+DISABLED = "Disabled"
+
+
+def state_word(state: str) -> str:
+    return DISABLED if state == OUT_OF_PLAY else state
+
+
+ON, OFF = "On", "Off"
+RULES_NOT_SORTED = "Rules not sorted yet: they work as now while the book is In play."
+TRADITIONS = "traditions"
+#: Beside a book's state on its sheet, when it can't be switched.
+ALWAYS_REASON = "The core book is always in play"
+#: Under a book's state on its sheet, saying why groups are greyed.
+WHY_CONTENT_ONLY = (
+    "Content only: Only content options are active. This book's special rules "
+    "and other options are disabled for this Saga and are not in use."
+)
+WHY_DISABLED = (
+    "Disabled: All content, rules, and other options in this book are disabled "
+    "for this Saga and are not in use."
+)
+
+
+def pack_reason(pack: str) -> str:
+    return f"In play while {pack} is in the saga"
+
+
+@dataclass(frozen=True)
+class RuleCard:
+    system: str
+    label: str
+    brief: str
+    on: bool
+    rules: tuple[rule_options.RuleOption, ...]
+
+    @property
+    def pages_text(self) -> str:
+        """ "2 rules · p. 87-90, 102"."""
+        n = len(self.rules)
+        pages = ", ".join(dict.fromkeys(r.pages for r in self.rules if r.pages))
+        count = f"{n} rule" if n == 1 else f"{n} rules"
+        return f"{count} · p. {pages}" if pages else count
+
+
+@dataclass(frozen=True)
+class RuleGroup:
+    family: str
+    cards: tuple[RuleCard, ...]
+
+
+@dataclass(frozen=True)
+class ContentCard:
+    key: str
+    label: str
+    heading: str
+    state: str
+    shown: int
+    total: int
+
+    @property
+    def count_text(self) -> str:
+        return entries_text(self.shown, self.total)
+
+
+def entries_text(shown: int, total: int) -> str:
+    """ "40 entries", or "12 of 40 entries" when some are hidden."""
+    noun = "entry" if total == 1 else "entries"
+    return f"{total} {noun}" if shown == total else f"{shown} of {total} {noun}"
+
+
+@dataclass(frozen=True)
+class BookSheet:
+    card: BookCard
+    rules: tuple[RuleGroup, ...]
+    content: tuple[ContentCard, ...]
+
+    @property
+    def why(self) -> str:
+        """Why the sheet's groups are greyed, or "" when they aren't."""
+        return {CONTENT_ONLY: WHY_CONTENT_ONLY, OUT_OF_PLAY: WHY_DISABLED}.get(
+            self.card.state, ""
+        )
+
+    def content_card(self, key: str) -> ContentCard | None:
+        return next((c for c in self.content if c.key == key), None)
+
+    def heading_state(self, heading: str) -> str:
+        """ON, OFF or MIXED for the cards under `heading`; "" for none."""
+        return _switch_state([c.state for c in self.content if c.heading == heading])
+
+    def family_state(self, group: RuleGroup) -> str:
+        return _switch_state([ON if c.on else OFF for c in group.cards])
+
+    @property
+    def options_total(self) -> int:
+        return sum(len(g.cards) for g in self.rules) + len(self.content)
+
+    @property
+    def options_on(self) -> int:
+        state = self.card.state
+        if state == OUT_OF_PLAY:
+            return 0
+        content = sum(c.state != OFF for c in self.content)
+        if state == CONTENT_ONLY:
+            return content
+        return content + sum(c.on for g in self.rules for c in g.cards)
+
+
+def _switch_state(states: Sequence[str]) -> str:
+    """ON or OFF when every one of `states` is; MIXED otherwise; "" for
+    none."""
+    found = set(states)
+    if not found:
+        return ""
+    return found.pop() if len(found) == 1 else MIXED
+
+
+def options_line(sheet: BookSheet) -> str:
+    """A Books card's line: "5 of 6 options in play"; "" for a book with
+    none."""
+    if not sheet.options_total:
+        return ""
+    return f"{sheet.options_on} of {sheet.options_total} options in play"
+
+
+_OWN: dict[str, Callable[[Saga], Sequence[Any]]] = {
+    "virtues_flaws": lambda s: s.custom_virtues_flaws,
+    "lab_virtues_flaws": lambda s: s.custom_lab_virtues_flaws,
+    "boons_hooks": lambda s: s.custom_boons_hooks,
+    "abilities": lambda s: s.custom_abilities,
+    "spells": lambda s: s.spells,
+    "shapes_materials": lambda _s: (),
+    "goods": lambda s: s.custom_goods,
+}
+
+
+class _Count(NamedTuple):
+    total: int
+    offered: int
+
+
+def _content_counts(saga: Saga) -> dict[str, dict[str, _Count]]:
+    counts: dict[str, dict[str, list[int]]] = {}
+
+    def add(book: str, key: str, offered: bool) -> None:
+        tally = counts.setdefault(book, {}).setdefault(key, [0, 0])
+        tally[0] += 1
+        tally[1] += offered
+
+    for key, info in sc.CATALOGS.items():
+        hidden = set(sc.hidden_ids(saga, key))
+        whole = key in saga.hidden_catalogs
+        for entry in info.shared():
+            offered = not whole and entry.id not in hidden
+            for book in sourcebooks.books_of(entry.source):
+                add(book, key, offered)
+        for entry in _OWN[key](saga):
+            for book in sourcebooks.books_of(entry.source):
+                add(book, key, True)
+    creatures: dict[str, set[str]] = {}
+    for c in bestiary_book.catalog():
+        creatures.setdefault(c.book, set()).add(c.name.casefold())
+    for creature in saga.creatures:
+        book = book_content.creature_book(saga, creature.source)
+        if book:
+            creatures.setdefault(book, set()).add(creature.name.casefold())
+    for book, names in creatures.items():
+        counts.setdefault(book, {})[book_content.BESTIARY] = [len(names), len(names)]
+    return {
+        book: {key: _Count(*t) for key, t in lists.items()}
+        for book, lists in counts.items()
+    }
+
+
+def _rule_groups(saga: Saga, book: str) -> tuple[RuleGroup, ...]:
+    rules = [o for o in rule_options.OPTIONS if (o.book or sourcebooks.CORE) == book]
+    cards: dict[str, list[RuleCard]] = {}
+    for switch in rule_options.SWITCHES:
+        if (switch.book or sourcebooks.CORE) != book:
+            continue
+        cards.setdefault(switch.family, []).append(
+            RuleCard(
+                switch.system,
+                switch.label,
+                switch.brief,
+                rule_options.chosen(saga, switch.key),
+                tuple(r for r in rules if r.system == switch.system),
+            )
+        )
+    return tuple(
+        RuleGroup(family, tuple(cards[family]))
+        for family in rule_options.FAMILIES
+        if family in cards
+    )
+
+
+def _content(
+    saga: Saga,
+    book: str,
+    counts: dict[str, _Count],
+    tradition_group: TraditionGroup | None,
+) -> tuple[ContentCard, ...]:
+    cards = [
+        ContentCard(
+            key,
+            info.label,
+            info.heading,
+            ON if book_content.is_on(saga, book, key) else OFF,
+            shown=counts[key].offered,
+            total=counts[key].total,
+        )
+        for key, info in book_content.LISTS.items()
+        if key in counts
+    ]
+    if tradition_group is not None:
+        rows = tradition_group.rows
+        cards.append(
+            ContentCard(
+                TRADITIONS,
+                "Traditions",
+                book_content.WORLD,
+                _switch_state([ON if row.on else OFF for row in rows]),
+                sum(row.on for row in rows),
+                len(rows),
+            )
+        )
+    order = {heading: i for i, heading in enumerate(book_content.HEADINGS)}
+    return tuple(sorted(cards, key=lambda c: order[c.heading]))
+
+
+def rule_card_text(card: RuleCard) -> str:
+    """A system's rules for the Inspector (markup): each one's name and
+    pages, then what it does."""
+    return "\n\n".join(
+        f"[b]{escape(r.label)}[/] (p. {escape(r.pages)})\n{escape(r.effect)}"
+        for r in card.rules
+    )
+
+
+def sheet_facts(sheet: BookSheet) -> list[Fact]:
+    systems = sum(len(g.cards) for g in sheet.rules)
+    lists = len(sheet.content)
+    return [
+        Fact("State", state_word(sheet.card.state)),
+        Fact("Options", f"{sheet.options_on} of {sheet.options_total} in play"),
+        Fact("Rules", f"{systems} system" if systems == 1 else f"{systems} systems"),
+        Fact("Content", f"{lists} list" if lists == 1 else f"{lists} lists"),
+    ]
+
+
+def sheet_line(book: str) -> str:
+    """The line under a book's sheet's title: its abbreviation and the
+    first sentence of its overview."""
+    overview = book_overviews.overview(book)
+    first = overview.split(". ")[0].rstrip(".")
+    return f"{book} · {first}." if first else book
+
+
+def _entry_names(saga: Saga, book: str, key: str) -> list[tuple[str, bool]]:
+    if key == book_content.BESTIARY:
+        names = {c.name for c in bestiary_book.catalog() if c.book == book}
+        names.update(
+            c.name
+            for c in saga.creatures
+            if book_content.creature_book(saga, c.source) == book
+        )
+        return [(name, True) for name in sorted(names, key=str.casefold)]
+    if key == TRADITIONS:
+        group = next((g for g in tradition_groups(saga) if g.book == book), None)
+        return [(row.name, row.on) for row in group.rows] if group else []
+    hidden = set(sc.hidden_ids(saga, key))
+    whole = key in saga.hidden_catalogs
+    entries = [
+        (e.name, not whole and e.id not in hidden)
+        for e in sc.CATALOGS[key].shared()
+        if book in sourcebooks.books_of(e.source)
+    ]
+    entries += [
+        (e.name, True)
+        for e in _OWN[key](saga)
+        if book in sourcebooks.books_of(e.source)
+    ]
+    return sorted(entries, key=lambda pair: pair[0].casefold())
+
+
+def content_text(saga: Saga, book: str, key: str) -> str:
+    off = "not offered" if key == TRADITIONS else "hidden"
+    return "\n".join(
+        escape(name) if offered else f"[dim]{escape(name)} ({off})[/]"
+        for name, offered in _entry_names(saga, book, key)
+    )
+
+
+def book_sheets(saga: Saga, cards: Sequence[BookCard]) -> dict[str, BookSheet]:
+    counts = _content_counts(saga)
+    groups = {g.book: g for g in tradition_groups(saga)}
+    return {
+        card.book: BookSheet(
+            card,
+            _rule_groups(saga, card.book),
+            _content(saga, card.book, counts.get(card.book, {}), groups.get(card.book)),
+        )
+        for card in cards
+    }
+
+
+def book_sheet(saga: Saga, book: str) -> BookSheet | None:
+    """`book`'s sheet; None once the saga no longer has it (a source
+    removed)."""
+    card = next((c for c in book_cards(saga) if c.book == book), None)
+    return book_sheets(saga, [card])[book] if card else None
 
 
 def sources_table(saga: Saga) -> Table:

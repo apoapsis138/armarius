@@ -1057,7 +1057,7 @@ Conscientia joins Durenmar, whether the Rhine pack comes in first or later. If t
 - **What every full character has.** A native language at 5 and a Social Status. A magus also has a House and its free Virtue, The Gift, Hermetic Magus (or a Rhine rank), Parma Magica, Magic Theory and Latin (or the Theban Tribunal's Classical Greek). A companion or grog keeps within its Virtue and Flaw limits. Generated stats and Fourth Edition conversions are built to this. A block the book prints keeps its own numbers even where it misses one, and the pack's assumptions page names it. A person the book prints only part of a block for, such as a covenant specialist's Abilities, is a sketch.
 - **Places.** The regions and forests are places, with the regiones inside them and their levels and auras. Covenants and towns sit in them.
 - **The mundane world.** Lords, towns, churches, schools, factions and threats, with historical arms where they're known.
-- **The Bestiary.** The creatures the book prints a stat block for, such as the Rhine's boglins and Novgorod's dragons. Each is found at the place it haunts and linked from the threat or faction it belongs to. Untick **The Bestiary** when importing to leave them out.
+- **The Bestiary.** The creatures the book prints a stat block for, such as the Rhine's boglins and Novgorod's dragons. Each is found at the place it haunts and linked from the threat or faction it belongs to. Untick **The Bestiary** when importing to leave them out. Once they're in, switching off the bestiary on [the book's sheet](help:section-book-sheet) hides them from the Bestiary and the pickers without deleting them, and switching it back on brings them back.
 - **Assumptions.** Where a book leaves a value out (an aura without a number, a founding year, a season), the pack fills it in, and importing it says so. Each pack's assumptions page, linked in the list above, lists those values.
 - **Secrets.** What the book tells the storyguide and not the players is on the [Secrets](help:tab-secrets) of each covenant, magus, Tribunal, neighbour or creature. The few that belong to part of a record, such as a regio level, a case or a Diary entry, are at the end of its text under a **Secrets** heading.
 
@@ -1318,7 +1318,7 @@ Once the saga has a source, the forms for its own entries have a **Source**. Tha
 ### Taking it out of play
 <!-- help: guide-homebrew-source-play -->
 
-1. **Take it out of play.** Do it as you would a book, in [Books in Play](help:section-books-in-play). The pickers then leave out its House Rules, the spell lists its spells and Initiation its cults' Scripts. Its goods are marked "(not in play)".
+1. **Take it out of play.** Set it to **Disabled**, as you would a book, in [Books in Play](help:section-books-in-play). The pickers then leave out its House Rules, the spell lists its spells and Initiation its cults' Scripts. Its goods are marked "(not in play)".
 2. **Check what stays.** What characters, covenants and laboratories already hold stays.
 3. **Bring it back.** Put it back in play and everything returns.
 

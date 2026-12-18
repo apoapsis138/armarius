@@ -380,7 +380,7 @@ def new_creature_fields(saga: Saga) -> list[DialogField]:
             "Start from the book",
             "select",
             None,
-            options=bestiary_book.options(sourcebooks.content_books(saga)),
+            options=bestiary_book.options(sourcebooks.content_books(saga), saga),
             allow_blank=True,
             placeholder="(a blank creature)",
             hint="A creature from the Definitive Edition (DE pp. 428-492) or a book in "

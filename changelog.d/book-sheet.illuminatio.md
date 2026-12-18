@@ -1,0 +1,1 @@
+**A sheet for each book.** A book's card on Saga Content's Books chapter opens its sheet: its state, its rules by family with their pages, and its content lists, each of which can be switched off for that book alone. Each card counts its options in play, and "Out of play" now reads "Disabled".
