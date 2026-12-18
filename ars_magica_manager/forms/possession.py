@@ -56,7 +56,7 @@ def possession_fields(
     places: Sequence[tuple[str, str]] = (),
     place: str = "",
     vis_kind_options: Sequence[tuple[str, str]] | None = None,
-    books: sourcebooks.ContentBooks | None = None,
+    books: sourcebooks.ContentBooks = sourcebooks.ContentBooks.ALL,
     bruises: bool = False,
 ) -> list[DialogField]:
     """The add/edit form for one kind of possession. For a laboratory listed as
@@ -113,7 +113,7 @@ def possession_form(
     places: Sequence[tuple[str, str]] = (),
     place: str = "",
     vis_kind_options: Sequence[tuple[str, str]] | None = None,
-    books: sourcebooks.ContentBooks | None = None,
+    books: sourcebooks.ContentBooks = sourcebooks.ContentBooks.ALL,
     bruises: bool = False,
 ) -> Form:
     """The possession form as a step: `apply` gets its values."""
@@ -205,7 +205,7 @@ def _gear_book_field(
     kind: PossessionKind,
     entry: pos.PossessionEntry | None,
     natural: bool,
-    books: sourcebooks.ContentBooks | None = None,
+    books: sourcebooks.ContentBooks = sourcebooks.ContentBooks.ALL,
 ) -> DialogField:
     """The weapon's or armor Material's book entry: choosing one fills in
     the book's figures (see possessions.weapon_fills/armor_fills). A
@@ -217,7 +217,7 @@ def _gear_book_field(
         weapons = {
             w.id: w
             for w in catalog.load_weapon_catalog(tables=tables)
-            if w.id == keep or sourcebooks.content_offered_in(books, w.source)
+            if w.id == keep or books.offers(w.source)
         }
         options = [
             (escape(w.name if natural else f"{w.name} ({w.ability})"), w.id)
@@ -259,7 +259,7 @@ def _gear_book_field(
 
 
 def armor_pieces(
-    entry: pos.PossessionEntry | None, books: sourcebooks.ContentBooks | None
+    entry: pos.PossessionEntry | None, books: sourcebooks.ContentBooks
 ) -> dict[str, ArmorPieceDef]:
     """Lords of Men's armour pieces an armor form offers: with the book in
     play (`books`), or the one the entry was filled from."""
@@ -267,17 +267,17 @@ def armor_pieces(
     return {
         p.id: p
         for p in catalog.load_armor_piece_catalog()
-        if p.id == keep or sourcebooks.content_offered_in(books, p.source)
+        if p.id == keep or books.offers(p.source)
     }
 
 
 def _armor_slot_field(
-    entry: pos.PossessionEntry | None, books: sourcebooks.ContentBooks | None
+    entry: pos.PossessionEntry | None, books: sourcebooks.ContentBooks
 ) -> list[DialogField]:
     """Where a Lords of Men piece is worn ("" a whole suit): offered with
     the book in play, or for an entry already worn as a piece."""
     slot = attr(entry, "armor_slot", "")
-    if not slot and not sourcebooks.content_offered_in(books, LORDS_OF_MEN):
+    if not slot and not books.offers(LORDS_OF_MEN):
         return []
     return [
         DialogField(
@@ -297,7 +297,7 @@ def _quantity_possession_fields(
     entry: pos.PossessionEntry | None,
     *,
     natural: bool = False,
-    books: sourcebooks.ContentBooks | None = None,
+    books: sourcebooks.ContentBooks = sourcebooks.ContentBooks.ALL,
     bruises: bool = False,
 ) -> list[DialogField]:
     """The book entry, Type and Quality (gear kinds), Quantity, and a

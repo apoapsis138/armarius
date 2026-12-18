@@ -389,7 +389,7 @@ def offered(saga: Saga, current: str | None = None) -> list[TribunalPackage]:
     return [
         p
         for p in PACKAGES.values()
-        if p.key == current or not p.book or sourcebooks.rules_apply_in(books, p.book)
+        if p.key == current or not p.book or books.apply_to(p.book)
     ]
 
 

@@ -36,20 +36,22 @@ class VirtueFlawChooser:
 
     `audiences` are the VIRTUE_FLAW_AUDIENCES this chooser belongs to (an
     entry with an audience is only for those); `books` the sourcebooks in
-    play, or None for every book.
+    play.
     """
 
     grog: bool = False
     gifted: bool = False
     audiences: frozenset[str] = frozenset()
-    books: sourcebooks.ContentBooks | None = None
+    books: sourcebooks.ContentBooks = sourcebooks.ContentBooks.ALL
     #: An animal grog: nothing about human society, and its free Flaws and
     #: Major Personality Flaws (taken as Minor) despite being a grog.
     animal: bool = False
 
     @classmethod
     def for_character(
-        cls, character: Character, books: sourcebooks.ContentBooks | None = None
+        cls,
+        character: Character,
+        books: sourcebooks.ContentBooks = sourcebooks.ContentBooks.ALL,
     ) -> VirtueFlawChooser:
         """A magus counts as Gifted before The Gift is added (the book
         makes every magus take it); anyone else once they hold it."""
@@ -67,7 +69,9 @@ class VirtueFlawChooser:
 
     @classmethod
     def for_familiar(
-        cls, familiar: Familiar, books: sourcebooks.ContentBooks | None = None
+        cls,
+        familiar: Familiar,
+        books: sourcebooks.ContentBooks = sourcebooks.ContentBooks.ALL,
     ) -> VirtueFlawChooser:
         held = {vf.vf_id for vf in familiar.virtues_flaws}
         return cls(
@@ -78,7 +82,9 @@ class VirtueFlawChooser:
 
     @classmethod
     def for_creature(
-        cls, creature: Creature, books: sourcebooks.ContentBooks | None = None
+        cls,
+        creature: Creature,
+        books: sourcebooks.ContentBooks = sourcebooks.ContentBooks.ALL,
     ) -> VirtueFlawChooser:
         held = {vf.vf_id for vf in creature.virtues_flaws}
         return cls(
@@ -105,7 +111,7 @@ class VirtueFlawChooser:
             return "not for grogs: Hermetic"
         if not self.gifted and catalog.needs_the_gift(definition):
             return "needs The Gift"
-        if not sourcebooks.content_offered_in(self.books, definition.source):
+        if not self.books.offers(definition.source):
             return "book not in play"
         if catalog.hidden(definition):
             return "hidden in this saga"

@@ -123,8 +123,10 @@ def test_the_eagle_has_a_second_set_of_natural_weapons():
 @pytest.mark.parametrize("sourcebook", ["ML", "LotN", "TC&TC", "BS&S", "HoH:MC"])
 def test_a_books_animals_are_offered_only_while_it_is_in_play(sourcebook: str):
     animals = {c.key for c in bestiary_book.catalog() if c.book == sourcebook}
-    with_it = {k for _l, k in bestiary_book.options(frozenset({"DE", sourcebook}))}
-    without = {k for _l, k in bestiary_book.options(frozenset({"DE"}))}
+    with_it = {
+        k for _l, k in bestiary_book.options(sourcebooks.ContentBooks.of(sourcebook))
+    }
+    without = {k for _l, k in bestiary_book.options(sourcebooks.ContentBooks.of())}
     assert animals and animals <= with_it
     assert not animals & without
 

@@ -3,7 +3,7 @@ rules the picker hides entries by."""
 
 import pytest
 
-from ars_magica_manager import catalog
+from ars_magica_manager import catalog, sourcebooks
 from ars_magica_manager.models import Character, Familiar, VirtueFlawInstance
 from ars_magica_manager.rules.vf_eligibility import VirtueFlawChooser
 
@@ -116,12 +116,12 @@ def test_familiars_are_offered_animal_and_magic_being_entries():
 def test_books_not_in_play_are_refused():
     # None means every book; the core book is always in play.
     assert refusal(VirtueFlawChooser(), "vf_ablating") == ""
-    core = VirtueFlawChooser(books=frozenset())
+    core = VirtueFlawChooser(books=sourcebooks.ContentBooks.of())
     assert refusal(core, "vf_common_sense") == ""
     assert refusal(core, "vf_ablating") == "book not in play"  # RoP:I
     # An entry citing several books is in play if any of them is.
     assert vf("vf_adjuration").source == "RoP:D; TC&TC"
-    tc = VirtueFlawChooser(books=frozenset({"TC&TC"}))
+    tc = VirtueFlawChooser(books=sourcebooks.ContentBooks.of("TC&TC"))
     assert refusal(tc, "vf_adjuration") == ""
 
 

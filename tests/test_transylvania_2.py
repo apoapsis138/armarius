@@ -5,7 +5,7 @@ Vlach kings' free Shapeshifter and the varcolac (p. 122)."""
 
 import pytest
 
-from ars_magica_manager import catalog
+from ars_magica_manager import catalog, sourcebooks
 from ars_magica_manager import choice_templates as ct
 from ars_magica_manager.forms import choice_templates as choice_forms
 from ars_magica_manager.models import (
@@ -304,14 +304,16 @@ def test_a_crowned_slavic_magyar_or_vlach_king_has_shapeshifter_free():
     uncrowned.background.church_rank = ""
     assert not tr.royal_shapeshifter(uncrowned)
     king = _king("Serbian")
-    benefit = cv.free_benefit(king, books=None)
+    benefit = cv.free_benefit(king, books=sourcebooks.RuleBooks.ALL)
     assert benefit.free_indices == frozenset({1})
     assert benefit.virtue_points == 3
     assert "their crown" in benefit.giver
     # Shapeshifter's 3 points are outside the balance.
-    fewest, most = cv.virtue_allowance(king, 1, books=None)
+    fewest, most = cv.virtue_allowance(king, 1, books=sourcebooks.RuleBooks.ALL)
     assert (fewest, most) == (4, 4)
-    assert cv.virtue_allowance(_king("Frankish"), 1, books=None) == (1, 1)
+    assert cv.virtue_allowance(
+        _king("Frankish"), 1, books=sourcebooks.RuleBooks.ALL
+    ) == (1, 1)
 
 
 def test_the_kings_creation_check():

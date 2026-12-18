@@ -433,7 +433,7 @@ OPTIONS_BY_KEY: dict[str, RuleOption] = {option.key: option for option in OPTION
 def offered(saga: Saga | None) -> list[RuleOption]:
     """The options `saga` can turn on: those whose book is in play."""
     books = sourcebooks.rule_books(saga)
-    return [o for o in OPTIONS if sourcebooks.rules_apply_in(books, o.book)]
+    return [o for o in OPTIONS if books.apply_to(o.book)]
 
 
 def is_on(saga: Saga | None, key: str) -> bool:

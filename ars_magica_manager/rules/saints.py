@@ -1075,13 +1075,9 @@ SAINTS: dict[str, Saint] = {
 }
 
 
-def in_play(books: sourcebooks.ContentBooks | None) -> dict[str, Saint]:
-    """The saints of the books in play (None: every book)."""
-    return {
-        key: saint
-        for key, saint in SAINTS.items()
-        if sourcebooks.content_offered_in(books, saint.book)
-    }
+def in_play(books: sourcebooks.ContentBooks) -> dict[str, Saint]:
+    """The saints of the books in play."""
+    return {key: saint for key, saint in SAINTS.items() if books.offers(saint.book)}
 
 
 def powers_of(saint: Saint) -> tuple[Power, ...]:
@@ -1091,9 +1087,5 @@ def powers_of(saint: Saint) -> tuple[Power, ...]:
     return tuple(POWERS[k] for k in keys)
 
 
-def powers_in_play(books: sourcebooks.ContentBooks | None) -> dict[str, Power]:
-    return {
-        key: power
-        for key, power in POWERS.items()
-        if sourcebooks.content_offered_in(books, power.book)
-    }
+def powers_in_play(books: sourcebooks.ContentBooks) -> dict[str, Power]:
+    return {key: power for key, power in POWERS.items() if books.offers(power.book)}

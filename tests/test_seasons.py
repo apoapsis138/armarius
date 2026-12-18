@@ -9,7 +9,7 @@ from dataclasses import asdict
 
 from support import everything_saga, strip_markup
 
-from ars_magica_manager import seasons, storage
+from ars_magica_manager import seasons, sourcebooks, storage
 from ars_magica_manager.forms import season as season_forms
 from ars_magica_manager.models import (
     Ability,
@@ -82,16 +82,26 @@ def test_supplement_activities_are_offered_only_with_their_book_in_play():
     shows it."""
     magus = _magus()
     every = {a.key for a in rules.activities_for(magus)}
-    core = {a.key for a in rules.activities_for(magus, books={"DE"})}
+    core = {
+        a.key for a in rules.activities_for(magus, books=sourcebooks.RuleBooks.of())
+    }
     assert sup.ACTIVITIES and core < every
     for activity in sup.ACTIVITIES:
         if magus.type in activity.who:
             assert (activity.key in core) == (activity.book == "DE"), activity.key
     with_covenants = {
-        a.key for a in rules.activities_for(magus, books={"DE", "Covenants"})
+        a.key
+        for a in rules.activities_for(
+            magus, books=sourcebooks.RuleBooks.of("Covenants")
+        )
     }
     assert "inspeximus" in with_covenants - core
-    kept = {a.key for a in rules.activities_for(magus, books={"DE"}, keep="inspeximus")}
+    kept = {
+        a.key
+        for a in rules.activities_for(
+            magus, books=sourcebooks.RuleBooks.of(), keep="inspeximus"
+        )
+    }
     assert kept == core | {"inspeximus"}
 
 
