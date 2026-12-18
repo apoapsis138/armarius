@@ -10,9 +10,13 @@ import pytest
 from ars_magica_manager import (
     bestiary_book,
     book_content,
+    book_packs,
     catalog,
     creatures,
+    goods,
+    packs,
     sourcebooks,
+    transfer,
 )
 from ars_magica_manager import saga_content as sc
 from ars_magica_manager.models import Saga
@@ -97,6 +101,53 @@ def test_a_bestiary_off_leaves_that_books_creatures_out() -> None:
     books = {c.key: c.book for c in bestiary_book.catalog()}
     assert offered and all(books[k] != "LoM" for k in offered)
     assert len(offered) < len(bestiary_book.options())
+
+
+def test_the_saga_s_own_entry_citing_a_book_follows_its_list() -> None:
+    saga = Saga(id="s", name="S")
+    entry = _of("Covenants", _boons())[0]
+    own = type(entry)(**{**vars(entry), "id": "custom_bh_own", "source": "Covenants"})
+    saga.custom_boons_hooks.append(own)
+    book_content.set_on(saga, "Covenants", ["boons_hooks"], False)
+    assert catalog.hidden(own)
+
+
+def test_a_goods_list_off_leaves_that_books_goods_off_the_goods_tab() -> None:
+    saga = Saga(id="s", name="S")
+    before = goods.listed(saga)
+    book = next(iter(sourcebooks.books_of(before[0].source)))
+    book_content.set_on(saga, book, ["goods"], False)
+    after = goods.listed(saga)
+    assert not any(sourcebooks.books_of(g.source) <= {book} for g in after if g.source)
+    assert len(after) < len(before)
+
+
+def test_a_renamed_source_keeps_its_lists_off_and_a_removed_one_drops_them() -> None:
+    saga = Saga(id="s", name="S")
+    source = sc.add_source(saga, {"abbreviation": "HR", "title": "Ours"})
+    book_content.set_on(saga, "HR", ["spells"], False)
+    sc.update_source(saga, source, {"abbreviation": "OR", "title": "Ours"})
+    assert saga.book_content_off == {"OR": ["spells"]}
+    sc.remove_source(saga, source)
+    assert saga.book_content_off == {}
+
+
+def test_the_rhine_packs_bestiary_off_hides_its_creatures_and_keeps_them() -> None:
+    data = book_packs.data(book_packs.PACKS["rhine"])
+    saga = Saga(id="s", name="S", books_in_play=["Covenants"])
+    transfer.apply(saga, transfer.plan_import(saga, data))
+    packs.after_import(saga, data)
+    imported = [
+        c
+        for c in saga.creatures
+        if book_content.creature_book(saga, c.source) == "GotF"
+    ]
+    assert imported and all(c in creatures.listed(saga) for c in imported)
+    book_content.set_on(saga, "GotF", [book_content.BESTIARY], False)
+    assert not any(c in creatures.listed(saga) for c in imported)
+    assert all(c in saga.creatures for c in imported)
+    book_content.set_on(saga, "GotF", [book_content.BESTIARY], True)
+    assert all(c in creatures.listed(saga) for c in imported)
 
 
 def test_a_list_off_is_kept_in_list_order() -> None:

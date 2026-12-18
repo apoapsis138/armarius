@@ -996,16 +996,13 @@ def toggle_book_list(saga: Saga, book: str, key: str) -> Act:
     """Switch one of `book`'s content lists (or its traditions, all of
     them) off, or on when it is off or only some are offered."""
     if key == scs.TRADITIONS:
-        card = scs.book_sheet(saga, book).content_card(key)
-        on = card is None or card.on is not True
-    else:
-        on = not book_content.is_on(saga, book, key)
+        return toggle_tradition_book(saga, book)
+    on = not book_content.is_on(saga, book, key)
     return Act(lambda: _set_lists(saga, book, [key], on))
 
 
-def set_heading(saga: Saga, sheet: scs.BookSheet, heading: str) -> Act:
-    """Switch every list under `heading` on, or off when all are on."""
-    on = sheet.heading_state(heading) != scs.ON
+def set_heading(saga: Saga, sheet: scs.BookSheet, heading: str, on: bool) -> Act:
+    """Switch every list under `heading` on or off."""
     keys = [c.key for c in sheet.content if c.heading == heading]
     return Act(lambda: _set_lists(saga, sheet.card.book, keys, on))
 

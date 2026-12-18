@@ -258,7 +258,8 @@ def hides_any() -> bool:
 def hidden(entry: Any) -> bool:
     """Whether the saga in use doesn't offer `entry`: its catalog is hidden
     (the saga's own entries excepted), the entry is, or every book it cites
-    has that list switched off (or isn't offered). A picker treats it like
+    has that list switched off (or isn't offered), the saga's own entries
+    included. A picker treats it like
     an entry from a book out of play."""
     entry_id = getattr(entry, "id", "")
     found = _HIDDEN.get(type(entry))
@@ -267,7 +268,7 @@ def hidden(entry: Any) -> bool:
         if entry_id in ids or (whole and entry_id not in _OWN_IDS):
             return True
     off = _BOOKS_OFF.get(type(entry))
-    if off is None or entry_id in _OWN_IDS:
+    if off is None:
         return False
     cited = sourcebooks.books_of(getattr(entry, "source", ""))
     return bool(cited & off) and cited <= off | _UNOFFERED

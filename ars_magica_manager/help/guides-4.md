@@ -1318,7 +1318,7 @@ Once the saga has a source, the forms for its own entries have a **Source**. Tha
 ### Taking it out of play
 <!-- help: guide-homebrew-source-play -->
 
-1. **Take it out of play.** Do it as you would a book, in [Books in Play](help:section-books-in-play). The pickers then leave out its House Rules, the spell lists its spells and Initiation its cults' Scripts. Its goods are marked "(not in play)".
+1. **Take it out of play.** Set it to **Disabled**, as you would a book, in [Books in Play](help:section-books-in-play). The pickers then leave out its House Rules, the spell lists its spells and Initiation its cults' Scripts. Its goods are marked "(not in play)".
 2. **Check what stays.** What characters, covenants and laboratories already hold stays.
 3. **Bring it back.** Put it back in play and everything returns.
 

@@ -58,7 +58,11 @@ def test_content_cards_count_the_books_entries_and_those_hidden() -> None:
     saga = _saga()
     sheet = scs.book_sheet(saga, "Covenants")
     boons = sheet.content_card("boons_hooks")
-    assert boons is not None and boons.on and boons.heading == book_content.CHARACTERS
+    assert (
+        boons is not None
+        and boons.state == scs.ON
+        and boons.heading == book_content.CHARACTERS
+    )
     assert boons.count_text == f"{boons.total} entries"
     entry = next(
         e
@@ -82,7 +86,7 @@ def test_a_list_off_shows_off_and_its_heading_mixed() -> None:
     book_content.set_on(saga, "Covenants", ["spells"], False)
     sheet = scs.book_sheet(saga, "Covenants")
     spells = sheet.content_card("spells")
-    assert spells is not None and not spells.on
+    assert spells is not None and spells.state == scs.OFF
     magic = sheet.heading_state(book_content.MAGIC)
     assert magic == scs.MIXED
     assert sheet.heading_state(book_content.CHARACTERS) == scs.ON
@@ -102,7 +106,34 @@ def test_traditions_are_a_card_under_the_world() -> None:
         if any(traditions.book_of(t, saga) == b for t in traditions.listed(saga))
     )
     card = scs.book_sheet(saga, book).content_card(scs.TRADITIONS)
-    assert card is not None and card.heading == book_content.WORLD and card.on
+    assert card is not None and card.heading == book_content.WORLD
+    assert card.state == scs.ON
+
+
+def _traditions_book(saga: Saga) -> str:
+    return next(
+        b
+        for b in sourcebooks.SUPPLEMENTS
+        if sum(traditions.book_of(t, saga) == b for t in traditions.listed(saga)) > 1
+    )
+
+
+def test_some_traditions_offered_read_mixed_and_its_switch_offers_them_all() -> None:
+    saga = _saga()
+    book = _traditions_book(saga)
+    first = next(
+        t for t in traditions.listed(saga) if traditions.book_of(t, saga) == book
+    )
+    scf.toggle_tradition(saga, first.id).apply()
+    card = scs.book_sheet(saga, book).content_card(scs.TRADITIONS)
+    assert card is not None and card.state == scs.MIXED
+    scf.toggle_book_list(saga, book, scs.TRADITIONS).apply()
+    card = scs.book_sheet(saga, book).content_card(scs.TRADITIONS)
+    assert card is not None and card.state == scs.ON
+
+
+def test_an_unknown_book_has_no_sheet() -> None:
+    assert scs.book_sheet(_saga(), "No Such Book") is None
 
 
 def test_options_in_play_count_every_switch_on_the_sheet() -> None:
@@ -128,17 +159,30 @@ def test_a_disabled_book_has_no_options_in_play_and_content_only_no_rules() -> N
     assert scs.book_sheet(saga, "Covenants").options_on == 0
 
 
-def test_a_heading_switch_turns_a_mixed_heading_on_then_off() -> None:
+def _sheet(saga: Saga, book: str) -> scs.BookSheet:
+    sheet = scs.book_sheet(saga, book)
+    assert sheet is not None
+    return sheet
+
+
+def test_a_book_disabled_and_back_keeps_its_lists_off() -> None:
     saga = _saga()
     book_content.set_on(saga, "Covenants", ["spells"], False)
-    sheet = scs.book_sheet(saga, "Covenants")
-    scf.set_heading(saga, sheet, book_content.MAGIC).apply()
-    sheet = scs.book_sheet(saga, "Covenants")
-    assert sheet.heading_state(book_content.MAGIC) == scs.ON
-    scf.set_heading(saga, sheet, book_content.MAGIC).apply()
-    assert (
-        scs.book_sheet(saga, "Covenants").heading_state(book_content.MAGIC) == scs.OFF
-    )
+    sc.set_book_states(saga, {"Covenants": sc.OUT_OF_PLAY})
+    sc.set_book_states(saga, {"Covenants": sc.IN_PLAY})
+    assert saga.book_content_off == {"Covenants": ["spells"]}
+    spells = _sheet(saga, "Covenants").content_card("spells")
+    assert spells is not None and spells.state == scs.OFF
+
+
+def test_a_heading_switch_sets_every_list_to_the_stop_picked() -> None:
+    saga = _saga()
+    book_content.set_on(saga, "Covenants", ["spells"], False)
+    scf.set_heading(saga, _sheet(saga, "Covenants"), book_content.MAGIC, False).apply()
+    assert _sheet(saga, "Covenants").heading_state(book_content.MAGIC) == scs.OFF
+    scf.set_heading(saga, _sheet(saga, "Covenants"), book_content.MAGIC, True).apply()
+    assert _sheet(saga, "Covenants").heading_state(book_content.MAGIC) == scs.ON
+    assert saga.book_content_off == {}
 
 
 def test_a_card_switch_turns_one_list_and_traditions_follow_their_switch() -> None:
@@ -154,7 +198,7 @@ def test_a_card_switch_turns_one_list_and_traditions_follow_their_switch() -> No
     )
     scf.toggle_book_list(saga, book, scs.TRADITIONS).apply()
     card = scs.book_sheet(saga, book).content_card(scs.TRADITIONS)
-    assert card is not None and card.on is False
+    assert card is not None and card.state == scs.OFF
 
 
 def test_a_rule_cards_text_lists_each_rule_with_its_pages() -> None:

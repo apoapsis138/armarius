@@ -330,6 +330,12 @@ def state_word(state: str) -> str:
 ON, OFF = "On", "Off"
 RULES_NOT_SORTED = "Rules not sorted yet: they work as now while the book is In play."
 TRADITIONS = "traditions"
+#: Beside a book's state on its sheet, when it can't be switched.
+ALWAYS_REASON = "The core book is always in play"
+
+
+def pack_reason(pack: str) -> str:
+    return f"In play while {pack} is in the saga"
 
 
 @dataclass(frozen=True)
@@ -360,7 +366,7 @@ class ContentCard:
     key: str
     label: str
     heading: str
-    on: bool | None
+    state: str
     shown: int
     total: int
 
@@ -386,10 +392,10 @@ class BookSheet:
 
     def heading_state(self, heading: str) -> str:
         """ON, OFF or MIXED for the cards under `heading`; "" for none."""
-        return _switch_state([c.on for c in self.content if c.heading == heading])
+        return _switch_state([c.state for c in self.content if c.heading == heading])
 
     def family_state(self, group: RuleGroup) -> str:
-        return _switch_state([c.on for c in group.cards])
+        return _switch_state([ON if c.on else OFF for c in group.cards])
 
     @property
     def options_total(self) -> int:
@@ -400,18 +406,19 @@ class BookSheet:
         state = self.card.state
         if state == OUT_OF_PLAY:
             return 0
-        content = sum(c.on is not False for c in self.content)
+        content = sum(c.state != OFF for c in self.content)
         if state == CONTENT_ONLY:
             return content
         return content + sum(c.on for g in self.rules for c in g.cards)
 
 
-def _switch_state(ons: Sequence[bool | None]) -> str:
-    if not ons:
+def _switch_state(states: Sequence[str]) -> str:
+    """ON or OFF when every one of `states` is; MIXED otherwise; "" for
+    none."""
+    found = set(states)
+    if not found:
         return ""
-    if all(on is True for on in ons):
-        return ON
-    return OFF if all(on is False for on in ons) else MIXED
+    return found.pop() if len(found) == 1 else MIXED
 
 
 def options_line(sheet: BookSheet) -> str:
@@ -504,7 +511,7 @@ def _content(
             key,
             info.label,
             info.heading,
-            book_content.is_on(saga, book, key),
+            ON if book_content.is_on(saga, book, key) else OFF,
             shown=counts[key].offered,
             total=counts[key].total,
         )
@@ -512,16 +519,15 @@ def _content(
         if key in counts
     ]
     if tradition_group is not None:
-        on_count = sum(row.on for row in tradition_group.rows)
-        total = len(tradition_group.rows)
+        rows = tradition_group.rows
         cards.append(
             ContentCard(
                 TRADITIONS,
                 "Traditions",
                 book_content.WORLD,
-                True if on_count == total else (False if not on_count else None),
-                on_count,
-                total,
+                _switch_state([ON if row.on else OFF for row in rows]),
+                sum(row.on for row in rows),
+                len(rows),
             )
         )
     order = {heading: i for i, heading in enumerate(book_content.HEADINGS)}
@@ -604,9 +610,11 @@ def book_sheets(saga: Saga, cards: Sequence[BookCard]) -> dict[str, BookSheet]:
     }
 
 
-def book_sheet(saga: Saga, book: str) -> BookSheet:
-    card = next(c for c in book_cards(saga) if c.book == book)
-    return book_sheets(saga, [card])[book]
+def book_sheet(saga: Saga, book: str) -> BookSheet | None:
+    """`book`'s sheet; None once the saga no longer has it (a source
+    removed)."""
+    card = next((c for c in book_cards(saga) if c.book == book), None)
+    return book_sheets(saga, [card])[book] if card else None
 
 
 def sources_table(saga: Saga) -> Table:

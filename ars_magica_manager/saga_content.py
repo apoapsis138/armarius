@@ -183,6 +183,8 @@ def update_source(saga: Saga, source: SagaSource, values: dict[str, Any]) -> Non
         hr.recite(saga, old, new)
         if saga.books_in_play is not None:
             saga.books_in_play = [new if b == old else b for b in saga.books_in_play]
+        if old in saga.book_content_off:
+            saga.book_content_off[new] = saga.book_content_off.pop(old)
         source.abbreviation = new
     catalog.use_saga(saga)
 
@@ -192,6 +194,7 @@ def remove_source(saga: Saga, source: SagaSource) -> None:
     saga.sources.remove(source)
     if saga.books_in_play is not None:
         saga.books_in_play = [b for b in saga.books_in_play if b != source.abbreviation]
+    saga.book_content_off.pop(source.abbreviation, None)
     catalog.use_saga(saga)
 
 

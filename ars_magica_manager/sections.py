@@ -48,6 +48,10 @@ BOOKS_SECTION = "section-books-in-play"
 SOURCES_SECTION = "section-saga-sources"
 CATALOGS_SECTION = "section-catalogs"
 HIDDEN_SECTION = "section-hidden-entries"
+#: A book's sheet (Books tab, a card clicked): its rules by family and its
+#: content lists.
+BOOK_RULES_SECTION = "section-book-rules"
+BOOK_CONTENT_SECTION = "section-book-content"
 #: The non-Hermetic traditions the saga offers (Books tab).
 TRADITIONS_SECTION = "section-traditions"
 #: The Goods catalog and the saga's own goods (Goods tab; forms/goods.py).

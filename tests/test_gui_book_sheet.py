@@ -15,7 +15,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import book_content, catalog, seat, storage
+from ars_magica_manager import book_content, catalog, seat, sourcebooks, storage
 from ars_magica_manager import saga_content as sc
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.saga_content import SagaContentPage
@@ -88,7 +88,7 @@ def test_a_books_card_opens_its_sheet_below_saga_content(app):
     words = {label.text() for label in page.findChildren(QLabel)}
     assert book_content.CHARACTERS.upper() in {w.upper() for w in words}
     sheet = scs.book_sheet(window.saga, "Covenants")
-    assert sheet.rules[0].cards[0].label in words
+    assert sheet is not None and sheet.rules[0].cards[0].label in words
 
 
 def test_another_chapter_on_the_rail_goes_back_to_saga_content(app):
@@ -125,10 +125,73 @@ def test_a_books_card_counts_its_options_and_reads_disabled(app):
     window, _saga_id = _window()
     page = _page(window)
     sheet = scs.book_sheet(window.saga, "Covenants")
+    assert sheet is not None
     words = {label.text() for label in page.findChildren(QLabel)}
     assert scs.options_line(sheet) in words
     assert scs.DISABLED in words
     assert sc.OUT_OF_PLAY not in words
+
+
+def test_books_on_the_rail_goes_back_to_the_books(app):
+    window, _saga_id = _window()
+    page = _open(window, "Covenants")
+    rail = page.codex.rail
+    rail.itemClicked.emit(rail.item(0))
+    assert window.trail[-1] == Place(CONTENT)
+    assert _page(window).book is None
+
+
+def test_a_rule_card_and_a_content_card_show_their_lists_in_the_inspector(app):
+    window, _saga_id = _window()
+    page = _open(window, "Covenants")
+    sheet = scs.book_sheet(window.saga, "Covenants")
+    assert sheet is not None
+    rule = sheet.rules[0].cards[0]
+    card = _labelled(page, rule.label)
+    assert isinstance(card, ClickableCard)
+    QTest.mouseClick(card, Qt.MouseButton.LeftButton)
+    assert page.inspector.title.text() == rule.label
+    card = _labelled(page, "Spells")
+    assert isinstance(card, ClickableCard)
+    QTest.mouseClick(card, Qt.MouseButton.LeftButton)
+    assert page.inspector.title.text() == "Spells"
+
+
+def test_the_sheets_state_switch_puts_the_book_content_only(app):
+    window, saga_id = _window()
+    page = _open(window, "Covenants")
+    switch = next(
+        s for s in page.findChildren(StateSwitch) if sc.CONTENT_ONLY in s.stops
+    )
+    switch._pick(switch.stops.index(sc.CONTENT_ONLY))
+    assert "Covenants" in storage.load_saga(saga_id).content_only
+    assert _page(window).book == "Covenants"
+
+
+def test_a_headings_switch_turns_every_list_under_it_to_the_stop_picked(app):
+    window, saga_id = _window()
+    page = _open(window, "Covenants")
+    row = _labelled(page, book_content.MAGIC)
+    switch = row.findChildren(StateSwitch)[0]
+    switch._pick(switch.stops.index(scs.OFF))
+    saved = storage.load_saga(saga_id).book_content_off["Covenants"]
+    sheet = scs.book_sheet(window.saga, "Covenants")
+    assert sheet is not None
+    magic = [c.key for c in sheet.content if c.heading == book_content.MAGIC]
+    assert magic and set(magic) <= set(saved)
+
+
+def test_the_core_books_sheet_says_why_it_is_always_in_play(app):
+    window, _saga_id = _window()
+    page = _open(window, sourcebooks.title_of(sourcebooks.CORE))
+    words = {label.text() for label in page.findChildren(QLabel)}
+    assert scs.ALWAYS_REASON in words
+    family = next(
+        s
+        for s in page.findChildren(StateSwitch)
+        if s.stops == [scs.OFF, scs.ON] and s.read_only
+    )
+    assert "storyguide" not in family.toolTip()
 
 
 def test_a_seat_sees_the_sheet_but_cannot_switch_it(app, monkeypatch):
