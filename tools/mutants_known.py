@@ -23,4 +23,15 @@ KNOWN: dict[str, tuple[int, str]] = {
     ),
     "rules/rounding.py:round_away_from_zero: value >= 0 -> value > 0": (1, AT_ZERO),
     "rules/rounding.py:round_nearest: value >= 0 -> value > 0": (1, AT_ZERO),
+    "rules/stages.py:_product: Fraction(line.multiplier).limit_denominator(1000)"
+    " -> Fraction(line.multiplier).limit_denominator(1001)": (
+        1,
+        "every multiplier the books give (a half, a third, half again, double)"
+        " has a small denominator, so both limits find the same fraction",
+    ),
+    "rules/xp.py:score_from_xp: 4 * m + 1 -> 4 * m + 2": (
+        1,
+        "4m + 2 is never a square, so its square root rounds down to the"
+        " same whole number as 4m + 1's",
+    ),
 }

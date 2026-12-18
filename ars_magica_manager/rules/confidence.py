@@ -23,6 +23,7 @@ grown by deeds (DE p. 386).
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from ..models import Character, Creature, ScoredTrait
@@ -98,7 +99,7 @@ def _to_new(new: ScoredTrait, old: ScoredTrait, lower_old: bool) -> tuple[int, i
     cost = XP_PER_LEVEL * (abs(new.score) + 1)
     if lower_old and old.score != 0 and _ahead(new, old) and new.deeds + 1 >= cost:
         new.deeds = new.deeds + 1 - cost
-        old.score += 1 if old.score < 0 else -1
+        old.score -= int(math.copysign(1, old.score))
         return 0, 1
     return add_deeds(new, 1), 0
 

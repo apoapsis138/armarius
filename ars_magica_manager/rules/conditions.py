@@ -95,7 +95,9 @@ def holding(holder: object, days: float) -> list[Condition]:
     return [
         condition
         for condition in held
-        if condition.kept_up or days <= 0 or REACH.get(condition.duration, -1) >= days
+        if condition.kept_up
+        or days <= 0
+        or (condition.duration in REACH and REACH[condition.duration] >= days)
     ]
 
 

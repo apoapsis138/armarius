@@ -120,10 +120,12 @@ def cap(label: str, ceiling: float) -> Stage:
 def from_lines(lines: Iterable[Line]) -> list[Stage]:
     """The stages a Breakdown's multiplier lines make: below 1 halves,
     above 1 increases."""
-    lines = [line for line in lines if line.multiplier is not None]
+    multiplied = [
+        (line, line.multiplier) for line in lines if line.multiplier is not None
+    ]
     found = []
-    halving = [line for line in lines if (line.multiplier or 0) < 1]
-    raising = [line for line in lines if (line.multiplier or 0) > 1]
+    halving = [line for line, by in multiplied if by < 1]
+    raising = [line for line, by in multiplied if by > 1]
     if halving:
         found.append(halve(*halving))
     if raising:
@@ -182,7 +184,8 @@ def _merged(
 def _apply(stage: Stage, value: Fraction | int) -> Fraction:
     value = Fraction(value)
     if stage.name == CAP:
-        return min(value, *(Fraction(line.amount or 0) for line in stage.steps))
+        ceilings = [line.amount for line in stage.steps if line.amount is not None]
+        return min([value, *map(Fraction, ceilings)])
     value += sum(Fraction(line.amount or 0) for line in stage.steps)
     return value * _product(stage.steps)
 

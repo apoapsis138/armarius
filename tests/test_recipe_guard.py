@@ -822,14 +822,6 @@ def test_the_known_lists_only_shrink():
 
 
 ROLLS_KNOWN: dict[str, dict[str, int]] = {
-    "Dice and shared rules": {
-        "chronicle.py:rolled_for": 1,
-        "forms/trait_roll.py:roll_form.build.apply": 1,
-        "table_rolls.py:HostRoll.secret_die": 1,
-        "table_rolls.py:_secret_drawn": 1,
-        "table_rolls.py:secret_invocation": 1,
-        "world_turns.py:_fairs": 1,
-    },
     "Body, aging and Warping": {
         "forms/apothecary.py:_roll": 2,
         "rules/aging.py:crisis": 1,
@@ -967,6 +959,9 @@ ROLLS_KNOWN: dict[str, dict[str, int]] = {
         "rules/clergy.py:examine": 1,
         "rules/clergy.py:roll_arguments": 1,
         "rules/devotion.py:invocation_die": 1,
+        "table_rolls.py:HostRoll.secret_die": 1,
+        "table_rolls.py:_secret_drawn": 1,
+        "table_rolls.py:secret_invocation": 1,
     },
     "Society, trade and land": {
         "forms/agents.py:_risk_die": 2,
@@ -982,6 +977,7 @@ ROLLS_KNOWN: dict[str, dict[str, int]] = {
         "selling.py:_roll": 2,
         "town_court.py:court_roll.build.apply": 1,
         "towns.py:_fair_on.apply": 1,
+        "world_turns.py:_fairs": 1,
     },
     "Travel, places and projects": {
         "forms/ship_build.py:_by_magic": 1,

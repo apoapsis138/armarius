@@ -275,3 +275,10 @@ def test_a_virtue_s_ability_or_characteristic_is_chosen_from_a_list():
         VirtueFlawInstance("vf_puissant_ability", params={"ability": "magic theory"})
     ]
     assert scores.ability_bonus(chosen, "Magic Theory")[0] == 2
+
+
+def test_a_placeholder_the_instance_does_not_fill_stays_as_written():
+    assert effects.resolve_target("Craft: {craft}", {}) == "Craft: {craft}"
+    assert effects.resolve_target("Craft: {craft}", {"craft": "Smith"}) == (
+        "Craft: Smith"
+    )
