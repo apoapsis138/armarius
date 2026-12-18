@@ -112,7 +112,7 @@ def in_play(saga: Saga | None) -> list[TraditionDef]:
     return [
         t
         for t in all_traditions()
-        if sourcebooks.in_play(t.source, books) and not is_saga_cult(t.id)
+        if sourcebooks.rules_apply_in(books, t.source) and not is_saga_cult(t.id)
     ]
 
 
@@ -189,7 +189,7 @@ def book_of(tradition: TraditionDef, saga: Saga | None) -> str:
     books = sourcebooks.rule_books(saga)
     cited = [sourcebooks.first_book(part) for part in tradition.source.split(";")]
     found = [book for book in cited if book is not None]
-    playing = [book for book in found if sourcebooks.in_play(book, books)]
+    playing = [book for book in found if sourcebooks.rules_apply_in(books, book)]
     return (playing or found or ["HMRE"])[0]
 
 

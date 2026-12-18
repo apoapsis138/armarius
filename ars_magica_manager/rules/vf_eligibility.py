@@ -42,14 +42,14 @@ class VirtueFlawChooser:
     grog: bool = False
     gifted: bool = False
     audiences: frozenset[str] = frozenset()
-    books: frozenset[str] | None = None
+    books: sourcebooks.ContentBooks | None = None
     #: An animal grog: nothing about human society, and its free Flaws and
     #: Major Personality Flaws (taken as Minor) despite being a grog.
     animal: bool = False
 
     @classmethod
     def for_character(
-        cls, character: Character, books: frozenset[str] | None = None
+        cls, character: Character, books: sourcebooks.ContentBooks | None = None
     ) -> VirtueFlawChooser:
         """A magus counts as Gifted before The Gift is added (the book
         makes every magus take it); anyone else once they hold it."""
@@ -67,7 +67,7 @@ class VirtueFlawChooser:
 
     @classmethod
     def for_familiar(
-        cls, familiar: Familiar, books: frozenset[str] | None = None
+        cls, familiar: Familiar, books: sourcebooks.ContentBooks | None = None
     ) -> VirtueFlawChooser:
         held = {vf.vf_id for vf in familiar.virtues_flaws}
         return cls(
@@ -78,7 +78,7 @@ class VirtueFlawChooser:
 
     @classmethod
     def for_creature(
-        cls, creature: Creature, books: frozenset[str] | None = None
+        cls, creature: Creature, books: sourcebooks.ContentBooks | None = None
     ) -> VirtueFlawChooser:
         held = {vf.vf_id for vf in creature.virtues_flaws}
         return cls(
@@ -105,7 +105,7 @@ class VirtueFlawChooser:
             return "not for grogs: Hermetic"
         if not self.gifted and catalog.needs_the_gift(definition):
             return "needs The Gift"
-        if not sourcebooks.in_play(definition.source, self.books):
+        if not sourcebooks.content_offered_in(self.books, definition.source):
             return "book not in play"
         if catalog.hidden(definition):
             return "hidden in this saga"

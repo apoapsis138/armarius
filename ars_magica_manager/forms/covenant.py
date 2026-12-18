@@ -376,7 +376,7 @@ def boon_hook_choices(saga: Saga, covenant: Covenant, kind: str) -> list[Choice]
             e
             for e in by_id.values()
             if e.type == kind
-            and sourcebooks.in_play(e.source, books)
+            and sourcebooks.content_offered_in(books, e.source)
             and not catalog.hidden(e)
         ),
         key=lambda e: e.name.lower(),

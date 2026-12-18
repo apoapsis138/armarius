@@ -24,7 +24,6 @@ of frozen records), filtered by the books in play."""
 
 from __future__ import annotations
 
-from collections.abc import Collection
 from dataclasses import dataclass
 
 from .. import sourcebooks
@@ -1076,12 +1075,12 @@ SAINTS: dict[str, Saint] = {
 }
 
 
-def in_play(books: Collection[str] | None) -> dict[str, Saint]:
+def in_play(books: sourcebooks.ContentBooks | None) -> dict[str, Saint]:
     """The saints of the books in play (None: every book)."""
     return {
         key: saint
         for key, saint in SAINTS.items()
-        if sourcebooks.in_play(saint.book, books)
+        if sourcebooks.content_offered_in(books, saint.book)
     }
 
 
@@ -1092,9 +1091,9 @@ def powers_of(saint: Saint) -> tuple[Power, ...]:
     return tuple(POWERS[k] for k in keys)
 
 
-def powers_in_play(books: Collection[str] | None) -> dict[str, Power]:
+def powers_in_play(books: sourcebooks.ContentBooks | None) -> dict[str, Power]:
     return {
         key: power
         for key, power in POWERS.items()
-        if sourcebooks.in_play(power.book, books)
+        if sourcebooks.content_offered_in(books, power.book)
     }

@@ -2,6 +2,10 @@
 which entries are in play, the saga setting, and the pickers hiding the
 rest."""
 
+import ast
+from collections.abc import Callable
+from pathlib import Path
+
 import pytest
 
 from ars_magica_manager import (
@@ -39,12 +43,86 @@ def test_other_spellings_of_a_book_are_the_same_book():
     assert sourcebooks.books_of("HoHTL") == {"HoH:TL"}
 
 
-def test_in_play():
-    assert sourcebooks.in_play("RoP:F", None)  # every book
-    assert not sourcebooks.in_play("RoP:F", {"TMRE"})
-    assert sourcebooks.in_play("RoP:F; TC&TC", {"TC&TC"})  # any of its books
-    assert sourcebooks.in_play("ArM5", set())  # the core book, always
-    assert sourcebooks.in_play("", set())  # no book: a user-made entry
+@pytest.mark.parametrize(
+    "ask, books",
+    [
+        (sourcebooks.content_offered_in, sourcebooks.ContentBooks),
+        (sourcebooks.rules_apply_in, sourcebooks.RuleBooks),
+    ],
+)
+def test_a_set_of_books_answers_its_own_question(
+    ask: Callable[..., bool], books: type[frozenset[str]]
+):
+    assert ask(None, "RoP:F")
+    assert not ask(books({"TMRE"}), "RoP:F")
+    assert ask(books({"TC&TC"}), "RoP:F; TC&TC")
+    assert ask(books(), "ArM5")
+    assert ask(books(), "")
+
+
+def test_each_getter_gives_its_own_kind_of_set():
+    saga = Saga(id="s", name="S", books_in_play=["Covenants"])
+    assert isinstance(sourcebooks.content_books(saga), sourcebooks.ContentBooks)
+    assert isinstance(sourcebooks.rule_books(saga), sourcebooks.RuleBooks)
+
+
+_BARE = {"in_play", "_in_play"}
+
+
+def _bare_uses(source: str) -> list[int]:
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if (
+            isinstance(node, ast.Attribute)
+            and (
+                node.attr == "_in_play"
+                or (
+                    node.attr == "in_play"
+                    and isinstance(node.value, ast.Name)
+                    and node.value.id == "sourcebooks"
+                )
+            )
+            or isinstance(node, ast.ImportFrom)
+            and any(
+                (node.module or "").endswith("sourcebooks")
+                and a.name in _BARE
+                or a.name == "sourcebooks"
+                and a.asname
+                for a in node.names
+            )
+        ):
+            found.append(node.lineno)
+    return found
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "sourcebooks.in_play(s, b)",
+        "sourcebooks._in_play(s, b)",
+        "sb._in_play(s, b)",
+        "from .. import sourcebooks as sb",
+        "from ..sourcebooks import _in_play",
+    ],
+)
+def test_the_guard_sees_each_way_round_the_door(source: str):
+    assert _bare_uses(source) == [1]
+
+
+def test_only_sourcebooks_holds_the_bare_set_test():
+    root = Path(sourcebooks.__file__).parent.parent
+    paths = [
+        *(root / "ars_magica_manager").rglob("*.py"),
+        *(root / "tools").rglob("*.py"),
+        root / "main.py",
+    ]
+    found = [
+        f"{path.relative_to(root)}:{line}"
+        for path in sorted(paths)
+        if path.name != "sourcebooks.py"
+        for line in _bare_uses(path.read_text(encoding="utf-8"))
+    ]
+    assert not found, found
 
 
 def test_a_saga_has_every_book_until_narrowed():

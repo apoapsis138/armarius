@@ -40,7 +40,7 @@ Activities built so far, each an Advancement Total (rules.study):
 from __future__ import annotations
 
 import random
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 
 from .. import book_kinds, catalog, sourcebooks, vis
@@ -785,7 +785,7 @@ def activities_for(
     character: Character,
     *,
     lab: bool = False,
-    books: Collection[str] | None = None,
+    books: sourcebooks.RuleBooks | None = None,
     keep: str = "",
 ) -> list[Activity]:
     """The activities `character` may plan, in menu order: lab work (on the
@@ -800,7 +800,7 @@ def activities_for(
         if character.type in a.who
         and (a.lab == lab or (a.sheet and not lab))
         and not a.hidden
-        and (a.key == keep or sourcebooks.in_play(a.book, books))
+        and (a.key == keep or sourcebooks.rules_apply_in(books, a.book))
         and _member(character, a.tradition)
     ]
 

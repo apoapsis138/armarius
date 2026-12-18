@@ -245,7 +245,7 @@ def choose_grant(
             grant_choice(lab, entry)
             for entry in catalog.load_lab_virtue_flaw_catalog()
             if grantable(entry)
-            and sourcebooks.in_play(entry.source, books)
+            and sourcebooks.content_offered_in(books, entry.source)
             and not catalog.hidden(entry)
         ]
 

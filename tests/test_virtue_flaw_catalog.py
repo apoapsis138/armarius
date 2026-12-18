@@ -103,8 +103,10 @@ def test_the_jinni_free_virtue_is_for_spirits_of_its_book():
     )
     assert jinni.source == "TC&TC" and jinni.summary and jinni.description
     assert set(jinni.audience) == {"faerie", "magic being"}
-    assert sourcebooks.in_play(jinni.source, ["TC&TC"])
-    assert not sourcebooks.in_play(jinni.source, [])
+    assert sourcebooks.content_offered_in(
+        sourcebooks.ContentBooks({"TC&TC"}), jinni.source
+    )
+    assert not sourcebooks.content_offered_in(sourcebooks.ContentBooks(), jinni.source)
 
 
 @pytest.mark.parametrize(
