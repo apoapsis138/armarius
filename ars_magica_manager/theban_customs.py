@@ -32,7 +32,7 @@ TSE = "TSE"
 
 def in_play(saga: Saga) -> bool:
     """Whether The Sundered Eagle is among the saga's books."""
-    return sourcebooks.in_play(TSE, sourcebooks.saga_books(saga))
+    return sourcebooks.rules_apply(saga, TSE)
 
 
 def _number(value: Any) -> int:

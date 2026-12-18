@@ -113,4 +113,4 @@ def test_new_creature_lists_them_by_the_sagas_books():
     assert set(ANIMALS) <= offered(Saga(id="s", name="S"))
     without = Saga(id="s", name="S", books_in_play=[])
     assert not set(ANIMALS) & offered(without)
-    assert sourcebooks.in_play("LoM", sourcebooks.saga_books(without)) is False
+    assert sourcebooks.content_offered(without, "LoM") is False

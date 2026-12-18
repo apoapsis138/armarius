@@ -123,7 +123,7 @@ TRANSITIONS: dict[int, str] = {
 
 
 def in_play(saga: Saga | None) -> bool:
-    return sourcebooks.in_play(BOOK, sourcebooks.saga_books(saga))
+    return sourcebooks.rules_apply(saga, BOOK)
 
 
 def _held(character: Character, vf_id: str) -> bool:

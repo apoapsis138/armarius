@@ -2,7 +2,7 @@
 while its book is in play.
 
 An action listed here needs one of its books among the saga's books in
-play (`sourcebooks.saga_books`); one not listed is the Definitive
+play (`sourcebooks.rule_books`); one not listed is the Definitive
 Edition's, or spans books in a way its own rule decides (a tradition's
 casting, which Traditions Offered decides). `more.available` asks this before the
 action's own rule, so a rule never has to remember its book.
@@ -151,5 +151,5 @@ def book_allows(action: str, saga: Saga | None) -> bool:
     books = ACTION_BOOKS.get(action)
     if books is None:
         return True
-    in_play = sourcebooks.saga_books(saga)
+    in_play = sourcebooks.rule_books(saga)
     return any(sourcebooks.in_play(book, in_play) for book in books)

@@ -155,7 +155,7 @@ VIRTUE_FLAW_SIDES: dict[type, dict[str, str]] = {
 
 def character_ops(saga: Saga, character: Character) -> dict[str, SectionOps]:
     """The character sheet's sections that have Add, Edit and Delete."""
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.content_books(saga)
 
     def abilities(only: Collection[str] | None = None) -> SectionOps:
         return ability_forms.ability_ops(

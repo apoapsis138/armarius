@@ -301,7 +301,7 @@ def out_of_play(saga: Saga, spell: Spell) -> str:
             if sourcebooks.own_source_out(saga, spell.source)
             else ""
         )
-    if not sourcebooks.in_play(spell.source, sourcebooks.saga_books(saga)):
+    if not sourcebooks.content_offered(saga, spell.source):
         return cf.OUT_OF_PLAY
     if catalog.hidden(spell):
         return cf.HIDDEN_HERE

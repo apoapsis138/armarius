@@ -396,7 +396,7 @@ def ability_choices(
     """The catalog Abilities a familiar holding `held` can still take,
     from the saga's books in play and not hidden by the saga. `in_play`
     False: the others instead, marked with why (for Show everything)."""
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.content_books(saga)
     found = []
     for entry in catalog.abilities_to_offer(held):
         why = (

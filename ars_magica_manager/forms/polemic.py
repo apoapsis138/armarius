@@ -1174,4 +1174,4 @@ def _circulation_die(
 def tab_offered(saga: Saga) -> bool:
     """Whether a Tribunal shows its Arguments tab: while Transforming
     Mythic Europe is in play."""
-    return sourcebooks.in_play(TME, sourcebooks.saga_books(saga))
+    return sourcebooks.rules_apply(saga, TME)

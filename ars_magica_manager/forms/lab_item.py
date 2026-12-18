@@ -224,7 +224,7 @@ def choose_grant(
 ) -> Choose:
     """Choose the laboratory Virtue or Flaw the effect duplicates, then
     what it names; `then` gets the new instance."""
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.content_books(saga)
 
     def chosen(entry: LabVirtueFlawDef) -> Command | None:
         if not lab_needs_input(entry):

@@ -32,7 +32,7 @@ BOOK = "TC"
 
 
 def in_play(saga: Saga) -> bool:
-    return sourcebooks.in_play(BOOK, sourcebooks.saga_books(saga))
+    return sourcebooks.rules_apply(saga, BOOK)
 
 
 def _is(*whats: str) -> Any:
@@ -40,7 +40,7 @@ def _is(*whats: str) -> Any:
 
 
 def _catalog(saga: Saga) -> list[VirtueFlawDef]:
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.content_books(saga)
     return [
         d
         for d in catalog.load_virtue_flaw_catalog()

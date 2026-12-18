@@ -596,7 +596,7 @@ def _device_opening_fields(base: EnchantedDevice) -> list[DialogField]:
 
 def _device_bonus_fields(saga: Saga, base: EnchantedDevice) -> list[DialogField]:
     """The device's Shape & Material bonuses, and a talisman's attunements."""
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.content_books(saga)
     return [
         list_field(
             "bonuses",

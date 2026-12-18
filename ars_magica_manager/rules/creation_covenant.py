@@ -323,7 +323,7 @@ def costs(saga: Saga, covenant: Covenant, *, every_lab: bool = False) -> list[Co
             lines.append(
                 Cost(f"{what}: {person.name}{ability}", points, "Specialists", person)
             )
-    books_in_play = sourcebooks.saga_books(saga)
+    books_in_play = sourcebooks.rule_books(saga)
     wealth = covenant.economics.wealth
     if wealth and sourcebooks.in_play("Covenants", books_in_play):
         lines.append(

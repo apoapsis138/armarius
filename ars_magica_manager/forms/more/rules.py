@@ -638,7 +638,7 @@ def keeps_faith(
 
 
 def rop_divine(saga: Saga) -> bool:
-    return sourcebooks.in_play("RoP:D", sourcebooks.saga_books(saga))
+    return sourcebooks.rules_apply(saga, "RoP:D")
 
 
 def exorcises(facts: ActionFacts) -> bool:
@@ -1097,7 +1097,7 @@ def research_bonuses_rule(facts: ActionFacts, section: str) -> bool:
     """Library research values are Covenants'."""
     covenant = facts.selected_covenant
     return (
-        sourcebooks.in_play(bv.SOURCE_BOOK, sourcebooks.saga_books(facts.saga))
+        sourcebooks.rules_apply(facts.saga, bv.SOURCE_BOOK)
         and facts.selected_kind == NodeKind.COVENANT
         and section in LIBRARY_SECTIONS
         and covenant is not None

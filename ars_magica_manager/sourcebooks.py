@@ -8,6 +8,15 @@ always in play. Pickers hide an entry whose books are all out of play (with
 a toggle to show them); an entry already attached to a record stays shown.
 An entry with no book (a user-made one) is always in play.
 
+Callers ask one of two questions. Content (content_books, content_offered):
+whether a book's catalog entries are offered, the ones a record holds once
+picked (a Virtue, Flaw, spell, Ability, creature, template, piece of gear,
+Boon or Hook, saint or miracle). Rules (rule_books, rules_apply): whether
+anything else the book adds applies, a total, a roll, a season, a kind or
+realm to choose, a package, a tradition, a spell guideline, an option, or
+a field, tab or menu entry that runs one of its procedures. The Books
+chapter reads the saved choice itself (chosen).
+
 A saga can also have sources of its own (Saga.sources: a house-rules list,
 a fan supplement), which its user-made entries cite like a book and which
 are in or out of play like one."""
@@ -197,12 +206,39 @@ def in_play(source: str, books: Collection[str] | None) -> bool:
     return not cited or bool(cited & {CORE, *books})
 
 
-def saga_books(saga: Saga | None) -> frozenset[str] | None:
-    """The books `saga` has in play, core book included; None for every
-    book (no saga, or a saga that hasn't narrowed them)."""
+def _books_in_play(saga: Saga | None) -> frozenset[str] | None:
     if saga is None or saga.books_in_play is None:
         return None
     return frozenset({CORE, *saga.books_in_play})
+
+
+def content_books(saga: Saga | None) -> frozenset[str] | None:
+    """The books whose content `saga` offers: what is picked from a list
+    (Virtues, Flaws, spells, Abilities, creatures). Core book included;
+    None for every book (no saga, or a saga that hasn't narrowed them)."""
+    return _books_in_play(saga)
+
+
+def rule_books(saga: Saga | None) -> frozenset[str] | None:
+    """The books whose rules apply in `saga`: a total, a roll, a season's
+    result, an activity. Core book included; None for every book (no
+    saga, or a saga that hasn't narrowed them)."""
+    return _books_in_play(saga)
+
+
+def content_offered(saga: Saga | None, source: str) -> bool:
+    """Whether `saga` offers an entry citing `source` to pick."""
+    return in_play(source, content_books(saga))
+
+
+def rules_apply(saga: Saga | None, source: str) -> bool:
+    """Whether the rules of the book(s) `source` cites apply in `saga`."""
+    return in_play(source, rule_books(saga))
+
+
+def chosen(saga: Saga | None, book: str) -> bool:
+    """Whether `saga` has `book` ticked in play: the saved choice."""
+    return in_play(book, _books_in_play(saga))
 
 
 def saga_sources(saga: Saga | None) -> tuple[str, ...]:
@@ -266,7 +302,7 @@ def own_source_out(saga: Saga | None, source: str) -> bool:
     return (
         bool(source)
         and source in saga_sources(saga)
-        and not in_play(source, saga_books(saga))
+        and not content_offered(saga, source)
     )
 
 

@@ -185,7 +185,7 @@ def load_catalog(path: Path = CATALOG_PATH) -> list[ChoiceTemplateDef]:
 def templates(saga: Saga | None, character_type: str) -> list[ChoiceTemplateDef]:
     """The templates offered for a new character of `character_type`:
     those whose book is in play."""
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.content_books(saga)
     return [
         t
         for t in load_catalog()
@@ -227,7 +227,7 @@ def _blank(character_type: str) -> Character:
 
 def _chooser(saga: Saga | None, character_type: str) -> VirtueFlawChooser:
     return VirtueFlawChooser.for_character(
-        _blank(character_type), sourcebooks.saga_books(saga)
+        _blank(character_type), sourcebooks.content_books(saga)
     )
 
 

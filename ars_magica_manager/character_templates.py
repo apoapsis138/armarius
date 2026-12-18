@@ -66,7 +66,7 @@ def _all(saga: Saga | None) -> list[CharacterTemplateDef]:
     found = catalog.load_character_template_catalog()
     if saga is None:
         return found
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.content_books(saga)
     return found + [
         t
         for t in catalog.load_pack_template_catalog()

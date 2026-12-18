@@ -421,7 +421,7 @@ def _virtues_budget(saga: Saga, record: Record) -> str:
     character = _character(record)
     t = cv.tally(character)
     fewest, most = cv.virtue_allowance(
-        character, t.flaw_points, books=sourcebooks.saga_books(saga)
+        character, t.flaw_points, books=sourcebooks.rule_books(saga)
     )
     allowed = f"{most}" if fewest == most else f"{fewest}-{most}"
     rows: list[tuple[str, object]] = [
@@ -432,7 +432,7 @@ def _virtues_budget(saga: Saga, record: Record) -> str:
             f"{t.minor_flaws} of {cv.max_minor_flaws(character)} Minor Flaws",
         ),
     ]
-    house = cv.free_benefit(character, books=sourcebooks.saga_books(saga))
+    house = cv.free_benefit(character, books=sourcebooks.rule_books(saga))
     giver = {"the House": "the House", "the tradition": "the Tradition"}.get(
         house.giver, house.giver
     )
@@ -466,7 +466,7 @@ def _remove_virtue_flaw(saga: Saga, owner: Any, instance: Any) -> Start:
 def virtue_flaw_rows(saga: Saga, character: Character, side: str) -> list[Row]:
     """The worksheet's table for one side, including its free entries."""
     by_id = catalog.load_virtue_flaw_catalog_by_id()
-    benefits = cv.free_benefit(character, books=sourcebooks.saga_books(saga))
+    benefits = cv.free_benefit(character, books=sourcebooks.rule_books(saga))
     rows: list[Row] = []
     for index, instance in enumerate(character.virtues_flaws):
         definition = by_id.get(instance.vf_id)
@@ -1452,7 +1452,7 @@ def _equipment_budget(saga: Saga, record: Record) -> str:
 def _equipment_ops(saga: Saga, record: Record) -> SectionOps:
     return cf.inventory_ops(
         _character(record),
-        sourcebooks.saga_books(saga),
+        sourcebooks.content_books(saga),
         bruises=harm.bruising(saga),
     )
 

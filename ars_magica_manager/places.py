@@ -612,7 +612,7 @@ def threshold_text(saga: Saga, place: Neighbour) -> str:
     """The Threshold's strength into the Faerie Realm from the surface and
     each Faerie level of a place with a Faerie aura (RoP: Faerie p. 21);
     "" for one with none, or without the book in play."""
-    if not sourcebooks.in_play("RoP:F", sourcebooks.saga_books(saga)):
+    if not sourcebooks.rules_apply(saga, "RoP:F"):
         return ""
     surface, surface_realm = aura_at(place, 0)
     found: list[str] = []
@@ -652,7 +652,7 @@ def realm_is(realm: str) -> Callable[[dict[str, Any]], bool]:
 def world_fields(saga: Saga, d: Mapping[str, Any]) -> list[DialogField]:
     """Which realm a place or level lies in, and its Magic Realm boundary:
     offered while the realm's book is in play."""
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.rule_books(saga)
     worlds = [
         name
         for name, book in otherworlds.WORLD_BOOKS.items()

@@ -369,7 +369,7 @@ def boon_hook_choices(saga: Saga, covenant: Covenant, kind: str) -> list[Choice]
     """The catalog's Boons or Hooks from books in play (and not hidden),
     A to Z. One already attached can be taken again."""
     by_id = catalog.load_covenant_boon_hook_catalog_by_id()
-    books = sourcebooks.saga_books(saga)
+    books = sourcebooks.content_books(saga)
     taken = [bh.vf_id for bh in covenant.boons_hooks]
     entries = sorted(
         (
