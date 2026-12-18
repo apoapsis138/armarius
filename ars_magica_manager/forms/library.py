@@ -336,12 +336,12 @@ def _book_kind_fields(
     if not forms:
         hidden.add("physical_form")
     if not (
-        sourcebooks.in_play(book_kinds.EPITOME_BOOK, books)
+        sourcebooks.rules_apply_in(books, book_kinds.EPITOME_BOOK)
         or attr(book, "device_id", None)
     ):
         hidden.add("epitome")
     if not (
-        sourcebooks.in_play(book_kinds.GLOSS.book, books)
+        sourcebooks.rules_apply_in(books, book_kinds.GLOSS.book)
         or attr(book, "glossed", False)
     ):
         hidden.add("glossed")
@@ -713,12 +713,12 @@ def _book_ownership_fields(
     if not collections:
         hidden |= {"collection", "florilegium_bonus"}
     if not (
-        sourcebooks.in_play(book_kinds.PALIMPSEST_BOOK, books)
+        sourcebooks.rules_apply_in(books, book_kinds.PALIMPSEST_BOOK)
         or (codex is not None and codex.palimpsest)
     ):
         hidden.add("palimpsest")
     if not (
-        sourcebooks.in_play(book_kinds.ENCYCLOPEDIA_BOOK, books)
+        sourcebooks.rules_apply_in(books, book_kinds.ENCYCLOPEDIA_BOOK)
         or (codex is not None and codex.encyclopedia)
     ):
         hidden.add("encyclopedia")

@@ -192,7 +192,9 @@ def _shape_material_rows(entry: ShapeMaterialDef) -> list[Choice]:
     return found
 
 
-def shape_material_choices(books: frozenset[str] | None = None) -> list[Choice]:
+def shape_material_choices(
+    books: sourcebooks.ContentBooks | None = None,
+) -> list[Choice]:
     """Every bonus of the table from a book in play (`books`; None: every
     book) and not hidden: a row per (shape or material, bonus), A to Z."""
     found = [
@@ -204,7 +206,9 @@ def shape_material_choices(books: frozenset[str] | None = None) -> list[Choice]:
     return sorted(found, key=lambda choice: choice.value.shape.lower())
 
 
-def shape_material_others(books: frozenset[str] | None = None) -> list[Choice]:
+def shape_material_others(
+    books: sourcebooks.ContentBooks | None = None,
+) -> list[Choice]:
     """The bonuses shape_material_choices leaves out, each marked with why,
     for Show everything, A to Z."""
     found = [
@@ -216,7 +220,7 @@ def shape_material_others(books: frozenset[str] | None = None) -> list[Choice]:
     return sorted(found, key=lambda choice: choice.value.shape.lower())
 
 
-def choose_shape_material(books: frozenset[str] | None = None) -> Choose:
+def choose_shape_material(books: sourcebooks.ContentBooks | None = None) -> Choose:
     """Choose a bonus from the table: those from books in play (`books`;
     None: every book), Show everything the rest."""
     return Choose(
@@ -243,7 +247,7 @@ def bonus_fields(
     attunement: bool,
     year: int,
     season: Season,
-    books: frozenset[str] | None = None,
+    books: sourcebooks.ContentBooks | None = None,
 ) -> list[DialogField]:
     """A Shape & Material bonus, picked from DE's table (from `books`, the
     saga's books in play; None: every book) or typed; for an attunement,
@@ -314,7 +318,7 @@ def bonus_form(
     attunement: bool = False,
     year: int = 1220,
     season: Season = "Spring",
-    books: frozenset[str] | None = None,
+    books: sourcebooks.ContentBooks | None = None,
 ) -> Form:
     return Form(
         bonus_title(bonus, attunement=attunement),

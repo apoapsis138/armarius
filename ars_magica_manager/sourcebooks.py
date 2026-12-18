@@ -15,7 +15,9 @@ Boon or Hook, saint or miracle). Rules (rule_books, rules_apply): whether
 anything else the book adds applies, a total, a roll, a season, a kind or
 realm to choose, a package, a tradition, a spell guideline, an option, or
 a field, tab or menu entry that runs one of its procedures. The Books
-chapter reads the saved choice itself (chosen).
+chapter reads the saved choice itself (chosen). A loop over many sources
+takes the set once and asks it the same question: content_offered_in
+with a ContentBooks, rules_apply_in with a RuleBooks.
 
 A saga can also have sources of its own (Saga.sources: a house-rules list,
 a fan supplement), which its user-made entries cite like a book and which
@@ -197,7 +199,21 @@ def titles(source: str) -> str:
     return "; ".join(known + sorted(cited - SOURCEBOOKS.keys())) or source
 
 
-def in_play(source: str, books: Collection[str] | None) -> bool:
+class ContentBooks(frozenset[str]):
+    """The books whose content a saga offers (content_books): ask it with
+    content_offered_in."""
+
+
+class RuleBooks(frozenset[str]):
+    """The books whose rules apply in a saga (rule_books): ask it with
+    rules_apply_in."""
+
+
+#: The core book's rules alone: what a total figured by the core book uses.
+CORE_RULE_BOOKS = RuleBooks({CORE})
+
+
+def _in_play(source: str, books: Collection[str] | None) -> bool:
     """Whether an entry citing `source` is in play with `books` (None: every
     book). In play if it cites no book, or any book in play."""
     if books is None:
@@ -212,33 +228,47 @@ def _books_in_play(saga: Saga | None) -> frozenset[str] | None:
     return frozenset({CORE, *saga.books_in_play})
 
 
-def content_books(saga: Saga | None) -> frozenset[str] | None:
+def content_books(saga: Saga | None) -> ContentBooks | None:
     """The books whose content `saga` offers: what is picked from a list
     (Virtues, Flaws, spells, Abilities, creatures). Core book included;
     None for every book (no saga, or a saga that hasn't narrowed them)."""
-    return _books_in_play(saga)
+    books = _books_in_play(saga)
+    return None if books is None else ContentBooks(books)
 
 
-def rule_books(saga: Saga | None) -> frozenset[str] | None:
+def rule_books(saga: Saga | None) -> RuleBooks | None:
     """The books whose rules apply in `saga`: a total, a roll, a season's
     result, an activity. Core book included; None for every book (no
     saga, or a saga that hasn't narrowed them)."""
-    return _books_in_play(saga)
+    books = _books_in_play(saga)
+    return None if books is None else RuleBooks(books)
+
+
+def content_offered_in(books: ContentBooks | None, source: str) -> bool:
+    """Whether an entry citing `source` is offered with the content `books`
+    (from content_books): for a loop over many entries."""
+    return _in_play(source, books)
+
+
+def rules_apply_in(books: RuleBooks | None, source: str) -> bool:
+    """Whether the rules of the book(s) `source` cites apply with the rule
+    `books` (from rule_books): for a loop over many sources."""
+    return _in_play(source, books)
 
 
 def content_offered(saga: Saga | None, source: str) -> bool:
     """Whether `saga` offers an entry citing `source` to pick."""
-    return in_play(source, content_books(saga))
+    return content_offered_in(content_books(saga), source)
 
 
 def rules_apply(saga: Saga | None, source: str) -> bool:
     """Whether the rules of the book(s) `source` cites apply in `saga`."""
-    return in_play(source, rule_books(saga))
+    return rules_apply_in(rule_books(saga), source)
 
 
 def chosen(saga: Saga | None, book: str) -> bool:
     """Whether `saga` has `book` ticked in play: the saved choice."""
-    return in_play(book, _books_in_play(saga))
+    return _in_play(book, _books_in_play(saga))
 
 
 def saga_sources(saga: Saga | None) -> tuple[str, ...]:

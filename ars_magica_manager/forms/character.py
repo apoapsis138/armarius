@@ -10,7 +10,7 @@ A commands.Form bundles the two as the step a sheet's Edit button runs.
 from __future__ import annotations
 
 import random
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import Any
 
@@ -1463,7 +1463,7 @@ INVENTORY_KINDS: list[tuple[str, PossessionKind]] = [
 
 def inventory_ops(
     character: Character,
-    books: Collection[str] | None = None,
+    books: sourcebooks.ContentBooks | None = None,
     *,
     bruises: bool = False,
 ) -> SectionOps:

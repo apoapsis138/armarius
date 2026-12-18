@@ -176,7 +176,7 @@ def long_ability(owner: object, index: int | None) -> tuple[AbilityDef, str] | N
 
 
 def abilities_offered(
-    held: Sequence[Ability], books: frozenset[str] | None = None
+    held: Sequence[Ability], books: sourcebooks.ContentBooks | None = None
 ) -> list[AbilityDef]:
     """The catalog Abilities an owner holding `held` may add: not one
     already held (a templated one always), from a book in play and not
@@ -184,7 +184,8 @@ def abilities_offered(
     return [
         entry
         for entry in catalog.abilities_to_offer({a.name for a in held})
-        if sourcebooks.in_play(entry.source, books) and not catalog.hidden(entry)
+        if sourcebooks.content_offered_in(books, entry.source)
+        and not catalog.hidden(entry)
     ]
 
 
@@ -192,7 +193,7 @@ def ability_ops(
     abilities: list[Ability],
     virtues_flaws: Sequence[VirtueFlawInstance] = (),
     *,
-    books: frozenset[str] | None = None,
+    books: sourcebooks.ContentBooks | None = None,
     note: Callable[[str], str] | None = None,
     only: Collection[str] | None = None,
 ) -> SectionOps:

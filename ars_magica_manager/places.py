@@ -656,7 +656,7 @@ def world_fields(saga: Saga, d: Mapping[str, Any]) -> list[DialogField]:
     worlds = [
         name
         for name, book in otherworlds.WORLD_BOOKS.items()
-        if sourcebooks.in_play(book, books)
+        if sourcebooks.rules_apply_in(books, book)
     ]
     if not worlds:
         return []

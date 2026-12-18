@@ -220,9 +220,8 @@ def relics_title(_saga: Saga, neighbour: Neighbour) -> str:
 def relics_grid(saga: Saga, neighbour: Neighbour) -> Grid:
     """Each relic: its saint, Faith Points, Might, the Magic Resistance it
     gives its bearer and what it adds to invoking its saint."""
-    books = sourcebooks.rule_books(saga)
-    the_church = sourcebooks.in_play(devotion.TC, books)
-    invoked = the_church or sourcebooks.in_play("RoP:D", books)
+    the_church = sourcebooks.rules_apply(saga, devotion.TC)
+    invoked = the_church or sourcebooks.rules_apply(saga, "RoP:D")
     rows = []
     for relic in relics(neighbour):
         faith = _faith(relic)

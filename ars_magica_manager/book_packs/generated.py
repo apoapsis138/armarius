@@ -438,7 +438,7 @@ def _ex_miscellanea(character: Character, entries: list[Any]) -> None:
         held = {_virtue_flaw(e).vf_id for e in entries}
         entries.extend(by_id[v].name for v in tradition.virtues if v not in held)
     missing = creation_virtues.house_benefit(
-        _probe(character, entries), books={sourcebooks.CORE}
+        _probe(character, entries), books=sourcebooks.CORE_RULE_BOOKS
     ).missing
     if any(m.startswith("the compulsory") for m in missing):
         entries.append(random.Random(character.id).choice(EX_MISC_FLAWS))
@@ -459,7 +459,7 @@ def _balance(character: Character, entries: Sequence[Any]) -> int:
     probe = _probe(character, entries)
     found = creation_virtues.tally(probe)
     allowed, _ = creation_virtues.virtue_allowance(
-        probe, found.flaw_points, books={sourcebooks.CORE}
+        probe, found.flaw_points, books=sourcebooks.CORE_RULE_BOOKS
     )
     if found.flaw_points > creation_virtues.MAX_FLAW_POINTS:
         raise ValueError(f"{character.name} has more than 10 points of Flaws")

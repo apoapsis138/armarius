@@ -189,7 +189,7 @@ def templates(saga: Saga | None, character_type: str) -> list[ChoiceTemplateDef]
     return [
         t
         for t in load_catalog()
-        if t.type == character_type and sourcebooks.in_play(t.book, books)
+        if t.type == character_type and sourcebooks.content_offered_in(books, t.book)
     ]
 
 
@@ -510,7 +510,7 @@ def _mythic_limits(chosen: Sequence[VirtueFlawInstance]) -> str | None:
     if t.minor_flaws > most_minor:
         return f"At most {most_minor} Minor Flaws: {t.minor_flaws} chosen."
     _, most_virtues = cv.virtue_allowance(
-        character, t.flaw_points, books={sourcebooks.CORE}
+        character, t.flaw_points, books=sourcebooks.CORE_RULE_BOOKS
     )
     if t.virtue_points > most_virtues:
         return (
@@ -620,7 +620,7 @@ def tally_line(
     t = cv.tally(character)
     if template.type == "mythic companion":
         _, most = cv.virtue_allowance(
-            character, t.flaw_points, books={sourcebooks.CORE}
+            character, t.flaw_points, books=sourcebooks.CORE_RULE_BOOKS
         )
         return (
             f"{_points(t.virtue_points, 'Virtue')} of {most} allowed, "

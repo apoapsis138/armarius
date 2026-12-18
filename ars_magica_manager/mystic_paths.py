@@ -40,16 +40,12 @@ HELP_FONT = "font-of-knowledge"
 HELP_AURA = "commanding-aura"
 
 
-def _books(saga: Saga) -> frozenset[str] | None:
-    return sourcebooks.rule_books(saga)
-
-
 def the_church(saga: Saga) -> bool:
-    return sourcebooks.in_play(my.BOOK, _books(saga))
+    return sourcebooks.rules_apply(saga, my.BOOK)
 
 
 def rop_divine(saga: Saga) -> bool:
-    return sourcebooks.in_play(aid.BOOK, _books(saga))
+    return sourcebooks.rules_apply(saga, aid.BOOK)
 
 
 def _ruled(saga: Saga, character: Character, name: str, line: str, source: str) -> None:
@@ -70,7 +66,7 @@ def _catalog(saga: Saga) -> list[VirtueFlawDef]:
     return [
         d
         for d in catalog.load_virtue_flaw_catalog()
-        if sourcebooks.in_play(d.source, books)
+        if sourcebooks.content_offered_in(books, d.source)
     ]
 
 

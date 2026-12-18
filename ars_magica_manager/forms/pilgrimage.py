@@ -44,7 +44,7 @@ def _catalog(saga: Saga) -> list[VirtueFlawDef]:
     return [
         d
         for d in catalog.load_virtue_flaw_catalog()
-        if sourcebooks.in_play(d.source, books)
+        if sourcebooks.content_offered_in(books, d.source)
     ]
 
 

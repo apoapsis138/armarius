@@ -402,8 +402,8 @@ def detail_text(saga: Saga, chosen: tuple[str, Entry] | None) -> str:
         lines.insert(3, f"[b]Asks for:[/] {escape(', '.join(a.title() for a in asks))}")
     if entry.source:
         title = sourcebooks.title_of(entry.source, saga) or entry.source
-        books = sourcebooks.content_books(saga)
-        state = "" if sourcebooks.in_play(entry.source, books) else " (not in play)"
+        offered = sourcebooks.content_offered(saga, entry.source)
+        state = "" if offered else " (not in play)"
         lines.insert(3, f"[b]Source:[/] {escape(title)}{state}")
     if entry.description.strip():
         lines += ["", markdown_text(entry.description.strip())]
@@ -416,8 +416,8 @@ def _ability_detail(saga: Saga, ability: AbilityDef) -> list[str]:
     lines = oa.detail_lines(saga, ability)
     if ability.source:
         title = sourcebooks.title_of(ability.source, saga) or ability.source
-        books = sourcebooks.content_books(saga)
-        state = "" if sourcebooks.in_play(ability.source, books) else " (not in play)"
+        offered = sourcebooks.content_offered(saga, ability.source)
+        state = "" if offered else " (not in play)"
         lines.insert(2, f"[b]Source:[/] {escape(title)}{state}")
     if ability.description.strip():
         # Under what it is, before its rules: the panel has a fixed height.

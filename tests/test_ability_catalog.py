@@ -46,10 +46,18 @@ def test_supplement_abilities_follow_the_sourcebooks_in_play():
     by_id = catalog.load_ability_catalog_by_id()
     kabbalah, elementalist = by_id["ab_kabbalah"], by_id["ab_elementalist_fire"]
     assert (kabbalah.category, elementalist.category) == ("Supernatural", "Hedge Art")
-    assert sourcebooks.in_play(kabbalah.source, ["RoP:D"])
-    assert not sourcebooks.in_play(kabbalah.source, ["HMRE"])
-    assert not sourcebooks.in_play(elementalist.source, [])
-    assert sourcebooks.in_play(by_id["ab_athletics"].source, [])
+    assert sourcebooks.content_offered_in(
+        sourcebooks.ContentBooks({"RoP:D"}), kabbalah.source
+    )
+    assert not sourcebooks.content_offered_in(
+        sourcebooks.ContentBooks({"HMRE"}), kabbalah.source
+    )
+    assert not sourcebooks.content_offered_in(
+        sourcebooks.ContentBooks(), elementalist.source
+    )
+    assert sourcebooks.content_offered_in(
+        sourcebooks.ContentBooks(), by_id["ab_athletics"].source
+    )
 
 
 def test_the_storm_wizards_abilities_match_their_virtues():
@@ -62,8 +70,12 @@ def test_the_storm_wizards_abilities_match_their_virtues():
         ability, virtue = by_id[f"ab_{slug}"], vfs[f"vf_{slug}"]
         assert (ability.name, ability.category) == (name, "Supernatural")
         assert ability.source == virtue.source == "AtD"
-        assert sourcebooks.in_play(ability.source, ["AtD"])
-        assert not sourcebooks.in_play(ability.source, ["HMRE"])
+        assert sourcebooks.content_offered_in(
+            sourcebooks.ContentBooks({"AtD"}), ability.source
+        )
+        assert not sourcebooks.content_offered_in(
+            sourcebooks.ContentBooks({"HMRE"}), ability.source
+        )
         holder = Character(id="c", name="C", type="companion")
         assert not creation_access.may_learn(holder, name)
         holder.virtues_flaws.append(VirtueFlawInstance(vf_id=virtue.id))
@@ -87,6 +99,10 @@ def test_theology_zoroastrian_follows_its_book():
     theology = catalog.load_ability_catalog_by_id()["ab_theology_zoroastrian"]
     assert (theology.name, theology.category) == ("Theology: Zoroastrian", "Academic")
     assert theology.source == "TC&TC" and theology.description
-    assert sourcebooks.in_play(theology.source, ["TC&TC"])
-    assert not sourcebooks.in_play(theology.source, [])
+    assert sourcebooks.content_offered_in(
+        sourcebooks.ContentBooks({"TC&TC"}), theology.source
+    )
+    assert not sourcebooks.content_offered_in(
+        sourcebooks.ContentBooks(), theology.source
+    )
     assert creation_access.ability_category("Theology: Zoroastrian") == "Academic"

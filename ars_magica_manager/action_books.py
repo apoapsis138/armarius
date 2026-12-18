@@ -151,5 +151,4 @@ def book_allows(action: str, saga: Saga | None) -> bool:
     books = ACTION_BOOKS.get(action)
     if books is None:
         return True
-    in_play = sourcebooks.rule_books(saga)
-    return any(sourcebooks.in_play(book, in_play) for book in books)
+    return any(sourcebooks.rules_apply(saga, book) for book in books)

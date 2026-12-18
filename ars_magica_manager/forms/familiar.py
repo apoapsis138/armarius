@@ -403,7 +403,7 @@ def ability_choices(
             "hidden in this saga"
             if catalog.hidden(entry)
             else ""
-            if sourcebooks.in_play(entry.source, books)
+            if sourcebooks.content_offered_in(books, entry.source)
             else "book not in play"
         )
         if bool(why) == in_play:

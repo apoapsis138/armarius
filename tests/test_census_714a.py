@@ -113,8 +113,12 @@ def test_the_herbalism_ability_loads_with_its_book_and_page():
     for name in ("diagnosis", "prognosis", "therapy", "theriacs", "a specific disease"):
         assert name in specialties, name
     assert "regimen" not in specialties
-    assert sourcebooks.in_play(herbalism.source, ["A&A"])
-    assert not sourcebooks.in_play(herbalism.source, [])
+    assert sourcebooks.content_offered_in(
+        sourcebooks.ContentBooks({"A&A"}), herbalism.source
+    )
+    assert not sourcebooks.content_offered_in(
+        sourcebooks.ContentBooks(), herbalism.source
+    )
     assert creation_access.ability_category("Herbalism") == "General"
 
 

@@ -1568,7 +1568,7 @@ def covenant_situation(saga: Saga, covenant: Covenant) -> Choose:
         lambda: [
             Choice(label(s), s, escape(s.description), s.description)
             for s in every
-            if sourcebooks.in_play(s.source, books)
+            if sourcebooks.content_offered_in(books, s.source)
         ],
         chosen,
         empty="No Covenant Situations are in play.",

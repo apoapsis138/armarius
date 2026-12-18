@@ -225,7 +225,8 @@ def kind_options(saga: Saga | None, keep: str = "") -> list[tuple[str, str]]:
     return [
         (kind.label, kind.key)
         for kind in KINDS
-        if kind.key and (kind.key == keep or books is None or kind.book in books)
+        if kind.key
+        and (kind.key == keep or sourcebooks.rules_apply_in(books, kind.book))
     ]
 
 

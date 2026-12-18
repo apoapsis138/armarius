@@ -86,8 +86,12 @@ def test_against_the_dark_adds_the_zenodochium_hook():
     )
     assert zenodochium.category == "Surroundings"
     assert zenodochium.source == "AtD"
-    assert sourcebooks.in_play(zenodochium.source, ["AtD"])
-    assert not sourcebooks.in_play(zenodochium.source, ["Covenants"])
+    assert sourcebooks.content_offered_in(
+        sourcebooks.ContentBooks({"AtD"}), zenodochium.source
+    )
+    assert not sourcebooks.content_offered_in(
+        sourcebooks.ContentBooks({"Covenants"}), zenodochium.source
+    )
 
 
 def test_repeat_limits_and_requires_any():

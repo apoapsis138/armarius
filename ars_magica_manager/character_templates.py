@@ -70,7 +70,7 @@ def _all(saga: Saga | None) -> list[CharacterTemplateDef]:
     return found + [
         t
         for t in catalog.load_pack_template_catalog()
-        if sourcebooks.in_play(t.source, books)
+        if sourcebooks.content_offered_in(books, t.source)
     ]
 
 

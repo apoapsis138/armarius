@@ -43,29 +43,25 @@ _WEALTHY = "vf_wealthy"
 _IRISH = ("irish", "ireland", "hibern")
 
 
-def _books(saga: Saga) -> frozenset[str] | None:
-    return sourcebooks.rule_books(saga)
-
-
 def invokes(saga: Saga) -> bool:
     """Whether a book that invokes saints is in play."""
-    return any(sourcebooks.in_play(b, _books(saga)) for b in INVOKING_BOOKS)
+    return any(sourcebooks.rules_apply(saga, b) for b in INVOKING_BOOKS)
 
 
 def threatens(saga: Saga) -> bool:
-    return sourcebooks.in_play(dv.ROPD, _books(saga))
+    return sourcebooks.rules_apply(saga, dv.ROPD)
 
 
 def the_church(saga: Saga) -> bool:
     """Whether The Church's Devotions, relic bonus and acts of piety are in
     play."""
-    return sourcebooks.in_play(dv.TC, _books(saga))
+    return sourcebooks.rules_apply(saga, dv.TC)
 
 
 def _yazdan(saga: Saga) -> list[DialogField]:
     """The Cradle and the Crescent's yazdan (p. 85): invoked like a saint,
     by one ritually pure, and never threatened."""
-    if not sourcebooks.in_play(CRADLE, _books(saga)):
+    if not sourcebooks.rules_apply(saga, CRADLE):
         return []
     return [
         DialogField(
@@ -321,7 +317,7 @@ def invoke_fields(saga: Saga, character: Character) -> list[DialogField]:
             "their patron (The Church p. 13).",
         ),
     ]
-    if sourcebooks.in_play(sr.TCI, _books(saga)):
+    if sourcebooks.rules_apply(saga, sr.TCI):
         found.append(
             DialogField(
                 "irish",
