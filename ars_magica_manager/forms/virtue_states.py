@@ -1,18 +1,94 @@
-"""Enter or Leave a State, beside Health's buttons: the character enters or
-leaves the state a Virtue of theirs gives (rules.virtue_states), held on the
-sheet as a Condition."""
+"""The states a Virtue of the character's gives (rules.virtue_states), held
+on the sheet as a Condition: Health's button enters one, the state band
+over the Characteristics names each held and leaves it, and More's Enter or
+Leave a State does either."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
-from ..commands import Command, Confirm, Form, Refuse
+from ..commands import Act, Command, Confirm, Form, Refuse
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Character, Saga
 from ..rules import virtue_states as states
+from ..totals import describe_modifier
 
 TITLE = "Enter or Leave a State"
+ENTER_A_STATE = "Enter a State"
+
+
+@dataclass(frozen=True)
+class Offer:
+    """Health's button: its words, and the step it runs."""
+
+    label: str
+    step: Callable[[], Command]
+
+
+@dataclass(frozen=True)
+class Held:
+    """A state the character is in, as its band shows it: the Condition's
+    name, what its Modifiers do, and the step that leaves it."""
+
+    name: str
+    note: str
+    leave: Act
+
+
+def _enter(character: Character, vf_id: str) -> Act:
+    return Act(lambda: states.enter(character, vf_id), "")
+
+
+def health_offer(character: Character) -> Offer | None:
+    """Health's enter button: "Enter {state}" for the one state not held,
+    "Enter a State" choosing among several, none when every state is held
+    (each is left from the band)."""
+    unheld = [s for s in states.offered(character) if not s.held]
+    if not unheld:
+        return None
+    if len(unheld) == 1:
+        [state] = unheld
+        return Offer(f"Enter {state.name}", partial(_enter, character, state.vf_id))
+
+    def fields() -> list[DialogField]:
+        options = [(escape(s.name), s.vf_id) for s in unheld]
+        return [
+            DialogField("state", "State", "select", unheld[0].vf_id, options=options)
+        ]
+
+    def apply(values: dict[str, Any]) -> None:
+        states.enter(character, values["state"])
+
+    return Offer(
+        ENTER_A_STATE,
+        lambda: Form(
+            f"{ENTER_A_STATE}: {escape(character.name)}",
+            fields,
+            apply,
+            save_label="Enter",
+            help_id="virtue-states",
+        ),
+    )
+
+
+def held(character: Character) -> list[Held]:
+    """The states the character is in, in the order entered."""
+    return [
+        Held(
+            c.name,
+            "; ".join(
+                describe_modifier(m.applies_to, m.activity, m.amount, m.multiplier)
+                for m in c.modifiers
+            ),
+            Act(partial(states.leave, character, c.virtue_id), ""),
+        )
+        for c in character.conditions
+        if c.virtue_id
+    ]
 
 
 def _verb(state: states.State) -> str:

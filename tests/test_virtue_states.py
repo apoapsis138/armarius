@@ -9,7 +9,7 @@ import pytest
 
 from ars_magica_manager import catalog, disputations, health
 from ars_magica_manager.actions import NodeKind
-from ars_magica_manager.commands import Confirm, Form, Refuse
+from ars_magica_manager.commands import Act, Confirm, Form, Refuse
 from ars_magica_manager.forms import certamen_duel
 from ars_magica_manager.forms import condition as condition_forms
 from ars_magica_manager.forms import galdor as galdor_forms
@@ -203,7 +203,7 @@ def test_more_offers_the_state_only_to_a_character_with_one() -> None:
     conall = _with("vf_r_astradh")
     page = _page(conall)
     assert available("virtue_state", page)
-    assert "virtue_state" in {i.action for i in menu_forms.placed(page, "Health")}
+    assert "virtue_state" not in {i.action for i in menu_forms.placed(page, "Health")}
     conall.virtues_flaws = [VirtueFlawInstance(vf_id="vf_tough")]
     assert not available("virtue_state", page)
     assert isinstance(state_forms.state_step(page.saga, conall), Refuse)
@@ -239,11 +239,69 @@ def test_with_two_states_the_player_chooses_which() -> None:
     assert [c.name for c in raisa.conditions] == ["Dream Magic"]
 
 
+def test_health_offers_the_one_unheld_state_by_name() -> None:
+    conall = _with("vf_r_astradh")
+    offer = state_forms.health_offer(conall)
+    assert offer is not None
+    assert offer.label == "Enter Ríastradh"
+    act = offer.step()
+    assert isinstance(act, Act)
+    act.apply()
+    assert states.holding(conall, "vf_r_astradh") is not None
+    assert state_forms.health_offer(conall) is None
+
+
+def test_health_offers_a_choice_among_two_unheld_states_only() -> None:
+    raisa = _with("vf_dream_magic", "vf_living_ghost", "vf_r_astradh")
+    states.enter(raisa, "vf_r_astradh")
+    offer = state_forms.health_offer(raisa)
+    assert offer is not None
+    assert offer.label == "Enter a State"
+    form = offer.step()
+    assert isinstance(form, Form)
+    [field] = form.fields()
+    assert field.options == [
+        ("Dream Magic", "vf_dream_magic"),
+        ("Living Ghost", "vf_living_ghost"),
+    ]
+    form.apply({"state": "vf_living_ghost"})
+    form.apply({"state": "vf_living_ghost"})
+    assert [c.name for c in raisa.conditions] == ["Ríastradh", "Living Ghost"]
+
+
+def test_a_character_without_a_state_has_no_health_offer() -> None:
+    assert state_forms.health_offer(_with("vf_tough")) is None
+
+
+def test_the_held_states_name_their_note_and_leave_them() -> None:
+    raisa = _with("vf_dream_magic", "vf_r_astradh")
+    assert state_forms.held(raisa) == []
+    states.enter(raisa, "vf_r_astradh")
+    states.enter(raisa, "vf_dream_magic")
+    held = state_forms.held(raisa)
+    assert [(h.name, h.note) for h in held] == [
+        ("Ríastradh", "Fatigue level penalty ignored"),
+        ("Dream Magic", "Total Wound penalty ignored; Fatigue level penalty ignored"),
+    ]
+    held[0].leave.apply()
+    assert [c.name for c in raisa.conditions] == ["Dream Magic"]
+
+
+def test_a_state_whose_virtue_is_gone_is_still_held_and_left() -> None:
+    conall = _with("vf_r_astradh")
+    states.enter(conall, "vf_r_astradh")
+    conall.virtues_flaws = []
+    assert state_forms.health_offer(conall) is None
+    [held] = state_forms.held(conall)
+    held.leave.apply()
+    assert conall.conditions == []
+
+
 def test_the_conditions_section_names_the_virtue_a_state_comes_from() -> None:
     conall = _with("vf_r_astradh")
     states.enter(conall, "vf_r_astradh")
     assert condition_forms.table(conall).rows[0][1] == "Ríastradh (Virtue)"
-    assert "leaves it with Enter or Leave a State" in condition_forms.info(conall, 0)
+    assert "leaves it with Leave, on the state band" in condition_forms.info(conall, 0)
 
 
 def test_falling_unconscious_ends_the_riastradh_and_says_so() -> None:

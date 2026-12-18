@@ -1,10 +1,12 @@
-"""The gilt-leaf banners of a Bjornaer's shapes: over the
-Characteristics while in heartbeast shape, and under each animal's card,
-as one button, to take or leave it."""
+"""The gilt-leaf banners: the state band over a character's
+Characteristics, filled while a Virtue's state or a Bjornaer's shape is
+held, and under each heartbeast's card, as one button, to take or leave
+its form."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 from PySide6.QtCore import QEvent, QRectF, Qt
 from PySide6.QtGui import (
@@ -60,18 +62,34 @@ def _leaf(painter: QPainter, rect: QRectF, p: Palette) -> None:
     flourish.leaf(painter, LEAF_AT, rect.center().y(), flourish.HEDERA, 18, p["accent"])
 
 
-class InShapeBanner(QWidget):
-    """ "In Wolf Shape", with the casting note and `buttons` at its end."""
+@dataclass(frozen=True)
+class Filling:
+    """What fills the band for one state or shape held: its title ("In
+    Wolf Shape", "Ríastradh") and a note on what it does ("" for none)."""
+
+    title: str
+    note: str = ""
+
+
+GAP = 14
+
+
+class StateBanner(QWidget):
+    """The band over the Characteristics, at one height whatever it holds:
+    each state or shape held (`held`) on one line, `buttons` at its end, or
+    nothing at all while none is held, so entering and leaving move nothing
+    on the sheet. In a narrow window the words shrink, the buttons keeping
+    the right edge."""
 
     def __init__(
-        self, shape: str, penalty: int, p: Palette, buttons: Sequence[QWidget]
+        self, p: Palette, held: Sequence[Filling], buttons: Sequence[QWidget]
     ) -> None:
         super().__init__()
-        #: Nothing when Quiet and Subtle Magic take the whole penalty back.
-        self.note = f"casting at −{-penalty}" if penalty else ""
         self.p = p
-        self.title = f"In {shape.title()} Shape"
-        self.setAccessibleName(", ".join(filter(None, (self.title, self.note))))
+        self.held = list(held)
+        self.setAccessibleName(
+            ", ".join(said for f in self.held for said in (f.title, f.note) if said)
+        )
         self.setFixedHeight(HEIGHT)
         row = QHBoxLayout(self)
         row.setContentsMargins(L, S, L, S)
@@ -79,26 +97,49 @@ class InShapeBanner(QWidget):
         for button in buttons:
             row.addWidget(button)
 
+    def _spans(self) -> list[tuple[str, QFont, str]]:
+        title = _face(self.p, 15, title=True)
+        note = _face(self.p, 12, title=False)
+        return [
+            span
+            for f in self.held
+            for span in (
+                (f.title, title, self.p["heading"]),
+                (f.note, note, self.p["foreground"]),
+            )
+            if span[0]
+        ]
+
     def paintEvent(self, event: QPaintEvent) -> None:
+        if not self.held:
+            return
         painter = QPainter(self)
         rect = QRectF(self.rect())
         _leaf(painter, rect, self.p)
-        wide = _words(
-            painter,
-            WORDS_AT,
-            rect,
-            self.title,
-            _face(self.p, 15, title=True),
-            self.p["heading"],
+        spans = self._spans()
+        needed = sum(QFontMetricsF(f).horizontalAdvance(s) for s, f, _c in spans)
+        needed += GAP * (len(spans) - 1)
+        buttons = [
+            w
+            for w in self.findChildren(
+                QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly
+            )
+            if w.isVisible()
+        ]
+        room = (
+            min((b.geometry().left() for b in buttons), default=rect.width() - L)
+            - WORDS_AT
+            - GAP
         )
-        _words(
-            painter,
-            WORDS_AT + wide + 14,
-            rect,
-            self.note,
-            _face(self.p, 12, title=False),
-            self.p["foreground"],
-        )
+        fit = min(1.0, room / needed) if needed else 1.0
+        painter.translate(WORDS_AT, rect.center().y())
+        painter.scale(fit, fit)
+        x = 0.0
+        for said, font, colour in spans:
+            x += _words(
+                painter, x, QRectF(0, -HEIGHT / 2, 0, HEIGHT), said, font, colour
+            )
+            x += GAP
         painter.end()
 
 

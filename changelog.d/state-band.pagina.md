@@ -1,0 +1,1 @@
+**A Virtue's state and a heartbeast's shape now share one band that keeps its place.** Before, the heartbeast's banner pushed the Characteristics down when it appeared, and a state showed only as a Condition. Now a band over the Characteristics names each state or shape held, with its Leave or Return, and stays empty otherwise.
