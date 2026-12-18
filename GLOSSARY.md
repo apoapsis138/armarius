@@ -1358,6 +1358,9 @@ Twilight). (DE p. 228)
 A trait most people lack: a benefit (a Virtue), or a drawback or hook for
 stories (a Flaw). (DE p. 26)
 
+**Structural Virtue**:
+A Virtue whose book effect changes a procedure, adds an action or changes what a roll is, so it can't be expressed as a Modifier or declared field on its entry.
+
 **Choice**:
 What a Virtue or Flaw names when it is taken, written after its name: the
 Art of an Affinity with Creo, the spiders of a Fear (spiders). Each entry

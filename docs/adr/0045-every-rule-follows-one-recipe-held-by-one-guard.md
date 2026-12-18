@@ -13,8 +13,10 @@ So every rule follows one recipe:
 - **Whole-sum steps in one order.** Steps that act on the whole sum run after it, in the order their roll kind names.
 - **One function per change to a record.** Warping, aging, Confidence, Fatigue, wounds, xp and raw vis each change through their rules function.
 - **Tests take their values from the book.** An expected value is the book's, with its page.
+- **A Virtue's effect is on its entry.** Code doesn't check a Virtue by its id: its effect is a Modifier or declared field on its catalog entry. A Structural Virtue (GLOSSARY) is listed with its page and checked through `catalog.has_virtue`.
+- **A season's total is declared.** Each activity names the roll kind its outcome runs for the season's total, or is listed with the reason it has none.
 
-One guard, `tests/test_recipe_guard.py`, holds the recipe for the whole app. It fails on a new roll outside the engine, a new total made by hand from a stress die, or a new write of a record field outside its function. What goes round the recipe today is listed in it by rule family, and the lists may only shrink, an entry going as its site moves onto the recipe. A rule whose book keeps a botch otherwise, such as a Charter's Strength (TME p. 36), is listed as an exception with its page.
+One guard, `tests/test_recipe_guard.py`, holds the recipe for the whole app. It fails on a new roll outside the engine, a new total made by hand from a stress die, a new write of a record field outside its function, a new Virtue checked by its id outside the catalog, or a new activity whose total isn't declared. What goes round the recipe today is listed in it by rule family, and the lists may only shrink, an entry going as its site moves onto the recipe. A rule whose book keeps a botch otherwise, such as a Charter's Strength (TME p. 36), is listed as an exception with its page.
 
 ## Consequences
 

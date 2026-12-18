@@ -11,7 +11,7 @@ from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from functools import lru_cache
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any
+from typing import Any, Protocol
 
 from . import DATA_DIR, sourcebooks
 from .catalog_filters import HIDDEN_HERE, OUT_OF_PLAY
@@ -301,6 +301,17 @@ def load_virtue_flaw_catalog_by_id(
     path: Path = CATALOG_PATH,
 ) -> Mapping[str, VirtueFlawDef]:
     return _by_id_with_saga_entries("character", path, VirtueFlawDef.from_dict)
+
+
+class _HoldsVirtues(Protocol):
+    @property
+    def virtues_flaws(self) -> Sequence[VirtueFlawInstance]: ...
+
+
+def has_virtue(record: _HoldsVirtues, vf_id: str) -> bool:
+    """Whether a character or laboratory holds a Structural Virtue (GLOSSARY),
+    the one kind checked by its id rather than through its entry's effects."""
+    return any(vf.vf_id == vf_id for vf in record.virtues_flaws)
 
 
 def describe_virtue_flaw(

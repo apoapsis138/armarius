@@ -12,7 +12,7 @@ from __future__ import annotations
 import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from ...arts import Form
 from ...models import (
@@ -28,6 +28,13 @@ from ...models import (
     VirtueFlawInstance,
 )
 from .. import activity_groups as groups
+
+if TYPE_CHECKING:
+    from ..roll_engine import RollKind
+
+    #: What a season's total is worked out by: one roll kind, or several in
+    #: turn (a learning season with two).
+    type SeasonTotal = RollKind[Any, Any] | tuple[RollKind[Any, Any], ...]
 
 #: A supplement cited by its redcap.org page.
 CH = "(https://www.redcap.org/page/{})"
@@ -76,6 +83,8 @@ class SimpleActivity:
     #: Laboratory work with no Lab Total of its own: a Philosophic Alchemy
     #: digestion runs beside it (TMRE p. 41).
     in_lab: bool = False
+    #: The roll kind (or kinds) its outcome runs for the season's total.
+    total: SeasonTotal | None = None
 
     @property
     def book(self) -> str:

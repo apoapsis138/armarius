@@ -248,6 +248,7 @@ register(
         COVENANTS,
         "913",
         group=groups.STUDY,
+        total=LIBRARY_RESEARCH,
     ),
     _library_research,
 )
