@@ -19,7 +19,7 @@ from ars_magica_manager.models import (
     Wounds,
     WoundState,
 )
-from ars_magica_manager.rules import chirurgy, dice, disease, recovery
+from ars_magica_manager.rules import body, chirurgy, dice, disease, recovery
 from ars_magica_manager.rules.xp import ability_xp
 
 
@@ -115,7 +115,7 @@ def test_first_aid_through_recovery_roll(monkeypatch):
     assert "12 against 12, a success" in shown.question
     assert not any(s.first_aid for s in patient.wounds.states)  # not yet
     shown.apply()
-    assert all(s.first_aid == 2 for s in recovery.states(patient.wounds))
+    assert all(s.first_aid == 2 for s in body.states(patient.wounds))
     assert patient.diary[-1].name == "First aid"
 
 
@@ -124,7 +124,7 @@ def test_a_botched_first_aid_gives_no_bonus_and_an_immediate_roll(monkeypatch):
     patient = _person("p", "Halfgrim", wounds=Wounds(light=1))
     saga.characters += [patient, _person("g", "Grog", 2)]
     monkeypatch.setattr(dice, "stress_die", _die(0, 0, 1))
-    found = recovery.states(patient.wounds)
+    found = body.states(patient.wounds)
     rolled, _ = chirurgy.first_aid(
         saga, patient, saga.character("g"), 10, found, random.Random()
     )
@@ -215,7 +215,7 @@ def test_surgical_intervention_holds_a_failing_wound(monkeypatch):
     assert "the wound holds instead" in shown.question
     assert "Two Aging Points" in shown.question
     shown.apply()
-    found = recovery.states(patient.wounds)
+    found = body.states(patient.wounds)
     assert [(s.severity, s.bonus) for s in found] == [("medium", 3)]
     assert len(patient.aging.aging_due) == 2
     assert "(suggested: Intelligence)" in patient.aging.aging_due[0]

@@ -31,6 +31,7 @@ from .models import (
 from .rules import (
     ancient_integrations,
     battle_transformation,
+    body,
     combat,
     derived,
     disease,
@@ -614,16 +615,16 @@ def recovery_lines(saga: Saga | None, character: Character) -> list[str]:
     """What the wounds carry beyond their counts (each one's source and
     stable-roll bonus, bruises, magical aid) and the Recovery Total for an
     injury and for anything healed with Medicine (DE p. 405)."""
-    found = recovery.states(character.wounds)
+    found = body.states(character.wounds)
     lines: list[str] = []
     marked = [
         f"{s.severity.title()}"
-        + (f" ({s.source}" if s.source != recovery.INJURY else " (")
+        + (f" ({s.source}" if s.source != body.INJURY else " (")
         + (f", +{s.bonus}" if s.bonus else "")
         + (", first aid" if s.first_aid else "")
         + ")"
         for s in found
-        if s.source != recovery.INJURY or s.bonus or s.first_aid
+        if s.source != body.INJURY or s.bonus or s.first_aid
     ]
     if marked:
         lines.append("Wounds: " + ", ".join(m.replace("(, ", "(") for m in marked))
@@ -638,9 +639,9 @@ def recovery_lines(saga: Saga | None, character: Character) -> list[str]:
         )
     if not found:
         return lines
-    sources = {s.source == recovery.INJURY for s in found}
+    sources = {s.source == body.INJURY for s in found}
     for injury in sorted(sources, reverse=True):
-        state = WoundState("light", recovery.INJURY if injury else "disease")
+        state = WoundState("light", body.INJURY if injury else "disease")
         total = recovery.total(saga, character, state)
         terms = ", ".join(
             f"{escape(line.label)} {line.amount:+g}" for line in total.lines

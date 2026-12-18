@@ -36,6 +36,7 @@ from .rules import (
     creation_magus,
     general_spells,
 )
+from .rules.xp import add_xp
 from .seasons import chance
 
 
@@ -154,7 +155,7 @@ def _add_xp(character: Character, target: str, xp: int) -> None:
     if target in ARTS:
         key = target.lower()
         score = character.arts.setdefault(key, ArtScore())
-        score.xp = max(0, score.xp + xp)
+        add_xp(score, xp)
         return
     ability = next((a for a in character.abilities if a.name == target), None)
     if ability is None:
@@ -166,7 +167,7 @@ def _add_xp(character: Character, target: str, xp: int) -> None:
             xp_table=creation_access.ability_xp_table(target),
         )
         character.abilities.append(ability)
-    ability.xp = max(0, ability.xp + xp)
+    add_xp(ability, xp)
     if ability.xp == 0 and not ability.specialty:
         character.abilities.remove(ability)
 

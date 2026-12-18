@@ -27,7 +27,7 @@ from ars_magica_manager.models import (
     SpellEffect,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import certamen, derived, harm, recovery
+from ars_magica_manager.rules import body, certamen, derived, harm
 from ars_magica_manager.rules import fight as fight_rules
 from ars_magica_manager.rules import virtue_states as states
 from ars_magica_manager.rules.dice import DieResult
@@ -263,7 +263,7 @@ def test_short_of_unconscious_or_incapacitated_the_riastradh_holds() -> None:
     conall = _with("vf_r_astradh")
     states.enter(conall, "vf_r_astradh")
     conall.fatigue_level = "dazed"
-    recovery.add_wound(conall.wounds, "incapacitating")
+    body.add_wound(conall.wounds, "incapacitating")
     assert conall.wounds.incapacitated
     assert states.end_at_unconscious(conall) == []
     assert states.holding(conall, "vf_r_astradh") is not None

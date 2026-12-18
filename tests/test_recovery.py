@@ -23,6 +23,7 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.rules import (
     battle_transformation,
+    body,
     casting,
     derived,
     dice,
@@ -59,7 +60,7 @@ def _patient(stamina=1, **wounds):
 
 def test_states_line_up_with_the_counts():
     wounds = Wounds(light=2, medium=1, states=[WoundState("light", "disease", 3)])
-    found = recovery.states(wounds)
+    found = body.states(wounds)
     assert [(s.severity, s.source, s.bonus) for s in found] == [
         ("light", "disease", 3),
         ("light", "injury", 0),
@@ -67,7 +68,7 @@ def test_states_line_up_with_the_counts():
     ]
     # Edit Wounds keeps what the remaining wounds carry.
     edited = wounds.with_counts(light=1, medium=0, heavy=0, incapacitated=False)
-    assert recovery.states(edited)[0].source == "disease"
+    assert body.states(edited)[0].source == "disease"
 
 
 def test_the_recovery_total_adds_what_the_books_add():
@@ -101,7 +102,7 @@ def test_the_recovery_total_adds_what_the_books_add():
 
 def test_a_roll_improves_holds_or_worsens(monkeypatch):
     patient = _patient(stamina=0, medium=1)
-    state = recovery.states(patient.wounds)[0]
+    state = body.states(patient.wounds)[0]
     monkeypatch.setattr(dice, "stress_die", _die(7, 3, 12))
     held = recovery.roll_wound(None, patient, state, random.Random())
     assert held.after == "medium" and state.bonus == 3  # 7 reaches 6
@@ -113,7 +114,7 @@ def test_a_roll_improves_holds_or_worsens(monkeypatch):
 
 def test_an_incapacitated_character_lives_or_dies(monkeypatch):
     patient = _patient(stamina=0, incapacitated=True)
-    state = recovery.states(patient.wounds)[0]
+    state = body.states(patient.wounds)[0]
     monkeypatch.setattr(dice, "stress_die", _die(5, 10))
     worse = recovery.roll_incapacitated(None, patient, state, random.Random())
     assert worse.after == "incapacitating" and patient.wounds.crisis == 1
@@ -122,7 +123,7 @@ def test_an_incapacitated_character_lives_or_dies(monkeypatch):
     dying = _patient(stamina=0, incapacitated=True)
     monkeypatch.setattr(dice, "stress_die", _die(0))
     recovery.roll_incapacitated(
-        None, dying, recovery.states(dying.wounds)[0], random.Random()
+        None, dying, body.states(dying.wounds)[0], random.Random()
     )
     assert dying.wounds.dead
 
@@ -145,7 +146,7 @@ def test_an_infernal_aura_stops_a_disease_improving(monkeypatch):
     assert covenant is not None
     covenant.aura, covenant.aura_realm, covenant.boons_hooks = 2, "Infernal", []
     monkeypatch.setattr(dice, "stress_die", _die(30))
-    state = recovery.states(patient.wounds)[0]
+    state = body.states(patient.wounds)[0]
     rolled = recovery.roll_wound(saga, patient, state, random.Random())
     assert rolled.after == "light"  # it held, though 30 - 2 beats 10
 
@@ -163,7 +164,7 @@ def test_injury_poison_and_deprivation(monkeypatch):
     harm.apply(
         None, poisoned, harm.POISON, {"ease": 9, "wound": "heavy"}, random.Random()
     )
-    assert recovery.states(poisoned.wounds)[0].source == "poison"
+    assert body.states(poisoned.wounds)[0].source == "poison"
     starving = _patient(stamina=0)
     monkeypatch.setattr(dice, "stress_die", _die(1, 1, 1, 1, 1, 1, 1))
     harm.apply(
@@ -339,9 +340,9 @@ def test_take_harm_is_kept_only_when_confirmed(monkeypatch):
     assert isinstance(form, Form)
     shown = form.apply({"kind": harm.INJURY, "bonus": 6, "coverage": "1"})
     assert isinstance(shown, Confirm)
-    assert not recovery.states(patient.wounds)  # not yet
+    assert not body.states(patient.wounds)  # not yet
     shown.apply()
-    assert recovery.states(patient.wounds) or patient.wounds.dead
+    assert body.states(patient.wounds) or patient.wounds.dead
     assert patient.diary[-1].name.startswith("An injury")
 
 

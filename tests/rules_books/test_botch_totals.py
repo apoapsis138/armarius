@@ -18,6 +18,7 @@ from ars_magica_manager.models import (
     Wounds,
 )
 from ars_magica_manager.rules import (
+    body,
     disease,
     disputatio,
     fight,
@@ -48,7 +49,7 @@ def test_a_botched_roll_for_an_incapacitating_wound_kills() -> None:
     totals 0 at most (DE p. 7), whatever their Stamina."""
     patient = _sturdy()
     patient.wounds = Wounds(incapacitated=True)
-    state = recovery.states(patient.wounds)[0]
+    state = body.states(patient.wounds)[0]
     rolled = recovery.roll_incapacitated(None, patient, state, Dice(BOTCH))
     assert (rolled.after, patient.wounds.dead) == ("dead", True)
 
@@ -58,7 +59,7 @@ def test_a_botched_wound_recovery_roll_totals_zero() -> None:
     wound worsens."""
     patient = _sturdy()
     patient.wounds = Wounds(light=1)
-    state = recovery.states(patient.wounds)[0]
+    state = body.states(patient.wounds)[0]
     rolled = recovery.roll_wound(None, patient, state, Dice(BOTCH))
     assert (rolled.total, rolled.after) == (0, "medium")
 

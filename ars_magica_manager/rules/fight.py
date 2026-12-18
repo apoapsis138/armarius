@@ -73,6 +73,7 @@ from ..models import (
 )
 from . import (
     bjornaer,
+    body,
     casting,
     casting_virtues,
     combat,
@@ -90,7 +91,6 @@ from . import (
     options,
     penetration,
     realms,
-    recovery,
     roll_engine,
     spell_effects,
     virtue_states,
@@ -402,7 +402,7 @@ class Fighter:
         )
 
     def wound(self, severity: str) -> None:
-        recovery.add_wound(self.wounds, severity)
+        body.add_wound(self.wounds, severity)
 
     def bruise(self, severity: str) -> str:
         """A bruise of the Damage Table's `severity` ("dead": a Fatal

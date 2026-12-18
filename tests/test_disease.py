@@ -15,7 +15,7 @@ from ars_magica_manager.models import (
     Saga,
     Wounds,
 )
-from ars_magica_manager.rules import derived, disease, harm, recovery
+from ars_magica_manager.rules import body, derived, disease, harm, recovery
 from ars_magica_manager.rules.xp import ability_xp
 from ars_magica_manager.seasons.healing import season_healing
 
@@ -137,7 +137,7 @@ def test_edit_wounds_sets_conditions_and_cures_a_disease():
 def test_the_disease_penalty_slows_wound_healing():
     patient = _person()
     patient.wounds = Wounds(light=1, diseases=[Disease("Coryza")])
-    state = recovery.states(patient.wounds)[0]
+    state = body.states(patient.wounds)[0]
     labels = [
         line.label for line in recovery.total(_saga(patient), patient, state).lines
     ]

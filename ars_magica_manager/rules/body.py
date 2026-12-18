@@ -1,0 +1,150 @@
+"""The body's named changes: the only code that changes a character's
+wounds, the diseases among them, their bruises and the crisis of an
+Incapacitating wound (DE pp. 404-407). Rolls and seasons decide what
+happens; these functions record it.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Final
+
+from ..models import Disease, Wounds, WoundState, without_one
+from ..models.character import WOUND_SEVERITIES, BruiseSeverity
+from ..models.common import WOUND_SOURCES, is_one_of
+
+SOURCE = (
+    "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Wounds and "
+    "Recovering From Wounds, pp. 404-407; Art & Academe, surgical "
+    "intervention, p. 62; Lords of Men, Bruises, pp. 131-132"
+)
+
+INJURY: Final = "injury"
+
+
+def states(wounds: Wounds) -> list[WoundState]:
+    """Each wound's state, lined up with the counts: the kept states of
+    each severity first, then plain injuries for the rest."""
+    counts = {
+        "light": wounds.light,
+        "medium": wounds.medium,
+        "heavy": wounds.heavy,
+        "incapacitating": 1 if wounds.incapacitated else 0,
+    }
+    found: list[WoundState] = []
+    for severity in WOUND_SEVERITIES:
+        kept = [s for s in wounds.states if s.severity == severity]
+        for index in range(counts[severity]):
+            found.append(kept[index] if index < len(kept) else WoundState(severity))
+    return found
+
+
+def set_states(wounds: Wounds, found: Sequence[WoundState]) -> None:
+    """Make the counts what `found` says, and keep it as the states."""
+    wounds.light = sum(s.severity == "light" for s in found)
+    wounds.medium = sum(s.severity == "medium" for s in found)
+    wounds.heavy = sum(s.severity == "heavy" for s in found)
+    wounds.incapacitated = any(s.severity == "incapacitating" for s in found)
+    wounds.states = list(found)
+    if not wounds.incapacitated:
+        wounds.crisis = 0
+
+
+def add_wound(wounds: Wounds, severity: str, source: str = INJURY) -> None:
+    """One more wound of `severity` ("dead" marks the character dead)."""
+    if severity == "dead":
+        die(wounds)
+        return
+    if not is_one_of(severity, WOUND_SEVERITIES) or not is_one_of(
+        source, WOUND_SOURCES
+    ):
+        raise ValueError(f"There is no {severity!r} wound from {source!r}.")
+    found = states(wounds)
+    if severity == "incapacitating" and wounds.incapacitated:
+        return
+    found.append(WoundState(severity, source))
+    set_states(wounds, found)
+
+
+def add_wounds(wounds: Wounds, *, heavy: int, incapacitated: bool) -> None:
+    for _ in range(heavy):
+        add_wound(wounds, "heavy")
+    if incapacitated:
+        add_wound(wounds, "incapacitating")
+
+
+def heal_wound(wounds: Wounds, severity: str) -> None:
+    """One fewer wound of `severity`, its state gone with it: a plain wound
+    first, so those that matter for Recovery stay, else the most recent
+    ("dead" clears the mark, as add_wound sets it)."""
+    if severity == "dead":
+        wounds.dead = False
+        return
+    set_states(wounds, without_one(states(wounds), severity))
+
+
+def die(wounds: Wounds) -> None:
+    wounds.dead = True
+
+
+def revive(wounds: Wounds, *, crisis: int) -> None:
+    """Back from death to an Incapacitating wound at its crisis so far (a
+    successful surgical intervention, Art & Academe p. 62)."""
+    wounds.dead, wounds.crisis = False, crisis
+
+
+def worsen_crisis(wounds: Wounds) -> None:
+    """An Incapacitating wound's roll neither kills nor improves: a
+    cumulative -1 to its later rolls (DE p. 405)."""
+    wounds.crisis += 1
+
+
+def end_crisis(wounds: Wounds) -> None:
+    wounds.crisis = 0
+
+
+def set_crisis(wounds: Wounds, crisis: int) -> None:
+    wounds.crisis = crisis
+
+
+def set_aid(wounds: Wounds, aid: int) -> None:
+    """Magical aid to every Recovery roll (DE p. 405)."""
+    wounds.aid = aid
+
+
+def add_disease(wounds: Wounds, disease: Disease) -> None:
+    wounds.diseases.append(disease)
+
+
+def drop_cured(wounds: Wounds) -> None:
+    wounds.diseases = [d for d in wounds.diseases if d.level]
+
+
+def add_bruise(wounds: Wounds, bruise: BruiseSeverity, *, spent: bool = False) -> None:
+    """One more bruise of `bruise`; `spent` when its residual wound is
+    already left (Lords of Men pp. 131-132)."""
+    _count_on(wounds.bruises, bruise)
+    if spent:
+        _count_on(wounds.spent_bruises, bruise)
+
+
+def take_bruise(wounds: Wounds, bruise: BruiseSeverity, *, spent: bool = False) -> None:
+    _count_off(wounds.bruises, bruise)
+    if spent:
+        _count_off(wounds.spent_bruises, bruise)
+
+
+def _count_on(counts: dict[BruiseSeverity, int], key: BruiseSeverity) -> None:
+    counts[key] = counts.get(key, 0) + 1
+
+
+def _count_off(counts: dict[BruiseSeverity, int], key: BruiseSeverity) -> None:
+    counts[key] -= 1
+    if not counts[key]:
+        del counts[key]
+
+
+def clear_bruises(wounds: Wounds) -> None:
+    """Bruises heal within hours (Lords of Men pp. 131-132): gone, with the
+    count of those that have left their residual wound."""
+    wounds.bruises, wounds.spent_bruises = {}, {}

@@ -26,7 +26,7 @@ from ..models import (
     VirtueFlawDef,
     VirtueFlawInstance,
 )
-from ..rules import general_spells
+from ..rules import general_spells, xp
 from ..rules.rounding import round_up
 from . import spell as spell_forms
 
@@ -258,18 +258,14 @@ def _give_xp(character: Character, name: str, amount: int) -> int:
     """Add (or take, never below 0) `amount` xp; returns the change."""
     if name in ARTS:
         art = character.arts.setdefault(name.lower(), ArtScore())
-        change = max(-art.xp, amount)
-        art.xp += change
-        return change
+        return xp.add_xp(art, amount)
     ability = next((a for a in character.abilities if a.name == name), None)
     if ability is None:
         if amount <= 0:
             return 0
         ability = Ability(name)
         character.abilities.append(ability)
-    change = max(-ability.xp, amount)
-    ability.xp += change
-    return change
+    return xp.add_xp(ability, amount)
 
 
 def apply(saga: Saga, character: Character, values: dict[str, Any]) -> list[str]:

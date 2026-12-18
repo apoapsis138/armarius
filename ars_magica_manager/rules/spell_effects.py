@@ -45,7 +45,7 @@ from ..models.traits import (
     WOUND,
     new_instance_id,
 )
-from . import conditions, derived, fatigue, recovery
+from . import body, conditions, derived, fatigue
 from . import harm as harm_rules
 
 __all__ = ["CONDITION", "DAMAGE", "FATIGUE", "HEALING", "WOUND"]
@@ -355,7 +355,7 @@ def apply(harm: Harm, holder: Character | Combatant) -> Applied:
     wound = ""
     if harm.wound:
         before = _wound_state(holder)
-        recovery.add_wound(holder.wounds, harm.wound)
+        body.add_wound(holder.wounds, harm.wound)
         wound = harm.wound if _wound_state(holder) != before else ""
     lost = fatigue.tire(holder, harm.fatigue)
     applied: Applied = {"wound": wound, "fatigue": lost}
@@ -376,7 +376,8 @@ def apply(harm: Harm, holder: Character | Combatant) -> Applied:
         # An entry kept before aid became a Condition: the better magical
         # aid counts, not both (DE p. 406).
         applied["aid_before"] = holder.wounds.aid
-        applied["aid"] = holder.wounds.aid = harm.aid
+        applied["aid"] = harm.aid
+        body.set_aid(holder.wounds, harm.aid)
     if harm.condition is not None:
         held = replace(harm.condition, modifiers=list(harm.condition.modifiers))
         old = conditions.refresh(holder, held)
@@ -392,13 +393,13 @@ def _heal(wounds: Wounds, worst: str, sources: tuple[str, ...]) -> WoundState | 
     331), only from one of `sources` when it names any (a spell for
     injuries can't heal a disease, DE p. 332); the wound healed, None for
     none."""
-    found = recovery.states(wounds)
+    found = body.states(wounds)
     reached = [s for s in found if not sources or s.source in sources]
     for severity in reversed(HEALABLE[: HEALABLE.index(worst) + 1]):
         left = without_one(reached, severity)
         if len(left) < len(reached):
             healed = next(s for s in reached if not any(s is k for k in left))
-            recovery.set_states(wounds, [s for s in found if s is not healed])
+            body.set_states(wounds, [s for s in found if s is not healed])
             return healed
     return None
 
@@ -414,23 +415,23 @@ def undo(
     unless its own casting was struck too (`struck`: the ids of the
     Conditions struck castings left)."""
     if applied["wound"]:
-        recovery.heal_wound(holder.wounds, applied["wound"])
+        body.heal_wound(holder.wounds, applied["wound"])
     if applied["fatigue"]:
         fatigue.tire(holder, -applied["fatigue"])
     if bruise := applied.get("bruise"):
         harm_rules.remove_bruise(holder.wounds, bruise)
     healed = applied.get("healed_state")
     if healed is not None:
-        recovery.set_states(
+        body.set_states(
             holder.wounds,
             [
-                *recovery.states(holder.wounds),
+                *body.states(holder.wounds),
                 WoundState.from_dict(cast(dict[str, Any], healed)),
             ],
         )
-        holder.wounds.crisis = applied.get("crisis", 0)
+        body.set_crisis(holder.wounds, applied.get("crisis", 0))
     if "aid" in applied and holder.wounds.aid == applied["aid"]:
-        holder.wounds.aid = applied.get("aid_before", 0)
+        body.set_aid(holder.wounds, applied.get("aid_before", 0))
     left = applied.get("condition", "")
     replaced = applied.get("replaced")
     if replaced is not None and replaced["id"] not in struck:
