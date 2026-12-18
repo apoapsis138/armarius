@@ -1,13 +1,15 @@
 """Optional rules: the list of rules a troupe can switch, each settling one
 subject (SUBJECTS) instead of, or beside, the Definitive Edition's rule.
 
-Code asks the list which rule settles a subject in a saga (rule_for): the
-entry the troupe picked whose book is in play, or None for the Definitive
-Edition's own rule. A system is what the troupe switches: one switch, saved
-under the system's key in Saga.rule_options, turns every entry of the
-system on (Art & Academe's medicine settles both disease and wound
-recovery). Picking a replacement turns the others on its subject off; a
-saga saved with two on reads the first in list order.
+Code asks the list which replacement settles a subject in a saga
+(rule_for): the entry the troupe picked whose book is in play, or None for
+the Definitive Edition's own rule. A rule that adds to or extends a subject
+applies beside whatever settles it, so code asks is_on for it. A system is
+what the troupe switches: one switch, saved under the system's key in
+Saga.rule_options, turns every entry of the system on (Art & Academe's
+medicine settles both disease and wound recovery). Picking a replacement
+turns the others on its subject off; a saga saved with two on is a clash,
+and neither applies until the troupe turns one off.
 
 An entry from a supplement is offered, and applies, only while its book is
 in play (Saga.books_in_play, see sourcebooks), or for a character holding a
@@ -46,7 +48,8 @@ RESEARCH_AIDS_STACK = "research_aids_stack"
 STANDARD_APPRENTICESHIP = "standard_apprenticeship"
 
 #: Copying Lab Texts by magic (Transforming Mythic Europe pp. 103-104): an
-#: imperfect copy is hazardous rather than useless; or none may be copied.
+#: imperfect copy is hazardous rather than useless; or, alternatively, none
+#: may be copied. One or neither, so both sit on one subject.
 HAZARDOUS_LAB_TEXTS = "hazardous_lab_texts"
 NO_MAGICAL_LAB_TEXTS = "no_magical_lab_texts"
 
@@ -149,10 +152,7 @@ SUBJECTS: dict[str, Subject] = {
     ),
     "cantations": Subject("Learning a spontaneous spell as a formulaic one", ""),
     "magical_lab_text_copies": Subject(
-        "Whether Laboratory Texts can be copied by magic", ""
-    ),
-    "flawed_lab_text_copies": Subject(
-        "What a Laboratory Text copied by magic with errors is worth", ""
+        "Laboratory Texts copied by magic, and what a flawed copy is worth", ""
     ),
     "library_holdings": Subject(
         "Studying a library's books on one subject", _de("Summae, p. 379")
@@ -201,6 +201,12 @@ class RuleOption:
     def __post_init__(self) -> None:
         if not self.system:
             object.__setattr__(self, "system", self.key)
+
+    @property
+    def replaces(self) -> bool:
+        """Whether it settles its subject in place of the Definitive
+        Edition's rule, one per subject; the others apply beside it."""
+        return self.kind == "replaces"
 
 
 OPTIONS: tuple[RuleOption, ...] = (
@@ -568,7 +574,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         pages="103",
         family="Learning and books",
         kind="replaces",
-        subject="flawed_lab_text_copies",
+        subject="magical_lab_text_copies",
         label="Hazardous Laboratory Texts",
         brief="A Lab Text badly copied by magic is risky rather than useless.",
         group=LIBRARY,
@@ -678,38 +684,55 @@ def offered(saga: Saga | None) -> list[RuleOption]:
 def rule_for(
     saga: Saga | None, subject: str, character: Character | None = None
 ) -> RuleOption | None:
-    """The entry that settles `subject` in the saga, for `character` if
-    given: the first in list order the troupe picked whose book is in play
-    or whose rule a Virtue of the character's needs. None means the
-    Definitive Edition's own rule (always, for no saga); a subject the list
-    doesn't know is an error."""
+    """The replacement that settles `subject` in the saga, for `character`
+    if given: the one the troupe picked whose book is in play or whose rule
+    a Virtue of the character's needs. None means the Definitive Edition's
+    own rule: always for no saga, and while two replacements apply, a clash
+    that holds both until the troupe turns one off. A subject the list
+    doesn't know is an error. Rules that add to or extend a subject are
+    never the answer: ask is_on for those."""
     if subject not in SUBJECTS:
         raise KeyError(f"Unknown rule subject {subject!r}")
     if saga is None:
         return None
     books = sourcebooks.rule_books(saga)
-    held = {vf.vf_id for vf in character.virtues_flaws} if character else set()
-    return next(
-        (
-            rule
-            for rule in OPTIONS
-            if rule.subject == subject
-            and chosen(saga, rule.key)
-            and (books.apply_to(rule.book) or held & {*rule.needed_by})
-        ),
-        None,
-    )
+    applying = [
+        rule
+        for rule in OPTIONS
+        if rule.subject == subject
+        and rule.replaces
+        and _applies(saga, books, rule, character)
+    ]
+    return applying[0] if len(applying) == 1 else None
 
 
-def is_on(saga: Saga | None, key: str) -> bool:
-    """Whether optional rule `key` settles its subject in the saga (a key
-    the app doesn't know is an error). Taking the book out of play keeps
-    the choice for when it comes back."""
+def is_on(saga: Saga | None, key: str, character: Character | None = None) -> bool:
+    """Whether optional rule `key` applies in the saga, for `character` if
+    given (a key the app doesn't know is an error): a replacement while it
+    settles its subject, a rule that adds or extends while it is chosen and
+    applies, whatever else is on its subject. Taking the book out of play
+    keeps the choice for when it comes back."""
     option = OPTIONS_BY_KEY.get(key)
     if option is None:
         raise KeyError(f"Unknown rule option {key!r}")
-    rule = rule_for(saga, option.subject)
+    if saga is None:
+        return False
+    if not option.replaces:
+        return _applies(saga, sourcebooks.rule_books(saga), option, character)
+    rule = rule_for(saga, option.subject, character)
     return rule is not None and rule.key == key
+
+
+def _applies(
+    saga: Saga,
+    books: sourcebooks.RuleBooks,
+    rule: RuleOption,
+    character: Character | None,
+) -> bool:
+    if not chosen(saga, rule.key):
+        return False
+    held = {vf.vf_id for vf in character.virtues_flaws} if character else set()
+    return books.apply_to(rule.book) or bool(held & {*rule.needed_by})
 
 
 def chosen(saga: Saga, key: str) -> bool:
@@ -724,11 +747,11 @@ def picked(rule_options: dict[str, bool], key: str) -> dict[str, bool]:
     every other system replacing a subject of its own turned off."""
     system = OPTIONS_BY_KEY[key].system
     mine = [o for o in OPTIONS if o.system == system]
-    subjects = {o.subject for o in mine if o.kind == "replaces"}
+    subjects = {o.subject for o in mine if o.replaces}
     rivals = {
         o.system
         for o in OPTIONS
-        if o.system != system and o.kind == "replaces" and o.subject in subjects
+        if o.system != system and o.replaces and o.subject in subjects
     }
     return normalized({**rule_options, **dict.fromkeys(rivals, False), system: True})
 

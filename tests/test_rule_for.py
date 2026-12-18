@@ -115,37 +115,54 @@ def test_a_virtue_doesnt_pick_the_rule_for_the_troupe(monkeypatch: pytest.Monkey
 RIVAL = "rival_medicine"
 
 
-@pytest.fixture
-def rival(monkeypatch: pytest.MonkeyPatch) -> str:
-    """A second book's replacement for disease, listed after A&A's."""
-    entry = replace(
-        options.OPTIONS_BY_KEY[MEDICINE], key=RIVAL, system=RIVAL, label="Rival"
-    )
-    listed = (*options.OPTIONS, entry)
+def _listed(monkeypatch: pytest.MonkeyPatch, *entries: options.RuleOption) -> None:
+    listed = (*options.OPTIONS, *entries)
     monkeypatch.setattr(options, "OPTIONS", listed)
     monkeypatch.setattr(options, "OPTIONS_BY_KEY", {o.key: o for o in listed})
-    monkeypatch.setattr(options, "SWITCHES", (*options.SWITCHES, entry))
+    monkeypatch.setattr(options, "SWITCHES", (*options.SWITCHES, *entries))
+
+
+@pytest.fixture
+def rival(monkeypatch: pytest.MonkeyPatch) -> str:
+    """A second book's replacement for disease."""
+    _listed(
+        monkeypatch,
+        replace(
+            options.OPTIONS_BY_KEY[MEDICINE], key=RIVAL, system=RIVAL, label="Rival"
+        ),
+    )
     return RIVAL
 
 
-def test_two_replacements_on_one_subject_read_the_first_in_list_order(rival: str):
+def test_two_replacements_on_one_subject_are_a_clash_and_neither_applies(rival: str):
     saga = Saga(id="s", name="S", rule_options={rival: True, MEDICINE: True})
-    assert _key(options.rule_for(saga, "disease")) == MEDICINE
+    assert options.rule_for(saga, "disease") is None
+    assert not options.is_on(saga, MEDICINE)
     assert not options.is_on(saga, rival)
+    assert saga.rule_options == {rival: True, MEDICINE: True}
+    saga.rule_options[rival] = False
+    assert _key(options.rule_for(saga, "disease")) == MEDICINE
 
 
-def test_picking_a_replacement_turns_the_others_on_its_subject_off(rival: str):
-    picked = options.picked({MEDICINE: True, "simple_dice_only": True}, rival)
-    assert picked == {rival: True, "simple_dice_only": True}
+def test_a_replacement_whose_book_is_out_of_play_doesnt_clash(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    other = replace(
+        options.OPTIONS_BY_KEY[MEDICINE], key=RIVAL, system=RIVAL, book="TME"
+    )
+    _listed(monkeypatch, other)
+    saga = Saga(
+        id="s",
+        name="S",
+        books_in_play=["A&A"],
+        rule_options={RIVAL: True, MEDICINE: True},
+    )
+    assert _key(options.rule_for(saga, "disease")) == MEDICINE
+    saga.books_in_play = ["A&A", "TME"]
+    assert options.rule_for(saga, "disease") is None
 
 
-def test_a_subject_des_book_is_silent_on_is_unsettled_until_picked():
-    assert options.rule_for(Saga(id="s", name="S"), "charters") is None
-    picked = Saga(id="s", name="S", rule_options={options.CHARTER_STRENGTH: True})
-    assert _key(options.rule_for(picked, "charters")) == options.CHARTER_STRENGTH
-
-
-def test_the_lab_text_rules_of_transforming_mythic_europe_both_apply():
+def test_a_saga_saved_with_both_tme_lab_text_rules_on_enforces_neither():
     saga = Saga(
         id="s",
         name="S",
@@ -154,8 +171,81 @@ def test_the_lab_text_rules_of_transforming_mythic_europe_both_apply():
             options.HAZARDOUS_LAB_TEXTS: True,
         },
     )
-    assert options.is_on(saga, options.NO_MAGICAL_LAB_TEXTS)
+    assert not options.is_on(saga, options.NO_MAGICAL_LAB_TEXTS)
+    assert not options.is_on(saga, options.HAZARDOUS_LAB_TEXTS)
+
+
+def test_picking_a_replacement_turns_the_others_on_its_subject_off(rival: str):
+    picked = options.picked({MEDICINE: True, "simple_dice_only": True}, rival)
+    assert picked == {rival: True, "simple_dice_only": True}
+
+
+def test_a_rule_adding_to_a_subject_des_book_is_silent_on_is_off_until_picked():
+    assert not options.is_on(Saga(id="s", name="S"), options.CHARTER_STRENGTH)
+    picked = Saga(id="s", name="S", rule_options={options.CHARTER_STRENGTH: True})
+    assert options.is_on(picked, options.CHARTER_STRENGTH)
+    assert options.rule_for(picked, "charters") is None
+
+
+def test_the_lab_text_rules_of_transforming_mythic_europe_are_one_or_neither():
+    # TME p. 104 offers No Magical Copying "Alternatively" to p. 103's rule.
+    hazardous = options.OPTIONS_BY_KEY[options.HAZARDOUS_LAB_TEXTS]
+    by_hand = options.OPTIONS_BY_KEY[options.NO_MAGICAL_LAB_TEXTS]
+    assert hazardous.subject == by_hand.subject == "magical_lab_text_copies"
+    ticked = options.picked({options.NO_MAGICAL_LAB_TEXTS: True}, hazardous.key)
+    assert ticked == {options.HAZARDOUS_LAB_TEXTS: True}
+    saga = Saga(id="s", name="S", rule_options=ticked)
     assert options.is_on(saga, options.HAZARDOUS_LAB_TEXTS)
+    assert not options.is_on(saga, options.NO_MAGICAL_LAB_TEXTS)
+
+
+def _core_rule_on_disease(kind: options.Kind, key: str) -> options.RuleOption:
+    return replace(
+        options.OPTIONS_BY_KEY[MEDICINE], key=key, system=key, kind=kind, book=""
+    )
+
+
+@pytest.mark.parametrize("kind", ["extends", "adds"])
+def test_rule_for_answers_only_a_replacement(
+    monkeypatch: pytest.MonkeyPatch, kind: options.Kind
+):
+    _listed(monkeypatch, _core_rule_on_disease(kind, "beside"))
+    alone = Saga(id="s", name="S", rule_options={"beside": True})
+    assert options.rule_for(alone, "disease") is None
+    both = Saga(id="s", name="S", rule_options={"beside": True, MEDICINE: True})
+    assert _key(options.rule_for(both, "disease")) == MEDICINE
+
+
+@pytest.mark.parametrize("kind", ["extends", "adds"])
+def test_an_extension_is_on_beside_a_replacement_and_another_extension(
+    monkeypatch: pytest.MonkeyPatch, kind: options.Kind
+):
+    _listed(
+        monkeypatch,
+        _core_rule_on_disease(kind, "first"),
+        _core_rule_on_disease(kind, "second"),
+    )
+    saga = Saga(
+        id="s", name="S", rule_options={"first": True, "second": True, MEDICINE: True}
+    )
+    assert options.is_on(saga, "first")
+    assert options.is_on(saga, "second")
+    assert options.is_on(saga, MEDICINE)
+
+
+def test_an_extension_from_a_book_out_of_play_is_off_unless_a_virtue_needs_it(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    entry = replace(
+        _core_rule_on_disease("extends", "beside"), book="A&A", needed_by=("needs",)
+    )
+    _listed(monkeypatch, entry)
+    saga = Saga(id="s", name="S", books_in_play=[], rule_options={"beside": True})
+    assert not options.is_on(saga, "beside")
+    assert options.is_on(saga, "beside", _holding("needs"))
+    assert not options.is_on(saga, "beside", _holding("other"))
+    saga.books_in_play = ["A&A"]
+    assert options.is_on(saga, "beside")
 
 
 def test_turning_a_system_on_saves_it_under_the_system():
