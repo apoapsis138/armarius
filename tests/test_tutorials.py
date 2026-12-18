@@ -130,6 +130,12 @@ def test_starting_a_tutorial_twice_gives_two_fresh_sagas():
     assert all(c.saga_id == second.id for c in again.covenants)
 
 
+def test_a_started_tutorial_keeps_the_books_its_guide_saved():
+    tutorial = tutorials.listed()[0]
+    saved = json.loads(tutorial.path.read_text(encoding="utf-8")).get("books_in_play")
+    assert tutorials.start(tutorial).books_in_play == saved
+
+
 def test_the_form_lists_every_tutorial_and_opens_the_new_saga():
     form = saga_forms.tutorial_form()
     (field,) = form.fields()

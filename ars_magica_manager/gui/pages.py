@@ -114,6 +114,7 @@ SectionHook = Callable[[Callable[[str, str, str], None]], QWidget]
 SAGA_SETTINGS = "saga-settings"
 #: The saga page's chapter of battles, fights and sieges.
 CONFLICTS_CHAPTER = "Conflicts"
+SETTINGS_CHAPTER = "Saga Settings"
 
 
 def _ignore(_id: str) -> None:
@@ -1586,10 +1587,10 @@ class SagaPage(QWidget):
             p,
             self.codex,
             run,
-            self._buttons("Saga Settings"),
+            self._buttons(SETTINGS_CHAPTER),
             lambda: self._content_card(open_content),
         )
-        self.codex.add("Saga Settings", "edit", self.settings.page, SAGA_SETTINGS)
+        self.codex.add(SETTINGS_CHAPTER, "edit", self.settings.page, SAGA_SETTINGS)
         sessions_hook, players_hook = hooks.get("sessions"), hooks.get("players")
         #: Whether the Chronicle chapter holds what prepares and runs play
         #: (the Virtual Tabletop preview); else Saga Management does.

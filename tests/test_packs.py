@@ -14,6 +14,7 @@ from ars_magica_manager import (
     catalog,
     character_templates,
     packs,
+    sourcebooks,
     storage,
     stories,
     tied_lines,
@@ -182,6 +183,17 @@ def test_a_new_saga_starts_from_a_pack(tmp_path):
     )
     assert {c.name for c in made.covenants} == {"Keep", "Fengheld"}
     assert [t.name for t in made.tribunals] == ["Rhine"]
+
+
+def test_a_new_saga_from_a_pack_has_the_packs_book_in_play_too():
+    data = {**_rhine_pack(everything_saga()), "book": "GotF"}
+    packs.write(storage.exports_dir() / "rhine.amm.json", data)
+    (found,) = packs.available(storage.exports_dir())
+    form = saga_forms.new_saga_form()
+    values = {f.key: f.value for f in form.fields() if f.kind != "info"}
+    values.update(name="Rhine Saga", pack=found[1])
+    made = storage.load_saga(form.apply(values).value.saga_id)
+    assert made.books_in_play == ["GotF"]
 
 
 def test_a_bad_pack_is_refused_on_import(tmp_path):
@@ -622,6 +634,21 @@ def test_the_dammerstein_starter_starts_from_the_rhine_pack():
     assert len(saga.covenants) > 1
     assert sum(1 for n in saga.neighbours if n.name == "The Black Forest") == 1
     assert saga.books_in_play is None or "GotF" in saga.books_in_play
+
+
+def test_a_core_book_saga_started_from_a_starter_keeps_what_it_cites_elsewhere():
+    """Its creatures and invented spells cite books left out of play, and
+    come in all the same: the saga's own records aren't offered by book."""
+    path = packs.STARTERS_DIR / "dammerstein.amm.json"
+    saga = Saga(id="s", name="S", books_in_play=[])
+    packs.start_from(saga, path)
+    held = transfer.read(path)["saga"]
+    assert saga.books_in_play == ["GotF"]
+    own = {c["name"]: c["source"] for c in held["creatures"]}
+    assert own.items() <= {c.name: c.source for c in saga.creatures}.items()
+    assert not all(sourcebooks.content_offered(saga, s) for s in own.values())
+    invented = [s for c in saga.characters for s in c.invented_spells]
+    assert any(s.source.startswith("Dammërstein") for s in invented)
 
 
 def _dammerstein_stories() -> tuple[Saga, list[Neighbour]]:

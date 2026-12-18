@@ -42,7 +42,8 @@ from .seasons import chance
 def new_saga(
     name: str, storyguide: str, description: str, year: int, season: Season
 ) -> Saga:
-    """A new, empty saga, with an id no saved saga uses."""
+    """A new, empty saga, with an id no saved saga uses and only the
+    Definitive Edition in play."""
     return Saga(
         id=storage.generate_saga_id(name),
         name=name,
@@ -50,6 +51,7 @@ def new_saga(
         description=description,
         current_year=year,
         current_season=season,
+        books_in_play=[],
     )
 
 

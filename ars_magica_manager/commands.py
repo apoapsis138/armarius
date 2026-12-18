@@ -66,6 +66,10 @@ class FormCard:
     fixed: str = ""
 
 
+#: The values key saying a Form was saved by its `alternative` button.
+ALTERNATIVE = "_alternative"
+
+
 @dataclass(frozen=True)
 class Form:
     """A form of `fields`; `apply` gets its values when it is saved.
@@ -82,6 +86,10 @@ class Form:
     #: as they change; it opens on `title`, which should agree with it.
     live_title: Callable[[dict[str, Any]], str] | None = None
     save_label: str = "Save"
+    #: When set, a second saving button so labelled, beside the form's own:
+    #: the desktop's values carry ALTERNATIVE, True when it was pressed, so
+    #: `apply` reads it with `.get` (absent when nothing pressed it).
+    alternative: str = ""
     #: The button that leaves without saving (Close for a calculator).
     cancel_label: str = "Cancel"
     #: Whether Enter leaves without saving, as a question's No does, for
@@ -117,6 +125,12 @@ class Form:
     #: question whose silence has a meaning, such as Wizard's Twilight's,
     #: where closing resists). The desktop's Cancel and close do it.
     closed: Callable[[], Any] | None = None
+
+    def __post_init__(self) -> None:
+        if self.alternative and self.cards is not None:
+            raise ValueError(
+                f"{self.title!r}: a form drawn as cards can't offer an alternative"
+            )
 
     def dialog_fields(self) -> list[DialogField]:
         """Fields to draw, with long selects exposed as record pickers."""

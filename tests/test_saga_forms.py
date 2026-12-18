@@ -15,6 +15,34 @@ from ars_magica_manager import commands, crash_log, hosting, paths, storage
 from ars_magica_manager.forms import saga as saga_forms
 
 
+def _new_saga_values(**changes: object) -> dict[str, object]:
+    form = saga_forms.new_saga_form()
+    values = {f.key: f.value for f in form.fields() if f.kind != "info"}
+    return {**values, "name": "Fengheld", **changes}
+
+
+def test_a_new_saga_offers_start_and_set_up() -> None:
+    form = saga_forms.new_saga_form()
+    assert (form.save_label, form.alternative) == ("Start", "Set up")
+
+
+def test_start_makes_the_saga_and_opens_it() -> None:
+    end = saga_forms.new_saga_form().apply(_new_saga_values())
+    assert isinstance(end, commands.Picked)
+    assert end.value.set_up is False
+    assert storage.load_saga(end.value.saga_id).name == "Fengheld"
+
+
+def test_set_up_makes_the_same_saga_and_opens_its_books() -> None:
+    end = saga_forms.new_saga_form().apply(
+        _new_saga_values(**{commands.ALTERNATIVE: True})
+    )
+    assert isinstance(end, commands.Picked)
+    assert end.value.set_up is True
+    made = storage.load_saga(end.value.saga_id)
+    assert (made.name, made.books_in_play) == ("Fengheld", [])
+
+
 def test_deleting_a_saga_asks_first_and_says_it_is_for_good() -> None:
     saga = _sample_saga_with_covenant()
     storage.save_saga(saga)
