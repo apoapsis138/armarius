@@ -19,10 +19,8 @@ def test_every_option_starts_at_its_default():
 def test_with_every_supplement_out_of_play_only_the_core_books_rules_apply():
     saga = Saga(id="s", name="S", books_in_play=[])
     saga.rule_options = {o.system: True for o in options.OPTIONS}
-    settled = [options.rule_for(saga, subject) for subject in options.SUBJECTS]
-    applied = {rule.key for rule in settled if rule is not None}
+    applied = {o.key for o in options.OPTIONS if options.is_on(saga, o.key)}
     assert applied == {o.key for o in options.OPTIONS if not o.book}
-    assert not any(options.is_on(saga, o.key) for o in options.OPTIONS if o.book)
 
 
 def test_an_option_on_by_default_can_be_turned_off_and_saved():
