@@ -3,9 +3,12 @@ front-end."""
 
 from __future__ import annotations
 
+import json
+from dataclasses import asdict
+
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import book_overviews, catalog, sourcebooks
+from ars_magica_manager import book_overviews, catalog, packs, sourcebooks
 from ars_magica_manager import house_rules as hr
 from ars_magica_manager import players as pl
 from ars_magica_manager import saga_content as sc
@@ -14,7 +17,7 @@ from ars_magica_manager import spells as spl
 from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.forms import goods as goods_forms
 from ars_magica_manager.forms import saga_content as scf
-from ars_magica_manager.models import GoodDef, MysteryCult, Session, Spell
+from ars_magica_manager.models import GoodDef, MysteryCult, Saga, Session, Spell
 from ars_magica_manager.sheets import saga_content as scs
 
 
@@ -187,15 +190,73 @@ def test_a_card_switch_sets_one_book_and_leaves_the_others():
     assert (saga.books_in_play, saga.content_only) == (["HP", "RoP:F"], [])
 
 
-def test_a_content_only_source_renamed_or_removed_carries_its_state():
+def test_a_group_switch_sets_every_book_in_it_and_clears_mixed():
     saga = _saga()
-    source = sc.add_source(saga, {"abbreviation": "RhT", "title": "Rhine"})
-    sc.set_books_in_play(saga, ["RhT"])
+    sc.set_books_in_play(saga, ["RoP:F"])
+    realms = next(
+        g
+        for g in scs.book_groups(saga, scs.book_cards(saga))
+        if "RoP:F" in [c.book for c in g.cards]
+    )
+    assert scs.group_state(realms.cards) == scs.MIXED
+    books = [c.book for c in realms.cards]
+    scf.set_books_state(saga, books, scs.CONTENT_ONLY).apply()
+    regrouped = {
+        (g.heading, g.subheading): g
+        for g in scs.book_groups(saga, scs.book_cards(saga))
+    }
+    assert (
+        scs.group_state(regrouped[realms.heading, realms.subheading].cards)
+        == scs.CONTENT_ONLY
+    )
+    scf.set_books_state(saga, books, scs.OUT_OF_PLAY).apply()
+    assert (saga.books_in_play, saga.content_only) == ([], [])
+
+
+def test_all_books_skips_the_core_book_and_a_packs_book():
+    saga = _saga()
+    sc.set_books_in_play(saga, [])
+    packs.after_import(saga, {"book": "GotF", "name": "The Rhine Tribunal"})
+    every = sc.every_book(saga)
+    # The pack's book and the core book don't make the switch Mixed.
+    assert scs.group_state(scs.book_cards(saga)) == scs.OUT_OF_PLAY
+    scf.set_books_state(saga, every, scs.CONTENT_ONLY).apply()
+    states = {c.book: c.state for c in scs.book_cards(saga)}
+    assert (states["DE"], states["GotF"], states["HP"]) == (
+        scs.ALWAYS,
+        scs.IN_PLAY,
+        scs.CONTENT_ONLY,
+    )
+    assert scs.group_state(scs.book_cards(saga)) == scs.CONTENT_ONLY
+
+
+def test_a_books_details_name_its_state():
+    saga = _saga()
+    sc.set_books_in_play(saga, ["HP"])
+    sc.set_book_states(saga, {"HP": sc.CONTENT_ONLY})
+    assert "Content only." in scs.book_text(saga, "HP")
+    assert "Out of play." in scs.book_text(saga, "GotF")
+
+
+def test_a_saga_source_set_content_only_goes_in_play():
+    saga = _saga()
+    sc.add_source(saga, {"abbreviation": "RhT", "title": "Rhine"})
+    sc.set_books_in_play(saga, [])
     scf.set_book_state(saga, "RhT", scs.CONTENT_ONLY).apply()
-    sc.update_source(saga, source, {"abbreviation": "RhX", "title": "Rhine"})
-    assert saga.content_only == ["RhX"]
-    sc.remove_source(saga, source)
-    assert saga.content_only == []
+    assert (sc.book_state(saga, "RhT"), saga.content_only) == (scs.IN_PLAY, [])
+
+
+def test_a_packs_book_stays_in_play_while_its_pack_is_in_the_saga():
+    saga = _saga()
+    sc.set_books_in_play(saga, ["HP"])
+    packs.after_import(saga, {"book": "GotF", "name": "The Rhine Tribunal"})
+    card = {c.book: c for c in scs.book_cards(saga)}["GotF"]
+    assert (card.state, card.pack) == (scs.IN_PLAY, "The Rhine Tribunal")
+    scf.set_book_state(saga, "GotF", scs.OUT_OF_PLAY).apply()
+    scf.set_book_state(saga, "GotF", scs.CONTENT_ONLY).apply()
+    assert sc.book_state(saga, "GotF") == scs.IN_PLAY
+    loaded = Saga.from_dict(json.loads(json.dumps(asdict(saga))))
+    assert loaded.pack_books == {"GotF": "The Rhine Tribunal"}
 
 
 def test_a_content_only_book_taken_out_of_play_leaves_content_only():

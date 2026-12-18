@@ -522,6 +522,10 @@ class Saga:
     #: offered, their rules don't apply. Empty, the default and what older
     #: saves load as, is none. See sourcebooks.
     content_only: list[str] = field(default_factory=list)
+    #: The books a book pack or supplement brought into the saga, each to
+    #: the pack's name: they stay In play while it is here. Empty, the
+    #: default and what older saves load as, is none.
+    pack_books: dict[str, str] = field(default_factory=dict)
     #: The supplements turned on, by book: each overwrites the Tribunal
     #: packs it touches, now and when they are imported later.
     overlays: list[str] = field(default_factory=list)

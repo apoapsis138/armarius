@@ -873,7 +873,15 @@ A book line's books that the app doesn't have yet are left out until it does.
 
 Each card says what its book brings. That's how many Virtues & Flaws, Laboratory Virtues & Flaws, Boons & Hooks, Abilities, spells, Shapes & Materials and Goods it adds to the catalogs, and how many optional rules, season activities, kinds of book and traditions. A saga source counts the saga's own entries that cite it. A book the app has nothing from yet says so. A book out of play is drawn faded.
 
-Click a supplement's **In play** or **Not in play** chip to put it in play or take it out; the chip is filled while the book is in play. The chapter's count changes with it and the saga is saved. The core book's **Always** is a label, not a chip, since it's always in play. A player, who can't change the saga, sees every book's state as a label. **Edit** opens the picker of books, to tick many at once. Click a card itself to see the book in the Inspector.
+Each supplement's card has a switch with three stops, its state written beside it: **Out of play** on the left, **Content only** in the middle and **In play** on the right. Click a stop to set it, or press the arrow keys with the switch chosen. The chapter's count changes with it and the saga is saved. A book that is Content only counts as in play.
+
+- **In play:** the book's content is offered and its rules apply.
+- **Content only:** the pickers offer its Virtues, Flaws, Boons, Hooks, Abilities, spells, Shapes & Materials, Goods and beasts, and nothing else of it applies. Its optional rules, season activities, kinds of book, character templates, childhoods, saints and Covenant Situations are left out, as they are for a book out of play.
+- **Out of play:** nothing of it is offered or applies.
+
+A saga source's switch has two stops, Out of play and In play, since its entries are the saga's own. The core book's **Always** is a label, since it's always in play. So is the **In play** of a book a pack brought into the saga, such as The Rhine Tribunal's: it stays in play while the pack is in the saga, and its tooltip names the pack. A player, who can't change the saga, sees each switch as it stands but can't move it.
+
+Each book line, and each part of The Order, has its own switch beside its heading, which sets every book under it at once. **All books**, at the section's top, sets every book. Neither moves the core book or a pack's book. Where the books under one are in different states, it's an outline with a dot at each stop, until you click a stop. Click a card itself to see the book in the Inspector, with its state.
 
 A book's details give a short overview of it, how much it holds, and its special rules. Those are its optional rules by name, and for a supplement its season activities, kinds of book and traditions. A saga source's details give what it holds and what cites it.
 
@@ -891,7 +899,7 @@ A covenant Library's research bonuses need Covenants.
 
 Sources of the saga's own, such as a house-rules list or a fan supplement, that its House Rules, spells, goods and Mystery Cults can cite. A whole set of homebrew then goes in or out of play at once (see [How to keep homebrew in a source](help:guide-homebrew-source)).
 **Add** adds one, with an Abbreviation and a Title. The Abbreviation is short, like a book's, and not one a sourcebook already uses.
-A new source starts in play, and goes in or out of play with the books above.
+A new source starts in play, and goes in or out of play with the books above. Set to Content only by a group's switch or All books, it goes in play.
 
 **Edit** edits the source last clicked, and a new abbreviation is carried to everything that cites it. **Delete** won't delete a source anything still cites (a House Rule, a spell, a good or a cult), and the message names them.
 Its Entries column counts them all, and its card under Books in Play says what it brings.

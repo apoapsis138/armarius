@@ -9,18 +9,20 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering, section_buttons
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import house_rules as hr
 from ars_magica_manager import saga_content as sc
-from ars_magica_manager import storage, traditions
+from ars_magica_manager import seat, storage, traditions
 from ars_magica_manager.forms import saga_content as scf
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.markup_html import plain
 from ars_magica_manager.gui.saga_content import SagaContentPage
 from ars_magica_manager.gui.themes import SCRIPTORUM
-from ars_magica_manager.gui.widgets import ClickableCard, ToggleSwitch
+from ars_magica_manager.gui.widgets import ClickableCard, StateSwitch, ToggleSwitch
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.sheets import saga_content as scs
 
@@ -145,16 +147,36 @@ def test_a_cult_its_degree_and_its_script_are_added(app):
     ]
 
 
-def _chip(page: SagaContentPage, book: str) -> QWidget:
-    """The in-play chip on `book`'s card (a button for a supplement, a
-    label for the core book)."""
+def _card_of(page: SagaContentPage, book: str) -> QWidget:
     badge = next(label for label in page.findChildren(QLabel) if label.text() == book)
     card = badge.parentWidget()
     assert card is not None
-    return next(
-        w
-        for w in card.findChildren(QWidget)
-        if w.objectName() == "chip" or (isinstance(w, QLabel) and w.text() == "Always")
+    return card
+
+
+def _switch(holder: QWidget) -> StateSwitch:
+    return holder.findChildren(StateSwitch)[0]
+
+
+def _group_switch(page: SagaContentPage, subheading: str) -> StateSwitch:
+    """The switch on a group's heading row, by its subheading (or "All
+    books" for the section's own)."""
+    label = next(
+        label for label in page.findChildren(QLabel) if label.text() == subheading
+    )
+    row = label.parentWidget()
+    assert row is not None
+    return _switch(row)
+
+
+def _pick(switch: StateSwitch, state: str) -> None:
+    """Click the stop of `switch` that stands for `state`."""
+    stop = switch.stops.index(state)
+    width = switch.width() / len(switch.stops)
+    QTest.mouseClick(
+        switch,
+        Qt.MouseButton.LeftButton,
+        pos=QPoint(int(width * stop + width / 2), switch.height() // 2),
     )
 
 
@@ -166,7 +188,7 @@ def _books_title(page: SagaContentPage) -> str:
     )
 
 
-def test_a_books_chip_puts_it_in_or_out_of_play(app):
+def test_a_books_switch_sets_it_out_of_play_content_only_or_in_play(app):
     window, saga_id = _content("Books")
     saga = window.saga
     assert saga is not None
@@ -176,26 +198,72 @@ def test_a_books_chip_puts_it_in_or_out_of_play(app):
     page = _page(window)
     every = len(sc.every_book(saga))
     assert _books_title(page) == f"Books in Play (2 of {every})"
-    core = _chip(page, "DE")
-    assert not isinstance(core, QPushButton)
-    assert "always in play" in core.toolTip()
-    chip = _chip(page, "RoP:F")
-    assert isinstance(chip, QPushButton) and chip.text() == "Not in play"
-    chip.click()
-    assert storage.load_saga(saga_id).books_in_play == ["Covenants", "RoP:F"]
+    core = _card_of(page, "DE")
+    assert not core.findChildren(StateSwitch)
+    assert any("always in play" in w.toolTip() for w in core.findChildren(QLabel))
+    switch = _switch(_card_of(page, "RoP:F"))
+    assert switch.state == scs.OUT_OF_PLAY
+    _pick(switch, scs.CONTENT_ONLY)
+    saved = storage.load_saga(saga_id)
+    assert (saved.books_in_play, saved.content_only) == (
+        ["Covenants", "RoP:F"],
+        ["RoP:F"],
+    )
     page = _page(window)
     assert page.codex.rail.currentItem().text() == "Books"
     assert _books_title(page) == f"Books in Play (3 of {every})"
-    chip = _chip(page, "RoP:F")
-    assert chip.text() == "In play"
-    chip.click()
+    switch = _switch(_card_of(page, "RoP:F"))
+    assert switch.state == scs.CONTENT_ONLY
+    _pick(switch, scs.IN_PLAY)
+    assert storage.load_saga(saga_id).content_only == []
+    _pick(_switch(_card_of(_page(window), "RoP:F")), scs.OUT_OF_PLAY)
     assert storage.load_saga(saga_id).books_in_play == ["Covenants"]
+
+
+def test_a_group_switch_and_all_books_set_every_book_under_them(app):
+    window, saga_id = _content("Books")
+    saga = window.saga
+    assert saga is not None
+    sc.set_books_in_play(saga, ["Covenants"])
+    storage.save_saga(saga)
+    window.redraw()
+    houses = _group_switch(_page(window), "Houses of Hermes")
+    assert houses.state == scs.OUT_OF_PLAY
+    _pick(houses, scs.IN_PLAY)
+    assert set(storage.load_saga(saga_id).books_in_play or []) == {
+        "Covenants",
+        "HoH:TL",
+        "HoH:MC",
+        "HoH:S",
+    }
+    every = _group_switch(_page(window), "All books")
+    assert every.state == scs.MIXED
+    _pick(every, scs.CONTENT_ONLY)
+    saved = storage.load_saga(saga_id)
+    assert (
+        sc.book_state(saved, "HP") == sc.book_state(saved, "HoH:S") == sc.CONTENT_ONLY
+    )
+    assert _group_switch(_page(window), "All books").state == scs.CONTENT_ONLY
+    # No Edit beside the section: the switches are its controls.
+    with pytest.raises(AssertionError, match="with buttons"):
+        section_buttons(_page(window), "Books in Play")
+
+
+def test_a_seat_sees_each_books_state_but_cannot_switch_it(app, monkeypatch):
+    monkeypatch.setattr(seat, "read_only", lambda *_part: True)
+    window, saga_id = _content("Books")
+    switch = _switch(_card_of(_page(window), "RoP:F"))
+    assert switch.read_only
+    before = storage.load_saga(saga_id).books_in_play
+    _pick(switch, scs.IN_PLAY)
+    assert storage.load_saga(saga_id).books_in_play == before
 
 
 #: Widgets the Books chapter builds for the sample saga (47 book cards
 #: and their group headings, and the sources); the traditions are
-#: drawn on their own chapter. Raise a budget only deliberately.
-BOOKS_WIDGET_BUDGET = 310
+#: drawn on their own chapter. Raise a budget only deliberately: each
+#: card's and group's switch has its state written beside it (365).
+BOOKS_WIDGET_BUDGET = 370
 
 
 def test_the_books_chapter_stays_within_its_widget_budget(app):

@@ -48,13 +48,15 @@ def header_facts(saga: Saga) -> list[Fact]:
 class BookCard:
     """A book the saga can have in play: its abbreviation, title, whether
     it is in play, whether it is one of the saga's own sources, and what
-    it brings (brought), "" for nothing the app counts."""
+    it brings (brought), "" for nothing the app counts; `pack` names the
+    pack that keeps it In play ("" for none)."""
 
     book: str
     title: str
     state: str
     own: bool
     brings: str = ""
+    pack: str = ""
 
 
 #: A card's line for a book that brings nothing the app counts.
@@ -245,9 +247,32 @@ def book_cards(saga: Saga) -> list[BookCard]:
             ALWAYS if book == sourcebooks.CORE else sc.book_state(saga, book),
             book in own,
             brings.get(book, ""),
+            saga.pack_books.get(book, ""),
         )
         for book in sc.every_book(saga)
     ]
+
+
+#: A group switch whose books are in different states.
+MIXED = "Mixed"
+
+
+def switched(cards: Sequence[BookCard]) -> list[BookCard]:
+    """The cards a group or All books switch sets: not the core book or a
+    pack's book, which stay In play."""
+    return [c for c in cards if c.state != ALWAYS and not c.pack]
+
+
+def group_state(cards: Sequence[BookCard]) -> str:
+    """The state a group or All books switch shows: its books' one state,
+    else MIXED; "" when it sets none. A saga source has no Content only, so
+    it counts only in a group of sources alone."""
+    shown = switched(cards)
+    books = [c for c in shown if not c.own] or shown
+    states = {c.state for c in books}
+    if not states:
+        return ""
+    return states.pop() if len(states) == 1 else MIXED
 
 
 @dataclass(frozen=True)
