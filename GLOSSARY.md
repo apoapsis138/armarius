@@ -257,9 +257,29 @@ beside the catalog's own.
 _Avoid_: Homebrew entry, custom entry
 
 **Optional rule**:
-A rule a sourcebook offers, or a supplement's different version of a core
-rule, that a saga turns on; every optional rule starts off.
+A rule a supplement offers on one subject, beside or instead of the
+Definitive Edition's, that a troupe switches on while its book is in play.
+Each is listed once, with its book, pages, family and kind (adds, extends or
+replaces).
 _Avoid_: Variant, setting
+
+**Replacement rule**:
+An optional rule that settles a subject instead of the Definitive Edition's
+rule. It waits until the troupe picks it, and picking it turns off any other
+replacement on that subject.
+_Avoid_: Override
+
+**Rule system**:
+The optional rules one book switches as a whole, such as Art & Academe's
+medicine covering both injuries and disease: one switch, saved under the
+system's key.
+_Avoid_: Rule group, module
+
+**Rule clash**:
+Two supplements in play offering different rules on one subject. The
+Definitive Edition's rule stands where it settles the subject; where it is
+silent, the newer book's rule applies until the troupe picks one.
+_Avoid_: Conflict, override
 
 **Ruling template**:
 A saga's own wording for a Tribunal ruling, with blanks to fill in when a

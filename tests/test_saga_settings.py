@@ -16,14 +16,13 @@ def _saga(**fields: object) -> Saga:
 
 
 def test_every_optional_rule_has_a_card_under_a_heading():
-    """Every optional rule, and who rolls the dice first under Dice."""
     groups = sss.rule_groups(_saga())
     assert [g.heading for g in groups] == list(rule_options.GROUPS)
     keys = [card.key for group in groups for card in group.cards]
     every = [
         sss.WHO_ROLLS,
         sss.PUISSANT_LIMITS,
-        *(o.key for o in rule_options.OPTIONS),
+        *(o.key for o in rule_options.SWITCHES),
     ]
     assert sorted(keys) == sorted(every)
     dice = next(g for g in groups if g.heading == rule_options.DICE)
@@ -95,7 +94,7 @@ def test_the_details_and_the_rules_lead_say_what_is_set():
         ("Storyguide", "Ana"),
         ("Description", "None set"),
     ]
-    on = sum(1 for o in rule_options.OPTIONS if rule_options.is_on(saga, o.key))
+    on = sum(1 for o in rule_options.SWITCHES if rule_options.is_on(saga, o.key))
     assert sss.rules_lead(saga).startswith(f"{on} on. A rule from a book out of play")
     ssf.toggle_setting(saga, "simple_dice_only").apply()
     assert sss.rules_lead(saga).startswith(f"{on + 1} on.")

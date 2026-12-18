@@ -37,7 +37,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from ..models import Character, Disease, Saga, WoundState
-from . import conditions, dice, disease
+from . import conditions, dice, disease, options
 from .breakdown import Breakdown, Line
 from .scores import effective_ability
 
@@ -48,7 +48,6 @@ SURGERY_SOURCE = disease.SURGERY_SOURCE
 INTERVENTION_SOURCE = "Art & Academe, Surgical Intervention, p. 62"
 #: How an Aging Point due from a surgical intervention begins.
 INTERVENTION_POINT = "Surgical intervention"
-OPTION = disease.OPTION
 
 ABILITY = "Chirurgy"
 #: The specialties that apply to each use of the Ability (p. 59).
@@ -103,7 +102,7 @@ INTERVENTION_AGING_POINTS = 2
 
 
 def on(saga: Saga | None) -> bool:
-    return disease.on(saga)
+    return options.rule_for(saga, "wound_recovery") is not None
 
 
 def half(score: int) -> int:

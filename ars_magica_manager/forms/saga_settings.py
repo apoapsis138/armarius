@@ -24,10 +24,12 @@ def toggle_setting(saga: Saga, key: str) -> Act:
     def apply() -> None:
         if key in sss.SAGA_FLAGS:
             setattr(saga, key, not getattr(saga, key))
-        else:
+        elif rule_options.is_on(saga, key):
             saga.rule_options = rule_options.normalized(
-                {**saga.rule_options, key: not rule_options.chosen(saga, key)}
+                {**saga.rule_options, key: False}
             )
+        else:
+            saga.rule_options = rule_options.picked(saga.rule_options, key)
 
     return Act(apply)
 
