@@ -8,6 +8,7 @@ from datetime import date
 from typing import Any
 
 from .. import (
+    book_changes,
     catalog,
     chronicle,
     entered_dice,
@@ -17,6 +18,7 @@ from .. import (
 )
 from ..commands import Act, Confirm, Form, notes
 from ..form_spec import DialogField
+from ..markup import escape
 from ..models import Saga
 from ..models.common import is_one_of
 from ..models.saga import WHO_ROLLS
@@ -27,20 +29,29 @@ from ..sheets import saga_settings as sss
 from ..sheets import saved_settings as saved_sheet
 
 
-def toggle_setting(saga: Saga, key: str) -> Act:
+def toggle_setting(saga: Saga, key: str) -> Act | Confirm:
     """Turn a saga flag or an optional rule on or off."""
+    if key in sss.SAGA_FLAGS:
+        return Act(lambda: setattr(saga, key, not getattr(saga, key)))
+    turning_off = rule_options.is_on(saga, key)
+    rule = rule_options.OPTIONS_BY_KEY[key]
 
-    def apply() -> None:
-        if key in sss.SAGA_FLAGS:
-            setattr(saga, key, not getattr(saga, key))
-        elif rule_options.is_on(saga, key):
-            saga.rule_options = rule_options.normalized(
-                {**saga.rule_options, key: False}
-            )
+    def mutate(target: Saga) -> None:
+        if turning_off:
+            target.rule_options = rule_options.turned_off(target.rule_options, key)
         else:
-            saga.rule_options = rule_options.picked(saga.rule_options, key)
+            target.rule_options = rule_options.picked(target.rule_options, key)
 
-    return Act(apply)
+    return book_changes.check_then_save(
+        saga,
+        mutate,
+        title="Turn this rule off?" if turning_off else "Turn this rule on?",
+        headline=(
+            f"[b]{escape(rule.label)}[/] ({escape(rule_options.cited(rule))}) "
+            f"goes {'off' if turning_off else 'on'}."
+        ),
+        explicitly_off=(key,) if turning_off else (),
+    )
 
 
 def save_preset(saga: Saga, today: date) -> Act | Confirm:

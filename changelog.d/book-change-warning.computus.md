@@ -1,0 +1,1 @@
+**A warning and backup before a book or rule change affects the saga.** Changing a book or rule now warns when it affects characters, planned seasons, same-book alternatives, or rule clashes. Go ahead takes a separate backup first; planned seasons keep their rule, and Disabled or Content only cards note who still holds content.

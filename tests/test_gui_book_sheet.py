@@ -10,6 +10,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from gui_steps import answering
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
@@ -241,6 +242,7 @@ def test_turning_on_one_of_tmes_pair_turns_the_other_off(app):
         rule_options.OPTIONS_BY_KEY[k].label
         for k in (rule_options.HAZARDOUS_LAB_TEXTS, rule_options.NO_MAGICAL_LAB_TEXTS)
     )
+    answering(window, True, True)
     _rule_switch(page, hazardous).click()
     saved = storage.load_saga(saga_id)
     assert not rule_options.chosen(saved, rule_options.HAZARDOUS_LAB_TEXTS)

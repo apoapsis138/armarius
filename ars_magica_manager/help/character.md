@@ -3379,6 +3379,8 @@ A Magical Focus's **The Arts it spans** takes the Arts by full name or two-lette
 A Virtue or Flaw whose text runs past 750 characters, such as an Inner Mystery with its Initiation Script, shows its one-line summary beside the list instead of the whole text. [Read in full](help:read-in-full) opens all of it.
 Click **Read in full** under its summary in the inspector.
 
+If a supplement book is later set to **Disabled** or **Content only** in [Books in Play](help:section-books-in-play), a character who already has a Virtue or Flaw from it keeps it, and any rule that Virtue needs keeps applying for that character. Nothing is added to the character's sheet; the book's card and Inspector list who still holds content from it (see [Changing books or rules mid-saga](help:guide-change-books)).
+
 The Add list shows a long entry's summary too, and [Read in full](help:read-in-full) opens it before you take it.
 
 The Add list runs A to Z, with the [filters](help:workspace-keys) above it: **Type** (Virtue, Flaw, Quality or Inferiority), **Tier** (Minor, Major or Free), **Category** (General, Hermetic, Supernatural and the rest) and **Book**. Every picker of Virtues and Flaws has the same four, in character creation and during the saga alike. One printed under two categories, or in two books, is found under each. The Add list offers only what the character may take, from books in play.

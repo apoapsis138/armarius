@@ -1135,7 +1135,7 @@ def may_study(character: Character, subject: str) -> bool:
 def _library_problems(
     saga: Saga, character: Character, plan: SeasonPlan, subject: str
 ) -> list[str]:
-    if not rule_options.is_on(saga, rule_options.LARGE_LIBRARY):
+    if not rule_options.is_on(saga, rule_options.LARGE_LIBRARY, character, plan=plan):
         return [
             "Studying the whole library is the Large Library optional rule "
             "(Transforming Mythic Europe p. 105): turn it on in the saga's settings."

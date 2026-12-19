@@ -424,6 +424,18 @@ def undone_path(saga_id: str) -> Path:
     return _in_folder(sagas_dir() / "backups", f"{saga_id}.undone.json")
 
 
+def rule_change_backup_path(saga_id: str) -> Path:
+    """Where the copy taken before a book or rule change is kept, beside
+    the rotating season backups so Undo Last Season's pairs stay intact."""
+    return _in_folder(sagas_dir() / "backups", f"{saga_id}.before-rule-change.json")
+
+
+def backup_before_rule_change(saga: Saga) -> Path:
+    """Save `saga` as it stands before a book or rule change that affects
+    the saga, without rotating the season backups."""
+    return _write_copy(saga, rule_change_backup_path(saga.id))
+
+
 def _write_copy(saga: Saga, path: Path) -> Path:
     newer = _newer_data.get(str(saga_path(saga.id)))
     saga.app_version = __version__ if newer is None else newer["app_version"]
