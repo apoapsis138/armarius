@@ -1420,7 +1420,9 @@ it holds and gains +3 to its later rolls. Below, it worsens. An
 Incapacitating wound rolls twice a day. 0 or less dies, 9 or more makes it
 Heavy, and anything else is worse, with -1 to later rolls (Definitive
 Edition p. 405). Each roll or change of severity starts a new interval.
-The Diary records which day the roll happened.
+The Diary records which day the roll happened, and a run of Incapacitating
+rolls that each come out worse is one line, with its first and last days
+and the lowest and highest totals.
 
 **Recovery Roll** rolls once for each wound now, or for the worst one
 only. That's the roll for doing more than the wounds allow, which can only

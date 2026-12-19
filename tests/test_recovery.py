@@ -310,6 +310,22 @@ def test_each_roll_on_a_shared_day_has_its_own_dice_attribution() -> None:
     assert second.endswith("(entered by the storyguide)")
 
 
+def test_the_diary_keeps_a_run_of_worse_rolls_on_one_line(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An Incapacitated character rolls twice a day (DE p. 405): a run of
+    rolls that leave them no better is one Diary line, not one a roll."""
+    patient = _patient(stamina=2, incapacitated=True)
+    saga = Saga(id="s", name="S", characters=[patient])
+    monkeypatch.setattr(dice, "stress_die", _die(4, 4, 4, 4, 20))
+
+    seasons.pass_days(saga, 3, random.Random(4))
+
+    lines = patient.diary[-1].details.splitlines()
+    assert lines[0] == "Days 0.5–2: Worse on 4 rolls (totals 3 to 6)"
+    assert lines[1].startswith("Day 2.5: Improves to Heavy")
+
+
 def test_a_twice_daily_crisis_precedes_another_characters_weekly_roll(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
