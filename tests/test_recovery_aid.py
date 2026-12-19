@@ -17,6 +17,7 @@ from ars_magica_manager.models import (
     Condition,
     Disease,
     Modifier,
+    Saga,
     Wounds,
     WoundState,
 )
@@ -150,6 +151,39 @@ def test_moon_aid_holds_until_its_elapsed_duration(
     played = recovery.advance_recovery(saga, patient, 7, random.Random())
     assert patient.conditions == [ring]
     assert played.rolls[-1] == f"Day 28: {moon.name} ends (Moon)."
+
+
+def test_aid_cast_partway_through_an_interval_misses_that_roll(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The spell must hold for the whole interval (DE p. 406)."""
+    patient = _patient(stamina=-9, light=1)
+    saga = Saga(id="s", name="S", characters=[patient])
+    monkeypatch.setattr(dice, "stress_die", _shows(5))
+
+    recovery.advance_recovery(saga, patient, 3, random.Random())
+    patient.conditions.append(_held("Moon"))
+    saga.season_day = 3
+    played = recovery.advance_recovery(saga, patient, 4, random.Random())
+
+    assert played.rolls == ["Day 7: Light wound worsens (-4)"]
+
+
+def test_a_diseases_roll_on_the_clock_counts_only_aid_held_its_interval():
+    moon = _held("Moon")
+    patient = _patient(moon)
+    weekly = Disease("Coryza", level="Minor", interval="week")
+
+    def aid() -> int:
+        found = disease.recovery_total(None, patient, weekly, 0, elapsed=True)
+        return int(
+            {line.label: line.amount for line in found.lines}.get("Magical aid") or 0
+        )
+
+    moon.days = 4
+    assert aid() == 0
+    moon.days = 7
+    assert aid() == 9
 
 
 def test_the_balm_counts_all_season_only_when_kept_up(monkeypatch):

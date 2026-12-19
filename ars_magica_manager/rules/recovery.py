@@ -144,6 +144,7 @@ class RecoveryInputs:
 
     state: WoundState
     interval: float
+    elapsed: bool = False
 
 
 def _stamina(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:
@@ -173,7 +174,7 @@ def _stable(_context: RollContext, inputs: RecoveryInputs) -> list[Line]:
 
 
 def _aid(context: RollContext, inputs: RecoveryInputs) -> list[Line]:
-    return conditions.aid_lines(context.roller, inputs.interval)
+    return conditions.aid_lines(context.roller, inputs.interval, elapsed=inputs.elapsed)
 
 
 def _home(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:
@@ -201,7 +202,10 @@ def _held(context: RollContext, inputs: RecoveryInputs) -> list[Line]:
     """The Virtues and the Conditions holding the interval that change
     Recovery rolls (Rapid Convalescence)."""
     character = context.roller
-    held = sources(character, conditions.holding(character, inputs.interval))
+    held = sources(
+        character,
+        conditions.holding(character, inputs.interval, elapsed=inputs.elapsed),
+    )
     return [
         Line(
             effect.name,
@@ -257,9 +261,11 @@ INCAPACITATED = roll_engine.RollKind[RecoveryInputs](
 )
 
 
-def _inputs(state: WoundState, days: float | None) -> RecoveryInputs:
+def _inputs(
+    state: WoundState, days: float | None, elapsed: bool = False
+) -> RecoveryInputs:
     return RecoveryInputs(
-        state, interval_days(state.severity) if days is None else days
+        state, interval_days(state.severity) if days is None else days, elapsed
     )
 
 
@@ -311,14 +317,18 @@ def roll_wound(
     *,
     can_improve: bool = True,
     days: float | None = None,
+    elapsed: bool = False,
 ) -> Roll:
     """One Recovery roll for a Light, Medium or Heavy wound, applied to
     `state` (its severity and bonus; a Light wound that heals is left as it
     was, its Roll HEALED, for the caller to take off). `can_improve` False
     is the roll for doing more than the wounds allow: it can only stay or
-    worsen. `days` as for `total`."""
+    worsen. `days` as for `total`; `elapsed` for a roll at the end of an
+    interval played on the recovery clock."""
     base = roll_engine.run(
-        RECOVERY, RollContext(roller=character, saga=saga), _inputs(state, days)
+        RECOVERY,
+        RollContext(roller=character, saga=saga),
+        _inputs(state, days, elapsed),
     )
     die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
     result = dice.rolled_total(int(base.total), die.value, die.botched)
@@ -352,11 +362,15 @@ def roll_incapacitated(
     rng: random.Random,
     *,
     days: float | None = None,
+    elapsed: bool = False,
 ) -> Roll:
     """One of the twice-daily rolls for an Incapacitating wound, with the
-    cumulative -1 kept on the character's wounds; `days` as for `total`."""
+    cumulative -1 kept on the character's wounds; `days` and `elapsed` as
+    for `roll_wound`."""
     base = roll_engine.run(
-        INCAPACITATED, RollContext(roller=character, saga=saga), _inputs(state, days)
+        INCAPACITATED,
+        RollContext(roller=character, saga=saga),
+        _inputs(state, days, elapsed),
     )
     die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
     result = dice.rolled_total(int(base.total), die.value, die.botched)
@@ -402,6 +416,8 @@ def advance_recoveries(
     for half in range(1, 2 * days + 1):
         day = start + half * HALF_DAY
         alive = [character for character in characters if not character.wounds.dead]
+        for character in alive:
+            conditions.age(character, HALF_DAY)
         due = [
             (interval, character, state)
             for character in alive
@@ -447,7 +463,7 @@ def _roll_due(
     if isinstance(state, Disease):
         dice.rolling(rng, f"{character.name}'s disease: {state.name}")
         modifier = living.living_conditions(saga, character) if saga else 0
-        line = disease.roll(saga, character, state, modifier, rng, days=0)
+        line = disease.roll(saga, character, state, modifier, rng, elapsed=True)
         played.died_of_disease = wounds.dead
         if not state.level:
             body.drop_cured(wounds)
@@ -455,9 +471,9 @@ def _roll_due(
         found = list(wounds.states)
         dice.rolling(rng, f"{character.name}'s recovery: {state.severity}")
         rolled = (
-            roll_incapacitated(saga, character, state, rng, days=0)
+            roll_incapacitated(saga, character, state, rng, elapsed=True)
             if state.severity == "incapacitating"
-            else roll_wound(saga, character, state, rng, days=0)
+            else roll_wound(saga, character, state, rng, elapsed=True)
         )
         line = rolled.text
         if rolled.after == HEALED or wounds.dead:
@@ -486,9 +502,7 @@ def _rest_tick(character: Character, day: float, played: Season) -> None:
         played.rolls.append(
             f"Day {day:g}: Fatigue rests to {character.fatigue_level.title()}."
         )
-    played.rolls.extend(
-        f"Day {day:g}: {line}" for line in conditions.pass_days(character, HALF_DAY)
-    )
+    played.rolls.extend(f"Day {day:g}: {line}" for line in conditions.expire(character))
     if night and wounds.bruises:
         played.rolls.extend(
             f"Day {day:g}: {line}" for line in body.heal_bruises(wounds)

@@ -525,11 +525,14 @@ def interval_days(disease: Disease) -> float:
 
 class Ailing(NamedTuple):
     """The disease a Recovery roll is for, the patient's Living Conditions,
-    and the days its interval lasts (its own Interval for None)."""
+    and the days its interval lasts (its own Interval for None); `elapsed`
+    for a roll played on the recovery clock, where aid counts only if it
+    held the whole interval."""
 
     disease: Disease
     living: int
     days: float | None = None
+    elapsed: bool = False
 
 
 def _recovery_lines(context: RollContext, ailing: Ailing) -> list[Line]:
@@ -553,7 +556,9 @@ def _recovery_lines(context: RollContext, ailing: Ailing) -> list[Line]:
     lines += condition_lines(saga, character)
     lines += realms.recovery_aura(saga, character)
     lines += conditions.aid_lines(
-        character, interval_days(disease) if days is None else days
+        character,
+        interval_days(disease) if days is None else days,
+        elapsed=ailing.elapsed,
     )
     if disease.bonus:
         lines.append(Line("Stable rolls", amount=disease.bonus, source=SOURCE))
@@ -578,15 +583,16 @@ def recovery_total(
     living: int,
     *,
     days: float | None = None,
+    elapsed: bool = False,
 ) -> Breakdown:
     """The Disease Recovery Total before the die, for a roll whose interval
     ends `days` from its start (its own Interval for None), which says
     which spells' magical aid lasts it out: the same aid as a wound's
-    (AID_SOURCE)."""
+    (AID_SOURCE). `elapsed` as for `Ailing`."""
     return roll_engine.run(
         RECOVERY_ROLL,
         RollContext(roller=character, saga=saga),
-        Ailing(disease, living, days),
+        Ailing(disease, living, days, elapsed),
     )
 
 
@@ -606,17 +612,18 @@ def roll(
     rng: random.Random,
     *,
     days: float | None = None,
+    elapsed: bool = False,
 ) -> str:
     """One Disease Recovery roll, applied to `disease` (its stage, bonus
     and crisis); "cured" leaves it at stage "" for the caller to drop, and
     a death in Crisis marks the character dead. Returns what happened.
-    `days` as for `recovery_total`."""
+    `days` as for `recovery_total`; `elapsed` as for `Ailing`."""
     if disease.interval == LIFELONG:
         return f"{disease.name} is lifelong: no Recovery roll."
     found = roll_engine.run(
         RECOVERY_ROLL,
         RollContext(roller=character, saga=saga),
-        Ailing(disease, living, days),
+        Ailing(disease, living, days, elapsed),
     )
     base = int(found.total)
     body.reset_recovery_time(disease)

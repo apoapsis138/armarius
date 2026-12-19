@@ -432,6 +432,7 @@ def test_the_saga_page_sets_its_date(app: QApplication) -> None:
     _saga_chapter(window, "Seasons")
     answering(window, {"season": "Autumn", "year": "1225"})
     _buttons(window)["Set Season"].click()
+    assert [words for _title, words in window.told] == ["Season set to Autumn 1225."]
     saved = storage.load_saga("test_saga")
     assert (saved.current_season, saved.current_year) == ("Autumn", 1225)
 
