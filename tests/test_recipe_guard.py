@@ -362,7 +362,12 @@ VIRTUE_IO: dict[str, str] = {
 
 #: Structural Virtues (GLOSSARY): each checked by its id, with its page.
 STRUCTURAL: dict[str, str] = {
+    "vf_age_quickly": "DE p. 119",
     "vf_hermetic_magus": "Hedge Magic RE p. 10",
+    "vf_leprosy": "DE p. 135",
+    "vf_mild_aging": "Grogs p. 65",
+    "vf_poor_living_conditions": "Grogs p. 66",
+    "vf_unnatural_vitality": "Lands of the Nile p. 100, Errata p. 87",
     "vf_homunculus_wizard": "Realms of Power: Faerie p. 118",
     "vf_the_false_gift": "Realms of Power: The Infernal p. 124",
 }
@@ -1530,14 +1535,8 @@ BOOK_CALLS_KNOWN: dict[str, dict[str, int]] = {
 
 VIRTUES_KNOWN: dict[str, dict[str, int]] = {
     "Body, aging and Warping": {
-        "rules/aging.py:<module>": 3,
-        "rules/aging.py:_vital": 1,
-        "rules/aging.py:leper": 1,
-        "rules/aging.py:quick_since": 1,
         "rules/derived.py:primitive_armour": 2,
         "rules/derived.py:soak": 2,
-        "rules/grog_aging.py:<module>": 2,
-        "rules/grog_aging.py:kinds_allowed": 1,
         "rules/living.py:<module>": 3,
         "rules/living.py:lives_as_magus": 1,
         "rules/nightwalkers.py:<module>": 2,
@@ -1599,7 +1598,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/creation_tradition.py:joining_adds": 1,
         "rules/creation_tradition.py:leave_offers": 3,
         "rules/creation_tradition.py:missing_virtues": 1,
-        "rules/creation_virtues.py:<module>": 42,
+        "rules/creation_virtues.py:<module>": 41,
         "rules/creation_virtues.py:_exclusion_checks": 1,
         "rules/creation_virtues.py:_house_slot_picks": 2,
         "rules/creation_virtues.py:_requirement_checks": 1,
@@ -1875,7 +1874,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
     },
     "Beings and realms": {
         "forms/animal.py:apply_animal": 1,
-        "rules/animal_grogs.py:<module>": 77,
+        "rules/animal_grogs.py:<module>": 76,
         "rules/creature_build.py:<module>": 2,
         "rules/creature_build.py:base_might": 1,
         "rules/creature_build.py:problems": 1,

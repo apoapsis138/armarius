@@ -29,6 +29,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Literal, get_args
 
+from .. import catalog
 from ..markup import plural
 from ..models import Character, Saga
 from . import aging, dice, effects, roll_engine, sites
@@ -63,11 +64,6 @@ HIGHEST_SCORE = max(CHART)
 
 #: What each kind of aging does to the Ability cap at creation.
 CAP_CHANGE: dict[Kind, int] = {"mild": -1, "average": 0, "harsh": 1}
-#: The Virtues and Flaws that require one kind of aging.
-REQUIRED: dict[str, Kind] = {
-    "vf_mild_aging": "mild",
-    "vf_poor_living_conditions": "harsh",
-}
 
 #: How the chart's points fall on the Characteristics, in 400ths:
 #: just under half (45%) on any, then of the other 55%, half on
@@ -93,11 +89,13 @@ def chart(score: int, kind: Kind) -> tuple[int, int]:
 
 def kinds_allowed(character: Character) -> tuple[Kind, ...]:
     """The kinds of aging the character may take: only the one a Virtue or
-    Flaw requires, or any."""
+    Flaw requires, or any: Mild Aging, or Poor Living Conditions' harsh
+    (Grogs pp. 65-66)."""
     required = {
-        REQUIRED[vf.vf_id] for vf in character.virtues_flaws if vf.vf_id in REQUIRED
+        "mild": catalog.has_virtue(character, "vf_mild_aging"),
+        "harsh": catalog.has_virtue(character, "vf_poor_living_conditions"),
     }
-    return tuple(k for k in KINDS if k in required) or KINDS
+    return tuple(k for k in KINDS if required.get(k)) or KINDS
 
 
 def aging_score(
