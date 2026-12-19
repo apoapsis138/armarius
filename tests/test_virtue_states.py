@@ -364,7 +364,9 @@ def test_short_of_unconscious_or_incapacitated_the_riastradh_holds() -> None:
     conall = _with("vf_r_astradh")
     states.enter(conall, "vf_r_astradh")
     conall.fatigue_level = "dazed"
-    body.add_wound(conall.wounds, "incapacitating")
+    body.add_wound(
+        conall.wounds, body.Dealt("incapacitating", body.INJURY, crushing=None)
+    )
     assert conall.wounds.incapacitated
     assert states.end_at_unconscious(conall) == []
     assert states.holding(conall, "vf_r_astradh") is not None

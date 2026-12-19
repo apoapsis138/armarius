@@ -12,7 +12,7 @@ from ars_magica_manager.rules import body
 
 def test_a_wound_taken_then_healed_leaves_the_body_as_it_was():
     wounds = Wounds(light=1, states=[WoundState("light", "disease", 3)])
-    body.add_wound(wounds, "heavy", "poison")
+    body.add_wound(wounds, body.Dealt("heavy", "poison", crushing=False))
     assert wounds.heavy == 1
     assert [(s.severity, s.source) for s in body.states(wounds)] == [
         ("light", "disease"),
@@ -31,9 +31,11 @@ def test_healing_takes_a_plain_wound_before_one_whose_recovery_is_under_way():
 
 def test_no_wound_of_a_severity_or_source_the_book_lacks():
     with pytest.raises(ValueError):
-        body.add_wound(Wounds(), "grievous")
+        body.add_wound(Wounds(), body.Dealt._make(("grievous", "injury", None)))
     with pytest.raises(ValueError):
-        body.add_wound(Wounds(), "light", "boredom")
+        body.add_wound(Wounds(), body.Dealt._make(("light", "boredom", None)))
+    with pytest.raises(ValueError):
+        body.add_wound(Wounds(), body.Dealt("light", "recovery", crushing=False))
 
 
 def test_the_crisis_of_an_incapacitating_wound_worsens_then_ends():

@@ -401,7 +401,7 @@ class Fighter:
         )
 
     def wound(self, severity: str) -> None:
-        harm.take_wound(self.wounds, severity)
+        harm.take_wound(self.wounds, severity, crushing=None)
 
     def bruise(self, severity: str) -> str:
         """A bruise of the Damage Table's `severity` ("dead": a Fatal

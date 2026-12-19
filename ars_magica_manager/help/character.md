@@ -1303,8 +1303,8 @@ player on a character they play tonight, but not on one someone else
 plays.
 
 The form opens **Quick**: an injury asks only its **Kind**, **From the
-tables** and **Damage bonus**, and where it struck with Art & Academe's
-medicine. **Advanced**, the pill at its top right, adds **What it comes
+tables** and **Damage bonus**, and where it struck and whether it was crushing
+damage with Art & Academe's lasting damage. **Advanced**, the pill at its top right, adds **What it comes
 from**, **How much it covers** and **Armour protects**; click it again to
 put them away. This computer remembers which you used last. While Advanced
 is off, those rows don't count: an injury comes from what the table names
@@ -1331,7 +1331,9 @@ a disease and deprivation ask the same rows either way.
     or a Medium Wound, beside an air Deprivation check every 30 seconds.
 - **A poison** or **a disease**: a Stamina check (stress die) against its
   Ease Factor. That comes from the Poison table (p. 406), City & Guild's
-  urban diseases (pp. 27-28), or is typed. Failing it gives the wound
+  urban diseases (pp. 27-28), or is typed. The check takes the Wound and
+  Fatigue Penalties, which apply "to all rolls" (pp. 403-404), and so does
+  each Deprivation check. Failing it gives the wound
   named, which heals with Medicine. A disease spirit's attack must first
   pass Magic Resistance.
   - With the **Art & Academe medicine** rule option, a disease is its own
@@ -1346,8 +1348,14 @@ a disease and deprivation ask the same rows either way.
 - **Deprivation** of air, water or food, for a number of periods of 30
   seconds, a day or three days. Each period is a Stamina check against 3,
   1 more each period. Each failure is a Fatigue level, long-term for water
-  and food. Once unconscious, a failure is a Light Wound, then each a level
-  worse (p. 407).
+  and food. Once unconscious, a failure is a Light Wound, and "this wound
+  gets one step worse for every subsequent failed check" (p. 407): one
+  wound that worsens, not a new wound each time. The book names no step
+  past Incapacitating, so the app's reading is that the wound stays
+  Incapacitating, and an Incapacitated character dies only at a Recovery
+  roll (p. 405). The app keeps one Incapacitating wound, so on a
+  character already Incapacitated the wound stays Heavy. The app also
+  reads each new spell of deprivation as starting a wound of its own.
 - **A bruise**, with the Bruises rule option (Lords of Men pp. 131-132): a
   non-lethal blow read on the Damage Table as a bruise. Its penalty works
   as a wound's. An Incapacitating or Fatal one knocks its bearer out, which
@@ -1355,11 +1363,19 @@ a disease and deprivation ask the same rows either way.
   [Recovery Roll](help:recovery-roll)), and a Heavy, Incapacitating or
   Fatal one leaves a Light, Medium or Incapacitating wound.
 
-With Art & Academe's medicine, an **injury** asks where it struck: the
-head, the torso or a limb. An Incapacitating wound it deals calls at once
-for a Stamina roll against 6 (Lasting Consequences of Serious Damage, A&A
-p. 43). A failure leaves a lasting complication, a Minor Flaw fitting the
-place, from the Surgical Intervention lists (p. 62):
+With **Art & Academe: lasting damage** on (Art & Academe's sheet, off
+until the storyguide turns it on), an **injury** asks where it struck,
+the head, the torso or a limb, and whether it was **Crushing damage**: a
+blow, a fall or a weight. The book's Optional Rule, Lasting Consequences
+of Serious Damage, sits under Crushing Damage (A&A p. 43). "When an
+Incapacitating wound is dealt, the player should immediately make a
+Stamina roll, against an Ease Factor of 6", with the Wound and Fatigue
+Penalties; a botch fails. The tick decides, whichever table the hit came
+from. A blow in a
+Fight or a spell can't say whether it crushed, so it asks for no roll,
+and a wound that only worsens to Incapacitating at a Recovery roll is not
+"dealt". A failure leaves a lasting complication, a Minor Flaw fitting
+the place, from the Surgical Intervention lists (p. 62):
 
 - **the head**: Disfigured, Missing Eye or Missing Ear
 - **the torso**: Disfigured or Fragile Constitution

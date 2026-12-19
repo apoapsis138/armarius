@@ -138,7 +138,7 @@ def test_a_recovery_roll_s_outcome_is_a_named_change_of_the_wound() -> None:
 def test_death_is_never_a_wound_to_add_or_heal() -> None:
     wounds = Wounds(incapacitated=True, crisis=2)
     with pytest.raises(ValueError):
-        body.add_wound(wounds, "dead")  # type: ignore[arg-type]
+        body.add_wound(wounds, body.Dealt._make(("dead", "injury", None)))
     body.die(wounds)
     with pytest.raises(ValueError):
         body.heal_wound(wounds, "dead")  # type: ignore[arg-type]
@@ -477,11 +477,11 @@ def test_injury_poison_and_deprivation(monkeypatch):
         {"kind": "food", "periods": 7},
         random.Random(),
     )
-    # Five Fatigue levels to Unconscious (long-term), then a Light and a
-    # Medium wound.
+    # Five Fatigue levels to Unconscious (long-term), then a Light wound
+    # that worsens to Medium (DE p. 407).
     assert starving.fatigue_level == "unconscious"
     assert starving.long_term_fatigue == 5
-    assert (starving.wounds.light, starving.wounds.medium) == (1, 1)
+    assert (starving.wounds.light, starving.wounds.medium) == (0, 1)
 
 
 def test_a_botched_damage_roll_does_no_damage_against_a_negative_soak(
