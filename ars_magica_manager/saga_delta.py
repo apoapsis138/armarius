@@ -326,7 +326,9 @@ def fold(
         before.get(key, 0 if key == "season_day" else theirs[key]) != theirs[key]
         for key in SEASON_POSITION
     ):
-        raise DeltaRefused("The season's days have changed. Reload the saga and try again.")
+        raise DeltaRefused(
+            "The season's days have changed. Reload the saga and try again."
+        )
     base, ours = copy.deepcopy(theirs), copy.deepcopy(theirs)
     for place in places:
         _set(base, place, before.get(place), place in before)
