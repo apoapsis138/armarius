@@ -256,10 +256,10 @@ def test_a_seat_sees_each_books_state_but_cannot_switch_it(app, monkeypatch):
 
 
 #: Widgets the Books chapter builds for the sample saga (47 book cards,
-#: each with its options line, their group headings, and the sources);
-#: the traditions are drawn on their own chapter. Raise a budget only
-#: deliberately.
-BOOKS_WIDGET_BUDGET = 410
+#: each with its options line, their group headings, and the sources, and
+#: the count and marks of its one undecided rule clash); the traditions are
+#: drawn on their own chapter. Raise a budget only deliberately.
+BOOKS_WIDGET_BUDGET = 412
 
 
 def test_the_books_chapter_stays_within_its_widget_budget(app):

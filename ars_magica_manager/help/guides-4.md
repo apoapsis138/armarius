@@ -1328,6 +1328,24 @@ Library books, creatures and Lab Texts are the saga's records, not catalog entri
 
 **See also:** [Saga Sources](help:section-saga-sources), [House Rules](help:section-house-rules), [Books in Play](help:section-books-in-play)
 
+# How to settle a rule clash
+<!-- help: guide-rule-clash -->
+
+Two rules on one subject are both on: Transforming Mythic Europe's two ways of handling Lab Texts, say, or two supplements that each replace the same Definitive Edition rule. Until you choose, neither applies.
+
+That's the app's own choice, not the books'. A book offers its rules as options for the troupe, and says nothing about two at once, so the app picks neither rather than guess which you meant. Where a supplement's rule replaces a Definitive Edition one, the Definitive Edition's rule goes on applying meanwhile.
+
+1. **See that there's one.** The settings gear wears its "!" seal, and the [Settings window](help:settings-window)'s **Rule clashes** row says how many and in which books. On [Books in Play](help:section-books-in-play), a ☞ line counts them, and each book with one has a ☞ on its card.
+2. **Find the books.** Click **Open the Books** in Settings, or go to Saga Content's Books chapter. Click **Show only the marked books** in the ☞ line to see just those; **Show every book** brings the rest back.
+3. **Compare the rules.** Click a marked book's card. On [its sheet](help:section-book-sheet), **Rule clashes** shows each clash's rules side by side, with what each does and its book and page.
+4. **Untick the ones you don't want.** In Rules below, each clashing rule's switch has a ☞ beside it, naming the rules it clashes with. Switch off all but the one you want, on whichever book's sheet it's on. The marks go, and the rule you kept applies.
+
+Turning an unticked rule back on makes the clash again. A Virtue that needs one side of a clash keeps it for its own character meanwhile, and a rule that needs a clashing rule waits with it ("Also held"). Copying a Lab Text while Transforming Mythic Europe's two Lab Text rules clash says so in its notes: "Not applied: …, undecided between TME p. 103 and TME p. 104."
+
+A player sees the clashes and the marks but can't move the switches, and Settings shows them no Rule clashes row.
+
+**See also:** [A Book's Sheet](help:section-book-sheet), [Books in Play](help:section-books-in-play), [The Settings window](help:settings-window)
+
 # How to hold a Tribunal
 <!-- help: guide-tribunal -->
 

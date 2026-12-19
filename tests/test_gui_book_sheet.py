@@ -194,7 +194,12 @@ def test_the_core_books_sheet_says_why_it_is_always_in_play(app):
 
 
 def _rule_switch(page: SagaContentPage, label: str) -> ToggleSwitch:
-    return _labelled(page, label).findChildren(ToggleSwitch)[0]
+    return next(
+        switch
+        for named in page.findChildren(QLabel)
+        if named.text() == label and named.parentWidget() is not None
+        for switch in named.parentWidget().findChildren(ToggleSwitch)
+    )
 
 
 def test_a_rule_cards_switch_turns_the_rule_off_and_saves_it(app):

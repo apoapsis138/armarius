@@ -27,7 +27,7 @@ from .. import players as pl
 from .. import saga_content as sc
 from .. import sessions as ss
 from .. import spells as spl
-from ..markup import escape
+from ..markup import and_list, escape, plural
 from ..models import AbilityDef, Player, Saga, Spell
 from ..models.mystery_cults import is_saga_cult
 from ..references import Fact
@@ -65,6 +65,122 @@ class BookCard:
     own: bool
     brings: str = ""
     pack: str = ""
+    in_clash: bool = False
+
+
+CLASH_ON_CARD = "A rule clash to settle"
+CLASH_NOTE = (
+    "These rules are all on, so none of them applies until you untick the ones "
+    "you don't want."
+)
+SHOW_MARKED, SHOW_EVERY = "Show only the marked books", "Show every book"
+CLASH_COUNT_TIP = (
+    "Rules on one subject are all on, so none of them applies until you untick "
+    "the ones you don't want on their book's page."
+)
+
+
+def _book_of(rule: rule_options.RuleOption) -> str:
+    return rule.book or sourcebooks.CORE
+
+
+def clashed_books(saga: Saga | None) -> list[str]:
+    """The books with a rule in an undecided clash, in the list's order."""
+    clashes = rule_options.clashes(saga)
+    return list(dict.fromkeys(_book_of(r) for c in clashes for r in c.rules))
+
+
+def clash_count(saga: Saga) -> str:
+    """The Books page's count: "1 rule clash to settle in 1 book"; "" for
+    none."""
+    to_settle = _to_settle(saga)
+    return to_settle and f"{to_settle} in {plural(len(clashed_books(saga)), 'book')}"
+
+
+def clash_notice(saga: Saga | None) -> str:
+    """Settings' line while the open saga has a clash: "1 rule clash to
+    settle, in Transforming Mythic Europe"; "" for none."""
+    to_settle = _to_settle(saga)
+    if saga is None or not to_settle:
+        return ""
+    titles = [sourcebooks.title_of(b, saga) for b in clashed_books(saga)]
+    return f"{to_settle}, in {and_list(titles)}"
+
+
+def gear_clashes(saga: Saga | None) -> str:
+    """The gear's tooltip words while the open saga has a clash: "1 rule
+    clash to settle in Ars Saga"; "" for none."""
+    to_settle = _to_settle(saga)
+    if saga is None or not to_settle:
+        return ""
+    return f"{to_settle} in {saga.name}"
+
+
+def _to_settle(saga: Saga | None) -> str:
+    clashes = len(rule_options.clashes(saga))
+    if not clashes:
+        return ""
+    return f"{clashes} rule clash{'es' if clashes > 1 else ''} to settle"
+
+
+@dataclass(frozen=True)
+class ClashRule:
+    label: str
+    brief: str
+    #: Its book's title and pages: "Transforming Mythic Europe · p. 103".
+    cite: str
+
+
+@dataclass(frozen=True)
+class BookClash:
+    heading: str
+    rules: tuple[ClashRule, ...]
+    #: "Also held: X (LoM p. 9)" for the rules waiting on it; "" for none.
+    also_held: str
+
+
+def book_clashes(saga: Saga, book: str) -> tuple[BookClash, ...]:
+    """The undecided clashes a rule of `book` is in, each with every rule
+    on its subject, whichever book it is from."""
+    return tuple(
+        BookClash(
+            f"Undecided: {rule_options.SUBJECTS[clash.subject].description}",
+            tuple(
+                ClashRule(
+                    r.label,
+                    r.brief,
+                    f"{sourcebooks.title_of(_book_of(r), saga)} · "
+                    f"{rule_options.page_cite(r)}",
+                )
+                for r in clash.rules
+            ),
+            "Also held: " + ", ".join(_rule_cited(r) for r in clash.held)
+            if clash.held
+            else "",
+        )
+        for clash in rule_options.clashes(saga)
+        if any(_book_of(r) == book for r in clash.rules)
+    )
+
+
+def _rule_cited(rule: rule_options.RuleOption) -> str:
+    return f"{rule.label} ({rule_options.cited(rule)})"
+
+
+def clash_tip(saga: Saga, system: str) -> str:
+    """A clashing rule's tooltip by its tick, naming the rules it clashes
+    with; "" for a rule in no clash."""
+    rivals = [
+        rule
+        for clash in rule_options.clashes(saga)
+        if any(r.system == system for r in clash.rules)
+        for rule in clash.rules
+        if rule.system != system
+    ]
+    if not rivals:
+        return ""
+    named = and_list([_rule_cited(r) for r in rivals])
+    return f"Clashes with {named}: neither applies until you untick one."
 
 
 #: A card's line for a book that brings nothing the app counts.
@@ -248,6 +364,7 @@ def book_text(saga: Saga, book: str | None) -> str:
 def book_cards(saga: Saga) -> list[BookCard]:
     own = sourcebooks.saga_sources(saga)
     brings = brought(saga)
+    marked = set(clashed_books(saga))
     return [
         BookCard(
             book,
@@ -256,6 +373,7 @@ def book_cards(saga: Saga) -> list[BookCard]:
             book in own,
             brings.get(book, ""),
             saga.pack_books.get(book, ""),
+            book in marked,
         )
         for book in sc.every_book(saga)
     ]

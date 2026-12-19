@@ -227,9 +227,11 @@ The pages move a little, never in your way:
 ### The Settings window
 <!-- help: settings-window -->
 
-The gear at the right of the top bar opens the Settings window. It stays open beside the page while you go on working. Close it with **Close** or its title bar's close button, and the gear brings it back. While a newer version of Armarius is out, the gear wears a small "!" seal.
+The gear at the right of the top bar opens the Settings window. It stays open beside the page while you go on working. Close it with **Close** or its title bar's close button, and the gear brings it back. While a newer version of Armarius is out, or the open saga has a rule clash to settle, the gear wears a small "!" seal, and its tooltip says which.
 
-- **Update**, at the top, says whether a newer version is out: "! Armarius X.Y.Z is available", with its date and the first lines of its notes (in the warning colour, "with security fixes", when its notes mark a security fix, a line starting **Security:**; faint once you've skipped it). **What's new** shows all its notes in Help, **Download page** opens its Release in your browser (a copy run from the source says to pull `main` instead), and **Skip this version** hides the notice until a newer one (not for security fixes). In a joined saga whose host runs another minor version, it says so instead, with **Update** when yours is the older. **Check for updates when Armarius starts** asks GitHub at most once a day, sending only the app's version; untick it to stop, and to hide the notice. **Check now** asks at once and says what it found, or "Couldn't reach GitHub" and why. See [How to check for an App update](help:guide-app-update).
+- **Rule clashes**, first while the open saga has one, says how many and in which books: "☞ 1 rule clash to settle, in Transforming Mythic Europe". **Open the Books** opens Saga Content at its Books chapter, where they're settled (see [How to settle a rule clash](help:guide-rule-clash)). A player doesn't see it.
+
+- **Update**, at the top (under Rule clashes while there's one), says whether a newer version is out: "! Armarius X.Y.Z is available", with its date and the first lines of its notes (in the warning colour, "with security fixes", when its notes mark a security fix, a line starting **Security:**; faint once you've skipped it). **What's new** shows all its notes in Help, **Download page** opens its Release in your browser (a copy run from the source says to pull `main` instead), and **Skip this version** hides the notice until a newer one (not for security fixes). In a joined saga whose host runs another minor version, it says so instead, with **Update** when yours is the older. **Check for updates when Armarius starts** asks GitHub at most once a day, sending only the app's version; untick it to stop, and to hide the notice. **Check now** asks at once and says what it found, or "Couldn't reach GitHub" and why. See [How to check for an App update](help:guide-app-update).
 - **Theme** is a drop-down showing the look the app is drawn in, as a small sample of its page with the House's mark, its name and a few words on it.
   - Open it for every look. Scriptorum comes first, then the House themes under their House family (True Lineages, Mystery Cults, Societates). House Diedne comes last, on its own under Renounced.
   - Choose one and the whole app, the window included, is drawn in it at once. There's nothing to confirm.
@@ -880,6 +882,8 @@ A saga source's switch has two stops, Disabled and In play, since its entries ar
 
 Each book line, and each part of The Order, has its own switch beside its heading, which sets every book under it at once. **All books**, at the section's top, sets every book. Neither moves the core book or a pack's book. Where the books under one are in different states, it's an outline with a dot at each stop, until you click a stop. Click a card itself to open [the book's sheet](help:section-book-sheet).
 
+While two rules on one subject are both on, a ☞ line at the top of Books in Play counts the clashes and the books they're in, and each of those books has a ☞ on its card and "A rule clash to settle" under its options. **Show only the marked books**, in that line, hides the rest; **Show every book** brings them back. See [How to settle a rule clash](help:guide-rule-clash).
+
 While a book is out of play, everything it adds is switched off:
 
 - The pickers leave out its Virtues, Flaws, spells and other entries.
@@ -902,7 +906,10 @@ The book's state switch is at the sheet's top, the same switch as on its card. W
 - **Every rule starts on** when its book goes into play, at saga creation or later. A saga made before rules were switched here keeps the choices it had.
 - **"Replaces DE rule"** or **"Extends DE rule"** ends the page line of a card that replaces or adds to a Definitive Edition rule. "Rules" where the card is several.
 - **"Either this or …"** names a rule of the same book on the same subject. Turning one on turns the other off, and the one off is greyed. Both start on, and while both are on neither applies, so switch off the one you don't want.
-- **Two books' rules on one subject** clash while both are on: neither applies, and the Definitive Edition's rule does, until you switch one off on its book's sheet. Turning it back on makes the clash again.
+- **Two books' rules on one subject** clash while both are on: neither applies, and the Definitive Edition's rule does, until you switch one off on its book's sheet. Turning it back on makes the clash again. Rules that each extend the same Definitive Edition rule don't clash: both apply.
+- **A ☞ beside a switch** marks a rule in a clash, and its tooltip names the rules it clashes with.
+
+**Rule clashes**, above Rules while the book has one, shows each clash: what it's about, then its rules side by side, each with what it does and its book and page, and any rule that waits with it ("Also held"). It only shows them; the switches in Rules settle it. Neither applying is the app's choice, not the books' (see [How to settle a rule clash](help:guide-rule-clash)).
 
 The app's own readings of a supplement, rules it reads in where the book is silent, stay on [Saga Settings](help:saga-settings), not here. A book whose rules aren't sorted yet says so. They work as they did before, while the book is In play. Rules are greyed out while the book is Content only.
 

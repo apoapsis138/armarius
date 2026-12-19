@@ -44,6 +44,13 @@ def plural(count: float, noun: str) -> str:
     return f"{number} {noun}{'' if number == '1' else 's'}"
 
 
+def and_list(names: list[str]) -> str:
+    """ "A", "A and B", "A, B and C"."""
+    if len(names) < 3:
+        return " and ".join(names)
+    return f"{', '.join(names[:-1])} and {names[-1]}"
+
+
 def minutes_text(minutes: float) -> str:
     """ "12 hours", "1 hour 12 minutes", "45 minutes", "under a minute"."""
     whole = round(minutes)

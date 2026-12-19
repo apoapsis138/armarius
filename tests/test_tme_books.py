@@ -287,6 +287,34 @@ def test_lab_texts_copy_flawlessly_only_with_enough_finesse():
     assert "flawlessly" in work(saga, magus, few, None).notes[0]
 
 
+def test_an_undecided_lab_text_clash_says_its_rules_are_not_applied():
+    saga = _saga(perception=0, finesse=9)
+    magus = saga.characters[0]
+    saga.books.append(
+        Book(
+            "lt",
+            "Lab Text: Ward",
+            "Lab Text",
+            text_kind="Other effect",
+            level=30,
+            raw=True,
+            author_id="m",
+            owner_kind="character",
+            owner_id="m",
+        )
+    )
+    saga.rule_options = {}
+    plan = _plan(saga, book_id="lt", book_level=5)
+    assert problems(saga, magus, plan) == []
+    notes = work(saga, magus, plan, None).notes
+    assert [n for n in notes if "Not applied" in n] == [
+        "Not applied: Hazardous Laboratory Texts, undecided between TME p. 103 "
+        "and TME p. 104."
+    ]
+    saga.rule_options = options.picked(saga.rule_options, options.HAZARDOUS_LAB_TEXTS)
+    assert not [n for n in work(saga, magus, plan, None).notes if "Not applied" in n]
+
+
 def _scrinium(uses: str = "3", bind_uses: str = "3") -> EnchantedDevice:
     """TME pp. 101-103's Superb Scrinium, its two activations a text."""
     return EnchantedDevice(

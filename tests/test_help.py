@@ -331,6 +331,7 @@ GUIDES = [
     "guide-hedge-magic",
     "guide-galdor",
     "guide-homebrew-source",
+    "guide-rule-clash",
     "guide-tribunal",
     "guide-tribunal-unattended",
     "guide-formatting",

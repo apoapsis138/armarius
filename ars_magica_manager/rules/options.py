@@ -12,9 +12,13 @@ medicine settles both disease and wound recovery).
 A book's rules are switched on its sheet and start on (on_sheet); the
 Definitive Edition's options and the app's own readings stay in Saga
 Settings. Rules of one book on one subject are alternatives: turning one on
-turns the others off, and while two are on neither applies. Replacements
-from different books on one subject clash the same way, but turning one on
-leaves the other alone.
+turns the others off, and while two are on neither applies. Rules from
+different books on one subject clash the same way when both replace or both
+add (extensions stack), but turning one on leaves the other alone. A clash
+(clashes) holds back every rule that needs one of its rules (needs) too,
+and a Virtue needing one side keeps it for its character (applying);
+not_applied says so in a breakdown. Saving nothing new, a clash ends when
+the troupe unticks all but one.
 
 An entry from a supplement is offered, and applies, only while its book is
 in play (Saga.books_in_play, see sourcebooks), or for a character holding a
@@ -27,6 +31,7 @@ from dataclasses import dataclass
 from typing import Literal, get_args
 
 from .. import sourcebooks
+from ..markup import and_list
 from ..models import Character, Saga
 
 #: Where the core book suggests house rules: the two options citing it are
@@ -213,6 +218,9 @@ class RuleOption:
     needed_by: tuple[str, ...] = ()
     #: The app's own reading where its book doesn't say.
     own_reading: bool = False
+    #: The entries it can't run without, where its book says so: while one
+    #: of them is held by a clash, this one is held with it.
+    needs: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.system:
@@ -745,15 +753,13 @@ def rule_for(
         raise KeyError(f"Unknown rule subject {subject!r}")
     if saga is None:
         return None
-    books = sourcebooks.rule_books(saga)
-    applying = [
+    live = applying(saga, character)
+    settling = [
         rule
         for rule in OPTIONS
-        if rule.subject == subject
-        and rule.replaces
-        and _applies(saga, books, rule, character)
+        if rule.subject == subject and rule.replaces and rule.key in live
     ]
-    return applying[0] if len(applying) == 1 else None
+    return settling[0] if len(settling) == 1 else None
 
 
 def is_on(saga: Saga | None, key: str, character: Character | None = None) -> bool:
@@ -762,19 +768,119 @@ def is_on(saga: Saga | None, key: str, character: Character | None = None) -> bo
     settles its subject, a rule that adds or extends while it is chosen and
     applies, whatever else is on its subject. Taking the book out of play
     keeps the choice for when it comes back."""
-    option = OPTIONS_BY_KEY.get(key)
-    if option is None:
+    if key not in OPTIONS_BY_KEY:
         raise KeyError(f"Unknown rule option {key!r}")
+    return saga is not None and key in applying(saga, character)
+
+
+@dataclass(frozen=True)
+class Clash:
+    """Rules on one subject that are on together and can't both apply, so
+    none of them does until the storyguide turns all but one off."""
+
+    subject: str
+    rules: tuple[RuleOption, ...]
+    #: The rules held with them, each needing one of them (`needs`).
+    held: tuple[RuleOption, ...] = ()
+
+
+def clashes(saga: Saga | None) -> tuple[Clash, ...]:
+    """The saga's undecided clashes, worked out from the rules that are on."""
     if saga is None:
+        return ()
+    return _clashes_among(_on(saga, None))
+
+
+def not_applied(saga: Saga, key: str, character: Character | None = None) -> str:
+    """The breakdown line of a total that undecided clash leaves rule `key`
+    out of, naming the books and pages it is undecided between; "" while
+    the rule applies or isn't on."""
+    if key in applying(saga, character):
+        return ""
+    label = OPTIONS_BY_KEY[key].label
+    for clash in clashes(saga):
+        between = and_list([cited(rule) for rule in clash.rules])
+        if key in {rule.key for rule in clash.rules}:
+            return f"Not applied: {label}, undecided between {between}."
+        if key in {rule.key for rule in clash.held}:
+            needs = OPTIONS_BY_KEY[key].needs
+            waits = and_list([r.label for r in clash.rules if r.key in needs])
+            return (
+                f"Not applied: {label}, held with {waits}, undecided between {between}."
+            )
+    return ""
+
+
+def cited(rule: RuleOption) -> str:
+    """Its book and pages: "TME p. 103", "DE p. 524"."""
+    return f"{rule.book or sourcebooks.CORE} {page_cite(rule)}"
+
+
+def page_cite(rule: RuleOption) -> str:
+    """Its pages: "p. 103", "pp. 45-62"."""
+    many = "-" in rule.pages or "," in rule.pages
+    return f"{'pp.' if many else 'p.'} {rule.pages}"
+
+
+def applying(saga: Saga, character: Character | None = None) -> frozenset[str]:
+    """The keys of the entries that apply in the saga, for `character` if
+    given: those chosen whose book is in play or that a Virtue of theirs
+    needs, less those an undecided clash holds. A Virtue that needs one
+    side of a clash keeps that side for its holder."""
+    on = _on(saga, character)
+    needed = {rule.key for rule in on if _virtue_needs(rule, character)}
+    holding: set[str] = set()
+    for clash in _clashes_among(_on(saga, None)):
+        holding |= {rule.key for rule in clash.rules} - needed
+    held = holding | {rule.key for rule in _needing_in_turn(holding, on)}
+    return frozenset(rule.key for rule in on if rule.key not in held)
+
+
+def _on(saga: Saga, character: Character | None) -> list[RuleOption]:
+    books = sourcebooks.rule_books(saga)
+    return [rule for rule in OPTIONS if _applies(saga, books, rule, character)]
+
+
+def _virtue_needs(rule: RuleOption, character: Character | None) -> bool:
+    held = {vf.vf_id for vf in character.virtues_flaws} if character else set()
+    return bool(held & {*rule.needed_by})
+
+
+def _clashes_among(on: list[RuleOption]) -> tuple[Clash, ...]:
+    found: list[Clash] = []
+    for subject in dict.fromkeys(rule.subject for rule in on):
+        same = [rule for rule in on if rule.subject == subject]
+        rules = tuple(r for r in same if any(_clash(r, other) for other in same))
+        if rules:
+            held = _needing_in_turn({rule.key for rule in rules}, on)
+            found.append(Clash(subject, rules, held))
+    return tuple(found)
+
+
+def _clash(one: RuleOption, other: RuleOption) -> bool:
+    if one.system == other.system or one.subject != other.subject:
         return False
-    if not option.replaces:
-        books = sourcebooks.rule_books(saga)
-        return _applies(saga, books, option, character) and not any(
-            _applies(saga, books, other, character)
-            for other in alternatives(option.system)
-        )
-    rule = rule_for(saga, option.subject, character)
-    return rule is not None and rule.key == key
+    if one.replaces and other.replaces:
+        return True
+    if one.book == other.book:
+        return _in_a_supplement(one)
+    return one.kind == other.kind == "adds"
+
+
+def _in_a_supplement(rule: RuleOption) -> bool:
+    return bool(rule.book)
+
+
+def _needing_in_turn(keys: set[str], on: list[RuleOption]) -> tuple[RuleOption, ...]:
+    found: dict[str, RuleOption] = {}
+    reached = set(keys)
+    while more := [
+        rule for rule in on if rule.key not in reached and reached & {*rule.needs}
+    ]:
+        for rule in more:
+            found[rule.key] = rule
+            reached.add(rule.key)
+    return tuple(found.values())
 
 
 def alternatives(key: str) -> tuple[RuleOption, ...]:
@@ -804,8 +910,7 @@ def _applies(
 ) -> bool:
     if not chosen(saga, rule.key):
         return False
-    held = {vf.vf_id for vf in character.virtues_flaws} if character else set()
-    return books.apply_to(rule.book) or bool(held & {*rule.needed_by})
+    return books.apply_to(rule.book) or _virtue_needs(rule, character)
 
 
 def chosen(saga: Saga, key: str) -> bool:

@@ -1,6 +1,6 @@
-"""The Settings window the title bar's gear opens: the App update row at
-its top (gui/updates.py), the theme the desktop is drawn in, the sounds
-and Reduce Motion.
+"""The Settings window the title bar's gear opens: the App update row
+(gui/updates.py), the theme the desktop is drawn in, the sounds and
+Reduce Motion.
 
 It stays open beside the page without blocking it. The theme is chosen in
 a selector over the registry (style.liveries.THEMES): closed, it shows the
@@ -48,10 +48,12 @@ from PySide6.QtWidgets import (
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
+    QVBoxLayout,
     QWidget,
 )
 
 from .. import virtual_tabletop
+from ..markup import TODO_GLYPH
 from . import motion, pictures, season_weather, sounds, troupe_row
 from .choices import OwnRows, paint_choice
 from .forms import FormWindow
@@ -322,6 +324,32 @@ class BrightnessSwitch(QWidget):
         return True
 
 
+def rule_clashes_row(
+    p: Palette, notice: str, open_books: Callable[[], None]
+) -> QWidget:
+    row = QWidget()
+    column = QVBoxLayout(row)
+    column.setContentsMargins(0, 0, 0, 0)
+    column.setSpacing(XS)
+    column.addWidget(text("Rule clashes", p["heading"], heading_font(HEADING, p)))
+    column.addWidget(
+        text(
+            f"{TODO_GLYPH} {notice}",
+            p["text-warning"],
+            serif(VALUE, bold=True),
+            wrap=True,
+        )
+    )
+    button = QPushButton("Open the Books")
+    button.clicked.connect(open_books)
+    line = QHBoxLayout()
+    line.setContentsMargins(0, XS, 0, 0)
+    line.addWidget(button)
+    line.addStretch(1)
+    column.addLayout(line)
+    return row
+
+
 class SettingsWindow(FormWindow):
     """The Settings window (see the module's docstring). `choose` applies
     a theme by name, light or dark; `current` and `dark` are the ones in
@@ -339,6 +367,7 @@ class SettingsWindow(FormWindow):
         redraw: Callable[[], None] = lambda: None,
         *,
         dark: bool = False,
+        clash_row: QWidget | None = None,
     ) -> None:
         super().__init__(TITLE, p, "Close", parent)
         self.setModal(False)
@@ -349,6 +378,10 @@ class SettingsWindow(FormWindow):
         #: Draws the page on show again, for a setting that changes what
         #: it offers (the Virtual Tabletop preview).
         self.redraw = redraw
+        self.clash_row = clash_row
+        if clash_row is not None:
+            self.column.addWidget(clash_row)
+            self.column.addSpacing(6)
         #: The Update row at the top (gui/updates.UpdateRow), when given.
         self.update_row = update_row
         if update_row is not None:
