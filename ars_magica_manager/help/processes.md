@@ -1041,7 +1041,7 @@ While the Grogs book is in play, a grog can instead **Use the Grogs Aging Chart*
 
 - The kind of aging, Mild, Average or Harsh. A grog with Mild Aging can only take mild aging, and one with Poor Living Conditions only harsh.
 - Whether to take the chart's crises. It's off at first, as the book suggests ignoring them for a new character.
-- For harsh or mild aging, whether it moves the Ability cap.
+- For harsh aging, whether to raise the Ability cap.
 
 The line under the form shows each decade and the total as you choose.
 
@@ -1051,7 +1051,7 @@ The line under the form shows each decade and the total as you choose.
 - **With crises**: the Decrepitude score rises by one for each crisis, with the points that score needs. The chart's points are divided by one more than the crises, rounded up. Paul, 45, with average aging at Aging Score 5, takes 5 points, or 5 + 3 = 8 with his crisis. No Crisis is rolled.
 - **Where the points go**: a crisis's are spread over the Characteristics, highest first. Of the chart's, 45% go to the highest Characteristic. Of the rest, about half go to Quickness or Stamina, 30% to Perception or Presence, 15% to Strength or Dexterity and the remainder to Intelligence or Communication. A Characteristic with more Aging Points than its score, ignoring any minus sign, falls by 1, as with the yearly roll.
 - **The apparent age**: a simple die for each decade. The decade ages it fully if the die is no more than the decade's Aging Points, otherwise by the die. With entered dice allowed you can type each decade's die (see [Pre-play aging's dice](help:creation-worksheet-aging-dice)).
-- **The Ability cap**: 1 higher after harsh aging, 1 lower after mild, when you chose to move it. The Later Life step's cap and checks use it, and Finishing Touches notes the chart's use.
+- **The Ability cap**: 1 higher after harsh aging, when you chose to raise it. The book says mild aging "might" mean lower Abilities but gives no number, so the app leaves the cap alone and says so under the choice (Grogs p. 66). That's the app's reading. The Later Life step's cap and checks use it, and Finishing Touches notes the chart's use.
 
 It's written in the Diary as one entry and can't be undone.
 

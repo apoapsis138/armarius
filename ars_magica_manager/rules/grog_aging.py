@@ -18,7 +18,7 @@ at a time, instead of one aging roll a year.
   percent on Strength or Dexterity and the remainder on Intelligence or
   Communication.
 - Harsh aging may let a new character start with Abilities 1 higher than
-  the age cap, mild aging 1 lower; Mild Aging requires mild aging, Poor
+  the age cap; mild aging leaves it, having no number; Mild Aging requires mild aging, Poor
   Living Conditions harsh.
 """
 
@@ -62,8 +62,10 @@ CHART: dict[int, tuple[tuple[int, int], tuple[int, int], tuple[int, int]]] = {
 LOWEST_SCORE = min(CHART)
 HIGHEST_SCORE = max(CHART)
 
-#: What each kind of aging does to the Ability cap at creation.
-CAP_CHANGE: dict[Kind, int] = {"mild": -1, "average": 0, "harsh": 1}
+#: What each kind of aging does to the Ability cap at creation: harsh may
+#: raise it by 1; mild "might" lower it, but the book gives no number, so
+#: it stays (Grogs p. 66).
+CAP_CHANGE: dict[Kind, int] = {"mild": 0, "average": 0, "harsh": 1}
 
 #: How the chart's points fall on the Characteristics, in 400ths:
 #: just under half (45%) on any, then of the other 55%, half on
@@ -302,6 +304,7 @@ def decade_text(decade: Decade) -> str:
 
 
 def cap_change(character: Character) -> int:
-    """How far the chart's harsh or mild aging moved the Ability cap at
-    creation (0 when the chart wasn't used, or the cap left alone)."""
-    return character.creation_conditions.aging_chart_cap
+    """How far the chart's harsh aging raised the Ability cap at creation
+    (0 when the chart wasn't used, or the cap left alone). An older save's
+    lower cap after mild aging no longer counts (Grogs p. 66)."""
+    return max(0, character.creation_conditions.aging_chart_cap)

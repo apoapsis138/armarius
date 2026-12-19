@@ -38,7 +38,7 @@ from ..commands import (
     notes,
 )
 from ..form_spec import DialogField, pairs
-from ..markup import BULLET, PROBLEM_GLYPH, TODO_GLYPH, escape, plural
+from ..markup import BULLET, PROBLEM_GLYPH, TODO_GLYPH, escape, plural, todo
 from ..models import (
     BOOK_TYPE_PLURALS,
     CRAFT_FIELDS,
@@ -1308,7 +1308,7 @@ AGING_KIND_LABELS: dict[Kind, str] = {
 def grog_aging_chart_fields(character: Character) -> list[DialogField]:
     """The Grogs Aging Chart's choices: the kind of aging (only the one
     Mild Aging or Poor Living Conditions requires), whether to take its
-    crises, and whether harsh or mild aging moves the Ability cap."""
+    crises, and whether harsh aging raises the Ability cap."""
     kinds = grog_aging.kinds_allowed(character)
     required = len(kinds) == 1
     return [
@@ -1335,12 +1335,23 @@ def grog_aging_chart_fields(character: Character) -> list[DialogField]:
         ),
         DialogField(
             "move_cap",
-            "Move the Ability cap",
+            "Raise the Ability cap",
             "check",
             True,
             hint="The storyguide may allow Abilities 1 above the age cap after "
-            "harsh aging, and hold them 1 below it after mild.",
-            show_if=lambda values: values.get("kind") in ("mild", "harsh"),
+            "harsh aging (Grogs p. 66).",
+            show_if=lambda values: values.get("kind") == "harsh",
+        ),
+        DialogField(
+            "_mild",
+            "",
+            "info",
+            todo(
+                "After mild aging the troupe might hold Abilities below the age "
+                "cap; the book gives no number, so the cap stays (Grogs p. 66)."
+            ),
+            rich=True,
+            show_if=lambda values: values.get("kind") == "mild",
         ),
     ]
 
