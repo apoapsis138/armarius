@@ -1301,6 +1301,7 @@ class CharacterSheet(QWidget):
             )
         )
         aging = cs.aging_facts(c)
+        frailty = cs.frailty_markup(c)
         effects = c.aging.effects
         if c.aging.twilight_scars.strip():
             effects = (effects + "\n\n" if effects else "") + (
@@ -1310,6 +1311,7 @@ class CharacterSheet(QWidget):
             section(
                 "Aging",
                 p,
+                *([TextBlock(frailty, p)] if frailty else []),
                 *([fact_grid(aging, p, 4)] if aging else []),
                 *([prose(effects, p, initial=False)] if effects or not aging else []),
                 edits=self._edit_buttons(forms, "Aging"),

@@ -419,7 +419,6 @@ def roll(
     elif total == 13 or total >= 22:
         score = decrepitude_score(character.aging.decrepitude_points)
         needed = points_for_score(score + 1) - character.aging.decrepitude_points
-        needed = max(1, needed)
         # Suggested over the Characteristics, highest first.
         order = sorted(CHARACTERISTICS, key=lambda c: -getattr(stats, c))
         result.any_points = needed
@@ -446,23 +445,11 @@ def dying(character: Character) -> bool:
     return character.aging.decrepitude >= DYING and not _vital(character)
 
 
-def frailty(character: Character) -> str:
-    """What the character's Decrepitude means once it reaches 4: frail,
-    rolling on the Crisis Table for stressful activity (not for the
-    Unaging), or at 5 or more bedridden and dying; "" below 4, and from 5
-    with Unnatural Vitality."""
-    score = character.aging.decrepitude
-    if dying(character):
-        return (
-            f"Decrepitude {score}: bedridden, dying within a few months; no "
-            "mortal help can save them (DE p. 392)."
-        )
-    if FRAIL <= score < DYING and not unaging(character):
-        return (
-            "Decrepitude 4: extremely frail; a long journey, a fight or other "
-            "stressful activity means a roll on the Crisis Table (DE p. 392)."
-        )
-    return ""
+def frail(character: Character) -> bool:
+    """Whether stress means a roll on the Crisis Table: Decrepitude 4, never
+    for the Unaging, nor above 4 with Unnatural Vitality (DE p. 392; Lands of
+    the Nile p. 100)."""
+    return FRAIL <= character.aging.decrepitude < DYING and not unaging(character)
 
 
 LEPROSY = "vf_leprosy"

@@ -74,7 +74,6 @@ from ..rules import (
     sigils,
     warping,
 )
-from ..rules import aging as aging_rules
 from ..rules import animal_grogs as ag
 from ..rules import creation_virtues as cv
 from ..rules import vf_change as vf_change_rules
@@ -213,9 +212,7 @@ def aging_text(character: Character, saga: Saga | None = None) -> str:
         lines[0] += f" ({plural(a.decrepitude_points, 'point')})"
     if character.being_of_magic:
         lines.append("A being of Magic: no aging rolls, no Warping (TMRE p. 44)")
-    frailty = aging_rules.frailty(character)
-    if frailty:
-        lines.append(frailty)
+    lines += [r.line for r in body.may_act(character).costs]
     if a.apparent_age is not None:
         lines.append(f"Apparent age: {a.apparent_age}")
     points = [f"{n.title()} {p}" for n, p in a.aging_points.items() if p]
@@ -899,6 +896,12 @@ def biographical_facts(saga: Saga, character: Character) -> list[Fact]:
             else []
         ),
     ]
+
+
+def frailty_markup(character: Character) -> str:
+    """Each cost the body puts on what the character does, marked ✘ or ☞
+    (DE p. 392)."""
+    return "\n".join(r.marked for r in body.may_act(character).costs)
 
 
 def aging_facts(character: Character) -> list[Fact]:

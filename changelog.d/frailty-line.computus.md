@@ -1,0 +1,1 @@
+**Aging now warns what Decrepitude costs.** Before, the sheet showed the score with no word on what it meant. Now Aging leads with ☞ at Decrepitude 4 (a long journey or a fight means a Crisis roll) and ✘ at 5 and above (bedridden, dying), and Add Combatant warns at 4. Neither blocks a roll (DE p. 392).
