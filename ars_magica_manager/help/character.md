@@ -2823,10 +2823,12 @@ Until they're placed, the Aging section lists them, and so does the Seasons page
 **Place Aging Points** is also on the Aging section, beside its Edit.
 Each point counts toward Decrepitude. Once a Characteristic's Aging Points pass its score, it falls by one, as for an aging roll.
 
-An Aging Crisis takes the following season to recover from. An Unaging character isn't harmed by a Crisis that can't kill (DE p. 114). A leper also takes a Heavy Wound with every Crisis (DE p. 135). The Aging section warns at two points (DE p. 392):
+An Aging Crisis takes the following season to recover from. An Unaging character isn't harmed by a Crisis that can't kill (DE p. 114). A leper also takes a Heavy Wound with every Crisis (DE p. 135). The Aging section leads with a warning at two points (DE p. 392):
 
-- **Decrepitude 4**, extremely frail. A long journey, a fight or other stressful activity means a roll on the Crisis Table. This isn't for the Unaging.
-- **Decrepitude 5 or more**, bedridden and dying within a few months. The Seasons page's [Needs You](help:section-attention) lists them as Dying every season until you tick Dead on their sheet. Unnatural Vitality need not die of it (Errata p. 87).
+- **☞ Decrepitude 4**, "extremely frail". A long journey, a fight or other stressful activity means a roll on the Crisis Table. This isn't for the Unaging. Add Combatant's panel says so too when you put them in a fight. The book doesn't say how long a "long journey" is, so the player decides.
+- **✘ Decrepitude 5 or more**, "bedridden and will die within a few months at most". The book prints no highest score, so the warning carries on past 5. The Seasons page's [Needs You](help:section-attention) lists them as Dying every season until you tick Dead on their sheet. Unnatural Vitality need not die of it (Errata p. 87).
+
+Both are warnings, never a bar: the book says what frailty costs, not what a bedridden character may not try, so they can still roll and fight. Only death, an Incapacitating wound, a Critical disease or being Unconscious stops a character acting (DE pp. 403-404; Art & Academe p. 46; an Incapacitating or Fatal Bruise knocks them out, Lords of Men p. 131).
 
 A Terminal illness from the Crisis, with no Longevity Ritual to see them through, ticks Dead for you. Untick it if Creo Corpus 40 saves them.
 

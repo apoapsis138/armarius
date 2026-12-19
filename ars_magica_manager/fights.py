@@ -60,6 +60,7 @@ from .recorded_dice import RecordingDice
 from .rules import (
     battle,
     bjornaer,
+    body,
     casting,
     casting_virtues,
     combat_groups,
@@ -1816,6 +1817,7 @@ def combatant_live(saga: Saga, fight: Fight, values: dict[str, Any]) -> str:
         if character is None:
             return "Choose the character."
         lines.append(f"[b]{escape(character.name)}[/]: figures from the sheet.")
+        lines += [r.marked for r in body.may_act(character, "fight").costs]
         if values.get("mounted") and rules.unsettles_horses(character):
             lines.append(
                 "[$text-error]Gifted: a horse throws the rider without magic to "
