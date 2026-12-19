@@ -403,6 +403,7 @@ LAYERS: tuple[Layer, ...] = (
                 "revealing",
                 "ritual_posts",
                 "ruling_templates",
+                "book_changes",
                 "saga_content",
                 "saga_delta",
                 "saga_index",

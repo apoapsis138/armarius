@@ -29,6 +29,7 @@ from ..rules import (
 from ..rules import enchant_seasons as es
 from ..rules import familiar_seasons as fs
 from ..rules import laboratory_seasons as ls
+from ..rules import options as rule_options
 from ..rules import supplement_work as sw
 from ..rules import xp as xp_rules
 from ..rules.covenfolk import AUTO_KINDS, character_kind
@@ -58,7 +59,32 @@ def plan_for(
 
 
 def set_plan(saga: Saga, plan: SeasonPlan) -> None:
-    """Lock in `plan`, replacing the character's plan for that season."""
+    """Lock in `plan`, replacing the character's plan for that season.
+    A new plan records the optional rules governing it as it begins;
+    editing an existing plan for the same activity keeps the rules it
+    began with."""
+    existing = next(
+        (
+            p
+            for p in saga.season_plans
+            if (p.character_id, p.season, p.year)
+            == (plan.character_id, plan.season, plan.year)
+        ),
+        None,
+    )
+    if plan.rules_applied is None:
+        if (
+            existing is not None
+            and existing.activity == plan.activity
+            and existing.rules_applied is not None
+        ):
+            plan.rules_applied = list(existing.rules_applied)
+        else:
+            governed = rule_options.plan_rules(saga, plan)
+            if governed:
+                character = saga.character(plan.character_id)
+                live = rule_options.applying(saga, character)
+                plan.rules_applied = [key for key in governed if key in live]
     saga.season_plans = [
         p
         for p in saga.season_plans

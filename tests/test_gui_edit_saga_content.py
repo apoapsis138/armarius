@@ -19,11 +19,14 @@ from ars_magica_manager import saga_content as sc
 from ars_magica_manager import seat, storage, traditions
 from ars_magica_manager.forms import saga_content as scf
 from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui.forms import ConfirmDialog
 from ars_magica_manager.gui.markup_html import plain
 from ars_magica_manager.gui.saga_content import SagaContentPage
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.widgets import ClickableCard, StateSwitch, ToggleSwitch
 from ars_magica_manager.gui.window import MainWindow
+from ars_magica_manager.models import VirtueFlawInstance
+from ars_magica_manager.rules import options as rule_options
 from ars_magica_manager.sheets import saga_content as scs
 
 
@@ -340,3 +343,82 @@ def test_the_traditions_are_drawn_only_when_turned_to(app):
     assert not page.findChildren(ToggleSwitch)
     page.codex.open_chapter("Traditions")
     assert page.findChildren(ToggleSwitch)
+
+
+def test_disabling_a_held_book_warns_cancels_and_backs_up_on_go_ahead(app):
+    window, saga_id = _content("Books")
+    saga = window.saga
+    assert saga is not None
+    saga.characters[0].virtues_flaws.append(
+        VirtueFlawInstance("vf_verditius_elder_runes")
+    )
+    storage.save_saga(saga)
+    window.redraw()
+
+    # Cancel leaves the book In play and makes no backup.
+    asked = answering(window, None)
+    _pick(_switch(_card_of(_page(window), "HoH:MC")), scs.OUT_OF_PLAY)
+    assert len(asked) == 1 and isinstance(asked[0], ConfirmDialog)
+    assert asked[0].save.text() == "Go ahead"
+    assert saga.characters[0].name in asked[0].question
+    assert sc.book_state(storage.load_saga(saga_id), "HoH:MC") == sc.IN_PLAY
+    assert not storage.rule_change_backup_path(saga_id).exists()
+
+    # Go ahead backs up the saga, disables the book, and shows Still held on its card.
+    asked = answering(window, True)
+    _pick(_switch(_card_of(_page(window), "HoH:MC")), scs.OUT_OF_PLAY)
+    assert len(asked) == 1 and isinstance(asked[0], ConfirmDialog)
+    assert sc.book_state(storage.load_saga(saga_id), "HoH:MC") == sc.OUT_OF_PLAY
+    assert storage.rule_change_backup_path(saga_id).exists()
+    card = _card_of(_page(window), "HoH:MC")
+    assert (
+        sum(
+            "Still held by 1 character" in lb.text() for lb in card.findChildren(QLabel)
+        )
+        == 1
+    )
+
+
+def test_settling_a_clash_on_a_books_sheet_warns_with_cancel_and_go_ahead(app):
+    window, saga_id = _content("Books")
+    saga = window.saga
+    assert saga is not None
+    saga.rule_options = {
+        rule_options.HAZARDOUS_LAB_TEXTS: True,
+        rule_options.NO_MAGICAL_LAB_TEXTS: True,
+    }
+    storage.save_saga(saga)
+    window.redraw()
+    _card_of(_page(window), "TME").clicked()
+
+    def hazardous_switch() -> ToggleSwitch:
+        card = next(
+            c
+            for c in _page(window).findChildren(ClickableCard)
+            if any(
+                lb.text() == "Hazardous Laboratory Texts"
+                for lb in c.findChildren(QLabel)
+            )
+            and c.findChild(ToggleSwitch) is not None
+        )
+        switch = card.findChild(ToggleSwitch)
+        assert switch is not None
+        return switch
+
+    # Cancel keeps the clash undecided, makes no backup, and keeps the switch checked.
+    asked = answering(window, None)
+    hazardous_switch().click()
+    assert len(asked) == 1 and isinstance(asked[0], ConfirmDialog)
+    assert "clash ends" in asked[0].question.lower()
+    assert hazardous_switch().isChecked()
+    assert len(rule_options.clashes(storage.load_saga(saga_id))) == 1
+    assert not storage.rule_change_backup_path(saga_id).exists()
+
+    # Go ahead backs up the saga and settles the clash.
+    asked = answering(window, True)
+    hazardous_switch().click()
+    assert len(asked) == 1 and isinstance(asked[0], ConfirmDialog)
+    saved = storage.load_saga(saga_id)
+    assert rule_options.clashes(saved) == ()
+    assert rule_options.is_on(saved, rule_options.NO_MAGICAL_LAB_TEXTS)
+    assert storage.rule_change_backup_path(saga_id).exists()

@@ -13,7 +13,15 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
-from .. import book_content, record_links, sourcebooks, storyguides, traditions, viewing
+from .. import (
+    book_changes,
+    book_content,
+    record_links,
+    sourcebooks,
+    storyguides,
+    traditions,
+    viewing,
+)
 from .. import house_rules as hr
 from .. import own_abilities as oa
 from .. import players as pl
@@ -946,18 +954,44 @@ def source_ops(saga: Saga) -> SectionOps:
 # ----------------------------------------------------------- books in play
 
 
-def set_book_state(saga: Saga, book: str, state: str) -> Act:
+def _state_action_title(book: str, state: sc.BookState) -> str:
+    if state == sc.OUT_OF_PLAY:
+        return f"Disable {book}?"
+    if state == sc.CONTENT_ONLY:
+        return f"Set {book} to Content only?"
+    return f"Put {book} in play?"
+
+
+def set_book_state(saga: Saga, book: str, state: str) -> Act | Confirm:
     """Put one supplement or saga source In play, Content only or Out of
     play, leaving the others as they are."""
     return set_books_state(saga, [book], state)
 
 
-def set_books_state(saga: Saga, books: Iterable[str], state: str) -> Act:
+def set_books_state(saga: Saga, books: Iterable[str], state: str) -> Act | Confirm:
     """Put every book in `books` in one state; the core book and a pack's
     book stay In play. ValueError for a word that names no state."""
     chosen = list(books)
     wanted = sc.as_state(state)
-    return Act(lambda: sc.set_book_states(saga, dict.fromkeys(chosen, wanted)))
+    states: dict[str, sc.BookState] = dict.fromkeys(chosen, wanted)
+    if len(chosen) == 1:
+        book = chosen[0]
+        title = _state_action_title(book, wanted)
+        was = scs.state_word(sc.book_state(saga, book))
+        now = scs.state_word(wanted)
+        headline = (
+            f"[b]{escape(sourcebooks.title_of(book, saga))}[/] goes from "
+            f"{escape(was)} to {escape(now)}."
+        )
+    else:
+        title = "Change books?"
+        headline = f"Selected books change to {escape(scs.state_word(wanted))}."
+    return book_changes.check_then_save(
+        saga,
+        lambda target: sc.set_book_states(target, states),
+        title=title,
+        headline=headline,
+    )
 
 
 # ------------------------------------------------------------- traditions
@@ -1008,32 +1042,47 @@ def set_heading(saga: Saga, sheet: scs.BookSheet, heading: str, on: bool) -> Act
     return Act(lambda: _set_lists(saga, sheet.card.book, keys, on))
 
 
-def toggle_rule(saga: Saga, system: str) -> Act:
+def toggle_rule(saga: Saga, system: str) -> Act | Confirm:
     """Switch a book's rule off, or on, turning its own book's
     alternatives off; another book's rule on its subject stays as it is."""
+    turning_off = rule_options.chosen(saga, system)
+    rule = rule_options.OPTIONS_BY_KEY[system]
 
-    def apply() -> None:
-        was = saga.rule_options
-        if rule_options.chosen(saga, system):
-            saga.rule_options = rule_options.turned_off(was, system)
+    def mutate(target: Saga) -> None:
+        was = target.rule_options
+        if turning_off:
+            target.rule_options = rule_options.turned_off(was, system)
         else:
-            saga.rule_options = rule_options.picked(was, system)
+            target.rule_options = rule_options.picked(was, system)
 
-    return Act(apply)
+    return book_changes.check_then_save(
+        saga,
+        mutate,
+        title="Turn this rule off?" if turning_off else "Turn this rule on?",
+        headline=(
+            f"[b]{escape(rule.label)}[/] ({escape(rule_options.cited(rule))}) "
+            f"goes {'off' if turning_off else 'on'}."
+        ),
+        explicitly_off=(system,) if turning_off else (),
+    )
 
 
-def set_family(saga: Saga, group: scs.RuleGroup, on: bool) -> Act:
+def set_family(saga: Saga, group: scs.RuleGroup, on: bool) -> Act | Confirm:
     """Switch every rule of a family on a book's sheet on or off; all on
     leaves a book's alternatives both on, to be settled by their cards."""
     systems = [c.system for c in group.cards]
-    return Act(
-        lambda: setattr(
-            saga,
-            "rule_options",
-            rule_options.normalized(
-                {**saga.rule_options, **dict.fromkeys(systems, on)}
-            ),
+
+    def mutate(target: Saga) -> None:
+        target.rule_options = rule_options.normalized(
+            {**target.rule_options, **dict.fromkeys(systems, on)}
         )
+
+    return book_changes.check_then_save(
+        saga,
+        mutate,
+        title=f"Turn {group.family} rules {'on' if on else 'off'}?",
+        headline=f"[b]{escape(group.family)}[/] rules go {'on' if on else 'off'}.",
+        explicitly_off=() if on else systems,
     )
 
 

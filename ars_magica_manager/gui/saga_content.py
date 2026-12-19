@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from shiboken6 import isValid
 
 from .. import (
     artwork,
@@ -43,11 +44,12 @@ from .. import page_lists as pls
 from .. import saga_content as sc
 from .. import spells as spl
 from ..arts import FORMS
-from ..commands import Act, Choice
+from ..commands import Act, Choice, Confirm
 from ..forms import goods as goods_forms
 from ..forms import saga_content as scf
 from ..markup import TODO_GLYPH
 from ..models import Saga, Spell
+from ..rules import options as rule_options
 from ..sections import (
     CONTENT_HANDOUTS_TAB,
     GOODS_SECTION,
@@ -401,7 +403,7 @@ class SagaContentPage(QWidget):
         return groups
 
     def _state_switch(
-        self, state: str, stops: Sequence[str], pick: Callable[[str], Act]
+        self, state: str, stops: Sequence[str], pick: Callable[[str], Act | Confirm]
     ) -> list[QWidget]:
         p = self.p
         word = text(
@@ -480,6 +482,10 @@ class SagaContentPage(QWidget):
         if options:
             card.column.addWidget(
                 text(options, p["label"], serif(HINT, italic=True), wrap=True)
+            )
+        if book.still_held:
+            card.column.addWidget(
+                text(book.still_held, p["foreground"], serif(HINT), wrap=True)
             )
         if book.in_clash:
             card.column.addWidget(
@@ -607,7 +613,7 @@ class SagaContentPage(QWidget):
         return row
 
     def _on_off_switch(
-        self, state: str, pick: Callable[[bool], Act] | None, enabled: bool
+        self, state: str, pick: Callable[[bool], Act | Confirm] | None, enabled: bool
     ) -> list[QWidget]:
         p = self.p
         word = text(state, p["label"], serif(HINT, italic=True))
@@ -665,13 +671,19 @@ class SagaContentPage(QWidget):
             text(rule.label, p["foreground"], serif(VALUE, bold=True), wrap=True), 1
         )
         if rule.switchable:
+            holder: list[ToggleSwitch] = []
+
+            def _toggle(system: str = rule.system) -> None:
+                self.run(scf.toggle_rule(saga, system))
+                if holder and isValid(holder[0]):
+                    holder[0].setChecked(rule_options.chosen(saga, system))
+
             switch = ToggleSwitch(
                 rule.on,
                 p,
-                None
-                if seat.read_only()
-                else lambda: self.run(scf.toggle_rule(saga, rule.system)),
+                None if seat.read_only() else _toggle,
             )
+            holder.append(switch)
             switch.setEnabled(enabled)
             tip = scs.clash_tip(saga, rule.system) if enabled else ""
             if tip:

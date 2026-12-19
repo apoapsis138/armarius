@@ -353,6 +353,11 @@ class SeasonPlan:
     #: Ordination: take the grade's Social Status in place of his own (the
     #: swap is offered; False leaves his status for the troupe to change).
     swap_status: bool = True
+    #: The optional rules in force for this plan when it was planned: work
+    #: under way finishes under them even if a rule goes off or a clash
+    #: holds it. None for a plan saved before this, which reads the rules
+    #: in force when next worked out.
+    rules_applied: list[str] | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> SeasonPlan:

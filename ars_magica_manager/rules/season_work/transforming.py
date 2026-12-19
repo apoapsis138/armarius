@@ -144,7 +144,7 @@ def _problems(saga: Saga, character: Character, plan: SeasonPlan) -> list[str]:
             f"{character.name}'s is {total} (TME p. 103)."
         ]
     if book.type in LAB_TEXTS:
-        if options.is_on(saga, options.NO_MAGICAL_LAB_TEXTS):
+        if options.is_on(saga, options.NO_MAGICAL_LAB_TEXTS, character, plan=plan):
             return [
                 "This saga's option No Magical Copying of Lab Texts: each is "
                 "written by hand (TME p. 104)."
@@ -187,8 +187,10 @@ def _copy(
             tb.magic_copy(book, None, "character", character.id, bound=bound)
             for _ in range(count)
         )
-        result.notes.append(_lab_text_note(saga, book, plan, total))
-        if line := options.not_applied(saga, options.HAZARDOUS_LAB_TEXTS, character):
+        result.notes.append(_lab_text_note(saga, character, book, plan, total))
+        if line := options.not_applied(
+            saga, options.HAZARDOUS_LAB_TEXTS, character, plan=plan
+        ):
             result.notes.append(line)
     else:
         outcome = tb.copy_outcome(book.quality or 0, total)
@@ -224,7 +226,9 @@ def _copy(
     )
 
 
-def _lab_text_note(saga: Saga, book: Book, plan: SeasonPlan, total: int) -> str:
+def _lab_text_note(
+    saga: Saga, character: Character, book: Book, plan: SeasonPlan, total: int
+) -> str:
     levels = _levels(saga, book, plan)
     needed = tb.lab_text_needed(levels)
     copied = f"{copies(plan)} copy(ies) of {book.name}, {levels} level(s) in all"
@@ -240,7 +244,7 @@ def _lab_text_note(saga: Saga, book: Book, plan: SeasonPlan, total: int) -> str:
             f"({needed} needed, TME p. 103)."
         )
     spoiled = tb.spoiled_pages(total)
-    if options.is_on(saga, options.HAZARDOUS_LAB_TEXTS):
+    if options.is_on(saga, options.HAZARDOUS_LAB_TEXTS, character, plan=plan):
         return (
             f"{copied}: a Finesse Total of {total} is below the {needed} that "
             f"copies them flawlessly; each use of a copy makes an extra "
