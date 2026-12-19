@@ -113,8 +113,9 @@ def test_saved_saga_settings_save_load_and_clear(app):
     assert len(asked) == 1
     assert "Books (In play): 0" in _page_words(window)
 
-    answering(window)
+    asked = answering(window, True)
     buttons(window.page(), "Clear Saved Settings")[0].click()
+    assert len(asked) == 1
     assert saved_settings.saved() is None
     assert "Nothing saved yet" in _page_words(window)
 

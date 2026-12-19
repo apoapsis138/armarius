@@ -314,9 +314,13 @@ def test_load_asks_then_puts_the_saved_settings_on_the_saga():
     assert saga.who_rolls == "every"
 
 
-def test_clear_forgets_the_saved_settings():
+def test_clear_asks_then_forgets_the_saved_settings():
     saved_settings.save(Saga(id="f", name="First"), date(2026, 12, 9))
-    ssf.clear_preset().apply()
+    asked = ssf.clear_preset()
+    assert isinstance(asked, Confirm)
+    assert asked.question == "Forget the settings saved on 9 December 2026?"
+    assert saved_settings.saved() is not None
+    asked.apply()
     assert saved_settings.saved() is None
 
 

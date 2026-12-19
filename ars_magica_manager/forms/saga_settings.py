@@ -76,10 +76,17 @@ def _put_and_refresh_pickers(saga: Saga, found: saved_settings.Saved) -> None:
     catalog.use_saga(saga)
 
 
-def clear_preset() -> Act:
-    """Clear Saved Settings: new sagas start with the Definitive Edition
-    alone."""
-    return Act(saved_settings.clear)
+def clear_preset() -> Act | Confirm:
+    """Clear Saved Settings: once asked, new sagas start with the Definitive
+    Edition alone."""
+    found = saved_settings.saved()
+    if found is None:
+        return Act(lambda: notes(saved_sheet.NOTHING_SAVED))
+    return Confirm(
+        f"Forget the settings saved on {saved_sheet.day_text(found.saved_on)}?",
+        saved_settings.clear,
+        yes_label="Forget",
+    )
 
 
 def _setter(saga: Saga, key: str) -> Any:
