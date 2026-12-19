@@ -1,7 +1,7 @@
 """The Grogs Aging Chart's Aging Score is the Aging Total without its
 stress die (Grogs p. 65), so a fraction in it rounds the score down, the
 DE default (DE p. 6), rather than cutting the modifiers toward zero
-(BODY-0307, Apoapsis 2026-12-16)."""
+(Apoapsis 2026-12-16)."""
 
 from types import SimpleNamespace
 from typing import Any

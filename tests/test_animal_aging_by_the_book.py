@@ -30,7 +30,7 @@ def _beast(kind: AnimalKind = "clawed", lifespan: int | None = None) -> Characte
 
 @pytest.mark.parametrize(
     ("lifespan", "grown", "aging_from"),
-    [(25, 2, 17), (10, 1, 7)],  # BODY-0283, 0284, 0288
+    [(25, 2, 17), (10, 1, 7)],  # Grogs p. 138
 )
 def test_a_species_grown_and_aging_ages_round_down(
     lifespan: int, grown: int, aging_from: int
@@ -39,16 +39,16 @@ def test_a_species_grown_and_aging_ages_round_down(
     assert (found.grown, found.aging_from) == (grown, aging_from)
 
 
-def test_years_a_point_round_down():  # BODY-0285
+def test_years_a_point_round_down():
     # 10 / (50 / 18) = 3.6 years a point.
     assert aa.scaled(18).years_a_point == 3
 
 
-def test_rolls_a_year_round_down():  # BODY-0286
+def test_rolls_a_year_round_down():
     assert aa.scaled(20).rolls_a_year == 2  # 50 / 20 = 2.5
 
 
-def test_years_between_rolls_round_down():  # BODY-0287
+def test_years_between_rolls_round_down():
     assert aa.scaled(125).rolls_a_year == Fraction(1, 2)  # every 2.5 years
 
 
@@ -60,7 +60,7 @@ def test_a_tiny_lifespan_still_takes_a_year_a_point():
     assert aa.scaled(1) == AgingFigures(1, 1, 1, 1, Fraction(50))
 
 
-def test_every_roll_over_one_a_season_falls_in_winter():  # BODY-0294
+def test_every_roll_over_one_a_season_falls_in_winter():
     six = _beast("clawed", 8)  # 50 / 8 = 6.25: six a year
     assert [aa.rolls_in_season(six, 9, s) for s in SEASONS] == [1, 1, 1, 3]
     horse = _beast("hoofed")
@@ -68,7 +68,7 @@ def test_every_roll_over_one_a_season_falls_in_winter():  # BODY-0294
     assert aa.schedule_text(horse).endswith("2 rolls a year (2 in Winter)")
 
 
-def test_a_trait_s_aging_start_is_scaled_to_the_animal_s_life():  # BODY-0297
+def test_a_trait_s_aging_start_is_scaled_to_the_animal_s_life():
     # Strong Faerie Blood's 50 for 35 (DE p. 110) is a man's figure: a
     # horse living 27 years starts at 50 x 27 / 50 = 27, past its kind's 20.
     horse = _beast("hoofed")
