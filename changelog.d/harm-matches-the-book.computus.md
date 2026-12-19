@@ -1,0 +1,1 @@
+**Take Harm's Stamina checks now take the Wound and Fatigue Penalties.** Before, the checks against poison, disease and deprivation ignored them, though the penalties apply to all rolls (DE pp. 403-404).

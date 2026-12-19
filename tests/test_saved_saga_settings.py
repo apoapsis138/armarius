@@ -7,6 +7,7 @@ from ars_magica_manager.commands import Act, Confirm
 from ars_magica_manager.forms import saga as saga_forms
 from ars_magica_manager.forms import saga_settings as ssf
 from ars_magica_manager.models import Saga, SagaSource
+from ars_magica_manager.rules import options as rule_options
 from ars_magica_manager.sheets import saved_settings as saved_sheet
 
 
@@ -225,12 +226,29 @@ def test_a_book_with_no_rules_is_in_play_and_with_a_list_off_partial():
     assert states["Art & Academe"] == "Partial"
 
 
+def test_a_books_optional_rule_left_off_makes_it_partial():
+    first = _new_saga("First")
+    first.books_in_play = ["A&A"]
+    saved_settings.save(first, date(2026, 12, 9))
+    found = saved_settings.saved()
+    assert found is not None
+    (art,) = [
+        row
+        for row in saved_sheet.sheet(found).books
+        if row.title != "Ars Magica Definitive Edition"
+    ]
+    assert (art.state, art.lines[0]) == ("Partial", "1 of 2 rules and systems on")
+
+
 def _preset() -> saved_settings.Saved:
     first = _new_saga("First")
     first.books_in_play = ["A&A", "AM", "RoP:I"]
     first.content_only = ["AM"]
     first.book_content_off = {"RoP:I": ["spells"]}
-    first.rule_options = {"simple_dice_only": True}
+    first.rule_options = {
+        "simple_dice_only": True,
+        rule_options.ART_ACADEME_LASTING_DAMAGE: True,
+    }
     first.who_rolls = "allowed"
     saved_settings.save(first, date(2026, 12, 9))
     found = saved_settings.saved()
@@ -263,7 +281,7 @@ def test_the_inspector_lists_the_settings_then_each_book_in_play():
         ("Realms of Power: The Infernal", "Partial"),
     ]
     art = sheet.books[1]
-    assert art.lines[0] == "1 of 1 rules and systems on"
+    assert art.lines[0] == "2 of 2 rules and systems on"
     infernal = sheet.books[3]
     assert any(
         line.startswith("Spells:") and "(off)" in line for line in infernal.lines

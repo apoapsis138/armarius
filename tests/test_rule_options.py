@@ -12,7 +12,10 @@ def test_every_option_starts_at_its_default():
     assert all(options.is_on(saga, o.key) == o.starts_on for o in options.SETTINGS)
     assert {o.key for o in options.OPTIONS if o.starts_on} == {
         options.CONFIRM_SPELL_EFFECTS,
-        *(o.key for o in options.OPTIONS if o.on_sheet),
+        *(o.key for o in options.OPTIONS if o.on_sheet and not o.optional),
+    }
+    assert {o.key for o in options.OPTIONS if o.optional} == {
+        options.ART_ACADEME_LASTING_DAMAGE
     }
     assert {o.key for o in options.OPTIONS if o.default} == {
         options.CONFIRM_SPELL_EFFECTS

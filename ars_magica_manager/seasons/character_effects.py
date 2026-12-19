@@ -545,7 +545,9 @@ def _aging_crisis(
         after, after_year = next_season(*when)
         aging.recovering = f"{after} {after_year}"
     if aging_rules.leper(character):
-        body.add_wound(character.wounds, "heavy")
+        body.add_wound(
+            character.wounds, body.Dealt("heavy", body.INJURY, crushing=False)
+        )
         notes.append("Leprosy: a Heavy Wound with the Crisis (DE p. 135).")
     return notes
 

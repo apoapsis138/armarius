@@ -88,6 +88,9 @@ INFERNAL_AURA_CHANGE = "infernal_aura_change"
 #: Art & Academe's medicine (pp. 45-62): one switch, two subjects.
 ART_ACADEME_MEDICINE = "art_academe_medicine"
 ART_ACADEME_WOUND_RECOVERY = "art_academe_wound_recovery"
+#: Art & Academe's Optional Rule, Lasting Consequences of Serious Damage
+#: (p. 43): its own switch, which starts off.
+ART_ACADEME_LASTING_DAMAGE = "art_academe_lasting_damage"
 VITUPERATION = "vituperation"
 INSTANT_TRANSPORT_TRAITS = "instant_transport_traits"
 DIVINE_ASCENT = "divine_ascent"
@@ -165,6 +168,7 @@ SUBJECTS: dict[str, Subject] = {
         "Recovering from wounds", _de("Recovering From Wounds, p. 405")
     ),
     "disease": Subject("Disease", _de("Diseases, p. 406")),
+    "lasting_damage": Subject("A lasting Flaw from an Incapacitating wound", ""),
     "dominion_auras": Subject(
         "A Dominion aura's strength", _de("Divine Auras, p. 418")
     ),
@@ -231,6 +235,9 @@ class RuleOption:
     #: The entries it can't run without, where its book says so: while one
     #: of them is held by a clash, this one is held with it.
     needs: tuple[str, ...] = ()
+    #: A rule its book calls an Optional Rule: switched on its book's sheet
+    #: but off until the troupe picks it.
+    optional: bool = False
 
     def __post_init__(self) -> None:
         if not self.system:
@@ -239,8 +246,8 @@ class RuleOption:
     @property
     def starts_on(self) -> bool:
         """Whether it's on in a saga that hasn't chosen: its default, or
-        any book's own rule (on_sheet)."""
-        return self.default or self.on_sheet
+        any book's own rule (on_sheet) but its Optional Rules."""
+        return self.default or (self.on_sheet and not self.optional)
 
     @property
     def on_sheet(self) -> bool:
@@ -581,6 +588,31 @@ OPTIONS: tuple[RuleOption, ...] = (
         source="Art & Academe, Chapter Four: Medicine, pp. 45-62",
         book="A&A",
         system=ART_ACADEME_MEDICINE,
+    ),
+    RuleOption(
+        key=ART_ACADEME_LASTING_DAMAGE,
+        chapter="Chapter Four: Medicine",
+        pages="43, 62",
+        family="Body, aging and Warping",
+        kind="adds",
+        subject="lasting_damage",
+        label="Art & Academe: lasting damage",
+        brief="An Incapacitating crushing wound may leave a lasting Minor Flaw.",
+        group=MAGI,
+        effect=(
+            "When an Incapacitating crushing wound is dealt, the character "
+            "makes a Stamina roll against 6, with Wound and Fatigue "
+            "Penalties; failing leaves a lasting complication, a Minor Flaw "
+            "fitting where the wound struck. A blow in a Fight or a spell "
+            "can't say whether it crushed, so it calls for no roll."
+        ),
+        source=(
+            "Art & Academe, Chapter Four: Medicine, Optional Rule: Lasting "
+            "Consequences of Serious Damage, p. 43, and Surgical "
+            "Intervention, p. 62"
+        ),
+        book="A&A",
+        optional=True,
     ),
     RuleOption(
         key="dominion_growth",

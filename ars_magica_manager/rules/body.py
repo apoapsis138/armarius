@@ -7,7 +7,7 @@ happens; these functions record it.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Final
+from typing import Final, Literal, NamedTuple
 
 from ..markup import a_or_an
 from ..models import Disease, Wounds, WoundState, without_one
@@ -17,7 +17,7 @@ from ..models.character import (
     BruiseSeverity,
     WoundSeverity,
 )
-from ..models.common import WOUND_SOURCES, is_one_of
+from ..models.common import WOUND_SOURCES, WoundSource, is_one_of
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Wounds and "
@@ -27,6 +27,9 @@ SOURCE = (
 )
 
 INJURY: Final = "injury"
+RECOVERY: Final = "recovery"
+#: What deals or worsens a wound: a wound's own source, or a Recovery roll.
+type DealtBy = WoundSource | Literal["recovery"]
 #: What a Recovery roll that reaches the Stable Ease Factor adds to the
 #: wound's next rolls (DE p. 405).
 STABLE_BONUS: Final = 3
@@ -69,24 +72,47 @@ def set_states(wounds: Wounds, found: Sequence[WoundState]) -> None:
         wounds.crisis = 0
 
 
-def add_wound(wounds: Wounds, severity: WoundSeverity, source: str = INJURY) -> None:
-    """One more wound of `severity`."""
+class Dealt(NamedTuple):
+    """The handover: a wound as the path dealing it knows it. `crushing`
+    is True for a blow, fall or weight, False where it surely isn't, and
+    None where the path can't tell (a fight's blow, a spell); Art &
+    Academe's lasting damage asks only after a crushing one (p. 43)."""
+
+    size: WoundSeverity
+    source: DealtBy
+    crushing: bool | None
+
+
+def add_wound(wounds: Wounds, dealt: Dealt) -> WoundState | None:
+    """One more wound, as `dealt` hands it over: its state, or None where a
+    second Incapacitating wound adds nothing."""
+    severity, source = dealt.size, dealt.source
     if not is_one_of(severity, WOUND_SEVERITIES) or not is_one_of(
         source, WOUND_SOURCES
     ):
         raise ValueError(f"There is no {severity!r} wound from {source!r}.")
     found = states(wounds)
     if severity == "incapacitating" and wounds.incapacitated:
-        return
-    found.append(WoundState(severity, source))
+        return None
+    added = WoundState(severity, source)
+    set_states(wounds, [*found, added])
+    return added
+
+
+def worsen_kept(wounds: Wounds, state: WoundState) -> Dealt:
+    """`state`, one of `wounds`' own, a level worse by its own cause, the
+    counts with it (deprivation's one wound, DE p. 407)."""
+    found = states(wounds)
+    dealt = worsen_wound(state, state.source)
     set_states(wounds, found)
+    return dealt
 
 
 def add_wounds(wounds: Wounds, *, heavy: int, incapacitated: bool) -> None:
     for _ in range(heavy):
-        add_wound(wounds, "heavy")
+        add_wound(wounds, Dealt("heavy", INJURY, crushing=False))
     if incapacitated:
-        add_wound(wounds, "incapacitating")
+        add_wound(wounds, Dealt("incapacitating", INJURY, crushing=False))
 
 
 def heal_wound(wounds: Wounds, severity: WoundSeverity) -> None:
@@ -128,12 +154,13 @@ def improve_wound(state: WoundState) -> None:
     set_wound(state, WOUND_SEVERITIES[max(index - 1, 0)], 0)
 
 
-def worsen_wound(state: WoundState) -> None:
+def worsen_wound(state: WoundState, by: DealtBy = RECOVERY) -> Dealt:
     """A Recovery roll short of the Stable Ease Factor: a level worse, the
-    +3s lost (DE p. 405)."""
+    +3s lost (DE p. 405). Handed over as `by`'s, never crushing."""
     index = WOUND_SEVERITIES.index(state.severity)
     last = len(WOUND_SEVERITIES) - 1
     set_wound(state, WOUND_SEVERITIES[min(index + 1, last)], 0)
+    return Dealt(state.severity, by, crushing=False)
 
 
 def set_wound(state: WoundState, severity: WoundSeverity, bonus: int) -> None:
@@ -288,7 +315,7 @@ def clear_bruises(wounds: Wounds) -> None:
 def leave_bruise_wound(wounds: Wounds, residual: WoundSeverity) -> bool:
     if residual == "incapacitating" and wounds.incapacitated:
         return False
-    add_wound(wounds, residual)
+    add_wound(wounds, Dealt(residual, INJURY, crushing=None))
     return True
 
 

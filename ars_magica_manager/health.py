@@ -24,7 +24,16 @@ from .models import (
     Wounds,
     character_age,
 )
-from .rules import body, chirurgy, dice, disease, harm, living, recovery
+from .rules import (
+    body,
+    chirurgy,
+    dice,
+    disease,
+    harm,
+    living,
+    recovery,
+    serious_damage,
+)
 from .seasons.character_effects import age_character
 
 HARM_TITLE = "Take Harm"
@@ -123,7 +132,7 @@ def harm_fields(saga: Saga) -> list[DialogField]:
             show_if=_kind_is(harm.INJURY),
             advanced=True,
         ),
-        *([location_field()] if academe else []),
+        *(lasting_fields() if serious_damage.applies(saga) else []),
         DialogField(
             "poison",
             "Poison",
@@ -216,19 +225,31 @@ def harm_fields(saga: Saga) -> list[DialogField]:
     ]
 
 
-def location_field() -> DialogField:
-    """Where an injury struck, with Art & Academe's medicine: an
-    Incapacitating wound's lasting complication fits the place (A&A p. 43)."""
-    return DialogField(
-        "location",
-        "Where it struck",
-        "select",
-        "torso",
-        options=LOCATION_OPTIONS,
-        hint="An Incapacitating wound calls for a Stamina roll against 6; "
-        "failing leaves a Minor Flaw fitting the place (A&A p. 43).",
-        show_if=_kind_is(harm.INJURY),
-    )
+def lasting_fields() -> list[DialogField]:
+    """Where an injury struck and whether it crushed, with Art & Academe's
+    lasting damage: an Incapacitating crushing wound's lasting complication
+    fits the place (A&A p. 43)."""
+    return [
+        DialogField(
+            "location",
+            "Where it struck",
+            "select",
+            "torso",
+            options=LOCATION_OPTIONS,
+            show_if=_kind_is(harm.INJURY),
+        ),
+        DialogField(
+            "crushing",
+            "Crushing damage",
+            "check",
+            False,
+            hint="A blow, a fall or a weight; ticked for the Impact table's "
+            "rows. An Incapacitating crushing wound calls for a Stamina roll "
+            "against 6, with Wound and Fatigue Penalties; failing leaves a "
+            "Minor Flaw fitting the place (A&A p. 43).",
+            show_if=_kind_is(harm.INJURY),
+        ),
+    ]
 
 
 def academe_fields() -> list[DialogField]:
@@ -657,7 +678,7 @@ def _surgery(
         ended: list[str] = []
         harm.lose_fatigue(character, long_term=False, said=ended)
         return [*done.lines, *ended]
-    harm.take_wound(character.wounds, done.wound)
+    harm.take_wound(character.wounds, done.wound, crushing=False)
     return done.lines
 
 

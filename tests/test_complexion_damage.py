@@ -19,6 +19,7 @@ from ars_magica_manager.rules import (
     complexion,
     disease,
     harm,
+    options,
     recovery,
     roll_engine,
     serious_damage,
@@ -181,16 +182,22 @@ def test_every_book_disease_has_its_humours():
 # -- lasting consequences of serious damage --
 
 
+def _lasting(*characters: Character, on: bool = True) -> Saga:
+    saga = _saga(*characters)
+    saga.rule_options = {options.ART_ACADEME_LASTING_DAMAGE: on}
+    return saga
+
+
 def test_a_failed_stamina_roll_leaves_a_minor_flaw_fitting_the_place():
     c = _person(stamina=1)
-    saga = _saga(c)
+    saga = _lasting(c)
     failed = serious_damage.roll(saga, c, "limbs", Dice(4))  # 1 + 4 = 5 < 6
     assert "lasting complication" in failed[0] and "Lame" in failed[0]
     held = serious_damage.roll(saga, c, "head", Dice(5))  # 1 + 5 = 6
     assert "no lasting complication" in held[0]
     botched = serious_damage.roll(saga, c, "head", Dice(0, 0))
     assert "botched" in botched[0] and "Missing Eye" in botched[0]
-    assert serious_damage.roll(_saga(c, on=False), c, "head", Dice(4)) == []
+    assert serious_damage.roll(_lasting(c, on=False), c, "head", Dice(4)) == []
 
 
 def test_the_lasting_damage_roll_is_stamina_on_the_roll_engine():
@@ -204,18 +211,18 @@ def test_the_lasting_damage_roll_is_stamina_on_the_roll_engine():
 def test_an_injury_dealing_an_incapacitating_wound_rolls_for_it(monkeypatch):
     c = _person()
     monkeypatch.setattr(harm, "damage", lambda *a, **k: (30, 5, "incapacitating"))
-    done = harm.apply(_saga(c), c, harm.INJURY, {"location": "head"}, Dice(2))
+    hit = {"location": "head", "crushing": True}
+    done = harm.apply(_lasting(c), c, harm.INJURY, hit, Dice(2))
     assert c.wounds.incapacitated
     assert "Missing Ear" in done.lines[-1]
     monkeypatch.setattr(harm, "damage", lambda *a, **k: (30, 5, "heavy"))
-    done = harm.apply(_saga(c), c, harm.INJURY, {}, Dice(2))
+    done = harm.apply(_lasting(c), c, harm.INJURY, {"crushing": True}, Dice(2))
     assert not any("lasting" in line for line in done.lines)
 
 
-def test_take_harm_asks_where_the_injury_struck_with_the_option():
-    keys = [f.key for f in health.harm_fields(_saga())]
-    assert "location" in keys
-    assert "location" not in [f.key for f in health.harm_fields(_saga(on=False))]
+def test_take_harm_asks_where_the_injury_struck_with_lasting_damage_alone():
+    assert "location" not in [f.key for f in health.harm_fields(_saga())]
+    assert "location" in [f.key for f in health.harm_fields(_lasting())]
 
 
 # -- the Great Pestilence's miasmas --

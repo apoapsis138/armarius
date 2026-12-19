@@ -283,7 +283,7 @@ def test_turning_another_books_rival_back_on_is_a_clash(rival: str):
 
 
 def test_saga_content_counts_a_system_as_one_optional_rule():
-    assert "1 optional rule" in saga_content.brought(Saga(id="s", name="S"))["A&A"]
+    assert "2 optional rules" in saga_content.brought(Saga(id="s", name="S"))["A&A"]
     lines = " ".join(saga_content._special_rules("A&A"))
     assert "injuries" not in lines
 
