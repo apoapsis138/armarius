@@ -55,7 +55,7 @@ def _files(root: Path) -> list[Path]:
         for folder in SCANNED
         if (root / folder).is_dir()
         for path in sorted((root / folder).rglob("*.py"))
-        if ".venv" not in path.parts
+        if ".venv" not in path.relative_to(root).parts
     ]
 
 
