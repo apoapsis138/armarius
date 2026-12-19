@@ -458,6 +458,7 @@ STORYGUIDE_ONLY_ACTIONS: frozenset[str] = frozenset(
         "take_up_tale",
         "take_up_story",
         "resolve_story",
+        "complete_vituperation",
         # A written Handout, unshown: the storyguide's alone.
         "preview_handout",
     }

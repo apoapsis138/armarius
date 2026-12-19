@@ -577,6 +577,7 @@ def _saga_with_every_record() -> Saga:  # noqa: PLR0915
     saga = everything_saga()
     magus = next(c for c in saga.characters if c.type == "magus")
     magus.arts["Creo"] = ArtScore(xp=6)
+    magus.aging.vituperation_awards.append(models.VituperationAward(3, 2))
     magus.spells_known[0].mastery_abilities.append(MasteryAbility("Fast Casting"))
     magus.invented_spells.append(
         Spell(

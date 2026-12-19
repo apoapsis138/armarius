@@ -295,12 +295,14 @@ def test_the_vim_form_bonus_helps_avoid_twilight():
     assert notes[-2] == "The magus regains control in two minutes."
 
 
-def test_twilights_effects_are_sized_by_its_points():
+@pytest.mark.parametrize(("die", "tier"), [(4, "Minor"), (7, "Minor"), (8, "Major")])
+def test_twilights_effects_are_sized_by_its_points(die, tier):
+    """Minor through 10 points, Major from 11 (DE p. 230)."""
     saga = _saga(warping_score=6)
-    notes = seasons.gain_warping(saga, saga.characters[0], 3, _Dice(2, 5, 4, 3, 3))
-    # 3 + the simple die 4 = 7 points: 14 xp, a Minor Flaw.
+    notes = seasons.gain_warping(saga, saga.characters[0], 3, _Dice(2, 5, die, 3, 3))
     assert (
-        "14 xp lost" in notes[3] and "a Minor Hermetic or Supernatural Flaw" in notes[3]
+        f"{2 * (3 + die)} xp lost" in notes[3]
+        and f"a {tier} Hermetic or Supernatural Flaw" in notes[3]
     )
 
 

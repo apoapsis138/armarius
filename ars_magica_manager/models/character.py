@@ -167,6 +167,13 @@ class Description:
         return cls(**known_fields(cls, data))
 
 
+@dataclass(frozen=True)
+class VituperationAward:
+    warping_score: int
+    confidence_points: int
+    id: str = field(default_factory=new_instance_id)
+
+
 @dataclass
 class Aging:
     """Decrepitude and Warping. Warping Score and Points are both typed
@@ -216,6 +223,7 @@ class Aging:
     seeks_ascent: bool = False
     #: The marks Twilight has left, one a line (DE pp. 229-230).
     twilight_scars: str = ""
+    vituperation_awards: list[VituperationAward] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Aging:
@@ -223,6 +231,10 @@ class Aging:
         # for the shape check to refuse by its field.
         aging = cls(**known_fields(cls, data))
         aging.longevity_effects = experimental_effects(aging.longevity_effects)
+        aging.vituperation_awards = [
+            VituperationAward(**known_fields(VituperationAward, award))
+            for award in data.get("vituperation_awards", [])
+        ]
         if is_whole(aging.longevity_modifier) and aging.longevity_modifier < 0:
             # The Levant pack once stored the ritual's bonus negated: it is
             # always a bonus, taken off the aging roll.

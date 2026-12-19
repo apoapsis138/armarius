@@ -89,6 +89,7 @@ ORDER: tuple[str, ...] = (
     "command_beast",
     "place_aging_points",
     "resolve_twilight",
+    "complete_vituperation",
     "disguise_roll",
     "trait_roll",
     "familiar_trait_roll",

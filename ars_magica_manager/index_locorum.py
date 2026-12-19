@@ -3367,7 +3367,12 @@ PLACES: tuple[Place, ...] = (
         name="Aging & Warping",
         feature="Pagina",
         help="section-aging",
-        actions=("edit", "place_aging_points", "resolve_twilight"),
+        actions=(
+            "edit",
+            "place_aging_points",
+            "resolve_twilight",
+            "complete_vituperation",
+        ),
     ),
     Place(
         trail=("Sagas", "Saga", "Character", "Description", "Biographical Detail"),

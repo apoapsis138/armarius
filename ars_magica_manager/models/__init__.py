@@ -76,6 +76,7 @@ from .character import RefusedVendetta as RefusedVendetta
 from .character import ResearchAttempt as ResearchAttempt
 from .character import Stirps as Stirps
 from .character import TraditionEffect as TraditionEffect
+from .character import VituperationAward as VituperationAward
 from .character import Wounds as Wounds
 from .character import WoundState as WoundState
 from .character import character_age as character_age

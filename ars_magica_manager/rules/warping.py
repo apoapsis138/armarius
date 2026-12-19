@@ -422,16 +422,26 @@ def time_for_score(
     return _twilight_time(score, score, rng, saga)
 
 
+TWILIGHT_TRAIT_MINIMUM = 7
+TWILIGHT_MAJOR_MINIMUM = 11
+
+
+def twilight_trait_tier(points: int) -> str:
+    """The tier of a Virtue or Flaw gained in Twilight (DE p. 230)."""
+    if points < TWILIGHT_TRAIT_MINIMUM:
+        return ""
+    return "Major" if points >= TWILIGHT_MAJOR_MINIMUM else "Minor"
+
+
 def _effects_note(understood: bool, points: int) -> str:
     """The storyguide's choice of Twilight's effects, sized by the points
     gained in all (DE pp. 229-230)."""
     xp = 2 * points
+    tier = twilight_trait_tier(points)
     if understood:
         virtue = (
-            "a Major Hermetic or Supernatural Virtue"
-            if points > 10
-            else "a Minor Hermetic or Supernatural Virtue"
-            if points >= 7
+            f"a {tier} Hermetic or Supernatural Virtue"
+            if tier
             else "no Virtue (fewer than 7 points)"
         )
         return (
@@ -440,10 +450,8 @@ def _effects_note(understood: bool, points: int) -> str:
             f"Wisdom, {virtue}, or a new spell of {points} magnitudes."
         )
     flaw = (
-        "a Major Hermetic or Supernatural Flaw"
-        if points >= 10
-        else "a Minor Hermetic or Supernatural Flaw"
-        if points >= 7
+        f"a {tier} Hermetic or Supernatural Flaw"
+        if tier
         else "no Flaw (fewer than 7 points)"
     )
     return (

@@ -1,0 +1,1 @@
+**Realm Warping now follows the character's tradition and rank.** Before, Faerie Calling could follow from a Faerie tradition alone, and some holy hedge magicians couldn't choose the Divine Ascent. Now Faerie Calling accounts for Faerie Rank and other realms, and hedge magic permits the same Ascent choice as Hermetic Arts (RoP: Faerie p. 120, RoP: The Divine p. 63).

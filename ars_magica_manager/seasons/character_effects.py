@@ -255,6 +255,7 @@ def sets_off(
     character: Character,
     points: int,
     *,
+    saga: Saga,
     opened: bool = False,
     at_once: bool = True,
     magical_botch: bool = False,
@@ -266,7 +267,7 @@ def sets_off(
     Prone magus's magical botch, DE p. 148), or one immune to Warping."""
     if warping_rules.immune(character):
         return None
-    answer = realm_warping.response_realm(character, opened=opened)
+    answer = realm_warping.response_realm(character, opened=opened, saga=saga)
     trigger = divine_state.trigger(character)
     if (
         magical_botch
@@ -332,7 +333,12 @@ def add_warping(
         *_warped_effects(saga, character, before, points),
     ]
     answer = sets_off(
-        character, points, opened=opened, at_once=at_once, magical_botch=magical_botch
+        character,
+        points,
+        saga=saga,
+        opened=opened,
+        at_once=at_once,
+        magical_botch=magical_botch,
     )
     entry = DiaryEntry(
         year=saga.current_year,
@@ -354,12 +360,6 @@ def _warping_entry(character: Character, warped: Warped) -> DiaryEntry | None:
     return next((e for e in diary if e is warped.entry), None) or next(
         (e for e in diary if e == warped.entry), None
     )
-
-
-#: The dice of the roll to avoid Wizard's Twilight or Vituperation: the
-#: character's stress die and the one against it (DE p. 228; RoP: The
-#: Infernal p. 95).
-_AVOIDANCE_DICE = 2
 
 
 def respond_to_warping(
@@ -399,19 +399,6 @@ def respond_to_warping(
     entered_before = chance.counted(rng)
     label = f"{character.name}'s Warping: {realm_warping.NAMES[answer]}"
     with chance.rolling(rng, label):
-        # A season's tables play the answer as resisted, so they ask for
-        # the two dice of the roll to avoid it (DE p. 228; RoP: The
-        # Infernal p. 95); entered willingly, that roll isn't made.
-        if (
-            enter
-            and answer in realm_warping.CHOSEN
-            and chance.pass_over(rng, _AVOIDANCE_DICE)
-        ):
-            notes.append(
-                f"The faces entered for {character.name}'s roll to avoid "
-                f"{realm_warping.NAMES[answer]} weren't used: entered "
-                "willingly, no such roll is made."
-            )
         result = realm_warping.respond(
             answer, character, warped.points, aura, recorded, saga, enter=enter
         )

@@ -18,7 +18,7 @@ results.
 from __future__ import annotations
 
 import random
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -43,7 +43,7 @@ from ..models import SEASONS, Character, Saga, Season, SeasonPlan, next_season
 from ..rules import laboratory_seasons as ls
 from ..rules import study
 from ..rules.activities import ACTIVITIES, Outcome, wound_may_halve
-from ..seasons import defaults, repeat
+from ..seasons import defaults, projection, repeat
 from ..seasons.advance import Advanced
 from . import charter as charter_forms
 from . import experiment_results, season_dice
@@ -881,7 +881,7 @@ def _world_turns(
 
 
 def _finish(
-    saga: Saga,
+    live: Saga,
     worked: list[Any],
     answers: CovenantAnswers,
     finish: tuple[Outcome, ...],
@@ -897,6 +897,9 @@ def _finish(
     are asked once the plans are applied, in one form
     (warping_response.season_asked), and the rest of the season plays
     after the answer (seasons.start_season): nothing is kept before it."""
+    dice = season_dice.named(rng(), season_dice.END)
+    entered = isinstance(dice, season_dice.SeasonDice)
+    saga = projection.copied(live) if entered else live
     whose = [
         (c.name, seasons.plan_summary(saga, c, p))
         for p in lost
@@ -904,13 +907,12 @@ def _finish(
     ]
     played = [c for c in saga.characters if defaults.is_player_character(c)]
     kept = what_changed.keep_all(saga, played)
-    dice = season_dice.named(rng(), season_dice.END)
     playing = seasons.start_season(
         saga,
         worked,
         answers.secured,
         dice,
-        backup=backup,
+        backup=None if entered else backup,
         lost=lost,
         gathered=answers.gathered,
     )
@@ -962,11 +964,15 @@ def _finish(
         tail = "".join(f" {line}" for line in twilight)
         tail += season_dice.astray_note(dice)
         said = " ".join((escape(message + tail), *moved, *lapsing))
+        if entered:
+            if backup is not None:
+                backup(live)
+            storage.update_in_place(live, saga)
         if backup is not None:
             # The saga just after the advance, beside the backup from
             # before it: what Undo Last Season compares with
             # (undo_season.py).
-            storage.remember_after(saga)
+            storage.remember_after(live)
         return Played(
             done,
             said,
@@ -979,7 +985,16 @@ def _finish(
     if playing.held:
         # A plain step, so nothing is kept until it is answered: closing
         # the app at the question leaves the season unplayed.
-        return warping_response.season_asked(saga, playing.held, dice, ended)
+        def prepare(entering: Sequence[bool], answer: Callable[[], Any]) -> Any:
+            if isinstance(dice, season_dice.SeasonDice):
+                return dice.continue_with(
+                    lambda trial: playing.trial(trial, entering), answer
+                )
+            return answer()
+
+        return warping_response.season_asked(
+            saga, playing.held, dice, ended, prepare=prepare
+        )
     return ended([])
 
 

@@ -731,7 +731,7 @@ def season_step(saga: Saga, then: Callable[[Moves], Any]) -> Any:
 
 
 def _log_covenant(saga: Saga, entry: Asked, what: str, where: str | None) -> list[str]:
-    covenant = entry.covenant
+    covenant = saga.covenant(entry.covenant.id) or entry.covenant
     year, season = saga.current_year, saga.current_season
     if what == MOVE_ON:
         here = _at(saga, covenant)
@@ -814,7 +814,16 @@ def log_moves(saga: Saga, moves: Moves) -> list[str]:
         if entry.record is None:
             lines += _log_covenant(saga, entry, what, where)
         else:
-            _log_ship(saga, ship_rules.ship_of(entry.record), what, where)
+            covenant = saga.covenant(entry.covenant.id)
+            record = (
+                next(
+                    (p for p in covenant.possessions if p.id == entry.record.id),
+                    entry.record,
+                )
+                if covenant is not None
+                else entry.record
+            )
+            _log_ship(saga, ship_rules.ship_of(record), what, where)
     for covenant in saga.covenants:
         if covenant.id not in answered:
             lines += _planned_arrival(saga, covenant)

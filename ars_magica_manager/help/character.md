@@ -730,6 +730,10 @@ Hermes alone (DE p. 228; Hedge Magic p. 10). The form
 also keeps the **Twilight Scars**, one a line, and [Resolve Twilight](help:resolve-twilight) applies what a
 Twilight left.
 
+When a Vituperation is over, make the Aging roll described in the Diary.
+Then select **Complete Vituperation** in Aging and confirm the roll to
+apply the pending Confidence award (RoP: The Infernal p. 95).
+
 When Winter is applied, the app makes the yearly aging roll. It adds the
 apparent age, Aging Points, Decrepitude points and any Longevity Ritual
 here. It also adds the year's Warping Points from a Longevity Ritual or a
@@ -776,7 +780,9 @@ powerful effect or a botch, is the usual.
 - **Instant transport** is a point a transit. A spell or device of level
   30 or more that carries someone gives a Warping Point each time, unless
   they cast it or it was made for them. A Hermes' or Mercere's Portal
-  gives none (Transforming Mythic Europe pp. 112, 114).
+  gives none; its suggested travel Flaws and Virtues are offered while
+  *Transforming Mythic Europe* is in play (Transforming Mythic Europe pp.
+  112, 114).
 
 Neither brings Twilight, however many points. Faerie's never do, and each
 transit is its own event.
@@ -1258,11 +1264,14 @@ Points gained** in all, and choose the **Effect**:
 - **Experience**: twice the points in an Art, Magic Theory or Enigmatic
   Wisdom. It's gained if comprehended, and lost if not, never below 0.
 - **A Virtue or Flaw**: from 7 points. Comprehended, it's a Hermetic or
-  Supernatural Virtue, Minor to 10 points and Major from 11. Not
-  comprehended, it's a Flaw, Major from 10. One that names something, such
-  as an Art or an Ability, is added from Virtues & Flaws instead.
-- **A spell**: learned, of as many magnitudes as the points, or lost. A
-  Twilight that takes several spells is resolved once for each. A General
+  Supernatural Virtue. Otherwise it's a Hermetic or Supernatural Flaw.
+  Either is Minor at 7 to 10 points and Major from 11. Choose from the
+  books in play. If it names a Choice, such as an Art or Ability, the
+  next form asks for it.
+- **A spell**: learned, of as many magnitudes as the points, or lost.
+  Choose all the spells lost in one form. Their magnitudes must total
+  the points if possible. If none add up exactly, the storyguide chooses
+  which spells to lose. A General
   spell learned, listed as "General", asks its **Level learned**: the
   magus knows their own version at that level, which must come to the
   points' magnitudes (DE p. 313).
@@ -2733,7 +2742,7 @@ The app rolls the dice. While the saga allows entered dice, **Dice** offers I'll
 ## Constant Effects
 <!-- help: section-char-constant-effects -->
 
-The supernatural effects the character is under all the time, or at least half of it, such as a spell kept up on them or an enchanted ring that lets them fly. Each gives a Warping Point a year, whatever its power or caster. A powerful one (sixth magnitude or more) neither cast by them nor designed for them gives one more each season, and one when it begins. Adding such an effect adds that first point at once. When that point sets off a roll (a monist's Divine Ascent tests at one point), the app rolls it; while the saga allows entered dice, **Dice** offers I'll roll it on Add, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)). It never goes to the Chronicle. The app adds the year's points each Winter with the rest of their Warping, each counting as its realm for Susceptibility to Warping (DE pp. 390-391).
+The supernatural effects the character is under all the time, or at least half of it, such as a spell kept up on them or an enchanted ring that lets them fly. Each gives a Warping Point a year, whatever its power or caster. A powerful one (sixth magnitude, starting at level 26) neither cast by them nor designed for them gives one more each season, and one when it begins. Adding such an effect adds that first point at once. When that point sets off a roll (a monist's Divine Ascent tests at one point), the app rolls it; while the saga allows entered dice, **Dice** offers I'll roll it on Add, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)). It never goes to the Chronicle. The app adds the year's points each Winter with the rest of their Warping, each counting as its realm for Susceptibility to Warping (DE pp. 390-391).
 
 Don't list these here:
 
@@ -3239,16 +3248,16 @@ An infernalist's **Vituperation** is worked out on their tradition's Warping (Re
 Two or more Warping Points at once roll the tradition's answer straight away, as Twilight is rolled for a magus, and write it in the Diary. Each roll's Ability, and the Vim Form Bonus avoiding Twilight, counts Puissant (DE p. 105).
 
 - **Divine Ascent**, for a holy tradition's member or anyone with a holy Method or Power (Realms of Power: The Divine pp. 63-65). The roll is Presence + Concentration (or Meditation) + stress die against Warping Score + the points + True Faith + the aura + stress die. The book writes "(no botch)" after the second die only, so the app reads it as the Warping's die alone, as Twilight's avoidance roll is written. The character's own die may botch, with one botch die, and a botch totals no more than 0 (Realms of Power: The Divine p. 63; DE p. 7). Failing, they gain the margin in Warping Points more. They ascend for Warping Score + every point gained - True Faith days, at least 1, or months from Warping Score 6. The Diary gives what each of the three forms brings: Gloom, Form and Unity.
-- **Vituperation**, for an infernalist (Realms of Power: The Infernal p. 95). Failing, they're torn away as long as Twilight's table gives their Warping Score. The app writes the Aging roll they must make, adding their Warping Score. They gain a Confidence Point a Warping Point at once, unless they botched the avoidance roll. Once the ordeal is over, their Confidence Score rises by 1 if it's below their Warping Score or their Decrepitude. When it's already below the Warping Score, the Diary says so outright. Otherwise it says it depends on the Aging roll's Decrepitude, for you to change on the Character Info form.
-- **Faerie Calling**, for a Faerie tradition's member (Realms of Power: Faerie p. 120). It gives the Ease Factor to act while dazed, the roll that resolves it (a stress die that can botch), and the Faerie Rank from which it's a good Calling. The character's own Faerie Rank shows under [Aging & Warping](help:section-aging).
+- **Vituperation**, for an infernalist when the rule is active on the Infernal book's sheet (Realms of Power: The Infernal p. 95). Failing, they're torn away as long as Twilight's table gives their Warping Score. The Diary records the Aging roll they must make after the ordeal. Once they've made that roll, choose **Complete Vituperation** on [Aging](help:section-aging). That awards one Confidence Point per Warping Point unless they botched the avoidance roll, and raises their Confidence Score by 1 if it's below their Warping Score at the ordeal or their Decrepitude after Aging.
+- **Faerie Calling**, for a character with Faerie Rank, unless another realm takes precedence (Realms of Power: Faerie p. 120). It gives the Ease Factor to act while dazed, the roll that resolves it (a stress die that can botch), and the Faerie Rank from which it's a good Calling. The character's own Faerie Rank shows under [Aging & Warping](help:section-aging).
 
 A Hermetic magus goes into Twilight, True Faith or not, unless something takes its place:
 
 - The False Gift, or an infernal tradition, brings Vituperation (Realms of Power: The Infernal p. 124).
 - A homunculus wizard has a Faerie Calling (Realms of Power: Faerie p. 118).
-- A magus who also has Miraculous Abilities has only one form of Warping for life, chosen by the troupe. Tick **Seeks Divine Ascent, not Twilight** on their Aging & Warping form for the Ascent (Realms of Power: The Divine p. 63).
+- A character with Hermetic Arts or hedge magic and Miraculous Abilities has one form of Warping for life, chosen by the troupe. Tick the Divine Ascent choice on their Aging & Warping form to use Ascent. The roll is required whenever Ascent is triggered (Realms of Power: The Divine p. 63).
 
-The Divine and Infernal answers come before Faerie's.
+The Divine, Infernal and Magic realms take precedence over the ordinary Faerie Calling (Realms of Power: Faerie p. 120).
 
 A Gifted Hyperborean hymnist whose first tradition is the hymns has **Illumination** in place of Twilight (Ancient Magic pp. 105-106). The section gives these:
 

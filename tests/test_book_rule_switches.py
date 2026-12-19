@@ -13,6 +13,12 @@ HAZARDOUS = options.HAZARDOUS_LAB_TEXTS
 BY_HAND = options.NO_MAGICAL_LAB_TEXTS
 MEDICINE = options.ART_ACADEME_MEDICINE
 BOOK_RULES = [o.key for o in options.SWITCHES if o.on_sheet]
+FORMER_BASELINE = {
+    options.VITUPERATION,
+    options.INSTANT_TRANSPORT_TRAITS,
+    options.DIVINE_ASCENT,
+    options.FAERIE_CALLING,
+}
 
 
 def _saved_before_book_rules(
@@ -39,8 +45,19 @@ def test_a_saga_saved_before_this_keeps_every_choice():
     )
     on = {k for k in [o.key for o in options.SWITCHES] if options.chosen(saga, k)}
     assert "bruises" in on and options.RESEARCH_AIDS_STACK in on
-    assert not on & (set(BOOK_RULES) - {"bruises"})
+    assert on & set(BOOK_RULES) == {"bruises", *FORMER_BASELINE}
     assert storage.saga_from_data(asdict(saga)).rule_options == saga.rule_options
+
+
+def test_older_saves_keep_the_former_baseline_warping_rules():
+    saga = _saved_before_book_rules(
+        {}, books_in_play=["RoP:I", "TME", "RoP:D", "RoP:F"]
+    )
+    assert all(options.is_on(saga, key) for key in FORMER_BASELINE)
+    disabled = _saved_before_book_rules(
+        {options.VITUPERATION: False}, books_in_play=["RoP:I", "TME"]
+    )
+    assert not options.is_on(disabled, options.VITUPERATION)
 
 
 def test_auras_change_split_by_book_carries_its_choice_to_both():

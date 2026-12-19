@@ -281,6 +281,8 @@ def season_asked(
     held: Sequence[seasons.Held],
     rng: random.Random,
     then: Callable[[list[str]], Any],
+    *,
+    prepare: Callable[[Sequence[bool], Callable[[], Any]], Any] | None = None,
 ) -> Form:
     """Advance Time's question once the season's plans are applied: a row
     for each Twilight `held` (seasons.start_season), with whose it is,
@@ -325,14 +327,21 @@ def season_asked(
         )
         return found
 
-    def apply(values: dict[str, Any]) -> Any:
+    def answer(entering: Sequence[bool]) -> Any:
         said: list[str] = []
-        for index, each in enumerate(held):
-            enter = values.get(f"answer_{index}") == ENTER
+        for each, enter in zip(held, entering, strict=True):
             lines = seasons.answer_held(saga, each, rng, enter=enter)
             if lines:
                 said.append(f"{name(each)}: {' '.join(lines)}")
         return then(said)
+
+    def apply(values: dict[str, Any]) -> Any:
+        entering = tuple(
+            values.get(f"answer_{index}") == ENTER for index in range(len(held))
+        )
+        if prepare is not None:
+            return prepare(entering, lambda: answer(entering))
+        return answer(entering)
 
     return Form(
         ROLL,

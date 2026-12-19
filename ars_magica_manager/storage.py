@@ -211,13 +211,13 @@ def reload_into(saga: Saga) -> list[tuple[str, str]] | None:
         raise ValueError(f"the saga file can't be read ({problem})") from problem
     # A newer copy's words, reset here: told as an opening's are.
     _reset_on_open[str(path)] = resets
-    changed = _update_in_place(saga, fresh)
+    changed = update_in_place(saga, fresh)
     data = _with_newer(asdict(saga), _remember_newer(path, raw))
     _last_seen[str(path)] = (text, data, data)
     return changed
 
 
-def _update_in_place(saga: Saga, fresh: Saga) -> list[tuple[str, str]]:
+def update_in_place(saga: Saga, fresh: Saga) -> list[tuple[str, str]]:
     """Make `saga` hold `fresh`'s data: each list of records keeps the
     objects of the records still there (their fields updated), drops the
     ones gone and adds the new ones, in `fresh`'s order."""

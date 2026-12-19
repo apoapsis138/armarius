@@ -285,6 +285,73 @@ def test_the_binding_names_the_book_s_suggested_familiars():
 # -- Twilight's effects (gaps 43, 44) ------------------------------------------
 
 
+def test_twilight_loses_spells_totaling_the_warping_points():
+    """The storyguide chooses lost spells totaling the points (DE p. 230)."""
+    from ars_magica_manager.forms import twilight
+    from ars_magica_manager.models import KnownSpell
+
+    lamp, pilum = "spell_lamp_without_flame", "spell_pilum_of_fire"
+    magus = Character(id="m", name="Adelheid", type="magus")
+    magus.spells_known = [KnownSpell(lamp), KnownSpell(pilum)]
+    saga = Saga(id="s", name="S", characters=[magus])
+    form = twilight.resolve_twilight_form(saga, magus)
+    assert form.validate is not None
+    values = {"points": 6, "effect": twilight.SPELL, "lost_spell": pilum}
+    assert "4 of 6 magnitudes chosen" in (form.validate(values) or "")
+    assert (
+        form.validate(values | {"lost_spell_1": pilum})
+        == "Choose each lost spell once."
+    )
+    assert form.validate(values | {"points": 5}) is None
+    duplicate = values | {"points": 4, "lost_spell_1": pilum}
+    check = next(f.live_info for f in form.fields() if f.key == "_loss_check")
+    assert check is not None and not check(duplicate).startswith("✓")
+    exact = values | {"lost_spell_1": lamp}
+    assert form.validate(exact) is None
+    form.apply(exact)
+    assert magus.spells_known == []
+    assert (
+        "Pilum of Fire forgotten. Lamp without Flame forgotten."
+        in magus.diary[-1].details
+    )
+
+
+def test_twilight_offers_a_virtues_choice_and_only_offers_books_in_play():
+    """A new Hermetic or Supernatural Virtue may name a Choice (DE p. 230)."""
+    from ars_magica_manager.commands import Form
+    from ars_magica_manager.forms import twilight
+
+    magus = Character(id="m", name="Adelheid", type="magus")
+    saga = Saga(id="s", name="S", characters=[magus], books_in_play=[])
+    form = twilight.resolve_twilight_form(saga, magus)
+    options = {f.key: dict(f.options).values() for f in form.fields()}
+    assert "vf_homunculus_wizard" not in options["flaw"]
+    saga.books_in_play = ["RoP:F"]
+    with_faerie = twilight.resolve_twilight_form(saga, magus)
+    assert (
+        "vf_homunculus_wizard"
+        in {f.key: dict(f.options).values() for f in with_faerie.fields()}["flaw"]
+    )
+    saga.books_in_play = []
+    assert "vf_puissant_art" in options["virtue"]
+    values = {
+        "comprehended": True,
+        "points": 7,
+        "effect": twilight.VIRTUE,
+        "virtue": "vf_puissant_art",
+    }
+    assert form.validate is not None and form.validate(values) is None
+    choice = form.apply(values)
+    assert isinstance(choice, Form)
+    assert magus.virtues_flaws == []
+    choice.apply({"art": "Creo"})
+    assert magus.virtues_flaws[-1].params == {"art": "creo"}
+    again = form.apply(values)
+    assert isinstance(again, Form) and again.validate is not None
+    assert again.validate({"art": "Creo"})
+    assert again.validate({"art": "Ignem"}) is None
+
+
 def test_resolving_a_twilight_applies_its_effect_and_keeps_the_scar():
     from ars_magica_manager.forms import twilight
 
@@ -312,12 +379,9 @@ def test_resolving_a_twilight_applies_its_effect_and_keeps_the_scar():
 
 
 def test_a_twilight_s_virtue_needs_seven_points_and_its_tier():
+    """Minor at 7 to 10 points and Major above 10 (DE p. 230)."""
     from ars_magica_manager.forms import twilight
 
-    assert twilight.tier_for(6, comprehended=True) == ""
-    assert twilight.tier_for(10, comprehended=True) == "Minor"
-    assert twilight.tier_for(11, comprehended=True) == "Major"
-    assert twilight.tier_for(10, comprehended=False) == "Major"
     values = {"comprehended": True, "points": 5, "effect": twilight.VIRTUE}
     assert twilight.problem(values) == (
         "A Virtue or Flaw needs 7 Warping Points or more."
@@ -331,6 +395,20 @@ def test_a_twilight_s_virtue_needs_seven_points_and_its_tier():
         "12 points give a Major one, not Minor."
     )
     assert twilight.problem(values | {"points": 8, "virtue": minor}) is None
+
+    flaws = {
+        catalog.load_virtue_flaw_catalog_by_id()[v].tier: v
+        for _, v in twilight.virtue_options(comprehended=False)
+    }
+    not_comp = {"comprehended": False, "effect": twilight.VIRTUE}
+    assert twilight.problem(not_comp | {"points": 10, "flaw": flaws["Minor"]}) is None
+    assert twilight.problem(not_comp | {"points": 10, "flaw": flaws["Major"]}) == (
+        "10 points give a Minor one, not Major."
+    )
+    assert twilight.problem(not_comp | {"points": 11, "flaw": flaws["Major"]}) is None
+    assert twilight.problem(not_comp | {"points": 11, "flaw": flaws["Minor"]}) == (
+        "11 points give a Major one, not Minor."
+    )
 
 
 # -- the bond's Virtue at the binding (gap 41) ---------------------------------
