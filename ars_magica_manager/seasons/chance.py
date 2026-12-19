@@ -15,12 +15,11 @@ import random
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Protocol, runtime_checkable
 
 from .. import entered_dice
 from ..rules.dice import Counting, counted
 
-__all__ = ["counted", "marked_since", "pass_over", "playing", "rolling", "source"]
+__all__ = ["counted", "marked_since", "playing", "rolling", "source"]
 
 _SEASON: ContextVar[random.Random | None] = ContextVar("season_chance", default=None)
 
