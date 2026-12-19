@@ -103,9 +103,10 @@ def test_the_aging_table_is_the_book_s():
 
 
 def test_a_species_of_its_own_scales_the_human_figures_by_its_lifespan():
-    # A cat living 15 years: 50 / 15 = 3.33, so three rolls a year.
+    # A cat living 15 years: 50 / 15 = 3.33, so three rolls a year; grown
+    # at 1.5 and aging from 10.5, both rounded down (DE p. 6).
     cat = animal_aging.kind_figures("clawed", 15)
-    assert cat == animal_aging.AgingFigures(15, 2, 11, 3, 3)
+    assert cat == animal_aging.AgingFigures(15, 1, 10, 3, 3)
     # Its kind's own lifespan keeps the book's figures.
     assert animal_aging.kind_figures("clawed", 9) == animal_aging.TABLE["clawed"]
     # A lifespan longer than a man's rolls less often than once a year.
@@ -129,9 +130,9 @@ def test_the_rolls_are_spread_over_the_seasons_the_spare_ones_in_winter():
     assert [animal_aging.rolls_in_season(dog, 7, s) for s in seasons] == [1, 1, 1, 2]
     assert [animal_aging.rolls_in_season(horse, 21, s) for s in seasons] == [
         0,
-        1,
         0,
-        1,
+        0,
+        2,
     ]
     hawk = _animal("bird", "Hawk")
     # Every second year from 55, in Winter.

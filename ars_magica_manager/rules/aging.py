@@ -131,7 +131,10 @@ def _amount(character: Character, applies_to: str) -> int:
 
 def start_age(character: Character) -> int:
     """The age the character's aging rolls start at."""
-    found = [e.amount or 0 for e in _effects(character, "aging_start")]
+    found = [
+        animal_aging.scaled_start(character, int(e.amount or 0))
+        for e in _effects(character, "aging_start")
+    ]
     animal = animal_aging.start_age(character)
     return int(max([START_AGE if animal is None else animal, *found]))
 

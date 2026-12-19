@@ -16,13 +16,13 @@
   human figures by 50 / lifespan: aging from 35 / that, +1 per 10 / that
   years, that many rolls a year (the book's example: 10 years gives 5,
   so aging from 7, +1 per 2 years, 5 rolls a year). Each figure rounds
-  to the nearest whole number (no fewer than 1 year a point, or a
-  roll every whole number of years), since the book's table rounds
-  both ways.
-- Several rolls a year are spread evenly over the four seasons, any left
-  over in Winter (5 a year: one each season, two in Winter; 2 a year:
-  Summer and Winter). Fewer than one a year are made in Winter, every
-  so many years from the age aging starts.
+  down, the default (DE p. 6), but never below 1 (1 year a point, a
+  roll every whole number of years). A Virtue's aging-start age, a
+  man's figure, is scaled the same way.
+- Several rolls a year are spread evenly over the four seasons, all
+  those left over in Winter (5 a year: one each season, two in Winter;
+  2 a year: both in Winter; Apoapsis 2026-12-16). Fewer than one a year
+  are made in Winter, every so many years from the age aging starts.
 
 The roll itself is the ordinary one (rules.aging), with the kind's
 modifier for age in place of age / 10.
@@ -36,7 +36,7 @@ from fractions import Fraction
 from ..models import SEASONS, Character, Season
 from ..models.character import AnimalKind
 from ..models.common import value_for
-from .rounding import round_up
+from .rounding import round_down, round_up
 
 SOURCE = "Grogs, Chapter 7: Grog Templates, Horses & Hounds, Animal Aging, p. 138"
 
@@ -65,9 +65,9 @@ TABLE: dict[AnimalKind, AgingFigures] = {
 }
 
 
-def _nearest(value: Fraction) -> int:
-    """The nearest whole number, a half rounding up."""
-    return int(value + Fraction(1, 2)) if value >= 0 else -int(-value + Fraction(1, 2))
+def _down(value: Fraction) -> int:
+    """At least 1, rounded down (DE p. 6)."""
+    return max(1, round_down(value))
 
 
 def scaled(lifespan: int) -> AgingFigures:
@@ -76,16 +76,26 @@ def scaled(lifespan: int) -> AgingFigures:
     lifespan = max(1, lifespan)
     factor = Fraction(HUMAN.lifespan, lifespan)
     if factor >= 1:
-        rolls = Fraction(max(1, _nearest(factor)))
+        rolls = Fraction(_down(factor))
     else:
-        rolls = Fraction(1, max(1, _nearest(1 / factor)))
+        rolls = Fraction(1, _down(1 / factor))
     return AgingFigures(
         lifespan,
-        max(1, _nearest(HUMAN.grown / factor)),
-        max(1, _nearest(HUMAN.aging_from / factor)),
-        max(1, _nearest(HUMAN.years_a_point / factor)),
+        _down(HUMAN.grown / factor),
+        _down(HUMAN.aging_from / factor),
+        _down(HUMAN.years_a_point / factor),
         rolls,
     )
+
+
+def scaled_start(character: Character, start: int) -> int:
+    """A man's aging-start age from a Virtue or Flaw (such as Strong Faerie
+    Blood's 50, DE p. 110), scaled to an animal's lifespan like the other
+    figures (Apoapsis 2026-12-16); a person's as it is."""
+    found = figures(character)
+    if found is None:
+        return start
+    return _down(Fraction(start * found.lifespan, HUMAN.lifespan))
 
 
 def kind_figures(kind: str, lifespan: int | None = None) -> AgingFigures:
@@ -129,13 +139,8 @@ def rolls_in_season(character: Character, age: int, season: Season) -> int:
     if rolls < 1:
         every = int(1 / rolls)
         return int(winter and (age - found.aging_from) % every == 0)
-    whole = int(rolls)
-    each, left = divmod(whole, len(SEASONS))
-    index = SEASONS.index(season)
-    # The ones left over go evenly back from Winter (2: Summer and Winter).
-    step = len(SEASONS) // left if left else 0
-    extra = sum(1 for n in range(left) if len(SEASONS) - 1 - n * step == index)
-    return each + extra
+    each, left = divmod(int(rolls), len(SEASONS))
+    return each + (left if winter else 0)
 
 
 def rolls_in_year(character: Character, age: int) -> int:
