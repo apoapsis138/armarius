@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, get_args, get_type_hints
+from typing import Any, TypedDict, get_args, get_type_hints
 
 from . import book_content, sourcebooks
 from .models import Saga
@@ -34,6 +34,18 @@ SAVED_FIELDS = (
 )
 
 
+class SavedEntry(TypedDict):
+    """The settings as app_settings.json keeps them; `saved` reads them
+    into a `Saved`, checking each value."""
+
+    saved_on: str
+    books_in_play: list[str] | None
+    content_only: list[str]
+    book_content_off: dict[str, list[str]]
+    rule_options: dict[str, bool]
+    general: dict[str, Any]
+
+
 @dataclass(frozen=True)
 class Saved:
     saved_on: date
@@ -47,7 +59,7 @@ class Saved:
 def save(saga: Saga, today: date) -> None:
     """Save `saga`'s settings as the ones new sagas start from."""
     books = None if saga.books_in_play is None else _supplements(saga.books_in_play)
-    entry = {
+    entry: SavedEntry = {
         "saved_on": today.isoformat(),
         "books_in_play": None if books == list(sourcebooks.SUPPLEMENTS) else books,
         "content_only": _supplements(saga.content_only),
