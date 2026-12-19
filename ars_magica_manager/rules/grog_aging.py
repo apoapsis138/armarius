@@ -33,7 +33,7 @@ from ..markup import plural
 from ..models import Character, Saga
 from . import aging, dice, effects, roll_engine, sites
 from .breakdown import Line
-from .rounding import round_up
+from .rounding import round_down, round_up
 from .scores import sources
 
 SOURCE = (
@@ -106,15 +106,16 @@ def aging_score(
     """The Aging Total without its stress die at `age`, for base Living
     Conditions `living`: age / 10 (rounded up) - Living Conditions (with
     the character's Virtues) - the Longevity Ritual, plus the Virtues and
-    places that change aging rolls, and the Conditions the character is in."""
+    places that change aging rolls, and the Conditions the character is in;
+    a fraction rounds the whole score down (DE p. 6)."""
     found = effects.collect(sources(character), "aging_roll")
     if saga is not None:
         found += sites.character_effects(saga, character, "aging_roll")
-    return (
+    return round_down(
         round_up(age / 10)
         - aging.living_conditions(character, living)
         - aging.ritual_modifier(character, age)
-        + int(effects.amount_total(found))
+        + effects.amount_total(found)
     )
 
 
