@@ -1,4 +1,4 @@
-"""A physician's regimen (Art & Academe, Chapter Three: Medicine,
+"""A physician's regimen (Art & Academe, Chapter Four: Medicine,
 Prevention of Disease): a diet and a regime of exercise and bloodletting
 that, once the patient has lived under it for a year, raises their Living
 Conditions Modifier for Aging rolls:
@@ -19,7 +19,7 @@ from __future__ import annotations
 from ..models import Character, Saga
 from .scores import effective_ability
 
-SOURCE = "Art & Academe, Chapter Three: Medicine, Prevention of Disease, pp. 58-59"
+SOURCE = "Art & Academe, Chapter Four: Medicine, Prevention of Disease, pp. 58-59"
 
 #: Each regimen's bonus: (the Medicine it needs, its clients as a
 #: multiple of Medicine, or 0 for a single client).

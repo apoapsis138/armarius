@@ -28,8 +28,8 @@ YEAR = 1220
 
 def _saga(*, books: list[str] | None = None, model: bool = False) -> Saga:
     saga = Saga(id="s", name="S", current_year=YEAR, books_in_play=books)
-    if model:
-        saga.rule_options = {options.STANDARD_APPRENTICESHIP: True}
+    if not model:
+        saga.rule_options = {options.STANDARD_APPRENTICESHIP: False}
     return saga
 
 
@@ -324,11 +324,12 @@ def _apprentice(years: int, *vf_ids: str) -> Character:
     return character
 
 
-def test_the_option_is_off_by_default_and_only_with_apprentices():
-    assert not options.is_on(_saga(), options.STANDARD_APPRENTICESHIP)
-    keys = [o.key for o in options.offered(_saga(books=[]))]
-    assert options.STANDARD_APPRENTICESHIP not in keys
-    assert options.STANDARD_APPRENTICESHIP in [
+def test_the_option_starts_on_with_apprentices_and_is_switched_on_its_sheet():
+    fresh = Saga(id="s", name="S", books_in_play=["App"])
+    assert options.is_on(fresh, options.STANDARD_APPRENTICESHIP)
+    fresh.books_in_play = []
+    assert not options.is_on(fresh, options.STANDARD_APPRENTICESHIP)
+    assert options.STANDARD_APPRENTICESHIP not in [
         o.key for o in options.offered(_saga(books=["App"]))
     ]
 

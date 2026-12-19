@@ -1500,7 +1500,7 @@ any greater church's 5.
 With Realms of Power: The Divine in play, a church also records the
 year worship began there, and the year it was abandoned.
 
-- With the **Dominion growth** Rule Option on (Saga Content), its aura
+- With the **Dominion growth** rule on (RoP:D's sheet, under Books), its aura
   grows with the years of worship instead. It's 3 when consecrated, 4
   after a year, 5 after a decade, never above its kind's. Once worship
   stops, it fades to nothing over as long as the site was in use.
@@ -1981,8 +1981,13 @@ of its regio levels, whose aura the covenant takes.
   Minor, or Major when its folk come out and make trouble. The
   Non-magical Regio Hook comes too when the regio isn't Magical.
 
-With the **Auras change** Rule Option on (Realms of Power: Magic and The
-Infernal, in Saga Content), auras move each winter as those books say:
+Auras move each winter as Realms of Power: Magic and The Infernal say,
+each by its own book's rule on that book's sheet in Saga Content: **Auras
+change** (Realms of Power: Magic) moves a Magic or Faerie aura, and
+**Infernal auras erode** (Realms of Power: The Infernal) an Infernal one.
+Each starts on while its book is in play. Realms of Power: Faerie has no
+switch of its own for a Faerie aura's change, so the app's reading puts it
+under Realms of Power: Magic's, as before the switches moved.
 
 - **A Magic aura** has a base aura from its **Tethers** (RoP: Magic p.
   8).

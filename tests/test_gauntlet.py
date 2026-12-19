@@ -59,8 +59,8 @@ def _saga(*, cantations: bool = False) -> Saga:
         VirtueFlawInstance("vf_apprentice"),
     ]
     saga = Saga(id="s", name="S", current_year=YEAR, characters=[apprentice])
-    if cantations:
-        saga.rule_options = {gt.CANTATIONS_IN_PLAY: True}
+    if not cantations:
+        saga.rule_options = {gt.CANTATIONS_IN_PLAY: False}
     return saga
 
 

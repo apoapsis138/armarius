@@ -54,7 +54,7 @@ def saga_with(
         name="S",
         fights=[fight],
         characters=list(characters),
-        rule_options=dict(BRUISES) if bruises else {},
+        rule_options=dict(BRUISES) if bruises else {"bruises": False},
     )
 
 
@@ -346,7 +346,7 @@ def knight_and_squire(*, bruises: bool = True) -> tuple[Saga, Fight]:
 def aimery_and_squire(*, bruises: bool = True) -> tuple[Saga, Fight]:
     """Sir Aimery's turn against a squire: a character's, played by hand."""
     saga, fight = aimery_against(typed("Squire"), blunted=False)
-    saga.rule_options = dict(BRUISES) if bruises else {}
+    saga.rule_options = dict(BRUISES) if bruises else {"bruises": False}
     fight.round = 1
     fight.order = ["aimery", "squire"]
     return saga, fight
@@ -427,7 +427,7 @@ def test_edit_combatant_keeps_the_blunted_tick():
     form.apply({**values, "blunted_weapon": True})
     assert squire.blunted_weapon
     # With the option off the tick isn't asked, and what was set stays.
-    saga.rule_options = {}
+    saga.rule_options = {"bruises": False}
     form = edit_form()
     values = {f.key: f.value for f in form.fields()}
     assert "blunted_weapon" not in values

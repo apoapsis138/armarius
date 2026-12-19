@@ -15,6 +15,7 @@ from ars_magica_manager.forms.covenant import covenant_form
 from ars_magica_manager.forms.laboratory import identity_form
 from ars_magica_manager.models import Ability, Neighbour
 from ars_magica_manager.rules import aging, lab, sites
+from ars_magica_manager.rules import options as rule_options
 from ars_magica_manager.seasons import character_effects
 from ars_magica_manager.sheets import laboratory as laboratory_sheet
 
@@ -246,6 +247,8 @@ def test_a_roll_table_reads_its_rows_and_writes_to_the_diary():
 
 def test_auras_change_only_with_the_option():
     saga = everything_saga()
+    infernal = rule_options.INFERNAL_AURA_CHANGE
+    saga.rule_options.update({"aura_change": False, infernal: False})
     drachenfels = _drachenfels(saga)
     keys = [f.key for f in place_events.place_fields(saga, drachenfels)]
     assert "aura_adjust" not in keys
@@ -254,7 +257,11 @@ def test_auras_change_only_with_the_option():
     saga.rule_options["aura_change"] = True
     keys = [f.key for f in place_events.place_fields(saga, drachenfels)]
     assert {"impinging_divine", "aura_adjust", "aura_botch_dice"} <= set(keys)
+    assert "eroding_since" not in keys
+    saga.rule_options.update({"aura_change": False, infernal: True})
+    keys = [f.key for f in place_events.place_fields(saga, drachenfels)]
     assert {"around", "maintained", "eroding_since"} <= set(keys)
+    assert "aura_adjust" not in keys
 
 
 def test_a_strong_yearly_modifier_rolls_on_the_strengthening_table():

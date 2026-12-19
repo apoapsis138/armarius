@@ -18,7 +18,9 @@ def _saga() -> Saga:
     pia = Character(
         id="p", name="Pia", type="companion", characteristics=Characteristics()
     )
-    return Saga(id="s", name="S", characters=[pia])
+    return Saga(
+        id="s", name="S", characters=[pia], rule_options={disease.OPTION: False}
+    )
 
 
 def test_an_injury_s_rarely_needed_rows_are_advanced() -> None:

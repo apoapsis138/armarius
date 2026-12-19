@@ -1,5 +1,5 @@
 """Complexion, the blend of the four humours in a person (Art & Academe,
-Chapter Three: Medicine, The Human Body, pp. 37-41), under the Art &
+Chapter Four: Medicine, The Human Body, pp. 37-41), under the Art &
 Academe medicine saga option.
 
 - **The four humours** (p. 38): blood (hot and moist, air, spring),
@@ -33,7 +33,7 @@ from typing import Literal
 
 from ..models import Description, Season
 
-SOURCE = "Art & Academe, Chapter Three: Medicine, Complexion, pp. 40-41"
+SOURCE = "Art & Academe, Chapter Four: Medicine, Complexion, pp. 40-41"
 
 
 @dataclass(frozen=True)

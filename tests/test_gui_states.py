@@ -54,6 +54,7 @@ from ars_magica_manager.gui.widgets import (
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import Covenant, Player, Saga
 from ars_magica_manager.models.saga import Scene
+from ars_magica_manager.rules import options as rule_options
 from ars_magica_manager.sheets import character as cs
 from ars_magica_manager.style import fonts
 from ars_magica_manager.style import palettes as pal
@@ -258,11 +259,11 @@ def test_saga_settings_switches_read_as_switches_where_the_saga_cant_be_changed(
     before = saved.read_text(encoding="utf-8")
     cards = window.page().settings.cards  # type: ignore[union-attr]
     shown: list[str] = []
-    card = cards["bruises"]
-    card.clicked = lambda: shown.append("bruises")
+    card = cards[rule_options.CONFIRM_SPELL_EFFECTS]
+    card.clicked = lambda: shown.append("clicked")
     (switch,) = card.findChildren(ToggleSwitch)
     _reads_as_a_switch(switch)
-    assert shown == ["bruises"]
+    assert shown == ["clicked"]
     assert saved.read_text(encoding="utf-8") == before
     window.close()
 

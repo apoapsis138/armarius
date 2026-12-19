@@ -43,7 +43,12 @@ def _fight(foe_init: int) -> tuple[Saga, Fight]:
         ],
     )
     saga = Saga(
-        id="s", name="S", characters=[murion], fights=[fight], who_rolls=APP_ROLLS
+        id="s",
+        name="S",
+        characters=[murion],
+        fights=[fight],
+        who_rolls=APP_ROLLS,
+        rule_options={"bruises": False},
     )
     return saga, fight
 

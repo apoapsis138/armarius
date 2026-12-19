@@ -16,6 +16,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QGraphicsOpacityEffect,
     QHBoxLayout,
+    QLabel,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -23,6 +24,7 @@ from PySide6.QtWidgets import (
 
 from .. import medallions, seat
 from ..forms import saga_settings as ssf
+from ..markup import escape
 from ..models import Saga
 from ..sheets import saga_settings as sss
 from ..sheets.saga_settings import SettingCard
@@ -62,12 +64,14 @@ class SettingsChapter:
         run: Run,
         buttons: Sequence[QPushButton],
         content_card: Callable[[], QWidget],
+        open_books: Callable[[], None],
     ) -> None:
         self.saga, self.p, self.codex, self.run = saga, p, codex, run
         self.buttons = list(buttons)
         #: Builds Content in Play's card, Saga Content's (the saga page
         #: draws it, as it draws every card that opens a page).
         self.content_card = content_card
+        self.open_books = open_books
         self.cards: dict[str, ClickableCard] = {}
 
     def page(self) -> QWidget:
@@ -83,9 +87,7 @@ class SettingsChapter:
         column = QVBoxLayout(rules)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(S)
-        column.addWidget(
-            text(sss.rules_lead(saga), p["label"], serif(VALUE, italic=True), wrap=True)
-        )
+        column.addWidget(self._lead())
         for group in sss.rule_groups(saga):
             column.addWidget(
                 text(group.heading, p["heading"], serif(HEADING, caps=True, bold=True))
@@ -111,6 +113,26 @@ class SettingsChapter:
             if card.key == again:
                 self._choose(card)
         return chapter
+
+    def _lead(self) -> QLabel:
+        p = self.p
+        words = sss.rules_lead(self.saga)
+        lead = text(
+            f'{escape(words.before)}<a href="books" style="color:{p["primary"]}; '
+            f'text-decoration:underline">{escape(words.link)}</a>'
+            f"{escape(words.after)}",
+            p["label"],
+            serif(VALUE, italic=True),
+            wrap=True,
+        )
+        lead.setTextFormat(Qt.TextFormat.RichText)
+        lead.setTextInteractionFlags(
+            Qt.TextInteractionFlag.LinksAccessibleByMouse
+            | Qt.TextInteractionFlag.LinksAccessibleByKeyboard
+        )
+        lead.setToolTip(words.tip)
+        lead.linkActivated.connect(lambda _href: self.open_books())
+        return lead
 
     def _all(self) -> list[SettingCard]:
         saga = self.saga

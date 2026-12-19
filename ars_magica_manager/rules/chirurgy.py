@@ -1,4 +1,4 @@
-"""Art & Academe's chirurgy (Chapter Three: Medicine, The Practice of
+"""Art & Academe's chirurgy (Chapter Four: Medicine, The Practice of
 Chirurgy, pp. 59-62), under the Art & Academe medicine saga option.
 
 - **First aid and palliative care** take the place of the Definitive
@@ -43,7 +43,7 @@ from .breakdown import Breakdown, Line
 from .roll_engine import RollContext
 from .scores import effective_ability
 
-SOURCE = "Art & Academe, Chapter Three: Medicine, The Practice of Chirurgy, pp. 59-62"
+SOURCE = "Art & Academe, Chapter Four: Medicine, The Practice of Chirurgy, pp. 59-62"
 CARE_SOURCE = "Art & Academe, First Aid and Palliative Care, pp. 61-62"
 FIRST_AID_SOURCE = "Art & Academe, First Aid, p. 61"
 SURGERY_SOURCE = disease.SURGERY_SOURCE

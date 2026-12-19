@@ -37,8 +37,12 @@ def _open() -> MainWindow:
     storage.save_saga(saga)
     window = MainWindow(saga_ids=[saga.id])
     window.open_saga(saga.id)
-    window.page().codex.open_chapter("Saga Settings")  # type: ignore[union-attr]
+    _codex(window).open_chapter("Saga Settings")
     return window
+
+
+def _codex(window: MainWindow):
+    return window.page().codex  # type: ignore[union-attr]
 
 
 def _cards(window: MainWindow) -> dict[str, ClickableCard]:
@@ -46,13 +50,13 @@ def _cards(window: MainWindow) -> dict[str, ClickableCard]:
 
 
 def _inspector_words(window: MainWindow) -> str:
-    inspector = window.page().codex.inspector  # type: ignore[union-attr]
+    inspector = _codex(window).inspector
     return " ".join(label.text() for label in inspector.findChildren(QLabel))
 
 
 def test_the_chapter_has_its_sections_and_edit_saga(app):
     window = _open()
-    area = window.page().codex.pages.currentWidget()  # type: ignore[union-attr]
+    area = _codex(window).pages.currentWidget()
     column = area.widget().layout()
     parts = [column.itemAt(i).widget() for i in range(column.count())]
     firsts = [w.findChild(QLabel) for w in parts if w is not None]
@@ -67,6 +71,18 @@ def test_the_chapter_has_its_sections_and_edit_saga(app):
     assert window.crumb_names()[-1] == "Saga Content"
 
 
+def test_the_optional_rules_lead_links_to_the_books(app):
+    window = _open()
+    area = _codex(window).pages.currentWidget()
+    lead = next(
+        label for label in area.findChildren(QLabel) if 'href="books"' in label.text()
+    )
+    lead.linkActivated.emit("books")
+    assert window.crumb_names()[-1] == "Saga Content"
+    codex = _codex(window)
+    assert codex.chapters()[codex.rail.currentRow()] == "Books"
+
+
 def test_edit_saga_asks_only_the_details(app):
     window = _open()
     saga = window.saga
@@ -78,19 +94,19 @@ def test_edit_saga_asks_only_the_details(app):
 
 def test_clicking_a_card_shows_it_in_full_in_the_inspector(app):
     window = _open()
-    _cards(window)["bruises"].clicked()
-    assert "heals within hours" in _inspector_words(window)
+    _cards(window)["longevity_substitute_vis"].clicked()
+    assert "strongly associated" in _inspector_words(window)
 
 
 def test_a_switch_saves_at_once_and_the_card_stays_in_the_inspector(app):
     window = _open()
     saga = window.saga
     assert saga is not None
-    _cards(window)["bruises"].clicked()
+    _cards(window)["longevity_substitute_vis"].clicked()
     window.page().codex.inspector.action.click()  # type: ignore[union-attr]
-    assert rule_options.is_on(saga, "bruises")
-    assert storage.load_saga(saga.id).rule_options.get("bruises")
-    assert "heals within hours" in _inspector_words(window)
+    assert rule_options.is_on(saga, "longevity_substitute_vis")
+    assert storage.load_saga(saga.id).rule_options.get("longevity_substitute_vis")
+    assert "strongly associated" in _inspector_words(window)
     action = window.page().codex.inspector.action  # type: ignore[union-attr]
     assert isinstance(action, ToggleSwitch) and action.isChecked()
 

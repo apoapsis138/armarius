@@ -89,6 +89,7 @@ def test_joining_a_codex_fills_its_kind_and_keeper():
 
 def test_extended_quality_asks_for_craftsmanship_only_on_a_book_with_quality():
     saga = _sample_saga_with_covenant()
+    saga.rule_options = {"extended_book_quality": False}
     form = library_forms.book_form(saga, None, "")
     tract = {
         "name": "X",
@@ -99,7 +100,7 @@ def test_extended_quality_asks_for_craftsmanship_only_on_a_book_with_quality():
     }
     values, _ = _answer(form, tract)
     assert "craft_scribe" not in values  # the rule is off
-    saga.rule_options = {"extended_book_quality": True}
+    saga.rule_options = {}
     values, _ = _answer(form, tract)
     assert "craft_scribe" in values
     values, _ = _answer(form, {"name": "X", "type": "Other"})

@@ -7,13 +7,13 @@ it in full. What changing one does is in forms/saga_settings.py.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from .. import (
     at_table,
     entered_dice,
     medallions,
     ruling_templates,
-    saga_content,
     sourcebooks,
 )
 from ..markup import escape
@@ -245,10 +245,10 @@ def puissant_limits_card(saga: Saga) -> SettingCard:
 
 
 def rule_groups(saga: Saga) -> list[SettingGroup]:
-    """Every optional rule under its heading, in or out of play; who rolls
-    the dice heads the dice's, and how Puissant counts in limits the
-    magi's."""
-    return [
+    """Every optional rule of Saga Settings under its heading, in or out of
+    play, leaving out a heading with none; who rolls the dice heads the
+    dice's, and how Puissant counts in limits the magi's."""
+    groups = [
         SettingGroup(
             heading,
             [
@@ -256,13 +256,14 @@ def rule_groups(saga: Saga) -> list[SettingGroup]:
                 *([puissant_limits_card(saga)] if heading == rule_options.MAGI else []),
                 *(
                     _rule_card(saga, option)
-                    for option in rule_options.SWITCHES
+                    for option in rule_options.SETTINGS
                     if option.group == heading
                 ),
             ],
         )
         for heading in rule_options.GROUPS
     ]
+    return [group for group in groups if group.cards]
 
 
 def tribunal_cards(saga: Saga) -> list[SettingCard]:
@@ -281,12 +282,23 @@ def tribunal_cards(saga: Saga) -> list[SettingCard]:
     ]
 
 
-def rules_lead(saga: Saga) -> str:
-    """The line over the optional rules: how many are on."""
-    on = sum(1 for o in rule_options.SWITCHES if rule_options.is_on(saga, o.key))
-    every = saga_content.every_book(saga)
-    in_play = sum(1 for book in every if saga_content.is_in_play(saga, book))
-    return (
-        f"{on} on. A rule from a book out of play is greyed out ({in_play} of "
-        f"{len(every)} books in play, chosen under Content in Play)."
+class Lead(NamedTuple):
+    """A line with one link in it: the words before, the link's own words
+    (which open Saga Content's Books), the words after, and the link's tip."""
+
+    before: str
+    link: str
+    after: str
+    tip: str
+
+
+def rules_lead(saga: Saga) -> Lead:
+    """The line over the optional rules: how many are on, and where a
+    supplement's rules are switched."""
+    on = sum(1 for o in rule_options.SETTINGS if rule_options.is_on(saga, o.key))
+    return Lead(
+        f"{on} on. A supplement's rules are switched on its own sheet, under ",
+        "Books",
+        " in Content in Play.",
+        "Open the Books, where each book's rules are switched",
     )

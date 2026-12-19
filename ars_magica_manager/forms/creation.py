@@ -204,7 +204,7 @@ def saga_fields(saga: Saga | None) -> list[DialogField]:
                 "check",
                 rule_options.is_on(saga, option.key),
                 hint=(
-                    f"Optional rule, {'on' if option.default else 'off'} by "
+                    f"Optional rule, {'on' if option.starts_on else 'off'} by "
                     f"default. {option.effect}"
                 ),
             )
@@ -225,14 +225,7 @@ def saga_rule_options(
         for key in list(values)
         if key.startswith(RULE_OPTION_PREFIX)
     }
-    was = rule_options.normalized(kept or {})
-    chosen = rule_options.normalized({**was, **ticked})
-    on = [key for key, ticks in ticked.items() if ticks]
-    for key in sorted(
-        on, key=lambda k: not was.get(k, rule_options.OPTIONS_BY_KEY[k].default)
-    ):
-        chosen = rule_options.picked(chosen, key)
-    return chosen
+    return rule_options.normalized({**(kept or {}), **ticked})
 
 
 def apply_saga(saga: Saga, values: dict[str, Any]) -> None:

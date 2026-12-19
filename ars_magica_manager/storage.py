@@ -29,6 +29,7 @@ from . import (
 from .files import held_lock, write_atomic
 from .merge import merge
 from .models import Saga
+from .rules import options as rule_options
 from .rules import siege as siege_rules
 from .story_kinds import old_threat_ids
 from .tribunal_packages import alps as alps_package
@@ -563,6 +564,8 @@ def _migrated(data: dict[str, Any]) -> Saga:
     # An Alps meeting begun before the ostracism was a step goes on where it stood.
     alps_package.migrate_meetings_begun_before_the_ostracism(saga)
     traditions.migrate_hermetic_fectores(saga)
+    if "book_rules_start_on" not in data:
+        saga.rule_options = rule_options.older_choices(saga)
     return saga
 
 

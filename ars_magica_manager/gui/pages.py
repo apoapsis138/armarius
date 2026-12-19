@@ -127,6 +127,7 @@ class SagaHooks(TypedDict, total=False):
     nothing."""
 
     open_content: Callable[[], None]
+    open_books: Callable[[], None]
     #: Opens the Armarium or the Custodia Mirabilium, by its key.
     open_store: Open
     open_seasons: Callable[[], None]
@@ -1589,6 +1590,7 @@ class SagaPage(QWidget):
             run,
             self._buttons(SETTINGS_CHAPTER),
             lambda: self._content_card(open_content),
+            hooks.get("open_books", lambda: None),
         )
         self.codex.add(SETTINGS_CHAPTER, "edit", self.settings.page, SAGA_SETTINGS)
         sessions_hook, players_hook = hooks.get("sessions"), hooks.get("players")

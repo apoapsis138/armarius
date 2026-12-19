@@ -17,12 +17,13 @@ def _saga(**fields: object) -> Saga:
 
 def test_every_optional_rule_has_a_card_under_a_heading():
     groups = sss.rule_groups(_saga())
-    assert [g.heading for g in groups] == list(rule_options.GROUPS)
+    headings = [g.heading for g in groups]
+    assert headings == [h for h in rule_options.GROUPS if h in headings]
     keys = [card.key for group in groups for card in group.cards]
     every = [
         sss.WHO_ROLLS,
         sss.PUISSANT_LIMITS,
-        *(o.key for o in rule_options.SWITCHES),
+        *(o.key for o in rule_options.SETTINGS),
     ]
     assert sorted(keys) == sorted(every)
     dice = next(g for g in groups if g.heading == rule_options.DICE)
@@ -69,22 +70,25 @@ def test_a_card_says_less_than_the_inspector():
 
 
 def test_the_detail_gives_the_rule_in_full_and_its_source():
-    option = rule_options.OPTIONS_BY_KEY["bruises"]
+    option = rule_options.OPTIONS_BY_KEY[AIDS]
     card = next(
         c for g in sss.rule_groups(_saga()) for c in g.cards if c.key == option.key
     )
     assert option.effect in card.detail
-    assert "pp. 131-132" in card.detail
-    assert card.book == "Lords of Men"
+    assert "p. 102" in card.detail
+    assert card.book == "Covenants"
+
+
+AIDS = "research_aids_stack"
 
 
 def test_a_rule_whose_book_is_out_of_play_is_greyed_and_keeps_its_choice():
-    saga = _saga(books_in_play=[], rule_options={"bruises": True})
-    card = next(c for g in sss.rule_groups(saga) for c in g.cards if c.key == "bruises")
+    saga = _saga(books_in_play=[], rule_options={AIDS: True})
+    card = next(c for g in sss.rule_groups(saga) for c in g.cards if c.key == AIDS)
     assert not card.usable and not card.on
-    assert "Lords of Men" in card.refused
+    assert "Covenants" in card.refused
     ssf.toggle_setting(saga, "simple_dice_only").apply()
-    assert saga.rule_options == {"bruises": True, "simple_dice_only": True}
+    assert saga.rule_options == {AIDS: True, "simple_dice_only": True}
 
 
 def test_the_details_and_the_rules_lead_say_what_is_set():
@@ -94,12 +98,10 @@ def test_the_details_and_the_rules_lead_say_what_is_set():
         ("Storyguide", "Ana"),
         ("Description", "None set"),
     ]
-    on = sum(1 for o in rule_options.SWITCHES if rule_options.is_on(saga, o.key))
-    assert sss.rules_lead(saga).startswith(f"{on} on. A rule from a book out of play")
+    on = sum(1 for o in rule_options.SETTINGS if rule_options.is_on(saga, o.key))
+    assert sss.rules_lead(saga).before.startswith(f"{on} on. A supplement's rules")
     ssf.toggle_setting(saga, "simple_dice_only").apply()
-    assert sss.rules_lead(saga).startswith(f"{on + 1} on.")
-    saga.books_in_play = []
-    assert "(1 of " in sss.rules_lead(saga)  # the core book, always in play
+    assert sss.rules_lead(saga).before.startswith(f"{on + 1} on.")
 
 
 def test_a_switch_flips_a_rule_and_a_saga_flag():

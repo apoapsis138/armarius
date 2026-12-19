@@ -638,11 +638,20 @@ _realm_is = places.realm_is
 def fields(saga: Saga, place: Neighbour | None) -> list[DialogField]:
     """What the aura change option adds to a place's form: for a Magic aura
     what moves it each year, for an Infernal one what it sits in."""
-    if not changes(saga):
-        return []
+    found: list[DialogField] = []
+    if aura_change.is_on(saga, "Magic"):
+        found += _magic_fields(place)
+    if aura_change.is_on(saga, "Infernal"):
+        found += _infernal_fields(place)
+    if aura_change.is_on(saga, "Faerie"):
+        found += faerie_fields(saga, place)
+    return found
+
+
+def _magic_fields(place: Neighbour | None) -> list[DialogField]:
     d = place.details if place is not None else {}
-    magic, infernal = _realm_is("Magic"), _realm_is("Infernal")
-    found = [
+    magic = _realm_is("Magic")
+    return [
         DialogField(
             f"impinging_{realm.lower()}",
             f"A stronger {realm} aura impinges",
@@ -653,8 +662,7 @@ def fields(saga: Saga, place: Neighbour | None) -> list[DialogField]:
             show_if=magic,
         )
         for realm, amount in aura_change.IMPINGING.items()
-    ]
-    found += [
+    ] + [
         DialogField(
             "aura_adjust",
             "This year's botches and other magic",
@@ -674,6 +682,13 @@ def fields(saga: Saga, place: Neighbour | None) -> list[DialogField]:
             "with no roll.",
             show_if=magic,
         ),
+    ]
+
+
+def _infernal_fields(place: Neighbour | None) -> list[DialogField]:
+    d = place.details if place is not None else {}
+    infernal = _realm_is("Infernal")
+    return [
         DialogField(
             "around",
             "Stronger aura around it",
@@ -709,7 +724,6 @@ def fields(saga: Saga, place: Neighbour | None) -> list[DialogField]:
             show_if=infernal,
         ),
     ]
-    return found + faerie_fields(saga, place)
 
 
 def faerie_fields(saga: Saga, place: Neighbour | None) -> list[DialogField]:

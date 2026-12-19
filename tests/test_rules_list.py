@@ -38,14 +38,17 @@ def test_a_virtue_that_needs_a_rule_is_in_the_catalog():
     assert missing == set()
 
 
-def test_one_book_settles_a_subject_once_unless_it_replaces():
-    kinds: defaultdict[tuple[str, str], list[str]] = defaultdict(list)
+def test_a_books_switches_on_one_subject_are_each_others_alternatives():
+    systems: defaultdict[tuple[str, str], set[str]] = defaultdict(set)
     for o in options.OPTIONS:
-        kinds[o.book, o.subject].append(o.kind)
-    clashing = {
-        where: k for where, k in kinds.items() if len(k) > 1 and "replaces" not in k
+        if o.book:
+            systems[o.book, o.subject].add(o.system)
+    missing = {
+        system: others - {system} - {a.system for a in options.alternatives(system)}
+        for others in systems.values()
+        for system in others
     }
-    assert clashing == {}
+    assert {s: m for s, m in missing.items() if m} == {}
 
 
 def test_every_book_has_its_year_and_books_of_a_year_an_order():

@@ -47,9 +47,9 @@ def _vim_library(large_library: bool = True) -> Saga:
             tract(4, 6),
         ],
     )
-    if large_library:
-        saga.rule_options[rule_options.LARGE_LIBRARY] = True
-        saga.books_in_play = ["ArM5", "TME"]
+    saga.books_in_play = ["ArM5", "TME"]
+    if not large_library:
+        saga.rule_options[rule_options.LARGE_LIBRARY] = False
     return saga
 
 

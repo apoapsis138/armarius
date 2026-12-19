@@ -47,7 +47,7 @@ def _saga(*characters: Character, on: bool = True) -> Saga:
         covenants=[Covenant(id="cov", saga_id="s", name="C")],
     )
     saga.books_in_play = ["A&A"]
-    saga.rule_options = {disease.OPTION: True} if on else {}
+    saga.rule_options = {} if on else {disease.OPTION: False}
     return saga
 
 

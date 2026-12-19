@@ -119,7 +119,7 @@ BRINGS: tuple[tuple[str, str, Cited], ...] = (
     (
         "optional rule",
         "optional rules",
-        _named(lambda: (o.book for o in rule_options.SWITCHES)),
+        _named(lambda: (o.book for o in rule_options.SWITCHES if not o.own_reading)),
     ),
     (
         "season activity",
@@ -188,7 +188,7 @@ def _special_rules(book: str) -> list[str]:
             [
                 o.label
                 for o in rule_options.SWITCHES
-                if (o.book or sourcebooks.CORE) == book
+                if (o.book or sourcebooks.CORE) == book and not o.own_reading
             ],
         ),
     ]
@@ -354,20 +354,57 @@ class RuleCard:
     brief: str
     on: bool
     rules: tuple[rule_options.RuleOption, ...]
+    #: False for the core book's options, which are switched in Saga Settings.
+    switchable: bool = True
 
     @property
     def pages_text(self) -> str:
-        """ "2 rules · p. 87-90, 102"."""
+        """ "2 rules · p. 87-90, 102", then what it does to the Definitive
+        Edition's rule, if anything ("· Replaces DE rules")."""
         n = len(self.rules)
         pages = ", ".join(dict.fromkeys(r.pages for r in self.rules if r.pages))
         count = f"{n} rule" if n == 1 else f"{n} rules"
-        return f"{count} · p. {pages}" if pages else count
+        line = f"{count} · p. {pages}" if pages else count
+        return f"{line} · {self.de_note}" if self.de_note else line
+
+    @property
+    def de_note(self) -> str:
+        """ "Replaces DE rule(s)" or "Extends DE rule(s)"; "" when every rule
+        only adds, or the Definitive Edition has no rule on its subject."""
+        kinds = {r.kind for r in self.rules if _de_cite(r)}
+        many = "s" if len(self.rules) > 1 else ""
+        for kind in ("replaces", "extends"):
+            if kind in kinds:
+                return f"{_DE_VERB[kind]} DE rule{many}"
+        return ""
+
+    @property
+    def either(self) -> str:
+        """ "Either this or X" for a rule its own book offers instead."""
+        others = rule_options.alternatives(self.system)
+        return (
+            f"Either this or {' or '.join(o.label for o in others)}" if others else ""
+        )
+
+
+_DE_VERB: dict[rule_options.Kind, str] = {"replaces": "Replaces", "extends": "Extends"}
+
+
+def _de_cite(rule: rule_options.RuleOption) -> str:
+    de = rule_options.SUBJECTS[rule.subject].de
+    if rule.kind == "adds" or not de:
+        return ""
+    return de.removeprefix("Ars Magica Definitive Edition, ")
 
 
 @dataclass(frozen=True)
 class RuleGroup:
     family: str
     cards: tuple[RuleCard, ...]
+
+    @property
+    def switchable(self) -> bool:
+        return any(c.switchable for c in self.cards)
 
 
 @dataclass(frozen=True)
@@ -498,7 +535,7 @@ def _rule_groups(saga: Saga, book: str) -> tuple[RuleGroup, ...]:
     rules = [o for o in rule_options.OPTIONS if (o.book or sourcebooks.CORE) == book]
     cards: dict[str, list[RuleCard]] = {}
     for switch in rule_options.SWITCHES:
-        if (switch.book or sourcebooks.CORE) != book:
+        if (switch.book or sourcebooks.CORE) != book or switch.own_reading:
             continue
         cards.setdefault(switch.family, []).append(
             RuleCard(
@@ -507,6 +544,7 @@ def _rule_groups(saga: Saga, book: str) -> tuple[RuleGroup, ...]:
                 switch.brief,
                 rule_options.chosen(saga, switch.key),
                 tuple(r for r in rules if r.system == switch.system),
+                switch.on_sheet,
             )
         )
     return tuple(
@@ -551,12 +589,17 @@ def _content(
 
 
 def rule_card_text(card: RuleCard) -> str:
-    """A system's rules for the Inspector (markup): each one's name and
-    pages, then what it does."""
-    return "\n\n".join(
-        f"[b]{escape(r.label)}[/] (p. {escape(r.pages)})\n{escape(r.effect)}"
-        for r in card.rules
-    )
+    """A system's rules for the Inspector (markup): what the switch turns
+    on, then each rule's name and pages, what it does, and the Definitive
+    Edition's rule it replaces or extends, with its pages."""
+    lead = "this rule:" if len(card.rules) == 1 else "these rules:"
+    parts = [f"This switch turns on {lead}"]
+    for r in card.rules:
+        line = f"[b]{escape(r.label)}[/] (p. {escape(r.pages)})\n{escape(r.effect)}"
+        if de := _de_cite(r):
+            line += f"\n[i]{_DE_VERB[r.kind]} DE: {escape(de)}[/]"
+        parts.append(line)
+    return "\n\n".join(parts)
 
 
 def sheet_facts(sheet: BookSheet) -> list[Fact]:

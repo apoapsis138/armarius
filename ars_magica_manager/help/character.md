@@ -2790,7 +2790,7 @@ A Terminal illness from the Crisis, with no Longevity Ritual to see them through
 ## Art & Academe's diseases
 <!-- help: aa-diseases -->
 
-With the **Art & Academe medicine** rule option (Saga Settings, with Art & Academe in play), a disease isn't a wound but its own record. It's listed under the wounds in Health with its stage, Severity, penalty, Interval and Ease Factors (Art & Academe pp. 45-51).
+With the **Art & Academe medicine** rule on (on Art & Academe's sheet in Saga Content, on while the book is in play), a disease isn't a wound but its own record. It's listed under the wounds in Health with its stage, Severity, penalty, Interval and Ease Factors (Art & Academe pp. 45-51).
 
 - **Stages.** Minor, Serious, Major and Critical give -1, -3, -5 and no action at all. A disease that gives Flaws instead has no penalty, such as the falling evil, phthisis, suffusio or worms. The penalty adds to the Wound Penalty everywhere but the disease's own rolls. Each stage moves its Severity 3.
 - **Recovery** comes at the end of each Interval, played out when the season is advanced. The roll is Stamina + the physician's Medicine + Corpus / 5 (a magus) + the Wound Penalty + Recovery Modifiers + magical aid + the +3s of stable rolls + stress die.
@@ -5862,8 +5862,9 @@ choice.
 ## Learn a Cantation
 <!-- help: learn-cantation -->
 
-An optional rule (Apprentices p. 46), for a saga with the option Learning
-cantations on. A spontaneous spell cast in play at least as many times as
+An optional rule (Apprentices p. 46), for a saga with Learning cantations
+on, on Apprentices' sheet in Saga Content. It starts on while the book is
+in play. A spontaneous spell cast in play at least as many times as
 its level may be bought as a formulaic spell with that adventure's
 experience, one point a level.
 
