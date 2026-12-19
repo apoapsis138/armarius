@@ -120,6 +120,7 @@ NO_BOOK: frozenset[str] = frozenset(
         "craft_by_magic",
         "place_aging_points",
         "resolve_twilight",
+        "complete_vituperation",
         "whereabouts",
         "guest_stay",
         "trait_roll",
