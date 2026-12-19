@@ -160,14 +160,6 @@ DEPRIVATIONS: tuple[tuple[str, str], ...] = (
     ("water", "a day"),
     ("food", "three days"),
 )
-#: A bruise's residual wound (Lords of Men p. 132).
-RESIDUAL: dict[BruiseSeverity, str | None] = {
-    "light": None,
-    "medium": None,
-    "heavy": "light",
-    "incapacitating": "medium",
-    "fatal": "incapacitating",
-}
 FORM_SOURCE = (
     "Ars Magica Definitive Edition, Chapter Seven: Hermetic Magic, Form "
     "Bonuses, pp. 206-209"
@@ -502,6 +494,8 @@ def deprivation(
                 min(index + 1, len(recovery.SEVERITIES) - 1)
             ]
         else:
+            if long_term:
+                body.mark_deprived_fatigue(character.wounds)
             done.lines.append(
                 f"Period {period}: {result} against {ease}, "
                 f"{'a long-term' if long_term else 'a'} Fatigue level "
@@ -773,42 +767,13 @@ def _improve_bruise(
         return f"{severity.title()} Bruise heals ({result})"
     better = BRUISE_SEVERITIES[index - 1]
     text = f"{severity.title()} Bruise improves to {better.title()} ({result})"
-    residual = None if was_spent else RESIDUAL.get(severity)
+    residual = None if was_spent else body.BRUISE_RESIDUAL.get(severity)
     body.add_bruise(wounds, better, spent=was_spent or residual is not None)
-    if residual is not None and _leave_wound(wounds, residual):
+    if residual is not None and body.leave_bruise_wound(wounds, residual):
         text += f", leaving {a_or_an(residual.title())} Wound"
     return text
-
-
-def _leave_wound(wounds: Wounds, residual: str) -> bool:
-    """A bruise's residual wound onto `wounds`, unless it is an
-    Incapacitating one and they have it already (it is a state, not a
-    count); whether one was left."""
-    if residual == "incapacitating" and wounds.incapacitated:
-        return False
-    take_wound(wounds, residual)
-    return True
 
 
 def bruise_counts(wounds: Wounds) -> list[tuple[str, int]]:
     """The bruises on `wounds` by severity, lightest first."""
     return [(s, n) for s in BRUISE_SEVERITIES if (n := wounds.bruises.get(s, 0))]
-
-
-def heal_bruises(character: Character) -> list[str]:
-    """Bruises heal within hours, each that hasn't yet left its residual
-    wound leaving it now; a season always outlasts them."""
-    wounds = character.wounds
-    lines: list[str] = []
-    for severity, count in sorted(wounds.bruises.items()):
-        residual = RESIDUAL.get(severity)
-        if residual is None:
-            continue
-        for _ in range(count - wounds.spent_bruises.get(severity, 0)):
-            if _leave_wound(wounds, residual):
-                lines.append(
-                    f"{capitalised(a_or_an(severity.title()))} Bruise left "
-                    f"{a_or_an(residual.title())} Wound."
-                )
-    body.clear_bruises(wounds)
-    return lines

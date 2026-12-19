@@ -42,6 +42,7 @@ _HOST_ONLY_REFUSED = {
 HOST_ONLY = frozenset(_HOST_ONLY_REFUSED)
 #: The fields that say which season it is.
 DATE = ("current_season", "current_year")
+SEASON_POSITION = (*DATE, "season_day")
 
 Delta = tuple[dict[str, Any], dict[str, Any]]
 
@@ -90,6 +91,10 @@ def saga_delta(base: dict[str, Any], now: dict[str, Any]) -> Delta:
                     after[place] = new[record_id]
         else:
             before[key], after[key] = was, is_
+    if any(key in after for key in SEASON_POSITION):
+        for key in SEASON_POSITION:
+            default = 0 if key == "season_day" else None
+            before[key], after[key] = base.get(key, default), now.get(key, default)
     return before, after
 
 
@@ -301,7 +306,10 @@ def fold(
         viewer = chronicle.viewer_of(saga, by)
         before = _with_hidden_ties(saga, viewer, before)
         after = _with_hidden_ties(saga, viewer, after)
-    advancing = any(key in after for key in DATE)
+    passing = (
+        "season_day" in after and before.get("season_day", 0) != after["season_day"]
+    )
+    advancing = any(key in after and before.get(key) != after[key] for key in DATE)
     if advancing and any(before[key] != theirs[key] for key in DATE if key in before):
         now = f"{theirs['current_season']} {theirs['current_year']}"
         # Whoever saved the saga last (the advance, as a rule), by name.
@@ -310,6 +318,15 @@ def fold(
             f"{who} has already advanced the saga to {now}.",
             advanced=f"{who}|{now}",
         )
+    if passing and not advancing and by and viewing.another_runs_any(by, saga):
+        raise DeltaRefused(
+            "Only the host can pass days while other storyguides run records."
+        )
+    if (passing or advancing) and any(
+        before.get(key, 0 if key == "season_day" else theirs[key]) != theirs[key]
+        for key in SEASON_POSITION
+    ):
+        raise DeltaRefused("The season's days have changed. Reload the saga and try again.")
     base, ours = copy.deepcopy(theirs), copy.deepcopy(theirs)
     for place in places:
         _set(base, place, before.get(place), place in before)

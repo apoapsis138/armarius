@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 from typing import NamedTuple
 
 from ..models import Character, Disease, Saga, WoundState
-from . import conditions, dice, disease, options, roll_engine
+from . import body, conditions, dice, disease, options, roll_engine
 from .breakdown import Breakdown, Line
 from .roll_engine import RollContext
 from .scores import effective_ability
@@ -328,6 +328,8 @@ def surgery(
         lines = [f"{said}, botched: a worse wound, and the disease is unaffected."]
     elif rolled.success:
         back = record.level != record.first_level
+        if back:
+            body.reset_recovery_time(record)
         record.level = record.first_level
         record.surgery = SURGERY_BONUS
         lines = [

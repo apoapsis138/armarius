@@ -26,6 +26,7 @@ from ..menu_steps import (
     import_command,
     on_session,
     pack_command,
+    pass_days,
     set_date,
 )
 from ..page import Page
@@ -321,9 +322,18 @@ ENTRIES: tuple[MoreAction, ...] = (
         on_record=stops_hosting,
     ),
     MoreAction(
+        "pass_days",
+        "d",
+        "Pass Days",
+        step=lambda page: pass_days(page.saga),
+        refresh=changes(date=True),
+        places=((NodeKind.SAGA, "Seasons"),),
+        on_record=on_saga,
+    ),
+    MoreAction(
         "set_date",
         "t",
-        "Set Date",
+        "Set Season",
         step=lambda page: set_date(page.saga),
         refresh=changes(date=True),
         places=((NodeKind.SAGA, "Seasons"),),

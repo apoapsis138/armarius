@@ -4,11 +4,14 @@
 from __future__ import annotations
 
 import copy
+import random
 from dataclasses import asdict
 
 import pytest
 from test_seat_view import hidden_saga
 
+from ars_magica_manager import seasons
+from ars_magica_manager.models import Saga
 from ars_magica_manager.saga_delta import DeltaRefused, fold, saga_delta
 
 
@@ -27,7 +30,7 @@ def test_only_what_changed_is_sent_record_by_record() -> None:
 
     before, after = _delta(rename)
     record = next(iter(k for k in after if k.startswith("characters[")))
-    assert set(after) == {record, "current_year"}
+    assert set(after) == {record, "current_year", "current_season", "season_day"}
     assert after[record]["name"] == "Leandro the Bold"
     assert before["current_year"] + 1 == after["current_year"]
 
@@ -73,6 +76,28 @@ def test_advancing_is_marked_and_a_second_advance_is_refused() -> None:
     with pytest.raises(DeltaRefused) as refused:
         fold(folded.saga, *saga_delta(seat, now))
     assert refused.value.advanced == f"Bruno|Summer {host.current_year}"
+
+
+@pytest.mark.parametrize("seat_passes_days", [False, True])
+def test_a_remote_recovery_save_refuses_a_stale_starting_date(
+    seat_passes_days: bool,
+) -> None:
+    host = hidden_saga()
+    base = asdict(host)
+    seat = copy.deepcopy(host)
+    rng = random.Random(4)
+
+    def advance(copied: Saga) -> None:
+        seasons.finish_season(copied, [], {}, rng)
+
+    if seat_passes_days:
+        seasons.pass_days(seat, 7, rng)
+        advance(host)
+    else:
+        advance(seat)
+        seasons.pass_days(host, 7, rng)
+    with pytest.raises(DeltaRefused):
+        fold(host, *saga_delta(base, asdict(seat)))
 
 
 def test_the_players_are_the_hosts() -> None:

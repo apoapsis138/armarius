@@ -278,6 +278,7 @@ class WoundState:
     source: WoundSource = "injury"
     bonus: int = 0
     first_aid: int = 0
+    days: float = 0
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> WoundState:
@@ -287,7 +288,9 @@ class WoundState:
     def plain(self) -> bool:
         """Whether the wound carries nothing for Recovery: an injury with no
         stable-roll bonus and no first aid."""
-        return self.source == "injury" and not self.bonus and not self.first_aid
+        return self.source == "injury" and not (
+            self.bonus or self.first_aid or self.days
+        )
 
 
 def without_one(states: Sequence[WoundState], severity: str) -> list[WoundState]:
@@ -324,6 +327,7 @@ class Disease:
     crisis: int = 0
     notes: str = ""
     surgery: int = 0
+    days: float = 0
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Disease:
@@ -363,6 +367,7 @@ class Wounds:
     #: each a Recovery Modifier with its extra botch die.
     diseases: list[Disease] = field(default_factory=list)
     conditions: list[str] = field(default_factory=list)
+    deprived_fatigue: int = 0
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Wounds:
@@ -770,6 +775,7 @@ class Condition:
     kept_up: bool = False
     seasons_held: int = 0
     id: str = field(default_factory=new_instance_id)
+    days: float = 0
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Condition:
@@ -1494,6 +1500,10 @@ def _clamped(character: Character) -> Character:
     ):
         lost = FATIGUE_LEVELS.index(character.fatigue_level)
         character.long_term_fatigue = max(0, min(character.long_term_fatigue, lost))
+        if is_whole(character.wounds.deprived_fatigue):
+            character.wounds.deprived_fatigue = max(
+                0, min(character.wounds.deprived_fatigue, character.long_term_fatigue)
+            )
     # Vis below none loads as none: no stock holds less.
     character.raw_vis = {
         art: max(0, n) if is_whole(n) else n for art, n in character.raw_vis.items()

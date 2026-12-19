@@ -5,7 +5,9 @@ last step's apply, so cancelling any step changes nothing.
 
 from __future__ import annotations
 
+import random
 from collections.abc import Callable, Mapping
+from copy import deepcopy
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -16,6 +18,7 @@ from .. import (
     creatures,
     cult_transfer,
     deletion,
+    entered_dice,
     neighbours,
     packs,
     places,
@@ -29,6 +32,7 @@ from .. import (
     traditions,
     transfer,
     tribunals,
+    viewing,
     world,
 )
 from .. import economics as eco
@@ -79,11 +83,12 @@ from ..models.definitions import ROLL_CHARACTERISTICS
 from ..models.world import DetailLevel
 from ..rules import covenfolk, creation_tradition, lab_seasons, longevity_payment
 from ..rules import hedge_casting as hc
+from ..seasons import chance
 from ..sections import AGENTS_SECTION, SESSIONS_SECTION
 from . import creation as creation_forms
 from . import importing as import_forms
 from . import interests as interests_forms
-from . import leave_tradition, longevity_fields
+from . import leave_tradition, longevity_fields, season_dice
 from . import library as library_forms
 from . import markdown as markdown_forms
 from . import sheet_roll as sheet_roll_forms
@@ -335,14 +340,94 @@ def set_date(saga: Saga) -> Form:
         if (season, year) == (saga.current_season, saga.current_year):
             return None
         saga.current_season, saga.current_year = season, year
+        saga.season_day = 0
         places.sync(saga)
-        return notes(f"Date set to {season} {year}.")
+        return notes(f"Season set to {season} {year}.")
 
     return Form(
-        "Set the Saga's Date",
+        "Set Season",
         lambda: date_fields(saga.current_season, saga.current_year),
         apply,
         save_label="Set",
+        help_id="set-season",
+    )
+
+
+def pass_days(saga: Saga) -> Form | Refuse:
+    if not viewing.offers("pass_days"):
+        return Refuse("Pass Days", "Only a storyguide can pass days.")
+    remaining = seasons.days_remaining(saga)
+    if remaining == 0:
+        return Refuse("Pass Days", "All days have passed. Choose Advance Season.")
+
+    season, year, passed = saga.current_season, saga.current_year, saga.season_day
+
+    def fields() -> list[DialogField]:
+        duration = passed + remaining
+        return [
+            DialogField(
+                "passed",
+                "Days passed",
+                "info",
+                f"{passed} of {duration} ({season} {year})",
+            ),
+            DialogField(
+                "remaining",
+                "Days remaining",
+                "info",
+                f"{remaining} days left in this season",
+            ),
+            DialogField(
+                "days",
+                "Days to pass",
+                "int",
+                min(7, remaining),
+                hint=f"1 to {remaining}. Rolls due recovery checks, rests Long-Term Fatigue "
+                "one level a night, and ends expired Conditions across the saga.",
+            ),
+        ]
+
+    def validate(values: dict[str, Any]) -> str | None:
+        if not viewing.offers("pass_days"):
+            return "Only a storyguide can pass days."
+        if (saga.current_season, saga.current_year, saga.season_day) != (
+            season,
+            year,
+            passed,
+        ):
+            return "The date has changed. Reopen Pass Days."
+        if type(values.get("days")) is not int or not 1 <= values["days"] <= remaining:
+            return f"Enter a number of days from 1 to {remaining}."
+        return None
+
+    def apply(values: dict[str, Any]) -> object:
+        if problem := validate(values):
+            return Refuse("Pass Days", problem)
+        days = values["days"]
+
+        def play(source: Callable[[], random.Random]) -> Refuse | None:
+            if problem := validate(values):
+                return Refuse("Pass Days", problem)
+            seasons.pass_days(saga, days, source())
+            return None
+
+        if not entered_dice.offered(saga, seat_sends=False):
+            return play(chance.source)
+
+        def trial(rng: random.Random) -> None:
+            seasons.pass_days(deepcopy(saga), days, rng)
+
+        if entered_dice.every(saga, seat_sends=False):
+            return season_dice.every_die(trial, play, chance.source)
+        return season_dice.ask(trial, play, chance.source)
+
+    return Form(
+        "Pass Days",
+        fields,
+        apply,
+        validate=validate,
+        save_label="Pass Days",
+        help_id="pass-days",
     )
 
 

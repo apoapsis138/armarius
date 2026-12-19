@@ -152,7 +152,7 @@ The rail of chapters is as wide as its longest label. A label too long even for 
   - Every change is saved to the saga file at once. A saga holding something that couldn't be opened again isn't saved: a note names the field, and the file stays as it was. That is a fault in the app, worth reporting.
   - One form is open at a time, and while it's open the page's other buttons wait. Clicking a New card, such as **New Magus** while a New Character form is open, takes you back to the form already open instead of opening another.
 - Buttons in a page's header or chapter heading, such as **Edit Covenant**, act on the record itself.
-- Every other action is on the page itself. A New card ends the cards it adds to (**New Covenant**, **New Character**, **New Laboratory**). Other actions are buttons in the chapter or section they act on, such as **Give** beside a list's Add, Edit and Delete, **Set Up Research Library** on a covenant's Library or **Set Date** in the saga's Seasons chapter.
+- Every other action is on the page itself. A New card ends the cards it adds to (**New Covenant**, **New Character**, **New Laboratory**). Other actions are buttons in the chapter or section they act on, such as **Give** beside a list's Add, Edit and Delete, **Set Up Research Library** on a covenant's Library or **Set Season** in the saga's Seasons chapter.
 - A record's **Manage** chapter holds what acts on the record as a whole: Export, Update from a File, Print to PDF, Show on Map and Delete. Show on Map is there for a covenant, laboratory, neighbour or creature on one of the saga's maps (see [The Atlas](help:saga-atlas)).
 - **Advance Season**, the gilt card at the foot of the chapters on the left, shows the present season's medallion beside its date, with "Advance Season" under them. Click anywhere on it to advance the saga by one season, after it asks first. It's on every page of a saga with chapters, but not on a Creation Worksheet, a Fight or a Siege. See [Advance Season](help:advance-season).
 - The **gear** at the right of the top bar, past a thin rule after Help, opens the [Settings window](help:settings-window), with the theme, the sounds, Reduce motion, Season weather and Pin The Troupe.
@@ -311,7 +311,7 @@ The saga's page, opened from its card on the Sagas page. It has ten chapters (el
 - **The Atlas** holds its maps, with a pin for each covenant, place and neighbour on them (see [The Atlas](help:saga-atlas)).
 - **Compendium** holds the Armarium, the Custodia Mirabilium and the Bestiary's creatures (see [Compendium](help:saga-compendium)).
 - **Conflicts** lists its fights and sieges (see [Conflicts](help:conflicts)).
-- **Seasons** sets the date (Set Date) and opens the seasons played.
+- **Seasons** shows the current season and any days played, offers **Pass Days** and **Set Season** to the storyguide, and opens the seasons played.
 - **Saga Settings** holds its details, its seasons, the content in play (Saga Content's card), its optional rules and its ruling templates (see [Saga Settings](help:saga-settings)).
 - **Saga Management** holds Import, Export Saga, Export Pack and Host for Players.
 
@@ -389,12 +389,13 @@ To bookmark a page, open it and click the ribbon at the right of its header, bel
 ### More on the saga
 <!-- help: saga-more -->
 
-- **Set Date** moves the saga to any season and year without applying anything. It doesn't undo what a season did.
+- **Pass Days** plays up to the days left in the current season. Every living character in play rolls due Recovery checks, rests Fatigue and loses expired Conditions. The Date shows how many of the season's 91 days have passed. At 91 days, choose **Advance Season** to finish the season.
+- **Set Season** changes the saga's season or year and starts its day count at zero. Any results already recorded stay in the saga.
 - **Undo Last Season** puts the whole saga back as it was before the last advance (see [Undoing a mistake](help:guide-seasons-undo)).
 - **Import** opens the Import Data dialog, for characters, covenants or laboratories exported from another saga, or books or spells from a CSV file. See [Import Data](help:import-data).
 - **Host for Players** hosts the saga for Remote seats, so the players join from their own Armarius over the internet, and **Stop Hosting** ends it. Only the storyguide's own window offers them. See [How to host a saga](help:guide-hosting).
 
-Set Date is in the Seasons chapter, and Import and Host for Players are in Saga Management. The New cards on The Region make a Tribunal or neighbour, and the one on Stories a story.
+Pass Days and Set Season are in the Seasons chapter, and Import and Host for Players are in Saga Management. The New cards on The Region make a Tribunal or neighbour, and the one on Stories a story.
 
 **See also:** [The workspace](help:workspace), [Advance Season](help:advance-season), [Import Data](help:import-data), [Creation Worksheet](help:creation-worksheet), [Getting started](help:guide-getting-started)
 

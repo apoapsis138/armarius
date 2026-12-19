@@ -16,11 +16,10 @@
   +3 to its later rolls; below, it worsens (infection).
 - **Incapacitated**: two rolls a day; 0 or less dies; 9+ makes it Heavy;
   anything else a cumulative -1 to later rolls.
-- **A season** plays these out week by week: 13 weeks, a Medium wound
-  rolling every fourth week (and the season's last), a Heavy one at the
-  season's end, an Incapacitating one first, twice a day until it ends.
+- **Elapsed time** steps through half-days, with the shortest intervals
+  first. A new interval starts after each roll.
 - **Fatigue** is rested away within hours (short-term) or a night a level
-  (long-term), so a season clears it.
+  (long-term), subject to deprivation and disease.
 
 With the Art & Academe medicine option, an injury's medic's Chirurgy is
 instead first aid and palliative care, half the Chirurgy of each (pp.
@@ -32,14 +31,14 @@ the medic's whole Chirurgy, and no intervention.
 from __future__ import annotations
 
 import random
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Final, Literal
 
 from .. import catalog
-from ..models import Character, Saga, WoundState
+from ..models import Character, Disease, Saga, WoundState
 from ..models.character import WOUND_SEVERITIES, WoundSeverity
 from . import (
-    aura_kinds,
     body,
     chirurgy,
     conditions,
@@ -49,6 +48,7 @@ from . import (
     effects,
     fatigue,
     lab_stats,
+    living,
     realms,
     roll_engine,
 )
@@ -62,7 +62,6 @@ SOURCE = (
 )
 HEALTH_SOURCE = "Ars Magica Definitive Edition, Laboratory Health, p. 289"
 CORD_SOURCE = "Ars Magica Definitive Edition, Bronze Cord, p. 267"
-INFERNAL_SOURCE = "Realms of Power: The Infernal, Effects of an Infernal Aura, p. 12"
 
 #: The severities wounds take, least first (the incapacitated flag is the
 #: last).
@@ -78,9 +77,7 @@ TABLE: dict[WoundSeverity, tuple[str, int, int]] = {
 STABLE_BONUS = body.STABLE_BONUS
 INCAPACITATED_DIES = 0  # a roll of this or less
 INCAPACITATED_RECOVERS = 9
-WEEKS = 13  # in a season
-MONTH_WEEKS = (4, 8, 13)  # when a Medium wound rolls within a season
-DAYS = 91
+DAYS = disease.DAYS
 HALF_DAY = disease.HALF_DAY  # between an Incapacitating wound's rolls
 
 
@@ -130,13 +127,6 @@ def _nurse(saga: Saga | None, character: Character) -> Character | None:
     return max(
         found, key=lambda c: chirurgy.chirurgy(c, chirurgy.PALLIATIVE), default=None
     )
-
-
-def _infernal_aura(saga: Saga | None, character: Character) -> int:
-    if saga is None:
-        return 0
-    aura, realm = realms.home_aura(saga, character)
-    return aura if realm == "Infernal" else 0
 
 
 def interval_days(severity: str) -> float:
@@ -226,19 +216,7 @@ def _held(context: RollContext, inputs: RecoveryInputs) -> list[Line]:
 def _auras(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:
     """A Healing-aligned Magic aura's help, and an Infernal aura's harm,
     where they live."""
-    saga, character = context.saga, context.roller
-    lines: list[Line] = []
-    if saga is not None:
-        aura, realm = realms.home_aura(saga, character)
-        healing = aura_kinds.healing_line(
-            realms.home_aura_kind(saga, character), realm, aura
-        )
-        if healing is not None:
-            lines.append(healing)
-    infernal = _infernal_aura(saga, character)
-    if infernal:
-        lines.append(Line("Infernal aura", amount=-infernal, source=INFERNAL_SOURCE))
-    return lines
+    return realms.recovery_aura(context.saga, context.roller)
 
 
 def _sickness(context: RollContext, inputs: RecoveryInputs) -> list[Line]:
@@ -348,7 +326,10 @@ def roll_wound(
     before = state.severity
     wound = f"{before.title()} wound"
     terms = tuple(base.lines)
-    stalled = state.source != body.INJURY and _infernal_aura(saga, character) > 0
+    body.reset_recovery_time(state)
+    stalled = (
+        state.source == "disease" and realms.infernal_home_aura(saga, character) > 0
+    )
     if result >= improve and can_improve and not stalled:
         body.improve_wound(state)
         if before == "light":
@@ -380,10 +361,14 @@ def roll_incapacitated(
     die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
     result = dice.rolled_total(int(base.total), die.value, die.botched)
     terms = tuple(base.lines)
+    body.reset_recovery_time(state)
     if result <= INCAPACITATED_DIES:
         body.die(character.wounds)
         return Roll("incapacitating", "dead", result, "Dies", die, terms)
-    if result >= INCAPACITATED_RECOVERS:
+    stalled = (
+        state.source == "disease" and realms.infernal_home_aura(saga, character) > 0
+    )
+    if result >= INCAPACITATED_RECOVERS and not stalled:
         body.improve_wound(state)
         body.end_crisis(character.wounds)
         return Roll("incapacitating", "heavy", result, "Improves to Heavy", die, terms)
@@ -397,59 +382,123 @@ class Season:
 
     rolls: list[str] = field(default_factory=list)
     died: bool = False
+    died_of_disease: bool = False
+    dice_marks: dict[int, tuple[bool, bool]] = field(default_factory=dict)
 
 
-def season_text(character: Character, played: Season) -> str:
-    """A season's recovery for the Diary."""
-    if played.died:
-        return f"{character.name} died of their wounds.\n" + "\n".join(played.rolls)
-    return "\n".join(played.rolls)
+def advance_recovery(
+    saga: Saga | None, character: Character, days: int, rng: random.Random
+) -> Season:
+    """Play the character's recovery over the given days (DE p. 405)."""
+    return advance_recoveries(saga, [character], days, rng)[character.id]
+
+
+def advance_recoveries(
+    saga: Saga | None, characters: Sequence[Character], days: int, rng: random.Random
+) -> dict[str, Season]:
+    """Step living characters together, half a day at a time."""
+    start = saga.season_day if saga is not None else 0
+    played = {character.id: Season() for character in characters}
+    for half in range(1, 2 * days + 1):
+        day = start + half * HALF_DAY
+        alive = [character for character in characters if not character.wounds.dead]
+        due = [
+            (interval, character, state)
+            for character in alive
+            for interval, state in _accrue_recovery(character)
+        ]
+        for _, character, state in sorted(due, key=lambda item: item[0]):
+            if not character.wounds.dead:
+                _roll_due(saga, character, state, rng, day, played[character.id])
+        for character in alive:
+            if not character.wounds.dead:
+                _rest_tick(character, day, played[character.id])
+    return played
+
+
+def _accrue_recovery(character: Character) -> list[tuple[float, WoundState | Disease]]:
+    wounds = character.wounds
+    found = body.states(wounds)
+    if found:
+        body.set_states(wounds, found)
+    due: list[tuple[float, WoundState | Disease]] = []
+    for state in found:
+        interval = interval_days(state.severity)
+        if body.pass_recovery_time(state, HALF_DAY) >= interval:
+            due.append((interval, state))
+    for ailment in wounds.diseases:
+        if ailment.level and ailment.interval != disease.LIFELONG:
+            interval = disease.interval_days(ailment)
+            if body.pass_recovery_time(ailment, HALF_DAY) >= interval:
+                due.append((interval, ailment))
+    return due
+
+
+def _roll_due(
+    saga: Saga | None,
+    character: Character,
+    state: WoundState | Disease,
+    rng: random.Random,
+    day: float,
+    played: Season,
+) -> None:
+    wounds = character.wounds
+    entered_before, app_before = dice.counted(rng)
+    if isinstance(state, Disease):
+        dice.rolling(rng, f"{character.name}'s disease: {state.name}")
+        modifier = living.living_conditions(saga, character) if saga else 0
+        line = disease.roll(saga, character, state, modifier, rng, days=0)
+        played.died_of_disease = wounds.dead
+        if not state.level:
+            body.drop_cured(wounds)
+    else:
+        found = list(wounds.states)
+        dice.rolling(rng, f"{character.name}'s recovery: {state.severity}")
+        rolled = (
+            roll_incapacitated(saga, character, state, rng, days=0)
+            if state.severity == "incapacitating"
+            else roll_wound(saga, character, state, rng, days=0)
+        )
+        line = rolled.text
+        if rolled.after == HEALED or wounds.dead:
+            found = [other for other in found if other is not state]
+        body.set_states(wounds, found)
+    played.died = wounds.dead
+    entered, app = dice.counted(rng)
+    if (entered, app) != (entered_before, app_before):
+        played.dice_marks[len(played.rolls)] = (
+            entered > entered_before,
+            app > app_before,
+        )
+    played.rolls.append(f"Day {day:g}: {line}")
+
+
+def _rest_tick(character: Character, day: float, played: Season) -> None:
+    wounds = character.wounds
+    held = wounds.deprived_fatigue + sum(
+        disease.SAP_THE_LIFE.fatigue
+        for ailment in wounds.diseases
+        if ailment.name == disease.SAP_THE_LIFE.name
+    )
+    night = day % 1 == 0
+    rested = fatigue.rest(character, night=night, unregainable=held)
+    if rested:
+        played.rolls.append(
+            f"Day {day:g}: Fatigue rests to {character.fatigue_level.title()}."
+        )
+    played.rolls.extend(
+        f"Day {day:g}: {line}" for line in conditions.pass_days(character, HALF_DAY)
+    )
+    if night and wounds.bruises:
+        played.rolls.extend(
+            f"Day {day:g}: {line}" for line in body.heal_bruises(wounds)
+        )
 
 
 def season(saga: Saga | None, character: Character, rng: random.Random) -> Season:
-    """Play out a season's Recovery rolls for every wound (DE p. 405), and
-    rest away the Fatigue. A spell's magical aid counts on each roll whose
-    interval, from the season's start, its Duration lasts through."""
-    fatigue.set_fatigue(character, "fresh")
-    wounds = character.wounds
-    found = body.states(wounds)
-    played = Season()
-    if wounds.dead or not found:
-        return played
-    for state in found:
-        if state.severity != "incapacitating":
-            continue
-        for index in range(2 * DAYS):
-            rolled = roll_incapacitated(
-                saga, character, state, rng, days=(index + 1) * HALF_DAY
-            )
-            if rolled.after != "incapacitating":
-                played.rolls.append(f"Incapacitated: {rolled.text}")
-                break
-        else:
-            played.rolls.append("Still Incapacitated at the season's end")
-        if wounds.dead:
-            played.died = True
-            body.set_states(
-                wounds, [s for s in found if s.severity != "incapacitating"]
-            )
-            return played
-    for week in range(1, WEEKS + 1):
-        for state in found:
-            due = (
-                state.severity == "light"
-                or (state.severity == "medium" and week in MONTH_WEEKS)
-                or (state.severity == "heavy" and week == WEEKS)
-            )
-            if due:
-                rolled = roll_wound(
-                    saga, character, state, rng, days=week * disease.DAYS_A_WEEK
-                )
-                played.rolls.append(f"Week {week}: {rolled.text}")
-                if rolled.after == HEALED:
-                    found = [s for s in found if s is not state]
-    body.set_states(wounds, found)
-    return played
+    """Play the remaining Recovery time for one character (DE p. 405)."""
+    passed = saga.season_day if saga is not None else 0
+    return advance_recovery(saga, character, max(0, DAYS - passed), rng)
 
 
 def roll_now(

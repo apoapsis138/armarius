@@ -50,7 +50,14 @@ REACH: dict[str, float] = {"Sun": 0.5, "Moon": 14, "Ring": math.inf, "Year": mat
 YEAR_SEASONS = 4
 #: The Durations that end inside a season (DE p. 304): a Condition with
 #: one, unless kept up, can't last a season's work.
-PASSING = ("Momentary", "Concentration", "Diameter", "Sun", "Moon")
+RECOVERY_EXPIRY: dict[str, float] = {
+    "Momentary": 1,
+    "Concentration": 1,
+    "Diameter": 1,
+    "Sun": 0.5,
+    "Moon": 28,
+}
+PASSING = tuple(RECOVERY_EXPIRY)
 
 
 @dataclass(frozen=True)
@@ -138,11 +145,26 @@ def aid_lines(
     return [Line("Magical aid", amount=aid, source=source)] if aid else []
 
 
+def pass_days(character: Character, days: float) -> list[str]:
+    """Age temporary Conditions on the recovery clock (DE p. 304)."""
+    lines: list[str] = []
+    for condition in list(character.conditions):
+        limit = RECOVERY_EXPIRY.get(condition.duration)
+        if condition.virtue_id or condition.kept_up or limit is None:
+            continue
+        condition.days += days
+        if condition.days >= limit:
+            lines.append(_expire(character, condition))
+    return lines
+
+
+def _expire(character: Character, condition: Condition) -> str:
+    character.conditions.remove(condition)
+    return f"{name(condition)} ends ({condition.duration})."
+
+
 def season_end(character: Character) -> list[str]:
-    """End the Conditions the season's end outlasts: each Sun and Moon one
-    not kept up, and each Year one at its fourth season's end (counting
-    the rest on); a line for each. A Virtue's state, and a Condition of
-    any other Duration, holds until it is ended."""
+    """End temporary Conditions and each Year one at its fourth season's end."""
     lines: list[str] = []
     for condition in list(character.conditions):
         if condition.virtue_id or condition.kept_up:
@@ -151,10 +173,9 @@ def season_end(character: Character) -> list[str]:
             condition.seasons_held += 1
             if condition.seasons_held < YEAR_SEASONS:
                 continue
-        elif condition.duration not in ("Sun", "Moon"):
+        elif condition.duration not in PASSING:
             continue
-        character.conditions.remove(condition)
-        lines.append(f"{name(condition)} ends ({condition.duration}).")
+        lines.append(_expire(character, condition))
     return lines
 
 

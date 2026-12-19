@@ -13,13 +13,13 @@ from ars_magica_manager.models import (
     Characteristics,
     Covenant,
     Description,
-    Disease,
     Saga,
 )
 from ars_magica_manager.rules import (
     complexion,
     disease,
     harm,
+    recovery,
     roll_engine,
     serious_damage,
 )
@@ -260,22 +260,15 @@ def test_a_corpus_miasma_infects_without_a_roll_but_not_through_parma():
     assert "Magic Resistance stops" in done.lines[0]
 
 
-def test_a_daily_disease_rolls_seven_times_a_week(monkeypatch):
+def test_a_daily_disease_rolls_seven_times_a_week() -> None:
+    """The Great Pestilence rolls once per day after its Crisis (Dies Irae p. 88)."""
     patient = _person(stamina=0)
     record = disease.from_def(disease.FORM_PESTILENCE)
     record.level = "Major"
     patient.wounds.diseases = [record]
-    rolled: list[Disease] = []
-
-    seen: list[float | None] = []
-
-    def counting(saga, character, d, living, rng, *, days=None):
-        rolled.append(d)
-        seen.append(days)
-        return "held"
-
-    monkeypatch.setattr(disease, "roll", counting)
-    disease.season(_saga(patient), patient, 0, Dice())
-    assert len(rolled) == disease.WEEKS * disease.DAYS_A_WEEK
-    # Each day's roll is that day's: what a spell's aid must last through.
-    assert seen == list(range(1, disease.DAYS + 1))
+    record.stable, record.improve = 2, 30
+    played = recovery.advance_recovery(_saga(patient), patient, 7, Dice(*([2] * 7)))
+    assert [line.partition(":")[0] for line in played.rolls] == [
+        f"Day {day}" for day in range(1, 8)
+    ]
+    assert (record.level, record.bonus, record.days) == ("Major", 21, 0)

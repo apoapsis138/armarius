@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Final
 
+from ..markup import a_or_an
 from ..models import Disease, Wounds, WoundState, without_one
 from ..models.character import WOUND_SEVERITIES, BruiseSeverity, WoundSeverity
 from ..models.common import WOUND_SOURCES, is_one_of
@@ -23,6 +24,12 @@ INJURY: Final = "injury"
 #: What a Recovery roll that reaches the Stable Ease Factor adds to the
 #: wound's next rolls (DE p. 405).
 STABLE_BONUS: Final = 3
+#: A bruise's residual wound (Lords of Men p. 132).
+BRUISE_RESIDUAL: dict[BruiseSeverity, WoundSeverity] = {
+    "heavy": "light",
+    "incapacitating": "medium",
+    "fatal": "incapacitating",
+}
 
 
 def states(wounds: Wounds) -> list[WoundState]:
@@ -101,6 +108,7 @@ def hold_wound(state: WoundState) -> None:
     """A Recovery roll that reaches the Stable Ease Factor: +3 to the
     wound's next rolls (DE p. 405)."""
     state.bonus += STABLE_BONUS
+    state.days = 0
 
 
 def improve_wound(state: WoundState) -> None:
@@ -108,7 +116,7 @@ def improve_wound(state: WoundState) -> None:
     better, the +3s lost (DE p. 405). A Light wound that improves heals,
     which its caller records by leaving it out."""
     index = WOUND_SEVERITIES.index(state.severity)
-    state.severity, state.bonus = WOUND_SEVERITIES[max(index - 1, 0)], 0
+    set_wound(state, WOUND_SEVERITIES[max(index - 1, 0)], 0)
 
 
 def worsen_wound(state: WoundState) -> None:
@@ -116,13 +124,23 @@ def worsen_wound(state: WoundState) -> None:
     +3s lost (DE p. 405)."""
     index = WOUND_SEVERITIES.index(state.severity)
     last = len(WOUND_SEVERITIES) - 1
-    state.severity, state.bonus = WOUND_SEVERITIES[min(index + 1, last)], 0
+    set_wound(state, WOUND_SEVERITIES[min(index + 1, last)], 0)
 
 
 def set_wound(state: WoundState, severity: WoundSeverity, bonus: int) -> None:
     """A wound put back as it was before a roll (a surgical intervention,
     Art & Academe p. 62)."""
     state.severity, state.bonus = severity, bonus
+    state.days = 0
+
+
+def pass_recovery_time(state: WoundState | Disease, days: float) -> float:
+    state.days += days
+    return state.days
+
+
+def reset_recovery_time(state: WoundState | Disease) -> None:
+    state.days = 0
 
 
 def worsen_crisis(wounds: Wounds) -> None:
@@ -150,6 +168,14 @@ def add_disease(wounds: Wounds, disease: Disease) -> None:
 
 def drop_cured(wounds: Wounds) -> None:
     wounds.diseases = [d for d in wounds.diseases if d.level]
+
+
+def mark_deprived_fatigue(wounds: Wounds) -> None:
+    wounds.deprived_fatigue += 1
+
+
+def clamp_deprived_fatigue(wounds: Wounds, long_term: int) -> None:
+    wounds.deprived_fatigue = max(0, min(wounds.deprived_fatigue, long_term))
 
 
 def add_bruise(wounds: Wounds, bruise: BruiseSeverity, *, spent: bool = False) -> None:
@@ -180,3 +206,27 @@ def clear_bruises(wounds: Wounds) -> None:
     """Bruises heal within hours (Lords of Men pp. 131-132): gone, with the
     count of those that have left their residual wound."""
     wounds.bruises, wounds.spent_bruises = {}, {}
+
+
+def leave_bruise_wound(wounds: Wounds, residual: WoundSeverity) -> bool:
+    if residual == "incapacitating" and wounds.incapacitated:
+        return False
+    add_wound(wounds, residual)
+    return True
+
+
+def heal_bruises(wounds: Wounds) -> list[str]:
+    """Clear bruises, leaving the residual wounds not already recorded."""
+    lines: list[str] = []
+    for severity, count in sorted(wounds.bruises.items()):
+        label = a_or_an(severity.title())
+        bruise = f"{label[0].upper()}{label[1:]} Bruise"
+        residual = BRUISE_RESIDUAL.get(severity)
+        spent = wounds.spent_bruises.get(severity, 0)
+        for number in range(count):
+            if residual and number >= spent and leave_bruise_wound(wounds, residual):
+                lines.append(f"{bruise} left {a_or_an(residual.title())} Wound.")
+            else:
+                lines.append(f"{bruise} healed.")
+    clear_bruises(wounds)
+    return lines

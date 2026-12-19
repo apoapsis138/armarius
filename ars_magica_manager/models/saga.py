@@ -9,7 +9,7 @@ from typing import Any, Final, Literal, TypedDict, get_args
 from .atlas import AtlasMap, Pin
 from .books import Book, Codex
 from .character import Character, LabTextAccess
-from .common import AuraRealm, Season, is_one_of, known_fields
+from .common import SEASON_DAYS, AuraRealm, Season, is_one_of, is_whole, known_fields
 from .conflicts import Battle, Fight, Siege, battle_from_lord
 from .covenant import (
     BOON_HOOK_DESCRIPTION,
@@ -496,6 +496,7 @@ class Saga:
     description: str = ""
     current_year: int = 1220
     current_season: Season = "Spring"
+    season_day: int = 0
     covenants: list[Covenant] = field(default_factory=list)
     #: The Tribunals of the saga's region; each covenant names its own.
     tribunals: list[Tribunal] = field(default_factory=list)
@@ -682,6 +683,8 @@ class Saga:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Saga:
         d = dict(data)
+        if is_whole(day := d.get("season_day")):
+            d["season_day"] = max(0, min(day, SEASON_DAYS))
         d["tribunals"] = [Tribunal.from_dict(t) for t in d.get("tribunals", [])]
         d["neighbours"] = [Neighbour.from_dict(n) for n in d.get("neighbours", [])]
         raw_covenants = [dict(c) for c in d.get("covenants", [])]

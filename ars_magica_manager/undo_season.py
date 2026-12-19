@@ -21,6 +21,7 @@ only to say what changed since.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Any, Protocol
@@ -56,6 +57,7 @@ class Undone:
     back_to: str
     message: str
     remote: bool = False
+    finish: Callable[[], None] | None = None
 
 
 class HostUndo(Protocol):
@@ -153,7 +155,7 @@ def another_ran(saga: Saga, found: Undo, me: str) -> bool:
     return False
 
 
-def undo(saga: Saga, found: Undo) -> Undone:
+def undo(saga: Saga, found: Undo, *, defer_backup_rotation: bool = False) -> Undone:
     """Put `saga` back to the backup of `found`, in place (the caller saves
     it): the saga as it stood is kept first, and the pairs back to that one
     are used up, the older ones moving up. ValueError if the backup can't
@@ -169,7 +171,12 @@ def undo(saga: Saga, found: Undo) -> Undone:
     for field in fields(Saga):
         if field.name not in storage.BOOKKEEPING:
             setattr(saga, field.name, getattr(restored, field.name))
-    _use_up(saga.id, found.age)
+
+    def finish() -> None:
+        _use_up(saga.id, found.age)
+
+    if not defer_backup_rotation:
+        finish()
     return Undone(
         found.back_to,
         "\n".join(
@@ -179,6 +186,7 @@ def undo(saga: Saga, found: Undo) -> Undone:
                 *(str(reset) for reset in resets),
             ]
         ),
+        finish=finish if defer_backup_rotation else None,
     )
 
 
@@ -225,7 +233,7 @@ def undo_command(saga: Saga) -> Command:
         return Refuse(TITLE, NOTHING)
     return Confirm(
         question(found),
-        lambda: undo(saga, found),
+        lambda: undo(saga, found, defer_backup_rotation=True),
         yes_label="Undo",
         title=TITLE,
     )

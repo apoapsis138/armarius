@@ -31,9 +31,35 @@ def merge(base: Any, ours: Any, theirs: Any) -> tuple[Any, list[str]]:
     """`ours`' changes since `base` applied to `theirs`, and where both had
     changed the same value differently (ours was kept), as paths such as
     "characters[mag1].name"."""
+    if isinstance(base, dict) and isinstance(ours, dict) and isinstance(theirs, dict):
+        _check_season_day(base, ours, theirs)
     conflicts: list[str] = []
     merged = _merge(base, ours, theirs, "", conflicts)
     return merged, conflicts
+
+
+def _check_season_day(base: dict, ours: dict, theirs: dict) -> None:
+    """Two advances from the same date can spend the same recovery interval."""
+    dates = [
+        (
+            saved.get("current_year"),
+            saved.get("current_season"),
+            saved.get("season_day", 0),
+        )
+        for saved in (base, ours, theirs)
+    ]
+    before, local, saved = dates
+    if (
+        before[0] is not None
+        and before[1] is not None
+        and (local[2] != before[2] or saved[2] != before[2])
+        and local != before
+        and saved != before
+        and ours != theirs
+    ):
+        raise ValueError(
+            "the season's days changed on another copy. Reload and try again"
+        )
 
 
 def _merge(base: Any, ours: Any, theirs: Any, where: str, conflicts: list[str]) -> Any:

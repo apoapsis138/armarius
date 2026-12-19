@@ -328,6 +328,7 @@ def move_secrets(data: dict[str, Any], *keys: str) -> dict[str, Any]:
 #: The four seasons of the year, which begins in Spring.
 Season = Literal["Spring", "Summer", "Autumn", "Winter"]
 SEASONS: tuple[Season, ...] = get_args(Season)
+SEASON_DAYS = 91
 
 
 def is_season(word: object) -> TypeIs[Season]:
