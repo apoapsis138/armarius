@@ -50,7 +50,14 @@ REACH: dict[str, float] = {"Sun": 0.5, "Moon": 14, "Ring": math.inf, "Year": mat
 YEAR_SEASONS = 4
 #: The Durations that end inside a season (DE p. 304): a Condition with
 #: one, unless kept up, can't last a season's work.
-PASSING = ("Momentary", "Concentration", "Diameter", "Sun", "Moon")
+RECOVERY_EXPIRY: dict[str, float] = {
+    "Momentary": 1,
+    "Concentration": 1,
+    "Diameter": 1,
+    "Sun": 0.5,
+    "Moon": 28,
+}
+PASSING = tuple(RECOVERY_EXPIRY)
 
 
 @dataclass(frozen=True)
@@ -87,17 +94,26 @@ def name(condition: Condition) -> str:
     return condition.name or "(unnamed)"
 
 
-def holding(holder: object, days: float) -> list[Condition]:
+def holding(holder: object, days: float, *, elapsed: bool = False) -> list[Condition]:
     """The holder's Conditions that hold an interval ending `days` from
     its start: kept up, or a Duration reaching that far; at 0 days, a roll
-    made now, every one."""
+    made now, every one. `elapsed` for an interval just played on the
+    recovery clock: a Duration the clock ends counts only once it has held
+    the whole interval (DE p. 406)."""
     held: Sequence[Condition] = getattr(holder, "conditions", ())
     return [
         condition
         for condition in held
         if condition.kept_up
         or days <= 0
-        or (condition.duration in REACH and REACH[condition.duration] >= days)
+        or (
+            condition.duration in REACH
+            and (
+                condition.days >= days
+                if elapsed and condition.duration in RECOVERY_EXPIRY
+                else REACH[condition.duration] >= days
+            )
+        )
     ]
 
 
@@ -116,13 +132,13 @@ def lasting_season(holder: object) -> list[Condition]:
     return [c for c in held if c.kept_up or c.duration not in PASSING]
 
 
-def magical_aid(character: Character, days: float) -> int:
+def magical_aid(character: Character, days: float, *, elapsed: bool = False) -> int:
     """The magical aid to a Recovery roll whose interval ends `days` from
     its start: the better of the aid entered by hand and each Condition's
     that holds the whole interval, never their sum (DE p. 406)."""
     held = [
         modifier.amount
-        for condition in holding(character, days)
+        for condition in holding(character, days, elapsed=elapsed)
         for modifier in condition.modifiers
         if modifier.applies_to == MAGICAL_AID and modifier.amount
     ]
@@ -130,19 +146,50 @@ def magical_aid(character: Character, days: float) -> int:
 
 
 def aid_lines(
-    character: Character, days: float, source: str = AID_SOURCE
+    character: Character,
+    days: float,
+    source: str = AID_SOURCE,
+    *,
+    elapsed: bool = False,
 ) -> list[Line]:
     """The Magical aid line of a Recovery-like roll's total, for an
     interval ending `days` from its start; none without aid."""
-    aid = magical_aid(character, days)
+    aid = magical_aid(character, days, elapsed=elapsed)
     return [Line("Magical aid", amount=aid, source=source)] if aid else []
 
 
+def _on_the_clock(character: Character) -> list[Condition]:
+    return [
+        condition
+        for condition in character.conditions
+        if not (condition.virtue_id or condition.kept_up)
+        and condition.duration in RECOVERY_EXPIRY
+    ]
+
+
+def age(character: Character, days: float) -> None:
+    """Add `days` to each temporary Condition's time held, before that
+    half-day's Recovery rolls ask what held their interval."""
+    for condition in _on_the_clock(character):
+        condition.days += days
+
+
+def expire(character: Character) -> list[str]:
+    """End each temporary Condition whose Duration has run out (DE p. 304)."""
+    return [
+        _expire(character, condition)
+        for condition in _on_the_clock(character)
+        if condition.days >= RECOVERY_EXPIRY[condition.duration]
+    ]
+
+
+def _expire(character: Character, condition: Condition) -> str:
+    character.conditions.remove(condition)
+    return f"{name(condition)} ends ({condition.duration})."
+
+
 def season_end(character: Character) -> list[str]:
-    """End the Conditions the season's end outlasts: each Sun and Moon one
-    not kept up, and each Year one at its fourth season's end (counting
-    the rest on); a line for each. A Virtue's state, and a Condition of
-    any other Duration, holds until it is ended."""
+    """End temporary Conditions and each Year one at its fourth season's end."""
     lines: list[str] = []
     for condition in list(character.conditions):
         if condition.virtue_id or condition.kept_up:
@@ -151,10 +198,9 @@ def season_end(character: Character) -> list[str]:
             condition.seasons_held += 1
             if condition.seasons_held < YEAR_SEASONS:
                 continue
-        elif condition.duration not in ("Sun", "Moon"):
+        elif condition.duration not in PASSING:
             continue
-        character.conditions.remove(condition)
-        lines.append(f"{name(condition)} ends ({condition.duration}).")
+        lines.append(_expire(character, condition))
     return lines
 
 

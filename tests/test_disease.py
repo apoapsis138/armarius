@@ -119,11 +119,9 @@ def test_a_crisis_ends_in_a_stage_or_a_death():
     saga = _saga(patient)
     apoplexy = disease.from_def(disease.CATALOG_BY_NAME["Apoplexy"])
     patient.wounds.diseases = [apoplexy]
-    lines = disease.season(saga, patient, 0, random.Random(3))
-    assert lines
-    assert (
-        patient.wounds.dead or apoplexy.level != disease.CRITICAL or "still" in lines[0]
-    )
+    played = recovery.advance_recovery(saga, patient, 91, random.Random(3))
+    assert played.rolls
+    assert patient.wounds.dead or apoplexy.level != disease.CRITICAL
 
 
 def test_a_season_rolls_a_disease_at_its_interval_and_cures_it():

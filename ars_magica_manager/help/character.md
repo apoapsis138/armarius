@@ -896,12 +896,19 @@ Infernal p. 12):
 - the laboratory's Health, for those who live in one
 - a familiar's Bronze Cord
 - Rapid Convalescence or Fragile Constitution
+- half the strength of a Healing-aligned Magic aura, rounded up
 - less an Infernal aura where they live
 
-Each season the wounds heal on their own (see
-[Recovery](help:recovery-roll)). The Fatigue Level shows how many of its
-levels are long-term. Those come back a night's rest each, and the rest in
-minutes. A season clears both.
+Pass Days and Advance Season roll for wounds as each interval comes due (see
+[Recovery](help:recovery-roll)). Short-Term Fatigue clears with rest and
+Long-Term Fatigue comes back one level per night. Food and water deprivation
+levels stay until the character eats or drinks. Lower Fatigue on the sheet
+when they do. Sap the Life's two levels stay until the disease abates.
+
+The aura bonuses and penalties also apply to Art & Academe diseases. An
+Infernal aura can prevent a disease from improving. The app applies this at
+the character's home and does not track whether the aura is dominant or
+permanent, or carry the penalty over to the first roll after leaving it.
 
 With the **Art & Academe medicine** rule option, an injury's Recovery
 counts **first aid** and **palliative care** in place of the medic's whole
@@ -1401,18 +1408,21 @@ marks the roll as entered.
 ## Recovery Roll
 <!-- help: recovery-roll -->
 
-Wounds heal season by season, when the season is advanced. Each rolls
-against its two Ease Factors:
+Wounds recover together when you pass days or advance the season. Each rolls
+against its two Ease Factors on its own interval.
 
 - **Light**: weekly, against 4 and 10
-- **Medium**: monthly, against 6 and 12
-- **Heavy**: once a season, against 9 and 15
+- **Medium**: every 28 days, against 6 and 12
+- **Heavy**: every 91 days, against 9 and 15
 
 At or over the higher, the wound improves a level. At or over the lower,
 it holds and gains +3 to its later rolls. Below, it worsens. An
 Incapacitating wound rolls twice a day. 0 or less dies, 9 or more makes it
 Heavy, and anything else is worse, with -1 to later rolls (Definitive
-Edition p. 405). The rolls go into the Diary.
+Edition p. 405). Each roll or change of severity starts a new interval.
+The Diary records which day the roll happened, and a run of Incapacitating
+rolls that each come out worse is one line, with its first and last days
+and the lowest and highest totals.
 
 **Recovery Roll** rolls once for each wound now, or for the worst one
 only. That's the roll for doing more than the wounds allow, which can only
@@ -2749,9 +2759,9 @@ Don't list these here:
 
 The named states on the character, such as Slowed or Stone-skinned. Each lists the spell or Virtue it comes from, its Duration and what it changes. While it holds, those changes count on every total they touch: Initiative, Attack, Defense, Damage, Soak, Size, the Casting Total and its botch dice, Penetration, every Certamen roll, the Lab Total and its botch dice, a season of study's Source Quality and experience, a teacher's Source Quality, an author's book Quality, Recovery rolls, the aging roll, whether Warping touches the character, a companion's working seasons, and the wound and Fatigue penalties. One that changes an Art or Ability counts on the rolls that use that score: casting, Penetration, Magic Resistance, Certamen, a fight, Twilight, the covenant's and the town's rolls, the Lab Total and a lab assistant's or familiar's help. On casting, Certamen and the Lab Total it has a line of its own after the Art or Magic Theory; where another roll's working writes the score, the Condition is named beside it, such as "Charm 3 (+2 Condition)", and otherwise it is part of the number. The sheet's score stays as it is. A season's work (lab, study, writing, crafting and the covenant's seasons) counts only the Conditions that last the season: a Momentary, Concentration, Diameter, Sun or Moon one counts there only while kept up. A Recovery Modifier from a Condition counts only on a roll whose interval it lasts through, as Magical aid does below. In a total's working each is a line of its own, named after the Condition. Where Conditions add fractions to the same total, their sum rounds down, a negative one too, so -1.5 is -2 (DE p. 6). One that hinders only spoken spells doesn't count on a spell cast with no words, nor for a caster who can't speak them. The section shows only while the character has one.
 
-A Condition comes from a spell's effects landing in a fight (see [Spell effects](help:spell-effects)), or from a Virtue's state. One with Diameter Duration ends by itself after 20 rounds of the fight it began in (DE p. 304), or sooner when that fight is won or restarted. The rest last until the storyguide ends them, or the player leaves a Virtue's state.
+A Condition comes from a spell's effects landing in a fight (see [Spell effects](help:spell-effects)), or from a Virtue's state. One with Diameter Duration ends by itself after 20 rounds of the fight it began in (DE p. 304), or sooner when that fight is won or restarted. The storyguide can end a spell Condition early. A Virtue's state lasts until the player leaves it.
 
-A healing spell's **Magical aid** adds its bonus to each Recovery roll its Duration lasts through, as the spell must hold for the whole interval (DE p. 406). Cast once, it counts from the season's start: a Sun one on the first of an Incapacitating wound's or a Crisis's twice-daily rolls, a Moon one on a Light wound's first two weekly rolls, a Ring or Year one on every roll. A Recovery Roll made by hand counts it when its Duration outlasts that roll's interval, and First Aid counts any that holds. At the season's end a Sun or Moon Condition from a spell ends, and a Year one ends after four seasons.
+A healing spell's **Magical aid** counts on a scheduled Recovery roll only when the Condition has held for that roll's whole interval, as the spell must hold for all of it (DE p. 406). A Moon spell cast three days into a Light wound's week misses that week's roll and counts on the next. On the recovery clock, a Sun Condition lasts half a day, a Moon Condition lasts 28 days until there is a calendar, and Momentary, Concentration and Diameter Conditions expire after one day. At season's end any of these still left expire. A Ring Condition holds until ended, and a Year one ends after four seasons. A Virtue's Condition and any kept-up spell Condition stay in play. A Recovery Roll made by hand counts a spell's aid when its Duration outlasts that roll's interval, and First Aid counts any aid that holds.
 
 **End** takes off the row last clicked, when its Duration runs out or the storyguide says so. **Edit** on a Magical aid ticks **Kept up**, for a caster who renews the spell before it ends: it then counts on every Recovery roll and stays past the season until ended. Only the storyguide has them: a player sees their character's Conditions but can't change them.
 
@@ -2793,7 +2803,7 @@ A Terminal illness from the Crisis, with no Longevity Ritual to see them through
 With the **Art & Academe medicine** rule on (on Art & Academe's sheet in Saga Content, on while the book is in play), a disease isn't a wound but its own record. It's listed under the wounds in Health with its stage, Severity, penalty, Interval and Ease Factors (Art & Academe pp. 45-51).
 
 - **Stages.** Minor, Serious, Major and Critical give -1, -3, -5 and no action at all. A disease that gives Flaws instead has no penalty, such as the falling evil, phthisis, suffusio or worms. The penalty adds to the Wound Penalty everywhere but the disease's own rolls. Each stage moves its Severity 3.
-- **Recovery** comes at the end of each Interval, played out when the season is advanced. The roll is Stamina + the physician's Medicine + Corpus / 5 (a magus) + the Wound Penalty + Recovery Modifiers + magical aid + the +3s of stable rolls + stress die.
+- **Recovery** comes at the end of each Interval. Wounds and diseases share one clock, with twice-daily Crisis and Incapacitating rolls first when several rolls are due together. Each roll starts a new interval, and a change of severity starts the interval for the new severity. The roll is Stamina + the physician's Medicine + Corpus / 5 (a magus) + the Wound Penalty + Recovery Modifiers + magical aid + the +3s of stable rolls + stress die.
   - Below the Stable Ease Factor, the disease worsens a stage.
   - At or over it, the next roll gets +3.
   - At or over the Improvement Ease Factor, it improves a stage, and a Minor one is cured.

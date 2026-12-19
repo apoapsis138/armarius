@@ -83,10 +83,12 @@ def undo_specs(saga_id: str, log: audit.AuditLog | None = None) -> list[MessageS
         if found is None or found.now != str(body["now"]):
             return Reply("no_undo")  # gone, or the saga moved meanwhile
         try:
-            done = undo_season.undo(saga, found)
+            done = undo_season.undo(saga, found, defer_backup_rotation=True)
+            storage.save_saga(saga, storage.Saver(name))
         except ValueError:
             raise Refused from None
-        storage.save_saga(saga, storage.Saver(name))
+        if done.finish is not None:
+            done.finish()
         if log is not None:
             log.record(
                 audit.SEASON_UNDONE,

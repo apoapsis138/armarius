@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import random
 
+import pytest
 from support import everything_saga
 
 from ars_magica_manager import catalog
@@ -16,6 +17,7 @@ from ars_magica_manager.models import (
     Condition,
     Disease,
     Modifier,
+    Saga,
     Wounds,
     WoundState,
 )
@@ -118,17 +120,70 @@ def _shows(*values: int):
     return stress
 
 
-def test_a_season_counts_moon_aid_on_its_first_two_weeks(monkeypatch):
-    # Stamina -9 and +9 from the Moon: a 5 holds in weeks 1 and 2 (+3 each);
-    # in week 3 the aid is gone, so -9 + 6 + 5 = 2 worsens the wound.
+def test_a_season_counts_moon_aid_through_the_fourth_week(monkeypatch):
+    # The spell holds on days 7 through 28, then ends before the next roll.
     patient = _patient(_held("Moon"), stamina=-9, light=1)
-    monkeypatch.setattr(dice, "stress_die", _shows(*[5] * 13))
+    monkeypatch.setattr(dice, "stress_die", _shows(4, 4, 2, 2, 2, 5, 5))
     played = recovery.season(None, patient, random.Random())
-    assert played.rolls[:3] == [
-        "Week 1: Light wound holds (+3 to its next rolls) (5)",
-        "Week 2: Light wound holds (+3 to its next rolls) (8)",
-        "Week 3: Light wound worsens (2)",
+    assert played.rolls[:4] == [
+        "Day 7: Light wound holds (+3 to its next rolls) (4)",
+        "Day 14: Light wound holds (+3 to its next rolls) (7)",
+        "Day 21: Light wound holds (+3 to its next rolls) (8)",
+        "Day 28: Light wound heals (11)",
     ]
+
+
+def test_moon_aid_holds_until_its_elapsed_duration(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Moon Duration ends after 28 days on the recovery clock (DE p. 304)."""
+    moon = _held("Moon")
+    patient = _patient(moon, stamina=-9, light=1)
+    ring = Condition("Ring ward", duration="Ring")
+    patient.conditions.append(ring)
+    saga = everything_saga()
+    saga.characters = [patient]
+    monkeypatch.setattr(dice, "stress_die", _shows(5, 5, 2, 5))
+
+    recovery.advance_recovery(saga, patient, 21, random.Random())
+    assert moon.days == 21 and patient.conditions == [moon, ring]
+    saga.season_day = 21
+    played = recovery.advance_recovery(saga, patient, 7, random.Random())
+    assert patient.conditions == [ring]
+    assert played.rolls[-1] == f"Day 28: {moon.name} ends (Moon)."
+
+
+def test_aid_cast_partway_through_an_interval_misses_that_roll(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The spell must hold for the whole interval (DE p. 406)."""
+    patient = _patient(stamina=-9, light=1)
+    saga = Saga(id="s", name="S", characters=[patient])
+    monkeypatch.setattr(dice, "stress_die", _shows(5))
+
+    recovery.advance_recovery(saga, patient, 3, random.Random())
+    patient.conditions.append(_held("Moon"))
+    saga.season_day = 3
+    played = recovery.advance_recovery(saga, patient, 4, random.Random())
+
+    assert played.rolls == ["Day 7: Light wound worsens (-4)"]
+
+
+def test_a_diseases_roll_on_the_clock_counts_only_aid_held_its_interval():
+    moon = _held("Moon")
+    patient = _patient(moon)
+    weekly = Disease("Coryza", level="Minor", interval="week")
+
+    def aid() -> int:
+        found = disease.recovery_total(None, patient, weekly, 0, elapsed=True)
+        return int(
+            {line.label: line.amount for line in found.lines}.get("Magical aid") or 0
+        )
+
+    moon.days = 4
+    assert aid() == 0
+    moon.days = 7
+    assert aid() == 9
 
 
 def test_the_balm_counts_all_season_only_when_kept_up(monkeypatch):
@@ -139,7 +194,8 @@ def test_the_balm_counts_all_season_only_when_kept_up(monkeypatch):
         patient = _patient(_held("Sun", 15, kept_up=kept_up), stamina=-15, light=1)
         monkeypatch.setattr(dice, "stress_die", _shows(*[5] * 13))
         played = recovery.season(None, patient, random.Random())
-        assert ("worsens" in played.rolls[0]) is worsens
+        verdict = next(line for line in played.rolls if "Light wound" in line)
+        assert ("worsens" in verdict) is worsens
         if kept_up:
             assert not any("worsens" in roll for roll in played.rolls[:3])
 
@@ -160,7 +216,7 @@ def test_casting_the_spell_again_keeps_its_aid_kept_up():
     assert patient.conditions == [again] and again.kept_up
 
 
-def test_the_seasons_end_ends_sun_and_moon_and_counts_a_years_seasons():
+def test_the_seasons_end_ends_short_durations_and_counts_a_years_seasons():
     saga = everything_saga()
     patient = saga.characters[0]
     patient.wounds = Wounds()
@@ -170,10 +226,10 @@ def test_the_seasons_end_ends_sun_and_moon_and_counts_a_years_seasons():
     diameter = _held("Diameter")
     patient.conditions = [sun, moon, kept, year, last, virtue, diameter]
     season_healing(saga, random.Random(2))
-    assert patient.conditions == [kept, year, virtue, diameter]
+    assert patient.conditions == [kept, year, virtue]
     assert year.seasons_held == 1
     entry = patient.diary[-1]
     assert entry.activity == "Recovery"
-    assert entry.details.count(f"{AID_CONDITION} ends") == 3
+    assert entry.details.count(f"{AID_CONDITION} ends") == 4
     assert "(Moon)" in entry.details and "(Year)" in entry.details
     assert conditions.AID_SOURCE in entry.details  # Durations, DE p. 304

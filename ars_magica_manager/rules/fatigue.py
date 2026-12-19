@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from ..models import FATIGUE_LEVELS, Character, FatigueLevel
+from . import body
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Fatigue, pp. 403-404"
@@ -34,6 +35,18 @@ def set_fatigue(record: HasFatigue, level: FatigueLevel) -> None:
     if isinstance(record, Character):
         lost = FATIGUE_LEVELS.index(level)
         record.long_term_fatigue = max(0, min(record.long_term_fatigue, lost))
+        body.clamp_deprived_fatigue(record.wounds, record.long_term_fatigue)
+
+
+def rest(character: Character, *, night: bool, unregainable: int) -> int:
+    """Rest Short-Term Fatigue and, overnight, one recoverable Long-Term level."""
+    before = FATIGUE_LEVELS.index(character.fatigue_level)
+    long_term = min(before, character.long_term_fatigue)
+    floor = max(0, min(long_term, unregainable))
+    after = max(floor, long_term - int(night))
+    if after < before:
+        set_fatigue(character, FATIGUE_LEVELS[after])
+    return before - after
 
 
 def tire(record: HasFatigue, levels: int, long_term: bool = False) -> int:

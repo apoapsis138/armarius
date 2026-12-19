@@ -133,7 +133,13 @@ def test_the_saga_page_sets_out_its_actions_in_its_chapters(app):
     _saga_chapter(window, "Compendium")
     assert list(_new(window)) == ["New Creature"]
     _saga_chapter(window, "Seasons")
-    assert "Set Date" in _buttons(window)
+    assert list(_buttons(window)) == [
+        "Pass Days",
+        "Set Season",
+        "Undo Last Season",
+        "Run Downtime",
+        "Previously On",
+    ]
     _saga_chapter(window, "Saga Settings")
     assert "Edit Saga" in _buttons(window)
     _saga_chapter(window, "Saga Management")
@@ -421,14 +427,28 @@ def test_no_new_on_a_companion(app):
     assert "New" not in _menus(window)
 
 
-def test_the_saga_page_sets_its_date(app):
+def test_the_saga_page_sets_its_date(app: QApplication) -> None:
     window = _window(_sample_saga_with_covenant())
     _saga_chapter(window, "Seasons")
     answering(window, {"season": "Autumn", "year": "1225"})
-    _buttons(window)["Set Date"].click()
-    assert [words for _title, words in window.told] == ["Date set to Autumn 1225."]
+    _buttons(window)["Set Season"].click()
+    assert [words for _title, words in window.told] == ["Season set to Autumn 1225."]
     saved = storage.load_saga("test_saga")
     assert (saved.current_season, saved.current_year) == ("Autumn", 1225)
+
+
+def test_pass_days_updates_the_date_sentence_and_saves(app: QApplication) -> None:
+    saga = _sample_saga_with_covenant()
+    saga.season_day = 14
+    window = _window(saga)
+    _saga_chapter(window, "Seasons")
+    assert "14 days passed, 77 remaining" in _words(window)
+    assert "rolling due recovery checks" in _words(window)
+    answering(window, {"days": "7"})
+    _buttons(window)["Pass Days"].click()
+    assert "21 days passed, 70 remaining" in _words(window)
+    assert storage.load_saga(saga.id).season_day == 21
+    window.close()
 
 
 def test_more_on_a_record_leaves_out_what_its_page_offers(app):

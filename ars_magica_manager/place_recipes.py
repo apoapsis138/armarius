@@ -345,6 +345,8 @@ OPENERS: dict[str, tuple[Step, ...]] = {
         Press("Roll pre-play aging"),
     ),
     "export-pack": (RunAction("export_pack"),),
+    "pass-days": (RunAction("pass_days"),),
+    "set-season": (RunAction("set_date"),),
     "export-markdown": (OpenRecord("character"), RunAction("export_markdown")),
     "host-remote-seats": (RunAction("host_saga"),),
     "import-data": (RunAction("import_data", window="import-data"),),

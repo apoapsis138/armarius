@@ -429,7 +429,7 @@ HOST_ONLY_ACTIONS: frozenset[str] = frozenset(
 #: there are any, its storyguide leaves these to the host's computer,
 #: which holds them whole (ADR 0015; the host refuses an undo from such a
 #: seat too: remote/season_undo.py).
-SEASON_WIDE: frozenset[str] = frozenset({"advance_season", "undo_season"})
+SEASON_WIDE: frozenset[str] = frozenset({"advance_season", "undo_season", "pass_days"})
 
 #: What only the storyguide may do, so Player view leaves it off the
 #: storyguide's own window too (a signed-in player is refused much more:
@@ -516,6 +516,7 @@ PLAYER_BARRED_ACTIONS: frozenset[str] = frozenset(
         "create_laboratory",
         "create_familiar",
         "advance_season",
+        "pass_days",
         "set_date",
         "undo_season",
         "downtime_run",

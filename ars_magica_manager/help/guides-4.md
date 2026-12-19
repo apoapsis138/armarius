@@ -2444,7 +2444,7 @@ it back as it was.
 
 1. **Try Undo Last Season first.**
    On the saga's page, choose **Seasons** in the rail and click **Undo
-   Last Season** beside Set Date.
+   Last Season** under The Date.
    It goes back one advance at a time, up to five, with no files to copy
    (see [Undoing a mistake](help:guide-seasons-undo)). Use the steps below
    only when it can't help.

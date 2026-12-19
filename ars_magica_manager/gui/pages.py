@@ -37,6 +37,7 @@ from .. import (
     page_summary,
     picture_files,
     players,
+    seasons,
     seat,
     section_verbs,
     sessions,
@@ -1582,6 +1583,7 @@ class SagaPage(QWidget):
             "combat",
             lambda: conflicts_chapter(saga, p, run, open_fight, open_siege),
         )
+        self.plays_online = virtual_tabletop.on()
         self.codex.add("Seasons", "season", self._seasons(open_seasons))
         self.settings = SettingsChapter(
             saga,
@@ -1594,9 +1596,6 @@ class SagaPage(QWidget):
         )
         self.codex.add(SETTINGS_CHAPTER, "edit", self.settings.page, SAGA_SETTINGS)
         sessions_hook, players_hook = hooks.get("sessions"), hooks.get("players")
-        #: Whether the Chronicle chapter holds what prepares and runs play
-        #: (the Virtual Tabletop preview); else Saga Management does.
-        self.plays_online = virtual_tabletop.on()
         if self.plays_online:
             # Built when first opened, as Saga Management is.
             self.codex.add(
@@ -1679,23 +1678,23 @@ class SagaPage(QWidget):
         past.column.addWidget(card_facts([cs.Fact("Recorded", str(kept))], p))
         past.clicked = open_seasons
         self.seasons = past
-        heading = QWidget()
-        row = QHBoxLayout(heading)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(S)
-        row.addWidget(chapter_title("The Date", p), 1)
-        for button in self._buttons("Seasons"):
-            row.addWidget(button, 0, Qt.AlignmentFlag.AlignTop)
+        rows = self._rows("Seasons")
+        progress = (
+            f" ({saga.season_day} days passed, {seasons.days_remaining(saga)} remaining)"
+            if saga.season_day
+            else ""
+        )
         return scrolling_page(
             p,
-            heading,
+            chapter_title("The Date", p),
             text(
-                f"It is {saga.current_season} {saga.current_year}. Advance Season, "
-                "at the top of the window, plays the season out.",
+                f"It is {saga.current_season} {saga.current_year}{progress}. Advance Season, "
+                "at the top of the window, plays the rest of the season out.",
                 p["foreground"],
                 serif(VALUE),
                 wrap=True,
             ),
+            *([action_rows(rows, p)] if rows else []),
             chapter_title("Records", p),
             card_grid([past], 2),
         )

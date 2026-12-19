@@ -799,6 +799,7 @@ def _play_out(
     saga.current_season, saga.current_year = next_season(
         saga.current_season, saga.current_year
     )
+    saga.season_day = 0
     # A new season brings new days: every device's uses come back.
     new_day(saga)
     return Advanced(

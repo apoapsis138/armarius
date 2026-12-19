@@ -1999,6 +1999,8 @@ class MainWindow(QMainWindow):
             self.run(outcome.step, then, ended=ended, redrawn=redrawn)
             return
         step = outcome.end
+        if isinstance(step, undo_season.Undone) and step.finish is not None:
+            step.finish()
         if ended is not None:
             ended(step)
             return

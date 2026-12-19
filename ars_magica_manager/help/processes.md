@@ -365,7 +365,21 @@ Cancel is the default button, so Enter leaves the date alone.
 
 Afterwards the page you were on stays. A notice says what the seasons did, and **See the season** opens the last season's results on the Seasons page; **OK** closes it.
 
-If you advance by mistake, **Set Date** in the saga page's Seasons chapter puts the date back, but it doesn't undo what the season did. **Undo Last Season**, beside it, does (see [Undoing a mistake](help:guide-seasons-undo)).
+To play only a few days, use **Pass Days** under The Date in the saga's **Seasons** chapter. Choose how many of the remaining days to play. Recovery rolls, rest and Condition expiry are written in each affected character's Diary by day. **Advance Season** plays only the days left, settles the season's work and starts the next season at day zero.
+
+If you advance by mistake, **Undo Last Season** restores the saga and its count of days as they were before the advance. **Set Season** moves the date and leaves the recorded results in place. See [Undoing a mistake](help:guide-seasons-undo).
+
+### Pass Days
+<!-- help: pass-days -->
+
+Choose a whole number of days up to the days remaining. For every living character in play, the app rolls due Recovery checks, rests recoverable Fatigue and ends expired Conditions. At day 91, use **Advance Season** to finish the season.
+
+If the saga uses entered dice, due Recovery rolls use the same dice table as Advance Season. Cancelling it leaves the day and character sheets as they were.
+
+### Set Season
+<!-- help: set-season -->
+
+Choose the season and year to move to. A change resets **Days passed** to zero. Recovery time already accrued stays with each wound, disease and Condition. To restore the saga from before an Advance Season, use **Undo Last Season**.
 
 ### Questions along the way
 <!-- help: advance-season-questions -->
@@ -528,7 +542,7 @@ When Winter is advanced, the year ends:
 - Each covenant's surplus is added to its Wealth.
 - Transitions of maturation (Apprentices pp. 14-15). Each character turning 8, 15 or 21 next year gets a line and a Diary entry. In the first season of that year their Virtues and Flaws may be exchanged, Minor for Minor and Major for Major. Child ones must be exchanged by 21, and Inherited ones have manifested.
 
-Every season, each covenant's vis sources for that season are harvested into its vis stores and written in its Diary. With **Harvest vis by hand** on in the saga's settings, they aren't: each is gathered with [Harvest](help:harvest-vis) during its season and counted in the season's results, and one nobody gathered is gathered by the covenfolk if ticked under [Vis sources waiting](help:advance-vis-waiting), or else lost for the year, which its covenant's Diary says. Every wounded character makes the season's [Recovery rolls](help:recovery-roll), written in their Diary, with bruises first leaving their residual wounds. Everyone's Fatigue is rested away.
+Every season, each covenant's vis sources for that season are harvested into its vis stores and written in its Diary. With **Harvest vis by hand** on in the saga's settings, they aren't: each is gathered with [Harvest](help:harvest-vis) during its season and counted in the season's results, and one nobody gathered is gathered by the covenfolk if ticked under [Vis sources waiting](help:advance-vis-waiting), or else lost for the year, which its covenant's Diary says. During the days left in the season, the troupe makes its due [Recovery rolls](help:recovery-roll), rests recoverable Fatigue and clears day-old bruises. Incomplete Recovery intervals carry into the next season.
 
 ### Wizard's Twilight after the season
 <!-- help: advance-twilight -->

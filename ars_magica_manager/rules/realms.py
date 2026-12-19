@@ -41,8 +41,8 @@ from ..models import (
 )
 from ..models.common import AURA_REALMS as _AURA_REALMS
 from ..models.common import AuraRealm
-from . import effects, lunar, sites
-from .breakdown import Breakdown
+from . import aura_kinds, effects, lunar, sites
+from .breakdown import Breakdown, Line
 from .rounding import round_down
 
 SOURCE = (
@@ -196,6 +196,27 @@ def aura_of(covenant: Covenant | None) -> tuple[int, AuraRealm]:
         return 0, HERMETIC
     boons = catalog.load_covenant_boon_hook_catalog_by_id()
     return covenant_effective_aura(covenant, boons), covenant.aura_realm or HERMETIC
+
+
+def infernal_home_aura(saga: Saga | None, character: Character) -> int:
+    aura, realm = home_aura(saga, character) if saga is not None else (0, "Magic")
+    return aura if realm == "Infernal" else 0
+
+
+def recovery_aura(saga: Saga | None, character: Character) -> list[Line]:
+    if saga is None:
+        return []
+    aura, realm = home_aura(saga, character)
+    if realm == "Infernal" and aura:
+        return [
+            Line(
+                "Infernal aura",
+                amount=-aura,
+                source="Realms of Power: The Infernal, Effects of an Infernal Aura, p. 12",
+            )
+        ]
+    healing = aura_kinds.healing_line(home_aura_kind(saga, character), realm, aura)
+    return [healing] if healing is not None else []
 
 
 def _boon_points(covenant: Covenant) -> int:

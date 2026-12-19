@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -11,7 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from ars_magica_manager import storage
+from ars_magica_manager import seasons, storage, undo_season
+from ars_magica_manager.commands import Confirm
 from ars_magica_manager.merge import merge
 from ars_magica_manager.models import Book, Character, Saga
 
@@ -96,6 +98,45 @@ def two_copies():
     with _copy(ana):
         ana_saga = storage.load_saga("dammerstein")
     return (gm, gm_saga), (ana, ana_saga)
+
+
+def test_concurrent_recovery_and_season_advance_do_not_merge(
+    two_copies: tuple[tuple[dict, Saga], tuple[dict, Saga]],
+) -> None:
+    (gm, gm_saga), (ana, ana_saga) = two_copies
+    rng = random.Random(4)
+    with _copy(gm):
+        seasons.pass_days(gm_saga, 7, rng)
+        storage.save_saga(gm_saga)
+    with _copy(ana):
+        seasons.finish_season(ana_saga, [], {}, rng)
+        with pytest.raises(ValueError, match="Reload"):
+            storage.save_saga(ana_saga)
+    saved = storage.load_saga(gm_saga.id)
+    assert (saved.current_season, saved.season_day) == ("Spring", 7)
+
+
+def test_an_unsaved_undo_keeps_the_backup_after_concurrent_recovery() -> None:
+    saga = _saga()
+    storage.save_saga(saga)
+    rng = random.Random(4)
+    seasons.finish_season(saga, [], {}, rng, storage.backup_saga)
+    storage.remember_after(saga)
+    storage.save_saga(saga)
+    first, second = {}, {}
+    with _copy(first):
+        undoing = storage.load_saga(saga.id)
+        asked = undo_season.undo_command(undoing)
+    assert isinstance(asked, Confirm)
+    with _copy(second):
+        current = storage.load_saga(saga.id)
+        seasons.pass_days(current, 7, rng)
+        storage.save_saga(current)
+    with _copy(first):
+        asked.apply()
+        with pytest.raises(ValueError, match="Reload"):
+            storage.save_saga(undoing)
+    assert undo_season.offer(storage.load_saga(saga.id)) is not None
 
 
 def test_two_copies_changing_different_records_both_keep_their_changes(two_copies):
