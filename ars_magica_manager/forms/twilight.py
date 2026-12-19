@@ -4,7 +4,7 @@ gives a good Twilight Scar and xp in an Art, Magic Theory or Enigmatic
 Wisdom (twice the Warping Points gained), a Hermetic or Supernatural
 Virtue (Minor from 7 points, Major from 11), or a spell of that many
 magnitudes; a Twilight not comprehended gives a bad scar and the same
-taken away: xp lost, a Flaw (Minor from 7, Major from 10), or spells lost.
+taken away: xp lost, a Flaw (Minor from 7, Major from 11), or spells lost.
 The scar is kept on Aging & Warping and the whole is written in the
 Diary."""
 
@@ -12,11 +12,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import catalog, diaries, spells
+from .. import catalog, diaries, sourcebooks, spells
 from ..arts import ARTS
-from ..commands import Form, notes
+from ..commands import Command, Form, Picked, carried_on, notes
 from ..form_spec import DialogField
-from ..markup import escape
+from ..markup import PROBLEM_GLYPH, escape
 from ..models import (
     Ability,
     ArtScore,
@@ -26,9 +26,11 @@ from ..models import (
     VirtueFlawDef,
     VirtueFlawInstance,
 )
-from ..rules import general_spells, xp
+from ..rules import creation_characteristics as cch
+from ..rules import general_spells, warping, xp
 from ..rules.rounding import round_up
 from . import spell as spell_forms
+from . import virtue as virtue_forms
 
 TITLE = "Resolve Twilight"
 #: Resolve Twilight's own help page.
@@ -45,29 +47,25 @@ EFFECTS: list[tuple[str, str]] = [
 #: What Twilight's experience may go to, besides the Arts.
 KNOWLEDGE = ("Magic Theory", "Enigmatic Wisdom")
 XP_PER_POINT = 2
-#: The Warping Points a Virtue or Flaw needs: Minor from 7; a Major Virtue
-#: from 11 ("more than ten"), a Major Flaw from 10 (DE p. 230).
-MINOR_FROM, MAJOR_VIRTUE_FROM, MAJOR_FLAW_FROM = 7, 11, 10
-
-
-def tier_for(points: int, *, comprehended: bool) -> str:
-    """The tier of Virtue (or Flaw) the points give, or "" for none."""
-    if points < MINOR_FROM:
-        return ""
-    major = MAJOR_VIRTUE_FROM if comprehended else MAJOR_FLAW_FROM
-    return "Major" if points >= major else "Minor"
 
 
 def _offered(entry: VirtueFlawDef) -> bool:
-    return entry.category in ("Hermetic", "Supernatural") and not entry.names_something
+    return bool(
+        {"Hermetic", "Supernatural"}.intersection(
+            (entry.category, *entry.extra_categories)
+        )
+    )
 
 
-def virtue_options(*, comprehended: bool) -> list[tuple[str, str]]:
+def virtue_options(
+    *, comprehended: bool, saga: Saga | None = None
+) -> list[tuple[str, str]]:
     side = "Virtue" if comprehended else "Flaw"
+    books = sourcebooks.content_books(saga)
     return [
         (f"{escape(e.name)} ({e.tier} {e.category})", e.id)
         for e in catalog.virtue_flaws_by_name(catalog.load_virtue_flaw_catalog())
-        if e.side == side and _offered(e)
+        if e.side == side and _offered(e) and books.offers(e.source)
     ]
 
 
@@ -120,12 +118,83 @@ def _spell_option(spell: Spell) -> tuple[str, str]:
     )
 
 
-def fields(saga: Saga, character: Character) -> list[DialogField]:
-    known = [
-        (escape(spell.name), k.spell_id)
+def _known_spells(saga: Saga, character: Character) -> dict[str, Spell]:
+    return {
+        k.spell_id: spell
         for k in character.spells_known
         if (spell := catalog.find_spell(saga, k.spell_id)) is not None
+    }
+
+
+def _lost_key(index: int) -> str:
+    return f"lost_spell_{index}" if index else "lost_spell"
+
+
+def _lost_spells(values: dict[str, Any]) -> list[str]:
+    selected: list[str] = []
+    while chosen := values.get(_lost_key(len(selected))):
+        selected.append(chosen)
+    return selected
+
+
+def _loss_check(points: int, total: int) -> str:
+    return f"{total} of {points} magnitudes chosen."
+
+
+def _lost_spell_state(
+    known: dict[str, Spell], values: dict[str, Any]
+) -> tuple[list[str], int, bool, bool]:
+    selected = _lost_spells(values)
+    unique = set(selected)
+    total = sum(magnitude(known[key].level) for key in unique if key in known)
+    return selected, total, len(unique) != len(selected), unique <= known.keys()
+
+
+def _loss_fields(known: dict[str, Spell]) -> list[DialogField]:
+    losing = _effect(SPELL, comprehended=False)
+    choices = [(escape(spell.name), key) for key, spell in known.items()]
+
+    def check(values: dict[str, Any]) -> str:
+        points = values.get("points") or 0
+        _selected, total, duplicated, all_known = _lost_spell_state(known, values)
+        exact = points == total and not duplicated and all_known
+        mark = "✓" if exact else PROBLEM_GLYPH
+        return (
+            f"{mark} {points} Warping Points: lose {points} magnitudes' worth of spells "
+            "(magnitude is Level / 5).\n"
+            f"{_loss_check(points, total)} If no spells add up exactly, the storyguide decides (DE p. 230)."
+        )
+
+    return [
+        *(
+            DialogField(
+                _lost_key(index),
+                "" if index else "Spells lost",
+                "select",
+                None,
+                options=choices,
+                allow_blank=True,
+                placeholder="(and another)" if index else "(choose)",
+                show_if=lambda values, index=index: (
+                    losing(values) and len(_lost_spells(values)) >= index
+                ),
+            )
+            for index in range(max(1, len(known)))
+        ),
+        DialogField("_loss_check", "", "info", live_info=check, show_if=losing),
     ]
+
+
+def _trait_hint(values: dict[str, Any]) -> str:
+    points = values.get("points") or 0
+    tier = warping.twilight_trait_tier(points)
+    side = "Virtue" if _comprehended(values) else "Flaw"
+    return (
+        f"{points} Warping Points: choose a {tier} {side} (DE p. 230)." if tier else ""
+    )
+
+
+def fields(saga: Saga, character: Character) -> list[DialogField]:
     return [
         DialogField(
             "comprehended",
@@ -156,20 +225,22 @@ def fields(saga: Saga, character: Character) -> list[DialogField]:
             "Virtue gained",
             "select",
             None,
-            options=virtue_options(comprehended=True),
+            options=virtue_options(comprehended=True, saga=saga),
             allow_blank=True,
             placeholder="(choose)",
             show_if=_effect(VIRTUE, comprehended=True),
+            live_hint=_trait_hint,
         ),
         DialogField(
             "flaw",
             "Flaw gained",
             "select",
             None,
-            options=virtue_options(comprehended=False),
+            options=virtue_options(comprehended=False, saga=saga),
             allow_blank=True,
             placeholder="(choose)",
             show_if=_effect(VIRTUE, comprehended=False),
+            live_hint=_trait_hint,
         ),
         DialogField(
             "spell",
@@ -193,18 +264,7 @@ def fields(saga: Saga, character: Character) -> list[DialogField]:
             hint="A General spell is learned at a level, as the magus's own "
             "version, of as many magnitudes as the points (DE p. 313).",
         ),
-        DialogField(
-            "lost_spell",
-            "Spell lost",
-            "select",
-            None,
-            options=known,
-            allow_blank=True,
-            placeholder="(choose)",
-            show_if=_effect(SPELL, comprehended=False),
-            hint="Spells of as many magnitudes in all as the points: resolve "
-            "again, or delete the rest on the Spells tab.",
-        ),
+        *_loss_fields(_known_spells(saga, character)),
         DialogField(
             "scar",
             "Twilight Scar",
@@ -216,7 +276,7 @@ def fields(saga: Saga, character: Character) -> list[DialogField]:
     ]
 
 
-def problem(values: dict[str, Any]) -> str | None:
+def problem(values: dict[str, Any], saga: Saga | None = None) -> str | None:
     """Why the choice can't be applied (None if it can)."""
     points = values.get("points") or 0
     comprehended = _comprehended(values)
@@ -224,14 +284,21 @@ def problem(values: dict[str, Any]) -> str | None:
         return "Type the Warping Points the Twilight gave."
     effect = values.get("effect")
     if effect == VIRTUE:
-        tier = tier_for(points, comprehended=comprehended)
+        tier = warping.twilight_trait_tier(points)
         if not tier:
-            return f"A Virtue or Flaw needs {MINOR_FROM} Warping Points or more."
+            return f"A Virtue or Flaw needs {warping.TWILIGHT_TRAIT_MINIMUM} Warping Points or more."
         chosen = values.get("virtue" if comprehended else "flaw")
         if not chosen:
             return "Choose the Virtue." if comprehended else "Choose the Flaw."
         entry = catalog.load_virtue_flaw_catalog_by_id().get(chosen)
-        if entry is not None and entry.tier != tier:
+        if (
+            entry is None
+            or entry.side != ("Virtue" if comprehended else "Flaw")
+            or not _offered(entry)
+            or not sourcebooks.content_books(saga).offers(entry.source)
+        ):
+            return "Choose an offered Virtue or Flaw."
+        if entry.tier != tier:
             return f"{points} points give a {tier} one, not {entry.tier}."
     if effect == SPELL:
         if comprehended:
@@ -268,7 +335,36 @@ def _give_xp(character: Character, name: str, amount: int) -> int:
     return xp.add_xp(ability, amount)
 
 
-def apply(saga: Saga, character: Character, values: dict[str, Any]) -> list[str]:
+def _lost_spell_problem(
+    saga: Saga, character: Character, values: dict[str, Any]
+) -> str | None:
+    if not _effect(SPELL, comprehended=False)(values):
+        return None
+    known = _known_spells(saga, character)
+    _selected, total, duplicated, all_known = _lost_spell_state(known, values)
+    if duplicated:
+        return "Choose each lost spell once."
+    if not all_known:
+        return "Choose spells the magus knows."
+    sizes = {key: magnitude(spell.level) for key, spell in known.items()}
+    points = values["points"]
+    if total == points:
+        return None
+    possible = {0}
+    for size in sizes.values():
+        possible |= {current + size for current in possible if current + size <= points}
+        if points in possible:
+            return _loss_check(points, total)
+    return None
+
+
+def apply(
+    saga: Saga,
+    character: Character,
+    values: dict[str, Any],
+    *,
+    params: dict[str, str] | None = None,
+) -> list[str]:
     points = int(values.get("points") or 0)
     comprehended = _comprehended(values)
     effect = values.get("effect")
@@ -283,7 +379,9 @@ def apply(saga: Saga, character: Character, values: dict[str, Any]) -> list[str]
     elif effect == VIRTUE:
         chosen = values.get("virtue" if comprehended else "flaw") or ""
         entry = catalog.load_virtue_flaw_catalog_by_id().get(chosen)
-        character.virtues_flaws.append(VirtueFlawInstance(chosen))
+        instance = VirtueFlawInstance(chosen, params or {})
+        character.virtues_flaws.append(instance)
+        cch.apply_virtue(saga, character, instance)
         told.append(f"{entry.name if entry else chosen} gained.")
     elif effect == SPELL:
         if comprehended:
@@ -295,12 +393,12 @@ def apply(saga: Saga, character: Character, values: dict[str, Any]) -> list[str]
             name = spell.name if spell else chosen
             told.append(f"{name} learned." if learned else f"{name} known already.")
         else:
-            lost = values.get("lost_spell") or ""
-            spell = catalog.find_spell(saga, lost)
+            lost = _lost_spells(values)
+            known = _known_spells(saga, character)
             character.spells_known = [
-                k for k in character.spells_known if k.spell_id != lost
+                k for k in character.spells_known if k.spell_id not in lost
             ]
-            told.append(f"{spell.name if spell else lost} forgotten.")
+            told.extend(f"{known[key].name} forgotten." for key in lost if key in known)
     scar = (values.get("scar") or "").strip()
     if scar:
         aging = character.aging
@@ -320,12 +418,30 @@ def apply(saga: Saga, character: Character, values: dict[str, Any]) -> list[str]
 
 
 def resolve_twilight_form(saga: Saga, character: Character) -> Form:
+    def save(values: dict[str, Any]) -> Command | list[str]:
+        if values.get("effect") == VIRTUE:
+            key = "virtue" if _comprehended(values) else "flaw"
+            entry = catalog.load_virtue_flaw_catalog_by_id().get(values.get(key) or "")
+            if entry is not None:
+
+                def finish(found: Any) -> Command | list[str]:
+                    if isinstance(found, Picked):
+                        return apply(saga, character, values, params=found.value.params)
+                    return found
+
+                return carried_on(
+                    virtue_forms.pick_gained_trait(saga, character, entry), finish
+                )
+        return apply(saga, character, values)
+
     return Form(
         f"{TITLE}: {escape(character.name)}",
         lambda: fields(saga, character),
-        lambda values: apply(saga, character, values),
+        save,
         validate=lambda values: (
-            problem(values) or _known_already(saga, character, values)
+            problem(values, saga)
+            or _known_already(saga, character, values)
+            or _lost_spell_problem(saga, character, values)
         ),
         help_id=HELP_ID,
     )

@@ -571,7 +571,7 @@ def warping_text(saga: Saga, character: Character, tradition: TraditionDef) -> s
     points = character.aging.warping_points
     lines = [f"Warping Score {score} ({plural(points, 'point')})."]
     rule = tradition.warping
-    if character.type == "magus" or tradition.social_status == hw.HERMETIC_MAGUS:
+    if hw.hermetic_warping(character, tradition):
         lines.append("A Hermetic magus: Warping and Twilight as for any magus.")
         if rule is None:
             return "\n".join(lines)

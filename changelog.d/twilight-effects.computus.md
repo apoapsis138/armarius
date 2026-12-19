@@ -1,0 +1,1 @@
+**Resolve Twilight now takes several lost spells.** Before, each resolution could remove only one spell, and 10 Warping Points gave a Major Flaw. Now the storyguide can choose spells whose magnitudes add up to the points, and a Major Flaw starts at 11. Virtues and Flaws can take a Choice (DE p. 230).

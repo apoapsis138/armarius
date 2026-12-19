@@ -6,18 +6,23 @@ from dataclasses import asdict
 
 import pytest
 
-from ars_magica_manager import seasons, storage
+from ars_magica_manager import commands, seasons, storage, viewing
+from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.forms import character as character_forms
+from ars_magica_manager.forms import menu
+from ars_magica_manager.forms.page import Page
 from ars_magica_manager.models import (
     Ability,
     Aging,
     Character,
     Characteristics,
     Covenant,
+    Player,
     Saga,
+    ScoredTrait,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import hybrid_magic, realm_warping, warping
+from ars_magica_manager.rules import hybrid_magic, options, realm_warping, warping
 from ars_magica_manager.rules.xp import ability_xp
 from ars_magica_manager.sheets.character import aging_text
 
@@ -152,60 +157,107 @@ def test_a_saved_count_is_checked_on_load():
 
 
 def test_who_answers_with_what():
+    """Another realm's magical tradition takes precedence over Faerie (RoP: Faerie p. 120)."""
     saga = _saga()
     person = saga.characters[0]
-    assert realm_warping.response_realm(person) is None
+    assert realm_warping.response_realm(person, saga=saga) is None
     person.traditions = ["trad_wise_folk"]
-    assert realm_warping.response_realm(person) == "Faerie"
+    assert realm_warping.response_realm(person, saga=saga) is None
+    person.personality_traits = [ScoredTrait("Winter", 1, type="Sympathy")]
+    assert realm_warping.response_realm(person, saga=saga) == "Faerie"
+    person.personality_traits.append(ScoredTrait("Summer", -1, type="Sympathy"))
+    assert realm_warping.response_realm(person, saga=saga) == "Faerie"
+    person.traditions = ["trad_wise_folk", "trad_folk_witches"]
+    assert realm_warping.response_realm(person, saga=saga) is None
     person.traditions = ["trad_wise_folk", "trad_strigae"]
-    assert realm_warping.response_realm(person) == "Infernal"  # before Faerie
+    assert (
+        realm_warping.response_realm(person, saga=saga) == "Infernal"
+    )  # before Faerie
     person.traditions = []
     person.abilities.append(Ability(_holy_power(), xp=5))
-    assert realm_warping.response_realm(person) == "Divine"
+    assert realm_warping.response_realm(person, saga=saga) == "Divine"
     person.type = "magus"  # a magus goes into Twilight, True Faith or not
-    assert realm_warping.response_realm(person) == "Magic"
+    assert realm_warping.response_realm(person, saga=saga) == "Magic"
 
 
 def test_a_magus_goes_into_twilight_unless_something_takes_its_place():
     saga = _saga(kind="magus")
     magus = saga.characters[0]
-    assert realm_warping.response_realm(magus) == "Magic"
+    assert realm_warping.response_realm(magus, saga=saga) == "Magic"
     assert not realm_warping.may_seek_ascent(magus)
     magus.aging.seeks_ascent = True  # no Miraculous Abilities: still Twilight
-    assert realm_warping.response_realm(magus) == "Magic"
+    assert realm_warping.response_realm(magus, saga=saga) == "Magic"
     magus.abilities.append(Ability(_holy_power(), xp=5))
     assert realm_warping.may_seek_ascent(magus)
-    assert realm_warping.response_realm(magus) == "Divine"  # the troupe's choice
+    assert (
+        realm_warping.response_realm(magus, saga=saga) == "Divine"
+    )  # the troupe's choice
     magus.aging.seeks_ascent = False
-    assert realm_warping.response_realm(magus) == "Magic"
+    assert realm_warping.response_realm(magus, saga=saga) == "Magic"
     # An infernalist (the False Gift, RoP: The Infernal p. 124).
     magus.virtues_flaws.append(VirtueFlawInstance(vf_id="vf_the_false_gift"))
-    assert realm_warping.response_realm(magus) == "Infernal"
+    assert realm_warping.response_realm(magus, saga=saga) == "Infernal"
     magus.virtues_flaws.clear()
     magus.traditions = ["trad_strigae"]
-    assert realm_warping.response_realm(magus) == "Infernal"
+    assert realm_warping.response_realm(magus, saga=saga) == "Infernal"
     magus.traditions = ["trad_wise_folk"]  # a Faerie tradition alone: Twilight
-    assert realm_warping.response_realm(magus) == "Magic"
+    assert realm_warping.response_realm(magus, saga=saga) == "Magic"
     # A homunculus wizard (RoP: Faerie p. 118).
     magus.virtues_flaws.append(VirtueFlawInstance(vf_id="vf_homunculus_wizard"))
-    assert realm_warping.response_realm(magus) == "Faerie"
+    assert realm_warping.response_realm(magus, saga=saga) == "Faerie"
 
 
-def test_the_form_offers_the_ascent_only_to_a_magus_with_miraculous_abilities():
-    saga = _saga(kind="magus")
+@pytest.mark.parametrize(
+    "kind, traditions", [("magus", []), ("companion", ["trad_folk_witches"])]
+)
+def test_the_form_offers_ascent_to_magical_characters_with_miraculous_abilities(
+    kind, traditions
+):
+    """The troupe chooses the response for Hermetic and hedge magic (RoP: The Divine p. 63)."""
+    saga = _saga(kind=kind)
     magus = saga.characters[0]
+    magus.traditions = traditions
     names = [f.key for f in character_forms.aging_fields(magus.aging, saga, magus)]
     assert "seeks_ascent" not in names
     magus.abilities.append(Ability(_holy_power(), xp=5))
     fields = character_forms.aging_fields(magus.aging, saga, magus)
     ascent = next(f for f in fields if f.key == "seeks_ascent")
-    assert ascent.label == "Seeks Divine Ascent, not Twilight"
+    assert ascent.label.startswith("Seeks Divine Ascent")
+    if traditions:
+        assert realm_warping.response_realm(magus, saga=saga) is None
     values = {f.key: f.value for f in fields}
     values["seeks_ascent"] = True
     character_forms.apply_aging(saga, magus, values, _Dice())
     assert magus.aging.seeks_ascent
+    assert realm_warping.response_realm(magus, saga=saga) == "Divine"
     assert Aging.from_dict({"seeks_ascent": True}).seeks_ascent
     assert not Aging.from_dict({}).seeks_ascent
+
+
+def test_ascent_and_calling_need_their_books_in_play():
+    """Realms of Power: The Divine p. 63 and Realms of Power: Faerie p. 120."""
+    saga = _saga(kind="magus")
+    magus = saga.characters[0]
+    magus.abilities.append(Ability("Holy Magic", xp=5))
+    magus.aging.seeks_ascent = True
+    assert realm_warping.response_realm(magus, saga=saga) == "Divine"
+    saga.rule_options[options.DIVINE_ASCENT] = False
+    assert realm_warping.response_realm(magus, saga=saga) == "Magic"
+    saga.rule_options.clear()
+    saga.books_in_play = []
+    assert realm_warping.response_realm(magus, saga=saga) == "Magic"
+    assert not any(
+        f.key == "seeks_ascent"
+        for f in character_forms.aging_fields(magus.aging, saga, magus)
+    )
+
+    person = Character(id="p", name="P", type="companion")
+    person.personality_traits = [ScoredTrait("Winter", 1, type="Sympathy")]
+    assert realm_warping.response_realm(person, saga=saga) is None
+    saga.books_in_play = ["RoP:F"]
+    assert realm_warping.response_realm(person, saga=saga) == "Faerie"
+    saga.rule_options[options.FAERIE_CALLING] = False
+    assert realm_warping.response_realm(person, saga=saga) is None
 
 
 def test_ascent_time_counts_days_then_months():
@@ -239,7 +291,8 @@ def test_a_holy_character_who_resists_stays():
     assert person.diary[-1].name == "Warping +2"
 
 
-def test_a_botched_ascension_roll_totals_no_more_than_zero():
+@pytest.mark.parametrize("enter", [False, True])
+def test_a_botched_ascension_roll_totals_no_more_than_zero(enter):
     """Presence + Concentration (or Meditation) + stress die against the
     Warping's side (RoP: The Divine p. 63); a botch keeps the roll's total
     no higher than zero (DE p. 7), so the holy character ascends."""
@@ -247,28 +300,84 @@ def test_a_botched_ascension_roll_totals_no_more_than_zero():
     person.abilities = [Ability("Meditation", xp=ability_xp(4))]
     zero, botch, theirs = 0, 0, 4
     result = realm_warping.divine_ascent(
-        person, 2, 0, _Dice(zero, botch, theirs), None, False
+        person, 2, 0, _Dice(zero, botch, theirs), None, enter
     )
     assert result.entered
     assert result.extra_points == 6
 
 
 def test_an_infernalist_s_vituperation_hardens_his_confidence_once_over():
+    """Warps first, then awards Confidence after the Aging roll (RoP: The Infernal p. 95)."""
     saga = _saga(realm="Infernal", aura=4)
+    saga.books_in_play = ["RoP:I"]
     person = saga.characters[0]
+    page = Page(saga, NodeKind.CHARACTER, character=person)
+    action = "complete_vituperation"
+    assert action not in {item.action for item in menu.placed(page, "Aging")}
     person.traditions = ["trad_strigae"]
     warping.set_total(person, warping.points_for(3))
     # His die 2: 1 + 0 + 0 + 2 = 3, far below the Warping's side.
     notes = seasons.gain_warping(saga, person, 2, _Dice(2, 5), realm="Infernal")
     assert person.diary[-1].name == "Vituperation"
     assert any("Aging roll adding their Warping Score (3)" in line for line in notes)
-    # RoP: The Infernal p. 95: the Points come at once (they wait on
-    # nothing); the Score's rise waits on the ordeal and its Aging roll.
     due = next(line for line in notes if "Confidence Points" in line)
-    assert "+2 Confidence Points, given now" in due
+    assert "+2 Confidence Points once the ordeal and that Aging roll are over" in due
     assert "rises from 0 to 1 (below their Warping Score 3)" in due
     assert person.background.confidence_score == 0
+    assert person.background.confidence_points == 0
+
+    saga = storage.saga_from_data(asdict(saga))
+    person = saga.characters[0]
+    page = Page(saga, NodeKind.CHARACTER, character=person)
+    owner = Player("owner", "Owner")
+    saga.players.append(owner)
+    person.background.player_ids = [owner.id]
+    for viewer in (
+        viewing.Viewer(viewing.PLAYER, owner),
+        viewing.Viewer(viewing.TABLE),
+    ):
+        with viewing.reading_as(viewer, saga):
+            assert action not in {item.action for item in menu.placed(page, "Aging")}
+            assert isinstance(menu.command(page, action), commands.Refuse)
+    saga.books_in_play = []
+    assert action in {item.action for item in menu.placed(page, "Aging")}
+    confirm = menu.command(page, action)
+    assert isinstance(confirm, commands.Confirm)
+    assert "made the Aging roll?" in confirm.question
+    assert confirm.yes_label == "Award Confidence"
+    assert commands.drive(confirm, lambda _: commands.CANCELLED) == commands.CANCELLED
+    assert person.background.confidence_points == 0
+    assert action in {item.action for item in menu.placed(page, "Aging")}
+    confirm.apply()
+    confirm.apply()
+    assert person.background.confidence_score == 1
     assert person.background.confidence_points == 2
+    assert action not in {item.action for item in menu.placed(page, "Aging")}
+    assert [entry.name for entry in person.diary].count("Vituperation completed") == 1
+
+
+def test_queued_vituperation_awards_show_and_complete_in_sequence():
+    """Pending Vituperations show on Aging and complete one at a time (RoP: The Infernal p. 95)."""
+    from ars_magica_manager.sheets.character import aging_facts
+
+    saga = _saga(realm="Infernal", aura=4)
+    saga.books_in_play = ["RoP:I"]
+    person = saga.characters[0]
+    person.traditions = ["trad_strigae"]
+    warping.set_total(person, warping.points_for(3))
+    seasons.gain_warping(saga, person, 2, _Dice(2, 5), realm="Infernal")
+    seasons.gain_warping(saga, person, 2, _Dice(2, 5), realm="Infernal")
+    assert any(fact.label == "Vituperation" for fact in aging_facts(person))
+    page = Page(saga, NodeKind.CHARACTER, character=person)
+    first = menu.command(page, "complete_vituperation")
+    assert isinstance(first, commands.Confirm)
+    first.apply()
+    assert len(person.aging.vituperation_awards) == 1
+    second = menu.command(page, "complete_vituperation")
+    assert isinstance(second, commands.Confirm)
+    second.apply()
+    assert person.aging.vituperation_awards == []
+    assert person.background.confidence_points == 4
 
 
 def test_vituperation_s_confidence_rise_may_wait_on_decrepitude():
@@ -282,18 +391,46 @@ def test_vituperation_s_confidence_rise_may_wait_on_decrepitude():
 
 
 def test_a_botched_vituperation_gives_no_confidence_points():
+    """The botch bars the points, while post-Aging Decrepitude can still raise the score."""
     saga = _saga()
+    saga.books_in_play = ["RoP:I"]
     person = saga.characters[0]
     person.traditions = ["trad_strigae"]
+    person.background.confidence_score = 1
     notes = seasons.gain_warping(saga, person, 2, _Dice(0, 0, 5))  # a 0, then a botch
     assert any("No Confidence Points (the avoidance roll botched)" in n for n in notes)
     assert person.background.confidence_points == 0
+    assert person.background.confidence_score == 1
+
+    person.aging.decrepitude = 2
+    page = Page(saga, NodeKind.CHARACTER, character=person)
+    confirm = menu.command(page, "complete_vituperation")
+    assert isinstance(confirm, commands.Confirm)
+    assert "Raise Confidence Score from 1 to 2." in confirm.question
+    confirm.apply()
+    assert person.background.confidence_score == 2
+    assert person.background.confidence_points == 0
+
+
+def test_the_vituperation_question_requires_the_infernal_rules():
+    """Vituperation is the Infernal supplement's response (RoP: The Infernal p. 95)."""
+    saga = _saga(kind="magus")
+    person = saga.characters[0]
+    person.traditions = ["trad_strigae"]
+    saga.books_in_play = ["RoP:I"]
+    assert seasons.add_warping(saga, person, 2).answer == "Infernal"
+    saga.rule_options[options.VITUPERATION] = False
+    assert seasons.add_warping(saga, person, 2).answer == "Magic"
+    saga.rule_options.clear()
+    saga.books_in_play = []
+    assert seasons.add_warping(saga, person, 2).answer == "Magic"
 
 
 def test_a_faerie_calling_says_from_which_rank_it_is_good():
     saga = _saga()
     person = saga.characters[0]
     person.traditions = ["trad_wise_folk"]
+    person.personality_traits = [ScoredTrait("Winter", 1, type="Sympathy")]
     warping.set_total(person, warping.points_for(2))
     # Perception 1 + Concentration 0 + die 5 = 6 against 3 x (2 - Rank):
     # good from Rank 1 (6 > 3).
@@ -312,6 +449,7 @@ def test_a_faerie_calling_s_resolving_die_may_botch():
     saga = _saga()
     person = saga.characters[0]
     person.traditions = ["trad_wise_folk"]
+    person.personality_traits = [ScoredTrait("Winter", 1, type="Sympathy")]
     person.characteristics.perception = 3
     notes = seasons.gain_warping(saga, person, 2, _Dice(0, 0), realm="Faerie")
     assert any("stress die 0 (botched)" in line for line in notes)
@@ -382,6 +520,8 @@ def test_instant_transport_warps_unless_made_for_them_or_a_portal():
 
 
 def test_the_form_s_transits_are_points_apart_with_travel_flaws():
+    """Instant transport Warping traits require Transforming Mythic Europe in
+    play and enabled (Transforming Mythic Europe p. 114)."""
     saga = _saga(kind="magus")
     magus = saga.characters[0]
     values = {
@@ -398,6 +538,15 @@ def test_the_form_s_transits_are_points_apart_with_travel_flaws():
     assert any("Motion Sickness" in line for line in notes)
     assert magus.diary[-1].name == "Warping +5"  # no Twilight
     assert magus.aging.warping_score == 1
-    assert realm_warping.travel_effects(1, 3) == [
+    assert realm_warping.travel_effects(saga, 1, 3) == [
         "Instant transport (TME p. 114): the second Flaw may be another of those."
     ]
+
+    saga.rule_options[options.INSTANT_TRANSPORT_TRAITS] = False
+    assert realm_warping.travel_effects(saga, 0, 1) == []
+    saga.rule_options.clear()
+
+    saga.books_in_play = []
+    notes = character_forms.apply_aging(saga, magus, values, _Dice())
+    assert not any("Motion Sickness" in line for line in notes)
+    assert magus.aging.warping_score == 1

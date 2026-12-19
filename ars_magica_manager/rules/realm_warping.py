@@ -100,7 +100,7 @@ from dataclasses import dataclass
 
 from .. import catalog
 from ..markup import plural
-from ..models import Character, Saga
+from ..models import Character, Saga, VituperationAward
 from . import (
     confidence,
     dice,
@@ -108,6 +108,7 @@ from . import (
     hybrid_magic,
     infernalists,
     mysticism,
+    options,
     roll_engine,
 )
 from . import divine_state as ds
@@ -286,8 +287,10 @@ TRAVEL_EFFECTS: dict[int, str] = {
 }
 
 
-def travel_effects(before: int, after: int) -> list[str]:
+def travel_effects(saga: Saga, before: int, after: int) -> list[str]:
     """The book's suggestions for the effects of Warping from transits."""
+    if not options.is_on(saga, options.INSTANT_TRANSPORT_TRAITS):
+        return []
     return [
         f"Instant transport (TME p. 114): {TRAVEL_EFFECTS[score]}."
         for score in range(before + 1, after + 1)
@@ -320,6 +323,8 @@ NAMES: dict[str, str] = {
 #: is checked whenever it is set off (RoP: The Divine p. 63), a Faerie
 #: Calling has no roll to avoid (RoP: Faerie p. 120): both are rolled at once.
 CHOSEN: frozenset[str] = frozenset({MAGIC, INFERNAL})
+FALSE_GIFT = "vf_the_false_gift"
+HOMUNCULUS_WIZARD = "vf_homunculus_wizard"
 #: Each response's rule, for the Diary.
 SOURCES: dict[str, str] = {
     MAGIC: warping_rules.TWILIGHT_SOURCE,
@@ -337,39 +342,25 @@ def holy(character: Character) -> bool:
     """Whether the character holds a holy Method or Power (a Miraculous
     Ability): the Divine Ascent's mark outside a holy tradition."""
     methods, powers = hybrid_magic.methods_and_powers(DIVINE)
-    return any(a.level > 0 and a.name in methods | powers for a in character.abilities)
-
-
-#: The False Gift brings Vituperation in place of Twilight (RoP: The
-#: Infernal p. 124); a homunculus wizard has Faerie Calling (RoP: Faerie
-#: p. 118).
-FALSE_GIFT = "vf_the_false_gift"
-HOMUNCULUS_WIZARD = "vf_homunculus_wizard"
+    miraculous = methods | powers | {"Holy Magic"}
+    return any(a.level > 0 and a.name in miraculous for a in character.abilities)
 
 
 def may_seek_ascent(character: Character) -> bool:
-    """Whether the troupe may choose the Divine Ascent in place of Twilight
-    for the character: a magus who also has Miraculous Abilities (RoP: The
-    Divine p. 63)."""
-    return character.type == "magus" and holy(character)
+    """Whether the troupe may choose the Divine Ascent (RoP: The Divine p. 63)."""
+    traditions = catalog.load_tradition_catalog_by_id()
+    return holy(character) and (
+        warping_rules.opened_to_arts(character)
+        or any(
+            t in traditions and traditions[t].realm != DIVINE
+            for t in character.traditions
+        )
+    )
 
 
-def _magus_realm(character: Character, found: set[str], held: set[str]) -> str:
-    """A Hermetic magus's answer: Twilight, unless he has the Divine Ascent
-    by the troupe's choice (with Miraculous Abilities: RoP: The Divine p.
-    63), is an infernalist (Vituperation; the False Gift, RoP: The Infernal
-    p. 124) or a homunculus wizard (Faerie Calling, RoP: Faerie p. 118)."""
-    instead: set[str] = set()
-    if (character.aging.seeks_ascent and holy(character)) or ds.path(character):
-        instead.add(DIVINE)
-    if FALSE_GIFT in held or INFERNAL in found:
-        instead.add(INFERNAL)
-    if HOMUNCULUS_WIZARD in held:
-        instead.add(FAERIE)
-    return next((realm for realm in _PRECEDENCE if realm in instead), MAGIC)
-
-
-def response_realm(character: Character, *, opened: bool = False) -> str | None:
+def response_realm(
+    character: Character, *, saga: Saga, opened: bool = False
+) -> str | None:
     """The realm whose answer 2 or more Warping Points at once set off for
     the character, or None: Twilight for a magus (with `opened`, anyone
     opened to the Arts) unless he is an infernalist, a homunculus wizard or
@@ -378,25 +369,47 @@ def response_realm(character: Character, *, opened: bool = False) -> str | None:
     holy powers."""
     traditions = catalog.load_tradition_catalog_by_id()
     found: set[str] = set()
+    tradition_realms: set[str] = set()
     for tradition_id in character.traditions:
         tradition = traditions.get(tradition_id)
-        if tradition is not None and tradition.warping is not None:
+        if tradition is None:
+            continue
+        tradition_realms.add(tradition.realm)
+        if tradition.warping is not None:
             realm = _TRADITION_RULES.get(tradition.warping.name)
             if realm:
                 found.add(realm)
-    held = {vf.vf_id for vf in character.virtues_flaws}
     magus = (
         warping_rules.opened_to_arts(character) if opened else character.type == "magus"
     )
-    if magus:
-        return _magus_realm(character, found, held)
-    if holy(character) or ds.path(character):
+    magical = warping_rules.opened_to_arts(character) or bool(
+        tradition_realms - {DIVINE}
+    )
+    if magical:
+        found.discard(DIVINE)
+    if holy(character) and (not magical or character.aging.seeks_ascent):
         found.add(DIVINE)
-    if FALSE_GIFT in held:
+    if not options.is_on(saga, options.DIVINE_ASCENT, character):
+        found.discard(DIVINE)
+    if ds.path(character):
+        found.add(DIVINE)
+    if catalog.has_virtue(character, "vf_the_false_gift"):
         found.add(INFERNAL)
-    if HOMUNCULUS_WIZARD in held:
+    if not options.is_on(saga, options.VITUPERATION, character):
+        found.discard(INFERNAL)
+    if catalog.has_virtue(character, "vf_homunculus_wizard") or (
+        not magus
+        and not (tradition_realms - {FAERIE})
+        and faerie_sympathy.faerie_rank(character.personality_traits) is not None
+    ):
         found.add(FAERIE)
-    return next((realm for realm in _PRECEDENCE if realm in found), None)
+    else:
+        found.discard(FAERIE)
+    if not options.is_on(saga, options.FAERIE_CALLING, character):
+        found.discard(FAERIE)
+    return next(
+        (realm for realm in _PRECEDENCE if realm in found), MAGIC if magus else None
+    )
 
 
 def _twilight(
@@ -476,32 +489,26 @@ def divine_ascent(
 ) -> warping_rules.TwilightResult:
     """The roll to avoid the Divine Ascent and, failing it, the Ascent
     (RoP: The Divine p. 63): the character's stress die may botch, the
-    Warping's has no botch. With `enter` the character seeks it: no roll,
-    and no points for a margin."""
+    Warping's has no botch."""
     a = character.aging
     faith = character.background.true_faith_score
-    notes: list[str] = []
-    extra = 0
-    if enter:
-        notes.append("The holy character seeks the Ascent: no roll to avoid it.")
-    else:
-        context = RollContext(roller=character)
-        mine = dice.stress_die(rng, 1, saga=saga)
-        theirs = dice.stress_die(rng, 0, saga=saga)
-        resist = roll_engine.rolled(ASCENSION, context, None, mine)
-        against = roll_engine.rolled(
-            ASCENT_PULL, context, warping_rules.Pull(gained, aura), theirs
-        )
-        notes.append(
-            f"Divine Ascension: {resist} (Presence + Concentration or "
-            f"Meditation) against {against} (True Faith {faith}, aura {aura})"
-            + (" (botched)" if mine.botched else "")
-            + "."
-        )
-        if resist >= against:
-            notes.append("Too tied to the mundane world, they don't ascend.")
-            return warping_rules.TwilightResult(False, notes=notes)
-        extra = against - resist
+    context = RollContext(roller=character)
+    mine = dice.stress_die(rng, 1, saga=saga)
+    theirs = dice.stress_die(rng, 0, saga=saga)
+    resist = roll_engine.rolled(ASCENSION, context, None, mine)
+    against = roll_engine.rolled(
+        ASCENT_PULL, context, warping_rules.Pull(gained, aura), theirs
+    )
+    notes = [
+        f"Divine Ascension: {resist} (Presence + Concentration or "
+        f"Meditation) against {against} (True Faith {faith}, aura {aura})"
+        + (" (botched)" if mine.botched else "")
+        + "."
+    ]
+    if resist >= against:
+        notes.append("Too tied to the mundane world, they don't ascend.")
+        return warping_rules.TwilightResult(False, notes=notes)
+    extra = against - resist
     count, unit, seasons = ascent_time(a.warping_score, gained + extra, faith)
     notes.append(
         f"They ascend for {count} {unit}, +{extra} more Warping Points (no "
@@ -528,18 +535,13 @@ def divine_ascent(
 
 
 def confidence_due(character: Character, gained: int, *, botched: bool) -> str:
-    """What a Vituperation does to his Confidence (RoP: The Infernal p.
-    95): a Confidence Point a Warping Point gained, none if he botched the
-    avoidance roll, which depends on nothing the Aging roll decides, so it
-    is given at once (vituperation does it); and once the ordeal and its
-    Aging roll are over, the Score rises by 1 if it is below his Warping
-    Score or his Decrepitude (which that Aging roll may raise)."""
+    """The Confidence due after Vituperation and its Aging roll (RoP: The Infernal p. 95)."""
     background, aging = character.background, character.aging
     _, points = infernalists.confidence_after(character, gained, botched=botched)
     gain = (
         "no Confidence Points (the avoidance roll botched)"
         if botched
-        else f"+{points} Confidence Points, given now"
+        else f"+{points} Confidence Points"
     )
     if background.confidence_score < aging.warping_score:
         rise = (
@@ -553,7 +555,33 @@ def confidence_due(character: Character, gained: int, *, botched: bool) -> str:
             "only if that Aging roll leaves their Decrepitude above it (now "
             f"{aging.decrepitude})"
         )
-    return f"{gain[0].upper()}{gain[1:]}; once the ordeal and that Aging roll are over, {rise}."
+    return f"{gain[0].upper()}{gain[1:]} once the ordeal and that Aging roll are over; {rise}."
+
+
+def vituperation_award_due(
+    character: Character, award: VituperationAward
+) -> tuple[int, int]:
+    """The Confidence Score rise and Confidence Points due on completing `award`
+    after its Aging roll (RoP: The Infernal p. 95)."""
+    score = character.background.confidence_score
+    rise = int(score < max(award.warping_score, character.aging.decrepitude))
+    return rise, award.confidence_points
+
+
+def complete_vituperation(
+    character: Character, award_id: str
+) -> tuple[int, int] | None:
+    """Apply and remove the next pending Vituperation award matching `award_id`,
+    returning `(score_rise, confidence_points)` or None if already completed
+    (RoP: The Infernal p. 95)."""
+    current = character.aging.vituperation_awards
+    if not current or current[0].id != award_id:
+        return None
+    award = current.pop(0)
+    rise, points = vituperation_award_due(character, award)
+    confidence.award(character, points)
+    character.background.confidence_score += rise
+    return rise, points
 
 
 def vituperation(
@@ -565,8 +593,7 @@ def vituperation(
     enter: bool,
 ) -> warping_rules.TwilightResult:
     """The roll to resist Vituperation and, failing it, the ordeal (RoP:
-    The Infernal p. 95). His Confidence Points come at once; the Score's
-    rise waits on the ordeal and its Aging roll, so the Diary says it."""
+    The Infernal p. 95). Confidence waits for the ordeal and its Aging roll."""
     notes: list[str] = []
     botched = False
     if enter:
@@ -598,8 +625,9 @@ def vituperation(
         "Conditions if it lasted a season or less)."
     )
     notes.append(confidence_due(character, gained, botched=botched))
-    _, points = infernalists.confidence_after(character, gained, botched=botched)
-    confidence.award(character, points)
+    character.aging.vituperation_awards.append(
+        VituperationAward(score, 0 if botched else gained)
+    )
     return warping_rules.TwilightResult(True, time=time, seasons=seasons, notes=notes)
 
 

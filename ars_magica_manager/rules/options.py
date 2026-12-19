@@ -88,6 +88,10 @@ INFERNAL_AURA_CHANGE = "infernal_aura_change"
 #: Art & Academe's medicine (pp. 45-62): one switch, two subjects.
 ART_ACADEME_MEDICINE = "art_academe_medicine"
 ART_ACADEME_WOUND_RECOVERY = "art_academe_wound_recovery"
+VITUPERATION = "vituperation"
+INSTANT_TRANSPORT_TRAITS = "instant_transport_traits"
+DIVINE_ASCENT = "divine_ascent"
+FAERIE_CALLING = "faerie_calling"
 
 #: How an entry stands to the Definitive Edition's rule on its subject.
 Kind = Literal["adds", "extends", "replaces"]
@@ -126,6 +130,12 @@ def _de(where: str) -> str:
 
 
 SUBJECTS: dict[str, Subject] = {
+    "divine_warping_response": Subject("Divine Ascent", ""),
+    "faerie_warping_response": Subject("Faerie Calling", ""),
+    "infernal_warping_response": Subject("Vituperation", ""),
+    "instant_transport_warping": Subject(
+        "Traits from instant transport", _de("Warping, p. 391")
+    ),
     "stress_dice": Subject("Rolling a stress die", _de("Stress Die, p. 7")),
     "spell_effects": Subject(
         "When a spell's damage, wounds and Fatigue land", _de("Spell Damage, p. 394")
@@ -244,6 +254,66 @@ class RuleOption:
         """Whether it settles its subject in place of the Definitive
         Edition's rule, one per subject; the others apply beside it."""
         return self.kind == "replaces"
+
+
+_WARPING_OPTIONS: tuple[RuleOption, ...] = (
+    RuleOption(
+        key=DIVINE_ASCENT,
+        chapter="Chapter Three: Blessed By God",
+        pages="63",
+        family="Body, aging and Warping",
+        kind="adds",
+        subject="divine_warping_response",
+        label="Divine Ascent",
+        brief="Holy characters can experience Divine Ascent from sudden Warping.",
+        group=REALMS,
+        effect="A holy character rolls to see if sudden Warping brings Divine Ascent.",
+        source="Realms of Power: The Divine, The Divine Ascent, p. 63",
+        book="RoP:D",
+    ),
+    RuleOption(
+        key=FAERIE_CALLING,
+        chapter="Chapter Five: Touches of Faerie",
+        pages="118, 120",
+        family="Body, aging and Warping",
+        kind="adds",
+        subject="faerie_warping_response",
+        label="Faerie Calling",
+        brief="Sudden Warping can call those with Faerie Rank and homunculus wizards.",
+        group=REALMS,
+        effect="Another realm's magical tradition takes precedence for characters with Faerie Rank.",
+        source="Realms of Power: Faerie, pp. 118, 120",
+        book="RoP:F",
+    ),
+    RuleOption(
+        key=VITUPERATION,
+        label="Vituperation",
+        brief="Infernalists may undergo Vituperation from sudden Warping.",
+        group=REALMS,
+        effect="An infernalist who gains two or more Warping Points at once may resist Vituperation or accept it willingly.",
+        source="Realms of Power: The Infernal, Vituperation, p. 95",
+        chapter="Chapter Nine: Infernal Characters",
+        pages="95",
+        family="Body, aging and Warping",
+        kind="adds",
+        subject="infernal_warping_response",
+        book="RoP:I",
+    ),
+    RuleOption(
+        key=INSTANT_TRANSPORT_TRAITS,
+        label="Warping traits from instant transport",
+        brief="Suggest Flaws and a Virtue tied to repeated instant transport.",
+        group=MAGI,
+        effect="Instant transport suggests Warping traits at Scores 1, 3 and 5.",
+        source="Transforming Mythic Europe, Warping Gained from Instant Transportation, p. 114",
+        chapter="Chapter Four: Magic as Technology",
+        pages="114",
+        family="Body, aging and Warping",
+        kind="extends",
+        subject="instant_transport_warping",
+        book="TME",
+    ),
+)
 
 
 OPTIONS: tuple[RuleOption, ...] = (
@@ -721,6 +791,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         source="Transforming Mythic Europe, Optional Rule: Charter Strength, p. 36",
         book="TME",
     ),
+    *_WARPING_OPTIONS,
 )
 
 OPTIONS_BY_KEY: dict[str, RuleOption] = {option.key: option for option in OPTIONS}
@@ -985,7 +1056,11 @@ def older_choices(saga: Saga) -> dict[str, bool]:
     if AURA_CHANGE in saved:
         saved.setdefault(INFERNAL_AURA_CHANGE, saved[AURA_CHANGE])
     books = sourcebooks.content_books(saga)
-    off = {o.key: False for o in SWITCHES if o.on_sheet and books.offers(o.book)}
+    off = {
+        o.key: False
+        for o in SWITCHES
+        if o.on_sheet and o not in _WARPING_OPTIONS and books.offers(o.book)
+    }
     return normalized({**off, **saved})
 
 

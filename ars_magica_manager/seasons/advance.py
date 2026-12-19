@@ -48,7 +48,7 @@ from ..rules import vf_change as vf_change_rules
 from ..rules import warping as warping_rules
 from ..tables import Table
 from ..world import lives_seasons, takes_part_in_play
-from . import chance, twilight_held
+from . import chance, projection, twilight_held
 from .animal_aging import season_aging
 from .character_effects import (
     _add_xp,
@@ -685,6 +685,7 @@ class Playing:
 
     held: list[Held]
     rest: Callable[[], Advanced]
+    trial: Callable[[random.Random, Sequence[bool]], None]
 
 
 def finish_season(
@@ -758,7 +759,26 @@ def _start(
                 saga, worked, secured, rng, record, lost, gathered, applied, new_year
             )
 
-    return Playing(held, rest)
+    def trial(dice: random.Random, entering: Sequence[bool]) -> None:
+        copied, worked_copy, record_copy, lost_copy, applied_copy, held_copy = (
+            projection.copied((saga, worked, record, lost, applied, held))
+        )
+        with chance.playing(dice):
+            for each, enter in zip(held_copy, entering, strict=True):
+                twilight_held.answer_held(copied, each, dice, enter=enter)
+            _play_out(
+                copied,
+                worked_copy,
+                secured,
+                dice,
+                record_copy,
+                lost_copy,
+                gathered,
+                applied_copy,
+                new_year,
+            )
+
+    return Playing(held, rest, trial)
 
 
 def _play_out(

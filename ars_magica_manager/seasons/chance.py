@@ -15,12 +15,11 @@ import random
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Protocol, runtime_checkable
 
 from .. import entered_dice
 from ..rules.dice import Counting, counted
 
-__all__ = ["counted", "marked_since", "pass_over", "playing", "rolling", "source"]
+__all__ = ["counted", "marked_since", "playing", "rolling", "source"]
 
 _SEASON: ContextVar[random.Random | None] = ContextVar("season_chance", default=None)
 
@@ -45,21 +44,6 @@ def marked_since(said: str, rng: random.Random, before: tuple[int, int]) -> str:
     """Mark a line with where the dice given out since `before` came from."""
     entered, app = counted(rng)
     return entered_dice.marked(said, entered > before[0], by_app=app > before[1])
-
-
-@runtime_checkable
-class Passing(Protocol):
-    """A season's source that can set aside dice a copy threw but the real
-    play doesn't (season_dice)."""
-
-    def passing_over(self, dice: int) -> bool: ...
-
-
-def pass_over(rng: random.Random, dice: int) -> bool:
-    """Set aside the next `dice` dice of the roll under way, whose faces
-    were asked for but which no roll now throws; whether any were typed
-    (False for a source that only rolls)."""
-    return isinstance(rng, Passing) and rng.passing_over(dice)
 
 
 @contextmanager

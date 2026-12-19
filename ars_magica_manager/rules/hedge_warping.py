@@ -24,17 +24,23 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .. import catalog
 from ..models import BoundBeing, Character, TraditionDef
 from . import hedge_casting as hc
+
+
+def hermetic_warping(character: Character, tradition: TraditionDef) -> bool:
+    return (
+        character.type == "magus"
+        or tradition.hermetic == "house"
+        or catalog.has_virtue(character, "vf_hermetic_magus")
+    )
+
 
 SOURCE = (
     "Hedge Magic, Revised Edition, Chapter One: Introduction, Warping, p. 10; each "
     "tradition's chapter, pp. 17-141"
 )
-
-#: The Social Status of a tradition whose members are Hermetic magi (an
-#: Ex Miscellanea tradition): they suffer Twilight as any magus does.
-HERMETIC_MAGUS = "vf_hermetic_magus"
 
 #: Each Elementalist Form's temperament.
 TEMPERAMENTS: dict[str, str] = {

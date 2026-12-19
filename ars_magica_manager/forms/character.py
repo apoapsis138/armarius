@@ -83,6 +83,7 @@ from ..rules import (
     experiment,
     integrations,
     medicine,
+    options,
     realm_warping,
     realms,
     research,
@@ -386,7 +387,7 @@ def aging_fields(
             show_if=lambda v: (v.get("gain_warping") or 0) >= 2 and _one_event(v),
             hint="Blank: the aura where they live (DE p. 228).",
         ),
-        *_ascent_fields(aging, character),
+        *_ascent_fields(aging, saga, character),
         *_regimen_fields(aging, saga),
     ]
 
@@ -431,16 +432,25 @@ def _aging_record_fields(aging: Aging) -> list[DialogField]:
     ]
 
 
-def _ascent_fields(aging: Aging, character: Character | None) -> list[DialogField]:
-    if character is None or not realm_warping.may_seek_ascent(character):
+def _ascent_fields(
+    aging: Aging, saga: Saga | None, character: Character | None
+) -> list[DialogField]:
+    if (
+        saga is None
+        or character is None
+        or not realm_warping.may_seek_ascent(character)
+        or not options.is_on(saga, options.DIVINE_ASCENT, character)
+    ):
         return []
     return [
         DialogField(
             "seeks_ascent",
-            "Seeks Divine Ascent, not Twilight",
+            "Seeks Divine Ascent, not Twilight"
+            if character.type == "magus"
+            else "Seeks Divine Ascent",
             "check",
             aging.seeks_ascent,
-            hint="A magus with Miraculous Abilities has one form of Warping "
+            hint="A character with Hermetic Arts or hedge magic and Miraculous Abilities has one form of Warping "
             "for life, chosen by the troupe (RoP: The Divine p. 63).",
         )
     ]
@@ -496,7 +506,7 @@ def _regimen_fields(aging: Aging, saga: Saga | None) -> list[DialogField]:
 AGING_HELP_ID = "section-aging"
 
 
-def _sets_off(character: Character, values: dict[str, Any]) -> str | None:
+def _sets_off(saga: Saga, character: Character, values: dict[str, Any]) -> str | None:
     """The realm whose answer the Warping typed on the Aging & Warping
     form sets off (seasons.sets_off), with Seeks Divine Ascent as the
     form has it, so ticking it in the same save counts."""
@@ -504,7 +514,7 @@ def _sets_off(character: Character, values: dict[str, Any]) -> str | None:
     at_once = (values.get("warping_cause") or ONE_EVENT) == ONE_EVENT
     seeks = bool(values.get("seeks_ascent", character.aging.seeks_ascent))
     saved = replace(character, aging=replace(character.aging, seeks_ascent=seeks))
-    return seasons.sets_off(saved, gained, at_once=at_once)
+    return seasons.sets_off(saved, gained, saga=saga, at_once=at_once)
 
 
 def drop_old_ritual(character: Character, result: dict[str, Any]) -> None:
@@ -533,7 +543,7 @@ def apply_aging(
     with the question; any other answer is rolled at once, from `rng`. At a Session, one who may not roll that
     question for the character changes nothing, so no Warping is kept
     without its roll."""
-    if _sets_off(character, result) in realm_warping.CHOSEN and (
+    if _sets_off(saga, character, result) in realm_warping.CHOSEN and (
         problem := warping_response.why_not_ask(saga, character.id)
     ):
         return notes(problem)
@@ -572,7 +582,9 @@ def apply_aging(
         realm = "Magic"
         lines.append(realm_warping.transits_note(gained))
         after = warping_rules.score_for(warping_rules.total_points(character) + gained)
-        lines += realm_warping.travel_effects(character.aging.warping_score, after)
+        lines += realm_warping.travel_effects(
+            saga, character.aging.warping_score, after
+        )
     warped = seasons.add_warping(
         saga, character, gained, realm=realm, at_once=cause == ONE_EVENT, lines=lines
     )
@@ -627,7 +639,7 @@ def aging_form(saga: Saga, character: Character) -> Form:
         )
 
     def rolls(values: dict[str, Any]) -> bool:
-        answer = _sets_off(character, values)
+        answer = _sets_off(saga, character, values)
         return answer is not None and answer not in realm_warping.CHOSEN
 
     return table_rolls.away_for(saga, character, None, build, dice_if=rolls)

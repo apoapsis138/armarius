@@ -371,6 +371,8 @@ class FieldsDialog(FormWindow):
     def _fields_area(self, fields: list[DialogField]) -> QScrollArea:
         """The fields, a labelled row each, in a box that scrolls once
         the window is as tall as it may be (_size_window)."""
+        self.hints: dict[str, QLabel] = {}
+        self.info: dict[str, QLabel] = {}
         body = _FieldsBody()
         self.form = QFormLayout(body)
         self.form.setContentsMargins(0, XS, S, XS)
@@ -469,17 +471,18 @@ class FieldsDialog(FormWindow):
             # and so has no shortcut letter (_tie_labels).
             label.setTextFormat(Qt.TextFormat.RichText)
             label.setText(to_html(spec.label, self.p))
-        if spec.hint:
+        if spec.hint or spec.live_hint is not None:
             cell = QWidget()
             stack = QVBoxLayout(cell)
             stack.setContentsMargins(0, 0, 0, 0)
             stack.setSpacing(XS)
             stack.addWidget(widget)
-            stack.addWidget(
-                text(
-                    plain(spec.hint), self.p["dim"], serif(HINT, italic=True), wrap=True
-                )
+            hint = text(
+                plain(spec.hint), self.p["dim"], serif(HINT, italic=True), wrap=True
             )
+            stack.addWidget(hint)
+            if spec.live_hint is not None:
+                self.hints[spec.key] = hint
             shown: QWidget = cell
         else:
             shown = widget
@@ -634,6 +637,8 @@ class FieldsDialog(FormWindow):
             if spec.rich:
                 shown.setTextFormat(Qt.TextFormat.RichText)
                 shown.setText(to_html(words, self.p))
+            if spec.live_info is not None:
+                self.info[spec.key] = shown
             return shown
         raise ValueError(f"The desktop can't draw a {spec.kind!r} field yet.")
 
@@ -751,6 +756,16 @@ class FieldsDialog(FormWindow):
             if label.parentWidget() is not None:
                 label.setVisible(visible)  # a roster has none
             widget.setVisible(visible)
+            if visible and spec.live_hint is not None:
+                hint = self.hints[spec.key]
+                words = spec.live_hint(current)
+                hint.setText(plain(words))
+                hint.setVisible(bool(words))
+            if visible and spec.live_info is not None:
+                words = spec.live_info(current)
+                self.info[spec.key].setText(
+                    to_html(words, self.p) if spec.rich else plain(words)
+                )
         if self.has_sections:
             more = form_spec.addable(self.fields, current, self.added)
             self.add_section.setVisible(bool(more))

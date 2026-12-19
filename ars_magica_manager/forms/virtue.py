@@ -740,6 +740,12 @@ class _Adder:
         )
 
 
+def pick_gained_trait(
+    saga: Saga, character: Character, entry: VirtueFlawDef
+) -> Command | Picked:
+    return _Adder(saga, character, entry.side, in_play=True).picked(entry)
+
+
 def choose_virtue_flaw(
     saga: Saga,
     character: Character,

@@ -58,8 +58,11 @@ def test_the_years_end_adds_their_warping():
 
 
 def test_adding_a_powerful_effect_gives_its_first_point():
+    """The sixth magnitude starts at level 26 (DE pp. 301, 390)."""
     saga, grog = _grog()
     form = _ops(saga, grog).add()
+    powerful = next(field for field in form.fields() if field.key == "powerful")
+    assert "level 26 and up" in powerful.hint
     form.apply({"name": "Ring", "realm": "Magic", "powerful": True})
     assert [e.name for e in grog.constant_effects] == ["Ring"]
     assert warping.total_points(grog) == 1

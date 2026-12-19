@@ -96,7 +96,7 @@ def fields(existing: ConstantEffect | None) -> list[DialogField]:
             "Powerful",
             "check",
             e.powerful,
-            hint="Sixth magnitude or more (level 30 and up, as a Hermetic spell).",
+            hint="Sixth magnitude or more (level 26 and up, as a Hermetic spell).",
         ),
         DialogField(
             "designed_for",
@@ -168,7 +168,7 @@ def add_form(saga: Saga, character: Character) -> Form:
 
     def rolls(values: dict[str, Any]) -> bool:
         first = warping.first_point(_made(values, None))
-        return bool(first) and seasons.sets_off(character, first) is not None
+        return bool(first) and seasons.sets_off(character, first, saga=saga) is not None
 
     return table_rolls.away_for(saga, character, None, build, dice_if=rolls)
 

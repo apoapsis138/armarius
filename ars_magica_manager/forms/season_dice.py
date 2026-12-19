@@ -115,7 +115,9 @@ class Faces:
     """The season's faces so far, by die: entered by a person, or rolled
     by the app (`app`) for the dice left to it."""
 
-    def __init__(self, app: random.Random, *, every: bool = False) -> None:
+    def __init__(
+        self, app: random.Random, *, every: bool = False, asked: bool = True
+    ) -> None:
         self.app = app
         #: Draws that are no die anyone throws (a choice, a shuffle) come
         #: from this seed, the same in every play of the season.
@@ -127,6 +129,8 @@ class Faces:
         #: Every die entered: each row is the person's, and a die the app
         #: rolls is one marked rolled by the app.
         self.every = every
+        #: Whether "Enter any dice this season?" has already been asked.
+        self.asked = asked
         #: Let the app roll the rest this time: no more tables.
         self.app_rest = False
 
@@ -180,6 +184,42 @@ class SeasonDice(DrawnDice):
         """Whether the play threw any die at all."""
         return bool(self._counts)
 
+    def trial_from_here(self, face: int) -> SeasonDice:
+        dice = SeasonDice(self._faces, face)
+        dice._others.setstate(self._others.getstate())
+        dice.label = self.label
+        dice._counts = self._counts.copy()
+        return dice
+
+    def continue_with(self, trial: Trial, then: Callable[[], Any]) -> Any:
+        if not self._faces.asked:
+            rows = [] if self._faces.app_rest else needed(self._faces, trial, self)
+            if not rows:
+                return then()
+
+            def app_rolls() -> Any:
+                self._faces.asked = True
+                self._faces.app_rest = True
+                return then()
+
+            def enter() -> Any:
+                self._faces.asked = True
+                return table(
+                    rows,
+                    self._faces,
+                    lambda: _next(self._faces, trial, lambda _: then(), after=self),
+                    first=True,
+                )
+
+            return Confirm(
+                QUESTION,
+                enter,
+                yes_label="Enter dice",
+                title="The Season's Dice",
+                others=(Answer("The app rolls them", app_rolls),),
+            )
+        return _next(self._faces, trial, lambda _: then(), after=self)
+
     def astray(self) -> list[str]:
         """The rolls whose typed faces the real play didn't throw as the
         copy did (fewer dice, or more), so some went to another die."""
@@ -229,23 +269,6 @@ class SeasonDice(DrawnDice):
             self.app_rolled += 1
         return known[at]
 
-    def passing_over(self, dice: int) -> bool:
-        """Set aside the next `dice` dice of the roll under way, which the
-        copy threw but the real play makes no roll for (a Twilight entered
-        willingly makes no roll to avoid it); whether any had typed faces.
-        The roll's later dice keep their own faces, and those set aside
-        aren't told as astray."""
-        typed = False
-        for _ in range(dice):
-            count = self._counts.get(self.label, 0)
-            self._counts[self.label] = count + 1
-            key = (self.label, count)
-            if key in self._faces.typed:
-                self._served[key] = self._faces.typed[key]
-                typed = True
-        self._key = None
-        return typed
-
     def _typed_under(self, label: str) -> bool:
         return any(key[0] == label for key in self._faces.typed)
 
@@ -284,10 +307,8 @@ def season_trial(
 ) -> Trial:
     """The season as Advance Season will play it (seasons.resolve, the
     world's turn, seasons.finish_season), played on a copy of the saga.
-    Wizard's Twilight held for its player is answered once the plans are
-    applied, as Resist, with the season's own dice, then the rest of the
-    season plays (seasons.start_season), so its rolls come in the same
-    order."""
+    When Warping is held for the player, the trial stops before the
+    choice. The chosen path is tried from that point in the real season."""
 
     def play(dice: random.Random) -> None:
         # A fresh copy per try, by the projection's quicker pickle copy.
@@ -301,9 +322,8 @@ def season_trial(
         playing = seasons.start_season(
             copied, worked, secured, end, lost=lost_copied, gathered=gathered
         )
-        for held in playing.held:
-            seasons.answer_held(copied, held, end, enter=False)
-        playing.rest()
+        if not playing.held:
+            playing.rest()
 
     return play
 
@@ -320,12 +340,15 @@ def named(rng: random.Random, label: str) -> random.Random:
     return rng
 
 
-def needed(faces: Faces, trial: Trial) -> list[Row]:
+def needed(faces: Faces, trial: Trial, after: SeasonDice | None = None) -> list[Row]:
     """The dice the season will throw that no one has given yet and that
     don't hang on any other still to be given: those the copy throws both
     with a low and a high face for each unknown die. With none in the
     low play, the high one isn't played."""
-    low, high = SeasonDice(faces, _LOW), SeasonDice(faces, _HIGH)
+    if after is None:
+        low, high = SeasonDice(faces, _LOW), SeasonDice(faces, _HIGH)
+    else:
+        low, high = after.trial_from_here(_LOW), after.trial_from_here(_HIGH)
     trial(low)
     if not low.needed:
         return []
@@ -343,6 +366,7 @@ def ask(trial: Trial, then: Then, rng: Callable[[], random.Random]) -> Any:
     faces = Faces(rng())
     rows = needed(faces, trial)
     if not rows:
+        faces.asked = False
         dice = SeasonDice(faces)
         return then(lambda: dice)
     return Confirm(
@@ -405,13 +429,19 @@ def _next(
     then: Then,
     first: bool = False,
     words: Words = SEASON,
+    *,
+    after: SeasonDice | None = None,
 ) -> Any:
-    rows = [] if faces.app_rest else needed(faces, trial)
+    rows = [] if faces.app_rest else needed(faces, trial, after)
     if not rows:
-        dice = SeasonDice(faces)
+        dice = after if after is not None else SeasonDice(faces)
         return then(lambda: dice)
     return table(
-        rows, faces, lambda: _next(faces, trial, then, words=words), first, words
+        rows,
+        faces,
+        lambda: _next(faces, trial, then, words=words, after=after),
+        first,
+        words,
     )
 
 

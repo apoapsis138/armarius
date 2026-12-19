@@ -59,6 +59,8 @@ class DialogField:
     allow_blank: bool = False
     placeholder: str = ""
     hint: str = ""
+    live_hint: Callable[[dict[str, Any]], str] | None = None
+    live_info: Callable[[dict[str, Any]], str] | None = None
     #: A "picker" field's list (`items`): above the usual six, the desktop
     #: draws it wider. A list shows all its rows however many there are.
     rows: int = 6

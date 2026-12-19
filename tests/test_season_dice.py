@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from ars_magica_manager import commands, entered_dice, seasons
+from ars_magica_manager import commands, entered_dice, mobile_covenants, seasons
 from ars_magica_manager.entered_dice import ENTER, ROLL
 from ars_magica_manager.forms import advance, season_dice
 from ars_magica_manager.forms import church as church_forms
@@ -26,7 +26,10 @@ from ars_magica_manager.models import (
     Character,
     Characteristics,
     Covenant,
+    CovenantStop,
     Laboratory,
+    Neighbour,
+    RouteStop,
     Saga,
     SeasonPlan,
     Spell,
@@ -338,8 +341,7 @@ def test_a_lab_botch_s_twilight_comes_as_a_further_table():
 def test_the_tables_ask_for_a_held_disaster_s_dice_as_the_season_plays_them():
     """A Disaster's wounds wait with a held Twilight, answered once the
     plans are applied and before the season's Recovery
-    (seasons.start_season): the tables play it as resisted, so they ask
-    for the recovery of the wounds that brings."""
+    (seasons.start_season). Choosing Resist brings a recovery roll."""
     saga = _lab_saga()
     saga.laboratories[0].characteristics.safety = -5  # botch dice enough
     seen: list[commands.Question] = []
@@ -347,6 +349,66 @@ def test_the_tables_ask_for_a_held_disaster_s_dice_as_the_season_plays_them():
     rows = [row for table in _tables(seen) for row in table]
     assert any("Wizard's Twilight" in row for row in rows)
     assert any("Tiberius's recovery" in row for row in rows)
+
+
+def test_canceling_held_twilight_dice_leaves_the_season_unplayed():
+    saga = _lab_saga()
+    saga.laboratories[0].characteristics.safety = -5
+    saga.characters.append(
+        Character(
+            id="n",
+            name="N",
+            type="grog",
+            covenant_id="c",
+            abilities=[Ability("Awareness", xp=5)],
+        )
+    )
+    before = dataclasses.asdict(saga)
+    backups = []
+    answer = _answering(_every(0))
+
+    def ask(question: commands.Question) -> Any:
+        if isinstance(question, commands.Form) and any(
+            f.key.startswith("_row_") and "Wizard's Twilight" in f.value
+            for f in question.fields()
+        ):
+            return commands.CANCELLED
+        return answer(question)
+
+    assert (
+        commands.drive(advance.play_season(saga, backups.append), ask)
+        == commands.CANCELLED
+    )
+    assert dataclasses.asdict(saga) == before
+    assert not backups
+
+
+def test_entered_dice_keeps_a_mobile_covenants_move_out_of_the_backup():
+    saga = _lab_saga()
+    covenant = saga.covenants[0]
+    covenant.stops = [CovenantStop(1220, "Spring", "isle")]
+    covenant.route = [RouteStop("isle"), RouteStop("cove")]
+    saga.neighbours = [
+        Neighbour(id=place, name=place, kind="place") for place in ("isle", "cove")
+    ]
+    backups = []
+    answer = _answering(_every(5))
+
+    def ask(question: commands.Question) -> Any:
+        values = answer(question)
+        if isinstance(values, dict) and "what_0" in values:
+            values["what_0"] = mobile_covenants.MOVE_ON
+        return values
+
+    def backup(before: Saga) -> None:
+        backups.append(before.covenants[0].stops[-1].place_id)
+
+    played = commands.drive(advance.play_season(saga, backup), ask)
+    assert isinstance(played, commands.Finished)
+    assert isinstance(played.end, advance.Played)
+    assert backups == ["isle"]
+    assert saga.covenants[0] is covenant
+    assert covenant.stops[-1] == CovenantStop(1220, "Summer", "cove")
 
 
 def test_a_recovery_roll_names_whose_it_is_and_its_diary_line_is_marked():
@@ -680,30 +742,79 @@ def test_the_examination_s_die_is_asked_in_advance_season_s_table():
     assert MARK in _magus_diary(saga)
 
 
-def test_entering_twilight_sets_aside_the_faces_typed_for_the_avoidance_roll():
-    """The tables play a held Twilight as resisted, so they ask for the
-    two dice of the roll to avoid it (DE p. 228). Entered willingly, no
-    such roll is made: those faces are set aside, said so, and the
-    comprehension takes its own."""
-    from ars_magica_manager.rules import realm_warping
+def test_the_twilight_choice_precedes_its_dice_and_willing_entry_skips_resistance():
+    """The magus may choose not to resist before dice are entered (DE p. 228)."""
+    from ars_magica_manager import warping_response
 
-    magus = Character(id="m", name="Tiberius", type="magus")
-    saga = Saga(id="s", name="S", characters=[magus], who_rolls=ALLOWED)
-    warped = seasons.add_warping(saga, magus, 2)
-    label = f"Tiberius's Warping: {realm_warping.NAMES[realm_warping.MAGIC]}"
-    faces = season_dice.Faces(random.Random(1))
-    for at, (why, face) in enumerate(
-        [
-            (dice_rules.STRESS, 9),
-            (dice_rules.STRESS, 9),
-            (dice_rules.SIMPLE, 3),
-            (dice_rules.STRESS, 5),
-            (dice_rules.STRESS, 2),
-        ]
-    ):
-        faces.give(season_dice.Row((label, at), why), [face])
-    dice = season_dice.SeasonDice(faces)
-    said = seasons.respond_to_warping(saga, magus, warped, dice, enter=True)
-    assert "(5 against 2" in " ".join(said)
-    assert any("weren't used" in line for line in said)
-    assert dice.astray() == []
+    saga = _lab_saga()
+    saga.laboratories[0].characteristics.safety = -5
+    rows: list[str] = []
+    choosing = False
+
+    def enter(question: commands.Question) -> Any:
+        nonlocal choosing
+        if isinstance(question, commands.Form):
+            values = {f.key: f.value for f in question.fields() if f.kind != "info"}
+            if "answer_0" in values:
+                choosing = True
+                return values | {"answer_0": warping_response.ENTER}
+            if {"set_all", season_dice.APP_REST} & values.keys():
+                for field in question.fields():
+                    if field.key.startswith("_row_"):
+                        row = str(field.value)
+                        if "Wizard's Twilight" in row:
+                            assert choosing
+                            rows.append(row)
+                        assert "Tiberius's recovery" not in row
+                return _every(5 if choosing else 0)(values, [])
+        return _answering(_every(0))(question)
+
+    commands.drive(advance.play_season(saga), enter)
+    assert choosing and rows
+    assert "simple die" in rows[0]
+    assert all(
+        "weren't used" not in entry.details for entry in saga.characters[0].diary
+    )
+
+
+def test_held_twilight_with_no_prior_dice_asks_before_entering_dice():
+    """When no dice precede a held Warping response, Enter any dice? is still
+    asked before showing a table (DE p. 228)."""
+
+    def no_prior(_dice: random.Random) -> None:
+        return None
+
+    def twilight_trial(dice: random.Random) -> None:
+        dice_rules.rolling(dice, "Tiberius's Wizard's Twilight")
+        dice_rules.simple_die(dice)
+
+    def run(enter_dice: bool) -> list[commands.Question]:
+        seen: list[commands.Question] = []
+
+        def then(factory: Callable[[], random.Random]) -> Any:
+            dice = factory()
+            assert isinstance(dice, season_dice.SeasonDice)
+            return dice.continue_with(twilight_trial, lambda: "done")
+
+        def ask(question: commands.Question) -> Any:
+            seen.append(question)
+            if isinstance(question, commands.Confirm):
+                return True if enter_dice else commands.Other(0)
+            if isinstance(question, commands.Form):
+                values = {f.key: f.value for f in question.fields() if f.kind != "info"}
+                return _every(5)(values, [])
+            return True
+
+        step = season_dice.ask(no_prior, then, _Sevens)
+        assert commands.drive(step, ask) == commands.Finished("done")
+        return seen
+
+    skipped = run(enter_dice=False)
+    assert _questions(skipped) == [QUESTION]
+    assert _tables(skipped) == []
+
+    entered = run(enter_dice=True)
+    assert _questions(entered) == [QUESTION]
+    tables = [q for q in entered if isinstance(q, commands.Form)]
+    assert len(tables) == 1
+    assert tables[0].title == "The Season's Dice"

@@ -361,7 +361,11 @@ VIRTUE_IO: dict[str, str] = {
 }
 
 #: Structural Virtues (GLOSSARY): each checked by its id, with its page.
-STRUCTURAL: dict[str, str] = {}
+STRUCTURAL: dict[str, str] = {
+    "vf_hermetic_magus": "Hedge Magic RE p. 10",
+    "vf_homunculus_wizard": "Realms of Power: Faerie p. 118",
+    "vf_the_false_gift": "Realms of Power: The Infernal p. 124",
+}
 
 
 def _writer(where: str, function: str, field: str) -> str | None:
@@ -1534,12 +1538,9 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/derived.py:soak": 2,
         "rules/grog_aging.py:<module>": 2,
         "rules/grog_aging.py:kinds_allowed": 1,
-        "rules/hedge_warping.py:<module>": 1,
         "rules/living.py:<module>": 3,
         "rules/living.py:lives_as_magus": 1,
         "rules/nightwalkers.py:<module>": 2,
-        "rules/realm_warping.py:<module>": 2,
-        "rules/realm_warping.py:response_realm": 1,
     },
     "Creation and advancement": {
         "default_interests.py:<module>": 56,
@@ -1564,7 +1565,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/creation_access.py:lore_limited": 2,
         "rules/creation_access.py:savant_ability": 1,
         "rules/creation_animal.py:animal_later_life": 1,
-        "rules/creation_character.py:<module>": 29,
+        "rules/creation_character.py:<module>": 28,
         "rules/creation_characteristics.py:<module>": 10,
         "rules/creation_characteristics.py:budget": 2,
         "rules/creation_characteristics.py:heritage_cap": 1,
@@ -1592,7 +1593,6 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/creation_rest.py:<module>": 20,
         "rules/creation_rest.py:_has": 1,
         "rules/creation_rest.py:rest_checks": 3,
-        "rules/creation_tradition.py:_held_anyway": 1,
         "rules/creation_tradition.py:_modifier": 1,
         "rules/creation_tradition.py:gifted": 1,
         "rules/creation_tradition.py:join": 1,
@@ -1730,7 +1730,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/disputatio.py:disputer": 1,
         "rules/font_of_knowledge.py:<module>": 1,
         "rules/font_of_knowledge.py:holds": 1,
-        "rules/gauntlet.py:<module>": 7,
+        "rules/gauntlet.py:<module>": 6,
         "rules/gauntlet.py:_ids": 1,
         "rules/gauntlet.py:lose_gift": 2,
         "rules/gauntlet.py:pass_gauntlet": 1,
@@ -1864,7 +1864,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
     "Tribunal and law": {
         "rules/debate.py:debater": 3,
         "rules/hermetic_law.py:gift_penalty": 4,
-        "rules/rhine_ranks.py:<module>": 4,
+        "rules/rhine_ranks.py:<module>": 3,
         "rules/rhine_ranks.py:promote": 1,
         "rules/rhine_ranks.py:rank": 1,
         "rules/theban_customs.py:<module>": 13,
@@ -1920,7 +1920,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/pilgrimage.py:<module>": 3,
         "rules/pilgrimage.py:gainable": 1,
         "rules/pilgrimage.py:holy_magic_problem": 1,
-        "rules/sin.py:<module>": 3,
+        "rules/sin.py:<module>": 2,
         "rules/sin.py:absolution_costs": 2,
         "rules/sin.py:may_influence_strangers": 1,
     },

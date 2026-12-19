@@ -927,6 +927,14 @@ def aging_facts(character: Character) -> list[Fact]:
             )
     if a.recovering:
         facts.append(_fact("Recovering", a.recovering))
+    if a.vituperation_awards:
+        points = a.vituperation_awards[0].confidence_points
+        pending = (
+            f"{points} Confidence Points pending" if points else "Awaiting completion"
+        )
+        if len(a.vituperation_awards) > 1:
+            pending = f"{len(a.vituperation_awards)} ordeals pending. Next: {pending.lower()}."
+        facts.append(_fact("Vituperation", pending))
     return facts
 
 

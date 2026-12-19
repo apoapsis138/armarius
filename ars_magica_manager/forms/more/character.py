@@ -66,6 +66,7 @@ from .. import turbulence as turbulence_forms
 from .. import twilight as twilight_forms
 from .. import vf_change as vf_change_forms
 from .. import virtue_states as state_forms
+from .. import vituperation as vituperation_forms
 from .. import whereabouts as whereabouts_forms
 from ..menu_refresh import calculator, changes
 from ..menu_steps import (
@@ -362,6 +363,18 @@ ENTRIES: tuple[MoreAction, ...] = (
         refresh=changes("section-aging"),
         section="section-aging",
         places=((NodeKind.CHARACTER, "Aging"),),
+    ),
+    MoreAction(
+        "complete_vituperation",
+        "v",
+        vituperation_forms.TITLE,
+        step=needs(character, vituperation_forms.complete),
+        refresh=changes("section-aging", "section-char-info", "tab-diary"),
+        section="section-aging",
+        places=((NodeKind.CHARACTER, "Aging"),),
+        on_record=lambda facts: bool(
+            (person := facts.selected_character) and person.aging.vituperation_awards
+        ),
     ),
     MoreAction(
         "disguise_roll",
