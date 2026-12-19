@@ -88,7 +88,6 @@ def fields(people: list[Character]) -> list[DialogField]:
     found: list[DialogField] = []
     for character in people:
         for index, why in enumerate(character.aging.aging_due):
-            rolled = reason(why) == AGING_ROLL
             found.append(
                 DialogField(
                     _key(character, index),
@@ -96,14 +95,21 @@ def fields(people: list[Character]) -> list[DialogField]:
                     "select",
                     _suggested(why),
                     options=[(name.title(), name) for name in CHARACTERISTICS],
-                    hint="One Aging Point in any Characteristic, the player's "
-                    "choice (DE p. 392)."
-                    if rolled
-                    else "One Aging Point in a fitting Characteristic, the "
-                    "storyguide's choice (Art & Academe p. 47).",
+                    hint=_HINTS[reason(why)],
                 )
             )
     return found
+
+
+_FITTING = "One Aging Point in a fitting Characteristic, the storyguide's choice"
+#: Each reason's rule, under its Aging Point's choice.
+_HINTS: dict[Reason, str] = {
+    AGING_ROLL: "One Aging Point in any Characteristic, the player's choice "
+    "(DE p. 392).",
+    DISEASE: f"{_FITTING} (Art & Academe p. 47).",
+    SURGERY: f"{_FITTING} (Art & Academe p. 62).",
+    OTHER: f"{_FITTING}.",
+}
 
 
 def _suggested(why: str) -> str:

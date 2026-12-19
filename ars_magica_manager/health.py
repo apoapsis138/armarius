@@ -473,6 +473,27 @@ def _instruments(values: dict[str, Any]) -> bool:
     return not values.get("no_instruments")
 
 
+def characteristic_hurt(place: str) -> DialogField:
+    """Which of `place`'s Characteristics a Medium wound's surgery hurts,
+    shown while intervening there; blank leaves it to the storyguide."""
+    return DialogField(
+        f"characteristic_{place}",
+        "Characteristic hurt",
+        "select",
+        "",
+        options=[(c.title(), c) for c in chirurgy.LOCATIONS[place][2]],
+        allow_blank=True,
+        placeholder="(the storyguide picks, by the place)",
+        hint="A Medium wound's surgery leaves 2 Aging Points in a "
+        "Characteristic fitting where it struck (A&A p. 62).",
+        show_if=lambda values: (
+            _rolling(values)
+            and bool(values.get("intervene"))
+            and (values.get("location") or "torso") == place
+        ),
+    )
+
+
 def recovery_fields(
     character: Character, saga: Saga | None = None
 ) -> list[DialogField]:
@@ -529,6 +550,7 @@ def recovery_fields(
                     _rolling(values) and bool(values.get("intervene"))
                 ),
             ),
+            *(characteristic_hurt(place) for _, place in LOCATION_OPTIONS),
             DialogField(
                 "chirurgeon",
                 "Chirurgeon",
@@ -728,10 +750,12 @@ def recovery_form(
             else:
                 title = "Recovery rolls"  # each die labelled as it is thrown
                 if values.get("intervene") and chirurgeon is not None:
+                    place = str(values.get("location") or "torso")
                     surgeon = chirurgy.Surgeon(
                         chirurgeon,
-                        str(values.get("location") or "torso"),
+                        place,
                         instruments=_instruments(values),
+                        characteristic=str(values.get(f"characteristic_{place}") or ""),
                     )
                 rolled = recovery.roll_now(
                     on, patient, source, worst_only=which == WORST, surgeon=surgeon

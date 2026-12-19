@@ -9,7 +9,7 @@ import random
 import pytest
 from support import everything_saga
 
-from ars_magica_manager import health
+from ars_magica_manager import aging_due, health
 from ars_magica_manager.commands import Confirm, Form, Refuse
 from ars_magica_manager.models import (
     Ability,
@@ -395,6 +395,51 @@ def test_surgical_intervention_holds_a_failing_wound(monkeypatch):
     assert [(s.severity, s.bonus) for s in found] == [("medium", 3)]
     assert len(patient.aging.aging_due) == 2
     assert "(suggested: Intelligence)" in patient.aging.aging_due[0]
+
+
+def test_the_characteristic_hurt_is_asked_by_the_place(monkeypatch):
+    saga = _saga()
+    patient = _person("p", "Halfgrim", wounds=Wounds(medium=1))
+    saga.characters += [patient, _person("s", "Surgeon", 5)]
+    fields = {f.key: f for f in health.recovery_fields(patient, saga)}
+    limbs = fields["characteristic_limbs"]
+    assert limbs.label == "Characteristic hurt"
+    assert [v for _, v in limbs.options or []] == ["dexterity", "quickness"]
+    assert limbs.placeholder == "(the storyguide picks, by the place)"
+    assert "(A&A p. 62)" in limbs.hint
+    shown = {"which": "all", "intervene": True, "location": "limbs"}
+    assert limbs.show_if is not None and limbs.show_if(shown)
+    assert not limbs.show_if({**shown, "location": "head"})
+    assert not limbs.show_if({**shown, "intervene": False})
+
+
+def test_the_characteristic_hurt_takes_the_aging_points(monkeypatch):
+    saga = _saga()
+    patient = _person(
+        "p", "Halfgrim", wounds=Wounds(medium=1), background=Background(year_born=1190)
+    )
+    surgeon = _person("s", "Surgeon", 5, characteristics=Characteristics(dexterity=2))
+    saga.characters += [patient, surgeon]
+    monkeypatch.setattr(dice, "stress_die", _die(1, 3))
+    health.recovery_form(saga, patient).apply(
+        {
+            "which": "all",
+            "intervene": True,
+            "location": "head",
+            "characteristic_head": "presence",
+            "chirurgeon": "s",
+        }
+    ).apply()
+    assert all("(suggested: Presence)" in p for p in patient.aging.aging_due)
+
+
+def test_a_surgery_s_aging_point_cites_its_page():
+    person = _person("p", "Halfgrim")
+    person.aging.aging_due = [
+        f"{chirurgy.INTERVENTION_POINT} on the head, Winter 1220 (suggested: Presence)"
+    ]
+    [field] = aging_due.fields([person])
+    assert "(Art & Academe p. 62)" in field.hint
 
 
 def test_a_botched_intervention_worsens_two_steps(monkeypatch):

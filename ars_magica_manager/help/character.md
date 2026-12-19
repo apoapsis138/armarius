@@ -1532,7 +1532,9 @@ offers:
   - **Medium**: two Aging Points in a Characteristic of that place, placed
     with Place Aging Points. The head's are Intelligence, Perception,
     Communication or Presence, the torso's Stamina or Strength, and a
-    limb's Dexterity or Quickness.
+    limb's Dexterity or Quickness. Choose which under **Characteristic
+    hurt**, and Place Aging Points offers it first. Left blank, Place Aging
+    Points offers the place's first, for the storyguide to change.
   - **Heavy**: a Minor Flaw of that place, from the lists in
     [Take Harm](help:take-harm).
   - **Incapacitating**: a Major Flaw of that place. The head's are Blind,
