@@ -802,7 +802,7 @@ live. A non-magus's Warping effects follow the main source:
 The Virtue at Score 5 stops Warping only from auras of the main source's
 realm (DE p. 391).
 
-With Art & Academe in play, the form also takes a physician's
+With **Art & Academe medicine** on, the form also takes a physician's
 **Regimen**. That's its bonus to the Living Conditions the aging roll
 uses, the physician (a character with Medicine) and the year it began. It
 helps once the character has lived under it a year:
@@ -813,10 +813,11 @@ helps once the character has lived under it a year:
 - +3 from Medicine 7, for one client
 
 A physician keeps a single regimen. Its level is their first client's, in
-the saga's order, and it takes only as many clients as it allows, the
-first ones. It needs bloodletting from someone with Chirurgy 3, either the
-physician or someone at their covenant. The section says when the
-physician's Medicine is too low for the bonus chosen, or why the regimen
+the saga's order, and caring for more clients than that level allows
+lowers the effect for all of them (Art & Academe p. 59). It needs
+bloodletting from someone with Chirurgy 3, either the physician or someone
+at their covenant. The section says when the physician's Medicine is too
+low for the bonus chosen, when extra clients lower it, or why the regimen
 gives nothing. A covenant drawing on Emergency Savings can keep no
 regimen, so its bonus stops (Art & Academe p. 58).
 
@@ -915,7 +916,8 @@ counts **first aid** and **palliative care** in place of the medic's whole
 Chirurgy:
 
 - First aid given within a day of the wounds adds half the first-aider's
-  Chirurgy, rounded up.
+  Chirurgy, rounded up, to the next Wound Recovery roll only (Art &
+  Academe p. 61).
 - Palliative care, the nursing afterwards, adds half the Chirurgy of the
   covenant-mate who nurses best. A palliative care specialty counts.
 
@@ -1356,10 +1358,11 @@ place, from the Surgical Intervention lists (p. 62):
 
 The storyguide picks it, and the Diary keeps the roll.
 
-Each of the book's **diseases** is an excess of a humour (pp. 47-51). A disease
-of the character's own principal humour is ill-suited to the temperament,
-and the result says so. As with a place that breeds the disease, that's
-worth a roll or two in the first season there (p. 46).
+Each of the book's **diseases** is an excess of a humour (pp. 47-51).
+The book leaves which environments are ill-suited to a temperament to the
+storyguide; ticking **A place ill-suited to their temperament** notes
+that the character should roll once or twice in their first season there
+(p. 46).
 
 The disease list also holds Dies Irae's **Great Pestilence** (pp. 86-98).
 It's a Critical phlegmatic disease of Severity 21, Stable 12, Improve 18,
@@ -1450,16 +1453,18 @@ offers:
 
 - **first aid**: a chirurgeon tends the injuries. That's anyone in the saga
   with Chirurgy, the patient too. Each injury without first aid keeps half
-  the chirurgeon's Chirurgy, rounded up, as a bonus to its Recovery rolls.
-  The First Aid roll says whether the patient may act a category less
-  injured for a day. It's Dexterity + Chirurgy + Recovery Modifiers +
-  magical aid + stress die, against the worst wound's Improvement Ease
-  Factor. A botch gives no bonus and makes an immediate Recovery roll,
-  which can only hold or worsen (Art & Academe p. 61). Use it within a day
-  of the wounds.
+  the chirurgeon's Chirurgy, rounded up, as a bonus to its next Wound
+  Recovery roll only. The First Aid roll says whether the patient may act
+  a category less injured for a day. It's Dexterity + Chirurgy + Recovery
+  Modifiers + magical aid + stress die, against the worst wound's
+  Improvement Ease Factor. Without chirurgical instruments takes -3 (on
+  Chirurgy rolls only), and treating oneself takes -3 more (Art & Academe
+  p. 54). A botch gives no bonus and makes an immediate Wound Recovery
+  roll (Art & Academe p. 61). Use it within a day of the wounds.
 - **surgery** on a disease: choose the disease and the procedure. The
   Surgery roll is Dexterity + Chirurgy + Recovery Modifiers + stress die,
-  against the procedure's Ease Factor.
+  against the procedure's Ease Factor (with -3 without chirurgical
+  instruments and -3 on oneself, p. 54).
   - phlebotomy 3, cautery or cupping 4. Each costs a Fatigue level, and
     is only for a disease of Severity 5 or less.
   - a rotten tooth 6, quinsy or a cataract 9, trepanation 12. Each gives a
@@ -1469,8 +1474,10 @@ offers:
 
   The wound comes whatever the roll. A botch makes it a step worse and
   leaves the disease be. A success returns the disease to the stage it
-  began at and gives +3 to its next Recovery roll (Art & Academe p. 61).
-  Whether surgery can help a disease at all is in its description.
+  began at if it had worsened (never making an improved disease worse) and
+  gives +3 to its next Recovery roll (Art & Academe p. 61). Surgery other
+  than phlebotomy, cautery or cupping is allowed only for diseases whose
+  description permits it.
 - **Surgery when a roll fails**: tick it, choose the
   chirurgeon and where the wounds are (the head, the torso, a limb), then
   roll. Each Recovery roll that fails gets a Surgery roll against 9.
@@ -1698,7 +1705,8 @@ Each is written in the apothecary's Diary.
   Success finds a Labor Point's worth, and each point over another, or
   halves the time. A botch finds nothing. What's found pays for that need
   only, and never adds to the store's Labor Points.
-- **Preserve an ingredient**: Dexterity + Profession + a simple die,
+- **Preserve an ingredient**: Dexterity + Profession + the die the
+  storyguide picks (simple or stress; Art & Academe p. 64 leaves it open),
   against how long it must keep. Weeks are 3, months 6, seasons 9, years
   12, decades 15 and indefinitely 18. A plant or animal Arcane Connection
   kept longer than it lasts lasts a category longer.
@@ -2802,13 +2810,13 @@ A Terminal illness from the Crisis, with no Longevity Ritual to see them through
 
 With the **Art & Academe medicine** rule on (on Art & Academe's sheet in Saga Content, on while the book is in play), a disease isn't a wound but its own record. It's listed under the wounds in Health with its stage, Severity, penalty, Interval and Ease Factors (Art & Academe pp. 45-51).
 
-- **Stages.** Minor, Serious, Major and Critical give -1, -3, -5 and no action at all. A disease that gives Flaws instead has no penalty, such as the falling evil, phthisis, suffusio or worms. The penalty adds to the Wound Penalty everywhere but the disease's own rolls. Each stage moves its Severity 3.
-- **Recovery** comes at the end of each Interval. Wounds and diseases share one clock, with twice-daily Crisis and Incapacitating rolls first when several rolls are due together. Each roll starts a new interval, and a change of severity starts the interval for the new severity. The roll is Stamina + the physician's Medicine + Corpus / 5 (a magus) + the Wound Penalty + Recovery Modifiers + magical aid + the +3s of stable rolls + stress die.
+- **Stages.** Minor gives -1, Serious gives -3 (or a Minor Flaw), Major gives -5 (or a Major Flaw), and Critical allows no action at all (Art & Academe p. 46). A disease that gives Flaws instead has no penalty, such as the falling evil, phthisis, suffusio or worms. The penalty adds to the Wound Penalty everywhere but the disease's own rolls; when judging what activities a character may do while wounded and ill, Wound and Disease Penalties do not stack (p. 47). Each stage moves its Severity 3.
+- **Recovery** comes at the end of each Interval. Wounds and diseases share one clock, with twice-daily Crisis and Incapacitating rolls first when several rolls are due together. Each roll starts a new interval, and a change of severity starts the interval for the new severity. The roll is Stamina + the physician's Medicine + Corpus / 5 (a magus) + the Wound Penalty + Recovery Modifiers + Fragile Constitution (DE p. 131) + Bronze Cord (DE p. 267) + Healing Magic or Infernal aura (RoP: Magic p. 16; RoP: The Infernal p. 12) + magical aid + the +3s of stable rolls + stress die.
   - Below the Stable Ease Factor, the disease worsens a stage.
   - At or over it, the next roll gets +3.
   - At or over the Improvement Ease Factor, it improves a stage, and a Minor one is cured.
   - A lifelong one never changes.
-- **Surgery** (Recovery Roll, surgery) can return a disease to the stage it began at, with +3 to its next Recovery roll, at the cost of a wound (Art & Academe p. 61).
+- **Surgery** (Recovery Roll, surgery) can return a worsened disease to the stage it began at (never making an improved one worse), with +3 to its next Recovery roll, at the cost of a wound, where the disease's description allows surgery (Art & Academe p. 61).
 - **Crisis.** A Critical disease rolls twice a day. 0 or less dies, at or over the Stable Ease Factor it eases to Major, and anything else is -1 to later rolls (p. 47). The survivor gains an Aging Point in a Characteristic the storyguide chooses. It waits on the Aging section until placed (see [Place Aging Points](help:aging-due)).
 - **Special diseases** carry their effects as notes, and the Flaws and choices they bring are yours to add. The notes cover:
   - the falling evil's convulsions and gangrene's wound that can't heal
@@ -2816,9 +2824,9 @@ With the **Art & Academe medicine** rule on (on Art & Academe's sheet in Saga Co
   - leprosy's Flaw, phthisis' Enfeebled and pneumonia's Winded
   - quinsy's Afflicted Tongue and Mute, and scrofula's Disfigured
   - worms, smallpox, phimosis and Saint Anthony's fire.
-- **Sap the Life** is in the disease list. It's a vampire's power (Against the Dark p. 115) that inflicts a Serious disease of Severity 15, rolled weekly against 12 and 18. It allows no Disease Avoidance roll, since its Penetration decides, and costs two long-term Fatigue levels that come back only when it abates. Faerie Lore may treat it as Medicine does, but the app's Prognosis counts only Medicine.
-- **The physician** is the covenant-mate with the most Medicine. Their Medicine counts only when their Prognosis Total is over the Severity (p. 58). That total is Intelligence + Medicine + the patient's Living Conditions + an apothecary's Profession: Apothecary and a chirurgeon's Chirurgy, at most 3 each.
-- **Recovery Modifiers** are ticked on Edit Wounds. They're poor or wealthy living, a peasant's or a noble's diet, being routinely active, and no medicinal herbs (-3, less an apothecary's Profession: Apothecary). Each one also adds a botch die, to wound rolls too, and a disease's penalty slows a wound's healing (p. 54). Edit Wounds also clears a disease cured by magic, a saint or a surgeon.
+- **Sap the Life** is in the disease list. It's a vampire's power (Against the Dark p. 116) that inflicts a Serious disease of Severity 15, rolled weekly against 12 and 18. It allows no Disease Avoidance roll, since its Penetration decides, and costs two long-term Fatigue levels that come back only when it abates. Either Faerie Lore or Medicine may be used to treat it.
+- **The physician** is the covenant-mate with the most Medicine, or the patient themself at -3 (for Sap the Life, Faerie Lore counts too). Their Ability counts only when their Prognosis Total is over the Severity (p. 58). That total is Intelligence + Medicine + the patient's Living Conditions + an apothecary's Profession: Apothecary and a chirurgeon's Chirurgy (at most 3 each) + the Recovery Modifiers (including -3 when treating oneself, pp. 54, 58).
+- **Recovery Modifiers** are ticked on Edit Wounds. They're poor or wealthy living, a peasant's or a noble's diet, being routinely active, and no medicinal herbs (-3, less an apothecary's Profession: Apothecary, on Medicine rolls only). Without chirurgical instruments (-3, on Chirurgy rolls only) is on Recovery Roll, and treating oneself takes -3 on Chirurgy and Medicine rolls and totals. Each applicable modifier adds a botch die (p. 54), and a disease's penalty slows a wound's healing. Edit Wounds also clears a disease cured by magic, a saint or a surgeon.
 
 ## Abilities
 <!-- help: tab-abilities -->

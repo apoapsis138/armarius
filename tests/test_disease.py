@@ -2,7 +2,7 @@
 
 import random
 
-from ars_magica_manager import aging_due, health
+from ars_magica_manager import aging_due, health, table_rules
 from ars_magica_manager.commands import Form
 from ars_magica_manager.forms import advance as advance_forms
 from ars_magica_manager.forms import character as character_forms
@@ -12,10 +12,21 @@ from ars_magica_manager.models import (
     Characteristics,
     Covenant,
     Disease,
+    Familiar,
+    Neighbour,
     Saga,
+    VirtueFlawInstance,
     Wounds,
 )
-from ars_magica_manager.rules import body, derived, disease, harm, recovery, roll_engine
+from ars_magica_manager.rules import (
+    body,
+    derived,
+    dice,
+    disease,
+    harm,
+    recovery,
+    roll_engine,
+)
 from ars_magica_manager.rules.roll_engine import RollContext
 from ars_magica_manager.rules.xp import ability_xp
 from ars_magica_manager.seasons.healing import season_healing
@@ -111,7 +122,7 @@ def test_recovery_modifiers_and_their_botch_dice():
     saga = _saga(patient)
     amounts = [line.amount for line in disease.condition_lines(saga, patient)]
     assert amounts == [1, -1, -3]
-    assert disease.botch_dice(patient) == 4
+    assert disease.botch_dice(patient, medicine=True) == 4
 
 
 def test_a_crisis_ends_in_a_stage_or_a_death():
@@ -182,3 +193,165 @@ def test_a_crisis_survived_leaves_an_aging_point_to_place():
     lines = aging_due.place(saga, [patient], {"point_p_0": "stamina"})
     assert patient.aging.aging_points["stamina"] == 1
     assert patient.aging.aging_due == [] and "Stamina" in lines[0]
+
+
+def test_prognosis_takes_recovery_modifiers_and_self_treatment_penalty(monkeypatch):
+    """A&A pp. 54, 58: Recovery Modifiers apply to all Medicine rolls and
+    totals, including Prognosis; performing Medicine on self is -3 (and an
+    extra botch die on the Disease Recovery roll), skipped if Medicine <= 3
+    so self-treatment never leaves the patient worse off."""
+    doctor = _person("d")
+    doctor.abilities.append(Ability("Medicine", xp=ability_xp(6)))
+    patient = _person()
+    patient.wounds.conditions = ["no_herbs", "noble_diet"]
+    saga = _saga(doctor, patient)
+    # Int 2 + Med 6 + Living 0 - 3 (no herbs) + 1 (noble diet) = 6.
+    found = disease.prognosis(saga, patient, 0)
+    assert found.total == 6
+    labels = {line.label: line.amount for line in found.lines}
+    assert labels["No medicinal herbs"] == -3
+    assert labels["A noble's or magus's diet"] == 1
+    # Treating oneself: Int 2 + Med 6 + Living 0 - 3 (on self) = 5 > Coryza (4).
+    solo_saga = _saga(doctor)
+    solo = disease.prognosis(solo_saga, doctor, 0)
+    assert solo.total == 5
+    assert {line.label: line.amount for line in solo.lines}[
+        "Chirurgy or Medicine performed on self"
+    ] == -3
+    coryza = disease.from_def(disease.CATALOG_BY_NAME["Coryza"])
+    rec_labels = {
+        line.label: line.amount
+        for line in disease.recovery_total(solo_saga, doctor, coryza, 0).lines
+    }
+    assert rec_labels["Medicine (D)"] == 6
+    assert rec_labels["Chirurgy or Medicine performed on self"] == -3
+    seen: list[int] = []
+
+    def capture(rng, botch_dice=1, *, saga=None):
+        seen.append(botch_dice)
+        return dice.DieResult(5, (5,))
+
+    monkeypatch.setattr(dice, "stress_die", capture)
+    disease.roll(solo_saga, doctor, coryza, 0, random.Random())
+    assert seen == [2]  # base 1 + 1 for self-treatment
+    # Medicine 2 would net -1 on self: not applied.
+    novice = _person("n")
+    novice.abilities.append(Ability("Medicine", xp=ability_xp(2)))
+    assert disease.prognosis(_saga(novice), novice, 0).total == 0
+
+
+def test_disease_recovery_counts_fragile_constitution_bronze_cord_and_auras():
+    """DE p. 131 (Fragile Constitution -3 on wounds and diseases), DE p. 267
+    (Bronze Cord on healing rolls), RoP: Magic p. 16 (Healing Magic aura
+    ceil(aura/2)), RoP: The Infernal p. 12 (-Infernal aura)."""
+    magus = _person("m", stamina=2)
+    magus.type = "magus"
+    magus.virtues_flaws.append(VirtueFlawInstance("vf_fragile_constitution"))
+    saga = _saga(magus)
+    saga.covenants[0].aura_realm = "Magic"
+    saga.covenants[0].aura = 5
+    saga.covenants[0].place_id = "pl"
+    saga.neighbours.append(
+        Neighbour(
+            id="pl",
+            name="Spring",
+            kind="place",
+            realm="Magic",
+            details={"alignment": "Healing", "aura": 5},
+        )
+    )
+    saga.familiars.append(Familiar(id="f", character_id="m", name="Owl", bronze_cord=2))
+    flux = disease.from_def(disease.CATALOG_BY_NAME["Bloody Flux"])
+    labels = {
+        line.label: line.amount
+        for line in disease.recovery_total(saga, magus, flux, 0).lines
+    }
+    assert labels["Fragile Constitution"] == -3
+    assert labels["Bronze Cord"] == 2
+    assert labels["Healing aura"] == 3
+    # Infernal aura subtracts its strength.
+    saga.covenants[0].place_id = ""
+    saga.covenants[0].aura_realm = "Infernal"
+    saga.covenants[0].aura = 3
+    inf_labels = {
+        line.label: line.amount
+        for line in disease.recovery_total(saga, magus, flux, 0).lines
+    }
+    assert inf_labels["Infernal aura"] == -3
+
+
+def test_sap_the_life_may_be_treated_with_faerie_lore():
+    """Against the Dark p. 116: "Either Faerie Lore or Medicine may be used
+    to treat the effects." """
+    scholar = _person("f")
+    scholar.characteristics.intelligence = 3
+    scholar.abilities.append(Ability("Faerie Lore", xp=ability_xp(13)))
+    patient = _person()
+    saga = _saga(scholar, patient)
+    sap = disease.from_def(disease.CATALOG_BY_NAME["Sap the Life"])  # Severity 15
+    # Int 3 + Faerie Lore 13 = 16 > 15.
+    planned = disease.prognosis(saga, patient, 0, record=sap)
+    assert planned.total == 16
+    labels = {
+        line.label: line.amount
+        for line in disease.recovery_total(saga, patient, sap, 0).lines
+    }
+    assert labels["Faerie Lore (F)"] == 13
+    # Faerie Lore does not treat ordinary diseases.
+    flux = disease.from_def(disease.CATALOG_BY_NAME["Bloody Flux"])
+    assert disease.prognosis(saga, patient, 0, record=flux).total == 0
+    assert "p. 116" in disease.SAP_THE_LIFE.note
+
+
+def test_a_critical_disease_bars_all_actions_and_has_no_numeric_penalty():
+    """A&A p. 46 Disease Table: Critical has no numeric Disease Penalty —
+    "May not take any action"."""
+    patient = _person()
+    apoplexy = disease.from_def(disease.CATALOG_BY_NAME["Apoplexy"])
+    patient.wounds.diseases = [apoplexy]
+    assert derived.disease_penalty(patient.wounds) == 0
+    assert disease.penalty(apoplexy) == 0
+    assert "no actions" in disease.describe(apoplexy)
+    why = table_rules.why_not_act(patient)
+    assert why is not None and "Apoplexy" in why
+    # Once it eases to Major, the character may act again at -5.
+    apoplexy.level = "Major"
+    assert derived.disease_penalty(patient.wounds) == -5
+    assert table_rules.why_not_act(patient) is None
+
+
+def test_city_and_guild_disease_presets_cover_ague_air_and_st_anthonys_fire():
+    """City & Guild pp. 27-28: Ague Ease Factor 3, 6 or 9 by the air,
+    continual fever Heavy, other fevers Light or Medium; St. Anthony's Fire
+    wounds each season, Light rising to Fatal in the fifth."""
+    by_name = {name: (ease, wound) for name, ease, wound in harm.DISEASES}
+    assert by_name["The Ague, continual fever (bad air 3)"] == (3, "heavy")
+    assert by_name["The Ague, continual fever (bad air 9)"] == (9, "heavy")
+    assert by_name["The Ague, other fever, Light (bad air 3)"] == (3, "light")
+    assert by_name["The Ague, other fever, Medium (bad air 9)"] == (9, "medium")
+    stages = [
+        by_name[
+            f"St. Anthony's Fire, season {n}" + (" (magical attack)" if n == 1 else "")
+        ]
+        for n in range(1, 6)
+    ]
+    assert stages == [
+        (9, "light"),
+        (None, "medium"),
+        (None, "heavy"),
+        (None, "incapacitating"),
+        (None, "dead"),
+    ]
+    patient = _person()
+    saga = _saga(patient)
+    saga.rule_options = {disease.OPTION: False}
+    done = harm.apply(
+        saga,
+        patient,
+        harm.DISEASE,
+        health._values(
+            {"kind": harm.DISEASE, "disease": "St. Anthony's Fire, season 5"}
+        ),
+        random.Random(1),
+    )
+    assert patient.wounds.dead and "Killed outright." in done.lines

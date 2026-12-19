@@ -460,7 +460,7 @@ def _one_event(values: dict[str, Any]) -> bool:
 
 
 def _regimen_fields(aging: Aging, saga: Saga | None) -> list[DialogField]:
-    if saga is None or not sourcebooks.rules_apply(saga, "A&A"):
+    if saga is None or not medicine.on(saga):
         return []
     physicians = [c for c in saga.characters if medicine.medicine(c) > 0]
     if not physicians and not aging.regimen:

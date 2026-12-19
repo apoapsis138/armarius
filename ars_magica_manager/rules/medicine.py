@@ -17,6 +17,7 @@ Wizard's Twilight, and takes another year to win back.
 from __future__ import annotations
 
 from ..models import Character, Saga
+from . import options
 from .scores import effective_ability
 
 SOURCE = "Art & Academe, Chapter Four: Medicine, Prevention of Disease, pp. 58-59"
@@ -34,6 +35,11 @@ STEP_MULTIPLIERS: dict[int, float] = {1: 1.5, 2: 2.0, 3: 2.5}
 COST_SOURCE = "Art & Academe, Chapter Three: Regimens and Covenants, p. 58"
 
 
+def on(saga: Saga | None) -> bool:
+    """Whether Art & Academe's medicine (regimens among it) applies."""
+    return options.is_on(saga, options.ART_ACADEME_MEDICINE)
+
+
 def regimen_multiplier(step: int) -> float:
     """The multiple of Inhabitant points for raising Living Conditions to
     `step` (x2.5 for +3 or more)."""
@@ -46,16 +52,19 @@ def medicine(physician: Character) -> int:
     return effective_ability(physician, "Medicine")
 
 
-def regimen_level(medicine_score: int, wanted: int) -> int:
+def regimen_level(medicine_score: int, wanted: int, client_count: int = 1) -> int:
     """The best regimen up to `wanted` a physician of `medicine_score` can
-    keep (0: none)."""
+    keep for `client_count` clients (0: none). More clients lower the
+    maximum effect for all of them (A&A p. 59)."""
     return max(
         [
             0,
             *(
                 bonus
                 for bonus, (need, _) in REGIMENS.items()
-                if bonus <= wanted and need <= medicine_score
+                if bonus <= wanted
+                and need <= medicine_score
+                and client_count <= client_limit(medicine_score, bonus)
             ),
         ]
     )
@@ -88,9 +97,11 @@ def chirurgeon(saga: Saga, physician: Character) -> Character | None:
 
 def regimen_problems(saga: Saga, character: Character) -> list[str]:
     """Why a regimen gives nothing although the physician's Medicine keeps
-    it: he keeps a single regimen (its level is his first client's), only
-    as many clients as its level allows (the first in the saga), and
-    needs a chirurgeon with Chirurgy 3."""
+    it: he keeps a single regimen (its level is his first client's), at
+    most Medicine x 5 clients even at +1, and needs a chirurgeon with
+    Chirurgy 3."""
+    if not on(saga):
+        return []
     physician = saga.character(character.aging.regimen_by)
     if physician is None or not character.aging.regimen:
         return []
@@ -109,19 +120,32 @@ def regimen_problems(saga: Saga, character: Character) -> list[str]:
             f"(for {mine[0].name})"
         )
     else:
-        limit = client_limit(medicine(physician), level)
+        most = client_limit(medicine(physician), 1)
         same = [c for c in mine if c.aging.regimen == level]
-        if character in same and same.index(character) >= limit:
-            found.append(f"a +{level} regimen keeps only {limit} client(s)")
+        if len(same) > most:
+            found.append(
+                f"{physician.name} can keep at most {most} client(s) even on a +1 regimen"
+            )
     if chirurgeon(saga, physician) is None:
         found.append(f"no chirurgeon with Chirurgy {CHIRURGY_NEEDED} to bleed them")
     return found
 
 
+def active_level(saga: Saga, physician: Character, wanted: int) -> tuple[int, int]:
+    """The regimen level `physician` actually keeps for their clients on
+    `wanted`, and how many clients share it (A&A p. 59)."""
+    same = [c for c in clients(saga, physician) if c.aging.regimen == wanted]
+    count = max(1, len(same))
+    return regimen_level(medicine(physician), wanted, count), count
+
+
 def regimen_bonus(saga: Saga, character: Character) -> int:
-    """The regimen's bonus to Living Conditions this year: nothing until
-    the patient has lived under it a year, no more than the physician's
-    Medicine keeps, and nothing while a rule above stops it."""
+    """The regimen's bonus to Living Conditions this year: nothing while
+    Art & Academe's medicine is off or until the patient has lived under it
+    a year, lowered for all clients when the physician cares for more than
+    its level allows, and nothing while a rule above stops it."""
+    if not on(saga):
+        return 0
     aging = character.aging
     physician = saga.character(aging.regimen_by)
     since = aging.regimen_since
@@ -129,11 +153,13 @@ def regimen_bonus(saga: Saga, character: Character) -> int:
         return 0
     if regimen_problems(saga, character):
         return 0
-    return regimen_level(medicine(physician), aging.regimen)
+    return active_level(saga, physician, aging.regimen)[0]
 
 
 def regimen_text(saga: Saga, character: Character) -> str:
-    """The aging section's line on the regimen ("" for none)."""
+    """The aging section's line on the regimen ("" for none or off)."""
+    if not on(saga):
+        return ""
     aging = character.aging
     physician = saga.character(aging.regimen_by)
     wanted, since, year = aging.regimen, aging.regimen_since, saga.current_year
@@ -141,15 +167,19 @@ def regimen_text(saga: Saga, character: Character) -> str:
         return ""
     if physician is None:
         return "Regimen: its physician is gone; it gives nothing."
-    can = regimen_level(medicine(physician), wanted)
+    score = medicine(physician)
+    by_skill = regimen_level(score, wanted)
+    can, count = active_level(saga, physician, wanted)
     line = f"Regimen by {physician.name}: +{wanted} to Living Conditions for aging"
-    if can < wanted:
+    if by_skill < wanted:
         need = REGIMENS[wanted][0]
         line += (
-            f"; Medicine {medicine(physician)} keeps "
-            + (f"+{can} at most" if can else "none")
+            f"; Medicine {score} keeps "
+            + (f"+{by_skill} at most" if by_skill else "none")
             + f" (+{wanted} needs {need})"
         )
+    if can < by_skill and can:
+        line += f"; {count} clients lower it to +{can} for all (A&A p. 59)"
     stopped = regimen_problems(saga, character)
     if stopped:
         return line + "; it gives nothing: " + "; ".join(stopped) + " (A&A p. 59)."

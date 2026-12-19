@@ -265,6 +265,10 @@ WOUND_SEVERITIES: tuple[WoundSeverity, ...] = get_args(WoundSeverity)
 #: A bruise's severities (Lords of Men p. 132).
 BruiseSeverity = Literal["light", "medium", "heavy", "incapacitating", "fatal"]
 BRUISE_SEVERITIES: tuple[BruiseSeverity, ...] = get_args(BruiseSeverity)
+#: A disease's stages, least first (Art & Academe p. 46); a cured one's
+#: stage is "".
+DiseaseStage = Literal["Minor", "Serious", "Major", "Critical"]
+DISEASE_STAGES: tuple[DiseaseStage, ...] = get_args(DiseaseStage)
 
 
 @dataclass

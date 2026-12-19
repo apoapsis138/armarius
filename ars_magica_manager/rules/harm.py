@@ -55,7 +55,6 @@ from ..models.checked import one_of
 from ..models.common import is_one_of
 from . import (
     body,
-    complexion,
     derived,
     dice,
     disease,
@@ -141,18 +140,31 @@ VOLCANIC_POISONS: tuple[tuple[str, int, str], ...] = (
 ALL_PRESETS: dict[str, int] = dict(HEAT + IMPACT + VOLCANIC_HEAT + VOLCANIC_IMPACT)
 #: Lava covering this much (half the body) or more gets behind armour.
 LAVA_PAST_ARMOUR = 3
-#: (name, Ease Factor, wound) for City & Guild's diseases (pp. 27-28); the
-#: Ague and Bloody Flux take the air's strength.
-DISEASES: tuple[tuple[str, int, str], ...] = (
-    ("The Ague, continual fever (bad air 3/6/9)", 6, "heavy"),
-    ("The Ague, other fevers (bad air 3/6/9)", 6, "medium"),
+#: (name, Ease Factor or None when already resident, wound) for City &
+#: Guild's diseases (pp. 27-28): the Ague's Ease Factor is 3, 6 or 9 by
+#: the air, continual fever Heavy and other fevers Light or Medium; St.
+#: Anthony's Fire escalates each season from Light to Fatal in the fifth.
+DISEASES: tuple[tuple[str, int | None, str], ...] = (
+    ("The Ague, continual fever (bad air 3)", 3, "heavy"),
+    ("The Ague, continual fever (bad air 6)", 6, "heavy"),
+    ("The Ague, continual fever (bad air 9)", 9, "heavy"),
+    ("The Ague, other fever, Light (bad air 3)", 3, "light"),
+    ("The Ague, other fever, Light (bad air 6)", 6, "light"),
+    ("The Ague, other fever, Light (bad air 9)", 9, "light"),
+    ("The Ague, other fever, Medium (bad air 3)", 3, "medium"),
+    ("The Ague, other fever, Medium (bad air 6)", 6, "medium"),
+    ("The Ague, other fever, Medium (bad air 9)", 9, "medium"),
     ("Bloody Flux, mild", 3, "medium"),
     ("Bloody Flux", 6, "heavy"),
     ("Bloody Flux, severe", 9, "incapacitating"),
     ("Childbed Fever (a demon; Magic Resistance resists)", 6, "heavy"),
     ("Childbed Fever with complications", 6, "incapacitating"),
     ("Worms (each season)", 6, "medium"),
-    ("St. Anthony's Fire (a magical attack)", 9, "light"),
+    ("St. Anthony's Fire, season 1 (magical attack)", 9, "light"),
+    ("St. Anthony's Fire, season 2", None, "medium"),
+    ("St. Anthony's Fire, season 3", None, "heavy"),
+    ("St. Anthony's Fire, season 4", None, "incapacitating"),
+    ("St. Anthony's Fire, season 5", None, "dead"),
 )
 #: (kind, the check's period) for deprivation (DE p. 407).
 DEPRIVATIONS: tuple[tuple[str, str], ...] = (
@@ -425,19 +437,23 @@ def _debilitation(source: str) -> Callable[..., Harmed]:
         values: dict[str, Any],
         rng: random.Random,
     ) -> Harmed:
-        ease = int(values.get("ease") or 0)
+        raw_ease = values.get("ease")
         wound = str(values.get("wound") or "light")
-        forms = (
-            DISEASE_FORMS
-            if source == DISEASE
-            else _sources(POISON_SOURCES, values.get("poison_kind"))
-        )
-        resist, named = _resisting(character, forms)
-        result, resisted = _stamina_check(character, ease, rng, saga, resist)
-        done = Harmed([f"Stamina check {result} against {ease}{named}"])
-        if resisted:
-            done.lines.append("Resisted: nothing more than discomfort.")
-            return done
+        if raw_ease is None and "ease" in values:
+            done = Harmed([str(values.get("disease") or "A disease")])
+        else:
+            ease = int(raw_ease or 0)
+            forms = (
+                DISEASE_FORMS
+                if source == DISEASE
+                else _sources(POISON_SOURCES, values.get("poison_kind"))
+            )
+            resist, named = _resisting(character, forms)
+            result, resisted = _stamina_check(character, ease, rng, saga, resist)
+            done = Harmed([f"Stamina check {result} against {ease}{named}"])
+            if resisted:
+                done.lines.append("Resisted: nothing more than discomfort.")
+                return done
         take_wound(character.wounds, wound, source)
         done.wounds.append(wound)
         if wound == DEAD:
@@ -604,6 +620,12 @@ def catch_disease(
     die = dice.stress_die(rng, saga=saga)
     rolled = dice.rolled_total(int(avoidance.total), die.value, die.botched)
     caught = disease.from_def(found, worse=die.botched and found.avoidable)
+    ill_suited_note = (
+        "The place is ill-suited to their temperament: worth a roll or two in "
+        "their first season there (A&A p. 46)."
+        if values.get("ill_suited")
+        else ""
+    )
     if not found.avoidable:
         done = Harmed(
             [
@@ -616,6 +638,8 @@ def catch_disease(
         done = Harmed([f"Disease Avoidance {rolled} against {found.stable}"])
         if disease.avoids(rolled, caught):
             done.lines.append("Avoided.")
+            if ill_suited_note:
+                done.lines.append(ill_suited_note)
             return done
     if die.botched and found.avoidable:
         done.lines.append("Botched: caught a stage worse.")
@@ -631,14 +655,12 @@ def catch_disease(
     body.add_disease(character.wounds, caught)
     done.wounds.append(caught.level.lower())
     done.lines.append(disease.describe(caught))
-    if complexion.ill_suited(character.description, found.humours):
-        done.lines.append(
-            f"A {found.humours[0]} disease, of {character.name}'s own principal "
-            "humour: a place that breeds it is ill-suited to the temperament, "
-            "worth a roll or two in the first season there (A&A p. 46)."
-        )
-    if saga is not None and (
-        lost := medicine.lose_eucrasia(character, saga.current_year, found.name)
+    if ill_suited_note:
+        done.lines.append(ill_suited_note)
+    if (
+        saga is not None
+        and medicine.on(saga)
+        and (lost := medicine.lose_eucrasia(character, saga.current_year, found.name))
     ):
         done.lines.append(lost)
     return done
@@ -745,7 +767,9 @@ def roll_bruises(
                 RollContext(roller=character, saga=saga),
                 recovery.RecoveryInputs(WoundState(), hours / 24),
             )
-            die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
+            die = dice.stress_die(
+                rng, disease.botch_dice(character, medicine=False), saga=saga
+            )
             result = dice.rolled_total(int(base.total), die.value, die.botched)
             if result < improve:
                 lines.append(f"{severity.title()} Bruise holds ({result})")

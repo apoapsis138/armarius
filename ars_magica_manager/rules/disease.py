@@ -58,24 +58,32 @@ from dataclasses import dataclass, replace
 from typing import NamedTuple
 
 from ..models import Character, Disease, Saga
-from ..models.common import SEASON_DAYS
-from . import body, conditions, derived, dice, options, realms, roll_engine
+from ..models.character import DISEASE_STAGES, DiseaseStage
+from ..models.common import SEASON_DAYS, value_for
+from . import body, conditions, derived, dice, effects, options, realms, roll_engine
 from .breakdown import Breakdown, Line
 from .roll_engine import RollContext
-from .scores import effective_ability
+from .scores import effective_ability, sources
 
 SOURCE = "Art & Academe, Chapter Four: Medicine, Disease, pp. 45-51"
 PROGNOSIS_SOURCE = "Art & Academe, Diagnosis and Prognosis, p. 58"
 MODIFIERS_SOURCE = "Art & Academe, Recovery Modifiers, p. 54"
 SURGERY_SOURCE = "Art & Academe, Chapter Four: Medicine, Surgery, p. 61"
 PESTILENCE_SOURCE = "Dies Irae, The Great Pestilence, pp. 86-98"
+CORD_SOURCE = "Ars Magica Definitive Edition, Bronze Cord, p. 267"
+SAP_SOURCE = "Against the Dark, Sap the Life, p. 116"
 OPTION = options.ART_ACADEME_MEDICINE
 
-LEVELS: tuple[str, ...] = ("Minor", "Serious", "Major", "Critical")
+LEVELS = DISEASE_STAGES
 CRITICAL = "Critical"
 #: How an Aging Point due from a disease's Crisis survived begins.
 CRISIS_POINT = "Survived "
-BASE_SEVERITY = {"Minor": 6, "Serious": 9, "Major": 12, "Critical": 15}
+BASE_SEVERITY: dict[DiseaseStage, int] = {
+    "Minor": 6,
+    "Serious": 9,
+    "Major": 12,
+    "Critical": 15,
+}
 PENALTY = derived.DISEASE_PENALTIES
 SEVERITY_STEP = 3
 INTERVALS: tuple[str, ...] = ("week", "month", "season", "lifelong")
@@ -87,7 +95,6 @@ DAYS_A_WEEK = 7
 INTERVAL_MOD = {"day": 0, "week": 0, "month": 1, "season": 3, "lifelong": 10}
 STABLE_MOD = {4: -1, 6: 0, 9: 1, 12: 3}
 IMPROVE_MOD = {10: -1, 12: 0, 15: 1, 18: 3}
-STABLE_BONUS = 3
 CRISIS_DIES = 0
 #: Most an apothecary or a chirurgeon adds to the Prognosis Total.
 HELPER_MOST = 3
@@ -101,6 +108,10 @@ CONDITIONS: dict[str, tuple[str, int]] = {
     "no_herbs": ("No medicinal herbs", -3),
 }
 NO_HERBS = "no_herbs"
+#: Recovery Modifiers of the treatment, not the surroundings, each an extra
+#: botch die too (p. 54): instruments matter to Chirurgy rolls only.
+NO_INSTRUMENTS: tuple[str, int] = ("No chirurgical instruments", -3)
+ON_SELF: tuple[str, int] = ("Chirurgy or Medicine performed on self", -3)
 DAYS = SEASON_DAYS
 #: The days an Interval spans, for which spells' magical aid lasts it out
 #: (DE p. 406), and between a Crisis's twice-daily rolls.
@@ -137,12 +148,23 @@ class DiseaseDef:
     #: Given by a miasma's blight, a spell-like effect of Penetration 0:
     #: anyone with Magic Resistance is immune (Dies Irae p. 94).
     blight: bool = False
+    #: Whether the disease's description allows surgery (A&A p. 61).
+    surgical: bool = False
 
 
 #: Art & Academe's common diseases (pp. 47-51).
 CATALOG: tuple[DiseaseDef, ...] = (
     DiseaseDef("The Ague", "Major", 14, 9, 15, "week"),
-    DiseaseDef("Anal Fistula", "Minor", 5, 4, 10, "month", note="Needs surgery."),
+    DiseaseDef(
+        "Anal Fistula",
+        "Minor",
+        5,
+        4,
+        10,
+        "month",
+        note="Needs surgery.",
+        surgical=True,
+    ),
     DiseaseDef("Apoplexy", "Critical", 16, 6, 15, "week", note="A faerie's elfshot."),
     DiseaseDef("Bloody Flux", "Serious", 9, 6, 12, "week"),
     DiseaseDef(
@@ -178,6 +200,7 @@ CATALOG: tuple[DiseaseDef, ...] = (
         penalty=False,
         note="Convulsions instead of a penalty: a secret stress die of 9+ in an "
         "event; Stamina against 9 each round ends one.",
+        surgical=True,
     ),
     DiseaseDef("Febris Semitertiana", "Major", 18, 12, 18, "week"),
     DiseaseDef(
@@ -231,6 +254,7 @@ CATALOG: tuple[DiseaseDef, ...] = (
         10,
         "month",
         note="Afflicted Tongue (penalty -1 at Serious); Mute at Major.",
+        surgical=True,
     ),
     DiseaseDef("Rabies", "Serious", 13, 9, 18, "week"),
     DiseaseDef(
@@ -245,7 +269,7 @@ CATALOG: tuple[DiseaseDef, ...] = (
     DiseaseDef(
         "Scrofula", "Serious", 10, 6, 12, "month", note="At Major, Disfigured too."
     ),
-    DiseaseDef("Stones", "Serious", 11, 9, 15, "week"),
+    DiseaseDef("Stones", "Serious", 11, 9, 15, "week", surgical=True),
     DiseaseDef(
         "Suffusio",
         "Serious",
@@ -255,6 +279,7 @@ CATALOG: tuple[DiseaseDef, ...] = (
         "month",
         penalty=False,
         note="Poor Eyesight; can't kill, a failed Crisis blinds.",
+        surgical=True,
     ),
     DiseaseDef(
         "Tumor, consumptive",
@@ -264,6 +289,7 @@ CATALOG: tuple[DiseaseDef, ...] = (
         12,
         "month",
         note="A roll short of Improvement makes a new Minor tumor.",
+        surgical=True,
     ),
     DiseaseDef(
         "Variola",
@@ -285,7 +311,7 @@ CATALOG: tuple[DiseaseDef, ...] = (
         note="No penalty at first; worsening after a season makes it Serious.",
     ),
 )
-#: A vampire's Sap the Life (Against the Dark p. 115): the Lesser Power
+#: A vampire's Sap the Life (Against the Dark p. 116): the Lesser Power
 #: inflicts a Serious disease of Severity 15, rolled weekly against 12 to
 #: stay stable and 18 to improve, and two Fatigue levels that come back
 #: only when it abates; Faerie Lore treats it as well as Medicine.
@@ -297,7 +323,7 @@ SAP_THE_LIFE = DiseaseDef(
     18,
     "week",
     note="A vampire's power: Faerie Lore treats it as Medicine does "
-    "(Against the Dark p. 115).",
+    "(Against the Dark p. 116).",
     avoidable=False,
     fatigue=2,
 )
@@ -373,7 +399,7 @@ def severity_of(
 ) -> int:
     """A disease's Severity from its parts (for one the troupe makes)."""
     return (
-        BASE_SEVERITY[level]
+        value_for(BASE_SEVERITY, level, 0)
         + INTERVAL_MOD.get(interval, 0)
         + STABLE_MOD.get(stable or 0, 0)
         + IMPROVE_MOD.get(improve or 0, 0)
@@ -387,7 +413,7 @@ def severity(disease: Disease) -> int:
 
 
 def penalty(disease: Disease) -> int:
-    return PENALTY[disease.level] if disease.penalty else 0
+    return value_for(PENALTY, disease.level, 0) if disease.penalty else 0
 
 
 def from_def(found: DiseaseDef, *, worse: bool = False) -> Disease:
@@ -467,12 +493,63 @@ def _score(character: Character | None, ability: str) -> int:
     return effective_ability(character, ability) if character is not None else 0
 
 
-def prognosis(saga: Saga | None, character: Character, living: int) -> Breakdown:
-    """The covenant's best physician's Prognosis Total for the patient (0
-    lines when there is none)."""
-    physician = _best(saga, character, "Medicine")
-    if physician is None:
+def _ability_source(ability: str) -> str:
+    return SAP_SOURCE if ability == "Faerie Lore" else PROGNOSIS_SOURCE
+
+
+def _healer(
+    saga: Saga | None,
+    character: Character,
+    record: Disease | None = None,
+) -> tuple[Character, str] | None:
+    """Who treats the disease and with which Ability: Medicine, or for Sap
+    the Life either Medicine or Faerie Lore (Against the Dark p. 116). A
+    living covenant-mate, or the patient themself when their Ability beats
+    the -3 self-treatment penalty (A&A p. 54)."""
+    abilities = (
+        ("Medicine", "Faerie Lore")
+        if record is not None and record.name == SAP_THE_LIFE.name
+        else ("Medicine",)
+    )
+    candidates: list[Character] = []
+    if saga is not None and character.covenant_id is not None:
+        candidates = [
+            other
+            for other in saga.characters
+            if other.covenant_id == character.covenant_id and not other.wounds.dead
+        ]
+    elif not character.wounds.dead:
+        candidates = [character]
+    found = [
+        (person, ability)
+        for person in candidates
+        for ability in abilities
+        if (
+            effective_ability(person, ability)
+            + (ON_SELF[1] if person.id == character.id else 0)
+        )
+        > 0
+    ]
+    return max(
+        found,
+        key=lambda pair: (
+            effective_ability(pair[0], pair[1])
+            + (ON_SELF[1] if pair[0].id == character.id else 0),
+            pair[0].id != character.id,
+        ),
+        default=None,
+    )
+
+
+def _prognosis_for(
+    saga: Saga | None,
+    character: Character,
+    living: int,
+    picked: tuple[Character, str] | None,
+) -> Breakdown:
+    if picked is None:
         return Breakdown(total=0, lines=[])
+    physician, ability = picked
     apothecary = min(
         HELPER_MOST,
         _score(
@@ -488,22 +565,45 @@ def prognosis(saga: Saga | None, character: Character, living: int) -> Breakdown
             amount=physician.characteristics.intelligence,
             source=PROGNOSIS_SOURCE,
         ),
-        Line("Medicine", amount=_score(physician, "Medicine"), source=PROGNOSIS_SOURCE),
+        Line(
+            ability,
+            amount=_score(physician, ability),
+            source=_ability_source(ability),
+        ),
         Line("Diet (Living Conditions)", amount=living, source=PROGNOSIS_SOURCE),
     ]
     if apothecary:
         lines.append(Line("Apothecary", amount=apothecary, source=PROGNOSIS_SOURCE))
     if chirurgeon:
         lines.append(Line("Chirurgeon", amount=chirurgeon, source=PROGNOSIS_SOURCE))
+    lines += condition_lines(saga, character, medicine=True)
+    if physician.id == character.id:
+        lines.append(Line(*ON_SELF, source=MODIFIERS_SOURCE))
     return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)
 
 
-def condition_lines(saga: Saga | None, character: Character) -> list[Line]:
+def prognosis(
+    saga: Saga | None,
+    character: Character,
+    living: int,
+    *,
+    record: Disease | None = None,
+) -> Breakdown:
+    """The best physician's Prognosis Total for the patient (0 lines when
+    there is none), with the Recovery Modifiers (A&A pp. 54, 58) and -3
+    when treating oneself."""
+    return _prognosis_for(saga, character, living, _healer(saga, character, record))
+
+
+def condition_lines(
+    saga: Saga | None, character: Character, *, medicine: bool = True
+) -> list[Line]:
     """The Recovery Modifiers of where and how the patient heals; no
-    medicinal herbs costs less with an apothecary at the covenant."""
+    medicinal herbs counts on Medicine rolls only, and costs less with an
+    apothecary at the covenant (p. 54)."""
     lines = []
     for key in character.wounds.conditions:
-        if key not in CONDITIONS:
+        if key not in CONDITIONS or (key == NO_HERBS and not medicine):
             continue
         label, amount = CONDITIONS[key]
         if key == NO_HERBS:
@@ -537,27 +637,49 @@ class Ailing(NamedTuple):
 
 def _recovery_lines(context: RollContext, ailing: Ailing) -> list[Line]:
     saga, character, disease = context.saga, context.roller, ailing.disease
-    days = ailing.days
+    days = interval_days(disease) if ailing.days is None else ailing.days
     lines = [Line("Stamina", amount=character.characteristics.stamina, source=SOURCE)]
-    planned = prognosis(saga, character, ailing.living)
-    if planned.lines and planned.total > severity(disease):
-        physician = _best(saga, character, "Medicine")
+    picked = _healer(saga, character, disease)
+    planned = _prognosis_for(saga, character, ailing.living, picked)
+    if picked is not None and planned.lines and planned.total > severity(disease):
+        physician, ability = picked
         lines.append(
             Line(
-                f"Medicine ({physician.name if physician else ''})",
-                amount=_score(physician, "Medicine"),
-                source=PROGNOSIS_SOURCE,
+                f"{ability} ({physician.name})",
+                amount=_score(physician, ability),
+                source=_ability_source(ability),
             )
         )
+        if physician.id == character.id:
+            lines.append(Line(*ON_SELF, source=MODIFIERS_SOURCE))
     if corpus := corpus_bonus(character):
         lines.append(Line("Corpus Form Bonus", amount=corpus, source=SOURCE))
     if wounded := derived.character_wound_penalty(character, diseases=False):
         lines.append(Line("Wound Penalty", amount=wounded, source=SOURCE))
     lines += condition_lines(saga, character)
+    held = sources(
+        character,
+        conditions.holding(character, days, elapsed=ailing.elapsed),
+    )
+    lines += [
+        Line(
+            effect.name,
+            amount=effect.modifier.amount,
+            source=conditions.line_source(effect, ""),
+        )
+        for effect in effects.collect(held, "recovery")
+        if effect.modifier.amount
+    ]
+    if saga is not None:
+        familiar = saga.familiar_of(character.id)
+        if familiar is not None and familiar.bronze_cord:
+            lines.append(
+                Line("Bronze Cord", amount=familiar.bronze_cord, source=CORD_SOURCE)
+            )
     lines += realms.recovery_aura(saga, character)
     lines += conditions.aid_lines(
         character,
-        interval_days(disease) if days is None else days,
+        days,
         elapsed=ailing.elapsed,
     )
     if disease.bonus:
@@ -596,9 +718,14 @@ def recovery_total(
     )
 
 
-def botch_dice(character: Character) -> int:
-    """One, and one more for each Recovery Modifier that applies."""
-    return 1 + sum(1 for key in character.wounds.conditions if key in CONDITIONS)
+def botch_dice(character: Character, *, medicine: bool) -> int:
+    """One, and one more for each Recovery Modifier of the surroundings
+    that applies (p. 54): no medicinal herbs on a Medicine roll only."""
+    return 1 + sum(
+        1
+        for key in character.wounds.conditions
+        if key in CONDITIONS and (medicine or key != NO_HERBS)
+    )
 
 
 # -- rolls --
@@ -627,38 +754,37 @@ def roll(
     )
     base = int(found.total)
     body.reset_recovery_time(disease)
-    disease.surgery = 0  # it helps the next roll only
-    die = dice.stress_die(rng, botch_dice(character), saga=saga)
+    body.spend_surgery(disease)
+    self_treated = any(line.label == ON_SELF[0] for line in found.lines)
+    die = dice.stress_die(
+        rng, botch_dice(character, medicine=True) + int(self_treated), saga=saga
+    )
     total = dice.rolled_total(base, die.value, die.botched)
     stable = disease.stable if disease.stable is not None else 0
     improve = disease.improve if disease.improve is not None else stable + 1
-    before = disease.level
     stalled = realms.infernal_home_aura(saga, character) > 0
     if disease.level == CRITICAL:
         if total <= CRISIS_DIES:
             body.die(character.wounds)
             return f"{disease.name}, in Crisis: {total}, the terminal stage: dies."
         if total >= stable and not stalled:
-            disease.level, disease.crisis = "Major", 0
+            body.pass_disease_crisis(disease)
             character.aging.aging_due.append(f"{CRISIS_POINT}{disease.name}'s Crisis")
             return (
                 f"{disease.name}, in Crisis: {total}, the Crisis passes (Major); "
                 "an Aging Point in a fitting Characteristic is due (A&A p. 47)."
             )
-        disease.crisis += 1
+        body.worsen_disease_crisis(disease)
         return f"{disease.name}, in Crisis: {total}, worse (-{disease.crisis})."
     if total >= improve and not stalled:
-        disease.bonus = 0
-        if before == "Minor":
-            disease.level = ""
+        body.improve_disease(disease)
+        if not disease.level:
             return f"{disease.name}: {total}, cured."
-        disease.level = LEVELS[LEVELS.index(before) - 1]
         return f"{disease.name}: {total}, improves to {disease.level}."
     if total >= stable:
-        disease.bonus += STABLE_BONUS
+        body.hold_disease(disease)
         return f"{disease.name}: {total}, holds (+3 to its next rolls)."
-    disease.bonus = 0
-    disease.level = LEVELS[LEVELS.index(before) + 1]
+    body.worsen_disease(disease)
     crisis = " (a Crisis)" if disease.level == CRITICAL else ""
     return f"{disease.name}: {total}, worsens to {disease.level}{crisis}."
 
@@ -680,7 +806,12 @@ def describe(disease: Disease) -> str:
     """ "Bloody Flux: Serious, Severity 9, -3; rolls weekly, Stable 6,
     Improve 12; +3 from stable rolls." """
     parts = [f"{disease.name}: {disease.level}, Severity {severity(disease)}"]
-    parts[0] += f", {penalty(disease)}" if disease.penalty else ", no Disease Penalty"
+    if disease.level == CRITICAL:
+        parts[0] += ", no actions"
+    else:
+        parts[0] += (
+            f", {penalty(disease)}" if disease.penalty else ", no Disease Penalty"
+        )
     if disease.interval == LIFELONG:
         parts.append("lifelong")
     else:

@@ -33,7 +33,7 @@ from ..models import (
     VirtueFlawInstance,
     Wounds,
 )
-from ..models.character import WoundSeverity
+from ..models.character import DiseaseStage, WoundSeverity
 from ..models.common import FatigueLevel, value_for
 from . import armour as armour_rules
 from . import bjornaer, conditions, divine_state, effects
@@ -139,14 +139,16 @@ def _adjusted(
 
 
 #: A disease's Disease Penalty by its stage (Art & Academe p. 46); a
-#: Critical one allows no action at all.
-DISEASE_PENALTIES = {"Minor": -1, "Serious": -3, "Major": -5, "Critical": -5}
+#: Critical one has no number and allows no action at all.
+DISEASE_PENALTIES: dict[DiseaseStage, int] = {"Minor": -1, "Serious": -3, "Major": -5}
 
 
 def disease_penalty(wounds: Wounds) -> int:
     """The diseases' Disease Penalties together (none for one that gives
     Flaws instead)."""
-    return sum(DISEASE_PENALTIES.get(d.level, 0) for d in wounds.diseases if d.penalty)
+    return sum(
+        value_for(DISEASE_PENALTIES, d.level, 0) for d in wounds.diseases if d.penalty
+    )
 
 
 def wound_penalty(

@@ -115,6 +115,8 @@ def supplier(saga: Saga, physician: Character) -> Character | None:
 
 def physicians_supplied(saga: Saga, apothecary: Character) -> list[Character]:
     """The physicians keeping regimens on this apothecary's store."""
+    if not medicine.on(saga):
+        return []
     return [
         c
         for c in saga.characters
