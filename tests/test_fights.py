@@ -10,9 +10,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from ars_magica_manager import fights, shapes
+from ars_magica_manager import fights, shapes, table_rules
 from ars_magica_manager.commands import Choose, Form, Then
+from ars_magica_manager.markup import plain
 from ars_magica_manager.models import (
+    CHARACTER_FIGHTER,
     CREATURE_FIGHTER,
     Ability,
     ArtScore,
@@ -27,6 +29,7 @@ from ars_magica_manager.models import (
     FightSide,
     Possession,
     Saga,
+    VirtueFlawInstance,
 )
 from ars_magica_manager.rules import fight as rules
 from ars_magica_manager.rules.xp import ability_xp
@@ -229,6 +232,45 @@ def test_the_add_combatant_panel_shows_a_blank_defence_as_n_a():
         saga, fight, {"kind": "typed", "name": "Wisp", "attack": 3, "defence": None}
     )
     assert "Dfn n/a" in shown
+
+
+@pytest.mark.parametrize(
+    ("decrepitude", "note"),
+    [
+        (
+            4,
+            "☞ Decrepitude 4: this fight means a roll on the Crisis Table for "
+            "them (DE p. 392).",
+        ),
+        (5, "✘ Decrepitude 5: bedridden"),
+    ],
+)
+def test_add_combatant_warns_of_decrepitude_and_never_blocks(
+    decrepitude: int, note: str
+):
+    """DE p. 392: at 4 any combat means a Crisis roll; at 5 bedridden."""
+    saga, fight, _ = _against_na()
+    old = Character(id="old", name="Old", type="magus")
+    old.aging.decrepitude = decrepitude
+    saga.characters.append(old)
+    shown = fights.combatant_live(
+        saga, fight, {"kind": CHARACTER_FIGHTER, "character": "old"}
+    )
+    assert note in plain(shown)
+    assert table_rules.why_not_act(old) is None
+
+
+def test_add_combatant_gives_the_unaging_no_crisis_note():
+    """DE p. 114: the Unaging don't roll on the Crisis Table at 4."""
+    saga, fight, _ = _against_na()
+    old = Character(id="old", name="Old", type="magus")
+    old.aging.decrepitude = 4
+    old.virtues_flaws = [VirtueFlawInstance("vf_unaging")]
+    saga.characters.append(old)
+    shown = fights.combatant_live(
+        saga, fight, {"kind": CHARACTER_FIGHTER, "character": "old"}
+    )
+    assert "Decrepitude" not in plain(shown)
 
 
 def test_a_botched_attack_on_a_defense_n_a_still_misses():

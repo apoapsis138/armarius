@@ -13,7 +13,7 @@ from ars_magica_manager.models import (
     Saga,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import aging
+from ars_magica_manager.rules import aging, body
 
 
 class _Dice(random.Random):
@@ -75,10 +75,14 @@ def test_a_leper_takes_a_heavy_wound_with_each_crisis():
 
 def test_decrepitude_4_and_5_are_flagged():
     magus = Character(id="m", name="Tiberius", type="magus")
-    assert aging.frailty(magus) == ""
+
+    def frailty() -> str:
+        return " ".join(r.text for r in body.may_act(magus).reasons)
+
+    assert frailty() == ""
     magus.aging.decrepitude = 4
-    assert aging.frailty(magus).startswith("Decrepitude 4: extremely frail")
+    assert frailty().startswith("Decrepitude 4: extremely frail")
     magus.virtues_flaws = [VirtueFlawInstance("vf_unaging")]
-    assert aging.frailty(magus) == ""
+    assert frailty() == ""
     magus.aging.decrepitude = 5
-    assert aging.frailty(magus).startswith("Decrepitude 5: bedridden")
+    assert frailty().startswith("Decrepitude 5: bedridden")

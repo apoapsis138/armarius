@@ -564,10 +564,6 @@ def bruise(
     return done
 
 
-#: The bruises that leave their bearer unconscious (Lords of Men p. 131).
-UNCONSCIOUS_BRUISES: tuple[BruiseSeverity, ...] = ("incapacitating", "fatal")
-
-
 def add_bruise(wounds: Wounds, severity: str) -> BruiseSeverity:
     """One bruise of the Damage Table's `severity` ("dead" is a Fatal
     Bruise) onto `wounds`; the bruise's severity."""
@@ -593,15 +589,7 @@ def remove_bruise(wounds: Wounds, bruise: str) -> None:
 def knocked_out(wounds: Wounds) -> bool:
     """Unconscious from an Incapacitating or Fatal Bruise (Lords of Men p.
     131)."""
-    return knockout_bruise(wounds) is not None
-
-
-def knockout_bruise(wounds: Wounds) -> str | None:
-    """The worst bruise leaving its bearer Unconscious ("fatal" or
-    "incapacitating"), or None (Lords of Men p. 131)."""
-    return next(
-        (b for b in reversed(UNCONSCIOUS_BRUISES) if wounds.bruises.get(b, 0)), None
-    )
+    return body.knockout_bruise(wounds) is not None
 
 
 def catch_disease(
