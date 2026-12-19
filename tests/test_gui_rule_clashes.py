@@ -6,6 +6,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from gui_steps import answering
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from sagas import _sample_saga_with_covenant
 
@@ -125,6 +126,7 @@ def test_unticking_a_clashing_rule_on_its_books_page_settles_it(app):
     assert "Transforming Mythic Europe · p. 104" in words
     tips = {label.toolTip() for label in page.findChildren(QLabel)}
     assert scs.clash_tip(window.saga, rule_options.HAZARDOUS_LAB_TEXTS) in tips
+    answering(window, True)
     _rule_switch(page, BY_HAND).click()
     saved = storage.load_saga(saga_id)
     assert rule_options.is_on(saved, rule_options.HAZARDOUS_LAB_TEXTS)
@@ -137,6 +139,7 @@ def test_unticking_a_clashing_rule_on_its_books_page_settles_it(app):
 def test_settling_the_clash_clears_the_gears_notice(app):
     window, _saga_id = _window()
     page = _open(window, TME)
+    answering(window, True)
     _rule_switch(page, BY_HAND).click()
     assert "rule clash" not in window.settings.toolTip()
 
@@ -174,6 +177,7 @@ def test_an_open_settings_window_drops_the_row_once_the_clash_is_settled(app):
     window, _saga_id = _window()
     window.open_settings()
     window.open_books()
+    answering(window, True)
     _rule_switch(_open(window, TME), BY_HAND).click()
     settings = window._settings
     assert settings is not None and settings.isVisible()

@@ -5,31 +5,38 @@ healing, Take Harm, and the penalties reaching casting."""
 from __future__ import annotations
 
 import random
+from copy import deepcopy
 
 import pytest
 from support import everything_saga
 
-from ars_magica_manager import health
+from ars_magica_manager import health, seasons
 from ars_magica_manager.commands import Confirm, Form
+from ars_magica_manager.forms import season_dice
 from ars_magica_manager.models import (
     Ability,
     AnimalForm,
     Character,
     Characteristics,
+    Disease,
     Familiar,
     Saga,
     VirtueFlawInstance,
     Wounds,
     WoundState,
 )
+from ars_magica_manager.models.common import AuraRealm
 from ars_magica_manager.rules import (
     battle_transformation,
     body,
     casting,
     derived,
     dice,
+    disease,
+    fatigue,
     harm,
     recovery,
+    sites,
     virtue_states,
 )
 from ars_magica_manager.rules import options as rule_options
@@ -227,6 +234,145 @@ def test_a_season_heals_light_wounds_and_rests_fatigue():
     assert patient.wounds.light + patient.wounds.medium <= 2
 
 
+def test_recovery_carries_partial_intervals_through_a_setback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Wounds recover simultaneously, each at its own interval (DE p. 405)."""
+    patient = _patient(stamina=0, light=1, heavy=1)
+    saga = Saga(id="s", name="S", characters=[patient])
+    monkeypatch.setattr(dice, "stress_die", _die(2))
+    rng = random.Random(4)
+
+    assert recovery.advance_recovery(saga, patient, 5, rng).rolls == []
+    saga.season_day = 5
+    assert recovery.advance_recovery(saga, patient, 5, rng).rolls == [
+        "Day 7: Light wound worsens (2)"
+    ]
+    assert [(state.severity, state.days) for state in body.states(patient.wounds)] == [
+        ("medium", 3),
+        ("heavy", 10),
+    ]
+
+
+def test_the_troupes_recovery_is_the_same_across_split_day_passes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """All wounds recover on their own intervals (DE p. 405)."""
+    first, second = _patient(stamina=0, light=1), _patient(stamina=0, medium=1)
+    second.id = "second"
+    split = Saga(id="s", name="S", characters=[first, second])
+    whole = deepcopy(split)
+    monkeypatch.setattr(dice, "stress_die", _die(2, 2))
+    rng = random.Random(4)
+    seasons.pass_days(split, 5, rng)
+    seasons.pass_days(split, 5, rng)
+    seasons.pass_days(whole, 10, rng)
+    assert split.season_day == whole.season_day == 10
+    assert [c.wounds for c in split.characters] == [c.wounds for c in whole.characters]
+    assert [
+        (s.severity, s.days) for c in split.characters for s in body.states(c.wounds)
+    ] == [
+        ("medium", 3),
+        ("medium", 10),
+    ]
+
+
+def test_a_fatal_crisis_stops_recovery_before_slower_rolls_on_that_tick(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Critical disease rolls twice a day (Art & Academe p. 47)."""
+    patient = _patient(stamina=0, light=1, states=[WoundState("light", days=6)])
+    patient.wounds.diseases = [Disease("Ague", level="Critical")]
+    saga = Saga(id="s", name="S", characters=[patient])
+    monkeypatch.setattr(dice, "stress_die", _die(4, 0))
+
+    played = recovery.advance_recovery(saga, patient, 2, random.Random())
+
+    assert played.died and patient.wounds.dead
+    assert played.rolls[0].startswith("Day 0.5: Ague, in Crisis:")
+    assert played.rolls[1].startswith("Day 1: Ague, in Crisis:")
+    assert len(played.rolls) == 2
+    assert body.states(patient.wounds)[0].days == 7
+
+
+def test_each_roll_on_a_shared_day_has_its_own_dice_attribution() -> None:
+    patient = _patient(light=2)
+    saga = Saga(id="s", name="S", characters=[patient])
+    faces = season_dice.Faces(random.Random(4), every=True)
+    label = f"{patient.name}'s recovery: light"
+    faces.give(season_dice.Row((label, 0), "stress die"), None)
+    faces.give(season_dice.Row((label, 1), "stress die"), [6])
+
+    seasons.pass_days(saga, 7, season_dice.SeasonDice(faces))
+
+    first, second, _ = patient.diary[-1].details.splitlines()
+    assert first.endswith("(rolled by the app)")
+    assert second.endswith("(entered by the storyguide)")
+
+
+def test_the_diary_keeps_a_run_of_worse_rolls_on_one_line(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An Incapacitated character rolls twice a day (DE p. 405): a run of
+    rolls that leave them no better is one Diary line, not one a roll."""
+    patient = _patient(stamina=2, incapacitated=True)
+    saga = Saga(id="s", name="S", characters=[patient])
+    monkeypatch.setattr(dice, "stress_die", _die(4, 4, 4, 4, 20))
+
+    seasons.pass_days(saga, 3, random.Random(4))
+
+    lines = patient.diary[-1].details.splitlines()
+    assert lines[0] == "Days 0.5–2: Worse on 4 rolls (totals 3 to 6)"
+    assert lines[1].startswith("Day 2.5: Improves to Heavy")
+
+
+def test_a_twice_daily_crisis_precedes_another_characters_weekly_roll(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Recovery is simultaneous (DE p. 405), with a Crisis due twice a day (A&A p. 47)."""
+    patient = _patient(stamina=0, light=1, states=[WoundState("light", days=6)])
+    medic = Character(
+        id="medic",
+        name="Medic",
+        type="companion",
+        covenant_id=patient.covenant_id,
+        abilities=[Ability("Chirurgy", xp=ability_xp(6))],
+        wounds=Wounds(diseases=[Disease("Ague", level="Critical")]),
+    )
+    saga = Saga(id="s", name="S", characters=[patient, medic], season_day=6)
+    monkeypatch.setattr(dice, "stress_die", _die(5, 0, 4))
+
+    seasons.pass_days(saga, 1, random.Random(4))
+
+    assert medic.wounds.dead
+    assert (
+        "Day 7: Light wound holds (+3 to its next rolls) (4)"
+        in patient.diary[-1].details
+    )
+
+
+def test_a_wound_worsened_to_incapacitating_rolls_on_the_next_half_day(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two rolls a day start as soon as a wound is Incapacitating (DE p. 405)."""
+    patient = _patient(heavy=1, states=[WoundState("heavy", days=90)])
+    saga = Saga(id="s", name="S", characters=[patient], season_day=1)
+    monkeypatch.setattr(dice, "stress_die", _die(2, 10))
+    rng = random.Random()
+
+    assert recovery.advance_recovery(saga, patient, 1, rng).rolls == [
+        "Day 2: Heavy wound worsens (3)",
+    ]
+    assert patient.wounds.incapacitated
+    saga.season_day = 2
+    assert recovery.advance_recovery(saga, patient, 1, rng).rolls == [
+        "Day 2.5: Improves to Heavy (11)",
+    ]
+    assert [(state.severity, state.days) for state in body.states(patient.wounds)] == [
+        ("heavy", 0.5),
+    ]
+
+
 def test_an_infernal_aura_stops_a_disease_improving(monkeypatch):
     saga = everything_saga()
     patient = _patient(stamina=0, light=1, states=[WoundState("light", "disease")])
@@ -238,6 +384,74 @@ def test_an_infernal_aura_stops_a_disease_improving(monkeypatch):
     state = body.states(patient.wounds)[0]
     rolled = recovery.roll_wound(saga, patient, state, random.Random())
     assert rolled.after == "light"  # it held, though 30 - 2 beats 10
+
+
+@pytest.mark.parametrize(
+    ("realm", "strength", "bonus", "stage"),
+    [("Magic", 5, 3, ""), ("Infernal", 3, -3, "Minor"), ("Magic", 0, 0, "")],
+)
+def test_aura_at_home_affects_disease_recovery(
+    monkeypatch: pytest.MonkeyPatch,
+    realm: AuraRealm,
+    strength: int,
+    bonus: int,
+    stage: str,
+) -> None:
+    """Healing and Infernal auras: RoP: Magic p. 16, RoP: The Infernal p. 12."""
+    saga = everything_saga()
+    patient = _patient(stamina=0, light=1, states=[WoundState("light", "poison")])
+    saga.characters.append(patient)
+    covenant = saga.covenant("cov1")
+    assert covenant is not None
+    covenant.aura, covenant.aura_realm, covenant.boons_hooks = strength, realm, []
+    if strength and realm == "Magic":
+        place = sites.place(saga, "drachenfels")
+        assert place is not None
+        place.details["alignment"] = "Healing"
+        covenant.place_id = place.id
+    ailment = Disease("Ague", penalty=False)
+    patient.wounds.diseases = [ailment]
+    plain = disease.recovery_total(None, patient, ailment, 0).total
+    assert disease.recovery_total(saga, patient, ailment, 0).total == plain + bonus
+
+    monkeypatch.setattr(dice, "stress_die", _die(30, 30))
+    recovery.advance_recovery(saga, patient, 7, random.Random())
+    assert ailment.level == stage
+    assert patient.wounds.light == 0
+
+
+def test_rest_keeps_deprivation_and_sap_the_life_fatigue(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Food or water and Sap the Life hold Fatigue (DE p. 407, Against the Dark p. 116)."""
+    patient = _patient(stamina=0)
+    saga = Saga(id="s", name="S", characters=[patient])
+    rng = random.Random()
+    monkeypatch.setattr(dice, "stress_die", _die(1, 1))
+    harm.apply(saga, patient, harm.DEPRIVATION, {"kind": "food", "periods": 2}, rng)
+    patient.wounds.diseases = [disease.from_def(disease.SAP_THE_LIFE)]
+    fatigue.tire(patient, 3, long_term=True)
+
+    recovery.advance_recovery(saga, patient, 1, rng)
+    assert (patient.fatigue_level, patient.long_term_fatigue) == ("dazed", 4)
+    recovery.advance_recovery(saga, patient, 1, rng)
+    assert (patient.fatigue_level, patient.long_term_fatigue) == ("dazed", 4)
+    fatigue.set_fatigue(patient, "winded")
+    assert patient.wounds.deprived_fatigue == 1
+
+
+def test_rest_clamps_out_of_range_saved_deprivation() -> None:
+    patient = Character.from_dict(
+        {
+            "id": "p",
+            "name": "Patient",
+            "type": "grog",
+            "wounds": {"deprived_fatigue": -1},
+        }
+    )
+    recovery.advance_recovery(None, patient, 1, random.Random(4))
+    assert patient.fatigue_level == "fresh"
+    assert patient.wounds.deprived_fatigue == 0
 
 
 def test_injury_poison_and_deprivation(monkeypatch):
@@ -292,8 +506,31 @@ def test_bruises_need_their_option_and_leave_a_residual_wound(monkeypatch):
     harm.apply(saga, patient, harm.BRUISE, {"bonus": 5}, random.Random())
     assert patient.wounds.bruises == {"heavy": 1}  # 14 - 1 = 13
     assert derived.wound_penalty(patient.wounds) == -5
-    assert harm.heal_bruises(patient) == ["A Heavy Bruise left a Light Wound."]
+    assert body.heal_bruises(patient.wounds) == ["A Heavy Bruise left a Light Wound."]
     assert patient.wounds.light == 1 and not patient.wounds.bruises
+
+
+def test_day_old_bruises_leave_one_residual_wound() -> None:
+    """A Heavy Bruise leaves a Light Wound (Lords of Men p. 132)."""
+    patient = _patient(bruises={"heavy": 1})
+    rng = random.Random()
+    played = recovery.advance_recovery(None, patient, 1, rng)
+    assert played.rolls == ["Day 1: A Heavy Bruise left a Light Wound."]
+    assert [(state.severity, state.days) for state in body.states(patient.wounds)] == [
+        ("light", 0),
+    ]
+    recovery.advance_recovery(None, patient, 1, rng)
+    assert patient.wounds.light == 1 and not patient.wounds.bruises
+
+
+def test_a_bruise_that_leaves_no_wound_still_gets_a_day_line() -> None:
+    """Light bruises clear without residual wounds (Lords of Men p. 132)."""
+    patient = _patient(bruises={"light": 1})
+    saga = Saga(id="s", name="S", characters=[patient])
+
+    seasons.pass_days(saga, 1, random.Random(4))
+    assert not patient.wounds.bruises
+    assert "Day 1: A Light Bruise healed." in patient.diary[-1].details
 
 
 def test_a_knock_out_bruise_from_take_harm_ends_the_riastradh(
@@ -335,7 +572,7 @@ def test_a_recovery_roll_improves_a_bruise_leaving_one_residual_wound(
     assert patient.wounds.bruises == {"medium": 1}
     assert (patient.wounds.light, patient.wounds.medium) == (0, 1)
     # The season's healing leaves no second wound either.
-    assert harm.heal_bruises(patient) == []
+    assert body.heal_bruises(patient.wounds) == ["A Medium Bruise healed."]
     assert (patient.wounds.light, patient.wounds.medium) == (0, 1)
 
 

@@ -1344,6 +1344,20 @@ Turning an unticked rule back on makes the clash again. A Virtue that needs one 
 
 A player sees the clashes and the marks but can't move the switches, and Settings shows them no Rule clashes row.
 
+### Changing books or rules mid-saga
+<!-- help: guide-change-books -->
+
+Changing a book's state or a rule mid-saga checks what the change affects before saving. When nothing in the saga is affected, the change is made at once.
+
+When something is affected, a warning opens first and names each thing it touches:
+
+- **Characters with content from the book** (Virtues, Flaws, Abilities, spells or traditions): they keep what they have, and when a book is **Disabled** or **Content only**, its card on [Books in Play](help:section-books-in-play) counts how many characters still hold content from it while its Inspector lists them.
+- **Work under way** under a rule or season activity that stops applying: a season already planned finishes under the rule it began with, even if the rule is turned off or held by a clash, and past seasons are never worked out again.
+- **A rule turned off on its own** because you ticked another alternative from the same book.
+- **A rule clash starting or ending**, naming each clashing rule with its book and page and telling you to untick the unwanted one on its book's sheet.
+
+Choose **Cancel** to leave the saga untouched, or **Go ahead** to back up the saga first (as its own copy in `sagas/backups`, leaving Undo Last Season's backups alone) and then save the change.
+
 **See also:** [A Book's Sheet](help:section-book-sheet), [Books in Play](help:section-books-in-play), [The Settings window](help:settings-window)
 
 # How to hold a Tribunal
@@ -2444,7 +2458,7 @@ it back as it was.
 
 1. **Try Undo Last Season first.**
    On the saga's page, choose **Seasons** in the rail and click **Undo
-   Last Season** beside Set Date.
+   Last Season** under The Date.
    It goes back one advance at a time, up to five, with no files to copy
    (see [Undoing a mistake](help:guide-seasons-undo)). Use the steps below
    only when it can't help.

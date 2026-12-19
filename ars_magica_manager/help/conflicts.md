@@ -459,13 +459,13 @@ does nothing if it doesn't penetrate.
 - **Healing**: either one wound of a named level is healed, or the worst
   lesser one if there is none of that level; or a bonus is added to the
   target's Recovery rolls (DE p. 331). The bonus is a Condition, Magical
-  aid, that counts on each Recovery roll its Duration lasts through, since
-  the spell must hold for the whole interval (DE p. 406). Cast once, it
-  counts from the season's start for as long as its Duration lasts: a
-  Sun spell the first of an Incapacitating wound's or a Crisis's
-  twice-daily rolls, a Moon spell a Light wound's first two weekly rolls
-  but never a month or a season, and a Ring or Year spell every roll; a
-  Sun or Moon one ends with the season, a Year one after four. A caster
+  aid, that counts on a Recovery roll only when it has held for that
+  roll's whole interval (DE p. 406). On the recovery clock a Sun spell
+  lasts half a day, so it counts on one of an Incapacitating wound's or a
+  Crisis's twice-daily rolls; a Moon spell lasts 28 days, so it counts on
+  the weekly rolls it held a whole week for but never a month or a
+  season; and a Ring or Year spell counts on every roll. A Sun or Moon one
+  ends when its time runs out or with the season, a Year one after four. A caster
   who renews it before it ends, such as the Soothing Balm reapplied at
   each sunrise and sunset, keeps it
   up: the storyguide ticks **Kept up** with Edit in the

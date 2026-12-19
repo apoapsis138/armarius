@@ -448,7 +448,7 @@ def _write(
         return [f"Writing in {language} needs it at 5."], None
     # Covenants' extended rules: the author gives Communication + 3, the
     # scribe, binder and illuminator the rest (the book form records them).
-    extended = options.is_on(saga, options.EXTENDED_BOOK_QUALITY)
+    extended = options.is_on(saga, options.EXTENDED_BOOK_QUALITY, character, plan=plan)
     # Good Teacher's +3 is part of the base the summa's bonus is capped at
     # (DE pp. 83, 380). The extended rules give the author Communication +
     # 3 on a summa or a tractatus, whatever the subject (Covenants p. 88,

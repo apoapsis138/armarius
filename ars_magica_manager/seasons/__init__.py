@@ -54,6 +54,8 @@ from .experiment_results import flawed_to_retire as flawed_to_retire
 from .experiment_results import settle_experiment as settle_experiment
 from .experiment_results import vis_needed as vis_needed
 from .experiment_results import vis_to_hand as vis_to_hand
+from .healing import days_remaining as days_remaining
+from .healing import pass_days as pass_days
 from .lab_apply import discovery_moves as discovery_moves
 from .lab_apply import perform_ritual_again as perform_ritual_again
 from .lab_apply import plan_lab_finish as plan_lab_finish

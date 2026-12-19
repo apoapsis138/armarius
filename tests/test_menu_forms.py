@@ -3,13 +3,14 @@ front-end offers them, without a front-end (forms/menu.py)."""
 
 from __future__ import annotations
 
+import random
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from sagas import _saga_with_familiar, _sample_saga_with_covenant
 
-from ars_magica_manager import commands, deeds, form_spec
+from ars_magica_manager import commands, deeds, form_spec, seasons, storage, viewing
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.forms import creation as creation_forms
 from ars_magica_manager.forms import importing as import_forms
@@ -19,13 +20,18 @@ from ars_magica_manager.forms import page as page_forms
 from ars_magica_manager.forms.more import available
 from ars_magica_manager.models import (
     Book,
+    Condition,
     IncomeSource,
     Inhabitant,
     KnownSpell,
+    Player,
     Saga,
     Spell,
     VirtueFlawInstance,
+    Wounds,
+    WoundState,
 )
+from ars_magica_manager.rules import body
 
 
 def _answer(form: commands.Form, typed: dict[str, Any]) -> dict[str, Any]:
@@ -54,7 +60,8 @@ def test_each_page_offers_what_applies_there():
         "Export Saga",
         "Export Pack",
         "Host for Players",
-        "Set Date",
+        "Pass Days",
+        "Set Season",
         "Undo Last Season",
         "Run Downtime",
         "Previously On",
@@ -207,14 +214,119 @@ def test_moving_a_record_to_play_asks_first():
 
 def test_setting_the_date():
     saga = _sample_saga_with_covenant()
+    saga.season_day = 12
     form = menu_forms.command(_page(saga, NodeKind.SAGA), "set_date")
     assert isinstance(form, commands.Form)
-    assert form.title == "Set the Saga's Date"
     unchanged = _answer(form, {})
     assert form.apply(unchanged) is None
+    assert saga.season_day == 12
     result = form.apply(_answer(form, {"season": "Winter", "year": "1230"}))
-    assert result == ["Date set to Winter 1230."]
     assert (saga.current_season, saga.current_year) == ("Winter", 1230)
+    assert saga.season_day == 0
+    assert form.title == "Set Season"
+    assert result == ["Season set to Winter 1230."]
+
+
+def test_pass_days_and_advance_season_share_the_remaining_recovery_time() -> None:
+    saga = _sample_saga_with_covenant()
+    saga.season_day = 85
+    patient = saga.characters[0]
+    patient.wounds = Wounds(heavy=1, states=[WoundState("heavy", bonus=30, days=85)])
+    form = menu_forms.command(_page(saga, NodeKind.SAGA), "pass_days")
+    assert isinstance(form, commands.Form)
+    assert form.validate is not None and form.validate({"days": 7})
+    assert saga.season_day == 85
+    form.apply(_answer(form, {"days": "5"}))
+    assert saga.season_day == 90
+    assert body.states(patient.wounds)[0].days == 90
+
+    seasons.finish_season(saga, [], {}, random.Random(4))
+
+    assert saga.season_day == 0
+    [state] = body.states(patient.wounds)
+    assert (state.severity, state.days) == ("medium", 0)
+    assert "Day 91: Heavy wound improves" in patient.diary[-1].details
+
+
+def test_day_91_refuses_more_days_and_still_ends_short_conditions() -> None:
+    saga = _sample_saga_with_covenant()
+    saga.season_day = 91
+    patient = saga.characters[0]
+    patient.wounds = Wounds(heavy=1, states=[WoundState("heavy", days=90.5)])
+    ring = Condition("Ward", duration="Ring")
+    patient.conditions = [Condition("Brief spell", duration="Diameter"), ring]
+
+    refused = menu_forms.command(_page(saga, NodeKind.SAGA), "pass_days")
+    assert isinstance(refused, commands.Refuse) and "Advance Season" in refused.why
+    seasons.finish_season(saga, [], {}, random.Random(4))
+
+    assert saga.season_day == 0 and saga.current_season == "Summer"
+    assert body.states(patient.wounds)[0].days == 90.5
+    assert patient.conditions == [ring]
+
+
+def test_recovery_clock_round_trips_with_an_older_saga() -> None:
+    saga = storage.saga_from_data(
+        {
+            "id": "old-clock",
+            "name": "Old Saga",
+            "characters": [
+                {
+                    "id": "grog",
+                    "name": "Grog",
+                    "type": "grog",
+                    "wounds": {
+                        "light": 1,
+                        "states": [{"severity": "light"}],
+                        "diseases": [{"name": "Ague"}],
+                    },
+                    "conditions": [{"name": "Ward", "duration": "Moon"}],
+                }
+            ],
+        }
+    )
+    patient = saga.characters[0]
+    [wound] = patient.wounds.states
+    [disease] = patient.wounds.diseases
+    [ward] = patient.conditions
+    assert (saga.season_day, wound.days, disease.days, ward.days) == (0, 0, 0, 0)
+    assert patient.wounds.deprived_fatigue == 0
+
+    seasons.pass_days(saga, 3, random.Random(4))
+    storage.save_saga(saga)
+    loaded = storage.load_saga(saga.id)
+    wounds = loaded.characters[0].wounds
+    assert (
+        loaded.season_day,
+        wounds.states[0].days,
+        wounds.diseases[0].days,
+        loaded.characters[0].conditions[0].days,
+    ) == (3, 3, 3, 3)
+
+
+def test_player_cannot_run_pass_days() -> None:
+    saga = _sample_saga_with_covenant()
+    viewing.use(viewing.viewer_for(Player(id="p", name="Player"), hosts=False), saga)
+    try:
+        page = _page(saga, NodeKind.SAGA)
+        assert "Pass Days" not in _labels(menu_forms.placed(page, "Seasons"))
+        assert isinstance(menu_forms.command(page, "pass_days"), commands.Refuse)
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+
+
+def test_pass_days_respects_every_die_entered() -> None:
+    saga = _sample_saga_with_covenant()
+    saga.who_rolls = "every"
+    saga.characters[0].wounds = Wounds(light=1)
+    form = menu_forms.command(_page(saga, NodeKind.SAGA), "pass_days")
+    assert isinstance(form, commands.Form)
+
+    table = form.apply(_answer(form, {"days": "7"}))
+
+    assert isinstance(table, commands.Form)
+    assert table.help_id == "advance-season-dice"
+    assert saga.season_day == 0 and saga.characters[0].wounds.light == 1
 
 
 def test_editing_the_saga_keeps_its_rule_options_apart():
@@ -480,7 +592,13 @@ def test_places_sets_out_where_each_action_is_offered():
         "Covenants": ["New Covenant"],
         "Unassigned Characters": ["New Character"],
         "Unassigned Laboratories": ["New Laboratory"],
-        "Seasons": ["Set Date", "Undo Last Season", "Run Downtime", "Previously On"],
+        "Seasons": [
+            "Pass Days",
+            "Set Season",
+            "Undo Last Season",
+            "Run Downtime",
+            "Previously On",
+        ],
         "Saga Settings": ["Edit Saga"],
         "Saga Management": [
             "Import",

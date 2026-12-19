@@ -32,7 +32,7 @@ from typing import Literal, get_args
 
 from .. import sourcebooks
 from ..markup import and_list
-from ..models import Character, Saga
+from ..models import Character, Saga, SeasonPlan
 
 #: Where the core book suggests house rules: the two options citing it are
 #: house rules it offers as examples, not rules of the game.
@@ -833,14 +833,23 @@ def rule_for(
     return settling[0] if len(settling) == 1 else None
 
 
-def is_on(saga: Saga | None, key: str, character: Character | None = None) -> bool:
+def is_on(
+    saga: Saga | None,
+    key: str,
+    character: Character | None = None,
+    *,
+    plan: SeasonPlan | None = None,
+) -> bool:
     """Whether optional rule `key` applies in the saga, for `character` if
     given (a key the app doesn't know is an error): a replacement while it
     settles its subject, a rule that adds or extends while it is chosen and
     applies, whatever else is on its subject. Taking the book out of play
-    keeps the choice for when it comes back."""
+    keeps the choice for when it comes back. For a planned season that
+    recorded the rules it began with, those stand until the season ends."""
     if key not in OPTIONS_BY_KEY:
         raise KeyError(f"Unknown rule option {key!r}")
+    if plan is not None and plan.rules_applied is not None:
+        return key in plan.rules_applied
     return saga is not None and key in applying(saga, character)
 
 
@@ -862,10 +871,19 @@ def clashes(saga: Saga | None) -> tuple[Clash, ...]:
     return _clashes_among(_on(saga, None))
 
 
-def not_applied(saga: Saga, key: str, character: Character | None = None) -> str:
+def not_applied(
+    saga: Saga,
+    key: str,
+    character: Character | None = None,
+    *,
+    plan: SeasonPlan | None = None,
+) -> str:
     """The breakdown line of a total that undecided clash leaves rule `key`
     out of, naming the books and pages it is undecided between; "" while
-    the rule applies or isn't on."""
+    the rule applies or isn't on, or for work under way that began with its
+    own rule."""
+    if plan is not None and plan.rules_applied is not None:
+        return ""
     if key in applying(saga, character):
         return ""
     label = OPTIONS_BY_KEY[key].label
@@ -882,15 +900,38 @@ def not_applied(saga: Saga, key: str, character: Character | None = None) -> str
     return ""
 
 
+def book_of(rule: RuleOption) -> str:
+    """The rule's book abbreviation (the core book when `rule.book` is empty)."""
+    return rule.book or sourcebooks.CORE
+
+
 def cited(rule: RuleOption) -> str:
     """Its book and pages: "TME p. 103", "DE p. 524"."""
-    return f"{rule.book or sourcebooks.CORE} {page_cite(rule)}"
+    return f"{book_of(rule)} {page_cite(rule)}"
+
+
+def rule_cited(rule: RuleOption) -> str:
+    """Its label with its book and pages: "Hazardous Laboratory Texts (TME p. 103)"."""
+    return f"{rule.label} ({cited(rule)})"
 
 
 def page_cite(rule: RuleOption) -> str:
     """Its pages: "p. 103", "pp. 45-62"."""
     many = "-" in rule.pages or "," in rule.pages
     return f"{'pp.' if many else 'p.'} {rule.pages}"
+
+
+def plan_rules(saga: Saga, plan: SeasonPlan) -> tuple[str, ...]:
+    """The optional rule keys that govern `plan`'s activity in `saga`."""
+    if plan.activity == "copy_books_by_magic":
+        book = next((b for b in saga.books if b.id == plan.book_id), None)
+        if book is not None and book.type in ("Lab Text", "Casting Tablet"):
+            return (HAZARDOUS_LAB_TEXTS, NO_MAGICAL_LAB_TEXTS)
+    if plan.activity in ("write_summa", "write_tractatus"):
+        return (EXTENDED_BOOK_QUALITY,)
+    if plan.activity == "read" and (plan.book_id or "").startswith("library:"):
+        return (LARGE_LIBRARY,)
+    return ()
 
 
 def applying(saga: Saga, character: Character | None = None) -> frozenset[str]:

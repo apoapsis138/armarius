@@ -412,8 +412,10 @@ def respond_to_warping(
     name = f"Warping +{warped.points}"
     if result.entered:
         name = realm_warping.NAMES[answer]
-        if answer == realm_warping.MAGIC and (
-            lost := medicine.lose_eucrasia(character, year, "Wizard's Twilight")
+        if (
+            answer == realm_warping.MAGIC
+            and medicine.on(saga)
+            and (lost := medicine.lose_eucrasia(character, year, "Wizard's Twilight"))
         ):
             notes.append(lost)
         warping_rules.set_total(

@@ -18,6 +18,9 @@ from contextvars import ContextVar
 from typing import Protocol, runtime_checkable
 
 from .. import entered_dice
+from ..rules.dice import Counting, counted
+
+__all__ = ["counted", "marked_since", "pass_over", "playing", "rolling", "source"]
 
 _SEASON: ContextVar[random.Random | None] = ContextVar("season_chance", default=None)
 
@@ -38,36 +41,8 @@ def source() -> random.Random:
     return found if found is not None else random.Random()
 
 
-@runtime_checkable
-class Counting(Protocol):
-    """A season's source whose dice a person may enter (season_dice): the
-    roll its next dice are for, and how many faces it has given out that
-    a person entered, and that the app rolled under Every die entered."""
-
-    label: str
-    entered_count: int
-    app_rolled: int
-
-    def rolling(self, label: str) -> None: ...
-
-
-#: How many faces a source has given out that a person entered, and that
-#: the app rolled under Every die entered.
-Counts = tuple[int, int]
-
-
-def counted(rng: random.Random) -> Counts:
-    """The faces `rng` has given out so far, entered and rolled by the app
-    under Every die entered ((0, 0) for a source that only rolls)."""
-    if isinstance(rng, Counting):
-        return rng.entered_count, rng.app_rolled
-    return 0, 0
-
-
-def marked_since(said: str, rng: random.Random, before: Counts) -> str:
-    """A dice line, ending with who entered its dice when `rng` gave out
-    entered faces since it counted `before`, and with the app's mark when,
-    under Every die entered, it rolled some."""
+def marked_since(said: str, rng: random.Random, before: tuple[int, int]) -> str:
+    """Mark a line with where the dice given out since `before` came from."""
     entered, app = counted(rng)
     return entered_dice.marked(said, entered > before[0], by_app=app > before[1])
 

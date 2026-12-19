@@ -8,7 +8,7 @@ from dataclasses import asdict, replace
 import pytest
 from chronicle_support import Faces
 
-from ars_magica_manager import deeds, seasons
+from ars_magica_manager import deeds, seasons, viewing
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.forms import apothecary as forms
@@ -341,12 +341,44 @@ def test_the_store_form():
     assert found[0] == "Searching for henbane. Stress die 1, 4 → 4 × 2 = 8."
     assert "12 against 8: 5 Labor Points' worth" in found[1]
     assert apothecary.diary[-1].name == "Searched for: henbane"
-    preserve = {"roll": forms.PRESERVE, "ingredient": "a dragon's scale"}
-    preserve["duration"] = "Decades"
+    preserve = {
+        "roll": forms.PRESERVE,
+        "ingredient": "a dragon's scale",
+        "duration": "Decades",
+        "preserve_die": "simple",
+    }
     # Dex 1 + Profession 3 + 10 = 14 against 15: keeps years.
     kept = form.apply(preserve)
     assert "14 against 15: it keeps only years." in kept[1]
     assert isinstance(forms.store_form(saga, _martin()), Refuse)
+
+
+def test_preserving_asks_the_storyguide_which_die_with_no_default():
+    """A&A p. 64: "Make a Dexterity + Profession: Apothecary roll" leaves
+    simple or stress open; the storyguide picks, with no app default, and a
+    seat player never sees the prompt."""
+    apothecary = _martin(**{"Profession: Apothecary": 3})
+    saga = _saga(apothecary)
+    form = forms.store_form(saga, apothecary, Faces(0, 0, 5))
+    assert isinstance(form, Form) and form.live and form.validate
+    die_field = next(f for f in form.fields() if f.key == "preserve_die")
+    assert die_field.value is None and die_field.placeholder == "(the storyguide picks)"
+    blank = {"roll": forms.PRESERVE, "ingredient": "feverfew", "duration": "Seasons"}
+    assert "the die the storyguide picks" in form.live(blank)
+    assert form.validate(blank) is not None
+    assert form.validate({**blank, "preserve_die": "stress"}) is None
+    # Stress die botches on 0, 0 (Dex 1 + Prof 3 = 4, botched -> 0).
+    botched = form.apply({**blank, "preserve_die": "stress"})
+    assert "Stress die" in botched[0] and "botched" in botched[1].lower()
+    # Simple die takes 5 -> 9 against 9: keeps seasons.
+    simple = form.apply({**blank, "preserve_die": "simple"})
+    assert "Simple die" in simple[0] and "keeps seasons" in simple[1]
+    # A seat player never sees the storyguide's prompt.
+    with viewing.reading_as(viewing.TABLE_VIEWER, saga):
+        player_form = forms.store_form(saga, apothecary, Faces(5))
+        assert isinstance(player_form, Form) and player_form.validate
+        assert "preserve_die" not in {f.key for f in player_form.fields()}
+        assert "storyguide picks" in (player_form.validate(blank) or "")
 
 
 def test_more_offers_the_ligature_and_the_store():

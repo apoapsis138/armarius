@@ -14,6 +14,7 @@ from typing import Any, NamedTuple
 
 from .. import (
     bestiary_book,
+    book_changes,
     book_content,
     book_kinds,
     book_overviews,
@@ -66,6 +67,7 @@ class BookCard:
     brings: str = ""
     pack: str = ""
     in_clash: bool = False
+    still_held: str = ""
 
 
 CLASH_ON_CARD = "A rule clash to settle"
@@ -80,14 +82,12 @@ CLASH_COUNT_TIP = (
 )
 
 
-def _book_of(rule: rule_options.RuleOption) -> str:
-    return rule.book or sourcebooks.CORE
-
-
 def clashed_books(saga: Saga | None) -> list[str]:
     """The books with a rule in an undecided clash, in the list's order."""
     clashes = rule_options.clashes(saga)
-    return list(dict.fromkeys(_book_of(r) for c in clashes for r in c.rules))
+    return list(
+        dict.fromkeys(rule_options.book_of(r) for c in clashes for r in c.rules)
+    )
 
 
 def clash_count(saga: Saga) -> str:
@@ -149,22 +149,18 @@ def book_clashes(saga: Saga, book: str) -> tuple[BookClash, ...]:
                 ClashRule(
                     r.label,
                     r.brief,
-                    f"{sourcebooks.title_of(_book_of(r), saga)} · "
+                    f"{sourcebooks.title_of(rule_options.book_of(r), saga)} · "
                     f"{rule_options.page_cite(r)}",
                 )
                 for r in clash.rules
             ),
-            "Also held: " + ", ".join(_rule_cited(r) for r in clash.held)
+            "Also held: " + ", ".join(rule_options.rule_cited(r) for r in clash.held)
             if clash.held
             else "",
         )
         for clash in rule_options.clashes(saga)
-        if any(_book_of(r) == book for r in clash.rules)
+        if any(rule_options.book_of(r) == book for r in clash.rules)
     )
-
-
-def _rule_cited(rule: rule_options.RuleOption) -> str:
-    return f"{rule.label} ({rule_options.cited(rule)})"
 
 
 def clash_tip(saga: Saga, system: str) -> str:
@@ -179,7 +175,7 @@ def clash_tip(saga: Saga, system: str) -> str:
     ]
     if not rivals:
         return ""
-    named = and_list([_rule_cited(r) for r in rivals])
+    named = and_list([rule_options.rule_cited(r) for r in rivals])
     return f"Clashes with {named}: neither applies until you untick one."
 
 
@@ -345,15 +341,23 @@ def book_text(saga: Saga, book: str | None) -> str:
     if book is None:
         return head
     holds = brought(saga).get(book, NOTHING_COUNTED)
+    held = (
+        book_changes.still_held_inspector(book_changes.holders_of(saga, book))
+        if book != sourcebooks.CORE
+        and sc.book_state(saga, book) in (OUT_OF_PLAY, CONTENT_ONLY)
+        else ""
+    )
+    held_lines = [held, ""] if held else []
     if book in sourcebooks.saga_sources(saga):
         cited = hr.cited_names(hr.citing(saga, book))
-        lines = [head, f"[b]Holds:[/] {escape(holds)}"]
+        lines = [head, *held_lines, f"[b]Holds:[/] {escape(holds)}"]
         return "\n".join(
             lines + ([f"[b]Cited by:[/] {escape(cited)}"] if cited else [])
         )
     return "\n".join(
         [
             head,
+            *held_lines,
             escape(book_overviews.overview(book)),
             f"[b]Holds:[/] {escape(holds)}",
             *_special_rules(book),
@@ -365,18 +369,28 @@ def book_cards(saga: Saga) -> list[BookCard]:
     own = sourcebooks.saga_sources(saga)
     brings = brought(saga)
     marked = set(clashed_books(saga))
-    return [
-        BookCard(
-            book,
-            sourcebooks.title_of(book, saga),
-            ALWAYS if book == sourcebooks.CORE else sc.book_state(saga, book),
-            book in own,
-            brings.get(book, ""),
-            saga.pack_books.get(book, ""),
-            book in marked,
+    holders = book_changes.holders_by_book(saga)
+    cards: list[BookCard] = []
+    for book in sc.every_book(saga):
+        state = ALWAYS if book == sourcebooks.CORE else sc.book_state(saga, book)
+        still_held = (
+            book_changes.still_held_line(holders.get(book, ()))
+            if state in (OUT_OF_PLAY, CONTENT_ONLY)
+            else ""
         )
-        for book in sc.every_book(saga)
-    ]
+        cards.append(
+            BookCard(
+                book,
+                sourcebooks.title_of(book, saga),
+                state,
+                book in own,
+                brings.get(book, ""),
+                saga.pack_books.get(book, ""),
+                book in marked,
+                still_held,
+            )
+        )
+    return cards
 
 
 MIXED = "Mixed"

@@ -4,11 +4,21 @@ book's does on Books in Play, and a setting chosen from a list asks.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
-from .. import chronicle, entered_dice, medallions, ruling_templates
-from ..commands import Act, Form, notes
+from .. import (
+    book_changes,
+    catalog,
+    chronicle,
+    entered_dice,
+    medallions,
+    ruling_templates,
+    saved_settings,
+)
+from ..commands import Act, Confirm, Form, notes
 from ..form_spec import DialogField
+from ..markup import escape
 from ..models import Saga
 from ..models.common import is_one_of
 from ..models.saga import WHO_ROLLS
@@ -16,22 +26,78 @@ from ..rules import options as rule_options
 from ..rules import scores
 from ..seasons import defaults
 from ..sheets import saga_settings as sss
+from ..sheets import saved_settings as saved_sheet
 
 
-def toggle_setting(saga: Saga, key: str) -> Act:
+def toggle_setting(saga: Saga, key: str) -> Act | Confirm:
     """Turn a saga flag or an optional rule on or off."""
+    if key in sss.SAGA_FLAGS:
+        return Act(lambda: setattr(saga, key, not getattr(saga, key)))
+    turning_off = rule_options.is_on(saga, key)
+    rule = rule_options.OPTIONS_BY_KEY[key]
 
-    def apply() -> None:
-        if key in sss.SAGA_FLAGS:
-            setattr(saga, key, not getattr(saga, key))
-        elif rule_options.is_on(saga, key):
-            saga.rule_options = rule_options.normalized(
-                {**saga.rule_options, key: False}
-            )
+    def mutate(target: Saga) -> None:
+        if turning_off:
+            target.rule_options = rule_options.turned_off(target.rule_options, key)
         else:
-            saga.rule_options = rule_options.picked(saga.rule_options, key)
+            target.rule_options = rule_options.picked(target.rule_options, key)
 
-    return Act(apply)
+    return book_changes.check_then_save(
+        saga,
+        mutate,
+        title="Turn this rule off?" if turning_off else "Turn this rule on?",
+        headline=(
+            f"[b]{escape(rule.label)}[/] ({escape(rule_options.cited(rule))}) "
+            f"goes {'off' if turning_off else 'on'}."
+        ),
+        explicitly_off=(key,) if turning_off else (),
+    )
+
+
+def save_preset(saga: Saga, today: date) -> Act | Confirm:
+    """Save Current Settings: `saga`'s settings, saved for new sagas to
+    start from; asks first when settings are already saved."""
+    found = saved_settings.saved()
+    act = Act(lambda: saved_settings.save(saga, today))
+    if found is None:
+        return act
+    return Confirm(
+        "Replace the settings saved on "
+        f"{saved_sheet.day_text(found.saved_on)} with this saga's?",
+        act.apply,
+        yes_label="Replace",
+    )
+
+
+def load_preset(saga: Saga) -> Act | Confirm:
+    """Load Saved Settings: the saved settings put on `saga`, once asked."""
+    found = saved_settings.saved()
+    if found is None:
+        return Act(lambda: notes(saved_sheet.NOTHING_SAVED))
+    return Confirm(
+        "Replace this saga's settings with those saved on "
+        f"{saved_sheet.day_text(found.saved_on)}?",
+        lambda: _put_and_refresh_pickers(saga, found),
+        yes_label="Load",
+    )
+
+
+def _put_and_refresh_pickers(saga: Saga, found: saved_settings.Saved) -> None:
+    saved_settings.put(saga, found)
+    catalog.use_saga(saga)
+
+
+def clear_preset() -> Act | Confirm:
+    """Clear Saved Settings: once asked, new sagas start with the Definitive
+    Edition alone."""
+    found = saved_settings.saved()
+    if found is None:
+        return Act(lambda: notes(saved_sheet.NOTHING_SAVED))
+    return Confirm(
+        f"Forget the settings saved on {saved_sheet.day_text(found.saved_on)}?",
+        saved_settings.clear,
+        yes_label="Forget",
+    )
 
 
 def _setter(saga: Saga, key: str) -> Any:

@@ -384,7 +384,7 @@ def apply(saga: Saga, worked: Sequence[rules.Outcome]) -> Applied:
         _apply_effects(saga, character, outcome, _EARLY_EFFECTS)
         _apply_season_wide(saga, character, outcome)
         _apply_effects(saga, character, outcome, _LATE_EFFECTS)
-        _lose_eucrasia(character, outcome)
+        _lose_eucrasia(saga, character, outcome)
         character.diary.append(diary_entry(saga, character, outcome))
         _count_grog_season(character)
         applied.characters.append(character)
@@ -396,8 +396,8 @@ def apply(saga: Saga, worked: Sequence[rules.Outcome]) -> Applied:
     return applied
 
 
-def _lose_eucrasia(character: Character, outcome: rules.Outcome) -> None:
-    if outcome.plan.activity in medicine.EUCRASIA_SEASONS:
+def _lose_eucrasia(saga: Saga, character: Character, outcome: rules.Outcome) -> None:
+    if medicine.on(saga) and outcome.plan.activity in medicine.EUCRASIA_SEASONS:
         lost = medicine.lose_eucrasia(
             character,
             outcome.plan.year,
@@ -819,6 +819,7 @@ def _play_out(
     saga.current_season, saga.current_year = next_season(
         saga.current_season, saga.current_year
     )
+    saga.season_day = 0
     # A new season brings new days: every device's uses come back.
     new_day(saga)
     return Advanced(

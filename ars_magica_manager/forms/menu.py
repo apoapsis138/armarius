@@ -259,6 +259,12 @@ SAGA_MANAGEMENT: dict[str, str] = {
     "host_saga": "Host the saga for Remote seats, so the players join from "
     "Armarius on their own computers, over the internet, each as one of the "
     "saga's Players.",
+    "pass_days": "Advance the current season by a number of days, rolling due "
+    "recovery checks, resting Fatigue and ending expired Conditions.",
+    "set_date": "Move the saga directly to another season or year.",
+    "undo_season": "Restore the saga to the backup taken right before the last season was played.",
+    "downtime_run": "Play several quiet seasons in a row with a repeating plan.",
+    "previously_on": "Read what happened across the most recent seasons.",
 }
 
 

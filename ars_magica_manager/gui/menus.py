@@ -69,6 +69,7 @@ ICONS: dict[str, str] = {
     "create_familiar": "familiar",
     "edit_saga": "edit",
     "import_data": "update",
+    "pass_days": "season",
     "set_date": "season",
     "undo_season": "season",
     "downtime_run": "season",

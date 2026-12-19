@@ -35,6 +35,24 @@ SOURCE = (
     "and Botch Dice, pp. 7-8"
 )
 
+
+@runtime_checkable
+class Counting(Protocol):
+    """A source that tracks entered dice and app rolls under Every die entered."""
+
+    label: str
+    entered_count: int
+    app_rolled: int
+
+    def rolling(self, label: str) -> None: ...
+
+
+def counted(rng: random.Random) -> tuple[int, int]:
+    if isinstance(rng, Counting):
+        return rng.entered_count, rng.app_rolled
+    return 0, 0
+
+
 #: The Ease Factor labels (DE Chapter One, Ease Factors).
 EASE_FACTORS: tuple[tuple[int, str], ...] = (
     (0, "Trivial"),

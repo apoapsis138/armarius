@@ -9,20 +9,36 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Final
 
+from ..markup import a_or_an
 from ..models import Disease, Wounds, WoundState, without_one
-from ..models.character import WOUND_SEVERITIES, BruiseSeverity, WoundSeverity
+from ..models.character import (
+    DISEASE_STAGES,
+    WOUND_SEVERITIES,
+    BruiseSeverity,
+    WoundSeverity,
+)
 from ..models.common import WOUND_SOURCES, is_one_of
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Wounds and "
-    "Recovering From Wounds, pp. 404-407; Art & Academe, surgical "
-    "intervention, p. 62; Lords of Men, Bruises, pp. 131-132"
+    "Recovering From Wounds, pp. 404-407; Art & Academe, Disease, pp. 46-47, "
+    "surgery and first aid, p. 61, surgical intervention, p. 62; Lords of Men, "
+    "Bruises, pp. 131-132"
 )
 
 INJURY: Final = "injury"
 #: What a Recovery roll that reaches the Stable Ease Factor adds to the
 #: wound's next rolls (DE p. 405).
 STABLE_BONUS: Final = 3
+#: What a successful surgery adds to a disease's next Recovery roll (Art &
+#: Academe p. 61).
+SURGERY_BONUS: Final = 3
+#: A bruise's residual wound (Lords of Men p. 132).
+BRUISE_RESIDUAL: dict[BruiseSeverity, WoundSeverity] = {
+    "heavy": "light",
+    "incapacitating": "medium",
+    "fatal": "incapacitating",
+}
 
 
 def states(wounds: Wounds) -> list[WoundState]:
@@ -101,6 +117,7 @@ def hold_wound(state: WoundState) -> None:
     """A Recovery roll that reaches the Stable Ease Factor: +3 to the
     wound's next rolls (DE p. 405)."""
     state.bonus += STABLE_BONUS
+    state.days = 0
 
 
 def improve_wound(state: WoundState) -> None:
@@ -108,7 +125,7 @@ def improve_wound(state: WoundState) -> None:
     better, the +3s lost (DE p. 405). A Light wound that improves heals,
     which its caller records by leaving it out."""
     index = WOUND_SEVERITIES.index(state.severity)
-    state.severity, state.bonus = WOUND_SEVERITIES[max(index - 1, 0)], 0
+    set_wound(state, WOUND_SEVERITIES[max(index - 1, 0)], 0)
 
 
 def worsen_wound(state: WoundState) -> None:
@@ -116,13 +133,23 @@ def worsen_wound(state: WoundState) -> None:
     +3s lost (DE p. 405)."""
     index = WOUND_SEVERITIES.index(state.severity)
     last = len(WOUND_SEVERITIES) - 1
-    state.severity, state.bonus = WOUND_SEVERITIES[min(index + 1, last)], 0
+    set_wound(state, WOUND_SEVERITIES[min(index + 1, last)], 0)
 
 
 def set_wound(state: WoundState, severity: WoundSeverity, bonus: int) -> None:
     """A wound put back as it was before a roll (a surgical intervention,
     Art & Academe p. 62)."""
     state.severity, state.bonus = severity, bonus
+    state.days = 0
+
+
+def pass_recovery_time(state: WoundState | Disease, days: float) -> float:
+    state.days += days
+    return state.days
+
+
+def reset_recovery_time(state: WoundState | Disease) -> None:
+    state.days = 0
 
 
 def worsen_crisis(wounds: Wounds) -> None:
@@ -150,6 +177,82 @@ def add_disease(wounds: Wounds, disease: Disease) -> None:
 
 def drop_cured(wounds: Wounds) -> None:
     wounds.diseases = [d for d in wounds.diseases if d.level]
+
+
+def hold_disease(disease: Disease) -> None:
+    """A Disease Recovery roll at or over the Stable Ease Factor: +3 to its
+    next rolls, cumulative (Art & Academe p. 46)."""
+    disease.bonus += STABLE_BONUS
+
+
+def improve_disease(disease: Disease) -> None:
+    """A roll at or over the Improvement Ease Factor: a stage better, the
+    +3s lost; a Minor disease is cured, its stage "" for drop_cured (Art &
+    Academe p. 46)."""
+    index = DISEASE_STAGES.index(disease.level)
+    disease.level = DISEASE_STAGES[index - 1] if index else ""
+    disease.bonus = 0
+
+
+def worsen_disease(disease: Disease) -> None:
+    """A roll short of the Stable Ease Factor: a stage worse, the +3s lost
+    (Art & Academe p. 46)."""
+    index = DISEASE_STAGES.index(disease.level)
+    disease.level = DISEASE_STAGES[min(index + 1, len(DISEASE_STAGES) - 1)]
+    disease.bonus = 0
+
+
+def worsen_disease_crisis(disease: Disease) -> None:
+    """A Crisis roll that neither kills nor passes it: a cumulative -1 to
+    the later rolls (Art & Academe p. 47)."""
+    disease.crisis += 1
+
+
+def pass_disease_crisis(disease: Disease) -> None:
+    """A Crisis roll at or over the Stable Ease Factor: it becomes Major
+    (Art & Academe p. 47)."""
+    disease.level, disease.crisis = "Major", 0
+
+
+def operate(disease: Disease) -> bool:
+    """A successful surgery: the disease returns to its starting Severity
+    if it had worsened (clearing stale bonus, crisis and recovery time),
+    and +3 to its next Recovery roll (Art & Academe p. 61). Returns
+    whether the stage moved back."""
+    stage = DISEASE_STAGES.index
+    back = stage(disease.level) > stage(disease.first_level)
+    if back:
+        disease.level = disease.first_level
+        disease.bonus = 0
+        disease.crisis = 0
+        disease.days = 0
+    disease.surgery = SURGERY_BONUS
+    return back
+
+
+def spend_surgery(disease: Disease) -> None:
+    """A surgery's +3 helps the next Recovery roll only."""
+    disease.surgery = 0
+
+
+def give_first_aid(state: WoundState, chirurgy: int) -> None:
+    """First aid by a chirurgeon of `chirurgy`: half of it to the wound's
+    next Wound Recovery roll (Art & Academe p. 61)."""
+    state.first_aid = chirurgy
+
+
+def spend_first_aid(state: WoundState) -> None:
+    """The Wound Recovery roll first aid helped is made: its bonus is gone
+    (Art & Academe p. 61)."""
+    state.first_aid = 0
+
+
+def mark_deprived_fatigue(wounds: Wounds) -> None:
+    wounds.deprived_fatigue += 1
+
+
+def clamp_deprived_fatigue(wounds: Wounds, long_term: int) -> None:
+    wounds.deprived_fatigue = max(0, min(wounds.deprived_fatigue, long_term))
 
 
 def add_bruise(wounds: Wounds, bruise: BruiseSeverity, *, spent: bool = False) -> None:
@@ -180,3 +283,27 @@ def clear_bruises(wounds: Wounds) -> None:
     """Bruises heal within hours (Lords of Men pp. 131-132): gone, with the
     count of those that have left their residual wound."""
     wounds.bruises, wounds.spent_bruises = {}, {}
+
+
+def leave_bruise_wound(wounds: Wounds, residual: WoundSeverity) -> bool:
+    if residual == "incapacitating" and wounds.incapacitated:
+        return False
+    add_wound(wounds, residual)
+    return True
+
+
+def heal_bruises(wounds: Wounds) -> list[str]:
+    """Clear bruises, leaving the residual wounds not already recorded."""
+    lines: list[str] = []
+    for severity, count in sorted(wounds.bruises.items()):
+        label = a_or_an(severity.title())
+        bruise = f"{label[0].upper()}{label[1:]} Bruise"
+        residual = BRUISE_RESIDUAL.get(severity)
+        spent = wounds.spent_bruises.get(severity, 0)
+        for number in range(count):
+            if residual and number >= spent and leave_bruise_wound(wounds, residual):
+                lines.append(f"{bruise} left {a_or_an(residual.title())} Wound.")
+            else:
+                lines.append(f"{bruise} healed.")
+    clear_bruises(wounds)
+    return lines

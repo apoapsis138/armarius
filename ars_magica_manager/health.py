@@ -9,7 +9,7 @@ import random
 from dataclasses import dataclass
 from typing import Any
 
-from . import dice_text, table_rolls
+from . import dice_text, table_rolls, viewing
 from . import entered_dice as entering
 from .commands import Command, Confirm, Form, Refuse
 from .form_spec import DialogField, pairs
@@ -157,7 +157,13 @@ def harm_fields(saga: Saga) -> list[DialogField]:
             "Disease",
             "select",
             None,
-            options=[(f"{n} (Ease Factor {e}, {w})", n) for n, e, w in harm.DISEASES],
+            options=[
+                (
+                    f"{n} (Ease Factor {e}, {w})" if e is not None else f"{n} ({w})",
+                    n,
+                )
+                for n, e, w in harm.DISEASES
+            ],
             allow_blank=True,
             placeholder="(type it below)",
             show_if=sickness,
@@ -248,6 +254,22 @@ def academe_fields() -> list[DialogField]:
             hint="Art & Academe pp. 47-51. The Disease Avoidance roll is made "
             "against its Stable Ease Factor.",
             show_if=sick,
+        ),
+        *(
+            [
+                DialogField(
+                    "ill_suited",
+                    "A place ill-suited\nto their temperament",
+                    "check",
+                    False,
+                    hint="The book leaves which places suit a temperament to the "
+                    "storyguide; ticked, the result advises a roll or two in their "
+                    "first season there (A&A p. 46).",
+                    show_if=sick,
+                )
+            ]
+            if viewing.current().is_storyguide
+            else []
         ),
         DialogField("name", "Its name", "text", "", show_if=typed),
         DialogField(
@@ -426,6 +448,10 @@ def _needs_chirurgeon(values: dict[str, Any]) -> bool:
     return not _rolling(values) or bool(values.get("intervene"))
 
 
+def _instruments(values: dict[str, Any]) -> bool:
+    return not values.get("no_instruments")
+
+
 def recovery_fields(
     character: Character, saga: Saga | None = None
 ) -> list[DialogField]:
@@ -499,6 +525,15 @@ def recovery_fields(
                 show_if=_needs_chirurgeon,
             ),
             DialogField(
+                "no_instruments",
+                "No chirurgical instruments (-3)",
+                "check",
+                False,
+                hint="Chirurgy rolls only. A chirurgeon treating themself takes "
+                "-3 more, the Prognosis too (A&A p. 54).",
+                show_if=_needs_chirurgeon,
+            ),
+            DialogField(
                 "disease",
                 "Disease",
                 "select",
@@ -562,17 +597,21 @@ def recovery_problem(
 
 
 def _first_aid(
-    saga: Saga, character: Character, chirurgeon: Character, rng: random.Random
+    saga: Saga,
+    character: Character,
+    chirurgeon: Character,
+    rng: random.Random,
+    instruments: bool,
 ) -> list[str]:
     found = body.states(character.wounds)
     worst = found[-1].severity if found else ""
     ease = recovery.TABLE[worst][2] if worst in recovery.TABLE else None
-    rolled, lines = chirurgy.first_aid(saga, character, chirurgeon, ease, found, rng)
+    rolled, lines = chirurgy.first_aid(
+        saga, character, chirurgeon, ease, found, rng, instruments=instruments
+    )
     body.set_states(character.wounds, found)
-    if rolled is not None and rolled.botched:
-        lines += recovery.texts(
-            recovery.roll_now(saga, character, rng, worst_only=True)
-        )
+    if rolled is not None and rolled.botched:  # an immediate roll (A&A p. 61)
+        lines += recovery.texts(recovery.roll_now(saga, character, rng))
     return lines
 
 
@@ -606,7 +645,13 @@ def _surgery(
     if record is None:
         return []
     done = chirurgy.surgery(
-        saga, character, chirurgeon, record, str(values.get("procedure")), rng
+        saga,
+        character,
+        chirurgeon,
+        record,
+        str(values.get("procedure")),
+        rng,
+        instruments=_instruments(values),
     )
     if done.wound == "fatigue":
         ended: list[str] = []
@@ -646,7 +691,9 @@ def recovery_form(
             if which == FIRST_AID and chirurgeon is not None:
                 title = "First aid"
                 dice.rolling(source, f"{chirurgeon.name}'s first aid")
-                lines = _first_aid(on, patient, chirurgeon, source)
+                lines = _first_aid(
+                    on, patient, chirurgeon, source, _instruments(values)
+                )
             elif which == SURGERY and chirurgeon is not None:
                 title = "Surgery"
                 dice.rolling(source, f"{chirurgeon.name}'s surgery")
@@ -655,7 +702,9 @@ def recovery_form(
                 title = "Recovery rolls"  # each die labelled as it is thrown
                 if values.get("intervene") and chirurgeon is not None:
                     surgeon = chirurgy.Surgeon(
-                        chirurgeon, str(values.get("location") or "torso")
+                        chirurgeon,
+                        str(values.get("location") or "torso"),
+                        instruments=_instruments(values),
                     )
                 rolled = recovery.roll_now(
                     on, patient, source, worst_only=which == WORST, surgeon=surgeon
