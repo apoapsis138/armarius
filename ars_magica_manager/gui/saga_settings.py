@@ -11,6 +11,7 @@ forms/saga_settings.py.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from datetime import date
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -22,11 +23,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import medallions, seat
+from .. import medallions, saved_settings, seat
 from ..forms import saga_settings as ssf
 from ..markup import escape
 from ..models import Saga
 from ..sheets import saga_settings as sss
+from ..sheets import saved_settings as saved_sheet
 from ..sheets.saga_settings import SettingCard
 from .editing import Run
 from .figures import fact_grid
@@ -40,12 +42,18 @@ from .widgets import (
     ClickableCard,
     Codex,
     ToggleSwitch,
+    edit_button,
     pill,
     serif,
 )
 
 #: Cards across a section, as on Books in Play.
 ACROSS = 3
+SAVED_CARD = "saved_settings"
+SAVED_TITLE = "Saved Saga Settings"
+SAVED_BUTTONS = ("Save Current Settings", "Load Saved Settings", "Clear Saved Settings")
+SAVE_TIP = "Saves current settings as a preset that can be used in new sagas"
+SEE_INSPECTOR = "See Inspector for details"
 #: How large the Inspector draws each set of medallions.
 SAMPLE_RADIUS = 20
 
@@ -101,7 +109,12 @@ class SettingsChapter:
             chapter_title("Seasons", p),
             self._grid(sss.season_cards(saga)),
             chapter_title("Content in Play", p),
-            card_grid([self.content_card()], 2),
+            card_grid(
+                [self.content_card()]
+                if seat.read_only()
+                else [self.content_card(), self._saved_card()],
+                2,
+            ),
             chapter_title("Optional Rules", p),
             rules,
             chapter_title("Tribunal", p),
@@ -216,6 +229,99 @@ class SettingsChapter:
             drawn.setGraphicsEffect(faded)
         self.cards[card.key] = drawn
         return drawn
+
+    def _saved_card(self) -> ClickableCard:
+        p = self.p
+        found = saved_settings.saved()
+        shown = saved_sheet.sheet(found) if found else None
+        drawn = ClickableCard(p, pad=8, edge=p["text-success"] if shown else p["dim"])
+        drawn.column.setSpacing(XS)
+        drawn.column.addWidget(
+            text(SAVED_TITLE, p["foreground"], serif(VALUE, bold=True))
+        )
+        if shown:
+            drawn.column.addWidget(
+                text(shown.saved, p["label"], serif(HINT, italic=True))
+            )
+            lines = QWidget()
+            column = QVBoxLayout(lines)
+            column.setContentsMargins(0, 0, 0, 0)
+            column.setSpacing(0)
+            for line in shown.counts:
+                column.addWidget(text(line, p["foreground"], serif(HINT)))
+            column.addWidget(text(SEE_INSPECTOR, p["label"], serif(HINT, italic=True)))
+            drawn.column.addWidget(lines)
+        else:
+            drawn.column.addWidget(
+                text(saved_sheet.NOTHING_SAVED, p["foreground"], serif(HINT), wrap=True)
+            )
+        drawn.column.addWidget(self._saved_buttons(found is not None))
+        drawn.column.addStretch(1)
+        drawn.clicked = lambda: self._inspect_saved(shown)
+        self.cards[SAVED_CARD] = drawn
+        return drawn
+
+    def _saved_buttons(self, saved: bool) -> QWidget:
+        p, saga = self.p, self.saga
+        save, load, clear = SAVED_BUTTONS
+        row = QWidget()
+        along = QHBoxLayout(row)
+        along.setContentsMargins(0, 0, 0, 0)
+        made = [
+            edit_button(
+                save,
+                p,
+                lambda: self.run(ssf.save_preset(saga, date.today())),
+                "in_play",
+            ),
+            edit_button(load, p, lambda: self.run(ssf.load_preset(saga)), "update"),
+            edit_button(clear, p, lambda: self.run(ssf.clear_preset()), "close"),
+        ]
+        made[0].setToolTip(SAVE_TIP)
+        for button in made[1:]:
+            button.setEnabled(saved)
+        for button in made:
+            along.addWidget(button)
+        along.addStretch(1)
+        return row
+
+    def _inspect_saved(self, shown: saved_sheet.SavedSheet | None) -> None:
+        p = self.p
+        if shown is None:
+            self.codex.inspect(SAVED_TITLE, "", saved_sheet.NOTHING_SAVED, None, None)
+            return
+        listed = QWidget()
+        column = QVBoxLayout(listed)
+        column.setContentsMargins(0, S, 0, 0)
+        column.setSpacing(0)
+        column.addWidget(
+            text("General settings", p["heading"], serif(LABEL, bold=True))
+        )
+        for line in shown.general:
+            column.addWidget(text(f"• {line}", p["foreground"], serif(HINT), wrap=True))
+        column.addWidget(text("Books", p["heading"], serif(LABEL, bold=True)))
+        for book in shown.books:
+            column.addWidget(
+                text(
+                    f"• {book.title} — {book.state}",
+                    p["foreground"],
+                    serif(HINT, bold=True),
+                    wrap=True,
+                )
+            )
+            for line in book.lines:
+                column.addWidget(
+                    text(f"      ◦ {line}", p["label"], serif(HINT), wrap=True)
+                )
+        self.codex.inspect(
+            SAVED_TITLE,
+            f"{shown.saved} on this computer",
+            "What a new saga starts with, and what Load Saved Settings puts on "
+            "this saga.",
+            None,
+            None,
+            listed,
+        )
 
     def _sets(self) -> QWidget:
         """Each set of medallions drawn, this season's, with what it is."""

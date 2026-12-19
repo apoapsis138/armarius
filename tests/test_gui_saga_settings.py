@@ -4,6 +4,7 @@ changes the saga at once, and the inspector that explains a card."""
 from __future__ import annotations
 
 import os
+from datetime import date
 
 import pytest
 
@@ -13,10 +14,17 @@ from gui_steps import answering, buttons
 from PySide6.QtWidgets import QApplication, QLabel, QListWidget
 from support import everything_saga
 
-from ars_magica_manager import medallions, ruling_templates, storage
+from ars_magica_manager import (
+    medallions,
+    ruling_templates,
+    saved_settings,
+    seat,
+    storage,
+)
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import FieldsDialog
 from ars_magica_manager.gui.medallions import Medallion
+from ars_magica_manager.gui.saga_settings import SAVED_BUTTONS, SAVED_CARD
 from ars_magica_manager.gui.style.pieces import StatusPill
 from ars_magica_manager.gui.widgets import ClickableCard, TitledRows, ToggleSwitch
 from ars_magica_manager.gui.window import MainWindow
@@ -69,6 +77,62 @@ def test_the_chapter_has_its_sections_and_edit_saga(app):
     # Content in Play's card opens Saga Content.
     window.page().content.clicked()  # type: ignore[union-attr]
     assert window.crumb_names()[-1] == "Saga Content"
+
+
+def test_saved_saga_settings_save_load_and_clear(app):
+    window = _open()
+    page = window.page()
+    assert "Nothing saved yet" in _page_words(window)
+    assert not buttons(page, "Load Saved Settings")[0].isEnabled()
+    assert not buttons(page, "Clear Saved Settings")[0].isEnabled()
+    save = buttons(page, "Save Current Settings")[0]
+    assert save.toolTip() == (
+        "Saves current settings as a preset that can be used in new sagas"
+    )
+    answering(window)
+    save.click()
+    found = saved_settings.saved()
+    assert found is not None
+    words = _page_words(window)
+    assert f"Saved {found.saved_on.day}" in words
+    assert "Books (In play):" in words
+    _cards(window)[SAVED_CARD].clicked()
+    assert "General settings" in _inspector_words(window)
+
+    saga = window.saga
+    assert saga is not None
+    saga.who_rolls = "every"
+    asked = answering(window, True)
+    buttons(window.page(), "Load Saved Settings")[0].click()
+    assert len(asked) == 1
+    assert window.saga is not None and window.saga.who_rolls == "app"
+
+    window.saga.books_in_play = []
+    asked = answering(window, True)
+    buttons(window.page(), "Save Current Settings")[0].click()
+    assert len(asked) == 1
+    assert "Books (In play): 0" in _page_words(window)
+
+    asked = answering(window, True)
+    buttons(window.page(), "Clear Saved Settings")[0].click()
+    assert len(asked) == 1
+    assert saved_settings.saved() is None
+    assert "Nothing saved yet" in _page_words(window)
+
+
+def test_a_read_only_seat_has_no_saved_settings_card(app, monkeypatch):
+    saved_settings.save(everything_saga(), date(2026, 12, 9))
+    monkeypatch.setattr(seat, "read_only", lambda _part="": True)
+    window = _open()
+    assert SAVED_CARD not in _cards(window)
+    assert "Saved Saga Settings" not in _page_words(window)
+    for words in SAVED_BUTTONS:
+        assert not buttons(window.page(), words)
+
+
+def _page_words(window: MainWindow) -> str:
+    area = _codex(window).pages.currentWidget()
+    return " ".join(label.text() for label in area.findChildren(QLabel))
 
 
 def test_the_optional_rules_lead_links_to_the_books(app):

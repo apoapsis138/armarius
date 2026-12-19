@@ -9,7 +9,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .. import crash_log, creation, hosting, packs, paths, storage, tutorials
+from .. import (
+    crash_log,
+    creation,
+    hosting,
+    packs,
+    paths,
+    saved_settings,
+    storage,
+    tutorials,
+)
 from ..commands import ALTERNATIVE, Confirm, Form, Picked, notes
 from ..form_spec import DialogField
 from ..markup import escape
@@ -27,6 +36,7 @@ def create_saga(values: dict[str, Any]) -> Saga:
         values["year"],
         values["season"],
     )
+    saved_settings.load(saga)
     if values.get("pack"):
         packs.start_from(saga, Path(values["pack"]), packs.start_choices(values))
     storage.save_saga(saga)
