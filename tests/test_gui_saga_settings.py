@@ -4,6 +4,7 @@ changes the saga at once, and the inspector that explains a card."""
 from __future__ import annotations
 
 import os
+from datetime import date
 
 import pytest
 
@@ -106,20 +107,26 @@ def test_saved_saga_settings_save_load_and_clear(app):
     assert len(asked) == 1
     assert window.saga is not None and window.saga.who_rolls == "app"
 
+    window.saga.books_in_play = []
+    asked = answering(window, True)
+    buttons(window.page(), "Save Current Settings")[0].click()
+    assert len(asked) == 1
+    assert "Books (In play): 0" in _page_words(window)
+
     answering(window)
     buttons(window.page(), "Clear Saved Settings")[0].click()
     assert saved_settings.saved() is None
     assert "Nothing saved yet" in _page_words(window)
 
 
-def test_a_seat_sees_the_saved_settings_but_no_buttons(app, monkeypatch):
+def test_a_read_only_seat_has_no_saved_settings_card(app, monkeypatch):
+    saved_settings.save(everything_saga(), date(2026, 12, 9))
     monkeypatch.setattr(seat, "read_only", lambda _part="": True)
-    page = _open().page()
-    assert "Nothing saved yet" in " ".join(
-        label.text() for label in page.findChildren(QLabel)
-    )
+    window = _open()
+    assert SAVED_CARD not in _cards(window)
+    assert "Saved Saga Settings" not in _page_words(window)
     for words in SAVED_BUTTONS:
-        assert not buttons(page, words)
+        assert not buttons(window.page(), words)
 
 
 def _page_words(window: MainWindow) -> str:

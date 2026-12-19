@@ -14,8 +14,9 @@ from typing import Any, get_args, get_type_hints
 
 from . import book_content, sourcebooks
 from .models import Saga
+from .models.common import is_one_of
 from .rules import options as rule_options
-from .settings import load_settings, save_settings
+from .settings import load_settings, save_settings, update_settings
 
 KEY = "saved_saga_settings"
 
@@ -45,16 +46,16 @@ class Saved:
 
 def save(saga: Saga, today: date) -> None:
     """Save `saga`'s settings as the ones new sagas start from."""
-    books = saga.books_in_play
+    books = None if saga.books_in_play is None else _supplements(saga.books_in_play)
     entry = {
         "saved_on": today.isoformat(),
-        "books_in_play": None if books is None else _supplements(books),
+        "books_in_play": None if books == list(sourcebooks.SUPPLEMENTS) else books,
         "content_only": _supplements(saga.content_only),
         "book_content_off": {k: list(v) for k, v in saga.book_content_off.items()},
         "rule_options": dict(saga.rule_options),
         "general": {key: getattr(saga, key) for key in SAVED_FIELDS},
     }
-    save_settings(load_settings() | {KEY: entry})
+    update_settings(**{KEY: entry})
 
 
 def clear() -> None:
@@ -116,7 +117,7 @@ _HINTS = get_type_hints(Saga)
 def _takes(key: str, value: object) -> bool:
     hint = _HINTS[key]
     if words := get_args(hint):
-        return value in words
+        return is_one_of(value, words)
     if hint is int:
         return type(value) is int and value >= 0
     return type(value) is hint
@@ -125,8 +126,8 @@ def _takes(key: str, value: object) -> bool:
 def load(saga: Saga) -> None:
     """Put the saved settings, if there are any, on `saga`: a new saga
     starts from them, and Load Saved Settings puts them on the open one.
-    The saga's own sources keep their place, and a pack's books stay in
-    play while the pack is here."""
+    The saga's own sources and a pack's books keep their place, with their
+    content lists and rule choices."""
     found = saved()
     if found is not None:
         put(saga, found)
@@ -143,14 +144,27 @@ def put(saga: Saga, found: Saved) -> None:
     saga.books_in_play = sourcebooks.normalized(
         [*books, *saga.pack_books, *own], sources
     )
+    kept = {*sources, *saga.pack_books}
     saga.content_only = [
-        *found.content_only,
-        *(b for b in saga.content_only if b in sources),
+        *(b for b in found.content_only if b not in saga.pack_books),
+        *(b for b in saga.content_only if b in kept),
     ]
     saga.book_content_off = {
-        **{k: v for k, v in saga.book_content_off.items() if k in sources},
-        **{k: list(v) for k, v in found.book_content_off.items()},
+        **{k: v for k, v in saga.book_content_off.items() if k in kept},
+        **{k: list(v) for k, v in found.book_content_off.items() if k not in kept},
     }
-    saga.rule_options = dict(found.rule_options)
+    saga.rule_options = {
+        **{
+            key: on
+            for key, on in saga.rule_options.items()
+            if key in rule_options.OPTIONS_BY_KEY
+            and rule_options.OPTIONS_BY_KEY[key].book in kept
+        },
+        **{
+            key: on
+            for key, on in found.rule_options.items()
+            if rule_options.OPTIONS_BY_KEY[key].book not in kept
+        },
+    }
     for key, value in found.general.items():
         setattr(saga, key, value)

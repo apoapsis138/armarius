@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from ars_magica_manager import packs, saved_settings, settings
+from ars_magica_manager import packs, saved_settings, settings, sourcebooks
 from ars_magica_manager.commands import Act, Confirm
 from ars_magica_manager.forms import saga as saga_forms
 from ars_magica_manager.forms import saga_settings as ssf
@@ -145,6 +145,84 @@ def test_loading_puts_the_saved_settings_on_a_saga_and_keeps_its_own():
     assert saga.rule_options == {"simple_dice_only": True}
     assert saga.who_rolls == "every"
     assert saga.name == "Mine"
+
+
+def test_loading_leaves_a_pack_s_book_in_play_with_its_own_rule_choices():
+    first = _new_saga("First")
+    first.books_in_play = ["RoP:I"]
+    first.content_only = ["RoP:I"]
+    first.rule_options = {"simple_dice_only": True}
+    saved_settings.save(first, date(2026, 12, 18))
+    saga = Saga(
+        id="s",
+        name="Mine",
+        books_in_play=["RoP:I"],
+        pack_books={"RoP:I": "Hell's pack"},
+        rule_options={"harsher_infernal_vis": False, "art_academe_medicine": False},
+    )
+
+    saved_settings.load(saga)
+
+    assert saga.books_in_play == ["RoP:I"]
+    assert saga.content_only == []
+    assert saga.rule_options == {
+        "simple_dice_only": True,
+        "harsher_infernal_vis": False,
+    }
+
+
+def test_every_supplement_saved_stays_every_supplement_with_a_source_left_out():
+    first = Saga(
+        id="f",
+        name="First",
+        sources=[SagaSource(abbreviation="Ours", title="Our Notes")],
+        books_in_play=list(sourcebooks.SUPPLEMENTS),
+    )
+    saved_settings.save(first, date(2026, 12, 18))
+    found = saved_settings.saved()
+    assert found is not None and found.books_in_play is None
+
+
+def test_a_saga_loaded_then_saved_saves_the_same_settings():
+    first = _new_saga("First")
+    first.books_in_play = ["A&A", "AM"]
+    first.book_content_off = {"AM": ["spells"]}
+    first.rule_options = {"simple_dice_only": True}
+    first.story_flaw_years = 7
+    saved_settings.save(first, date(2026, 12, 9))
+    before = saved_settings.saved()
+    saga = Saga(id="s", name="Mine", books_in_play=["RoP:I"])
+    saved_settings.load(saga)
+    saved_settings.save(saga, date(2026, 12, 9))
+    assert saved_settings.saved() == before
+
+
+def test_the_count_adds_the_core_rules_on_and_the_settings_changed():
+    first = _new_saga("First")
+    first.rule_options = {"confirm_spell_effects": False}
+    first.story_flaw_years = 5
+    saved_settings.save(first, date(2026, 12, 9))
+    found = saved_settings.saved()
+    assert found is not None
+    assert saved_sheet.sheet(found).counts[0] == "Optional Saga Settings: 1 enabled"
+    first.rule_options = {"confirm_spell_effects": False, "simple_dice_only": True}
+    saved_settings.save(first, date(2026, 12, 9))
+    found = saved_settings.saved()
+    assert found is not None
+    assert saved_sheet.sheet(found).counts[0] == "Optional Saga Settings: 2 enabled"
+
+
+def test_a_book_with_no_rules_is_in_play_and_with_a_list_off_partial():
+    first = _new_saga("First")
+    first.books_in_play = ["AM", "A&A"]
+    first.content_only = ["A&A"]
+    first.book_content_off = {"A&A": ["spells"]}
+    saved_settings.save(first, date(2026, 12, 9))
+    found = saved_settings.saved()
+    assert found is not None
+    states = {row.title: row.state for row in saved_sheet.sheet(found).books}
+    assert states["Ancient Magic"] == "In Play"
+    assert states["Art & Academe"] == "Partial"
 
 
 def _preset() -> saved_settings.Saved:

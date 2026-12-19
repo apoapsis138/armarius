@@ -109,7 +109,12 @@ class SettingsChapter:
             chapter_title("Seasons", p),
             self._grid(sss.season_cards(saga)),
             chapter_title("Content in Play", p),
-            card_grid([self.content_card(), self._saved_card()], 2),
+            card_grid(
+                [self.content_card()]
+                if seat.read_only()
+                else [self.content_card(), self._saved_card()],
+                2,
+            ),
             chapter_title("Optional Rules", p),
             rules,
             chapter_title("Tribunal", p),
@@ -250,8 +255,7 @@ class SettingsChapter:
             drawn.column.addWidget(
                 text(saved_sheet.NOTHING_SAVED, p["foreground"], serif(HINT), wrap=True)
             )
-        if not seat.read_only():
-            drawn.column.addWidget(self._saved_buttons(found is not None))
+        drawn.column.addWidget(self._saved_buttons(found is not None))
         drawn.column.addStretch(1)
         drawn.clicked = lambda: self._inspect_saved(shown)
         self.cards[SAVED_CARD] = drawn
@@ -283,8 +287,7 @@ class SettingsChapter:
 
     def _inspect_saved(self, shown: saved_sheet.SavedSheet | None) -> None:
         p = self.p
-        found = saved_settings.saved()
-        if shown is None or found is None:
+        if shown is None:
             self.codex.inspect(SAVED_TITLE, "", saved_sheet.NOTHING_SAVED, None, None)
             return
         listed = QWidget()
@@ -312,7 +315,7 @@ class SettingsChapter:
                 )
         self.codex.inspect(
             SAVED_TITLE,
-            f"Saved {saved_sheet.day_text(found.saved_on)} on this computer",
+            f"{shown.saved} on this computer",
             "What a new saga starts with, and what Load Saved Settings puts on "
             "this saga.",
             None,
