@@ -116,7 +116,7 @@ def test_a_card_counts_what_its_book_brings_leaving_out_the_zeros():
     )
     covenants = cards["Covenants"].brings
     assert covenants.startswith(f"{lab} Laboratory Virtues & Flaws, ")
-    assert "optional rules" in covenants and "kinds of book" in covenants
+    assert "1 optional rule," in covenants and "kinds of book" in covenants
     assert not any(part.startswith("0 ") for part in covenants.split(", "))
     # A book with nothing in the app's catalogs or rules says nothing.
     assert cards["HtM"].brings == ""

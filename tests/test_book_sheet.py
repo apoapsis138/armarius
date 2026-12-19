@@ -39,7 +39,7 @@ def test_a_books_rules_come_by_family_then_system() -> None:
     systems = {
         o.system
         for o in rule_options.OPTIONS
-        if (o.book or sourcebooks.CORE) == "Covenants"
+        if (o.book or sourcebooks.CORE) == "Covenants" and not o.own_reading
     }
     assert {card.system for group in sheet.rules for card in group.cards} == systems
     families = [group.family for group in sheet.rules]

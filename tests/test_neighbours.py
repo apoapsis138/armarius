@@ -499,6 +499,7 @@ def test_a_church_grows_its_dominion_as_a_rule_option():
     cologne = saga.neighbour("cologne")
     assert cologne is not None
     # Its relic of Faith score 7 counts with or without the growth option.
+    saga.rule_options["dominion_growth"] = False
     assert churches.aura_text(saga, cologne) == "Dominion 7"
     saga.rule_options["dominion_growth"] = True
     assert churches.aura(saga, cologne) == 7  # a relic of 7 Faith Points

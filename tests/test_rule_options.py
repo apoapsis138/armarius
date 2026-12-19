@@ -9,11 +9,15 @@ from ars_magica_manager.rules import options, rounding
 
 def test_every_option_starts_at_its_default():
     saga = Saga(id="s", name="S")
-    assert all(options.is_on(saga, o.key) == o.default for o in options.OPTIONS)
-    assert [o.key for o in options.OPTIONS if o.default] == [
+    assert all(options.is_on(saga, o.key) == o.starts_on for o in options.SETTINGS)
+    assert {o.key for o in options.OPTIONS if o.starts_on} == {
+        options.CONFIRM_SPELL_EFFECTS,
+        *(o.key for o in options.OPTIONS if o.on_sheet),
+    }
+    assert {o.key for o in options.OPTIONS if o.default} == {
         options.CONFIRM_SPELL_EFFECTS
-    ]
-    assert options.summary(saga) == "The storyguide confirms spell effects"
+    }
+    assert options.summary(saga).startswith("The storyguide confirms spell effects")
 
 
 def test_with_every_supplement_out_of_play_only_the_core_books_rules_apply():
@@ -30,7 +34,7 @@ def test_an_option_on_by_default_can_be_turned_off_and_saved():
     storage.save_saga(saga)
     loaded = storage.load_saga("s")
     assert not options.is_on(loaded, options.CONFIRM_SPELL_EFFECTS)
-    assert options.summary(loaded).startswith("none")
+    assert "storyguide confirms" not in options.summary(loaded)
 
 
 def test_a_default_value_is_not_kept():
@@ -52,7 +56,7 @@ def test_turning_an_option_on_is_saved(tmp_path, monkeypatch):
     storage.save_saga(saga)
     loaded = storage.load_saga("s")
     assert options.is_on(loaded, "simple_dice_only")
-    assert options.summary(loaded) == (
+    assert options.summary(loaded).startswith(
         "Simple dice only, The storyguide confirms spell effects"
     )
 

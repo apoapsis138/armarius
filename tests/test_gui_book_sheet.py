@@ -10,7 +10,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 from sagas import _sample_saga_with_covenant
@@ -21,6 +21,7 @@ from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.saga_content import SagaContentPage
 from ars_magica_manager.gui.widgets import ClickableCard, StateSwitch, ToggleSwitch
 from ars_magica_manager.gui.window import CONTENT, MainWindow, Place
+from ars_magica_manager.rules import options as rule_options
 from ars_magica_manager.sheets import saga_content as scs
 
 
@@ -72,7 +73,11 @@ def _trail(window: MainWindow) -> str:
 
 
 def _open(window: MainWindow, book: str) -> SagaContentPage:
-    card = _labelled(_page(window), book)
+    card = next(
+        label.parentWidget()
+        for label in _page(window).findChildren(QLabel)
+        if label.text() == book and isinstance(label.parentWidget(), ClickableCard)
+    )
     assert isinstance(card, ClickableCard)
     QTest.mouseClick(card, Qt.MouseButton.LeftButton)
     return _page(window)
@@ -186,12 +191,87 @@ def test_the_core_books_sheet_says_why_it_is_always_in_play(app):
     page = _open(window, sourcebooks.title_of(sourcebooks.CORE))
     words = {label.text() for label in page.findChildren(QLabel)}
     assert scs.ALWAYS_REASON in words
-    family = next(
-        s
-        for s in page.findChildren(StateSwitch)
-        if s.stops == [scs.OFF, scs.ON] and s.read_only
+
+
+def _rule_switch(page: SagaContentPage, label: str) -> ToggleSwitch:
+    return _labelled(page, label).findChildren(ToggleSwitch)[0]
+
+
+def test_a_rule_cards_switch_turns_the_rule_off_and_saves_it(app):
+    window, saga_id = _window()
+    page = _open(window, "Covenants")
+    quality = rule_options.OPTIONS_BY_KEY[rule_options.EXTENDED_BOOK_QUALITY]
+    switch = _rule_switch(page, quality.label)
+    assert switch.isChecked()
+    switch.click()
+    saved = storage.load_saga(saga_id).rule_options
+    assert saved == {rule_options.EXTENDED_BOOK_QUALITY: False}
+    page = _page(window)
+    assert page.book == "Covenants"
+    assert not _rule_switch(page, quality.label).isChecked()
+
+
+def test_a_familys_switch_turns_all_its_rules_off(app):
+    window, saga_id = _window()
+    saga = window.saga
+    assert saga is not None
+    group = scs.book_sheet(saga, "Covenants").rules[0]
+    page = _open(window, "Covenants")
+    switch = _labelled(page, group.family).findChildren(StateSwitch)[0]
+    assert switch.state == scs.ON
+    QTest.mouseClick(switch, Qt.MouseButton.LeftButton, pos=QPoint(2, 9))
+    saved = storage.load_saga(saga_id)
+    assert all(not rule_options.chosen(saved, card.system) for card in group.cards)
+
+
+def test_turning_on_one_of_tmes_pair_turns_the_other_off(app):
+    window, saga_id = _window()
+    saga = window.saga
+    assert saga is not None
+    sc.set_books_in_play(saga, ["Covenants", "TME"])
+    storage.save_saga(saga)
+    window.open_content()
+    page = _open(window, "Transforming Mythic Europe")
+    hazardous, by_hand = (
+        rule_options.OPTIONS_BY_KEY[k].label
+        for k in (rule_options.HAZARDOUS_LAB_TEXTS, rule_options.NO_MAGICAL_LAB_TEXTS)
     )
-    assert "storyguide" not in family.toolTip()
+    _rule_switch(page, hazardous).click()
+    saved = storage.load_saga(saga_id)
+    assert not rule_options.chosen(saved, rule_options.HAZARDOUS_LAB_TEXTS)
+    assert rule_options.is_on(saved, rule_options.NO_MAGICAL_LAB_TEXTS)
+    _rule_switch(_page(window), hazardous).click()
+    saved = storage.load_saga(saga_id)
+    assert rule_options.is_on(saved, rule_options.HAZARDOUS_LAB_TEXTS)
+    assert not rule_options.chosen(saved, rule_options.NO_MAGICAL_LAB_TEXTS)
+    page = _page(window)
+    assert not _rule_switch(page, by_hand).isChecked()
+    assert f"Either this or {hazardous}" in {
+        label.text() for label in page.findChildren(QLabel)
+    }
+
+
+def test_the_core_books_rules_show_their_state_but_are_switched_in_saga_settings(app):
+    window, _saga_id = _window()
+    page = _open(window, sourcebooks.title_of(sourcebooks.CORE))
+    assert window.saga is not None
+    sheet = scs.book_sheet(window.saga, sourcebooks.CORE)
+    assert sheet is not None and sheet.rules
+    first = sheet.rules[0]
+    assert not _labelled(page, first.cards[0].label).findChildren(ToggleSwitch)
+    assert _labelled(page, first.family).findChildren(StateSwitch)[0].read_only
+
+
+def test_a_content_only_books_rule_switches_cannot_be_moved(app):
+    window, _saga_id = _window()
+    saga = window.saga
+    assert saga is not None
+    saga.content_only = ["Covenants"]
+    storage.save_saga(saga)
+    window.open_content()
+    page = _open(window, "Covenants")
+    quality = rule_options.OPTIONS_BY_KEY[rule_options.EXTENDED_BOOK_QUALITY]
+    assert not _rule_switch(page, quality.label).isEnabled()
 
 
 def test_a_seat_sees_the_sheet_but_cannot_switch_it(app, monkeypatch):
@@ -201,4 +281,8 @@ def test_a_seat_sees_the_sheet_but_cannot_switch_it(app, monkeypatch):
     assert all(s.read_only for s in page.findChildren(ToggleSwitch))
     assert all(s.read_only for s in page.findChildren(StateSwitch))
     _labelled(page, "Spells").findChildren(ToggleSwitch)[0].click()
-    assert storage.load_saga(saga_id).book_content_off == {}
+    quality = rule_options.OPTIONS_BY_KEY[rule_options.EXTENDED_BOOK_QUALITY]
+    _rule_switch(page, quality.label).click()
+    saved = storage.load_saga(saga_id)
+    assert saved.book_content_off == {}
+    assert saved.rule_options == {}

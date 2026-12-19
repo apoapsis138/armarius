@@ -205,7 +205,7 @@ def test_regio_kinds_and_their_effects():
 
 
 def test_infernal_vis_doubles_botch_dice_or_follows_the_harsher_option():
-    saga = Saga(id="s", name="S")
+    saga = Saga(id="s", name="S", rule_options={"harsher_infernal_vis": False})
     assert casting.botch_dice(vis_pawns=2, infernal_vis_pawns=2, saga=saga) == 6
     saga.rule_options["harsher_infernal_vis"] = True
     # 1 + 2 pawns + 2 x 2 more; Mastery can't take them below the pawns.

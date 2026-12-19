@@ -1,5 +1,5 @@
 """Art & Academe's optional rule, Lasting Consequences of Serious Damage
-(Chapter Three: Medicine, Injury, p. 43), under the Art & Academe medicine
+(Chapter Four: Medicine, Injury, p. 43), under the Art & Academe medicine
 saga option.
 
 When an Incapacitating wound is dealt, the character makes a Stamina roll

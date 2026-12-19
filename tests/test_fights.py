@@ -401,6 +401,7 @@ def test_a_scuffle_takes_fatigue_instead_of_a_wound():
     target = typed("Drunk", soak=0)
     fight = fight_of([typed("Watchman", attack=5, damage=0)], [target])
     saga = saga_with(fight)
+    saga.rule_options = {"bruises": False}
     played = rules.play(saga, fight, rules.Blow(rules.SCUFFLE), Scripted(5, 2, 2, 2))
     assert target.fatigue_level == "winded"
     assert target.wounds.light == 0

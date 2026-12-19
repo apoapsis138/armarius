@@ -250,6 +250,7 @@ def test_a_failed_morale_disorders_a_group_and_a_second_routs_it():
         sides=[FightSide("Ours", combatants=men, groups=[group]), FightSide("Them")],
     )
     saga = Saga(id="s", name="S", fights=[fight], books_in_play=["LoM"])
+    saga.rule_options[options.MORALE_DISCIPLINE] = False
     assert not hasattr(fight_morale.check_form(saga, fight), "apply")  # off
     saga.rule_options[options.MORALE_DISCIPLINE] = True
     from tests.test_chronicle import Faces

@@ -459,6 +459,7 @@ def test_a_turn_says_its_caster_has_a_magical_focus_only_when_so() -> None:
 
 def test_a_turn_offers_to_bruise_only_with_the_bruises_option() -> None:
     saga, session, _book = begun()
+    saga.rule_options = {"bruises": False}
     session.coming = ["ana"]
     fight = _fight(saga)
     fight.sides[1].combatants[0].init = 40
@@ -466,7 +467,7 @@ def test_a_turn_offers_to_bruise_only_with_the_bruises_option() -> None:
     assert "bruise" not in _everything(saga, session)[-1].body
 
     saga, session, _book = begun()
-    saga.rule_options = {"bruises": True}
+    saga.rule_options = {}
     session.coming = ["ana"]
     fight = _fight(saga)
     fight.sides[1].combatants[0].init = 40

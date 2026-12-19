@@ -72,6 +72,7 @@ def test_each_page_offers_what_applies_there():
     ]
     assert menu_forms.deletes(page) is None
 
+    saga.rule_options["cantations_in_play"] = False
     page = _page(saga, NodeKind.CHARACTER, character_id="char1")
     more = _labels(menu_forms.more_items(page))
     # Fatigue has its own button in Health; the device commands and the

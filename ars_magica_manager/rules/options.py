@@ -7,9 +7,14 @@ the Definitive Edition's own rule. A rule that adds to or extends a subject
 applies beside whatever settles it, so code asks is_on for it. A system is
 what the troupe switches: one switch, saved under the system's key in
 Saga.rule_options, turns every entry of the system on (Art & Academe's
-medicine settles both disease and wound recovery). Picking a replacement
-turns the others on its subject off; a saga saved with two on is a clash,
-and neither applies until the troupe turns one off.
+medicine settles both disease and wound recovery).
+
+A book's rules are switched on its sheet and start on (on_sheet); the
+Definitive Edition's options and the app's own readings stay in Saga
+Settings. Rules of one book on one subject are alternatives: turning one on
+turns the others off, and while two are on neither applies. Replacements
+from different books on one subject clash the same way, but turning one on
+leaves the other alone.
 
 An entry from a supplement is offered, and applies, only while its book is
 in play (Saga.books_in_play, see sourcebooks), or for a character holding a
@@ -49,7 +54,7 @@ STANDARD_APPRENTICESHIP = "standard_apprenticeship"
 
 #: Copying Lab Texts by magic (Transforming Mythic Europe pp. 103-104): an
 #: imperfect copy is hazardous rather than useless; or, alternatively, none
-#: may be copied. One or neither, so both sit on one subject.
+#: may be copied.
 HAZARDOUS_LAB_TEXTS = "hazardous_lab_texts"
 NO_MAGICAL_LAB_TEXTS = "no_magical_lab_texts"
 
@@ -69,6 +74,11 @@ CONFIRM_SPELL_EFFECTS = "confirm_spell_effects"
 #: A Longevity Ritual may be paid with vis of any Art the troupe approves
 #: (longevity_vis), not only Creo, Corpus and Vim.
 LONGEVITY_SUBSTITUTE_VIS = "longevity_substitute_vis"
+
+#: Realms of Power: Magic's auras change (rules.aura_change), and The
+#: Infernal's erosion of a weaker Infernal aura beside it.
+AURA_CHANGE = "aura_change"
+INFERNAL_AURA_CHANGE = "infernal_aura_change"
 
 #: Art & Academe's medicine (pp. 45-62): one switch, two subjects.
 ART_ACADEME_MEDICINE = "art_academe_medicine"
@@ -146,6 +156,10 @@ SUBJECTS: dict[str, Subject] = {
     "magic_auras": Subject(
         "A Magic aura's strength over the years", _de("Magical Auras, p. 413")
     ),
+    "infernal_auras": Subject(
+        "An Infernal aura's strength over the years",
+        _de("Infernal Auras, pp. 415-416"),
+    ),
     "apprenticeship": Subject(
         "A magus's experience from apprenticeship",
         _de("Magus Apprenticeship, p. 49"),
@@ -197,10 +211,25 @@ class RuleOption:
     default: bool = False
     system: str = ""
     needed_by: tuple[str, ...] = ()
+    #: The app's own reading where its book doesn't say.
+    own_reading: bool = False
 
     def __post_init__(self) -> None:
         if not self.system:
             object.__setattr__(self, "system", self.key)
+
+    @property
+    def starts_on(self) -> bool:
+        """Whether it's on in a saga that hasn't chosen: its default, or
+        any book's own rule (on_sheet)."""
+        return self.default or self.on_sheet
+
+    @property
+    def on_sheet(self) -> bool:
+        """Whether it is switched on its book's sheet: a supplement's own
+        rule, which starts on the first time its book goes In play. The
+        app's own readings stay in Saga Settings, off until picked."""
+        return bool(self.book) and not self.own_reading
 
     @property
     def replaces(self) -> bool:
@@ -392,7 +421,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         chapter="Chapter Seven: Library",
         pages="90, 102",
         family="Learning and books",
-        kind="replaces",
+        kind="adds",
         subject="research_aids",
         label="Research aids stack",
         brief="Realia and expert correspondence both add to research.",
@@ -407,6 +436,7 @@ OPTIONS: tuple[RuleOption, ...] = (
             "Realia, p. 102 (a house rule: the book doesn't say)"
         ),
         book="Covenants",
+        own_reading=True,
     ),
     RuleOption(
         key="bruises",
@@ -430,7 +460,7 @@ OPTIONS: tuple[RuleOption, ...] = (
     ),
     RuleOption(
         key=ART_ACADEME_MEDICINE,
-        chapter="Chapter Three: Medicine",
+        chapter="Chapter Four: Medicine",
         pages="45-62",
         family="Body, aging and Warping",
         kind="replaces",
@@ -451,12 +481,12 @@ OPTIONS: tuple[RuleOption, ...] = (
             "chirurgeon can operate on a disease or intervene when a wound "
             "worsens, at a lasting cost."
         ),
-        source="Art & Academe, Chapter Three: Medicine, pp. 45-62",
+        source="Art & Academe, Chapter Four: Medicine, pp. 45-62",
         book="A&A",
     ),
     RuleOption(
         key=ART_ACADEME_WOUND_RECOVERY,
-        chapter="Chapter Three: Medicine",
+        chapter="Chapter Four: Medicine",
         pages="45-62",
         family="Body, aging and Warping",
         kind="replaces",
@@ -470,7 +500,7 @@ OPTIONS: tuple[RuleOption, ...] = (
             "Chirurgy) instead of the medic's whole Chirurgy, and a "
             "chirurgeon can intervene when a wound worsens, at a lasting cost."
         ),
-        source="Art & Academe, Chapter Three: Medicine, pp. 45-62",
+        source="Art & Academe, Chapter Four: Medicine, pp. 45-62",
         book="A&A",
         system=ART_ACADEME_MEDICINE,
     ),
@@ -496,7 +526,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         book="RoP:D",
     ),
     RuleOption(
-        key="aura_change",
+        key=AURA_CHANGE,
         chapter="Chapter Two: Magic Auras",
         pages="7-12",
         family="Casting, certamen and auras",
@@ -508,16 +538,31 @@ OPTIONS: tuple[RuleOption, ...] = (
         effect=(
             "Each winter a Magic aura's yearly modifier (its tethers, the "
             "magic worked there, vis spent and extracted, auras around it) "
-            "may strengthen or weaken it on the books' tables; an Infernal "
-            "aura inside a stronger aura erodes by 1 after as many years as "
-            "its strength unless something keeps it."
+            "may strengthen or weaken it on the book's tables."
+        ),
+        source="Realms of Power: Magic, Chapter Two: Magic Auras, pp. 7-12",
+        book="RoP:M",
+    ),
+    RuleOption(
+        key=INFERNAL_AURA_CHANGE,
+        chapter="Chapter One: The Infernal Realm",
+        pages="10-12",
+        family="Casting, certamen and auras",
+        kind="extends",
+        subject="infernal_auras",
+        label="Infernal auras erode",
+        brief="An Infernal aura inside a stronger aura wears away.",
+        group=REALMS,
+        effect=(
+            "An Infernal aura inside a stronger aura erodes by 1 after as many "
+            "years as its strength unless something keeps it, and a "
+            "corruption roll can keep or raise it."
         ),
         source=(
-            "Realms of Power: Magic, Chapter Two: Magic Auras, pp. 7-12; "
             "Realms of Power: The Infernal, Chapter One: Infernal Auras in "
             "Play, pp. 10-12"
         ),
-        book="RoP:M",
+        book="RoP:I",
     ),
     # Young characters (Apprentices).
     RuleOption(
@@ -525,7 +570,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         chapter="Chapter Two: Creating Young Characters",
         pages="14-16",
         family="Creation and advancement",
-        kind="replaces",
+        kind="extends",
         subject="apprenticeship",
         label="Standard apprenticeship model",
         brief="A magus part way through apprenticeship has experience by the year.",
@@ -573,7 +618,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         chapter="Chapter Four: Magic as Technology",
         pages="103",
         family="Learning and books",
-        kind="replaces",
+        kind="adds",
         subject="magical_lab_text_copies",
         label="Hazardous Laboratory Texts",
         brief="A Lab Text badly copied by magic is risky rather than useless.",
@@ -594,7 +639,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         chapter="Chapter Four: Magic as Technology",
         pages="104",
         family="Learning and books",
-        kind="replaces",
+        kind="adds",
         subject="magical_lab_text_copies",
         label="No magical copying of Lab Texts",
         brief="Every Lab Text is copied by hand.",
@@ -674,11 +719,16 @@ OPTIONS_BY_KEY: dict[str, RuleOption] = {option.key: option for option in OPTION
 
 SWITCHES: tuple[RuleOption, ...] = tuple(o for o in OPTIONS if o.key == o.system)
 
+#: The switches Saga Settings holds: the Definitive Edition's options and the
+#: app's own readings. A book's other rules are switched on its sheet.
+SETTINGS: tuple[RuleOption, ...] = tuple(o for o in SWITCHES if not o.on_sheet)
+
 
 def offered(saga: Saga | None) -> list[RuleOption]:
-    """The switches `saga` can turn on: those whose book is in play."""
+    """The switches of Saga Settings `saga` can turn on: those whose book
+    is in play."""
     books = sourcebooks.rule_books(saga)
-    return [o for o in SWITCHES if books.apply_to(o.book)]
+    return [o for o in SETTINGS if books.apply_to(o.book)]
 
 
 def rule_for(
@@ -718,9 +768,32 @@ def is_on(saga: Saga | None, key: str, character: Character | None = None) -> bo
     if saga is None:
         return False
     if not option.replaces:
-        return _applies(saga, sourcebooks.rule_books(saga), option, character)
+        books = sourcebooks.rule_books(saga)
+        return _applies(saga, books, option, character) and not any(
+            _applies(saga, books, other, character)
+            for other in alternatives(option.system)
+        )
     rule = rule_for(saga, option.subject, character)
     return rule is not None and rule.key == key
+
+
+def alternatives(key: str) -> tuple[RuleOption, ...]:
+    """The other switches of switch `key`'s book on a subject of its own,
+    each the other's alternative, whatever their kind: picking one turns
+    the rest off, and while two apply neither does. Another book's rule on
+    the subject is no alternative."""
+    system = OPTIONS_BY_KEY[key].system
+    mine = [o for o in OPTIONS if o.system == system]
+    book, subjects = mine[0].book, {o.subject for o in mine}
+    if not book:
+        return ()
+    return tuple(
+        switch
+        for switch in SWITCHES
+        if switch.system != system
+        and switch.book == book
+        and any(o.subject in subjects for o in OPTIONS if o.system == switch.system)
+    )
 
 
 def _applies(
@@ -739,21 +812,35 @@ def chosen(saga: Saga, key: str) -> bool:
     """The saga's choice for option `key`'s system, its default if it
     hasn't made one, whether or not its book is in play."""
     system = OPTIONS_BY_KEY[key].system
-    return bool(saga.rule_options.get(system, OPTIONS_BY_KEY[system].default))
+    return bool(saga.rule_options.get(system, OPTIONS_BY_KEY[system].starts_on))
 
 
 def picked(rule_options: dict[str, bool], key: str) -> dict[str, bool]:
-    """`rule_options` with switch `key` turned on, and, for a replacement,
-    every other system replacing a subject of its own turned off."""
+    """`rule_options` with switch `key` turned on and its alternatives (its
+    own book's) turned off; another book's rule on its subject stays as it
+    is, so both on is a clash."""
+    rivals = {o.system for o in alternatives(key)}
     system = OPTIONS_BY_KEY[key].system
-    mine = [o for o in OPTIONS if o.system == system]
-    subjects = {o.subject for o in mine if o.replaces}
-    rivals = {
-        o.system
-        for o in OPTIONS
-        if o.system != system and o.replaces and o.subject in subjects
-    }
     return normalized({**rule_options, **dict.fromkeys(rivals, False), system: True})
+
+
+def turned_off(rule_options: dict[str, bool], key: str) -> dict[str, bool]:
+    """`rule_options` with switch `key` turned off."""
+    return normalized({**rule_options, OPTIONS_BY_KEY[key].system: False})
+
+
+def older_choices(saga: Saga) -> dict[str, bool]:
+    """`saga`'s choices, saved before a book's rules started on: each rule
+    of a book already in play that it didn't have on is saved off, so it
+    keeps every choice; a book not yet in play starts its rules on when it
+    goes in. "Auras change", since split by book, gives Realms of Power:
+    The Infernal's its choice."""
+    saved = dict(saga.rule_options)
+    if AURA_CHANGE in saved:
+        saved.setdefault(INFERNAL_AURA_CHANGE, saved[AURA_CHANGE])
+    books = sourcebooks.content_books(saga)
+    off = {o.key: False for o in SWITCHES if o.on_sheet and books.offers(o.book)}
+    return normalized({**off, **saved})
 
 
 def summary(saga: Saga) -> str:
@@ -771,5 +858,5 @@ def normalized(rule_options: dict[str, bool]) -> dict[str, bool]:
         for key, on in rule_options.items()
         if key in OPTIONS_BY_KEY
         and OPTIONS_BY_KEY[key].system == key
-        and bool(on) != OPTIONS_BY_KEY[key].default
+        and bool(on) != OPTIONS_BY_KEY[key].starts_on
     }

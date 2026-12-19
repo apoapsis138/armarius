@@ -1,0 +1,1 @@
+**A book's rules are switched on its sheet.** Each rule card and family heading has a switch; Saga Settings keeps the core book's options. A book's rules start on when it goes into play; older sagas keep their choices. Cards say when they replace or extend a core rule. Infernal auras now erode under The Infernal's own switch.

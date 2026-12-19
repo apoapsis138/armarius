@@ -540,9 +540,12 @@ class Saga:
     #: The content lists switched off on a book's sheet, by book
     #: (book_content.LISTS keys): that book's entries in them aren't offered.
     book_content_off: dict[str, list[str]] = field(default_factory=dict)
-    #: The optional rules the troupe has turned on (rules.options keys);
-    #: an option not listed is off, its default.
+    #: The optional rules the troupe has switched from their defaults
+    #: (rules.options keys); one not listed is at its default.
     rule_options: dict[str, bool] = field(default_factory=dict)
+    #: Never read: a save without it predates books' rules starting on,
+    #: so loading it saves those rules off (rules.options.older_choices).
+    book_rules_start_on: bool = True
     #: Who rolls the dice (entered_dice): the app, either as each roll is
     #: chosen, or the person every time.
     who_rolls: WhoRolls = "app"

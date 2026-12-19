@@ -583,6 +583,7 @@ def test_reading_the_library_studies_its_whole_holding_of_a_subject():
         characters=[magus],
         covenants=[Covenant(id="k", saga_id="s", name="Keep")],
         books=books,
+        rule_options={rule_options.LARGE_LIBRARY: False},
     )
     plan = SeasonPlan(
         "m", 1220, "Spring", activities.READ, [], book_id="library:art:Ignem"

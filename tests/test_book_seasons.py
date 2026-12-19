@@ -41,6 +41,7 @@ def _saga() -> Saga:
         covenants=[covenant],
         characters=[magus, other],
         laboratories=[lab],
+        rule_options={"extended_book_quality": False},
     )
     saga.spells = [Spell("bolt", "Bolt", "Creo", "Ignem", level=15)]
     saga.books = [

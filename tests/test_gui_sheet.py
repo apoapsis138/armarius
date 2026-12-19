@@ -959,7 +959,9 @@ def test_the_library_stands_the_books_on_shelves(app):
 
 
 def test_the_library_by_subject_is_a_click_away_and_remembered(app):
-    page = _covenant_page(_sample_saga_with_covenant())
+    saga = _sample_saga_with_covenant()
+    saga.rule_options["large_library"] = False
+    page = _covenant_page(saga)
     library = _chapter(page, "Library")
     chip = next(
         b for b in library.findChildren(QPushButton) if b.text() == "By subject"

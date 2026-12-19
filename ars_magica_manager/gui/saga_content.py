@@ -93,8 +93,6 @@ from .widgets import (
 )
 
 BOOKS_CHAPTER = "Books"
-#: A rules family's switch, shown but not yet switched from the sheet.
-RULES_READ_ONLY = "{}: shows whether this family's rules are on."
 
 CHAPTERS = (
     (BOOKS_CHAPTER, "library"),
@@ -500,8 +498,6 @@ class SagaContentPage(QWidget):
             if pick is None or seat.read_only()
             else lambda chosen: self.run(pick(chosen == scs.ON)),
         )
-        if pick is None:
-            switch.setToolTip(RULES_READ_ONLY.format(state))
         switch.setEnabled(enabled)
         return [word, switch]
 
@@ -518,26 +514,51 @@ class SagaContentPage(QWidget):
             column.addWidget(
                 self._heading_row(
                     group.family,
-                    self._on_off_switch(sheet.family_state(group), None, enabled),
+                    self._on_off_switch(
+                        sheet.family_state(group),
+                        (lambda on, group=group: scf.set_family(self.saga, group, on))
+                        if group.switchable
+                        else None,
+                        enabled,
+                    ),
                 )
             )
-            cards = card_grid([self._rule_card(group, c) for c in group.cards], 2)
+            cards = card_grid(
+                [self._rule_card(group, c, enabled) for c in group.cards], 2
+            )
             if not enabled:
                 _fade(cards)
             column.addWidget(cards)
         return body
 
-    def _rule_card(self, group: scs.RuleGroup, rule: scs.RuleCard) -> ClickableCard:
-        p = self.p
+    def _rule_card(
+        self, group: scs.RuleGroup, rule: scs.RuleCard, enabled: bool
+    ) -> ClickableCard:
+        p, saga = self.p, self.saga
         tone = p["text-success"] if rule.on else p["dim"]
         card = ClickableCard(p, pad=12, edge=tone)
         top = QHBoxLayout()
         top.addWidget(
             text(rule.label, p["foreground"], serif(VALUE, bold=True), wrap=True), 1
         )
-        top.addWidget(pill(STATUS, scs.ON if rule.on else scs.OFF, tone, p))
+        if rule.switchable:
+            switch = ToggleSwitch(
+                rule.on,
+                p,
+                None
+                if seat.read_only()
+                else lambda: self.run(scf.toggle_rule(saga, rule.system)),
+            )
+            switch.setEnabled(enabled)
+            top.addWidget(switch)
+        else:
+            top.addWidget(pill(STATUS, scs.ON if rule.on else scs.OFF, tone, p))
         card.column.addLayout(top)
         card.column.addWidget(text(rule.brief, p["label"], serif(HINT), wrap=True))
+        if rule.either:
+            card.column.addWidget(
+                text(rule.either, p["label"], serif(HINT, italic=True), wrap=True)
+            )
         card.column.addStretch(1)
         card.column.addWidget(
             text(rule.pages_text, p["label"], serif(HINT, italic=True))
@@ -547,6 +568,8 @@ class SagaContentPage(QWidget):
             f"{self.sheet.card.book} · {group.family}",
             scs.rule_card_text(rule),
         )
+        if enabled and not rule.on:
+            _fade(card)
         return card
 
     def _content_groups(self, enabled: bool) -> QWidget:

@@ -1,4 +1,4 @@
-"""Art & Academe's diseases (Chapter Three: Medicine), a saga option.
+"""Art & Academe's diseases (Chapter Four: Medicine), a saga option.
 
 Without the option a disease is a wound (DE p. 406, rules.harm); with it
 a disease is its own record:
@@ -61,10 +61,10 @@ from . import body, conditions, derived, dice, options
 from .breakdown import Breakdown, Line
 from .scores import effective_ability
 
-SOURCE = "Art & Academe, Chapter Three: Medicine, Disease, pp. 45-51"
+SOURCE = "Art & Academe, Chapter Four: Medicine, Disease, pp. 45-51"
 PROGNOSIS_SOURCE = "Art & Academe, Diagnosis and Prognosis, p. 58"
 MODIFIERS_SOURCE = "Art & Academe, Recovery Modifiers, p. 54"
-SURGERY_SOURCE = "Art & Academe, Chapter Three: Medicine, Surgery, p. 61"
+SURGERY_SOURCE = "Art & Academe, Chapter Four: Medicine, Surgery, p. 61"
 PESTILENCE_SOURCE = "Dies Irae, The Great Pestilence, pp. 86-98"
 OPTION = options.ART_ACADEME_MEDICINE
 

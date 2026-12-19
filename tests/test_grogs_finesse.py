@@ -28,6 +28,7 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.rules import craft_magic as cm
 from ars_magica_manager.rules import grog_discipline as gd
+from ars_magica_manager.rules.gauntlet import CANTATIONS_IN_PLAY
 
 
 def _saga() -> Saga:
@@ -266,6 +267,7 @@ def test_only_a_grog_in_a_covenant_is_rewarded():
 
 def test_the_grog_commands_are_offered_on_a_grog_only():
     saga = _saga()
+    saga.rule_options = {CANTATIONS_IN_PLAY: False}
     grog = page_forms.page_for(saga, NodeKind.CHARACTER, character_id="g")
     labels = [item.label for item in menu_forms.placed(grog, "Personality Traits")]
     # Roll: a trait roll, with the Silver Cord's help for a familiar's master.

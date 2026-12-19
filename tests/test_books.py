@@ -171,6 +171,7 @@ def test_location_and_owner_labels():
 
 def test_detail_text_field_order_and_warning():
     saga = _saga()
+    saga.rule_options = {"extended_book_quality": False, "large_library": False}
     book = Book(
         id="x",
         name="Summa [of] Fire",

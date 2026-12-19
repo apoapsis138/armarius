@@ -31,6 +31,7 @@ from ars_magica_manager.rules import (
     recovery,
     virtue_states,
 )
+from ars_magica_manager.rules import options as rule_options
 from ars_magica_manager.rules.xp import ability_xp
 
 
@@ -73,6 +74,7 @@ def test_states_line_up_with_the_counts():
 
 def test_the_recovery_total_adds_what_the_books_add():
     saga = everything_saga()
+    saga.rule_options[rule_options.ART_ACADEME_MEDICINE] = False
     patient = _patient(stamina=2, light=1)
     patient.virtues_flaws = [VirtueFlawInstance("vf_rapid_convalescence")]
     healer = Character(
@@ -183,7 +185,9 @@ def test_injury_poison_and_deprivation(monkeypatch):
 
 def test_bruises_need_their_option_and_leave_a_residual_wound(monkeypatch):
     saga = everything_saga()
+    saga.rule_options[harm.BRUISES_OPTION] = False
     assert harm.BRUISE not in harm.kinds(saga)
+    del saga.rule_options[harm.BRUISES_OPTION]
     patient = _patient(stamina=0)
     monkeypatch.setattr(dice, "stress_die", _die(9, 1))
     harm.apply(saga, patient, harm.BRUISE, {"bonus": 5}, random.Random())

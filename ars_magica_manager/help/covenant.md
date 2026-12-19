@@ -2128,7 +2128,8 @@ library". Its **Research** line is the library's research bonus there
 (see Summary). A book a magus keeps, or keeps in a laboratory, says
 instead that it isn't in the shared library.
 
-**The Holding.** With the Large Library rule on in the saga's settings,
+**The Holding.** With the Large Library rule on, on Transforming Mythic
+Europe's sheet in Saga Content (on while the book is in play),
 the block also gives the library's **Holding** in the subject: one Level
 and Quality for all its books on it, as Read's "the whole library" uses
 them (Transforming Mythic Europe, Rules for a Large Library, p. 105). The
@@ -2259,8 +2260,8 @@ The Quality in a book's details shows what it's read at and why, as in
 "10 (written 9; commentary +1)". Its **Kind** line names the opus and
 form.
 
-**Extended book Quality.** With this optional rule on in the saga's
-settings, a book's Quality is built from parts (Covenants, Extended
+**Extended book Quality.** With this rule on, on Covenants' sheet in
+Saga Content (it starts on while the book is in play), a book's Quality is built from parts (Covenants, Extended
 Suggestions on the Quality of Books). The author gives Communication + 3
 instead of + 6, and a season of writing makes the book that way. The
 book form gains its craftsmanship:

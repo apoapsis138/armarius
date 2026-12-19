@@ -49,6 +49,7 @@ from ..remote import audit
 from ..remote.audit import AuditLog, audit_path
 from ..remote.devices import DeviceBook, devices_path
 from ..remote.passcodes import RemotePasscodes, passcodes_path
+from ..rules import options as rule_options
 from ..rules import spell_levels
 from ..sheets import saga_content as scs
 from . import ability as ability_forms
@@ -1005,6 +1006,35 @@ def set_heading(saga: Saga, sheet: scs.BookSheet, heading: str, on: bool) -> Act
     """Switch every list under `heading` on or off."""
     keys = [c.key for c in sheet.content if c.heading == heading]
     return Act(lambda: _set_lists(saga, sheet.card.book, keys, on))
+
+
+def toggle_rule(saga: Saga, system: str) -> Act:
+    """Switch a book's rule off, or on, turning its own book's
+    alternatives off; another book's rule on its subject stays as it is."""
+
+    def apply() -> None:
+        was = saga.rule_options
+        if rule_options.chosen(saga, system):
+            saga.rule_options = rule_options.turned_off(was, system)
+        else:
+            saga.rule_options = rule_options.picked(was, system)
+
+    return Act(apply)
+
+
+def set_family(saga: Saga, group: scs.RuleGroup, on: bool) -> Act:
+    """Switch every rule of a family on a book's sheet on or off; all on
+    leaves a book's alternatives both on, to be settled by their cards."""
+    systems = [c.system for c in group.cards]
+    return Act(
+        lambda: setattr(
+            saga,
+            "rule_options",
+            rule_options.normalized(
+                {**saga.rule_options, **dict.fromkeys(systems, on)}
+            ),
+        )
+    )
 
 
 # ---------------------------------------------------------------- catalogs

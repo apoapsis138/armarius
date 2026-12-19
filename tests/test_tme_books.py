@@ -277,7 +277,7 @@ def test_lab_texts_copy_flawlessly_only_with_enough_finesse():
     result = work(saga, magus, plan, None)
     assert len(result.books) == 5 and all(b.raw for b in result.books)
     assert "botched page" in result.notes[0]
-    saga.rule_options[options.HAZARDOUS_LAB_TEXTS] = True
+    saga.rule_options = options.picked(saga.rule_options, options.HAZARDOUS_LAB_TEXTS)
     assert "risk +1" in work(saga, magus, plan, None).notes[0]  # 2 in 10 spoiled
     saga.rule_options = options.picked(saga.rule_options, options.NO_MAGICAL_LAB_TEXTS)
     assert "written by hand" in problems(saga, magus, plan)[0]

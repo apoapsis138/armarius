@@ -1,5 +1,5 @@
-"""How a place's aura changes from year to year, with the saga's "Auras
-change" option on: one strategy for each realm that has a rule.
+"""How a place's aura changes from year to year: one strategy for each realm
+that has a rule, each run while its book's rule is on (OPTIONS).
 
 - **Magic** (Realms of Power: Magic pp. 7-12). A base aura comes from its
   tethers: natural ones (1 or 2 each) add up to at most 5; preternatural
@@ -72,8 +72,12 @@ INFERNAL_SOURCE = (
 FAERIE_SOURCE = "Realms of Power: Faerie, Chapter One: Faerie Auras, pp. 14-16"
 SOURCE = f"{MAGIC_SOURCE}; {INFERNAL_SOURCE}; {FAERIE_SOURCE}"
 
-#: The saga option that turns this on (rules.options).
-OPTION = "aura_change"
+OPTION = options.AURA_CHANGE
+OPTIONS: dict[Realm, str] = {
+    "Magic": OPTION,
+    "Infernal": options.INFERNAL_AURA_CHANGE,
+    "Faerie": OPTION,
+}
 
 NATURAL, PRETERNATURAL = "natural", "preternatural"
 TETHER_KINDS = (NATURAL, PRETERNATURAL)
@@ -168,8 +172,12 @@ class Strategy(Protocol):
     ) -> AuraYear | None: ...
 
 
-def is_on(saga: Saga | None) -> bool:
-    return options.is_on(saga, OPTION)
+def is_on(saga: Saga | None, realm: str | None = None) -> bool:
+    """Whether the realm's rule is on; with no realm, whether any is."""
+    if realm is None:
+        return any(options.is_on(saga, key) for key in set(OPTIONS.values()))
+    key = value_for(OPTIONS, realm, None)
+    return key is not None and options.is_on(saga, key)
 
 
 def number(value: Any) -> int:
@@ -546,11 +554,11 @@ STRATEGIES: dict[Realm, Strategy] = {
 
 
 def summary(saga: Saga, place: Neighbour) -> str:
-    """How its aura stands to change, for the place's facts; "" with the
-    option off."""
-    if not is_on(saga):
-        return ""
+    """How its aura stands to change, for the place's facts; "" with its
+    realm's option off."""
     realm = place.realm or "Magic"
+    if not is_on(saga, realm):
+        return ""
     if realm == "Magic":
         parts = []
         found = tethers(place)
@@ -598,8 +606,9 @@ def year(
     saga: Saga, place: Neighbour, year_: int, rng: random.Random
 ) -> AuraYear | None:
     """What this year does to the place's aura, by its realm's rule; None
-    with the option off, or no rule, or nothing to do."""
-    if not is_on(saga):
+    with its realm's option off, or no rule, or nothing to do."""
+    realm = place.realm or "Magic"
+    if not is_on(saga, realm):
         return None
-    strategy = value_for(STRATEGIES, place.realm or "Magic", None)
+    strategy = value_for(STRATEGIES, realm, None)
     return None if strategy is None else strategy.year(saga, place, year_, rng)

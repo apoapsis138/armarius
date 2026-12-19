@@ -125,6 +125,7 @@ def test_add_remove_and_edit_follow_the_sections_verbs() -> None:
 
 def test_morale_and_rally_wait_for_the_morale_rules() -> None:
     saga = _sample_saga_with_covenant()
+    saga.rule_options[options.MORALE_DISCIPLINE] = False
     page = _saga_page(saga, FIGHTS_SECTION)
     assert not _offered("group_morale", page)
     saga.rule_options[options.MORALE_DISCIPLINE] = True

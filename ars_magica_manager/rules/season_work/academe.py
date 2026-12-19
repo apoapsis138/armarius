@@ -43,7 +43,7 @@ from .city_guild import _working_season
 ACADEME = source("Art & Academe " + CH.format("Art_%26_Academe_Open_Content"), "A&A")
 REMEDIES_SOURCE = "Art & Academe, Chapter Five: Experimental Philosophy, pp. 67-78"
 SOURCE = (
-    "Art & Academe, Chapter Three: Medicine, Regimens and Covenants and "
+    "Art & Academe, Chapter Four: Medicine, Regimens and Covenants and "
     "Prevention of Disease, p. 58, The Practice of the Apothecary, pp. 63-66; "
     f"{REMEDIES_SOURCE}; Art & Academe, Chapter Six: "
     "Institutional Education, pp. 79-89; Chapter Seven: Universities, Passing "

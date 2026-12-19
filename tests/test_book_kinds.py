@@ -135,8 +135,9 @@ def test_extended_quality_counts_craftsmanship_only_when_on():
     saga = _saga()
     physics = saga.books[0]
     physics.craft = ["scribe", "binder", "illuminator", "story_resonance"]
+    saga.rule_options = {"extended_book_quality": False}
     assert library.effective_quality(saga, physics) == 12  # the rule is off
-    saga.rule_options = {"extended_book_quality": True}
+    saga.rule_options = {}
     assert library.effective_quality(saga, physics) == 17  # +1 +1 +1 +2
     assert library.cost(physics, saga) == 17 + 3 * 6  # craftsmanship is paid for
     assert "skilled scribe +1" in bk.detail_text(saga, physics)

@@ -1701,6 +1701,11 @@ class MainWindow(QMainWindow):
         """Open the saga's Saga Content, below the saga."""
         self.go([Place(SHELF), Place(SAGA), Place(CONTENT)])
 
+    def open_books(self) -> None:
+        """Open Saga Content at its Books, where a book's rules are
+        switched."""
+        self._go_at([Place(SHELF), Place(SAGA), Place(CONTENT)], BOOKS_CHAPTER)
+
     def open_store(self, key: str) -> None:
         """Open the Armarium or the Custodia Mirabilium (`key`, a
         stores.STORES key), below the saga."""
@@ -2684,6 +2689,7 @@ class MainWindow(QMainWindow):
             p,
             self.open_covenant,
             open_content=self.open_content,
+            open_books=self.open_books,
             open_store=self.open_store,
             open_seasons=self.open_seasons,
             placer=self._placer(),

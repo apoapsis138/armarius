@@ -2,7 +2,7 @@ from dataclasses import replace
 
 import pytest
 
-from ars_magica_manager.forms import creation, saga_settings
+from ars_magica_manager.forms import saga_content as scf
 from ars_magica_manager.models import Character, Saga, VirtueFlawInstance
 from ars_magica_manager.rules import options
 from ars_magica_manager.sheets import saga_content
@@ -18,7 +18,7 @@ def _saga(books: list[str] | None, picked: bool) -> Saga:
         id="s",
         name="S",
         books_in_play=books,
-        rule_options={MEDICINE: True} if picked else {},
+        rule_options={} if picked else {MEDICINE: False},
     )
 
 
@@ -128,7 +128,11 @@ def rival(monkeypatch: pytest.MonkeyPatch) -> str:
     _listed(
         monkeypatch,
         replace(
-            options.OPTIONS_BY_KEY[MEDICINE], key=RIVAL, system=RIVAL, label="Rival"
+            options.OPTIONS_BY_KEY[MEDICINE],
+            key=RIVAL,
+            system=RIVAL,
+            label="Rival",
+            book="TME",
         ),
     )
     return RIVAL
@@ -175,16 +179,19 @@ def test_a_saga_saved_with_both_tme_lab_text_rules_on_enforces_neither():
     assert not options.is_on(saga, options.HAZARDOUS_LAB_TEXTS)
 
 
-def test_picking_a_replacement_turns_the_others_on_its_subject_off(rival: str):
-    picked = options.picked({MEDICINE: True, "simple_dice_only": True}, rival)
-    assert picked == {rival: True, "simple_dice_only": True}
+def test_turning_a_replacement_back_on_leaves_another_books_rival_on(rival: str):
+    picked = options.picked({MEDICINE: False, "simple_dice_only": True}, MEDICINE)
+    assert picked == {"simple_dice_only": True}
+    saga = Saga(id="s", name="S", rule_options=picked)
+    assert options.chosen(saga, rival)
+    assert options.rule_for(saga, "disease") is None
 
 
-def test_a_rule_adding_to_a_subject_des_book_is_silent_on_is_off_until_picked():
-    assert not options.is_on(Saga(id="s", name="S"), options.CHARTER_STRENGTH)
-    picked = Saga(id="s", name="S", rule_options={options.CHARTER_STRENGTH: True})
-    assert options.is_on(picked, options.CHARTER_STRENGTH)
-    assert options.rule_for(picked, "charters") is None
+def test_a_rule_adding_to_a_subject_des_book_is_silent_on_starts_on():
+    assert options.is_on(Saga(id="s", name="S"), options.CHARTER_STRENGTH)
+    off = Saga(id="s", name="S", rule_options={options.CHARTER_STRENGTH: False})
+    assert not options.is_on(off, options.CHARTER_STRENGTH)
+    assert options.rule_for(Saga(id="s", name="S"), "charters") is None
 
 
 def test_the_lab_text_rules_of_transforming_mythic_europe_are_one_or_neither():
@@ -192,8 +199,8 @@ def test_the_lab_text_rules_of_transforming_mythic_europe_are_one_or_neither():
     hazardous = options.OPTIONS_BY_KEY[options.HAZARDOUS_LAB_TEXTS]
     by_hand = options.OPTIONS_BY_KEY[options.NO_MAGICAL_LAB_TEXTS]
     assert hazardous.subject == by_hand.subject == "magical_lab_text_copies"
-    ticked = options.picked({options.NO_MAGICAL_LAB_TEXTS: True}, hazardous.key)
-    assert ticked == {options.HAZARDOUS_LAB_TEXTS: True}
+    ticked = options.picked({}, hazardous.key)
+    assert ticked == {options.NO_MAGICAL_LAB_TEXTS: False}
     saga = Saga(id="s", name="S", rule_options=ticked)
     assert options.is_on(saga, options.HAZARDOUS_LAB_TEXTS)
     assert not options.is_on(saga, options.NO_MAGICAL_LAB_TEXTS)
@@ -210,9 +217,9 @@ def test_rule_for_answers_only_a_replacement(
     monkeypatch: pytest.MonkeyPatch, kind: options.Kind
 ):
     _listed(monkeypatch, _core_rule_on_disease(kind, "beside"))
-    alone = Saga(id="s", name="S", rule_options={"beside": True})
+    alone = Saga(id="s", name="S", rule_options={MEDICINE: False})
     assert options.rule_for(alone, "disease") is None
-    both = Saga(id="s", name="S", rule_options={"beside": True, MEDICINE: True})
+    both = Saga(id="s", name="S")
     assert _key(options.rule_for(both, "disease")) == MEDICINE
 
 
@@ -240,7 +247,7 @@ def test_an_extension_from_a_book_out_of_play_is_off_unless_a_virtue_needs_it(
         _core_rule_on_disease("extends", "beside"), book="A&A", needed_by=("needs",)
     )
     _listed(monkeypatch, entry)
-    saga = Saga(id="s", name="S", books_in_play=[], rule_options={"beside": True})
+    saga = Saga(id="s", name="S", books_in_play=[], rule_options={MEDICINE: False})
     assert not options.is_on(saga, "beside")
     assert options.is_on(saga, "beside", _holding("needs"))
     assert not options.is_on(saga, "beside", _holding("other"))
@@ -248,42 +255,31 @@ def test_an_extension_from_a_book_out_of_play_is_off_unless_a_virtue_needs_it(
     assert options.is_on(saga, "beside")
 
 
-def test_turning_a_system_on_saves_it_under_the_system():
-    saga = Saga(id="s", name="S")
-    saga.rule_options = options.picked(saga.rule_options, MEDICINE)
-    assert saga.rule_options == {MEDICINE: True}
+def test_turning_a_system_off_saves_it_under_the_system():
+    off = options.turned_off({}, options.ART_ACADEME_WOUND_RECOVERY)
+    assert off == {MEDICINE: False}
+    assert options.picked(off, options.ART_ACADEME_WOUND_RECOVERY) == {}
 
 
-def test_saga_settings_shows_one_card_per_system():
+def test_the_books_sheet_shows_one_card_per_system():
     saga = Saga(id="s", name="S")
-    keys = [card.key for group in sss.rule_groups(saga) for card in group.cards]
+    sheet = saga_content.book_sheet(saga, "A&A")
+    assert sheet is not None
+    keys = [card.system for group in sheet.rules for card in group.cards]
     assert keys.count(MEDICINE) == 1
     assert options.ART_ACADEME_WOUND_RECOVERY not in keys
+    settings = [c.key for g in sss.rule_groups(saga) for c in g.cards]
+    assert MEDICINE not in settings
 
 
-def test_switching_a_replacement_on_turns_its_rival_off(rival: str):
-    saga = Saga(id="s", name="S", rule_options={MEDICINE: True})
-    saga_settings.toggle_setting(saga, rival).apply()
-    assert saga.rule_options == {rival: True}
-    saga_settings.toggle_setting(saga, rival).apply()
+def test_turning_another_books_rival_back_on_is_a_clash(rival: str):
+    saga = Saga(id="s", name="S")
+    scf.toggle_rule(saga, rival).apply()
+    assert saga.rule_options == {rival: False}
+    assert _key(options.rule_for(saga, "disease")) == MEDICINE
+    scf.toggle_rule(saga, rival).apply()
     assert saga.rule_options == {}
-
-
-def test_switching_on_a_replacement_shown_off_turns_it_on(rival: str):
-    saga = Saga(id="s", name="S", rule_options={MEDICINE: True, rival: True})
-    saga_settings.toggle_setting(saga, rival).apply()
-    assert saga.rule_options == {rival: True}
-
-
-def _ticked(*keys: str) -> dict[str, bool]:
-    return {creation.RULE_OPTION_PREFIX + k: True for k in keys}
-
-
-def test_the_saga_form_keeps_the_replacement_newly_ticked(rival: str):
-    form = _ticked(MEDICINE, rival)
-    assert creation.saga_rule_options(form, kept={rival: True}) == {MEDICINE: True}
-    again = creation.saga_rule_options(_ticked(MEDICINE), kept={MEDICINE: True})
-    assert again == {MEDICINE: True}
+    assert options.rule_for(saga, "disease") is None
 
 
 def test_saga_content_counts_a_system_as_one_optional_rule():
