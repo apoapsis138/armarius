@@ -141,6 +141,7 @@ GUIDE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "guide-tomb",
             "guide-mythic-locations",
             "guide-homebrew-source",
+            "guide-rule-clash",
             "guide-reveal",
         ),
     ),

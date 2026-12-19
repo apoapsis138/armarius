@@ -129,6 +129,7 @@ from ..models import (
 from ..paths import APP_NAME
 from ..saga_store import LocalStore, Refreshed, SagaStore, picked_up
 from ..sheets import laboratory as ls
+from ..sheets import saga_content as scs
 from ..where import Where
 from . import atlas as atlas_page
 from . import (
@@ -193,7 +194,7 @@ from .seasons import SeasonsPage
 from .seat_chip import SeatChip, cut
 from .server_behind import ServerLine
 from .session_page import SessionPage
-from .settings_window import SettingsWindow
+from .settings_window import SettingsWindow, rule_clashes_row
 from .sheet_header import finish_editing
 from .step_abilities import Drafts
 from .stores import SPOT_LISTS, StorePage
@@ -497,6 +498,8 @@ class MainWindow(QMainWindow):
     _scene_due = False
     #: Local edits are kept in hand after a save refusal.
     _local_save_failed = False
+    #: The rule clash notice the open Settings window was drawn with.
+    _settings_clashes = ""
 
     @cached_property
     def _drafts(self) -> Drafts:
@@ -2153,6 +2156,8 @@ class MainWindow(QMainWindow):
         self._show(page, turned)
         self._draw_trail()
         self._draw_advance()
+        self._badge_gear()
+        self._redraw_settings()
         if turned:
             # Speaking as follows the sheet opened to its character.
             self.chronicle_pane.open_sheet(self.character_id or "")
@@ -2804,6 +2809,7 @@ class MainWindow(QMainWindow):
             self.show_update_notes,
             self.open_url,
         )
+        notice = self._settings_clashes = self._clash_notice()
         shown = self._settings = SettingsWindow(
             self.palette_,
             self.theme,
@@ -2812,6 +2818,9 @@ class MainWindow(QMainWindow):
             row,
             self.redraw,
             dark=self.dark,
+            clash_row=rule_clashes_row(self.palette_, notice, self.open_books)
+            if notice
+            else None,
         )
         if where is not None:
             shown.setGeometry(where.geometry())
@@ -2847,18 +2856,27 @@ class MainWindow(QMainWindow):
         if (page := self._help_on_show()) is not None:
             page.show_plain(f"Armarius {notice.version}", notice.notes)
 
+    def _clash_notice(self) -> str:
+        saga = getattr(self, "saga", None)
+        if saga is None or not seat.may_change(saga):
+            return ""
+        return scs.clash_notice(saga)
+
     def _badge_gear(self, _notice: object = None) -> None:
-        """The gear, with its "!" seal while a notice waits."""
         p = self._applied
         notice = self.update_notices.notice
+        waiting = [
+            *([notice.headline] if notice is not None and notice.shown else []),
+            *([scs.gear_clashes(self.saga)] if self._clash_notice() else []),
+        ]
         self.settings.setIcon(
             badged_gear_icon(p["label"], p)
-            if notice is not None and notice.shown
+            if waiting
             else pictures.gear_icon(p["label"])
         )
         self.settings.setToolTip(
-            "Settings: " + notice.headline
-            if notice is not None and notice.shown
+            "Settings: " + "; ".join(waiting)
+            if waiting
             else "Settings: theme, sounds and motion"
         )
 
@@ -2893,15 +2911,20 @@ class MainWindow(QMainWindow):
         self.seat_button.setIcon(pictures.icon("players", p["label"]))
 
     def _redraw_settings(self) -> None:
-        """An open Settings window drawn again where it was, when the theme
-        or the brightness changed since it was drawn: its samples in the
-        new brightness, and after a flip the keyboard still on the switch."""
+        """An open Settings window drawn again where it was, when the theme,
+        the brightness or its Rule clashes line changed since it was drawn:
+        its samples in the new brightness, and after a flip the keyboard
+        still on the switch."""
         shown = self._settings
         if (
             shown is None
             or not shiboken6.isValid(shown)
             or not shown.isVisible()
-            or (shown.p == self._applied and shown.dark == self.dark)
+            or (
+                shown.p == self._applied
+                and shown.dark == self.dark
+                and self._settings_clashes == self._clash_notice()
+            )
         ):
             return
         flipped = shown.dark != self.dark

@@ -9232,6 +9232,15 @@ PLACES: tuple[Place, ...] = (
         condition="on a book's sheet, opened from its card",
     ),
     Place(
+        trail=("Sagas", "Saga", "Saga Content", "Books", "Book", "Rule clashes"),
+        kind=SECTION,
+        key="section-book-clashes",
+        name="A book's rule clashes",
+        feature="Florilegium",
+        help="guide-rule-clash",
+        condition="on a book's sheet while two of its rules on one subject are both on",
+    ),
+    Place(
         trail=("Sagas", "Saga", "Saga Content", "Books", "Traditions Offered"),
         kind=SECTION,
         key="section-traditions",

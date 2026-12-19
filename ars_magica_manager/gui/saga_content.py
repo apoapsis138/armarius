@@ -10,6 +10,7 @@ modules behind it), and what its buttons do from forms/saga_content.py.
 
 from __future__ import annotations
 
+import html
 from collections.abc import Callable, Sequence
 
 from PySide6.QtCore import QModelIndex, QSize, QSortFilterProxyModel, Qt
@@ -45,6 +46,7 @@ from ..arts import FORMS
 from ..commands import Act, Choice
 from ..forms import goods as goods_forms
 from ..forms import saga_content as scf
+from ..markup import TODO_GLYPH
 from ..models import Saga, Spell
 from ..sections import (
     CONTENT_HANDOUTS_TAB,
@@ -259,41 +261,12 @@ class SagaContentPage(QWidget):
         what it brings, then the saga's own sources."""
         p, saga = self.p, self.saga
         cards = scs.book_cards(saga)
-        groups = QWidget()
-        column = QVBoxLayout(groups)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(S)
         sheets = scs.book_sheets(saga, cards)
-        heading = ""
-        for group in scs.book_groups(saga, cards):
-            if group.heading != heading:
-                heading = group.heading
-                column.addWidget(
-                    text(heading, p["heading"], heading_font(HEADING, p, caps=True))
-                )
-            switch = self._group_switch(group.cards)
-            if group.subheading or switch:
-                row = QWidget()
-                line = QHBoxLayout(row)
-                line.setContentsMargins(0, 0, 0, 0)
-                line.setSpacing(XS)
-                if group.subheading:
-                    line.addWidget(
-                        text(group.subheading, p["label"], serif(LABEL, italic=True))
-                    )
-                line.addStretch(1)
-                for widget in switch:
-                    line.addWidget(widget)
-                column.addWidget(row)
-            column.addWidget(
-                card_grid(
-                    [
-                        self._book_card(b, scs.options_line(sheets[b.book]))
-                        for b in group.cards
-                    ],
-                    3,
-                )
-            )
+        self.book_groups = self._book_groups(cards, sheets, narrowed=False)
+        count = scs.clash_count(saga)
+        if count:
+            self.clash_count = self._clash_count(count, cards, sheets)
+        books = [self.clash_count] if count else []
         every = QWidget()
         line = QHBoxLayout(every)
         line.setContentsMargins(0, 0, 0, 0)
@@ -320,7 +293,8 @@ class SagaContentPage(QWidget):
             section(
                 f"Books in Play ({in_play} of {len(cards)})",
                 p,
-                groups,
+                *books,
+                self.book_groups,
                 buttons=[every],
             ),
             section(
@@ -337,6 +311,94 @@ class SagaContentPage(QWidget):
                 ),
             ),
         )
+
+    def _clash_count(
+        self,
+        count: str,
+        cards: Sequence[scs.BookCard],
+        sheets: dict[str, scs.BookSheet],
+    ) -> QLabel:
+        p = self.p
+        line = text("", p["text-warning"], serif(VALUE, italic=True), wrap=True)
+        line.setTextFormat(Qt.TextFormat.RichText)
+        line.setTextInteractionFlags(
+            Qt.TextInteractionFlag.LinksAccessibleByMouse
+            | Qt.TextInteractionFlag.LinksAccessibleByKeyboard
+        )
+        line.setToolTip(scs.CLASH_COUNT_TIP)
+
+        def show(narrowed: bool) -> None:
+            link = scs.SHOW_EVERY if narrowed else scs.SHOW_MARKED
+            line.setText(
+                f"{TODO_GLYPH} {html.escape(count)} &nbsp;·&nbsp; "
+                f'<a href="{int(not narrowed)}" style="color:{p["text-warning"]}; '
+                f'text-decoration:underline">{link}</a>'
+            )
+
+        def swap(href: str) -> None:
+            narrowed = href == "1"
+            groups = self._book_groups(cards, sheets, narrowed=narrowed)
+            holder = self.book_groups.parentWidget()
+            column = holder.layout() if holder is not None else None
+            assert column is not None
+            column.replaceWidget(self.book_groups, groups)
+            self.book_groups.hide()
+            self.book_groups.deleteLater()
+            self.book_groups = groups
+            show(narrowed)
+
+        show(False)
+        line.linkActivated.connect(swap)
+        return line
+
+    def _book_groups(
+        self,
+        cards: Sequence[scs.BookCard],
+        sheets: dict[str, scs.BookSheet],
+        *,
+        narrowed: bool,
+    ) -> QWidget:
+        p, saga = self.p, self.saga
+        groups = QWidget()
+        column = QVBoxLayout(groups)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(S)
+        heading = ""
+        for group in scs.book_groups(saga, cards):
+            switch = self._group_switch(group.cards)
+            if narrowed:
+                kept = tuple(c for c in group.cards if c.in_clash)
+                if not kept:
+                    continue
+                group = scs.BookGroup(group.heading, group.subheading, kept)
+            if group.heading != heading:
+                heading = group.heading
+                column.addWidget(
+                    text(heading, p["heading"], heading_font(HEADING, p, caps=True))
+                )
+            if group.subheading or switch:
+                row = QWidget()
+                line = QHBoxLayout(row)
+                line.setContentsMargins(0, 0, 0, 0)
+                line.setSpacing(XS)
+                if group.subheading:
+                    line.addWidget(
+                        text(group.subheading, p["label"], serif(LABEL, italic=True))
+                    )
+                line.addStretch(1)
+                for widget in switch:
+                    line.addWidget(widget)
+                column.addWidget(row)
+            column.addWidget(
+                card_grid(
+                    [
+                        self._book_card(b, scs.options_line(sheets[b.book]))
+                        for b in group.cards
+                    ],
+                    3,
+                )
+            )
+        return groups
 
     def _state_switch(
         self, state: str, stops: Sequence[str], pick: Callable[[str], Act]
@@ -396,6 +458,10 @@ class SagaContentPage(QWidget):
                 lambda chosen: scf.set_book_state(saga, book.book, chosen),
             ):
                 top.addWidget(widget)
+        if book.in_clash:
+            mark = text(TODO_GLYPH, p["text-warning"], serif(HEADING, bold=True))
+            mark.setToolTip(scs.CLASH_COUNT_TIP)
+            top.insertWidget(1, mark)
         card.column.addLayout(top)
         card.column.addWidget(
             text(book.title, p["foreground"], serif(HEADING, bold=True), wrap=True)
@@ -414,6 +480,15 @@ class SagaContentPage(QWidget):
         if options:
             card.column.addWidget(
                 text(options, p["label"], serif(HINT, italic=True), wrap=True)
+            )
+        if book.in_clash:
+            card.column.addWidget(
+                text(
+                    f"{TODO_GLYPH} {scs.CLASH_ON_CARD}",
+                    p["text-warning"],
+                    serif(HINT, italic=True),
+                    wrap=True,
+                )
             )
         card.column.addStretch(1)
         card.clicked = lambda: self.open_book(book.book)
@@ -455,10 +530,23 @@ class SagaContentPage(QWidget):
             if sheet.why
             else []
         )
+        clashes = scs.book_clashes(self.saga, card.book) if rules_on else ()
+        clash_section = (
+            [
+                section(
+                    f"Rule clashes ({len(clashes)})",
+                    p,
+                    *(self._clash(clash) for clash in clashes),
+                )
+            ]
+            if clashes
+            else []
+        )
         return scrolling_page(
             p,
             state,
             *why,
+            *clash_section,
             section(
                 f"Rules ({on} of {len(systems)} systems on)",
                 p,
@@ -470,6 +558,41 @@ class SagaContentPage(QWidget):
                 self._content_groups(content_on),
             ),
         )
+
+    def _clash(self, clash: scs.BookClash) -> QWidget:
+        p = self.p
+        box = QWidget()
+        column = QVBoxLayout(box)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(XS)
+        column.addWidget(
+            text(
+                f"{TODO_GLYPH} {clash.heading}",
+                p["text-warning"],
+                serif(VALUE, bold=True),
+                wrap=True,
+            )
+        )
+        column.addWidget(
+            text(scs.CLASH_NOTE, p["label"], serif(HINT, italic=True), wrap=True)
+        )
+        sides = []
+        for rule in clash.rules:
+            side = ClickableCard(p, pad=10, edge=p["text-warning"])
+            side.column.addWidget(
+                text(rule.label, p["foreground"], serif(VALUE, bold=True), wrap=True)
+            )
+            side.column.addWidget(text(rule.brief, p["label"], serif(HINT), wrap=True))
+            side.column.addWidget(
+                text(rule.cite, p["label"], serif(HINT, italic=True), wrap=True)
+            )
+            sides.append(side)
+        column.addWidget(card_grid(sides, 2))
+        if clash.also_held:
+            column.addWidget(
+                text(clash.also_held, p["label"], serif(HINT, italic=True), wrap=True)
+            )
+        return box
 
     def _heading_row(self, words: str, switch: list[QWidget]) -> QWidget:
         p = self.p
@@ -550,6 +673,11 @@ class SagaContentPage(QWidget):
                 else lambda: self.run(scf.toggle_rule(saga, rule.system)),
             )
             switch.setEnabled(enabled)
+            tip = scs.clash_tip(saga, rule.system) if enabled else ""
+            if tip:
+                mark = text(TODO_GLYPH, p["text-warning"], serif(VALUE, bold=True))
+                mark.setToolTip(tip)
+                top.addWidget(mark)
             top.addWidget(switch)
         else:
             top.addWidget(pill(STATUS, scs.ON if rule.on else scs.OFF, tone, p))

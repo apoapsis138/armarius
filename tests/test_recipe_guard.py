@@ -1615,7 +1615,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/faerie_blood.py:blood_of": 1,
         "rules/faerie_blood.py:blood_text": 1,
         "rules/house_virtue.py:_parens_virtues": 1,
-        "rules/options.py:_applies": 1,
+        "rules/options.py:_virtue_needs": 1,
         "rules/scores.py:<module>": 2,
         "rules/scores.py:_legacy_bonus": 5,
         "rules/scores.py:_puissant_part": 1,

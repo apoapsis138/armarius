@@ -188,6 +188,8 @@ def _copy(
             for _ in range(count)
         )
         result.notes.append(_lab_text_note(saga, book, plan, total))
+        if line := options.not_applied(saga, options.HAZARDOUS_LAB_TEXTS, character):
+            result.notes.append(line)
     else:
         outcome = tb.copy_outcome(book.quality or 0, total)
         result.books.extend(
