@@ -110,6 +110,7 @@ from ..forms import reveal as reveal_forms
 from ..forms import season as season_forms
 from ..forms import secrets as secret_forms
 from ..forms import sheet_roll as sheet_roll_forms
+from ..forms import virtue_states as state_forms
 from ..forms import whereabouts as whereabouts_forms
 from ..forms import world as world_forms
 from ..markup import escape, plural
@@ -133,7 +134,6 @@ from ..rules import bjornaer as bj
 from ..rules import characteristics as characteristic_rules
 from ..rules import conditions, enchantment, faiths, hybrid_magic, library
 from ..rules import criamon as criamon_rules
-from ..rules.casting import shape_penalty
 from ..sections import (
     AGENTS_SECTION,
     CANON_SECTION,
@@ -180,7 +180,6 @@ from .figures import (
     trait_list,
 )
 from .filter_bar import FilterBar, page_list_bar
-from .heartbeast_banner import InShapeBanner, TakeShapeBanner
 from .manage import RecordControls
 from .markup_html import plain, to_html
 from .medallions import Medallion
@@ -194,6 +193,7 @@ from .sheet_header import (
     characteristics_side,
     saved_on,
 )
+from .state_banner import Filling, StateBanner, TakeShapeBanner
 from .style.pieces import NameTitle, data_font, own_sheet
 from .style.pieces import heading as heading_font
 from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XS, L, M, S
@@ -867,7 +867,7 @@ class CharacterSheet(QWidget):
                 None if shaped else saved_on(saga, character, lambda: self.header, run),
                 None if shaped else self._typed_characteristic,
                 self._characteristic_roll(),
-                self._shape_banner if shaped else None,
+                self._band if self._offers_band() else None,
             ),
             self.title,
         )
@@ -1297,7 +1297,7 @@ class CharacterSheet(QWidget):
                 # The Fatigue chips set the level, so only Wounds has an
                 # Edit button here.
                 edits=self._edit_buttons(forms, "Wounds", label="Wounds"),
-                buttons=self._placed("Health"),
+                buttons=[*self._placed("Health"), *self._enter_state()],
             )
         )
         aging = cs.aging_facts(c)
@@ -1317,6 +1317,14 @@ class CharacterSheet(QWidget):
             )
         )
         return parts
+
+    def _enter_state(self) -> list[QWidget]:
+        """Health's button entering a Virtue's state not held; a held one
+        is left from the state band."""
+        offer = state_forms.health_offer(self.character)
+        if offer is None:
+            return []
+        return [changing_button(offer.label, self.p, lambda: self.run(offer.step()))]
 
     def _placed(self, section_name: str) -> list[QWidget]:
         """The More menu's buttons placed beside `section_name`."""
@@ -1577,7 +1585,31 @@ class CharacterSheet(QWidget):
             )
         return buttons
 
-    def _shape_banner(self) -> QWidget:
+    def _offers_band(self) -> bool:
+        """Whether the sheet keeps the state band: the character has a
+        Virtue's state, or a heartbeast's shape, to enter."""
+        c = self.character
+        return (
+            state_forms.offers_state(c) or heartbeast_forms.shown(c) or bj.in_shape(c)
+        )
+
+    def _band(self) -> QWidget:
+        """The state band, filled with the shape and each state held."""
+        c, p = self.character, self.p
+        fillings: list[Filling] = []
+        buttons: list[QWidget] = []
+        shape = heartbeast_forms.band_words(c)
+        if shape is not None:
+            fillings.append(Filling(*shape))
+            buttons += self._return_buttons()
+        for state in state_forms.held(c):
+            fillings.append(Filling(state.title, state.note))
+            buttons.append(
+                changing_button(state.leave_label, p, partial(self.run, state.leave))
+            )
+        return StateBanner(p, fillings, buttons)
+
+    def _return_buttons(self) -> list[QWidget]:
         magus, p = self.character, self.p
         back = heartbeast_forms.switch_shape(magus, "")
         buttons = [
@@ -1594,12 +1626,7 @@ class CharacterSheet(QWidget):
                     "familiar",
                 )
             )
-        return InShapeBanner(
-            bj.form_name(magus),
-            shape_penalty(magus),
-            self.p,
-            buttons,
-        )
+        return buttons
 
     def _show_heartbeast(self, beast: heartbeast_forms.Heartbeast) -> None:
         p = self.p

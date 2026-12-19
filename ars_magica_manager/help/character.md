@@ -297,7 +297,8 @@ over the Characteristics, brings them back. The storyguide can switch any
 magus, and a Player at a Remote seat their own.
 
 While in the shape, the Characteristic cards, sheet rolls, Soak and casting
-use the numbers above, and a banner over the cards says so. The cards can't
+use the numbers above, and the state band over the cards says so (it keeps
+its place out of the shape too, so the sheet doesn't move). The cards can't
 be typed into until you **Return**. Casting has no words or gestures, a
 ritual's too: -15, or -10 with Subtle Magic; Quiet and Subtle together take
 it all back (DE pp. 37, 234). The book doesn't say whether the two help a
@@ -1301,7 +1302,8 @@ a disease and deprivation ask the same rows either way.
   corrosion multiply their bonus by how much of the body they cover, from
   a hand x1, a limb x2 and half the body x3 to all of it x4. Untick
   **Armour protects** for boiling water and the like (Definitive Edition
-  p. 407).
+  p. 407). A botched damage roll does no damage, even against a Soak
+  below 0 (p. 407).
   - With Hermetic Projects in play, the tables add a volcano's hazards
     (pp. 13-14). Lava is +15 each round, x2 a limb, x3 half the body and x4
     immersed. Armour counts against it only while it covers less than half
@@ -1419,7 +1421,10 @@ such as a Zenodochium's +9 (Against the Dark p. 98). A healing spell's aid,
 such as Purification of the Festering Wounds, is a Condition instead,
 counted on the rolls its Duration lasts through (see
 [Conditions](help:section-char-conditions)). Only the better of the two
-counts. It rolls each disease once too. Keep applies the rolls.
+counts. It rolls each disease once too. Each wound's result shows what
+became of it, with the bonus or penalty it carries, and under it the
+Recovery Total, the die first and then each thing added. Keep applies the
+rolls.
 
 With the **Bruises** rule option, Recovery Roll for every wound also rolls
 once for each bruise, after its rest: a quarter hour for a Light one, an
@@ -1816,7 +1821,7 @@ five things and writes it in their Diary.
   Focus, a Spontaneous spell, or a known spell whose Focus depends on the
   target, has **Within my Focus**: tick it when the spell is inside the
   Focus, and the lower of its Technique and Imaginem counts again (DE p.
-  94). While they dream, **Enter or Leave a State** beside Health's buttons
+  94). While they dream, **Enter Dream Magic** beside Health's buttons
   keeps their Fatigue penalty off their totals (see [Virtues in a state](help:virtue-states)).
 - **The dreamer notices travelers**: Perception + Awareness + a stress die
   against 9 (p. 105). This roll and the next are the dreamer's, whoever's
@@ -2541,7 +2546,7 @@ repeats the figures. Nothing is kept, so apply what it gives by hand.
   the Living Ghost is level 30 + the Haunt's Size levels. The
   Transformation is at least the limit, and the magus's Might is its level
   less the Haunt's levels. In their Ghostly Body they ignore wound and
-  Fatigue penalties (p. 74): **Enter or Leave a State**, beside Health's
+  Fatigue penalties (p. 74): **Enter Living Ghost**, beside Health's
   buttons, keeps them off their totals (see
   [Virtues in a state](help:virtue-states)).
 - **Ascendancy to the Hall of Heroes** (pp. 82-86): the Ascendant Form is
@@ -2753,9 +2758,9 @@ A healing spell's **Magical aid** adds its bonus to each Recovery roll its Durat
 ### Virtues in a state
 <!-- help: virtue-states -->
 
-Three Virtues put the character in a state that holds for a while, and the state is a Condition. **Enter or Leave a State**, beside Health's buttons, enters it, and again leaves it. With two such Virtues, it asks which. While the state holds, the penalties it ignores don't count on the sheet or on any roll:
+Three Virtues put the character in a state that holds for a while, and the state is a Condition. Health's button enters it: **Enter Ríastradh**, say, or **Enter a State** when there are two or more to choose from. While it holds, the state band over the Characteristics names it and what it ignores, with **Leave** at its end; with two states held, each has its own **Leave** there. The band keeps its place while no state is held, so the sheet doesn't move as one begins or ends. A player at a Remote seat who may not change the sheet sees the band without its buttons. While the state holds, the penalties it ignores don't count on the sheet or on any roll:
 
-- **The Ríastradh** (The Contested Isle p. 121): in the warp-spasm, Fatigue penalties are ignored until the character falls Unconscious. Wound penalties still count. Losing Fatigue down to Unconscious ends it, whatever took the Fatigue (a fight, a spell, a Ritual, a season's work or the Health chips), and the app says so where it reports what happened. Wounds alone don't end it, Incapacitated included, and nor does magic that knocks them out without taking Fatigue: use **Enter or Leave a State** for that. Taking the Fatigue back doesn't bring it back.
+- **The Ríastradh** (The Contested Isle p. 121): in the warp-spasm, Fatigue penalties are ignored until the character falls Unconscious. Wound penalties still count. Losing Fatigue down to Unconscious ends it, whatever took the Fatigue (a fight, a spell, a Ritual, a season's work or the Health chips), and the app says so where it reports what happened. Wounds alone don't end it, Incapacitated included, and nor does magic that knocks them out without taking Fatigue: use **Leave** on the state band for that. Taking the Fatigue back doesn't bring it back.
 - **Dream Magic** (The Mysteries Revised Edition p. 106): while their spirit walks a dream, a dream traveller loses no Fatigue and takes no Fatigue penalty. Their real wounds stay with the body, so the body's wound penalties don't count either; only dream wounds take from their totals there, as [Dream Working](help:dream-working) keeps them.
 - **The Living Ghost** (The Mysteries Revised Edition p. 74): in their Ghostly Body, they ignore both Fatigue and wound penalties.
 
@@ -3233,7 +3238,7 @@ An infernalist's **Vituperation** is worked out on their tradition's Warping (Re
 
 Two or more Warping Points at once roll the tradition's answer straight away, as Twilight is rolled for a magus, and write it in the Diary. Each roll's Ability, and the Vim Form Bonus avoiding Twilight, counts Puissant (DE p. 105).
 
-- **Divine Ascent**, for a holy tradition's member or anyone with a holy Method or Power (Realms of Power: The Divine pp. 63-65). The roll is Presence + Concentration (or Meditation) + stress die against Warping Score + the points + True Faith + the aura + stress die. The book rolls it as a stress die with no botch, so neither die botches and a 0 counts as 0 (Realms of Power: The Divine p. 63). Failing, they gain the margin in Warping Points more. They ascend for Warping Score + every point gained - True Faith days, at least 1, or months from Warping Score 6. The Diary gives what each of the three forms brings: Gloom, Form and Unity.
+- **Divine Ascent**, for a holy tradition's member or anyone with a holy Method or Power (Realms of Power: The Divine pp. 63-65). The roll is Presence + Concentration (or Meditation) + stress die against Warping Score + the points + True Faith + the aura + stress die. The book writes "(no botch)" after the second die only, so the app reads it as the Warping's die alone, as Twilight's avoidance roll is written. The character's own die may botch, with one botch die, and a botch totals no more than 0 (Realms of Power: The Divine p. 63; DE p. 7). Failing, they gain the margin in Warping Points more. They ascend for Warping Score + every point gained - True Faith days, at least 1, or months from Warping Score 6. The Diary gives what each of the three forms brings: Gloom, Form and Unity.
 - **Vituperation**, for an infernalist (Realms of Power: The Infernal p. 95). Failing, they're torn away as long as Twilight's table gives their Warping Score. The app writes the Aging roll they must make, adding their Warping Score. They gain a Confidence Point a Warping Point at once, unless they botched the avoidance roll. Once the ordeal is over, their Confidence Score rises by 1 if it's below their Warping Score or their Decrepitude. When it's already below the Warping Score, the Diary says so outright. Otherwise it says it depends on the Aging roll's Decrepitude, for you to change on the Character Info form.
 - **Faerie Calling**, for a Faerie tradition's member (Realms of Power: Faerie p. 120). It gives the Ease Factor to act while dazed, the roll that resolves it (a stress die that can botch), and the Faerie Rank from which it's a good Calling. The character's own Faerie Rank shows under [Aging & Warping](help:section-aging).
 

@@ -355,7 +355,7 @@ def apply(harm: Harm, holder: Character | Combatant) -> Applied:
     wound = ""
     if harm.wound:
         before = _wound_state(holder)
-        body.add_wound(holder.wounds, harm.wound)
+        harm_rules.take_wound(holder.wounds, harm.wound)
         wound = harm.wound if _wound_state(holder) != before else ""
     lost = fatigue.tire(holder, harm.fatigue)
     applied: Applied = {"wound": wound, "fatigue": lost}
@@ -415,7 +415,7 @@ def undo(
     unless its own casting was struck too (`struck`: the ids of the
     Conditions struck castings left)."""
     if applied["wound"]:
-        body.heal_wound(holder.wounds, applied["wound"])
+        harm_rules.take_back_wound(holder.wounds, applied["wound"])
     if applied["fatigue"]:
         fatigue.tire(holder, -applied["fatigue"])
     if bruise := applied.get("bruise"):

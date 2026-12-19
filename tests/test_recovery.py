@@ -17,6 +17,7 @@ from ars_magica_manager.models import (
     Character,
     Characteristics,
     Familiar,
+    Saga,
     VirtueFlawInstance,
     Wounds,
     WoundState,
@@ -114,6 +115,92 @@ def test_a_roll_improves_holds_or_worsens(monkeypatch):
     assert better.after == "light" and state.bonus == 0  # 12 + 6 reaches 12
 
 
+def test_a_recovery_roll_s_outcome_is_a_named_change_of_the_wound() -> None:
+    """Holding adds +3 to its next rolls; improving or worsening moves it a
+    level and loses them (DE p. 405)."""
+    state = WoundState("medium", bonus=3)
+    body.hold_wound(state)
+    assert (state.severity, state.bonus) == ("medium", 6)
+    body.improve_wound(state)
+    assert (state.severity, state.bonus) == ("light", 0)
+    body.hold_wound(state)
+    body.worsen_wound(state)
+    assert (state.severity, state.bonus) == ("medium", 0)
+
+
+def test_death_is_never_a_wound_to_add_or_heal() -> None:
+    wounds = Wounds(incapacitated=True, crisis=2)
+    with pytest.raises(ValueError):
+        body.add_wound(wounds, "dead")  # type: ignore[arg-type]
+    body.die(wounds)
+    with pytest.raises(ValueError):
+        body.heal_wound(wounds, "dead")  # type: ignore[arg-type]
+    body.clear_death(wounds)
+    assert not wounds.dead and wounds.crisis == 2
+
+
+def test_a_fatal_poison_kills(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A poison whose wound is the Damage Table's Fatal kills a character
+    who fails the Stamina check (DE pp. 404, 406)."""
+    poisoned = _patient(stamina=0)
+    monkeypatch.setattr(dice, "stress_die", _die(1))
+    done = harm.apply(
+        None, poisoned, harm.POISON, {"ease": 9, "wound": "dead"}, random.Random()
+    )
+    assert poisoned.wounds.dead
+    assert done.lines[-1] == "Killed outright."
+
+
+def test_the_recovery_roll_shows_each_wound_s_working(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each wound's outcome in bold, its Recovery Total worked out below in
+    italics: Stamina 1 and a 7 make 8, which holds a Light wound (Stable 4,
+    DE p. 405)."""
+    patient = _patient(stamina=1, light=1)
+    saga = Saga(id="s", name="S", characters=[patient])
+    monkeypatch.setattr(dice, "stress_die", _die(7))
+    form = health.recovery_form(saga, patient)
+    assert isinstance(form, Form)
+    shown = form.apply({"which": "all", "aid": 0})
+    assert isinstance(shown, Confirm)
+    assert shown.question == (
+        "[b]Light wound holds[/] (+3 to its next rolls):\n"
+        "[i]Recovery Total 8 (die 7 + Stamina 1)[/]"
+    )
+
+
+def _working_shown(
+    monkeypatch: pytest.MonkeyPatch, stamina: int, die: dice.DieResult
+) -> str:
+    """The italic Recovery Total line for one Light wound."""
+    patient = _patient(stamina=stamina, light=1)
+    saga = Saga(id="s", name="S", characters=[patient])
+    monkeypatch.setattr(dice, "stress_die", lambda *_a, **_k: die)
+    form = health.recovery_form(saga, patient)
+    assert isinstance(form, Form)
+    shown = form.apply({"which": "all", "aid": 0})
+    assert isinstance(shown, Confirm)
+    return shown.question.splitlines()[1]
+
+
+def test_a_recovery_total_takes_a_negative_stamina_away(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Stamina -2 and a 7 make 5 (DE p. 405)."""
+    working = _working_shown(monkeypatch, stamina=-2, die=dice.DieResult(7, (7,)))
+    assert working == "[i]Recovery Total 5 (die 7 − Stamina 2)[/]"
+
+
+def test_a_botched_recovery_total_shows_the_botch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A botch totals no more than 0 (DE p. 7), whatever the Stamina."""
+    botch = dice.DieResult(0, (0,), botch_faces=(0,))
+    working = _working_shown(monkeypatch, stamina=3, die=botch)
+    assert working == "[i]Recovery Total 0 (botch)[/]"
+
+
 def test_an_incapacitated_character_lives_or_dies(monkeypatch):
     patient = _patient(stamina=0, incapacitated=True)
     state = body.states(patient.wounds)[0]
@@ -181,6 +268,18 @@ def test_injury_poison_and_deprivation(monkeypatch):
     assert starving.fatigue_level == "unconscious"
     assert starving.long_term_fatigue == 5
     assert (starving.wounds.light, starving.wounds.medium) == (1, 1)
+
+
+def test_a_botched_damage_roll_does_no_damage_against_a_negative_soak(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ "On a botch, the attack does no damage" (DE p. 407), however low the
+    Soak: a Stamina of -3 leaves a Soak below the botched roll's zero."""
+    frail = _patient(stamina=-3)
+    shown = [dice.DieResult(0, (0,), botch_faces=(0,)), dice.DieResult(1, (1,))]
+    monkeypatch.setattr(dice, "stress_die", lambda *_a, **_k: shown.pop(0))
+    hit, soaked, wound = harm.damage(frail, 0, random.Random())
+    assert (hit, soaked, wound) == (0, -2, None)
 
 
 def test_bruises_need_their_option_and_leave_a_residual_wound(monkeypatch):

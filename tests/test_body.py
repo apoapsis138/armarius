@@ -52,9 +52,9 @@ def test_death_marked_then_cleared_and_a_surgeon_bringing_them_back():
     """A successful surgical intervention: back to an Incapacitating wound
     at its crisis so far (Art & Academe p. 62)."""
     wounds = Wounds(incapacitated=True, crisis=1)
-    body.add_wound(wounds, "dead")
+    body.die(wounds)
     assert wounds.dead
-    body.heal_wound(wounds, "dead")
+    body.clear_death(wounds)
     assert not wounds.dead
     body.die(wounds)
     body.revive(wounds, crisis=3)

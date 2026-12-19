@@ -32,7 +32,7 @@ from dataclasses import dataclass, field, replace
 from typing import Protocol, cast
 
 from ..models import Character, Condition, Saga
-from . import conditions, effects, realms, sites
+from . import conditions, dice, effects, realms, sites
 from .breakdown import Breakdown, Line
 
 #: One term of a saved roll record: its label and amount.
@@ -149,6 +149,14 @@ def run[I, C](kind: RollKind[I, C], context: C, inputs: I) -> Breakdown:
     return Breakdown(
         total=sum(line.amount or 0 for line in terms), lines=terms + multipliers
     )
+
+
+def rolled[I, C](
+    kind: RollKind[I, C], context: C, inputs: I, die: dice.DieResult
+) -> int:
+    """The kind's total + its die; a botch totals no more than 0 (DE p. 7)."""
+    total = int(run(kind, context, inputs).total)
+    return dice.rolled_total(total, die.value, die.botched)
 
 
 def count_dice[I](kind: BotchKind[I], context: RollContext | None, inputs: I) -> int:

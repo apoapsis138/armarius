@@ -75,7 +75,7 @@ TABLE: dict[WoundSeverity, tuple[str, int, int]] = {
     "medium": ("month", 6, 12),
     "heavy": ("season", 9, 15),
 }
-STABLE_BONUS = 3
+STABLE_BONUS = body.STABLE_BONUS
 INCAPACITATED_DIES = 0  # a roll of this or less
 INCAPACITATED_RECOVERS = 9
 WEEKS = 13  # in a season
@@ -265,6 +265,26 @@ RECOVERY = roll_engine.RollKind[RecoveryInputs](
 )
 
 
+def _crisis(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:
+    """An Incapacitating wound's cumulative -1 for each roll that neither
+    killed nor improved it (DE p. 405)."""
+    crisis = context.roller.wounds.crisis
+    return [Line("Crisis", amount=-crisis, source=SOURCE)] if crisis else []
+
+
+#: An Incapacitating wound's twice-daily roll: the Recovery Total, less its
+#: crisis so far (DE p. 405).
+INCAPACITATED = roll_engine.RollKind[RecoveryInputs](
+    "Recovery while Incapacitated", sources=(*RECOVERY.sources, _crisis)
+)
+
+
+def _inputs(state: WoundState, days: float | None) -> RecoveryInputs:
+    return RecoveryInputs(
+        state, interval_days(state.severity) if days is None else days
+    )
+
+
 def total(
     saga: Saga | None,
     character: Character,
@@ -275,11 +295,8 @@ def total(
     """The Recovery Total for one wound, before the stress die, for a roll
     whose interval ends `days` from its start (its own interval for
     None), which says which spells' magical aid lasts it out."""
-    interval = interval_days(state.severity) if days is None else days
     return roll_engine.run(
-        RECOVERY,
-        RollContext(roller=character, saga=saga),
-        RecoveryInputs(state, interval),
+        RECOVERY, RollContext(roller=character, saga=saga), _inputs(state, days)
     )
 
 
@@ -288,18 +305,24 @@ def total(
 
 @dataclass
 class Roll:
-    """One Recovery roll: the wound before and after, the total, and what
-    happened in words."""
+    """One Recovery roll: the wound before and after, the total, what
+    happened in words (`head`, with `note` beside it), and the die and the
+    terms that made the total."""
 
     before: WoundSeverity
     after: WoundSeverity | Literal["healed", "dead"]
     total: int
-    text: str
+    head: str
+    die: dice.DieResult
+    lines: tuple[Line, ...]
+    note: str = ""
 
-
-def _worse(severity: WoundSeverity) -> WoundSeverity:
-    index = SEVERITIES.index(severity)
-    return SEVERITIES[min(index + 1, len(SEVERITIES) - 1)]
+    @property
+    def text(self) -> str:
+        """The roll in a line, as the Diary keeps it: "Light wound holds (+3
+        to its next rolls) (8)"."""
+        note = f" ({self.note})" if self.note else ""
+        return f"{self.head}{note} ({self.total})"
 
 
 def roll_wound(
@@ -316,30 +339,29 @@ def roll_wound(
     was, its Roll HEALED, for the caller to take off). `can_improve` False
     is the roll for doing more than the wounds allow: it can only stay or
     worsen. `days` as for `total`."""
-    base = int(total(saga, character, state, days=days).total)
+    base = roll_engine.run(
+        RECOVERY, RollContext(roller=character, saga=saga), _inputs(state, days)
+    )
     die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
-    result = dice.rolled_total(base, die.value, die.botched)
+    result = dice.rolled_total(int(base.total), die.value, die.botched)
     _, stable, improve = TABLE[state.severity]
     before = state.severity
+    wound = f"{before.title()} wound"
+    terms = tuple(base.lines)
     stalled = state.source != body.INJURY and _infernal_aura(saga, character) > 0
     if result >= improve and can_improve and not stalled:
-        state.bonus = 0
+        body.improve_wound(state)
         if before == "light":
-            line = f"{before.title()} wound heals ({result})"
-            return Roll(before, HEALED, result, line)
-        state.severity = SEVERITIES[SEVERITIES.index(before) - 1]
-        text = "improves"
-    elif result >= stable:
-        if can_improve:
-            state.bonus += STABLE_BONUS
-        text = "holds (+3 to its next rolls)" if can_improve else "holds"
-    else:
-        state.bonus = 0
-        state.severity = _worse(before)
-        text = "worsens"
-    return Roll(
-        before, state.severity, result, f"{before.title()} wound {text} ({result})"
-    )
+            return Roll(before, HEALED, result, f"{wound} heals", die, terms)
+        return Roll(before, state.severity, result, f"{wound} improves", die, terms)
+    if result >= stable:
+        if not can_improve:
+            return Roll(before, before, result, f"{wound} holds", die, terms)
+        body.hold_wound(state)
+        note = f"+{STABLE_BONUS} to its next rolls"
+        return Roll(before, before, result, f"{wound} holds", die, terms, note)
+    body.worsen_wound(state)
+    return Roll(before, state.severity, result, f"{wound} worsens", die, terms)
 
 
 def roll_incapacitated(
@@ -352,19 +374,21 @@ def roll_incapacitated(
 ) -> Roll:
     """One of the twice-daily rolls for an Incapacitating wound, with the
     cumulative -1 kept on the character's wounds; `days` as for `total`."""
-    base = int(total(saga, character, state, days=days).total) - character.wounds.crisis
+    base = roll_engine.run(
+        INCAPACITATED, RollContext(roller=character, saga=saga), _inputs(state, days)
+    )
     die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
-    result = dice.rolled_total(base, die.value, die.botched)
+    result = dice.rolled_total(int(base.total), die.value, die.botched)
+    terms = tuple(base.lines)
     if result <= INCAPACITATED_DIES:
         body.die(character.wounds)
-        return Roll("incapacitating", "dead", result, f"Dies ({result})")
+        return Roll("incapacitating", "dead", result, "Dies", die, terms)
     if result >= INCAPACITATED_RECOVERS:
-        state.severity = "heavy"
-        state.bonus = 0
+        body.improve_wound(state)
         body.end_crisis(character.wounds)
-        return Roll("incapacitating", "heavy", result, f"Improves to Heavy ({result})")
+        return Roll("incapacitating", "heavy", result, "Improves to Heavy", die, terms)
     body.worsen_crisis(character.wounds)
-    return Roll("incapacitating", "incapacitating", result, f"Worse ({result})")
+    return Roll("incapacitating", "incapacitating", result, "Worse", die, terms)
 
 
 @dataclass
@@ -435,16 +459,16 @@ def roll_now(
     *,
     worst_only: bool = False,
     surgeon: chirurgy.Surgeon | None = None,
-) -> list[str]:
+) -> list[Roll | str]:
     """One Recovery roll for each wound now (a story's moment), or, with
     `worst_only`, for the most serious one only: the roll for doing more
     than the wounds allow, which can't improve it (DE p. 405). A `surgeon`
     tries a surgical intervention on each roll that fails (Art & Academe
-    p. 62), keeping its consequences."""
+    p. 62), keeping its consequences, its words after the roll's."""
     wounds = character.wounds
     found = body.states(wounds)
     chosen = found[-1:] if worst_only else list(found)
-    lines: list[str] = []
+    lines: list[Roll | str] = []
     healed: list[WoundState] = []
     for state in chosen:
         bonus, crisis = state.bonus, wounds.crisis
@@ -455,7 +479,7 @@ def roll_now(
             rolled = roll_incapacitated(saga, character, state, rng)
         else:
             rolled = roll_wound(saga, character, state, rng, can_improve=not worst_only)
-        lines.append(rolled.text)
+        lines.append(rolled)
         if surgeon is not None and _failed(rolled):
             lines.append(
                 _intervene(
@@ -477,6 +501,11 @@ def roll_now(
         kept = [s for s in kept if s.severity != "incapacitating"]
     body.set_states(wounds, kept)
     return lines
+
+
+def texts(said: list[Roll | str]) -> list[str]:
+    """`roll_now`'s rolls and words as the Diary's lines."""
+    return [line if isinstance(line, str) else line.text for line in said]
 
 
 def _failed(rolled: Roll) -> bool:
@@ -508,17 +537,17 @@ def _intervene(
     outcome, text = chirurgy.intervene(saga, character, surgeon, rolled.before, rng)
     wounds = character.wounds
     if outcome == "success":
-        state.severity = rolled.before
         if rolled.before == "incapacitating":
+            body.set_wound(state, rolled.before, state.bonus)
             body.revive(wounds, crisis=crisis)
         else:
-            state.bonus = bonus + (STABLE_BONUS if can_improve else 0)
+            held = bonus + (STABLE_BONUS if can_improve else 0)
+            body.set_wound(state, rolled.before, held)
     elif outcome == "botch":
         index = SEVERITIES.index(rolled.before) + 2
         if index >= len(SEVERITIES):
-            state.severity = "incapacitating"
+            body.set_wound(state, "incapacitating", state.bonus)
             body.die(wounds)
         else:
-            state.severity = SEVERITIES[index]
-            state.bonus = 0
+            body.set_wound(state, SEVERITIES[index], 0)
     return text

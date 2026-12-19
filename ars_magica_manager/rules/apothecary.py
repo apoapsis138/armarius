@@ -36,7 +36,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..models import Character, Saga
-from . import medicine
+from . import medicine, roll_engine
+from .breakdown import Line
+from .roll_engine import RollContext
 from .scores import effective_ability, learned_level, limit_ability
 
 SOURCE = (
@@ -128,9 +130,25 @@ def regimen_drain(saga: Saga, apothecary: Character) -> int:
 # -- preserving ----------------------------------------------------------------
 
 
+def _profession_line(character: Character) -> Line:
+    return Line(PROFESSION, amount=profession(character), source=SOURCE)
+
+
+def _preserving(context: RollContext, _inputs: None) -> list[Line]:
+    dexterity = context.roller.characteristics.dexterity
+    return [
+        Line("Dexterity", amount=dexterity, source=SOURCE),
+        _profession_line(context.roller),
+    ]
+
+
+#: Preserving: Dexterity + Profession: Apothecary + simple die (p. 65).
+PRESERVING = roll_engine.RollKind[None]("Preserving", sources=(_preserving,))
+
+
 def preserve_base(character: Character) -> int:
     """Dexterity + Profession: Apothecary, the roll before its die."""
-    return character.characteristics.dexterity + profession(character)
+    return int(roll_engine.run(PRESERVING, RollContext(roller=character), None).total)
 
 
 def preserve_ease(duration: str) -> int:
@@ -170,9 +188,21 @@ class Search:
         )
 
 
+def _searching(context: RollContext, _inputs: None) -> list[Line]:
+    perception = context.roller.characteristics.perception
+    return [
+        Line("Perception", amount=perception, source=SOURCE),
+        _profession_line(context.roller),
+    ]
+
+
+#: Searching: Perception + Profession: Apothecary + stress die (p. 65).
+SEARCHING = roll_engine.RollKind[None]("Searching", sources=(_searching,))
+
+
 def search_base(character: Character) -> int:
     """Perception + Profession: Apothecary, the roll before its die."""
-    return character.characteristics.perception + profession(character)
+    return int(roll_engine.run(SEARCHING, RollContext(roller=character), None).total)
 
 
 def most_assistants(character: Character, *, saga: Saga | None) -> int:

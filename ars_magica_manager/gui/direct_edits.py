@@ -12,6 +12,8 @@ from collections.abc import Sequence
 from .. import health_edits
 from ..commands import Command
 from ..models import FATIGUE_LEVELS, FatigueLevel
+from ..models.character import WOUND_SEVERITIES
+from ..models.checked import one_of
 from ..sheets import character as cs
 from .editing import Run
 from .figures import FatigueLadder, WoundTrack
@@ -68,7 +70,8 @@ def wound_track(
 
     def clicked(name: str, add: bool) -> None:
         change = health_edits.add_wound if add else health_edits.heal_wound
-        run_direct(run, change(record, name.lower()))
+        severity = one_of(name.lower(), WOUND_SEVERITIES, "a wound box")
+        run_direct(run, change(record, severity))
 
     track.wound_clicked.connect(clicked)
     track.mark_clicked.connect(

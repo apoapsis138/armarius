@@ -1,0 +1,1 @@
+**The Recovery Roll now shows its working.** Before, each wound's result gave only its total in brackets. Now what became of the wound is in bold, with the bonus or penalty it carries, and its Recovery Total sits below it: the die first, then each thing added.

@@ -102,7 +102,7 @@ def _runs_engine(call: ast.Call) -> bool:
     func = call.func
     return (
         isinstance(func, ast.Attribute)
-        and func.attr == "run"
+        and func.attr in ("run", "rolled")
         and isinstance(func.value, ast.Name)
         and func.value.id == "roll_engine"
     )
@@ -347,13 +347,6 @@ WRITERS: dict[str, Writer] = {
 OWN_BOTCH: dict[str, str] = {
     "forms/charter_strength.py:draft": "a botch makes the Charter Strength 0 (TME p. 36)",
     "forms/charter_strength.py:seek": "a botch makes the Charter Strength 0 (TME p. 36)",
-    "rules/harm.py:damage": "a botch does no damage (DE p. 407)",
-    "rules/realm_warping.py:divine_ascent": (
-        "Divine Ascension's rolls have no botch (RoP: The Divine p. 63)"
-    ),
-    "rules/warping.py:twilight": (
-        "the Twilight side's botch need only be beaten by 0 (DE p. 228)"
-    ),
 }
 
 
@@ -745,8 +738,8 @@ def test_the_recipes_own_places_and_allowed_writers_pass(tmp_path: Path):
             "rules/confidence.py": (
                 "def spend(c):\n    c.background.confidence_points -= 1\n"
             ),
-            "rules/harm.py": (
-                "def damage(rng, s):\n"
+            "forms/charter_strength.py": (
+                "def draft(rng, s):\n"
                 "    die = dice.stress_die(rng)\n"
                 "    return 0 if die.botched else s + die.value\n"
             ),
@@ -786,7 +779,7 @@ def test_the_recipes_own_places_and_allowed_writers_pass(tmp_path: Path):
         "forms/totals.py:recipe": 1,
         "forms/totals.py:shown": 1,
         "forms/totals.py:simple": 2,
-        "rules/harm.py:damage": 1,
+        "forms/charter_strength.py:draft": 1,
     }
     assert sites.totals == {
         "forms/rolls.py:by_hand": 1,
@@ -817,7 +810,7 @@ def test_the_recipes_own_places_and_allowed_writers_pass(tmp_path: Path):
         "forms/character.py:description_edits.set_wounds:fatigue_level": 1,
     }
     assert sites.excused == {
-        "rules/harm.py:damage",
+        "forms/charter_strength.py:draft",
         "models/",
         "health.py::_restore",
         "book_packs/",
@@ -1275,25 +1268,6 @@ def test_the_known_lists_only_shrink():
 
 
 ROLLS_KNOWN: dict[str, dict[str, int]] = {
-    "Body, aging and Warping": {
-        "forms/apothecary.py:_roll": 2,
-        "rules/aging.py:crisis": 1,
-        "rules/chirurgy.py:_roll": 1,
-        "rules/disease.py:roll": 1,
-        "rules/grog_aging.py:roll_apparent": 1,
-        "rules/harm.py:_stamina_check": 1,
-        "rules/harm.py:catch_disease": 1,
-        "rules/harm.py:damage": 2,
-        "rules/harm.py:roll_bruises": 1,
-        "rules/realm_warping.py:divine_ascent": 2,
-        "rules/realm_warping.py:faerie_calling": 1,
-        "rules/realm_warping.py:vituperation": 2,
-        "rules/recovery.py:roll_incapacitated": 1,
-        "rules/recovery.py:roll_wound": 1,
-        "rules/serious_damage.py:roll": 1,
-        "rules/warping.py:_twilight_time": 1,
-        "rules/warping.py:twilight": 5,
-    },
     "Creation and advancement": {
         "rules/acclaim.py:roll": 1,
     },
@@ -1452,10 +1426,6 @@ ROLLS_KNOWN: dict[str, dict[str, int]] = {
 
 
 TOTALS_KNOWN: dict[str, dict[str, int]] = {
-    "Body, aging and Warping": {
-        "rules/realm_warping.py:vituperation": 1,
-        "rules/warping.py:_twilight_time": 1,
-    },
     "Casting, certamen and auras": {
         "rules/aura_change.py:roll_table": 2,
         "rules/table_cast.py:_roll": 1,

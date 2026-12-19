@@ -35,10 +35,12 @@ from __future__ import annotations
 import random
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from ..models import Character, Disease, Saga, WoundState
-from . import conditions, dice, disease, options
+from . import conditions, dice, disease, options, roll_engine
 from .breakdown import Breakdown, Line
+from .roll_engine import RollContext
 from .scores import effective_ability
 
 SOURCE = "Art & Academe, Chapter Four: Medicine, The Practice of Chirurgy, pp. 59-62"
@@ -158,42 +160,52 @@ def _modifiers(saga: Saga | None, patient: Character) -> list[Line]:
     ]
 
 
-def _roll_total(
-    saga: Saga | None,
-    patient: Character,
-    chirurgeon: Character,
-    specialty: str,
-    source: str,
-) -> Breakdown:
-    lines = [
+class Tending(NamedTuple):
+    """Who tends the patient (the roll's roller), with which specialty of
+    Chirurgy, by which rule."""
+
+    chirurgeon: Character
+    specialty: str
+    source: str
+
+
+def _tending_lines(context: RollContext, tending: Tending) -> list[Line]:
+    chirurgeon = tending.chirurgeon
+    return [
         Line(
             f"Dexterity ({chirurgeon.name})",
             amount=chirurgeon.characteristics.dexterity,
-            source=source,
+            source=tending.source,
         ),
-        Line(ABILITY, amount=chirurgy(chirurgeon, specialty), source=source),
-        *_modifiers(saga, patient),
+        Line(
+            ABILITY,
+            amount=chirurgy(chirurgeon, tending.specialty),
+            source=tending.source,
+        ),
+        *_modifiers(context.saga, context.roller),
     ]
-    return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)
+
+
+def _aid_now(context: RollContext, tending: Tending) -> list[Line]:
+    return conditions.aid_lines(context.roller, days=0, source=tending.source)
+
+
+#: Surgery: Dexterity + Chirurgy + Recovery Modifiers + stress die (p. 61).
+SURGERY_ROLL = roll_engine.RollKind[Tending]("Surgery", sources=(_tending_lines,))
+#: First Aid: the same, + magical aid (p. 61).
+FIRST_AID_ROLL = roll_engine.RollKind[Tending](
+    "First Aid", sources=(_tending_lines, _aid_now)
+)
 
 
 def first_aid_total(
     saga: Saga | None, patient: Character, chirurgeon: Character
 ) -> Breakdown:
     """The First Aid roll's total before the die."""
-    found = _roll_total(saga, patient, chirurgeon, FIRST_AID, FIRST_AID_SOURCE)
-    # A roll made now: every spell's aid holding now counts.
-    for line in conditions.aid_lines(patient, 0, FIRST_AID_SOURCE):
-        found.lines.append(line)
-        found.total += line.amount or 0
-    return found
-
-
-def surgery_total(
-    saga: Saga | None, patient: Character, chirurgeon: Character, specialty: str
-) -> Breakdown:
-    """The Surgery roll's total before the die."""
-    return _roll_total(saga, patient, chirurgeon, specialty, SURGERY_SOURCE)
+    tending = Tending(chirurgeon, FIRST_AID, FIRST_AID_SOURCE)
+    return roll_engine.run(
+        FIRST_AID_ROLL, RollContext(roller=patient, saga=saga), tending
+    )
 
 
 @dataclass
@@ -208,11 +220,13 @@ class Rolled:
 def _roll(
     saga: Saga | None,
     patient: Character,
-    base: Breakdown,
+    kind: roll_engine.RollKind[Tending],
+    tending: Tending,
     ease: int,
     rng: random.Random,
 ) -> Rolled:
     die = dice.stress_die(rng, disease.botch_dice(patient), saga=saga)
+    base = roll_engine.run(kind, RollContext(roller=patient, saga=saga), tending)
     result = dice.rolled_total(int(base.total), die.value, die.botched)
     return Rolled(result, not die.botched and result >= ease, die.botched)
 
@@ -238,9 +252,8 @@ def first_aid(
     rolled = None
     lines: list[str] = []
     if ease is not None:
-        rolled = _roll(
-            saga, patient, first_aid_total(saga, patient, chirurgeon), ease, rng
-        )
+        tending = Tending(chirurgeon, FIRST_AID, FIRST_AID_SOURCE)
+        rolled = _roll(saga, patient, FIRST_AID_ROLL, tending, ease, rng)
         if rolled.botched:
             return rolled, [
                 f"First Aid roll by {chirurgeon.name}: botched, no first-aid "
@@ -307,9 +320,8 @@ def surgery(
     """Surgery on one of the patient's diseases, applied to `record`; the
     caller inflicts the returned wound."""
     ease, wound = PROCEDURES_BY_NAME[procedure]
-    rolled = _roll(
-        saga, patient, surgery_total(saga, patient, chirurgeon, SURGERY), ease, rng
-    )
+    tending = Tending(chirurgeon, SURGERY, SURGERY_SOURCE)
+    rolled = _roll(saga, patient, SURGERY_ROLL, tending, ease, rng)
     said = f"{procedure} by {chirurgeon.name} on {record.name}: {rolled.total} against {ease}"
     if rolled.botched:
         wound = WORSE_WOUND[wound]
@@ -385,13 +397,8 @@ def intervene(
     failed: "success", "failure" or "botch", and the words for it. The
     consequence is kept on the surgeon."""
     dice.rolling(rng, f"{surgeon.character.name}'s surgical intervention")
-    rolled = _roll(
-        saga,
-        patient,
-        surgery_total(saga, patient, surgeon.character, INTERVENTION),
-        INTERVENTION_EASE,
-        rng,
-    )
+    tending = Tending(surgeon.character, INTERVENTION, SURGERY_SOURCE)
+    rolled = _roll(saga, patient, SURGERY_ROLL, tending, INTERVENTION_EASE, rng)
     consequence = Consequence(severity, surgeon.location)
     surgeon.consequences.append(consequence)
     said = (

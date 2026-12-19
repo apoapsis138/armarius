@@ -15,7 +15,8 @@ from ars_magica_manager.models import (
     Saga,
     Wounds,
 )
-from ars_magica_manager.rules import body, derived, disease, harm, recovery
+from ars_magica_manager.rules import body, derived, disease, harm, recovery, roll_engine
+from ars_magica_manager.rules.roll_engine import RollContext
 from ars_magica_manager.rules.xp import ability_xp
 from ars_magica_manager.seasons.healing import season_healing
 
@@ -83,6 +84,24 @@ def test_medicine_helps_only_when_the_prognosis_beats_the_severity():
     doctor.abilities[0] = Ability("Medicine", xp=ability_xp(8))
     assert "Medicine (D)" in [
         line.label for line in disease.recovery_total(saga, patient, flux, 0).lines
+    ]
+
+
+def test_the_disease_recovery_roll_runs_on_the_roll_engine():
+    """A&A p. 47: the Disease Recovery Total is Stamina + Medicine (when
+    the prognosis beats the Severity) + Recovery Modifiers + stress die."""
+    patient = _person(stamina=2)
+    saga = _saga(patient)
+    flux = disease.from_def(disease.CATALOG_BY_NAME["Bloody Flux"])
+    flux.bonus = 3
+    found = roll_engine.run(
+        disease.RECOVERY_ROLL,
+        RollContext(roller=patient, saga=saga),
+        disease.Ailing(flux, living=0),
+    )
+    assert [(line.label, line.amount) for line in found.lines] == [
+        ("Stamina", 2),
+        ("Stable rolls", 3),
     ]
 
 

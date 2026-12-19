@@ -73,7 +73,6 @@ from ..models import (
 )
 from . import (
     bjornaer,
-    body,
     casting,
     casting_virtues,
     combat,
@@ -402,7 +401,7 @@ class Fighter:
         )
 
     def wound(self, severity: str) -> None:
-        body.add_wound(self.wounds, severity)
+        harm.take_wound(self.wounds, severity)
 
     def bruise(self, severity: str) -> str:
         """A bruise of the Damage Table's `severity` ("dead": a Fatal

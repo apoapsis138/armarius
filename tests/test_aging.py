@@ -11,7 +11,8 @@ from ars_magica_manager.models import (
     Saga,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import aging, hybrid_magic, warping
+from ars_magica_manager.rules import aging, hybrid_magic, roll_engine, warping
+from ars_magica_manager.rules.roll_engine import RollContext
 
 
 class _Dice(random.Random):
@@ -38,6 +39,20 @@ def _saga(age: int = 50, **aging_kw) -> Saga:
     saga = Saga(id="s", name="S", covenants=[covenant], characters=[magus])
     saga.current_season = "Winter"
     return saga
+
+
+def test_the_crisis_total_is_age_and_decrepitude_on_the_roll_engine():
+    """DE p. 392: a Crisis is "a simple die + age / 10 (rounded up) +
+    Decrepitude score" on the Crisis table."""
+    magus = _saga().characters[0]
+    found = roll_engine.run(
+        aging.CRISIS_ROLL, RollContext(roller=magus), aging.CrisisInputs(6, 2)
+    )
+    assert [(line.label, line.amount) for line in found.lines] == [
+        ("Age", 6),
+        ("Decrepitude", 2),
+    ]
+    assert found.total == 8
 
 
 def test_decrepitude_advances_like_an_ability():
