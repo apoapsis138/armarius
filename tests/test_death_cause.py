@@ -1,0 +1,94 @@
+"""The death cause (Body spec, Decision 9): a short line on Dead, written in
+the Diary with the date; un-ticking Dead takes the entry out."""
+
+from ars_magica_manager.commands import Act
+from ars_magica_manager.forms.character import description_edits
+from ars_magica_manager.health_edits import toggle_dead
+from ars_magica_manager.models import Character, Saga, Wounds
+
+
+def _saga() -> tuple[Saga, Character]:
+    grog = Character(id="g", name="Aelfric", type="grog")
+    saga = Saga(id="s", name="S", characters=[grog])
+    saga.current_year, saga.current_season = 1220, "Winter"
+    return saga, grog
+
+
+def _save(saga: Saga, grog: Character, **values: object) -> None:
+    form = description_edits(saga, grog)["Wounds"]
+    shown = {f.key: f.value for f in form.fields()}
+    form.apply(shown | values)
+
+
+def _deaths(grog: Character) -> list[str]:
+    return [e.details for e in grog.diary if e.name == "Died"]
+
+
+def test_ticking_dead_with_a_cause_writes_it_in_the_diary_with_the_date():
+    saga, grog = _saga()
+    _save(saga, grog, dead=True, death_cause="Died of the Ague")
+    [entry] = [e for e in grog.diary if e.name == "Died"]
+    assert (entry.year, entry.season, entry.details) == (
+        1220,
+        "Winter",
+        "Died of the Ague",
+    )
+    assert grog.wounds.death_cause == "Died of the Ague"
+
+
+def test_dead_with_no_cause_is_allowed():
+    saga, grog = _saga()
+    _save(saga, grog, dead=True, death_cause="")
+    assert grog.wounds.dead
+    assert _deaths(grog) == [""]
+
+
+def test_unticking_dead_takes_the_entry_and_the_cause_out():
+    saga, grog = _saga()
+    _save(saga, grog, dead=True, death_cause="A fall")
+    _save(saga, grog, dead=False)
+    assert _deaths(grog) == []
+    assert grog.wounds.death_cause == ""
+
+
+def test_unticked_and_ticked_again_leaves_one_entry():
+    saga, grog = _saga()
+    _save(saga, grog, dead=True, death_cause="A fall")
+    _save(saga, grog, dead=False)
+    _save(saga, grog, dead=True, death_cause="A fever")
+    assert _deaths(grog) == ["A fever"]
+
+
+def test_a_changed_cause_while_dead_rewrites_its_entry():
+    saga, grog = _saga()
+    _save(saga, grog, dead=True, death_cause="A fall")
+    _save(saga, grog, dead=True, death_cause="A fall from the tower")
+    assert _deaths(grog) == ["A fall from the tower"]
+
+
+def test_the_cause_is_asked_only_while_dead_is_ticked():
+    saga, grog = _saga()
+    form = description_edits(saga, grog)["Wounds"]
+    [cause] = [f for f in form.fields() if f.key == "death_cause"]
+    assert cause.label == "Cause of death"
+    assert cause.show_if is not None
+    assert not cause.show_if({"dead": False})
+    assert cause.show_if({"dead": True})
+
+
+def test_unticking_dead_on_the_sheet_takes_the_entry_out_too():
+    saga, grog = _saga()
+    _save(saga, grog, dead=True, death_cause="A fall")
+    act = toggle_dead(grog)
+    assert isinstance(act, Act)
+    act.apply()
+    assert (grog.wounds.dead, grog.wounds.death_cause, _deaths(grog)) == (
+        False,
+        "",
+        [],
+    )
+
+
+def test_an_older_save_with_no_death_cause_loads_blank():
+    wounds = Wounds.from_dict({"dead": True})
+    assert (wounds.dead, wounds.death_cause) == (True, "")

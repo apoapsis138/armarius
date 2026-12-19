@@ -11,7 +11,15 @@ from dataclasses import replace
 from typing import Final, Literal, NamedTuple, get_args
 
 from ..markup import a_or_an, escape, problem, todo
-from ..models import Character, Disease, Wounds, WoundState, without_one
+from ..models import (
+    Character,
+    DiaryEntry,
+    Disease,
+    Season,
+    Wounds,
+    WoundState,
+    without_one,
+)
 from ..models.character import (
     DISEASE_STAGES,
     WOUND_SEVERITIES,
@@ -173,20 +181,42 @@ def heal_wound(wounds: Wounds, severity: WoundSeverity) -> None:
     set_states(wounds, without_one(states(wounds), severity))
 
 
-def die(wounds: Wounds) -> None:
-    wounds.dead = True
+def die(wounds: Wounds, cause: str = "") -> None:
+    wounds.dead, wounds.death_cause = True, cause.strip()
 
 
 def revive(wounds: Wounds, *, crisis: int) -> None:
     """Back from death to an Incapacitating wound at its crisis so far (a
     successful surgical intervention, Art & Academe p. 62)."""
-    wounds.dead, wounds.crisis = False, crisis
+    wounds.dead, wounds.crisis, wounds.death_cause = False, crisis, ""
 
 
 def clear_death(wounds: Wounds) -> None:
     """The storyguide takes back a Dead mark: the wounds stay as they
-    were."""
-    wounds.dead = False
+    were, the cause goes."""
+    wounds.dead, wounds.death_cause = False, ""
+
+
+#: The name of the Diary entry a death by the storyguide's hand writes.
+DIED: Final = "Died"
+
+
+def mark_dead(character: Character, cause: str, year: int, season: Season) -> None:
+    """The storyguide marks `character` dead of `cause` (blank allowed):
+    one Diary entry dated `year` and `season` says how (Body spec,
+    Decision 9); marking again rewrites it."""
+    die(character.wounds, cause)
+    character.diary = [e for e in character.diary if e.name != DIED]
+    character.diary.append(
+        DiaryEntry(year, season, DIED, character.wounds.death_cause, activity="")
+    )
+
+
+def unmark_dead(character: Character) -> None:
+    """The storyguide takes back `character`'s death: the Diary entry
+    saying how goes with it."""
+    clear_death(character.wounds)
+    character.diary = [e for e in character.diary if e.name != DIED]
 
 
 def hold_wound(state: WoundState) -> None:

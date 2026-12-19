@@ -384,6 +384,8 @@ class Wounds:
     conditions: list[str] = field(default_factory=list)
     deprived_fatigue: int = 0
     incapacitating: int = 0
+    #: How the character died, typed beside Dead ("" for none given).
+    death_cause: str = ""
 
     def __post_init__(self) -> None:
         if is_whole(self.incapacitating) and isinstance(self.incapacitated, bool):
