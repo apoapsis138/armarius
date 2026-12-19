@@ -355,7 +355,7 @@ def apply(harm: Harm, holder: Character | Combatant) -> Applied:
     wound = ""
     if harm.wound:
         before = _wound_state(holder)
-        harm_rules.take_wound(holder.wounds, harm.wound)
+        harm_rules.take_wound(holder.wounds, harm.wound, crushing=None)
         wound = harm.wound if _wound_state(holder) != before else ""
     lost = fatigue.tire(holder, harm.fatigue)
     applied: Applied = {"wound": wound, "fatigue": lost}

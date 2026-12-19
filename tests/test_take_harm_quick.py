@@ -8,7 +8,7 @@ import random
 from ars_magica_manager import form_spec, health
 from ars_magica_manager.commands import Confirm, Form
 from ars_magica_manager.models import ArtScore, Character, Characteristics, Saga
-from ars_magica_manager.rules import disease
+from ars_magica_manager.rules import disease, options
 from ars_magica_manager.rules.xp import art_xp
 
 ADVANCED_ROWS = {"harm_from", "coverage", "armour"}
@@ -35,14 +35,14 @@ def test_quick_shows_kind_the_tables_and_the_bonus_for_an_injury() -> None:
     assert shown == ["kind", "preset", "bonus"]
 
 
-def test_quick_asks_where_an_injury_struck_with_art_and_academe() -> None:
+def test_quick_asks_where_an_injury_struck_with_lasting_damage() -> None:
     saga = _saga()
     saga.books_in_play = ["A&A"]
-    saga.rule_options = {disease.OPTION: True}
+    saga.rule_options = {options.ART_ACADEME_LASTING_DAMAGE: True}
     fields = health.harm_fields(saga)
     values = {f.key: f.value for f in fields}
     shown = [f.key for f in fields if form_spec.shown(f, values)]
-    assert shown == ["kind", "preset", "bonus", "location"]
+    assert shown == ["kind", "preset", "bonus", "location", "crushing"]
 
 
 def _magus_saga() -> Saga:

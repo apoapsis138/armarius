@@ -27,9 +27,9 @@ and, with the Lords of Men option, bruises.
   metal or stone weapons and mineral poisons, Aquam water and thirst, Auram
   weather, lightning and suffocation (drowning too), Vim one's own
   spell-casting. They don't stack: where two apply, only the higher counts.
-- **Lasting damage** (Art & Academe p. 43, with its medicine option): an
-  Incapacitating wound an injury deals calls for rules.serious_damage's
-  Stamina roll against 6.
+- **Lasting damage** (Art & Academe p. 43, with its own option): an
+  Incapacitating crushing wound an injury deals calls for
+  rules.serious_damage's Stamina roll against 6.
 - **A volcano's hazards** (Hermetic Projects pp. 13-14, with that book in
   play): lava +15, boiling mud +3, the heat within 30 yards of lava +3
   each Diameter, falling rocks in an eruption +5 to +20, and the fumes a
@@ -52,7 +52,7 @@ from ..markup import a_or_an
 from ..models import BRUISE_SEVERITIES, Character, Saga, Wounds, WoundState
 from ..models.character import WOUND_SEVERITIES, BruiseSeverity
 from ..models.checked import one_of
-from ..models.common import is_one_of
+from ..models.common import WoundSource, is_one_of
 from . import (
     body,
     derived,
@@ -80,13 +80,11 @@ SOURCE = (
 BRUISE_SOURCE = "Lords of Men, Chapter Nine: Non-Lethal Combat, pp. 131-132"
 BRUISES_OPTION = "bruises"
 
-INJURY, POISON, DISEASE, DEPRIVATION, BRUISE = (
-    "injury",
-    "poison",
-    "disease",
-    "deprivation",
-    "bruise",
-)
+INJURY: Final = "injury"
+POISON: Final = "poison"
+DISEASE: Final = "disease"
+DEPRIVATION: Final = "deprivation"
+BRUISE: Final = "bruise"
 
 #: (name, damage bonus) from the Heat and Corrosion table (DE p. 407).
 HEAT: tuple[tuple[str, int], ...] = (
@@ -237,13 +235,23 @@ SEVERITY_OF_BAND = {
 DEAD: Final = "dead"
 
 
-def take_wound(wounds: Wounds, severity: str, source: str = body.INJURY) -> None:
-    """A wound of the Damage Table's `severity` onto `wounds`; its "dead"
-    is death, which is no wound (DE p. 404)."""
+def take_wound(
+    wounds: Wounds,
+    severity: str,
+    source: WoundSource = body.INJURY,
+    *,
+    crushing: bool | None,
+) -> body.Dealt | None:
+    """A wound of the Damage Table's `severity` onto `wounds`, handed over
+    with its source and whether it crushed (None: the path can't tell);
+    its "dead" is death, which is no wound (DE p. 404), and hands over
+    nothing."""
     if severity == DEAD:
         body.die(wounds)
-        return
-    body.add_wound(wounds, one_of(severity, WOUND_SEVERITIES, "a wound"), source)
+        return None
+    dealt = body.Dealt(one_of(severity, WOUND_SEVERITIES, "a wound"), source, crushing)
+    body.add_wound(wounds, dealt)
+    return dealt
 
 
 def take_back_wound(wounds: Wounds, severity: str) -> None:
@@ -283,10 +291,12 @@ def armour_counts(values: dict[str, Any]) -> bool:
 
 @dataclass
 class Harmed:
-    """What befell the character, in words, and the wounds it left."""
+    """What befell the character, in words, and the wounds it left; an
+    injury's handed over as `dealt`."""
 
     lines: list[str] = field(default_factory=list)
     wounds: list[str] = field(default_factory=list)
+    dealt: list[body.Dealt] = field(default_factory=list)
 
 
 def resisting_form(
@@ -320,11 +330,14 @@ def _form_bonus_line(bonus: int) -> list[Line]:
 
 
 def _resisted_lines(context: RollContext, form_bonus: int) -> list[Line]:
-    """Stamina, and the Form Bonus resisting the harm (DE pp. 406-407)."""
+    """Stamina, the Form Bonus resisting the harm (DE pp. 406-407), and the
+    Wound and Fatigue Penalties, as on every roll (DE pp. 403-404)."""
     stamina = context.roller.characteristics.stamina
-    return [Line("Stamina", amount=stamina, source=SOURCE)] + _form_bonus_line(
-        form_bonus
-    )
+    return [
+        Line("Stamina", amount=stamina, source=SOURCE),
+        *_form_bonus_line(form_bonus),
+        *derived.body_lines(context.roller),
+    ]
 
 
 #: A Stamina check against poison, disease or deprivation (DE pp. 406-407).
@@ -422,7 +435,10 @@ def injury(
     if wound is None:
         done.lines.append("No wound.")
         return done
-    take_wound(character.wounds, wound)
+    found = values.get("crushing")
+    crushing = None if found is None else bool(found)
+    if dealt := take_wound(character.wounds, wound, crushing=crushing):
+        done.dealt.append(dealt)
     done.wounds.append(wound)
     done.lines.append(
         "Killed outright." if wound == DEAD else f"A {wound.title()} Wound."
@@ -430,7 +446,7 @@ def injury(
     return done
 
 
-def _debilitation(source: str) -> Callable[..., Harmed]:
+def _debilitation(source: WoundSource) -> Callable[..., Harmed]:
     def apply(
         saga: Saga | None,
         character: Character,
@@ -454,7 +470,7 @@ def _debilitation(source: str) -> Callable[..., Harmed]:
             if resisted:
                 done.lines.append("Resisted: nothing more than discomfort.")
                 return done
-        take_wound(character.wounds, wound, source)
+        take_wound(character.wounds, wound, source, crushing=False)
         done.wounds.append(wound)
         if wound == DEAD:
             done.lines.append("Killed outright.")
@@ -489,7 +505,7 @@ def deprivation(
         character, DEPRIVATION_FORMS.get("drowning" if drowning else kind, ())
     )
     done = Harmed([f"Each check{named}."] if named else [])
-    worsening = "light"
+    wound: WoundState | None = None
     for period in range(1, periods + 1):
         ease = 3 + period - 1
         result, resisted = _stamina_check(
@@ -500,15 +516,19 @@ def deprivation(
             continue
         ended: list[str] = []
         if lose_fatigue(character, long_term, ended):
-            body.add_wound(character.wounds, worsening, "deprivation")
-            done.wounds.append(worsening)
-            done.lines.append(
-                f"Period {period}: {result} against {ease}, a {worsening.title()} Wound."
-            )
-            index = recovery.SEVERITIES.index(worsening)
-            worsening = recovery.SEVERITIES[
-                min(index + 1, len(recovery.SEVERITIES) - 1)
-            ]
+            if wound is None:
+                wound = body.add_wound(
+                    character.wounds, body.Dealt("light", DEPRIVATION, crushing=False)
+                )
+                said = "a Light Wound"
+            elif wound.severity == "incapacitating":
+                said = "the wound stays Incapacitating"
+            elif wound.severity == "heavy" and character.wounds.incapacitated:
+                said = "Incapacitating already, the wound stays Heavy"
+            else:
+                body.worsen_kept(character.wounds, wound)
+                said = f"the wound worsens to {wound.severity.title()}"
+            done.lines.append(f"Period {period}: {result} against {ease}, {said}.")
         else:
             if long_term:
                 body.mark_deprived_fatigue(character.wounds)
@@ -518,6 +538,8 @@ def deprivation(
                 f"({character.fatigue_level.title()})."
             )
         done.lines += ended
+    if wound is not None:
+        done.wounds.append(wound.severity)
     return done
 
 
@@ -721,7 +743,7 @@ def apply(
     if kind == DISEASE and disease.on(saga):
         return catch_disease(saga, character, values, rng)
     done = HARMS[kind](saga, character, values, rng)
-    if kind == INJURY and serious_damage.INCAPACITATING in done.wounds:
+    if any(serious_damage.due(saga, dealt) for dealt in done.dealt):
         done.lines += serious_damage.roll(
             saga, character, str(values.get("location") or "torso"), rng
         )

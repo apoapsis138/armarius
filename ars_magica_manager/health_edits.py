@@ -59,7 +59,7 @@ class HasWounds(Protocol):
 def add_wound(record: HasWounds, severity: WoundSeverity) -> Act:
     """Add one plain wound of `severity` (light, medium or heavy): any
     number, with no cap."""
-    return Act(lambda: body.add_wound(record.wounds, severity))
+    return Act(lambda: _mark_by_hand(record, severity))
 
 
 def heal_wound(record: HasWounds, severity: WoundSeverity) -> Act | None:
@@ -79,7 +79,11 @@ def toggle_incapacitated(record: HasWounds) -> Act:
     form does). Not Unconscious: Fatigue stays as it is (DE pp. 403-405)."""
     if record.wounds.incapacitated:
         return Act(lambda: body.heal_wound(record.wounds, "incapacitating"))
-    return Act(lambda: body.add_wound(record.wounds, "incapacitating"))
+    return Act(lambda: _mark_by_hand(record, "incapacitating"))
+
+
+def _mark_by_hand(record: HasWounds, severity: WoundSeverity) -> None:
+    body.add_wound(record.wounds, body.Dealt(severity, body.INJURY, crushing=None))
 
 
 class NamedWithWounds(HasWounds, Protocol):
