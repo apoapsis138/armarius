@@ -4,10 +4,18 @@ book's does on Books in Play, and a setting chosen from a list asks.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
-from .. import chronicle, entered_dice, medallions, ruling_templates
-from ..commands import Act, Form, notes
+from .. import (
+    catalog,
+    chronicle,
+    entered_dice,
+    medallions,
+    ruling_templates,
+    saved_settings,
+)
+from ..commands import Act, Confirm, Form, notes
 from ..form_spec import DialogField
 from ..models import Saga
 from ..models.common import is_one_of
@@ -16,6 +24,7 @@ from ..rules import options as rule_options
 from ..rules import scores
 from ..seasons import defaults
 from ..sheets import saga_settings as sss
+from ..sheets import saved_settings as saved_sheet
 
 
 def toggle_setting(saga: Saga, key: str) -> Act:
@@ -32,6 +41,45 @@ def toggle_setting(saga: Saga, key: str) -> Act:
             saga.rule_options = rule_options.picked(saga.rule_options, key)
 
     return Act(apply)
+
+
+def save_preset(saga: Saga, today: date) -> Act | Confirm:
+    """Save Current Settings: `saga`'s settings, saved for new sagas to
+    start from; asks first when settings are already saved."""
+    found = saved_settings.saved()
+    act = Act(lambda: saved_settings.save(saga, today))
+    if found is None:
+        return act
+    return Confirm(
+        "Replace the settings saved on "
+        f"{saved_sheet.day_text(found.saved_on)} with this saga's?",
+        act.apply,
+        yes_label="Replace",
+    )
+
+
+def load_preset(saga: Saga) -> Act | Confirm:
+    """Load Saved Settings: the saved settings put on `saga`, once asked."""
+    found = saved_settings.saved()
+    if found is None:
+        return Act(lambda: notes(saved_sheet.NOTHING_SAVED))
+    return Confirm(
+        "Replace this saga's settings with those saved on "
+        f"{saved_sheet.day_text(found.saved_on)}?",
+        lambda: _put_and_refresh_pickers(saga, found),
+        yes_label="Load",
+    )
+
+
+def _put_and_refresh_pickers(saga: Saga, found: saved_settings.Saved) -> None:
+    saved_settings.put(saga, found)
+    catalog.use_saga(saga)
+
+
+def clear_preset() -> Act:
+    """Clear Saved Settings: new sagas start with the Definitive Edition
+    alone."""
+    return Act(saved_settings.clear)
 
 
 def _setter(saga: Saga, key: str) -> Any:

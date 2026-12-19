@@ -407,6 +407,7 @@ LAYERS: tuple[Layer, ...] = (
                 "saga_delta",
                 "saga_index",
                 "saga_store",
+                "saved_settings",
                 "scene_aura",
                 "scene_play",
                 "scenes",
