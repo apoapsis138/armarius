@@ -488,7 +488,7 @@ def wounds_text(w: Wounds, *, with_soak: bool = False) -> str:
         f"Light Wounds:  {w.light} (-1 each)",
         f"Medium Wounds: {w.medium} (-3 each)",
         f"Heavy Wounds:  {w.heavy} (-5 each)",
-        f"Incapacitated: {'yes' if w.incapacitated else 'no'}",
+        f"Incapacitated: {body.incapacitating_count(w)}",
         f"Dead: {'yes' if w.dead else 'no'}",
     ]
     return "\n".join(lines)

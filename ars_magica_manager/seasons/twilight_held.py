@@ -42,14 +42,14 @@ class Held:
     Twilight, whose answer waits: whose, the points (`warped`), the aura
     where it happened, where the points came from ("a Disaster in Tower"),
     and the wounds the same event deals them, kept until the answer
-    (Heavy Wounds, and whether it Incapacitates)."""
+    (Heavy and Incapacitating Wounds)."""
 
     character_id: str
     warped: Warped
     aura: int
     came_from: str
     heavy_wounds: int = 0
-    incapacitated: bool = False
+    incapacitating: int = 0
 
     @property
     def spares_wounds(self) -> bool:
@@ -60,7 +60,7 @@ class Held:
     @property
     def has_wounds(self) -> bool:
         """Whether wounds wait with it, which entering willingly spares."""
-        return bool(self.heavy_wounds or self.incapacitated)
+        return bool(self.heavy_wounds or self.incapacitating)
 
 
 def wound(
@@ -68,16 +68,16 @@ def wound(
     held: Held | None,
     *,
     heavy: int = 0,
-    incapacitated: bool = False,
+    incapacitating: int = 0,
 ) -> None:
     """A Disaster's wounds for `person`: kept on their `held` Wizard's
     Twilight until it is answered, else dealt at once (another answer
     held, Vituperation, spares no wounds: SOURCE)."""
     if held is not None and held.spares_wounds:
         held.heavy_wounds += heavy
-        held.incapacitated |= incapacitated
+        held.incapacitating += incapacitating
     else:
-        body.add_wounds(person.wounds, heavy=heavy, incapacitated=incapacitated)
+        body.add_wounds(person.wounds, heavy=heavy, incapacitating=incapacitating)
 
 
 _HELD: ContextVar[list[Held] | None] = ContextVar("twilight_held", default=None)
@@ -143,7 +143,7 @@ def answer_held(
             character,
             None,
             heavy=held.heavy_wounds,
-            incapacitated=held.incapacitated,
+            incapacitating=held.incapacitating,
         )
     return respond_to_warping(
         saga, character, held.warped, rng, aura=held.aura, enter=enter, after=after

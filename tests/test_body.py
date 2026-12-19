@@ -4,9 +4,12 @@ of an Incapacitating wound (DE pp. 404-407)."""
 
 from __future__ import annotations
 
+from dataclasses import asdict
+
 import pytest
 
-from ars_magica_manager.models import Disease, Wounds, WoundState
+from ars_magica_manager import sheet_text, storage
+from ars_magica_manager.models import Character, Disease, Saga, Wounds, WoundState
 from ars_magica_manager.rules import body
 
 
@@ -27,6 +30,34 @@ def test_healing_takes_a_plain_wound_before_one_whose_recovery_is_under_way():
     wounds = Wounds(light=2, states=[WoundState("light", "disease", 3)])
     body.heal_wound(wounds, "light")
     assert [(s.source, s.bonus) for s in body.states(wounds)] == [("disease", 3)]
+
+
+def test_incapacitating_wound_states_survive_a_save_round_trip() -> None:
+    """A character may have any combination of wounds (DE pp. 404–405)."""
+    wounds = Wounds.from_dict({"incapacitated": True, "crisis": 2})
+    before = body.states(wounds)
+    assert wounds.incapacitating == 1 and before[0].severity == "incapacitating"
+    body.set_states(wounds, [*before, WoundState("incapacitating", "poison")])
+    patient = Character(id="patient", name="Patient", type="grog", wounds=wounds)
+    saga = Saga(id="saga", name="Saga", characters=[patient])
+    storage.save_saga(saga)
+
+    saved = storage.load_saga(saga.id).characters[0].wounds
+    assert [(w.severity, w.source) for w in body.states(saved)] == [
+        ("incapacitating", "injury"),
+        ("incapacitating", "poison"),
+    ]
+    assert (saved.incapacitating, saved.incapacitated, saved.crisis) == (2, True, 2)
+    assert "Incapacitated: 2" in sheet_text.wounds_text(saved)
+
+
+@pytest.mark.parametrize(
+    "fields, count", [({"incapacitated": True}, 1), ({"incapacitating": 2}, 2)]
+)
+def test_constructed_incapacitating_wounds_round_trip(fields, count):
+    wounds = Wounds(**fields)
+    assert (wounds.incapacitating, wounds.incapacitated) == (count, True)
+    assert Wounds.from_dict(asdict(wounds)) == wounds
 
 
 def test_no_wound_of_a_severity_or_source_the_book_lacks():
@@ -63,12 +94,14 @@ def test_death_marked_then_cleared_and_a_surgeon_bringing_them_back():
     assert not wounds.dead and wounds.crisis == 3
 
 
-def test_heavy_wounds_and_an_incapacitating_one_from_twilight():
+def test_heavy_and_incapacitating_wounds_from_twilight() -> None:
+    """Characters can keep several Incapacitating wounds (DE pp. 404–405)."""
     wounds = Wounds(heavy=1)
-    body.add_wounds(wounds, heavy=2, incapacitated=True)
-    assert wounds.heavy == 3 and wounds.incapacitated
-    body.add_wounds(wounds, heavy=0, incapacitated=True)
-    assert wounds.heavy == 3 and wounds.incapacitated
+    body.add_wounds(wounds, heavy=2, incapacitating=1)
+    assert (wounds.heavy, wounds.incapacitating) == (3, 1)
+    body.worsen_crisis(wounds)
+    body.add_wounds(wounds, heavy=0, incapacitating=1)
+    assert (wounds.heavy, wounds.incapacitating, wounds.crisis) == (3, 2, 1)
 
 
 def test_a_disease_is_caught_and_dropped_once_cured():

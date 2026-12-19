@@ -75,6 +75,7 @@ from ..models.definitions import CHARACTERISTIC_SHORT, ROLL_CHARACTERISTICS
 from ..models.religion import RELIGIONS, religion_from_text
 from ..rules import aging as aging_rules
 from ..rules import (
+    body,
     certamen_styles,
     complexion,
     confidence,
@@ -648,7 +649,7 @@ def aging_form(saga: Saga, character: Character) -> Form:
 def wounds_fields(
     wounds: Wounds, *, soak: bool = True, academe: bool = False
 ) -> list[DialogField]:
-    """Wound counts and Incapacitated/Dead; a character's Soak too (a
+    """Wound counts and Dead; a character's Soak too (a
     Familiar's lives with its Characteristics instead); with Art & Academe's
     medicine, the Recovery Modifiers of where the patient heals and a
     disease cured by other means."""
@@ -669,7 +670,12 @@ def wounds_fields(
         DialogField("light", "Light Wounds (-1 each)", "int", wounds.light),
         DialogField("medium", "Medium Wounds (-3 each)", "int", wounds.medium),
         DialogField("heavy", "Heavy Wounds (-5 each)", "int", wounds.heavy),
-        DialogField("incapacitated", "Incapacitated", "check", wounds.incapacitated),
+        DialogField(
+            "incapacitating",
+            "Incapacitating Wounds",
+            "int",
+            body.incapacitating_count(wounds),
+        ),
         DialogField("dead", "Dead", "check", wounds.dead),
         *(academe_fields(wounds) if academe else []),
     ]
@@ -706,7 +712,7 @@ def apply_wounds(wounds: Wounds, result: dict[str, Any]) -> Wounds:
         key for key in disease.CONDITIONS if found.pop(f"condition_{key}", False)
     ]
     cured = {i for i in range(len(wounds.diseases)) if found.pop(f"cured_{i}", False)}
-    updated = wounds.with_counts(**found)
+    updated = body.with_counts(wounds, **found)
     if any(f"condition_{key}" in result for key in disease.CONDITIONS):
         updated.conditions = conditions
         updated.diseases = [d for i, d in enumerate(wounds.diseases) if i not in cured]

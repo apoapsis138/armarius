@@ -173,16 +173,21 @@ def test_the_wounds_form_takes_a_count_below_nothing_as_no_wounds(
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_incapacitated_is_marked_then_cleared_and_nothing_else_changes(
+def test_incapacitating_wounds_are_added_and_healed_one_at_a_time(
     kind: Callable[[Wounds], Record],
 ) -> None:
     record = kind(Wounds(light=1))
     record.fatigue_level = "winded"
-    _run(health_edits.toggle_incapacitated(record))
+    _run(health_edits.add_wound(record, "incapacitating"))
     assert record.wounds.incapacitated
     assert _kept(record) == [("light", "injury", 0), ("incapacitating", "injury", 0)]
-    _run(health_edits.toggle_incapacitated(record))
+    _run(health_edits.add_wound(record, "incapacitating"))
+    record.wounds.crisis = 2
+    _run(health_edits.heal_wound(record, "incapacitating"))
+    assert (record.wounds.incapacitating, record.wounds.crisis) == (1, 2)
+    _run(health_edits.heal_wound(record, "incapacitating"))
     assert not record.wounds.incapacitated
+    assert record.wounds.crisis == 0
     # Not Unconscious, nor any other wound, nor the Diary (DE pp. 403-405).
     assert _kept(record) == [("light", "injury", 0)]
     assert (record.fatigue_level, record.wounds.dead) == ("winded", False)
@@ -229,10 +234,14 @@ def test_clearing_dead_asks_nothing(kind: Callable[[Wounds], Record]) -> None:
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_the_wounds_form_clearing_incapacitated_forgets_its_rolls(
+def test_the_wounds_form_changes_the_count_and_ends_crisis_at_zero(
     kind: Callable[[Wounds], Record],
 ) -> None:
     record = kind(Wounds(incapacitated=True, crisis=2))
-    _save(_wounds_form(record), incapacitated=False)
-    _save(_wounds_form(record), incapacitated=True)
-    assert record.wounds.crisis == 0
+    _save(_wounds_form(record), incapacitating=3)
+    assert (record.wounds.incapacitating, record.wounds.crisis) == (3, 2)
+    _save(_wounds_form(record), incapacitating=1)
+    assert (record.wounds.incapacitating, record.wounds.crisis) == (1, 2)
+    _save(_wounds_form(record), incapacitating=0)
+    assert (record.wounds.incapacitating, record.wounds.crisis) == (0, 0)
+    assert not record.wounds.incapacitated

@@ -6,10 +6,11 @@ from __future__ import annotations
 
 import random
 
+import pytest
 from support import everything_saga
 
 from ars_magica_manager import health
-from ars_magica_manager.commands import Confirm, Form
+from ars_magica_manager.commands import Confirm, Form, Refuse
 from ars_magica_manager.models import (
     Ability,
     Background,
@@ -406,6 +407,122 @@ def test_a_botched_intervention_worsens_two_steps(monkeypatch):
     )
     assert patient.wounds.dead
     assert "botched" in lines[-1] and "Minor Flaw" in lines[-1]
+
+
+@pytest.mark.parametrize(
+    "surgery, dead, count, crisis", [(3, False, 2, 1), (0, True, 0, 0)]
+)
+def test_one_intervention_answers_a_shared_incapacitation_roll(
+    monkeypatch, surgery, dead, count, crisis
+):
+    saga = _saga()
+    patient = _person("p", "Halfgrim")
+    surgeon = _person("s", "Surgeon", 5, characteristics=Characteristics(dexterity=2))
+    saga.characters += [patient, surgeon]
+    body.add_wounds(patient.wounds, heavy=0, incapacitating=2)
+    patient.wounds.crisis = 1
+    monkeypatch.setattr(dice, "stress_die", _die(1, surgery))
+    lines = recovery.roll_now(
+        saga, patient, random.Random(), surgeon=chirurgy.Surgeon(surgeon)
+    )
+    assert (
+        patient.wounds.dead,
+        patient.wounds.incapacitating,
+        patient.wounds.crisis,
+    ) == (dead, count, crisis)
+    assert sum("Major Flaw" in line for line in recovery.texts(lines)) == 1
+
+
+@pytest.mark.parametrize("book_live", [False, True])
+@pytest.mark.parametrize("aid_first", [False, True])
+def test_first_aid_contributes_once_to_the_shared_roll(
+    monkeypatch, book_live, aid_first
+):
+    saga = _saga()
+    saga.books_in_play = ["A&A"] if book_live else []
+    patient = _person("p", "Halfgrim")
+    saga.characters.append(patient)
+    aid = (5, 3) if aid_first else (3, 5)
+    body.set_states(
+        patient.wounds, [WoundState("incapacitating", first_aid=n) for n in aid]
+    )
+    monkeypatch.setattr(dice, "stress_die", _die(6))
+    [rolled] = recovery.roll_now(saga, patient, random.Random())
+    assert isinstance(rolled, recovery.Roll)
+    assert rolled.total == (9 if book_live else 6)
+    assert patient.wounds.heavy == (2 if book_live else 0)
+    if book_live:
+        assert all(not state.first_aid for state in body.states(patient.wounds))
+
+
+def test_switching_off_art_and_academe_before_recovery_prevents_intervention(
+    monkeypatch,
+):
+    saga = _saga()
+    patient = _person("p", "Halfgrim")
+    surgeon = _person("s", "Surgeon", 5)
+    saga.characters += [patient, surgeon]
+    body.add_wounds(patient.wounds, heavy=0, incapacitating=2)
+    form = health.recovery_form(saga, patient)
+    assert isinstance(form, Form)
+    saga.content_only = ["A&A"]
+    monkeypatch.setattr(dice, "stress_die", _die(1))
+    shown = form.apply({"which": "all", "intervene": True, "chirurgeon": "s"})
+    assert isinstance(shown, Confirm)
+    assert "Major Flaw" not in shown.question
+    shown.apply()
+    assert (patient.wounds.incapacitating, patient.wounds.crisis) == (2, 1)
+
+
+@pytest.mark.parametrize("book", ["In play", "Content only", "Out of play"])
+def test_saved_recovery_conditions_need_art_and_academe(monkeypatch, book):
+    saga = _saga()
+    saga.content_only = ["A&A"] if book == "Content only" else []
+    saga.books_in_play = ["A&A"] if book != "Out of play" else []
+    patient = _person("p", "Halfgrim", wounds=Wounds(conditions=["poor_living"]))
+    saga.characters.append(patient)
+    body.add_wounds(patient.wounds, heavy=0, incapacitating=2)
+    seen = []
+
+    def stress(rng, botch_dice=1, *, saga=None):
+        seen.append(botch_dice)
+        return dice.DieResult(9, (9,))
+
+    monkeypatch.setattr(dice, "stress_die", stress)
+    [rolled] = recovery.roll_now(saga, patient, random.Random())
+    assert isinstance(rolled, recovery.Roll)
+    expected = (8, 2, 0) if book == "In play" else (9, 1, 2)
+    assert (rolled.total, *seen, patient.wounds.heavy) == expected
+
+
+@pytest.mark.parametrize("which", [health.FIRST_AID, health.SURGERY])
+def test_stale_chirurgy_actions_are_refused_before_rolling(monkeypatch, which):
+    saga = _saga()
+    patient = _person("p", "Halfgrim", wounds=Wounds(incapacitating=2))
+    surgeon = _person("s", "Surgeon", 5)
+    saga.characters += [patient, surgeon]
+    form = health.recovery_form(saga, patient)
+    assert isinstance(form, Form)
+    saga.content_only = ["A&A"]
+    monkeypatch.setattr(dice, "stress_die", _die())
+    values = {"which": which, "chirurgeon": "s", "aid": 3}
+    assert "Art & Academe" in (form.validate(values) or "")
+    assert isinstance(form.apply(values), Refuse)
+    assert (patient.wounds.incapacitating, patient.wounds.aid) == (2, 0)
+
+
+def test_supplied_surgeon_needs_art_and_academe(monkeypatch):
+    saga = _saga()
+    saga.books_in_play = []
+    patient = _person("p", "Halfgrim", wounds=Wounds(incapacitating=2))
+    surgeon = _person("s", "Surgeon", 5)
+    saga.characters += [patient, surgeon]
+    monkeypatch.setattr(dice, "stress_die", _die(1))
+    [rolled] = recovery.roll_now(
+        saga, patient, random.Random(), surgeon=chirurgy.Surgeon(surgeon)
+    )
+    assert isinstance(rolled, recovery.Roll)
+    assert (patient.wounds.incapacitating, patient.wounds.crisis) == (2, 1)
 
 
 def test_a_light_wound_s_intervention_makes_an_aging_roll(monkeypatch):

@@ -41,7 +41,7 @@ from ..models import (
 )
 from ..models.common import AURA_REALMS as _AURA_REALMS
 from ..models.common import AuraRealm
-from . import aura_kinds, effects, lunar, sites
+from . import aura_kinds, effects, lunar, options, sites
 from .breakdown import Breakdown, Line
 from .rounding import round_down
 
@@ -199,7 +199,9 @@ def aura_of(covenant: Covenant | None) -> tuple[int, AuraRealm]:
 
 
 def infernal_home_aura(saga: Saga | None, character: Character) -> int:
-    aura, realm = home_aura(saga, character) if saga is not None else (0, "Magic")
+    if saga is None or not options.infernal_recovery_on(saga):
+        return 0
+    aura, realm = home_aura(saga, character)
     return aura if realm == "Infernal" else 0
 
 
@@ -207,7 +209,7 @@ def recovery_aura(saga: Saga | None, character: Character) -> list[Line]:
     if saga is None:
         return []
     aura, realm = home_aura(saga, character)
-    if realm == "Infernal" and aura:
+    if realm == "Infernal" and aura and options.infernal_recovery_on(saga):
         return [
             Line(
                 "Infernal aura",

@@ -52,7 +52,8 @@ standing on each. It also says whether the fight has begun, its round, or
 how it ended. The panel below shows the chosen fight in full:
 
 - the order of blows, the one acting now marked
-- each side's fighters, with their figures and wounds
+- each side's fighters, with their figures and wounds. The **I** box
+  fills for one Incapacitating wound and shows the count when there are several.
 - the last blow, worked out line by line
 - the chronicle
 

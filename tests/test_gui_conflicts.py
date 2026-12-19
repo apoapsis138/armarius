@@ -25,6 +25,13 @@ from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.widgets import ClickableCard
 from ars_magica_manager.gui.window import SAGA, MainWindow
 from ars_magica_manager.models import SEASONS, Saga, Siege, SiegeEvent
+from ars_magica_manager.style.palettes import LIGHT_AND_DARK, contrast
+
+
+def test_the_incapacitation_pip_count_has_readable_contrast_in_every_theme():
+    for themes in LIGHT_AND_DARK.values():
+        for theme in themes:
+            assert contrast(theme["background"], theme["heading"]) >= 4.5, theme.name
 
 
 @pytest.fixture(scope="module")

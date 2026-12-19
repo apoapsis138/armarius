@@ -113,15 +113,16 @@ def test_deprivation_worsens_to_incapacitating_and_stays_there():
     assert (pia.wounds.light, pia.wounds.medium, pia.wounds.heavy) == (0, 0, 0)
 
 
-def test_a_heavy_deprivation_wound_is_kept_beside_another_incapacitating_one():
-    """The app holds one Incapacitating wound; a Heavy deprivation wound
-    that would worsen to a second stays Heavy, kept rather than lost, for
-    the day a 9+ turns "all Incapacitating Wounds" to Heavy (DE p. 405)."""
+def test_deprivation_can_worsen_to_a_second_incapacitating_wound() -> None:
+    """Repeated deprivation worsens its own wound (DE pp. 405, 407)."""
     pia = _person(0, Wounds(incapacitated=True), "unconscious")
     done = harm.apply(_saga(), pia, harm.DEPRIVATION, _air(4), Dice(2, 2, 2, 2))
-    assert pia.wounds.incapacitated
-    assert pia.wounds.heavy == 1
-    assert done.lines[-1].endswith("Incapacitating already, the wound stays Heavy.")
+    assert (pia.wounds.heavy, pia.wounds.incapacitating) == (0, 2)
+    assert done.lines[-1].endswith("the wound worsens to Incapacitating.")
+    assert {state.source for state in body.states(pia.wounds)} == {
+        "injury",
+        "deprivation",
+    }
 
 
 def test_a_deprivation_check_takes_the_penalties():
@@ -198,6 +199,21 @@ def test_the_lasting_damage_roll_takes_the_fatigue_penalty(
     hit = {"location": "torso", "crushing": True}
     done = harm.apply(_saga("A&A", **{LASTING: True}), pia, harm.INJURY, hit, Dice(5))
     assert "lasting damage: 5 against 6" in done.lines[-1]
+
+
+def test_each_crushing_incapacitating_wound_asks_its_own_stamina_roll():
+    saga = _saga("A&A", **{LASTING: True})
+    pia = _person(1)
+    hit = {"bonus": 16, "location": "limbs", "crushing": True}
+    rng = Dice(5, 3, 5, 5, 3, 4)
+    first = harm.apply(saga, pia, harm.INJURY, hit, rng)
+    second = harm.apply(saga, pia, harm.INJURY, hit, rng)
+    assert "lasting damage: 6 against 6" in first.lines[-1]
+    assert "no lasting complication" in first.lines[-1]
+    assert "lasting damage: 5 against 6" in second.lines[-1]
+    assert "a Minor Flaw" in second.lines[-1]
+    assert pia.wounds.incapacitating == 2
+    assert rng.faces == []
 
 
 def test_no_lasting_damage_roll_without_a_crushing_wound_or_the_option(

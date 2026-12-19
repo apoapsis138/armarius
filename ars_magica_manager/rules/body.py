@@ -7,6 +7,7 @@ happens; these functions record it.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from typing import Final, Literal, NamedTuple, get_args
 
 from ..markup import a_or_an, escape, problem, todo
@@ -45,6 +46,10 @@ BRUISE_RESIDUAL: dict[BruiseSeverity, WoundSeverity] = {
 }
 
 
+def incapacitating_count(wounds: Wounds) -> int:
+    return wounds.incapacitating or int(wounds.incapacitated)
+
+
 def states(wounds: Wounds) -> list[WoundState]:
     """Each wound's state, lined up with the counts: the kept states of
     each severity first, then plain injuries for the rest."""
@@ -52,7 +57,7 @@ def states(wounds: Wounds) -> list[WoundState]:
         "light": wounds.light,
         "medium": wounds.medium,
         "heavy": wounds.heavy,
-        "incapacitating": 1 if wounds.incapacitated else 0,
+        "incapacitating": incapacitating_count(wounds),
     }
     found: list[WoundState] = []
     for severity in WOUND_SEVERITIES:
@@ -67,10 +72,58 @@ def set_states(wounds: Wounds, found: Sequence[WoundState]) -> None:
     wounds.light = sum(s.severity == "light" for s in found)
     wounds.medium = sum(s.severity == "medium" for s in found)
     wounds.heavy = sum(s.severity == "heavy" for s in found)
-    wounds.incapacitated = any(s.severity == "incapacitating" for s in found)
     wounds.states = list(found)
-    if not wounds.incapacitated:
+    _set_incapacitating(wounds, sum(s.severity == "incapacitating" for s in found))
+
+
+def _set_incapacitating(wounds: Wounds, count: int) -> None:
+    wounds.incapacitating = count
+    wounds.incapacitated = count > 0
+    if not count:
         wounds.crisis = 0
+
+
+def with_counts(
+    wounds: Wounds,
+    *,
+    light: int,
+    medium: int,
+    heavy: int,
+    incapacitating: int,
+    dead: bool = False,
+    soak: int | None = None,
+) -> Wounds:
+    """Keep the states of the remaining wounds, dropping plain ones first."""
+    light, medium, heavy, incapacitating = (
+        max(0, count) for count in (light, medium, heavy, incapacitating)
+    )
+    kept: list[WoundState] = []
+    for severity, before, after in (
+        ("light", wounds.light, light),
+        ("medium", wounds.medium, medium),
+        ("heavy", wounds.heavy, heavy),
+        ("incapacitating", incapacitating_count(wounds), incapacitating),
+    ):
+        shown = [state for state in wounds.states if state.severity == severity]
+        shown = shown[: max(0, before)]
+        while len(shown) > after:
+            shown = without_one(shown, severity)
+        kept.extend(shown)
+    updated = replace(
+        wounds,
+        light=light,
+        medium=medium,
+        heavy=heavy,
+        dead=dead,
+        soak=wounds.soak if soak is None else soak,
+        states=kept,
+        bruises=dict(wounds.bruises),
+        spent_bruises=dict(wounds.spent_bruises),
+        diseases=list(wounds.diseases),
+        conditions=list(wounds.conditions),
+    )
+    _set_incapacitating(updated, incapacitating)
+    return updated
 
 
 class Dealt(NamedTuple):
@@ -84,17 +137,13 @@ class Dealt(NamedTuple):
     crushing: bool | None
 
 
-def add_wound(wounds: Wounds, dealt: Dealt) -> WoundState | None:
-    """One more wound, as `dealt` hands it over: its state, or None where a
-    second Incapacitating wound adds nothing."""
+def add_wound(wounds: Wounds, dealt: Dealt) -> WoundState:
     severity, source = dealt.size, dealt.source
     if not is_one_of(severity, WOUND_SEVERITIES) or not is_one_of(
         source, WOUND_SOURCES
     ):
         raise ValueError(f"There is no {severity!r} wound from {source!r}.")
     found = states(wounds)
-    if severity == "incapacitating" and wounds.incapacitated:
-        return None
     added = WoundState(severity, source)
     set_states(wounds, [*found, added])
     return added
@@ -109,10 +158,10 @@ def worsen_kept(wounds: Wounds, state: WoundState) -> Dealt:
     return dealt
 
 
-def add_wounds(wounds: Wounds, *, heavy: int, incapacitated: bool) -> None:
+def add_wounds(wounds: Wounds, *, heavy: int, incapacitating: int) -> None:
     for _ in range(heavy):
         add_wound(wounds, Dealt("heavy", INJURY, crushing=False))
-    if incapacitated:
+    for _ in range(incapacitating):
         add_wound(wounds, Dealt("incapacitating", INJURY, crushing=False))
 
 
@@ -313,11 +362,8 @@ def clear_bruises(wounds: Wounds) -> None:
     wounds.bruises, wounds.spent_bruises = {}, {}
 
 
-def leave_bruise_wound(wounds: Wounds, residual: WoundSeverity) -> bool:
-    if residual == "incapacitating" and wounds.incapacitated:
-        return False
+def leave_bruise_wound(wounds: Wounds, residual: WoundSeverity) -> None:
     add_wound(wounds, Dealt(residual, INJURY, crushing=None))
-    return True
 
 
 def heal_bruises(wounds: Wounds) -> list[str]:
@@ -329,7 +375,8 @@ def heal_bruises(wounds: Wounds) -> list[str]:
         residual = BRUISE_RESIDUAL.get(severity)
         spent = wounds.spent_bruises.get(severity, 0)
         for number in range(count):
-            if residual and number >= spent and leave_bruise_wound(wounds, residual):
+            if residual and number >= spent:
+                leave_bruise_wound(wounds, residual)
                 lines.append(f"{bruise} left {a_or_an(residual.title())} Wound.")
             else:
                 lines.append(f"{bruise} healed.")

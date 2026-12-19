@@ -228,6 +228,8 @@ def _sickness(context: RollContext, inputs: RecoveryInputs) -> list[Line]:
     healing, and the patient's surroundings are Recovery Modifiers (pp.
     46, 54)."""
     saga, character = context.saga, context.roller
+    if not chirurgy.on(saga):
+        return []
     lines: list[Line] = []
     if sick := derived.disease_penalty(character.wounds):
         lines.append(Line("Disease Penalty", amount=sick, source=disease.SOURCE))
@@ -283,9 +285,11 @@ def total(
 # -- rolls --
 
 
-def _botch_dice(character: Character, state: WoundState) -> int:
+def _botch_dice(saga: Saga | None, character: Character, state: WoundState) -> int:
     """No medicinal herbs is an extra botch die only where Medicine tends
     the wound (Art & Academe p. 54)."""
+    if not chirurgy.on(saga):
+        return 1
     medicine = medic_ability(state.source) == "Medicine"
     return disease.botch_dice(character, medicine=medicine)
 
@@ -333,14 +337,15 @@ def roll_wound(
         RollContext(roller=character, saga=saga),
         _inputs(state, days, elapsed),
     )
-    die = dice.stress_die(rng, _botch_dice(character, state), saga=saga)
+    die = dice.stress_die(rng, _botch_dice(saga, character, state), saga=saga)
     result = dice.rolled_total(int(base.total), die.value, die.botched)
     _, stable, improve = TABLE[state.severity]
     before = state.severity
     wound = f"{before.title()} wound"
     terms = tuple(base.lines)
     body.reset_recovery_time(state)
-    body.spend_first_aid(state)
+    if chirurgy.on(saga) and state.source == body.INJURY:
+        body.spend_first_aid(state)
     stalled = (
         state.source == "disease" and realms.infernal_home_aura(saga, character) > 0
     )
@@ -359,40 +364,64 @@ def roll_wound(
     return Roll(before, state.severity, result, f"{wound} worsens", die, terms)
 
 
-def roll_incapacitated(
+def _roll_incapacitated(
     saga: Saga | None,
     character: Character,
-    state: WoundState,
+    found: Sequence[WoundState],
     rng: random.Random,
     *,
     days: float | None = None,
     elapsed: bool = False,
 ) -> Roll:
-    """One of the twice-daily rolls for an Incapacitating wound, with the
-    cumulative -1 kept on the character's wounds; `days` and `elapsed` as
-    for `roll_wound`."""
-    base = roll_engine.run(
-        INCAPACITATED,
-        RollContext(roller=character, saga=saga),
-        _inputs(state, days, elapsed),
+    """Roll once for the character (DE p. 405), using the highest total."""
+    group = [wound for wound in found if wound.severity == "incapacitating"]
+    context = RollContext(roller=character, saga=saga)
+    base, botch_dice = max(
+        (
+            (
+                roll_engine.run(INCAPACITATED, context, _inputs(wound, days, elapsed)),
+                _botch_dice(saga, character, wound),
+            )
+            for wound in group
+        ),
+        key=lambda entry: (entry[0].total, entry[1]),
     )
-    die = dice.stress_die(rng, _botch_dice(character, state), saga=saga)
+    die = dice.stress_die(rng, botch_dice, saga=saga)
     result = dice.rolled_total(int(base.total), die.value, die.botched)
     terms = tuple(base.lines)
-    body.reset_recovery_time(state)
-    body.spend_first_aid(state)
+    first_aid_applies = chirurgy.on(saga)
+    for wound in group:
+        body.reset_recovery_time(wound)
+        if first_aid_applies and wound.source == body.INJURY:
+            body.spend_first_aid(wound)
     if result <= INCAPACITATED_DIES:
         body.die(character.wounds)
         return Roll("incapacitating", "dead", result, "Dies", die, terms)
-    stalled = (
-        state.source == "disease" and realms.infernal_home_aura(saga, character) > 0
-    )
-    if result >= INCAPACITATED_RECOVERS and not stalled:
-        body.improve_wound(state)
-        body.end_crisis(character.wounds)
-        return Roll("incapacitating", "heavy", result, "Improves to Heavy", die, terms)
+    if result >= INCAPACITATED_RECOVERS:
+        infernal = realms.infernal_home_aura(saga, character) > 0
+        improving = [w for w in group if not (infernal and w.source == "disease")]
+        for wound in improving:
+            body.improve_wound(wound)
+        if improving:
+            note = ""
+            if len(improving) == len(group):
+                body.end_crisis(character.wounds)
+            else:
+                note = "Disease wounds remain Incapacitating"
+            return Roll(
+                "incapacitating", "heavy", result, "Improves to Heavy", die, terms, note
+            )
     body.worsen_crisis(character.wounds)
     return Roll("incapacitating", "incapacitating", result, "Worse", die, terms)
+
+
+def _wound_roll_targets(found: Sequence[WoundState]) -> list[WoundState]:
+    """Each regular wound is rolled on its own, then the shared crisis."""
+    normal = [state for state in found if state.severity != "incapacitating"]
+    crisis = next(
+        (state for state in found if state.severity == "incapacitating"), None
+    )
+    return normal if crisis is None else [*normal, crisis]
 
 
 @dataclass
@@ -443,7 +472,7 @@ def _accrue_recovery(character: Character) -> list[tuple[float, WoundState | Dis
     if found:
         body.set_states(wounds, found)
     due: list[tuple[float, WoundState | Disease]] = []
-    for state in found:
+    for state in _wound_roll_targets(found):
         interval = interval_days(state.severity)
         if body.pass_recovery_time(state, HALF_DAY) >= interval:
             due.append((interval, state))
@@ -476,12 +505,14 @@ def _roll_due(
         found = list(wounds.states)
         dice.rolling(rng, f"{character.name}'s recovery: {state.severity}")
         rolled = (
-            roll_incapacitated(saga, character, state, rng, elapsed=True)
+            _roll_incapacitated(saga, character, found, rng, elapsed=True)
             if state.severity == "incapacitating"
             else roll_wound(saga, character, state, rng, elapsed=True)
         )
         line = rolled.text
-        if rolled.after == HEALED or wounds.dead:
+        if wounds.dead:
+            found = [other for other in found if other.severity != "incapacitating"]
+        elif rolled.after == HEALED:
             found = [other for other in found if other is not state]
         body.set_states(wounds, found)
     played.died = wounds.dead
@@ -528,14 +559,16 @@ def roll_now(
     worst_only: bool = False,
     surgeon: chirurgy.Surgeon | None = None,
 ) -> list[Roll | str]:
-    """One Recovery roll for each wound now (a story's moment), or, with
-    `worst_only`, for the most serious one only: the roll for doing more
+    """One Recovery roll for each wound now, with one shared by the
+    Incapacitating wounds. Use `worst_only` for the roll for doing more
     than the wounds allow, which can't improve it (DE p. 405). A `surgeon`
     tries a surgical intervention on each roll that fails (Art & Academe
     p. 62), keeping its consequences, its words after the roll's."""
     wounds = character.wounds
     found = body.states(wounds)
-    chosen = found[-1:] if worst_only else list(found)
+    chosen = _wound_roll_targets(found)
+    if worst_only:
+        chosen = chosen[-1:]
     lines: list[Roll | str] = []
     healed: list[WoundState] = []
     for state in chosen:
@@ -544,11 +577,11 @@ def roll_now(
             rng, f"{character.name}'s Recovery roll, {state.severity.title()} wound"
         )
         if state.severity == "incapacitating":
-            rolled = roll_incapacitated(saga, character, state, rng)
+            rolled = _roll_incapacitated(saga, character, found, rng)
         else:
             rolled = roll_wound(saga, character, state, rng, can_improve=not worst_only)
         lines.append(rolled)
-        if surgeon is not None and _failed(rolled):
+        if surgeon is not None and chirurgy.on(saga) and _failed(rolled):
             lines.append(
                 _intervene(
                     saga,
@@ -564,6 +597,8 @@ def roll_now(
             )
         if rolled.after == HEALED:
             healed.append(state)
+        if wounds.dead:
+            break
     kept = [s for s in found if not any(s is h for h in healed)]
     if wounds.dead:
         kept = [s for s in kept if s.severity != "incapacitating"]

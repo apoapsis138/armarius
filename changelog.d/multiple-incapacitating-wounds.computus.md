@@ -1,0 +1,1 @@
+**Characters can now take more than one Incapacitating wound.** Before, a second wound was lost. The Damage Table shows the count, and each twice-daily Recovery roll applies to every Incapacitating wound (DE pp. 404–405).

@@ -442,6 +442,6 @@ def undo(
         conditions.end(holder, left)
 
 
-def _wound_state(holder: Character | Combatant) -> tuple[int, int, int, bool, bool]:
+def _wound_state(holder: Character | Combatant) -> tuple[int, int, int, int, bool]:
     w = holder.wounds
-    return (w.light, w.medium, w.heavy, w.incapacitated, w.dead)
+    return (w.light, w.medium, w.heavy, w.incapacitating, w.dead)

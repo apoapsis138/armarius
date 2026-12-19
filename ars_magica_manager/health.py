@@ -605,7 +605,11 @@ def recovery_problem(
     saga: Saga, character: Character, values: dict[str, Any]
 ) -> str | None:
     """Why the Recovery Roll can't go ahead as chosen, or None."""
-    if not chirurgy.on(saga) or not _needs_chirurgeon(values):
+    if not chirurgy.on(saga):
+        if values.get("which") in (FIRST_AID, SURGERY):
+            return "Art & Academe medicine isn't in play."
+        return None
+    if not _needs_chirurgeon(values):
         return None
     if saga.character(values.get("chirurgeon")) is None:
         return "Choose a chirurgeon."
@@ -700,13 +704,15 @@ def recovery_form(
         patient = entering.found(on.character(patient_id))
 
         def apply(values: dict[str, Any]) -> Command:
+            which = values.get("which") or "all"
+            chosen = _chirurgeon_id(values) if chirurgy.on(on) else None
+            chirurgeon = entering.found(on.character(chosen)) if chosen else None
+            if problem := recovery_problem(on, patient, values):
+                return Refuse(RECOVERY_TITLE, problem)
             # The whole patient: a surgery's Aging rolls change more than
             # their health, and are rolled now, with the roll's own dice.
             before = copy.deepcopy(patient)
             body.set_aid(patient.wounds, int(values.get("aid") or 0))
-            which = values.get("which") or "all"
-            chosen = _chirurgeon_id(values)
-            chirurgeon = entering.found(on.character(chosen)) if chosen else None
             surgeon = None
             rolled: list[recovery.Roll | str] = []
             if which == FIRST_AID and chirurgeon is not None:

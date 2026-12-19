@@ -586,8 +586,8 @@ def condition(character: Character) -> list[tuple[str, str]]:
         for n, name, tone in counts
         if n
     ]
-    if w.incapacitated:
-        hurt.append(("Incapacitated", BAD))
+    if count := body.incapacitating_count(w):
+        hurt.append((f"Incapacitated: {count}", BAD))
     if w.dead:
         hurt.append(("Dead", BAD))
     penalty = derived.character_wound_penalty(character)
@@ -979,9 +979,8 @@ def decrepitude_dial(character: Character) -> Dial:
 WARPING_TOP, DECREPITUDE_TOP = 10, aging.DYING
 
 #: The Damage Table's wounds that are counted one by one (a character may
-#: have any number, DE p. 404); Incapacitating and Dead are either marked
-#: or not (health_edits.MARKED_WOUNDS).
-COUNTED_WOUNDS = ("Light", "Medium", "Heavy")
+#: have any number, DE pp. 404-405).
+COUNTED_WOUNDS = ("Light", "Medium", "Heavy", "Incapacitating")
 
 
 @dataclass(frozen=True)
@@ -1008,7 +1007,7 @@ def damage_table(w: Wounds, size: int) -> list[WoundBand]:
         "Light": w.light,
         "Medium": w.medium,
         "Heavy": w.heavy,
-        "Incapacitating": int(w.incapacitated),
+        "Incapacitating": body.incapacitating_count(w),
         "Dead": int(w.dead),
     }
     return [

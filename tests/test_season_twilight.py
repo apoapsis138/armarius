@@ -479,5 +479,5 @@ def test_a_disasters_wounds_with_no_twilight_held_land_at_once():
     """Another answer held, or none, spares no wounds (DE p. 275)."""
     magus = Character(id="flavia", name="Flavia", type="magus")
     magus.wounds.heavy = 1
-    twilight_held.wound(magus, None, heavy=2, incapacitated=True)
+    twilight_held.wound(magus, None, heavy=2, incapacitating=1)
     assert (magus.wounds.heavy, magus.wounds.incapacitated) == (3, True)

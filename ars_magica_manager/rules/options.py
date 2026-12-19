@@ -842,6 +842,10 @@ def offered(saga: Saga | None) -> list[RuleOption]:
     return [o for o in SETTINGS if books.apply_to(o.book)]
 
 
+def infernal_recovery_on(saga: Saga) -> bool:
+    return sourcebooks.rules_apply(saga, "RoP:I")
+
+
 def rule_for(
     saga: Saga | None, subject: str, character: Character | None = None
 ) -> RuleOption | None:

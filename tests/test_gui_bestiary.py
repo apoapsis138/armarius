@@ -182,19 +182,18 @@ def test_clicking_a_wound_box_adds_one_to_the_creature_and_its_minus_heals(app):
     assert _saved(saga_id).wounds.light == 0
 
 
-def test_clicking_incapacitating_and_dead_marks_and_clears_them(app):
+def test_incapacitating_clicks_count_and_dead_clicks_mark(app):
     window, saga_id = _window()
     window.open_creature("aeolus")
     fatigue = _saved(saga_id).fatigue_level
     _page(window).codex.open_chapter("Combat")
     box = wound_box(_page(window), "Incapacitating")
-    assert box.toolTip() == "Mark as Incapacitated"
-    asked = answering(window)  # Incapacitated asks nothing
+    asked = answering(window)
     click(box)
-    assert _saved(saga_id).wounds.incapacitated
-    assert wound_box(_page(window), "Incapacitating").toolTip() == "Clear Incapacitated"
     click(wound_box(_page(window), "Incapacitating"))
-    assert not _saved(saga_id).wounds.incapacitated
+    assert _saved(saga_id).wounds.incapacitating == 2
+    click(wound_box(_page(window), "Incapacitating"), Qt.MouseButton.RightButton)
+    assert _saved(saga_id).wounds.incapacitating == 1
     assert asked == []
     # Dead asks first: No leaves it, Yes marks it; clearing asks nothing.
     asked = answering(window, False, True)

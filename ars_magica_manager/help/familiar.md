@@ -200,13 +200,13 @@ shown beside it as a reminder.
 ### Health
 <!-- help: section-fam-health -->
 
-The familiar's Light, Medium and Heavy Wounds, whether it's Incapacitated
-or Dead on the Damage Table for its Size, and its Fatigue Level. Click a
+The Damage Table shows the familiar's Light, Medium, Heavy and
+Incapacitating Wounds by Size, along with Dead and its Fatigue Level. Click a
 Fatigue level to set the Fatigue Level to it at once, with no form. Click
-the Light, Medium or Heavy box to add one wound of that kind; hover over a
+the Light, Medium, Heavy or Incapacitating box to add one wound of that kind. Hover over a
 box with wounds and click the small **−** at its corner, or right-click
-the box, to heal one. Click the Incapacitating or Dead box to mark it, and
-again to clear it; marking Dead asks first. A click changes only that
+the box, to heal one. Click the Dead box to mark or clear it. Marking
+Dead asks first. A click changes only that
 box: not Fatigue, and no Diary entry. The **Wounds** button beside the
 section still edits all the wounds at once; lowering a count there takes
 away plain injuries first (no other source, stable rolls or first aid),
