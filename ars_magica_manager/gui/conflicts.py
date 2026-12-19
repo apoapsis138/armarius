@@ -45,6 +45,7 @@ from .. import (
 )
 from ..commands import Command
 from ..models import FATIGUE_LEVELS, WALLS, Fight, Saga, Season, Siege
+from ..rules import body
 from ..rules import fight as fight_rules
 from ..rules import options as rule_options
 from ..rules import siege as siege_rules
@@ -607,19 +608,37 @@ class FightBody(QWidget):
             ("L", w.light, 3, p["mark"]),
             ("M", w.medium, 2, DRAWN["medium-wound"]),
             ("H", w.heavy, 1, p["heading"]),
-            ("I", 1 if w.incapacitated else 0, 1, p["heading"]),
+            ("I", body.incapacitating_count(w), 1, p["heading"]),
         )
         letters = font(LABEL)
         for letter, count, boxes, colour in bands:
             _text(g, QPointF(x, cy + 4), letter, letters, p["label"])
             x += QFontMetricsF(letters).horizontalAdvance(letter) + 2
-            for k in range(max(boxes, count)):
+            for k in range(boxes if letter == "I" else max(boxes, count)):
                 box = QRectF(x, cy - 5, 10, 10)
                 g.setPen(QPen(QColor(colour), 1.1))
                 g.setBrush(
                     QBrush(QColor(colour)) if k < count else Qt.BrushStyle.NoBrush
                 )
                 g.drawRect(box)
+                if letter == "I" and count > 1:
+                    number = font(LABEL, bold=True)
+                    total = str(count)
+                    metrics = QFontMetricsF(number)
+                    width = metrics.horizontalAdvance(total)
+                    height = metrics.height()
+                    scale = min(9 / width, 11 / height)
+                    g.save()
+                    g.translate(box.center())
+                    g.scale(scale, scale)
+                    _boxed(
+                        g,
+                        QRectF(-width / 2, -height / 2, width, height),
+                        total,
+                        number,
+                        p["background"],
+                    )
+                    g.restore()
                 x += 12
             x += 6
         fx = row.right() - PIPS * 13

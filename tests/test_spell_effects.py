@@ -314,6 +314,25 @@ def test_undoing_a_heal_gives_back_the_wound_as_it_was(holder):
     assert body.states(holder.wounds)[0] == WoundState("heavy", bonus=3, first_aid=4)
 
 
+def test_undoing_incapacitating_heals_restores_each_wound_and_the_crisis(holder):
+    wounds = holder.wounds
+    kept = [
+        WoundState("incapacitating", source="disease", first_aid=1),
+        WoundState("incapacitating", source="injury"),
+    ]
+    body.set_states(wounds, kept)
+    wounds.crisis = 2
+    first = spell_effects.apply(Harm(heal="incapacitating"), holder)
+    assert (wounds.incapacitating, wounds.crisis) == (1, 2)
+    last = spell_effects.apply(Harm(heal="incapacitating"), holder)
+    assert (wounds.incapacitating, wounds.crisis) == (0, 0)
+    spell_effects.undo(last, holder)
+    assert (wounds.incapacitating, wounds.crisis) == (1, 2)
+    spell_effects.undo(first, holder)
+    assert (wounds.incapacitating, wounds.crisis) == (2, 2)
+    assert body.states(wounds) == kept
+
+
 def test_a_healing_effect_loads_the_wound_sources_it_heals():
     loaded = SpellEffect.from_dict(
         {"kind": "healing", "wound": "light", "sources": ["injury", "deprivation"]}
@@ -492,12 +511,16 @@ def test_fatigue_lands_and_a_strike_restores_it(holder):
     assert holder.fatigue_level == "winded"
 
 
-def test_only_what_changed_is_undone(holder):
+def test_a_second_incapacitating_wound_lands_and_a_strike_takes_it_back(
+    holder: Character | Combatant,
+) -> None:
     holder.fatigue_level = "unconscious"
-    holder.wounds.incapacitated = True
+    spell_effects.apply(Harm(wound="incapacitating"), holder)
     applied = spell_effects.apply(Harm(wound="incapacitating", fatigue=3), holder)
-    assert applied == {"wound": "", "fatigue": 0}
+    assert holder.wounds.incapacitating == 2
+    assert applied == {"wound": "incapacitating", "fatigue": 0}
     spell_effects.undo(applied, holder)
+    assert holder.wounds.incapacitating == 1
     assert holder.wounds.incapacitated and holder.fatigue_level == "unconscious"
 
 

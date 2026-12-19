@@ -257,6 +257,7 @@ class WoundRow:
     boxes: int
     ticked: int
     penalty: str
+    notes: str = ""
 
 
 @dataclass(frozen=True)
@@ -764,14 +765,18 @@ def condition_from(
         )
         for i, (name, penalty, _) in enumerate(levels)
     )
+    wound_boxes = 5
     wounds = tuple(
         WoundRow(
-            "Incapacitated" if band.name == "Incapacitating" else band.name,
+            band.name,
             f"{band.low}–{band.high}" if band.high is not None else f"{band.low}+",
             # A box for each counted wound; the others have one box.
-            5 if band.name in cs.COUNTED_WOUNDS else 1,
+            wound_boxes if band.name in cs.COUNTED_WOUNDS else 1,
             band.count,
             signed(band.penalty) if band.penalty else "",
+            str(band.count)
+            if band.name == "Incapacitating" and band.count > wound_boxes
+            else "",
         )
         for band in bands
     )

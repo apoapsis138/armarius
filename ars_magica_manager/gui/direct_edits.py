@@ -62,10 +62,8 @@ def wound_track(
     editable: bool,
 ) -> WoundTrack:
     """`record`'s wound track (`bands` as sheets.character.damage_table
-    gives them): where `editable`, clicking a Light, Medium or Heavy box
-    adds one wound of that kind, and its − badge or a right-click heals
-    one; clicking Incapacitating or Dead marks or clears it (Dead asks
-    before marking)."""
+    gives them). When editable, clicking a counted box adds one wound and
+    its − badge or a right-click heals one. Dead asks before marking."""
     track = WoundTrack(bands, p, clickable=editable)
 
     def clicked(name: str, add: bool) -> None:

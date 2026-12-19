@@ -1174,7 +1174,7 @@ def _disaster(
         chart.stories.append(DISASTER_STORY)
     elif chart.zeroes >= ex.DISASTER_CHOICE:
         for person in everyone:
-            twilight_held.wound(person, held.get(person.id), incapacitated=True)
+            twilight_held.wound(person, held.get(person.id), incapacitating=1)
         for flaw in _DESTROYED:
             ls.add_vf(lab, flaw)
         lines.append(

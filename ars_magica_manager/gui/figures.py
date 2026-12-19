@@ -742,7 +742,7 @@ class WoundTrack(QWidget):
     wound's name as shown (Light), and whether to add one (True) or heal
     one (False), for the counted wounds (sheets.character's
     COUNTED_WOUNDS); and by `mark_clicked` which marked one
-    (Incapacitating, Dead: health_edits.MARKED_WOUNDS) was clicked, to
+    (Dead: health_edits.MARKED_WOUNDS) was clicked, to
     mark or clear.
     The page decides what each does."""
 

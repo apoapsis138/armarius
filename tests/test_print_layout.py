@@ -15,6 +15,7 @@ from ars_magica_manager.models import (
     Secret,
     VirtueFlawInstance,
 )
+from ars_magica_manager.rules import body
 from ars_magica_manager.viewing import STORYGUIDE_VIEWER, viewer_for
 
 
@@ -298,19 +299,28 @@ def _condition(character, saga) -> pl.Condition:
     return _blocks(pl.character_document(saga, character), pl.Condition)[0]
 
 
-def test_wounds_have_five_boxes_for_light_medium_and_heavy():
+def test_every_counted_wound_band_has_five_boxes():
     saga, magus = _leandro()
     magus.wounds.light = 2
+    body.add_wounds(magus.wounds, heavy=0, incapacitating=2)
     wounds = _condition(magus, saga).wounds.rows
     assert [(w.name, w.boxes) for w in wounds] == [
         ("Light", 5),
         ("Medium", 5),
         ("Heavy", 5),
-        ("Incapacitated", 1),
+        ("Incapacitating", 5),
         ("Dead", 1),
     ]
     assert wounds[0].range == "1–5" and wounds[0].ticked == 2
+    assert wounds[3].ticked == 2
     assert wounds[-1].range == "21+"
+
+
+def test_the_print_layout_includes_the_total_when_incapacitating_boxes_fill():
+    saga, magus = _leandro()
+    body.add_wounds(magus.wounds, heavy=0, incapacitating=6)
+    row = _condition(magus, saga).wounds.rows[3]
+    assert (row.boxes, row.ticked, row.notes) == (5, 6, "6")
 
 
 def test_fatigue_ticks_the_levels_spent():

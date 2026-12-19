@@ -76,7 +76,7 @@ def test_states_line_up_with_the_counts():
         ("medium", "injury", 0),
     ]
     # Edit Wounds keeps what the remaining wounds carry.
-    edited = wounds.with_counts(light=1, medium=0, heavy=0, incapacitated=False)
+    edited = body.with_counts(wounds, light=1, medium=0, heavy=0, incapacitating=0)
     assert body.states(edited)[0].source == "disease"
 
 
@@ -210,18 +210,52 @@ def test_a_botched_recovery_total_shows_the_botch(
 
 def test_an_incapacitated_character_lives_or_dies(monkeypatch):
     patient = _patient(stamina=0, incapacitated=True)
-    state = body.states(patient.wounds)[0]
     monkeypatch.setattr(dice, "stress_die", _die(5, 10))
-    worse = recovery.roll_incapacitated(None, patient, state, random.Random())
+    [worse] = recovery.roll_now(None, patient, random.Random())
+    assert isinstance(worse, recovery.Roll)
     assert worse.after == "incapacitating" and patient.wounds.crisis == 1
-    better = recovery.roll_incapacitated(None, patient, state, random.Random())
+    [better] = recovery.roll_now(None, patient, random.Random())
+    assert isinstance(better, recovery.Roll)
     assert better.after == "heavy"  # 10 - 1 reaches 9
     dying = _patient(stamina=0, incapacitated=True)
     monkeypatch.setattr(dice, "stress_die", _die(0))
-    recovery.roll_incapacitated(
-        None, dying, body.states(dying.wounds)[0], random.Random()
-    )
+    recovery.roll_now(None, dying, random.Random())
     assert dying.wounds.dead
+
+
+@pytest.mark.parametrize("second_die, heavy, dead", [(1, 0, True), (10, 2, False)])
+def test_manual_recovery_roll_applies_to_every_incapacitating_wound(
+    monkeypatch: pytest.MonkeyPatch, second_die: int, heavy: int, dead: bool
+) -> None:
+    """One roll for the character: 0 kills and 9 improves all (DE p. 405)."""
+    patient = _patient(stamina=0)
+    body.add_wounds(patient.wounds, heavy=0, incapacitating=2)
+    rng = random.Random()
+    monkeypatch.setattr(dice, "stress_die", _die(8, 8))
+    assert len(recovery.roll_now(None, patient, rng)) == 1
+    assert (patient.wounds.incapacitating, patient.wounds.crisis) == (2, 1)
+
+    monkeypatch.setattr(dice, "stress_die", _die(second_die, second_die))
+    assert len(recovery.roll_now(None, patient, rng)) == 1
+    assert (patient.wounds.incapacitating, patient.wounds.crisis) == (0, 0)
+    assert (patient.wounds.heavy, patient.wounds.dead) == (heavy, dead)
+
+
+def test_scheduled_recovery_rolls_twice_for_the_character_over_one_day(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Both wounds hold at 8 and improve at 9 on the second roll (DE p. 405)."""
+    patient = _patient(stamina=0)
+    body.add_wounds(patient.wounds, heavy=0, incapacitating=2)
+    monkeypatch.setattr(dice, "stress_die", _die(8, 10, 10, 10))
+    played = recovery.advance_recovery(None, patient, 1, random.Random())
+
+    assert played.rolls == ["Day 0.5: Worse (8)", "Day 1: Improves to Heavy (9)"]
+    assert (
+        patient.wounds.incapacitating,
+        patient.wounds.heavy,
+        patient.wounds.crisis,
+    ) == (0, 2, 0)
 
 
 def test_a_season_heals_light_wounds_and_rests_fatigue():
@@ -384,6 +418,40 @@ def test_an_infernal_aura_stops_a_disease_improving(monkeypatch):
     state = body.states(patient.wounds)[0]
     rolled = recovery.roll_wound(saga, patient, state, random.Random())
     assert rolled.after == "light"  # it held, though 30 - 2 beats 10
+
+
+@pytest.mark.parametrize(
+    "books, content_only, expected",
+    [
+        ([], [], (2, 0, 0)),
+        (["RoP:I"], ["RoP:I"], (2, 0, 0)),
+        (["RoP:I"], [], (1, 1, 1)),
+    ],
+)
+def test_shared_recovery_observes_the_infernal_rule_only_when_in_play(
+    monkeypatch, books, content_only, expected
+):
+    saga = everything_saga()
+    saga.books_in_play, saga.content_only = books, content_only
+    patient = _patient(stamina=0)
+    saga.characters.append(patient)
+    covenant = saga.covenant("cov1")
+    assert covenant is not None
+    covenant.aura, covenant.aura_realm, covenant.boons_hooks = 2, "Infernal", []
+    for source in ("injury", "disease"):
+        body.add_wound(patient.wounds, body.Dealt("incapacitating", source, False))
+    patient.wounds.crisis = 1
+    monkeypatch.setattr(dice, "stress_die", _die(12))
+    [rolled] = recovery.roll_now(saga, patient, random.Random())
+    assert isinstance(rolled, recovery.Roll)
+    assert rolled.total == (9 if books and not content_only else 11)
+    assert (
+        patient.wounds.heavy,
+        patient.wounds.incapacitating,
+        patient.wounds.crisis,
+    ) == expected
+    if patient.wounds.incapacitating:
+        assert body.states(patient.wounds)[-1].source == "disease"
 
 
 @pytest.mark.parametrize(
@@ -658,13 +726,13 @@ def test_a_fatal_bruise_improves_to_an_incapacitating_one_still_knocked_out(
         "Fatal Bruise improves to Incapacitating (15), leaving an Incapacitating Wound"
     ]
     assert patient.wounds.incapacitated and harm.knocked_out(patient.wounds)
-    # An Incapacitating wound already there is the one it leaves.
     again = _patient(stamina=0, incapacitated=True)
     again.wounds.bruises = {"fatal": 1}
     monkeypatch.setattr(dice, "stress_die", _die(15))
     assert harm.roll_bruises(None, again, random.Random()) == [
-        "Fatal Bruise improves to Incapacitating (15)"
+        "Fatal Bruise improves to Incapacitating (15), leaving an Incapacitating Wound"
     ]
+    assert again.wounds.incapacitating == 2
 
 
 def test_an_older_save_s_bruises_have_left_no_wound() -> None:

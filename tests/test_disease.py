@@ -153,7 +153,7 @@ def test_edit_wounds_sets_conditions_and_cures_a_disease():
         "light": 0,
         "medium": 0,
         "heavy": 0,
-        "incapacitated": False,
+        "incapacitating": 0,
         "dead": False,
         "condition_noble_diet": True,
         "cured_0": True,
@@ -273,6 +273,12 @@ def test_disease_recovery_counts_fragile_constitution_bronze_cord_and_auras():
     saga.covenants[0].place_id = ""
     saga.covenants[0].aura_realm = "Infernal"
     saga.covenants[0].aura = 3
+    assert all(
+        line.label != "Infernal aura"
+        for line in disease.recovery_total(saga, magus, flux, 0).lines
+    )
+    assert saga.books_in_play is not None
+    saga.books_in_play.append("RoP:I")
     inf_labels = {
         line.label: line.amount
         for line in disease.recovery_total(saga, magus, flux, 0).lines

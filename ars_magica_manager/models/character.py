@@ -270,8 +270,7 @@ def _clamp_decrepitude(aging: Aging) -> None:
     aging.decrepitude = xp_rules.score_from_xp(points, xp_rules.ABILITY_FACTOR)
 
 
-#: A wound's severities, least first; "incapacitating" is the
-#: incapacitated flag's.
+#: A wound's severities, least first.
 WoundSeverity = Literal["light", "medium", "heavy", "incapacitating"]
 WOUND_SEVERITIES: tuple[WoundSeverity, ...] = get_args(WoundSeverity)
 #: A bruise's severities (Lords of Men p. 132).
@@ -384,10 +383,22 @@ class Wounds:
     diseases: list[Disease] = field(default_factory=list)
     conditions: list[str] = field(default_factory=list)
     deprived_fatigue: int = 0
+    incapacitating: int = 0
+
+    def __post_init__(self) -> None:
+        if is_whole(self.incapacitating) and isinstance(self.incapacitated, bool):
+            self.incapacitating = max(0, self.incapacitating or int(self.incapacitated))
+            self.incapacitated = self.incapacitating > 0
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Wounds:
         d = dict(data)
+        flag = d.get("incapacitated", False)
+        count = d.get("incapacitating", int(flag is True))
+        if is_whole(count):
+            d["incapacitating"] = max(0, count)
+            if isinstance(flag, bool):
+                d["incapacitated"] = count > 0
         d["states"] = [WoundState.from_dict(s) for s in d.get("states") or []]
         for key in ("bruises", "spent_bruises"):
             # A severity with none left is dropped; a count of the wrong
@@ -398,37 +409,6 @@ class Wounds:
         d["diseases"] = [Disease.from_dict(x) for x in d.get("diseases") or []]
         d["conditions"] = list(d.get("conditions") or [])
         return cls(**known_fields(cls, d))
-
-    def with_counts(self, **counts: Any) -> Wounds:
-        """These wounds with new counts (Edit Wounds), keeping each
-        remaining wound's state and the aid. A lowered count drops that
-        severity's surplus states, plain ones first, so a wound added later
-        starts plain. Clearing Incapacitated forgets its rolls' -1s."""
-        incapacitated = bool(counts.get("incapacitated", False))
-        kept: list[WoundState] = []
-        for severity, before, after in (
-            ("light", self.light, counts.get("light", 0)),
-            ("medium", self.medium, counts.get("medium", 0)),
-            ("heavy", self.heavy, counts.get("heavy", 0)),
-            ("incapacitating", int(self.incapacitated), int(incapacitated)),
-        ):
-            # The states the wounds now show (rules.body.states); a
-            # count below nothing is none.
-            shown = [s for s in self.states if s.severity == severity]
-            shown = shown[: max(0, before)]
-            while len(shown) > max(0, after):
-                shown = without_one(shown, severity)
-            kept += shown
-        return Wounds(
-            **counts,
-            states=kept,
-            aid=self.aid,
-            crisis=self.crisis if incapacitated else 0,
-            bruises=dict(self.bruises),
-            spent_bruises=dict(self.spent_bruises),
-            diseases=list(self.diseases),
-            conditions=list(self.conditions),
-        )
 
 
 MERCURIAN_MAGIC = "vf_mercurian_magic"

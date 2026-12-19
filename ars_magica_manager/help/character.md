@@ -873,12 +873,11 @@ p. 40).
 Click a Fatigue level (Fresh to Unconscious) to set the Fatigue Level to
 it at once, with no form. The lit one is the level now. Long-term Fatigue
 is among the levels lost, so going back up a level brings it down with
-them (DE p. 404). Click the Light,
-Medium or Heavy box to add one wound of that kind; the box shows how many
+them (DE p. 404). Click the Light, Medium, Heavy or Incapacitating box
+to add one wound of that kind. The box shows how many
 there are. Hover over a box with wounds and a small **−** appears at its
-corner: click it, or right-click the box, to heal one. Click the
-Incapacitating or Dead box to mark the character Incapacitated or Dead,
-and again to clear it; marking Dead asks first, in case of a misclick.
+corner. Click it, or right-click the box, to heal one. Click the Dead
+box to mark or clear it. Marking Dead asks first.
 A click changes only that box: not Fatigue, and no Diary entry. The
 penalties change with each click. The **Wounds** button beside the
 section still edits all the wounds at once, with a Soak adjustment and,
@@ -1353,9 +1352,9 @@ a disease and deprivation ask the same rows either way.
   wound that worsens, not a new wound each time. The book names no step
   past Incapacitating, so the app's reading is that the wound stays
   Incapacitating, and an Incapacitated character dies only at a Recovery
-  roll (p. 405). The app keeps one Incapacitating wound, so on a
-  character already Incapacitated the wound stays Heavy. The app also
-  reads each new spell of deprivation as starting a wound of its own.
+  roll (p. 405). Each new episode of deprivation starts a wound of its own.
+  That wound can worsen to Incapacitating even if the character already
+  has an Incapacitating wound.
 - **A bruise**, with the Bruises rule option (Lords of Men pp. 131-132): a
   non-lethal blow read on the Damage Table as a bruise. Its penalty works
   as a wound's. An Incapacitating or Fatal one knocks its bearer out, which
@@ -1367,11 +1366,10 @@ With **Art & Academe: lasting damage** on (Art & Academe's sheet, off
 until the storyguide turns it on), an **injury** asks where it struck,
 the head, the torso or a limb, and whether it was **Crushing damage**: a
 blow, a fall or a weight. The book's Optional Rule, Lasting Consequences
-of Serious Damage, sits under Crushing Damage (A&A p. 43). "When an
-Incapacitating wound is dealt, the player should immediately make a
-Stamina roll, against an Ease Factor of 6", with the Wound and Fatigue
-Penalties; a botch fails. The tick decides, whichever table the hit came
-from. A blow in a
+of Serious Damage, sits under Crushing Damage (A&A p. 43). Each new
+Incapacitating wound from crushing damage calls for its own Stamina roll
+against an Ease Factor of 6, with the Wound and Fatigue Penalties. A botch
+fails. The tick decides, whichever table the hit came from. A blow in a
 Fight or a spell can't say whether it crushed, so it asks for no roll,
 and a wound that only worsens to Incapacitating at a Recovery roll is not
 "dealt". A failure leaves a lasting complication, a Minor Flaw fitting
@@ -1445,15 +1443,22 @@ against its two Ease Factors on its own interval.
 
 At or over the higher, the wound improves a level. At or over the lower,
 it holds and gains +3 to its later rolls. Below, it worsens. An
-Incapacitating wound rolls twice a day. 0 or less dies, 9 or more makes it
-Heavy, and anything else is worse, with -1 to later rolls (Definitive
-Edition p. 405). Each roll or change of severity starts a new interval.
+Incapacitated character makes two Recovery rolls a day, shared by all
+their Incapacitating wounds. A 0 or less kills the character, a 9 or more
+improves every Incapacitating wound to Heavy, and any other result adds
+another -1 to later rolls (Definitive Edition p. 405). The shared roll
+uses the highest Recovery Total among those wounds. Each roll or change
+of severity starts a new interval. With **Realms of Power: The Infernal**
+in play, an Infernal home aura penalizes the roll and disease wounds
+cannot improve there. The crisis continues while any of them remain
+Incapacitating (p. 12).
 The Diary records which day the roll happened, and a run of Incapacitating
 rolls that each come out worse is one line, with its first and last days
 and the lowest and highest totals.
 
-**Recovery Roll** rolls once for each wound now, or for the worst one
-only. That's the roll for doing more than the wounds allow, which can only
+**Recovery Roll** rolls once for each wound now, grouping all
+Incapacitating wounds into a single roll. It can also roll for the worst
+wound only. That's the roll for doing more than the wounds allow, which can only
 hold or worsen. It also sets the **magical aid** every Recovery roll adds,
 such as a Zenodochium's +9 (Against the Dark p. 98). A healing spell's aid,
 such as Purification of the Festering Wounds, is a Condition instead,
@@ -1479,7 +1484,9 @@ offers:
 - **first aid**: a chirurgeon tends the injuries. That's anyone in the saga
   with Chirurgy, the patient too. Each injury without first aid keeps half
   the chirurgeon's Chirurgy, rounded up, as a bonus to its next Wound
-  Recovery roll only. The First Aid roll says whether the patient may act
+  Recovery roll only. A shared Incapacitation roll uses one wound's care
+  modifiers and spends the first aid for the injuries in that roll.
+  The First Aid roll says whether the patient may act
   a category less injured for a day. It's Dexterity + Chirurgy + Recovery
   Modifiers + magical aid + stress die, against the worst wound's
   Improvement Ease Factor. Without chirurgical instruments takes -3 (on
@@ -1510,6 +1517,9 @@ offers:
   - Failure lets it worsen.
   - A botch worsens it two steps, so a Light wound becomes Heavy, a Medium
     Incapacitating, and anything worse is death.
+
+  One intervention answers the shared Incapacitation roll. A success holds
+  all of those wounds and restores the crisis from before the Recovery roll.
 
   Whatever the roll, the patient keeps a consequence by the wound's
   severity (Art & Academe p. 62):

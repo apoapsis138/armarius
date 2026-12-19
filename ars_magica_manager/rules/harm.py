@@ -523,8 +523,6 @@ def deprivation(
                 said = "a Light Wound"
             elif wound.severity == "incapacitating":
                 said = "the wound stays Incapacitating"
-            elif wound.severity == "heavy" and character.wounds.incapacitated:
-                said = "Incapacitating already, the wound stays Heavy"
             else:
                 body.worsen_kept(character.wounds, wound)
                 said = f"the wound worsens to {wound.severity.title()}"
@@ -743,10 +741,11 @@ def apply(
     if kind == DISEASE and disease.on(saga):
         return catch_disease(saga, character, values, rng)
     done = HARMS[kind](saga, character, values, rng)
-    if any(serious_damage.due(saga, dealt) for dealt in done.dealt):
-        done.lines += serious_damage.roll(
-            saga, character, str(values.get("location") or "torso"), rng
-        )
+    for dealt in done.dealt:
+        if serious_damage.due(saga, dealt):
+            done.lines += serious_damage.roll(
+                saga, character, str(values.get("location") or "torso"), rng
+            )
     return done
 
 
@@ -815,7 +814,8 @@ def _improve_bruise(
     text = f"{severity.title()} Bruise improves to {better.title()} ({result})"
     residual = None if was_spent else body.BRUISE_RESIDUAL.get(severity)
     body.add_bruise(wounds, better, spent=was_spent or residual is not None)
-    if residual is not None and body.leave_bruise_wound(wounds, residual):
+    if residual is not None:
+        body.leave_bruise_wound(wounds, residual)
         text += f", leaving {a_or_an(residual.title())} Wound"
     return text
 

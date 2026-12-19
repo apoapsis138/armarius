@@ -819,13 +819,17 @@ class Sheet:
             )
         for i, row in enumerate(block.wounds.rows):
             ry = inside.y() + 10 + i * 13
-            name = f"{row.name} Wounds" if row.boxes > 1 else row.name
+            name = f"{row.name} Wounds" if row.penalty else row.name
             self.text(QRectF(ix, ry, iw * 0.32, 13), name, _font(9.5))
             self.text(QRectF(ix + at[1] * iw, ry, 50, 13), row.range, _font(9.5))
             for k in range(row.boxes):
                 self.box(ix + at[2] * iw + k * 11, ry + 2, k < row.ticked)
             self.text(QRectF(ix + at[3] * iw, ry, 30, 13), row.penalty, _font(9.5))
-            self.blank(ix + at[4] * iw, ry + 11, iw * 0.12)
+            notes = ix + at[4] * iw
+            if row.notes:
+                self.text(QRectF(notes, ry, iw * 0.12, 13), row.notes, _font(9.5))
+            else:
+                self.blank(notes, ry + 11, iw * 0.12)
 
     def _combat(self, block: pl.CombatSummary, x: float, y: float, w: float) -> None:
         inside = self.panel(x, y, w, 64, "Combat")

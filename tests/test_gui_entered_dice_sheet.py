@@ -42,7 +42,7 @@ from ars_magica_manager.models import (
     ScoredTrait,
     Session,
 )
-from ars_magica_manager.rules import divine_state, harm, mysticism, options
+from ars_magica_manager.rules import body, divine_state, harm, mysticism, options
 
 FACE = {"face": "7"}
 
@@ -96,7 +96,7 @@ def test_the_storyguide_takes_harm_on_an_incapacitated_character_at_a_session() 
     Chronicle."""
     saga = _sample_saga_with_covenant()
     harmed = saga.characters[0]
-    harmed.wounds.incapacitated = True
+    body.add_wounds(harmed.wounds, heavy=0, incapacitating=1)
     tonight = Session("tonight")
     saga.sessions.append(tonight)
     chronicle.begin(saga, tonight, by=viewing.HOST)

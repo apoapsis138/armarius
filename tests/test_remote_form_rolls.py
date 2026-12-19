@@ -29,7 +29,7 @@ from ars_magica_manager.remote.client import RollRefused
 from ars_magica_manager.remote.events import DICE_PER_MINUTE
 from ars_magica_manager.remote.host import PATH
 from ars_magica_manager.remote.seat_session import SeatSession
-from ars_magica_manager.rules import dice, options
+from ars_magica_manager.rules import body, dice, options
 
 PUBLIC = table_rolls.Opening("Cast a Power", "aelfric", chronicle.PUBLIC)
 SPELL = table_rolls.Opening("Cast a Spell", "aelfric", chronicle.PUBLIC)
@@ -273,7 +273,7 @@ async def test_a_player_cannot_draw_a_blind_form_roll(table: Table) -> None:
 def _incapacitated(table: Table, character_id: str) -> None:
     character = table.saga.character(character_id)
     assert character is not None
-    character.wounds.incapacitated = True
+    body.add_wounds(character.wounds, heavy=0, incapacitating=2)
     storage.save_saga(table.saga)
 
 
