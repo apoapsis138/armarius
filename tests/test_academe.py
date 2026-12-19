@@ -7,15 +7,18 @@ import random
 
 from ars_magica_manager import disputations, seasons
 from ars_magica_manager.commands import Confirm, Form, Refuse
+from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.models import (
     Ability,
     Character,
     Characteristics,
+    Covenant,
+    Inhabitant,
     Saga,
     ScoredTrait,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import disputatio, medicine
+from ars_magica_manager.rules import apothecary, covenfolk, disputatio, medicine
 from ars_magica_manager.rules.xp import ability_xp
 from ars_magica_manager.sheets import character as cs
 
@@ -150,7 +153,9 @@ def test_a_physician_s_regimen_raises_living_conditions_after_a_year():
 
 
 def test_a_physician_keeps_one_regimen_for_so_many_clients_with_a_chirurgeon():
-    # A&A p. 59: +3 for a single client; a chirurgeon with Chirurgy 3.
+    # A&A p. 59: "The number of characters in the care of a physician
+    # determines the maximum effect": 2 clients on a +3 regimen lower it to
+    # +2 for both; a chirurgeon with Chirurgy 3 is required.
     doctor = _scholar("d", "Galen")
     doctor.abilities.append(Ability("Medicine", xp=ability_xp(7)))
     first, second = _scholar("a", "Ada"), _scholar("b", "Bede")
@@ -161,9 +166,70 @@ def test_a_physician_keeps_one_regimen_for_so_many_clients_with_a_chirurgeon():
         patient.aging.regimen_since = 1200
     assert "no chirurgeon" in medicine.regimen_problems(saga, first)[0]
     doctor.abilities.append(Ability("Chirurgy", xp=ability_xp(3)))
-    assert medicine.regimen_bonus(saga, first) == 3
-    assert medicine.regimen_problems(saga, second) == [
-        "a +3 regimen keeps only 1 client(s)"
-    ]
+    assert medicine.regimen_bonus(saga, first) == 2
+    assert medicine.regimen_bonus(saga, second) == 2
+    assert "+2" in medicine.regimen_text(saga, first)
     second.aging.regimen = 1
     assert "keeps a single regimen, +3" in medicine.regimen_problems(saga, second)[0]
+
+
+def test_regimen_is_gated_by_art_and_academe_medicine():
+    """A&A pp. 58-59: regimens apply only while Art & Academe medicine is on,
+    including covenfolk points, apothecary drain, the Aging form, and
+    client ceilings."""
+    doctor = _scholar("d", "Galen")
+    doctor.covenant_id = "cov"
+    doctor.abilities = [
+        Ability("Medicine", xp=ability_xp(4)),
+        Ability("Chirurgy", xp=ability_xp(3)),
+        Ability("Profession: Apothecary", xp=ability_xp(2)),
+    ]
+    patients = [_scholar(f"p{i}", f"P{i}") for i in range(5)]
+    for p in patients:
+        p.covenant_id = "cov"
+        p.aging.regimen, p.aging.regimen_by, p.aging.regimen_since = 3, "d", 1200
+    cov = Covenant(
+        id="cov",
+        saga_id="s",
+        name="C",
+        inhabitants=[
+            Inhabitant("companion", p.name, character_id=p.id) for p in patients
+        ],
+    )
+    saga = Saga(id="s", name="S", characters=[doctor, *patients], covenants=[cov])
+    saga.current_year = 1221
+    saga.books_in_play = ["A&A"]
+    # Medicine 4 caps +3 to +2, and 5 clients (> 4) lower it to +1 for all.
+    assert medicine.on(saga) and medicine.regimen_bonus(saga, patients[0]) == 1
+    text = medicine.regimen_text(saga, patients[0])
+    assert "Medicine 4 keeps +2" in text and "5 clients lower it to +1" in text
+    assert covenfolk.regimen_points(saga, cov) > 0
+    assert apothecary.physicians_supplied(saga, doctor) == [doctor]
+    assert "regimen" in {
+        f.key for f in character_forms._regimen_fields(patients[0].aging, saga)
+    }
+    # Off when A&A medicine is switched off or A&A is out of play.
+    saga.rule_options = {"art_academe_medicine": False}
+    assert not medicine.on(saga)
+    assert medicine.regimen_bonus(saga, patients[0]) == 0
+    assert medicine.regimen_text(saga, patients[0]) == ""
+    assert covenfolk.regimen_points(saga, cov) == 0
+    assert apothecary.physicians_supplied(saga, doctor) == []
+    assert character_forms._regimen_fields(patients[0].aging, saga) == []
+    saga.rule_options = {}
+    saga.books_in_play = []
+    assert not medicine.on(saga)
+    assert medicine.regimen_bonus(saga, patients[0]) == 0
+    # Exceeding even the +1 client ceiling (Medicine 1 -> at most 5 clients).
+    small_doc = _scholar("sd", "Small")
+    small_doc.abilities = [
+        Ability("Medicine", xp=ability_xp(1)),
+        Ability("Chirurgy", xp=ability_xp(3)),
+    ]
+    six = [_scholar(f"q{i}", f"Q{i}") for i in range(6)]
+    for q in six:
+        q.aging.regimen, q.aging.regimen_by, q.aging.regimen_since = 1, "sd", 1200
+    full_saga = Saga(id="s2", name="S2", characters=[small_doc, *six])
+    full_saga.current_year = 1221
+    assert medicine.regimen_bonus(full_saga, six[0]) == 0
+    assert "at most 5 client(s)" in medicine.regimen_problems(full_saga, six[0])[0]

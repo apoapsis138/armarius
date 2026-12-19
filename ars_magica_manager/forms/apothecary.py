@@ -10,7 +10,7 @@ import random
 from collections.abc import Callable
 from typing import Any, NamedTuple
 
-from .. import diaries, dice_text, table_rolls
+from .. import diaries, dice_text, table_rolls, viewing
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import escape, plural
@@ -288,6 +288,24 @@ def store_fields(saga: Saga, character: Character) -> list[DialogField]:
             options=[(f"{name} ({ease})", name) for name, ease in ap.PRESERVE_EASE],
             show_if=_is(PRESERVE),
         ),
+        *(
+            [
+                DialogField(
+                    "preserve_die",
+                    "Die",
+                    "select",
+                    None,
+                    options=[("Simple die", "simple"), ("Stress die", "stress")],
+                    allow_blank=True,
+                    placeholder="(the storyguide picks)",
+                    hint="The book doesn't say which (A&A p. 64): the storyguide "
+                    "picks for the circumstance.",
+                    show_if=_is(PRESERVE),
+                )
+            ]
+            if viewing.current().is_storyguide
+            else []
+        ),
     ]
 
 
@@ -306,6 +324,13 @@ def _store_validate(saga: Saga, character: Character) -> Any:
         if not str(values.get("ingredient") or "").strip():
             return "Name the ingredient."
         if (values.get("roll") or SEARCH) == PRESERVE:
+            if not viewing.current().is_storyguide:
+                return (
+                    "The storyguide picks whether preserving takes a simple or "
+                    "stress die (A&A p. 64)."
+                )
+            if values.get("preserve_die") not in ("simple", "stress"):
+                return "Choose a simple or stress die (A&A p. 64)."
             return None
         assistants = int(values.get("assistants") or 0)
         if assistants < 0 or int(values.get("area_lore") or 0) < 0:
@@ -328,10 +353,18 @@ def store_live(character: Character) -> Any:
         if (values.get("roll") or SEARCH) == PRESERVE:
             duration = str(values.get("duration") or "Seasons")
             base = ap.preserve_base(character)
+            picked = values.get("preserve_die")
+            die_words = (
+                "a simple die"
+                if picked == "simple"
+                else "a stress die"
+                if picked == "stress"
+                else "the die the storyguide picks"
+            )
             return "\n".join(
                 [
                     head,
-                    f"Dexterity + Profession [b]{base:+d}[/] + a simple die against "
+                    f"Dexterity + Profession [b]{base:+d}[/] + {die_words} against "
                     f"[b]{ap.preserve_ease(duration)}[/] to keep it {duration.lower()} "
                     "[dim](A&A p. 64)[/]",
                     "A plant or animal Arcane Connection kept longer than it lasts "
@@ -360,10 +393,15 @@ def apply_store(
     ingredient = str(values.get("ingredient") or "").strip()
     if (values.get("roll") or SEARCH) == PRESERVE:
         duration = str(values.get("duration") or "Seasons")
-        total, _, shown = _roll(saga, character, ap.PRESERVING, None, rng, stress=False)
+        stress = values.get("preserve_die") == "stress"
+        total, botched, shown = _roll(
+            saga, character, ap.PRESERVING, None, rng, stress=stress
+        )
         ease = ap.preserve_ease(duration)
         kept = ap.kept_for(total)
-        if total >= ease:
+        if botched:
+            outcome = f"{total} against {ease}: botched, it won't keep."
+        elif total >= ease:
             outcome = f"{total} against {ease}: it keeps {duration.lower()}."
         elif kept:
             outcome = f"{total} against {ease}: it keeps only {kept.lower()}."

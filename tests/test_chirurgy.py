@@ -24,6 +24,7 @@ from ars_magica_manager.rules import (
     chirurgy,
     dice,
     disease,
+    harm,
     recovery,
     roll_engine,
 )
@@ -121,6 +122,108 @@ def test_a_specialty_counts_for_its_use():
     assert chirurgy.chirurgy(nurse, chirurgy.SURGERY) == 3
 
 
+def test_a_chirurgeon_on_himself_without_instruments_takes_six_off():
+    """A&A p. 54's Recovery Modifiers: "No chirurgical instruments (Chirurgy
+    rolls only) -3" and "Chirurgy or Medicine performed on self -3", each
+    an extra botch die."""
+    medic = _person("m", "Medicus", 4, characteristics=Characteristics(dexterity=1))
+    alone = chirurgy.Tending(
+        medic, chirurgy.FIRST_AID, chirurgy.FIRST_AID_SOURCE, instruments=False
+    )
+    found = roll_engine.run(chirurgy.FIRST_AID_ROLL, RollContext(roller=medic), alone)
+    assert _labels(found) == {
+        "Dexterity (Medicus)": 1,
+        "Chirurgy": 4,
+        "No chirurgical instruments": -3,
+        "Chirurgy or Medicine performed on self": -3,
+    }
+    assert chirurgy.botch_dice(medic, alone) == 3
+    patient = _person("p", "Halfgrim")
+    helped = chirurgy.Tending(medic, chirurgy.FIRST_AID, chirurgy.FIRST_AID_SOURCE)
+    found = roll_engine.run(
+        chirurgy.FIRST_AID_ROLL, RollContext(roller=patient), helped
+    )
+    assert _labels(found) == {"Dexterity (Medicus)": 1, "Chirurgy": 4}
+    assert chirurgy.botch_dice(patient, helped) == 1
+
+
+def test_no_medicinal_herbs_is_a_botch_die_on_medicine_rolls_only(monkeypatch):
+    """A&A p. 54: "No medicinal herbs (Medicine rolls only) -3"."""
+    patient = _person("p", "Halfgrim", wounds=Wounds(conditions=["no_herbs", "active"]))
+    assert disease.botch_dice(patient, medicine=True) == 3
+    assert disease.botch_dice(patient, medicine=False) == 2
+    tending = chirurgy.Tending(
+        _person("m", "Medicus", 4), chirurgy.SURGERY, chirurgy.SURGERY_SOURCE
+    )
+    assert chirurgy.botch_dice(patient, tending) == 2
+    seen: list[int] = []
+
+    def capture(rng, botch_dice=1, *, saga=None):
+        seen.append(botch_dice)
+        return dice.DieResult(5, (5,))
+
+    monkeypatch.setattr(dice, "stress_die", capture)
+    recovery.roll_wound(
+        _saga(), patient, WoundState("light", "injury"), random.Random()
+    )
+    recovery.roll_wound(
+        _saga(), patient, WoundState("light", "disease"), random.Random()
+    )
+    patient.wounds.bruises = {"light": 1}
+    harm.roll_bruises(_saga(), patient, random.Random())
+    assert seen == [2, 3, 2]
+
+
+def test_recovery_form_wires_no_instruments_tick(monkeypatch):
+    """A&A p. 54: Recovery Roll offers "No chirurgical instruments (-3)" and
+    subtracts 3 from the First Aid roll when ticked."""
+    saga = _saga()
+    patient = _person("p", "Halfgrim", wounds=Wounds(light=1))
+    medic = _person("m", "Medicus", 4, characteristics=Characteristics(dexterity=1))
+    saga.characters += [patient, medic]
+    form = health.recovery_form(saga, patient)
+    assert isinstance(form, Form)
+    tick = next(f for f in form.fields() if f.key == "no_instruments")
+    assert tick.label == "No chirurgical instruments (-3)" and not tick.value
+    monkeypatch.setattr(dice, "stress_die", _die(7))
+    # Dex 1 + Chirurgy 4 - 3 (no instruments) + die 7 = 9 against 10 -> failure.
+    shown = form.apply(
+        {"which": "first aid", "chirurgeon": "m", "no_instruments": True, "aid": 0}
+    )
+    assert isinstance(shown, Confirm) and "9 against 10, a failure" in shown.question
+
+
+def test_a_botched_first_aid_provokes_a_recovery_roll_that_may_improve(
+    monkeypatch,
+):
+    """A&A p. 61: "A botched First Aid roll provokes an immediate Wound
+    Recovery roll": an ordinary one, not the roll for doing too much."""
+    saga = _saga()
+    patient = _person("p", "Halfgrim", wounds=Wounds(light=1))
+    saga.characters += [patient, _person("g", "Grog", 2)]
+    monkeypatch.setattr(dice, "stress_die", _die(0, 10))
+    shown = health.recovery_form(saga, patient).apply(
+        {"which": "first aid", "chirurgeon": "g", "aid": 0}
+    )
+    assert "Light wound heals" in shown.question
+
+
+def test_first_aid_helps_the_next_wound_recovery_roll_only(monkeypatch):
+    """A&A p. 61: half the chirurgeon's Chirurgy "to his subsequent Wound
+    Recovery roll"; the roll after it has none."""
+    saga = _saga()
+    patient = _person("p", "Halfgrim", wounds=Wounds(light=1))
+    saga.characters.append(patient)
+    cut = body.states(patient.wounds)[0]
+    body.give_first_aid(cut, 5)
+    monkeypatch.setattr(dice, "stress_die", _die(5, 5))
+    first = recovery.roll_wound(saga, patient, cut, random.Random())
+    assert {line.label: line.amount for line in first.lines}["First aid"] == 3
+    second = recovery.roll_wound(saga, patient, cut, random.Random())
+    assert "First aid" not in {line.label for line in second.lines}
+    assert cut.first_aid == 0
+
+
 def test_first_aid_through_recovery_roll(monkeypatch):
     saga = _saga()
     patient = _person("p", "Halfgrim", wounds=Wounds(light=1, medium=1))
@@ -195,6 +298,56 @@ def test_surgery_on_a_disease(monkeypatch):
     monkeypatch.setattr(dice, "stress_die", _die(5))
     disease.roll(saga, patient, record, 0, random.Random())
     assert record.surgery == 0  # the next roll only
+
+
+def test_surgery_only_helps_diseases_whose_description_allows_it():
+    """A&A p. 61: "Not all diseases are amenable to surgical intervention;
+    the descriptions of diseases above indicate whether surgery can assist."
+    Phlebotomy, cautery and cupping help any trivial disease (Severity 5 or
+    less)."""
+    ague = disease.from_def(disease.CATALOG_BY_NAME["The Ague"])
+    assert "doesn't allow surgery" in (
+        chirurgy.surgery_problem(ague, "Trepanation") or ""
+    )
+    stones = disease.from_def(disease.CATALOG_BY_NAME["Stones"])
+    assert chirurgy.surgery_problem(stones, "Removing a gall stone or fistula") is None
+    coryza = disease.from_def(disease.CATALOG_BY_NAME["Coryza"])  # Severity 4
+    assert chirurgy.surgery_problem(coryza, "Phlebotomy") is None
+    assert "doesn't allow surgery" in (
+        chirurgy.surgery_problem(coryza, "Trepanation") or ""
+    )
+    custom = Disease("Marsh Fever", level="Serious", severity=9)
+    assert chirurgy.surgery_problem(custom, "Trepanation") is None
+
+
+def test_surgery_never_worsens_an_improved_disease(monkeypatch):
+    """A&A p. 61: "On a success, the disease returns to its starting Severity
+    (if it had worsened)." """
+    saga = _saga()
+    stones = Disease(
+        "Stones",
+        level="Minor",
+        first_level="Serious",
+        severity=11,
+        stable=9,
+        improve=15,
+        interval="week",
+    )
+    patient = _person("p", "Patient", wounds=Wounds(diseases=[stones]))
+    surgeon = _person("s", "Surgeon", 5, characteristics=Characteristics(dexterity=2))
+    saga.characters += [patient, surgeon]
+    monkeypatch.setattr(dice, "stress_die", _die(5))
+    done = chirurgy.surgery(
+        saga,
+        patient,
+        surgeon,
+        stones,
+        "Removing a gall stone or fistula",
+        random.Random(),
+    )
+    assert done.rolled.success
+    assert stones.level == "Minor" and stones.surgery == 3
+    assert "back to" not in done.lines[0]
 
 
 def test_a_failed_surgery_still_wounds_and_a_botch_wounds_worse(monkeypatch):

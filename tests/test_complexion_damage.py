@@ -4,7 +4,7 @@ under the Art & Academe medicine option."""
 
 import random
 
-from ars_magica_manager import health
+from ars_magica_manager import health, viewing
 from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.models import (
     Ability,
@@ -141,18 +141,32 @@ def test_the_sheet_shows_a_recorded_complexion():
     ]
 
 
-def test_a_disease_of_ones_own_humour_is_ill_suited_to_the_temperament():
+def test_ill_suited_place_is_the_storyguides_tick_not_assumed_from_humour():
+    """A&A p. 46: an environment ill-suited to the character's temperament
+    is left to the storyguide, not inferred from the disease's humour; a
+    seat player never sees the storyguide's tick."""
     patient = _person(stamina=-5)
     patient.description.complexion = "phlegmatic"
     saga = _saga(patient)
-    done = harm.apply(saga, patient, harm.DISEASE, {"aa_disease": "Coryza"}, Dice(3, 3))
-    assert any("ill-suited to the temperament" in line for line in done.lines)
-    other = _person(stamina=-5)
-    other.description.complexion = "choleric"
-    done = harm.apply(
-        _saga(other), other, harm.DISEASE, {"aa_disease": "Coryza"}, Dice(3)
+    # Not ticked: even a phlegmatic disease on a phlegmatic character gives no note.
+    plain = harm.apply(saga, patient, harm.DISEASE, {"aa_disease": "Coryza"}, Dice(3))
+    assert not any("ill-suited" in line for line in plain.lines)
+    # Ticked: advises a roll or two in their first season there (A&A p. 46).
+    ticked = harm.apply(
+        saga,
+        patient,
+        harm.DISEASE,
+        {"aa_disease": "Coryza", "ill_suited": True},
+        Dice(3),
     )
-    assert not any("ill-suited" in line for line in done.lines)
+    assert any("ill-suited to their temperament" in line for line in ticked.lines)
+    field = next(f for f in health.harm_fields(saga) if f.key == "ill_suited")
+    assert field.label == "A place ill-suited\nto their temperament"
+    assert not field.value
+    # Off with A&A medicine off, and hidden from a seat player.
+    assert "ill_suited" not in {f.key for f in health.harm_fields(_saga(on=False))}
+    with viewing.reading_as(viewing.TABLE_VIEWER, saga):
+        assert "ill_suited" not in {f.key for f in health.harm_fields(saga)}
 
 
 def test_every_book_disease_has_its_humours():

@@ -107,3 +107,77 @@ def test_magical_aid_is_set_then_changed_for_the_recovery_rolls():
     assert wounds.aid == 9
     body.set_aid(wounds, 0)
     assert wounds.aid == 0
+
+
+def test_a_disease_holds_worsens_then_improves_a_stage_at_a_time():
+    """At or over the Stable Ease Factor +3, cumulative; short of it a stage
+    worse; at or over Improvement a stage better, the +3s lost (A&A p.
+    46)."""
+    fever = Disease("Bloody Flux", "Serious", first_level="Serious", days=3)
+    body.hold_disease(fever)
+    body.hold_disease(fever)
+    assert (fever.level, fever.bonus) == ("Serious", 6)
+    body.worsen_disease(fever)
+    assert (fever.level, fever.bonus) == ("Major", 0)
+    body.hold_disease(fever)
+    body.improve_disease(fever)
+    assert (fever.level, fever.bonus) == ("Serious", 0)
+
+
+def test_a_minor_disease_that_improves_is_cured():
+    """A Minor disease with an Improvement result is cured (A&A p. 46)."""
+    wounds = Wounds()
+    cough = Disease("Coryza", "Minor", bonus=3)
+    body.add_disease(wounds, cough)
+    body.improve_disease(cough)
+    assert cough.level == ""
+    body.drop_cured(wounds)
+    assert wounds.diseases == []
+
+
+def test_a_disease_crisis_worsens_then_passes_to_major():
+    """In a Crisis each roll short of the Stable Ease Factor is a cumulative
+    -1; one at or over it makes it Major (A&A p. 47)."""
+    plague = Disease("Apoplexy", "Critical", first_level="Critical")
+    body.worsen_disease_crisis(plague)
+    body.worsen_disease_crisis(plague)
+    assert plague.crisis == 2
+    body.pass_disease_crisis(plague)
+    assert (plague.level, plague.crisis) == ("Major", 0)
+
+
+def test_surgery_returns_a_worsened_disease_then_its_bonus_is_spent():
+    """On a success the disease returns to its starting Severity (if it had
+    worsened), clearing stale bonus/crisis, and +3 to its next Disease
+    Recovery roll (A&A p. 61)."""
+    stones = Disease(
+        "Stones", "Critical", first_level="Serious", bonus=6, crisis=2, days=4
+    )
+    assert body.operate(stones) is True
+    assert (stones.level, stones.bonus, stones.crisis, stones.surgery, stones.days) == (
+        "Serious",
+        0,
+        0,
+        3,
+        0,
+    )
+    body.spend_surgery(stones)
+    assert stones.surgery == 0
+
+
+def test_surgery_leaves_a_disease_that_had_improved_where_it_is():
+    """Only a disease that had worsened returns to its starting Severity
+    (A&A p. 61)."""
+    tumor = Disease("Tumor, consumptive", "Minor", first_level="Serious", days=4)
+    assert body.operate(tumor) is False
+    assert (tumor.level, tumor.surgery, tumor.days) == ("Minor", 3, 4)
+
+
+def test_first_aid_given_then_spent_on_the_next_recovery_roll():
+    """Half the chirurgeon's Chirurgy to the subsequent Wound Recovery roll
+    (A&A p. 61): kept until that roll, then gone."""
+    cut = WoundState("medium")
+    body.give_first_aid(cut, 5)
+    assert cut.first_aid == 5
+    body.spend_first_aid(cut)
+    assert cut.first_aid == 0

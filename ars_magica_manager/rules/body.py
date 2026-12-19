@@ -11,19 +11,28 @@ from typing import Final
 
 from ..markup import a_or_an
 from ..models import Disease, Wounds, WoundState, without_one
-from ..models.character import WOUND_SEVERITIES, BruiseSeverity, WoundSeverity
+from ..models.character import (
+    DISEASE_STAGES,
+    WOUND_SEVERITIES,
+    BruiseSeverity,
+    WoundSeverity,
+)
 from ..models.common import WOUND_SOURCES, is_one_of
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Wounds and "
-    "Recovering From Wounds, pp. 404-407; Art & Academe, surgical "
-    "intervention, p. 62; Lords of Men, Bruises, pp. 131-132"
+    "Recovering From Wounds, pp. 404-407; Art & Academe, Disease, pp. 46-47, "
+    "surgery and first aid, p. 61, surgical intervention, p. 62; Lords of Men, "
+    "Bruises, pp. 131-132"
 )
 
 INJURY: Final = "injury"
 #: What a Recovery roll that reaches the Stable Ease Factor adds to the
 #: wound's next rolls (DE p. 405).
 STABLE_BONUS: Final = 3
+#: What a successful surgery adds to a disease's next Recovery roll (Art &
+#: Academe p. 61).
+SURGERY_BONUS: Final = 3
 #: A bruise's residual wound (Lords of Men p. 132).
 BRUISE_RESIDUAL: dict[BruiseSeverity, WoundSeverity] = {
     "heavy": "light",
@@ -168,6 +177,74 @@ def add_disease(wounds: Wounds, disease: Disease) -> None:
 
 def drop_cured(wounds: Wounds) -> None:
     wounds.diseases = [d for d in wounds.diseases if d.level]
+
+
+def hold_disease(disease: Disease) -> None:
+    """A Disease Recovery roll at or over the Stable Ease Factor: +3 to its
+    next rolls, cumulative (Art & Academe p. 46)."""
+    disease.bonus += STABLE_BONUS
+
+
+def improve_disease(disease: Disease) -> None:
+    """A roll at or over the Improvement Ease Factor: a stage better, the
+    +3s lost; a Minor disease is cured, its stage "" for drop_cured (Art &
+    Academe p. 46)."""
+    index = DISEASE_STAGES.index(disease.level)
+    disease.level = DISEASE_STAGES[index - 1] if index else ""
+    disease.bonus = 0
+
+
+def worsen_disease(disease: Disease) -> None:
+    """A roll short of the Stable Ease Factor: a stage worse, the +3s lost
+    (Art & Academe p. 46)."""
+    index = DISEASE_STAGES.index(disease.level)
+    disease.level = DISEASE_STAGES[min(index + 1, len(DISEASE_STAGES) - 1)]
+    disease.bonus = 0
+
+
+def worsen_disease_crisis(disease: Disease) -> None:
+    """A Crisis roll that neither kills nor passes it: a cumulative -1 to
+    the later rolls (Art & Academe p. 47)."""
+    disease.crisis += 1
+
+
+def pass_disease_crisis(disease: Disease) -> None:
+    """A Crisis roll at or over the Stable Ease Factor: it becomes Major
+    (Art & Academe p. 47)."""
+    disease.level, disease.crisis = "Major", 0
+
+
+def operate(disease: Disease) -> bool:
+    """A successful surgery: the disease returns to its starting Severity
+    if it had worsened (clearing stale bonus, crisis and recovery time),
+    and +3 to its next Recovery roll (Art & Academe p. 61). Returns
+    whether the stage moved back."""
+    stage = DISEASE_STAGES.index
+    back = stage(disease.level) > stage(disease.first_level)
+    if back:
+        disease.level = disease.first_level
+        disease.bonus = 0
+        disease.crisis = 0
+        disease.days = 0
+    disease.surgery = SURGERY_BONUS
+    return back
+
+
+def spend_surgery(disease: Disease) -> None:
+    """A surgery's +3 helps the next Recovery roll only."""
+    disease.surgery = 0
+
+
+def give_first_aid(state: WoundState, chirurgy: int) -> None:
+    """First aid by a chirurgeon of `chirurgy`: half of it to the wound's
+    next Wound Recovery roll (Art & Academe p. 61)."""
+    state.first_aid = chirurgy
+
+
+def spend_first_aid(state: WoundState) -> None:
+    """The Wound Recovery roll first aid helped is made: its bonus is gone
+    (Art & Academe p. 61)."""
+    state.first_aid = 0
 
 
 def mark_deprived_fatigue(wounds: Wounds) -> None:

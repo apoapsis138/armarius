@@ -232,11 +232,7 @@ def _sickness(context: RollContext, inputs: RecoveryInputs) -> list[Line]:
     if sick := derived.disease_penalty(character.wounds):
         lines.append(Line("Disease Penalty", amount=sick, source=disease.SOURCE))
     medicine = medic_ability(inputs.state.source) == "Medicine"
-    return lines + [
-        line
-        for line in disease.condition_lines(saga, character)
-        if medicine or line.label != disease.CONDITIONS[disease.NO_HERBS][0]
-    ]
+    return lines + disease.condition_lines(saga, character, medicine=medicine)
 
 
 #: Recovery Total = Stamina + the medic's Ability + magical aid, with what
@@ -287,6 +283,13 @@ def total(
 # -- rolls --
 
 
+def _botch_dice(character: Character, state: WoundState) -> int:
+    """No medicinal herbs is an extra botch die only where Medicine tends
+    the wound (Art & Academe p. 54)."""
+    medicine = medic_ability(state.source) == "Medicine"
+    return disease.botch_dice(character, medicine=medicine)
+
+
 @dataclass
 class Roll:
     """One Recovery roll: the wound before and after, the total, what
@@ -330,13 +333,14 @@ def roll_wound(
         RollContext(roller=character, saga=saga),
         _inputs(state, days, elapsed),
     )
-    die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
+    die = dice.stress_die(rng, _botch_dice(character, state), saga=saga)
     result = dice.rolled_total(int(base.total), die.value, die.botched)
     _, stable, improve = TABLE[state.severity]
     before = state.severity
     wound = f"{before.title()} wound"
     terms = tuple(base.lines)
     body.reset_recovery_time(state)
+    body.spend_first_aid(state)
     stalled = (
         state.source == "disease" and realms.infernal_home_aura(saga, character) > 0
     )
@@ -372,10 +376,11 @@ def roll_incapacitated(
         RollContext(roller=character, saga=saga),
         _inputs(state, days, elapsed),
     )
-    die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
+    die = dice.stress_die(rng, _botch_dice(character, state), saga=saga)
     result = dice.rolled_total(int(base.total), die.value, die.botched)
     terms = tuple(base.lines)
     body.reset_recovery_time(state)
+    body.spend_first_aid(state)
     if result <= INCAPACITATED_DIES:
         body.die(character.wounds)
         return Roll("incapacitating", "dead", result, "Dies", die, terms)

@@ -269,6 +269,10 @@ def why_not_act(character: Character) -> str | None:
         return dead
     if character.wounds.incapacitated:
         return f"{character.name} is Incapacitated: no actions."
+    if critical := next(
+        (d for d in character.wounds.diseases if d.level == "Critical"), None
+    ):
+        return f"{character.name} has a Critical disease ({critical.name}): no actions."
     if character.fatigue_level == "unconscious":
         return f"{character.name} is Unconscious."
     if bruise := harm.knockout_bruise(character.wounds):

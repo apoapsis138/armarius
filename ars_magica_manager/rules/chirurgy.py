@@ -76,7 +76,6 @@ PROCEDURES_BY_NAME = {name: (ease, wound) for name, ease, wound in PROCEDURES}
 #: Only the most trivial diseases yield to these alone.
 TRIVIAL = ("Phlebotomy", "Cautery and cupping")
 TRIVIAL_SEVERITY = 5
-SURGERY_BONUS = 3
 #: A surgery wound one step worse, on a botch.
 WORSE_WOUND = {"fatigue": "light", "light": "medium", "medium": "heavy"}
 
@@ -150,23 +149,33 @@ def care_lines(first_aid: int, nurse: str, nursing: int) -> list[Line]:
     return lines
 
 
-def _modifiers(saga: Saga | None, patient: Character) -> list[Line]:
-    """The patient's Recovery Modifiers that bear on chirurgy (herbs are
-    the physician's)."""
-    return [
-        line
-        for line in disease.condition_lines(saga, patient)
-        if line.label != disease.CONDITIONS[disease.NO_HERBS][0]
-    ]
+def _modifiers(saga: Saga | None, patient: Character, tending: Tending) -> list[Line]:
+    """The patient's Recovery Modifiers on a Chirurgy roll (herbs are
+    Medicine's), with no instruments and a chirurgeon on himself (p.
+    54)."""
+    lines = disease.condition_lines(saga, patient, medicine=False)
+    for applies, (label, amount) in (
+        (not tending.instruments, disease.NO_INSTRUMENTS),
+        (tending.chirurgeon.id == patient.id, disease.ON_SELF),
+    ):
+        if applies:
+            lines.append(Line(label, amount=amount, source=disease.MODIFIERS_SOURCE))
+    return lines
 
 
 class Tending(NamedTuple):
     """Who tends the patient (the roll's roller), with which specialty of
-    Chirurgy, by which rule."""
+    Chirurgy, by which rule, and whether with chirurgical instruments."""
 
     chirurgeon: Character
     specialty: str
     source: str
+    instruments: bool = True
+
+
+def botch_dice(patient: Character, tending: Tending, saga: Saga | None = None) -> int:
+    """One, and one more for each Recovery Modifier on the roll (p. 54)."""
+    return 1 + len(_modifiers(saga, patient, tending))
 
 
 def _tending_lines(context: RollContext, tending: Tending) -> list[Line]:
@@ -182,7 +191,7 @@ def _tending_lines(context: RollContext, tending: Tending) -> list[Line]:
             amount=chirurgy(chirurgeon, tending.specialty),
             source=tending.source,
         ),
-        *_modifiers(context.saga, context.roller),
+        *_modifiers(context.saga, context.roller, tending),
     ]
 
 
@@ -225,7 +234,7 @@ def _roll(
     ease: int,
     rng: random.Random,
 ) -> Rolled:
-    die = dice.stress_die(rng, disease.botch_dice(patient), saga=saga)
+    die = dice.stress_die(rng, botch_dice(patient, tending, saga), saga=saga)
     base = roll_engine.run(kind, RollContext(roller=patient, saga=saga), tending)
     result = dice.rolled_total(int(base.total), die.value, die.botched)
     return Rolled(result, not die.botched and result >= ease, die.botched)
@@ -241,6 +250,8 @@ def first_aid(
     ease: int | None,
     wounds: Sequence[WoundState],
     rng: random.Random,
+    *,
+    instruments: bool = True,
 ) -> tuple[Rolled | None, list[str]]:
     """First aid for the patient's injuries (`wounds`, every wound's state,
     as rules.body.states gives them): each injury without it yet
@@ -252,7 +263,7 @@ def first_aid(
     rolled = None
     lines: list[str] = []
     if ease is not None:
-        tending = Tending(chirurgeon, FIRST_AID, FIRST_AID_SOURCE)
+        tending = Tending(chirurgeon, FIRST_AID, FIRST_AID_SOURCE, instruments)
         rolled = _roll(saga, patient, FIRST_AID_ROLL, tending, ease, rng)
         if rolled.botched:
             return rolled, [
@@ -272,7 +283,7 @@ def first_aid(
     treated = 0
     for state in wounds:
         if state.source == "injury" and not state.first_aid:
-            state.first_aid = from_score
+            body.give_first_aid(state, from_score)
             treated += 1
     if treated:
         lines.append(
@@ -291,11 +302,16 @@ def surgery_problem(record: Disease, procedure: str) -> str | None:
     """Why a procedure can't help the disease, or None."""
     if procedure not in PROCEDURES_BY_NAME:
         return f"Unknown procedure {procedure!r}."
-    if procedure in TRIVIAL and disease.severity(record) > TRIVIAL_SEVERITY:
-        return (
-            f"{procedure} helps only a disease of Severity {TRIVIAL_SEVERITY} or "
-            f"less; {record.name} is Severity {disease.severity(record)} (A&A p. 61)."
-        )
+    if procedure in TRIVIAL:
+        if disease.severity(record) > TRIVIAL_SEVERITY:
+            return (
+                f"{procedure} helps only a disease of Severity {TRIVIAL_SEVERITY} or "
+                f"less; {record.name} is Severity {disease.severity(record)} (A&A p. 61)."
+            )
+        return None
+    found = disease.CATALOG_BY_NAME.get(record.name)
+    if found is not None and not found.surgical:
+        return f"{record.name}'s description doesn't allow surgery (A&A p. 61)."
     return None
 
 
@@ -316,22 +332,20 @@ def surgery(
     record: Disease,
     procedure: str,
     rng: random.Random,
+    *,
+    instruments: bool = True,
 ) -> Operated:
     """Surgery on one of the patient's diseases, applied to `record`; the
     caller inflicts the returned wound."""
     ease, wound = PROCEDURES_BY_NAME[procedure]
-    tending = Tending(chirurgeon, SURGERY, SURGERY_SOURCE)
+    tending = Tending(chirurgeon, SURGERY, SURGERY_SOURCE, instruments)
     rolled = _roll(saga, patient, SURGERY_ROLL, tending, ease, rng)
     said = f"{procedure} by {chirurgeon.name} on {record.name}: {rolled.total} against {ease}"
     if rolled.botched:
         wound = WORSE_WOUND[wound]
         lines = [f"{said}, botched: a worse wound, and the disease is unaffected."]
     elif rolled.success:
-        back = record.level != record.first_level
-        if back:
-            body.reset_recovery_time(record)
-        record.level = record.first_level
-        record.surgery = SURGERY_BONUS
+        back = body.operate(record)
         lines = [
             f"{said}, a success: "
             + (f"back to {record.first_level}, " if back else "")
@@ -381,11 +395,13 @@ def _either(names: tuple[str, ...]) -> str:
 @dataclass
 class Surgeon:
     """A chirurgeon standing by to intervene when a Recovery roll fails, the
-    wounds' place on the body, and the consequences gathered so far."""
+    wounds' place on the body, whether he has his instruments, and the
+    consequences gathered so far."""
 
     character: Character
     location: str = "torso"
     consequences: list[Consequence] = field(default_factory=list)
+    instruments: bool = True
 
 
 def intervene(
@@ -399,7 +415,9 @@ def intervene(
     failed: "success", "failure" or "botch", and the words for it. The
     consequence is kept on the surgeon."""
     dice.rolling(rng, f"{surgeon.character.name}'s surgical intervention")
-    tending = Tending(surgeon.character, INTERVENTION, SURGERY_SOURCE)
+    tending = Tending(
+        surgeon.character, INTERVENTION, SURGERY_SOURCE, surgeon.instruments
+    )
     rolled = _roll(saga, patient, SURGERY_ROLL, tending, INTERVENTION_EASE, rng)
     consequence = Consequence(severity, surgeon.location)
     surgeon.consequences.append(consequence)

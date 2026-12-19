@@ -422,7 +422,7 @@ def regimen_points(saga: Saga, covenant: Covenant) -> int:
     to +3 or more x2.5, fractions rounded up), less what they cost
     without it. None while the covenant spends Emergency Savings, when no
     regimen can be kept."""
-    if covenant.economics.emergency_savings > 0:
+    if not medicine.on(saga) or covenant.economics.emergency_savings > 0:
         return 0
     groups: dict[tuple[str, int, int], int] = {}
     for kind, pair in INHABITANT_POINTS.items():
@@ -433,9 +433,7 @@ def regimen_points(saga: Saga, covenant: Covenant) -> int:
             physician = saga.character(character.aging.regimen_by)
             if physician is None:
                 continue
-            level = medicine.regimen_level(
-                medicine.medicine(physician), character.aging.regimen
-            )
+            level = medicine.active_level(saga, physician, character.aging.regimen)[0]
             if not level:
                 continue
             start = living.living_conditions(saga, character) - medicine.regimen_bonus(
