@@ -54,10 +54,6 @@ CHURCH_KINDS: dict[str, int] = {
     "Archbishop's cathedral": 5,
 }
 
-#: The Dominion growth option's key (rules.options).
-GROWTH = "dominion_growth"
-
-
 # -- the record --
 
 
@@ -121,7 +117,7 @@ def relic_bonus(saga: Saga, neighbour: Neighbour) -> int:
 def aura(saga: Saga, neighbour: Neighbour) -> int:
     """Its Dominion aura this year."""
     base = CHURCH_KINDS[church_kind(neighbour)]
-    if not options.is_on(saga, GROWTH):
+    if not options.is_on(saga, options.DOMINION_GROWTH):
         return base + relic_bonus(saga, neighbour)
     founded = neighbour.details.get("founded")
     if founded is None:
@@ -139,7 +135,7 @@ def aura(saga: Saga, neighbour: Neighbour) -> int:
 
 def aura_text(saga: Saga, neighbour: Neighbour) -> str:
     rating = aura(saga, neighbour)
-    if not options.is_on(saga, GROWTH):
+    if not options.is_on(saga, options.DOMINION_GROWTH):
         return f"Dominion {rating}"
     founded = neighbour.details.get("founded")
     ended = neighbour.details.get("abandoned")

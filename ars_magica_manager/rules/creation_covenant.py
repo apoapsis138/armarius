@@ -479,7 +479,7 @@ def magi_adjustment(
     """What the optional rule adds to (or takes from) the covenant's
     starting income for its magi over (under) six: 15 a magus, 6 for a
     covenant with one Lesser source; 0 with the rule off."""
-    if not rule_options.is_on(saga, "income_per_magus"):
+    if not rule_options.is_on(saga, rule_options.INCOME_PER_MAGUS):
         return 0
     per = LONE_LESSER_PER_MAGUS if lone_lesser else INCOME_PER_MAGUS
     return per * (_magi(saga, covenant) - INCOME_MAGI)

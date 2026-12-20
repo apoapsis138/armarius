@@ -984,7 +984,7 @@ def infernal_vis_text(saga: Saga | None, pawns: int, **dice: Any) -> str:
     `dice`, botch_dice's other terms), and under the harsher option its +5
     a pawn."""
     found = botch_dice(vis_pawns=pawns, infernal_vis_pawns=pawns, saga=saga, **dice)
-    if options.is_on(saga, "harsher_infernal_vis"):
+    if options.is_on(saga, options.HARSHER_INFERNAL_VIS):
         return (
             f"+{INFERNAL_VIS_BONUS * pawns} to the total ({INFERNAL_VIS_BONUS} "
             f"a pawn); {found} botch dice, never fewer than {pawns}"
@@ -1083,7 +1083,7 @@ def _infernal_pawns(terms: BotchTerms) -> int:
 
 def _sordida_pawns(terms: BotchTerms) -> int:
     """The pawns of Infernal vis under the harsher option (vis sordida)."""
-    harsher = options.is_on(terms.get("saga"), "harsher_infernal_vis")
+    harsher = options.is_on(terms.get("saga"), options.HARSHER_INFERNAL_VIS)
     return _infernal_pawns(terms) if harsher else 0
 
 

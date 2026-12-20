@@ -577,9 +577,9 @@ def test_a_botched_damage_roll_does_no_damage_against_a_negative_soak(
 
 def test_bruises_need_their_option_and_leave_a_residual_wound(monkeypatch):
     saga = everything_saga()
-    saga.rule_options[harm.BRUISES_OPTION] = False
+    saga.rule_options[rule_options.BRUISES] = False
     assert harm.BRUISE not in harm.kinds(saga)
-    del saga.rule_options[harm.BRUISES_OPTION]
+    del saga.rule_options[rule_options.BRUISES]
     patient = _patient(stamina=0)
     monkeypatch.setattr(dice, "stress_die", _die(9, 1))
     harm.apply(saga, patient, harm.BRUISE, {"bonus": 5}, random.Random())

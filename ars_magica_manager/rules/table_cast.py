@@ -384,7 +384,7 @@ def die_named(saga: Saga | None, c: Casting) -> str:
     """The die the Casting Total takes, as the form's line names it: a
     simple die cast calmly (`_die`), or in a saga that rolls simple dice
     only."""
-    simple = c.simple_die or options.is_on(saga, "simple_dice_only")
+    simple = c.simple_die or options.is_on(saga, options.SIMPLE_DICE_ONLY)
     return dice.SIMPLE if simple else dice.STRESS
 
 

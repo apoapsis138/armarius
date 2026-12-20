@@ -53,9 +53,6 @@ CANTATION_SOURCE = (
     "Learning Cantations in Play, p. 46)"
 )
 
-#: The option that lets a spontaneous spell become a formulaic one.
-CANTATIONS_IN_PLAY = "cantations_in_play"
-
 APPRENTICE_IDS = frozenset({"vf_apprentice", "vf_apprentice_rhine_tribunal"})
 FAILED_APPRENTICE = "vf_failed_apprentice"
 SUPPRESSED_GIFT = "vf_suppressed_gift"
@@ -268,7 +265,7 @@ def parma_withheld(character: Character) -> bool:
 
 
 def cantations_in_play(saga: Saga | None) -> bool:
-    return options.is_on(saga, CANTATIONS_IN_PLAY)
+    return options.is_on(saga, options.CANTATIONS_IN_PLAY)
 
 
 def cantation_problem(level: int, times_cast: int, known: bool) -> str | None:

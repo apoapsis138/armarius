@@ -26,7 +26,7 @@ from ars_magica_manager.models import (
     VirtueFlawInstance,
 )
 from ars_magica_manager.rules import gauntlet as gt
-from ars_magica_manager.rules import penetration
+from ars_magica_manager.rules import options, penetration
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 
 YEAR = 1220
@@ -60,7 +60,7 @@ def _saga(*, cantations: bool = False) -> Saga:
     ]
     saga = Saga(id="s", name="S", current_year=YEAR, characters=[apprentice])
     if not cantations:
-        saga.rule_options = {gt.CANTATIONS_IN_PLAY: False}
+        saga.rule_options = {options.CANTATIONS_IN_PLAY: False}
     return saga
 
 

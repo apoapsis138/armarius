@@ -78,8 +78,8 @@ from ars_magica_manager.models.hermetic_projects import CraftDevice, ProjectWork
 from ars_magica_manager.rules import options
 from ars_magica_manager.rules.clergy import PRIEST
 from ars_magica_manager.rules.faerie_dealings import SUMMONING
-from ars_magica_manager.rules.gauntlet import CANTATIONS_IN_PLAY
 from ars_magica_manager.rules.hermetic_projects import TUNNELS
+from ars_magica_manager.rules.options import CANTATIONS_IN_PLAY
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 
 

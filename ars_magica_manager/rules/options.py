@@ -42,6 +42,23 @@ SOURCE = (
 )
 
 
+#: Simple dice replace stress dice (p. 524).
+SIMPLE_DICE_ONLY = "simple_dice_only"
+#: Magic Resistance from a Dominion aura (p. 524).
+DOMINION_MAGIC_RESISTANCE = "dominion_magic_resistance"
+#: The Infernal's vis sordida in casting.
+HARSHER_INFERNAL_VIS = "harsher_infernal_vis"
+#: A new covenant's income by its number of magi.
+INCOME_PER_MAGUS = "income_per_magus"
+#: A record breaking a creation rule stays In Creation.
+STRICT_CREATION = "strict_creation"
+#: Lords of Men's bruises.
+BRUISES = "bruises"
+#: A Dominion aura growing with its years of worship.
+DOMINION_GROWTH = "dominion_growth"
+#: A spontaneous spell learned as a formulaic one.
+CANTATIONS_IN_PLAY = "cantations_in_play"
+
 #: Any Range, Duration or Target for a spell being invented (Other...),
 #: not only those a Virtue or breakthrough opens (spell_parameters).
 ANY_SPELL_PARAMETER = "any_spell_parameter"
@@ -325,7 +342,7 @@ _WARPING_OPTIONS: tuple[RuleOption, ...] = (
 
 OPTIONS: tuple[RuleOption, ...] = (
     RuleOption(
-        key="simple_dice_only",
+        key=SIMPLE_DICE_ONLY,
         chapter="Chapter Sixteen: Sagas",
         pages="524",
         family="Dice and shared rules",
@@ -363,7 +380,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         default=True,
     ),
     RuleOption(
-        key="dominion_magic_resistance",
+        key=DOMINION_MAGIC_RESISTANCE,
         chapter="Chapter Sixteen: Sagas",
         pages="524",
         family="Casting, certamen and auras",
@@ -379,7 +396,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         source=SOURCE,
     ),
     RuleOption(
-        key="harsher_infernal_vis",
+        key=HARSHER_INFERNAL_VIS,
         chapter="Chapter One: The Infernal Realm",
         pages="18-19",
         family="Casting, certamen and auras",
@@ -399,7 +416,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         book="RoP:I",
     ),
     RuleOption(
-        key="income_per_magus",
+        key=INCOME_PER_MAGUS,
         chapter="Chapter Six: Covenants",
         pages="189",
         family="Covenant and vis",
@@ -419,7 +436,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         ),
     ),
     RuleOption(
-        key="strict_creation",
+        key=STRICT_CREATION,
         chapter="Chapter Three: Characters",
         pages="44",
         family="Creation and advancement",
@@ -524,7 +541,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         own_reading=True,
     ),
     RuleOption(
-        key="bruises",
+        key=BRUISES,
         chapter="Chapter Nine: Optional Combat Rules",
         pages="131-132",
         family="Combat and war",
@@ -615,7 +632,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         optional=True,
     ),
     RuleOption(
-        key="dominion_growth",
+        key=DOMINION_GROWTH,
         chapter="Chapter Two: Heaven and Earth",
         pages="11-12",
         family="Casting, certamen and auras",
@@ -701,7 +718,7 @@ OPTIONS: tuple[RuleOption, ...] = (
     ),
     # An apprentice's cantations (Apprentices).
     RuleOption(
-        key="cantations_in_play",
+        key=CANTATIONS_IN_PLAY,
         chapter="Chapter Four: Pueritia",
         pages="46",
         family="Creation and advancement",

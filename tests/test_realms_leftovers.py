@@ -39,6 +39,7 @@ from ars_magica_manager.rules import (
     jinn_build,
     lab,
     lab_seasons,
+    options,
     sites,
     spirit_build,
     study,
@@ -93,7 +94,7 @@ def test_a_relic_raises_the_dominion_with_or_without_the_growth_option():
     saga = Saga(id="s", name="S")
     assert churches.aura(saga, _church(7)) == 4 + 2
     assert churches.aura(saga, _church(5)) == 4
-    saga.rule_options[churches.GROWTH] = True
+    saga.rule_options[options.DOMINION_GROWTH] = True
     assert churches.aura(saga, _church(7)) == 4 + 2
     saga.books_in_play = ["TC"]  # the rule is RoP: The Divine's
     assert churches.aura(saga, _church(7)) == 4
