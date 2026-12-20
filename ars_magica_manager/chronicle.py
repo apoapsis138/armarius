@@ -789,7 +789,6 @@ def _modifier_line(_: roll_engine.RollContext, roll: _Sheet) -> list[Line]:
 
 
 def _sheet_botch_dice(context: roll_engine.RollContext, roll: _Sheet) -> int:
-    """The botch dice typed, and those the sheet adds."""
     return roll.botch_dice + roll_engine.count_dice(SHEET_BOTCH_DICE, context, roll)
 
 
@@ -835,7 +834,6 @@ def _free_modifier(_: roll_engine.SagaOnly[Saga], request: RollRequest) -> list[
 
 
 def _free_botch_dice(_: roll_engine.SagaOnly[Saga], request: RollRequest) -> int:
-    """The botch dice typed."""
     return request.botch_dice
 
 

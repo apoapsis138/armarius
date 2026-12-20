@@ -11,6 +11,8 @@ never on a botch, at most the Confidence Score (p. 29)."""
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from ars_magica_manager import chronicle, viewing
@@ -156,6 +158,22 @@ def test_an_ability_with_no_score_is_rolled_at_0_with_three_extra_botch_dice() -
     assert _terms(roll) == [("Dexterity", 2), ("Stealth (no score)", 0)]
     assert roll.body["botch_faces"] == [3, 4, 5, 6]
     assert not roll.body["botches"]
+
+
+def test_a_sheet_roll_adds_its_botch_dice_to_those_typed() -> None:
+    saga, session, book = _begun()
+
+    # Two typed and three for no score.
+    roll = chronicle.free_roll(
+        book,
+        saga,
+        session,
+        replace(_sheet("Dexterity", "Stealth"), botch_dice=2),
+        by="ana",
+        rng=Faces(0, 3, 4, 5, 6, 7),
+    )
+
+    assert roll.body["botch_faces"] == [3, 4, 5, 6, 7]
 
 
 def test_puissant_counts_in_an_ability_with_no_score() -> None:
