@@ -24,7 +24,7 @@ Casting (rules.casting.aiming_base, which is the same roll for Rego).
 from __future__ import annotations
 
 from ..models import Character
-from . import casting, casting_virtues
+from . import bjornaer, casting, casting_virtues
 from .derived import character_fatigue_penalty, character_wound_penalty
 from .scores import effective_ability
 
@@ -110,7 +110,7 @@ def roll_base(magus: Character, technique: str, precise: int = 0) -> int:
         return casting.aiming_base(magus, precise)
     return (
         casting.aiming_base(magus, precise)
-        - magus.characteristics.perception
+        - bjornaer.human_characteristics(magus).perception
         + magus.characteristics.intelligence
     )
 

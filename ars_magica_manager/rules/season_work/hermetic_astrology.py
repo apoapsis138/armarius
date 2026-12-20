@@ -12,7 +12,7 @@ import random
 
 from ...models import Character, Saga, SeasonPlan
 from .. import activity_groups as groups
-from .. import dice
+from .. import bjornaer, dice
 from .. import tmre_divination as td
 from .base import MAGI, SimpleActivity, SupplementWork, register, source
 
@@ -32,7 +32,7 @@ def _make_sphere(
     """The design and craft rolls, each made as the season is played."""
     design = td.astronomy_total(character)
     craft, score, extra = td.best_craft(character)
-    hand = character.characteristics.dexterity + score
+    hand = bjornaer.human_characteristics(character).dexterity + score
     if rng is None:
         result.notes.append(
             f"Design: stress die {design:+d} against {td.design_ease()}; craft "

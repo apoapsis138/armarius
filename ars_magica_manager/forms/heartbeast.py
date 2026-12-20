@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Any, Literal
 
@@ -9,6 +10,7 @@ from .. import (
     bestiary_book,
     catalog,
     chronicle,
+    host_table,
     sourcebooks,
     table_rolls,
 )
@@ -18,14 +20,17 @@ from ..commands import Act, Command, Form, Picked, Refuse, notes
 from ..form_spec import DialogField, attr, list_field
 from ..markup import escape
 from ..models import (
+    EPITOME_CHARACTERISTICS,
     IN_HEARTBEAST,
     Ability,
     Character,
     HeartbeastAnimal,
+    InnerHeartbeast,
     Saga,
     VirtueFlawInstance,
 )
-from ..models.character import HeartbeastShape
+from ..models.character import EpitomeCharacteristic, HeartbeastShape
+from ..models.common import is_one_of
 from ..models.traits import CreatureAttack
 from ..references import Fact
 from ..rules import bjornaer as bj
@@ -110,16 +115,43 @@ def _listed(words: list[str]) -> str:
     return escape(", ".join(words))
 
 
-def view(magus: Character) -> Heartbeast | None:
-    figures = bj.heartbeast_figures(magus)
-    animal = magus.heartbeast
-    if figures is None or animal is None or not shown(magus):
-        return None
-    species = animal.species or "Animal"
+def _inner_card_line(magus: Character, mystery: str) -> str:
+    if mystery == bj.EPITOME:
+        chosen = bj.epitome_chosen(magus)
+        inner = bj.inner_figures(magus)
+        if chosen and inner is not None:
+            score = signed(getattr(inner.characteristics, chosen))
+            return (
+                f"{bj.INNER_MYSTERIES[mystery]}  ·  {chosen.title()} {score} (+1 human)"
+            )
+    return f"{bj.INNER_MYSTERIES[mystery]}  ·  as the outer form"
+
+
+def _owner_prefix(magus: Character) -> str:
+    return magus.name.split()[0] if magus.name else "The magus"
+
+
+def _species_name(animal: HeartbeastAnimal) -> str:
+    return animal.species or "Animal"
+
+
+def _heartbeast_view(
+    magus: Character,
+    figures: bj.HeartbeastFigures,
+    animal: HeartbeastAnimal,
+    *,
+    species_title: str,
+    owner: str,
+    shape_heading: str,
+    inner_line: str = "",
+    extra_notes: list[Fact] | None = None,
+) -> Heartbeast:
+    species = _species_name(animal)
     size = signed(figures.size)
     trait = f"{figures.personality.name} {signed(figures.personality.score)}"
     score = bj.heartbeast_level(magus)
     notes = [
+        *(extra_notes or []),
         Fact(
             f"{species}'s Abilities",
             _listed([_ability_line(a) for a in figures.abilities]),
@@ -141,20 +173,16 @@ def view(magus: Character) -> Heartbeast | None:
         Fact("Casting in this shape", _CASTING),
     ]
     return Heartbeast(
-        species=species,
+        species=species_title,
         card_line=f"Heartbeast {score}  ·  Size {size}  ·  {trait}",
-        inner_line=(
-            f"{bj.INNER_MYSTERIES[mystery]}  ·  as the outer form"
-            if (mystery := bj.inner_heartbeast(magus))
-            else ""
-        ),
-        owner=f"{magus.name.split()[0] if magus.name else 'The magus'}'s heartbeast",
+        inner_line=inner_line,
+        owner=owner,
         facts=[
             Fact("Heartbeast", str(score)),
             Fact("Size", size),
             _total("Soak", figures.soak),
         ],
-        shape=f"Characteristics in {species.lower()} shape",
+        shape=shape_heading,
         characteristics=[
             Fact(label, signed(getattr(figures.characteristics, attribute)))
             for label, attribute in _CHARACTERISTIC_LABELS
@@ -172,6 +200,55 @@ def view(magus: Character) -> Heartbeast | None:
             for attack in figures.attacks
         ],
         notes=[fact for fact in notes if fact.value],
+    )
+
+
+def view(magus: Character) -> Heartbeast | None:
+    figures = bj.heartbeast_figures(magus)
+    animal = magus.heartbeast
+    if figures is None or animal is None or not shown(magus):
+        return None
+    species = _species_name(animal)
+    mystery = bj.inner_heartbeast(magus)
+    return _heartbeast_view(
+        magus,
+        figures,
+        animal,
+        species_title=species,
+        owner=f"{_owner_prefix(magus)}'s heartbeast",
+        shape_heading=f"Characteristics in {species.lower()} shape",
+        inner_line=_inner_card_line(magus, mystery) if mystery else "",
+    )
+
+
+def inner_view(magus: Character) -> Heartbeast | None:
+    """The inner heartbeast's figures for the Inner card's inspector."""
+    figures = bj.inner_figures(magus)
+    animal = magus.heartbeast
+    mystery = bj.inner_heartbeast(magus)
+    if figures is None or animal is None or not mystery or not shown(magus):
+        return None
+    species = _species_name(animal)
+    extra: list[Fact] = []
+    if mystery == bj.EPITOME:
+        if chosen := bj.epitome_chosen(magus):
+            extra.append(
+                Fact(
+                    "Epitome",
+                    f"{chosen.title()} (+{bj.EPITOME_BEAST} inner, +{bj.EPITOME_HUMAN} human)",
+                )
+            )
+        if dropped := bj.dropped_physical_flaws(magus):
+            names = _listed(list(dict.fromkeys(_virtue_name(v) for v in dropped)))
+            extra.append(Fact("Physical Flaws", f"Not applied in inner form ({names})"))
+    return _heartbeast_view(
+        magus,
+        figures,
+        animal,
+        species_title=f"Inner {species}",
+        owner=f"{_owner_prefix(magus)}'s inner heartbeast  ·  {bj.INNER_MYSTERIES[mystery]}",
+        shape_heading=f"Characteristics in inner {species.lower()} shape",
+        extra_notes=extra,
     )
 
 
@@ -386,3 +463,181 @@ def heartbeast_form(saga: Saga, magus: Character) -> Form:
         )
 
     return Form("Heartbeast", lambda: heartbeast_fields(saga, magus), apply)
+
+
+def epitome_fields(magus: Character) -> list[DialogField]:
+    """Fields for the Mystery of the Epitome (HoH:MC p. 30)."""
+    inner = magus.inner_heartbeast
+    chosen = inner.epitome_characteristic if inner is not None else ""
+    fields: list[DialogField] = [
+        DialogField(
+            "characteristic",
+            "Characteristic",
+            "select",
+            chosen or None,
+            options=[(name.title(), name) for name in EPITOME_CHARACTERISTICS],
+            required=True,
+            allow_blank=True,
+            hint="Not Intelligence. Inner form gets species +3; human form gets +1.",
+        )
+    ]
+    if inner is None or not inner.epitome_checked:
+        fields.append(
+            DialogField(
+                "already_entered",
+                "My human score already includes the +1",
+                "check",
+                False,
+                hint=(
+                    "Tick if you already added +1 to your human score; Armarius "
+                    "takes 1 back out so it isn't counted twice."
+                ),
+            )
+        )
+    return fields
+
+
+def _epitome_live(magus: Character, values: dict[str, Any]) -> str:
+    chosen = str(values.get("characteristic") or "")
+    if not is_one_of(chosen, EPITOME_CHARACTERISTICS):
+        return ""
+    saved = getattr(magus.characteristics, chosen)
+    already = bool(values.get("already_entered"))
+    after_human = saved if already else saved + bj.EPITOME_HUMAN
+    human_part = (
+        f"human {signed(after_human)} (kept)"
+        if already
+        else f"human {signed(saved)} -> {signed(after_human)}"
+    )
+    animal = magus.heartbeast
+    if animal is None:
+        return f"{chosen.title()}: {human_part}"
+    species_score = getattr(animal.characteristics, chosen)
+    before_outer = bj.combine(saved, species_score)
+    after_outer = bj.combine(after_human, species_score)
+    inner_score = species_score + bj.EPITOME_BEAST
+    outer_part = (
+        f"outer {signed(after_outer)}"
+        if before_outer == after_outer
+        else f"outer {signed(before_outer)} -> {signed(after_outer)}"
+    )
+    return f"{chosen.title()}: {human_part}  ·  {outer_part}  ·  inner {signed(inner_score)}"
+
+
+def epitome_form(magus: Character) -> Form:
+    """Pick the Epitome's raised Characteristic (not Intelligence), asking
+    once whether the human +1 was already entered by hand (HoH:MC p. 30)."""
+
+    def apply(values: dict[str, Any]) -> None:
+        chosen = str(values.get("characteristic") or "")
+        if not is_one_of(chosen, EPITOME_CHARACTERISTICS):
+            return
+        typed_choice: EpitomeCharacteristic = chosen
+        inner = magus.inner_heartbeast
+        asking = inner is None or not inner.epitome_checked
+        if asking and bool(values.get("already_entered")):
+            saved = getattr(magus.characteristics, typed_choice)
+            magus.characteristics = replace(
+                magus.characteristics, **{typed_choice: saved - bj.EPITOME_HUMAN}
+            )
+        magus.inner_heartbeast = replace(
+            inner or InnerHeartbeast(),
+            epitome_characteristic=typed_choice,
+            epitome_checked=True,
+        )
+
+    return Form(
+        "Mystery of the Epitome",
+        lambda: epitome_fields(magus),
+        apply,
+        live=lambda values: _epitome_live(magus, values),
+    )
+
+
+MYTHIC_FEAT_TITLE = "Mythic Feat"
+
+
+def mythic_feat_fields(magus: Character) -> list[DialogField]:
+    """Fields for an Epitome Mythic Feat (HoH:MC p. 31)."""
+    chosen = bj.epitome_chosen(magus)
+    samples: tuple[str, ...] = (
+        bj.MYTHIC_FEAT_SAMPLES[chosen]
+        if is_one_of(chosen, EPITOME_CHARACTERISTICS)
+        else ()
+    )
+    return [
+        DialogField(
+            "sample",
+            "Sample feat",
+            "select",
+            None,
+            options=[(s, s) for s in samples],
+            allow_blank=True,
+            placeholder="(or enter your own)",
+            hint=f"{bj.MC} p. 31 examples for {chosen.title()}." if chosen else "",
+            fills=lambda values: (
+                {"feat": str(values["sample"])} if values.get("sample") else {}
+            ),
+        ),
+        DialogField(
+            "feat",
+            "Feat",
+            "text",
+            "",
+            required=True,
+            hint="Shown in the Chronicle for the table. Effects stay the storyguide's.",
+        ),
+    ]
+
+
+def mythic_feat_form(
+    saga: Saga,
+    magus: Character,
+    book: chronicle.HasEntries | None,
+    spend: Callable[[str], str | None],
+) -> Command:
+    """Spend 1 Confidence on a Mythic Feat in an Epitome's inner heartbeast
+    (HoH:MC p. 31)."""
+    open_book = book if chronicle.under_way(saga) is not None else None
+    if problem := chronicle.why_not_mythic_feat_character(open_book, magus):
+        return Refuse(MYTHIC_FEAT_TITLE, escape(problem))
+    assert open_book is not None
+    chosen = bj.epitome_chosen(magus)
+    left = chronicle.confidence_left(open_book, magus)
+
+    def apply(values: dict[str, Any]) -> list[str]:
+        feat = str(values.get("feat") or "").strip()
+        problem = spend(feat)
+        if problem:
+            raise ValueError(problem)
+        return notes(
+            f"Mythic Feat ({chosen.title()}, {bj.MYTHIC_FEAT_COST} Confidence): {feat}"
+        )
+
+    return Form(
+        f"{MYTHIC_FEAT_TITLE}: {escape(magus.name)}",
+        lambda: mythic_feat_fields(magus),
+        apply,
+        live=lambda _values: (
+            f"Epitome: {chosen.title()}  ·  Confidence left: {left} "
+            f"(spends {bj.MYTHIC_FEAT_COST})"
+        ),
+    )
+
+
+def mythic_feat_command(saga: Saga, magus: Character) -> Command:
+    """Open the Mythic Feat form against the active Session's table (host
+    Chronicle or Remote seat)."""
+    session = chronicle.under_way(saga)
+    if session is None:
+        return Refuse(
+            MYTHIC_FEAT_TITLE,
+            "Begin a Session to record a Mythic Feat in the Chronicle.",
+        )
+    table = host_table.here(saga, session, chronicle.here())
+    book = table.held()
+    if isinstance(book, chronicle.SeatChronicle) and book.session_id != session.id:
+        book = None
+    return mythic_feat_form(
+        saga, magus, book, lambda feat: table.mythic_feat(magus.id, feat)
+    )

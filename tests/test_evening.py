@@ -118,6 +118,7 @@ def test_every_kind_says_its_account_line_or_none() -> None:
         chronicle.FORM_ROLL,
         chronicle.DICE_ROLL,
         chronicle.CONFIDENCE,
+        chronicle.MYTHIC_FEAT,
         chronicle.OUTCOME,
         chronicle.FIGHT_ENDED,
     }

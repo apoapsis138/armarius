@@ -46,7 +46,7 @@ from dataclasses import dataclass
 
 from ..models import Character, Saga
 from ..models.common import VirtueFlawTier
-from . import artistry, conditions, dice
+from . import artistry, bjornaer, conditions, dice
 from .rounding import round_up
 from .scores import (
     ability_words,
@@ -140,7 +140,7 @@ class Invocation:
 
 def oath_total(character: Character, styx: bool) -> tuple[int, tuple[str, ...]]:
     """Communication + Charm, +6 with Styx named in the oath."""
-    com = character.characteristics.communication
+    com = bjornaer.human_characteristics(character).communication
     charm = effective_ability(character, "Charm")
     terms = [f"Communication {com:+d}", f"+ Charm {ability_words(character, 'Charm')}"]
     if styx:
@@ -332,7 +332,7 @@ def invocation_bonus(quality: int) -> int:
 
 def emergency_total(character: Character) -> int:
     """Presence + Concentration, for venerating an icon in an emergency."""
-    return character.characteristics.presence + effective_ability(
+    return bjornaer.human_characteristics(character).presence + effective_ability(
         character, "Concentration"
     )
 

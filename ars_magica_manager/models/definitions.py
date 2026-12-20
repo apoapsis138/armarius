@@ -93,6 +93,9 @@ class VirtueFlawDef:
     #: Custom button words for entering/leaving the state ("" uses Enter/Leave).
     state_enter_label: str = ""
     state_leave_label: str = ""
+    #: Whether this bodily Flaw is suppressed in an Epitome inner heartbeast
+    #: (HoH:MC p. 31; DE pp. 61, 117-118 has no separate Physical category).
+    physical: bool = False
 
     def __post_init__(self) -> None:
         _validate_vf_tier_cost(self.id, self.tier, self.cost)

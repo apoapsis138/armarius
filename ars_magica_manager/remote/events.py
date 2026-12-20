@@ -90,6 +90,7 @@ from .. import (
 )
 from ..models import Saga
 from ..recorded_dice import DrawnDice, RecordingDice
+from ..rules import bjornaer
 from .protocol import (
     CHEAP,
     Body,
@@ -465,6 +466,23 @@ def _confidence(
     )
 
 
+def _mythic_feat(
+    book: chronicle.Chronicle,
+    saga: Saga,
+    under_way: models.Session,
+    by: str,
+    body: Body,
+) -> chronicle.Entry:
+    return chronicle.mythic_feat(
+        book,
+        saga,
+        under_way,
+        str(body["character_id"]),
+        str(body["feat"]),
+        by=by,
+    )
+
+
 def _answer(
     book: chronicle.Chronicle,
     saga: Saga,
@@ -789,6 +807,7 @@ def event_specs(
     roll = rolling(_roll, "The roll couldn't be saved.")
     dice = rolling(_dice, "The roll couldn't be saved.")
     confidence = rolling(_confidence, "The Chronicle couldn't be saved.")
+    mythic_feat = rolling(_mythic_feat, "The Chronicle couldn't be saved.")
     answer = rolling(_answer, "The roll couldn't be saved.")
 
     return [
@@ -856,6 +875,15 @@ def event_specs(
                 "points": Field(int, low=1, high=99),
             },
             confidence,
+            rolls,
+        ),
+        MessageSpec(
+            "mythic_feat",
+            {
+                "character_id": Field(str, max_length=64),
+                "feat": Field(str, max_length=bjornaer.MYTHIC_FEAT_MAX_LENGTH),
+            },
+            mythic_feat,
             rolls,
         ),
         MessageSpec(

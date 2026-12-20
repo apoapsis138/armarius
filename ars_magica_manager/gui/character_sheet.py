@@ -961,7 +961,8 @@ class CharacterSheet(QWidget):
         """A Characteristic card being edited In Creation: the creation
         points with the score typed, under the card's description in the
         inspector, the line alone changed as the score does."""
-        points = cf.characteristic_points(self.saga, self.character, name, score)
+        base = score - characteristic_rules.epitome_bonus(self.character, name)
+        points = cf.characteristic_points(self.saga, self.character, name, base)
         if points is None:
             return
         shown = self.codex.inspector.extra
@@ -1539,8 +1540,25 @@ class CharacterSheet(QWidget):
             cards = [card]
             if beast.inner_line:
                 inner = ClickableCard(p, pad=12)
-                card_title(inner, f"Inner {beast.species}", beast.inner_line, p, None)
-                inner.clicked = partial(self._show_heartbeast, beast)
+                edit_inner: QWidget | None = None
+                if bj.inner_heartbeast(c) == bj.EPITOME and not seat.read_only():
+                    edit_inner = changing_button(
+                        "Edit",
+                        p,
+                        lambda: self.run(heartbeast_forms.epitome_form(c)),
+                    )
+                    edit_inner.setAccessibleName("Edit inner heartbeast")
+                card_title(
+                    inner,
+                    f"Inner {beast.species}",
+                    beast.inner_line,
+                    p,
+                    None,
+                    action=edit_inner,
+                )
+                inner.clicked = partial(
+                    self._show_heartbeast, heartbeast_forms.inner_view(c) or beast
+                )
                 cards.append(inner)
             buttons = self._shape_buttons()
             buttons.append(changing_button("Edit", p, edit))
@@ -1619,7 +1637,24 @@ class CharacterSheet(QWidget):
     def _return_buttons(self) -> list[QWidget]:
         magus, p = self.character, self.p
         back = heartbeast_forms.switch_shape(magus, "")
-        buttons = [
+        buttons: list[QWidget] = []
+        if (
+            bj.in_inner(magus)
+            and bj.has(magus, bj.EPITOME)
+            and bj.epitome_chosen(magus)
+            and not seat.read_only()
+        ):
+            mf_btn = changing_button(
+                heartbeast_forms.MYTHIC_FEAT_TITLE,
+                p,
+                lambda: self.run(
+                    heartbeast_forms.mythic_feat_command(self.saga, magus)
+                ),
+                "troupe",
+            )
+            mf_btn.setAccessibleName(heartbeast_forms.MYTHIC_FEAT_TITLE)
+            buttons.append(mf_btn)
+        buttons += [
             *self._shape_buttons(),
             changing_button("Return", p, partial(self.run, back), "familiar"),
         ]

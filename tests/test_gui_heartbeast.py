@@ -340,3 +340,85 @@ def test_roll_to_change_rolls_stamina_and_heartbeast(app: object) -> None:
         assert isinstance(box, QComboBox)
         chosen[key] = box.currentData()
     assert chosen == {"characteristic": "Stamina", "ability": bj.ABILITY}
+
+
+def test_inner_card_edit_opens_epitome_form_and_inspector_shows_inner_figures(
+    app: object,
+) -> None:
+    window = _with_inner_wolf()
+    page = _page(window)
+    page.character.virtues_flaws.append(VirtueFlawInstance("vf_lame"))
+    storage.save_saga(page.saga)
+    window.show_character("u")
+    page = _page(window)
+    [cult] = [t for t in traditions.of(page.character) if t.id == bj.CULT_TRADITION]
+    open_chapter(page, cult.title)
+
+    inner_card = next(
+        card
+        for card in page.findChildren(ClickableCard)
+        if any(lbl.text() == "Inner Wolf" for lbl in card.findChildren(QLabel))
+    )
+    edit_btn = next(
+        btn
+        for btn in inner_card.findChildren(QAbstractButton)
+        if btn.text().strip() == "Edit"
+    )
+    answering(window, {"characteristic": "perception", "already_entered": False})
+    edit_btn.click()
+
+    page = _page(window)
+    open_chapter(page, cult.title)
+    inner_card = next(
+        card
+        for card in page.findChildren(ClickableCard)
+        if any(lbl.text() == "Inner Wolf" for lbl in card.findChildren(QLabel))
+    )
+    card_words = " ".join(lbl.text() for lbl in inner_card.findChildren(QLabel))
+    assert "Perception" in card_words
+    assert "+1 human" in card_words
+
+    inner_card.clicked()
+    inspector_words = " ".join(
+        lbl.text() for lbl in page.codex.inspector.findChildren(QLabel)
+    )
+    assert "Inner Wolf" in inspector_words
+    assert "Lame" in inspector_words
+
+
+def test_mythic_feat_button_on_banner_spends_confidence_and_draws_chronicle_card(
+    app: object,
+) -> None:
+    from ars_magica_manager.models import INNER_HEARTBEAST, InnerHeartbeast
+
+    virtual_tabletop.set_on(True)
+    window = _with_inner_wolf()
+    saga = _page(window).saga
+    ulf = saga.character("u")
+    assert ulf is not None
+    ulf.inner_heartbeast = InnerHeartbeast(
+        epitome_characteristic="perception", epitome_checked=True
+    )
+    ulf.shape = INNER_HEARTBEAST
+    ulf.background.confidence_score = 1
+    ulf.background.confidence_points = 3
+    saga.sessions = [Session("s1")]
+    book = chronicle.begin(saga, saga.sessions[0], by=viewing.HOST)
+    window.show_character("u")
+
+    [mf_btn] = _named(_page(window), "Mythic Feat")
+    assert isinstance(mf_btn, QAbstractButton)
+    answering(window, {"feat": "Hear grass grow"})
+    mf_btn.click()
+
+    assert chronicle.confidence_left(book, ulf) == 2
+    assert any(
+        e.kind == chronicle.MYTHIC_FEAT and e.body["feat"] == "Hear grass grow"
+        for e in book.entries
+    )
+    pane = window.chronicle_pane
+    assert pane is not None
+    pane_words = " ".join(lbl.text() for lbl in pane.findChildren(QLabel))
+    assert "Hear grass grow" in pane_words
+    assert "Perception" in pane_words
+    assert "1 Confidence spent" in pane_words

@@ -58,7 +58,7 @@ from dataclasses import dataclass, field
 from ..models import Character, Saga, ScriptPart
 from ..models.character import OrdealSize
 from ..models.common import VirtueFlawTier, value_for, value_of
-from . import dice
+from . import bjornaer, dice
 from .apprentice_seasons import gifted
 from .breakdown import Breakdown, Line
 from .experiment import SIDE_EFFECTS
@@ -288,7 +288,11 @@ def initiation_total(
     mystagogue: Character, lore: str, components: Sequence[Component]
 ) -> Breakdown:
     lines = [
-        Line("Presence", amount=mystagogue.characteristics.presence, source=SOURCE),
+        Line(
+            "Presence",
+            amount=bjornaer.human_characteristics(mystagogue).presence,
+            source=SOURCE,
+        ),
         Line(lore, amount=effective_ability(mystagogue, lore), source=SOURCE),
     ]
     lines += [Line(c.name, amount=c.bonus, source=SOURCE) for c in components]

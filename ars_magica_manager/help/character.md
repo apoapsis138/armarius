@@ -322,8 +322,41 @@ Form**, or **Return to Heartbeast Form** on the banner, goes back to the
 outer animal, and **Leave Inner Heartbeast Form**, or **Return** on the
 banner, back to the magus's own shape. The book doesn't
 say whether a magus can go straight from the inner form to human; the app
-reads that they can. Until it is refined, the inner heartbeast has the outer
-one's figures, so the sheet reads the same numbers in either shape.
+reads that they can. Click the inner heartbeast card to see its figures in
+the side pane; until it is refined, an unchanged inner heartbeast has the
+outer one's figures.
+
+##### Mystery of the Epitome
+
+For a magus initiated into the Mystery of the Epitome, **Edit** on the inner
+heartbeast card picks the raised Characteristic (any other than Intelligence;
+HoH:MC p. 30). The inner heartbeast's Characteristic becomes the species'
+score + 3, ignoring the magus's own. The magus's human form gains +1 to that
+Characteristic, derived wherever the human's Characteristics are read (the
+sheet, the outer heartbeast's combined scores, sheet rolls and seasons). The
+app follows the rule text rather than Errata p. 54's reworded example, so the
+outer heartbeast changes only through that human +1 (as *Through the Aegis*
+p. 14 applies it). The first time you choose the Characteristic, the form asks
+whether the +1 is already entered in the saved human score, and if ticked
+takes 1 back out so it isn't counted twice.
+
+Physical Flaws do not apply in the Epitome's inner heartbeast form, though
+they still apply in human and outer heartbeast forms (HoH:MC p. 31, which
+names Lame). Because *Ars Magica Definitive Edition* has no separate Physical
+Flaws category (DE pp. 61, 117–118), the app drops its list of bodily General
+Flaws in the inner form (Blind, Crippled, Deaf, Dwarf, Enfeebled, The Falling
+Evil, Leprosy, Mute, No Hands, Little, Afflicted Tongue, Arthritis, Castratus,
+Clumsy, Disfigured, Eunuch, Fragile Constitution, Frail, Hobbled, Hunchback,
+Lame, Lingering Injury, Missing Ear, Missing Eye, Missing Hand, Obese, Palsied
+Hands, Poor Eyesight, Poor Hearing, Short of Breath, Slow Reflexes, Small
+Frame and Warped Senses).
+
+In an Epitome's inner heartbeast form, **Mythic Feat** on the banner spends
+1 Confidence Point on an automatically successful feat tied to the raised
+Characteristic (HoH:MC p. 31), choosing one of the book's examples or
+entering your own. The feat is written to the Session's Chronicle for the
+table and counts against Confidence left (from a Remote seat, the host checks
+and writes it). The feat's mechanical effect stays the storyguide's to judge.
 
 #### Fighting in the shape
 

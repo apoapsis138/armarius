@@ -85,6 +85,8 @@ class Table(Protocol):
 
     def spend(self, number: int, points: int) -> str | None: ...
 
+    def mythic_feat(self, character_id: str, feat: str) -> str | None: ...
+
     def answer(
         self,
         number: int,

@@ -51,6 +51,7 @@ from ..models import (
     SeasonPlan,
 )
 from . import (
+    bjornaer,
     effects,
     general_spells,
     lab_stats,
@@ -348,7 +349,7 @@ def work(
     saga: Saga, character: Character, plan: SeasonPlan
 ) -> tuple[list[str], BookWork | None]:
     """The problems with a season of book work, or what it does."""
-    com = character.characteristics.communication
+    com = bjornaer.human_characteristics(character).communication
     if plan.activity in (WRITE_SUMMA, WRITE_TRACTATUS):
         return _distracted(plan, *_write(saga, character, plan, com))
     if plan.activity in (COPY_BOOK, TRANSLATE_BOOK):

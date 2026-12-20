@@ -45,7 +45,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..models import Character, ScoredTrait
-from . import confidence, reputations
+from . import bjornaer, confidence, reputations
 from .rounding import round_up
 from .scores import effective_ability
 
@@ -285,7 +285,7 @@ def entry_total(character: Character, school: str, ability: str, gift: int = 0) 
     use of it does (DE p. 105)."""
     _label, _ease, _abilities, bad = ENTRY[school]
     total = (
-        character.characteristics.presence
+        bjornaer.human_characteristics(character).presence
         + effective_ability(character, ability)
         + max(0, min(GIFT_BONUS_MAX, gift))
     )
@@ -314,7 +314,7 @@ def post_total(character: Character, ability: str, bonus: int) -> int:
     Puissant bonus, as any use of it does (DE p. 105), and the Conditions
     that last the season."""
     return (
-        character.characteristics.presence
+        bjornaer.human_characteristics(character).presence
         + effective_ability(character, ability, season=True)
         + highest_good_academic(character)
         - highest_bad_academic(character)
@@ -334,7 +334,11 @@ def post_problem(character: Character, post: str) -> str | None:
 
 def student_dice(character: Character) -> int:
     """A cathedral teacher's students: this many simple dice."""
-    return max(0, character.characteristics.presence + highest_good_academic(character))
+    return max(
+        0,
+        bjornaer.human_characteristics(character).presence
+        + highest_good_academic(character),
+    )
 
 
 def students_taught(character: Character) -> int:

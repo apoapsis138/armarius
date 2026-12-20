@@ -711,6 +711,9 @@ def _saga_with_every_record() -> Saga:  # noqa: PLR0915
     saga.characters[0].heartbeast = models.HeartbeastAnimal(
         "Wolf", attacks=[CreatureAttack("Bite")]
     )
+    saga.characters[0].inner_heartbeast = models.InnerHeartbeast(
+        epitome_characteristic="perception"
+    )
     saga.creatures.append(
         Creature(
             "boglin",

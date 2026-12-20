@@ -280,7 +280,12 @@ def page_header(
 
 
 def card_title(
-    card: Card, title: str, subtitle: str, p: Palette, symbol: QLabel | None
+    card: Card,
+    title: str,
+    subtitle: str,
+    p: Palette,
+    symbol: QLabel | None,
+    action: QWidget | None = None,
 ) -> None:
     top = QHBoxLayout()
     top.setSpacing(S)
@@ -292,6 +297,10 @@ def card_title(
     if subtitle:
         names.addWidget(text(subtitle, p["label"], serif(HINT, italic=True), wrap=True))
     top.addLayout(names, 1)
+    if action is not None:
+        top.addWidget(
+            action, 0, Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight
+        )
     card.column.addLayout(top)
 
 

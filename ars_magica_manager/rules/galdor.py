@@ -53,8 +53,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..models import BoundBeing, Character, Saga, TraditionDef
+from . import bjornaer, scores
 from . import hedge_casting as hc
-from . import scores
 from .casting import magnitude
 from .creation_access import SONG_TALENTS
 from .hyperborean import relic_vis
@@ -222,7 +222,7 @@ def hold_total(character: Character) -> int:
 def hold_terms(character: Character) -> list[tuple[str, int]]:
     """The hour's roll's terms, as the roll card names them."""
     return [
-        ("Stamina", character.characteristics.stamina),
+        ("Stamina", bjornaer.human_characteristics(character).stamina),
         (SING, hc.score(character, SING)),
     ]
 
@@ -290,7 +290,7 @@ def bargain_total(character: Character, die: int = 0) -> int:
 def bargain_terms(character: Character) -> list[tuple[str, int]]:
     """The Bargain roll's terms, as the roll card names them."""
     return [
-        ("Communication", character.characteristics.communication),
+        ("Communication", bjornaer.human_characteristics(character).communication),
         ("Bargain", hc.score(character, "Bargain")),
     ]
 
@@ -359,7 +359,7 @@ def bind_terms(
         return f"{name} (capped by {craft})", limit
 
     terms = [
-        ("Communication", character.characteristics.communication),
+        ("Communication", bjornaer.human_characteristics(character).communication),
         (SING, hc.score(character, SING)),
         capped(WISDOM, hc.score(character, WISDOM)),
         capped(song, song_score(character, song, saga=saga)),
