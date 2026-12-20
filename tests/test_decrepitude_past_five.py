@@ -17,7 +17,7 @@ from ars_magica_manager.models import (
     Saga,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import aging, body
+from ars_magica_manager.rules import aging, body_state
 
 
 class _Faces(random.Random):
@@ -64,7 +64,7 @@ def test_unnatural_vitality_need_not_die_at_5():
     priest.aging.decrepitude = 6
     priest.virtues_flaws = [VirtueFlawInstance("vf_unnatural_vitality")]
     assert not aging.dying(priest)
-    assert body.may_act(priest).reasons == ()
+    assert body_state.may_act(priest).reasons == ()
 
 
 def test_the_unaging_still_die_at_5():
@@ -123,7 +123,7 @@ def test_adding_aging_points_at_5_carries_decrepitude_to_6():
 def test_a_character_past_5_is_still_flagged_dying_at_their_own_score():
     magus = Character(id="m", name="Tiberius", type="magus")
     magus.aging.decrepitude = 6
-    [reason] = body.may_act(magus).reasons
+    [reason] = body_state.may_act(magus).reasons
     assert reason.text.startswith("Decrepitude 6: bedridden")
 
 

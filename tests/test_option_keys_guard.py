@@ -12,7 +12,7 @@ from ars_magica_manager.rules.options import OPTIONS_BY_KEY
 PACKAGE = Path(__file__).resolve().parent.parent / "ars_magica_manager"
 
 #: Where the keys are defined, and the books' content, whose words are data.
-SKIPPED = ("rules/options.py", "book_packs/")
+SKIPPED = ("rules/options.py", "rules/option_tables/", "book_packs/")
 
 #: Strings that are a key's word for something else, by module and word.
 ALLOWED = frozenset(

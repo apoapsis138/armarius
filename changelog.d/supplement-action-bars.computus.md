@@ -1,0 +1,1 @@
+**Turning off Art & Academe medicine or Bruises now stops barring actions.** Before, a stored Critical disease or knockout bruise still blocked rolls and fights after its option or book was switched off mid-saga; now those bars apply only while their option is on (Art & Academe p. 46; Lords of Men p. 131).

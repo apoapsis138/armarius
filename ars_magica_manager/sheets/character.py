@@ -57,6 +57,7 @@ from ..rules import (
     aging,
     bjornaer,
     body,
+    body_state,
     casting,
     combat,
     complexion,
@@ -212,7 +213,7 @@ def aging_text(character: Character, saga: Saga | None = None) -> str:
         lines[0] += f" ({plural(a.decrepitude_points, 'point')})"
     if character.being_of_magic:
         lines.append("A being of Magic: no aging rolls, no Warping (TMRE p. 44)")
-    lines += [r.line for r in body.may_act(character).costs]
+    lines += [r.line for r in body_state.may_act(character, saga=saga).costs]
     if a.apparent_age is not None:
         lines.append(f"Apparent age: {a.apparent_age}")
     points = [f"{n.title()} {p}" for n, p in a.aging_points.items() if p]
@@ -902,10 +903,10 @@ def biographical_facts(saga: Saga, character: Character) -> list[Fact]:
     ]
 
 
-def frailty_markup(character: Character) -> str:
+def frailty_markup(character: Character, saga: Saga | None = None) -> str:
     """Each cost the body puts on what the character does, marked ✘ or ☞
     (DE p. 392)."""
-    return "\n".join(r.marked for r in body.may_act(character).costs)
+    return "\n".join(r.marked for r in body_state.may_act(character, saga=saga).costs)
 
 
 def aging_facts(character: Character) -> list[Fact]:
