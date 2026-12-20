@@ -1052,7 +1052,7 @@ def _chimera_block(magus: Character) -> HeartbeastAnimal | None:
         if not isinstance(ability, Ability):
             continue
         held = abilities.get(ability.name)
-        if held is None or ability.xp > held.xp:
+        if held is None or ability.level > held.level:
             abilities[ability.name] = ability
     own = [v for v in from_outer if isinstance(v, VirtueFlawInstance)]
     virtues = [

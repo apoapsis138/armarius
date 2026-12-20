@@ -454,7 +454,7 @@ def test_one_of_two_like_parts_can_be_kept_alone() -> None:
     ticks = choose([], {"added": bear})
     assert isinstance(ticks, Form)
     rows = [f.label for f in ticks.fields()]
-    assert rows.count("Improved Characteristics") == 2
+    assert "Improved Characteristics (2)" in rows
     first = rows.index("Improved Characteristics")
     picked = ticks.apply({f"part{first}": True})
     values = _form_values(form)
@@ -476,6 +476,37 @@ def test_a_shared_ability_takes_the_higher_score_and_the_outer_s_on_a_tie() -> N
 
     assert brawl(7) == (7, "claws")
     assert brawl(5) == (5, "teeth")
+    bear = _bear()
+    bear.abilities[0] = Ability("Brawl", xp=ability_xp(5) + 4, specialty="claws")
+    block = bj.chimera_animal(_chimera(chimera_added=bear))
+    assert block is not None
+    found = next(a for a in block.abilities if a.name == "Brawl")
+    assert found.specialty == "teeth"  # the same score: the outer's wins
+
+
+def test_the_second_of_two_like_parts_stays_kept_when_the_creature_changes() -> None:
+    import copy
+
+    from ars_magica_manager.forms import heartbeast as heartbeast_forms
+
+    bear = _bear()
+    bear.attacks.append(CreatureAttack("Claws", 1, 14, 9, 11))
+    magus = _chimera(chimera_added=bear, chimera_added_kept=["attack:Claws#2"])
+    form = heartbeast_forms.chimera_form(_saga(), magus)
+    fields = {f.key: f for f in form.fields()}
+    values = _form_values(form)
+    choose = fields["added_kept"].choose
+    assert choose is not None
+    ticks = choose(values["added_kept"], values)
+    assert isinstance(ticks, Form)
+    assert [f.label for f in ticks.fields()][:3] == ["Claws", "Grapple", "Claws (2)"]
+    edited = copy.deepcopy(bear)
+    values["added"] = edited
+    fills = fields["added"].fills
+    assert fills is not None
+    values["added_kept"] = fills(values)["added_kept"]
+    assert values["added_kept"] == [edited.attacks[2]]
+    assert values["added_kept"][0] is edited.attacks[2]
 
 
 def test_size_is_one_above_the_outer_s_when_the_added_is_no_larger() -> None:

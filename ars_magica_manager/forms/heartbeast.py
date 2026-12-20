@@ -589,12 +589,16 @@ def _added_entry(saga: Saga, current: HeartbeastAnimal | None) -> Command:
     )
 
 
-def _still_kept(values: dict[str, Any]) -> list[ChimeraPart]:
-    """The added creature's kept parts that it still has, once changed."""
+def _still_kept(
+    values: dict[str, Any], before: HeartbeastAnimal | None
+) -> list[ChimeraPart]:
+    """The added creature's kept parts that it still has, once changed
+    from `before`: the second Claws kept stays the second."""
     now = values.get("added")
     if not now:
         return []
-    wanted = set(part_keys(values.get("added_kept") or []))
+    kept = values.get("added_kept") or []
+    wanted = set(_keys_of(kept, chimera_parts(before)) if before else part_keys(kept))
     parts = chimera_parts(now)
     return [p for p, k in zip(parts, part_keys(parts), strict=True) if k in wanted]
 
@@ -624,9 +628,15 @@ def _kept_entry(
         )
     kept = {id(p) for p in current or []}
     keys = [f"part{n}" for n in range(len(parts))]
+    seen: dict[str, int] = {}
+    labels: list[str] = []
+    for part in parts:
+        label = _part_label(part)
+        seen[label] = seen.get(label, 0) + 1
+        labels.append(label if seen[label] == 1 else f"{label} ({seen[label]})")
     fields = [
-        DialogField(key, escape(_part_label(part)), "check", id(part) in kept)
-        for key, part in zip(keys, parts, strict=True)
+        DialogField(key, escape(label), "check", id(part) in kept)
+        for key, label, part in zip(keys, labels, parts, strict=True)
     ]
     return Form(
         title,
@@ -703,6 +713,14 @@ def chimera_fields(saga: Saga, magus: Character) -> list[DialogField]:
         return escape(f"Kept from the {_added_name(now).lower()}")
 
     opened = {"added": added}
+    # The creature the kept parts were ticked on, to carry them over.
+    ticked_on: list[HeartbeastAnimal | None] = [added]
+
+    def refill(values: dict[str, Any]) -> dict[str, Any]:
+        kept = _still_kept(values, ticked_on[0])
+        ticked_on[0] = values.get("added")
+        return {"added_kept": kept}
+
     return [
         DialogField(
             "added",
@@ -713,7 +731,7 @@ def chimera_fields(saga: Saga, magus: Character) -> list[DialogField]:
             placeholder="(none yet)",
             choose=lambda current: _added_entry(saga, current),
             hint="Opens the creature's form, with Start from the Bestiary.",
-            fills=lambda values: {"added_kept": _still_kept(values)},
+            fills=refill,
         ),
         DialogField(
             "parents",

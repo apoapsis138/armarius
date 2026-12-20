@@ -178,6 +178,7 @@ KNOWN: dict[str, tuple[int, str]] = {
     "rules/artistry.py:legendary:.level": (1, HELD),
     "rules/book_seasons.py:subject_score:.level": (1, LEARNED),
     "rules/bjornaer.py:_attack_skill:.level": (1, PRINTED),
+    "rules/bjornaer.py:_chimera_block:.level": (1, PRINTED),
     "rules/creation_animal.py:animal_later_life:.level": (1, LEARNED),
     "rules/creation_covenant.py:lab_setup_checks:.level": (1, LEARNED),
     "rules/creation_later.py:_cap_checks:.level": (1, LEARNED),
