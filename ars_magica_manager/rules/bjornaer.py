@@ -339,6 +339,7 @@ class HeartbeastFigures:
     #: The animal's Nature, at half the Heartbeast score (HoH:MC p. 38,
     #: which names no rounding: rounded up).
     personality: ScoredTrait
+    tough: bool = False
 
 
 def _carries(ability: Ability) -> bool:
@@ -388,6 +389,7 @@ def _figures_from(
         personality=ScoredTrait(
             f"{species} Nature", round_up(heartbeast_level(magus) / 2)
         ),
+        tough=tough,
     )
 
 
@@ -423,11 +425,7 @@ def _apply_epitome(
         return figures
     raised = getattr(animal.characteristics, chosen) + EPITOME_BEAST
     mine = replace(figures.characteristics, **{chosen: raised})
-    tough = (
-        figures.soak
-        > animal.soak - animal.characteristics.stamina + figures.characteristics.stamina
-    )
-    return _figures_from(magus, animal, mine, tough=tough)
+    return _figures_from(magus, animal, mine, tough=figures.tough)
 
 
 InnerStep = Callable[
