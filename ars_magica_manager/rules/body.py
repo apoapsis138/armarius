@@ -201,22 +201,36 @@ def clear_death(wounds: Wounds) -> None:
 DIED: Final = "Died"
 
 
+def _death_entry(character: Character) -> DiaryEntry | None:
+    """The Diary entry saying how a dead `character` died: named "Died"
+    and holding the cause, so an entry written by hand under that name
+    stays."""
+    if not character.wounds.dead:
+        return None
+    cause = character.wounds.death_cause
+    return next(
+        (e for e in character.diary if e.name == DIED and e.details == cause), None
+    )
+
+
 def mark_dead(character: Character, cause: str, year: int, season: Season) -> None:
     """The storyguide marks `character` dead of `cause` (blank allowed):
-    one Diary entry dated `year` and `season` says how (Body spec,
-    Decision 9); marking again rewrites it."""
+    one Diary entry dated `year` and `season` says how. Marking again
+    rewrites the cause and keeps the date of the death."""
+    entry = _death_entry(character)
     die(character.wounds, cause)
-    character.diary = [e for e in character.diary if e.name != DIED]
-    character.diary.append(
-        DiaryEntry(year, season, DIED, character.wounds.death_cause, activity="")
-    )
+    if entry is None:
+        entry = DiaryEntry(year, season, DIED, activity="")
+        character.diary.append(entry)
+    entry.details = character.wounds.death_cause
 
 
 def unmark_dead(character: Character) -> None:
     """The storyguide takes back `character`'s death: the Diary entry
     saying how goes with it."""
+    entry = _death_entry(character)
     clear_death(character.wounds)
-    character.diary = [e for e in character.diary if e.name != DIED]
+    character.diary = [e for e in character.diary if e is not entry]
 
 
 def hold_wound(state: WoundState) -> None:

@@ -413,7 +413,11 @@ def test_the_characteristic_hurt_is_asked_by_the_place(monkeypatch):
     assert not limbs.show_if({**shown, "intervene": False})
 
 
-def test_the_characteristic_hurt_takes_the_aging_points(monkeypatch):
+@pytest.mark.parametrize(
+    ("chosen", "suggested"), [("presence", "Presence"), ("strength", "Intelligence")]
+)
+def test_the_characteristic_hurt_takes_the_aging_points(monkeypatch, chosen, suggested):
+    """A Characteristic the place doesn't hold falls back to its first."""
     saga = _saga()
     patient = _person(
         "p", "Halfgrim", wounds=Wounds(medium=1), background=Background(year_born=1190)
@@ -426,11 +430,12 @@ def test_the_characteristic_hurt_takes_the_aging_points(monkeypatch):
             "which": "all",
             "intervene": True,
             "location": "head",
-            "characteristic_head": "presence",
+            "characteristic_head": chosen,
             "chirurgeon": "s",
         }
     ).apply()
-    assert all("(suggested: Presence)" in p for p in patient.aging.aging_due)
+    assert len(patient.aging.aging_due) == 2
+    assert all(f"(suggested: {suggested})" in p for p in patient.aging.aging_due)
 
 
 def test_a_surgery_s_aging_point_cites_its_page():

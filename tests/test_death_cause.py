@@ -1,10 +1,10 @@
-"""The death cause (Body spec, Decision 9): a short line on Dead, written in
-the Diary with the date; un-ticking Dead takes the entry out."""
+"""The death cause: a short line on Dead, written in the Diary with the
+date; un-ticking Dead takes the entry out."""
 
 from ars_magica_manager.commands import Act
 from ars_magica_manager.forms.character import description_edits
 from ars_magica_manager.health_edits import toggle_dead
-from ars_magica_manager.models import Character, Saga, Wounds
+from ars_magica_manager.models import Character, DiaryEntry, Saga, Wounds
 
 
 def _saga() -> tuple[Saga, Character]:
@@ -66,6 +66,23 @@ def test_a_changed_cause_while_dead_rewrites_its_entry():
     assert _deaths(grog) == ["A fall from the tower"]
 
 
+def test_a_changed_cause_keeps_the_date_of_the_death():
+    saga, grog = _saga()
+    _save(saga, grog, dead=True, death_cause="A fall")
+    saga.current_year, saga.current_season = 1222, "Spring"
+    _save(saga, grog, dead=True, death_cause="A fall from the tower")
+    [entry] = [e for e in grog.diary if e.name == "Died"]
+    assert (entry.year, entry.season) == (1220, "Winter")
+
+
+def test_a_hand_written_entry_named_died_stays():
+    saga, grog = _saga()
+    grog.diary.append(DiaryEntry(1210, "Summer", "Died", "Her brother, at sea"))
+    _save(saga, grog, dead=True, death_cause="A fall")
+    _save(saga, grog, dead=False)
+    assert _deaths(grog) == ["Her brother, at sea"]
+
+
 def test_the_cause_is_asked_only_while_dead_is_ticked():
     saga, grog = _saga()
     form = description_edits(saga, grog)["Wounds"]
@@ -92,3 +109,20 @@ def test_unticking_dead_on_the_sheet_takes_the_entry_out_too():
 def test_an_older_save_with_no_death_cause_loads_blank():
     wounds = Wounds.from_dict({"dead": True})
     assert (wounds.dead, wounds.death_cause) == (True, "")
+
+
+def test_a_player_cannot_set_another_s_death_or_its_cause():
+    """The save guard keeps another's wounds and Diary as they were."""
+    from dataclasses import asdict
+
+    from ars_magica_manager import players
+    from ars_magica_manager.models import Player
+
+    saga, grog = _saga()
+    before = {"characters": [asdict(grog)]}
+    _save(saga, grog, dead=True, death_cause="A fall")
+    ana = Player(id="ana", name="Ana", role=players.PLAYER)
+    kept, refused = players.guard_changes(ana, before, {"characters": [asdict(grog)]})
+    assert refused == ["characters[g]"]
+    assert kept["characters"][0]["wounds"]["death_cause"] == ""
+    assert kept["characters"][0]["diary"] == []

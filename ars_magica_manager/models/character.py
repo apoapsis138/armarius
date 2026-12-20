@@ -1041,6 +1041,13 @@ class CreationConditions:
     vocation: str = ""
     vocation_score: int = 0
 
+    def __post_init__(self) -> None:
+        # Only harsh aging moves the cap (Grogs p. 66); saves before that
+        # rule kept mild aging's as -1. A value of the wrong kind is left
+        # for the load's field check to refuse.
+        if is_whole(self.aging_chart_cap):
+            self.aging_chart_cap = max(0, self.aging_chart_cap)
+
 
 #: The bestiaries' kinds an animal grog belongs to: rules.animal_grogs.
 #: KINDS's keys.

@@ -81,11 +81,10 @@ class NamedWithWounds(HasWounds, Protocol):
 
 def toggle_dead(record: NamedWithWounds) -> Confirm | Act:
     """Mark `record` Dead, asking first (in case of a misclick), or clear
-    it without asking (taking out a character's Diary entry saying how
-    it died). Death
-    comes from a Dead-column hit or a failed Incapacitation Recovery roll
-    (DE pp. 404-405): the storyguide records it here; nothing works it out
-    from the other wounds."""
+    it without asking (taking out a character's Diary entry saying how it
+    died). Death comes from a Dead-column hit or a failed Incapacitation
+    Recovery roll (DE pp. 404-405): the storyguide records it here; nothing
+    works it out from the other wounds."""
     wounds = record.wounds
     if wounds.dead:
         if isinstance(record, Character):

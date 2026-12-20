@@ -21,7 +21,7 @@
   man's figure, is scaled the same way.
 - Several rolls a year are spread evenly over the four seasons, all
   those left over in Winter (5 a year: one each season, two in Winter;
-  2 a year: both in Winter; Apoapsis 2026-12-16). Fewer than one a year
+  2 a year: both in Winter; the app's reading). Fewer than one a year
   are made in Winter, every so many years from the age aging starts.
 
 The roll itself is the ordinary one (rules.aging), with the kind's
@@ -91,7 +91,7 @@ def scaled(lifespan: int) -> AgingFigures:
 def scaled_start(character: Character, start: int) -> int:
     """A man's aging-start age from a Virtue or Flaw (such as Strong Faerie
     Blood's 50, DE p. 110), scaled to an animal's lifespan like the other
-    figures (Apoapsis 2026-12-16); a person's as it is."""
+    figures (the app's reading); a person's as it is."""
     found = figures(character)
     if found is None:
         return start

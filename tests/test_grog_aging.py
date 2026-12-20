@@ -236,9 +236,20 @@ def test_mild_aging_leaves_the_ability_cap():
     aging_chart.apply(_saga(grog), grog, "mild", False, True, random.Random(3))
     assert grog.creation_conditions.aging_chart_cap == 0
     assert access.ability_cap_for(grog, 45, "Brawl") == 8
-    grog.creation_conditions.aging_chart_cap = -1  # an older save's lower cap
-    assert access.ability_cap_for(grog, 45, "Brawl") == 8
     assert aging_chart.worksheet_text(grog) == "the Grogs Aging Chart, mild aging"
+
+
+def test_an_older_saves_lower_cap_after_mild_aging_loads_as_none():
+    """Saves before this rule kept mild aging's cap as -1."""
+    from dataclasses import asdict
+
+    from ars_magica_manager.models import Character
+
+    data = asdict(_grog())
+    data["creation_conditions"] = {"aging_chart": "mild", "aging_chart_cap": -1}
+    loaded = Character.from_dict(data)
+    assert loaded.creation_conditions.aging_chart_cap == 0
+    assert access.ability_cap_for(loaded, 45, "Brawl") == 8
 
 
 # -- the form --

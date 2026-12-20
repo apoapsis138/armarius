@@ -868,11 +868,12 @@ def description_edits(
         found = dict(result)
         cause = str(found.pop("death_cause", "") or "").strip()
         was = (c.wounds.dead, c.wounds.death_cause)
-        c.wounds = apply_wounds(c.wounds, found)
-        if c.wounds.dead and was != (True, cause):
+        dead = bool(found.get("dead", False))
+        if dead and was != (True, cause):
             body.mark_dead(c, cause, saga.current_year, saga.current_season)
-        elif was[0] and not c.wounds.dead:
+        elif was[0] and not dead:
             body.unmark_dead(c)
+        c.wounds = apply_wounds(c.wounds, found)
 
     def set_fatigue(result: dict[str, Any]) -> list[str] | None:
         return health_edits.fatigue_to(c, result["level"])

@@ -1,0 +1,1 @@
+**A cause of death under Dead in Edit Wounds.** Saving it writes a "Died" entry in the character's Diary with the season's date, and changing the cause keeps that date. Unticking Dead takes the cause and the entry out.

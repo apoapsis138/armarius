@@ -18,8 +18,8 @@ at a time, instead of one aging roll a year.
   percent on Strength or Dexterity and the remainder on Intelligence or
   Communication.
 - Harsh aging may let a new character start with Abilities 1 higher than
-  the age cap; mild aging leaves it, having no number; Mild Aging requires mild aging, Poor
-  Living Conditions harsh.
+  the age cap. Mild aging leaves the cap as it is, since the book gives
+  no number. Mild Aging requires mild aging, Poor Living Conditions harsh.
 """
 
 from __future__ import annotations
@@ -305,6 +305,5 @@ def decade_text(decade: Decade) -> str:
 
 def cap_change(character: Character) -> int:
     """How far the chart's harsh aging raised the Ability cap at creation
-    (0 when the chart wasn't used, or the cap left alone). An older save's
-    lower cap after mild aging no longer counts (Grogs p. 66)."""
-    return max(0, character.creation_conditions.aging_chart_cap)
+    (0 when the chart wasn't used, or the cap left alone)."""
+    return character.creation_conditions.aging_chart_cap

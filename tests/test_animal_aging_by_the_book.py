@@ -1,6 +1,6 @@
 """Animal Aging as written (Grogs p. 138): a species' own lifespan scales the
 human figures, each rounded down by the DE default (DE p. 6), and the
-rolls over one a season all fall in Winter (Apoapsis 2026-12-16)."""
+rolls over one a season all fall in Winter."""
 
 from fractions import Fraction
 
@@ -81,3 +81,9 @@ def test_a_trait_s_aging_start_is_scaled_to_the_animal_s_life():
     person = Character(id="p", name="P", type="grog")
     person.virtues_flaws = [VirtueFlawInstance("vf_strong_faerie_blood")]
     assert aging.start_age(person) == 50
+
+
+def test_a_scaled_aging_start_rounds_down():
+    # 40 x 27 / 50 = 21.6 for a horse: 21, not 22 (DE p. 6).
+    assert aa.scaled_start(_beast("hoofed"), 40) == 21
+    assert aa.scaled_start(Character(id="p", name="P", type="grog"), 40) == 40
