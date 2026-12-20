@@ -597,6 +597,7 @@ def as_played(magus: Character) -> Character:
     return replace(
         magus,
         shape=PLAYED_AS_HEARTBEAST,
+        heartbeast=animal,
         characteristics=figures.characteristics,
         abilities=list(abilities.values()),
         virtues_flaws=virtues,
@@ -672,7 +673,13 @@ def in_inner(magus: Character) -> bool:
 
 
 def _chimera_held(magus: Character) -> bool:
-    return inner_heartbeast(magus) == CHIMERA and chimera_animal(magus) is not None
+    inner = magus.inner_heartbeast
+    return (
+        inner_heartbeast(magus) == CHIMERA
+        and magus.heartbeast is not None
+        and inner is not None
+        and inner.chimera_added is not None
+    )
 
 
 def shape_animal(magus: Character) -> HeartbeastAnimal | None:
@@ -958,12 +965,14 @@ def _chimera_virtue(
     inner = magus.inner_heartbeast
     detail = inner.chimera_virtue_detail if inner is not None else ""
     named = _named(vf_id)
-    return VirtueFlawInstance(vf_id, {named: detail} if named and detail else {})
+    if named and not detail:
+        return None
+    return VirtueFlawInstance(vf_id, {named: detail} if named else {})
 
 
 def chimera_virtue(magus: Character) -> VirtueFlawInstance | None:
     """The Minor Virtue the chimera gains (p. 32), None while it waits for
-    the storyguide's pick."""
+    the storyguide's pick or for what it names (Lesser Immunity's hazard)."""
     block = _chimera_block(magus)
     return _chimera_virtue(magus, block) if block is not None else None
 

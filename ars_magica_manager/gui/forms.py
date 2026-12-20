@@ -568,6 +568,12 @@ class FieldsDialog(FormWindow):
                     self._tied.append((label, label.text()))
         self._mark_letters()
 
+    def _relabel(self, label: QLabel, words: str) -> None:
+        """Give a tied label new words, its shortcut letter marked anew."""
+        self._tied = [
+            (tied, words if tied is label else was) for tied, was in self._tied
+        ]
+
     def _mark_letters(self) -> None:
         """Give the shortcut letters (mnemonic_labels) to the rows shown
         only, so a hidden row takes no letter a shown one could have."""
@@ -766,6 +772,13 @@ class FieldsDialog(FormWindow):
                 self.info[spec.key].setText(
                     to_html(words, self.p) if spec.rich else plain(words)
                 )
+            if spec.live_label is not None:
+                self._relabel(label, plain(spec.live_label(current)))
+            if spec.live_options is not None and isinstance(
+                combo := self.inputs.get(spec.key), QComboBox
+            ):
+                for words, value in spec.live_options(current):
+                    combo.setItemText(combo.findData(value), plain(words))
         if self.has_sections:
             more = form_spec.addable(self.fields, current, self.added)
             self.add_section.setVisible(bool(more))

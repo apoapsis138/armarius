@@ -108,15 +108,16 @@ def by_key(key: str) -> BookCreature | None:
 def options(
     books: sourcebooks.ContentBooks = sourcebooks.ContentBooks.ALL,
     saga: Saga | None = None,
+    groups: tuple[str, ...] = GROUPS,
 ) -> list[tuple[str, str]]:
-    """(label, key) for a picker, group by group: the creatures of the
-    books in play (`books`, as sourcebooks.content_books), less those of a
-    book with its Bestiary switched off in `saga`."""
+    """(label, key) for a picker, group by group: the creatures of `groups`
+    in the books in play (`books`, as sourcebooks.content_books), less those
+    of a book with its Bestiary switched off in `saga`."""
     off = book_content.books_off(saga, book_content.BESTIARY) if saga else frozenset()
     return [
         (f"{c.group}: {c.label()}", c.key)
         for c in sorted(catalog(), key=lambda c: GROUPS.index(c.group))
-        if books.offers(c.book) and c.book not in off
+        if c.group in groups and books.offers(c.book) and c.book not in off
     ]
 
 

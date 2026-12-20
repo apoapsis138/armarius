@@ -4,6 +4,7 @@ import copy
 import random
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from functools import partial
 from typing import Any, Literal
 
 from .. import (
@@ -417,14 +418,20 @@ def heartbeast_fields(saga: Saga, magus: Character) -> list[DialogField]:
     return _animal_fields(saga, magus.heartbeast or HeartbeastAnimal())
 
 
-def _animal_fields(saga: Saga, animal: HeartbeastAnimal) -> list[DialogField]:
+def _animal_fields(
+    saga: Saga,
+    animal: HeartbeastAnimal,
+    groups: tuple[str, ...] = bestiary_book.GROUPS,
+) -> list[DialogField]:
     return [
         DialogField(
             "from_book",
             "Start from the Bestiary",
             "select",
             None,
-            options=bestiary_book.options(sourcebooks.content_books(saga), saga),
+            options=bestiary_book.options(
+                sourcebooks.content_books(saga), saga, groups
+            ),
             allow_blank=True,
             placeholder="(type it in)",
             hint="Copies the creature's figures below, to change as you like.",
@@ -554,7 +561,7 @@ def heartbeast_form(saga: Saga, magus: Character) -> Form:
 
 
 CHIMERA_TITLE = "Inner Heartbeast: Mystery of the Chimera"
-#: The inspector's short citation, as the agreed preview gives it.
+#: The short citation the inspector's lines end with.
 _MC = "HoH:MC"
 _OUTER, _ADDED = "outer", "added"
 
@@ -579,15 +586,35 @@ def _added_line(animal: HeartbeastAnimal | None) -> str:
     )
 
 
+def _added_name(animal: HeartbeastAnimal | None) -> str:
+    return animal.species if animal is not None else "added creature"
+
+
 def _added_entry(saga: Saga, current: HeartbeastAnimal | None) -> Command:
+    """The added creature's form: a mundane beast, never a human or a
+    creature of a Realm (HoH:MC p. 31)."""
+
     def apply(values: dict[str, Any]) -> Picked:
         return Picked(_animal_from(values))
 
     return Form(
         "Added creature",
-        lambda: _animal_fields(saga, current or HeartbeastAnimal()),
+        lambda: _animal_fields(
+            saga, current or HeartbeastAnimal(), (bestiary_book.MUNDANE_BEASTS,)
+        ),
         apply,
     )
+
+
+def _still_kept(values: dict[str, Any]) -> list[ChimeraPart]:
+    """The added creature's kept parts that it still has, once changed."""
+    now = values.get("added")
+    there = {part_key(p): p for p in _parts(now)} if now else {}
+    return [
+        there[part_key(p)]
+        for p in values.get("added_kept") or []
+        if part_key(p) in there
+    ]
 
 
 def _kept_entry(title: str, parts: list[ChimeraPart], current: Any) -> Command:
@@ -615,7 +642,9 @@ def _shared(values: dict[str, Any]) -> list[EpitomeCharacteristic]:
 
 
 def _chimera_from(magus: Character, values: dict[str, Any]) -> InnerHeartbeast:
-    """The Chimera record the form's values give."""
+    """The Chimera record: the Characteristics set to the added creature,
+    the outer's parts left unticked, and the added creature's ticked, each
+    by part_key."""
     outer = magus.heartbeast or HeartbeastAnimal()
     kept_outer = {part_key(p) for p in values.get("outer_kept") or []}
     return replace(
@@ -658,13 +687,24 @@ def chimera_fields(saga: Saga, magus: Character) -> list[DialogField]:
     inner = magus.inner_heartbeast or InnerHeartbeast()
     added = inner.chimera_added
     outer_name = _species_name(outer)
-    added_name = added.species if added is not None else "added creature"
 
-    def option(animal: HeartbeastAnimal | None, name: str, attribute: str) -> str:
-        if animal is None:
-            return escape(name.capitalize())
-        return escape(f"{name} {signed(getattr(animal.characteristics, attribute))}")
+    def score(animal: HeartbeastAnimal, attribute: str) -> str:
+        return escape(
+            f"{_species_name(animal)} {getattr(animal.characteristics, attribute):+d}"
+        )
 
+    def options(attribute: str, values: dict[str, Any]) -> list[tuple[str, str]]:
+        now = values.get("added")
+        return [
+            (score(outer, attribute), _OUTER),
+            (score(now, attribute) if now else "Added creature", _ADDED),
+        ]
+
+    def added_kept_label(values: dict[str, Any]) -> str:
+        now = values.get("added")
+        return escape(f"Kept from the {_added_name(now).lower()}")
+
+    opened = {"added": added}
     return [
         DialogField(
             "added",
@@ -674,7 +714,7 @@ def chimera_fields(saga: Saga, magus: Character) -> list[DialogField]:
             display=_added_line,
             choose=lambda current: _added_entry(saga, current),
             hint="Opens the creature's form, with Start from the Bestiary.",
-            fills=lambda _values: {"added_kept": []},
+            fills=lambda values: {"added_kept": _still_kept(values)},
         ),
         DialogField(
             "parents",
@@ -688,10 +728,8 @@ def chimera_fields(saga: Saga, magus: Character) -> list[DialogField]:
                 attribute.title(),
                 "select",
                 _ADDED if attribute in inner.chimera_from_added else _OUTER,
-                options=[
-                    (option(outer, outer_name, attribute), _OUTER),
-                    (option(added, added_name, attribute), _ADDED),
-                ],
+                options=options(attribute, opened),
+                live_options=partial(options, attribute),
             )
             for attribute in EPITOME_CHARACTERISTICS
         ),
@@ -707,16 +745,17 @@ def chimera_fields(saga: Saga, magus: Character) -> list[DialogField]:
         ),
         DialogField(
             "added_kept",
-            escape(f"Kept from the {added_name.lower()}"),
+            added_kept_label(opened),
             "picker",
             [p for p in _parts(added) if inner.keeps_added(p)] if added else [],
             display=_parts_line,
             choose=lambda current, values: _kept_entry(
-                "Kept from the added creature",
+                added_kept_label(values),
                 _parts(values["added"]) if values.get("added") else [],
                 current,
             ),
             choose_with_values=True,
+            live_label=added_kept_label,
         ),
         DialogField(
             "virtue",

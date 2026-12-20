@@ -4,7 +4,7 @@ pp. 31-32)."""
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Any
 
 from ars_magica_manager.commands import Form
@@ -18,6 +18,7 @@ from ars_magica_manager.models import (
     Saga,
     VirtueFlawInstance,
 )
+from ars_magica_manager.models.character import HeartbeastShape, part_key
 from ars_magica_manager.rules import bjornaer as bj
 from ars_magica_manager.rules.xp import ability_xp
 
@@ -65,7 +66,7 @@ def _bear() -> HeartbeastAnimal:
     )
 
 
-def _chimera(**inner: object) -> Character:
+def _chimera(**inner: Any) -> Character:
     """A wolf-Bjornaer of the Chimera with the bear added: Strength and
     Stamina from the bear, its Claws, Brawl, Swim and Tough Hide kept."""
     magus = Character(id="u", name="Ulf of Bjornaer", type="magus")
@@ -77,19 +78,17 @@ def _chimera(**inner: object) -> Character:
         Ability(bj.ABILITY, xp=ability_xp(4), specialty="changing into a wolf")
     ]
     magus.heartbeast = _wolf()
-    magus.inner_heartbeast = InnerHeartbeast(
-        **{
-            "chimera_added": _bear(),
-            "chimera_from_added": ["strength", "stamina"],
-            "chimera_added_kept": [
-                "attack:Claws",
-                "ability:Brawl",
-                "ability:Swim",
-                "vf:vf_tough_hide",
-            ],
-            **inner,
-        }  # type: ignore[arg-type]
+    base = InnerHeartbeast(
+        chimera_added=_bear(),
+        chimera_from_added=["strength", "stamina"],
+        chimera_added_kept=[
+            "attack:Claws",
+            "ability:Brawl",
+            "ability:Swim",
+            "vf:vf_tough_hide",
+        ],
     )
+    magus.inner_heartbeast = replace(base, **inner)
     return magus
 
 
@@ -184,7 +183,9 @@ def test_lesser_immunity_keeps_the_hazard_named() -> None:
     )
     magus.heartbeast = _bear()
     magus.abilities[0].specialty = "changing into a bear"
-    assert bj.chimera_virtue(magus) == VirtueFlawInstance("vf_lesser_immunity")
+    # Until the hazard is named, the chimera has no immunity.
+    assert bj.chimera_virtue(magus) is None
+    assert "vf_lesser_immunity" not in _virtue_ids(magus)
     assert "hazard" in bj.chimera_virtue_wanted(magus)
 
     assert magus.inner_heartbeast is not None
@@ -195,12 +196,12 @@ def test_lesser_immunity_keeps_the_hazard_named() -> None:
     assert bj.chimera_virtue_wanted(magus) == ""
 
 
-def _ulf_in(shape: str, **inner: object) -> Character:
+def _ulf_in(shape: HeartbeastShape, **inner: Any) -> Character:
     magus = _chimera(**inner)
     magus.characteristics = Characteristics(
         intelligence=2, presence=-2, strength=-1, stamina=4, dexterity=3, quickness=2
     )
-    magus.shape = shape  # type: ignore[assignment]
+    magus.shape = shape
     return magus
 
 
@@ -230,6 +231,8 @@ def test_a_fight_reads_the_chimera_s_kept_attacks_with_its_scores() -> None:
     figures = bj.inner_figures(magus)
     assert figures is not None
     assert derived.size(played).total == 2
+    # The bear's hide, with the bear's Stamina (Soak 10 - 4 + 4).
+    assert derived.soak(magus).total == figures.soak == 10
     assert [w.name for w in played.inventory] == ["Teeth", "Claws"]
     ids = {v.vf_id for v in played.virtues_flaws}
     assert {"vf_tough_hide", "vf_reserves_of_strength"} <= ids
@@ -343,6 +346,52 @@ def test_the_chimera_form_asks_for_the_added_creature_and_each_parent_s_share() 
         "ability:Swim",
         "vf:vf_tough_hide",
     ]
+
+
+def test_changing_the_added_creature_keeps_the_parts_it_still_has() -> None:
+    from ars_magica_manager.forms import heartbeast as heartbeast_forms
+
+    form = heartbeast_forms.chimera_form(_saga(), _chimera())
+    fields = {f.key: f for f in form.fields()}
+    values = _form_values(form)
+    tougher = _bear()
+    tougher.soak = 12
+    tougher.abilities = [a for a in tougher.abilities if a.name != "Swim"]
+    values["added"] = tougher
+    fills = fields["added"].fills
+    assert fills is not None
+    kept = fills(values)["added_kept"]
+    assert [part_key(p) for p in kept] == [
+        "attack:Claws",
+        "ability:Brawl",
+        "vf:vf_tough_hide",
+    ]
+    options = fields["strength"].live_options
+    label = fields["added_kept"].live_label
+    assert options is not None and label is not None
+    tougher.species = "Cave Bear"
+    assert options(values)[1] == ("Cave Bear +6", "added")
+    assert label(values) == "Kept from the cave bear"
+
+
+def test_the_added_creature_is_a_mundane_beast() -> None:
+    # HoH:MC p. 31: the added creature is a mundane animal.
+    from ars_magica_manager import bestiary_book
+    from ars_magica_manager.commands import Form as FormStep
+    from ars_magica_manager.forms import heartbeast as heartbeast_forms
+
+    form = heartbeast_forms.chimera_form(_saga(), _chimera())
+    added = {f.key: f for f in form.fields()}["added"]
+    assert added.choose is not None
+    entry = added.choose(None)
+    assert isinstance(entry, FormStep)
+    book = {f.key: f for f in entry.fields()}["from_book"]
+    groups = {
+        found.group
+        for _, key in book.options
+        if (found := bestiary_book.by_key(key)) is not None
+    }
+    assert groups == {bestiary_book.MUNDANE_BEASTS}
 
 
 def test_the_chimera_form_s_inspector_gives_size_virtue_and_shares() -> None:

@@ -366,21 +366,22 @@ is the outer animal mixed with a second creature (HoH:MC pp. 31-32).
 the Chimera**:
 
 - **Added creature** opens the creature's form, with **Start from the
-  Bestiary**, as the animal's own does.
+  Bestiary**, as the animal's own does. The book's added creature is a
+  mundane beast, never a human (p. 31), so the Bestiary offers only those.
 - Each Characteristic but Intelligence comes from one parent, as the player
   and storyguide agree. Cunning stays the outer animal's.
 - **Kept from** each parent ticks the weapons, Abilities, Virtues and
   Qualities the chimera keeps: everything of the outer animal's to start
   with, and nothing of the added creature's.
 
-The inspector at the form's foot shows the chimera as it stands. Its Size is
-one above the outer animal's, or the added creature's when that is larger
-(p. 31). It gains a Minor Virtue by the outer heartbeast's temperament
-(p. 32): Lightning Reflexes for a sanguine beast, Reserves of Strength for a
-choleric one, Lesser Immunity for a melancholic one (the hazard named with
-the storyguide) and Intuition for a phlegmatic one. If the magus or the
-chimera already has it, or the book doesn't give the beast's temperament,
-the form asks for the storyguide's pick.
+**The chimera** panel shows the chimera as it stands. Its Size is one above
+the outer animal's, or the added creature's when that is larger (p. 31). It
+gains a Minor Virtue by the outer heartbeast's temperament (p. 32):
+Lightning Reflexes for a sanguine beast, Reserves of Strength for a choleric
+one, Lesser Immunity for a melancholic one and Intuition for a phlegmatic
+one. Lesser Immunity counts once its hazard is named with the storyguide.
+If the magus or the chimera already has the Virtue, or the book doesn't
+give the beast's temperament, the form asks for the storyguide's pick.
 
 The book leaves what each parent gives to the player and storyguide, so the
 app reads a few things itself:

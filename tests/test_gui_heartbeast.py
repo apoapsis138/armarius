@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QLabel,
+    QPushButton,
     QWidget,
 )
 
@@ -34,8 +35,6 @@ from ars_magica_manager.models import (
     Character,
     Characteristics,
     Covenant,
-    CreatureAttack,
-    HeartbeastAnimal,
     Saga,
     Session,
     VirtueFlawInstance,
@@ -412,18 +411,30 @@ def test_a_chimera_s_inner_card_edit_opens_the_chimera_form_and_names_the_chimer
         for btn in inner_card("Inner Wolf").findChildren(QAbstractButton)
         if btn.text().strip() == "Edit"
     )
-    bear = HeartbeastAnimal(
-        species="Bear",
-        characteristics=Characteristics(strength=6, stamina=4, dexterity=2),
-        size=2,
-        soak=10,
-        attacks=[CreatureAttack("Claws", 0, 13, 9, 10)],
-    )
-    asked = answering(window, {"added": bear, "strength": "added", "stamina": "added"})
+    seen: dict[str, str] = {}
+
+    def fill_in(dialog: FieldsDialog) -> int:
+        # Added creature opens the creature's form: the bear from the Bestiary.
+        added = dialog.inputs["added"]
+        assert isinstance(added, QWidget)
+        [button] = [b for b in added.findChildren(QPushButton) if b.text() != "Clear"]
+        button.click()
+        strength = dialog.inputs["strength"]
+        assert isinstance(strength, QComboBox)
+        seen["option"] = strength.itemText(1)
+        seen["label"] = dialog.rows["added_kept"][0].text().replace("&", "")
+        dialog.set_value("strength", "added")
+        dialog.set_value("stamina", "added")
+        dialog.try_save()
+        return dialog.result()
+
+    asked = answering(window, fill_in, {"from_book": "bear"})
     edit_btn.click()
 
-    [dialog] = asked
+    dialog = asked[0]
     assert dialog.windowTitle() == "Inner Heartbeast: Mystery of the Chimera"
+    assert asked[1].windowTitle() == "Added creature"
+    assert seen == {"option": "Bear +6", "label": "Kept from the bear"}
     open_chapter(_page(window), cult.title)
     card_words = " ".join(
         lbl.text() for lbl in inner_card("Wolf-Bear Chimera").findChildren(QLabel)
