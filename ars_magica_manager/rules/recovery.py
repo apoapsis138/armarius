@@ -199,23 +199,15 @@ def _home(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:
     return lines
 
 
-def _held(context: RollContext, inputs: RecoveryInputs) -> list[Line]:
+def _held(context: RollContext, inputs: RecoveryInputs) -> list[effects.Effect]:
     """The Virtues and the Conditions holding the interval that change
-    Recovery rolls (Rapid Convalescence)."""
+    Recovery rolls (Rapid Convalescence): the roll kind's effects."""
     character = context.roller
     held = sources(
         character,
         conditions.holding(character, inputs.interval, elapsed=inputs.elapsed),
     )
-    return [
-        Line(
-            effect.name,
-            amount=effect.modifier.amount,
-            source=conditions.line_source(effect, ""),
-        )
-        for effect in effects.collect(held, "recovery")
-        if effect.modifier.amount
-    ]
+    return effects.collect(held, "recovery")
 
 
 def _auras(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:
@@ -246,7 +238,8 @@ def _kind_botch_dice(context: RollContext, inputs: RecoveryInputs) -> int:
 #: the books add to it (DE pp. 405-406).
 RECOVERY = roll_engine.RollKind[RecoveryInputs](
     "Recovery",
-    sources=(_stamina, _medic, _stable, _aid, _home, _held, _auras, _sickness),
+    sources=(_stamina, _medic, _stable, _aid, _home, _auras, _sickness),
+    effects=_held,
     botch_dice=_kind_botch_dice,
 )
 
@@ -263,6 +256,7 @@ def _crisis(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:
 INCAPACITATED = roll_engine.RollKind[RecoveryInputs](
     "Recovery while Incapacitated",
     sources=(*RECOVERY.sources, _crisis),
+    effects=_held,
     botch_dice=_kind_botch_dice,
 )
 

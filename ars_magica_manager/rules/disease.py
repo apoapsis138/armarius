@@ -671,19 +671,6 @@ def _recovery_lines(context: RollContext, ailing: Ailing) -> list[Line]:
     if wounded := derived.character_wound_penalty(character, diseases=False):
         lines.append(Line("Wound Penalty", amount=wounded, source=SOURCE))
     lines += condition_lines(saga, character)
-    held = sources(
-        character,
-        conditions.holding(character, days, elapsed=ailing.elapsed),
-    )
-    lines += [
-        Line(
-            effect.name,
-            amount=effect.modifier.amount,
-            source=conditions.line_source(effect, ""),
-        )
-        for effect in effects.collect(held, "recovery")
-        if effect.modifier.amount
-    ]
     if saga is not None:
         familiar = saga.familiar_of(character.id)
         if familiar is not None and familiar.bronze_cord:
@@ -705,6 +692,17 @@ def _recovery_lines(context: RollContext, ailing: Ailing) -> list[Line]:
     return lines
 
 
+def _recovery_effects(context: RollContext, ailing: Ailing) -> list[effects.Effect]:
+    """The Virtues and the Conditions holding the interval that change
+    Recovery rolls (Rapid Convalescence)."""
+    character, disease = context.roller, ailing.disease
+    days = interval_days(disease) if ailing.days is None else ailing.days
+    held = sources(
+        character, conditions.holding(character, days, elapsed=ailing.elapsed)
+    )
+    return effects.collect(held, "recovery")
+
+
 def _recovery_botch_dice(context: RollContext, ailing: Ailing) -> int:
     picked = _active_healer(context.saga, context.roller, ailing)
     self_treated = picked is not None and picked[0].id == context.roller.id
@@ -714,7 +712,10 @@ def _recovery_botch_dice(context: RollContext, ailing: Ailing) -> int:
 #: Disease Recovery: Stamina + Medicine + Recovery Modifiers + stress die
 #: (A&A p. 47).
 RECOVERY_ROLL = roll_engine.RollKind[Ailing](
-    "Disease Recovery", sources=(_recovery_lines,), botch_dice=_recovery_botch_dice
+    "Disease Recovery",
+    sources=(_recovery_lines,),
+    effects=_recovery_effects,
+    botch_dice=_recovery_botch_dice,
 )
 
 

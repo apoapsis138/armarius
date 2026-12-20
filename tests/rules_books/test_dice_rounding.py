@@ -6,7 +6,8 @@ from __future__ import annotations
 import pytest
 
 from ars_magica_manager.models import Character, Condition, Modifier, Saga
-from ars_magica_manager.rules import conditions, dice, rounding, scores
+from ars_magica_manager.rules import conditions, dice, roll_engine, rounding, scores
+from ars_magica_manager.rules.breakdown import Line
 
 from .cases import Case, Dice, table
 
@@ -257,3 +258,22 @@ def test_a_condition_sum_on_a_score_rounds_down(case: Case) -> None:
     magus = Character(id="m", name="M", type="magus")
     magus.conditions = [_on_creo(amount) for amount in case.inputs]
     assert scores.art_bonus(magus, "Creo")[0] == case.expected
+
+
+def _sum(_context: None, amount: float) -> list[Line]:
+    return [Line("Sum", amount=amount)]
+
+
+ROLLED_SUMS = [
+    Case("a fraction rounds down", "DE p. 6", (2.5, [6]), 8),
+    Case("a negative fraction rounds down", "DE p. 6", (-1.5, [6]), 4),
+    Case("a botch keeps the rounded-down negative", "DE pp. 6-7", (-1.5, [0, 0]), -2),
+    Case("a botch on a positive fraction is zero", "DE p. 7", (1.5, [0, 0]), 0),
+]
+
+
+@table(ROLLED_SUMS)
+def test_a_roll_kinds_fractional_sum_rounds_down(case: Case) -> None:
+    amount, faces = case.inputs
+    kind = roll_engine.RollKind[float, None]("sample", sources=(_sum,))
+    assert roll_engine.roll(kind, None, amount, Dice(faces)).total == case.expected

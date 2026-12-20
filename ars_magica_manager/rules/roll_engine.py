@@ -2,18 +2,22 @@
 sources its roll kind declares, run over one roll context.
 
 A roll context is who rolls, the aura they roll in (its score, realm and
-kind) and the saga. The aura is found for the roller where they are now
-(scene_aura.roll_context: the playing Scene first), and a form may change
-it as the roller does. A roll kind's own inputs (a spell's Arts, the words
-and gestures) stay that roll kind's argument.
+kind) and the saga. That aura is the present aura, found for the roller
+where they are now (scene_aura.roll_context: the playing Scene first;
+present_context: a place, a covenant they're a guest at, else home), and
+a form may change it as the roller does. The home aura
+(realms.home_aura) is not the context's: a roll the book ties to where
+the roller lives (aging and warping, DE pp. 410-411; recovery) reads it
+in a source of its own. A roll kind's own inputs (a spell's Arts, the
+words and gestures) stay that roll kind's argument.
 
 A roll kind is its sources, each a plain function from the context and
 the inputs to the lines it adds, in the order the Breakdown lists them;
 then the Virtues, Flaws and Conditions that change the whole roll
 (effects.collect): flat amounts added, a multiplier listed and left to
 the total's stages (rules.stages), such as a Deficiency halving the
-Casting Total after the die. Its botch dice are sources of their own, each
-a count of dice.
+Casting Total after the die, which roll runs once the die is in. Its
+botch dice are sources of their own, each a count of dice.
 
 A Breakdown becomes a Chronicle record's (label, number) terms with
 to_terms when the record is written, so saved records keep their shape.
@@ -35,6 +39,7 @@ from typing import Protocol, cast
 from ..models import PLAYED_AS_HUMAN, Character, Condition, Saga
 from . import characteristics, conditions, dice, effects, realms, sites
 from .breakdown import Breakdown, Line
+from .stages import Stage, Worked, finish, from_lines
 
 #: One term of a saved roll record: its label and amount.
 Term = tuple[str, float]
@@ -60,7 +65,9 @@ class NoSheet:
 class RollContext[R: Roller = Character]:
     """Who rolls, in which aura (its score, realm and kind: an aligned
     Magic aura's Art, rules.aura_kinds; whether it is a regio level's, and
-    a Magic Realm boundary's botch dice there), in which saga."""
+    a Magic Realm boundary's botch dice there), in which saga. The aura is
+    the present one, where the roller is now, never their home's unless
+    they are home (realms.present_aura, realms.home_aura)."""
 
     roller: R
     saga: Saga | None = None
@@ -170,11 +177,13 @@ def run[I, C](kind: RollKind[I, C], context: C, inputs: I) -> Breakdown:
 @dataclass(frozen=True)
 class Rolled:
     """A roll kind run with its die thrown: the total (with the DE p. 7
-    botch cap), the die, and the Breakdown."""
+    botch cap), the die, the Breakdown, and each stage that ran after the
+    die (rules.stages; none when the roll has no multiplier or stage)."""
 
     total: int
     die: dice.DieResult
     breakdown: Breakdown
+    worked: tuple[Worked, ...] = ()
 
     @property
     def lines(self) -> tuple[Line, ...]:
@@ -194,11 +203,16 @@ def roll[I, C](
     *,
     stress: bool | None = None,
     botch_dice: int | None = None,
+    after: Sequence[Stage] = (),
 ) -> Rolled:
-    """Run `kind`, throw its die on `rng`, and total them with the DE p. 7
-    botch cap. The kind supplies whether it is a stress die and how many
-    botch dice it takes; pass `stress` or `botch_dice` only where a
-    caller's circumstance overrides them."""
+    """Run `kind`, throw its die on `rng`, and total them: the sum and the
+    die, then the stages after the die (the Breakdown's multipliers and
+    `after`, such as a spontaneous spell's Divide, in rules.stages' order,
+    each rounded once), rounded down (DE p. 6). A botch counts no die and
+    is no higher than 0 once its stages have run (DE p. 7), so no stage
+    lifts a botch above 0. The kind supplies whether it is a stress die and
+    how many botch dice it takes; pass `stress` or `botch_dice` only where
+    a caller's circumstance overrides them."""
     breakdown = run(kind, context, inputs)
     use_stress = kind.stress if stress is None else stress
     if use_stress:
@@ -214,8 +228,12 @@ def roll[I, C](
         die = dice.stress_die(rng, dice_count, saga=saga)
     else:
         die = dice.simple_roll(rng)
-    total = dice.rolled_total(int(breakdown.total), die.value, die.botched)
-    return Rolled(total=total, die=die, breakdown=breakdown)
+    steps = [*from_lines(breakdown.lines), *after]
+    # The die's share, none on a botch, then the cap on what the stages make.
+    thrown = dice.rolled_total(0, die.value, die.botched)
+    finished = finish(breakdown.total + thrown, steps)
+    total = dice.rolled_total(finished.whole, 0, die.botched)
+    return Rolled(total=total, die=die, breakdown=breakdown, worked=finished.worked)
 
 
 def count_dice[I](kind: BotchKind[I], context: RollContext | None, inputs: I) -> int:

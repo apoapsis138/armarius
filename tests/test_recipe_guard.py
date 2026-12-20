@@ -408,11 +408,42 @@ VF_ID = ".vf_id"
 HAS_VIRTUE = "has_virtue(id held in a name)"
 
 
+#: The structural check (GLOSSARY): a literal id in one of these catalog
+#: calls, catalog.has_virtue(record, "vf_...") or catalog.held_virtue(...).
+CATALOG_CHECKS = frozenset({"has_virtue", "held_virtue"})
+
+
+def _literal_id(node: ast.AST) -> str | None:
+    """The Virtue id a literal catalog check names, else None."""
+    if not (
+        isinstance(node, ast.Call)
+        and _call_name(node) in CATALOG_CHECKS
+        and len(node.args) == 2
+    ):
+        return None
+    named = node.args[1]
+    if isinstance(named, ast.Constant) and isinstance(named.value, str):
+        return named.value if VIRTUE_ID.fullmatch(named.value) else None
+    return None
+
+
+def _catalog_check(call: ast.Call, virtue: str) -> str:
+    return f'{_call_name(call)}("{virtue}")'
+
+
+def _checked_id(what: str) -> str | None:
+    """The id of a literal catalog check as _checked reports it."""
+    found = re.fullmatch(r'(?:has|held)_virtue\("(\S+)"\)', what)
+    return found.group(1) if found else None
+
+
 def _is_vf_id(node: ast.AST) -> bool:
     return isinstance(node, ast.Attribute) and node.attr == "vf_id"
 
 
 def _checked(node: ast.AST) -> list[str]:
+    if isinstance(node, ast.Call) and (virtue := _literal_id(node)) is not None:
+        return [_catalog_check(node, virtue)]
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         named = VIRTUE_ID.fullmatch(node.value) and node.value not in VIRTUE_FIELDS
         return [node.value] if named else []
@@ -443,10 +474,17 @@ def virtue_checks(source: str) -> list[tuple[int, str, str]]:
 
 
 def _virtue_checks(module: Module) -> list[tuple[int, str, str]]:
+    in_calls = {
+        id(node.args[1])
+        for _, nodes in module.scopes
+        for node in nodes
+        if _literal_id(node) is not None
+    }
     return sorted(
         (getattr(node, "lineno", 0), name, what)
         for name, nodes in module.scopes
         for node in nodes
+        if id(node) not in in_calls
         for what in _checked(node)
     )
 
@@ -482,8 +520,8 @@ def _virtue_sites(
         sites.excused.add(where)
         return
     for _, fn, what in _virtue_checks(module):
-        if what in structural:
-            sites.excused.add(what)
+        if (virtue := _checked_id(what)) in structural:
+            sites.excused.add(virtue)
         else:
             sites.virtues[f"{where}:{fn}"] += 1
 
@@ -1030,7 +1068,7 @@ def test_a_virtue_checked_by_its_id_is_found():
         (13, "gathered", "vf_poor"),
         (16, "tupled", ".vf_id"),
         (16, "tupled", ".vf_id"),
-        (19, "literal", "vf_diedne_magic"),
+        (19, "literal", 'has_virtue("vf_diedne_magic")'),
         (34, "named", HAS_VIRTUE),
         (34, "named", HAS_VIRTUE),
     ]
@@ -1087,9 +1125,34 @@ def test_only_virtue_checks_outside_the_catalog_and_its_io_are_sites(tmp_path: P
         "forms/sheet.py:gathered": 2,
         "forms/sheet.py:tupled": 2,
         "forms/sheet.py:named": 2,
+        "rules/diedne.py:<module>": 1,
         "rules/diedne.py:casts": 1,
     }
     assert {"transfer.py", "vf_diedne_magic"} <= sites.excused
+
+
+#: Dead constants a structural id once excused anywhere in the package
+#: (rules/realm_warping.py): only the literal catalog call is
+#: the structural check.
+NOT_A_CALL = """
+FALSE_GIFT = "vf_the_false_gift"
+
+def gifted(c):
+    return catalog.held_virtue(c, "vf_the_false_gift"), c.vf == FALSE_GIFT
+
+def spelled(c):
+    return catalog.has_virtue(c, FALSE_GIFT), catalog.has_virtue("vf_the_false_gift")
+"""
+
+
+def test_a_structural_id_outside_a_literal_catalog_call_is_a_site(tmp_path: Path):
+    _plant(tmp_path, {"rules/gift.py": NOT_A_CALL})
+    sites = _sites(tmp_path, structural={"vf_the_false_gift": "RoP:I p. 124"})
+    assert sites.virtues == {
+        "rules/gift.py:<module>": 1,
+        "rules/gift.py:spelled": 2,
+    }
+    assert "vf_the_false_gift" in sites.excused
 
 
 def test_a_structural_virtue_without_its_page_is_found():
@@ -1572,7 +1635,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/nightwalkers.py:<module>": 2,
     },
     "Creation and advancement": {
-        "default_interests.py:<module>": 54,
+        "default_interests.py:<module>": 56,
         "default_interests.py:by_virtue": 1,
         "forms/character.py:character_info_fields": 1,
         "forms/character.py:is_mercurian": 1,
@@ -1586,7 +1649,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/childhood.py:_held": 1,
         "rules/childhood.py:deft_in": 1,
         "rules/childhood.py:gifted": 1,
-        "rules/creation_access.py:<module>": 128,
+        "rules/creation_access.py:<module>": 129,
         "rules/creation_access.py:_foe_arts": 1,
         "rules/creation_access.py:_opened_names": 3,
         "rules/creation_access.py:ability_cap_for": 1,
@@ -1594,7 +1657,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/creation_access.py:lore_limited": 2,
         "rules/creation_access.py:savant_ability": 1,
         "rules/creation_animal.py:animal_later_life": 1,
-        "rules/creation_character.py:<module>": 28,
+        "rules/creation_character.py:<module>": 29,
         "rules/creation_characteristics.py:<module>": 10,
         "rules/creation_characteristics.py:budget": 2,
         "rules/creation_characteristics.py:heritage_cap": 1,
@@ -1622,13 +1685,14 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/creation_rest.py:<module>": 20,
         "rules/creation_rest.py:_has": 1,
         "rules/creation_rest.py:rest_checks": 3,
+        "rules/creation_tradition.py:_held_anyway": 1,
         "rules/creation_tradition.py:_modifier": 1,
         "rules/creation_tradition.py:gifted": 1,
         "rules/creation_tradition.py:join": 1,
         "rules/creation_tradition.py:joining_adds": 1,
         "rules/creation_tradition.py:leave_offers": 3,
         "rules/creation_tradition.py:missing_virtues": 1,
-        "rules/creation_virtues.py:<module>": 41,
+        "rules/creation_virtues.py:<module>": 42,
         "rules/creation_virtues.py:_exclusion_checks": 1,
         "rules/creation_virtues.py:_house_slot_picks": 2,
         "rules/creation_virtues.py:_requirement_checks": 1,
@@ -1759,7 +1823,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/disputatio.py:disputer": 1,
         "rules/font_of_knowledge.py:<module>": 1,
         "rules/font_of_knowledge.py:holds": 1,
-        "rules/gauntlet.py:<module>": 6,
+        "rules/gauntlet.py:<module>": 7,
         "rules/gauntlet.py:_ids": 1,
         "rules/gauntlet.py:lose_gift": 2,
         "rules/gauntlet.py:pass_gauntlet": 1,
@@ -1794,6 +1858,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "battle_muster.py:_ally_problem": 1,
         "fights.py:_magic_lines": 1,
         "rules/battle_transformation.py:<module>": 4,
+        "rules/combat.py:<module>": 1,
         "rules/combat.py:virtue_lines": 1,
         "rules/fight.py:unsettles_horses": 1,
     },
@@ -1825,11 +1890,12 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "forms/heartbeast.py:_virtue_entry.apply": 1,
         "mystery_cults.py:_gain": 1,
         "mystery_cults.py:holds": 1,
-        "rules/africa.py:<module>": 66,
+        "rules/africa.py:<module>": 67,
         "rules/africa.py:plinian_social_status": 2,
         "rules/bjornaer.py:<module>": 36,
         "rules/bjornaer.py:as_played": 2,
         "rules/bjornaer.py:heartbeast_figures": 2,
+        "rules/characteristics.py:<module>": 1,
         "rules/clesrada.py:<module>": 1,
         "rules/criamon.py:<module>": 36,
         "rules/criamon.py:held": 1,
@@ -1892,7 +1958,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
     "Tribunal and law": {
         "rules/debate.py:debater": 3,
         "rules/hermetic_law.py:gift_penalty": 4,
-        "rules/rhine_ranks.py:<module>": 3,
+        "rules/rhine_ranks.py:<module>": 4,
         "rules/rhine_ranks.py:promote": 1,
         "rules/rhine_ranks.py:rank": 1,
         "rules/theban_customs.py:<module>": 13,
@@ -1903,7 +1969,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
     },
     "Beings and realms": {
         "forms/animal.py:apply_animal": 1,
-        "rules/animal_grogs.py:<module>": 75,
+        "rules/animal_grogs.py:<module>": 77,
         "rules/creature_build.py:<module>": 2,
         "rules/creature_build.py:base_might": 1,
         "rules/creature_build.py:problems": 1,
@@ -1948,7 +2014,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/pilgrimage.py:<module>": 3,
         "rules/pilgrimage.py:gainable": 1,
         "rules/pilgrimage.py:holy_magic_problem": 1,
-        "rules/sin.py:<module>": 2,
+        "rules/sin.py:<module>": 3,
         "rules/sin.py:absolution_costs": 2,
         "rules/sin.py:may_influence_strangers": 1,
     },

@@ -267,9 +267,7 @@ def test_one_point_or_a_tradition_s_answer_asks_nothing():
     assert seasons.add_warping(prone, prone.characters[0], 1, magical_botch=True).asks
     # A Faerie Calling has no roll to avoid it (RoP: Faerie p. 120): unasked.
     faerie = _saga(kind="companion")
-    faerie.characters[0].virtues_flaws = [
-        VirtueFlawInstance(realm_warping.HOMUNCULUS_WIZARD)
-    ]
+    faerie.characters[0].virtues_flaws = [VirtueFlawInstance("vf_homunculus_wizard")]
     warped = seasons.add_warping(faerie, faerie.characters[0], 2)
     assert warped.answer == realm_warping.FAERIE
     assert not warped.asks
@@ -278,9 +276,7 @@ def test_one_point_or_a_tradition_s_answer_asks_nothing():
 def test_an_infernalist_may_choose_to_accept_vituperation():
     # Accepting it without the roll to avoid it (RoP: The Infernal p. 95).
     infernal = _saga(kind="companion")
-    infernal.characters[0].virtues_flaws = [
-        VirtueFlawInstance(realm_warping.FALSE_GIFT)
-    ]
+    infernal.characters[0].virtues_flaws = [VirtueFlawInstance("vf_the_false_gift")]
     warped = seasons.add_warping(infernal, infernal.characters[0], 2)
     assert warped.answer == realm_warping.INFERNAL
     assert warped.asks

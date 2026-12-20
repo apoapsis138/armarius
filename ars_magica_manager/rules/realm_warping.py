@@ -322,8 +322,6 @@ NAMES: dict[str, str] = {
 #: is checked whenever it is set off (RoP: The Divine p. 63), a Faerie
 #: Calling has no roll to avoid (RoP: Faerie p. 120): both are rolled at once.
 CHOSEN: frozenset[str] = frozenset({MAGIC, INFERNAL})
-FALSE_GIFT = "vf_the_false_gift"
-HOMUNCULUS_WIZARD = "vf_homunculus_wizard"
 #: Each response's rule, for the Diary.
 SOURCES: dict[str, str] = {
     MAGIC: warping_rules.TWILIGHT_SOURCE,

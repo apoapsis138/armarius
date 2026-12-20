@@ -152,7 +152,7 @@ def test_a_tradition_s_answer_is_rolled_at_once() -> None:
     # nothing to choose (RoP: Faerie pp. 118, 120).
     saga, _magus = _saga()
     companion = Character(id="c", name="Odo", type="companion")
-    companion.virtues_flaws = [VirtueFlawInstance(realm_warping.HOMUNCULUS_WIZARD)]
+    companion.virtues_flaws = [VirtueFlawInstance("vf_homunculus_wizard")]
     saga.characters.append(companion)
     said = _saved(saga, companion, _Dice(9, 0), gain_warping=2)
     assert isinstance(said, list)
@@ -222,7 +222,7 @@ def test_at_a_session_the_twilight_is_a_table_roll_drawn_by_the_host(
 def _infernalist(saga: Saga, magus: Character) -> None:
     """The False Gift brings Vituperation in place of Twilight (RoP: The
     Infernal p. 124)."""
-    magus.virtues_flaws.append(VirtueFlawInstance(vf_id=realm_warping.FALSE_GIFT))
+    magus.virtues_flaws.append(VirtueFlawInstance(vf_id="vf_the_false_gift"))
 
 
 def test_an_infernalist_is_asked_to_resist_or_accept_vituperation() -> None:
