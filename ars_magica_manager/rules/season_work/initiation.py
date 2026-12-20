@@ -102,6 +102,13 @@ def initiation_target(saga: Saga, character: Character, plan: SeasonPlan) -> int
         ease = script.ease_factor
         if mystagogue is character and script.self_ease_factor:
             ease = script.self_ease_factor
+        if ref_key := bjornaer.refinement_key(plan.hedge_script):
+            ease = bjornaer.refinement_ease(
+                ref_key,
+                bjornaer.refinement_count(
+                    character, ref_key, plan.refinement_characteristic
+                ),
+            )
         return int(
             mysteries.hedge_target(ease, tier, knows, ordeal_reduction(character)).total
         )
@@ -718,7 +725,10 @@ def _bjornaer_terms(
             f"{lore_name} {beast[1]} (Houses of Hermes: Mystery Cults p. 30)."
         )
     result.notes += bjornaer.initiation_notes(
-        character, plan.effect_id or "", plan.hedge_script
+        character,
+        plan.effect_id or "",
+        plan.hedge_script,
+        characteristic=plan.refinement_characteristic,
     )
     return beast
 

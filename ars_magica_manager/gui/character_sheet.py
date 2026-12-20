@@ -146,6 +146,7 @@ from ..sections import (
     PETITIONS_SECTION,
     POWERS_SECTION,
     PROXY_SECTION,
+    REFINEMENTS_SECTION,
     SECRETS_SECTION,
     STIGMATA_SECTION,
 )
@@ -1565,7 +1566,32 @@ class CharacterSheet(QWidget):
             buttons.append(changing_button("Edit", p, edit))
             if not seat.read_only():
                 below = [card_grid(self._take_banners(), 2)]
-        return [section("Heartbeast", p, card_grid(cards, 2), *below, buttons=buttons)]
+        sections: list[QWidget] = [
+            section("Heartbeast", p, card_grid(cards, 2), *below, buttons=buttons)
+        ]
+        if beast is not None and beast.inner_line:
+            ops = self._table()[REFINEMENTS_SECTION]
+            ref_rows = heartbeast_forms.refinements_table(c)
+            ref_chooser = Chooser()
+
+            def show_refinement(index: int | None) -> None:
+                ref_chooser.choose(index)
+                if index is not None:
+                    title, subtitle, body = heartbeast_forms.refinement_info(c, index)
+                    if title:
+                        self.inspect(title, subtitle, body)
+
+            sections.append(
+                section(
+                    f"Refinements ({len(ref_rows.rows)})",
+                    p,
+                    table_view(ref_rows, p, show_refinement)
+                    if ref_rows.rows
+                    else empty_line(ops, p),
+                    buttons=verb_buttons(ops, ref_chooser, self.run, p),
+                )
+            )
+        return sections
 
     def _take_banners(self) -> list[QWidget]:
         saga, c, p = self.saga, self.character, self.p

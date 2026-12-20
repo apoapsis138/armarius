@@ -90,6 +90,9 @@ BOOK_SECTIONS: frozenset[str] = frozenset(
     }
 )
 
+#: A character's inner heartbeast Refinements (forms/heartbeast.py).
+REFINEMENTS_SECTION = "section-heartbeast-refinements"
+
 #: The saga's two stores (stores.py): the Armarium, every book, and the
 #: Custodia Mirabilium, every enchanted device, held or unassigned.
 ARMARIUM_SECTION = "section-armarium"

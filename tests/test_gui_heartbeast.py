@@ -189,10 +189,10 @@ def test_take_heartbeast_form_from_the_banner_then_return(app: object) -> None:
     assert page.header.cards_widget().cards["quickness"].score == human
 
 
-def _with_inner_wolf() -> MainWindow:
+def _with_inner_wolf(mystery: str = bj.EPITOME) -> MainWindow:
     window = _with_wolf()
     page = _page(window)
-    page.character.virtues_flaws.append(VirtueFlawInstance(bj.EPITOME))
+    page.character.virtues_flaws.append(VirtueFlawInstance(mystery))
     storage.save_saga(page.saga)
     window.show_character("u")
     [cult] = [
@@ -479,3 +479,107 @@ def test_mythic_feat_button_on_banner_spends_confidence_and_draws_chronicle_card
     assert "Hear grass grow" in pane_words
     assert "Perception" in pane_words
     assert "1 Confidence spent" in pane_words
+
+
+def test_edit_anima_inner_card_sample_and_homebrew(app: object) -> None:
+    from ars_magica_manager.gui.state_banner import StateBanner
+
+    window = _with_inner_wolf(mystery=bj.ANIMA)
+    page = _page(window)
+    [cult] = [t for t in traditions.of(page.character) if t.id == bj.CULT_TRADITION]
+    open_chapter(page, cult.title)
+
+    def inner_card() -> ClickableCard:
+        return next(
+            card
+            for card in _page(window).findChildren(ClickableCard)
+            if any(lbl.text() == "Inner Wolf" for lbl in card.findChildren(QLabel))
+        )
+
+    def edit_button() -> QAbstractButton:
+        return next(
+            btn
+            for btn in inner_card().findChildren(QAbstractButton)
+            if btn.text().strip() == "Edit"
+        )
+
+    answering(window, {"element": "stone"})
+    edit_button().click()
+    open_chapter(_page(window), cult.title)
+    assert "Stone (Terram)" in _words(inner_card())
+
+    inner_card().clicked()
+    pane_text = _words(window)
+    assert "Anima: Stone" in pane_text
+    assert "affected by Terram" in pane_text
+
+    prefilled: dict[str, object] = {}
+
+    def fill_homebrew(dialog: FieldsDialog) -> int:
+        dialog.set_value("element", "custom")
+        dialog.set_value("base", "air")
+        dialog.set_value("name", "Smoke")
+        dialog.try_save()
+        prefilled["form"] = dialog.values["form"]
+        prefilled["modifiers"] = dialog.values["modifiers"]
+        return dialog.result()
+
+    answering(window, fill_homebrew)
+    edit_button().click()
+    assert prefilled["form"] == "Auram"
+    assert prefilled["modifiers"] == list(bj.ANIMA_ELEMENT_SPECS["air"].modifiers)
+
+    ulf = _page(window).saga.character("u")
+    assert ulf is not None
+    ulf.shape = INNER_HEARTBEAST
+    window.show_character("u")
+    banner = _page(window).findChild(StateBanner)
+    assert banner is not None
+    assert any("Smoke: affected by Auram" in f.note for f in banner.held)
+
+
+def test_add_edit_delete_refinements_on_house_bjornaer_chapter(app: object) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QTableView
+
+    window = _with_inner_wolf(mystery=bj.ANIMA)
+    page = _page(window)
+    [cult] = [t for t in traditions.of(page.character) if t.id == bj.CULT_TRADITION]
+    open_chapter(page, cult.title)
+
+    def refinements_table(p: QWidget) -> QTableView:
+        return next(
+            t
+            for t in p.findChildren(QTableView)
+            if t.model().headerData(0, Qt.Orientation.Horizontal) == "Refinement"
+        )
+
+    answering(
+        window, {"kind": "characteristic", "characteristic": "stamina", "amount": 1}
+    )
+    section_buttons(_page(window), "Refinements")["Add"].click()
+
+    open_chapter(_page(window), cult.title)
+    page = _page(window)
+    assert page.character.inner_heartbeast is not None
+    assert page.character.inner_heartbeast.refinements[0].characteristic == "stamina"
+
+    table = refinements_table(page)
+    table.setCurrentIndex(table.model().index(0, 0))
+    answering(window, {"kind": "size", "amount": 1})
+    section_buttons(page, "Refinements")["Edit"].click()
+
+    open_chapter(_page(window), cult.title)
+    page = _page(window)
+    assert page.character.inner_heartbeast is not None
+    assert page.character.inner_heartbeast.refinements[0].kind == "size"
+
+    table = refinements_table(page)
+    table.setCurrentIndex(table.model().index(0, 0))
+    answering(window, True)
+    section_buttons(page, "Refinements")["Delete"].click()
+
+    open_chapter(_page(window), cult.title)
+    page = _page(window)
+    assert page.character.inner_heartbeast is not None
+    assert page.character.inner_heartbeast.refinements == []

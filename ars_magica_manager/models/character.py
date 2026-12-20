@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, get_args
 
-from ..arts import Art, Form, SpellForm, Technique
+from ..arts import FORMS, Art, Form, SpellForm, Technique
 from ..rules import xp as xp_rules
 from .agents import Agent
 from .ancient_magic import BreakthroughKind, GrantKind
@@ -1102,6 +1102,58 @@ EPITOME_CHARACTERISTICS: tuple[EpitomeCharacteristic, ...] = get_args(
     EpitomeCharacteristic
 )
 
+#: One modifier entry serving both Refinements (HoH:MC p. 33) and an Anima
+#: element's modifiers (HoH:MC p. 32).
+InnerModifierKind = Literal[
+    "size",
+    "soak",
+    "characteristic",
+    "touch_damage",
+    "quality",
+    "virtue",
+    "power",
+    "constant_spell",
+]
+INNER_MODIFIER_KINDS: tuple[InnerModifierKind, ...] = get_args(InnerModifierKind)
+#: Kinds allowed for a Refinement of the inner heartbeast (HoH:MC p. 33).
+RefinementKind = Literal["size", "characteristic", "quality", "virtue", "power"]
+REFINEMENT_KINDS: tuple[RefinementKind, ...] = get_args(RefinementKind)
+#: Kinds allowed for a sample or homebrew Anima element (HoH:MC p. 32).
+AnimaModifierKind = Literal[
+    "size", "soak", "characteristic", "touch_damage", "constant_spell"
+]
+ANIMA_MODIFIER_KINDS: tuple[AnimaModifierKind, ...] = get_args(AnimaModifierKind)
+
+#: The four sample elemental forms of the Mystery of the Anima (HoH:MC p. 32).
+AnimaSample = Literal["stone", "fire", "air", "water"]
+ANIMA_SAMPLES: tuple[AnimaSample, ...] = get_args(AnimaSample)
+
+
+@dataclass
+class InnerModifier:
+    """One modifier on the inner heartbeast: a Refinement (HoH:MC p. 33)
+    or an Anima elemental modifier (HoH:MC p. 32)."""
+
+    kind: InnerModifierKind
+    amount: int = 0
+    characteristic: EpitomeCharacteristic | Literal[""] = ""
+    vf_id: str = ""
+    detail: str = ""
+    text: str = ""
+    major: bool = False
+
+    def __post_init__(self) -> None:
+        if self.kind not in INNER_MODIFIER_KINDS:
+            raise ValueError(f"Unknown inner modifier kind {self.kind!r}.")
+        if self.characteristic and self.characteristic not in EPITOME_CHARACTERISTICS:
+            raise ValueError(
+                f"Unknown inner modifier characteristic {self.characteristic!r}."
+            )
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> InnerModifier:
+        return cls(**known_fields(cls, data))
+
 
 @dataclass
 class HeartbeastAnimal:
@@ -1158,6 +1210,16 @@ class InnerHeartbeast:
     chimera_virtue: str = ""
     #: What the chimera's Minor Virtue names (Lesser Immunity's hazard).
     chimera_virtue_detail: str = ""
+    #: Refinements Initiated on the inner heartbeast (HoH:MC p. 33).
+    refinements: list[InnerModifier] = field(default_factory=list)
+    #: The Anima's element: one of ANIMA_SAMPLES, a homebrew name, or "".
+    anima_element: str = ""
+    #: The sample element a homebrew Anima element starts from (HoH:MC p. 32).
+    anima_base: AnimaSample | Literal[""] = ""
+    #: The Hermetic Form that affects the magus in Anima form (HoH:MC p. 32).
+    anima_form: Form | Literal[""] = ""
+    #: Modifiers of a homebrew Anima element, limited to ANIMA_MODIFIER_KINDS.
+    anima_modifiers: list[InnerModifier] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if (
@@ -1172,12 +1234,36 @@ class InnerHeartbeast:
         ]
         if unknown:
             raise ValueError(f"Unknown chimera characteristic {unknown[0]!r}.")
+        if self.anima_base and self.anima_base not in ANIMA_SAMPLES:
+            raise ValueError(f"Unknown anima sample {self.anima_base!r}.")
+        if self.anima_form and self.anima_form not in FORMS:
+            raise ValueError(f"Unknown anima Form {self.anima_form!r}.")
+        for entry in self.refinements:
+            if entry.kind not in REFINEMENT_KINDS:
+                raise ValueError(
+                    f"Modifier kind {entry.kind!r} is not a Refinement kind."
+                )
+            if entry.kind in ("size", "characteristic") and entry.amount != 1:
+                raise ValueError(
+                    "Each Size or Characteristic Refinement adds +1 (HoH:MC p. 33)."
+                )
+        for entry in self.anima_modifiers:
+            if entry.kind not in ANIMA_MODIFIER_KINDS:
+                raise ValueError(
+                    f"Modifier kind {entry.kind!r} is not an Anima element kind."
+                )
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> InnerHeartbeast:
         d = known_fields(cls, data)
         if d.get("chimera_added") is not None:
             d["chimera_added"] = HeartbeastAnimal.from_dict(d["chimera_added"])
+        d["refinements"] = [
+            InnerModifier.from_dict(m) for m in d.get("refinements") or []
+        ]
+        d["anima_modifiers"] = [
+            InnerModifier.from_dict(m) for m in d.get("anima_modifiers") or []
+        ]
         return cls(**d)
 
     def kept_from_outer(self, outer: HeartbeastAnimal) -> list[ChimeraPart]:

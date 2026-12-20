@@ -404,6 +404,28 @@ The card, the side pane, the banner, fights, the cast sheet and certamen
 read the chimera's figures in the inner shape. The side pane lists the
 chimera's own Abilities, each at the score it takes from its parents.
 
+##### Mystery of the Anima
+
+For a magus initiated into the Mystery of the Anima, **Edit** on the inner
+heartbeast card opens **Mystery of the Anima** (HoH:MC p. 32). Pick one of
+the four Sample Elemental Forms — **Stone** (+2 Size without changing
+Strength, +15 Soak, −5 Quickness; Terram), **Fire** (+10 damage on touch;
+Ignem), **Air** (as *Cloak of Mist*, DE p. 335; Auram) or **Water** (as
+*Transform to Water*, DE p. 335; Aquam) — or choose **Your own element…**
+to design another element such as shadow or smoke starting from one of the
+four, with the Hermetic Form that affects the magus and its own modifiers.
+
+The book says other elements should be based on the four samples (HoH:MC
+p. 32), so the app limits a homebrew element's modifiers to the sample
+kinds: Size, Soak, a Characteristic (never Intelligence), damage on touch
+and a constant spell effect.
+
+Stone's Size, Soak and Quickness and Fire's +10 damage on touch apply in
+the inner shape (including fights and Soak); Air and Water show as their
+constant spell effect. The inner heartbeast card, its side pane and the
+in-form banner all name the Hermetic Form that affects the magus instead
+of Animal.
+
 #### Fighting in the shape
 
 In the shape, the magus fights with the animal's natural weapons: its
@@ -478,6 +500,28 @@ settle for the heir's inheritance. The Tribunal's case shows that
 convention. A Wizard's War they're fighting, or about to fight, shows here
 too, with its months (see the Tribunal's
 [Cases](help:section-trib-cases)).
+
+### Refinements
+<!-- help: section-heartbeast-refinements -->
+
+A magus with an inner heartbeast has a **Refinements** section on the
+House Bjornaer (Mystery Cult) chapter (HoH:MC pp. 32–33). Use **Add**,
+**Edit** and **Delete** to record Refinements initiated for the inner form:
+
+- **Size:** increases the inner heartbeast's Size without changing Strength
+  or Quickness (HoH:MC p. 33).
+- **A Characteristic:** raises any Characteristic other than Intelligence,
+  updating derived Soak and natural-weapon totals.
+- **A Quality** or **A Virtue:** adds the animal Quality or Virtue to the
+  inner form alone.
+- **A Minor Power** or **A Major Power:** recorded as text for the inner
+  form.
+
+Refinements are layered after the Inner Mystery's own changes and apply
+only in inner heartbeast form. Recording them here also updates the Ease
+Factor and vis count when planning a later Refinement Initiation (+3 per
+earlier Size increase, or +3 per earlier increase to the same
+Characteristic; HoH:MC pp. 32–33).
 
 ### Tribunal
 <!-- help: section-char-proxy -->

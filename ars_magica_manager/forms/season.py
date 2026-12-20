@@ -32,6 +32,7 @@ from ..commands import Command, Confirm, Form, Picked, Refuse, SectionOps
 from ..form_spec import EMPHASIS_HINT, ChoiceReads, DialogField, attr, read_for_choice
 from ..markup import escape
 from ..models import (
+    EPITOME_CHARACTERISTICS,
     REALMS,
     Character,
     Covenant,
@@ -480,6 +481,11 @@ def _initiation_plan_values(
         values.get("variation_bonus") or 0 if found["script_variation"] else 0
     )
     found["hedge_script"] = values.get("hedge_script") or ""
+    found["refinement_characteristic"] = (
+        (values.get("refinement_characteristic") or "")
+        if bjornaer.refinement_key(found["hedge_script"]) == "characteristic"
+        else ""
+    )
     found["script_components"] = (
         [] if found["hedge_script"] else list(values.get(script_forms.KEY) or [])
     )
@@ -924,6 +930,21 @@ def _initiation_fields(
                 and bool(values.get("script_variation"))
             ),
             hint="To the Script bonus; negative when removing a component.",
+        ),
+        DialogField(
+            "refinement_characteristic",
+            "Refined Characteristic",
+            "select",
+            (plan.refinement_characteristic if plan else "") or None,
+            options=[(c.title(), c) for c in EPITOME_CHARACTERISTICS],
+            required=True,
+            allow_blank=True,
+            hint="Counts earlier Refinements to this Characteristic (+3 Ease Factor each, HoH:MC p. 33).",
+            show_if=lambda values: (
+                activity_is("undergo_initiation")(values)
+                and bjornaer.refinement_key(values.get("hedge_script") or "")
+                == "characteristic"
+            ),
         ),
         *_script_fields(saga, character, plan, activity_is),
     ]

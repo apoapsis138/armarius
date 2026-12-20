@@ -376,6 +376,11 @@ def armour_soak(character: Character) -> int:
 def soak(character: Character) -> Breakdown:
     """Stamina + armour Protection + Soak Virtues + the typed adjustment,
     in the shape the character is in."""
+    inner_soak = 0
+    if bjornaer.in_inner(character):
+        inner = bjornaer.inner_figures(character)
+        if inner is not None:
+            inner_soak = inner.soak_bonus
     character = bjornaer.as_played(character)
     lines = [Line("Stamina", amount=character.characteristics.stamina, source=SOURCE)]
     total = character.characteristics.stamina
@@ -401,6 +406,9 @@ def soak(character: Character) -> Breakdown:
                 Line("Natural Protection", amount=hide, source=bjornaer.SOURCE)
             )
             total += hide
+        if inner_soak:
+            lines.append(Line("Anima", amount=inner_soak, source=bjornaer.INNER_SOURCE))
+            total += inner_soak
     armour, worn = _armour(character)
     lines += armour
     total += worn
