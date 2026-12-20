@@ -113,15 +113,17 @@ def test_the_tme_lab_text_rules_add_and_are_each_others_alternative():
 RIVAL = "rival_medicine"
 
 
-@pytest.fixture
-def rival(monkeypatch: pytest.MonkeyPatch) -> str:
-    entry = replace(
-        options.OPTIONS_BY_KEY[MEDICINE], key=RIVAL, system=RIVAL, book="TME"
-    )
+def _list_tme_medicine_as(monkeypatch: pytest.MonkeyPatch, key: str) -> None:
+    entry = replace(options.OPTIONS_BY_KEY[MEDICINE], key=key, system=key, book="TME")
     listed = (*options.OPTIONS, entry)
     monkeypatch.setattr(options, "OPTIONS", listed)
     monkeypatch.setattr(options, "OPTIONS_BY_KEY", {o.key: o for o in listed})
     monkeypatch.setattr(options, "SWITCHES", (*options.SWITCHES, entry))
+
+
+@pytest.fixture
+def rival(monkeypatch: pytest.MonkeyPatch) -> str:
+    _list_tme_medicine_as(monkeypatch, RIVAL)
     return RIVAL
 
 
@@ -226,3 +228,16 @@ def test_another_books_rival_stays_on_so_turning_it_back_on_clashes(rival: str):
     saga.rule_options = options.picked(saga.rule_options, rival)
     assert options.chosen(saga, MEDICINE)
     assert options.rule_for(saga, "disease") is None
+
+
+def test_an_older_save_leaves_a_rule_listed_since_then_on(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    _list_tme_medicine_as(monkeypatch, "later_rule")
+    saga = _saved_before_book_rules({}, books_in_play=["TME"])
+    assert options.is_on(saga, "later_rule")
+    assert not options.chosen(saga, options.LARGE_LIBRARY)
+
+
+def test_an_older_save_switches_off_only_rules_that_would_start_on():
+    assert all(options.OPTIONS_BY_KEY[k].starts_on for k in options._LEGACY_OPT_IN)
