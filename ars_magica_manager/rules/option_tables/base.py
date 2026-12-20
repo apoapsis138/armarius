@@ -7,7 +7,7 @@ from typing import Literal, get_args
 
 #: Where the core book suggests house rules: the two options citing it are
 #: house rules it offers as examples, not rules of the game.
-SOURCE = (
+HOUSE_RULES_SOURCE = (
     "Ars Magica Definitive Edition, Chapter Sixteen: Sagas, Rules Questions "
     "(house rules), p. 524"
 )

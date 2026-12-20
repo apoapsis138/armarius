@@ -59,6 +59,7 @@ from .option_tables import (
     GROUPS,
     HARSHER_INFERNAL_VIS,
     HAZARDOUS_LAB_TEXTS,
+    HOUSE_RULES_SOURCE,
     INCOME_PER_MAGUS,
     INFERNAL_AURA_CHANGE,
     INSTANT_TRANSPORT_TRAITS,
@@ -85,10 +86,7 @@ from .option_tables import (
 
 #: Where the core book suggests house rules: the two options citing it are
 #: house rules it offers as examples, not rules of the game.
-SOURCE = (
-    "Ars Magica Definitive Edition, Chapter Sixteen: Sagas, Rules Questions "
-    "(house rules), p. 524"
-)
+SOURCE = HOUSE_RULES_SOURCE
 
 __all__ = [
     "ANY_SPELL_PARAMETER",

@@ -113,8 +113,9 @@ def test_plan_rules_reads_declared_activity_rules():
     from ars_magica_manager.rules.season_work import transforming
 
     lab_text = Book(id="lt1", name="Spell Text", type="Lab Text")
+    casting_tablet = Book(id="ct1", name="Tablet", type="Casting Tablet")
     summa = Book(id="s1", name="Ignem", type="Art Summa")
-    saga = Saga(id="s", name="S", books=[lab_text, summa])
+    saga = Saga(id="s", name="S", books=[lab_text, casting_tablet, summa])
 
     write_summa = activities.ACTIVITIES[book_seasons.WRITE_SUMMA]
     write_tractatus = activities.ACTIVITIES[book_seasons.WRITE_TRACTATUS]
@@ -178,6 +179,17 @@ def test_plan_rules_reads_declared_activity_rules():
             season="Spring",
             activity=transforming.COPY_BY_MAGIC,
             book_id="lt1",
+        ),
+        copy_act,
+    ) == (options.HAZARDOUS_LAB_TEXTS, options.NO_MAGICAL_LAB_TEXTS)
+    assert options.plan_rules(
+        saga,
+        SeasonPlan(
+            character_id="c",
+            year=1220,
+            season="Spring",
+            activity=transforming.COPY_BY_MAGIC,
+            book_id="ct1",
         ),
         copy_act,
     ) == (options.HAZARDOUS_LAB_TEXTS, options.NO_MAGICAL_LAB_TEXTS)

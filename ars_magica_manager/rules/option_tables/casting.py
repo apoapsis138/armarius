@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from .base import DICE, REALMS, RuleOption, Subject, de
-from .base import SOURCE as HOUSE_RULES_SOURCE
+from .base import DICE, HOUSE_RULES_SOURCE, REALMS, RuleOption, Subject, de
 
 SOURCE = (
     "Ars Magica Definitive Edition, pp. 394, 524; Realms of Power: The Divine, "

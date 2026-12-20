@@ -30,6 +30,7 @@ GLUE = {
     "effects.py": "collects catalog entries' modifiers; each entry cites its own source",
     "lab_work.py": "the record of what a lab season produced, for the lab modules",
     "option_tables/__init__.py": "aggregates the per-family option tables for rules/options.py",
+    "option_tables/base.py": "the option_tables schema and Saga Settings headings",
     "roll_engine.py": "adds up a roll kind's sources; each roll kind cites its own rule",
     "supplement_seasons.py": "re-exports the season_work registry for the rest of the app",
     "supplement_work.py": "re-exports the season_work outcomes for the rest of the app",

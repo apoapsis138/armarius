@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from .base import DICE, RuleOption, Subject, de
-from .base import SOURCE as HOUSE_RULES_SOURCE
+from .base import DICE, HOUSE_RULES_SOURCE, RuleOption, Subject, de
 
 SOURCE = HOUSE_RULES_SOURCE
 
