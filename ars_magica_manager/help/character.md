@@ -878,7 +878,8 @@ to add one wound of that kind. The box shows how many
 there are. Hover over a box with wounds and a small **−** appears at its
 corner. Click it, or right-click the box, to heal one. Click the Dead
 box to mark or clear it. Marking Dead asks first.
-A click changes only that box, not Fatigue. The penalties change with
+A click leaves Fatigue alone; marking Dead also writes the Died entry
+in the Diary, and clearing it takes that out. The penalties change with
 each click. The **Wounds** button beside the section still edits all the
 wounds at once, with a Soak adjustment and, with Art & Academe's
 medicine on, the Recovery conditions and diseases. With Dead ticked

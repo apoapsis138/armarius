@@ -222,7 +222,10 @@ class HasWounds(Protocol):
 def dies(holder: HasWounds, cause: str, when: SagaDate | None) -> None:
     """`holder` dies of `cause`: a character's Diary entry dated `when`
     says how. With no date (no saga to read it from) only the cause is
-    kept."""
+    kept. A holder already dead keeps the first death's cause: only the
+    storyguide's `mark_dead` rewrites it."""
+    if holder.wounds.dead:
+        return
     if isinstance(holder, Character) and when is not None:
         mark_dead(holder, cause, *when)
     else:
@@ -239,14 +242,13 @@ def undies(holder: HasWounds) -> None:
 
 def _death_entry(character: Character) -> DiaryEntry | None:
     """The Diary entry saying how a dead `character` died: named "Died"
-    and holding the cause, so an entry written by hand under that name
-    stays."""
+    and holding the cause, the last such written, so an older entry
+    written by hand under that name stays."""
     if not character.wounds.dead:
         return None
     cause = character.wounds.death_cause
-    return next(
-        (e for e in character.diary if e.name == DIED and e.details == cause), None
-    )
+    found = (e for e in reversed(character.diary) if e.name == DIED)
+    return next((e for e in found if e.details == cause), None)
 
 
 def mark_dead(character: Character, cause: str, year: int, season: Season) -> None:

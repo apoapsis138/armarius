@@ -239,8 +239,8 @@ def test_mild_aging_leaves_the_ability_cap():
     assert aging_chart.worksheet_text(grog) == "the Grogs Aging Chart, mild aging"
 
 
-def test_an_older_saves_lower_cap_after_mild_aging_loads_as_none():
-    """Saves before this rule kept mild aging's cap as -1."""
+def test_a_saved_lower_cap_after_mild_aging_loads_as_zero():
+    """A cap of -1 from mild aging, which the book doesn't give, loads as 0."""
     from dataclasses import asdict
 
     from ars_magica_manager.models import Character

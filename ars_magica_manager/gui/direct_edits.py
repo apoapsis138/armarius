@@ -61,7 +61,7 @@ def wound_track(
     run: Run,
     *,
     editable: bool,
-    when: SagaDate | None = None,
+    when: SagaDate | None,
 ) -> WoundTrack:
     """`record`'s wound track (`bands` as sheets.character.damage_table
     gives them). When editable, clicking a counted box adds one wound and

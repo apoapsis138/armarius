@@ -199,7 +199,7 @@ def test_incapacitating_wounds_are_added_and_healed_one_at_a_time(
 def test_marking_dead_asks_first(kind: Callable[[Wounds], Record]) -> None:
     record = kind(Wounds(heavy=1))
     record.fatigue_level = "weary"
-    step = health_edits.toggle_dead(record)
+    step = health_edits.toggle_dead(record, when=None)
     assert isinstance(step, Confirm)
     assert record.name in step.question
     assert step.yes_label == "Mark as Dead"
@@ -220,7 +220,7 @@ def test_marking_dead_with_no_name_asks_without_one(
 ) -> None:
     record = kind(Wounds())
     record.name = ""
-    step = health_edits.toggle_dead(record)
+    step = health_edits.toggle_dead(record, when=None)
     assert isinstance(step, Confirm)
     assert step.question == "Mark as Dead?"
 
@@ -228,7 +228,7 @@ def test_marking_dead_with_no_name_asks_without_one(
 @pytest.mark.parametrize("kind", KINDS)
 def test_clearing_dead_asks_nothing(kind: Callable[[Wounds], Record]) -> None:
     record = kind(Wounds(dead=True, incapacitated=True))
-    _run(health_edits.toggle_dead(record))
+    _run(health_edits.toggle_dead(record, when=None))
     assert not record.wounds.dead
     assert record.wounds.incapacitated
 

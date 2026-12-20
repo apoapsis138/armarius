@@ -97,7 +97,7 @@ def test_the_cause_is_asked_only_while_dead_is_ticked():
 def test_unticking_dead_on_the_sheet_takes_the_entry_out_too():
     saga, grog = _saga()
     _save(saga, grog, dead=True, death_cause="A fall")
-    act = toggle_dead(grog)
+    act = toggle_dead(grog, when=None)
     assert isinstance(act, Act)
     act.apply()
     assert (grog.wounds.dead, grog.wounds.death_cause, _deaths(grog)) == (
@@ -131,6 +131,55 @@ def test_a_revived_character_loses_the_entry():
     body.dies(grog, "An Incapacitating wound", (1220, "Winter"))
     body.revive(grog, crisis=2)
     assert (grog.wounds.dead, grog.wounds.crisis, _deaths(grog)) == (False, 2, [])
+
+
+def test_a_second_death_keeps_the_first_cause():
+    _, grog = _saga()
+    body.dies(grog, "The Ague", (1220, "Winter"))
+    body.dies(grog, "Killed outright", (1221, "Spring"))
+    assert (grog.wounds.death_cause, _deaths(grog)) == ("The Ague", ["The Ague"])
+
+
+def test_clearing_dead_takes_out_the_death_s_entry_not_an_older_blank_one():
+    _, grog = _saga()
+    grog.diary.append(DiaryEntry(1210, "Summer", "Died", ""))
+    body.dies(grog, "", (1220, "Winter"))
+    body.undies(grog)
+    assert [(e.year, e.details) for e in grog.diary] == [(1210, "")]
+
+
+def test_a_take_harm_roll_writes_the_death_only_when_kept():
+    import random
+
+    from ars_magica_manager import health
+    from ars_magica_manager.commands import Form
+    from ars_magica_manager.rules import harm
+
+    saga, grog = _saga()
+    step = health.take_harm_form(saga, grog, random.Random(1))
+    assert isinstance(step, Form)
+    values = {"kind": harm.INJURY, "bonus": 200, "coverage": "1"}
+    step.apply(values)
+    shown = step.apply(values)
+    assert (grog.wounds.dead, _deaths(grog)) == (False, [])
+    assert isinstance(shown, Confirm)
+    shown.apply()
+    assert (grog.wounds.dead, _deaths(grog)) == (True, ["Killed outright"])
+
+
+def test_a_killing_blow_in_a_fight_writes_the_dated_entry():
+    from ars_magica_manager.models import Combatant
+    from ars_magica_manager.rules import fight
+
+    saga, grog = _saga()
+    fighter = fight.Fighter(saga, Combatant(grog.name, "character", grog.id))
+    fighter.wound("dead")
+    [entry] = [e for e in grog.diary if e.name == "Died"]
+    assert (entry.year, entry.season, entry.details) == (
+        1220,
+        "Winter",
+        "Killed outright",
+    )
 
 
 def test_an_older_save_with_no_death_cause_loads_blank():

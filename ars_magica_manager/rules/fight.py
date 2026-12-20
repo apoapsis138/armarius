@@ -403,7 +403,7 @@ class Fighter:
 
     def wound(self, severity: str) -> None:
         harm.take_wound(
-            self.character or self.combatant,
+            self.bearer(),
             severity,
             crushing=None,
             when=body.today(self.saga),

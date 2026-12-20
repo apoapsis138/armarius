@@ -359,13 +359,14 @@ def _values(values: dict[str, Any]) -> dict[str, Any]:
 @dataclass(frozen=True)
 class _Health:
     """What a rolled harm or recovery may change, put back until Keep:
-    the wounds, Fatigue, and the Conditions (Unconscious ends the
-    Ríastradh)."""
+    the wounds, Fatigue, the Conditions (Unconscious ends the Ríastradh)
+    and the Diary (a death writes its entry)."""
 
     wounds: Wounds
     fatigue_level: FatigueLevel
     long_term_fatigue: int
     conditions: list[Condition]
+    diary: list[DiaryEntry]
 
 
 def _health(character: Character) -> _Health:
@@ -374,6 +375,7 @@ def _health(character: Character) -> _Health:
         character.fatigue_level,
         character.long_term_fatigue,
         list(character.conditions),
+        list(character.diary),
     )
 
 
@@ -382,6 +384,7 @@ def _restore(character: Character, health: _Health) -> None:
     character.fatigue_level = health.fatigue_level
     character.long_term_fatigue = health.long_term_fatigue
     character.conditions = list(health.conditions)
+    character.diary = list(health.diary)
 
 
 def _marked_last(lines: list[str]) -> list[str]:
@@ -704,7 +707,7 @@ def _surgery(
         ended: list[str] = []
         harm.lose_fatigue(character, long_term=False, said=ended)
         return [*done.lines, *ended]
-    harm.take_wound(character, done.wound, crushing=False)
+    harm.take_wound(character, done.wound, crushing=False, when=None)
     return done.lines
 
 

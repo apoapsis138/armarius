@@ -131,8 +131,8 @@ from ..rules import activities as season_rules
 from ..rules import agents as agent_rules
 from ..rules import aging as aging_rules
 from ..rules import bjornaer as bj
+from ..rules import body, conditions, enchantment, faiths, hybrid_magic, library
 from ..rules import characteristics as characteristic_rules
-from ..rules import conditions, enchantment, faiths, hybrid_magic, library
 from ..rules import criamon as criamon_rules
 from ..sections import (
     AGENTS_SECTION,
@@ -1286,7 +1286,7 @@ class CharacterSheet(QWidget):
                 p,
                 self.run,
                 editable=not seat.read_only(),
-                when=(saga.current_year, saga.current_season),
+                when=body.today(saga),
             ),
             _subheading("Fatigue", p),
             fatigue_ladder(

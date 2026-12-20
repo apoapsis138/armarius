@@ -29,8 +29,8 @@ from ..models import (
     Saga,
     ScoredTrait,
 )
+from ..rules import body, harm
 from ..rules import grog_discipline as gd
-from ..rules import harm
 
 DISCIPLINE_TITLE = "Reward or Punish"
 PENSION_TITLE = "Pension"
@@ -421,7 +421,7 @@ def apply_discipline(
             character,
             severity,
             crushing=None,
-            when=(saga.current_year, saga.current_season),
+            when=body.today(saga),
             cause=f"The {gd.LABELS[str(values.get('kind'))].lower()}",
         )
     ended: list[str] = []

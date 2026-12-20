@@ -349,7 +349,7 @@ def resolve(effects: list[SpellEffect], at: Landing) -> list[Harm]:
 
 
 def apply(
-    harm: Harm, holder: Character | Combatant, when: body.SagaDate | None = None
+    harm: Harm, holder: Character | Combatant, when: body.SagaDate | None
 ) -> Applied:
     """Make the harm so on the sheet or combatant: the wound added and
     the Fatigue levels lost, only as far as they go (a second

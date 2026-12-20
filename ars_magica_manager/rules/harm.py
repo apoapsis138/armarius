@@ -241,7 +241,7 @@ def take_wound(
     source: WoundSource = body.INJURY,
     *,
     crushing: bool | None,
-    when: body.SagaDate | None = None,
+    when: body.SagaDate | None,
     cause: str = "Killed outright",
 ) -> body.Dealt | None:
     """A wound of the Damage Table's `severity` onto `holder`, handed over

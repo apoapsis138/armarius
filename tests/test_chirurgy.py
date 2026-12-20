@@ -488,7 +488,7 @@ def test_one_intervention_answers_a_shared_incapacitation_roll(
         patient.wounds.crisis,
     ) == (dead, count, crisis)
     assert sum("Major Flaw" in line for line in recovery.texts(lines)) == 1
-    # Death writes the dated entry; the intervention that saves takes it out.
+    # A patient left dead has the dated entry; one the surgeon saved has none.
     assert [d for _, _, d in _died(patient, saga)] == (
         ["A botched surgical intervention"] if dead else []
     )
