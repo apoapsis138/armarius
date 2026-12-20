@@ -107,9 +107,8 @@ for _module in FAMILY_MODULES:
 _BY_KEY: dict[str, RuleOption] = {
     option.key: option for _module in FAMILY_MODULES for option in _module.OPTIONS
 }
-assert set(OPTION_ORDER) <= set(_BY_KEY), (
-    f"OPTION_ORDER names unknown keys: {sorted(set(OPTION_ORDER) - set(_BY_KEY))}"
-)
+if _unknown := sorted(set(OPTION_ORDER) - set(_BY_KEY)):
+    raise ValueError(f"OPTION_ORDER names unknown keys: {_unknown}")
 _ORDERED_KEYS: tuple[str, ...] = (
     *OPTION_ORDER,
     *(key for key in _BY_KEY if key not in OPTION_ORDER),
