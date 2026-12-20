@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import ast
 import copy
+import functools
 import io
 import os
 import subprocess
@@ -161,14 +162,17 @@ def _name(func: ast.expr) -> str:
 
 
 def _truncates(node: ast.Call) -> bool:
-    """A one-argument `int(x)` that could drop a fraction: not of a literal, a
-    comparison or a floor division, which floor and ceil leave as they are."""
+    """Whether this `int` call may be dropping a fraction. A whole or text
+    literal, a comparison, a floor division or unpacked arguments can't be told
+    apart by rounding, or aren't a number."""
     if not (isinstance(node.func, ast.Name) and node.func.id == "int"):
         return False
     value = node.args[0]
     if isinstance(value, ast.BinOp) and isinstance(value.op, ast.FloorDiv):
         return False
-    return not isinstance(value, (ast.Constant, ast.Compare))
+    if isinstance(value, ast.Constant):
+        return isinstance(value.value, float)
+    return not isinstance(value, (ast.Compare, ast.Starred))
 
 
 def _references(node: ast.AST) -> bool:
@@ -327,7 +331,6 @@ class _Finder:
             self._replace(slot, where, CAP, lambda n, func=func: _set(n, "func", func))
 
     def _round(self, slot: _Slot, where: str, way: str) -> None:
-        """A change that rounds by math's `way` in place of the call in `slot`."""
         func = ast.Attribute(ast.Name(MATH, ast.Load()), way, ast.Load())
         self._replace(slot, where, ROUNDING, lambda n: _set(n, "func", func))
 
@@ -618,14 +621,22 @@ def _imports(tree: ast.Module, name: str) -> bool:
     return False
 
 
+@functools.cache
+def _parsed(path: Path) -> ast.Module:
+    return ast.parse(path.read_text(encoding="utf-8"))
+
+
 def _importing(name: str, path: Path) -> bool:
-    return _imports(ast.parse(path.read_text(encoding="utf-8")), name)
+    return _imports(_parsed(path), name)
 
 
 def book_tests(name: str, books: Path) -> list[Path]:
     """Every book test file, those that import module `name` first: a run
     stops at its first failure. The rest may reach it through another."""
-    return sorted(books.rglob("test_*.py"), key=lambda p: (not _importing(name, p), p))
+    found = sorted(books.rglob("test_*.py"), key=lambda p: (not _importing(name, p), p))
+    if not found:
+        raise BrokenRun(f"no book tests in {books}")
+    return found
 
 
 def older_tests(name: str, tests: Path) -> list[Path]:
@@ -714,20 +725,14 @@ def _module(given: str) -> _Module:
     )
 
 
-def _baseline(modules: list[_Module], minutes: float) -> float:
-    """The tests' time with no mutant. Each group a mutant is run against
-    must pass on its own, or no mutant's result would mean anything."""
+def _baseline(book: list[str], modules: list[_Module], minutes: float) -> float:
+    """The tests' time with no mutant; they must pass, or no mutant's
+    result would mean anything."""
     started = time.monotonic()
     older = sorted({test for module in modules for test in module.older})
-    groups = [older, *(m.book for m in modules)]
-    distinct = [list(g) for g in dict.fromkeys(map(tuple, groups)) if g]
-
-    def check(tests: list[str]) -> None:
-        if _pytest(tests, _env(), timeout=minutes * 60) != MISSED:
+    for tests in (book, older):
+        if tests and _pytest(tests, _env(), timeout=minutes * 60) != MISSED:
             raise BrokenRun(f"the tests fail with no mutant: {' '.join(tests[:3])}...")
-
-    with ThreadPoolExecutor(runner_turns.FULL_WORKERS) as pool:
-        list(pool.map(check, distinct))
     return time.monotonic() - started
 
 
@@ -755,7 +760,7 @@ def main(argv: list[str] | None = None) -> int:
     deadline = time.monotonic() + args.minutes * 60
     with runner_turns.turn("mutants " + " ".join(m.package_path for m in modules)):
         started = time.monotonic()
-        alone = _baseline(modules, args.minutes)
+        alone = _baseline(modules[0].book, modules, args.minutes)
         timeout = alone * HANG_TIMES + HANG_SECONDS
 
         def one(module: _Module, index: int) -> Outcome | None:
