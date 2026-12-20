@@ -31,7 +31,7 @@ paces and keeping a panicking horse in hand have no screen yet.
 from __future__ import annotations
 
 from ..models import Character
-from .derived import carried_load, encumbrance
+from .derived import character_encumbrance
 from .scores import effective_ability
 
 SOURCE = "Lords of Men, Chapter Nine: Optional Combat Rules, pp. 117-135"
@@ -129,9 +129,7 @@ def _score(character: Character, ability: str) -> int:
 
 
 def _encumbrance(character: Character) -> int:
-    return encumbrance(
-        carried_load(character.inventory), character.characteristics.strength
-    )
+    return character_encumbrance(character)
 
 
 def action_priority(character: Character, ability: str) -> int:

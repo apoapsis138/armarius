@@ -306,7 +306,9 @@ class Fighter:
             # On horseback a lance is a Single Weapon; on foot a long spear
             # (DE pp. 400-401; Lords of Men p. 126). Ride's bonus is not in
             # these totals: ride_bonus() adds it to each blow.
-            totals = combat.combat_totals(c, weapon, mounted_=self.combatant.mounted)
+            totals = combat.combat_totals(
+                c, weapon, mounted_=self.combatant.mounted, saga=self.saga
+            )
 
             def whole(part: Breakdown | None) -> int | None:
                 return None if part is None else int(part.total)
@@ -2093,7 +2095,7 @@ def _locate(
     if signs.unseeable:
         lines.append(f"{target.name} leaves no signs: found by sound alone.")
     seek = magic_combat.locate_base(who.vanguard.holder())
-    hide = magic_combat.hide_base(target.vanguard.holder(), signs)
+    hide = magic_combat.hide_base(target.vanguard.holder(), signs, saga)
     found, botched = _roll(
         rng, saga, "Perception + Awareness", int(seek.total), lines, who=who.name
     )

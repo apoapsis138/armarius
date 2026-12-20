@@ -112,6 +112,8 @@ VITUPERATION = "vituperation"
 INSTANT_TRANSPORT_TRAITS = "instant_transport_traits"
 DIVINE_ASCENT = "divine_ascent"
 FAERIE_CALLING = "faerie_calling"
+#: Grogs' four-footed Strength x 1.5 for Encumbrance (Grogs p. 48).
+FOUR_FOOTED_ENCUMBRANCE = "four_footed_encumbrance"
 
 #: How an entry stands to the Definitive Edition's rule on its subject.
 Kind = Literal["adds", "extends", "replaces"]
@@ -209,6 +211,7 @@ SUBJECTS: dict[str, Subject] = {
     ),
     "combat_group_morale": Subject("A combat group's morale and discipline", ""),
     "charters": Subject("A charter's strength and loopholes", ""),
+    "encumbrance": Subject("Encumbrance", _de("Encumbrance, p. 403")),
 }
 
 
@@ -337,6 +340,18 @@ _WARPING_OPTIONS: tuple[RuleOption, ...] = (
         subject="instant_transport_warping",
         book="TME",
     ),
+)
+
+#: Book-sheet rules that keep their default when loading a save without
+#: `book_rules_start_on`.
+_LEGACY_BASELINE: frozenset[str] = frozenset(
+    {
+        DIVINE_ASCENT,
+        FAERIE_CALLING,
+        VITUPERATION,
+        INSTANT_TRANSPORT_TRAITS,
+        FOUR_FOOTED_ENCUMBRANCE,
+    }
 )
 
 
@@ -840,6 +855,23 @@ OPTIONS: tuple[RuleOption, ...] = (
         source="Transforming Mythic Europe, Optional Rule: Charter Strength, p. 36",
         book="TME",
     ),
+    RuleOption(
+        key=FOUR_FOOTED_ENCUMBRANCE,
+        chapter="Chapter Three: Grogs Alone",
+        pages="48",
+        family="Body, aging and Warping",
+        kind="extends",
+        subject="encumbrance",
+        label="Four-footed Strength for Encumbrance",
+        brief="Four-footed beasts multiply Strength by 1.5 for Encumbrance.",
+        group=MAGI,
+        effect=(
+            "Four-footed beasts (clawed or hoofed animals) use Strength x 1.5 "
+            "(rounded down) when working out Encumbrance."
+        ),
+        source="Grogs, Equipping the Grogs, p. 48",
+        book="Grogs",
+    ),
     *_WARPING_OPTIONS,
 )
 
@@ -1112,7 +1144,7 @@ def older_choices(saga: Saga) -> dict[str, bool]:
     off = {
         o.key: False
         for o in SWITCHES
-        if o.on_sheet and o not in _WARPING_OPTIONS and books.offers(o.book)
+        if o.on_sheet and o.key not in _LEGACY_BASELINE and books.offers(o.book)
     }
     return normalized({**off, **saved})
 

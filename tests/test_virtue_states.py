@@ -77,11 +77,12 @@ def test_each_virtue_carries_its_condition_in_the_catalog(
     assert state.condition == condition
 
 
-def test_only_the_three_virtues_carry_a_state() -> None:
+def test_only_the_four_virtues_carry_a_state() -> None:
     assert {v.id for v in catalog.load_virtue_flaw_catalog() if v.state} == {
         "vf_r_astradh",
         "vf_dream_magic",
         "vf_living_ghost",
+        "vf_guardian_angel",
     }
 
 

@@ -42,6 +42,7 @@ from . import (
     roll_engine,
     scores,
     senses,
+    virtue_states,
 )
 from . import hybrid_magic as hybrid
 from .breakdown import Breakdown, Line
@@ -354,7 +355,11 @@ def faith_magic_resistance(
     resistance = max(
         10 * character.background.true_faith_score
         + divine_state.form_resistance(character)
-        + (GUARDIAN_ANGEL_MR if _has(character, GUARDIAN_ANGEL) else 0),
+        + (
+            GUARDIAN_ANGEL_MR
+            if virtue_states.holding(character, GUARDIAN_ANGEL) is not None
+            else 0
+        ),
         office_resistance(character) + relic_resistance(character),
         angelic_might(character, saga),
     )
@@ -436,7 +441,11 @@ def resistance_from(character: Character, saga: Saga | None = None) -> str:
             return " + ".join(parts)
     if angelic_might(character, saga) == total and total:
         return "Strong Angelic Heritage"
-    angel = GUARDIAN_ANGEL_MR if _has(character, GUARDIAN_ANGEL) else 0
+    angel = (
+        GUARDIAN_ANGEL_MR
+        if virtue_states.holding(character, GUARDIAN_ANGEL) is not None
+        else 0
+    )
     faith = 10 * character.background.true_faith_score
     form = divine_state.form_resistance(character)
     if faith + form + angel == total and total:

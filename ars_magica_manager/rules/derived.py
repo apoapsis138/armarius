@@ -30,13 +30,14 @@ from ..models import (
     Character,
     Condition,
     Possession,
+    Saga,
     VirtueFlawInstance,
     Wounds,
 )
 from ..models.character import DiseaseStage, WoundSeverity
 from ..models.common import FatigueLevel, value_for
 from . import armour as armour_rules
-from . import bjornaer, conditions, divine_state, effects
+from . import bjornaer, conditions, divine_state, effects, equipment, options
 from . import xp as xp_rules
 from .breakdown import Breakdown, Line
 from .rounding import round_up
@@ -253,12 +254,12 @@ def carried_load(inventory: Sequence[Possession]) -> int:
     return weapons + armour_rules.load(inventory)
 
 
-def walking_pace(character: Character) -> int:
+def walking_pace(character: Character, saga: Saga | None = None) -> int:
     """Paces a combat round at a walk: 10 + Quickness - Encumbrance (a
     hurry twice that, a run four times) (DE p. 395)."""
-    load = carried_load(character.inventory)
-    enc = encumbrance(load, character.characteristics.strength)
-    return max(0, 10 + character.characteristics.quickness - enc)
+    played = bjornaer.as_played(character)
+    enc = character_encumbrance(played, saga)
+    return max(0, 10 + played.characteristics.quickness - enc)
 
 
 def worn_armour(inventory: Sequence[Possession]) -> Possession | None:
@@ -270,8 +271,8 @@ def worn_armour(inventory: Sequence[Possession]) -> Possession | None:
 
 def primitive_armour(character: Character, armour: Possession) -> bool:
     """Primitive Equipment in armour that isn't Inexpensive: -1 to its
-    Protection (and to Initiative, rules.combat)."""
-    if not any(vf.vf_id == "vf_primitive_equipment" for vf in character.virtues_flaws):
+    Protection and Initiative, and +1 to Burden (DE p. 141)."""
+    if not catalog.has_virtue(character, "vf_primitive_equipment"):
         return False
 
     definition = catalog.load_armor_catalog_by_id().get(
@@ -281,13 +282,73 @@ def primitive_armour(character: Character, armour: Possession) -> bool:
     return cost != "Inexpensive"
 
 
+def weapon_cost(weapon: Possession) -> str:
+    """The weapon's cost: its catalog entry's (none counts as Inexpensive),
+    else the quality typed on the item."""
+    definition = catalog.load_weapon_catalog_by_id().get(weapon.gear_id or "")
+    if definition is not None:
+        return definition.cost or "Inexpensive"
+    return weapon.gear_quality
+
+
+def primitive_weapon(character: Character, weapon: Possession) -> bool:
+    """Primitive Equipment with a weapon that isn't Inexpensive: +1 to
+    Burden (DE p. 141)."""
+    if not catalog.has_virtue(character, "vf_primitive_equipment"):
+        return False
+    return weapon_cost(weapon) != "Inexpensive"
+
+
+def primitive_weapons(character: Character) -> bool:
+    """Primitive Equipment and any carried weapon that isn't Inexpensive
+    (+1 Burden once, however many weapons) (DE p. 141)."""
+    return any(
+        primitive_weapon(character, item)
+        for item in character.inventory
+        if item.kind == "weapon" and item.carried
+    )
+
+
 def primitive_outfit(character: Character) -> bool:
     """Primitive Equipment and any worn armour, or piece of it, that isn't
-    Inexpensive (-1 once, however many pieces)."""
+    Inexpensive (-1 once, however many pieces) (DE p. 141)."""
     return any(
         primitive_armour(character, item)
         for item in armour_rules.worn(character.inventory)
     )
+
+
+def primitive_burden(character: Character) -> int:
+    """Extra Burden from Primitive Equipment: +1 for non-Inexpensive weapons
+    and +1 for non-Inexpensive armour (DE p. 141)."""
+    return int(primitive_weapons(character)) + int(primitive_outfit(character))
+
+
+def character_burden(character: Character) -> int:
+    """The character's Burden from carried Load plus Primitive Equipment's
+    non-Inexpensive weapon/armour penalty (DE pp. 141, 403)."""
+    played = bjornaer.as_played(character)
+    return burden(carried_load(played.inventory)) + primitive_burden(played)
+
+
+def effective_encumbrance_strength(
+    character: Character, saga: Saga | None = None
+) -> int:
+    """Strength for Encumbrance: with Grogs in play, four-footed beasts
+    multiply positive Strength by 1.5, rounded down (Grogs p. 48)."""
+    played = bjornaer.as_played(character)
+    if saga is not None and options.is_on(saga, options.FOUR_FOOTED_ENCUMBRANCE):
+        return equipment.effective_strength(played)
+    return played.characteristics.strength
+
+
+def character_encumbrance(character: Character, saga: Saga | None = None) -> int:
+    """The character's Encumbrance: Burden less Strength (with Grogs in
+    play, four-footed beasts multiply Strength by 1.5, rounded down)
+    (DE pp. 141, 403; Grogs p. 48)."""
+    played = bjornaer.as_played(character)
+    strength = effective_encumbrance_strength(played, saga)
+    return max(0, character_burden(played) - max(strength, 0))
 
 
 def _armour(character: Character) -> tuple[list[Line], int]:
@@ -347,10 +408,6 @@ def soak(character: Character) -> Breakdown:
         amount = effect.amount or 0
         lines.append(Line(effect.name, amount=amount, source=effect.kind))
         total += amount
-    if any(vf.vf_id == "vf_guardian_angel" for vf in character.virtues_flaws):
-        # The angel's +5, while the character does God's will (DE p. 84).
-        lines.append(Line("Guardian Angel", amount=5, source=SOURCE))
-        total += 5
     office = OFFICE_RESISTANCE.get(character.background.church_rank, 0) // 5
     if divine_state.aura_withdrawn(character):
         office = 0

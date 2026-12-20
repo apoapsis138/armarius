@@ -151,15 +151,23 @@ ACTIVITIES_BY_TYPE: dict[str, dict[str, str]] = {
 }
 
 
+#: Short labels for tight UI bands where the full description is redundant.
+SHORT_LABELS: dict[str, str] = {"soak": "Soak"}
+
+
 def describe_modifier(
     applies_to: str,
     activity: str | None,
     amount: float | None,
     multiplier: float | None,
+    *,
+    short: bool = False,
 ) -> str:
     """A modifier in words, e.g. "Yearly expenditure: Buildings +2" or
     "The covenant's Magic aura +1"."""
-    what = MODIFIER_TYPES.get(applies_to, applies_to)
+    what = (SHORT_LABELS.get(applies_to) if short else None) or MODIFIER_TYPES.get(
+        applies_to, applies_to
+    )
     if amount is None and multiplier == 0:
         return f"{what} ignored"
     if activity:

@@ -26,7 +26,7 @@ from dataclasses import dataclass
 
 from ..markup import todo
 from ..models import Character, Saga, VirtueFlawInstance
-from . import animal_grogs, folk_witches
+from . import animal_grogs, folk_witches, virtue_states
 from .creation_base import CHARACTER_CHECKS, Check, Record, check, judged
 from .creation_character import age
 from .derived import size
@@ -293,6 +293,7 @@ def apply_virtue(
     add a heritage's free point (not past its cap); a Virtue that grants an
     Ability gives it too (folk_witches.grant_virtue: Animal Healer)."""
     folk_witches.grant_virtue(character, instance.vf_id)
+    virtue_states.on_virtue_added(character, instance.vf_id)
     if free_points := heritages(instance):
         for free in free_points:
             score = getattr(character.characteristics, free.key)
@@ -351,6 +352,7 @@ def unapply_virtue(
     """Take back the point of a Great or Poor copy, or a heritage's free
     point, being removed, and an Ability the Virtue granted."""
     folk_witches.ungrant_virtue(character, instance.vf_id)
+    virtue_states.on_virtue_removed(character, instance.vf_id, instance)
     for key, _, _, after in removal_changes(saga, character, instance):
         setattr(character.characteristics, key, after)
 

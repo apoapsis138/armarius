@@ -740,6 +740,13 @@ here. It also adds the year's Warping Points from a Longevity Ritual or a
 strong aura of another realm (DE, Chapter 10: Long-Term Events). A
 Condition on the aging roll counts when it lasts the season.
 
+A laboratory's Health divided by two (rounded down) adds to the Living
+Conditions Modifier of any inhabitant assigned to it at their home
+covenant who spends at least half the year there, not only magi (DE p.
+289). Where the save doesn't record where each season was spent, an
+assigned laboratory at the character's covenant counts unless they spent
+more than two seasons away (campaigning or as a guest elsewhere) that year.
+
 **Time in their home aura** sets how much of that they gain, by DE p.
 390's table:
 
@@ -863,7 +870,11 @@ The wounds as typed, on the Damage Table for the character's Size, then
 the Fatigue Level, then Soak, Encumbrance, the Wound Penalty and the total
 penalty from wounds and fatigue. Soak, Encumbrance and the Wound Penalty
 are worked out from Stamina, armour, Virtues and the load of the
-character's Personal Gear.
+character's Personal Gear. Primitive Equipment adds 1 to Burden when
+carrying any weapon that isn't Inexpensive and 1 when wearing any armour
+that isn't Inexpensive (DE p. 141). With *Grogs* in play, four-footed
+beasts (clawed or hoofed) multiply Strength by 1.5 (rounded down) when
+working out Encumbrance (Grogs p. 48).
 
 Enduring Constitution makes the wound and fatigue penalties 1 better, and
 Low Tolerance 1 worse (DE, Chapter 11: Obstacles). A creature with the No
@@ -2820,12 +2831,14 @@ A Condition comes from a spell's effects landing in a fight (see [Spell effects]
 
 A healing spell's **Magical aid** counts on a scheduled Recovery roll only when the Condition has held for that roll's whole interval, as the spell must hold for all of it (DE p. 406). A Moon spell cast three days into a Light wound's week misses that week's roll and counts on the next. On the recovery clock, a Sun Condition lasts half a day, a Moon Condition lasts 28 days until there is a calendar, and Momentary, Concentration and Diameter Conditions expire after one day. At season's end any of these still left expire. A Ring Condition holds until ended, and a Year one ends after four seasons. A Virtue's Condition and any kept-up spell Condition stay in play. A Recovery Roll made by hand counts a spell's aid when its Duration outlasts that roll's interval, and First Aid counts any aid that holds.
 
-**End** takes off the row last clicked, when its Duration runs out or the storyguide says so. **Edit** on a Magical aid ticks **Kept up**, for a caster who renews the spell before it ends: it then counts on every Recovery roll and stays past the season until ended. Only the storyguide has them: a player sees their character's Conditions but can't change them.
+**End** takes off the row last clicked, when its Duration runs out or the storyguide says so. **Edit** on any Condition from a Diameter, Sun, Moon or Year spell ticks **Kept up**, for a caster who recasts the spell before it ends (DE p. 304): it then holds until ended or unticked, counting on every Recovery roll and season's work and staying past a fight's twenty rounds. Only the storyguide has them: a player sees their character's Conditions but can't change them.
 
 ### Virtues in a state
 <!-- help: virtue-states -->
 
-Three Virtues put the character in a state that holds for a while, and the state is a Condition. Health's button enters it: **Enter Ríastradh**, say, or **Enter a State** when there are two or more to choose from. While it holds, the state band over the Characteristics names it and what it ignores, with **Leave** at its end; with two states held, each has its own **Leave** there. The band keeps its place while no state is held, so the sheet doesn't move as one begins or ends. A player at a Remote seat who may not change the sheet sees the band without its buttons. While the state holds, the penalties it ignores don't count on the sheet or on any roll:
+Four Virtues put the character in a state that holds for a while, and the state is a Condition. Health's button enters it: **Enter Ríastradh** or **Recall Angel**, say, or **Enter a State** when there are two or more to choose from. While it holds, the state band names it and what it changes, with **Leave** or **Withdraw** at its end; with two states held, each has its own button there. The band keeps its place while no state is held, so the sheet doesn't move as one begins or ends. A player at a Remote seat who may not change the sheet sees the band without its buttons. While the state holds, its effects count on the sheet and on every roll:
+
+- **Guardian Angel** (DE p. 84): begins held when the Virtue is taken, giving +5 Soak and Magic Resistance 15 (which adds to True Faith's). When the character acts against God's will, **Withdraw** drops both bonuses; **Recall Angel** brings them back, and removing the Virtue ends the state.
 
 - **The Ríastradh** (The Contested Isle p. 121): in the warp-spasm, Fatigue penalties are ignored until the character falls Unconscious. Wound penalties still count. Losing Fatigue down to Unconscious ends it, whatever took the Fatigue (a fight, a spell, a Ritual, a season's work or the Health chips), and the app says so where it reports what happened. Wounds alone don't end it, Incapacitated included, and nor does magic that knocks them out without taking Fatigue: use **Leave** on the state band for that. Taking the Fatigue back doesn't bring it back.
 - **Dream Magic** (The Mysteries Revised Edition p. 106): while their spirit walks a dream, a dream traveller loses no Fatigue and takes no Fatigue penalty. Their real wounds stay with the body, so the body's wound penalties don't count either; only dream wounds take from their totals there, as [Dream Working](help:dream-working) keeps them.
@@ -4926,8 +4939,9 @@ count too, and a **Counted** line names each:
 - Hobbled: -6
 - Poor Eyesight: -3 Attack and Defence
 - Slow Reflexes: -3 Initiative
-- Primitive Equipment: -1 Attack and Defence with a weapon that isn't
-  Inexpensive, and -1 Initiative and Protection in such armour.
+- Primitive Equipment: -1 Attack and Defence and +1 Burden with a weapon
+  that isn't Inexpensive, and -1 Initiative, -1 Protection and +1 Burden
+  in such armour (DE p. 141).
 
 A natural weapon's Qualities and Inferiorities (Improved or Reduced
 Attack, Defense, Damage, Initiative) count for the weapon named when

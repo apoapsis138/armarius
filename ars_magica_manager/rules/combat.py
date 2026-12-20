@@ -54,16 +54,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from .. import catalog
-from ..models import Character, Possession
-from . import conditions, effects, equipment, roll_engine
+from ..models import Character, Possession, Saga
+from . import conditions, derived, effects, equipment, roll_engine
 from .breakdown import Breakdown, Line
-from .derived import (
-    carried_load,
-    character_fatigue_penalty,
-    character_wound_penalty,
-    encumbrance,
-    primitive_outfit,
-)
 from .roll_engine import RollContext
 from .scores import ability_lines, effective_ability, sources
 
@@ -273,12 +266,7 @@ def specialty_applies(
 
 
 def _cost(weapon: Possession) -> str:
-    """The weapon's cost: its catalog entry's (none counts as Inexpensive),
-    else the quality typed for it."""
-    definition = catalog.load_weapon_catalog_by_id().get(weapon.gear_id or "")
-    if definition is not None:
-        return definition.cost or INEXPENSIVE  # a fist or a claw costs nothing
-    return weapon.gear_quality
+    return derived.weapon_cost(weapon)
 
 
 def virtue_lines(character: Character, weapon: Possession, kind: str) -> list[Line]:
@@ -298,7 +286,7 @@ def virtue_lines(character: Character, weapon: Possession, kind: str) -> list[Li
         lines.append(
             Line("Primitive Equipment (weapon)", amount=-1, source=VIRTUES_SOURCE)
         )
-    if kind == "initiative" and primitive_outfit(character):
+    if kind == "initiative" and derived.primitive_outfit(character):
         lines.append(
             Line("Primitive Equipment (armour)", amount=-1, source=VIRTUES_SOURCE)
         )
@@ -323,7 +311,9 @@ class _Armed:
 def _penalties(context: RollContext, _: _Armed) -> list[Line]:
     """Wound and Fatigue penalties, on every combat roll (DE p. 393)."""
     character = context.roller
-    penalty = character_wound_penalty(character) + character_fatigue_penalty(character)
+    penalty = derived.character_wound_penalty(
+        character
+    ) + derived.character_fatigue_penalty(character)
     return (
         [Line("Wounds and fatigue", amount=penalty, source=SOURCE)] if penalty else []
     )
@@ -346,7 +336,7 @@ def _made(weapon: Possession) -> list[Line]:
 def _initiative_lines(context: RollContext, armed: _Armed) -> list[Line]:
     """Quickness + weapon Init, the shield's, less Encumbrance."""
     c = context.roller.characteristics
-    enc = encumbrance(carried_load(context.roller.inventory), c.strength)
+    enc = derived.character_encumbrance(context.roller, context.saga)
     return [
         Line("Quickness", amount=c.quickness, source=SOURCE),
         Line("Weapon Init", amount=armed.weapon.weapon_init, source=SOURCE),
@@ -435,6 +425,7 @@ def combat_totals(
     *,
     mounted_: bool = False,
     shield: Possession | None | bool = True,
+    saga: Saga | None = None,
 ) -> CombatTotals:
     """The totals with `weapon`, and the shield carried with it (`shield`:
     True for the best one carried, None or False for none, or the shield
@@ -446,7 +437,7 @@ def combat_totals(
         shield = carried if takes_shield(weapon) else None
     off: Possession | None = shield if isinstance(shield, Possession) else None
     armed = _Armed(weapon, off, carried)
-    context = RollContext(roller=character)
+    context = RollContext(roller=character, saga=saga)
 
     def run(kind: roll_engine.RollKind[_Armed]) -> Breakdown:
         return roll_engine.run(kind, context, armed)

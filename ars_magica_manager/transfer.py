@@ -79,6 +79,7 @@ from .models import (
 from .models.common import AuraRealm, is_one_of
 from .models.world import LinkKind
 from .picture_files import HANDOUTS, MAPS, PORTRAITS, kept_path, kind, safe_name
+from .rules import virtue_states
 from .seat_view import seat_view
 from .story_kinds import STORY
 
@@ -1630,6 +1631,9 @@ def plan_import(
     is where the file's maps and portraits are read from."""
     # Runs the load-time migrations.
     source = Saga.from_dict(data["saga"])
+    if "virtue_states_seeded" not in data["saga"]:
+        for character in source.characters:
+            virtue_states.seed_held(character)
     resets = shapes.check_built(source, strict=False)
     job = _Import(
         source=source,

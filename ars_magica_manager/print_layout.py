@@ -783,14 +783,19 @@ def condition_from(
     return Condition(FatigueLevels(fatigue), Wounds(wounds))
 
 
-def combat_blocks(character: Character, *, play: bool = False) -> list[Block]:
+def combat_blocks(
+    character: Character,
+    *,
+    play: bool = False,
+    saga: Saga | None = None,
+) -> list[Block]:
     """Combat & Condition, as the printed ArM5 sheet sets it out; a play
     sheet leaves fewer blank lines to pencil in. A Bjornaer in heartbeast
     shape is printed as the shape throughout."""
     character = bjornaer.as_played(character)
     inventory = character.inventory
     load = derived.carried_load(inventory)
-    encumbrance = derived.encumbrance(load, character.characteristics.strength)
+    encumbrance = derived.character_encumbrance(character, saga)
     soak = int(derived.soak(character).total)
 
     def total(part: Breakdown | None) -> str:
@@ -798,7 +803,7 @@ def combat_blocks(character: Character, *, play: bool = False) -> list[Block]:
 
     weapons = []
     for weapon in (item for item in inventory if item.kind == "weapon"):
-        totals = combat.combat_totals(character, weapon)
+        totals = combat.combat_totals(character, weapon, saga=saga)
         weapons.append(
             WeaponRow(
                 combat.row_label(weapon),
@@ -1384,7 +1389,7 @@ def play_sheet(saga: Saga, character: Character) -> Document:
     blocks += _virtue_flaw_names(saga, character)
     blocks += traits_blocks(character.personality_traits, character.reputations)
     blocks += abilities_blocks(cs.ability_table(character))
-    blocks += combat_blocks(character, play=True)
+    blocks += combat_blocks(character, play=True, saga=saga)
     if character.type == "magus":
         blocks += [NewPage(soft=True), *_arts_and_casting(saga, character, note=False)]
         blocks += _raw_vis(character, 1)
@@ -1430,7 +1435,7 @@ def full_record(
     ]
     blocks += traits_blocks(character.personality_traits, character.reputations)
     blocks += abilities_blocks(cs.ability_table(character))
-    blocks += combat_blocks(character)
+    blocks += combat_blocks(character, saga=saga)
     virtues_flaws = _virtues_flaws(saga, character)
     if virtues_flaws:
         blocks += [Heading("Virtues & Flaws"), *virtues_flaws]

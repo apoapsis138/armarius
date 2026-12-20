@@ -21,6 +21,7 @@ from ars_magica_manager.rules import (
     realms,
     roll_engine,
     table_cast,
+    virtue_states,
 )
 from ars_magica_manager.rules.fight import CREATURE_RESISTANCE, Bearer
 from ars_magica_manager.rules.penetration import SYMPATHIES
@@ -423,13 +424,25 @@ def _withdrawn(rank: str) -> Character:
     return person
 
 
+def _with_angel(faith: int = 0) -> Character:
+    person = _person("vf_guardian_angel", faith=faith)
+    virtue_states.enter(person, "vf_guardian_angel")
+    return person
+
+
 FAITH_RESISTANCE = [
     Case("True Faith gives 10 a point", "DE p. 419", _person(faith=2), 20),
     Case(
-        "a Guardian Angel adds 15",
+        "a Guardian Angel adds 15 while present",
+        "DE p. 84",
+        _with_angel(faith=1),
+        25,
+    ),
+    Case(
+        "a withdrawn Guardian Angel adds nothing",
         "DE p. 84",
         _person("vf_guardian_angel", faith=1),
-        25,
+        10,
     ),
     Case("a divine form adds Warping", "RoP: Divine p. 65", _divine_form(1, 3), 13),
     Case("a relic gives 10 a point", "DE p. 419", _person(relic=2), 20),

@@ -352,10 +352,14 @@ VIRTUE_IO: dict[str, str] = {
 #: Structural Virtues (GLOSSARY): each checked by its id, with its page.
 STRUCTURAL: dict[str, str] = {
     "vf_age_quickly": "DE p. 119",
+    "vf_gentleman_woman": "DE p. 190",
     "vf_hermetic_magus": "Hedge Magic RE p. 10",
+    "vf_knight": "DE p. 190",
+    "vf_landed_noble": "DE p. 190",
     "vf_leprosy": "DE p. 135",
     "vf_mild_aging": "Grogs p. 65",
     "vf_poor_living_conditions": "Grogs p. 66",
+    "vf_primitive_equipment": "DE p. 141",
     "vf_unnatural_vitality": "Lands of the Nile p. 100, Errata p. 87",
     "vf_homunculus_wizard": "Realms of Power: Faerie p. 118",
     "vf_the_false_gift": "Realms of Power: The Infernal p. 124",
@@ -1555,14 +1559,10 @@ BOOK_CALLS_KNOWN: dict[str, dict[str, int]] = {
 
 VIRTUES_KNOWN: dict[str, dict[str, int]] = {
     "Body, aging and Warping": {
-        "rules/derived.py:primitive_armour": 2,
-        "rules/derived.py:soak": 2,
-        "rules/living.py:<module>": 3,
-        "rules/living.py:lives_as_magus": 1,
         "rules/nightwalkers.py:<module>": 2,
     },
     "Creation and advancement": {
-        "default_interests.py:<module>": 56,
+        "default_interests.py:<module>": 54,
         "default_interests.py:by_virtue": 1,
         "forms/character.py:character_info_fields": 1,
         "forms/character.py:is_mercurian": 1,
@@ -1576,7 +1576,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/childhood.py:_held": 1,
         "rules/childhood.py:deft_in": 1,
         "rules/childhood.py:gifted": 1,
-        "rules/creation_access.py:<module>": 129,
+        "rules/creation_access.py:<module>": 128,
         "rules/creation_access.py:_foe_arts": 1,
         "rules/creation_access.py:_opened_names": 3,
         "rules/creation_access.py:ability_cap_for": 1,
@@ -1784,7 +1784,6 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "battle_muster.py:_ally_problem": 1,
         "fights.py:_magic_lines": 1,
         "rules/battle_transformation.py:<module>": 4,
-        "rules/combat.py:<module>": 1,
         "rules/combat.py:virtue_lines": 1,
         "rules/fight.py:unsettles_horses": 1,
     },
@@ -1816,7 +1815,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "forms/heartbeast.py:_virtue_entry.apply": 1,
         "mystery_cults.py:_gain": 1,
         "mystery_cults.py:holds": 1,
-        "rules/africa.py:<module>": 67,
+        "rules/africa.py:<module>": 66,
         "rules/africa.py:plinian_social_status": 2,
         "rules/bjornaer.py:<module>": 37,
         "rules/bjornaer.py:as_played": 2,
@@ -1894,7 +1893,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
     },
     "Beings and realms": {
         "forms/animal.py:apply_animal": 1,
-        "rules/animal_grogs.py:<module>": 76,
+        "rules/animal_grogs.py:<module>": 75,
         "rules/creature_build.py:<module>": 2,
         "rules/creature_build.py:base_might": 1,
         "rules/creature_build.py:problems": 1,
