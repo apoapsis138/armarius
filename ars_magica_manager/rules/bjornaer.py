@@ -1463,13 +1463,24 @@ def great_beast_might(magus: Character) -> int:
 # -- Refinements (pp. 32-33) ----------------------------------------------------------
 
 
+RefinementKey = Literal[
+    "size",
+    "characteristic",
+    "quality",
+    "minor_virtue",
+    "major_virtue",
+    "minor_power",
+    "major_power",
+]
+
+
 @dataclass(frozen=True)
 class Refinement:
     """A Refinement of the inner heartbeast: its Ease Factor, the step
     each earlier one of its kind adds, the vis eaten for it ("" for the
     Form of the power), and the Inner Mystery that resonates with it."""
 
-    key: str
+    key: RefinementKey
     name: str
     ease: int
     vis: str
@@ -1477,7 +1488,7 @@ class Refinement:
     step: int = 0
 
 
-REFINEMENTS: dict[str, Refinement] = {
+REFINEMENTS: dict[RefinementKey, Refinement] = {
     r.key: r
     for r in (
         Refinement("size", "Changing Size", 18, "Muto", CHIMERA, step=3),
@@ -1528,7 +1539,7 @@ REFINEMENT_WARPING = 1
 
 def refinement_count(
     magus: Character,
-    key: str,
+    key: RefinementKey,
     characteristic: EpitomeCharacteristic | Literal[""] = "",
 ) -> int:
     """Earlier recorded Refinements of `key` on `magus`'s inner heartbeast
@@ -1548,7 +1559,7 @@ def refinement_count(
     return 0
 
 
-def refinement_ease(key: str, earlier: int = 0) -> int:
+def refinement_ease(key: RefinementKey, earlier: int = 0) -> int:
     """A Refinement's Ease Factor: its own, + 3 for each earlier increase
     of the same Size or Characteristic (p. 33)."""
     found = REFINEMENTS[key]
@@ -1561,14 +1572,16 @@ def refinement_vis(ease: int) -> int:
     return round_up(ease / 3)
 
 
-def resonant_bonus(magus: Character, key: str) -> int:
+def resonant_bonus(magus: Character, key: RefinementKey) -> int:
     """+3 when the magus's inner heartbeast resonates with the Refinement
     (p. 32)."""
     found = REFINEMENTS.get(key)
     return RESONANT_BONUS if found and inner_heartbeast(magus) == found.resonant else 0
 
 
-def embryonic_script(magus: Character, key: str, sympathy: int = 0) -> Breakdown:
+def embryonic_script(
+    magus: Character, key: RefinementKey, sympathy: int = 0
+) -> Breakdown:
     """The embryonic Script's bonus for a Refinement: +7, the resonance,
     and the storyguide's sympathy for an added component (-5 to +5)."""
     lines = [
@@ -1645,13 +1658,16 @@ def script_name(script_key: str) -> str:
     return name if tradition == CULT_TRADITION else ""
 
 
-def refinement_key(script_key: str) -> str:
+def refinement_key(script_key: str) -> RefinementKey | Literal[""]:
     """The Refinement a House Script Initiates ("" for none)."""
     name = script_name(script_key)
     if not name.startswith(REFINEMENT_PREFIX):
         return ""
     wanted = name.removeprefix(REFINEMENT_PREFIX)
-    return next((r.key for r in REFINEMENTS.values() if r.name == wanted), "")
+    for r in REFINEMENTS.values():
+        if r.name == wanted:
+            return r.key
+    return ""
 
 
 def knows_by_rule(script_key: str) -> bool:

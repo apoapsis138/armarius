@@ -939,7 +939,6 @@ def _initiation_fields(
             options=[(c.title(), c) for c in EPITOME_CHARACTERISTICS],
             required=True,
             allow_blank=True,
-            placeholder="(pick to count earlier increases)",
             hint="Counts earlier Refinements to this Characteristic (+3 Ease Factor each, HoH:MC p. 33).",
             show_if=lambda values: (
                 activity_is("undergo_initiation")(values)
