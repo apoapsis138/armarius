@@ -1017,16 +1017,6 @@ CHIMERA_VIRTUE: dict[str, str] = {
     MELANCHOLIC: "vf_lesser_immunity",
     PHLEGMATIC: "vf_intuition",
 }
-#: The Anima's elements and the Form that then affects him (p. 32);
-#: other elements are built on these.
-ANIMA_FORMS: dict[str, str] = {
-    "stone": "Terram",
-    "earth": "Terram",
-    "air": "Auram",
-    "fire": "Ignem",
-    "water": "Aquam",
-}
-
 ANIMA_SOURCE = f"{MC}, The Mystery of the Anima, p. 32; Definitive Edition p. 335"
 
 
@@ -1077,6 +1067,13 @@ ANIMA_ELEMENT_SPECS: dict[AnimaSample, AnimaElementSpec] = {
         "As Transform to Water (DE p. 335), constantly in effect. "
         "You are affected by Aquam (HoH:MC p. 32).",
     ),
+}
+
+#: The Anima's elements and the Form that then affects him (p. 32);
+#: derived from ANIMA_ELEMENT_SPECS, with "earth" aliasing Stone.
+ANIMA_FORMS: dict[str, str] = {
+    **{key: spec.form for key, spec in ANIMA_ELEMENT_SPECS.items()},
+    "earth": ANIMA_ELEMENT_SPECS["stone"].form,
 }
 
 

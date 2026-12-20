@@ -513,11 +513,21 @@ def test_edit_anima_inner_card_sample_and_homebrew(app: object) -> None:
     assert "Anima: Stone" in pane_text
     assert "affected by Terram" in pane_text
 
-    answering(
-        window,
-        {"element": "custom", "name": "Smoke", "base": "air", "form": "Auram"},
-    )
+    prefilled: dict[str, object] = {}
+
+    def fill_homebrew(dialog: FieldsDialog) -> int:
+        dialog.set_value("element", "custom")
+        dialog.set_value("base", "air")
+        dialog.set_value("name", "Smoke")
+        dialog.try_save()
+        prefilled["form"] = dialog.values["form"]
+        prefilled["modifiers"] = dialog.values["modifiers"]
+        return dialog.result()
+
+    answering(window, fill_homebrew)
     edit_button().click()
+    assert prefilled["form"] == "Auram"
+    assert prefilled["modifiers"] == list(bj.ANIMA_ELEMENT_SPECS["air"].modifiers)
 
     ulf = _page(window).saga.character("u")
     assert ulf is not None
