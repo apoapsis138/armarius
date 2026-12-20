@@ -40,10 +40,13 @@ from typing import Protocol, cast
 from ..models import PLAYED_AS_HUMAN, Character, Condition, Saga
 from . import characteristics, conditions, dice, effects, realms, sites
 from .breakdown import Breakdown, Line
-from .stages import Stage, Worked, cap, finish, from_lines
+from .rounding import round_down
+from .stages import CAP, Stage, Worked, finish, from_lines
 
-#: The cap a botch puts on a roll's total, its last stage (DE p. 7).
+#: The cap a botch puts on a roll's total, its last stage (DE p. 7),
+#: rounded down (DE p. 6) so the working ends at the total.
 BOTCH = "Botch: no higher than 0"
+_BOTCH_CAP = Stage(CAP, (Line(BOTCH, amount=0),), round_down)
 
 #: One term of a saved roll record: its label and amount.
 Term = tuple[str, float]
@@ -236,7 +239,7 @@ def roll[I, C](
         die = dice.simple_roll(rng)
     steps = [*from_lines(breakdown.lines), *after]
     if die.botched:
-        finished = finish(breakdown.total, [*steps, cap(BOTCH, 0)])
+        finished = finish(breakdown.total, [*steps, _BOTCH_CAP])
     else:
         finished = finish(breakdown.total + die.value, steps)
     return Rolled(

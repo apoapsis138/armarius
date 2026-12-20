@@ -422,15 +422,18 @@ class Checked(NamedTuple):
     structural: str | None = None
 
 
-def _literal_id(node: ast.AST) -> str | None:
-    """The Virtue id a literal catalog check names, else None."""
+def _literal_id(node: ast.AST, shadowed: bool = False) -> str | None:
+    """The Virtue id a literal catalog check names, else None: `shadowed`
+    when the scope binds its own `catalog`, which isn't the module."""
     if not (
-        isinstance(node, ast.Call)
+        not shadowed
+        and isinstance(node, ast.Call)
         and isinstance(node.func, ast.Attribute)
         and isinstance(node.func.value, ast.Name)
         and node.func.value.id == "catalog"
         and node.func.attr in CATALOG_CHECKS
         and len(node.args) == 2
+        and not any(isinstance(arg, ast.Starred) for arg in node.args)
         and not node.keywords
     ):
         return None
@@ -444,8 +447,21 @@ def _is_vf_id(node: ast.AST) -> bool:
     return isinstance(node, ast.Attribute) and node.attr == "vf_id"
 
 
-def _checked(node: ast.AST) -> list[Checked]:
-    if isinstance(node, ast.Call) and (virtue := _literal_id(node)) is not None:
+def _binds_catalog(nodes: list[ast.AST]) -> bool:
+    return any(
+        (isinstance(n, ast.arg) and n.arg == "catalog")
+        or (
+            isinstance(n, ast.Name)
+            and n.id == "catalog"
+            and isinstance(n.ctx, ast.Store)
+        )
+        for n in nodes
+    )
+
+
+def _checked(node: ast.AST, shadowed: bool = False) -> list[Checked]:
+    if (virtue := _literal_id(node, shadowed)) is not None:
+        assert isinstance(node, ast.Call)
         return [Checked(f'{_call_name(node)}("{virtue}")', virtue)]
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         named = VIRTUE_ID.fullmatch(node.value) and node.value not in VIRTUE_FIELDS
@@ -479,19 +495,21 @@ def virtue_checks(source: str) -> list[tuple[int, str, str]]:
 
 
 def _virtue_checks(module: Module) -> list[tuple[int, str, Checked]]:
-    in_calls = {
-        id(node.args[1])
-        for _, nodes in module.scopes
-        for node in nodes
-        if isinstance(node, ast.Call) and _literal_id(node) is not None
-    }
-    return sorted(
-        (getattr(node, "lineno", 0), name, found)
-        for name, nodes in module.scopes
-        for node in nodes
-        if id(node) not in in_calls
-        for found in _checked(node)
-    )
+    found: list[tuple[int, str, Checked]] = []
+    for name, nodes in module.scopes:
+        shadowed = _binds_catalog(nodes)
+        in_calls = {
+            id(node.args[1])
+            for node in nodes
+            if isinstance(node, ast.Call) and _literal_id(node, shadowed) is not None
+        }
+        found += [
+            (getattr(node, "lineno", 0), name, check)
+            for node in nodes
+            if id(node) not in in_calls
+            for check in _checked(node, shadowed)
+        ]
+    return sorted(found)
 
 
 VIRTUE_HOME = ("catalog.py", "rules/effects.py", "rules/virtue_states.py")
@@ -1156,6 +1174,12 @@ def more(c):
 
 def held_by_name(c, wanted):
     return catalog.held_virtue(c, FALSE_GIFT), catalog.held_virtue(c, wanted)
+
+def shadowed(c, catalog):
+    return catalog.has_virtue(c, "vf_the_false_gift")
+
+def unpacked(records):
+    return catalog.has_virtue(*records, "vf_the_false_gift")
 """
 
 
@@ -1168,6 +1192,8 @@ def test_a_structural_id_outside_a_literal_catalog_call_is_a_site(tmp_path: Path
         "rules/gift.py:elsewhere": 2,
         "rules/gift.py:more": 1,
         "rules/gift.py:held_by_name": 2,
+        "rules/gift.py:shadowed": 1,
+        "rules/gift.py:unpacked": 1,
     }
     assert "vf_the_false_gift" in sites.excused
 

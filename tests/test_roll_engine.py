@@ -449,3 +449,15 @@ def test_a_botchs_cap_is_the_last_stage_of_its_working():
         ("Cap", 0),
     ]
     assert rolled.worked[-1].after == rolled.total
+
+
+def test_a_negative_fractional_botchs_working_ends_at_its_total():
+    """-1.5 rounds down to -2 (DE p. 6) and the botch keeps it (DE p. 7):
+    the cap, the working's last stage, shows the same -2."""
+    rolled = roll_engine.roll(
+        roll_engine.RollKind[float, None]("sample", sources=(_amount,)),
+        None,
+        -1.5,
+        _Fixed([0, 0]),
+    )
+    assert rolled.worked[-1].after == rolled.total == -2

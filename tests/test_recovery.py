@@ -812,8 +812,8 @@ def test_the_season_writes_each_wounded_character_s_recovery():
 
 
 def test_rapid_convalescence_counts_on_an_incapacitated_characters_roll(monkeypatch):
-    # The same +3 the light wound's total shows above, on the roll an
-    # incapacitated character makes for their life (DE p. 405).
+    # Rapid Convalescence counts on an incapacitated character's roll for
+    # survival too (DE p. 405).
     patient = _patient(stamina=0, incapacitated=True)
     patient.virtues_flaws = [VirtueFlawInstance("vf_rapid_convalescence")]
     monkeypatch.setattr(dice, "stress_die", _die(5))
