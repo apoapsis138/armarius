@@ -1313,12 +1313,27 @@ def test_non_epitome_inner_form_keeps_physical_flaws() -> None:
 
 
 def test_epitome_at_cap_without_typed_plus_one_derives_plus_four() -> None:
+    # HoH:MC p. 30: "receives a permanent +1 bonus in human form as well" (no
+    # cap); DE p. 27's +3 is the character-creation limit.
     magus = _eagle_epitome(human_per=3, epitome_char="")
     heartbeast_forms.epitome_form(magus).apply(
         {"characteristic": "perception", "already_entered": False}
     )
     assert magus.characteristics.perception == 3
     assert bj.as_played(magus).characteristics.perception == 4
+
+
+def test_roll_context_derives_epitome_human_plus_one_for_every_roll_kind() -> None:
+    from ars_magica_manager.rules import roll_engine
+
+    magus = _eagle_epitome(epitome_char="stamina")
+    magus.characteristics.stamina = 2
+    ctx = roll_engine.RollContext(roller=magus)
+    assert ctx.roller.characteristics.stamina == 3
+    # Idempotent: wrapping an already-played roller does not double-count.
+    assert (
+        roll_engine.RollContext(roller=ctx.roller).roller.characteristics.stamina == 3
+    )
 
 
 def test_epitome_inner_form_drops_physical_flaw_on_animal_block() -> None:

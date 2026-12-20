@@ -187,9 +187,9 @@ def test_mythic_feat_appends_chronicle_entry_and_counts_confidence_spent() -> No
     assert titus.background.confidence_points == 0
 
 
-def test_storyguide_may_perform_mythic_feat_for_unplayed_character_and_command_refuses_wrong_session(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_storyguide_may_perform_mythic_feat_for_unplayed_character_and_command_refuses_wrong_session() -> (
+    None
+):
     from ars_magica_manager import at_table
 
     titus = _epitome_magus(confidence_points=2)
@@ -214,11 +214,13 @@ def test_storyguide_may_perform_mythic_feat_for_unplayed_character_and_command_r
         def mythic_feat(self, _cid: str, _feat: str) -> str | None:
             return None
 
-    monkeypatch.setattr(at_table, "_seat", _OtherSessionSeat())
-    assert isinstance(heartbeast_forms.mythic_feat_command(saga, titus), Refuse)
+    at_table.use_seat(_OtherSessionSeat())  # type: ignore[arg-type]
+    try:
+        assert isinstance(heartbeast_forms.mythic_feat_command(saga, titus), Refuse)
+    finally:
+        at_table.use_seat(None)
 
     # No Session under way is refused by mythic_feat_command.
-    monkeypatch.setattr(at_table, "_seat", None)
     saga.sessions = []
     assert isinstance(heartbeast_forms.mythic_feat_command(saga, titus), Refuse)
 

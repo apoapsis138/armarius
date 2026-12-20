@@ -344,6 +344,8 @@ class HeartbeastFigures:
     #: The animal's Nature, at half the Heartbeast score (HoH:MC p. 38,
     #: which names no rounding: rounded up).
     personality: ScoredTrait
+    #: Whether the magus's Tough Virtue adds to the shape's Soak (not the
+    #: animal's own).
     tough: bool = False
 
 

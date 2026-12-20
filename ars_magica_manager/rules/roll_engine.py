@@ -32,7 +32,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Protocol, cast
 
-from ..models import Character, Condition, Saga
+from .. import catalog
+from ..models import PLAYED_AS_HUMAN, Character, Condition, Saga
 from . import conditions, dice, effects, realms, sites
 from .breakdown import Breakdown, Line
 
@@ -70,6 +71,24 @@ class RollContext[R: Roller = Character]:
     in_regio: bool = False
     boundary_dice: int = 0
     season: bool = False
+
+    def __post_init__(self) -> None:
+        if (
+            isinstance(self.roller, Character)
+            and self.roller.shape == ""
+            and self.roller.inner_heartbeast is not None
+            and (chosen := self.roller.inner_heartbeast.epitome_characteristic)
+            and catalog.has_virtue(self.roller, "vf_mystery_of_the_epitome")
+        ):
+            raised = replace(
+                self.roller.characteristics,
+                **{chosen: getattr(self.roller.characteristics, chosen) + 1},
+            )
+            object.__setattr__(
+                self,
+                "roller",
+                replace(self.roller, shape=PLAYED_AS_HUMAN, characteristics=raised),
+            )
 
     @property
     def conditions(self) -> list[Condition]:
