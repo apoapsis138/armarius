@@ -559,16 +559,31 @@ def test_living_conditions(case: Case) -> None:
     assert living.living_conditions(saga, person) == case.expected
 
 
-def test_lab_health_ignored_when_lab_at_another_covenant_or_guest_stay() -> None:
-    """DE p. 289: a lab at another covenant or while staying as a guest
-    elsewhere does not add its Health to Living Conditions."""
+def test_lab_health_respects_covenant_and_guest_stay_seasons() -> None:
+    """DE p. 289: a lab at another covenant is excluded while an unassigned
+    lab still counts; a guest stay drops lab Health only when it leaves under
+    half the year at home."""
     saga, person = _living_saga("companion", lab_health=4, covenant_season="Summer")
     saga.laboratories[0].covenant_id = "other"
     assert living.living_conditions(saga, person) == 1
 
-    saga2, guest = _living_saga("companion", lab_health=4, covenant_season="Summer")
-    guest.stay = GuestStay(host_id="other", year=1220, season="Spring")
-    assert living.living_conditions(saga2, guest) == 1
+    saga_unassigned, magus = _living_saga(
+        "magus", lab_health=4, covenant_season="Summer"
+    )
+    saga_unassigned.laboratories[0].covenant_id = None
+    assert living.living_conditions(saga_unassigned, magus) == 4
+
+    saga_spring, guest_spring = _living_saga(
+        "companion", lab_health=4, covenant_season="Summer"
+    )
+    guest_spring.stay = GuestStay(host_id="other", year=1220, season="Spring")
+    assert living.living_conditions(saga_spring, guest_spring) == 1
+
+    saga_winter, guest_winter = _living_saga(
+        "companion", lab_health=4, covenant_season="Summer"
+    )
+    guest_winter.stay = GuestStay(host_id="other", year=1220, season="Winter")
+    assert living.living_conditions(saga_winter, guest_winter) == 3
 
 
 # -- Kept up on spell Conditions (DE p. 304) --

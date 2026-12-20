@@ -744,8 +744,8 @@ A laboratory's Health divided by two (rounded down) adds to the Living
 Conditions Modifier of any inhabitant assigned to it at their home
 covenant who spends at least half the year there, not only magi (DE p.
 289). Where the save doesn't record where each season was spent, an
-assigned laboratory at the character's covenant counts unless they are
-staying elsewhere or spent more than two seasons campaigning that year.
+assigned laboratory at the character's covenant counts unless they spent
+more than two seasons away (campaigning or as a guest elsewhere) that year.
 
 **Time in their home aura** sets how much of that they gain, by DE p.
 390's table:

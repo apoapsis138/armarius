@@ -83,17 +83,35 @@ LAB_HEALTH_DIVISOR = 2
 HALF_YEAR_SEASONS = 2
 
 
+def stay_seasons(character: Character, year: int) -> int:
+    """How many seasons of `year` the character is away as a guest at
+    another covenant (0 to 4)."""
+    stay = character.stay
+    if stay is None:
+        return 0
+    if stay.year is not None and stay.year > year:
+        return 0
+    if stay.year == year and stay.season in SEASONS:
+        return len(SEASONS) - SEASONS.index(stay.season)
+    return len(SEASONS)
+
+
 def living_conditions(saga: Saga, character: Character) -> int:
     covenant = saga.covenant(character.covenant_id)
     living = 0
     if covenant is not None:
         living = covenant_living(covenant, magi=lives_as_magus(character))
     lab = saga.laboratory(character.assigned_lab_id)
+    away = campaign_seasons(character, saga.current_year) + stay_seasons(
+        character, saga.current_year
+    )
     if (
         lab is not None
-        and character.stay is None
-        and (not character.covenant_id or lab.covenant_id == character.covenant_id)
-        and campaign_seasons(character, saga.current_year) <= HALF_YEAR_SEASONS
+        and (
+            not character.covenant_id
+            or lab.covenant_id in (None, "", character.covenant_id)
+        )
+        and away <= HALF_YEAR_SEASONS
     ):
         health = lab_characteristic_total(
             lab, catalog.load_lab_virtue_flaw_catalog_by_id(), "health", saga
