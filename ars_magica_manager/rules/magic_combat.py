@@ -57,7 +57,7 @@ from dataclasses import dataclass
 from ..models import Character, Creature, KnownSpell, Spell
 from . import casting
 from .breakdown import Breakdown, Line
-from .derived import carried_load, encumbrance, fatigue_penalty, wound_penalty
+from .derived import character_encumbrance, fatigue_penalty, wound_penalty
 from .scores import effective_ability
 
 SOURCE = (
@@ -464,9 +464,7 @@ def hide_base(holder: Character | Creature | None, signs: Clarity) -> Breakdown:
     his signs (HoH:S p. 32)."""
     lines: list[Line] = []
     if isinstance(holder, Character):
-        enc = encumbrance(
-            carried_load(holder.inventory), holder.characteristics.strength
-        )
+        enc = character_encumbrance(holder)
         lines += [
             Line("Dexterity", amount=holder.characteristics.dexterity, source=SOURCE),
             Line("Stealth", amount=_level(holder, "Stealth"), source=SOURCE),

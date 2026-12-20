@@ -40,8 +40,7 @@ TYPICAL_DAY: dict[str, tuple[int, int | None]] = {
 
 def forced_march(character: Character) -> int:
     """Miles a day on foot on good roads, pushing hard."""
-    load = derived.carried_load(character.inventory)
-    enc = derived.encumbrance(load, character.characteristics.strength)
+    enc = derived.character_encumbrance(character)
     athletics = effective_ability(character, "Athletics") - enc
     return max(0, FOOT_BASE + 2 * athletics)
 

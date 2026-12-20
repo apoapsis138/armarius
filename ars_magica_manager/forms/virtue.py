@@ -1001,6 +1001,8 @@ def remove_virtue_flaw(saga: Saga, owner: Owner, index: int) -> Confirm:
             )
 
     def apply() -> None:
+        if isinstance(owner, Character):
+            cch.unapply_virtue(saga, owner, instance)
         del owner.virtues_flaws[index]
 
     return Confirm(f"Delete {escape(name)}?", apply)

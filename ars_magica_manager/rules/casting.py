@@ -87,10 +87,9 @@ from . import (
 from . import hybrid_magic as hybrid
 from .breakdown import Breakdown, Line
 from .derived import (
-    carried_load,
+    character_encumbrance,
     character_fatigue_penalty,
     character_wound_penalty,
-    encumbrance,
 )
 from .magical_focus import SOURCE as FOCUS_SOURCE
 from .magical_focus import focus_line
@@ -321,8 +320,7 @@ def _body_lines(context: RollContext, _cast: _Cast) -> list[Line]:
     (DE pp. 403-404)."""
     magus = context.roller
     lines = [Line("Stamina", amount=magus.characteristics.stamina, source=SOURCE)]
-    load = carried_load(magus.inventory)
-    enc = encumbrance(load, magus.characteristics.strength)
+    enc = character_encumbrance(magus, context.saga)
     if enc:
         lines.append(Line("Encumbrance", amount=-enc, source=SOURCE))
     wounded = character_wound_penalty(magus)

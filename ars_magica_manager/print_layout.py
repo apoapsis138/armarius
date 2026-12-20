@@ -790,7 +790,7 @@ def combat_blocks(character: Character, *, play: bool = False) -> list[Block]:
     character = bjornaer.as_played(character)
     inventory = character.inventory
     load = derived.carried_load(inventory)
-    encumbrance = derived.encumbrance(load, character.characteristics.strength)
+    encumbrance = derived.character_encumbrance(character)
     soak = int(derived.soak(character).total)
 
     def total(part: Breakdown | None) -> str:

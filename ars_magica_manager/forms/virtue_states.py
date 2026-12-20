@@ -55,7 +55,8 @@ def health_offer(character: Character) -> Offer | None:
         return None
     if len(unheld) == 1:
         [state] = unheld
-        return Offer(f"Enter {state.name}", partial(_enter, character, state.vf_id))
+        label = state.enter_label or f"Enter {state.name}"
+        return Offer(label, partial(_enter, character, state.vf_id))
     return Offer(
         ENTER_A_STATE,
         lambda: _choose(
@@ -92,9 +93,15 @@ def _choose(
     )
 
 
+def _leave_label(vf_id: str, name: str, *, alone: bool) -> str:
+    verb = states.leave_label_for(vf_id) or "Leave"
+    return verb if alone else f"{verb} {name}"
+
+
 def held(character: Character) -> list[Held]:
     """The states the character is in, in the order entered. A state's
-    button is plain "Leave" only when nothing else shares the band."""
+    button is its plain verb ("Leave" or "Withdraw") only when nothing else
+    shares the band."""
     conditions = [c for c in character.conditions if c.virtue_id]
     alone = len(conditions) == 1 and not bj.in_shape(character)
     return [
@@ -104,7 +111,7 @@ def held(character: Character) -> list[Held]:
                 describe_modifier(m.applies_to, m.activity, m.amount, m.multiplier)
                 for m in c.modifiers
             ),
-            "Leave" if alone else f"Leave {c.name}",
+            _leave_label(c.virtue_id, c.name, alone=alone),
             Act(partial(states.leave, character, c.virtue_id), ""),
         )
         for c in conditions
@@ -112,7 +119,15 @@ def held(character: Character) -> list[Held]:
 
 
 def _verb(state: states.State) -> str:
-    return "Leave" if state.held else "Enter"
+    if state.held:
+        return state.leave_label or "Leave"
+    return state.enter_label or "Enter"
+
+
+def _action_phrase(state: states.State) -> str:
+    if not state.held and state.enter_label:
+        return escape(state.enter_label)
+    return f"{_verb(state)} {escape(state.name)}"
 
 
 def offers_state(character: Character) -> bool:
@@ -129,16 +144,15 @@ def state_step(saga: Saga, character: Character) -> Command:
         return Refuse(TITLE, "No Virtue of theirs has a state to enter.")
     if len(offered) == 1:
         [state] = offered
-        verb = _verb(state)
         return Confirm(
-            f"{verb} {escape(state.name)}?",
+            f"{_action_phrase(state)}?",
             lambda: states.toggle(character, state.vf_id),
-            yes_label=verb,
+            yes_label=_verb(state),
         )
     return _choose(
         character,
         TITLE,
-        [(f"{_verb(s)} {escape(s.name)}", s.vf_id) for s in offered],
+        [(_action_phrase(s), s.vf_id) for s in offered],
         states.toggle,
         "Go",
     )

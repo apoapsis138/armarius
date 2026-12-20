@@ -49,7 +49,7 @@ from .neighbour_lists import KindBlock, KindList, KindTab, LedgerEntry
 from .references import Fact
 from .rules import dice
 from .rules import egyptian_tombs as et
-from .rules.derived import carried_load, encumbrance
+from .rules.derived import character_encumbrance
 from .rules.scores import effective_ability
 from .rules.sites import whole_number
 from .sections import (
@@ -1124,9 +1124,7 @@ def roll_score(character: Character, roll: str) -> tuple[int, str]:
         parts.append(f"{ability} {score}")
     words = " + ".join(parts)
     if less:
-        load = encumbrance(
-            carried_load(character.inventory), character.characteristics.strength
-        )
+        load = character_encumbrance(character)
         value -= load
         words += f" - Encumbrance {load}"
     return value, words

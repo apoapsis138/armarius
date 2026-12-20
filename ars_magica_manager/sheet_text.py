@@ -656,11 +656,11 @@ def character_wounds_text(character: Character, saga: Saga | None = None) -> str
     Wound Penalty, the wounds as typed, and their recovery."""
     soak = derived.soak(character)
     load = derived.carried_load(character.inventory)
-    burden = derived.burden(load)
+    burden = derived.character_burden(character)
     strength = character.characteristics.strength
-    encumbrance = derived.encumbrance(load, strength)
+    encumbrance = derived.character_encumbrance(character, saga)
     enc_terms = f"Load {load}, Burden {burden}"
-    walk = derived.walking_pace(character)
+    walk = derived.walking_pace(character, saga)
     carry, lift, drag = equipment.carrying(character)
     if strength > 0 and burden:
         enc_terms += f", Str {strength:+d}"

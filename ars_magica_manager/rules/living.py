@@ -62,22 +62,24 @@ def living_text(covenant: Covenant, *, magi: bool) -> str:
     )
 
 
-#: The Social Status Virtues of a noble, who lives as a magus does (DE p.
-#: 190's "Magus, Noble" row).
-NOBLE_VIRTUES = frozenset({"vf_landed_noble", "vf_knight", "vf_gentleman_woman"})
-
-
 def lives_as_magus(character: Character) -> bool:
     """Whether the covenant's magi's Living Conditions are this character's:
     a magus's, or a noble's (DE p. 190)."""
-    return character.type == "magus" or any(
-        vf.vf_id in NOBLE_VIRTUES for vf in character.virtues_flaws
+    return (
+        character.type == "magus"
+        or catalog.has_virtue(character, "vf_landed_noble")
+        or catalog.has_virtue(character, "vf_knight")
+        or catalog.has_virtue(character, "vf_gentleman_woman")
     )
 
 
-#: A laboratory's Health / LAB_HEALTH_DIVISOR, rounded down, adds to its
-#: magus's Living Conditions.
+#: A laboratory's Health / LAB_HEALTH_DIVISOR, rounded down, adds to any
+#: inhabitant's Living Conditions if they spend at least half the year
+#: there (DE p. 289).
 LAB_HEALTH_DIVISOR = 2
+#: Seasons in half a year (DE p. 289): spending more than this many seasons
+#: away campaigning leaves under half the year at the laboratory.
+HALF_YEAR_SEASONS = 2
 
 
 def living_conditions(saga: Saga, character: Character) -> int:
@@ -86,7 +88,10 @@ def living_conditions(saga: Saga, character: Character) -> int:
     if covenant is not None:
         living = covenant_living(covenant, magi=lives_as_magus(character))
     lab = saga.laboratory(character.assigned_lab_id)
-    if lab is not None and character.type == "magus":
+    if (
+        lab is not None
+        and campaign_seasons(character, saga.current_year) <= HALF_YEAR_SEASONS
+    ):
         health = lab_characteristic_total(
             lab, catalog.load_lab_virtue_flaw_catalog_by_id(), "health", saga
         )[3]

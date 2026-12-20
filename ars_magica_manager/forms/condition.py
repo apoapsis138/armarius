@@ -88,9 +88,8 @@ def info(character: Character, index: int | None) -> str:
     lines += [escape(m) for m in _modifiers(c)]
     if c.kept_up:
         lines.append(
-            "Kept up: its spell is cast again before it ends, so it counts on "
-            "every Recovery roll until the storyguide ends it or unticks this "
-            "with Edit."
+            "Kept up: its spell is cast again before it ends, so it holds "
+            "until the storyguide ends it or unticks this with Edit."
         )
     elif c.seasons_held:
         held = "season" if c.seasons_held == 1 else "seasons"
@@ -104,26 +103,24 @@ def info(character: Character, index: int | None) -> str:
 
 
 KEPT_UP = "kept_up"
-
-
-def _is_magical_aid(condition: Condition) -> bool:
-    return any(m.applies_to == conditions.MAGICAL_AID for m in condition.modifiers)
+KEPT_UP_HINT = "Offered on a Condition from a Diameter, Sun, Moon or Year spell."
 
 
 def ops(character: Character) -> SectionOps:
     """Edit and End on the Conditions section, for the storyguide alone; a
     row is the Condition's index. There is no Add: a Condition comes from
-    a spell, or a Virtue's state (forms.virtue_states). Edit only ticks
-    Kept up on a spell's aid to Recovery, which a caster renews all season
-    (DE p. 406)."""
+    a spell, or a Virtue's state (forms.virtue_states). Edit ticks Kept up
+    on any Condition from a Diameter, Sun, Moon or Year spell, which a
+    caster may recast before it ends (DE p. 304)."""
 
     def edit(index: int) -> Form | Refuse:
         held = character.conditions[index]
-        if not _is_magical_aid(held):
+        if not conditions.can_keep_up(held):
             return Refuse(
                 "Edit a Condition",
-                "Only a spell's aid to Recovery can be kept up; a Condition "
-                "otherwise holds until its Duration ends or it is ended.",
+                "Only a Condition from a Diameter, Sun, Moon or Year spell "
+                "can be kept up; others hold until their Duration ends or "
+                "they are ended.",
             )
 
         def apply(values: dict[str, Any]) -> None:
@@ -137,6 +134,7 @@ def ops(character: Character) -> SectionOps:
                     "Kept up (its spell cast again before it ends)",
                     "check",
                     held.kept_up,
+                    hint=KEPT_UP_HINT,
                 )
             ],
             apply,

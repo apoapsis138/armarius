@@ -55,15 +55,8 @@ from dataclasses import dataclass, field, replace
 
 from .. import catalog
 from ..models import Character, Possession
-from . import conditions, effects, equipment, roll_engine
+from . import conditions, derived, effects, equipment, roll_engine
 from .breakdown import Breakdown, Line
-from .derived import (
-    carried_load,
-    character_fatigue_penalty,
-    character_wound_penalty,
-    encumbrance,
-    primitive_outfit,
-)
 from .roll_engine import RollContext
 from .scores import ability_lines, effective_ability, sources
 
@@ -298,7 +291,7 @@ def virtue_lines(character: Character, weapon: Possession, kind: str) -> list[Li
         lines.append(
             Line("Primitive Equipment (weapon)", amount=-1, source=VIRTUES_SOURCE)
         )
-    if kind == "initiative" and primitive_outfit(character):
+    if kind == "initiative" and derived.primitive_outfit(character):
         lines.append(
             Line("Primitive Equipment (armour)", amount=-1, source=VIRTUES_SOURCE)
         )
@@ -323,7 +316,9 @@ class _Armed:
 def _penalties(context: RollContext, _: _Armed) -> list[Line]:
     """Wound and Fatigue penalties, on every combat roll (DE p. 393)."""
     character = context.roller
-    penalty = character_wound_penalty(character) + character_fatigue_penalty(character)
+    penalty = derived.character_wound_penalty(
+        character
+    ) + derived.character_fatigue_penalty(character)
     return (
         [Line("Wounds and fatigue", amount=penalty, source=SOURCE)] if penalty else []
     )
@@ -346,7 +341,7 @@ def _made(weapon: Possession) -> list[Line]:
 def _initiative_lines(context: RollContext, armed: _Armed) -> list[Line]:
     """Quickness + weapon Init, the shield's, less Encumbrance."""
     c = context.roller.characteristics
-    enc = encumbrance(carried_load(context.roller.inventory), c.strength)
+    enc = derived.character_encumbrance(context.roller, context.saga)
     return [
         Line("Quickness", amount=c.quickness, source=SOURCE),
         Line("Weapon Init", amount=armed.weapon.weapon_init, source=SOURCE),

@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from .. import catalog
-from ..models import Character, Combatant, Condition, VirtueFlawDef
+from ..models import Character, Combatant, Condition, VirtueFlawDef, VirtueFlawInstance
 from .battle_transformation import RIASTRADH
 
 SOURCE = (
@@ -28,17 +28,25 @@ SOURCE = (
 @dataclass(frozen=True)
 class State:
     """A state the character may enter or leave: its Virtue's id, the
-    Condition's name, and whether they are in it."""
+    Condition's name, whether they are in it, and any custom button words."""
 
     vf_id: str
     name: str
     held: bool
+    enter_label: str = ""
+    leave_label: str = ""
 
 
 def virtue_name(vf_id: str) -> str:
     """The Virtue's name in the catalog, or its id when the catalog lacks it."""
     entry = catalog.load_virtue_flaw_catalog_by_id().get(vf_id)
     return entry.name if entry else vf_id
+
+
+def leave_label_for(vf_id: str) -> str:
+    """The catalog's custom leave-button word for `vf_id`, or "" for Leave."""
+    entry = catalog.load_virtue_flaw_catalog_by_id().get(vf_id)
+    return entry.state_leave_label if entry else ""
 
 
 def states(character: Character) -> list[VirtueFlawDef]:
@@ -57,7 +65,13 @@ def offered(character: Character) -> list[State]:
     then any they are still in whose Virtue has gone from the sheet, which
     they may only leave."""
     found = [
-        State(v.id, v.state.condition, holding(character, v.id) is not None)
+        State(
+            v.id,
+            v.state.condition,
+            holding(character, v.id) is not None,
+            v.state_enter_label,
+            v.state_leave_label,
+        )
         for v in states(character)
         if v.state is not None
     ]
@@ -122,3 +136,30 @@ def toggle(character: Character, vf_id: str) -> None:
     """Enter the state, or leave it when the character is in it."""
     if leave(character, vf_id) is None:
         enter(character, vf_id)
+
+
+def on_virtue_added(character: Character, vf_id: str) -> Condition | None:
+    """Enter the state of `vf_id` when it begins held (Guardian Angel)."""
+    entry = catalog.load_virtue_flaw_catalog_by_id().get(vf_id)
+    if entry is None or entry.state is None or not entry.state_starts_held:
+        return None
+    return enter(character, vf_id)
+
+
+def on_virtue_removed(
+    character: Character,
+    vf_id: str,
+    instance: VirtueFlawInstance | None = None,
+) -> Condition | None:
+    """Leave the state of `vf_id` when no other copy of it stays on the sheet."""
+    if any(vf is not instance and vf.vf_id == vf_id for vf in character.virtues_flaws):
+        return None
+    return leave(character, vf_id)
+
+
+def seed_held(character: Character) -> None:
+    """Enter every Virtue state that starts held on `character` (for saves
+    made before those Virtues carried a state Condition)."""
+    for entry in states(character):
+        if entry.state_starts_held:
+            enter(character, entry.id)

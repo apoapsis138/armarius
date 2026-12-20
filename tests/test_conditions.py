@@ -320,9 +320,10 @@ def test_edit_keeps_a_spells_aid_up_past_its_duration():
     assert not hugo.conditions[0].kept_up
 
 
-def test_only_a_spells_aid_can_be_kept_up():
+def test_a_momentary_condition_cannot_be_kept_up():
     saga = Saga(id="s", name="S")
-    hugo = Character(id="h", name="Hugo", type="grog", conditions=[_clumsy()])
+    brief = Condition(name="Momentary", spell_name="Flash", duration="Momentary")
+    hugo = Character(id="h", name="Hugo", type="grog", conditions=[brief])
     saga.characters = [hugo]
     edit = section_verbs.ops_of(saga, hugo)[CONDITIONS_SECTION].edit
     assert edit is not None
