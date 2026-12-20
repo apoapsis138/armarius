@@ -10,10 +10,11 @@ book gate, and the order of a total's stages. It never touches a plain
 table's rows (a module-level constant of numbers and words), which the
 book tests' cited cases state, nor text, annotations or docstrings.
 
-Each mutant runs the book tests (tests/rules_books) first, then the tests
-that import the module, all in the fast tier (`-m "not ui"`). One that
-only those older tests catch is named, since a book test is missing
-there. One that no test catches is a survivor: kill it with a book-cited
+Each mutant runs the book tests (tests/rules_books) first, those that
+import its module ahead of the rest, then the older tests that import the
+module, all in the fast tier (`-m "not ui"`), stopping at the first that
+catches it. One that only those older tests catch is named, since a book
+test is missing there. One that no test catches is a survivor: kill it with a book-cited
 test, or list it as harmless, with its reason, in tools/mutants_known.py.
 The run fails on a survivor not in that list and on a listed one that no
 longer survives, so the list only shrinks.
@@ -157,6 +158,17 @@ def _name(func: ast.expr) -> str:
     if isinstance(func, ast.Attribute):
         return func.attr
     return func.id if isinstance(func, ast.Name) else ""
+
+
+def _truncates(node: ast.Call) -> bool:
+    """A one-argument `int(x)` that could drop a fraction: not of a literal, a
+    comparison or a floor division, which floor and ceil leave as they are."""
+    if not (isinstance(node.func, ast.Name) and node.func.id == "int"):
+        return False
+    value = node.args[0]
+    if isinstance(value, ast.BinOp) and isinstance(value.op, ast.FloorDiv):
+        return False
+    return not isinstance(value, (ast.Constant, ast.Compare))
 
 
 def _references(node: ast.AST) -> bool:
@@ -306,13 +318,18 @@ class _Finder:
             self._unordered.add(id(node.args[1]))
         alone = len(node.args) == 1 and not node.keywords
         if alone and (way := ROUNDINGS.get(name)) is not None:
-            func = ast.Attribute(ast.Name(MATH, ast.Load()), way, ast.Load())
-            self._replace(
-                slot, where, ROUNDING, lambda n, func=func: _set(n, "func", func)
-            )
+            self._round(slot, where, way)
+        elif alone and _truncates(node):
+            for way in ("floor", "ceil"):
+                self._round(slot, where, way)
         elif isinstance(node.func, ast.Name) and (cap := CAPS.get(name)) is not None:
             func = ast.Name(cap, ast.Load())
             self._replace(slot, where, CAP, lambda n, func=func: _set(n, "func", func))
+
+    def _round(self, slot: _Slot, where: str, way: str) -> None:
+        """A change that rounds by math's `way` in place of the call in `slot`."""
+        func = ast.Attribute(ast.Name(MATH, ast.Load()), way, ast.Load())
+        self._replace(slot, where, ROUNDING, lambda n: _set(n, "func", func))
 
     def _negate(self, slot: _Slot, where: str) -> None:
         test = slot.get()
@@ -601,16 +618,24 @@ def _imports(tree: ast.Module, name: str) -> bool:
     return False
 
 
+def _importing(name: str, path: Path) -> bool:
+    return _imports(ast.parse(path.read_text(encoding="utf-8")), name)
+
+
+def book_tests(name: str, books: Path) -> list[Path]:
+    """Every book test file, those that import module `name` first: a run
+    stops at its first failure. The rest may reach it through another."""
+    return sorted(books.rglob("test_*.py"), key=lambda p: (not _importing(name, p), p))
+
+
 def older_tests(name: str, tests: Path) -> list[Path]:
     """The fast test files outside the book tests that import module `name`
     (a run leaves screen tests out)."""
-    found = []
-    for path in sorted(tests.glob("test_*.py")):
-        if tiers.is_screen_test_file(path):
-            continue
-        if _imports(ast.parse(path.read_text(encoding="utf-8")), name):
-            found.append(path)
-    return found
+    return [
+        path
+        for path in sorted(tests.glob("test_*.py"))
+        if not tiers.is_screen_test_file(path) and _importing(name, path)
+    ]
 
 
 #: A family's run may take this long (minutes) before it stops, saying so.
@@ -668,30 +693,41 @@ class _Module:
     package_path: str
     name: str
     sites: list[Site]
+    book: list[str]
     older: list[str]
+
+
+def _relative(paths: list[Path]) -> list[str]:
+    return [p.relative_to(ROOT).as_posix() for p in paths]
 
 
 def _module(given: str) -> _Module:
     path = (ROOT / given).resolve()
     rel = path.relative_to(ROOT).as_posix()
     name = module_name(rel)
-    older = [p.relative_to(ROOT).as_posix() for p in older_tests(name, TESTS)]
     return _Module(
         path.relative_to(PACKAGE).as_posix(),
         name,
         sites(path.read_text(encoding="utf-8")),
-        older,
+        _relative(book_tests(name, BOOK_TESTS)),
+        _relative(older_tests(name, TESTS)),
     )
 
 
-def _baseline(book: list[str], modules: list[_Module], minutes: float) -> float:
-    """The tests' time with no mutant; they must pass, or no mutant's
-    result would mean anything."""
+def _baseline(modules: list[_Module], minutes: float) -> float:
+    """The tests' time with no mutant. Each group a mutant is run against
+    must pass on its own, or no mutant's result would mean anything."""
     started = time.monotonic()
     older = sorted({test for module in modules for test in module.older})
-    for tests in (book, older):
-        if tests and _pytest(tests, _env(), timeout=minutes * 60) != MISSED:
+    groups = [older, *(m.book for m in modules)]
+    distinct = [list(g) for g in dict.fromkeys(map(tuple, groups)) if g]
+
+    def check(tests: list[str]) -> None:
+        if _pytest(tests, _env(), timeout=minutes * 60) != MISSED:
             raise BrokenRun(f"the tests fail with no mutant: {' '.join(tests[:3])}...")
+
+    with ThreadPoolExecutor(runner_turns.FULL_WORKERS) as pool:
+        list(pool.map(check, distinct))
     return time.monotonic() - started
 
 
@@ -716,11 +752,10 @@ def main(argv: list[str] | None = None) -> int:
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")
     modules = [_module(given) for given in args.modules]
-    book = [BOOK_TESTS.relative_to(ROOT).as_posix()]
     deadline = time.monotonic() + args.minutes * 60
     with runner_turns.turn("mutants " + " ".join(m.package_path for m in modules)):
         started = time.monotonic()
-        alone = _baseline(book, modules, args.minutes)
+        alone = _baseline(modules, args.minutes)
         timeout = alone * HANG_TIMES + HANG_SECONDS
 
         def one(module: _Module, index: int) -> Outcome | None:
@@ -728,7 +763,7 @@ def main(argv: list[str] | None = None) -> int:
                 return None
             env = _env(module.name, index)
             result = try_mutant(
-                lambda tests: _pytest(tests, env, timeout), book, module.older
+                lambda tests: _pytest(tests, env, timeout), module.book, module.older
             )
             return Outcome(module.package_path, module.sites[index], result)
 

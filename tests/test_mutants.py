@@ -71,6 +71,26 @@ def test_rounding_turns_the_other_way():
     assert "total: math.ceil(score * 1.5) -> math.floor(score * 1.5)" in changes
 
 
+TRUNCATING = """
+def whole(total: float, text: str, hits: int, people: int) -> int:
+    int(total // people)
+    int(total > hits)
+    int("42")
+    return int(total) + int(text, 16) + int(text, base=2)
+"""
+
+
+def test_a_truncation_rounds_down_and_up_instead():
+    changes = _changes(TRUNCATING)
+    assert "whole: int(total) -> math.floor(total)" in changes
+    assert "whole: int(total) -> math.ceil(total)" in changes
+
+
+def test_parsing_a_base_or_truncating_a_whole_value_is_left_alone():
+    truncated = [c for c in _changes(TRUNCATING) if "-> math." in c]
+    assert [c.partition(" -> ")[0] for c in truncated] == ["whole: int(total)"] * 2
+
+
 def test_a_cap_becomes_a_floor():
     assert any(
         change.startswith("total: max(") and "-> min(" in change
@@ -312,10 +332,46 @@ def test_a_modules_older_tests_are_those_that_import_it(tmp_path: Path):
     assert [p.name for p in older] == ["test_one.py", "test_three.py", "test_two.py"]
 
 
+def test_the_book_tests_that_import_a_module_run_first_and_none_is_left_out(
+    tmp_path: Path,
+):
+    (tmp_path / "deeper").mkdir()
+    files = {
+        "test_one.py": "from ars_magica_manager.rules import casting\n",
+        "test_two.py": "from ars_magica_manager.rules import dice\n",
+        "deeper/test_three.py": "from ars_magica_manager.rules.dice import roll\n",
+        "cases.py": "from ars_magica_manager.rules import dice\n",
+    }
+    for name, text in files.items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    found = mutants.book_tests("ars_magica_manager.rules.dice", tmp_path)
+    assert [p.name for p in found] == ["test_three.py", "test_two.py", "test_one.py"]
+
+
 def test_a_module_path_names_its_module():
     assert mutants.module_name("ars_magica_manager/rules/dice.py") == (
         "ars_magica_manager.rules.dice"
     )
+
+
+def test_each_group_of_tests_must_pass_alone_with_no_mutant(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    asked: list[list[str]] = []
+
+    def run(tests: list[str], env: dict[str, str], timeout: float) -> str:
+        asked.append(tests)
+        return mutants.CAUGHT if tests == ["test_fails_alone.py"] else mutants.MISSED
+
+    monkeypatch.setattr(mutants, "_pytest", run)
+    one = mutants._Module("rules/a.py", "a", [], ["ta", "tb"], ["old"])
+    two = mutants._Module("rules/b.py", "b", [], ["tb", "ta"], [])
+    mutants._baseline([one, two], 1)
+    assert sorted(asked) == [["old"], ["ta", "tb"], ["tb", "ta"]]
+
+    bad = mutants._Module("rules/c.py", "c", [], ["test_fails_alone.py"], [])
+    with pytest.raises(mutants.BrokenRun, match="test_fails_alone"):
+        mutants._baseline([bad], 1)
 
 
 #: How many harmless survivors each module may have: a count may fall,
