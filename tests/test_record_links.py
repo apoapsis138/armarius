@@ -949,6 +949,7 @@ def test_the_picture_folders_are_the_picture_kinds() -> None:
 NOT_RECORD_LINKS: set[tuple[str, str]] = {
     # Catalog entries (Virtues, Flaws, features, goods, gear), not records.
     ("GrigoriSecret", "vf_id"),
+    ("InnerModifier", "vf_id"),
     ("StationReached", "vf_id"),
     ("VirtueFlawInstance", "vf_id"),
     ("GoodPurity", "good_id"),

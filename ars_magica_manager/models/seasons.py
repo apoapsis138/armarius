@@ -8,6 +8,7 @@ from typing import Any, Final, Literal, get_args
 from ..arts import Art, Form, SpellForm, Technique, is_art
 from .ancient_magic import BreakthroughKind
 from .artwork import ArtworkPlan
+from .character import EpitomeCharacteristic
 from .common import (
     SEASONS,
     Change,
@@ -298,6 +299,9 @@ class SeasonPlan:
     #: have the power (besides holding the Virtue initiated), and an
     #: experimental Script: its sympathy bonus (its risk is `risk`).
     hedge_script: str = ""
+    #: Bjornaer Refinement: Increasing a Characteristic (HoH:MC p. 33):
+    #: which Characteristic is refined, to count earlier increases to it.
+    refinement_characteristic: EpitomeCharacteristic | Literal[""] = ""
     knows_power: bool = False
     experimental_script: bool = False
     script_sympathy: int = 0

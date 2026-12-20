@@ -30,6 +30,8 @@ from .books import TRACTATUS_SUBJECTS as TRACTATUS_SUBJECTS
 from .books import Book as Book
 from .books import BookType as BookType
 from .books import Codex as Codex
+from .character import ANIMA_MODIFIER_KINDS as ANIMA_MODIFIER_KINDS
+from .character import ANIMA_SAMPLES as ANIMA_SAMPLES
 from .character import BOND_APPLIES as BOND_APPLIES
 from .character import BRUISE_SEVERITIES as BRUISE_SEVERITIES
 from .character import COVER as COVER
@@ -43,15 +45,18 @@ from .character import FEE_SILVER as FEE_SILVER
 from .character import FEE_VIS as FEE_VIS
 from .character import IN_HEARTBEAST as IN_HEARTBEAST
 from .character import INNER_HEARTBEAST as INNER_HEARTBEAST
+from .character import INNER_MODIFIER_KINDS as INNER_MODIFIER_KINDS
 from .character import PERSONA_KIND as PERSONA_KIND
 from .character import PLAYED_AS_HEARTBEAST as PLAYED_AS_HEARTBEAST
 from .character import PLAYED_AS_HUMAN as PLAYED_AS_HUMAN
 from .character import PLAYED_COPIES as PLAYED_COPIES
+from .character import REFINEMENT_KINDS as REFINEMENT_KINDS
 from .character import TRADITION_EFFECT_KINDS as TRADITION_EFFECT_KINDS
 from .character import TRADITION_ITEM_KINDS as TRADITION_ITEM_KINDS
 from .character import WOUND_SEVERITIES as WOUND_SEVERITIES
 from .character import Aging as Aging
 from .character import AnimalForm as AnimalForm
+from .character import AnimaSample as AnimaSample
 from .character import ArtScore as ArtScore
 from .character import Background as Background
 from .character import BoundBeing as BoundBeing
@@ -71,6 +76,8 @@ from .character import GuestStay as GuestStay
 from .character import HeartbeastAnimal as HeartbeastAnimal
 from .character import HermeticBackground as HermeticBackground
 from .character import InnerHeartbeast as InnerHeartbeast
+from .character import InnerModifier as InnerModifier
+from .character import InnerModifierKind as InnerModifierKind
 from .character import Investment as Investment
 from .character import LabTextAccess as LabTextAccess
 from .character import Ordeal as Ordeal

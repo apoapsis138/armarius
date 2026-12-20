@@ -51,6 +51,7 @@ from .forms import diary as diary_forms
 from .forms import familiar as familiar_forms
 from .forms import goods as goods_forms
 from .forms import handouts as handout_forms
+from .forms import heartbeast as heartbeast_forms
 from .forms import inhabitant as inhabitant_forms
 from .forms import lab_item as lab_item_forms
 from .forms import laboratory as lab_forms
@@ -104,6 +105,7 @@ from .sections import (
     LAB_VF_SECTIONS,
     PLAYERS_SECTION,
     POWERS_SECTION,
+    REFINEMENTS_SECTION,
     SCENES_SECTION,
     SESSION_INFO_SECTION,
     SESSION_SCENES_SECTION,
@@ -201,6 +203,7 @@ def character_ops(saga: Saga, character: Character) -> dict[str, SectionOps]:
     table[COVERS_SECTION] = cover_forms.ops(character)
     table[POWERS_SECTION] = power_forms.ops(character)
     table[AGENTS_SECTION] = agent_forms.ops(character)
+    table[REFINEMENTS_SECTION] = heartbeast_forms.refinements_ops(character)
     table.update(religion_forms.ops(saga, character))
     table.update(church_forms.ops(saga, character))
     table.update(criamon_forms.ops(saga, character))

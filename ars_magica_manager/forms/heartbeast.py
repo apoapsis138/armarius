@@ -17,17 +17,22 @@ from .. import (
     table_rolls,
 )
 from .. import entered_dice as entering
+from ..arts import FORMS
+from ..arts import Form as ArtForm
 from ..book_packs.builder import ability_from_block
-from ..commands import Act, Command, Form, Picked, Refuse, notes
+from ..commands import Act, Command, Form, Picked, Refuse, SectionOps, delete, notes
 from ..form_spec import DialogField, attr, list_field
-from ..markup import and_list, escape, plural
+from ..markup import add_title, and_list, escape, plural
 from ..models import (
+    ANIMA_SAMPLES,
     EPITOME_CHARACTERISTICS,
     IN_HEARTBEAST,
     Ability,
+    AnimaSample,
     Character,
     HeartbeastAnimal,
     InnerHeartbeast,
+    InnerModifier,
     Saga,
     VirtueFlawInstance,
 )
@@ -45,6 +50,8 @@ from ..rules import bjornaer as bj
 from ..rules.casting import shape_penalty
 from ..rules.characteristics import signed
 from ..rules.scores import effective_ability
+from ..sections import REFINEMENTS_SECTION
+from ..tables import Table
 from . import sheet_roll
 from .character import characteristics_fields, characteristics_from
 from .creature import attack_fields
@@ -71,13 +78,22 @@ def shown(character: Character) -> bool:
 def band_words(magus: Character) -> tuple[str, str] | None:
     """The state band's title and note for the shape the magus is in ("In
     Wolf Shape", "casting at −15"; no note once Quiet and Subtle Magic
-    take the whole penalty back), or None in their own shape."""
+    take the whole penalty back, and the Anima's affecting Form when in
+    Anima inner form), or None in their own shape."""
     if not bj.in_shape(magus):
         return None
     penalty = shape_penalty(magus)
+    parts: list[str] = []
+    if penalty:
+        parts.append(f"casting at −{-penalty}")
+    if bj.in_inner(magus):
+        elem = bj.anima_element_name(magus)
+        form = bj.anima_form(magus)
+        if elem and form:
+            parts.append(f"{elem}: affected by {form}")
     return (
         f"In {bj.form_name(magus).title()} Shape",
-        f"casting at −{-penalty}" if penalty else "",
+        "  ·  ".join(parts),
     )
 
 
@@ -126,16 +142,28 @@ def _listed(words: list[str]) -> str:
 
 
 def _inner_card_line(magus: Character, mystery: str) -> str:
+    inner = bj.inner_figures(magus)
     if mystery == bj.EPITOME:
         chosen = bj.epitome_chosen(magus)
-        inner = bj.inner_figures(magus)
         if chosen and inner is not None:
             score = signed(getattr(inner.characteristics, chosen))
             return (
                 f"{bj.INNER_MYSTERIES[mystery]}  ·  {chosen.title()} {score} (+1 human)"
             )
-    if mystery == bj.CHIMERA and (block := bj.chimera_animal(magus)) is not None:
-        return f"{bj.INNER_MYSTERIES[mystery]}  ·  Size {signed(block.size)}"
+    if (
+        mystery == bj.CHIMERA
+        and bj.chimera_animal(magus) is not None
+        and inner is not None
+    ):
+        return f"{bj.INNER_MYSTERIES[mystery]}  ·  Size {signed(inner.size)}"
+    if mystery == bj.ANIMA and inner is not None:
+        elem = bj.anima_element_name(magus)
+        form = bj.anima_form(magus)
+        if elem and form:
+            return (
+                f"{bj.INNER_MYSTERIES[mystery]}  ·  {elem} ({form})"
+                f"  ·  Size {signed(inner.size)}"
+            )
     return f"{bj.INNER_MYSTERIES[mystery]}  ·  as the outer form"
 
 
@@ -220,7 +248,14 @@ def _heartbeast_view(
         ),
         Fact(
             "Virtues, Flaws and Qualities",
-            _listed(list(dict.fromkeys(_virtue_name(v) for v in animal.virtues_flaws))),
+            _listed(
+                list(
+                    dict.fromkeys(
+                        _virtue_name(v)
+                        for v in (*animal.virtues_flaws, *figures.extra_virtues)
+                    )
+                )
+            ),
         ),
         Fact("Personality Trait", escape(trait)),
         Fact("Casting in this shape", _CASTING),
@@ -286,6 +321,14 @@ def inner_view(magus: Character) -> Heartbeast | None:
     species = _species_name(animal)
     block = bj.chimera_animal(magus) if mystery == bj.CHIMERA else None
     inner = magus.inner_heartbeast
+    ref_notes: list[Fact] = []
+    if inner is not None and inner.refinements:
+        ref_notes.append(
+            Fact(
+                "Refinements",
+                _listed([modifier_change_text(m) for m in inner.refinements]),
+            )
+        )
     if block is not None and inner is not None and inner.chimera_added is not None:
         added = inner.chimera_added.species.lower()
         return _heartbeast_view(
@@ -296,10 +339,13 @@ def inner_view(magus: Character) -> Heartbeast | None:
             owner=f"{_owner_prefix(magus)}'s inner heartbeast: a chimera of "
             f"{species.lower()} and {added}",
             shape_heading="Characteristics in chimera shape",
-            extra_notes=_chimera_notes(magus),
+            extra_notes=[*_chimera_notes(magus), *ref_notes],
             abilities_of=bj.chimera_name(magus),
         )
     extra: list[Fact] = []
+    owner = (
+        f"{_owner_prefix(magus)}'s inner heartbeast  ·  {bj.INNER_MYSTERIES[mystery]}"
+    )
     if mystery == bj.EPITOME:
         if chosen := bj.epitome_chosen(magus):
             extra.append(
@@ -311,12 +357,27 @@ def inner_view(magus: Character) -> Heartbeast | None:
         if dropped := bj.dropped_physical_flaws(magus):
             names = _listed(list(dict.fromkeys(_virtue_name(v) for v in dropped)))
             extra.append(Fact("Physical Flaws", f"Not applied in inner form ({names})"))
+    elif mystery == bj.ANIMA:
+        elem = bj.anima_element_name(magus)
+        form = bj.anima_form(magus)
+        if elem and form:
+            owner = (
+                f"{_owner_prefix(magus)}'s inner heartbeast  ·  "
+                f"Anima: {elem}  ·  affected by {form}"
+            )
+            extra.append(Fact("Anima", escape(elem)))
+            extra.append(Fact("Form that affects you", escape(form)))
+        if figures.constant_spells:
+            extra.append(Fact("Constant spell", _listed(figures.constant_spells)))
+        if figures.touch_damage:
+            extra.append(Fact("Damage on touch", signed(figures.touch_damage)))
+    extra += ref_notes
     return _heartbeast_view(
         magus,
         figures,
         animal,
         species_title=f"Inner {species}",
-        owner=f"{_owner_prefix(magus)}'s inner heartbeast  ·  {bj.INNER_MYSTERIES[mystery]}",
+        owner=owner,
         shape_heading=f"Characteristics in inner {species.lower()} shape",
         extra_notes=extra,
     )
@@ -830,6 +891,8 @@ def inner_form(saga: Saga, magus: Character) -> Form | None:
         return epitome_form(magus)
     if mystery == bj.CHIMERA:
         return chimera_form(saga, magus)
+    if mystery == bj.ANIMA:
+        return anima_form(saga, magus)
     return None
 
 
@@ -1027,4 +1090,530 @@ def mythic_feat_command(saga: Saga, magus: Character) -> Command:
         book = None
     return mythic_feat_form(
         saga, magus, book, lambda feat: table.mythic_feat(magus.id, feat)
+    )
+
+
+# -- Refinements & the Mystery of the Anima (HoH:MC pp. 32-33; DE p. 335) ------
+
+_CUSTOM_ELEMENT = "custom"
+
+_REFINEMENT_OPTIONS: list[tuple[str, str]] = [
+    ("Size", "size"),
+    ("A Characteristic", "characteristic"),
+    ("A Quality", "quality"),
+    ("A Virtue", "virtue"),
+    ("A Minor Power", "minor_power"),
+    ("A Major Power", "major_power"),
+]
+
+_ANIMA_MODIFIER_OPTIONS: list[tuple[str, str]] = [
+    ("Size", "size"),
+    ("Soak", "soak"),
+    ("A Characteristic", "characteristic"),
+    ("Damage on touch", "touch_damage"),
+    ("Constant spell effect", "constant_spell"),
+]
+
+
+def _vf_param(vf_id: str) -> str:
+    found = catalog.load_virtue_flaw_catalog_by_id().get(vf_id)
+    return found.parameters[0] if found is not None and found.parameters else ""
+
+
+def refinement_label(entry: InnerModifier) -> str:
+    """The Refinement column label matching HoH:MC p. 33."""
+    if entry.kind == "size":
+        return bj.REFINEMENTS["size"].name
+    if entry.kind == "characteristic":
+        return bj.REFINEMENTS["characteristic"].name
+    if entry.kind == "quality":
+        return bj.REFINEMENTS["quality"].name
+    if entry.kind == "virtue":
+        found = catalog.load_virtue_flaw_catalog_by_id().get(entry.vf_id)
+        key = "major_virtue" if found and found.tier == "Major" else "minor_virtue"
+        return bj.REFINEMENTS[key].name
+    key = "major_power" if entry.major else "minor_power"
+    return bj.REFINEMENTS[key].name
+
+
+def modifier_change_text(entry: InnerModifier) -> str:
+    """Short human description of an InnerModifier ("Size +1", "Stamina +1",
+    "Keen Vision", "Constant spell: Cloak of Mist")."""
+    if entry.kind == "size":
+        return f"Size {signed(entry.amount)}"
+    if entry.kind == "soak":
+        return f"Soak {signed(entry.amount)}"
+    if entry.kind == "characteristic":
+        return f"{entry.characteristic.title()} {signed(entry.amount)}"
+    if entry.kind == "touch_damage":
+        return f"Damage on touch {signed(entry.amount)}"
+    if entry.kind in ("quality", "virtue"):
+        param = _vf_param(entry.vf_id)
+        params = {param: entry.detail} if param and entry.detail else {}
+        return _virtue_name(VirtueFlawInstance(entry.vf_id, params))
+    if entry.kind == "constant_spell":
+        return f"Constant spell: {entry.text}"
+    return entry.text
+
+
+def refinements_table(magus: Character) -> Table:
+    """The Refinements (n) table on the House Bjornaer chapter."""
+    entries = magus.inner_heartbeast.refinements if magus.inner_heartbeast else []
+    return Table(
+        ["Refinement", "Change"],
+        [
+            [escape(refinement_label(m)), escape(modifier_change_text(m))]
+            for m in entries
+        ],
+        markup=True,
+    )
+
+
+def refinement_info(magus: Character, index: int) -> tuple[str, str, str]:
+    """Title, subtitle and body for the chosen Refinement in the Inspector."""
+    entries = magus.inner_heartbeast.refinements if magus.inner_heartbeast else []
+    if not 0 <= index < len(entries):
+        return "", "", ""
+    entry = entries[index]
+    return (
+        modifier_change_text(entry),
+        refinement_label(entry),
+        "Applies only in inner heartbeast form (HoH:MC p. 33).",
+    )
+
+
+def _catalog_options(kind: Literal["Quality", "Virtue"]) -> list[tuple[str, str]]:
+    known = catalog.load_virtue_flaw_catalog_by_id()
+    return sorted(
+        (escape(d.name), vf_id) for vf_id, d in known.items() if d.type == kind
+    )
+
+
+def _refinement_form_kind(entry: InnerModifier | None) -> str:
+    if entry is None:
+        return "characteristic"
+    if entry.kind == "power":
+        return "major_power" if entry.major else "minor_power"
+    return entry.kind
+
+
+def refinement_fields(current: InnerModifier | None) -> list[DialogField]:
+    """Fields for adding or editing a Refinement (HoH:MC p. 33)."""
+    initial_kind = _refinement_form_kind(current)
+
+    def needs_detail(values: dict[str, Any]) -> bool:
+        k = values.get("kind")
+        if k == "quality":
+            return bool(_vf_param(str(values.get("quality_id") or "")))
+        if k == "virtue":
+            return bool(_vf_param(str(values.get("virtue_id") or "")))
+        return False
+
+    return [
+        DialogField(
+            "kind",
+            "Refinement",
+            "select",
+            initial_kind,
+            options=_REFINEMENT_OPTIONS,
+        ),
+        DialogField(
+            "characteristic",
+            "Characteristic",
+            "select",
+            (
+                current.characteristic
+                if current and current.characteristic
+                else "stamina"
+            ),
+            options=[(c.title(), c) for c in EPITOME_CHARACTERISTICS],
+            hint="Not Intelligence.",
+            show_if=lambda values: values.get("kind") == "characteristic",
+        ),
+        DialogField(
+            "amount",
+            "Change",
+            "int",
+            current.amount
+            if current and current.kind in ("size", "characteristic")
+            else 1,
+            show_if=lambda values: values.get("kind") in ("size", "characteristic"),
+        ),
+        DialogField(
+            "quality_id",
+            "Quality",
+            "select",
+            current.vf_id if current and current.kind == "quality" else None,
+            options=_catalog_options("Quality"),
+            allow_blank=True,
+            show_if=lambda values: values.get("kind") == "quality",
+        ),
+        DialogField(
+            "virtue_id",
+            "Virtue",
+            "select",
+            current.vf_id if current and current.kind == "virtue" else None,
+            options=_catalog_options("Virtue"),
+            allow_blank=True,
+            show_if=lambda values: values.get("kind") == "virtue",
+        ),
+        DialogField(
+            "detail",
+            "Named",
+            "text",
+            current.detail if current else "",
+            show_if=needs_detail,
+        ),
+        DialogField(
+            "text",
+            "Power",
+            "text",
+            current.text if current and current.kind == "power" else "",
+            placeholder="e.g. Speak as a man",
+            show_if=lambda values: values.get("kind") in ("minor_power", "major_power"),
+        ),
+    ]
+
+
+def _validate_refinement(values: dict[str, Any]) -> str | None:
+    kind = str(values.get("kind") or "")
+    if kind in ("size", "characteristic") and not values.get("amount"):
+        return "Enter a non-zero change."
+    if kind == "characteristic" and not is_one_of(
+        str(values.get("characteristic") or ""), EPITOME_CHARACTERISTICS
+    ):
+        return "Choose a Characteristic (not Intelligence)."
+    if kind == "quality" and not values.get("quality_id"):
+        return "Choose a Quality."
+    if kind == "virtue" and not values.get("virtue_id"):
+        return "Choose a Virtue."
+    if (
+        kind in ("minor_power", "major_power")
+        and not str(values.get("text") or "").strip()
+    ):
+        return "Describe the Power."
+    return None
+
+
+def _refinement_from(values: dict[str, Any]) -> InnerModifier:
+    kind = str(values.get("kind") or "")
+    if kind == "size":
+        return InnerModifier("size", amount=int(values["amount"]))
+    if kind == "characteristic":
+        chosen = str(values.get("characteristic") or "")
+        assert is_one_of(chosen, EPITOME_CHARACTERISTICS)
+        return InnerModifier(
+            "characteristic", characteristic=chosen, amount=int(values["amount"])
+        )
+    if kind == "quality":
+        return InnerModifier(
+            "quality",
+            vf_id=str(values["quality_id"]),
+            detail=str(values.get("detail") or "").strip(),
+        )
+    if kind == "virtue":
+        return InnerModifier(
+            "virtue",
+            vf_id=str(values["virtue_id"]),
+            detail=str(values.get("detail") or "").strip(),
+        )
+    return InnerModifier(
+        "power",
+        text=str(values.get("text") or "").strip(),
+        major=(kind == "major_power"),
+    )
+
+
+def refinement_form(magus: Character, index: int | None = None) -> Form:
+    """Add or edit one Refinement on `magus`'s inner heartbeast."""
+    entries = magus.inner_heartbeast.refinements if magus.inner_heartbeast else []
+    current = (
+        entries[index] if index is not None and 0 <= index < len(entries) else None
+    )
+
+    def apply(values: dict[str, Any]) -> None:
+        inner = magus.inner_heartbeast or InnerHeartbeast()
+        updated = list(inner.refinements)
+        entry = _refinement_from(values)
+        if index is not None and 0 <= index < len(updated):
+            updated[index] = entry
+        else:
+            updated.append(entry)
+        magus.inner_heartbeast = replace(inner, refinements=updated)
+
+    return Form(
+        add_title("Refinement") if current is None else "Edit Refinement",
+        lambda: refinement_fields(current),
+        apply,
+        save_label="Add" if current is None else "Save",
+        validate=_validate_refinement,
+    )
+
+
+def refinements_ops(magus: Character) -> SectionOps:
+    """Add, Edit and Delete for the inner heartbeast's Refinements section."""
+
+    def remove(index: int) -> Command:
+        inner = magus.inner_heartbeast
+        if inner is None or not 0 <= index < len(inner.refinements):
+            return Refuse("Delete Refinement", "Choose a Refinement first.")
+        return delete(
+            inner.refinements, index, modifier_change_text(inner.refinements[index])
+        )
+
+    return SectionOps(
+        add=lambda: refinement_form(magus),
+        edit=lambda index: refinement_form(magus, index),
+        remove=remove,
+        rows=lambda: [
+            modifier_change_text(m)
+            for m in (
+                magus.inner_heartbeast.refinements if magus.inner_heartbeast else []
+            )
+        ],
+        section=REFINEMENTS_SECTION,
+    )
+
+
+def _spell_options() -> list[tuple[str, str]]:
+    return sorted(
+        {(escape(s.name), s.name) for s in catalog.load_spell_catalog()},
+        key=lambda pair: pair[0],
+    )
+
+
+def _anima_modifier_entry(current: InnerModifier | None) -> Command:
+    """Add or edit one modifier on a homebrew Anima element, limited to the
+    sample kinds (HoH:MC p. 32)."""
+
+    def fields() -> list[DialogField]:
+        kind = current.kind if current is not None else "characteristic"
+        return [
+            DialogField(
+                "kind",
+                "Modifier",
+                "select",
+                kind,
+                options=_ANIMA_MODIFIER_OPTIONS,
+            ),
+            DialogField(
+                "characteristic",
+                "Characteristic",
+                "select",
+                (
+                    current.characteristic
+                    if current and current.characteristic
+                    else "stamina"
+                ),
+                options=[(c.title(), c) for c in EPITOME_CHARACTERISTICS],
+                hint="Not Intelligence.",
+                show_if=lambda values: values.get("kind") == "characteristic",
+            ),
+            DialogField(
+                "amount",
+                "Change",
+                "int",
+                current.amount if current is not None else 1,
+                show_if=lambda values: (
+                    values.get("kind")
+                    in ("size", "soak", "characteristic", "touch_damage")
+                ),
+            ),
+            DialogField(
+                "spell",
+                "Spell",
+                "select",
+                current.text if current and current.kind == "constant_spell" else None,
+                options=_spell_options(),
+                allow_blank=True,
+                show_if=lambda values: values.get("kind") == "constant_spell",
+            ),
+        ]
+
+    def validate(values: dict[str, Any]) -> str | None:
+        kind = str(values.get("kind") or "")
+        if kind in (
+            "size",
+            "soak",
+            "characteristic",
+            "touch_damage",
+        ) and not values.get("amount"):
+            return "Enter a non-zero change."
+        if kind == "constant_spell" and not values.get("spell"):
+            return "Choose a spell."
+        return None
+
+    def apply(values: dict[str, Any]) -> Picked:
+        kind = str(values.get("kind") or "")
+        if kind == "size":
+            return Picked(InnerModifier("size", amount=int(values["amount"])))
+        if kind == "soak":
+            return Picked(InnerModifier("soak", amount=int(values["amount"])))
+        if kind == "touch_damage":
+            return Picked(InnerModifier("touch_damage", amount=int(values["amount"])))
+        if kind == "characteristic":
+            chosen = str(values.get("characteristic") or "")
+            assert is_one_of(chosen, EPITOME_CHARACTERISTICS)
+            return Picked(
+                InnerModifier(
+                    "characteristic",
+                    characteristic=chosen,
+                    amount=int(values["amount"]),
+                )
+            )
+        return Picked(InnerModifier("constant_spell", text=str(values["spell"])))
+
+    return Form(
+        "Add modifier" if current is None else "Edit modifier",
+        fields,
+        apply,
+        validate=validate,
+    )
+
+
+def anima_fields(magus: Character) -> list[DialogField]:
+    """Fields for the Mystery of the Anima (HoH:MC p. 32; DE p. 335)."""
+    inner = magus.inner_heartbeast or InnerHeartbeast()
+    raw = inner.anima_element.strip()
+    is_sample = raw in ANIMA_SAMPLES
+    initial_element = raw if is_sample else (_CUSTOM_ELEMENT if raw else "stone")
+    initial_base: AnimaSample = (
+        inner.anima_base if is_one_of(inner.anima_base, ANIMA_SAMPLES) else "air"
+    )
+    base_spec = bj.ANIMA_ELEMENT_SPECS[initial_base]
+    initial_form = inner.anima_form or base_spec.form
+    initial_mods = (
+        list(inner.anima_modifiers)
+        if not is_sample and raw
+        else list(base_spec.modifiers)
+    )
+
+    def sample_summary(values: dict[str, Any]) -> str:
+        el = str(values.get("element") or "")
+        spec = bj.anima_sample_spec(el)
+        return spec.summary if spec is not None else ""
+
+    def fill_from_base(values: dict[str, Any]) -> dict[str, Any]:
+        spec = bj.anima_sample_spec(str(values.get("base") or ""))
+        if spec is None:
+            return {}
+        return {"form": spec.form, "modifiers": list(spec.modifiers)}
+
+    return [
+        DialogField(
+            "element",
+            "Element",
+            "select",
+            initial_element,
+            options=[
+                ("Stone", "stone"),
+                ("Fire", "fire"),
+                ("Air", "air"),
+                ("Water", "water"),
+                ("Your own element...", _CUSTOM_ELEMENT),
+            ],
+        ),
+        DialogField(
+            "gives",
+            "Gives",
+            "info",
+            sample_summary({"element": initial_element}),
+            live_info=sample_summary,
+            show_if=lambda values: str(values.get("element") or "") in ANIMA_SAMPLES,
+        ),
+        DialogField(
+            "name",
+            "Name",
+            "text",
+            "" if is_sample else raw,
+            placeholder="e.g. Smoke, Shadow",
+            show_if=lambda values: values.get("element") == _CUSTOM_ELEMENT,
+        ),
+        DialogField(
+            "base",
+            "Starts from",
+            "select",
+            initial_base,
+            options=[
+                ("Stone", "stone"),
+                ("Fire", "fire"),
+                ("Air", "air"),
+                ("Water", "water"),
+            ],
+            fills=fill_from_base,
+            show_if=lambda values: values.get("element") == _CUSTOM_ELEMENT,
+        ),
+        DialogField(
+            "form",
+            "Form that affects you",
+            "select",
+            initial_form,
+            options=[(f, f) for f in FORMS],
+            show_if=lambda values: values.get("element") == _CUSTOM_ELEMENT,
+        ),
+        replace(
+            list_field(
+                "modifiers",
+                "Modifiers",
+                initial_mods,
+                "Modifiers",
+                lambda m: escape(modifier_change_text(m)),
+                _anima_modifier_entry,
+            ),
+            show_if=lambda values: values.get("element") == _CUSTOM_ELEMENT,
+        ),
+    ]
+
+
+def _validate_anima(values: dict[str, Any]) -> str | None:
+    if values.get("element") == _CUSTOM_ELEMENT:
+        name = str(values.get("name") or "").strip()
+        if not name:
+            return "Name the element."
+        if name.lower() in ANIMA_SAMPLES:
+            return "Choose that sample element from the list above."
+    return None
+
+
+def anima_form(saga: Saga, magus: Character) -> Form:
+    """Pick a sample or homebrew element for the Mystery of the Anima
+    (HoH:MC p. 32; DE p. 335)."""
+    _ = saga
+
+    def apply(values: dict[str, Any]) -> None:
+        inner = magus.inner_heartbeast or InnerHeartbeast()
+        el = str(values.get("element") or "")
+        if is_one_of(el, ANIMA_SAMPLES):
+            spec = bj.ANIMA_ELEMENT_SPECS[el]
+            magus.inner_heartbeast = replace(
+                inner,
+                anima_element=el,
+                anima_base=el,
+                anima_form=spec.form,
+                anima_modifiers=[],
+            )
+            return
+        name = str(values.get("name") or "").strip()
+        raw_base = str(values.get("base") or "")
+        base: AnimaSample = raw_base if is_one_of(raw_base, ANIMA_SAMPLES) else "air"
+        raw_form = str(values.get("form") or "")
+        form: ArtForm = (
+            raw_form
+            if is_one_of(raw_form, FORMS)
+            else bj.ANIMA_ELEMENT_SPECS[base].form
+        )
+        mods = list(values.get("modifiers") or [])
+        magus.inner_heartbeast = replace(
+            inner,
+            anima_element=name,
+            anima_base=base,
+            anima_form=form,
+            anima_modifiers=mods,
+        )
+
+    return Form(
+        "Mystery of the Anima",
+        lambda: anima_fields(magus),
+        apply,
+        validate=_validate_anima,
     )

@@ -60,21 +60,25 @@ sense (sensory_line).
 from __future__ import annotations
 
 import random
-from collections.abc import Callable, Collection, Mapping
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Collection, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 
 from .. import catalog
+from ..arts import Form
 from ..models import (
+    ANIMA_SAMPLES,
     IN_HEARTBEAST,
     INNER_HEARTBEAST,
     PLAYED_AS_HEARTBEAST,
     PLAYED_AS_HUMAN,
     PLAYED_COPIES,
     Ability,
+    AnimaSample,
     Character,
     Characteristics,
     CreatureAttack,
     HeartbeastAnimal,
+    InnerModifier,
     Possession,
     Saga,
     ScoredTrait,
@@ -352,6 +356,16 @@ class HeartbeastFigures:
     #: Whether the magus's Tough Virtue adds to the shape's Soak (not the
     #: animal's own).
     tough: bool = False
+    #: Virtues and Qualities added by Refinements (not on the outer animal).
+    extra_virtues: list[VirtueFlawInstance] = field(default_factory=list)
+    #: Flat Soak bonus from the Anima's element (Stone +15, HoH:MC p. 32).
+    soak_bonus: int = 0
+    #: Flat damage bonus on touch from the Anima's element (Fire +10, p. 32).
+    touch_damage: int = 0
+    #: Constant spell effects from the Anima's element (HoH:MC p. 32).
+    constant_spells: list[str] = field(default_factory=list)
+    #: Supernatural Powers from Refinements (HoH:MC p. 33).
+    powers: list[str] = field(default_factory=list)
 
 
 def _carries(ability: Ability) -> bool:
@@ -452,6 +466,14 @@ def _apply_chimera(
     return figures if block is None else _combined_figures(magus, block)
 
 
+def _apply_anima(
+    magus: Character, figures: HeartbeastFigures, animal: HeartbeastAnimal
+) -> HeartbeastFigures:
+    """The Anima's inner heartbeast: the chosen sample or homebrew element's
+    modifiers layered onto the outer heartbeast (HoH:MC p. 32; DE p. 335)."""
+    return _apply_modifiers(magus, figures, animal, anima_modifiers(magus))
+
+
 InnerStep = Callable[
     [Character, HeartbeastFigures, HeartbeastAnimal], HeartbeastFigures
 ]
@@ -461,18 +483,140 @@ InnerStep = Callable[
 INNER_MYSTERY_STEPS: dict[str, InnerStep] = {
     EPITOME: _apply_epitome,
     CHIMERA: _apply_chimera,
+    ANIMA: _apply_anima,
 }
+
+
+def _modifier_virtue(entry: InnerModifier) -> VirtueFlawInstance | None:
+    if not entry.vf_id:
+        return None
+    named = _named(entry.vf_id)
+    params = {named: entry.detail} if named and entry.detail else {}
+    return VirtueFlawInstance(entry.vf_id, params)
+
+
+def _virtue_amount(virtues: list[VirtueFlawInstance], applies_to: str) -> int:
+    return int(
+        effects.amount_total(effects.collect([character_source(virtues)], applies_to))
+    )
+
+
+def _apply_modifiers(
+    magus: Character,
+    figures: HeartbeastFigures,
+    animal: HeartbeastAnimal,
+    modifiers: Sequence[InnerModifier],
+) -> HeartbeastFigures:
+    """Layer InnerModifier entries onto `figures`: Size (without changing
+    Strength or Quickness, HoH:MC pp. 32-33), Soak, Characteristics (updating
+    derived Soak and attacks), touch damage, Qualities, Virtues, Powers and
+    constant spells."""
+    if not modifiers:
+        return figures
+    chars = figures.characteristics
+    size = figures.size
+    soak = figures.soak
+    soak_bonus = figures.soak_bonus
+    touch_damage = figures.touch_damage
+    attacks = list(figures.attacks)
+    extra_virtues = list(figures.extra_virtues)
+    constant_spells = list(figures.constant_spells)
+    powers = list(figures.powers)
+    for m in modifiers:
+        if m.kind == "size":
+            size += m.amount
+        elif m.kind == "soak":
+            soak += m.amount
+            soak_bonus += m.amount
+        elif m.kind == "characteristic" and m.characteristic:
+            delta = m.amount
+            chars = replace(
+                chars,
+                **{m.characteristic: getattr(chars, m.characteristic) + delta},
+            )
+            if m.characteristic == "stamina":
+                soak += delta
+            elif m.characteristic == "quickness":
+                attacks = [
+                    replace(
+                        a,
+                        init=a.init + delta,
+                        defense=None if a.defense is None else a.defense + delta,
+                    )
+                    for a in attacks
+                ]
+            elif m.characteristic == "dexterity":
+                attacks = [
+                    replace(
+                        a,
+                        attack=None if a.attack is None else a.attack + delta,
+                    )
+                    for a in attacks
+                ]
+            elif m.characteristic == "strength":
+                attacks = [
+                    replace(
+                        a,
+                        damage=None if a.damage is None else a.damage + delta,
+                    )
+                    for a in attacks
+                ]
+        elif m.kind == "touch_damage":
+            touch_damage += m.amount
+            attacks = [
+                replace(
+                    a,
+                    damage=None if a.damage is None else a.damage + m.amount,
+                )
+                for a in attacks
+            ]
+        elif m.kind in ("quality", "virtue"):
+            inst = _modifier_virtue(m)
+            if (
+                inst is not None
+                and inst not in magus.virtues_flaws
+                and inst not in animal.virtues_flaws
+                and inst not in extra_virtues
+            ):
+                extra_virtues.append(inst)
+                soak += _virtue_amount([inst], "soak")
+        elif m.kind == "power" and m.text.strip():
+            powers.append(m.text.strip())
+        elif m.kind == "constant_spell" and m.text.strip():
+            constant_spells.append(m.text.strip())
+    return replace(
+        figures,
+        characteristics=chars,
+        size=size,
+        soak=soak,
+        soak_bonus=soak_bonus,
+        touch_damage=touch_damage,
+        attacks=attacks,
+        extra_virtues=extra_virtues,
+        constant_spells=constant_spells,
+        powers=powers,
+    )
 
 
 def inner_figures(magus: Character) -> HeartbeastFigures | None:
     """What the magus's inner heartbeast is worth: the outer form's figures
-    with the Inner Mystery's step layered on (HoH:MC pp. 30-32)."""
+    with the Inner Mystery's step layered on, then any Refinements (HoH:MC
+    pp. 30-33)."""
     figures = heartbeast_figures(magus)
     animal = magus.heartbeast
     if figures is None or animal is None:
         return None
-    step = INNER_MYSTERY_STEPS.get(inner_heartbeast(magus))
-    return step(magus, figures, animal) if step is not None else figures
+    mystery = inner_heartbeast(magus)
+    if not mystery:
+        return figures
+    step = INNER_MYSTERY_STEPS.get(mystery)
+    if step is not None:
+        figures = step(magus, figures, animal)
+    inner = magus.inner_heartbeast
+    if inner is not None and inner.refinements:
+        base = (chimera_animal(magus) if mystery == CHIMERA else None) or animal
+        figures = _apply_modifiers(magus, figures, base, inner.refinements)
+    return figures
 
 
 #: Stat blocks' names for the Natural Weapons Table's attacks (HoH:MC p. 43).
@@ -606,15 +750,29 @@ def as_played(magus: Character) -> Character:
     virtues = [
         *magus.virtues_flaws,
         *(v for v in animal.virtues_flaws if v.vf_id not in own),
+        *figures.extra_virtues,
     ]
     if inner and has(magus, EPITOME):
         virtues = [v for v in virtues if not is_physical_flaw(v)]
-    # derived.size adds Size Virtues back; it must come out at the printed Size.
-    sized = effects.collect([character_source(virtues)], "size")
+    # derived.size adds Size Virtues back; it must come out at the shape's Size.
+    sized = _virtue_amount(virtues, "size")
     abilities = {a.name: a for a in figures.abilities}
     for ability in figures.carried:
         if ability.name not in abilities or ability.xp > abilities[ability.name].xp:
             abilities[ability.name] = ability
+    weapons = natural_weapons(animal, chimera_parents(magus) if inner else ())
+    if figures.touch_damage:
+        weapons = [
+            replace(
+                w,
+                weapon_damage=(
+                    None
+                    if w.weapon_damage is None
+                    else w.weapon_damage + figures.touch_damage
+                ),
+            )
+            for w in weapons
+        ]
     return replace(
         magus,
         shape=PLAYED_AS_HEARTBEAST,
@@ -624,9 +782,9 @@ def as_played(magus: Character) -> Character:
         virtues_flaws=virtues,
         background=replace(
             magus.background,
-            size=animal.size - int(effects.amount_total(sized)),
+            size=figures.size - sized,
         ),
-        inventory=natural_weapons(animal, chimera_parents(magus) if inner else ()),
+        inventory=weapons,
         personality_traits=[*magus.personality_traits, figures.personality],
     )
 
@@ -798,6 +956,107 @@ ANIMA_FORMS: dict[str, str] = {
     "fire": "Ignem",
     "water": "Aquam",
 }
+
+ANIMA_SOURCE = f"{MC}, The Mystery of the Anima, p. 32; Definitive Edition p. 335"
+
+
+@dataclass(frozen=True)
+class AnimaElementSpec:
+    """One of the four Sample Elemental Forms (HoH:MC p. 32; DE p. 335)."""
+
+    key: AnimaSample
+    name: str
+    form: Form
+    modifiers: tuple[InnerModifier, ...]
+    summary: str
+
+
+ANIMA_ELEMENT_SPECS: dict[AnimaSample, AnimaElementSpec] = {
+    "stone": AnimaElementSpec(
+        "stone",
+        "Stone",
+        "Terram",
+        (
+            InnerModifier("size", amount=2),
+            InnerModifier("soak", amount=15),
+            InnerModifier("characteristic", characteristic="quickness", amount=-5),
+        ),
+        "Size +2, Soak +15, Quickness -5. You are affected by Terram (HoH:MC p. 32).",
+    ),
+    "fire": AnimaElementSpec(
+        "fire",
+        "Fire",
+        "Ignem",
+        (InnerModifier("touch_damage", amount=10),),
+        "+10 damage on touch; ignites flammable materials and cannot be quenched. "
+        "You are affected by Ignem (HoH:MC p. 32).",
+    ),
+    "air": AnimaElementSpec(
+        "air",
+        "Air",
+        "Auram",
+        (InnerModifier("constant_spell", text="Cloak of Mist"),),
+        "As Cloak of Mist (DE p. 335), constantly in effect. "
+        "You are affected by Auram (HoH:MC p. 32).",
+    ),
+    "water": AnimaElementSpec(
+        "water",
+        "Water",
+        "Aquam",
+        (InnerModifier("constant_spell", text="Transform to Water"),),
+        "As Transform to Water (DE p. 335), constantly in effect. "
+        "You are affected by Aquam (HoH:MC p. 32).",
+    ),
+}
+
+
+def anima_sample_spec(key: str) -> AnimaElementSpec | None:
+    """The sample spec when `key` is one of the four Sample Elemental Forms."""
+    return ANIMA_ELEMENT_SPECS.get(key) if key in ANIMA_SAMPLES else None
+
+
+def anima_element_name(magus: Character) -> str:
+    """The Anima's element name ("Stone", "Smoke"), or "" if none is set."""
+    if inner_heartbeast(magus) != ANIMA or magus.inner_heartbeast is None:
+        return ""
+    raw = magus.inner_heartbeast.anima_element.strip()
+    if not raw:
+        return ""
+    spec = anima_sample_spec(raw)
+    return spec.name if spec is not None else raw
+
+
+def anima_form(magus: Character) -> str:
+    """The Hermetic Form that affects the magus in Anima inner form (HoH:MC
+    p. 32), or "" if no element is set."""
+    if inner_heartbeast(magus) != ANIMA or magus.inner_heartbeast is None:
+        return ""
+    inner = magus.inner_heartbeast
+    if not inner.anima_element.strip():
+        return ""
+    spec = anima_sample_spec(inner.anima_element.strip())
+    if spec is not None:
+        return spec.form
+    if inner.anima_form:
+        return inner.anima_form
+    base = anima_sample_spec(inner.anima_base)
+    return base.form if base is not None else ""
+
+
+def anima_modifiers(magus: Character) -> list[InnerModifier]:
+    """The modifiers of the magus's Anima element (sample or homebrew)."""
+    if inner_heartbeast(magus) != ANIMA or magus.inner_heartbeast is None:
+        return []
+    inner = magus.inner_heartbeast
+    raw = inner.anima_element.strip()
+    if not raw:
+        return []
+    spec = anima_sample_spec(raw)
+    if spec is not None:
+        return list(spec.modifiers)
+    return list(inner.anima_modifiers)
+
+
 #: A Mythic Feat's cost in Confidence Points (p. 31).
 MYTHIC_FEAT_COST = 1
 #: Maximum length of a Mythic Feat's description in the Chronicle.
@@ -1197,6 +1456,24 @@ SYMPATHY_RANGE = (-5, 5)
 REFINEMENT_WARPING = 1
 
 
+def refinement_count(magus: Character, key: str, characteristic: str = "") -> int:
+    """Earlier recorded Refinements of `key` on `magus`'s inner heartbeast
+    (HoH:MC p. 33): Size counts Size Refinements, Characteristic counts
+    earlier increases to that same Characteristic."""
+    inner = magus.inner_heartbeast
+    if inner is None or not inner.refinements:
+        return 0
+    if key == "size":
+        return sum(1 for m in inner.refinements if m.kind == "size")
+    if key == "characteristic" and characteristic:
+        return sum(
+            1
+            for m in inner.refinements
+            if m.kind == "characteristic" and m.characteristic == characteristic
+        )
+    return 0
+
+
 def refinement_ease(key: str, earlier: int = 0) -> int:
     """A Refinement's Ease Factor: its own, + 3 for each earlier increase
     of the same Size or Characteristic (p. 33)."""
@@ -1524,7 +1801,13 @@ def ordeal_problem(
     return ""
 
 
-def initiation_notes(initiate: Character, vf_id: str, script_key: str) -> list[str]:
+def initiation_notes(
+    initiate: Character,
+    vf_id: str,
+    script_key: str,
+    *,
+    characteristic: str = "",
+) -> list[str]:
     """What an Initiation's season notes besides its Total."""
     notes: list[str] = []
     name = script_name(script_key)
@@ -1544,19 +1827,15 @@ def initiation_notes(initiate: Character, vf_id: str, script_key: str) -> list[s
     key = refinement_key(script_key)
     if key:
         found = REFINEMENTS[key]
-        ease = found.ease
+        earlier = refinement_count(initiate, key, characteristic)
+        ease = refinement_ease(key, earlier)
         vis = found.vis or "the Power's Form"
-        step = (
-            f" Each earlier increase adds {found.step} to the Ease Factor: take "
-            f"{found.step} each from the plan's other modifier."
-            if found.step
-            else ""
-        )
         notes.append(
             f"{found.name}: eat {refinement_vis(ease)} pawns of {vis} vis (one "
             f"per three points of the Ease Factor) and gain {REFINEMENT_WARPING} "
-            "Warping Point; it changes only the inner heartbeast, so note it on "
-            f"the sheet by hand.{step} ({REFINEMENT_SOURCE})"
+            "Warping Point; it changes only the inner heartbeast, so record it "
+            f"under Refinements on the House Bjornaer chapter once Initiated. "
+            f"({REFINEMENT_SOURCE})"
         )
     if gives_heartbeast(vf_id, script_key) and not vf_id:
         notes.append("Choose Heartbeast as the Virtue initiated so it is added.")

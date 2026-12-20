@@ -60,6 +60,7 @@ from .sections import (
     LIBRARY_SUBJECTS_SECTION,
     NEIGHBOUR_INFO_SECTION,
     PLAYERS_SECTION,
+    REFINEMENTS_SECTION,
     REGION_CHURCH_SECTION,
     REGION_CUSTOMS_SECTION,
     REGION_FACTIONS_SECTION,
@@ -152,6 +153,7 @@ def _section_verbs() -> dict[str, frozenset[str]]:
         "section-raw-vis-inventory": _ALL3,
         "section-char-season": _ALL3,
         CHAR_AHEAD_SECTION: _ALL3,
+        REFINEMENTS_SECTION: _ALL3,
         "tab-diary": _ALL3,
         # Familiar sheet
         "section-fam-info": _EDIT,
@@ -255,6 +257,7 @@ def _section_words() -> dict[str, SectionWords]:
         "section-vf-flaws": "Flaw",
         "section-char-notes": "Goal",
         "section-char-constant-effects": "Constant Effect",
+        REFINEMENTS_SECTION: "Refinement",
         "section-char-covers": "Cover",
         "section-char-powers": "Power",
         "section-char-agents": "Agent",
