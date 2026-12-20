@@ -2,6 +2,8 @@
 
 import random
 
+import pytest
+
 from ars_magica_manager import aging_due, health, table_rules
 from ars_magica_manager.commands import Form
 from ars_magica_manager.forms import advance as advance_forms
@@ -27,6 +29,7 @@ from ars_magica_manager.rules import (
     recovery,
     roll_engine,
 )
+from ars_magica_manager.rules.breakdown import Breakdown
 from ars_magica_manager.rules.roll_engine import RollContext
 from ars_magica_manager.rules.xp import ability_xp
 from ars_magica_manager.seasons.healing import season_healing
@@ -238,6 +241,43 @@ def test_prognosis_takes_recovery_modifiers_and_self_treatment_penalty(monkeypat
     novice = _person("n")
     novice.abilities.append(Ability("Medicine", xp=ability_xp(2)))
     assert disease.prognosis(_saga(novice), novice, 0).total == 0
+
+
+def test_self_treatment_that_does_not_beat_the_severity_adds_no_botch_die(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A&A pp. 47, 58: treatment counts only when the Prognosis Total beats
+    the Severity, so failed self-treatment carries no extra botch die."""
+    doctor = _person("d")
+    doctor.abilities.append(Ability("Medicine", xp=ability_xp(4)))
+    flux = disease.from_def(disease.CATALOG_BY_NAME["Bloody Flux"])  # Severity 9
+    seen: list[int] = []
+
+    def capture(
+        rng: random.Random, botch_dice: int = 1, *, saga: Saga | None = None
+    ) -> dice.DieResult:
+        seen.append(botch_dice)
+        return dice.DieResult(5, (5,))
+
+    monkeypatch.setattr(dice, "stress_die", capture)
+    disease.roll(_saga(doctor), doctor, flux, 0, random.Random())
+    assert seen == [1]
+
+
+def test_the_self_treatment_botch_die_follows_the_rolls_own_lines():
+    """The die hangs on the Breakdown's self-treatment line, so the count
+    can't disagree with the total by working out the healer again."""
+    doctor = _person("d")
+    doctor.abilities.append(Ability("Medicine", xp=ability_xp(6)))
+    saga = _saga(doctor)
+    coryza = disease.from_def(disease.CATALOG_BY_NAME["Coryza"])
+    context = RollContext(roller=doctor, saga=saga)
+    ailing = disease.Ailing(coryza, living=0)
+    count = disease.RECOVERY_ROLL.botch_dice
+    assert callable(count)
+    found = roll_engine.run(disease.RECOVERY_ROLL, context, ailing)
+    assert count(context, ailing, found) == 2
+    assert count(context, ailing, Breakdown(total=0, lines=[])) == 1
 
 
 def test_disease_recovery_counts_fragile_constitution_bronze_cord_and_auras():

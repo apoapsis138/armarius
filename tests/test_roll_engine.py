@@ -111,6 +111,17 @@ def test_roll_throws_the_die_applies_botch_cap_and_returns_lines():
     assert botched_neg.botched
 
 
+def test_a_kind_s_botch_dice_read_the_computed_breakdown():
+    """A count that hangs on a computed line reads it, not the rules again."""
+    kind = roll_engine.RollKind[int, None](
+        "reads its lines",
+        sources=(_amount,),
+        botch_dice=lambda _ctx, _n, found: len(found.lines) + int(found.total),
+    )
+    rolled = roll_engine.roll(kind, None, 2, _Fixed([0, 5, 5, 0]))
+    assert rolled.die.botch_faces == (5, 5, 0)
+
+
 def test_roll_supports_no_botch_simple_callable_botch_dice_and_simple_only_saga():
     no_botch = roll_engine.RollKind[int, None](
         "no-botch", sources=(_amount,), botch_dice=0
@@ -128,7 +139,7 @@ def test_roll_supports_no_botch_simple_callable_botch_dice_and_simple_only_saga(
     assert not ten.die.stress
 
     dynamic = roll_engine.RollKind[int, None](
-        "dynamic", sources=(_amount,), botch_dice=lambda _ctx, n: n
+        "dynamic", sources=(_amount,), botch_dice=lambda _ctx, n, _found: n
     )
     botch = roll_engine.roll(dynamic, None, 3, _Fixed([0, 5, 5, 0]))
     assert botch.botched

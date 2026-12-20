@@ -73,7 +73,7 @@ from .rules import (
 )
 from .rules import characteristics as characteristic_rules
 from .rules import hedge_casting as hc
-from .rules.breakdown import Line
+from .rules.breakdown import Breakdown, Line
 from .rules.spell_effects import ConditionBody, WoundBody
 
 # -- Audience --
@@ -788,7 +788,9 @@ def _modifier_line(_: roll_engine.RollContext, roll: _Sheet) -> list[Line]:
     return [Line("Modifier", amount=roll.modifier)] if roll.modifier else []
 
 
-def _sheet_botch_dice(context: roll_engine.RollContext, roll: _Sheet) -> int:
+def _sheet_botch_dice(
+    context: roll_engine.RollContext, roll: _Sheet, _found: Breakdown
+) -> int:
     return roll.botch_dice + roll_engine.count_dice(SHEET_BOTCH_DICE, context, roll)
 
 
@@ -833,7 +835,9 @@ def _free_modifier(_: roll_engine.SagaOnly[Saga], request: RollRequest) -> list[
     return [Line("Modifier", amount=request.modifier)]
 
 
-def _free_botch_dice(_: roll_engine.SagaOnly[Saga], request: RollRequest) -> int:
+def _free_botch_dice(
+    _: roll_engine.SagaOnly[Saga], request: RollRequest, _found: Breakdown
+) -> int:
     return request.botch_dice
 
 
