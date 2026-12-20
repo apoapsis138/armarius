@@ -43,7 +43,7 @@ def _hits() -> list[tuple[str, int, str]]:
 
 
 def test_the_guard_catches_the_past_mistake():
-    """STORY-3908 spelled "aura_change" beside its RuleOption entry."""
+    """A module's own copy of a key is caught."""
     past = 'OPTION = "aura_change"\nif is_on(saga, OPTION):\n    pass\n'
     assert spelled_keys(past) == [(1, "aura_change")]
 
