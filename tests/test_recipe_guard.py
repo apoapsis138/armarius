@@ -133,18 +133,22 @@ def _rolls(module: Module) -> list[tuple[int, str]]:
     return sorted(found)
 
 
-def botch_overrides(source: str) -> list[tuple[int, str]]:
+def botch_overrides(source: str) -> list[tuple[int, str, str]]:
     return _botch_overrides(_parse(source))
 
 
-def _botch_overrides(module: Module) -> list[tuple[int, str]]:
+def _botch_overrides(module: Module) -> list[tuple[int, str, str]]:
     """The calls that set botch dice past a RollKind's own: on
     `roll_engine.roll`, or on a copy of anything, as which names hold a roll
     kind can't be read from the source (BOTCH_COPIES lists the others)."""
-    found: list[tuple[int, str]] = []
+    found: list[tuple[int, str, str]] = []
     for name, nodes in module.scopes:
         calls = [n for n in nodes if isinstance(n, ast.Call)]
-        found += [(c.lineno, name) for c in calls if _overrides_botch(c, module)]
+        found += [
+            (c.lineno, name, ast.unparse(c))
+            for c in calls
+            if _overrides_botch(c, module)
+        ]
     return sorted(found)
 
 
@@ -387,7 +391,9 @@ OWN_BOTCH: dict[str, str] = {
 
 
 BOTCH_COPIES: dict[str, str] = {
-    "chronicle_commands.py:_rolled": "a RollRequest, no roll kind",
+    "chronicle_commands.py:_rolled: replace(request, botch_dice=0)": (
+        "a RollRequest, no roll kind"
+    ),
 }
 
 
@@ -620,8 +626,8 @@ def _sites(root: Path = PACKAGE, structural: dict[str, str] | None = None) -> Si
         _virtue_sites(
             sites, where, module, STRUCTURAL if structural is None else structural
         )
-        for _, fn in _botch_overrides(module):
-            key = f"{where}:{fn}"
+        for _, fn, call in _botch_overrides(module):
+            key = f"{where}:{fn}: {call}"
             (sites.excused if key in BOTCH_COPIES else sites.botches).add(key)
         if where.startswith("rules/"):
             asks = OPTIONS_ASKS if where == OPTIONS_MODULE else BOOK_ASKS
@@ -1072,7 +1078,8 @@ DECLARED = roll_engine.RollKind[None]("Declared", (), botch_dice=2)
 
 
 def test_a_botch_dice_override_is_off_the_recipe():
-    assert botch_overrides(BOTCH_OVERRIDES) == [
+    found = [(line, fn) for line, fn, _ in botch_overrides(BOTCH_OVERRIDES)]
+    assert found == [
         (8, "on_the_call"),
         (11, "aliased"),
         (11, "aliased"),
@@ -1082,6 +1089,18 @@ def test_a_botch_dice_override_is_off_the_recipe():
         (21, "by_other_names"),
         (25, "by_a_local_name"),
     ]
+
+
+def test_a_listed_botch_copy_excuses_that_call_alone(tmp_path: Path):
+    (tmp_path / "chronicle_commands.py").write_text(
+        "def _rolled(request):\n"
+        "    replace(request, botch_dice=0)\n"
+        "    return replace(FREE_ROLL, botch_dice=2)\n",
+        encoding="utf-8",
+    )
+    assert _sites(tmp_path).botches == {
+        "chronicle_commands.py:_rolled: replace(FREE_ROLL, botch_dice=2)"
+    }
 
 
 def test_no_roll_overrides_its_kinds_botch_dice():
