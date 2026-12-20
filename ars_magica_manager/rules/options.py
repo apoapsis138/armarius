@@ -171,7 +171,7 @@ SWITCHES: tuple[RuleOption, ...] = tuple(o for o in OPTIONS if o.key == o.system
 SETTINGS: tuple[RuleOption, ...] = tuple(o for o in SWITCHES if not o.on_sheet)
 
 #: Resolver returning the optional rule keys governing a seasonal activity plan.
-type GoverningOptions = Callable[[Saga, SeasonPlan], tuple[str, ...]]
+GoverningOptions = Callable[[Saga, SeasonPlan], tuple[str, ...]]
 
 
 class HasGoverningOptions(Protocol):
