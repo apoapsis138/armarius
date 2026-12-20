@@ -552,6 +552,14 @@ def test_a_pick_held_already_is_refused() -> None:
     assert form.validate(values) == "Lightning Reflexes is held already: pick another."
     values["virtue"] = "vf_intuition"
     assert form.validate(values) is None
+    magus.virtues_flaws.append(
+        VirtueFlawInstance("vf_affinity_with_ability", {"ability": "Brawl"})
+    )
+    values["virtue"] = "vf_affinity_with_ability"
+    assert (
+        form.validate(values)
+        == "Affinity with (Ability) is held already: pick another."
+    )
 
 
 def test_a_creature_with_nothing_to_keep_says_so() -> None:

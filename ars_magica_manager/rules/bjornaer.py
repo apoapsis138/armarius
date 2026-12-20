@@ -953,7 +953,8 @@ def chimera_pick_refused(magus: Character) -> str:
     if not _holds(magus, block, pick):
         return ""
     found = catalog.load_virtue_flaw_catalog_by_id().get(pick)
-    return f"{found.name if found else pick} is held already: pick another."
+    name = catalog.blank_name(found.name) if found else pick
+    return f"{name} is held already: pick another."
 
 
 def chimera_virtue_names(magus: Character) -> str:
