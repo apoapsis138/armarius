@@ -823,11 +823,11 @@ SHEET_BOTCH_DICE = roll_engine.BotchKind[_Sheet](
 )
 
 
-def _free_modifier(_: roll_engine.SagaOnly, modifier: int) -> list[Line]:
+def _free_modifier(_: roll_engine.SagaOnly[Saga], modifier: int) -> list[Line]:
     return [Line("Modifier", amount=modifier)]
 
 
-FREE_ROLL = roll_engine.RollKind[int, roll_engine.SagaOnly](
+FREE_ROLL = roll_engine.RollKind[int, roll_engine.SagaOnly[Saga]](
     "Free roll", sources=(_free_modifier,)
 )
 

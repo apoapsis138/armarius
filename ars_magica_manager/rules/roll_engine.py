@@ -76,11 +76,11 @@ class HasSaga(Protocol):
 
 
 @dataclass(frozen=True)
-class SagaOnly:
+class SagaOnly[S: Saga | None = Saga | None]:
     """The context of a roll that reads no roller's sheet, such as a
     harm's damage or a Free roll."""
 
-    saga: Saga | None
+    saga: S
 
 
 @dataclass(frozen=True)

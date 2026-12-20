@@ -105,16 +105,12 @@ def _trait_score(bearer: Bearer, values: dict[str, Any]) -> tuple[str, int]:
 
 
 @dataclass(frozen=True)
-class _Table:
-    """A Trait roll's context: its saga, as the bearer is in its inputs."""
-
-    saga: Saga
-
-
-@dataclass(frozen=True)
 class _Asked:
     bearer: Bearer
     values: dict[str, Any]
+
+
+type _Table = roll_engine.SagaOnly[Saga]
 
 
 def _trait_line(_: _Table, asked: _Asked) -> list[Line]:
@@ -205,7 +201,7 @@ def roll_form(saga: Saga, bearer: Bearer, rng: random.Random | None = None) -> F
             kind: TraitRollName = values.get("kind") or TRAIT
             roll = ROLLS[kind]
             rolled = roll_engine.roll(
-                roll.kind, _Table(on), _Asked(who, values), source
+                roll.kind, roll_engine.SagaOnly(on), _Asked(who, values), source
             )
             if rolled.botched:
                 return notes(
