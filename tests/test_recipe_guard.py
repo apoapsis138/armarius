@@ -60,7 +60,8 @@ def _scopes(tree: ast.AST) -> list[Scope]:
 
 
 def _bound(tree: ast.AST, module: str, member: str) -> tuple[set[str], set[str]]:
-    """The names `tree` calls `module` by, and its `member` by."""
+    """The names `tree` imports `module` and its `member` as. Only imports
+    are read: a name bound by assignment isn't followed."""
     modules, members = {module}, set[str]()
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom):
@@ -137,8 +138,9 @@ def botch_overrides(source: str) -> list[tuple[int, str]]:
 
 
 def _botch_overrides(module: Module) -> list[tuple[int, str]]:
-    """The calls that set a roll's botch dice past its RollKind: on
-    `roll_engine.roll`, or on a copy of a declared (ALL_CAPS) kind."""
+    """The calls that set botch dice past a RollKind's own: on
+    `roll_engine.roll`, or on a copy of anything, as which names hold a roll
+    kind can't be read from the source (BOTCH_COPIES lists the others)."""
     found: list[tuple[int, str]] = []
     for name, nodes in module.scopes:
         calls = [n for n in nodes if isinstance(n, ast.Call)]
@@ -149,12 +151,9 @@ def _botch_overrides(module: Module) -> list[tuple[int, str]]:
 def _overrides_botch(call: ast.Call, module: Module) -> bool:
     if all(keyword.arg != "botch_dice" for keyword in call.keywords):
         return False
-    if _calls_roll(call, module.engine_modules, module.engine_rolls):
-        return True
-    copied = call.args[0] if call.args else None
-    name = copied.id if isinstance(copied, ast.Name) else ""
-    name = copied.attr if isinstance(copied, ast.Attribute) else name
-    return _call_name(call) in module.replaces and name.isupper()
+    return _call_name(call) in module.replaces or _calls_roll(
+        call, module.engine_modules, module.engine_rolls
+    )
 
 
 def _is_stress_die(node: ast.AST) -> bool:
@@ -387,6 +386,11 @@ OWN_BOTCH: dict[str, str] = {
 }
 
 
+BOTCH_COPIES: dict[str, str] = {
+    "chronicle_commands.py:_rolled": "a RollRequest, no roll kind",
+}
+
+
 VIRTUE_IO: dict[str, str] = {
     "character_templates.py": "a template's starting Virtues",
     "choice_templates.py": "a template's choices among Virtues",
@@ -616,7 +620,9 @@ def _sites(root: Path = PACKAGE, structural: dict[str, str] | None = None) -> Si
         _virtue_sites(
             sites, where, module, STRUCTURAL if structural is None else structural
         )
-        sites.botches.update(f"{where}:{fn}" for _, fn in _botch_overrides(module))
+        for _, fn in _botch_overrides(module):
+            key = f"{where}:{fn}"
+            (sites.excused if key in BOTCH_COPIES else sites.botches).add(key)
         if where.startswith("rules/"):
             asks = OPTIONS_ASKS if where == OPTIONS_MODULE else BOOK_ASKS
             sites.books.update(f"{where}:{fn}" for _, fn in _book_asks(module, asks))
@@ -995,6 +1001,7 @@ def test_the_lists_hold_each_site_once_and_cite_each_exception():
     assert not unpaged(STRUCTURAL)
     assert all(writer.why for writer in WRITERS.values())
     assert all(VIRTUE_IO.values())
+    assert all(BOTCH_COPIES.values())
 
 
 def test_an_exception_that_excuses_nothing_is_stale():
@@ -1009,7 +1016,11 @@ def test_an_exception_that_excuses_nothing_is_stale():
 
 def test_every_exception_still_excuses_a_site():
     stale = stale_exceptions(
-        sites=set(OWN_BOTCH) | set(WRITERS) | set(VIRTUE_IO) | set(STRUCTURAL),
+        sites=set(OWN_BOTCH)
+        | set(WRITERS)
+        | set(VIRTUE_IO)
+        | set(STRUCTURAL)
+        | set(BOTCH_COPIES),
         excused=_package_sites().excused,
         no_total=set(NO_SEASON_TOTAL),
         seasons=ACTIVITIES.values(),
@@ -1048,10 +1059,13 @@ def by_other_names(rng, context):
     imported.roll(KIND, context, None, rng, botch_dice=2)
     copy_kind(OTHER_KIND, botch_dice=2)
 
-def not_a_kind(request, spec, rng, deck):
+def by_a_local_name(rng, context):
+    kind = KIND
+    return replace(kind, botch_dice=2)
+
+def not_a_kind(rng):
     dice.roll(rng, 3, botch_dice=2)
     dice.stress_die(rng, botch_dice=2)
-    return replace(request, botch_dice=0)
 
 DECLARED = roll_engine.RollKind[None]("Declared", (), botch_dice=2)
 """
@@ -1066,6 +1080,7 @@ def test_a_botch_dice_override_is_off_the_recipe():
         (17, "on_a_copy"),
         (20, "by_other_names"),
         (21, "by_other_names"),
+        (25, "by_a_local_name"),
     ]
 
 
