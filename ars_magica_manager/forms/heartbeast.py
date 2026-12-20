@@ -1277,8 +1277,8 @@ def refinement_fields(current: InnerModifier | None) -> list[DialogField]:
 
 def _validate_refinement(values: dict[str, Any]) -> str | None:
     kind = str(values.get("kind") or "")
-    if kind in ("size", "characteristic") and not values.get("amount"):
-        return "Enter a non-zero change."
+    if kind in ("size", "characteristic") and values.get("amount") != 1:
+        return "Each Size or Characteristic Refinement adds +1 (HoH:MC p. 33)."
     if kind == "characteristic" and not is_one_of(
         str(values.get("characteristic") or ""), EPITOME_CHARACTERISTICS
     ):

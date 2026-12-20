@@ -130,9 +130,9 @@ def test_refinements_apply_size_characteristics_virtues_qualities_and_powers() -
 
 
 def test_refinement_on_intelligence_or_disallowed_kind_is_refused() -> None:
-    # HoH:MC p. 33: any Characteristic other than Intelligence.
+    # HoH:MC p. 33: any Characteristic other than Intelligence; +1 per entry.
     with pytest.raises(ValueError):
-        InnerModifier("characteristic", characteristic="intelligence", amount=1)  # type: ignore[arg-type]
+        InnerModifier("characteristic", characteristic="intelligence", amount=1)  # pyright: ignore[reportArgumentType]
     with pytest.raises(ValueError):
         InnerHeartbeast(refinements=[InnerModifier("soak", amount=15)])
     with pytest.raises(ValueError):
@@ -141,6 +141,31 @@ def test_refinement_on_intelligence_or_disallowed_kind_is_refused() -> None:
         InnerHeartbeast(
             refinements=[InnerModifier("constant_spell", text="Cloak of Mist")]
         )
+    with pytest.raises(ValueError):
+        InnerHeartbeast(refinements=[InnerModifier("size", amount=2)])
+    with pytest.raises(ValueError):
+        InnerHeartbeast(
+            refinements=[
+                InnerModifier("characteristic", characteristic="stamina", amount=-1)
+            ]
+        )
+
+    form = hb_forms.refinement_form(_ulf(bj.ANIMA))
+    assert form.validate is not None
+    assert form.validate({"kind": "size", "amount": 2}) is not None
+    assert (
+        form.validate(
+            {"kind": "characteristic", "characteristic": "stamina", "amount": -1}
+        )
+        is not None
+    )
+    assert (
+        form.validate(
+            {"kind": "characteristic", "characteristic": "intelligence", "amount": 1}
+        )
+        is not None
+    )
+    assert form.validate({"kind": "size", "amount": 1}) is None
 
 
 def test_refinement_ignored_when_inner_mystery_is_lost_and_old_save_loads() -> None:

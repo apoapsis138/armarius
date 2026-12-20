@@ -1243,6 +1243,10 @@ class InnerHeartbeast:
                 raise ValueError(
                     f"Modifier kind {entry.kind!r} is not a Refinement kind."
                 )
+            if entry.kind in ("size", "characteristic") and entry.amount != 1:
+                raise ValueError(
+                    "Each Size or Characteristic Refinement adds +1 (HoH:MC p. 33)."
+                )
         for entry in self.anima_modifiers:
             if entry.kind not in ANIMA_MODIFIER_KINDS:
                 raise ValueError(
