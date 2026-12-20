@@ -110,26 +110,23 @@ class _Asked:
     values: dict[str, Any]
 
 
-type _Table = roll_engine.SagaOnly[Saga]
-
-
-def _trait_line(_: _Table, asked: _Asked) -> list[Line]:
+def _trait_line(_: roll_engine.SagaOnly[Saga], asked: _Asked) -> list[Line]:
     name, score = _trait_score(asked.bearer, asked.values)
     return [Line(name or "Personality Trait", amount=score, source=SOURCE)]
 
 
-def _own_line(_: _Table, asked: _Asked) -> list[Line]:
+def _own_line(_: roll_engine.SagaOnly[Saga], asked: _Asked) -> list[Line]:
     return [Line("Own total", amount=asked.values.get("score") or 0, source=SOURCE)]
 
 
-def _cord_line(context: _Table, asked: _Asked) -> list[Line]:
+def _cord_line(context: roll_engine.SagaOnly[Saga], asked: _Asked) -> list[Line]:
     cord = silver_cord(context.saga, asked.bearer)
     return [Line("Silver Cord", amount=cord, source=SOURCE)]
 
 
 @dataclass(frozen=True)
 class _TraitRoll:
-    kind: roll_engine.RollKind[_Asked, _Table]
+    kind: roll_engine.RollKind[_Asked, roll_engine.SagaOnly[Saga]]
     ease: Callable[[dict[str, Any]], int]
     lead: str
     passed: str
