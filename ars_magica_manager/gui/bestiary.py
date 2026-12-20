@@ -334,7 +334,9 @@ class CreaturePage(QWidget):
                 "Health",
                 p,
                 (
-                    wound_track(c, crs.wound_track(c), p, self.run, editable=editable)
+                    wound_track(
+                        c, crs.wound_track(c), p, self.run, editable=editable, when=None
+                    )
                     if c.can_be_wounded
                     else _none(crs.wounds_text(c).capitalize() + ".", p)
                 ),

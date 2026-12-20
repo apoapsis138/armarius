@@ -878,10 +878,22 @@ to add one wound of that kind. The box shows how many
 there are. Hover over a box with wounds and a small **−** appears at its
 corner. Click it, or right-click the box, to heal one. Click the Dead
 box to mark or clear it. Marking Dead asks first.
-A click changes only that box: not Fatigue, and no Diary entry. The
-penalties change with each click. The **Wounds** button beside the
-section still edits all the wounds at once, with a Soak adjustment and,
-with Art & Academe's medicine on, the Recovery conditions and diseases.
+A click leaves Fatigue alone; marking Dead also writes the Died entry
+in the Diary, and clearing it takes that out. The penalties change with
+each click. The **Wounds** button beside the section still edits all the
+wounds at once, with a Soak adjustment and, with Art & Academe's
+medicine on, the Recovery conditions and diseases. With Dead ticked
+there it also asks the **Cause of death**, a short line such as "Died of
+the Ague"; it may be left blank.
+
+Every death writes a **Died** entry in the Diary with the saga's date:
+marking Dead here or in the Wounds form, and a death the app rolls (a
+blow or spell that kills outright, a failed Incapacitating Recovery
+roll, a disease in Crisis, a botched surgical intervention, a terminal
+Aging Crisis, the fustuarium). The entry holds the cause the app knows,
+such as the disease's name. Clearing Dead, a Strike that takes the death
+back, or a surgeon who brings them back (Art & Academe p. 62) takes the
+entry out again.
 
 Wounds and Fatigue take their penalty from every roll and total, the
 Casting Score and certamen included, but not from Soak or Recovery rolls.
@@ -1527,7 +1539,9 @@ offers:
   - **Medium**: two Aging Points in a Characteristic of that place, placed
     with Place Aging Points. The head's are Intelligence, Perception,
     Communication or Presence, the torso's Stamina or Strength, and a
-    limb's Dexterity or Quickness.
+    limb's Dexterity or Quickness. Choose which under **Characteristic
+    hurt**, and Place Aging Points offers it first. Left blank, Place Aging
+    Points offers the place's first, for the storyguide to change.
   - **Heavy**: a Minor Flaw of that place, from the lists in
     [Take Harm](help:take-harm).
   - **Incapacitating**: a Major Flaw of that place. The head's are Blind,

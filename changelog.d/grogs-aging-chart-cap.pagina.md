@@ -1,0 +1,1 @@
+**The Grogs Aging Chart now raises the Ability cap only for harsh aging.** Before, mild aging could lower the cap by 1, a number the book doesn't give, and the Aging Score cut fractions toward zero. Now mild aging leaves the cap, the form says why, and the score rounds down (Grogs pp. 65-66, DE p. 6).

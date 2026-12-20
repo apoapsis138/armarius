@@ -8,10 +8,19 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import replace
-from typing import Final, Literal, NamedTuple, get_args
+from typing import Final, Literal, NamedTuple, Protocol, get_args
 
 from ..markup import a_or_an, escape, problem, todo
-from ..models import Character, Disease, Wounds, WoundState, without_one
+from ..models import (
+    Character,
+    DiaryEntry,
+    Disease,
+    Saga,
+    Season,
+    Wounds,
+    WoundState,
+    without_one,
+)
 from ..models.character import (
     DISEASE_STAGES,
     WOUND_SEVERITIES,
@@ -173,20 +182,93 @@ def heal_wound(wounds: Wounds, severity: WoundSeverity) -> None:
     set_states(wounds, without_one(states(wounds), severity))
 
 
-def die(wounds: Wounds) -> None:
-    wounds.dead = True
+def die(wounds: Wounds, cause: str = "") -> None:
+    wounds.dead, wounds.death_cause = True, cause.strip()
 
 
-def revive(wounds: Wounds, *, crisis: int) -> None:
+def revive(character: Character, *, crisis: int) -> None:
     """Back from death to an Incapacitating wound at its crisis so far (a
-    successful surgical intervention, Art & Academe p. 62)."""
-    wounds.dead, wounds.crisis = False, crisis
+    successful surgical intervention, Art & Academe p. 62): the Diary
+    entry saying how they died goes."""
+    unmark_dead(character)
+    character.wounds.crisis = crisis
 
 
 def clear_death(wounds: Wounds) -> None:
     """The storyguide takes back a Dead mark: the wounds stay as they
-    were."""
-    wounds.dead = False
+    were, the cause goes."""
+    wounds.dead, wounds.death_cause = False, ""
+
+
+#: The name of the Diary entry every death of a character writes.
+DIED: Final = "Died"
+
+#: A saga date, (year, season).
+type SagaDate = tuple[int, Season]
+
+
+def today(saga: Saga | None) -> SagaDate | None:
+    """The saga's current season, the date a death is written under."""
+    return None if saga is None else (saga.current_year, saga.current_season)
+
+
+class HasWounds(Protocol):
+    """A record with Wounds: a character, a familiar, a creature or a
+    fight's combatant."""
+
+    wounds: Wounds
+
+
+def dies(holder: HasWounds, cause: str, when: SagaDate | None) -> None:
+    """`holder` dies of `cause`: a character's Diary entry dated `when`
+    says how. With no date (no saga to read it from) only the cause is
+    kept. A holder already dead keeps the first death's cause: only the
+    storyguide's `mark_dead` rewrites it."""
+    if holder.wounds.dead:
+        return
+    if isinstance(holder, Character) and when is not None:
+        mark_dead(holder, cause, *when)
+    else:
+        die(holder.wounds, cause)
+
+
+def undies(holder: HasWounds) -> None:
+    """Take back `holder`'s death, a character's Diary entry with it."""
+    if isinstance(holder, Character):
+        unmark_dead(holder)
+    else:
+        clear_death(holder.wounds)
+
+
+def _death_entry(character: Character) -> DiaryEntry | None:
+    """The Diary entry saying how a dead `character` died: named "Died"
+    and holding the cause, the last such written, so an older entry
+    written by hand under that name stays."""
+    if not character.wounds.dead:
+        return None
+    cause = character.wounds.death_cause
+    found = (e for e in reversed(character.diary) if e.name == DIED)
+    return next((e for e in found if e.details == cause), None)
+
+
+def mark_dead(character: Character, cause: str, year: int, season: Season) -> None:
+    """The storyguide marks `character` dead of `cause` (blank allowed):
+    one Diary entry dated `year` and `season` says how. Marking again
+    rewrites the cause and keeps the date of the death."""
+    entry = _death_entry(character)
+    die(character.wounds, cause)
+    if entry is None:
+        entry = DiaryEntry(year, season, DIED, activity="")
+        character.diary.append(entry)
+    entry.details = character.wounds.death_cause
+
+
+def unmark_dead(character: Character) -> None:
+    """The storyguide takes back `character`'s death: the Diary entry
+    saying how goes with it."""
+    entry = _death_entry(character)
+    clear_death(character.wounds)
+    character.diary = [e for e in character.diary if e is not entry]
 
 
 def hold_wound(state: WoundState) -> None:

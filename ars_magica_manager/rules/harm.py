@@ -236,31 +236,33 @@ DEAD: Final = "dead"
 
 
 def take_wound(
-    wounds: Wounds,
+    holder: body.HasWounds,
     severity: str,
     source: WoundSource = body.INJURY,
     *,
     crushing: bool | None,
+    when: body.SagaDate | None,
+    cause: str = "Killed outright",
 ) -> body.Dealt | None:
-    """A wound of the Damage Table's `severity` onto `wounds`, handed over
+    """A wound of the Damage Table's `severity` onto `holder`, handed over
     with its source and whether it crushed (None: the path can't tell);
     its "dead" is death, which is no wound (DE p. 404), and hands over
-    nothing."""
+    nothing: a character's Diary entry dated `when` gives its `cause`."""
     if severity == DEAD:
-        body.die(wounds)
+        body.dies(holder, cause, when)
         return None
     dealt = body.Dealt(one_of(severity, WOUND_SEVERITIES, "a wound"), source, crushing)
-    body.add_wound(wounds, dealt)
+    body.add_wound(holder.wounds, dealt)
     return dealt
 
 
-def take_back_wound(wounds: Wounds, severity: str) -> None:
+def take_back_wound(holder: body.HasWounds, severity: str) -> None:
     """Take back a wound `take_wound` gave: its "dead" clears the Dead
-    mark."""
+    mark, and a character's Diary entry saying how."""
     if severity == DEAD:
-        body.clear_death(wounds)
+        body.undies(holder)
         return
-    body.heal_wound(wounds, one_of(severity, WOUND_SEVERITIES, "a wound"))
+    body.heal_wound(holder.wounds, one_of(severity, WOUND_SEVERITIES, "a wound"))
 
 
 def volcanoes(saga: Saga | None) -> bool:
@@ -437,7 +439,7 @@ def injury(
         return done
     found = values.get("crushing")
     crushing = None if found is None else bool(found)
-    if dealt := take_wound(character.wounds, wound, crushing=crushing):
+    if dealt := take_wound(character, wound, crushing=crushing, when=body.today(saga)):
         done.dealt.append(dealt)
     done.wounds.append(wound)
     done.lines.append(
@@ -470,7 +472,14 @@ def _debilitation(source: WoundSource) -> Callable[..., Harmed]:
             if resisted:
                 done.lines.append("Resisted: nothing more than discomfort.")
                 return done
-        take_wound(character.wounds, wound, source, crushing=False)
+        take_wound(
+            character,
+            wound,
+            source,
+            crushing=False,
+            when=body.today(saga),
+            cause=f"Killed outright ({source})",
+        )
         done.wounds.append(wound)
         if wound == DEAD:
             done.lines.append("Killed outright.")

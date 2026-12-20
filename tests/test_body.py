@@ -84,13 +84,14 @@ def test_the_crisis_of_an_incapacitating_wound_worsens_then_ends():
 def test_death_marked_then_cleared_and_a_surgeon_bringing_them_back():
     """A successful surgical intervention: back to an Incapacitating wound
     at its crisis so far (Art & Academe p. 62)."""
-    wounds = Wounds(incapacitated=True, crisis=1)
+    patient = Character(id="p", name="P", type="grog")
+    wounds = patient.wounds = Wounds(incapacitated=True, crisis=1)
     body.die(wounds)
     assert wounds.dead
     body.clear_death(wounds)
     assert not wounds.dead
     body.die(wounds)
-    body.revive(wounds, crisis=3)
+    body.revive(patient, crisis=3)
     assert not wounds.dead and wounds.crisis == 3
 
 

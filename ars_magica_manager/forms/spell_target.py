@@ -25,7 +25,7 @@ from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Character, Saga, Spell
 from ..references import kind_word
-from ..rules import options, penetration, spell_effects, virtue_states
+from ..rules import body, options, penetration, spell_effects, virtue_states
 from ..rules import table_cast as rules
 
 #: The target choice for one typed in.
@@ -230,7 +230,8 @@ def settle(
         if options.is_on(saga, options.CONFIRM_SPELL_EFFECTS):
             said = spell_effects.told_waiting(said, target.name, harms)
             return Settled(said, to_confirm=list(harms))
-        applied = [spell_effects.apply(harm, target) for harm in harms]
+        when = body.today(saga)
+        applied = [spell_effects.apply(harm, target, when) for harm in harms]
         said = spell_effects.retold(said, target.name, harms, applied)
         return Settled(" ".join([said, *virtue_states.end_at_unconscious(target)]))
     # A Table roll: the effects are kept on it. A seat's always wait for the

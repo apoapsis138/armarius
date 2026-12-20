@@ -370,6 +370,8 @@ class Consequence:
 
     severity: str
     location: str
+    #: The Characteristic hurt, if the storyguide named one.
+    characteristic: str = ""
 
     def text(self) -> str:
         major, minor, characteristics = LOCATIONS[self.location]
@@ -402,6 +404,9 @@ class Surgeon:
     location: str = "torso"
     consequences: list[Consequence] = field(default_factory=list)
     instruments: bool = True
+    #: The Characteristic a Medium wound's Aging Points go to, one of
+    #: the place's; "" leaves it to the storyguide.
+    characteristic: str = ""
 
 
 def intervene(
@@ -419,7 +424,7 @@ def intervene(
         surgeon.character, INTERVENTION, SURGERY_SOURCE, surgeon.instruments
     )
     rolled = _roll(saga, patient, SURGERY_ROLL, tending, INTERVENTION_EASE, rng)
-    consequence = Consequence(severity, surgeon.location)
+    consequence = Consequence(severity, surgeon.location, surgeon.characteristic)
     surgeon.consequences.append(consequence)
     said = (
         f"Surgical intervention by {surgeon.character.name}: {rolled.total} "
@@ -443,7 +448,9 @@ def aging_due_lines(
     for consequence in consequences:
         if consequence.severity != "medium":
             continue
-        suggested = LOCATIONS[consequence.location][2][0].title()
+        fitting = LOCATIONS[consequence.location][2]
+        chosen = consequence.characteristic
+        suggested = (chosen if chosen in fitting else fitting[0]).title()
         patient.aging.aging_due += [
             f"{INTERVENTION_POINT} on the {consequence.location}, {when} "
             f"(suggested: {suggested})"

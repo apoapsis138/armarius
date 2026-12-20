@@ -245,11 +245,11 @@ def test_healing_and_a_condition_need_no_dice():
 def test_a_healing_spell_heals_its_wound_or_the_worst_lesser_one(holder):
     holder.wounds.light, holder.wounds.heavy = 2, 1
     # Medium heals a Light Wound when there is no Medium one (DE p. 331).
-    applied = spell_effects.apply(Harm(heal="medium"), holder)
+    applied = spell_effects.apply(Harm(heal="medium"), holder, None)
     assert (holder.wounds.light, holder.wounds.heavy) == (1, 1)
     spell_effects.undo(applied, holder)
     assert holder.wounds.light == 2
-    healed = spell_effects.apply(Harm(heal="incapacitating"), holder)
+    healed = spell_effects.apply(Harm(heal="incapacitating"), holder, None)
     assert holder.wounds.heavy == 0
     spell_effects.undo(healed, holder)
     assert holder.wounds.heavy == 1
@@ -257,19 +257,19 @@ def test_a_healing_spell_heals_its_wound_or_the_worst_lesser_one(holder):
 
 def test_healing_with_nothing_to_heal_changes_nothing(holder):
     holder.wounds.heavy = 1
-    applied = spell_effects.apply(Harm(heal="light"), holder)
+    applied = spell_effects.apply(Harm(heal="light"), holder, None)
     assert applied == {"wound": "", "fatigue": 0}
     assert holder.wounds.heavy == 1
 
 
 def test_aid_to_recovery_takes_the_better_and_undoes(holder):
     holder.wounds.aid = 3
-    applied = spell_effects.apply(Harm(aid=9), holder)
+    applied = spell_effects.apply(Harm(aid=9), holder, None)
     assert holder.wounds.aid == 9
     spell_effects.undo(applied, holder)
     assert holder.wounds.aid == 3
     holder.wounds.aid = 12
-    assert spell_effects.apply(Harm(aid=9), holder) == {"wound": "", "fatigue": 0}
+    assert spell_effects.apply(Harm(aid=9), holder, None) == {"wound": "", "fatigue": 0}
     assert holder.wounds.aid == 12
 
 
@@ -288,7 +288,7 @@ def test_a_spells_aid_leaves_a_condition_for_its_duration(holder):
     )
     assert made.modifiers == [Modifier("magical_aid", amount=9)]
     holder.wounds.aid = 3
-    applied = spell_effects.apply(harm, holder)
+    applied = spell_effects.apply(harm, holder, None)
     assert holder.wounds.aid == 3  # the hand-entered aid stays as it was
     assert [c.name for c in holder.conditions] == [spell_effects.AID_CONDITION]
     spell_effects.undo(applied, holder)
@@ -301,7 +301,7 @@ def test_undoing_a_heal_gives_back_the_wound_as_it_was(holder):
         WoundState("heavy", bonus=3, first_aid=4),
         WoundState("incapacitating", source="disease", first_aid=1),
     ]
-    applied = spell_effects.apply(Harm(heal="incapacitating"), holder)
+    applied = spell_effects.apply(Harm(heal="incapacitating"), holder, None)
     assert not holder.wounds.incapacitated and holder.wounds.crisis == 0
     spell_effects.undo(applied, holder)
     assert holder.wounds.incapacitated and holder.wounds.crisis == 2
@@ -309,7 +309,7 @@ def test_undoing_a_heal_gives_back_the_wound_as_it_was(holder):
         WoundState("heavy", bonus=3, first_aid=4),
         WoundState("incapacitating", source="disease", first_aid=1),
     ]
-    applied = spell_effects.apply(Harm(heal="heavy"), holder)
+    applied = spell_effects.apply(Harm(heal="heavy"), holder, None)
     spell_effects.undo(applied, holder)
     assert body.states(holder.wounds)[0] == WoundState("heavy", bonus=3, first_aid=4)
 
@@ -322,9 +322,9 @@ def test_undoing_incapacitating_heals_restores_each_wound_and_the_crisis(holder)
     ]
     body.set_states(wounds, kept)
     wounds.crisis = 2
-    first = spell_effects.apply(Harm(heal="incapacitating"), holder)
+    first = spell_effects.apply(Harm(heal="incapacitating"), holder, None)
     assert (wounds.incapacitating, wounds.crisis) == (1, 2)
-    last = spell_effects.apply(Harm(heal="incapacitating"), holder)
+    last = spell_effects.apply(Harm(heal="incapacitating"), holder, None)
     assert (wounds.incapacitating, wounds.crisis) == (0, 0)
     spell_effects.undo(last, holder)
     assert (wounds.incapacitating, wounds.crisis) == (1, 2)
@@ -379,7 +379,7 @@ def test_healing_heals_only_a_wound_of_its_sources(holder):
         WoundState("light", source="disease"),
     ]
     applied = spell_effects.apply(
-        Harm(heal="light", sources=("poison", "disease")), holder
+        Harm(heal="light", sources=("poison", "disease")), holder, None
     )
     assert applied["healed"] == "light"
     assert body.states(holder.wounds) == [WoundState("light", source="injury")]
@@ -390,7 +390,7 @@ def test_healing_heals_only_a_wound_of_its_sources(holder):
 def test_healing_with_no_wound_of_its_sources_heals_nothing(holder):
     holder.wounds.light = 1
     holder.wounds.states = [WoundState("light", source="disease")]
-    applied = spell_effects.apply(Harm(heal="light", sources=("injury",)), holder)
+    applied = spell_effects.apply(Harm(heal="light", sources=("injury",)), holder, None)
     assert applied == {"wound": "", "fatigue": 0}
     assert holder.wounds.light == 1
 
@@ -398,28 +398,28 @@ def test_healing_with_no_wound_of_its_sources_heals_nothing(holder):
 def test_healing_that_names_no_source_heals_a_wound_from_any(holder):
     holder.wounds.light = 1
     holder.wounds.states = [WoundState("light", source="poison")]
-    applied = spell_effects.apply(Harm(heal="light"), holder)
+    applied = spell_effects.apply(Harm(heal="light"), holder, None)
     assert applied["healed"] == "light"
     assert holder.wounds.light == 0
 
 
 def test_striking_aid_leaves_a_later_better_bonus(holder):
     holder.wounds.aid = 3
-    first = spell_effects.apply(Harm(aid=9), holder)
-    second = spell_effects.apply(Harm(aid=12), holder)
+    first = spell_effects.apply(Harm(aid=9), holder, None)
+    second = spell_effects.apply(Harm(aid=12), holder, None)
     spell_effects.undo(second, holder)
     assert holder.wounds.aid == 9
     spell_effects.undo(first, holder)
     assert holder.wounds.aid == 3
-    first = spell_effects.apply(Harm(aid=9), holder)
-    second = spell_effects.apply(Harm(aid=12), holder)
+    first = spell_effects.apply(Harm(aid=9), holder, None)
+    second = spell_effects.apply(Harm(aid=12), holder, None)
     spell_effects.undo(first, holder)
     assert holder.wounds.aid == 12  # the later spell's bonus still holds
 
 
 def test_a_condition_lands_and_a_strike_ends_it(holder):
     made = Condition("Slowed", modifiers=[Modifier("combat_initiative", amount=-5)])
-    applied = spell_effects.apply(Harm(condition=made), holder)
+    applied = spell_effects.apply(Harm(condition=made), holder, None)
     assert [c.name for c in holder.conditions] == ["Slowed"]
     spell_effects.undo(applied, holder)
     assert holder.conditions == []
@@ -438,7 +438,7 @@ def test_a_repeat_casting_refreshes_its_condition(holder):
     stone = Condition("Stone skin", spell_id="stone")
     holder.conditions = [_bear(1), stone]
     first = holder.conditions[0]
-    applied = spell_effects.apply(Harm(condition=_bear(5)), holder)
+    applied = spell_effects.apply(Harm(condition=_bear(5)), holder, None)
     assert [(c.name, c.round) for c in holder.conditions] == [
         ("Bear's Fortitude", 5),
         ("Stone skin", 0),
@@ -449,38 +449,38 @@ def test_a_repeat_casting_refreshes_its_condition(holder):
 
 def test_two_spells_conditions_stack(holder):
     holder.conditions = [Condition("Stone skin", spell_id="stone")]
-    spell_effects.apply(Harm(condition=_bear(1)), holder)
+    spell_effects.apply(Harm(condition=_bear(1)), holder, None)
     assert [c.name for c in holder.conditions] == ["Stone skin", "Bear's Fortitude"]
 
 
 def test_a_spell_leaves_a_virtue_s_state_alone(holder):
     rage = Condition("Bear's Fortitude", spell_id="bear", virtue_id="riastradh")
     holder.conditions = [rage]
-    spell_effects.apply(Harm(condition=_bear(1)), holder)
+    spell_effects.apply(Harm(condition=_bear(1)), holder, None)
     assert holder.conditions[0] is rage
     assert len(holder.conditions) == 2
 
 
 def test_undoing_a_casting_refreshed_since_gives_nothing_back(holder):
-    a = spell_effects.apply(Harm(condition=_bear(1)), holder)
-    b = spell_effects.apply(Harm(condition=_bear(2)), holder)
-    spell_effects.apply(Harm(condition=_bear(3)), holder)
+    a = spell_effects.apply(Harm(condition=_bear(1)), holder, None)
+    b = spell_effects.apply(Harm(condition=_bear(2)), holder, None)
+    spell_effects.apply(Harm(condition=_bear(3)), holder, None)
     spell_effects.undo(b, holder)
     spell_effects.undo(a, holder)
     assert [c.round for c in holder.conditions] == [3]
 
 
 def test_undoing_a_refresh_that_has_ended_gives_nothing_back(holder):
-    spell_effects.apply(Harm(condition=_bear(1)), holder)
-    again = spell_effects.apply(Harm(condition=_bear(2)), holder)
+    spell_effects.apply(Harm(condition=_bear(1)), holder, None)
+    again = spell_effects.apply(Harm(condition=_bear(2)), holder, None)
     holder.conditions = []  # ended by the storyguide, or lapsed
     spell_effects.undo(again, holder)
     assert holder.conditions == []
 
 
 def test_undoing_a_refresh_whose_first_casting_was_struck_ends_it(holder):
-    first = spell_effects.apply(Harm(condition=_bear(1)), holder)
-    again = spell_effects.apply(Harm(condition=_bear(2)), holder)
+    first = spell_effects.apply(Harm(condition=_bear(1)), holder, None)
+    again = spell_effects.apply(Harm(condition=_bear(2)), holder, None)
     spell_effects.undo(first, holder)
     spell_effects.undo(again, holder, {first["condition"]})
     assert holder.conditions == []
@@ -497,7 +497,7 @@ def holder(request) -> Character | Combatant:
 
 
 def test_a_wound_lands_and_a_strike_takes_it_back(holder):
-    applied = spell_effects.apply(Harm(wound="heavy"), holder)
+    applied = spell_effects.apply(Harm(wound="heavy"), holder, None)
     assert holder.wounds.heavy == 1
     spell_effects.undo(applied, holder)
     assert holder.wounds.heavy == 0
@@ -505,7 +505,7 @@ def test_a_wound_lands_and_a_strike_takes_it_back(holder):
 
 def test_fatigue_lands_and_a_strike_restores_it(holder):
     holder.fatigue_level = "winded"
-    applied = spell_effects.apply(Harm(fatigue=2), holder)
+    applied = spell_effects.apply(Harm(fatigue=2), holder, None)
     assert holder.fatigue_level == "tired"
     spell_effects.undo(applied, holder)
     assert holder.fatigue_level == "winded"
@@ -515,8 +515,8 @@ def test_a_second_incapacitating_wound_lands_and_a_strike_takes_it_back(
     holder: Character | Combatant,
 ) -> None:
     holder.fatigue_level = "unconscious"
-    spell_effects.apply(Harm(wound="incapacitating"), holder)
-    applied = spell_effects.apply(Harm(wound="incapacitating", fatigue=3), holder)
+    spell_effects.apply(Harm(wound="incapacitating"), holder, None)
+    applied = spell_effects.apply(Harm(wound="incapacitating", fatigue=3), holder, None)
     assert holder.wounds.incapacitating == 2
     assert applied == {"wound": "incapacitating", "fatigue": 0}
     spell_effects.undo(applied, holder)
@@ -525,10 +525,33 @@ def test_a_second_incapacitating_wound_lands_and_a_strike_takes_it_back(
 
 
 def test_death_lands_and_is_undone(holder: Character | Combatant):
-    applied = spell_effects.apply(Harm(wound="dead"), holder)
+    applied = spell_effects.apply(Harm(wound="dead"), holder, None)
     assert holder.wounds.dead
     spell_effects.undo(applied, holder)
     assert not holder.wounds.dead
+
+
+def _died(character: Character) -> list[tuple[int, str, str]]:
+    return [(e.year, e.season, e.details) for e in character.diary if e.name == "Died"]
+
+
+def test_a_spell_that_kills_writes_the_dated_entry_and_a_strike_takes_it_out():
+    hugo = Character(id="c", name="Hugo", type="grog")
+    applied = spell_effects.apply(Harm(wound="dead"), hugo, (1220, "Summer"))
+    assert _died(hugo) == [(1220, "Summer", "Killed outright")]
+    spell_effects.undo(applied, hugo)
+    assert _died(hugo) == []
+
+
+def test_a_fight_spell_that_kills_a_character_writes_the_entry():
+    knight = Character(id="k", name="Knight", type="grog")
+    target = Combatant("Knight", "character", "k", id="knight")
+    saga, fight = cast_scene(target, ICY_GRIP, others=[knight])
+    move = rules.Blow(rules.CAST, target.id, spell=ICY_GRIP.id, damage=60)
+    rules.play(saga, fight, move, Scripted(5, 2, 6))
+    assert _died(knight) == [
+        (saga.current_year, saga.current_season, "Killed outright")
+    ]
 
 
 # -- in a fight --

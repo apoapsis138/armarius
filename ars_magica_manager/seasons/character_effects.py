@@ -532,7 +532,7 @@ def _aging_crisis(
             "Stamina may lower it."
         )
     if aging_rules.terminal_crisis(text, ends):
-        body.die(character.wounds)
+        body.dies(character, "An Aging Crisis", (when[1], when[0]))
         notes.append("They die of it; untick Dead if Creo Corpus 40 saves them.")
     if ends:
         aging.longevity_modifier = 0

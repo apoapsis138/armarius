@@ -18,8 +18,8 @@ at a time, instead of one aging roll a year.
   percent on Strength or Dexterity and the remainder on Intelligence or
   Communication.
 - Harsh aging may let a new character start with Abilities 1 higher than
-  the age cap, mild aging 1 lower; Mild Aging requires mild aging, Poor
-  Living Conditions harsh.
+  the age cap. Mild aging leaves the cap as it is, since the book gives
+  no number. Mild Aging requires mild aging, Poor Living Conditions harsh.
 """
 
 from __future__ import annotations
@@ -29,11 +29,12 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Literal, get_args
 
+from .. import catalog
 from ..markup import plural
 from ..models import Character, Saga
 from . import aging, dice, effects, roll_engine, sites
 from .breakdown import Line
-from .rounding import round_up
+from .rounding import round_down, round_up
 from .scores import sources
 
 SOURCE = (
@@ -61,13 +62,10 @@ CHART: dict[int, tuple[tuple[int, int], tuple[int, int], tuple[int, int]]] = {
 LOWEST_SCORE = min(CHART)
 HIGHEST_SCORE = max(CHART)
 
-#: What each kind of aging does to the Ability cap at creation.
-CAP_CHANGE: dict[Kind, int] = {"mild": -1, "average": 0, "harsh": 1}
-#: The Virtues and Flaws that require one kind of aging.
-REQUIRED: dict[str, Kind] = {
-    "vf_mild_aging": "mild",
-    "vf_poor_living_conditions": "harsh",
-}
+#: What each kind of aging does to the Ability cap at creation: harsh may
+#: raise it by 1; mild "might" lower it, but the book gives no number, so
+#: it stays (Grogs p. 66).
+CAP_CHANGE: dict[Kind, int] = {"mild": 0, "average": 0, "harsh": 1}
 
 #: How the chart's points fall on the Characteristics, in 400ths:
 #: just under half (45%) on any, then of the other 55%, half on
@@ -93,11 +91,13 @@ def chart(score: int, kind: Kind) -> tuple[int, int]:
 
 def kinds_allowed(character: Character) -> tuple[Kind, ...]:
     """The kinds of aging the character may take: only the one a Virtue or
-    Flaw requires, or any."""
+    Flaw requires, or any: Mild Aging, or Poor Living Conditions' harsh
+    (Grogs pp. 65-66)."""
     required = {
-        REQUIRED[vf.vf_id] for vf in character.virtues_flaws if vf.vf_id in REQUIRED
+        "mild": catalog.has_virtue(character, "vf_mild_aging"),
+        "harsh": catalog.has_virtue(character, "vf_poor_living_conditions"),
     }
-    return tuple(k for k in KINDS if k in required) or KINDS
+    return tuple(k for k in KINDS if required.get(k)) or KINDS
 
 
 def aging_score(
@@ -106,15 +106,16 @@ def aging_score(
     """The Aging Total without its stress die at `age`, for base Living
     Conditions `living`: age / 10 (rounded up) - Living Conditions (with
     the character's Virtues) - the Longevity Ritual, plus the Virtues and
-    places that change aging rolls, and the Conditions the character is in."""
+    places that change aging rolls, and the Conditions the character is in;
+    a fraction rounds the whole score down (DE p. 6)."""
     found = effects.collect(sources(character), "aging_roll")
     if saga is not None:
         found += sites.character_effects(saga, character, "aging_roll")
-    return (
+    return round_down(
         round_up(age / 10)
         - aging.living_conditions(character, living)
         - aging.ritual_modifier(character, age)
-        + int(effects.amount_total(found))
+        + effects.amount_total(found)
     )
 
 
@@ -303,6 +304,6 @@ def decade_text(decade: Decade) -> str:
 
 
 def cap_change(character: Character) -> int:
-    """How far the chart's harsh or mild aging moved the Ability cap at
-    creation (0 when the chart wasn't used, or the cap left alone)."""
+    """How far the chart's harsh aging raised the Ability cap at creation
+    (0 when the chart wasn't used, or the cap left alone)."""
     return character.creation_conditions.aging_chart_cap

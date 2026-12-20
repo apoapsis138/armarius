@@ -348,14 +348,17 @@ def resolve(effects: list[SpellEffect], at: Landing) -> list[Harm]:
     return [harm for harm in found if harm is not None]
 
 
-def apply(harm: Harm, holder: Character | Combatant) -> Applied:
+def apply(
+    harm: Harm, holder: Character | Combatant, when: body.SagaDate | None
+) -> Applied:
     """Make the harm so on the sheet or combatant: the wound added and
     the Fatigue levels lost, only as far as they go (a second
-    Incapacitating wound or a level past Unconscious changes nothing)."""
+    Incapacitating wound or a level past Unconscious changes nothing).
+    A character it kills gets the dated Diary entry `when` names."""
     wound = ""
     if harm.wound:
         before = _wound_state(holder)
-        harm_rules.take_wound(holder.wounds, harm.wound, crushing=None)
+        harm_rules.take_wound(holder, harm.wound, crushing=None, when=when)
         wound = harm.wound if _wound_state(holder) != before else ""
     lost = fatigue.tire(holder, harm.fatigue)
     applied: Applied = {"wound": wound, "fatigue": lost}
@@ -415,7 +418,7 @@ def undo(
     unless its own casting was struck too (`struck`: the ids of the
     Conditions struck castings left)."""
     if applied["wound"]:
-        harm_rules.take_back_wound(holder.wounds, applied["wound"])
+        harm_rules.take_back_wound(holder, applied["wound"])
     if applied["fatigue"]:
         fatigue.tire(holder, -applied["fatigue"])
     if bruise := applied.get("bruise"):

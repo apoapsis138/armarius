@@ -472,7 +472,7 @@ def cast(
     if done.roll is not None:
         table_rolls.record(done.roll)
     if done.fatigue:
-        spell_effects.apply(spell_effects.Harm(fatigue=done.fatigue), magus)
+        spell_effects.apply(spell_effects.Harm(fatigue=done.fatigue), magus, None)
     working = "; ".join(done.lines)
     said = done.said
     if done.fatigue:
