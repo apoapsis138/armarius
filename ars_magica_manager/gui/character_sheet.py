@@ -2166,7 +2166,9 @@ class CharacterSheet(QWidget):
 
         def show_item(index: int) -> None:
             gear.choose(index)
-            self.inspect(c.inventory[index].name, "", cs.inventory_item_text(c, index))
+            self.inspect(
+                c.inventory[index].name, "", cs.inventory_item_text(c, index, self.saga)
+            )
 
         tables: list[QWidget] = []
         for title, table in cs.inventory_tables(c):

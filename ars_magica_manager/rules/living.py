@@ -83,17 +83,28 @@ LAB_HEALTH_DIVISOR = 2
 HALF_YEAR_SEASONS = 2
 
 
-def stay_seasons(character: Character, year: int) -> int:
-    """How many seasons of `year` the character is away as a guest at
-    another covenant (0 to 4)."""
+def _stay_season_names(character: Character, year: int) -> set[Season]:
+    """The seasons of `year` the character is away as a guest at another
+    covenant."""
     stay = character.stay
     if stay is None:
-        return 0
+        return set()
     if stay.year is not None and stay.year > year:
-        return 0
+        return set()
+    if stay.until_year is not None and year > stay.until_year:
+        return set()
     if stay.year == year and stay.season in SEASONS:
-        return len(SEASONS) - SEASONS.index(stay.season)
-    return len(SEASONS)
+        return set(SEASONS[SEASONS.index(stay.season) :])
+    return set(SEASONS)
+
+
+def _campaign_season_names(character: Character, year: int) -> set[str]:
+    prefix = f"{year} "
+    return {
+        s.removeprefix(prefix)
+        for s in character.campaign_seasons
+        if s.startswith(prefix)
+    }
 
 
 def living_conditions(saga: Saga, character: Character) -> int:
@@ -102,8 +113,9 @@ def living_conditions(saga: Saga, character: Character) -> int:
     if covenant is not None:
         living = covenant_living(covenant, magi=lives_as_magus(character))
     lab = saga.laboratory(character.assigned_lab_id)
-    away = campaign_seasons(character, saga.current_year) + stay_seasons(
-        character, saga.current_year
+    away = len(
+        _campaign_season_names(character, saga.current_year)
+        | _stay_season_names(character, saga.current_year)
     )
     if (
         lab is not None

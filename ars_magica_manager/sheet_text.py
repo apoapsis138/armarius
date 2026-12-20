@@ -495,9 +495,11 @@ def wounds_text(w: Wounds, *, with_soak: bool = False) -> str:
     return "\n".join(lines)
 
 
-def combat_text(character: Character, weapon: Possession) -> str:
+def combat_text(
+    character: Character, weapon: Possession, saga: Saga | None = None
+) -> str:
     """A weapon's combat totals for the character, before the die."""
-    totals = combat.combat_totals(character, weapon)
+    totals = combat.combat_totals(character, weapon, saga=saga)
     riding = combat.mounted(character, weapon)
 
     def show(value: Breakdown | int | None) -> str:

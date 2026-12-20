@@ -547,12 +547,14 @@ def inventory_tables(character: Character) -> list[tuple[str, Table]]:
     return tables
 
 
-def inventory_item_text(character: Character, index: int) -> str:
+def inventory_item_text(
+    character: Character, index: int, saga: Saga | None = None
+) -> str:
     """An item's details; a weapon's also gives its combat totals."""
     item = character.inventory[index]
     text = pos.detail_text(pos.PossessionEntry(item.kind, item))
     if item.kind == "weapon":
-        text += "\n\n" + st.combat_text(character, item)
+        text += "\n\n" + st.combat_text(character, item, saga=saga)
     return text
 
 

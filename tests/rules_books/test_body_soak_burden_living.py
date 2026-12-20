@@ -273,6 +273,8 @@ def test_four_footed_encumbrance_respects_option_switch_and_combat_initiative() 
     combatant = Combatant(id="c1", kind="character", ref_id=destrier.id, weapon_id="w")
     assert fight_rules.Fighter(on_saga, combatant).figures().init == 0
     assert fight_rules.Fighter(off_saga, combatant).figures().init == -2
+    assert "Initiative +0" in sheet_text.combat_text(destrier, weapon, saga=on_saga)
+    assert "Initiative -2" in sheet_text.combat_text(destrier, weapon, saga=off_saga)
 
 
 def test_health_text_encumbrance_terms_add_up() -> None:
@@ -594,6 +596,23 @@ def test_lab_health_respects_covenant_and_guest_stay_seasons() -> None:
     )
     guest_winter.stay = GuestStay(host_id="other", year=1220, season="Winter")
     assert living.living_conditions(saga_winter, guest_winter) == 3
+
+    saga_overlap, guest_overlap = _living_saga(
+        "companion",
+        lab_health=4,
+        covenant_season="Summer",
+        campaign_seasons=("1220 Winter",),
+    )
+    guest_overlap.stay = GuestStay(host_id="other", year=1220, season="Autumn")
+    assert living.living_conditions(saga_overlap, guest_overlap) == 2
+
+    saga_ended, guest_ended = _living_saga(
+        "companion", lab_health=4, covenant_season="Summer"
+    )
+    guest_ended.stay = GuestStay(
+        host_id="other", year=1219, season="Spring", until_year=1219
+    )
+    assert living.living_conditions(saga_ended, guest_ended) == 3
 
 
 # -- Kept up on spell Conditions (DE p. 304) --

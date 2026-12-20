@@ -342,8 +342,8 @@ _WARPING_OPTIONS: tuple[RuleOption, ...] = (
     ),
 )
 
-#: Book-sheet rules that already applied before `book_rules_start_on` existed,
-#: so loading an older save with their book in play keeps them on.
+#: Book-sheet rules that keep their default when loading a save without
+#: `book_rules_start_on`.
 _LEGACY_BASELINE: frozenset[str] = frozenset(
     {
         DIVINE_ASCENT,
