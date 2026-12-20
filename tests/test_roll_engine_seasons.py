@@ -155,7 +155,9 @@ def test_an_aging_total_is_the_engines_total() -> None:
         aging.AGING, RollContext(roller=elder), inputs, Scripted(8)
     )
 
-    assert rolled.total == aging.roll(elder, 60, 1, 1, Scripted(8)).total
+    # DE pp. 391-392: die 8 + age 6 - living 1 - longevity 4 - bronze cord 1 = 8.
+    assert rolled.total == 8
+    assert aging.roll(elder, 60, 1, 1, Scripted(8)).total == 8
     assert [line.label for line in rolled.lines] == [
         "age",
         "Living Conditions",

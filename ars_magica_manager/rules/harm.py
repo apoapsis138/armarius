@@ -240,7 +240,6 @@ DEAD: Final = "dead"
 
 
 def wound_result(value: str) -> WoundResult:
-    """Narrow a saved or form wound name to a WoundResult."""
     return one_of(value, WOUND_RESULTS, "a wound")
 
 

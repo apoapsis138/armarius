@@ -91,8 +91,7 @@ class _Fixed(random.Random):
 
 
 def test_roll_throws_the_die_applies_botch_cap_and_returns_lines():
-    """roll_engine.roll runs the kind, throws its die and caps a botch at
-    min(0, base) (DE p. 7), returning total, die and lines."""
+    """A botch totals no more than 0, or the sum when it is below 0 (DE p. 7)."""
     kind = roll_engine.RollKind[int, None]("sample", sources=(_amount,))
 
     plain = roll_engine.roll(kind, None, 3, _Fixed([7]))
@@ -138,8 +137,42 @@ def test_roll_supports_no_botch_simple_callable_botch_dice_and_simple_only_saga(
     assert as_simple.total == 13
     assert not as_simple.die.stress
 
+    override_simple = roll_engine.roll(dynamic, None, 3, _Fixed([0]), stress=False)
+    assert override_simple.total == 13
+    assert not override_simple.die.stress
+
+    override_botch = roll_engine.roll(
+        no_botch, None, 4, _Fixed([0, 5, 0]), botch_dice=2
+    )
+    assert override_botch.botched
+    assert override_botch.die.botch_faces == (5, 0)
+
 
 def test_roll_notifies_listening_rng_and_propagates_deferred_die():
+    class Spy(_Fixed):
+        def __init__(self, faces: list[int]) -> None:
+            super().__init__(faces)
+            self.botch_counts: list[int] = []
+            self.made: list[dice.DieResult] = []
+
+        def rolling(self, label: str) -> None:
+            pass
+
+        def throwing(self, throw: dice.Throw) -> None:
+            pass
+
+        def taking_botch_dice(self, count: int) -> None:
+            self.botch_counts.append(count)
+
+        def die_made(self, die: dice.DieResult) -> None:
+            self.made.append(die)
+
+    kind = roll_engine.RollKind[int, None]("sample", sources=(_amount,), botch_dice=2)
+    spy = Spy([0, 4, 0])
+    rolled = roll_engine.roll(kind, None, 3, spy)
+    assert spy.botch_counts == [2]
+    assert spy.made == [rolled.die]
+
     class Defer(Exception):
         pass
 
@@ -147,7 +180,6 @@ def test_roll_notifies_listening_rng_and_propagates_deferred_die():
         def randrange(self, *args: object, **kwargs: object) -> int:
             raise Defer
 
-    kind = roll_engine.RollKind[int, None]("sample", sources=(_amount,))
     with pytest.raises(Defer):
         roll_engine.roll(kind, None, 3, Deferred())
 

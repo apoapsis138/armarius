@@ -551,7 +551,7 @@ def other_tabletops(rng, deck):
 """
 
 
-def test_a_die_thrown_with_no_engine_score_is_off_the_recipe():
+def test_a_die_thrown_outside_the_roll_engine_is_off_the_recipe():
     assert off_recipe_rolls(ROLLS) == [
         (7, "by_hand"),
         (10, "simple"),
@@ -880,7 +880,7 @@ def test_every_exception_still_excuses_a_site():
     assert not stale, f"These exceptions excuse nothing now: remove them: {stale}"
 
 
-def test_no_new_roll_throws_a_die_without_its_engine_score():
+def test_no_new_roll_throws_a_die_outside_the_roll_engine():
     new = _beyond_list(_package_sites().rolls, ROLLS_KNOWN)
     assert not new, (
         "Throw each roll's die through roll_engine.roll(kind, context, inputs, "
