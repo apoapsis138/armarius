@@ -943,6 +943,19 @@ def chimera_pick_needed(magus: Character) -> bool:
     return not wanted or _holds(magus, block, wanted)
 
 
+def chimera_pick_refused(magus: Character) -> str:
+    """Why the storyguide's pick can't stand: the magus or the chimera
+    holds it already (p. 32); "" when it can."""
+    inner, block = magus.inner_heartbeast, _chimera_block(magus)
+    pick = inner.chimera_virtue if inner is not None else ""
+    if block is None or not pick or not chimera_pick_needed(magus):
+        return ""
+    if not _holds(magus, block, pick):
+        return ""
+    found = catalog.load_virtue_flaw_catalog_by_id().get(pick)
+    return f"{found.name if found else pick} is held already: pick another."
+
+
 def chimera_virtue_names(magus: Character) -> str:
     """What the Chimera's Minor Virtue names ("hazard" for Lesser
     Immunity), "" when it names nothing or is not yet chosen."""
@@ -1033,15 +1046,18 @@ def _chimera_block(magus: Character) -> HeartbeastAnimal | None:
         intelligence=outer.characteristics.intelligence,
         **{n: getattr(parent(n).characteristics, n) for n in COMBINED},
     )
-    abilities = {a.name: a for a in outer.abilities if inner.keeps_outer(a)}
-    for ability in added.abilities:
+    from_outer, from_added = inner.kept_from_outer(outer), inner.kept_from_added()
+    abilities = {a.name: a for a in from_outer if isinstance(a, Ability)}
+    for ability in from_added:
+        if not isinstance(ability, Ability):
+            continue
         held = abilities.get(ability.name)
-        if inner.keeps_added(ability) and (held is None or ability.level > held.level):
+        if held is None or ability.xp > held.xp:
             abilities[ability.name] = ability
-    own = [v for v in outer.virtues_flaws if inner.keeps_outer(v)]
+    own = [v for v in from_outer if isinstance(v, VirtueFlawInstance)]
     virtues = [
         *own,
-        *(v for v in added.virtues_flaws if inner.keeps_added(v) and v not in own),
+        *(v for v in from_added if isinstance(v, VirtueFlawInstance) and v not in own),
     ]
     hide = parent("stamina")
     block = HeartbeastAnimal(
@@ -1053,8 +1069,16 @@ def _chimera_block(magus: Character) -> HeartbeastAnimal | None:
         virtues_flaws=virtues,
     )
     block.attacks = [
-        *(_reprinted(a, outer, block) for a in outer.attacks if inner.keeps_outer(a)),
-        *(_reprinted(a, added, block) for a in added.attacks if inner.keeps_added(a)),
+        *(
+            _reprinted(a, outer, block)
+            for a in from_outer
+            if isinstance(a, CreatureAttack)
+        ),
+        *(
+            _reprinted(a, added, block)
+            for a in from_added
+            if isinstance(a, CreatureAttack)
+        ),
     ]
     return block
 

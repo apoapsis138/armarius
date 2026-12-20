@@ -1180,27 +1180,43 @@ class InnerHeartbeast:
             d["chimera_added"] = HeartbeastAnimal.from_dict(d["chimera_added"])
         return cls(**d)
 
-    def keeps_outer(self, part: ChimeraPart) -> bool:
-        """Whether the chimera keeps this part of the outer heartbeast."""
-        return part_key(part) not in self.chimera_outer_dropped
+    def kept_from_outer(self, outer: HeartbeastAnimal) -> list[ChimeraPart]:
+        parts = chimera_parts(outer)
+        dropped = set(self.chimera_outer_dropped)
+        return [
+            p for p, k in zip(parts, part_keys(parts), strict=True) if k not in dropped
+        ]
 
-    def keeps_added(self, part: ChimeraPart) -> bool:
-        """Whether the chimera keeps this part of the added creature."""
-        return part_key(part) in self.chimera_added_kept
+    def kept_from_added(self) -> list[ChimeraPart]:
+        parts = chimera_parts(self.chimera_added) if self.chimera_added else []
+        kept = set(self.chimera_added_kept)
+        return [p for p, k in zip(parts, part_keys(parts), strict=True) if k in kept]
 
 
 #: What a Chimera keeps or drops of a parent (HoH:MC p. 31).
 ChimeraPart = CreatureAttack | Ability | VirtueFlawInstance
 
 
-def part_key(part: ChimeraPart) -> str:
-    """How InnerHeartbeast names a parent's part: "attack:Teeth",
-    "ability:Brawl", "vf:vf_tough"."""
-    if isinstance(part, CreatureAttack):
-        return f"attack:{part.name}"
-    if isinstance(part, Ability):
-        return f"ability:{part.name}"
-    return f"vf:{part.vf_id}"
+def chimera_parts(animal: HeartbeastAnimal) -> list[ChimeraPart]:
+    return [*animal.attacks, *animal.abilities, *animal.virtues_flaws]
+
+
+def part_keys(parts: list[ChimeraPart]) -> list[str]:
+    """How InnerHeartbeast names a parent's parts: "attack:Teeth",
+    "ability:Brawl", "vf:vf_tough", and "vf:vf_tough#2" for a repeat, as
+    the Bestiary prints Improved Characteristics twice for some beasts."""
+    seen: dict[str, int] = {}
+    keys: list[str] = []
+    for part in parts:
+        if isinstance(part, CreatureAttack):
+            key = f"attack:{part.name}"
+        elif isinstance(part, Ability):
+            key = f"ability:{part.name}"
+        else:
+            key = f"vf:{part.vf_id}"
+        seen[key] = seen.get(key, 0) + 1
+        keys.append(key if seen[key] == 1 else f"{key}#{seen[key]}")
+    return keys
 
 
 #: How a guest pays for his hospitality: pawns of vis or pounds of silver

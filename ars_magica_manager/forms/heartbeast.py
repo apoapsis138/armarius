@@ -20,7 +20,7 @@ from .. import entered_dice as entering
 from ..book_packs.builder import ability_from_block
 from ..commands import Act, Command, Form, Picked, Refuse, notes
 from ..form_spec import DialogField, attr, list_field
-from ..markup import escape
+from ..markup import and_list, escape, plural
 from ..models import (
     EPITOME_CHARACTERISTICS,
     IN_HEARTBEAST,
@@ -35,7 +35,8 @@ from ..models.character import (
     ChimeraPart,
     EpitomeCharacteristic,
     HeartbeastShape,
-    part_key,
+    chimera_parts,
+    part_keys,
 )
 from ..models.common import is_one_of
 from ..models.traits import CreatureAttack
@@ -146,17 +147,6 @@ def _part_label(part: ChimeraPart) -> str:
     return _virtue_name(part)
 
 
-def kept_parts(parent: HeartbeastAnimal, keeps: Callable[[ChimeraPart], bool]) -> str:
-    """A parent's attacks, Abilities, Virtues and Qualities the chimera
-    keeps, as the Chimera form and the side pane list them."""
-    parts: list[ChimeraPart] = [
-        *parent.attacks,
-        *parent.abilities,
-        *parent.virtues_flaws,
-    ]
-    return ", ".join(dict.fromkeys(_part_label(p) for p in parts if keeps(p)))
-
-
 def _chimera_notes(magus: Character) -> list[Fact]:
     outer, inner = magus.heartbeast, magus.inner_heartbeast
     if outer is None or inner is None or inner.chimera_added is None:
@@ -165,7 +155,7 @@ def _chimera_notes(magus: Character) -> list[Fact]:
     taken = ", ".join(
         c.title() for c in EPITOME_CHARACTERISTICS if c in inner.chimera_from_added
     )
-    kept = kept_parts(added, inner.keeps_added)
+    kept = ", ".join(dict.fromkeys(_part_label(p) for p in inner.kept_from_added()))
     why = bj.chimera_virtue_why(magus)
     virtue = bj.chimera_virtue(magus)
     return [
@@ -566,23 +556,16 @@ _MC = "HoH:MC"
 _OUTER, _ADDED = "outer", "added"
 
 
-def _parts(animal: HeartbeastAnimal) -> list[ChimeraPart]:
-    return [*animal.attacks, *animal.abilities, *animal.virtues_flaws]
-
-
 def _parts_line(parts: list[ChimeraPart] | None) -> str:
     return escape(", ".join(dict.fromkeys(_part_label(p) for p in parts or []))) or (
         "(nothing)"
     )
 
 
-def _added_line(animal: HeartbeastAnimal | None) -> str:
-    if animal is None:
-        return "(none yet)"
-    count = len(animal.attacks)
-    weapons = f"{count} weapon" if count == 1 else f"{count} weapons"
+def _added_line(animal: HeartbeastAnimal) -> str:
     return escape(
-        f"{_species_name(animal)}  ·  Size {signed(animal.size)}  ·  {weapons}"
+        f"{_species_name(animal)}  ·  Size {signed(animal.size)}"
+        f"  ·  {plural(len(animal.attacks), 'weapon')}"
     )
 
 
@@ -609,23 +592,40 @@ def _added_entry(saga: Saga, current: HeartbeastAnimal | None) -> Command:
 def _still_kept(values: dict[str, Any]) -> list[ChimeraPart]:
     """The added creature's kept parts that it still has, once changed."""
     now = values.get("added")
-    there = {part_key(p): p for p in _parts(now)} if now else {}
-    return [
-        there[part_key(p)]
-        for p in values.get("added_kept") or []
-        if part_key(p) in there
-    ]
+    if not now:
+        return []
+    wanted = set(part_keys(values.get("added_kept") or []))
+    parts = chimera_parts(now)
+    return [p for p, k in zip(parts, part_keys(parts), strict=True) if k in wanted]
 
 
-def _kept_entry(title: str, parts: list[ChimeraPart], current: Any) -> Command:
+def _keys_of(chosen: list[ChimeraPart], parts: list[ChimeraPart]) -> list[str]:
+    """The keys of the parts ticked, matched by identity so a repeated
+    Virtue keeps only the copy ticked."""
+    ticked = {id(p) for p in chosen}
+    return [k for p, k in zip(parts, part_keys(parts), strict=True) if id(p) in ticked]
+
+
+def _kept_entry(
+    title: str, animal: HeartbeastAnimal | None, current: list[ChimeraPart] | None
+) -> Command:
     """A tick list of a parent's attacks, Abilities, Virtues and Qualities:
     those ticked the chimera keeps (HoH:MC p. 31)."""
-    if not parts:
+    if animal is None:
         return Refuse(title, "Write down the creature first.")
-    kept = {part_key(p) for p in current or []}
+    parts = chimera_parts(animal)
+    if not parts:
+        return Refuse(
+            title,
+            escape(
+                f"The {_species_name(animal).lower()} has no weapons, Abilities, "
+                "Virtues or Qualities to keep."
+            ),
+        )
+    kept = {id(p) for p in current or []}
     keys = [f"part{n}" for n in range(len(parts))]
     fields = [
-        DialogField(key, escape(_part_label(part)), "check", part_key(part) in kept)
+        DialogField(key, escape(_part_label(part)), "check", id(part) in kept)
         for key, part in zip(keys, parts, strict=True)
     ]
     return Form(
@@ -637,27 +637,25 @@ def _kept_entry(title: str, parts: list[ChimeraPart], current: Any) -> Command:
     )
 
 
-def _shared(values: dict[str, Any]) -> list[EpitomeCharacteristic]:
+def _from_added(values: dict[str, Any]) -> list[EpitomeCharacteristic]:
     return [c for c in EPITOME_CHARACTERISTICS if values.get(c) == _ADDED]
 
 
 def _chimera_from(magus: Character, values: dict[str, Any]) -> InnerHeartbeast:
     """The Chimera record: the Characteristics set to the added creature,
-    the outer's parts left unticked, and the added creature's ticked, each
-    by part_key."""
-    outer = magus.heartbeast or HeartbeastAnimal()
-    kept_outer = {part_key(p) for p in values.get("outer_kept") or []}
+    the outer's parts left unticked, and the added creature's ticked."""
+    outer = chimera_parts(magus.heartbeast or HeartbeastAnimal())
+    kept_outer = set(_keys_of(values.get("outer_kept") or [], outer))
+    added = values.get("added")
     return replace(
         magus.inner_heartbeast or InnerHeartbeast(),
-        chimera_added=values.get("added"),
-        chimera_from_added=_shared(values),
-        chimera_outer_dropped=list(
-            dict.fromkeys(
-                part_key(p) for p in _parts(outer) if part_key(p) not in kept_outer
-            )
-        ),
-        chimera_added_kept=list(
-            dict.fromkeys(part_key(p) for p in values.get("added_kept") or [])
+        chimera_added=added,
+        chimera_from_added=_from_added(values),
+        chimera_outer_dropped=[k for k in part_keys(outer) if k not in kept_outer],
+        chimera_added_kept=(
+            _keys_of(values.get("added_kept") or [], chimera_parts(added))
+            if added
+            else []
         ),
         chimera_virtue=str(values.get("virtue") or ""),
         chimera_virtue_detail=str(values.get("virtue_detail") or "").strip(),
@@ -712,6 +710,7 @@ def chimera_fields(saga: Saga, magus: Character) -> list[DialogField]:
             "picker",
             added,
             display=_added_line,
+            placeholder="(none yet)",
             choose=lambda current: _added_entry(saga, current),
             hint="Opens the creature's form, with Start from the Bestiary.",
             fills=lambda values: {"added_kept": _still_kept(values)},
@@ -737,22 +736,20 @@ def chimera_fields(saga: Saga, magus: Character) -> list[DialogField]:
             "outer_kept",
             escape(f"Kept from the {outer_name.lower()}"),
             "picker",
-            [p for p in _parts(outer) if inner.keeps_outer(p)],
+            inner.kept_from_outer(outer),
             display=_parts_line,
             choose=lambda current: _kept_entry(
-                escape(f"Kept from the {outer_name.lower()}"), _parts(outer), current
+                escape(f"Kept from the {outer_name.lower()}"), outer, current
             ),
         ),
         DialogField(
             "added_kept",
             added_kept_label(opened),
             "picker",
-            [p for p in _parts(added) if inner.keeps_added(p)] if added else [],
+            inner.kept_from_added(),
             display=_parts_line,
             choose=lambda current, values: _kept_entry(
-                added_kept_label(values),
-                _parts(values["added"]) if values.get("added") else [],
-                current,
+                added_kept_label(values), values.get("added"), current
             ),
             choose_with_values=True,
             live_label=added_kept_label,
@@ -804,19 +801,15 @@ def _chimera_live(magus: Character, values: dict[str, Any]) -> str:
         )
     else:
         lines.append(escape(bj.chimera_virtue_wanted(trial)))
-    shared = [c.title() for c in _shared(values)]
+    shared = [c.title() for c in _from_added(values)]
     lines.append(
         escape(
-            f"{_and(shared)} from the {added_name}, the rest from the {outer_name}."
+            f"{and_list(shared)} from the {added_name}, the rest from the {outer_name}."
             if shared
             else f"Every Characteristic from the {outer_name}."
         )
     )
     return "\n".join(lines)
-
-
-def _and(words: list[str]) -> str:
-    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
 
 
 def inner_form(saga: Saga, magus: Character) -> Form | None:
@@ -841,6 +834,9 @@ def chimera_form(saga: Saga, magus: Character) -> Form:
         CHIMERA_TITLE,
         lambda: chimera_fields(saga, magus),
         apply,
+        validate=lambda values: (
+            escape(bj.chimera_pick_refused(_as_chosen(magus, values))) or None
+        ),
         live=lambda values: _chimera_live(magus, values),
         inspector="The chimera",
     )

@@ -7,7 +7,9 @@ from __future__ import annotations
 from dataclasses import asdict, replace
 from typing import Any
 
-from ars_magica_manager.commands import Form
+import pytest
+
+from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.models import (
     Ability,
     Character,
@@ -18,7 +20,7 @@ from ars_magica_manager.models import (
     Saga,
     VirtueFlawInstance,
 )
-from ars_magica_manager.models.character import HeartbeastShape, part_key
+from ars_magica_manager.models.character import HeartbeastShape, part_keys
 from ars_magica_manager.rules import bjornaer as bj
 from ars_magica_manager.rules.xp import ability_xp
 
@@ -361,7 +363,7 @@ def test_changing_the_added_creature_keeps_the_parts_it_still_has() -> None:
     fills = fields["added"].fills
     assert fills is not None
     kept = fills(values)["added_kept"]
-    assert [part_key(p) for p in kept] == [
+    assert part_keys(kept) == [
         "attack:Claws",
         "ability:Brawl",
         "vf:vf_tough_hide",
@@ -433,6 +435,116 @@ def test_the_chimera_form_asks_the_storyguide_s_pick_only_when_wanted() -> None:
     assert bj.chimera_virtue(magus) == VirtueFlawInstance(
         "vf_lesser_immunity", {"hazard": "fire"}
     )
+
+
+def test_one_of_two_like_parts_can_be_kept_alone() -> None:
+    # The Bestiary's bear and wolf each print Improved Characteristics twice.
+    from ars_magica_manager.forms import heartbeast as heartbeast_forms
+
+    bear = _bear()
+    bear.virtues_flaws += [
+        VirtueFlawInstance("vf_improved_characteristics"),
+        VirtueFlawInstance("vf_improved_characteristics"),
+    ]
+    magus = _chimera(chimera_added=bear, chimera_added_kept=[])
+    form = heartbeast_forms.chimera_form(_saga(), magus)
+    fields = {f.key: f for f in form.fields()}
+    choose = fields["added_kept"].choose
+    assert choose is not None
+    ticks = choose([], {"added": bear})
+    assert isinstance(ticks, Form)
+    rows = [f.label for f in ticks.fields()]
+    assert rows.count("Improved Characteristics") == 2
+    first = rows.index("Improved Characteristics")
+    picked = ticks.apply({f"part{first}": True})
+    values = _form_values(form)
+    values["added_kept"] = picked.value
+    form.apply(values)
+    assert _virtue_ids(magus).count("vf_improved_characteristics") == 1
+
+
+def test_a_shared_ability_takes_the_higher_score_and_the_outer_s_on_a_tie() -> None:
+    # Our reading: HoH:MC p. 31 doesn't say which parent's score a shared
+    # Ability keeps.
+    def brawl(level: int) -> tuple[int, str | None]:
+        bear = _bear()
+        bear.abilities[0] = Ability("Brawl", xp=ability_xp(level), specialty="claws")
+        block = bj.chimera_animal(_chimera(chimera_added=bear))
+        assert block is not None
+        found = next(a for a in block.abilities if a.name == "Brawl")
+        return found.level, found.specialty
+
+    assert brawl(7) == (7, "claws")
+    assert brawl(5) == (5, "teeth")
+
+
+def test_size_is_one_above_the_outer_s_when_the_added_is_no_larger() -> None:
+    from ars_magica_manager.forms import heartbeast as heartbeast_forms
+
+    magus = _chimera()
+    assert magus.heartbeast is not None
+    magus.heartbeast.size = 2
+    form = heartbeast_forms.chimera_form(_saga(), magus)
+    assert form.live is not None
+    said = form.live(_form_values(form))
+    assert "[b]Size +3[/]: one above the wolf's (+2) (HoH:MC p. 31)." in said
+
+
+@pytest.mark.parametrize(
+    ("species", "virtue"),
+    [
+        ("Eagle", "vf_lightning_reflexes"),
+        ("Badger", "vf_lesser_immunity"),
+        ("Otter", "vf_intuition"),
+    ],
+)
+def test_each_temperament_gives_its_virtue(species: str, virtue: str) -> None:
+    # HoH:MC p. 32: sanguine, melancholic and phlegmatic heartbeasts.
+    magus = _chimera()
+    assert magus.heartbeast is not None
+    magus.heartbeast.species = species
+    assert bj.temperament_virtue(magus) == virtue
+
+
+def test_a_pick_held_already_is_refused() -> None:
+    from ars_magica_manager.forms import heartbeast as heartbeast_forms
+
+    magus = _chimera()
+    magus.virtues_flaws += [
+        VirtueFlawInstance("vf_reserves_of_strength"),
+        VirtueFlawInstance("vf_lightning_reflexes"),
+    ]
+    form = heartbeast_forms.chimera_form(_saga(), magus)
+    values = _form_values(form)
+    values["virtue"] = "vf_lightning_reflexes"
+    assert form.validate is not None
+    assert form.validate(values) == "Lightning Reflexes is held already: pick another."
+    values["virtue"] = "vf_intuition"
+    assert form.validate(values) is None
+
+
+def test_a_creature_with_nothing_to_keep_says_so() -> None:
+    from ars_magica_manager.forms import heartbeast as heartbeast_forms
+
+    bare = HeartbeastAnimal(species="Mole")
+    magus = _chimera(chimera_added=bare, chimera_added_kept=[])
+    form = heartbeast_forms.chimera_form(_saga(), magus)
+    fields = {f.key: f for f in form.fields()}
+    assert fields["added"].display is not None
+    assert fields["added"].display(bare) == "Mole  ·  Size 0  ·  0 weapons"
+    choose = fields["added_kept"].choose
+    assert choose is not None
+    refused = choose([], {"added": bare})
+    assert isinstance(refused, Refuse)
+    assert "The mole has no weapons, Abilities, Virtues or Qualities" in refused.why
+    form.apply(_form_values(form))
+    inner = magus.inner_heartbeast
+    assert inner is not None and inner.chimera_added_kept == []
+
+
+def test_an_older_save_without_the_chimera_loads() -> None:
+    loaded = InnerHeartbeast.from_dict({"epitome_characteristic": ""})
+    assert loaded.chimera_added is None and loaded.chimera_added_kept == []
 
 
 def test_the_chimera_record_saves_and_loads() -> None:

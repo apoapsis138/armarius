@@ -381,7 +381,8 @@ Lightning Reflexes for a sanguine beast, Reserves of Strength for a choleric
 one, Lesser Immunity for a melancholic one and Intuition for a phlegmatic
 one. Lesser Immunity counts once its hazard is named with the storyguide.
 If the magus or the chimera already has the Virtue, or the book doesn't
-give the beast's temperament, the form asks for the storyguide's pick.
+give the beast's temperament, the form asks for the storyguide's pick, and
+won't save a pick the magus or the chimera already has.
 
 The book leaves what each parent gives to the player and storyguide, so the
 app reads a few things itself:
