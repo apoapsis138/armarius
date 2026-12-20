@@ -336,6 +336,7 @@ WRITERS: dict[str, Writer] = {
 OWN_BOTCH: dict[str, str] = {
     "forms/charter_strength.py:draft": "a botch makes the Charter Strength 0 (TME p. 36)",
     "forms/charter_strength.py:seek": "a botch makes the Charter Strength 0 (TME p. 36)",
+    "rules/roll_engine.py:roll": "a botch counts no die and its last stage caps it at 0 (DE p. 7)",
 }
 
 
@@ -413,12 +414,24 @@ HAS_VIRTUE = "has_virtue(id held in a name)"
 CATALOG_CHECKS = frozenset({"has_virtue", "held_virtue"})
 
 
+class Checked(NamedTuple):
+    """A Virtue check found: what it is, as a site reports it, and the id
+    when it is a structural check (a literal catalog call), else None."""
+
+    what: str
+    structural: str | None = None
+
+
 def _literal_id(node: ast.AST) -> str | None:
     """The Virtue id a literal catalog check names, else None."""
     if not (
         isinstance(node, ast.Call)
-        and _call_name(node) in CATALOG_CHECKS
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "catalog"
+        and node.func.attr in CATALOG_CHECKS
         and len(node.args) == 2
+        and not node.keywords
     ):
         return None
     named = node.args[1]
@@ -427,33 +440,23 @@ def _literal_id(node: ast.AST) -> str | None:
     return None
 
 
-def _catalog_check(call: ast.Call, virtue: str) -> str:
-    return f'{_call_name(call)}("{virtue}")'
-
-
-def _checked_id(what: str) -> str | None:
-    """The id of a literal catalog check as _checked reports it."""
-    found = re.fullmatch(r'(?:has|held)_virtue\("(\S+)"\)', what)
-    return found.group(1) if found else None
-
-
 def _is_vf_id(node: ast.AST) -> bool:
     return isinstance(node, ast.Attribute) and node.attr == "vf_id"
 
 
-def _checked(node: ast.AST) -> list[str]:
+def _checked(node: ast.AST) -> list[Checked]:
     if isinstance(node, ast.Call) and (virtue := _literal_id(node)) is not None:
-        return [_catalog_check(node, virtue)]
+        return [Checked(f'{_call_name(node)}("{virtue}")', virtue)]
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         named = VIRTUE_ID.fullmatch(node.value) and node.value not in VIRTUE_FIELDS
-        return [node.value] if named else []
+        return [Checked(node.value)] if named else []
     if (
         isinstance(node, ast.Call)
-        and _call_name(node) == "has_virtue"
+        and _call_name(node) in CATALOG_CHECKS
         and len(node.args) == 2
         and not isinstance(node.args[1], ast.Constant)
     ):
-        return [HAS_VIRTUE]
+        return [Checked(f"{_call_name(node)}(id held in a name)")]
     if isinstance(node, ast.Compare) and any(isinstance(o, CHECKS) for o in node.ops):
         operands = [
             elt
@@ -466,26 +469,28 @@ def _checked(node: ast.AST) -> list[str]:
         operands = [node.elt]
     else:
         return []
-    return [VF_ID for operand in operands if _is_vf_id(operand)]
+    return [Checked(VF_ID) for operand in operands if _is_vf_id(operand)]
 
 
 def virtue_checks(source: str) -> list[tuple[int, str, str]]:
-    return _virtue_checks(_parse(source))
+    return [
+        (line, fn, found.what) for line, fn, found in _virtue_checks(_parse(source))
+    ]
 
 
-def _virtue_checks(module: Module) -> list[tuple[int, str, str]]:
+def _virtue_checks(module: Module) -> list[tuple[int, str, Checked]]:
     in_calls = {
         id(node.args[1])
         for _, nodes in module.scopes
         for node in nodes
-        if _literal_id(node) is not None
+        if isinstance(node, ast.Call) and _literal_id(node) is not None
     }
     return sorted(
-        (getattr(node, "lineno", 0), name, what)
+        (getattr(node, "lineno", 0), name, found)
         for name, nodes in module.scopes
         for node in nodes
         if id(node) not in in_calls
-        for what in _checked(node)
+        for found in _checked(node)
     )
 
 
@@ -519,9 +524,9 @@ def _virtue_sites(
     if where in VIRTUE_IO:
         sites.excused.add(where)
         return
-    for _, fn, what in _virtue_checks(module):
-        if (virtue := _checked_id(what)) in structural:
-            sites.excused.add(virtue)
+    for _, fn, found in _virtue_checks(module):
+        if found.structural in structural:
+            sites.excused.add(found.structural)
         else:
             sites.virtues[f"{where}:{fn}"] += 1
 
@@ -1131,9 +1136,9 @@ def test_only_virtue_checks_outside_the_catalog_and_its_io_are_sites(tmp_path: P
     assert {"transfer.py", "vf_diedne_magic"} <= sites.excused
 
 
-#: Dead constants a structural id once excused anywhere in the package
-#: (rules/realm_warping.py): only the literal catalog call is
-#: the structural check.
+#: Only a literal id in a catalog call is the structural check: the same
+#: id in a constant, in another object's call, or in a call that takes
+#: more is a site.
 NOT_A_CALL = """
 FALSE_GIFT = "vf_the_false_gift"
 
@@ -1142,6 +1147,15 @@ def gifted(c):
 
 def spelled(c):
     return catalog.has_virtue(c, FALSE_GIFT), catalog.has_virtue("vf_the_false_gift")
+
+def elsewhere(c, other):
+    return other.has_virtue(c, "vf_the_false_gift"), has_virtue(c, "vf_the_false_gift")
+
+def more(c):
+    return catalog.has_virtue(c, "vf_the_false_gift", extra=1)
+
+def held_by_name(c, wanted):
+    return catalog.held_virtue(c, FALSE_GIFT), catalog.held_virtue(c, wanted)
 """
 
 
@@ -1151,6 +1165,9 @@ def test_a_structural_id_outside_a_literal_catalog_call_is_a_site(tmp_path: Path
     assert sites.virtues == {
         "rules/gift.py:<module>": 1,
         "rules/gift.py:spelled": 2,
+        "rules/gift.py:elsewhere": 2,
+        "rules/gift.py:more": 1,
+        "rules/gift.py:held_by_name": 2,
     }
     assert "vf_the_false_gift" in sites.excused
 
