@@ -32,15 +32,18 @@ from ars_magica_manager.models import (
     Characteristics,
     Covenant,
     Saga,
+    ScoredTrait,
     VirtueFlawInstance,
 )
 from ars_magica_manager.rules import (
+    faerie_sympathy,
     grog_aging,
     harm,
     options,
     realm_warping,
     realms,
 )
+from ars_magica_manager.sheets import character as character_sheet
 
 
 def _saga(books: list[str] | None, rule_options: dict[str, bool] | None = None) -> Saga:
@@ -257,13 +260,71 @@ def test_chosen_responses_and_vituperation_respect_supplement_gates():
     de_saga = _saga([])
     assert realm_warping.response_realm(infernalist, saga=de_saga) is None
 
-    # Recorded Vituperation ordeal and Divine Ascent form stay recorded when
-    # their books later leave play, while no new one triggers.
+    # Recorded Vituperation ordeal stays visible on the sheet when RoP:I leaves
+    # play, while another qualifying Warping event triggers no new Vituperation.
     recorded = realm_warping.vituperation(
         infernalist, gained=2, aura=0, rng=random.Random(1), saga=on_saga, enter=True
     )
     assert recorded.entered
-    assert len(infernalist.aging.vituperation_awards) == 1
     on_saga.books_in_play = []
-    assert len(infernalist.aging.vituperation_awards) == 1
+    facts = {f.label: f.value for f in character_sheet.aging_facts(infernalist)}
+    assert "Vituperation" in facts
+    assert "2 Confidence Points pending" in str(facts["Vituperation"])
     assert realm_warping.response_realm(infernalist, saga=on_saga) is None
+
+
+def test_recorded_ascent_and_calling_persist_when_books_leave_play():
+    """RoP: The Divine p. 63 and RoP: Faerie p. 120: an Ascent or Calling
+    already recorded stays recorded when its book leaves play, while a new
+    qualifying Warping event triggers none."""
+    holy_char = Character(
+        id="h",
+        name="Brother Paul",
+        type="companion",
+        abilities=[Ability(name="Holy Magic", xp=5)],
+        characteristics=Characteristics(presence=-3),
+        aging=Aging(warping_score=4),
+    )
+    divine_saga = _saga(["RoP:D"])
+    assert (
+        realm_warping.response_realm(holy_char, saga=divine_saga)
+        == realm_warping.DIVINE
+    )
+    ascent = realm_warping.divine_ascent(
+        holy_char,
+        gained=2,
+        aura=5,
+        rng=random.Random(1),
+        saga=divine_saga,
+        enter=False,
+    )
+    assert ascent.entered
+    divine_saga.books_in_play = []
+    assert "Warping: 4/" in character_sheet.aging_text(holy_char, divine_saga)
+    assert realm_warping.response_realm(holy_char, saga=divine_saga) is None
+
+    fae_char = Character(
+        id="f",
+        name="Changelingson",
+        type="companion",
+        personality_traits=[
+            ScoredTrait(name="Woods", score=2, type=faerie_sympathy.SYMPATHY)
+        ],
+        aging=Aging(warping_score=2),
+    )
+    faerie_saga = _saga(["RoP:F"])
+    assert (
+        realm_warping.response_realm(fae_char, saga=faerie_saga) == realm_warping.FAERIE
+    )
+    calling = realm_warping.faerie_calling(
+        fae_char,
+        gained=2,
+        aura=0,
+        rng=random.Random(1),
+        saga=faerie_saga,
+        enter=False,
+    )
+    assert calling.entered
+    faerie_saga.books_in_play = []
+    assert "Faerie Rank" in character_sheet.aging_text(fae_char, faerie_saga)
+    assert realm_warping.response_realm(fae_char, saga=faerie_saga) is None
