@@ -86,8 +86,8 @@ class SimpleActivity:
     in_lab: bool = False
     #: The roll kind (or kinds) its outcome runs for the season's total.
     total: SeasonTotal | None = None
-    #: Optional rule keys (or predicate) governing a season of this activity.
-    rules: options.PlanRules = ()
+    #: Resolver returning the optional rule keys governing a plan of this activity.
+    governing_options: options.GoverningOptions = options.no_governing_options
 
     @property
     def book(self) -> str:
@@ -219,7 +219,6 @@ def register(
     if activity.key in REGISTRY:
         raise ValueError(f"The season activity {activity.key!r} is registered twice.")
     REGISTRY[activity.key] = SeasonWork(activity, outcome, check)
-    options.register_activity_rules(activity.key, activity.rules)
 
 
 def activities() -> tuple[SimpleActivity, ...]:

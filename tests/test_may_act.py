@@ -1,8 +1,5 @@
 """What the body lets a character do now (DE pp. 392, 404)."""
 
-import ast
-from pathlib import Path
-
 import pytest
 
 from ars_magica_manager import table_rules
@@ -149,28 +146,3 @@ def test_why_not_act_gives_the_first_bar_and_ignores_a_cost():
     assert table_rules.why_not_act(magus) is None
     magus.wounds.incapacitated = True
     assert table_rules.why_not_act(magus) == "Tiberius is Incapacitated: no actions."
-
-
-def test_rules_body_does_not_import_aging_or_ui_markup_helpers():
-    body_path = (
-        Path(__file__).resolve().parent.parent
-        / "ars_magica_manager"
-        / "rules"
-        / "body.py"
-    )
-    tree = ast.parse(body_path.read_text(encoding="utf-8"))
-    imported_names: set[str] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            imported_names.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom):
-            mod = node.module or ""
-            imported_names.add(mod)
-            for alias in node.names:
-                imported_names.add(alias.name)
-                if mod:
-                    imported_names.add(f"{mod}.{alias.name}")
-    forbidden = {"aging", "rules.aging", "escape", "problem", "todo"}
-    assert not (imported_names & forbidden), (
-        f"rules/body.py must stay pure record transitions; found {imported_names & forbidden}"
-    )

@@ -3,7 +3,8 @@ Critical disease, unconsciousness or Decrepitude bars or costs an action
 (DE pp. 392, 403-404; Art & Academe p. 46; Lords of Men p. 131).
 
 Read-only queries over a character's body and aging state, kept separate from
-`rules/body.py` so record transitions stay free of aging, options and markup.
+`rules/body.py` so record transitions stay free of aging, options and UI markup
+helpers (`escape`, `problem`, `todo`).
 """
 
 from __future__ import annotations

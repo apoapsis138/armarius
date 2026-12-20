@@ -66,13 +66,53 @@ FAMILY_MODULES: tuple[ModuleType, ...] = (
     society,
 )
 
+#: Display order of the existing options on Saga Settings and book sheets;
+#: options added later by new family modules appear after these in
+#: `FAMILY_MODULES` order.
+OPTION_ORDER: tuple[str, ...] = (
+    SIMPLE_DICE_ONLY,
+    CONFIRM_SPELL_EFFECTS,
+    DOMINION_MAGIC_RESISTANCE,
+    HARSHER_INFERNAL_VIS,
+    INCOME_PER_MAGUS,
+    STRICT_CREATION,
+    ANY_SPELL_PARAMETER,
+    LONGEVITY_SUBSTITUTE_VIS,
+    EXTENDED_BOOK_QUALITY,
+    RESEARCH_AIDS_STACK,
+    BRUISES,
+    ART_ACADEME_MEDICINE,
+    ART_ACADEME_WOUND_RECOVERY,
+    ART_ACADEME_LASTING_DAMAGE,
+    DOMINION_GROWTH,
+    AURA_CHANGE,
+    INFERNAL_AURA_CHANGE,
+    STANDARD_APPRENTICESHIP,
+    CANTATIONS_IN_PLAY,
+    HAZARDOUS_LAB_TEXTS,
+    NO_MAGICAL_LAB_TEXTS,
+    LARGE_LIBRARY,
+    MORALE_DISCIPLINE,
+    CHARTER_STRENGTH,
+    FOUR_FOOTED_ENCUMBRANCE,
+    DIVINE_ASCENT,
+    FAERIE_CALLING,
+    VITUPERATION,
+    INSTANT_TRANSPORT_TRAITS,
+)
+
 SUBJECTS: dict[str, Subject] = {}
 for _module in FAMILY_MODULES:
     SUBJECTS.update(_module.SUBJECTS)
 
-OPTIONS: tuple[RuleOption, ...] = tuple(
-    option for _module in FAMILY_MODULES for option in _module.OPTIONS
+_BY_KEY: dict[str, RuleOption] = {
+    option.key: option for _module in FAMILY_MODULES for option in _module.OPTIONS
+}
+_ORDERED_KEYS: tuple[str, ...] = (
+    *(key for key in OPTION_ORDER if key in _BY_KEY),
+    *(key for key in _BY_KEY if key not in OPTION_ORDER),
 )
+OPTIONS: tuple[RuleOption, ...] = tuple(_BY_KEY[key] for key in _ORDERED_KEYS)
 
 __all__ = [
     "ANY_SPELL_PARAMETER",

@@ -277,7 +277,7 @@ register(
         hint="Exposure (2 xp), as other book work, in Finesse or Profession: Scribe.",
         who=MAGI,
         group=groups.WRITING,
-        rules=_copy_rules,
+        governing_options=_copy_rules,
     ),
     _copy,
     _problems,

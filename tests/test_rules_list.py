@@ -65,10 +65,31 @@ def test_every_book_has_its_year_and_books_of_a_year_an_order():
 def test_option_tables_reexport_every_option_and_subject_by_family():
     from ars_magica_manager.rules import option_tables
 
-    assert option_tables.OPTIONS == options.OPTIONS
-    assert option_tables.SUBJECTS == options.SUBJECTS
-    assert len(option_tables.FAMILY_MODULES) >= 9
+    from_modules = [o.key for mod in option_tables.FAMILY_MODULES for o in mod.OPTIONS]
+    assert set(from_modules) == {o.key for o in options.OPTIONS}
+    assert len(from_modules) == len(options.OPTIONS)
     for mod in option_tables.FAMILY_MODULES:
         families = {o.family for o in mod.OPTIONS}
         assert len(families) == 1, f"{mod.__name__} mixes families: {families}"
         assert set(mod.SUBJECTS) == {o.subject for o in mod.OPTIONS}
+
+    # Splitting into per-family tables preserves the Saga Settings card order
+    # per heading and the book-sheet option order.
+    assert [o.key for o in options.SETTINGS if o.group == options.DICE] == [
+        options.SIMPLE_DICE_ONLY,
+        options.CONFIRM_SPELL_EFFECTS,
+    ]
+    assert [o.key for o in options.SETTINGS if o.group == options.MAGI] == [
+        options.STRICT_CREATION,
+        options.ANY_SPELL_PARAMETER,
+        options.LONGEVITY_SUBSTITUTE_VIS,
+    ]
+    assert [o.key for o in options.SETTINGS if o.group == options.REALMS] == [
+        options.DOMINION_MAGIC_RESISTANCE,
+    ]
+    assert [o.key for o in options.SETTINGS if o.group == options.LIBRARY] == [
+        options.RESEARCH_AIDS_STACK,
+    ]
+    assert [o.key for o in options.SETTINGS if o.group == options.COVENANTS] == [
+        options.INCOME_PER_MAGUS,
+    ]

@@ -32,6 +32,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Protocol
 
 from .. import sourcebooks
 from ..markup import and_list
@@ -135,11 +136,13 @@ __all__ = [
     "VITUPERATION",
     "Clash",
     "Family",
+    "GoverningOptions",
+    "HasGoverningOptions",
     "Kind",
-    "PlanRules",
     "RuleOption",
     "Subject",
     "alternatives",
+    "always",
     "applying",
     "book_of",
     "chosen",
@@ -147,6 +150,7 @@ __all__ = [
     "clashes",
     "infernal_recovery_on",
     "is_on",
+    "no_governing_options",
     "normalized",
     "not_applied",
     "offered",
@@ -154,7 +158,6 @@ __all__ = [
     "page_cite",
     "picked",
     "plan_rules",
-    "register_activity_rules",
     "rule_cited",
     "rule_for",
     "summary",
@@ -169,19 +172,30 @@ SWITCHES: tuple[RuleOption, ...] = tuple(o for o in OPTIONS if o.key == o.system
 #: app's own readings. A book's other rules are switched on its sheet.
 SETTINGS: tuple[RuleOption, ...] = tuple(o for o in SWITCHES if not o.on_sheet)
 
-#: Optional rule keys governing a seasonal activity: a fixed tuple of keys,
-#: or a callable `(saga, plan) -> tuple[str, ...]` for plan-specific filters.
-type PlanRules = tuple[str, ...] | Callable[[Saga, SeasonPlan], tuple[str, ...]]
-
-#: Declared per-activity rule resolvers, populated by `activities` and
-#: `season_work` when they build their registries.
-_ACTIVITY_RULES: dict[str, PlanRules] = {}
+#: Resolver returning the optional rule keys governing a seasonal activity plan.
+type GoverningOptions = Callable[[Saga, SeasonPlan], tuple[str, ...]]
 
 
-def register_activity_rules(activity: str, rules: PlanRules) -> None:
-    """Record the optional rule keys (or predicate) governing `activity`."""
-    if rules:
-        _ACTIVITY_RULES[activity] = rules
+class HasGoverningOptions(Protocol):
+    """An activity declaring the optional rule keys governing its plans."""
+
+    @property
+    def governing_options(self) -> GoverningOptions: ...
+
+
+def no_governing_options(_saga: Saga, _plan: SeasonPlan) -> tuple[str, ...]:
+    """Default resolver for an activity with no governing optional rules."""
+    return ()
+
+
+def always(*keys: str) -> GoverningOptions:
+    """Resolver returning fixed optional rule `keys` for every plan."""
+    fixed = tuple(keys)
+
+    def _resolve(_saga: Saga, _plan: SeasonPlan) -> tuple[str, ...]:
+        return fixed
+
+    return _resolve
 
 
 def offered(saga: Saga | None) -> list[RuleOption]:
@@ -306,12 +320,13 @@ def page_cite(rule: RuleOption) -> str:
     return f"{'pp.' if many else 'p.'} {rule.pages}"
 
 
-def plan_rules(saga: Saga, plan: SeasonPlan) -> tuple[str, ...]:
-    """The optional rule keys that govern `plan`'s activity in `saga`."""
-    declared = _ACTIVITY_RULES.get(plan.activity)
-    if declared is None:
+def plan_rules(
+    saga: Saga, plan: SeasonPlan, activity: HasGoverningOptions | None
+) -> tuple[str, ...]:
+    """The optional rule keys that govern `plan`'s `activity` in `saga`."""
+    if activity is None:
         return ()
-    return declared(saga, plan) if callable(declared) else declared
+    return activity.governing_options(saga, plan)
 
 
 def applying(saga: Saga, character: Character | None = None) -> frozenset[str]:
