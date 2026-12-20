@@ -163,7 +163,7 @@ def test_an_ability_with_no_score_is_rolled_at_0_with_three_extra_botch_dice() -
 def test_a_sheet_roll_adds_its_botch_dice_to_those_typed() -> None:
     saga, session, book = _begun()
 
-    # Two typed and three for no score.
+    # Two typed and three for no score (DE p. 157).
     roll = chronicle.free_roll(
         book,
         saga,
