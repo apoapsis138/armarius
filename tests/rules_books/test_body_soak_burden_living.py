@@ -61,6 +61,9 @@ from ars_magica_manager.rules import (
 from ars_magica_manager.rules import (
     creation_characteristics as cch,
 )
+from ars_magica_manager.rules import (
+    fight as fight_rules,
+)
 from ars_magica_manager.sections import CONDITIONS_SECTION
 
 from .cases import Case, table
@@ -263,6 +266,13 @@ def test_four_footed_encumbrance_respects_option_switch_and_combat_initiative() 
     legacy_data.pop("book_rules_start_on", None)
     legacy = storage.saga_from_data(legacy_data)
     assert derived.character_encumbrance(destrier, legacy) == 0
+
+    destrier.inventory.append(weapon)
+    on_saga.characters = [destrier]
+    off_saga.characters = [destrier]
+    combatant = Combatant(id="c1", kind="character", ref_id=destrier.id, weapon_id="w")
+    assert fight_rules.Fighter(on_saga, combatant).figures().init == 0
+    assert fight_rules.Fighter(off_saga, combatant).figures().init == -2
 
 
 def test_health_text_encumbrance_terms_add_up() -> None:

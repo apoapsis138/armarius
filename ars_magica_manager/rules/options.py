@@ -340,23 +340,18 @@ _WARPING_OPTIONS: tuple[RuleOption, ...] = (
         subject="instant_transport_warping",
         book="TME",
     ),
-    RuleOption(
-        key=FOUR_FOOTED_ENCUMBRANCE,
-        chapter="Chapter Three: Grogs Alone",
-        pages="48",
-        family="Body, aging and Warping",
-        kind="extends",
-        subject="encumbrance",
-        label="Four-footed Strength for Encumbrance",
-        brief="Four-footed beasts multiply Strength by 1.5 for Encumbrance.",
-        group=MAGI,
-        effect=(
-            "Four-footed beasts (clawed or hoofed animals) use Strength x 1.5 "
-            "(rounded down) when working out Encumbrance."
-        ),
-        source="Grogs, Equipping the Grogs, p. 48",
-        book="Grogs",
-    ),
+)
+
+#: Book-sheet rules that already applied before `book_rules_start_on` existed,
+#: so loading an older save with their book in play keeps them on.
+_LEGACY_BASELINE: frozenset[str] = frozenset(
+    {
+        DIVINE_ASCENT,
+        FAERIE_CALLING,
+        VITUPERATION,
+        INSTANT_TRANSPORT_TRAITS,
+        FOUR_FOOTED_ENCUMBRANCE,
+    }
 )
 
 
@@ -860,6 +855,23 @@ OPTIONS: tuple[RuleOption, ...] = (
         source="Transforming Mythic Europe, Optional Rule: Charter Strength, p. 36",
         book="TME",
     ),
+    RuleOption(
+        key=FOUR_FOOTED_ENCUMBRANCE,
+        chapter="Chapter Three: Grogs Alone",
+        pages="48",
+        family="Body, aging and Warping",
+        kind="extends",
+        subject="encumbrance",
+        label="Four-footed Strength for Encumbrance",
+        brief="Four-footed beasts multiply Strength by 1.5 for Encumbrance.",
+        group=MAGI,
+        effect=(
+            "Four-footed beasts (clawed or hoofed animals) use Strength x 1.5 "
+            "(rounded down) when working out Encumbrance."
+        ),
+        source="Grogs, Equipping the Grogs, p. 48",
+        book="Grogs",
+    ),
     *_WARPING_OPTIONS,
 )
 
@@ -1132,7 +1144,7 @@ def older_choices(saga: Saga) -> dict[str, bool]:
     off = {
         o.key: False
         for o in SWITCHES
-        if o.on_sheet and o not in _WARPING_OPTIONS and books.offers(o.book)
+        if o.on_sheet and o.key not in _LEGACY_BASELINE and books.offers(o.book)
     }
     return normalized({**off, **saved})
 

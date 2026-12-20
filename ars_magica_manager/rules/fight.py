@@ -306,7 +306,9 @@ class Fighter:
             # On horseback a lance is a Single Weapon; on foot a long spear
             # (DE pp. 400-401; Lords of Men p. 126). Ride's bonus is not in
             # these totals: ride_bonus() adds it to each blow.
-            totals = combat.combat_totals(c, weapon, mounted_=self.combatant.mounted)
+            totals = combat.combat_totals(
+                c, weapon, mounted_=self.combatant.mounted, saga=self.saga
+            )
 
             def whole(part: Breakdown | None) -> int | None:
                 return None if part is None else int(part.total)

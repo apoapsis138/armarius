@@ -489,7 +489,9 @@ def gear_title(character: Character) -> str:
     return title
 
 
-def natural_weapons_table(character: Character) -> Table | None:
+def natural_weapons_table(
+    character: Character, saga: Saga | None = None
+) -> Table | None:
     """The weapons of the shape the character is in, with its totals, or
     None in their own shape (HoH:MC p. 43)."""
     played = bjornaer.as_played(character)
@@ -501,7 +503,7 @@ def natural_weapons_table(character: Character) -> Table | None:
 
     rows = []
     for weapon in played.inventory:
-        totals = combat.combat_totals(played, weapon)
+        totals = combat.combat_totals(played, weapon, saga=saga)
         rows.append(
             [
                 weapon.name,

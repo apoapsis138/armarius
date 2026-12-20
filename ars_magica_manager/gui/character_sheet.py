@@ -2153,7 +2153,7 @@ class CharacterSheet(QWidget):
     def _inventory(self) -> QWidget:
         p, saga, c = self.p, self.saga, self.character
         parts: list[QWidget] = [self._raw_vis()]
-        natural = cs.natural_weapons_table(c)
+        natural = cs.natural_weapons_table(c, self.saga)
         if natural is not None:
             parts.append(
                 section(
