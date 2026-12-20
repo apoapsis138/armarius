@@ -4,6 +4,7 @@ names its constant, so a rename can't miss a place."""
 from __future__ import annotations
 
 import ast
+import functools
 from pathlib import Path
 
 from ars_magica_manager.rules.options import OPTIONS_BY_KEY
@@ -33,13 +34,14 @@ def spelled_keys(source: str) -> list[tuple[int, str]]:
     )
 
 
-def _hits() -> list[tuple[str, int, str]]:
-    return [
+@functools.cache
+def _hits() -> tuple[tuple[str, int, str], ...]:
+    return tuple(
         (module, line, key)
         for path in sorted(PACKAGE.rglob("*.py"))
         if not (module := path.relative_to(PACKAGE).as_posix()).startswith(SKIPPED)
         for line, key in spelled_keys(path.read_text(encoding="utf-8"))
-    ]
+    )
 
 
 def test_the_guard_catches_the_past_mistake():
