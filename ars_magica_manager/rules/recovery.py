@@ -395,7 +395,7 @@ def _roll_incapacitated(
         if first_aid_applies and wound.source == body.INJURY:
             body.spend_first_aid(wound)
     if result <= INCAPACITATED_DIES:
-        body.die(character.wounds)
+        body.dies(character, "An Incapacitating wound", body.today(saga))
         return Roll("incapacitating", "dead", result, "Dies", die, terms)
     if result >= INCAPACITATED_RECOVERS:
         infernal = realms.infernal_home_aura(saga, character) > 0
@@ -638,11 +638,10 @@ def _intervene(
     success holds it as a stable result, a botch worsens it two steps from
     where it was (Art & Academe p. 62)."""
     outcome, text = chirurgy.intervene(saga, character, surgeon, rolled.before, rng)
-    wounds = character.wounds
     if outcome == "success":
         if rolled.before == "incapacitating":
             body.set_wound(state, rolled.before, state.bonus)
-            body.revive(wounds, crisis=crisis)
+            body.revive(character, crisis=crisis)
         else:
             held = bonus + (STABLE_BONUS if can_improve else 0)
             body.set_wound(state, rolled.before, held)
@@ -650,7 +649,7 @@ def _intervene(
         index = SEVERITIES.index(rolled.before) + 2
         if index >= len(SEVERITIES):
             body.set_wound(state, "incapacitating", state.bonus)
-            body.die(wounds)
+            body.dies(character, "A botched surgical intervention", body.today(saga))
         else:
             body.set_wound(state, SEVERITIES[index], 0)
     return text

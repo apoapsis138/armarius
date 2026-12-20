@@ -1,10 +1,11 @@
 """The death cause: a short line on Dead, written in the Diary with the
 date; un-ticking Dead takes the entry out."""
 
-from ars_magica_manager.commands import Act
+from ars_magica_manager.commands import Act, Confirm, Finished, drive
 from ars_magica_manager.forms.character import description_edits
 from ars_magica_manager.health_edits import toggle_dead
 from ars_magica_manager.models import Character, DiaryEntry, Saga, Wounds
+from ars_magica_manager.rules import body
 
 
 def _saga() -> tuple[Saga, Character]:
@@ -104,6 +105,32 @@ def test_unticking_dead_on_the_sheet_takes_the_entry_out_too():
         "",
         [],
     )
+
+
+def test_marking_dead_on_the_sheet_writes_the_entry_with_the_date():
+    saga, grog = _saga()
+    step = toggle_dead(grog, when=(saga.current_year, saga.current_season))
+    assert isinstance(step, Confirm)
+    assert isinstance(drive(step, lambda _question: True), Finished)
+    [entry] = [e for e in grog.diary if e.name == "Died"]
+    assert (entry.year, entry.season, entry.details) == (1220, "Winter", "")
+
+
+def test_a_death_with_no_saga_date_keeps_its_cause_and_writes_no_entry():
+    grog = Character(id="g", name="Aelfric", type="grog")
+    body.dies(grog, "A fall", None)
+    assert (grog.wounds.dead, grog.wounds.death_cause, grog.diary) == (
+        True,
+        "A fall",
+        [],
+    )
+
+
+def test_a_revived_character_loses_the_entry():
+    _, grog = _saga()
+    body.dies(grog, "An Incapacitating wound", (1220, "Winter"))
+    body.revive(grog, crisis=2)
+    assert (grog.wounds.dead, grog.wounds.crisis, _deaths(grog)) == (False, 2, [])
 
 
 def test_an_older_save_with_no_death_cause_loads_blank():

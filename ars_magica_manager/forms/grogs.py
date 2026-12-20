@@ -417,7 +417,13 @@ def apply_discipline(
     done = outcome(saga, character, values)
     covenant = saga.covenant(character.covenant_id)
     for severity in done.wounds:
-        harm.take_wound(character.wounds, severity, crushing=None)
+        harm.take_wound(
+            character,
+            severity,
+            crushing=None,
+            when=(saga.current_year, saga.current_season),
+            cause=f"The {gd.LABELS[str(values.get('kind'))].lower()}",
+        )
     ended: list[str] = []
     for _ in range(done.fatigue):
         harm.lose_fatigue(character, long_term=True, said=ended)

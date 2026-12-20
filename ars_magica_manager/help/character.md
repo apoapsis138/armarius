@@ -878,15 +878,21 @@ to add one wound of that kind. The box shows how many
 there are. Hover over a box with wounds and a small **−** appears at its
 corner. Click it, or right-click the box, to heal one. Click the Dead
 box to mark or clear it. Marking Dead asks first.
-A click changes only that box: not Fatigue, and no Diary entry, except
-that clearing Dead takes out the entry saying how they died. The
-penalties change with each click. The **Wounds** button beside the
-section still edits all the wounds at once, with a Soak adjustment and,
-with Art & Academe's medicine on, the Recovery conditions and diseases.
-With Dead ticked there it also asks the **Cause of death**, a short line
-such as "Died of the Ague". The Diary gets an entry with the cause and
-the saga's date; it may be left blank. Unticking Dead takes the entry
-out again.
+A click changes only that box, not Fatigue. The penalties change with
+each click. The **Wounds** button beside the section still edits all the
+wounds at once, with a Soak adjustment and, with Art & Academe's
+medicine on, the Recovery conditions and diseases. With Dead ticked
+there it also asks the **Cause of death**, a short line such as "Died of
+the Ague"; it may be left blank.
+
+Every death writes a **Died** entry in the Diary with the saga's date:
+marking Dead here or in the Wounds form, and a death the app rolls (a
+blow or spell that kills outright, a failed Incapacitating Recovery
+roll, a disease in Crisis, a botched surgical intervention, a terminal
+Aging Crisis, the fustuarium). The entry holds the cause the app knows,
+such as the disease's name. Clearing Dead, a Strike that takes the death
+back, or a surgeon who brings them back (Art & Academe p. 62) takes the
+entry out again.
 
 Wounds and Fatigue take their penalty from every roll and total, the
 Casting Score and certamen included, but not from Soak or Recovery rolls.

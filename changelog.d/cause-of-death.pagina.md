@@ -1,1 +1,1 @@
-**A cause of death under Dead in Edit Wounds.** Saving it writes a "Died" entry in the character's Diary with the season's date, and changing the cause keeps that date. Unticking Dead takes the cause and the entry out.
+**Every death now goes in the Diary.** Marking Dead, a killing blow or spell, a disease, a failed Recovery roll, a botched surgery or a terminal Aging Crisis writes a dated "Died" entry with its cause, and Edit Wounds asks a Cause of death under Dead. Clearing Dead or a surgeon's revival takes it out. Before, nothing recorded a death.

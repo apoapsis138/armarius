@@ -8,13 +8,14 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import replace
-from typing import Final, Literal, NamedTuple, get_args
+from typing import Final, Literal, NamedTuple, Protocol, get_args
 
 from ..markup import a_or_an, escape, problem, todo
 from ..models import (
     Character,
     DiaryEntry,
     Disease,
+    Saga,
     Season,
     Wounds,
     WoundState,
@@ -185,10 +186,12 @@ def die(wounds: Wounds, cause: str = "") -> None:
     wounds.dead, wounds.death_cause = True, cause.strip()
 
 
-def revive(wounds: Wounds, *, crisis: int) -> None:
+def revive(character: Character, *, crisis: int) -> None:
     """Back from death to an Incapacitating wound at its crisis so far (a
-    successful surgical intervention, Art & Academe p. 62)."""
-    wounds.dead, wounds.crisis, wounds.death_cause = False, crisis, ""
+    successful surgical intervention, Art & Academe p. 62): the Diary
+    entry saying how they died goes."""
+    unmark_dead(character)
+    character.wounds.crisis = crisis
 
 
 def clear_death(wounds: Wounds) -> None:
@@ -197,8 +200,41 @@ def clear_death(wounds: Wounds) -> None:
     wounds.dead, wounds.death_cause = False, ""
 
 
-#: The name of the Diary entry a death by the storyguide's hand writes.
+#: The name of the Diary entry every death of a character writes.
 DIED: Final = "Died"
+
+#: A saga date, (year, season).
+type SagaDate = tuple[int, Season]
+
+
+def today(saga: Saga | None) -> SagaDate | None:
+    """The saga's current season, the date a death is written under."""
+    return None if saga is None else (saga.current_year, saga.current_season)
+
+
+class HasWounds(Protocol):
+    """A record with Wounds: a character, a familiar, a creature or a
+    fight's combatant."""
+
+    wounds: Wounds
+
+
+def dies(holder: HasWounds, cause: str, when: SagaDate | None) -> None:
+    """`holder` dies of `cause`: a character's Diary entry dated `when`
+    says how. With no date (no saga to read it from) only the cause is
+    kept."""
+    if isinstance(holder, Character) and when is not None:
+        mark_dead(holder, cause, *when)
+    else:
+        die(holder.wounds, cause)
+
+
+def undies(holder: HasWounds) -> None:
+    """Take back `holder`'s death, a character's Diary entry with it."""
+    if isinstance(holder, Character):
+        unmark_dead(holder)
+    else:
+        clear_death(holder.wounds)
 
 
 def _death_entry(character: Character) -> DiaryEntry | None:

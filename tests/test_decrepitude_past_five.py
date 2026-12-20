@@ -93,6 +93,12 @@ def test_a_terminal_aging_crisis_kills():
     [magus] = saga.characters
     assert "Terminal illness" in magus.diary[-1].details
     assert magus.wounds.dead
+    [died] = [e for e in magus.diary if e.name == "Died"]
+    assert (died.year, died.season, died.details) == (
+        saga.current_year,
+        "Winter",
+        "An Aging Crisis",
+    )
 
 
 def test_the_longevity_ritual_sees_a_terminal_crisis_through():

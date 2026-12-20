@@ -14,6 +14,7 @@ from ..commands import Command
 from ..models import FATIGUE_LEVELS, FatigueLevel
 from ..models.character import WOUND_SEVERITIES
 from ..models.checked import one_of
+from ..rules.body import SagaDate
 from ..sheets import character as cs
 from .editing import Run
 from .figures import FatigueLadder, WoundTrack
@@ -60,10 +61,12 @@ def wound_track(
     run: Run,
     *,
     editable: bool,
+    when: SagaDate | None = None,
 ) -> WoundTrack:
     """`record`'s wound track (`bands` as sheets.character.damage_table
     gives them). When editable, clicking a counted box adds one wound and
-    its − badge or a right-click heals one. Dead asks before marking."""
+    its − badge or a right-click heals one. Dead asks before marking, a
+    character's death dated `when`."""
     track = WoundTrack(bands, p, clickable=editable)
 
     def clicked(name: str, add: bool) -> None:
@@ -73,6 +76,6 @@ def wound_track(
 
     track.wound_clicked.connect(clicked)
     track.mark_clicked.connect(
-        lambda name: run(health_edits.MARKED_WOUNDS[name].toggle(record))
+        lambda name: run(health_edits.MARKED_WOUNDS[name].toggle(record, when))
     )
     return track

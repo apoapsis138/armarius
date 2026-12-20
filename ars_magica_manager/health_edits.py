@@ -79,21 +79,20 @@ class NamedWithWounds(HasWounds, Protocol):
     name: str
 
 
-def toggle_dead(record: NamedWithWounds) -> Confirm | Act:
-    """Mark `record` Dead, asking first (in case of a misclick), or clear
-    it without asking (taking out a character's Diary entry saying how it
-    died). Death comes from a Dead-column hit or a failed Incapacitation
-    Recovery roll (DE pp. 404-405): the storyguide records it here; nothing
-    works it out from the other wounds."""
-    wounds = record.wounds
-    if wounds.dead:
-        if isinstance(record, Character):
-            return Act(lambda: body.unmark_dead(record))
-        return Act(lambda: body.clear_death(wounds))
+def toggle_dead(
+    record: NamedWithWounds, when: body.SagaDate | None = None
+) -> Confirm | Act:
+    """Mark `record` Dead, asking first (in case of a misclick), a
+    character's Diary entry dated `when` saying so; or clear it without
+    asking, the entry with it. Death comes from a Dead-column hit or a
+    failed Incapacitation Recovery roll (DE pp. 404-405): the storyguide
+    records it here; nothing works it out from the other wounds."""
+    if record.wounds.dead:
+        return Act(lambda: body.undies(record))
     whom = f" {escape(record.name)}" if record.name else ""
     return Confirm(
         f"Mark{whom} as Dead?",
-        lambda: body.die(wounds),
+        lambda: body.dies(record, "", when),
         yes_label="Mark as Dead",
         title="Mark as Dead",
     )
@@ -105,7 +104,7 @@ class MarkedWound:
     marks, and what a click on its box does."""
 
     state: str
-    toggle: Callable[[NamedWithWounds], Act | Confirm]
+    toggle: Callable[[NamedWithWounds, body.SagaDate | None], Act | Confirm]
 
 
 #: The Damage Table's marked wounds (DE p. 404), by the name their box

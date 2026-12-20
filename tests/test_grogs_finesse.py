@@ -238,6 +238,9 @@ def test_the_fustuarium_kills_him():
     saga = _saga()
     _give(saga, kind=gd.FUSTUARIUM)
     assert _grog(saga).wounds.dead
+    assert [
+        (e.year, e.season, e.details) for e in _grog(saga).diary if e.name == "Died"
+    ] == [(1220, "Spring", "The fustuarium")]
     assert isinstance(grog_forms.discipline_form(saga, _grog(saga)), Refuse)
 
 

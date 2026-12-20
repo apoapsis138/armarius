@@ -361,3 +361,22 @@ def test_city_and_guild_disease_presets_cover_ague_air_and_st_anthonys_fire():
         random.Random(1),
     )
     assert patient.wounds.dead and "Killed outright." in done.lines
+    assert [e.details for e in patient.diary if e.name == "Died"] == [
+        "Killed outright (disease)"
+    ]
+
+
+def test_a_death_in_crisis_writes_the_dated_entry(monkeypatch):
+    patient = _person(stamina=3)
+    saga = _saga(patient)
+    apoplexy = disease.from_def(disease.CATALOG_BY_NAME["Apoplexy"])
+    apoplexy.level = disease.CRITICAL
+    patient.wounds.diseases = [apoplexy]
+    monkeypatch.setattr(
+        dice, "stress_die", lambda *a, **k: dice.DieResult(0, (0,), botch_faces=(0,))
+    )
+    disease.roll(saga, patient, apoplexy, 0, random.Random())
+    assert patient.wounds.dead
+    assert [
+        (e.year, e.season, e.details) for e in patient.diary if e.name == "Died"
+    ] == [(saga.current_year, saga.current_season, "Apoplexy")]

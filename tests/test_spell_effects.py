@@ -531,6 +531,29 @@ def test_death_lands_and_is_undone(holder: Character | Combatant):
     assert not holder.wounds.dead
 
 
+def _died(character: Character) -> list[tuple[int, str, str]]:
+    return [(e.year, e.season, e.details) for e in character.diary if e.name == "Died"]
+
+
+def test_a_spell_that_kills_writes_the_dated_entry_and_a_strike_takes_it_out():
+    hugo = Character(id="c", name="Hugo", type="grog")
+    applied = spell_effects.apply(Harm(wound="dead"), hugo, (1220, "Summer"))
+    assert _died(hugo) == [(1220, "Summer", "Killed outright")]
+    spell_effects.undo(applied, hugo)
+    assert _died(hugo) == []
+
+
+def test_a_fight_spell_that_kills_a_character_writes_the_entry():
+    knight = Character(id="k", name="Knight", type="grog")
+    target = Combatant("Knight", "character", "k", id="knight")
+    saga, fight = cast_scene(target, ICY_GRIP, others=[knight])
+    move = rules.Blow(rules.CAST, target.id, spell=ICY_GRIP.id, damage=60)
+    rules.play(saga, fight, move, Scripted(5, 2, 6))
+    assert _died(knight) == [
+        (saga.current_year, saga.current_season, "Killed outright")
+    ]
+
+
 # -- in a fight --
 
 

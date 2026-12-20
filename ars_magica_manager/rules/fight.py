@@ -73,6 +73,7 @@ from ..models import (
 )
 from . import (
     bjornaer,
+    body,
     casting,
     casting_virtues,
     combat,
@@ -401,7 +402,12 @@ class Fighter:
         )
 
     def wound(self, severity: str) -> None:
-        harm.take_wound(self.wounds, severity, crushing=None)
+        harm.take_wound(
+            self.character or self.combatant,
+            severity,
+            crushing=None,
+            when=body.today(self.saga),
+        )
 
     def bruise(self, severity: str) -> str:
         """A bruise of the Damage Table's `severity` ("dead": a Fatal
@@ -2887,7 +2893,8 @@ def _lands(
             victim=victim.id,
             pending=harms,
         )
-    applied = [spell_effects.apply(harm, victim.bearer()) for harm in harms]
+    when = body.today(saga)
+    applied = [spell_effects.apply(harm, victim.bearer(), when) for harm in harms]
     told = spell_effects.retold(told, victim.name, harms, applied)
     lines.append(told)
     return Played(

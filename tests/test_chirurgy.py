@@ -457,6 +457,13 @@ def test_a_botched_intervention_worsens_two_steps(monkeypatch):
     )
     assert patient.wounds.dead
     assert "botched" in lines[-1] and "Minor Flaw" in lines[-1]
+    assert _died(patient, saga) == [
+        (saga.current_year, saga.current_season, "A botched surgical intervention")
+    ]
+
+
+def _died(patient, saga):
+    return [(e.year, e.season, e.details) for e in patient.diary if e.name == "Died"]
 
 
 @pytest.mark.parametrize(
@@ -481,6 +488,10 @@ def test_one_intervention_answers_a_shared_incapacitation_roll(
         patient.wounds.crisis,
     ) == (dead, count, crisis)
     assert sum("Major Flaw" in line for line in recovery.texts(lines)) == 1
+    # Death writes the dated entry; the intervention that saves takes it out.
+    assert [d for _, _, d in _died(patient, saga)] == (
+        ["A botched surgical intervention"] if dead else []
+    )
 
 
 @pytest.mark.parametrize("book_live", [False, True])

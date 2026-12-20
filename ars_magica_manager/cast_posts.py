@@ -35,7 +35,7 @@ from .markup import escape
 from .models import Character, Condition, Saga, Spell
 from .models.common import wound_sources_fit
 from .models.traits import CONDITION, HEALABLE, HEALING, WOUND_LEVELS
-from .rules import fight, options, rituals, spell_effects, virtue_states
+from .rules import body, fight, options, rituals, spell_effects, virtue_states
 
 TITLE = "Spell Effects"
 #: The form whose roll keeps a spell's effects (forms.cast_spell's title):
@@ -62,7 +62,8 @@ def settle(
     and kept for a Strike to take back."""
     if options.is_on(saga, options.CONFIRM_SPELL_EFFECTS):
         return waiting_on(target, harms)
-    applied = [spell_effects.apply(harm, target) for harm in harms]
+    when = body.today(saga)
+    applied = [spell_effects.apply(harm, target, when) for harm in harms]
     return {"target": target.id, "applied": fight_posts.landed(target.id, applied)}
 
 
@@ -191,7 +192,8 @@ def effects_form(
             if values.get(f"effect_{i}")
         ]
         held = list(target.conditions)
-        applied = [spell_effects.apply(harm, target) for harm, _ in chosen]
+        when = body.today(saga)
+        applied = [spell_effects.apply(harm, target, when) for harm, _ in chosen]
         landed = (
             spell_effects.retold(
                 "; ".join(label for _, label in chosen) + ".",

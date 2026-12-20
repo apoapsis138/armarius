@@ -1281,7 +1281,12 @@ class CharacterSheet(QWidget):
         parts: list[QWidget] = []
         health: list[QWidget] = [
             wound_track(
-                c, cs.wound_track(c), p, self.run, editable=not seat.read_only()
+                c,
+                cs.wound_track(c),
+                p,
+                self.run,
+                editable=not seat.read_only(),
+                when=(saga.current_year, saga.current_season),
             ),
             _subheading("Fatigue", p),
             fatigue_ladder(
