@@ -959,7 +959,8 @@ Infernal p. 12):
 - a familiar's Bronze Cord
 - Rapid Convalescence or Fragile Constitution
 - half the strength of a Healing-aligned Magic aura, rounded up
-- less an Infernal aura where they live
+- less an Infernal aura where they live, while **Infernal auras and
+  recovery** is on (Realms of Power: The Infernal's sheet, p. 12)
 
 Pass Days and Advance Season roll for wounds as each interval comes due (see
 [Recovery](help:recovery-roll)). Short-Term Fatigue clears with rest and
@@ -967,10 +968,12 @@ Long-Term Fatigue comes back one level per night. Food and water deprivation
 levels stay until the character eats or drinks. Lower Fatigue on the sheet
 when they do. Sap the Life's two levels stay until the disease abates.
 
-The aura bonuses and penalties also apply to Art & Academe diseases. An
-Infernal aura can prevent a disease from improving. The app applies this at
-the character's home and does not track whether the aura is dominant or
-permanent, or carry the penalty over to the first roll after leaving it.
+The aura bonuses and penalties also apply to Art & Academe diseases. While
+**Infernal auras and recovery** is on (Realms of Power: The Infernal p. 12),
+an Infernal aura prevents a disease tended there from improving. The app
+applies this at the character's home and does not track whether the aura is
+dominant or permanent, or carry the penalty over to the first roll after
+leaving it.
 
 With the **Art & Academe medicine** rule option, an injury's Recovery
 counts **first aid** and **palliative care** in place of the medic's whole
@@ -1377,8 +1380,8 @@ a disease and deprivation ask the same rows either way.
   **Armour protects** for boiling water and the like (Definitive Edition
   p. 407). A botched damage roll does no damage, even against a Soak
   below 0 (p. 407).
-  - With Hermetic Projects in play, the tables add a volcano's hazards
-    (pp. 13-14). Lava is +15 each round, x2 a limb, x3 half the body and x4
+  - While **Volcano hazards** is on (Hermetic Projects' sheet, pp. 13-14),
+    the tables add a volcano's hazards. Lava is +15 each round, x2 a limb, x3 half the body and x4
     immersed. Armour counts against it only while it covers less than half
     the body. Boiling mud is +3, the heat within 30 yards of lava +3 a
     Diameter, and falling rocks in an eruption +5 at its edge to +20 at its

@@ -46,7 +46,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, NamedTuple
 
-from .. import sourcebooks
 from ..arts import Form
 from ..markup import a_or_an
 from ..models import BRUISE_SEVERITIES, Character, Saga, Wounds, WoundState
@@ -273,8 +272,9 @@ def take_back_wound(holder: body.HasWounds, severity: WoundResult) -> None:
 
 
 def volcanoes(saga: Saga | None) -> bool:
-    """Whether a volcano's hazards are offered: Hermetic Projects in play."""
-    return sourcebooks.rules_apply(saga, VOLCANO_BOOK)
+    """Whether a volcano's hazards are offered: Hermetic Projects' Volcano
+    hazards option on (Hermetic Projects pp. 13-14)."""
+    return options.is_on(saga, options.VOLCANO_HAZARDS)
 
 
 def heat_table(saga: Saga | None) -> tuple[tuple[str, int], ...]:

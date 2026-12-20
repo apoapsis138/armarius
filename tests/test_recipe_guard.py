@@ -404,6 +404,9 @@ VIRTUE_IO: dict[str, str] = {
     "forms/virtue.py": "the form that adds, edits and removes a Virtue",
     "forms/virtue_states.py": "the form that sets a Virtue's own state",
     "grog_templates.py": "a grog template's starting Virtues",
+    "rules/option_tables/body.py": (
+        "RuleOption.needed_by declares which Virtues need a supplement rule"
+    ),
     "transfer.py": "a character's Virtues exported with them",
 }
 
@@ -1813,10 +1816,6 @@ WRITES_KNOWN: dict[str, dict[str, int]] = {
 
 
 BOOK_CALLS_KNOWN: dict[str, dict[str, int]] = {
-    "Body, aging and Warping": {
-        "rules/harm.py:volcanoes": 1,
-        "rules/options.py:infernal_recovery_on": 1,
-    },
     "Creation and advancement": {
         "rules/childhood.py:in_play": 1,
         "rules/creation_covenant.py:costs": 1,
@@ -1838,9 +1837,6 @@ BOOK_CALLS_KNOWN: dict[str, dict[str, int]] = {
 
 
 VIRTUES_KNOWN: dict[str, dict[str, int]] = {
-    "Body, aging and Warping": {
-        "rules/nightwalkers.py:<module>": 2,
-    },
     "Creation and advancement": {
         "default_interests.py:<module>": 56,
         "default_interests.py:by_virtue": 1,

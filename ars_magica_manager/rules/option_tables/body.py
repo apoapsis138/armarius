@@ -6,9 +6,9 @@ from .base import MAGI, REALMS, RuleOption, Subject, de
 
 SOURCE = (
     "Ars Magica Definitive Edition, p. 261; Art & Academe, pp. 43, 45-62; "
-    "Grogs, p. 48; Realms of Power: The Divine, p. 63; Realms of Power: Faerie, "
-    "pp. 118, 120; Realms of Power: The Infernal, p. 95; Transforming Mythic "
-    "Europe, p. 114"
+    "Grogs, pp. 48, 65-66; Hermetic Projects, pp. 13-14; Realms of Power: The "
+    "Divine, p. 63; Realms of Power: Faerie, pp. 118, 120; Realms of Power: The "
+    "Infernal, pp. 12, 95; Transforming Mythic Europe, p. 114"
 )
 
 #: A Longevity Ritual may be paid with vis of any Art the troupe approves
@@ -25,12 +25,18 @@ FOUR_FOOTED_ENCUMBRANCE = "four_footed_encumbrance"
 DIVINE_ASCENT = "divine_ascent"
 FAERIE_CALLING = "faerie_calling"
 VITUPERATION = "vituperation"
+INFERNAL_RECOVERY = "infernal_recovery"
+VOLCANO_HAZARDS = "volcano_hazards"
+GROG_AGING_CHART = "grog_aging_chart"
 INSTANT_TRANSPORT_TRAITS = "instant_transport_traits"
 
 SUBJECTS: dict[str, Subject] = {
     "divine_warping_response": Subject("Divine Ascent", ""),
     "faerie_warping_response": Subject("Faerie Calling", ""),
     "infernal_warping_response": Subject("Vituperation", ""),
+    "infernal_recovery": Subject("Recovery in an Infernal aura", ""),
+    "volcano_hazards": Subject("Volcano hazards", ""),
+    "grog_aging_chart": Subject("Grog Aging Chart", ""),
     "instant_transport_warping": Subject(
         "Traits from instant transport", de("Warping, p. 391")
     ),
@@ -182,6 +188,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         effect="Another realm's magical tradition takes precedence for characters with Faerie Rank.",
         source="Realms of Power: Faerie, pp. 118, 120",
         book="RoP:F",
+        needed_by=("vf_homunculus_wizard",),
     ),
     RuleOption(
         key=VITUPERATION,
@@ -196,6 +203,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         kind="adds",
         subject="infernal_warping_response",
         book="RoP:I",
+        needed_by=("vf_the_false_gift",),
     ),
     RuleOption(
         key=INSTANT_TRANSPORT_TRAITS,
@@ -210,5 +218,71 @@ OPTIONS: tuple[RuleOption, ...] = (
         kind="extends",
         subject="instant_transport_warping",
         book="TME",
+    ),
+    RuleOption(
+        key=INFERNAL_RECOVERY,
+        chapter="Chapter One: The Infernal Realm",
+        pages="12",
+        family="Body, aging and Warping",
+        kind="adds",
+        subject="infernal_recovery",
+        label="Infernal auras and recovery",
+        brief=(
+            "An Infernal aura counts against recovery, and a disease tended "
+            "there never improves."
+        ),
+        group=REALMS,
+        effect=(
+            "An Infernal aura subtracts its score from wound and disease "
+            "recovery rolls, and a disease tended in an Infernal aura never "
+            "improves."
+        ),
+        source=(
+            "Realms of Power: The Infernal, Chapter One: The Infernal Realm, "
+            "Effects of an Infernal Aura, p. 12"
+        ),
+        book="RoP:I",
+    ),
+    RuleOption(
+        key=VOLCANO_HAZARDS,
+        chapter="Chapter One: A Burning City",
+        pages="13-14",
+        family="Body, aging and Warping",
+        kind="adds",
+        subject="volcano_hazards",
+        label="Volcano hazards",
+        brief="A volcano's heat, falling rocks and fumes join the harm tables.",
+        group=MAGI,
+        effect=(
+            "Adds a volcano's hazards (lava, boiling mud, nearby heat, "
+            "falling rocks and volcanic fumes) to the heat, impact and "
+            "poison harm tables."
+        ),
+        source=(
+            "Hermetic Projects, Chapter One: A Burning City, Living in a "
+            "Volcano, pp. 13-14"
+        ),
+        book="HP",
+    ),
+    RuleOption(
+        key=GROG_AGING_CHART,
+        chapter="Chapter Five: Creating & Maintaining Grogs",
+        pages="65-66",
+        family="Body, aging and Warping",
+        kind="adds",
+        subject="grog_aging_chart",
+        label="Grog Aging Chart",
+        brief="Age an old or minor character a decade at a time.",
+        group=MAGI,
+        effect=(
+            "Offers the Grogs Aging Chart on the creation worksheet for "
+            "grogs and companions, taking pre-play aging a decade at a time "
+            "instead of rolling year by year."
+        ),
+        source=(
+            "Grogs, Chapter Five: Creating & Maintaining Grogs, Aging, the "
+            "Easy Way, pp. 65-66"
+        ),
+        book="Grogs",
     ),
 )

@@ -46,8 +46,6 @@ from ..models.holdings import INCOME_EFFECTS
 
 SOURCE = "Hedge Magic, Revised Edition, Nightwalkers, pp. 103-119"
 TRADITION_ID = "trad_nightwalkers"
-NIGHTWALKER = "vf_nightwalker"
-VERSATILE = "vf_versatile_phantasticum"
 
 #: Spirit travel's Ease Factors by how well the place is known (p. 107).
 TRAVEL_EASE: dict[str, int] = {

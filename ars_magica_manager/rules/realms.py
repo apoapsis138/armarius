@@ -199,7 +199,7 @@ def aura_of(covenant: Covenant | None) -> tuple[int, AuraRealm]:
 
 
 def infernal_home_aura(saga: Saga | None, character: Character) -> int:
-    if saga is None or not options.infernal_recovery_on(saga):
+    if saga is None or not options.is_on(saga, options.INFERNAL_RECOVERY):
         return 0
     aura, realm = home_aura(saga, character)
     return aura if realm == "Infernal" else 0
@@ -209,7 +209,7 @@ def recovery_aura(saga: Saga | None, character: Character) -> list[Line]:
     if saga is None:
         return []
     aura, realm = home_aura(saga, character)
-    if realm == "Infernal" and aura and options.infernal_recovery_on(saga):
+    if realm == "Infernal" and aura and options.is_on(saga, options.INFERNAL_RECOVERY):
         return [
             Line(
                 "Infernal aura",
