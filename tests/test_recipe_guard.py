@@ -563,8 +563,8 @@ def test_a_die_thrown_outside_the_roll_engine_is_off_the_recipe():
     ]
 
 
-#: Body rolls as they were when each threw its own stress die beside
-#: roll_engine.run and added the die by hand.
+#: Rolls that throw their own stress die beside roll_engine.run and add it
+#: by hand.
 PAST_BESIDE_ENGINE = """
 def damage(character, bonus, rng, saga):
     die = dice.stress_die(rng, saga=saga)
