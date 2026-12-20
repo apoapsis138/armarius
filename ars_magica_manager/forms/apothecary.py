@@ -45,7 +45,7 @@ def _roll[I](
     stress: bool,
 ) -> _Rolled:
     rolled = roll_engine.roll(
-        kind, RollContext(roller=character, saga=saga), inputs, rng, saga, stress=stress
+        kind, RollContext(roller=character, saga=saga), inputs, rng, stress=stress
     )
     return _Rolled(rolled.total, rolled.botched, dice_text.die_text(rolled.die))
 

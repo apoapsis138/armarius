@@ -224,7 +224,8 @@ books print: never invent lists or figures to fill a gap.
 **Every rule follows the recipe** (ADR 0045):
 
 1. Its numbers are data that cite book and page.
-2. `roll_engine.roll` runs its roll kind (ADR 0044) and throws its die;
+2. `roll_engine.roll` runs its roll kind (ADR 0044) and throws its die,
+   in the saga of its context (`SagaOnly` for a roll with no roller);
    never throw one by hand beside `roll_engine.run`. A stress die's total
    is `dice.rolled_total`, which keeps a botch no higher than 0: the
    modifiers when they are below it, else 0 (DE p. 7).

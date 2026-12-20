@@ -241,7 +241,7 @@ def _roll(
     rng: random.Random,
 ) -> Rolled:
     rolled = roll_engine.roll(
-        kind, RollContext(roller=patient, saga=saga), tending, rng, saga
+        kind, RollContext(roller=patient, saga=saga), tending, rng
     )
     return Rolled(
         rolled.total, not rolled.botched and rolled.total >= ease, rolled.botched

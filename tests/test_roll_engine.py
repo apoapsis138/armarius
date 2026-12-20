@@ -134,7 +134,10 @@ def test_roll_supports_no_botch_simple_callable_botch_dice_and_simple_only_saga(
     assert botch.die.botch_faces == (5, 5, 0)
 
     saga = Saga(id="s", name="Simple", rule_options={"simple_dice_only": True})
-    as_simple = roll_engine.roll(dynamic, None, 3, _Fixed([0]), saga)
+    seated = roll_engine.RollKind[int, roll_engine.SagaOnly](
+        "seated", sources=(_amount,)
+    )
+    as_simple = roll_engine.roll(seated, roll_engine.SagaOnly(saga), 3, _Fixed([0]))
     assert as_simple.total == 13
     assert not as_simple.die.stress
 
@@ -147,6 +150,31 @@ def test_roll_supports_no_botch_simple_callable_botch_dice_and_simple_only_saga(
     )
     assert override_botch.botched
     assert override_botch.die.botch_faces == (5, 0)
+
+
+_SIMPLE = Saga(id="s", name="Simple", rule_options={"simple_dice_only": True})
+
+
+def test_the_die_takes_its_saga_from_the_roll_context():
+    kind = roll_engine.RollKind[None]("sample", sources=())
+    context = roll_engine.RollContext(roller=magus(), saga=_SIMPLE)
+    rolled = roll_engine.roll(kind, context, None, _Fixed([0]))
+    assert not rolled.die.stress
+    assert rolled.total == 10
+
+
+def test_roll_takes_no_second_saga_that_could_disagree_with_its_context():
+    kind = roll_engine.RollKind[None]("sample", sources=())
+    context = roll_engine.RollContext(roller=magus(), saga=_SIMPLE)
+    other = Saga(id="o", name="Stress")
+    with pytest.raises(TypeError, match="saga"):
+        roll_engine.roll(
+            kind,
+            context,
+            None,
+            _Fixed([0]),
+            saga=other,  # pyright: ignore[reportCallIssue]
+        )
 
 
 def test_roll_notifies_listening_rng_and_propagates_deferred_die():
@@ -185,7 +213,7 @@ def test_roll_notifies_listening_rng_and_propagates_deferred_die():
         roll_engine.roll(kind, None, 3, Deferred())
 
 
-def _amount(_context: None, n: int) -> list[Line]:
+def _amount(_context: object, n: int) -> list[Line]:
     return [Line("Sum", amount=n)]
 
 
