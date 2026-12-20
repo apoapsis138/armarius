@@ -2335,7 +2335,6 @@ def _rolled_line(body: dict[str, Any]) -> str:
 
 
 def mythic_feat_line(body: dict[str, Any]) -> str:
-    """A Mythic Feat's line."""
     who = body["character_name"] or "A character"
     char = str(body["characteristic"]).title()
     return f"{who} — Mythic Feat ({char}, 1 Confidence): {body['feat']}"

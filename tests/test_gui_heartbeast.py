@@ -354,7 +354,6 @@ def test_inner_card_edit_opens_epitome_form_and_inspector_shows_inner_figures(
     [cult] = [t for t in traditions.of(page.character) if t.id == bj.CULT_TRADITION]
     open_chapter(page, cult.title)
 
-    # Find the Edit button inside the Inner Wolf card.
     inner_card = next(
         card
         for card in page.findChildren(ClickableCard)
@@ -417,3 +416,9 @@ def test_mythic_feat_button_on_banner_spends_confidence_and_draws_chronicle_card
         e.kind == chronicle.MYTHIC_FEAT and e.body["feat"] == "Hear grass grow"
         for e in book.entries
     )
+    pane = window.chronicle_pane
+    assert pane is not None
+    pane_words = " ".join(lbl.text() for lbl in pane.findChildren(QLabel))
+    assert "Hear grass grow" in pane_words
+    assert "Perception" in pane_words
+    assert "1 Confidence spent" in pane_words

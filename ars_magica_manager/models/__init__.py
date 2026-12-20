@@ -46,6 +46,7 @@ from .character import INNER_HEARTBEAST as INNER_HEARTBEAST
 from .character import PERSONA_KIND as PERSONA_KIND
 from .character import PLAYED_AS_HEARTBEAST as PLAYED_AS_HEARTBEAST
 from .character import PLAYED_AS_HUMAN as PLAYED_AS_HUMAN
+from .character import PLAYED_COPIES as PLAYED_COPIES
 from .character import TRADITION_EFFECT_KINDS as TRADITION_EFFECT_KINDS
 from .character import TRADITION_ITEM_KINDS as TRADITION_ITEM_KINDS
 from .character import WOUND_SEVERITIES as WOUND_SEVERITIES

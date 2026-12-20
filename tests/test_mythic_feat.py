@@ -3,6 +3,8 @@ and Remote seat requests (HoH:MC p. 31)."""
 
 from __future__ import annotations
 
+from typing import Literal
+
 import pytest
 
 from ars_magica_manager import chronicle, players, storage
@@ -21,6 +23,7 @@ from ars_magica_manager.models import (
     Session,
     VirtueFlawInstance,
 )
+from ars_magica_manager.models.character import EpitomeCharacteristic, HeartbeastShape
 from ars_magica_manager.remote import identity as ident
 from ars_magica_manager.remote.client import (
     RemoteClient,
@@ -43,8 +46,8 @@ def _epitome_magus(
     *,
     id_: str = "titus",
     name: str = "Titus",
-    shape: str = INNER_HEARTBEAST,
-    epitome_char: str = "perception",
+    shape: HeartbeastShape | Literal[""] = INNER_HEARTBEAST,
+    epitome_char: EpitomeCharacteristic | Literal[""] = "perception",
     confidence_points: int = 3,
     has_epitome: bool = True,
 ) -> Character:
@@ -65,11 +68,11 @@ def _epitome_magus(
             soak=2,
         ),
         inner_heartbeast=(
-            InnerHeartbeast(epitome_characteristic=epitome_char, epitome_checked=True)  # type: ignore[arg-type]
+            InnerHeartbeast(epitome_characteristic=epitome_char, epitome_checked=True)
             if epitome_char
             else None
         ),
-        shape=shape,  # type: ignore[arg-type]
+        shape=shape,
     )
     magus.background.confidence_score = 1
     magus.background.confidence_points = confidence_points

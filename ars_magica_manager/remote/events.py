@@ -90,6 +90,7 @@ from .. import (
 )
 from ..models import Saga
 from ..recorded_dice import DrawnDice, RecordingDice
+from ..rules import bjornaer
 from .protocol import (
     CHEAP,
     Body,
@@ -880,7 +881,7 @@ def event_specs(
             "mythic_feat",
             {
                 "character_id": Field(str, max_length=64),
-                "feat": Field(str, max_length=300),
+                "feat": Field(str, max_length=bjornaer.MYTHIC_FEAT_MAX_LENGTH),
             },
             mythic_feat,
             rolls,

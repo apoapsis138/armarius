@@ -1081,6 +1081,7 @@ IN_HEARTBEAST: Final = "heartbeast"
 INNER_HEARTBEAST: Final = "inner heartbeast"
 PLAYED_AS_HEARTBEAST: Final = "played as heartbeast"
 PLAYED_AS_HUMAN: Final = "played as human"
+PLAYED_COPIES: Final = (PLAYED_AS_HEARTBEAST, PLAYED_AS_HUMAN)
 HeartbeastShape = Literal[
     "heartbeast", "inner heartbeast", "played as heartbeast", "played as human"
 ]
@@ -1223,7 +1224,7 @@ def _saved_record(data: dict[str, Any]) -> dict[str, Any]:
     no record."""
     # Older saves kept secrets under a heading in the summary.
     d = move_secrets(dict(data), "summary")
-    if d.get("shape") in (PLAYED_AS_HEARTBEAST, PLAYED_AS_HUMAN):
+    if d.get("shape") in PLAYED_COPIES:
         raise ValueError(f"{d.get('name')!r}: unknown shape {d['shape']!r}.")
     return d
 

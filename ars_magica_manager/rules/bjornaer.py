@@ -69,6 +69,7 @@ from ..models import (
     INNER_HEARTBEAST,
     PLAYED_AS_HEARTBEAST,
     PLAYED_AS_HUMAN,
+    PLAYED_COPIES,
     Ability,
     Character,
     Characteristics,
@@ -541,7 +542,7 @@ def as_played(magus: Character) -> Character:
     In an Epitome inner heartbeast, the chosen Characteristic is species +3
     and Physical Flaws do not apply (HoH:MC pp. 30-31).
     Do not save the copy."""
-    if magus.shape in (PLAYED_AS_HEARTBEAST, PLAYED_AS_HUMAN):
+    if magus.shape in PLAYED_COPIES:
         return magus
     if not in_shape(magus):
         human = human_characteristics(magus)
@@ -707,8 +708,7 @@ ANIMA_FORMS: dict[str, str] = {
 MYTHIC_FEAT_COST = 1
 #: Maximum length of a Mythic Feat's description in the Chronicle.
 MYTHIC_FEAT_MAX_LENGTH = 300
-#: Sample Mythic Feats by Epitome Characteristic (HoH:MC p. 31; Intelligence
-#: is never an Epitome Characteristic).
+#: Sample Mythic Feats by Epitome Characteristic (HoH:MC p. 31).
 MYTHIC_FEAT_SAMPLES: dict[EpitomeCharacteristic, tuple[str, ...]] = {
     "perception": (
         "See a sword being drawn at a mile distance",
@@ -759,7 +759,7 @@ def epitome_chosen(magus: Character) -> str:
 
 def epitome_bonus(magus: Character, name: str) -> int:
     """The Epitome's derived +1 on human Characteristic `name`, or 0."""
-    if magus.shape in (PLAYED_AS_HEARTBEAST, PLAYED_AS_HUMAN):
+    if magus.shape in PLAYED_COPIES:
         return 0
     return EPITOME_HUMAN if epitome_chosen(magus) == name else 0
 
@@ -768,7 +768,7 @@ def human_characteristics(magus: Character) -> Characteristics:
     """The magus's human Characteristics, with the Epitome's derived +1
     applied when held (HoH:MC p. 30)."""
     chosen = epitome_chosen(magus)
-    if not chosen or magus.shape in (PLAYED_AS_HEARTBEAST, PLAYED_AS_HUMAN):
+    if not chosen or magus.shape in PLAYED_COPIES:
         return magus.characteristics
     return replace(
         magus.characteristics,
