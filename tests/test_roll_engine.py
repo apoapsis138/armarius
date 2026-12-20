@@ -255,9 +255,9 @@ def test_the_roll_engine_lists_a_multiplier_and_only_roll_finishes_a_total():
         "the total's stages (roll_engine.roll after the die, casting.finish, "
         "lab._finished): don't call effects.combine or stages.finish there."
     )
-    assert finishing_calls(source) == ["finish"], (
-        "Only roll_engine.roll runs a total's stages, once, after the die."
-    )
+    assert finishing_calls(source) == finishing_calls(
+        _function_source(source, "roll")
+    ), "Only roll_engine.roll runs a total's stages, after the die."
 
 
 def test_a_breakdown_becomes_a_records_terms_without_its_multipliers():
@@ -403,3 +403,49 @@ def test_a_halving_and_an_increase_run_in_stage_order_each_rounded_once():
         ("Halve", 6),
         ("Increase", 9),
     ]
+
+
+def test_an_increase_rounds_up_once_after_the_halving():
+    """(5 + 6) / 2 = 5.5, so 5 (DE p. 125); 5 x 1.5 = 7.5, rounded up to 8
+    (DE p. 69)."""
+    kind = roll_engine.RollKind[int, None]("sample", sources=(_halved_and_raised,))
+    assert roll_engine.roll(kind, None, 5, _Fixed([6])).total == 8
+
+
+def _raised(_context: None, n: float) -> list[Line]:
+    return [Line("Sum", amount=n), Line("Affinity with Ignem", multiplier=1.5)]
+
+
+def test_a_fractional_sum_reaches_an_increase_unrounded():
+    """Each stage rounds once (DE p. 6): 2.5 + a non-botching 0 is 2.5,
+    x 1.5 = 3.75, rounded up to 4 (DE p. 69); rounding the sum first would
+    give 2 x 1.5 = 3."""
+    kind = roll_engine.RollKind[float, None]("sample", sources=(_raised,))
+    rolled = roll_engine.roll(kind, None, 2.5, _Fixed([0, 5]))
+    assert not rolled.botched
+    assert rolled.total == 4
+
+
+def test_a_stage_passed_in_and_a_multiplier_line_run_in_stage_order():
+    """Divide first (DE p. 214), then the Deficiency's halving (DE p. 125):
+    (11 + 6) / 2 = 8.5, so 8; 8 / 2 = 4."""
+    kind = roll_engine.RollKind[int, None]("sample", sources=(_halved,))
+    divide = stages.divide("Divided by 2", 2)
+    rolled = roll_engine.roll(kind, None, 11, _Fixed([6]), after=[divide])
+    assert rolled.total == 4
+    assert [(w.stage.name, w.after) for w in rolled.worked] == [
+        ("Divide", 8),
+        ("Halve", 4),
+    ]
+
+
+def test_a_botchs_cap_is_the_last_stage_of_its_working():
+    """The working ends where the total does: halving 9 gives 4, and the
+    botch holds it at 0 (DE p. 7)."""
+    kind = roll_engine.RollKind[int, None]("sample", sources=(_halved,))
+    rolled = roll_engine.roll(kind, None, 9, _Fixed([0, 0]))
+    assert [(w.stage.name, w.after) for w in rolled.worked] == [
+        ("Halve", 4),
+        ("Cap", 0),
+    ]
+    assert rolled.worked[-1].after == rolled.total

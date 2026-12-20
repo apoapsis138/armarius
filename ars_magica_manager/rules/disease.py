@@ -653,7 +653,7 @@ def _active_healer(
 
 def _recovery_lines(context: RollContext, ailing: Ailing) -> list[Line]:
     saga, character, disease = context.saga, context.roller, ailing.disease
-    days = interval_days(disease) if ailing.days is None else ailing.days
+    days = _days(ailing)
     lines = [Line("Stamina", amount=character.characteristics.stamina, source=SOURCE)]
     if (picked := _active_healer(saga, character, ailing)) is not None:
         physician, ability = picked
@@ -692,15 +692,21 @@ def _recovery_lines(context: RollContext, ailing: Ailing) -> list[Line]:
     return lines
 
 
-def _recovery_effects(context: RollContext, ailing: Ailing) -> list[effects.Effect]:
-    """The Virtues and the Conditions holding the interval that change
-    Recovery rolls (Rapid Convalescence)."""
-    character, disease = context.roller, ailing.disease
-    days = interval_days(disease) if ailing.days is None else ailing.days
-    held = sources(
-        character, conditions.holding(character, days, elapsed=ailing.elapsed)
-    )
+def recovery_effects(
+    character: Character, days: float, *, elapsed: bool = False
+) -> list[effects.Effect]:
+    """The Virtues and the Conditions holding the interval of `days` that
+    change Recovery rolls (Rapid Convalescence), a wound's or a disease's."""
+    held = sources(character, conditions.holding(character, days, elapsed=elapsed))
     return effects.collect(held, "recovery")
+
+
+def _recovery_effects(context: RollContext, ailing: Ailing) -> list[effects.Effect]:
+    return recovery_effects(context.roller, _days(ailing), elapsed=ailing.elapsed)
+
+
+def _days(ailing: Ailing) -> float:
+    return interval_days(ailing.disease) if ailing.days is None else ailing.days
 
 
 def _recovery_botch_dice(context: RollContext, ailing: Ailing) -> int:

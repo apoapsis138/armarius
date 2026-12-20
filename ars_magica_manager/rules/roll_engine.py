@@ -2,14 +2,15 @@
 sources its roll kind declares, run over one roll context.
 
 A roll context is who rolls, the aura they roll in (its score, realm and
-kind) and the saga. That aura is the present aura, found for the roller
-where they are now (scene_aura.roll_context: the playing Scene first;
-present_context: a place, a covenant they're a guest at, else home), and
-a form may change it as the roller does. The home aura
-(realms.home_aura) is not the context's: a roll the book ties to where
-the roller lives (aging and warping, DE pp. 410-411; recovery) reads it
-in a source of its own. A roll kind's own inputs (a spell's Arts, the
-words and gestures) stay that roll kind's argument.
+kind) and the saga. That aura is the present aura, where the roller is
+now: the playing Scene's (scene_aura.roll_context), else
+present_context's (the place they are at, the aura typed for them while
+away, a covenant they're a guest at, else home), and a form may change
+it as the roller does. The home aura (realms.home_aura) is not the
+context's: a roll the book ties to where the roller lives (aging and
+warping, DE pp. 410-411; recovery) reads it in a source of its own. A
+roll kind's own inputs (a spell's Arts, the words and gestures) stay
+that roll kind's argument.
 
 A roll kind is its sources, each a plain function from the context and
 the inputs to the lines it adds, in the order the Breakdown lists them;
@@ -39,7 +40,10 @@ from typing import Protocol, cast
 from ..models import PLAYED_AS_HUMAN, Character, Condition, Saga
 from . import characteristics, conditions, dice, effects, realms, sites
 from .breakdown import Breakdown, Line
-from .stages import Stage, Worked, finish, from_lines
+from .stages import Stage, Worked, cap, finish, from_lines
+
+#: The cap a botch puts on a roll's total, its last stage (DE p. 7).
+BOTCH = "Botch: no higher than 0"
 
 #: One term of a saved roll record: its label and amount.
 Term = tuple[str, float]
@@ -208,9 +212,9 @@ def roll[I, C](
     """Run `kind`, throw its die on `rng`, and total them: the sum and the
     die, then the stages after the die (the Breakdown's multipliers and
     `after`, such as a spontaneous spell's Divide, in rules.stages' order,
-    each rounded once), rounded down (DE p. 6). A botch counts no die and
-    is no higher than 0 once its stages have run (DE p. 7), so no stage
-    lifts a botch above 0. The kind supplies whether it is a stress die and
+    each rounded once), rounded down (DE p. 6). A botch counts no die, and
+    its last stage caps it at 0 (DE p. 7), so no stage lifts a botch above 0
+    and the working ends at the total. The kind supplies whether it is a stress die and
     how many botch dice it takes; pass `stress` or `botch_dice` only where
     a caller's circumstance overrides them."""
     breakdown = run(kind, context, inputs)
@@ -229,11 +233,13 @@ def roll[I, C](
     else:
         die = dice.simple_roll(rng)
     steps = [*from_lines(breakdown.lines), *after]
-    # The die's share, none on a botch, then the cap on what the stages make.
-    thrown = dice.rolled_total(0, die.value, die.botched)
-    finished = finish(breakdown.total + thrown, steps)
-    total = dice.rolled_total(finished.whole, 0, die.botched)
-    return Rolled(total=total, die=die, breakdown=breakdown, worked=finished.worked)
+    if die.botched:
+        finished = finish(breakdown.total, [*steps, cap(BOTCH, 0)])
+    else:
+        finished = finish(breakdown.total + die.value, steps)
+    return Rolled(
+        total=finished.whole, die=die, breakdown=breakdown, worked=finished.worked
+    )
 
 
 def count_dice[I](kind: BotchKind[I], context: RollContext | None, inputs: I) -> int:

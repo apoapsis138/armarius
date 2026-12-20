@@ -55,7 +55,7 @@ from . import (
 )
 from .breakdown import Breakdown, Line
 from .roll_engine import RollContext
-from .scores import effective_ability, sources
+from .scores import effective_ability
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Recovering "
@@ -200,14 +200,9 @@ def _home(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:
 
 
 def _held(context: RollContext, inputs: RecoveryInputs) -> list[effects.Effect]:
-    """The Virtues and the Conditions holding the interval that change
-    Recovery rolls (Rapid Convalescence): the roll kind's effects."""
-    character = context.roller
-    held = sources(
-        character,
-        conditions.holding(character, inputs.interval, elapsed=inputs.elapsed),
+    return disease.recovery_effects(
+        context.roller, inputs.interval, elapsed=inputs.elapsed
     )
-    return effects.collect(held, "recovery")
 
 
 def _auras(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:

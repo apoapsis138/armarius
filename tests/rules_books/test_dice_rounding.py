@@ -267,6 +267,7 @@ def _sum(_context: None, amount: float) -> list[Line]:
 ROLLED_SUMS = [
     Case("a fraction rounds down", "DE p. 6", (2.5, [6]), 8),
     Case("a negative fraction rounds down", "DE p. 6", (-1.5, [6]), 4),
+    Case("a sum that stays negative rounds down", "DE p. 6", (-8.5, [6]), -3),
     Case("a botch keeps the rounded-down negative", "DE pp. 6-7", (-1.5, [0, 0]), -2),
     Case("a botch on a positive fraction is zero", "DE p. 7", (1.5, [0, 0]), 0),
 ]

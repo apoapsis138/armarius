@@ -809,3 +809,14 @@ def test_the_season_writes_each_wounded_character_s_recovery():
     lines = season_healing(saga, random.Random(2))
     assert [line.character_id for line in lines] == [patient.id]
     assert patient.diary[-1].name.startswith("Recovery: ")
+
+
+def test_rapid_convalescence_counts_on_an_incapacitated_characters_roll(monkeypatch):
+    # The same +3 the light wound's total shows above, on the roll an
+    # incapacitated character makes for their life (DE p. 405).
+    patient = _patient(stamina=0, incapacitated=True)
+    patient.virtues_flaws = [VirtueFlawInstance("vf_rapid_convalescence")]
+    monkeypatch.setattr(dice, "stress_die", _die(5))
+    [rolled] = recovery.roll_now(None, patient, random.Random())
+    assert isinstance(rolled, recovery.Roll)
+    assert ("Rapid Convalescence", 3) in [(l.label, l.amount) for l in rolled.lines]
