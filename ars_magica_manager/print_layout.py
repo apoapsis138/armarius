@@ -1382,8 +1382,8 @@ def play_sheet(saga: Saga, character: Character) -> Document:
     subtitle = cs.subtitle(saga, character)
     played = bjornaer.as_played(character)
     blocks: list[Block] = [Title(character.name, subtitle), _characteristics(played)]
-    blocks += _virtue_flaw_names(saga, character)
-    blocks += traits_blocks(character.personality_traits, character.reputations)
+    blocks += _virtue_flaw_names(saga, played)
+    blocks += traits_blocks(played.personality_traits, played.reputations)
     blocks += abilities_blocks(cs.ability_table(character))
     blocks += combat_blocks(character, play=True)
     if character.type == "magus":

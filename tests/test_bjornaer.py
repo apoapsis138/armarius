@@ -1330,9 +1330,16 @@ def test_epitome_inner_form_drops_physical_flaw_on_animal_block() -> None:
 
 
 def test_printed_play_sheet_shows_derived_epitome_characteristics() -> None:
-    magus = _eagle_epitome(human_per=-1, epitome_char="perception")
+    magus = _eagle_epitome("vf_lame", human_per=-1, epitome_char="perception")
     saga = Saga(id="s", name="S", characters=[magus])
     doc = print_layout.play_sheet(saga, magus)
     boxes = next(b for b in doc.blocks if isinstance(b, print_layout.ScoreBoxes))
     scores = dict(boxes.items)
     assert scores["Perception"] == "0"
+    # In outer form Lame stays in Flaws; in inner form Lame is dropped.
+    magus.shape = bj.IN_HEARTBEAST
+    outer_doc = print_layout.play_sheet(saga, magus)
+    assert "Lame" in str(outer_doc.blocks)
+    magus.shape = bj.INNER_HEARTBEAST
+    inner_doc = print_layout.play_sheet(saga, magus)
+    assert "Lame" not in str(inner_doc.blocks)
