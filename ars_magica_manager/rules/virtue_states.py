@@ -151,7 +151,10 @@ def on_virtue_removed(
     vf_id: str,
     instance: VirtueFlawInstance,
 ) -> Condition | None:
-    """Leave the state of `vf_id` when no other copy of it stays on the sheet."""
+    """Leave a starts-held Virtue's state when its last copy is removed."""
+    entry = catalog.load_virtue_flaw_catalog_by_id().get(vf_id)
+    if entry is None or not entry.state_starts_held:
+        return None
     if any(vf is not instance and vf.vf_id == vf_id for vf in character.virtues_flaws):
         return None
     return leave(character, vf_id)

@@ -250,6 +250,11 @@ def test_four_footed_encumbrance_respects_option_switch_and_combat_initiative() 
         == -2
     )
 
+    legacy_data = asdict(on_saga)
+    legacy_data.pop("book_rules_start_on", None)
+    legacy = storage.saga_from_data(legacy_data)
+    assert derived.character_encumbrance(destrier, legacy) == 0
+
 
 def test_health_text_encumbrance_terms_add_up() -> None:
     """DE p. 141; Grogs p. 48: Health text shows Primitive Equipment Burden
@@ -337,6 +342,18 @@ def test_removing_guardian_angel_ends_its_state_and_retaking_enters_it() -> None
     virtue_states.leave(person, "vf_guardian_angel")
     virtue_forms.remove_virtue_flaw(saga, person, 0).apply()
     assert virtue_states.holding(person, "vf_guardian_angel") is None
+
+    # Non-starts-held state (Riastradh) stays leaveable after Virtue removal.
+    warrior = Character(
+        id="w",
+        name="W",
+        type="companion",
+        virtues_flaws=[VirtueFlawInstance("vf_r_astradh")],
+    )
+    saga.characters.append(warrior)
+    virtue_states.enter(warrior, "vf_r_astradh")
+    virtue_forms.remove_virtue_flaw(saga, warrior, 0).apply()
+    assert virtue_states.holding(warrior, "vf_r_astradh") is not None
 
 
 def test_older_save_with_guardian_angel_loads_in_state_and_withdrawn_stays_withdrawn() -> (
