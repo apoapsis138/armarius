@@ -274,3 +274,36 @@ def test_resisted_debilitation_ignores_unapplied_wound_value():
     )
     assert done.wounds == []
     assert any("Resisted" in line for line in done.lines)
+
+
+def test_bruise_recovery_botch_dice_follow_the_medicine_option():
+    # Art & Academe's Recovery Modifier botch dice (p. 54) count only when
+    # the medicine option is on; with it off, a bruise's Recovery roll takes
+    # the Definitive Edition's single botch die (DE p. 405; LoM p. 131).
+    off_saga = _saga("LoM", bruises=True)
+    on_saga = _saga("LoM", "A&A", bruises=True, **{options.ART_ACADEME_MEDICINE: True})
+
+    def rolled_botch_dice(saga: Saga) -> int:
+        person = _person(
+            stamina=0, wounds=Wounds(bruises={"light": 1}, conditions=["active"])
+        )
+        seen: list[int] = []
+
+        class Spy(Dice):
+            def rolling(self, label: str) -> None:
+                pass
+
+            def throwing(self, throw: object) -> None:
+                pass
+
+            def taking_botch_dice(self, count: int) -> None:
+                seen.append(count)
+
+            def die_made(self, die: object) -> None:
+                pass
+
+        harm.roll_bruises(saga, person, Spy(5))
+        return seen[0]
+
+    assert rolled_botch_dice(off_saga) == 1
+    assert rolled_botch_dice(on_saga) == 2
