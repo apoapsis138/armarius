@@ -64,6 +64,7 @@ from ..rules import (
     magical_focus,
     schools,
     vf_change,
+    virtue_states,
 )
 from ..rules import creation_characteristics as cch
 from ..rules import hedge_casting as hc
@@ -1001,6 +1002,8 @@ def remove_virtue_flaw(saga: Saga, owner: Owner, index: int) -> Confirm:
             )
 
     def apply() -> None:
+        if isinstance(owner, Character):
+            virtue_states.on_virtue_removed(owner, instance.vf_id, instance)
         del owner.virtues_flaws[index]
 
     return Confirm(f"Delete {escape(name)}?", apply)

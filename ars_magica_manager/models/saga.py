@@ -547,6 +547,10 @@ class Saga:
     #: Never read: a save without it predates books' rules starting on,
     #: so loading it saves those rules off (rules.options.older_choices).
     book_rules_start_on: bool = True
+    #: Never read: a save without it predates Virtue states that start held
+    #: (Guardian Angel), so loading it enters them on characters holding
+    #: those Virtues.
+    virtue_states_seeded: bool = True
     #: Who rolls the dice (entered_dice): the app, either as each roll is
     #: chosen, or the person every time.
     who_rolls: WhoRolls = "app"

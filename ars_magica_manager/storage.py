@@ -31,6 +31,7 @@ from .merge import merge
 from .models import Saga
 from .rules import options as rule_options
 from .rules import siege as siege_rules
+from .rules import virtue_states
 from .story_kinds import old_threat_ids
 from .tribunal_packages import alps as alps_package
 from .tribunal_packages import rhine as rhine_package
@@ -578,6 +579,9 @@ def _migrated(data: dict[str, Any]) -> Saga:
     traditions.migrate_hermetic_fectores(saga)
     if "book_rules_start_on" not in data:
         saga.rule_options = rule_options.older_choices(saga)
+    if "virtue_states_seeded" not in data:
+        for character in saga.characters:
+            virtue_states.seed_held(character)
     return saga
 
 

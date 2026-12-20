@@ -1,0 +1,1 @@
+**Laboratory Health now counts for any inhabitant's Living Conditions.** Before, only magi gained half their laboratory's Health (rounded down) toward Living Conditions. Any inhabitant assigned to a laboratory now gains it unless they spent more than two seasons campaigning that year (DE p. 289).

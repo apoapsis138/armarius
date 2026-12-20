@@ -88,6 +88,11 @@ class VirtueFlawDef:
     #: A state the character enters and leaves (Ríastradh): a condition
     #: effect, whose Condition holds its modifiers while the state does.
     state: SpellEffect | None = None
+    #: Whether the state begins held when the Virtue is taken (Guardian Angel).
+    state_starts_held: bool = False
+    #: Custom button words for entering/leaving the state ("" uses Enter/Leave).
+    state_enter_label: str = ""
+    state_leave_label: str = ""
     #: Whether this bodily Flaw is suppressed in an Epitome inner heartbeast
     #: (HoH:MC p. 31; DE pp. 61, 117-118 has no separate Physical category).
     physical: bool = False
@@ -96,6 +101,10 @@ class VirtueFlawDef:
         _validate_vf_tier_cost(self.id, self.tier, self.cost)
         if self.state is not None and self.state.kind != CONDITION:
             raise ValueError(f"{self.id!r}: a state is a condition effect")
+        if self.state is None and (
+            self.state_starts_held or self.state_enter_label or self.state_leave_label
+        ):
+            raise ValueError(f"{self.id!r}: state options require a state")
         if self.type not in VIRTUE_FLAW_SIDE:
             raise ValueError(f"Unknown type {self.type!r} for {self.id!r}")
         if (self.side == "Virtue" and self.cost < 0) or (

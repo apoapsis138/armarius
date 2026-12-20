@@ -18,6 +18,7 @@ FORMER_BASELINE = {
     options.INSTANT_TRANSPORT_TRAITS,
     options.DIVINE_ASCENT,
     options.FAERIE_CALLING,
+    options.FOUR_FOOTED_ENCUMBRANCE,
 }
 
 
@@ -51,7 +52,7 @@ def test_a_saga_saved_before_this_keeps_every_choice():
 
 def test_older_saves_keep_the_former_baseline_warping_rules():
     saga = _saved_before_book_rules(
-        {}, books_in_play=["RoP:I", "TME", "RoP:D", "RoP:F"]
+        {}, books_in_play=["RoP:I", "TME", "RoP:D", "RoP:F", "Grogs"]
     )
     assert all(options.is_on(saga, key) for key in FORMER_BASELINE)
     disabled = _saved_before_book_rules(

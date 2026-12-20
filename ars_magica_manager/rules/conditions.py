@@ -48,6 +48,9 @@ REACH: dict[str, float] = {"Sun": 0.5, "Moon": 14, "Ring": math.inf, "Year": mat
 #: The season ends a Year Condition holds through: it ends at the fourth
 #: equinox or solstice after its casting (DE p. 304).
 YEAR_SEASONS = 4
+#: Durations a magus may recast at the end of their period so the effect
+#: is continuous (DE p. 304).
+RECASTABLE: tuple[str, ...] = ("Diameter", "Sun", "Moon", "Year")
 #: The Durations that end inside a season (DE p. 304): a Condition with
 #: one, unless kept up, can't last a season's work.
 RECOVERY_EXPIRY: dict[str, float] = {
@@ -92,6 +95,12 @@ def amount(conditions: Sequence[Condition], applies_to: str) -> int:
 def name(condition: Condition) -> str:
     """The Condition's name, or a stand-in when it has none."""
     return condition.name or "(unnamed)"
+
+
+def can_keep_up(condition: Condition) -> bool:
+    """Whether `condition` may be kept up by recasting its spell: any
+    Condition from a Diameter, Sun, Moon or Year spell (DE p. 304)."""
+    return not condition.virtue_id and condition.duration in RECASTABLE
 
 
 def holding(holder: object, days: float, *, elapsed: bool = False) -> list[Condition]:
@@ -269,6 +278,7 @@ def lapse(saga: Saga, fight: Fight, *, every: bool = False) -> list[str]:
         for condition in list(holder.conditions):
             if (
                 condition.duration == DIAMETER
+                and not condition.kept_up
                 and condition.fight_id == fight.id
                 and (every or fight.round - condition.round >= DIAMETER_ROUNDS)
             ):

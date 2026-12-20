@@ -4224,6 +4224,19 @@
       "tier": "Major",
       "cost": 3,
       "source": "DE",
+      "state": {
+        "kind": "condition",
+        "condition": "Guardian Angel",
+        "modifiers": [
+          {
+            "applies_to": "soak",
+            "amount": 5
+          }
+        ]
+      },
+      "state_starts_held": true,
+      "state_enter_label": "Recall Angel",
+      "state_leave_label": "Withdraw",
       "summary": "Angel advises you spiritually and, while you do God's will, grants +5 Soak and Magic Resistance 15.",
       "description": "You have learned to hear the words of a divine watcher who gives you practical and spiritual advice. The angel whispers in your ear and tells you what is best for you spiritually, rather than materially. He approves of violence only when there is a holy reason -- often difficult to demonstrate. If you act against the angel's advice, he may leave you until you correct your ways. The angel has only a limited awareness of your thoughts, but when you speak aloud, he can hear and converse with you.\n\nYour guardian angel can also help in two practical ways. First, he can grant you a +5 bonus to Soak. Second, he can grant you a Magic Resistance of 15. This Magic Resistance is not compatible with a magus's Parma Magica, or Magic Resistance from most other sources, but it does add to the Magic Resistance resulting from Faith Points (see page 419). The angel only grants you these bonuses if you are acting in accordance with God's will."
     },

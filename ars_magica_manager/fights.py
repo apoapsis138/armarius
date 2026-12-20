@@ -1524,7 +1524,7 @@ def blow_live(saga: Saga, fight: Fight, values: dict[str, Any]) -> str:
     if target is None or action in (rules.DISENGAGE, rules.WAIT):
         return "\n".join(lines)
     if action == rules.LOCATE:
-        lines += _locate_lines(who, target)
+        lines += _locate_lines(saga, who, target)
         return "\n".join(lines)
     if action in (rules.CAST, rules.DEVICE):
         lines += _magic_lines(saga, fight, who, target, action, values)
@@ -1584,14 +1584,14 @@ def _bruise_lines(
     return ["It leaves a Bruise, not a Wound."]
 
 
-def _locate_lines(who: rules.Unit, target: rules.Unit) -> list[str]:
+def _locate_lines(saga: Saga, who: rules.Unit, target: rules.Unit) -> list[str]:
     """The inspector's lines for Locate: the search against the hiding
     (HoH:S p. 32)."""
     signs = target.vanguard.signs()
     if signs is None:
         return [f"{escape(target.name)} isn't invisible."]
     seek = magic_combat.locate_base(who.vanguard.holder())
-    hide = magic_combat.hide_base(target.vanguard.holder(), signs)
+    hide = magic_combat.hide_base(target.vanguard.holder(), signs, saga)
     return [
         f"Perception + Awareness {int(seek.total):+d} + stress die against "
         f"Dexterity + Stealth {int(hide.total):+d} (+{signs.stealth} for "

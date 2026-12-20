@@ -36,7 +36,7 @@ from .models import (
     VirtueFlawInstance,
     focus_answer,
 )
-from .rules import aging, clergy, general_spells, magical_focus, warping
+from .rules import aging, clergy, general_spells, magical_focus, virtue_states, warping
 from .rules import creation_access as access
 from .rules import creation_xp as cx
 from .rules.xp import ability_xp, art_xp
@@ -140,6 +140,7 @@ def apply(
         VirtueFlawInstance(vf["vf_id"], params=dict(vf["params"]))
         for vf in template.virtues_flaws
     ]
+    virtue_states.seed_held(c)
     c.personality_traits = [ScoredTrait(n, s) for n, s in template.personality_traits]
     c.reputations = [ScoredTrait(n, s) for n, s in template.reputations]
     c.abilities = [_ability(entry, values) for entry in template.abilities]

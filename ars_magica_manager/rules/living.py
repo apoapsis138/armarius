@@ -2,9 +2,10 @@
 Art & Academe's medicine, disease rolls and prognosis use.
 
 The covenant's Living Conditions (the magi's for a magus or a noble, the
-mundanes' for anyone else: DE p. 190's table puts them in one row), half the Health of a magus's laboratory, rounded down
-(negative Health too: -3 gives -2) (DE p. 289), what the place he lives
-in adds, and a physician's regimen (rules.medicine).
+mundanes' for anyone else: DE p. 190's table puts them in one row), half the
+Health of a laboratory, rounded down (negative Health too: -3 gives -2), for
+any inhabitant who spends at least half the year there (DE p. 289), what the
+place they live in adds, and a physician's regimen (rules.medicine).
 """
 
 from __future__ import annotations
@@ -62,22 +63,48 @@ def living_text(covenant: Covenant, *, magi: bool) -> str:
     )
 
 
-#: The Social Status Virtues of a noble, who lives as a magus does (DE p.
-#: 190's "Magus, Noble" row).
-NOBLE_VIRTUES = frozenset({"vf_landed_noble", "vf_knight", "vf_gentleman_woman"})
-
-
 def lives_as_magus(character: Character) -> bool:
     """Whether the covenant's magi's Living Conditions are this character's:
     a magus's, or a noble's (DE p. 190)."""
-    return character.type == "magus" or any(
-        vf.vf_id in NOBLE_VIRTUES for vf in character.virtues_flaws
+    return (
+        character.type == "magus"
+        or catalog.has_virtue(character, "vf_landed_noble")
+        or catalog.has_virtue(character, "vf_knight")
+        or catalog.has_virtue(character, "vf_gentleman_woman")
     )
 
 
-#: A laboratory's Health / LAB_HEALTH_DIVISOR, rounded down, adds to its
-#: magus's Living Conditions.
+#: A laboratory's Health / LAB_HEALTH_DIVISOR, rounded down, adds to any
+#: inhabitant's Living Conditions if they spend at least half the year
+#: there (DE p. 289).
 LAB_HEALTH_DIVISOR = 2
+#: Seasons in half a year (DE p. 289): spending more than this many seasons
+#: away campaigning leaves under half the year at the laboratory.
+HALF_YEAR_SEASONS = 2
+
+
+def _stay_season_names(character: Character, year: int) -> set[Season]:
+    """The seasons of `year` the character is away as a guest at another
+    covenant."""
+    stay = character.stay
+    if stay is None:
+        return set()
+    if stay.year is not None and stay.year > year:
+        return set()
+    if stay.until_year is not None and year > stay.until_year:
+        return set()
+    if stay.year == year and stay.season in SEASONS:
+        return set(SEASONS[SEASONS.index(stay.season) :])
+    return set(SEASONS)
+
+
+def _campaign_season_names(character: Character, year: int) -> set[str]:
+    prefix = f"{year} "
+    return {
+        s.removeprefix(prefix)
+        for s in character.campaign_seasons
+        if s.startswith(prefix)
+    }
 
 
 def living_conditions(saga: Saga, character: Character) -> int:
@@ -86,7 +113,18 @@ def living_conditions(saga: Saga, character: Character) -> int:
     if covenant is not None:
         living = covenant_living(covenant, magi=lives_as_magus(character))
     lab = saga.laboratory(character.assigned_lab_id)
-    if lab is not None and character.type == "magus":
+    away = len(
+        _campaign_season_names(character, saga.current_year)
+        | _stay_season_names(character, saga.current_year)
+    )
+    if (
+        lab is not None
+        and (
+            not character.covenant_id
+            or lab.covenant_id in (None, "", character.covenant_id)
+        )
+        and away <= HALF_YEAR_SEASONS
+    ):
         health = lab_characteristic_total(
             lab, catalog.load_lab_virtue_flaw_catalog_by_id(), "health", saga
         )[3]
