@@ -24,7 +24,7 @@ import random
 
 import pytest
 
-from ars_magica_manager import aging_chart
+from ars_magica_manager import aging_chart, seasons
 from ars_magica_manager.forms import worksheet as wf
 from ars_magica_manager.models import (
     Ability,
@@ -276,8 +276,6 @@ def test_chosen_responses_and_vituperation_respect_supplement_gates():
     de_saga = _saga([])
     assert realm_warping.response_realm(infernalist, saga=de_saga) is None
 
-    # Recorded Vituperation ordeal stays visible on the sheet when RoP:I leaves
-    # play, while another qualifying Warping event triggers no new Vituperation.
     recorded = realm_warping.vituperation(
         infernalist, gained=2, aura=0, rng=random.Random(1), saga=on_saga, enter=True
     )
@@ -286,13 +284,14 @@ def test_chosen_responses_and_vituperation_respect_supplement_gates():
     facts = {f.label: f.value for f in character_sheet.aging_facts(infernalist)}
     assert "Vituperation" in facts
     assert "2 Confidence Points pending" in str(facts["Vituperation"])
-    assert realm_warping.response_realm(infernalist, saga=on_saga) is None
+    after = seasons.add_warping(on_saga, infernalist, 2, realm="Infernal")
+    assert after.answer is None
 
 
 def test_recorded_ascent_and_calling_persist_when_books_leave_play():
     """RoP: The Divine p. 63 and RoP: Faerie p. 120: an Ascent or Calling
-    already recorded stays recorded when its book leaves play, while a new
-    qualifying Warping event triggers none."""
+    already written to the Diary stays recorded when its book leaves play,
+    while another qualifying Warping event triggers none."""
     holy_char = Character(
         id="h",
         name="Brother Paul",
@@ -302,22 +301,20 @@ def test_recorded_ascent_and_calling_persist_when_books_leave_play():
         aging=Aging(warping_score=4),
     )
     divine_saga = _saga(["RoP:D"])
-    assert (
-        realm_warping.response_realm(holy_char, saga=divine_saga)
-        == realm_warping.DIVINE
+    first_ascent = seasons.add_warping(divine_saga, holy_char, 2, realm="Divine")
+    assert first_ascent.answer == realm_warping.DIVINE
+    seasons.respond_to_warping(
+        divine_saga, holy_char, first_ascent, random.Random(1), aura=5
     )
-    ascent = realm_warping.divine_ascent(
-        holy_char,
-        gained=2,
-        aura=5,
-        rng=random.Random(1),
-        saga=divine_saga,
-        enter=False,
-    )
-    assert ascent.entered
+    assert any("Divine Ascent" in e.name for e in holy_char.diary)
+
     divine_saga.books_in_play = []
-    assert "Warping: 4/" in character_sheet.aging_text(holy_char, divine_saga)
-    assert realm_warping.response_realm(holy_char, saga=divine_saga) is None
+    second_ascent = seasons.add_warping(divine_saga, holy_char, 2, realm="Divine")
+    assert second_ascent.answer is None
+    seasons.respond_to_warping(
+        divine_saga, holy_char, second_ascent, random.Random(2), aura=5
+    )
+    assert sum("Divine Ascent" in e.name for e in holy_char.diary) == 1
 
     fae_char = Character(
         id="f",
@@ -329,21 +326,20 @@ def test_recorded_ascent_and_calling_persist_when_books_leave_play():
         aging=Aging(warping_score=2),
     )
     faerie_saga = _saga(["RoP:F"])
-    assert (
-        realm_warping.response_realm(fae_char, saga=faerie_saga) == realm_warping.FAERIE
+    first_calling = seasons.add_warping(faerie_saga, fae_char, 2, realm="Faerie")
+    assert first_calling.answer == realm_warping.FAERIE
+    seasons.respond_to_warping(
+        faerie_saga, fae_char, first_calling, random.Random(1), aura=0
     )
-    calling = realm_warping.faerie_calling(
-        fae_char,
-        gained=2,
-        aura=0,
-        rng=random.Random(1),
-        saga=faerie_saga,
-        enter=False,
-    )
-    assert calling.entered
+    assert any("Faerie Calling" in e.name for e in fae_char.diary)
+
     faerie_saga.books_in_play = []
-    assert "Faerie Rank" in character_sheet.aging_text(fae_char, faerie_saga)
-    assert realm_warping.response_realm(fae_char, saga=faerie_saga) is None
+    second_calling = seasons.add_warping(faerie_saga, fae_char, 2, realm="Faerie")
+    assert second_calling.answer is None
+    seasons.respond_to_warping(
+        faerie_saga, fae_char, second_calling, random.Random(2), aura=0
+    )
+    assert sum("Faerie Calling" in e.name for e in fae_char.diary) == 1
 
 
 def test_grog_aging_chart_apply_rechecks_eligibility_at_mutation_boundary():
