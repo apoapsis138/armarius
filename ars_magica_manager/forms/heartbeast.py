@@ -27,12 +27,14 @@ from ..models import (
     ANIMA_SAMPLES,
     EPITOME_CHARACTERISTICS,
     IN_HEARTBEAST,
+    REFINEMENT_KINDS,
     Ability,
     AnimaSample,
     Character,
     HeartbeastAnimal,
     InnerHeartbeast,
     InnerModifier,
+    InnerModifierKind,
     Saga,
     VirtueFlawInstance,
 )
@@ -40,6 +42,7 @@ from ..models.character import (
     ChimeraPart,
     EpitomeCharacteristic,
     HeartbeastShape,
+    RefinementKind,
     chimera_parts,
     part_keys,
 )
@@ -1126,7 +1129,7 @@ def _virtue_refinement_label(entry: InnerModifier) -> str:
     return bj.REFINEMENTS[key].name
 
 
-_REFINEMENT_LABEL_BY_KIND: dict[str, Callable[[InnerModifier], str]] = {
+_REFINEMENT_LABEL_BY_KIND: dict[RefinementKind, Callable[[InnerModifier], str]] = {
     "size": lambda _e: bj.REFINEMENTS["size"].name,
     "characteristic": lambda _e: bj.REFINEMENTS["characteristic"].name,
     "quality": lambda _e: bj.REFINEMENTS["quality"].name,
@@ -1137,6 +1140,7 @@ _REFINEMENT_LABEL_BY_KIND: dict[str, Callable[[InnerModifier], str]] = {
 
 def refinement_label(entry: InnerModifier) -> str:
     """The Refinement column label matching HoH:MC p. 33."""
+    assert is_one_of(entry.kind, REFINEMENT_KINDS)
     return _REFINEMENT_LABEL_BY_KIND[entry.kind](entry)
 
 
@@ -1145,7 +1149,7 @@ def _vf_change_text(entry: InnerModifier) -> str:
     return _virtue_name(inst) if inst is not None else ""
 
 
-_MODIFIER_TEXT_BY_KIND: dict[str, Callable[[InnerModifier], str]] = {
+_MODIFIER_TEXT_BY_KIND: dict[InnerModifierKind, Callable[[InnerModifier], str]] = {
     "size": lambda e: f"Size {signed(e.amount)}",
     "soak": lambda e: f"Soak {signed(e.amount)}",
     "characteristic": lambda e: f"{e.characteristic.title()} {signed(e.amount)}",
@@ -1337,6 +1341,15 @@ _REFINEMENT_BUILDERS: dict[str, Callable[[dict[str, Any]], InnerModifier]] = {
 }
 
 
+_ANIMA_MODIFIER_BUILDERS: dict[str, Callable[[dict[str, Any]], InnerModifier]] = {
+    "size": _REFINEMENT_BUILDERS["size"],
+    "soak": lambda v: InnerModifier("soak", amount=int(v["amount"])),
+    "touch_damage": lambda v: InnerModifier("touch_damage", amount=int(v["amount"])),
+    "characteristic": _REFINEMENT_BUILDERS["characteristic"],
+    "constant_spell": lambda v: InnerModifier("constant_spell", text=str(v["spell"])),
+}
+
+
 def _refinement_from(values: dict[str, Any]) -> InnerModifier:
     return _REFINEMENT_BUILDERS[str(values.get("kind") or "")](values)
 
@@ -1440,20 +1453,8 @@ def _anima_modifier_entry(current: InnerModifier | None) -> Command:
             return "Choose a spell."
         return None
 
-    _anima_builders: dict[str, Callable[[dict[str, Any]], InnerModifier]] = {
-        "size": lambda v: InnerModifier("size", amount=int(v["amount"])),
-        "soak": lambda v: InnerModifier("soak", amount=int(v["amount"])),
-        "touch_damage": lambda v: InnerModifier(
-            "touch_damage", amount=int(v["amount"])
-        ),
-        "characteristic": _characteristic_from,
-        "constant_spell": lambda v: InnerModifier(
-            "constant_spell", text=str(v["spell"])
-        ),
-    }
-
     def apply(values: dict[str, Any]) -> Picked:
-        return Picked(_anima_builders[str(values.get("kind") or "")](values))
+        return Picked(_ANIMA_MODIFIER_BUILDERS[str(values.get("kind") or "")](values))
 
     return Form(
         "Add modifier" if current is None else "Edit modifier",

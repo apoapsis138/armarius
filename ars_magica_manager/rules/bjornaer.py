@@ -1321,16 +1321,15 @@ def chimera_virtue_names(magus: Character) -> str:
     """What the Chimera's Minor Virtue names ("hazard" for Lesser
     Immunity), "" when it names nothing or is not yet chosen."""
     block = _chimera_block(magus)
-    return _named(_chimera_virtue_id(magus, block)) if block is not None else ""
+    return (
+        virtue_parameter(_chimera_virtue_id(magus, block)) if block is not None else ""
+    )
 
 
 def virtue_parameter(vf_id: str) -> str:
     """The parameter a Virtue or Quality names ("hazard"), or ""."""
     found = catalog.load_virtue_flaw_catalog_by_id().get(vf_id)
     return found.parameters[0] if found is not None and found.parameters else ""
-
-
-_named = virtue_parameter
 
 
 def _chimera_virtue(
@@ -1341,7 +1340,7 @@ def _chimera_virtue(
         return None
     inner = magus.inner_heartbeast
     detail = inner.chimera_virtue_detail if inner is not None else ""
-    named = _named(vf_id)
+    named = virtue_parameter(vf_id)
     if named and not detail:
         return None
     return VirtueFlawInstance(vf_id, {named: detail} if named else {})
@@ -1388,7 +1387,7 @@ def chimera_virtue_wanted(magus: Character) -> str:
             f"another Minor Virtue ({CHIMERA_SOURCE})."
         )
     inner = magus.inner_heartbeast
-    named = _named(vf_id)
+    named = virtue_parameter(vf_id)
     if named and not (inner is not None and inner.chimera_virtue_detail):
         return (
             f"Name the {known[vf_id].name}'s {named}, with the storyguide "
