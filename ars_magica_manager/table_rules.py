@@ -20,7 +20,7 @@ from enum import StrEnum
 from . import sessions, viewing
 from .models import Character, Combatant, Creature, Fight, Player, Saga, Session
 from .models.conflicts import CHARACTER_FIGHTER
-from .rules import body
+from .rules import body_state
 from .rules import fight as fight_rules
 
 #: Who sees a roll: everyone at the Session, its roller and the
@@ -260,10 +260,10 @@ def why_not_suffer(character: Character) -> str | None:
     return f"{character.name} is dead." if character.wounds.dead else None
 
 
-def why_not_act(character: Character) -> str | None:
+def why_not_act(character: Character, saga: Saga | None = None) -> str | None:
     """Why `character` can take no action now, the body's first bar
-    (`body.may_act`), or None: a cost such as Decrepitude's never bars."""
-    bars = body.may_act(character).bars
+    (`body_state.may_act`), or None: a cost such as Decrepitude's never bars."""
+    bars = body_state.may_act(character, saga=saga).bars
     return f"{bars[0].text}." if bars else None
 
 

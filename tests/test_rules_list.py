@@ -60,3 +60,15 @@ def test_every_book_has_its_year_and_books_of_a_year_an_order():
     for year, order in sourcebooks.PUBLISHED.values():
         by_year[year].append(order)
     assert {y: o for y, o in by_year.items() if len(o) != len(set(o))} == {}
+
+
+def test_option_tables_reexport_every_option_and_subject_by_family():
+    from ars_magica_manager.rules import option_tables
+
+    assert option_tables.OPTIONS == options.OPTIONS
+    assert option_tables.SUBJECTS == options.SUBJECTS
+    assert len(option_tables.FAMILY_MODULES) >= 9
+    for mod in option_tables.FAMILY_MODULES:
+        families = {o.family for o in mod.OPTIONS}
+        assert len(families) == 1, f"{mod.__name__} mixes families: {families}"
+        assert set(mod.SUBJECTS) == {o.subject for o in mod.OPTIONS}

@@ -28,7 +28,7 @@ from ...models import (
     VirtueFlawInstance,
 )
 from .. import activity_groups as groups
-from .. import bjornaer
+from .. import bjornaer, options
 
 if TYPE_CHECKING:
     from ..roll_engine import RollKind
@@ -86,6 +86,8 @@ class SimpleActivity:
     in_lab: bool = False
     #: The roll kind (or kinds) its outcome runs for the season's total.
     total: SeasonTotal | None = None
+    #: Optional rule keys (or predicate) governing a season of this activity.
+    rules: options.PlanRules = ()
 
     @property
     def book(self) -> str:
@@ -217,6 +219,7 @@ def register(
     if activity.key in REGISTRY:
         raise ValueError(f"The season activity {activity.key!r} is registered twice.")
     REGISTRY[activity.key] = SeasonWork(activity, outcome, check)
+    options.register_activity_rules(activity.key, activity.rules)
 
 
 def activities() -> tuple[SimpleActivity, ...]:

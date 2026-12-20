@@ -104,3 +104,79 @@ def test_saga_settings_lists_the_headings_in_their_order():
         "Books and the Library",
         "Covenants and Charters",
     )
+
+
+def test_plan_rules_reads_declared_activity_rules():
+    from ars_magica_manager.models import Book, SeasonPlan
+    from ars_magica_manager.rules import activities, book_seasons
+    from ars_magica_manager.rules.season_work import base as sw_base
+    from ars_magica_manager.rules.season_work import transforming
+
+    assert activities.ACTIVITIES[book_seasons.WRITE_SUMMA].rules == (
+        options.EXTENDED_BOOK_QUALITY,
+    )
+    assert activities.ACTIVITIES[book_seasons.WRITE_TRACTATUS].rules == (
+        options.EXTENDED_BOOK_QUALITY,
+    )
+    assert callable(activities.ACTIVITIES[activities.READ].rules)
+    assert callable(sw_base.REGISTRY[transforming.COPY_BY_MAGIC].activity.rules)
+
+    lab_text = Book(id="lt1", name="Spell Text", type="Lab Text")
+    summa = Book(id="s1", name="Ignem", type="Art Summa")
+    saga = Saga(id="s", name="S", books=[lab_text, summa])
+
+    assert options.plan_rules(
+        saga,
+        SeasonPlan(
+            character_id="c",
+            year=1220,
+            season="Spring",
+            activity=book_seasons.WRITE_SUMMA,
+        ),
+    ) == (options.EXTENDED_BOOK_QUALITY,)
+    assert options.plan_rules(
+        saga,
+        SeasonPlan(
+            character_id="c",
+            year=1220,
+            season="Spring",
+            activity=activities.READ,
+            book_id="library:Ignem",
+        ),
+    ) == (options.LARGE_LIBRARY,)
+    assert (
+        options.plan_rules(
+            saga,
+            SeasonPlan(
+                character_id="c",
+                year=1220,
+                season="Spring",
+                activity=activities.READ,
+                book_id="s1",
+            ),
+        )
+        == ()
+    )
+    assert options.plan_rules(
+        saga,
+        SeasonPlan(
+            character_id="c",
+            year=1220,
+            season="Spring",
+            activity=transforming.COPY_BY_MAGIC,
+            book_id="lt1",
+        ),
+    ) == (options.HAZARDOUS_LAB_TEXTS, options.NO_MAGICAL_LAB_TEXTS)
+    assert (
+        options.plan_rules(
+            saga,
+            SeasonPlan(
+                character_id="c",
+                year=1220,
+                season="Spring",
+                activity=transforming.COPY_BY_MAGIC,
+                book_id="s1",
+            ),
+        )
+        == ()
+    )

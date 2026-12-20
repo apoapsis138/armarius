@@ -13,7 +13,7 @@ from ars_magica_manager.models import (
     Saga,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import aging, body
+from ars_magica_manager.rules import aging, body_state
 
 
 class _Dice(random.Random):
@@ -77,7 +77,7 @@ def test_decrepitude_4_and_5_are_flagged():
     magus = Character(id="m", name="Tiberius", type="magus")
 
     def frailty() -> str:
-        return " ".join(r.text for r in body.may_act(magus).reasons)
+        return " ".join(r.text for r in body_state.may_act(magus).reasons)
 
     assert frailty() == ""
     magus.aging.decrepitude = 4

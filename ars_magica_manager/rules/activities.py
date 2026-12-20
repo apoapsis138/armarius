@@ -208,6 +208,14 @@ class Activity:
     group: str = ""
     #: The roll kind (or kinds) its outcome runs for the season's total.
     total: SeasonTotal | None = None
+    #: Optional rule keys (or predicate) governing a season of this activity.
+    rules: rule_options.PlanRules = ()
+
+
+def _read_rules(_saga: Saga, plan: SeasonPlan) -> tuple[str, ...]:
+    if (plan.book_id or "").startswith("library:"):
+        return (rule_options.LARGE_LIBRARY,)
+    return ()
 
 
 ACTIVITIES: dict[str, Activity] = {
@@ -254,6 +262,7 @@ ACTIVITIES: dict[str, Activity] = {
             BOOKS_SOURCE,
             distractable=True,
             group=groups.STUDY,
+            rules=_read_rules,
         ),
         Activity(
             TAUGHT,
@@ -543,6 +552,7 @@ ACTIVITIES: dict[str, Activity] = {
             book_seasons.SOURCE,
             distractable=True,
             group=groups.WRITING,
+            rules=(rule_options.EXTENDED_BOOK_QUALITY,),
         ),
         Activity(
             book_seasons.WRITE_TRACTATUS,
@@ -550,6 +560,7 @@ ACTIVITIES: dict[str, Activity] = {
             "Writing a tractatus: one season, Quality Communication + 6.",
             book_seasons.SOURCE,
             group=groups.WRITING,
+            rules=(rule_options.EXTENDED_BOOK_QUALITY,),
         ),
         Activity(
             book_seasons.COPY_BOOK,
@@ -711,10 +722,13 @@ ACTIVITIES.update(
             hidden=a.retired,
             group=a.group,
             total=a.total,
+            rules=a.rules,
         )
         for a in supplement_seasons.ACTIVITIES
     }
 )
+for _activity in ACTIVITIES.values():
+    rule_options.register_activity_rules(_activity.key, _activity.rules)
 OPEN_TRADITION = tradition_seasons.OPEN
 HEDGE_SOURCE = "Hedge Magic, Revised Edition, Chapters Two to Seven, pp. 17-141"
 ACTIVITIES[tradition_seasons.OPEN] = Activity(
