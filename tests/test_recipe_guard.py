@@ -447,13 +447,24 @@ def _is_vf_id(node: ast.AST) -> bool:
     return isinstance(node, ast.Attribute) and node.attr == "vf_id"
 
 
-def _binds_catalog(nodes: list[ast.AST]) -> bool:
+def _binds_catalog(module: Module) -> bool:
+    """Whether the module binds a `catalog` of its own (a parameter or an
+    assignment, in any function, so a nested one sees it too), which isn't
+    the catalog module; a comprehension's own name is local to it."""
+    nodes = [n for _, scope in module.scopes for n in scope]
+    comprehended = {
+        id(name)
+        for n in nodes
+        if isinstance(n, ast.comprehension)
+        for name in ast.walk(n.target)
+    }
     return any(
         (isinstance(n, ast.arg) and n.arg == "catalog")
         or (
             isinstance(n, ast.Name)
             and n.id == "catalog"
             and isinstance(n.ctx, ast.Store)
+            and id(n) not in comprehended
         )
         for n in nodes
     )
@@ -496,8 +507,8 @@ def virtue_checks(source: str) -> list[tuple[int, str, str]]:
 
 def _virtue_checks(module: Module) -> list[tuple[int, str, Checked]]:
     found: list[tuple[int, str, Checked]] = []
+    shadowed = _binds_catalog(module)
     for name, nodes in module.scopes:
-        shadowed = _binds_catalog(nodes)
         in_calls = {
             id(node.args[1])
             for node in nodes
@@ -1175,9 +1186,6 @@ def more(c):
 def held_by_name(c, wanted):
     return catalog.held_virtue(c, FALSE_GIFT), catalog.held_virtue(c, wanted)
 
-def shadowed(c, catalog):
-    return catalog.has_virtue(c, "vf_the_false_gift")
-
 def unpacked(records):
     return catalog.has_virtue(*records, "vf_the_false_gift")
 """
@@ -1192,10 +1200,31 @@ def test_a_structural_id_outside_a_literal_catalog_call_is_a_site(tmp_path: Path
         "rules/gift.py:elsewhere": 2,
         "rules/gift.py:more": 1,
         "rules/gift.py:held_by_name": 2,
-        "rules/gift.py:shadowed": 1,
         "rules/gift.py:unpacked": 1,
     }
     assert "vf_the_false_gift" in sites.excused
+
+
+#: A `catalog` the module binds itself, even in another function the call
+#: sits inside, isn't the catalog module; a comprehension's own name is
+#: local to it.
+SHADOWED = """
+def outer(c, catalog):
+    def inner():
+        return catalog.has_virtue(c, "vf_the_false_gift")
+    return inner
+"""
+COMPREHENDED = """
+def ages(c, records):
+    names = [catalog for catalog in records]
+    return names, catalog.held_virtue(c, "vf_the_false_gift")
+"""
+
+
+def test_a_catalog_the_module_binds_is_not_the_catalog(tmp_path: Path):
+    _plant(tmp_path, {"rules/shadow.py": SHADOWED, "rules/comp.py": COMPREHENDED})
+    sites = _sites(tmp_path, structural={"vf_the_false_gift": "RoP:I p. 124"})
+    assert sites.virtues == {"rules/shadow.py:outer.inner": 1}
 
 
 def test_a_structural_virtue_without_its_page_is_found():
