@@ -258,6 +258,13 @@ def _lab_text_note(
     )
 
 
+def _copy_rules(saga: Saga, plan: SeasonPlan) -> tuple[str, ...]:
+    book = _book(saga, plan)
+    if book is not None and book.type in LAB_TEXTS:
+        return (options.HAZARDOUS_LAB_TEXTS, options.NO_MAGICAL_LAB_TEXTS)
+    return ()
+
+
 register(
     SimpleActivity(
         COPY_BY_MAGIC,
@@ -270,6 +277,7 @@ register(
         hint="Exposure (2 xp), as other book work, in Finesse or Profession: Scribe.",
         who=MAGI,
         group=groups.WRITING,
+        governing_options=_copy_rules,
     ),
     _copy,
     _problems,

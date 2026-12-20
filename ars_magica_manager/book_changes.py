@@ -249,7 +249,7 @@ def _affected_work(
         when = f"{plan.season} {plan.year}"
         after_for_char = rule_options.applying(after, character)
         matched_rule = False
-        for key in rule_options.plan_rules(saga, plan):
+        for key in rule_options.plan_rules(saga, plan, activity):
             if key not in after_for_char and rule_options.is_on(
                 saga, key, character, plan=plan
             ):

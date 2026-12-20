@@ -235,6 +235,7 @@ _PLUMBING = {
     "breakdown",
     "effects",
     "lab_work",
+    "option_tables",
     "roll_engine",
 }
 

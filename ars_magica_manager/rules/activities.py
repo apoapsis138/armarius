@@ -208,6 +208,13 @@ class Activity:
     group: str = ""
     #: The roll kind (or kinds) its outcome runs for the season's total.
     total: SeasonTotal | None = None
+    governing_options: rule_options.GoverningOptions = rule_options.no_governing_options
+
+
+def _read_rules(_saga: Saga, plan: SeasonPlan) -> tuple[str, ...]:
+    if (plan.book_id or "").startswith("library:"):
+        return (rule_options.LARGE_LIBRARY,)
+    return ()
 
 
 ACTIVITIES: dict[str, Activity] = {
@@ -254,6 +261,7 @@ ACTIVITIES: dict[str, Activity] = {
             BOOKS_SOURCE,
             distractable=True,
             group=groups.STUDY,
+            governing_options=_read_rules,
         ),
         Activity(
             TAUGHT,
@@ -543,6 +551,7 @@ ACTIVITIES: dict[str, Activity] = {
             book_seasons.SOURCE,
             distractable=True,
             group=groups.WRITING,
+            governing_options=rule_options.always(rule_options.EXTENDED_BOOK_QUALITY),
         ),
         Activity(
             book_seasons.WRITE_TRACTATUS,
@@ -550,6 +559,7 @@ ACTIVITIES: dict[str, Activity] = {
             "Writing a tractatus: one season, Quality Communication + 6.",
             book_seasons.SOURCE,
             group=groups.WRITING,
+            governing_options=rule_options.always(rule_options.EXTENDED_BOOK_QUALITY),
         ),
         Activity(
             book_seasons.COPY_BOOK,
@@ -711,6 +721,7 @@ ACTIVITIES.update(
             hidden=a.retired,
             group=a.group,
             total=a.total,
+            governing_options=a.governing_options,
         )
         for a in supplement_seasons.ACTIVITIES
     }

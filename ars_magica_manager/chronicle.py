@@ -690,7 +690,7 @@ def _sheet_roll_inputs(
         raise ValueError("Roll from a character's sheet.")
     if sheet.characteristic not in ROLL_CHARACTERISTICS:
         raise ValueError("Choose a Characteristic.")
-    problem = why_not_act(character)
+    problem = why_not_act(character, saga)
     if problem:
         raise ValueError(problem)
     character = bjornaer.as_played(character)
@@ -1084,7 +1084,7 @@ def why_not_form_roll(
         return None
     if suffered:
         return table_rules.why_not_suffer(character)
-    return table_rules.why_not_act(character)
+    return table_rules.why_not_act(character, saga)
 
 
 @dataclass(frozen=True)
@@ -1761,7 +1761,7 @@ def why_not_answer(
     character = _character(saga, character_id)
     if character is None:
         return "That character isn't in the saga."
-    return why_not_act(character)
+    return why_not_act(character, saga)
 
 
 def answering(

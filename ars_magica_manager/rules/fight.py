@@ -400,7 +400,13 @@ class Fighter:
             self.wounds.dead
             or self.wounds.incapacitated
             or level == "unconscious"
-            or harm.knocked_out(self.wounds)
+            or (
+                harm.knocked_out(self.wounds)
+                and (
+                    self.saga is None
+                    or options.is_on(self.saga, options.BRUISES, self.character)
+                )
+            )
         )
 
     def wound(self, severity: harm.WoundResult) -> None:

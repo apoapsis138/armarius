@@ -1307,7 +1307,7 @@ class CharacterSheet(QWidget):
             )
         )
         aging = cs.aging_facts(c)
-        frailty = cs.frailty_markup(c)
+        frailty = cs.frailty_markup(c, saga)
         effects = c.aging.effects
         if c.aging.twilight_scars.strip():
             effects = (effects + "\n\n" if effects else "") + (

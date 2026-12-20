@@ -28,7 +28,7 @@ from ...models import (
     VirtueFlawInstance,
 )
 from .. import activity_groups as groups
-from .. import bjornaer
+from .. import bjornaer, options
 
 if TYPE_CHECKING:
     from ..roll_engine import RollKind
@@ -86,6 +86,7 @@ class SimpleActivity:
     in_lab: bool = False
     #: The roll kind (or kinds) its outcome runs for the season's total.
     total: SeasonTotal | None = None
+    governing_options: options.GoverningOptions = options.no_governing_options
 
     @property
     def book(self) -> str:
