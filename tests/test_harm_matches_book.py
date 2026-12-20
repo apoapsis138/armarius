@@ -261,3 +261,16 @@ def test_help_says_what_changed_in_the_books_words():
     assert 'apply "to all rolls" (pp. 403-404), and so does each Deprivation' in page
     assert "**Art & Academe: lasting damage** on" in page
     assert "whether it was **Crushing damage**" in page
+
+
+def test_resisted_debilitation_ignores_unapplied_wound_value():
+    person = _person(stamina=2)
+    done = harm.apply(
+        None,
+        person,
+        harm.POISON,
+        {"ease": 5, "wound": "moderate"},
+        Dice(6),
+    )
+    assert done.wounds == []
+    assert any("Resisted" in line for line in done.lines)

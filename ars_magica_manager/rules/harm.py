@@ -459,7 +459,6 @@ def _debilitation(source: WoundSource) -> Callable[..., Harmed]:
         rng: random.Random,
     ) -> Harmed:
         raw_ease = values.get("ease")
-        wound = wound_result(str(values.get("wound") or "light"))
         if raw_ease is None and "ease" in values:
             done = Harmed([str(values.get("disease") or "A disease")])
         else:
@@ -475,6 +474,7 @@ def _debilitation(source: WoundSource) -> Callable[..., Harmed]:
             if resisted:
                 done.lines.append("Resisted: nothing more than discomfort.")
                 return done
+        wound = wound_result(str(values.get("wound") or "light"))
         take_wound(character.wounds, wound, source, crushing=False)
         done.wounds.append(wound)
         if wound == DEAD:
