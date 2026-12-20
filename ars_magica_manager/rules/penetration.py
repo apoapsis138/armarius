@@ -358,7 +358,7 @@ def faith_magic_resistance(
         office_resistance(character) + relic_resistance(character),
         angelic_might(character, saga),
     )
-    if saga is not None and options.is_on(saga, "dominion_magic_resistance"):
+    if saga is not None and options.is_on(saga, options.DOMINION_MAGIC_RESISTANCE):
         if dominion_aura is None:
             aura, realm = realms.present_aura(saga, character)
             dominion_aura = aura if realm == "Divine" else 0

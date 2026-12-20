@@ -192,7 +192,7 @@ def stress_die(
 ) -> DieResult:
     """A stress die with `botch_dice` botch dice (0 when disaster can't be
     the outcome). A simple die instead when the saga rolls simple dice only."""
-    if options.is_on(saga, "simple_dice_only"):
+    if options.is_on(saga, options.SIMPLE_DICE_ONLY):
         value = simple_die(rng)
         return DieResult(value=value, faces=(value % 10,), stress=False)
     count = max(botch_dice, 0)
@@ -222,7 +222,7 @@ def botch_roll(rng: random.Random, botch_dice: int, *, saga: Saga | None = None)
     """A roll of `botch_dice` botch dice on their own (an unsafe
     laboratory's): the zeroes showing. None when the saga rolls simple
     dice only."""
-    if options.is_on(saga, "simple_dice_only"):
+    if options.is_on(saga, options.SIMPLE_DICE_ONLY):
         return 0
     count = max(botch_dice, 0)
     botch_faces = tuple(

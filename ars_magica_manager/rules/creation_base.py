@@ -188,7 +188,7 @@ def unmet_musts(found: Sequence[Check]) -> list[Check]:
 
 def strict(saga: Saga) -> bool:
     """Whether the saga enforces creation rules strictly."""
-    return options.is_on(saga, "strict_creation")
+    return options.is_on(saga, options.STRICT_CREATION)
 
 
 def can_move_to_play(saga: Saga, record: Record) -> bool:

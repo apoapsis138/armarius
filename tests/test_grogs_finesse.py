@@ -28,7 +28,7 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.rules import craft_magic as cm
 from ars_magica_manager.rules import grog_discipline as gd
-from ars_magica_manager.rules.gauntlet import CANTATIONS_IN_PLAY
+from ars_magica_manager.rules.options import CANTATIONS_IN_PLAY
 
 
 def _saga() -> Saga:

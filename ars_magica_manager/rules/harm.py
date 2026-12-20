@@ -78,7 +78,6 @@ SOURCE = (
     "pp. 406-407"
 )
 BRUISE_SOURCE = "Lords of Men, Chapter Nine: Non-Lethal Combat, pp. 131-132"
-BRUISES_OPTION = "bruises"
 
 INJURY: Final = "injury"
 POISON: Final = "poison"
@@ -725,7 +724,7 @@ def kinds(saga: Saga | None) -> list[str]:
 
 def bruising(saga: Saga | None) -> bool:
     """Whether Lords of Men's Bruises option is on (pp. 131-132)."""
-    return options.is_on(saga, BRUISES_OPTION)
+    return options.is_on(saga, options.BRUISES)
 
 
 def apply(
