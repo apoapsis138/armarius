@@ -1314,7 +1314,7 @@ def test_non_epitome_inner_form_keeps_physical_flaws() -> None:
 
 def test_epitome_at_cap_without_typed_plus_one_derives_plus_four() -> None:
     # HoH:MC p. 30: "receives a permanent +1 bonus in human form as well" (no
-    # cap); DE p. 27's +3 is the character-creation limit.
+    # cap on the Mystery's bonus).
     magus = _eagle_epitome(human_per=3, epitome_char="")
     heartbeast_forms.epitome_form(magus).apply(
         {"characteristic": "perception", "already_entered": False}
@@ -1324,7 +1324,7 @@ def test_epitome_at_cap_without_typed_plus_one_derives_plus_four() -> None:
 
 
 def test_roll_context_derives_epitome_human_plus_one_for_every_roll_kind() -> None:
-    from ars_magica_manager.rules import roll_engine
+    from ars_magica_manager.rules import disease, roll_engine
 
     magus = _eagle_epitome(epitome_char="stamina")
     magus.characteristics.stamina = 2
@@ -1334,6 +1334,8 @@ def test_roll_context_derives_epitome_human_plus_one_for_every_roll_kind() -> No
     assert (
         roll_engine.RollContext(roller=ctx.roller).roller.characteristics.stamina == 3
     )
+    # A real roll recipe (disease avoidance) reads the derived Stamina +3.
+    assert disease.avoidance_total(magus, 0).total == 3
 
 
 def test_epitome_inner_form_drops_physical_flaw_on_animal_block() -> None:

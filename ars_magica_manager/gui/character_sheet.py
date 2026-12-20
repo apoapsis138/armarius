@@ -961,7 +961,7 @@ class CharacterSheet(QWidget):
         """A Characteristic card being edited In Creation: the creation
         points with the score typed, under the card's description in the
         inspector, the line alone changed as the score does."""
-        base = score - bj.epitome_bonus(self.character, name)
+        base = score - characteristic_rules.epitome_bonus(self.character, name)
         points = cf.characteristic_points(self.saga, self.character, name, base)
         if points is None:
             return

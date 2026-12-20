@@ -4,9 +4,12 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import NamedTuple
 
+from .. import catalog
 from ..markup import ordinal
+from ..models import PLAYED_COPIES, Character, Characteristics
 
 #: Where these rules come from (every rules module cites one).
 SOURCE = (
@@ -137,4 +140,41 @@ def inspected(
         lines += ["", f"[b]Aging Points:[/] {aging_points}; {drop}"]
     return Inspected(
         shown.title(), f"Characteristic  ·  {signed(score)}", "\n".join(lines)
+    )
+
+
+#: Mystery of the Epitome Virtue id and its derived human Characteristic +1
+#: (Houses of Hermes: Mystery Cults p. 30).
+EPITOME = "vf_mystery_of_the_epitome"
+EPITOME_HUMAN = 1
+
+
+def epitome_chosen(magus: Character) -> str:
+    """The Characteristic raised by the Mystery of the Epitome ("" if none
+    or the magus does not hold the Mystery; HoH:MC p. 30)."""
+    if (
+        magus.inner_heartbeast is None
+        or not magus.inner_heartbeast.epitome_characteristic
+        or not catalog.has_virtue(magus, "vf_mystery_of_the_epitome")
+    ):
+        return ""
+    return magus.inner_heartbeast.epitome_characteristic
+
+
+def epitome_bonus(magus: Character, name: str) -> int:
+    """The Epitome's derived +1 on human Characteristic `name`, or 0."""
+    if magus.shape in PLAYED_COPIES:
+        return 0
+    return EPITOME_HUMAN if epitome_chosen(magus) == name else 0
+
+
+def human_characteristics(magus: Character) -> Characteristics:
+    """The magus's human Characteristics, with the Epitome's derived +1
+    applied when held (HoH:MC p. 30)."""
+    chosen = epitome_chosen(magus)
+    if not chosen or magus.shape in PLAYED_COPIES:
+        return magus.characteristics
+    return replace(
+        magus.characteristics,
+        **{chosen: getattr(magus.characteristics, chosen) + EPITOME_HUMAN},
     )

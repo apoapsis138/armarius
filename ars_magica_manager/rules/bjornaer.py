@@ -85,6 +85,12 @@ from ..models import (
 from ..models.character import EpitomeCharacteristic
 from . import combat, dice, effects, lab_virtues
 from .breakdown import Breakdown, Line
+from .characteristics import (
+    EPITOME,
+    EPITOME_HUMAN,
+    epitome_chosen,
+    human_characteristics,
+)
 from .languages import is_language
 from .rounding import round_up
 from .scores import (
@@ -111,7 +117,6 @@ ABILITY = "Heartbeast"
 SECRET_NAME = "vf_secret_name"
 THERIOMORPHY = "vf_theriomorphy"
 SENSORY_MAGIC = "vf_sensory_magic"
-EPITOME = "vf_mystery_of_the_epitome"
 CHIMERA = "vf_mystery_of_the_chimera"
 ANIMA = "vf_mystery_of_the_anima"
 CLAN_ILFETU = "vf_clan_ilfetu"
@@ -689,7 +694,7 @@ QUEST_XP = 10
 #: an inner +5. Errata p. 54 gives the outer heartbeast +5, but that is the
 #: inner figure and contradicts the rule; Through the Aegis p. 14 (Hilde
 #: Oddfish: Strength +7 outer, +10 inner) applies the rule as written.
-EPITOME_BEAST, EPITOME_HUMAN = 3, 1
+EPITOME_BEAST = 3
 #: The Chimera's Minor Virtue by the heartbeast's temperament (p. 32).
 CHIMERA_VIRTUE: dict[str, str] = {
     SANGUINE: "vf_lightning_reflexes",
@@ -749,33 +754,6 @@ def is_physical_flaw(instance: VirtueFlawInstance) -> bool:
     heartbeast (HoH:MC p. 31; declared on VirtueFlawDef.physical)."""
     defn = catalog.load_virtue_flaw_catalog_by_id().get(instance.vf_id)
     return defn is not None and defn.physical
-
-
-def epitome_chosen(magus: Character) -> str:
-    """The Characteristic raised by the Mystery of the Epitome ("" if none
-    or the magus does not hold the Mystery)."""
-    if not has(magus, EPITOME) or magus.inner_heartbeast is None:
-        return ""
-    return magus.inner_heartbeast.epitome_characteristic
-
-
-def epitome_bonus(magus: Character, name: str) -> int:
-    """The Epitome's derived +1 on human Characteristic `name`, or 0."""
-    if magus.shape in PLAYED_COPIES:
-        return 0
-    return EPITOME_HUMAN if epitome_chosen(magus) == name else 0
-
-
-def human_characteristics(magus: Character) -> Characteristics:
-    """The magus's human Characteristics, with the Epitome's derived +1
-    applied when held (HoH:MC p. 30)."""
-    chosen = epitome_chosen(magus)
-    if not chosen or magus.shape in PLAYED_COPIES:
-        return magus.characteristics
-    return replace(
-        magus.characteristics,
-        **{chosen: getattr(magus.characteristics, chosen) + EPITOME_HUMAN},
-    )
 
 
 def dropped_physical_flaws(magus: Character) -> list[VirtueFlawInstance]:

@@ -3,7 +3,7 @@ and Remote seat requests (HoH:MC p. 31)."""
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, cast
 
 import pytest
 
@@ -214,7 +214,7 @@ def test_storyguide_may_perform_mythic_feat_for_unplayed_character_and_command_r
         def mythic_feat(self, _cid: str, _feat: str) -> str | None:
             return None
 
-    at_table.use_seat(_OtherSessionSeat())  # type: ignore[arg-type]
+    at_table.use_seat(cast(at_table.Table, _OtherSessionSeat()))
     try:
         assert isinstance(heartbeast_forms.mythic_feat_command(saga, titus), Refuse)
     finally:
