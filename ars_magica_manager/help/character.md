@@ -358,6 +358,46 @@ entering your own. The feat is written to the Session's Chronicle for the
 table and counts against Confidence left (from a Remote seat, the host checks
 and writes it). The feat's mechanical effect stays the storyguide's to judge.
 
+##### Mystery of the Chimera
+
+For a magus initiated into the Mystery of the Chimera, the inner heartbeast
+is the outer animal mixed with a second creature (HoH:MC pp. 31-32).
+**Edit** on the inner heartbeast card opens **Inner Heartbeast: Mystery of
+the Chimera**:
+
+- **Added creature** opens the creature's form, with **Start from the
+  Bestiary**, as the animal's own does.
+- Each Characteristic but Intelligence comes from one parent, as the player
+  and storyguide agree. Cunning stays the outer animal's.
+- **Kept from** each parent ticks the weapons, Abilities, Virtues and
+  Qualities the chimera keeps: everything of the outer animal's to start
+  with, and nothing of the added creature's.
+
+The inspector at the form's foot shows the chimera as it stands. Its Size is
+one above the outer animal's, or the added creature's when that is larger
+(p. 31). It gains a Minor Virtue by the outer heartbeast's temperament
+(p. 32): Lightning Reflexes for a sanguine beast, Reserves of Strength for a
+choleric one, Lesser Immunity for a melancholic one (the hazard named with
+the storyguide) and Intuition for a phlegmatic one. If the magus or the
+chimera already has it, or the book doesn't give the beast's temperament,
+the form asks for the storyguide's pick.
+
+The book leaves what each parent gives to the player and storyguide, so the
+app reads a few things itself:
+
+- An Ability both parents keep is at the higher of the two scores (the
+  outer animal's on a tie).
+- The hide comes with the Stamina: the chimera's Soak is the Soak, less
+  Stamina, of the parent its Stamina comes from, plus the chimera's Stamina.
+- Each weapon kept is printed again with the chimera's Characteristics and
+  Brawl in place of its parent's.
+- The chimera is named for its parents, outer first (**Wolf-Bear
+  Chimera**). Until the added creature is written down, the inner heartbeast
+  has the outer one's figures.
+
+The card, the side pane, the banner, fights, the cast sheet and certamen
+read the chimera's figures in the inner shape.
+
 #### Fighting in the shape
 
 In the shape, the magus fights with the animal's natural weapons: its

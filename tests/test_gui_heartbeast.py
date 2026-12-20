@@ -34,6 +34,8 @@ from ars_magica_manager.models import (
     Character,
     Characteristics,
     Covenant,
+    CreatureAttack,
+    HeartbeastAnimal,
     Saga,
     Session,
     VirtueFlawInstance,
@@ -384,6 +386,50 @@ def test_inner_card_edit_opens_epitome_form_and_inspector_shows_inner_figures(
     )
     assert "Inner Wolf" in inspector_words
     assert "Lame" in inspector_words
+
+
+def test_a_chimera_s_inner_card_edit_opens_the_chimera_form_and_names_the_chimera(
+    app: object,
+) -> None:
+    window = _with_wolf()
+    page = _page(window)
+    page.character.virtues_flaws.append(VirtueFlawInstance(bj.CHIMERA))
+    storage.save_saga(page.saga)
+    window.show_character("u")
+    page = _page(window)
+    [cult] = [t for t in traditions.of(page.character) if t.id == bj.CULT_TRADITION]
+    open_chapter(page, cult.title)
+
+    def inner_card(title: str) -> ClickableCard:
+        return next(
+            card
+            for card in _page(window).findChildren(ClickableCard)
+            if any(lbl.text() == title for lbl in card.findChildren(QLabel))
+        )
+
+    edit_btn = next(
+        btn
+        for btn in inner_card("Inner Wolf").findChildren(QAbstractButton)
+        if btn.text().strip() == "Edit"
+    )
+    bear = HeartbeastAnimal(
+        species="Bear",
+        characteristics=Characteristics(strength=6, stamina=4, dexterity=2),
+        size=2,
+        soak=10,
+        attacks=[CreatureAttack("Claws", 0, 13, 9, 10)],
+    )
+    asked = answering(window, {"added": bear, "strength": "added", "stamina": "added"})
+    edit_btn.click()
+
+    [dialog] = asked
+    assert dialog.windowTitle() == "Inner Heartbeast: Mystery of the Chimera"
+    open_chapter(_page(window), cult.title)
+    card_words = " ".join(
+        lbl.text() for lbl in inner_card("Wolf-Bear Chimera").findChildren(QLabel)
+    )
+    assert "Mystery of the Chimera" in card_words
+    assert "Size +2" in card_words
 
 
 def test_mythic_feat_button_on_banner_spends_confidence_and_draws_chronicle_card(

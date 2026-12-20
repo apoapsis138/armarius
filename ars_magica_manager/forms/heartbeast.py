@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import random
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -29,7 +30,12 @@ from ..models import (
     Saga,
     VirtueFlawInstance,
 )
-from ..models.character import EpitomeCharacteristic, HeartbeastShape
+from ..models.character import (
+    ChimeraPart,
+    EpitomeCharacteristic,
+    HeartbeastShape,
+    part_key,
+)
 from ..models.common import is_one_of
 from ..models.traits import CreatureAttack
 from ..references import Fact
@@ -94,6 +100,8 @@ class Heartbeast:
     characteristics: list[Fact]
     weapons: list[Weapon]
     notes: list[Fact]
+    #: The inner heartbeast card's title ("Inner Wolf", "Wolf-Bear Chimera").
+    inner_title: str = ""
 
 
 def _total(label: str, value: int | None) -> Fact:
@@ -124,7 +132,59 @@ def _inner_card_line(magus: Character, mystery: str) -> str:
             return (
                 f"{bj.INNER_MYSTERIES[mystery]}  ·  {chosen.title()} {score} (+1 human)"
             )
+    if mystery == bj.CHIMERA and (block := bj.chimera_animal(magus)) is not None:
+        return f"{bj.INNER_MYSTERIES[mystery]}  ·  Size {signed(block.size)}"
     return f"{bj.INNER_MYSTERIES[mystery]}  ·  as the outer form"
+
+
+def _part_label(part: ChimeraPart) -> str:
+    if isinstance(part, CreatureAttack):
+        return part.name
+    if isinstance(part, Ability):
+        return f"{part.name} {part.level}"
+    return _virtue_name(part)
+
+
+def kept_parts(parent: HeartbeastAnimal, keeps: Callable[[ChimeraPart], bool]) -> str:
+    """A parent's attacks, Abilities, Virtues and Qualities the chimera
+    keeps, as the Chimera form and the side pane list them."""
+    parts: list[ChimeraPart] = [
+        *parent.attacks,
+        *parent.abilities,
+        *parent.virtues_flaws,
+    ]
+    return ", ".join(dict.fromkeys(_part_label(p) for p in parts if keeps(p)))
+
+
+def _chimera_notes(magus: Character) -> list[Fact]:
+    outer, inner = magus.heartbeast, magus.inner_heartbeast
+    if outer is None or inner is None or inner.chimera_added is None:
+        return []
+    added = inner.chimera_added
+    taken = ", ".join(
+        c.title() for c in EPITOME_CHARACTERISTICS if c in inner.chimera_from_added
+    )
+    kept = kept_parts(added, inner.keeps_added)
+    why = bj.chimera_virtue_why(magus)
+    virtue = bj.chimera_virtue(magus)
+    return [
+        Fact(
+            "Parents",
+            escape(f"{outer.species.lower()} (outer), {added.species.lower()} (added)"),
+        ),
+        Fact(
+            f"From the {escape(added.species.lower())}",
+            escape("; ".join(w for w in (taken, kept) if w)),
+        ),
+        Fact(
+            "Temperament Virtue",
+            escape(
+                f"{_virtue_name(virtue)} ({why})"
+                if virtue is not None
+                else bj.chimera_virtue_wanted(magus)
+            ),
+        ),
+    ]
 
 
 def _owner_prefix(magus: Character) -> str:
@@ -144,7 +204,9 @@ def _heartbeast_view(
     owner: str,
     shape_heading: str,
     inner_line: str = "",
+    inner_title: str = "",
     extra_notes: list[Fact] | None = None,
+    own_abilities: bool = True,
 ) -> Heartbeast:
     species = _species_name(animal)
     size = signed(figures.size)
@@ -154,7 +216,9 @@ def _heartbeast_view(
         *(extra_notes or []),
         Fact(
             f"{species}'s Abilities",
-            _listed([_ability_line(a) for a in figures.abilities]),
+            _listed([_ability_line(a) for a in figures.abilities])
+            if own_abilities
+            else "",
         ),
         Fact(
             "Yours that carry over",
@@ -200,6 +264,7 @@ def _heartbeast_view(
             for attack in figures.attacks
         ],
         notes=[fact for fact in notes if fact.value],
+        inner_title=inner_title,
     )
 
 
@@ -218,6 +283,7 @@ def view(magus: Character) -> Heartbeast | None:
         owner=f"{_owner_prefix(magus)}'s heartbeast",
         shape_heading=f"Characteristics in {species.lower()} shape",
         inner_line=_inner_card_line(magus, mystery) if mystery else "",
+        inner_title=bj.inner_name(magus) if mystery else "",
     )
 
 
@@ -229,6 +295,21 @@ def inner_view(magus: Character) -> Heartbeast | None:
     if figures is None or animal is None or not mystery or not shown(magus):
         return None
     species = _species_name(animal)
+    block = bj.chimera_animal(magus) if mystery == bj.CHIMERA else None
+    inner = magus.inner_heartbeast
+    if block is not None and inner is not None and inner.chimera_added is not None:
+        added = inner.chimera_added.species.lower()
+        return _heartbeast_view(
+            magus,
+            figures,
+            block,
+            species_title=bj.chimera_name(magus),
+            owner=f"{_owner_prefix(magus)}'s inner heartbeast: a chimera of "
+            f"{species.lower()} and {added}",
+            shape_heading="Characteristics in chimera shape",
+            extra_notes=_chimera_notes(magus),
+            own_abilities=False,
+        )
     extra: list[Fact] = []
     if mystery == bj.EPITOME:
         if chosen := bj.epitome_chosen(magus):
@@ -333,7 +414,10 @@ def _copied(key: str) -> dict[str, Any]:
 
 
 def heartbeast_fields(saga: Saga, magus: Character) -> list[DialogField]:
-    animal = magus.heartbeast or HeartbeastAnimal()
+    return _animal_fields(saga, magus.heartbeast or HeartbeastAnimal())
+
+
+def _animal_fields(saga: Saga, animal: HeartbeastAnimal) -> list[DialogField]:
     return [
         DialogField(
             "from_book",
@@ -450,19 +534,277 @@ def change_roll(saga: Saga, magus: Character) -> Command:
     )
 
 
+def _animal_from(values: dict[str, Any]) -> HeartbeastAnimal:
+    return HeartbeastAnimal(
+        species=values["species"],
+        characteristics=characteristics_from(values),
+        size=values["size"],
+        soak=values["soak"],
+        attacks=list(values["attacks"]),
+        abilities=list(values["abilities"]),
+        virtues_flaws=list(values["virtues_flaws"]),
+    )
+
+
 def heartbeast_form(saga: Saga, magus: Character) -> Form:
     def apply(values: dict[str, Any]) -> None:
-        magus.heartbeast = HeartbeastAnimal(
-            species=values["species"],
-            characteristics=characteristics_from(values),
-            size=values["size"],
-            soak=values["soak"],
-            attacks=list(values["attacks"]),
-            abilities=list(values["abilities"]),
-            virtues_flaws=list(values["virtues_flaws"]),
-        )
+        magus.heartbeast = _animal_from(values)
 
     return Form("Heartbeast", lambda: heartbeast_fields(saga, magus), apply)
+
+
+CHIMERA_TITLE = "Inner Heartbeast: Mystery of the Chimera"
+#: The inspector's short citation, as the agreed preview gives it.
+_MC = "HoH:MC"
+_OUTER, _ADDED = "outer", "added"
+
+
+def _parts(animal: HeartbeastAnimal) -> list[ChimeraPart]:
+    return [*animal.attacks, *animal.abilities, *animal.virtues_flaws]
+
+
+def _parts_line(parts: list[ChimeraPart] | None) -> str:
+    return escape(", ".join(dict.fromkeys(_part_label(p) for p in parts or []))) or (
+        "(nothing)"
+    )
+
+
+def _added_line(animal: HeartbeastAnimal | None) -> str:
+    if animal is None:
+        return "(none yet)"
+    count = len(animal.attacks)
+    weapons = f"{count} weapon" if count == 1 else f"{count} weapons"
+    return escape(
+        f"{_species_name(animal)}  ·  Size {signed(animal.size)}  ·  {weapons}"
+    )
+
+
+def _added_entry(saga: Saga, current: HeartbeastAnimal | None) -> Command:
+    def apply(values: dict[str, Any]) -> Picked:
+        return Picked(_animal_from(values))
+
+    return Form(
+        "Added creature",
+        lambda: _animal_fields(saga, current or HeartbeastAnimal()),
+        apply,
+    )
+
+
+def _kept_entry(title: str, parts: list[ChimeraPart], current: Any) -> Command:
+    """A tick list of a parent's attacks, Abilities, Virtues and Qualities:
+    those ticked the chimera keeps (HoH:MC p. 31)."""
+    if not parts:
+        return Refuse(title, "Write down the creature first.")
+    kept = {part_key(p) for p in current or []}
+    keys = [f"part{n}" for n in range(len(parts))]
+    fields = [
+        DialogField(key, escape(_part_label(part)), "check", part_key(part) in kept)
+        for key, part in zip(keys, parts, strict=True)
+    ]
+    return Form(
+        title,
+        lambda: fields,
+        lambda values: Picked(
+            [p for key, p in zip(keys, parts, strict=True) if values.get(key)]
+        ),
+    )
+
+
+def _shared(values: dict[str, Any]) -> list[EpitomeCharacteristic]:
+    return [c for c in EPITOME_CHARACTERISTICS if values.get(c) == _ADDED]
+
+
+def _chimera_from(magus: Character, values: dict[str, Any]) -> InnerHeartbeast:
+    """The Chimera record the form's values give."""
+    outer = magus.heartbeast or HeartbeastAnimal()
+    kept_outer = {part_key(p) for p in values.get("outer_kept") or []}
+    return replace(
+        magus.inner_heartbeast or InnerHeartbeast(),
+        chimera_added=values.get("added"),
+        chimera_from_added=_shared(values),
+        chimera_outer_dropped=list(
+            dict.fromkeys(
+                part_key(p) for p in _parts(outer) if part_key(p) not in kept_outer
+            )
+        ),
+        chimera_added_kept=list(
+            dict.fromkeys(part_key(p) for p in values.get("added_kept") or [])
+        ),
+        chimera_virtue=str(values.get("virtue") or ""),
+        chimera_virtue_detail=str(values.get("virtue_detail") or "").strip(),
+    )
+
+
+def _as_chosen(magus: Character, values: dict[str, Any]) -> Character:
+    """The magus as the form's values would leave them, to read the rules
+    from before saving."""
+    trial = copy.copy(magus)
+    trial.inner_heartbeast = _chimera_from(magus, values)
+    return trial
+
+
+def _minor_virtues() -> list[tuple[str, str]]:
+    known = catalog.load_virtue_flaw_catalog_by_id()
+    return sorted(
+        (escape(d.name), vf_id)
+        for vf_id, d in known.items()
+        if d.side == "Virtue" and d.tier == "Minor"
+    )
+
+
+def chimera_fields(saga: Saga, magus: Character) -> list[DialogField]:
+    """Fields for the Mystery of the Chimera (HoH:MC pp. 31-32)."""
+    outer = magus.heartbeast or HeartbeastAnimal()
+    inner = magus.inner_heartbeast or InnerHeartbeast()
+    added = inner.chimera_added
+    outer_name = _species_name(outer)
+    added_name = added.species if added is not None else "added creature"
+
+    def option(animal: HeartbeastAnimal | None, name: str, attribute: str) -> str:
+        if animal is None:
+            return escape(name.capitalize())
+        return escape(f"{name} {signed(getattr(animal.characteristics, attribute))}")
+
+    return [
+        DialogField(
+            "added",
+            "Added creature",
+            "picker",
+            added,
+            display=_added_line,
+            choose=lambda current: _added_entry(saga, current),
+            hint="Opens the creature's form, with Start from the Bestiary.",
+            fills=lambda _values: {"added_kept": []},
+        ),
+        DialogField(
+            "parents",
+            "",
+            "info",
+            "Each Characteristic comes from one parent, as agreed with the storyguide.",
+        ),
+        *(
+            DialogField(
+                attribute,
+                attribute.title(),
+                "select",
+                _ADDED if attribute in inner.chimera_from_added else _OUTER,
+                options=[
+                    (option(outer, outer_name, attribute), _OUTER),
+                    (option(added, added_name, attribute), _ADDED),
+                ],
+            )
+            for attribute in EPITOME_CHARACTERISTICS
+        ),
+        DialogField(
+            "outer_kept",
+            escape(f"Kept from the {outer_name.lower()}"),
+            "picker",
+            [p for p in _parts(outer) if inner.keeps_outer(p)],
+            display=_parts_line,
+            choose=lambda current: _kept_entry(
+                escape(f"Kept from the {outer_name.lower()}"), _parts(outer), current
+            ),
+        ),
+        DialogField(
+            "added_kept",
+            escape(f"Kept from the {added_name.lower()}"),
+            "picker",
+            [p for p in _parts(added) if inner.keeps_added(p)] if added else [],
+            display=_parts_line,
+            choose=lambda current, values: _kept_entry(
+                "Kept from the added creature",
+                _parts(values["added"]) if values.get("added") else [],
+                current,
+            ),
+            choose_with_values=True,
+        ),
+        DialogField(
+            "virtue",
+            "Minor Virtue",
+            "select",
+            inner.chimera_virtue or None,
+            options=_minor_virtues(),
+            allow_blank=True,
+            hint="The storyguide's pick (HoH:MC p. 32).",
+            show_if=lambda values: bj.chimera_pick_needed(_as_chosen(magus, values)),
+        ),
+        DialogField(
+            "virtue_detail",
+            "Named",
+            "text",
+            inner.chimera_virtue_detail,
+            live_hint=lambda values: escape(
+                bj.chimera_virtue_wanted(_as_chosen(magus, values))
+            ),
+            show_if=lambda values: bool(
+                bj.chimera_virtue_names(_as_chosen(magus, values))
+            ),
+        ),
+    ]
+
+
+def _chimera_live(magus: Character, values: dict[str, Any]) -> str:
+    trial = _as_chosen(magus, values)
+    outer, added = trial.heartbeast, values.get("added")
+    block = bj.chimera_animal(trial)
+    if outer is None or added is None or block is None:
+        return escape("Write down the added creature.")
+    outer_name, added_name = outer.species.lower(), added.species.lower()
+    above = outer.size + 1
+    size = (
+        f"the {added_name}'s, larger than one above the {outer_name}'s ({above:+d})"
+        if added.size > above
+        else f"one above the {outer_name}'s ({outer.size:+d})"
+    )
+    lines = [f"[b]Size {block.size:+d}[/]: {escape(size)} ({_MC} p. 31)."]
+    virtue = bj.chimera_virtue(trial)
+    if virtue is not None:
+        lines.append(
+            f"[b]{escape(_virtue_name(virtue))}[/]: "
+            f"{escape(bj.chimera_virtue_why(trial))} ({_MC} p. 32)."
+        )
+    else:
+        lines.append(escape(bj.chimera_virtue_wanted(trial)))
+    shared = [c.title() for c in _shared(values)]
+    lines.append(
+        escape(
+            f"{_and(shared)} from the {added_name}, the rest from the {outer_name}."
+            if shared
+            else f"Every Characteristic from the {outer_name}."
+        )
+    )
+    return "\n".join(lines)
+
+
+def _and(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
+
+
+def inner_form(saga: Saga, magus: Character) -> Form | None:
+    """The inner heartbeast card's Edit: the form of the Inner Mystery the
+    magus holds, None for one with nothing to write down."""
+    mystery = bj.inner_heartbeast(magus)
+    if mystery == bj.EPITOME:
+        return epitome_form(magus)
+    if mystery == bj.CHIMERA:
+        return chimera_form(saga, magus)
+    return None
+
+
+def chimera_form(saga: Saga, magus: Character) -> Form:
+    """The chimera's added creature and what each parent gives it (HoH:MC
+    pp. 31-32)."""
+
+    def apply(values: dict[str, Any]) -> None:
+        magus.inner_heartbeast = _chimera_from(magus, values)
+
+    return Form(
+        CHIMERA_TITLE,
+        lambda: chimera_fields(saga, magus),
+        apply,
+        live=lambda values: _chimera_live(magus, values),
+        inspector="The chimera",
+    )
 
 
 def epitome_fields(magus: Character) -> list[DialogField]:

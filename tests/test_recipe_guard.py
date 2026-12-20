@@ -1820,7 +1820,9 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/africa.py:plinian_social_status": 2,
         "rules/bjornaer.py:<module>": 36,
         "rules/bjornaer.py:as_played": 2,
-        "rules/bjornaer.py:heartbeast_figures": 2,
+        "rules/bjornaer.py:_combined_figures": 2,
+        # The Chimera's Minor Virtue, unless already held (HoH:MC p. 32).
+        "rules/bjornaer.py:_holds": 2,
         "rules/clesrada.py:<module>": 1,
         "rules/criamon.py:<module>": 36,
         "rules/criamon.py:held": 1,
