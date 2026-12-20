@@ -2,6 +2,8 @@
 
 import random
 
+import pytest
+
 from ars_magica_manager import aging_due, health, table_rules
 from ars_magica_manager.commands import Form
 from ars_magica_manager.forms import advance as advance_forms
@@ -242,8 +244,8 @@ def test_prognosis_takes_recovery_modifiers_and_self_treatment_penalty(monkeypat
 
 
 def test_self_treatment_that_does_not_beat_the_severity_adds_no_botch_die(
-    monkeypatch,
-):
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """A&A pp. 47, 58: treatment counts only when the Prognosis Total beats
     the Severity, so failed self-treatment carries no extra botch die."""
     doctor = _person("d")
@@ -251,7 +253,9 @@ def test_self_treatment_that_does_not_beat_the_severity_adds_no_botch_die(
     flux = disease.from_def(disease.CATALOG_BY_NAME["Bloody Flux"])  # Severity 9
     seen: list[int] = []
 
-    def capture(rng, botch_dice=1, *, saga=None):
+    def capture(
+        rng: random.Random, botch_dice: int = 1, *, saga: Saga | None = None
+    ) -> dice.DieResult:
         seen.append(botch_dice)
         return dice.DieResult(5, (5,))
 
