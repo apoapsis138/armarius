@@ -160,3 +160,7 @@ def test_a_real_generator_stays_in_range():
     for _ in range(500):
         assert 1 <= dice.simple_die(rng) <= 10
         assert dice.stress_die(rng).value >= 0
+
+
+def test_dice_that_keep_no_count_count_none():
+    assert dice.counted(random.Random(1)) == (0, 0)

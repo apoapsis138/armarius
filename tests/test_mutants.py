@@ -71,6 +71,51 @@ def test_rounding_turns_the_other_way():
     assert "total: math.ceil(score * 1.5) -> math.floor(score * 1.5)" in changes
 
 
+TRUNCATING = """
+def whole(total: float, text: str, hits: int, people: int) -> int:
+    int(total // people)
+    int(total > hits)
+    int("42")
+    return int(total) + int(text, 16) + int(text, base=2)
+"""
+
+
+def test_a_truncation_rounds_down_and_up_instead():
+    changes = _changes(TRUNCATING)
+    assert "whole: int(total) -> math.floor(total)" in changes
+    assert "whole: int(total) -> math.ceil(total)" in changes
+
+
+def test_parsing_a_base_or_truncating_a_whole_value_is_left_alone():
+    truncated = [c for c in _changes(TRUNCATING) if "-> math." in c]
+    assert [c.partition(" -> ")[0] for c in truncated] == ["whole: int(total)"] * 2
+
+
+def test_a_truncated_float_literal_is_changed_and_a_starred_call_is_not():
+    source = "def f(pair: tuple) -> int:\n    return int(3.5) + int(*pair)\n"
+    changes = _changes(source)
+    assert "f: int(3.5) -> math.ceil(3.5)" in changes
+    assert not any("math.ceil(*pair)" in change for change in changes)
+
+
+@pytest.mark.parametrize(
+    ("way", "given", "made"), [("floor", -2.5, -3), ("ceil", 2.5, 3)]
+)
+def test_a_changed_truncation_rounds_that_way_and_no_longer_parses_text(
+    way: str,
+    given: float,
+    made: int,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    source = "def half(x):\n    return int(x)\n"
+    change = f"half: int(x) -> math.{way}(x)"
+    changed = _half_with(change, tmp_path, monkeypatch, source)
+    assert changed(given) == made
+    with pytest.raises(TypeError):
+        changed("42")
+
+
 def test_a_cap_becomes_a_floor():
     assert any(
         change.startswith("total: max(") and "-> min(" in change
@@ -177,12 +222,15 @@ def half(score: float) -> int:
 
 
 def _half_with(
-    change: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> Callable[[float], int]:
-    """`half` from HALF, imported through the hook with `change` made."""
-    (tmp_path / "sample_rule.py").write_text(HALF, encoding="utf-8")
+    change: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    source: str = HALF,
+) -> Callable[[object], int]:
+    """`half` from `source`, imported through the hook with `change` made."""
+    (tmp_path / "sample_rule.py").write_text(source, encoding="utf-8")
     monkeypatch.syspath_prepend(str(tmp_path))
-    keys = [site.key for site in mutants.sites(HALF)]
+    keys = [site.key for site in mutants.sites(source)]
     finder = mutant_hook.Finder("sample_rule", keys.index(change))
     monkeypatch.setattr(sys, "meta_path", [finder, *sys.meta_path])
     sys.modules.pop("sample_rule", None)
@@ -310,6 +358,46 @@ def test_a_modules_older_tests_are_those_that_import_it(tmp_path: Path):
         (tmp_path / name).write_text(text, encoding="utf-8")
     older = mutants.older_tests("ars_magica_manager.rules.dice", tmp_path)
     assert [p.name for p in older] == ["test_one.py", "test_three.py", "test_two.py"]
+
+
+def test_the_book_tests_that_import_a_module_run_first_and_none_is_left_out(
+    tmp_path: Path,
+):
+    (tmp_path / "deeper").mkdir()
+    files = {
+        "test_one.py": "from ars_magica_manager.rules import casting\n",
+        "test_two.py": "from ars_magica_manager.rules import dice\n",
+        "deeper/test_three.py": "from ars_magica_manager.rules.dice import roll\n",
+        "cases.py": "from ars_magica_manager.rules import dice\n",
+    }
+    for name, text in files.items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    found = mutants.book_tests("ars_magica_manager.rules.dice", tmp_path)
+    assert [p.name for p in found] == ["test_three.py", "test_two.py", "test_one.py"]
+
+
+def test_no_book_tests_stops_the_run_rather_than_running_every_test(tmp_path: Path):
+    with pytest.raises(mutants.BrokenRun):
+        mutants.book_tests("ars_magica_manager.rules.dice", tmp_path)
+
+
+def test_a_test_file_is_parsed_once_however_many_modules_are_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    (tmp_path / "test_one.py").write_text("import os\n", encoding="utf-8")
+    parsed: list[str] = []
+    parse = mutants.ast.parse
+    monkeypatch.setattr(
+        mutants.ast,
+        "parse",
+        lambda text, *args, **kwargs: (
+            parsed.append(text) or parse(text, *args, **kwargs)
+        ),
+    )
+    for name in ("a", "b"):
+        mutants.book_tests(name, tmp_path)
+        mutants.older_tests(name, tmp_path)
+    assert len(parsed) == 1
 
 
 def test_a_module_path_names_its_module():
