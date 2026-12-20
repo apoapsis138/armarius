@@ -426,28 +426,6 @@ constant spell effect. The inner heartbeast card, its side pane and the
 in-form banner all name the Hermetic Form that affects the magus instead
 of Animal.
 
-### Refinements
-<!-- help: section-heartbeast-refinements -->
-
-A magus with an inner heartbeast has a **Refinements** section on the
-House Bjornaer (Mystery Cult) chapter (HoH:MC pp. 32–33). Use **Add**,
-**Edit** and **Delete** to record Refinements initiated for the inner form:
-
-- **Size:** increases the inner heartbeast's Size without changing Strength
-  or Quickness (HoH:MC p. 33).
-- **A Characteristic:** raises any Characteristic other than Intelligence,
-  updating derived Soak and natural-weapon totals.
-- **A Quality** or **A Virtue:** adds the animal Quality or Virtue to the
-  inner form alone.
-- **A Minor Power** or **A Major Power:** recorded as text for the inner
-  form.
-
-Refinements are layered after the Inner Mystery's own changes and apply
-only in inner heartbeast form. Recording them here also updates the Ease
-Factor and vis count when planning a later Refinement Initiation (+3 per
-earlier Size increase, or +3 per earlier increase to the same
-Characteristic; HoH:MC pp. 32–33).
-
 #### Fighting in the shape
 
 In the shape, the magus fights with the animal's natural weapons: its
@@ -522,6 +500,28 @@ settle for the heir's inheritance. The Tribunal's case shows that
 convention. A Wizard's War they're fighting, or about to fight, shows here
 too, with its months (see the Tribunal's
 [Cases](help:section-trib-cases)).
+
+### Refinements
+<!-- help: section-heartbeast-refinements -->
+
+A magus with an inner heartbeast has a **Refinements** section on the
+House Bjornaer (Mystery Cult) chapter (HoH:MC pp. 32–33). Use **Add**,
+**Edit** and **Delete** to record Refinements initiated for the inner form:
+
+- **Size:** increases the inner heartbeast's Size without changing Strength
+  or Quickness (HoH:MC p. 33).
+- **A Characteristic:** raises any Characteristic other than Intelligence,
+  updating derived Soak and natural-weapon totals.
+- **A Quality** or **A Virtue:** adds the animal Quality or Virtue to the
+  inner form alone.
+- **A Minor Power** or **A Major Power:** recorded as text for the inner
+  form.
+
+Refinements are layered after the Inner Mystery's own changes and apply
+only in inner heartbeast form. Recording them here also updates the Ease
+Factor and vis count when planning a later Refinement Initiation (+3 per
+earlier Size increase, or +3 per earlier increase to the same
+Characteristic; HoH:MC pp. 32–33).
 
 ### Tribunal
 <!-- help: section-char-proxy -->

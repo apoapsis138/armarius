@@ -94,7 +94,6 @@ def test_refinements_apply_size_characteristics_virtues_qualities_and_powers() -
     outer = bj.heartbeast_figures(magus)
     inner = bj.inner_figures(magus)
     assert outer is not None and inner is not None
-    # Outer form is unchanged by Refinements.
     assert outer.size == -1
     assert outer.characteristics.stamina == 3
     assert outer.characteristics.strength == -1
@@ -121,7 +120,6 @@ def test_refinements_apply_size_characteristics_virtues_qualities_and_powers() -
     vf_ids = {v.vf_id for v in played.virtues_flaws}
     assert {"vf_keen_vision", "vf_tough", "vf_tough_hide"} <= vf_ids
 
-    # Played in outer form: Refinements do not apply.
     magus.shape = IN_HEARTBEAST
     assert derived.size(magus).total == -1
     assert derived.soak(magus).total == 4
@@ -376,7 +374,6 @@ def test_homebrew_anima_element_limited_to_sample_kinds_and_allows_empty() -> No
     assert inner_smoke.characteristics.stamina == 4
     assert inner_smoke.soak == 5
 
-    # Edge case: homebrew element with no modifiers.
     shadow = _ulf(
         bj.ANIMA,
         anima_element="Shadow",
@@ -392,7 +389,6 @@ def test_homebrew_anima_element_limited_to_sample_kinds_and_allows_empty() -> No
     assert inner_shadow.soak == 4
     assert inner_shadow.constant_spells == []
 
-    # Homebrew element refuses non-sample kinds (quality, virtue, power).
     for bad in (
         InnerModifier("quality", vf_id="vf_tough_hide"),
         InnerModifier("virtue", vf_id="vf_keen_vision"),
@@ -458,7 +454,6 @@ def test_anima_form_and_refinements_section_ops() -> None:
     assert magus.inner_heartbeast.anima_element == "stone"
     assert bj.anima_affecting_form(magus) == "Terram"
 
-    # Switch to a homebrew element.
     form2 = hb_forms.inner_form(saga, magus)
     assert isinstance(form2, Form)
     assert form2.validate is not None
@@ -480,7 +475,6 @@ def test_anima_form_and_refinements_section_ops() -> None:
     assert magus.inner_heartbeast.anima_form == "Auram"
     assert len(magus.inner_heartbeast.anima_modifiers) == 2
 
-    # Refinements SectionOps: add, edit, delete.
     ops = hb_forms.refinements_ops(magus)
     assert ops.add is not None and ops.edit is not None and ops.remove is not None
     add_cmd = ops.add()
@@ -527,3 +521,13 @@ def test_size_virtue_refinement_and_sample_element_ignores_stale_modifiers() -> 
     char_script = f"{bj.CULT_TRADITION}/Refinement: Increasing a Characteristic"
     blank_notes = bj.initiation_notes(magus, "", char_script)
     assert any("Refined Characteristic" in n for n in blank_notes)
+
+
+def test_heartbeast_help_keeps_fighting_subsection_beside_refinements() -> None:
+    from ars_magica_manager import help_text
+
+    book = help_text.book()
+    hb = book.topic("section-heartbeast")
+    refs = book.topic("section-heartbeast-refinements")
+    assert hb is not None and "Fighting in the shape" in hb.text
+    assert refs is not None and "Refinements" in refs.title

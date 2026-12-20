@@ -1203,6 +1203,33 @@ def _refinement_form_kind(entry: InnerModifier | None) -> str:
     return entry.kind
 
 
+def _characteristic_amount_fields(
+    current: InnerModifier | None, amount_kinds: tuple[str, ...]
+) -> list[DialogField]:
+    return [
+        DialogField(
+            "characteristic",
+            "Characteristic",
+            "select",
+            (
+                current.characteristic
+                if current and current.characteristic
+                else "stamina"
+            ),
+            options=[(c.title(), c) for c in EPITOME_CHARACTERISTICS],
+            hint="Not Intelligence.",
+            show_if=lambda values: values.get("kind") == "characteristic",
+        ),
+        DialogField(
+            "amount",
+            "Change",
+            "int",
+            current.amount if current and current.kind in amount_kinds else 1,
+            show_if=lambda values: values.get("kind") in amount_kinds,
+        ),
+    ]
+
+
 def refinement_fields(current: InnerModifier | None) -> list[DialogField]:
     """Fields for adding or editing a Refinement (HoH:MC p. 33)."""
     initial_kind = _refinement_form_kind(current)
@@ -1223,28 +1250,7 @@ def refinement_fields(current: InnerModifier | None) -> list[DialogField]:
             initial_kind,
             options=_REFINEMENT_OPTIONS,
         ),
-        DialogField(
-            "characteristic",
-            "Characteristic",
-            "select",
-            (
-                current.characteristic
-                if current and current.characteristic
-                else "stamina"
-            ),
-            options=[(c.title(), c) for c in EPITOME_CHARACTERISTICS],
-            hint="Not Intelligence.",
-            show_if=lambda values: values.get("kind") == "characteristic",
-        ),
-        DialogField(
-            "amount",
-            "Change",
-            "int",
-            current.amount
-            if current and current.kind in ("size", "characteristic")
-            else 1,
-            show_if=lambda values: values.get("kind") in ("size", "characteristic"),
-        ),
+        *_characteristic_amount_fields(current, ("size", "characteristic")),
         DialogField(
             "quality_id",
             "Quality",
@@ -1407,28 +1413,8 @@ def _anima_modifier_entry(current: InnerModifier | None) -> Command:
                 kind,
                 options=_ANIMA_MODIFIER_OPTIONS,
             ),
-            DialogField(
-                "characteristic",
-                "Characteristic",
-                "select",
-                (
-                    current.characteristic
-                    if current and current.characteristic
-                    else "stamina"
-                ),
-                options=[(c.title(), c) for c in EPITOME_CHARACTERISTICS],
-                hint="Not Intelligence.",
-                show_if=lambda values: values.get("kind") == "characteristic",
-            ),
-            DialogField(
-                "amount",
-                "Change",
-                "int",
-                current.amount if current is not None else 1,
-                show_if=lambda values: (
-                    values.get("kind")
-                    in ("size", "soak", "characteristic", "touch_damage")
-                ),
+            *_characteristic_amount_fields(
+                current, ("size", "soak", "characteristic", "touch_damage")
             ),
             DialogField(
                 "spell",
@@ -1505,19 +1491,14 @@ def anima_fields(magus: Character) -> list[DialogField]:
             return {}
         return {"form": spec.form, "modifiers": list(spec.modifiers)}
 
+    sample_options = [(spec.name, key) for key, spec in bj.ANIMA_ELEMENT_SPECS.items()]
     return [
         DialogField(
             "element",
             "Element",
             "select",
             initial_element,
-            options=[
-                ("Stone", "stone"),
-                ("Fire", "fire"),
-                ("Air", "air"),
-                ("Water", "water"),
-                ("Your own element...", _CUSTOM_ELEMENT),
-            ],
+            options=[*sample_options, ("Your own element...", _CUSTOM_ELEMENT)],
         ),
         DialogField(
             "gives",
@@ -1540,12 +1521,7 @@ def anima_fields(magus: Character) -> list[DialogField]:
             "Starts from",
             "select",
             initial_base,
-            options=[
-                ("Stone", "stone"),
-                ("Fire", "fire"),
-                ("Air", "air"),
-                ("Water", "water"),
-            ],
+            options=sample_options,
             fills=fill_from_base,
             show_if=lambda values: values.get("element") == _CUSTOM_ELEMENT,
         ),
@@ -1577,7 +1553,7 @@ def _validate_anima(values: dict[str, Any]) -> str | None:
         if not name:
             return "Name the element."
         if name.lower() in ANIMA_SAMPLES:
-            return "Choose that sample element from the list above."
+            return "Choose that sample in Element."
     return None
 
 
