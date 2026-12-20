@@ -328,11 +328,11 @@ def _score_line(context: RollContext, _: object) -> list[Line]:
     ]
 
 
-def _avoidance_botch(_context: RollContext, gained: int) -> int:
+def _avoidance_botch(_context: RollContext, gained: int, _found: Breakdown) -> int:
     return roll_engine.count_dice(AVOIDANCE_BOTCH_DICE, None, gained)
 
 
-def _comprehension_botch(_context: RollContext, gained: int) -> int:
+def _comprehension_botch(_context: RollContext, gained: int, _found: Breakdown) -> int:
     return comprehension_botch_dice(gained)
 
 

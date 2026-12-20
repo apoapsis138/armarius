@@ -225,7 +225,9 @@ def _sickness(context: RollContext, inputs: RecoveryInputs) -> list[Line]:
     return lines + disease.condition_lines(saga, character, medicine=medicine)
 
 
-def _kind_botch_dice(context: RollContext, inputs: RecoveryInputs) -> int:
+def _kind_botch_dice(
+    context: RollContext, inputs: RecoveryInputs, _found: Breakdown
+) -> int:
     return _botch_dice(context.saga, context.roller, inputs.state)
 
 

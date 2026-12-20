@@ -709,9 +709,11 @@ def _days(ailing: Ailing) -> float:
     return interval_days(ailing.disease) if ailing.days is None else ailing.days
 
 
-def _recovery_botch_dice(context: RollContext, ailing: Ailing) -> int:
-    picked = _active_healer(context.saga, context.roller, ailing)
-    self_treated = picked is not None and picked[0].id == context.roller.id
+def _recovery_botch_dice(
+    context: RollContext, _ailing: Ailing, found: Breakdown
+) -> int:
+    """One more die when the patient's own treatment counts."""
+    self_treated = Line(*ON_SELF, source=MODIFIERS_SOURCE) in found.lines
     return botch_dice(context.roller, medicine=True) + int(self_treated)
 
 

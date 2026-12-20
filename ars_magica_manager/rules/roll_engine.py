@@ -18,7 +18,9 @@ then the Virtues, Flaws and Conditions that change the whole roll
 (effects.collect): flat amounts added, a multiplier listed and left to
 the total's stages (rules.stages), such as a Deficiency halving the
 Casting Total after the die, which roll runs once the die is in. Its
-botch dice are sources of their own, each a count of dice.
+botch dice are sources of their own, each a count of dice. A kind's
+count also reads the Breakdown, so one that hangs on a computed line
+(a self-treated disease) doesn't work it out a second time.
 
 A Breakdown becomes a Chronicle record's (label, number) terms with
 to_terms when the record is written, so saved records keep their shape.
@@ -137,7 +139,7 @@ def present_context(saga: Saga, roller: Character) -> RollContext:
 
 type Source[I, C = RollContext] = Callable[[C, I], Sequence[Line]]
 type EffectsOf[I, C = RollContext] = Callable[[C, I], Sequence[effects.Effect]]
-type BotchDiceOf[I, C = RollContext] = Callable[[C, I], int]
+type BotchDiceOf[I, C = RollContext] = Callable[[C, I, Breakdown], int]
 type DiceSource[I] = Callable[[RollContext | None, I], int]
 
 
@@ -242,7 +244,7 @@ def roll[I, C: HasSaga | None](
     use_stress = kind.stress if stress is None else stress
     if use_stress:
         dice_count = (
-            kind.botch_dice(context, inputs)
+            kind.botch_dice(context, inputs, breakdown)
             if callable(kind.botch_dice)
             else kind.botch_dice
         )

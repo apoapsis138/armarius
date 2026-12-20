@@ -199,7 +199,7 @@ def _aid_now(context: RollContext, tending: Tending) -> list[Line]:
     return conditions.aid_lines(context.roller, days=0, source=tending.source)
 
 
-def _kind_botch_dice(context: RollContext, tending: Tending) -> int:
+def _kind_botch_dice(context: RollContext, tending: Tending, _found: Breakdown) -> int:
     return botch_dice(context.roller, tending, context.saga)
 
 
