@@ -73,7 +73,7 @@ from dataclasses import dataclass
 from ..models import ArtworkPlan, Character, Saga, ScoredTrait
 from ..models.artwork import ArtworkBase, ArtWound
 from ..models.common import value_for
-from . import confidence, derived, realms
+from . import bjornaer, confidence, derived, realms
 from .rounding import round_down, round_up
 from .scores import (
     ability_conditions,
@@ -577,7 +577,7 @@ def sponsor_ease(kind: str, status: str, sponsor_reputation: int) -> int:
 def sponsor_total(character: Character, craft: str) -> int:
     """Communication + Bargain + Artist Reputation."""
     return (
-        character.characteristics.communication
+        bjornaer.human_characteristics(character).communication
         + effective_ability(character, "Bargain")
         + reputation_score(character, craft)
     )
@@ -585,7 +585,7 @@ def sponsor_total(character: Character, craft: str) -> int:
 
 def scout_total(character: Character) -> int:
     """Perception + Folk Ken, to pick the likeliest sponsor."""
-    return character.characteristics.perception + effective_ability(
+    return bjornaer.human_characteristics(character).perception + effective_ability(
         character, "Folk Ken"
     )
 

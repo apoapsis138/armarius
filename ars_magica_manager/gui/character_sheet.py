@@ -961,7 +961,8 @@ class CharacterSheet(QWidget):
         """A Characteristic card being edited In Creation: the creation
         points with the score typed, under the card's description in the
         inspector, the line alone changed as the score does."""
-        points = cf.characteristic_points(self.saga, self.character, name, score)
+        base = score - bj.epitome_bonus(self.character, name)
+        points = cf.characteristic_points(self.saga, self.character, name, base)
         if points is None:
             return
         shown = self.codex.inspector.extra
@@ -1539,7 +1540,7 @@ class CharacterSheet(QWidget):
             cards = [card]
             if beast.inner_line:
                 inner = ClickableCard(p, pad=12)
-                card_title(inner, f"Inner {beast.species}", beast.inner_line, p, None)
+                edit_inner: QWidget | None = None
                 if bj.inner_heartbeast(c) == bj.EPITOME and not seat.read_only():
                     edit_inner = changing_button(
                         "Edit",
@@ -1547,14 +1548,14 @@ class CharacterSheet(QWidget):
                         lambda: self.run(heartbeast_forms.epitome_form(c)),
                     )
                     edit_inner.setAccessibleName("Edit inner heartbeast")
-                    top_item = inner.column.itemAt(0)
-                    top_layout = top_item.layout() if top_item is not None else None
-                    if isinstance(top_layout, QHBoxLayout):
-                        top_layout.addWidget(
-                            edit_inner,
-                            0,
-                            Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight,
-                        )
+                card_title(
+                    inner,
+                    f"Inner {beast.species}",
+                    beast.inner_line,
+                    p,
+                    None,
+                    action=edit_inner,
+                )
                 inner.clicked = partial(
                     self._show_heartbeast, heartbeast_forms.inner_view(c) or beast
                 )

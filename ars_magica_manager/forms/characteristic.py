@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from ..commands import Act, Command, Confirm, Form
 from ..models import Character, Creature, Familiar, Saga
+from ..rules import bjornaer as bj
 from ..rules.characteristics import shown_name, signed
 from . import character as character_forms
 from . import creature as creature_forms
@@ -36,13 +37,15 @@ def set_characteristic(
     block) doesn't. Any whole number is taken: beasts go well below -3
     (DE p. 436)."""
     before = getattr(record.characteristics, name)
-    if score == before:
+    bonus = bj.epitome_bonus(record, name) if isinstance(record, Character) else 0
+    saved_score = score - bonus
+    if saved_score == before:
         return None
     form = characteristics_form(saga, record)
 
     def apply() -> None:
         values = {field.key: field.value for field in form.fields()}
-        form.apply(values | {name: score})
+        form.apply(values | {name: saved_score})
 
     act = Act(apply)
     if isinstance(record, Creature) or (
@@ -52,7 +55,7 @@ def set_characteristic(
     cunning = isinstance(record, Character) and bool(record.animal)
     caption = shown_name(name, cunning).title()
     return Confirm(
-        f"Change {caption} from {signed(before)} to {signed(score)}?",
+        f"Change {caption} from {signed(before + bonus)} to {signed(score)}?",
         lambda: act,
         yes_label="Change",
         title=f"Change {caption}",

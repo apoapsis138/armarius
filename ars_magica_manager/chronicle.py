@@ -1400,14 +1400,11 @@ def unconfirmed(book: HasEntries) -> set[int]:
 def confidence_spent(book: HasEntries, character_id: str, on: int | None = None) -> int:
     """The Confidence Points spent for `character_id` in this Chronicle
     (on roll `on` alone, when given)."""
+    kinds = (CONFIDENCE,) if on is not None else (CONFIDENCE, MYTHIC_FEAT)
     return sum(
         int(e.body["points"])
         for e in book.entries
-        if (
-            e.kind == CONFIDENCE
-            if on is not None
-            else e.kind in (CONFIDENCE, MYTHIC_FEAT)
-        )
+        if e.kind in kinds
         and e.body.get("character_id") == character_id
         and (on is None or e.body.get("roll") == on)
     )
@@ -1500,6 +1497,26 @@ def spend_confidence(
     return book.add(CONFIDENCE, by, target.audience, body)
 
 
+def why_not_mythic_feat_character(
+    book: HasEntries | None, character: Character
+) -> str | None:
+    """Why `character` cannot perform a Mythic Feat right now, or None
+    (HoH:MC p. 31): Epitome Virtue, chosen Characteristic, inner form,
+    open Chronicle and Confidence left."""
+    if not bjornaer.has(character, bjornaer.EPITOME):
+        return f"{character.name} does not hold the Mystery of the Epitome."
+    if not bjornaer.epitome_chosen(character):
+        return f"Choose {character.name}'s Epitome Characteristic first."
+    if not bjornaer.in_inner(character):
+        return f"{character.name} must be in inner heartbeast form for a Mythic Feat."
+    if book is None:
+        return "Begin a Session to record a Mythic Feat in the Chronicle."
+    left = confidence_left(book, character)
+    if left < bjornaer.MYTHIC_FEAT_COST:
+        return f"{character.name} has {left} Confidence left."
+    return None
+
+
 def why_not_mythic_feat(
     book: HasEntries,
     saga: Saga,
@@ -1522,15 +1539,8 @@ def why_not_mythic_feat(
     character = _character(saga, character_id)
     if character is None:
         return "That character isn't in the saga."
-    if not bjornaer.has(character, bjornaer.EPITOME):
-        return f"{character.name} does not hold the Mystery of the Epitome."
-    if not bjornaer.epitome_chosen(character):
-        return f"Choose {character.name}'s Epitome Characteristic first."
-    if not bjornaer.in_inner(character):
-        return f"{character.name} must be in inner heartbeast form for a Mythic Feat."
-    left = confidence_left(book, character)
-    if left < bjornaer.MYTHIC_FEAT_COST:
-        return f"{character.name} has {left} Confidence left."
+    if problem := why_not_mythic_feat_character(book, character):
+        return problem
     cleaned = feat.strip()
     if not cleaned:
         return "Describe the Mythic Feat."

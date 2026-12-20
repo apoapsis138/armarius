@@ -184,6 +184,42 @@ def test_mythic_feat_appends_chronicle_entry_and_counts_confidence_spent() -> No
     assert titus.background.confidence_points == 0
 
 
+def test_storyguide_may_perform_mythic_feat_for_unplayed_character_and_command_refuses_wrong_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from ars_magica_manager import at_table
+
+    titus = _epitome_magus(confidence_points=2)
+    other = _epitome_magus(id_="other", name="Other Magus", confidence_points=2)
+    saga, session, book, sg_id, _alice_id = _table_saga(titus, other)
+
+    # Storyguide may perform a Mythic Feat for a character they don't play.
+    assert (
+        chronicle.why_not_mythic_feat(
+            book, saga, session, other.id, "Hear grass grow", sg_id
+        )
+        is None
+    )
+
+    # SeatChronicle of another Session is refused by mythic_feat_command.
+    class _OtherSessionSeat:
+        def held(self) -> chronicle.SeatChronicle:
+            other_book = chronicle.SeatChronicle()
+            other_book.session_id = "other-session"
+            return other_book
+
+        def mythic_feat(self, _cid: str, _feat: str) -> str | None:
+            return None
+
+    monkeypatch.setattr(at_table, "_seat", _OtherSessionSeat())
+    assert isinstance(heartbeast_forms.mythic_feat_command(saga, titus), Refuse)
+
+    # No Session under way is refused by mythic_feat_command.
+    monkeypatch.setattr(at_table, "_seat", None)
+    saga.sessions = []
+    assert isinstance(heartbeast_forms.mythic_feat_command(saga, titus), Refuse)
+
+
 def test_mythic_feat_form_offers_samples_and_refuses_when_ineligible() -> None:
     titus = _epitome_magus(confidence_points=2)
     saga, session, book, _sg_id, alice_id = _table_saga(titus)

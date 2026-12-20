@@ -81,7 +81,17 @@ from ..models import (
 )
 from ..models.common import VirtueFlawTier, value_for, value_of
 from ..models.traits import is_hubris
-from . import confidence, dice, enchantment, lab, lab_virtues, mysteries, scores, xp
+from . import (
+    bjornaer,
+    confidence,
+    dice,
+    enchantment,
+    lab,
+    lab_virtues,
+    mysteries,
+    scores,
+    xp,
+)
 from .breakdown import Breakdown, Line
 from .casting import magnitude
 from .rounding import round_up
@@ -501,7 +511,8 @@ def outer_mystery_problem(mystagogue: Character, opens_arts: bool = True) -> str
     needs Presence + Verditius Cult Lore 3, and the Lore at 2 to open the
     apprentice's Arts in the same season (pp. 117-118)."""
     if (
-        mystagogue.characteristics.presence + prerequisite_lore(mystagogue)
+        bjornaer.human_characteristics(mystagogue).presence
+        + prerequisite_lore(mystagogue)
         < OUTER_MYSTAGOGUE_LEAST
     ):
         return (
@@ -523,7 +534,7 @@ def outer_initiation_total(mystagogue: Character) -> Breakdown:
     lines = [
         Line(
             "Presence",
-            amount=mystagogue.characteristics.presence,
+            amount=bjornaer.human_characteristics(mystagogue).presence,
             source=INITIATION_SOURCE,
         ),
         Line(

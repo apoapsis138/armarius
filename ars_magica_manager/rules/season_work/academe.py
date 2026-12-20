@@ -17,6 +17,7 @@ from .. import activity_groups as groups
 from .. import (
     apothecary,
     artistry,
+    bjornaer,
     book_seasons,
     dice,
     philosophy,
@@ -512,7 +513,7 @@ def _attend_university(
         die = dice.stress_die(rng, 1, saga=saga)
         # The Ability counts Puissant (DE p. 105).
         total = (
-            character.characteristics.communication
+            bjornaer.human_characteristics(character).communication
             + effective_ability(character, subject, season=True)
             + reps
             + die.value
@@ -534,7 +535,7 @@ def _record_lectures(
     name = plan.title.strip()
     teacher = saga.character(plan.teacher_id)
     assert teacher is not None
-    quality = teacher.characteristics.communication + round_down(
+    quality = bjornaer.human_characteristics(teacher).communication + round_down(
         effective_ability(character, "Profession: Scribe", season=True)
         / LECTURES_SCRIBE_DIVISOR
     )

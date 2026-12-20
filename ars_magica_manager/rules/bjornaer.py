@@ -276,7 +276,11 @@ def resist_ease(magnitude: int) -> int:
 def change_total(magus: Character) -> Breakdown:
     """Stamina + Heartbeast, the roll's total before the die."""
     lines = [
-        Line("Stamina", amount=magus.characteristics.stamina, source=SOURCE),
+        Line(
+            "Stamina",
+            amount=human_characteristics(magus).stamina,
+            source=SOURCE,
+        ),
         *ability_lines(magus, ABILITY, SOURCE),
     ]
     return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)
@@ -1046,7 +1050,7 @@ def twelve_years_total(mystagogue: Character, participation_modifier: int) -> Br
     lines = [
         Line(
             "Presence",
-            amount=mystagogue.characteristics.presence,
+            amount=human_characteristics(mystagogue).presence,
             source=INITIATION_SOURCE,
         ),
         Line(CULT_LORE, amount=cult_lore(mystagogue), source=INITIATION_SOURCE),
@@ -1180,7 +1184,10 @@ def mystagogue_problem(
         )
     if name in CLAN_SCRIPTS:
         least = CLAN_MYSTAGOGUE_LEAST - max(0, reduction)
-        if mystagogue.characteristics.presence + prerequisite_lore(mystagogue) < least:
+        if (
+            human_characteristics(mystagogue).presence + prerequisite_lore(mystagogue)
+            < least
+        ):
             return (
                 f"{mystagogue.name}'s Presence + {CULT_LORE} is below {least}: "
                 f"they can't Initiate a Clan Mystery ({INITIATION_SOURCE})."

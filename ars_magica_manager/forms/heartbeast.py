@@ -127,6 +127,14 @@ def _inner_card_line(magus: Character, mystery: str) -> str:
     return f"{bj.INNER_MYSTERIES[mystery]}  ·  as the outer form"
 
 
+def _owner_prefix(magus: Character) -> str:
+    return magus.name.split()[0] if magus.name else "The magus"
+
+
+def _species_name(animal: HeartbeastAnimal) -> str:
+    return animal.species or "Animal"
+
+
 def _heartbeast_view(
     magus: Character,
     figures: bj.HeartbeastFigures,
@@ -138,7 +146,7 @@ def _heartbeast_view(
     inner_line: str = "",
     extra_notes: list[Fact] | None = None,
 ) -> Heartbeast:
-    species = animal.species or "Animal"
+    species = _species_name(animal)
     size = signed(figures.size)
     trait = f"{figures.personality.name} {signed(figures.personality.score)}"
     score = bj.heartbeast_level(magus)
@@ -200,15 +208,14 @@ def view(magus: Character) -> Heartbeast | None:
     animal = magus.heartbeast
     if figures is None or animal is None or not shown(magus):
         return None
-    species = animal.species or "Animal"
-    first = magus.name.split()[0] if magus.name else "The magus"
+    species = _species_name(animal)
     mystery = bj.inner_heartbeast(magus)
     return _heartbeast_view(
         magus,
         figures,
         animal,
         species_title=species,
-        owner=f"{first}'s heartbeast",
+        owner=f"{_owner_prefix(magus)}'s heartbeast",
         shape_heading=f"Characteristics in {species.lower()} shape",
         inner_line=_inner_card_line(magus, mystery) if mystery else "",
     )
@@ -221,8 +228,7 @@ def inner_view(magus: Character) -> Heartbeast | None:
     mystery = bj.inner_heartbeast(magus)
     if figures is None or animal is None or not mystery or not shown(magus):
         return None
-    species = animal.species or "Animal"
-    first = magus.name.split()[0] if magus.name else "The magus"
+    species = _species_name(animal)
     extra: list[Fact] = []
     if mystery == bj.EPITOME:
         if chosen := bj.epitome_chosen(magus):
@@ -240,7 +246,7 @@ def inner_view(magus: Character) -> Heartbeast | None:
         figures,
         animal,
         species_title=f"Inner {species}",
-        owner=f"{first}'s inner heartbeast  ·  {bj.INNER_MYSTERIES[mystery]}",
+        owner=f"{_owner_prefix(magus)}'s inner heartbeast  ·  {bj.INNER_MYSTERIES[mystery]}",
         shape_heading=f"Characteristics in inner {species.lower()} shape",
         extra_notes=extra,
     )
@@ -592,33 +598,12 @@ def mythic_feat_form(
 ) -> Command:
     """Spend 1 Confidence on a Mythic Feat in an Epitome's inner heartbeast
     (HoH:MC p. 31)."""
-    if not bj.has(magus, bj.EPITOME):
-        return Refuse(
-            MYTHIC_FEAT_TITLE,
-            f"{escape(magus.name)} does not hold the Mystery of the Epitome.",
-        )
+    open_book = book if chronicle.under_way(saga) is not None else None
+    if problem := chronicle.why_not_mythic_feat_character(open_book, magus):
+        return Refuse(MYTHIC_FEAT_TITLE, escape(problem))
+    assert open_book is not None
     chosen = bj.epitome_chosen(magus)
-    if not chosen:
-        return Refuse(
-            MYTHIC_FEAT_TITLE,
-            f"Choose {escape(magus.name)}'s Epitome Characteristic first.",
-        )
-    if not bj.in_inner(magus):
-        return Refuse(
-            MYTHIC_FEAT_TITLE,
-            f"{escape(magus.name)} must be in inner heartbeast form for a Mythic Feat.",
-        )
-    if book is None or chronicle.under_way(saga) is None:
-        return Refuse(
-            MYTHIC_FEAT_TITLE,
-            "Begin a Session to record a Mythic Feat in the Chronicle.",
-        )
-    left = chronicle.confidence_left(book, magus)
-    if left < bj.MYTHIC_FEAT_COST:
-        return Refuse(
-            MYTHIC_FEAT_TITLE,
-            f"{escape(magus.name)} has {left} Confidence left.",
-        )
+    left = chronicle.confidence_left(open_book, magus)
 
     def apply(values: dict[str, Any]) -> list[str]:
         feat = str(values.get("feat") or "").strip()

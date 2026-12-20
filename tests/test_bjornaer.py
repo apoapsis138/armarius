@@ -1277,3 +1277,45 @@ def test_inner_view_shows_epitome_figures_and_dropped_physical_flaws() -> None:
     notes_map = {f.label: f.value for f in inner.notes}
     assert "Perception" in notes_map["Epitome"]
     assert "Lame" in notes_map["Physical Flaws"]
+
+
+def test_editing_human_characteristic_on_epitome_magus_never_double_counts() -> None:
+    from ars_magica_manager.commands import Confirm
+    from ars_magica_manager.forms.characteristic import set_characteristic
+
+    magus = _eagle_epitome(human_per=-1, epitome_char="perception")
+    saga = Saga(id="s", name="S", characters=[magus])
+    # Shown score is 0 (-1 + 1); setting to 0 is unchanged.
+    assert set_characteristic(saga, magus, "perception", 0) is None
+    # Stepping up from shown 0 to shown +1 stores base 0 so derived is +1.
+    step = set_characteristic(saga, magus, "perception", 1)
+    assert isinstance(step, Confirm)
+    assert "0 to +1" in step.question
+    act = step.apply()
+    assert hasattr(act, "apply")
+    act.apply()
+    assert magus.characteristics.perception == 0
+    assert bj.as_played(magus).characteristics.perception == 1
+
+
+def test_epitome_human_plus_one_reaches_bjornaer_mystagogue_total() -> None:
+    magus = _eagle_epitome(epitome_char="presence")
+    magus.characteristics.presence = 2
+    magus.abilities.append(Ability(LORE, xp=ability_xp(6)))
+    # Presence 2 + Epitome +1 = 3, Lore 6, Script +6 -> 15.
+    assert bj.twelve_years_total(magus, 0).total == 15
+
+
+def test_non_epitome_inner_form_keeps_physical_flaws() -> None:
+    magus = _shifted(bj.CHIMERA, "vf_lame")
+    magus.shape = bj.INNER_HEARTBEAST
+    assert "vf_lame" in {v.vf_id for v in bj.as_played(magus).virtues_flaws}
+
+
+def test_epitome_at_cap_without_typed_plus_one_derives_plus_four() -> None:
+    magus = _eagle_epitome(human_per=3, epitome_char="")
+    heartbeast_forms.epitome_form(magus).apply(
+        {"characteristic": "perception", "already_entered": False}
+    )
+    assert magus.characteristics.perception == 3
+    assert bj.as_played(magus).characteristics.perception == 4
