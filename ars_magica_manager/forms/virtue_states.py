@@ -99,13 +99,10 @@ def _leave_label(vf_id: str, name: str, *, alone: bool) -> str:
 
 
 def _band_note(modifiers: Sequence[Modifier]) -> str:
-    parts: list[str] = []
-    for m in modifiers:
-        text = describe_modifier(m.applies_to, m.activity, m.amount, m.multiplier)
-        if m.applies_to == "soak":
-            text = text.replace("Soak total", "Soak", 1)
-        parts.append(text)
-    return "; ".join(parts)
+    return "; ".join(
+        describe_modifier(m.applies_to, m.activity, m.amount, m.multiplier, short=True)
+        for m in modifiers
+    )
 
 
 def held(character: Character) -> list[Held]:

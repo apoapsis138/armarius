@@ -687,8 +687,8 @@ def test_kept_up_diameter_condition_does_not_lapse_in_fight() -> None:
 
 
 def test_already_kept_up_non_recastable_condition_can_still_be_unticked() -> None:
-    """A Condition saved kept up before Duration filtering can still be
-    edited so the storyguide can untick Kept up."""
+    """A kept-up Condition whose Duration can't be recast may still be
+    edited, so Kept up can be unticked."""
     legacy = Condition(
         name="Legacy Aid",
         duration="Ring",
