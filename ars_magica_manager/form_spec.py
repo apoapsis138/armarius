@@ -61,6 +61,12 @@ class DialogField:
     hint: str = ""
     live_hint: Callable[[dict[str, Any]], str] | None = None
     live_info: Callable[[dict[str, Any]], str] | None = None
+    #: The label from the form's current values, for a row named after
+    #: another field's value (the Chimera's "Kept from the bear").
+    live_label: Callable[[dict[str, Any]], str] | None = None
+    #: A "select"'s option labels from the form's current values, for
+    #: options that read another field: the same values, in the same order.
+    live_options: Callable[[dict[str, Any]], list[tuple[str, str]]] | None = None
     #: A "picker" field's list (`items`): above the usual six, the desktop
     #: draws it wider. A list shows all its rows however many there are.
     rows: int = 6

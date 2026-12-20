@@ -1104,31 +1104,6 @@ EPITOME_CHARACTERISTICS: tuple[EpitomeCharacteristic, ...] = get_args(
 
 
 @dataclass
-class InnerHeartbeast:
-    """What a Bjornaer magus's Inner Mystery and Refinements change over
-    the outer heartbeast (HoH:MC pp. 30-33). Unchanged figures follow the
-    outer heartbeast and are never stored."""
-
-    epitome_characteristic: EpitomeCharacteristic | Literal[""] = ""
-    #: Whether choosing the Epitome Characteristic has already asked about a
-    #: human +1 typed in by hand.
-    epitome_checked: bool = False
-
-    def __post_init__(self) -> None:
-        if (
-            self.epitome_characteristic
-            and self.epitome_characteristic not in EPITOME_CHARACTERISTICS
-        ):
-            raise ValueError(
-                f"Unknown epitome characteristic {self.epitome_characteristic!r}."
-            )
-
-    @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> InnerHeartbeast:
-        return cls(**known_fields(cls, data))
-
-
-@dataclass
 class HeartbeastAnimal:
     """A Bjornaer magus's heartbeast as an animal of its kind (HoH:MC pp.
     38-43), copied from a stat block or typed. Its Intelligence is Cunning.
@@ -1155,6 +1130,93 @@ class HeartbeastAnimal:
             VirtueFlawInstance.from_dict(vf) for vf in d.get("virtues_flaws", [])
         ]
         return cls(**d)
+
+
+@dataclass
+class InnerHeartbeast:
+    """What a Bjornaer magus's Inner Mystery and Refinements change over
+    the outer heartbeast (HoH:MC pp. 30-33). Unchanged figures follow the
+    outer heartbeast and are never stored."""
+
+    epitome_characteristic: EpitomeCharacteristic | Literal[""] = ""
+    #: Whether choosing the Epitome Characteristic has already asked about a
+    #: human +1 typed in by hand.
+    epitome_checked: bool = False
+    #: The Chimera's added creature (HoH:MC p. 31), as its stat block.
+    chimera_added: HeartbeastAnimal | None = None
+    #: The Characteristics the chimera takes from the added creature; the
+    #: rest are the outer heartbeast's.
+    chimera_from_added: list[EpitomeCharacteristic] = field(default_factory=list)
+    #: The outer heartbeast's attacks, Abilities, Virtues and Qualities the
+    #: chimera drops ("attack:Teeth", "ability:Brawl", "vf:vf_tough"), so
+    #: what the outer gains later is kept.
+    chimera_outer_dropped: list[str] = field(default_factory=list)
+    #: The added creature's that the chimera keeps, keyed the same way.
+    chimera_added_kept: list[str] = field(default_factory=list)
+    #: The storyguide's pick of another Minor Virtue for the chimera when
+    #: the temperament's is held already or not known (HoH:MC p. 32).
+    chimera_virtue: str = ""
+    #: What the chimera's Minor Virtue names (Lesser Immunity's hazard).
+    chimera_virtue_detail: str = ""
+
+    def __post_init__(self) -> None:
+        if (
+            self.epitome_characteristic
+            and self.epitome_characteristic not in EPITOME_CHARACTERISTICS
+        ):
+            raise ValueError(
+                f"Unknown epitome characteristic {self.epitome_characteristic!r}."
+            )
+        unknown = [
+            c for c in self.chimera_from_added if c not in EPITOME_CHARACTERISTICS
+        ]
+        if unknown:
+            raise ValueError(f"Unknown chimera characteristic {unknown[0]!r}.")
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> InnerHeartbeast:
+        d = known_fields(cls, data)
+        if d.get("chimera_added") is not None:
+            d["chimera_added"] = HeartbeastAnimal.from_dict(d["chimera_added"])
+        return cls(**d)
+
+    def kept_from_outer(self, outer: HeartbeastAnimal) -> list[ChimeraPart]:
+        parts = chimera_parts(outer)
+        dropped = set(self.chimera_outer_dropped)
+        return [
+            p for p, k in zip(parts, part_keys(parts), strict=True) if k not in dropped
+        ]
+
+    def kept_from_added(self) -> list[ChimeraPart]:
+        parts = chimera_parts(self.chimera_added) if self.chimera_added else []
+        kept = set(self.chimera_added_kept)
+        return [p for p, k in zip(parts, part_keys(parts), strict=True) if k in kept]
+
+
+#: What a Chimera keeps or drops of a parent (HoH:MC p. 31).
+ChimeraPart = CreatureAttack | Ability | VirtueFlawInstance
+
+
+def chimera_parts(animal: HeartbeastAnimal) -> list[ChimeraPart]:
+    return [*animal.attacks, *animal.abilities, *animal.virtues_flaws]
+
+
+def part_keys(parts: list[ChimeraPart]) -> list[str]:
+    """How InnerHeartbeast names a parent's parts: "attack:Teeth",
+    "ability:Brawl", "vf:vf_tough", and "vf:vf_tough#2" for a repeat, as
+    the Bestiary prints Improved Characteristics twice for some beasts."""
+    seen: dict[str, int] = {}
+    keys: list[str] = []
+    for part in parts:
+        if isinstance(part, CreatureAttack):
+            key = f"attack:{part.name}"
+        elif isinstance(part, Ability):
+            key = f"ability:{part.name}"
+        else:
+            key = f"vf:{part.vf_id}"
+        seen[key] = seen.get(key, 0) + 1
+        keys.append(key if seen[key] == 1 else f"{key}#{seen[key]}")
+    return keys
 
 
 #: How a guest pays for his hospitality: pawns of vis or pounds of silver

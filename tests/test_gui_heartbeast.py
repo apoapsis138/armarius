@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QLabel,
+    QPushButton,
     QWidget,
 )
 
@@ -384,6 +385,62 @@ def test_inner_card_edit_opens_epitome_form_and_inspector_shows_inner_figures(
     )
     assert "Inner Wolf" in inspector_words
     assert "Lame" in inspector_words
+
+
+def test_a_chimera_s_inner_card_edit_opens_the_chimera_form_and_names_the_chimera(
+    app: object,
+) -> None:
+    window = _with_wolf()
+    page = _page(window)
+    page.character.virtues_flaws.append(VirtueFlawInstance(bj.CHIMERA))
+    storage.save_saga(page.saga)
+    window.show_character("u")
+    page = _page(window)
+    [cult] = [t for t in traditions.of(page.character) if t.id == bj.CULT_TRADITION]
+    open_chapter(page, cult.title)
+
+    def inner_card(title: str) -> ClickableCard:
+        return next(
+            card
+            for card in _page(window).findChildren(ClickableCard)
+            if any(lbl.text() == title for lbl in card.findChildren(QLabel))
+        )
+
+    edit_btn = next(
+        btn
+        for btn in inner_card("Inner Wolf").findChildren(QAbstractButton)
+        if btn.text().strip() == "Edit"
+    )
+    seen: dict[str, str] = {}
+
+    def fill_in(dialog: FieldsDialog) -> int:
+        # Added creature opens the creature's form: the bear from the Bestiary.
+        added = dialog.inputs["added"]
+        assert isinstance(added, QWidget)
+        [button] = [b for b in added.findChildren(QPushButton) if b.text() != "Clear"]
+        button.click()
+        strength = dialog.inputs["strength"]
+        assert isinstance(strength, QComboBox)
+        seen["option"] = strength.itemText(1)
+        seen["label"] = dialog.rows["added_kept"][0].text().replace("&", "")
+        dialog.set_value("strength", "added")
+        dialog.set_value("stamina", "added")
+        dialog.try_save()
+        return dialog.result()
+
+    asked = answering(window, fill_in, {"from_book": "bear"})
+    edit_btn.click()
+
+    dialog = asked[0]
+    assert dialog.windowTitle() == "Inner Heartbeast: Mystery of the Chimera"
+    assert asked[1].windowTitle() == "Added creature"
+    assert seen == {"option": "Bear +6", "label": "Kept from the bear"}
+    open_chapter(_page(window), cult.title)
+    card_words = " ".join(
+        lbl.text() for lbl in inner_card("Wolf-Bear Chimera").findChildren(QLabel)
+    )
+    assert "Mystery of the Chimera" in card_words
+    assert "Size +2" in card_words
 
 
 def test_mythic_feat_button_on_banner_spends_confidence_and_draws_chronicle_card(

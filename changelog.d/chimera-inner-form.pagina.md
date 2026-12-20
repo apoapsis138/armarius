@@ -1,0 +1,1 @@
+**Mystery of the Chimera inner heartbeast.** A Chimera Bjornaer's inner heartbeast card now opens a form to write down the added creature from the Bestiary, pick which parent gives each Characteristic and tick what each keeps. The chimera's Size, temperament Minor Virtue and reprinted weapons follow, and the sheet names it the Wolf-Bear Chimera (HoH:MC pp. 31–32).

@@ -1541,16 +1541,17 @@ class CharacterSheet(QWidget):
             if beast.inner_line:
                 inner = ClickableCard(p, pad=12)
                 edit_inner: QWidget | None = None
-                if bj.inner_heartbeast(c) == bj.EPITOME and not seat.read_only():
+                inner_form = heartbeast_forms.inner_form(saga, c)
+                if inner_form is not None and not seat.read_only():
                     edit_inner = changing_button(
                         "Edit",
                         p,
-                        lambda: self.run(heartbeast_forms.epitome_form(c)),
+                        partial(self.run, inner_form),
                     )
                     edit_inner.setAccessibleName("Edit inner heartbeast")
                 card_title(
                     inner,
-                    f"Inner {beast.species}",
+                    beast.inner_title,
                     beast.inner_line,
                     p,
                     None,

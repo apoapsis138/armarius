@@ -358,6 +358,52 @@ entering your own. The feat is written to the Session's Chronicle for the
 table and counts against Confidence left (from a Remote seat, the host checks
 and writes it). The feat's mechanical effect stays the storyguide's to judge.
 
+##### Mystery of the Chimera
+
+For a magus initiated into the Mystery of the Chimera, the inner heartbeast
+is the outer animal mixed with a second creature (HoH:MC pp. 31-32).
+**Edit** on the inner heartbeast card opens **Inner Heartbeast: Mystery of
+the Chimera**:
+
+- **Added creature** opens the creature's form, with **Start from the
+  Bestiary**, as the animal's own does. The book's added creature is a
+  mundane beast, never a human (p. 31), so the Bestiary offers only those.
+- Each Characteristic but Intelligence comes from one parent, as the player
+  and storyguide agree. Cunning stays the outer animal's.
+- **Kept from** each parent ticks the weapons, Abilities, Virtues and
+  Qualities the chimera keeps: everything of the outer animal's to start
+  with, and nothing of the added creature's.
+
+**The chimera** panel shows the chimera as it stands. Its Size is one above
+the outer animal's, or the added creature's when that is larger (p. 31). It
+gains a Minor Virtue by the outer heartbeast's temperament (p. 32):
+Lightning Reflexes for a sanguine beast, Reserves of Strength for a choleric
+one, Lesser Immunity for a melancholic one and Intuition for a phlegmatic
+one. Lesser Immunity counts once its hazard is named with the storyguide.
+If the magus or the chimera already has the Virtue, or the book doesn't
+give the beast's temperament, the form asks for the storyguide's pick, and
+won't save a pick the magus or the chimera already has.
+
+The book leaves what each parent gives to the player and storyguide, so the
+app reads a few things itself:
+
+- An Ability both parents keep is at the higher of the two scores (the
+  outer animal's on a tie).
+- The hide comes with the Stamina: the chimera's Soak is the Soak, less
+  Stamina, of the parent its Stamina comes from, plus the chimera's Stamina.
+- Each weapon kept is printed again with the chimera's Characteristics and
+  Brawl in place of its parent's. A weapon typed in by a name the natural
+  weapons table doesn't list counts as Brawl too, as every weapon in it does.
+  A weapon both parents keep is listed once for each, named for its parent:
+  **Teeth (Wolf)** and **Teeth (Bear)**.
+- The chimera is named for its parents, outer first (**Wolf-Bear
+  Chimera**). Until the added creature is written down, the inner heartbeast
+  has the outer one's figures.
+
+The card, the side pane, the banner, fights, the cast sheet and certamen
+read the chimera's figures in the inner shape. The side pane lists the
+chimera's own Abilities, each at the score it takes from its parents.
+
 #### Fighting in the shape
 
 In the shape, the magus fights with the animal's natural weapons: its

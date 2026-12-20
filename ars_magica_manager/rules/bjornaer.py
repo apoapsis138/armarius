@@ -60,7 +60,7 @@ sense (sensory_line).
 from __future__ import annotations
 
 import random
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, replace
 
 from .. import catalog
@@ -414,8 +414,10 @@ def heartbeast_figures(magus: Character) -> HeartbeastFigures | None:
     are taken out; they are then added to the combined scores (DE pp. 440,
     542)."""
     animal = magus.heartbeast
-    if animal is None:
-        return None
+    return None if animal is None else _combined_figures(magus, animal)
+
+
+def _combined_figures(magus: Character, animal: HeartbeastAnimal) -> HeartbeastFigures:
     beast = animal.characteristics
     human = human_characteristics(magus)
     mine = Characteristics(
@@ -440,6 +442,16 @@ def _apply_epitome(
     return _figures_from(magus, animal, mine, tough=figures.tough)
 
 
+def _apply_chimera(
+    magus: Character, figures: HeartbeastFigures, _animal: HeartbeastAnimal
+) -> HeartbeastFigures:
+    """The Chimera's inner heartbeast: the magus combined with the
+    chimera's block (HoH:MC pp. 23, 31), as the outer until the added
+    creature is written down."""
+    block = chimera_animal(magus)
+    return figures if block is None else _combined_figures(magus, block)
+
+
 InnerStep = Callable[
     [Character, HeartbeastFigures, HeartbeastAnimal], HeartbeastFigures
 ]
@@ -448,6 +460,7 @@ InnerStep = Callable[
 #: heartbeast's figures (HoH:MC pp. 30-32).
 INNER_MYSTERY_STEPS: dict[str, InnerStep] = {
     EPITOME: _apply_epitome,
+    CHIMERA: _apply_chimera,
 }
 
 
@@ -474,7 +487,11 @@ def _same_word(a: str, b: str) -> bool:
     return _plain(a) == _plain(b)
 
 
-def _table_entry(name: str) -> catalog.WeaponDef | None:
+def _table_entry(name: str, parents: Collection[str] = ()) -> catalog.WeaponDef | None:
+    """The natural weapons table's entry for an attack, read past the
+    parent a chimera names it for ("Teeth (Wolf)")."""
+    for species in parents:
+        name = name.removesuffix(f" ({species})")
     wanted = _PRINTED_AS.get(_plain(name), name)
     return next(
         (
@@ -486,22 +503,43 @@ def _table_entry(name: str) -> catalog.WeaponDef | None:
     )
 
 
-def _natural_weapon(attack: CreatureAttack, animal: HeartbeastAnimal) -> Possession:
-    beast = animal.characteristics
-    found = _table_entry(attack.name)
+def _attack_skill(
+    attack: CreatureAttack,
+    animal: HeartbeastAnimal,
+    typed: str = "",
+    parents: Collection[str] = (),
+) -> int:
+    """The animal's Ability in a printed attack (Brawl, with its specialty
+    when it names the weapon), or 0; `typed` is the Ability an attack the
+    table doesn't name is read with."""
+    found = _table_entry(attack.name, parents)
+    ability = typed if found is None else found.ability
+    if not ability:
+        return 0
+    skill = next((a for a in animal.abilities if a.name == ability), None)
+    if skill is None:
+        return 0
     weapon = Possession(
         attack.id,
         name=attack.name,
         kind="weapon",
         gear_id=None if found is None else found.id,
     )
-    animal_skill = 0
-    if found is not None and found.ability:
-        brawl = next((a for a in animal.abilities if a.name == found.ability), None)
-        if brawl is not None:
-            animal_skill = brawl.level + int(
-                combat.specialty_names(brawl.specialty or "", weapon)
-            )
+    return skill.level + int(combat.specialty_names(skill.specialty or "", weapon))
+
+
+def _natural_weapon(
+    attack: CreatureAttack, animal: HeartbeastAnimal, parents: Collection[str]
+) -> Possession:
+    beast = animal.characteristics
+    found = _table_entry(attack.name, parents)
+    weapon = Possession(
+        attack.id,
+        name=attack.name,
+        kind="weapon",
+        gear_id=None if found is None else found.id,
+    )
+    animal_skill = _attack_skill(attack, animal, parents=parents)
 
     def weapon_only(printed: int | None, *animal_scores: int) -> int | None:
         return None if printed is None else printed - sum(animal_scores)
@@ -522,10 +560,13 @@ def _natural_weapon(attack: CreatureAttack, animal: HeartbeastAnimal) -> Possess
 NATURAL_DODGE = "natural_dodge"
 
 
-def natural_weapons(animal: HeartbeastAnimal) -> list[Possession]:
-    """The animal's attacks as weapons; one with none can still dodge."""
+def natural_weapons(
+    animal: HeartbeastAnimal, parents: Collection[str] = ()
+) -> list[Possession]:
+    """The animal's attacks as weapons; one with none can still dodge.
+    `parents` are the species a chimera names a weapon both keep for."""
     if animal.attacks:
-        return [_natural_weapon(a, animal) for a in animal.attacks]
+        return [_natural_weapon(a, animal, parents) for a in animal.attacks]
     dodge = catalog.load_weapon_catalog_by_id()[NATURAL_DODGE]
     return [
         Possession(
@@ -558,7 +599,7 @@ def as_played(magus: Character) -> Character:
         return replace(magus, shape=PLAYED_AS_HUMAN, characteristics=human)
     inner = in_inner(magus)
     figures = inner_figures(magus) if inner else heartbeast_figures(magus)
-    animal = magus.heartbeast
+    animal = shape_animal(magus)
     if figures is None or animal is None:
         return magus
     own = {v.vf_id for v in magus.virtues_flaws}
@@ -577,6 +618,7 @@ def as_played(magus: Character) -> Character:
     return replace(
         magus,
         shape=PLAYED_AS_HEARTBEAST,
+        heartbeast=animal,
         characteristics=figures.characteristics,
         abilities=list(abilities.values()),
         virtues_flaws=virtues,
@@ -584,7 +626,7 @@ def as_played(magus: Character) -> Character:
             magus.background,
             size=animal.size - int(effects.amount_total(sized)),
         ),
-        inventory=natural_weapons(animal),
+        inventory=natural_weapons(animal, chimera_parents(magus) if inner else ()),
         personality_traits=[*magus.personality_traits, figures.personality],
     )
 
@@ -651,13 +693,58 @@ def in_inner(magus: Character) -> bool:
     )
 
 
+def _chimera_held(magus: Character) -> bool:
+    inner = magus.inner_heartbeast
+    return (
+        inner_heartbeast(magus) == CHIMERA
+        and magus.heartbeast is not None
+        and inner is not None
+        and inner.chimera_added is not None
+    )
+
+
+def shape_animal(magus: Character) -> HeartbeastAnimal | None:
+    """The stat block play reads the magus's shape from: the chimera's in
+    the Chimera's inner heartbeast once its added creature is written down,
+    else the outer heartbeast's."""
+    if in_inner(magus) and _chimera_held(magus):
+        return chimera_animal(magus)
+    return magus.heartbeast
+
+
+def chimera_parents(magus: Character) -> tuple[str, ...]:
+    """The outer heartbeast's and the added creature's species, () until
+    the Chimera's added creature is written down."""
+    outer, inner = magus.heartbeast, magus.inner_heartbeast
+    if not _chimera_held(magus) or outer is None or inner is None:
+        return ()
+    assert inner.chimera_added is not None
+    return (outer.species, inner.chimera_added.species)
+
+
+def chimera_name(magus: Character) -> str:
+    """The Chimera's inner heartbeast's name, the outer heartbeast's and
+    the added creature's ("Wolf-Bear Chimera"), or "" until it has one."""
+    outer, inner = magus.heartbeast, magus.inner_heartbeast
+    if not _chimera_held(magus) or outer is None or inner is None:
+        return ""
+    added = inner.chimera_added
+    assert added is not None
+    return f"{outer.species.strip()}-{added.species.strip()} Chimera"
+
+
+def inner_name(magus: Character) -> str:
+    """The inner heartbeast's name: the chimera's, else "Inner Wolf"."""
+    species = magus.heartbeast.species if magus.heartbeast is not None else ""
+    return chimera_name(magus) or f"Inner {species}"
+
+
 def form_name(magus: Character) -> str:
     """The animal whose shape play reads the magus in ("Wolf", "Inner
-    Wolf"), or ""."""
+    Wolf", "Wolf-Bear Chimera"), or ""."""
     if not in_shape(magus) or magus.heartbeast is None:
         return ""
-    species = magus.heartbeast.species
-    return f"Inner {species}" if in_inner(magus) else species
+    return inner_name(magus) if in_inner(magus) else magus.heartbeast.species
 
 
 def own_shape(magus: Character) -> Character:
@@ -803,6 +890,236 @@ def chimera_size(outer: int, added: int) -> int:
     """A chimera's Size: a Size above the outer heartbeast's, or the added
     creature's when that is larger (p. 31)."""
     return max(outer + 1, added)
+
+
+CHIMERA_SOURCE = f"{MC}, The Mystery of the Chimera, pp. 31-32"
+
+
+def _reprinted(
+    attack: CreatureAttack, parent: HeartbeastAnimal, block: HeartbeastAnimal
+) -> CreatureAttack:
+    """A parent's printed attack printed again with the chimera's scores in
+    place of the parent's (DE p. 440): Quickness in Initiative and Defense,
+    Dexterity in Attack, Strength in Damage, the fighting Ability in Attack
+    and Defense. An attack the table doesn't name is read as Brawl, as every
+    natural weapon in it is (our reading)."""
+    was, now = parent.characteristics, block.characteristics
+    fight = now.quickness - was.quickness
+    skill = _attack_skill(attack, block, "Brawl") - _attack_skill(
+        attack, parent, "Brawl"
+    )
+    return replace(
+        attack,
+        init=attack.init + fight,
+        attack=None
+        if attack.attack is None
+        else attack.attack - was.dexterity + now.dexterity + skill,
+        defense=None if attack.defense is None else attack.defense + fight + skill,
+        damage=None
+        if attack.damage is None
+        else attack.damage - was.strength + now.strength,
+    )
+
+
+def chimera_animal(magus: Character) -> HeartbeastAnimal | None:
+    """The chimera's stat block (p. 31), None until the added creature is
+    written down: each Characteristic from the parent chosen (Cunning the
+    outer's); the outer's attacks, Abilities, Virtues and Qualities less
+    those dropped, and the added creature's kept; Size by chimera_size; and
+    the Chimera's Minor Virtue (p. 32).
+
+    The book leaves what each parent gives to the player and storyguide;
+    the app's readings: an Ability both keep is at the higher score (the
+    outer's on a tie), the hide (Soak less Stamina) comes with the Stamina,
+    and each attack is printed again with the chimera's scores."""
+    block = _chimera_block(magus)
+    if block is None:
+        return None
+    virtue = _chimera_virtue(magus, block)
+    if virtue is not None:
+        block.virtues_flaws.append(virtue)
+    return block
+
+
+def temperament_virtue(magus: Character) -> str:
+    """The Chimera's Minor Virtue by the outer heartbeast's temperament
+    (p. 32), "" when the book's diagram doesn't name the beast."""
+    outer = magus.heartbeast
+    found = temperament_of(outer.species if outer is not None else "") or (
+        temperament_of(heartbeast_of(magus))
+    )
+    return CHIMERA_VIRTUE[found[0]] if found is not None else ""
+
+
+def _holds(magus: Character, block: HeartbeastAnimal, vf_id: str) -> bool:
+    return catalog.has_virtue(magus, vf_id) or catalog.has_virtue(block, vf_id)
+
+
+def _chimera_virtue_id(magus: Character, block: HeartbeastAnimal) -> str:
+    """The temperament's Minor Virtue, or the storyguide's pick when the
+    magus or the chimera holds it already or the temperament isn't known;
+    "" until picked."""
+    inner = magus.inner_heartbeast
+    pick = inner.chimera_virtue if inner is not None else ""
+    wanted = temperament_virtue(magus)
+    if wanted and not _holds(magus, block, wanted):
+        return wanted
+    return pick if pick and not _holds(magus, block, pick) else ""
+
+
+def chimera_pick_needed(magus: Character) -> bool:
+    """Whether the storyguide picks the Chimera's Minor Virtue: the
+    temperament's is held already, or the temperament isn't known (p. 32)."""
+    block = _chimera_block(magus)
+    if block is None:
+        return False
+    wanted = temperament_virtue(magus)
+    return not wanted or _holds(magus, block, wanted)
+
+
+def chimera_pick_refused(magus: Character) -> str:
+    """Why the storyguide's pick can't stand: the magus or the chimera
+    holds it already (p. 32); "" when it can."""
+    inner, block = magus.inner_heartbeast, _chimera_block(magus)
+    pick = inner.chimera_virtue if inner is not None else ""
+    if block is None or not pick or not chimera_pick_needed(magus):
+        return ""
+    if not _holds(magus, block, pick):
+        return ""
+    found = catalog.load_virtue_flaw_catalog_by_id().get(pick)
+    name = catalog.blank_name(found.name) if found else pick
+    return f"{name} is held already: pick another."
+
+
+def chimera_virtue_names(magus: Character) -> str:
+    """What the Chimera's Minor Virtue names ("hazard" for Lesser
+    Immunity), "" when it names nothing or is not yet chosen."""
+    block = _chimera_block(magus)
+    return _named(_chimera_virtue_id(magus, block)) if block is not None else ""
+
+
+def _named(vf_id: str) -> str:
+    """The parameter a Virtue names ("hazard"), or ""."""
+    found = catalog.load_virtue_flaw_catalog_by_id().get(vf_id)
+    return found.parameters[0] if found is not None and found.parameters else ""
+
+
+def _chimera_virtue(
+    magus: Character, block: HeartbeastAnimal
+) -> VirtueFlawInstance | None:
+    vf_id = _chimera_virtue_id(magus, block)
+    if not vf_id:
+        return None
+    inner = magus.inner_heartbeast
+    detail = inner.chimera_virtue_detail if inner is not None else ""
+    named = _named(vf_id)
+    if named and not detail:
+        return None
+    return VirtueFlawInstance(vf_id, {named: detail} if named else {})
+
+
+def chimera_virtue(magus: Character) -> VirtueFlawInstance | None:
+    """The Minor Virtue the chimera gains (p. 32), None while it waits for
+    the storyguide's pick or for what it names (Lesser Immunity's hazard)."""
+    block = _chimera_block(magus)
+    return _chimera_virtue(magus, block) if block is not None else None
+
+
+def chimera_virtue_why(magus: Character) -> str:
+    """Why the chimera has its Minor Virtue ("the wolf is choleric", "the
+    storyguide's pick"), "" while it has none."""
+    block = _chimera_block(magus)
+    vf_id = _chimera_virtue_id(magus, block) if block is not None else ""
+    if not vf_id or block is None:
+        return ""
+    if vf_id != temperament_virtue(magus):
+        return "the storyguide's pick"
+    found = temperament_of(block.species) or temperament_of(heartbeast_of(magus))
+    temperament = found[0] if found is not None else ""
+    return f"the {block.species.strip().lower()} is {temperament}"
+
+
+def chimera_virtue_wanted(magus: Character) -> str:
+    """What the Chimera's Minor Virtue still needs from the player and
+    storyguide ("" for nothing)."""
+    block = _chimera_block(magus)
+    if block is None:
+        return ""
+    vf_id = _chimera_virtue_id(magus, block)
+    known = catalog.load_virtue_flaw_catalog_by_id()
+    if not vf_id:
+        wanted = temperament_virtue(magus)
+        if not wanted:
+            return (
+                "The book doesn't give this heartbeast's temperament: the "
+                f"storyguide picks the Minor Virtue ({CHIMERA_SOURCE})."
+            )
+        return (
+            f"{known[wanted].name} is held already: the storyguide picks "
+            f"another Minor Virtue ({CHIMERA_SOURCE})."
+        )
+    inner = magus.inner_heartbeast
+    named = _named(vf_id)
+    if named and not (inner is not None and inner.chimera_virtue_detail):
+        return (
+            f"Name the {known[vf_id].name}'s {named}, with the storyguide "
+            f"({CHIMERA_SOURCE})."
+        )
+    return ""
+
+
+def _chimera_block(magus: Character) -> HeartbeastAnimal | None:
+    outer, inner = magus.heartbeast, magus.inner_heartbeast
+    if outer is None or inner is None or inner.chimera_added is None:
+        return None
+    added = inner.chimera_added
+
+    def parent(name: str) -> HeartbeastAnimal:
+        return added if name in inner.chimera_from_added else outer
+
+    mix = Characteristics(
+        intelligence=outer.characteristics.intelligence,
+        **{n: getattr(parent(n).characteristics, n) for n in COMBINED},
+    )
+    from_outer, from_added = inner.kept_from_outer(outer), inner.kept_from_added()
+    abilities = {a.name: a for a in from_outer if isinstance(a, Ability)}
+    for ability in from_added:
+        if not isinstance(ability, Ability):
+            continue
+        held = abilities.get(ability.name)
+        if held is None or ability.level > held.level:
+            abilities[ability.name] = ability
+    own = [v for v in from_outer if isinstance(v, VirtueFlawInstance)]
+    virtues = [
+        *own,
+        *(v for v in from_added if isinstance(v, VirtueFlawInstance) and v not in own),
+    ]
+    hide = parent("stamina")
+    block = HeartbeastAnimal(
+        species=outer.species,
+        characteristics=mix,
+        size=chimera_size(outer.size, added.size),
+        soak=hide.soak - hide.characteristics.stamina + mix.stamina,
+        abilities=list(abilities.values()),
+        virtues_flaws=virtues,
+    )
+    outer_attacks = [a for a in from_outer if isinstance(a, CreatureAttack)]
+    added_attacks = [a for a in from_added if isinstance(a, CreatureAttack)]
+    both = {_plain(a.name) for a in outer_attacks} & {
+        _plain(a.name) for a in added_attacks
+    }
+
+    def named(attack: CreatureAttack, parent: HeartbeastAnimal) -> CreatureAttack:
+        printed = _reprinted(attack, parent, block)
+        if _plain(attack.name) not in both:
+            return printed
+        return replace(printed, name=f"{attack.name} ({parent.species})")
+
+    block.attacks = [
+        *(named(a, outer) for a in outer_attacks),
+        *(named(a, added) for a in added_attacks),
+    ]
+    return block
 
 
 def great_beast_might(magus: Character) -> int:
