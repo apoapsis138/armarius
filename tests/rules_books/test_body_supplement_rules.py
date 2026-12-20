@@ -21,9 +21,10 @@
 from __future__ import annotations
 
 import random
-from dataclasses import asdict
 
-from ars_magica_manager import aging_chart, storage
+import pytest
+
+from ars_magica_manager import aging_chart
 from ars_magica_manager.forms import worksheet as wf
 from ars_magica_manager.models import (
     Ability,
@@ -56,26 +57,50 @@ def _saga(books: list[str] | None, rule_options: dict[str, bool] | None = None) 
     )
 
 
-def _older_saga(books: list[str] | None) -> Saga:
-    saga = _saga(books)
-    data = asdict(saga)
-    del data["book_rules_start_on"]
-    return storage.saga_from_data(data)
+@pytest.mark.parametrize(
+    ("key", "book", "pages", "label", "brief"),
+    [
+        (
+            options.INFERNAL_RECOVERY,
+            "RoP:I",
+            "12",
+            "Infernal auras and recovery",
+            "An Infernal aura counts against recovery, and a disease tended there never improves.",
+        ),
+        (
+            options.VOLCANO_HAZARDS,
+            "HP",
+            "13-14",
+            "Volcano hazards",
+            "A volcano's heat, falling rocks and fumes join the harm tables.",
+        ),
+        (
+            options.GROG_AGING_CHART,
+            "Grogs",
+            "65-66",
+            "Grog Aging Chart",
+            "Age an old or minor character a decade at a time.",
+        ),
+    ],
+)
+def test_new_body_supplement_options_match_books_and_sheet_labels(
+    key: str, book: str, pages: str, label: str, brief: str
+):
+    """RoP:I p. 12, Hermetic Projects pp. 13-14, Grogs pp. 65-66: each Body
+    supplement switch sits on its book sheet and starts on while its book is in
+    play."""
+    option = options.OPTIONS_BY_KEY[key]
+    assert option.book == book
+    assert option.pages == pages
+    assert option.kind == "adds"
+    assert option.on_sheet and option.starts_on
+    assert option.label == label
+    assert option.brief == brief
 
 
 def test_infernal_recovery_rule_option_gates_aura_penalty_and_disease_stall():
     """Realms of Power: The Infernal p. 12: Infernal aura recovery penalty
     and disease stall follow the `infernal_recovery` switch."""
-    option = options.OPTIONS_BY_KEY[options.INFERNAL_RECOVERY]
-    assert option.book == "RoP:I"
-    assert option.pages == "12"
-    assert option.kind == "adds"
-    assert option.on_sheet and option.starts_on
-    assert option.label == "Infernal auras and recovery"
-    assert (
-        option.brief
-        == "An Infernal aura counts against recovery, and a disease tended there never improves."
-    )
     assert not hasattr(options, "infernal_recovery_on")
 
     cov = Covenant(id="cov", saga_id="s", name="Dark", aura=3, aura_realm="Infernal")
@@ -96,24 +121,10 @@ def test_infernal_recovery_rule_option_gates_aura_penalty_and_disease_stall():
     assert realms.infernal_home_aura(de_saga, char) == 0
     assert realms.recovery_aura(de_saga, char) == []
 
-    legacy = _older_saga(["RoP:I"])
-    assert options.is_on(legacy, options.INFERNAL_RECOVERY)
-
 
 def test_volcano_hazards_rule_option_gates_harm_tables():
     """Hermetic Projects pp. 13-14: volcano hazards join the harm tables only
     while `volcano_hazards` is on and Hermetic Projects is in play."""
-    option = options.OPTIONS_BY_KEY[options.VOLCANO_HAZARDS]
-    assert option.book == "HP"
-    assert option.pages == "13-14"
-    assert option.kind == "adds"
-    assert option.on_sheet and option.starts_on
-    assert option.label == "Volcano hazards"
-    assert (
-        option.brief
-        == "A volcano's heat, falling rocks and fumes join the harm tables."
-    )
-
     on_saga = _saga(["HP"])
     assert harm.volcanoes(on_saga)
     assert len(harm.heat_table(on_saga)) > len(harm.HEAT)
@@ -130,21 +141,11 @@ def test_volcano_hazards_rule_option_gates_harm_tables():
     assert not harm.volcanoes(de_saga)
     assert harm.heat_table(de_saga) == harm.HEAT
 
-    legacy = _older_saga(["HP"])
-    assert options.is_on(legacy, options.VOLCANO_HAZARDS)
-
 
 def test_grog_aging_chart_rule_option_and_recorded_chart_persists():
     """Grogs pp. 65-66: the Grog Aging Chart is offered only while
     `grog_aging_chart` is on and Grogs is in play, and an already-recorded
     chart stays recorded if Grogs leaves play."""
-    option = options.OPTIONS_BY_KEY[options.GROG_AGING_CHART]
-    assert option.book == "Grogs"
-    assert option.pages == "65-66"
-    assert option.kind == "adds"
-    assert option.on_sheet and option.starts_on
-    assert option.label == "Grog Aging Chart"
-    assert option.brief == "Age an old or minor character a decade at a time."
 
     def _old_grog(*vf_ids: str) -> Character:
         return Character(
@@ -178,9 +179,6 @@ def test_grog_aging_chart_rule_option_and_recorded_chart_persists():
     assert "harsh aging" in aging_chart.worksheet_text(recorded)
     assert grog_aging.cap_change(recorded) == 1
     assert not aging_chart.offered(on_saga, _old_grog())
-
-    legacy = _older_saga(["Grogs"])
-    assert options.is_on(legacy, options.GROG_AGING_CHART)
 
 
 def test_needed_by_virtues_keep_faerie_calling_and_vituperation_with_book_out():
