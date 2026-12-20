@@ -2,9 +2,10 @@
 Art & Academe's medicine, disease rolls and prognosis use.
 
 The covenant's Living Conditions (the magi's for a magus or a noble, the
-mundanes' for anyone else: DE p. 190's table puts them in one row), half the Health of a magus's laboratory, rounded down
-(negative Health too: -3 gives -2) (DE p. 289), what the place he lives
-in adds, and a physician's regimen (rules.medicine).
+mundanes' for anyone else: DE p. 190's table puts them in one row), half the
+Health of a laboratory, rounded down (negative Health too: -3 gives -2), for
+any inhabitant who spends at least half the year there (DE p. 289), what the
+place they live in adds, and a physician's regimen (rules.medicine).
 """
 
 from __future__ import annotations

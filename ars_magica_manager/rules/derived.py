@@ -282,18 +282,21 @@ def primitive_armour(character: Character, armour: Possession) -> bool:
     return cost != "Inexpensive"
 
 
+def weapon_cost(weapon: Possession) -> str:
+    """The weapon's cost: its catalog entry's (none counts as Inexpensive),
+    else the quality typed on the item."""
+    definition = catalog.load_weapon_catalog_by_id().get(weapon.gear_id or "")
+    if definition is not None:
+        return definition.cost or "Inexpensive"
+    return weapon.gear_quality
+
+
 def primitive_weapon(character: Character, weapon: Possession) -> bool:
     """Primitive Equipment with a weapon that isn't Inexpensive: +1 to
     Burden (DE p. 141)."""
     if not catalog.has_virtue(character, "vf_primitive_equipment"):
         return False
-    definition = catalog.load_weapon_catalog_by_id().get(weapon.gear_id or "")
-    cost = (
-        definition.cost or "Inexpensive"
-        if definition is not None
-        else weapon.gear_quality
-    )
-    return cost != "Inexpensive"
+    return weapon_cost(weapon) != "Inexpensive"
 
 
 def primitive_weapons(character: Character) -> bool:

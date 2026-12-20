@@ -4939,8 +4939,9 @@ count too, and a **Counted** line names each:
 - Hobbled: -6
 - Poor Eyesight: -3 Attack and Defence
 - Slow Reflexes: -3 Initiative
-- Primitive Equipment: -1 Attack and Defence with a weapon that isn't
-  Inexpensive, and -1 Initiative and Protection in such armour.
+- Primitive Equipment: -1 Attack and Defence and +1 Burden with a weapon
+  that isn't Inexpensive, and -1 Initiative, -1 Protection and +1 Burden
+  in such armour (DE p. 141).
 
 A natural weapon's Qualities and Inferiorities (Improved or Reduced
 Attack, Defense, Damage, Initiative) count for the weapon named when

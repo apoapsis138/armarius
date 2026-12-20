@@ -161,8 +161,8 @@ def on_virtue_removed(
 
 
 def seed_held(character: Character) -> None:
-    """Enter every Virtue state that starts held on `character` (for saves
-    made before those Virtues carried a state Condition)."""
+    """Enter every state that starts held; the load-time migration for saves
+    without them."""
     for entry in states(character):
         if entry.state_starts_held:
             enter(character, entry.id)

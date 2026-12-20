@@ -5,6 +5,15 @@ the Definitive Edition and Grogs state them:
   non-Inexpensive weapons and 1 for non-Inexpensive armour (DE p. 141);
   with Grogs in play, four-footed beasts multiply Strength by 1.5 (rounded
   down, DE p. 6) for Encumbrance (Grogs p. 48).
+- Guardian Angel: +5 Soak and Magic Resistance 15 hold only while the
+  Guardian Angel state is present; withdrawing drops both and recalling
+  restores them (DE p. 84).
+- Living Conditions: half a laboratory's Health (rounded down) adds for
+  any inhabitant at their home covenant who spends at least half the year
+  there, and noble Social Status Virtues use magi's Living Conditions
+  (DE pp. 190, 289).
+- Kept up: any Condition from a Diameter, Sun, Moon or Year spell may be
+  kept up by recasting before it ends (DE p. 304).
 """
 
 from __future__ import annotations
@@ -302,7 +311,6 @@ def test_guardian_angel_enters_with_soak_and_mr_and_withdraws_and_recalls() -> N
     assert held[0].leave_label == "Withdraw"
     assert state_forms.health_offer(person) is None
 
-    # Withdraw the Angel: +5 Soak and MR 15 drop, Health offers Recall Angel.
     held[0].leave.apply()
     assert int(derived.soak(person).total) == 1
     assert penetration.faith_magic_resistance(person) == 10
@@ -312,7 +320,6 @@ def test_guardian_angel_enters_with_soak_and_mr_and_withdraws_and_recalls() -> N
     assert offer is not None
     assert offer.label == "Recall Angel"
 
-    # Recall the Angel: +5 Soak and MR 15 return.
     step = offer.step()
     assert isinstance(step, Act)
     step.apply()
@@ -326,24 +333,20 @@ def test_removing_guardian_angel_ends_its_state_and_retaking_enters_it() -> None
     saga, person = _with_guardian_angel()
     assert virtue_states.holding(person, "vf_guardian_angel") is not None
 
-    # Remove while held -> state Condition leaves too.
     virtue_forms.remove_virtue_flaw(saga, person, 0).apply()
     assert virtue_states.holding(person, "vf_guardian_angel") is None
     assert int(derived.soak(person).total) == 1
     assert penetration.faith_magic_resistance(person) == 0
 
-    # Retake -> state enters automatically.
     vf = VirtueFlawInstance("vf_guardian_angel")
     person.virtues_flaws.append(vf)
     cch.apply_virtue(saga, person, vf)
     assert virtue_states.holding(person, "vf_guardian_angel") is not None
 
-    # Withdraw, then remove -> clean no-op on leave.
     virtue_states.leave(person, "vf_guardian_angel")
     virtue_forms.remove_virtue_flaw(saga, person, 0).apply()
     assert virtue_states.holding(person, "vf_guardian_angel") is None
 
-    # Non-starts-held state (Riastradh) stays leaveable after Virtue removal.
     warrior = Character(
         id="w",
         name="W",
@@ -383,7 +386,6 @@ def test_older_save_with_guardian_angel_loads_in_state_and_withdrawn_stays_withd
     assert int(derived.soak(person).total) == 6
     assert penetration.faith_magic_resistance(person) == 15
 
-    # Withdraw, save, reload -> stays withdrawn.
     virtue_states.leave(person, "vf_guardian_angel")
     reloaded = storage.saga_from_data(asdict(loaded))
     reloaded_person = reloaded.characters[0]

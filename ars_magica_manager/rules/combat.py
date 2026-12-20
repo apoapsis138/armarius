@@ -266,12 +266,7 @@ def specialty_applies(
 
 
 def _cost(weapon: Possession) -> str:
-    """The weapon's cost: its catalog entry's (none counts as Inexpensive),
-    else the quality typed for it."""
-    definition = catalog.load_weapon_catalog_by_id().get(weapon.gear_id or "")
-    if definition is not None:
-        return definition.cost or INEXPENSIVE  # a fist or a claw costs nothing
-    return weapon.gear_quality
+    return derived.weapon_cost(weapon)
 
 
 def virtue_lines(character: Character, weapon: Possession, kind: str) -> list[Line]:

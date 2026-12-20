@@ -21,6 +21,7 @@ from ars_magica_manager.rules import (
     creation_xp,
     derived,
     penetration,
+    virtue_states,
 )
 
 
@@ -127,8 +128,6 @@ def test_fluctuating_fortune_alternates_working_seasons():
 
 
 def test_a_guardian_angel_adds_to_true_faith_and_soak():
-    from ars_magica_manager.rules import virtue_states
-
     c = person(vf("vf_guardian_angel"))
     virtue_states.enter(c, "vf_guardian_angel")
     c.background.true_faith_score = 1
