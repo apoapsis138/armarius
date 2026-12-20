@@ -60,7 +60,7 @@ sense (sensory_line).
 from __future__ import annotations
 
 import random
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 
 from .. import catalog
@@ -68,6 +68,7 @@ from ..models import (
     IN_HEARTBEAST,
     INNER_HEARTBEAST,
     PLAYED_AS_HEARTBEAST,
+    PLAYED_AS_HUMAN,
     Ability,
     Character,
     Characteristics,
@@ -78,7 +79,9 @@ from ..models import (
     ScoredTrait,
     Spell,
     SpellDesign,
+    VirtueFlawInstance,
 )
+from ..models.character import EpitomeCharacteristic
 from . import combat, dice, effects, lab_virtues
 from .breakdown import Breakdown, Line
 from .languages import is_language
@@ -351,23 +354,14 @@ def heartbeast_level(magus: Character) -> int:
     return prerequisite_level(magus, ABILITY)
 
 
-def heartbeast_figures(magus: Character) -> HeartbeastFigures | None:
-    """What the magus's shape is worth, worked out from his scores and the
-    animal's; None until the animal is written down.
-
-    A stat block prints combat totals, so each weapon's own modifiers (and
-    the fur's Protection) are what is left of them once the animal's scores
-    are taken out; they are then added to the combined scores (DE pp. 440,
-    542)."""
-    animal = magus.heartbeast
-    if animal is None:
-        return None
+def _figures_from(
+    magus: Character,
+    animal: HeartbeastAnimal,
+    mine: Characteristics,
+    *,
+    tough: bool,
+) -> HeartbeastFigures:
     beast = animal.characteristics
-    human = magus.characteristics
-    mine = Characteristics(
-        intelligence=human.intelligence,
-        **{n: combine(getattr(human, n), getattr(beast, n)) for n in COMBINED},
-    )
     fight = mine.quickness - beast.quickness
     attacks = [
         replace(
@@ -383,8 +377,6 @@ def heartbeast_figures(magus: Character) -> HeartbeastFigures | None:
         )
         for a in animal.attacks
     ]
-    own = {v.vf_id for v in animal.virtues_flaws}
-    tough = TOUGH in {v.vf_id for v in magus.virtues_flaws} and TOUGH not in own
     species = animal.species.strip() or "Animal"
     return HeartbeastFigures(
         characteristics=mine,
@@ -397,6 +389,67 @@ def heartbeast_figures(magus: Character) -> HeartbeastFigures | None:
             f"{species} Nature", round_up(heartbeast_level(magus) / 2)
         ),
     )
+
+
+def heartbeast_figures(magus: Character) -> HeartbeastFigures | None:
+    """What the magus's shape is worth, worked out from his scores and the
+    animal's; None until the animal is written down.
+
+    A stat block prints combat totals, so each weapon's own modifiers (and
+    the fur's Protection) are what is left of them once the animal's scores
+    are taken out; they are then added to the combined scores (DE pp. 440,
+    542)."""
+    animal = magus.heartbeast
+    if animal is None:
+        return None
+    beast = animal.characteristics
+    human = human_characteristics(magus)
+    mine = Characteristics(
+        intelligence=human.intelligence,
+        **{n: combine(getattr(human, n), getattr(beast, n)) for n in COMBINED},
+    )
+    own = {v.vf_id for v in animal.virtues_flaws}
+    tough = TOUGH in {v.vf_id for v in magus.virtues_flaws} and TOUGH not in own
+    return _figures_from(magus, animal, mine, tough=tough)
+
+
+def _apply_epitome(
+    magus: Character, figures: HeartbeastFigures, animal: HeartbeastAnimal
+) -> HeartbeastFigures:
+    """The Epitome's inner heartbeast: the chosen Characteristic is the
+    species' score +3, ignoring the magus's own (HoH:MC p. 30)."""
+    chosen = epitome_chosen(magus)
+    if not chosen:
+        return figures
+    raised = getattr(animal.characteristics, chosen) + EPITOME_BEAST
+    mine = replace(figures.characteristics, **{chosen: raised})
+    tough = (
+        figures.soak
+        > animal.soak - animal.characteristics.stamina + figures.characteristics.stamina
+    )
+    return _figures_from(magus, animal, mine, tough=tough)
+
+
+InnerStep = Callable[
+    [Character, HeartbeastFigures, HeartbeastAnimal], HeartbeastFigures
+]
+
+#: Strategy as a dict: each Inner Mystery's step layered over the outer
+#: heartbeast's figures (HoH:MC pp. 30-32).
+INNER_MYSTERY_STEPS: dict[str, InnerStep] = {
+    EPITOME: _apply_epitome,
+}
+
+
+def inner_figures(magus: Character) -> HeartbeastFigures | None:
+    """What the magus's inner heartbeast is worth: the outer form's figures
+    with the Inner Mystery's step layered on (HoH:MC pp. 30-32)."""
+    figures = heartbeast_figures(magus)
+    animal = magus.heartbeast
+    if figures is None or animal is None:
+        return None
+    step = INNER_MYSTERY_STEPS.get(inner_heartbeast(magus))
+    return step(magus, figures, animal) if step is not None else figures
 
 
 #: Stat blocks' names for the Natural Weapons Table's attacks (HoH:MC p. 43).
@@ -478,23 +531,34 @@ def natural_weapons(animal: HeartbeastAnimal) -> list[Possession]:
 
 
 def as_played(magus: Character) -> Character:
-    """`magus` itself, or in heartbeast shape a copy to play from: the
+    """`magus` itself, or a copy to play from: in human shape with the
+    Epitome's derived +1 (HoH:MC p. 30), or in heartbeast shape with the
     combined Characteristics, the animal's Size, the shape's Abilities, the
     animal's Virtues, Flaws and Personality Trait added to the magus's, and
     its natural weapons in place of carried gear (DE p. 441; HoH:MC p. 43).
-    The inner heartbeast plays as the outer until refined (HoH:MC p. 32).
+    In an Epitome inner heartbeast, the chosen Characteristic is species +3
+    and Physical Flaws do not apply (HoH:MC pp. 30-31).
     Do not save the copy."""
-    if magus.shape not in (IN_HEARTBEAST, INNER_HEARTBEAST) or not heartbeast_level(
-        magus
-    ):
+    if magus.shape in (PLAYED_AS_HEARTBEAST, PLAYED_AS_HUMAN):
         return magus
-    figures = heartbeast_figures(magus)
+    if not in_shape(magus):
+        human = human_characteristics(magus)
+        if human == magus.characteristics:
+            return magus
+        return replace(magus, shape=PLAYED_AS_HUMAN, characteristics=human)
+    inner = in_inner(magus)
+    figures = inner_figures(magus) if inner else heartbeast_figures(magus)
     animal = magus.heartbeast
     if figures is None or animal is None:
         return magus
-    own = {v.vf_id for v in magus.virtues_flaws}
+    base_vf = (
+        [v for v in magus.virtues_flaws if not is_physical_flaw(v)]
+        if inner and has(magus, EPITOME)
+        else list(magus.virtues_flaws)
+    )
+    own = {v.vf_id for v in base_vf}
     virtues = [
-        *magus.virtues_flaws,
+        *base_vf,
         *(v for v in animal.virtues_flaws if v.vf_id not in own),
     ]
     # derived.size adds Size Virtues back; it must come out at the printed Size.
@@ -520,7 +584,11 @@ def as_played(magus: Character) -> Character:
 
 def in_shape(magus: Character) -> bool:
     """Whether play reads the magus in heartbeast shape."""
-    return as_played(magus) is not magus
+    return (
+        magus.shape in (IN_HEARTBEAST, INNER_HEARTBEAST)
+        and bool(heartbeast_level(magus))
+        and magus.heartbeast is not None
+    )
 
 
 def may_take_inner(magus: Character) -> bool:
@@ -587,7 +655,13 @@ def form_name(magus: Character) -> str:
 
 def own_shape(magus: Character) -> Character:
     """The magus in their own shape, for seasons and lab work, which the
-    shape held in play doesn't touch."""
+    shape held in play doesn't touch, with the Epitome's derived human +1
+    applied (HoH:MC p. 30)."""
+    if magus.shape == PLAYED_AS_HUMAN:
+        return magus
+    human = human_characteristics(magus)
+    if human != magus.characteristics:
+        return replace(magus, shape=PLAYED_AS_HUMAN, characteristics=human)
     return replace(magus, shape="") if magus.shape else magus
 
 
@@ -632,6 +706,83 @@ ANIMA_FORMS: dict[str, str] = {
 }
 #: A Mythic Feat's cost in Confidence Points (p. 31).
 MYTHIC_FEAT_COST = 1
+#: Maximum length of a Mythic Feat's description in the Chronicle.
+MYTHIC_FEAT_MAX_LENGTH = 300
+#: Sample Mythic Feats by Epitome Characteristic (HoH:MC p. 31; Intelligence
+#: is never an Epitome Characteristic).
+MYTHIC_FEAT_SAMPLES: dict[EpitomeCharacteristic, tuple[str, ...]] = {
+    "perception": (
+        "See a sword being drawn at a mile distance",
+        "Hear grass grow",
+    ),
+    "presence": (
+        "Stop a riot with a glance",
+        "Make an animal slavishly obedient",
+    ),
+    "communication": (
+        "Command a creature to obey to the death",
+        "Speak a language never heard",
+    ),
+    "strength": (
+        "Lift something 20 times one's own weight",
+        "Inflict a Heavy Wound on a creature of Size +1 or less on a successful attack",
+    ),
+    "stamina": (
+        "Become immovable until choosing to move",
+        "Ignore an Incapacitating Wound for two minutes",
+        "Recover a Light Wound overnight",
+    ),
+    "dexterity": (
+        "Run across treetops",
+        "Fight two opponents simultaneously",
+    ),
+    "quickness": (
+        "Move at ten times normal speed until fatigued",
+        "Act twice in a single round",
+    ),
+}
+
+
+def is_physical_flaw(instance: VirtueFlawInstance) -> bool:
+    """Whether `instance` is a bodily Flaw suppressed in an Epitome inner
+    heartbeast (HoH:MC p. 31; declared on VirtueFlawDef.physical)."""
+    defn = catalog.load_virtue_flaw_catalog_by_id().get(instance.vf_id)
+    return defn is not None and defn.physical
+
+
+def epitome_chosen(magus: Character) -> str:
+    """The Characteristic raised by the Mystery of the Epitome ("" if none
+    or the magus does not hold the Mystery)."""
+    if not has(magus, EPITOME) or magus.inner_heartbeast is None:
+        return ""
+    return magus.inner_heartbeast.epitome_characteristic
+
+
+def epitome_bonus(magus: Character, name: str) -> int:
+    """The Epitome's derived +1 on human Characteristic `name`, or 0."""
+    if magus.shape in (PLAYED_AS_HEARTBEAST, PLAYED_AS_HUMAN):
+        return 0
+    return EPITOME_HUMAN if epitome_chosen(magus) == name else 0
+
+
+def human_characteristics(magus: Character) -> Characteristics:
+    """The magus's human Characteristics, with the Epitome's derived +1
+    applied when held (HoH:MC p. 30)."""
+    chosen = epitome_chosen(magus)
+    if not chosen or magus.shape in (PLAYED_AS_HEARTBEAST, PLAYED_AS_HUMAN):
+        return magus.characteristics
+    return replace(
+        magus.characteristics,
+        **{chosen: getattr(magus.characteristics, chosen) + EPITOME_HUMAN},
+    )
+
+
+def dropped_physical_flaws(magus: Character) -> list[VirtueFlawInstance]:
+    """The Physical Flaws suppressed in an Epitome inner heartbeast
+    (HoH:MC p. 31)."""
+    if not has(magus, EPITOME):
+        return []
+    return [v for v in magus.virtues_flaws if is_physical_flaw(v)]
 
 
 def has(magus: Character, vf_id: str) -> bool:

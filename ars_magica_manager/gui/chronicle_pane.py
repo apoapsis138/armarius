@@ -426,6 +426,28 @@ def note_card(
     return card
 
 
+def mythic_feat_card(entry: chronicle.Entry, line: str, p: Palette) -> Card:
+    """An Epitome Mythic Feat: character name, Characteristic and 1 Confidence
+    in small italic type, then the feat's words (HoH:MC p. 31)."""
+    card = Card(line, p)
+    who = str(entry.body.get("character_name") or "A character")
+    char = str(entry.body.get("characteristic") or "").title()
+    points = int(entry.body.get("points") or 1)
+    feat = str(entry.body.get("feat") or "")
+    named = text(escape(who), heading_ink(p), heading_font(VALUE, p, caps=True))
+    named.setObjectName("speaker")
+    card.column.addWidget(named)
+    card.column.addWidget(
+        text(
+            escape(f"Mythic Feat  ·  {char}  ·  {points} Confidence spent"),
+            p["label"],
+            serif(HINT, italic=True),
+        )
+    )
+    card.column.addWidget(text(escape(feat), p["foreground"], serif(VALUE), wrap=True))
+    return card
+
+
 def message_card(
     line: str,
     p: Palette,
@@ -1744,6 +1766,34 @@ class ChroniclePane(FoldingPane):
         player = table_rules.player_of(session, character_id)
         return next((p.name for p in saga.players if p.id == player), "")
 
+    def _insert(self, card: QWidget) -> None:
+        self.cards.insertWidget(self.cards.count() - 1, card)
+
+    def _show_card(self, entry: chronicle.Entry, line: str, gone: set[int]) -> Card:
+        out = entry.number not in gone
+        # The Session's storyguide may still open a Show withdrawn.
+        leads = self._leads()
+        live = (
+            show_forms.live_record(self.saga, entry, self.who)
+            if self.saga is not None and out
+            else None
+        )
+        return show_card(
+            entry,
+            line,
+            self.p,
+            (
+                (lambda: self.open_show(entry))
+                if (out or leads)
+                and self.saga is not None
+                and show_forms.may_open(self.saga, entry, self.who)
+                else None
+            ),
+            (lambda: self.open_record(live)) if live is not None else None,
+            (lambda: self.withdraw_show(entry)) if out and leads else None,
+            withdrawn=not out,
+        )
+
     def _card(
         self,
         entry: chronicle.Entry,
@@ -1790,40 +1840,18 @@ class ChroniclePane(FoldingPane):
             self.cards.insertWidget(self.cards.count() - 1, card)
             return
         if shown == chronicle.SHOW_CARD:
-            out = number not in gone
-            # The Session's storyguide may still open a Show withdrawn.
-            leads = self._leads()
-            live = (
-                show_forms.live_record(self.saga, entry, self.who)
-                if self.saga is not None and out
-                else None
-            )
-            card = show_card(
-                entry,
-                line,
-                self.p,
-                (
-                    (lambda: self.open_show(entry))
-                    if (out or leads)
-                    and self.saga is not None
-                    and show_forms.may_open(self.saga, entry, self.who)
-                    else None
-                ),
-                (lambda: self.open_record(live)) if live is not None else None,
-                (lambda: self.withdraw_show(entry)) if out and leads else None,
-                withdrawn=not out,
-            )
-            self.cards.insertWidget(self.cards.count() - 1, card)
+            self._insert(self._show_card(entry, line, gone))
             return
         if shown == chronicle.SCENE_CARD:
             picture = str(entry.body.get("picture") or "")
-            card = scene_card(
-                entry,
-                line,
-                self.p,
-                (lambda: self.open_scene_picture(entry)) if picture else None,
+            self._insert(
+                scene_card(
+                    entry,
+                    line,
+                    self.p,
+                    (lambda: self.open_scene_picture(entry)) if picture else None,
+                )
             )
-            self.cards.insertWidget(self.cards.count() - 1, card)
             return
         if shown == chronicle.TURN_CARD:
             acts = entry.number in turns and self._acts(entry)
@@ -1831,7 +1859,10 @@ class ChroniclePane(FoldingPane):
             card, mark = turn_card(line, self.p, act)
             if mark is not None:
                 self._turn_marks[entry.body["fight_id"]] = mark
-            self.cards.insertWidget(self.cards.count() - 1, card)
+            self._insert(card)
+            return
+        if shown == chronicle.MYTHIC_FEAT_CARD:
+            self._insert(mythic_feat_card(entry, line, self.p))
             return
         if shown == chronicle.MESSAGE_CARD and self.saga is not None:
             viewer = chronicle.viewer_of(self.saga, self.who)

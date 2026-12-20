@@ -699,6 +699,22 @@ class SeatSession:
             return "The host can't be reached just now."
         return None
 
+    def mythic_feat(self, character_id: str, feat: str) -> str | None:
+        """Ask the host to record a Mythic Feat for `character_id`; None once
+        it is in the Chronicle, else the host's reason."""
+        try:
+            self._loop.run(
+                self._own(lambda c: c.mythic_feat(character_id, feat)),
+                timeout=ROLL_WAIT,
+            )
+        except RollRefused as refused:
+            return refused.why
+        except NeedsPasscode, NoCredential:
+            return "Sign in again to record a Mythic Feat."
+        except ChannelError, SignInError, ConnectionError, TimeoutError:
+            return "The host can't be reached just now."
+        return None
+
     def answer(
         self,
         request: int,
@@ -819,6 +835,9 @@ class SeatTable:
 
     def spend(self, number: int, points: int) -> str | None:
         return self.seat.spend_confidence(number, points)
+
+    def mythic_feat(self, character_id: str, feat: str) -> str | None:
+        return self.seat.mythic_feat(character_id, feat)
 
     def answer(
         self,

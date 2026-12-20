@@ -41,7 +41,7 @@ from ..models import (
     VirtueFlawInstance,
     new_instance_id,
 )
-from . import dice, lab, scores
+from . import bjornaer, dice, lab, scores
 from .lab_stats import lab_characteristic_total, lab_free_virtues
 from .lab_work import LabWork
 
@@ -253,7 +253,7 @@ def roll(
     if plan.activity == TAKE_OVER and work_.old_refinement > 0:
         against = 3 * work_.old_refinement
         check = dice.stress_die(rng, 1, saga=saga)
-        per = magus.characteristics.perception + magic_theory(magus)
+        per = bjornaer.human_characteristics(magus).perception + magic_theory(magus)
         if check.botched:
             work_.gains_vf += [PREDECESSOR, HIDDEN_DEFECT]
             notes.append(
@@ -308,7 +308,7 @@ def _move_by_spell(
     difference typed as the plan's Other modifier). Failure: Disorganized, or
     Highly Organized lost; a botch: a Hidden Defect instead."""
     finesse = scores.effective_ability(magus, "Finesse", season=True)
-    base = magus.characteristics.perception + finesse
+    base = bjornaer.human_characteristics(magus).perception + finesse
     ease = 9 + 3 * work_.refinement + plan.other_modifier
     die = dice.stress_die(rng, 1, saga=saga)
     value, botched = die.value, die.botched

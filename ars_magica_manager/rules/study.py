@@ -34,7 +34,16 @@ from dataclasses import dataclass, field
 
 from .. import book_kinds, catalog
 from ..models import Book, Character, Saga
-from . import animal_grogs, conditions, effects, lab_virtues, roll_engine, scores, xp
+from . import (
+    animal_grogs,
+    bjornaer,
+    conditions,
+    effects,
+    lab_virtues,
+    roll_engine,
+    scores,
+    xp,
+)
 from . import creation_access as access
 from . import hybrid_magic as hybrid
 from .breakdown import Line
@@ -281,7 +290,7 @@ def teaching_quality(teacher: Character, students: int = 1) -> int:
     bonus = {1: 6, 2: 3}.get(students, 0)
     extra = teacher_bonus(teacher)
     return (
-        teacher.characteristics.communication
+        bjornaer.human_characteristics(teacher).communication
         + effective_ability(teacher, "Teaching", season=True)
         + 3
         + bonus

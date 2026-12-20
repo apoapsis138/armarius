@@ -97,6 +97,14 @@ def every_kind(saga: Saga, session: Session, book: chronicle.Chronicle) -> None:
         "margin": None,
     }
     book.add(chronicle.CONFIDENCE, "ana", chronicle.table(), spent)
+    feat = {
+        "character_id": "aelfric",
+        "character_name": "Aelfric",
+        "characteristic": "perception",
+        "feat": "Hear grass grow",
+        "points": 1,
+    }
+    book.add(chronicle.MYTHIC_FEAT, "ana", chronicle.table(), feat)
     book.add(
         chronicle.OUTCOME,
         HOST,

@@ -35,6 +35,7 @@ from .character import BRUISE_SEVERITIES as BRUISE_SEVERITIES
 from .character import COVER as COVER
 from .character import COVER_KINDS as COVER_KINDS
 from .character import DIAMETER as DIAMETER
+from .character import EPITOME_CHARACTERISTICS as EPITOME_CHARACTERISTICS
 from .character import FEE_KINDS as FEE_KINDS
 from .character import FEE_NONE as FEE_NONE
 from .character import FEE_SERVICE as FEE_SERVICE
@@ -44,6 +45,7 @@ from .character import IN_HEARTBEAST as IN_HEARTBEAST
 from .character import INNER_HEARTBEAST as INNER_HEARTBEAST
 from .character import PERSONA_KIND as PERSONA_KIND
 from .character import PLAYED_AS_HEARTBEAST as PLAYED_AS_HEARTBEAST
+from .character import PLAYED_AS_HUMAN as PLAYED_AS_HUMAN
 from .character import TRADITION_EFFECT_KINDS as TRADITION_EFFECT_KINDS
 from .character import TRADITION_ITEM_KINDS as TRADITION_ITEM_KINDS
 from .character import WOUND_SEVERITIES as WOUND_SEVERITIES
@@ -67,6 +69,7 @@ from .character import GrogYear as GrogYear
 from .character import GuestStay as GuestStay
 from .character import HeartbeastAnimal as HeartbeastAnimal
 from .character import HermeticBackground as HermeticBackground
+from .character import InnerHeartbeast as InnerHeartbeast
 from .character import Investment as Investment
 from .character import LabTextAccess as LabTextAccess
 from .character import Ordeal as Ordeal

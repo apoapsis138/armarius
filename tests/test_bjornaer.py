@@ -1092,3 +1092,188 @@ def test_a_seat_takes_the_inner_heartbeast_only_at_a_session(
     refused = heartbeast_forms.take_inner(saga, magus)
     assert isinstance(refused, Refuse)
     assert "Session" in refused.why
+
+
+# -- Epitome inner form (HoH:MC pp. 30-31) -------------------------------------
+
+
+def _eagle_epitome(
+    *extra_vf: str, human_per: int = -1, epitome_char: str = "perception"
+) -> Character:
+    from ars_magica_manager.models import InnerHeartbeast
+
+    magus = _magus("e", "Titus", bj.HEARTBEAST, bj.EPITOME, *extra_vf)
+    magus.characteristics = Characteristics(
+        intelligence=3,
+        perception=human_per,
+        presence=0,
+        communication=1,
+        strength=-1,
+        stamina=2,
+        dexterity=0,
+        quickness=1,
+    )
+    magus.abilities.append(Ability(bj.ABILITY, xp=ability_xp(4), specialty="Eagle"))
+    magus.heartbeast = HeartbeastAnimal(
+        species="Eagle",
+        characteristics=Characteristics(
+            intelligence=-2,
+            perception=2,
+            presence=0,
+            communication=-2,
+            strength=-4,
+            stamina=1,
+            dexterity=3,
+            quickness=2,
+        ),
+        size=-2,
+        soak=2,
+        attacks=[CreatureAttack("Talons", 3, 8, 8, -1)],
+        abilities=[Ability("Awareness", xp=ability_xp(4))],
+    )
+    if epitome_char:
+        magus.inner_heartbeast = InnerHeartbeast(epitome_characteristic=epitome_char)
+    return magus
+
+
+def test_inner_heartbeast_record_saves_loads_and_refuses_intelligence() -> None:
+    from ars_magica_manager.models import InnerHeartbeast
+
+    magus = _eagle_epitome()
+    loaded = Character.from_dict(asdict(magus))
+    assert loaded.inner_heartbeast == InnerHeartbeast(
+        epitome_characteristic="perception"
+    )
+    old = asdict(magus)
+    del old["inner_heartbeast"]
+    assert Character.from_dict(old).inner_heartbeast is None
+    with pytest.raises(ValueError, match="epitome"):
+        InnerHeartbeast(epitome_characteristic="intelligence")  # type: ignore[arg-type]
+
+
+def test_epitome_eagle_example_gives_human_plus_1_outer_combined_and_inner_plus_3() -> (
+    None
+):
+    # HoH:MC p. 30: eagle base Perception +2, magus human Perception -1.
+    # Human gets +1 -> 0; outer combines (0, +2) -> +2 (Errata p. 54's +5 not
+    # followed); inner gets species +3 -> +5, ignoring the human score.
+    magus = _eagle_epitome(human_per=-1, epitome_char="perception")
+    assert magus.characteristics.perception == -1
+
+    # Human form: derived +1, idempotent when as_played / own_shape called twice.
+    human = bj.as_played(magus)
+    assert human.characteristics.perception == 0
+    assert bj.as_played(human).characteristics.perception == 0
+    assert bj.own_shape(magus).characteristics.perception == 0
+    assert bj.own_shape(bj.own_shape(magus)).characteristics.perception == 0
+    assert not bj.in_shape(magus)
+    assert magus.characteristics.perception == -1
+
+    # Sheet roll in human form reads the derived +1.
+    saga = Saga(id="s", name="S", characters=[magus])
+    req = chronicle.RollRequest(
+        character_id=magus.id, sheet=chronicle.SheetRoll("Perception", "")
+    )
+    assert dict(chronicle.sheet_terms(saga, req)[0])["Perception"] == 0
+
+    # Season work reads the derived +1.
+    from ars_magica_manager.models import SeasonPlan
+    from ars_magica_manager.rules.season_work import base as season_base
+
+    assert (
+        season_base.characteristic(
+            magus, SeasonPlan(magus.id, 1220, "Spring", "practice"), "Perception"
+        )
+        == 0
+    )
+
+    # Outer heartbeast follows human's derived +1 via combine(0, +2) = +2.
+    magus.shape = bj.IN_HEARTBEAST
+    assert bj.as_played(magus).characteristics.perception == 2
+    outer_fig = bj.heartbeast_figures(magus)
+    assert outer_fig is not None and outer_fig.characteristics.perception == 2
+
+    # Inner heartbeast gets species +3 = +5 (not combined with human).
+    magus.shape = bj.INNER_HEARTBEAST
+    assert bj.as_played(magus).characteristics.perception == 5
+    inner_fig = bj.inner_figures(magus)
+    assert inner_fig is not None and inner_fig.characteristics.perception == 5
+
+    # Removing the Inner Mystery keeps the record, drops +1 and +3, plays as outer.
+    magus.virtues_flaws = [v for v in magus.virtues_flaws if v.vf_id != bj.EPITOME]
+    assert magus.inner_heartbeast is not None
+    assert bj.as_played(magus).characteristics.perception == 1
+    magus.shape = ""
+    assert bj.as_played(magus).characteristics.perception == -1
+
+
+def test_epitome_drops_physical_flaws_in_inner_form_only() -> None:
+    # HoH:MC p. 31: Lame does not apply in the inner form, still applies in outer;
+    # non-physical General Flaws (Poor) still apply in the inner form.
+    magus = _eagle_epitome("vf_lame", "vf_poor")
+    human_ids = {v.vf_id for v in bj.as_played(magus).virtues_flaws}
+    assert {"vf_lame", "vf_poor"} <= human_ids
+
+    magus.shape = bj.IN_HEARTBEAST
+    outer_ids = {v.vf_id for v in bj.as_played(magus).virtues_flaws}
+    assert {"vf_lame", "vf_poor"} <= outer_ids
+
+    magus.shape = bj.INNER_HEARTBEAST
+    inner_ids = {v.vf_id for v in bj.as_played(magus).virtues_flaws}
+    assert "vf_lame" not in inner_ids
+    assert "vf_poor" in inner_ids
+
+
+def test_epitome_form_typed_plus_one_asks_once_and_lowers_saved_score() -> None:
+    # First choice with already_entered=True lowers saved score by 1 so the
+    # derived +1 keeps the human score as entered (e.g. already at cap +3).
+    magus = _eagle_epitome(human_per=3, epitome_char="")
+    form = heartbeast_forms.epitome_form(magus)
+    keys = [f.key for f in form.fields()]
+    assert keys == ["characteristic", "already_entered"]
+    [char_field] = [f for f in form.fields() if f.key == "characteristic"]
+    assert "intelligence" not in [v for _, v in (char_field.options or [])]
+    form.apply({"characteristic": "perception", "already_entered": True})
+    assert magus.characteristics.perception == 2
+    assert bj.as_played(magus).characteristics.perception == 3
+    assert magus.inner_heartbeast is not None
+    assert magus.inner_heartbeast.epitome_characteristic == "perception"
+    assert magus.inner_heartbeast.epitome_checked is True
+
+    # Opening the form again does not ask the +1 question a second time;
+    # changing the Characteristic later leaves saved scores untouched.
+    again = heartbeast_forms.epitome_form(magus)
+    assert [f.key for f in again.fields()] == ["characteristic"]
+    again.apply({"characteristic": "stamina"})
+    assert magus.characteristics.perception == 2
+    assert magus.characteristics.stamina == 2
+    assert bj.as_played(magus).characteristics.perception == 2
+    assert bj.as_played(magus).characteristics.stamina == 3
+
+
+def test_epitome_form_without_typed_plus_one_leaves_saved_score_and_derives_plus_one() -> (
+    None
+):
+    magus = _eagle_epitome(human_per=-1, epitome_char="")
+    form = heartbeast_forms.epitome_form(magus)
+    assert form.live is not None
+    live_text = form.live({"characteristic": "perception", "already_entered": False})
+    assert "human -1" in live_text and "inner +5" in live_text
+    form.apply({"characteristic": "perception", "already_entered": False})
+    assert magus.characteristics.perception == -1
+    assert bj.as_played(magus).characteristics.perception == 0
+
+
+def test_inner_view_shows_epitome_figures_and_dropped_physical_flaws() -> None:
+    magus = _eagle_epitome("vf_lame", human_per=-1, epitome_char="perception")
+    outer = heartbeast_forms.view(magus)
+    assert outer is not None
+    assert "Perception +5" in outer.inner_line
+    inner = heartbeast_forms.inner_view(magus)
+    assert inner is not None
+    assert inner.species == "Inner Eagle"
+    chars = {f.label: f.value for f in inner.characteristics}
+    assert chars["Per"] == "+5"
+    notes_map = {f.label: f.value for f in inner.notes}
+    assert "Perception" in notes_map["Epitome"]
+    assert "Lame" in notes_map["Physical Flaws"]

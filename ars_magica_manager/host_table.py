@@ -110,6 +110,14 @@ class HostTable:
             "The Chronicle couldn't be saved.",
         )
 
+    def mythic_feat(self, character_id: str, feat: str) -> str | None:
+        return self._write(
+            lambda book: chronicle.mythic_feat(
+                book, self.saga, self.session, character_id, feat, by=self.who
+            ),
+            "The Chronicle couldn't be saved.",
+        )
+
     def answer(
         self,
         number: int,

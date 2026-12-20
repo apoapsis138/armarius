@@ -903,6 +903,19 @@ class RemoteClient:
             raise RollRefused(str(reply.body.get("why", "")))
         raise UnreadableReply
 
+    async def mythic_feat(self, character_id: str, feat: str) -> int:
+        """Ask the host to record a Mythic Feat for `character_id`, spending
+        1 Confidence Point (HoH:MC p. 31): the Chronicle entry's number."""
+        reply = await self.request(
+            "mythic_feat", {"character_id": character_id, "feat": feat}
+        )
+        entry = reply.body.get("number")
+        if reply.type == "rolled" and isinstance(entry, int):
+            return entry
+        if reply.type == "roll_refused":
+            raise RollRefused(str(reply.body.get("why", "")))
+        raise UnreadableReply
+
     async def answer(
         self,
         request: int,

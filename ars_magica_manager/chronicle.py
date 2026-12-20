@@ -137,6 +137,7 @@ EntryKind = Literal[
     "rolled",
     "void",
     "confidence",
+    "mythic_feat",
     "request",
     "request_ease",
     "outcome",
@@ -567,6 +568,7 @@ ROLLED: Final = "rolled"
 #: the word it was first written under, so every Chronicle file reads back.
 VOID: Final = "void"
 CONFIDENCE: Final = "confidence"
+MYTHIC_FEAT: Final = "mythic_feat"
 
 #: Extra botch dice for an Ability used with no score in it (DE p. 157).
 UNTRAINED_BOTCH_DICE = 3
@@ -1401,7 +1403,11 @@ def confidence_spent(book: HasEntries, character_id: str, on: int | None = None)
     return sum(
         int(e.body["points"])
         for e in book.entries
-        if e.kind == CONFIDENCE
+        if (
+            e.kind == CONFIDENCE
+            if on is not None
+            else e.kind in (CONFIDENCE, MYTHIC_FEAT)
+        )
         and e.body.get("character_id") == character_id
         and (on is None or e.body.get("roll") == on)
     )
@@ -1492,6 +1498,74 @@ def spend_confidence(
         "margin": total - ease if isinstance(ease, int) else None,
     }
     return book.add(CONFIDENCE, by, target.audience, body)
+
+
+def why_not_mythic_feat(
+    book: HasEntries,
+    saga: Saga,
+    session: Session,
+    character_id: str,
+    feat: str,
+    who: str,
+) -> str | None:
+    """Why `who` may not perform a Mythic Feat for `character_id`, or None
+    (HoH:MC p. 31): only for a character they may act for, holding the
+    Mystery of the Epitome with a Characteristic chosen, in the inner
+    heartbeast's shape, with at least 1 Confidence left, and plain feat text."""
+    if who != storyguide_of(
+        session, saga
+    ) and character_id not in table_rules.rolls_for(saga, session, who):
+        return (
+            "Perform a Mythic Feat for a character you play tonight, or a "
+            "shared grog you Steward that no one plays."
+        )
+    character = _character(saga, character_id)
+    if character is None:
+        return "That character isn't in the saga."
+    if not bjornaer.has(character, bjornaer.EPITOME):
+        return f"{character.name} does not hold the Mystery of the Epitome."
+    if not bjornaer.epitome_chosen(character):
+        return f"Choose {character.name}'s Epitome Characteristic first."
+    if not bjornaer.in_inner(character):
+        return f"{character.name} must be in inner heartbeast form for a Mythic Feat."
+    left = confidence_left(book, character)
+    if left < bjornaer.MYTHIC_FEAT_COST:
+        return f"{character.name} has {left} Confidence left."
+    cleaned = feat.strip()
+    if not cleaned:
+        return "Describe the Mythic Feat."
+    if len(cleaned) > bjornaer.MYTHIC_FEAT_MAX_LENGTH:
+        return f"A Mythic Feat is at most {bjornaer.MYTHIC_FEAT_MAX_LENGTH} characters."
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
+        return "A Mythic Feat must be plain text on one line."
+    return None
+
+
+def mythic_feat(
+    book: Chronicle,
+    saga: Saga,
+    session: Session,
+    character_id: str,
+    feat: str,
+    *,
+    by: str,
+) -> Entry:
+    """Spend 1 Confidence on a Mythic Feat in an Epitome's inner heartbeast
+    (HoH:MC p. 31), shown to the Table."""
+    problem = why_not_mythic_feat(book, saga, session, character_id, feat, by)
+    if problem:
+        raise ValueError(problem)
+    character = _character(saga, character_id)
+    assert character is not None
+    chosen = bjornaer.epitome_chosen(character)
+    body: dict[str, Any] = {
+        "character_id": character.id,
+        "character_name": character.name,
+        "characteristic": chosen,
+        "feat": feat.strip(),
+        "points": bjornaer.MYTHIC_FEAT_COST,
+    }
+    return book.add(MYTHIC_FEAT, by, Audience(TABLE), body)
 
 
 # -- Roll requests --
@@ -2250,6 +2324,13 @@ def _rolled_line(body: dict[str, Any]) -> str:
     return f"{who}{what}: the storyguide rolled."
 
 
+def mythic_feat_line(body: dict[str, Any]) -> str:
+    """A Mythic Feat's line."""
+    who = body["character_name"] or "A character"
+    char = str(body["characteristic"]).title()
+    return f"{who} — Mythic Feat ({char}, 1 Confidence): {body['feat']}"
+
+
 def confidence_line(body: dict[str, Any]) -> str:
     """A Confidence spend's line."""
     who = body["character_name"] or "A character"
@@ -2407,6 +2488,16 @@ RolledBody = TypedDict(
 class StrikeBody(TypedDict):
     strikes: int
     reason: str
+
+
+class MythicFeatBody(TypedDict):
+    """A Mythic Feat (`mythic_feat`)."""
+
+    character_id: str
+    character_name: str
+    characteristic: str
+    feat: str
+    points: int
 
 
 class ConfidenceBody(TypedDict):
@@ -2690,6 +2781,7 @@ class TurnBody(TypedDict):
     SHOW_CARD,
     SCENE_CARD,
     TURN_CARD,
+    MYTHIC_FEAT_CARD,
     NO_CARD,
 ) = (
     "note",
@@ -2701,6 +2793,7 @@ class TurnBody(TypedDict):
     "show",
     "scene",
     "turn",
+    "mythic_feat",
     "none",
 )
 
@@ -2949,6 +3042,16 @@ KINDS: dict[EntryKind, Kind] = {
             body=ConfidenceBody,
             account=_as_read,
             untyped="Numbers, and the character's name from the saga.",
+        ),
+        Kind(
+            MYTHIC_FEAT,
+            mythic_feat_line,
+            typed=("feat",),
+            card=MYTHIC_FEAT_CARD,
+            for_whom=_no_one,
+            held_back=(),
+            body=MythicFeatBody,
+            account=_as_read,
         ),
         Kind(
             REQUEST,

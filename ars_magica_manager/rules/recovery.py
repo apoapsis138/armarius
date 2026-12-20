@@ -39,6 +39,7 @@ from .. import catalog
 from ..models import Character, Disease, Saga, WoundState
 from ..models.character import WOUND_SEVERITIES, WoundSeverity
 from . import (
+    bjornaer,
     body,
     chirurgy,
     conditions,
@@ -148,7 +149,7 @@ class RecoveryInputs:
 
 
 def _stamina(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:
-    stamina = context.roller.characteristics.stamina
+    stamina = bjornaer.human_characteristics(context.roller).stamina
     return [Line("Stamina", amount=stamina, source=SOURCE)]
 
 

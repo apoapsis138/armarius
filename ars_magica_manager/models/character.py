@@ -1076,12 +1076,55 @@ class AnimalForm:
         return cls(**known_fields(cls, data))
 
 
-#: Character.shape: in the heartbeast's form, and the copy play reads.
+#: Character.shape: in the heartbeast's form, and the copies play reads.
 IN_HEARTBEAST: Final = "heartbeast"
 INNER_HEARTBEAST: Final = "inner heartbeast"
 PLAYED_AS_HEARTBEAST: Final = "played as heartbeast"
-HeartbeastShape = Literal["heartbeast", "inner heartbeast", "played as heartbeast"]
+PLAYED_AS_HUMAN: Final = "played as human"
+HeartbeastShape = Literal[
+    "heartbeast", "inner heartbeast", "played as heartbeast", "played as human"
+]
 HEARTBEAST_SHAPES: tuple[HeartbeastShape, ...] = get_args(HeartbeastShape)
+
+#: The Characteristics the Mystery of the Epitome may raise (HoH:MC p. 30:
+#: any Characteristic other than Intelligence).
+EpitomeCharacteristic = Literal[
+    "perception",
+    "presence",
+    "communication",
+    "strength",
+    "stamina",
+    "dexterity",
+    "quickness",
+]
+EPITOME_CHARACTERISTICS: tuple[EpitomeCharacteristic, ...] = get_args(
+    EpitomeCharacteristic
+)
+
+
+@dataclass
+class InnerHeartbeast:
+    """What a Bjornaer magus's Inner Mystery and Refinements change over
+    the outer heartbeast (HoH:MC pp. 30-33). Unchanged figures follow the
+    outer heartbeast and are never stored."""
+
+    epitome_characteristic: EpitomeCharacteristic | Literal[""] = ""
+    #: Whether choosing the Epitome Characteristic has already asked about a
+    #: human +1 typed in by hand.
+    epitome_checked: bool = False
+
+    def __post_init__(self) -> None:
+        if (
+            self.epitome_characteristic
+            and self.epitome_characteristic not in EPITOME_CHARACTERISTICS
+        ):
+            raise ValueError(
+                f"Unknown epitome characteristic {self.epitome_characteristic!r}."
+            )
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> InnerHeartbeast:
+        return cls(**known_fields(cls, data))
 
 
 @dataclass
@@ -1180,7 +1223,7 @@ def _saved_record(data: dict[str, Any]) -> dict[str, Any]:
     no record."""
     # Older saves kept secrets under a heading in the summary.
     d = move_secrets(dict(data), "summary")
-    if d.get("shape") == PLAYED_AS_HEARTBEAST:
+    if d.get("shape") in (PLAYED_AS_HEARTBEAST, PLAYED_AS_HUMAN):
         raise ValueError(f"{d.get('name')!r}: unknown shape {d['shape']!r}.")
     return d
 
@@ -1371,10 +1414,11 @@ class Character:
     #: (Houses of Hermes: Mystery Cults pp. 50-73; empty for most).
     enigma: Enigma = field(default_factory=Enigma)
     heartbeast: HeartbeastAnimal | None = None
+    inner_heartbeast: InnerHeartbeast | None = None
     #: The shape a Bjornaer magus is in: "" their own (older saves load so),
     #: IN_HEARTBEAST the animal's, INNER_HEARTBEAST the inner heartbeast's
-    #: (reached through the outer). PLAYED_AS_HEARTBEAST marks the copy
-    #: rules.bjornaer.as_played works out, and is never saved.
+    #: (reached through the outer). PLAYED_AS_HEARTBEAST and PLAYED_AS_HUMAN
+    #: mark the copies rules.bjornaer.as_played works out, and are never saved.
     shape: HeartbeastShape | Literal[""] = ""
 
     @property
@@ -1443,12 +1487,28 @@ class Character:
             TraditionEffect.from_dict(e) for e in d.get("tradition_effects", [])
         ]
         d["bound_beings"] = [BoundBeing.from_dict(b) for b in d.get("bound_beings", [])]
-        if d.get("grog_year") is not None:
-            d["grog_year"] = GrogYear.from_dict(d["grog_year"])
-        if d.get("heartbeast") is not None:
-            d["heartbeast"] = HeartbeastAnimal.from_dict(d["heartbeast"])
-        if d.get("animal") is not None:
-            d["animal"] = AnimalForm.from_dict(d["animal"])
+        d.update(
+            grog_year=(
+                GrogYear.from_dict(d["grog_year"])
+                if d.get("grog_year") is not None
+                else None
+            ),
+            heartbeast=(
+                HeartbeastAnimal.from_dict(d["heartbeast"])
+                if d.get("heartbeast") is not None
+                else None
+            ),
+            inner_heartbeast=(
+                InnerHeartbeast.from_dict(d["inner_heartbeast"])
+                if d.get("inner_heartbeast") is not None
+                else None
+            ),
+            animal=(
+                AnimalForm.from_dict(d["animal"])
+                if d.get("animal") is not None
+                else None
+            ),
+        )
         d["progress"] = [Progress.from_dict(p) for p in d.get("progress", [])]
         d["investments"] = [Investment.from_dict(i) for i in d.get("investments", [])]
         read_standing(d)

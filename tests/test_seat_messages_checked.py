@@ -170,6 +170,7 @@ def _good(saga: Saga, who: str) -> dict[str, dict[str, object]]:
         "picture_part": {"index": 1, "data": "AAAA"},
         "change_passcode": {"salt": "0" * 32, "digest": "0" * 64},
         "confidence": {"roll": 1, "points": 1},
+        "mythic_feat": {"character_id": "a", "feat": "Hear grass grow"},
         "dice": {"count": 1, "sides": 6, "modifier": 0, **seen},
         "end_scene": {},
         "events_since": {"session": "s1", "since": 0},

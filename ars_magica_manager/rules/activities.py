@@ -63,6 +63,7 @@ from . import (
     acclaim,
     aging,
     apprentice_seasons,
+    bjornaer,
     book_seasons,
     casting,
     derived,
@@ -1031,12 +1032,17 @@ def _gloss_problems(
             f"({book.level}): {character.name} has {score(character, subject)}."
         )
     author = saga.character(book.author_id)
-    com = character.characteristics.communication
-    if author is not None and com <= author.characteristics.communication:
+    com = bjornaer.human_characteristics(character).communication
+    author_com = (
+        bjornaer.human_characteristics(author).communication
+        if author is not None
+        else 0
+    )
+    if author is not None and com <= author_com:
         found.append(
             f"A gloss needs better Communication than the author: "
             f"{character.name} {com:+d}, {author.name} "
-            f"{author.characteristics.communication:+d}."
+            f"{author_com:+d}."
         )
     if library.extended_quality(saga) and (
         "clarified" in book.craft or any(p in book.craft for p in book_kinds.RESONANCE)
@@ -2275,7 +2281,7 @@ def _apprentice_outcome(
         return
     rolled = dice.stress_die(rng, 1, saga=saga)
     die, botched = rolled.value, rolled.botched
-    total = character.characteristics.perception + die
+    total = bjornaer.human_characteristics(character).perception + die
     bonus = acclaim.apprentice_bonus(character)
     if bonus:
         # A magus Bonisagi of rank adds his House Acclaim to the core roll

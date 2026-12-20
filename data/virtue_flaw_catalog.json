@@ -9208,7 +9208,8 @@
       "description": "You have a speech impediment, such as a lisp, stutter, or missing teeth. You suffer a -2 penalty to all rolls involving the voice, and all Casting Scores if you cast the spell using words. If you are a magus, you must also roll an extra botch die when casting a spell using words.",
       "parameters": [
         "detail"
-      ]
+      ],
+      "physical": true
     },
     {
       "id": "vf_age_quickly",
@@ -9320,7 +9321,8 @@
       "cost": -1,
       "source": "DE",
       "summary": "-3 to sustained repetitive movement; on a movement/combat botch a joint may lock (-6 with that limb) for a day or two.",
-      "description": "Your joints are stiff and often painful, making almost any prolonged movement difficult. You are at -3 to rolls involving repetitive movement, sustained over time. Occasionally, the pain is so great that you are seriously disabled. On any movement or combat botch, one of your joints may \"lock up,\" making the limb effectively useless (-6 to all rolls involving it) until you have a chance to rest it for a day or two."
+      "description": "Your joints are stiff and often painful, making almost any prolonged movement difficult. You are at -3 to rolls involving repetitive movement, sustained over time. Occasionally, the pain is so great that you are seriously disabled. On any movement or combat botch, one of your joints may \"lock up,\" making the limb effectively useless (-6 to all rolls involving it) until you have a chance to rest it for a day or two.",
+      "physical": true
     },
     {
       "id": "vf_astrological_cyclic_magic_negative",
@@ -9503,7 +9505,8 @@
       "cost": -3,
       "source": "DE",
       "summary": "Little or no sight: cannot read, missile weapons futile, cannot aim spells without magical aid.",
-      "description": "You have little or no sight. Using missile weapons is futile, reading is impossible, and navigation in unknown territory is difficult to say the least. Blind magi can detect targets by other senses, and thus are less limited than people trying to use missile weapons. However, blind magi cannot aim spells without magical aid."
+      "description": "You have little or no sight. Using missile weapons is futile, reading is impossible, and navigation in unknown territory is difficult to say the least. Blind magi can detect targets by other senses, and thus are less limited than people trying to use missile weapons. However, blind magi cannot aim spells without magical aid.",
+      "physical": true
     },
     {
       "id": "vf_blood_haze",
@@ -9691,7 +9694,8 @@
       "cost": -1,
       "source": "DE",
       "summary": "Beardless eunuch: -3 to social rolls with Latin-culture characters; cannot marry under Byzantine law.",
-      "description": "You were castrated before puberty, leaving you beardless and somewhat effeminate compared to most men. Social rolls involving characters from Latin culture suffer a -3 penalty. Under Byzantine law you may not marry, although you may adopt children. In Byzantine culture, this may have been an astute career move on your guardians' part, as eunuchs can attain positions of power. Elsewhere, it was probably the result of an accident or an assault. This Flaw is only available to characters who were born with testicles."
+      "description": "You were castrated before puberty, leaving you beardless and somewhat effeminate compared to most men. Social rolls involving characters from Latin culture suffer a -3 penalty. Under Byzantine law you may not marry, although you may adopt children. In Byzantine culture, this may have been an astute career move on your guardians' part, as eunuchs can attain positions of power. Elsewhere, it was probably the result of an accident or an assault. This Flaw is only available to characters who were born with testicles.",
+      "physical": true
     },
     {
       "id": "vf_ceremonial_spontaneous_magic",
@@ -9746,7 +9750,8 @@
       "cost": -1,
       "source": "DE",
       "summary": "-3 to rolls needing grace and one extra botch die on Dexterity-related actions.",
-      "description": "You are not very graceful and tend to drop things -- you are at -3 in all related rolls. Furthermore, roll an extra botch die when taking actions related to Dexterity. Roleplay your clumsiness."
+      "description": "You are not very graceful and tend to drop things -- you are at -3 in all related rolls. Furthermore, roll an extra botch die when taking actions related to Dexterity. Roleplay your clumsiness.",
+      "physical": true
     },
     {
       "id": "vf_clumsy_magic",
@@ -10021,7 +10026,8 @@
       "cost": -3,
       "source": "DE",
       "summary": "No legs or useless legs: cannot walk, only drag yourself or use a trolley.",
-      "description": "You either have no legs, or your legs are completely useless. You may have lost them in an accident or as a punishment. You cannot walk, although you may drag yourself along the ground, or push a trolley around with a stick."
+      "description": "You either have no legs, or your legs are completely useless. You may have lost them in an accident or as a punishment. You cannot walk, although you may drag yourself along the ground, or push a trolley around with a stick.",
+      "physical": true
     },
     {
       "id": "vf_curse_of_slander",
@@ -10106,7 +10112,8 @@
       ],
       "source": "DE",
       "summary": "Cannot hear or understand speech; magi roll two extra botch dice when casting with a spoken component.",
-      "description": "You cannot hear at all. You may be able to speak, but you cannot understand spoken language, which makes communication difficult. Magi with this Flaw must roll an extra two botch dice when casting spells with a spoken component, as they cannot hear what they are saying."
+      "description": "You cannot hear at all. You may be able to speak, but you cannot understand spoken language, which makes communication difficult. Magi with this Flaw must roll an extra two botch dice when casting spells with a spoken component, as they cannot hear what they are saying.",
+      "physical": true
     },
     {
       "id": "vf_decreased_might",
@@ -10395,7 +10402,8 @@
       "description": "A visible disfigurement makes you ugly and easy to recognize. Presence rolls that involve good looks and gaining respect from most people are at -3. You probably have a cruel nickname that refers to your unfortunate appearance. You might have a large, visible burn scar, or an enlarged and deformed eye (an 'evil eye'), or even be albino.",
       "parameters": [
         "detail"
-      ]
+      ],
+      "physical": true
     },
     {
       "id": "vf_disjointed_magic",
@@ -10487,7 +10495,8 @@
       ],
       "source": "DE",
       "summary": "Size -2 (wounds every 3 points), two-thirds walking speed, -1 Strength and Stamina (minimum -6).",
-      "description": "You are the size of a child. Your comfortable walking speed is two-thirds that of a normal person. Your Size is -2, so the severity of wounds you take increases in three point increments rather than five point increments (see page 404). You take a -1 penalty to each of Strength and Stamina, which may reduce each Characteristic as low as -6. You cannot take this Flaw and Giant Blood (page 83), Large (page 89), or Small Frame (page 145)."
+      "description": "You are the size of a child. Your comfortable walking speed is two-thirds that of a normal person. Your Size is -2, so the severity of wounds you take increases in three point increments rather than five point increments (see page 404). You take a -1 penalty to each of Strength and Stamina, which may reduce each Characteristic as low as -6. You cannot take this Flaw and Giant Blood (page 83), Large (page 89), or Small Frame (page 145).",
+      "physical": true
     },
     {
       "id": "vf_employed_by_company",
@@ -10529,7 +10538,8 @@
       ],
       "source": "DE",
       "summary": "Cannot exert yourself; cannot learn Martial or physical Abilities; magi lose double Fatigue when casting.",
-      "description": "You cannot exert yourself for longer than a few seconds. Any need for rapid movement, such as combat or a chase, leaves you helpless. Long hikes are likewise beyond your capability. You are unable to learn Martial Abilities or any other skills involving physical exertion, since you cannot train in them. If you are a magus, you lose double the normal number of Fatigue levels from casting spells, but you may carry out Laboratory activities as normal."
+      "description": "You cannot exert yourself for longer than a few seconds. Any need for rapid movement, such as combat or a chase, leaves you helpless. Long hikes are likewise beyond your capability. You are unable to learn Martial Abilities or any other skills involving physical exertion, since you cannot train in them. If you are a magus, you lose double the normal number of Fatigue levels from casting spells, but you may carry out Laboratory activities as normal.",
+      "physical": true
     },
     {
       "id": "vf_envied_beauty",
@@ -10642,7 +10652,8 @@
       "cost": -1,
       "source": "RoP:D",
       "summary": "You cannot procreate and outwardly look like a eunuch, which seems odd to others; you move freely among the sexes.",
-      "description": "You are a eunuch, and so are unable to procreate. Regardless of when the operation was carried out, you display outward characteristics identifying you as a eunuch, which may make you seem odd in the eyes of other characters. You enjoy a certain freedom of movement among the sexes, and it is likely you were made a eunuch for work at a harem or a military school. This Flaw is only available to male characters."
+      "description": "You are a eunuch, and so are unable to procreate. Regardless of when the operation was carried out, you display outward characteristics identifying you as a eunuch, which may make you seem odd in the eyes of other characters. You enjoy a certain freedom of movement among the sexes, and it is likely you were made a eunuch for work at a harem or a military school. This Flaw is only available to male characters.",
+      "physical": true
     },
     {
       "id": "vf_evil_destiny",
@@ -10823,7 +10834,8 @@
       "cost": -3,
       "source": "DE",
       "summary": "Epileptic fits: storyguide stress die 9+ per event triggers Incapacitating convulsions; Stamina vs 9 each round to end, then Dazed.",
-      "description": "The character occasionally suffers convulsions and blackouts. Convulsions occur randomly and infrequently; for any given event, the storyguide should secretly roll a stress die, and if the result is 9 or more then a convulsion will occur at some point during that event, as chosen by the storyguide. This spasm causes random movements and hallucinations, leaving the character temporarily Incapacitated. She collapses to the ground and twitches, and you can make a Stamina roll against an Ease Factor of 9 every round; success means that the convulsion ends, although the character is reduced to the Dazed Fatigue level following a fit. The Falling Evil is usually caused by possession by demons (*Art & Academe*, page 48), but that form of the illness is usually temporary in nature. The character does not seem to have a disease, and cannot naturally recover from this affliction. It may be that it stems from a different source. In Ancient Greece and Rome, it was called the \"divine illness,\" as it was believed that the gods spoke to those who had such fits."
+      "description": "The character occasionally suffers convulsions and blackouts. Convulsions occur randomly and infrequently; for any given event, the storyguide should secretly roll a stress die, and if the result is 9 or more then a convulsion will occur at some point during that event, as chosen by the storyguide. This spasm causes random movements and hallucinations, leaving the character temporarily Incapacitated. She collapses to the ground and twitches, and you can make a Stamina roll against an Ease Factor of 9 every round; success means that the convulsion ends, although the character is reduced to the Dazed Fatigue level following a fit. The Falling Evil is usually caused by possession by demons (*Art & Academe*, page 48), but that form of the illness is usually temporary in nature. The character does not seem to have a disease, and cannot naturally recover from this affliction. It may be that it stems from a different source. In Ancient Greece and Rome, it was called the \"divine illness,\" as it was believed that the gods spoke to those who had such fits.",
+      "physical": true
     },
     {
       "id": "vf_false_power",
@@ -11063,7 +11075,8 @@
       ],
       "source": "DE",
       "summary": "-3 on all rolls to recover from wounds and diseases.",
-      "description": "You are sickly and weak. You suffer a -3 penalty on all rolls to recover from wounds and diseases."
+      "description": "You are sickly and weak. You suffer a -3 penalty on all rolls to recover from wounds and diseases.",
+      "physical": true
     },
     {
       "id": "vf_frail",
@@ -11080,7 +11093,8 @@
       ],
       "source": "DE",
       "summary": "-3 to Soak.",
-      "description": "The character is weak of build and easily hurt when undertaking physical activities. He has a -3 penalty to his Soak score."
+      "description": "The character is weak of build and easily hurt when undertaking physical activities. He has a -3 penalty to his Soak score.",
+      "physical": true
     },
     {
       "id": "vf_freshly_sprung",
@@ -11432,7 +11446,8 @@
           "applies_to": "combat_defense",
           "amount": -6
         }
-      ]
+      ],
+      "physical": true
     },
     {
       "id": "vf_homunculus_wizard",
@@ -11506,7 +11521,8 @@
       "cost": -1,
       "source": "DE",
       "summary": "-3 to agility and balance rolls and to Communication rolls involving looks.",
-      "description": "You have a deformed body that gives you a grotesque appearance and hinders your movements. You are at -3 to all rolls involving agility and balance. Communication rolls that involve good looks are at -3."
+      "description": "You have a deformed body that gives you a grotesque appearance and hinders your movements. You are at -3 to all rolls involving agility and balance. Communication rolls that involve good looks are at -3.",
+      "physical": true
     },
     {
       "id": "vf_hunger_for_form_magic",
@@ -11850,7 +11866,8 @@
           "target": "Dodge",
           "amount": -2
         }
-      ]
+      ],
+      "physical": true
     },
     {
       "id": "vf_late_bloomer",
@@ -11911,7 +11928,8 @@
       ],
       "source": "DE",
       "summary": "-2 Living Condition (-3 in a leper colony), Heavy Wound on each Aging Crisis, no positive Reputation.",
-      "description": "The character has leprosy. A leper has a permanent -2 modifier to her Living Condition (with an additional -1 if she lives in a leper colony), and whenever she undergoes an Aging Crisis (page 382) the leper sustains a Heavy Wound in addition to any other result. Lepers cannot gain a positive Reputation due to a pungent rotting smell that they emit."
+      "description": "The character has leprosy. A leper has a permanent -2 modifier to her Living Condition (with an additional -1 if she lives in a leper colony), and whenever she undergoes an Aging Crisis (page 382) the leper sustains a Heavy Wound in addition to any other result. Lepers cannot gain a positive Reputation due to a pungent rotting smell that they emit.",
+      "physical": true
     },
     {
       "id": "vf_lesser_charm",
@@ -12027,7 +12045,8 @@
       "cost": -1,
       "source": "DE",
       "summary": "-1 to all physical rolls; botching a physical action aggravates it to -3; penalty multiplied by 1 + Decrepitude.",
-      "description": "The character suffers from an old injury that won't heal properly, resulting in a -1 penalty to all rolls involving physical activity. If he botches a physical action, he aggravates the injury and the penalty becomes -3 (recovery from aggravation is as for a Light Wound). This condition worsens with age, so multiply whatever the penalty is by 1 + (Decrepitude Score)."
+      "description": "The character suffers from an old injury that won't heal properly, resulting in a -1 penalty to all rolls involving physical activity. If he botches a physical action, he aggravates the injury and the penalty becomes -3 (recovery from aggravation is as for a Light Wound). This condition worsens with age, so multiply whatever the penalty is by 1 + (Decrepitude Score).",
+      "physical": true
     },
     {
       "id": "vf_little",
@@ -12043,7 +12062,8 @@
       ],
       "source": "RoP:F",
       "summary": "Size -2 or -3 (-4 or smaller: take twice): Strength -2 and Quickness +1 per point of Size below 0; smaller Wound ranges.",
-      "description": "The character is far smaller than usual. Its Size score is decreased, its Characteristics are adjusted, and its Body levels change, as detailed in the inserts accompanying this section."
+      "description": "The character is far smaller than usual. Its Size score is decreased, its Characteristics are adjusted, and its Body levels change, as detailed in the inserts accompanying this section.",
+      "physical": true
     },
     {
       "id": "vf_loose_magic",
@@ -12315,7 +12335,8 @@
       "cost": -1,
       "source": "DE",
       "summary": "-3 to hearing rolls; cannot locate the direction of sounds.",
-      "description": "You cannot accurately locate the direction of sounds, and suffer a penalty of -3 to hearing rolls."
+      "description": "You cannot accurately locate the direction of sounds, and suffer a penalty of -3 to hearing rolls.",
+      "physical": true
     },
     {
       "id": "vf_missing_eye",
@@ -12338,7 +12359,8 @@
           "target": "missile",
           "amount": -3
         }
-      ]
+      ],
+      "physical": true
     },
     {
       "id": "vf_missing_hand",
@@ -12349,7 +12371,8 @@
       "cost": -1,
       "source": "DE",
       "summary": "Activities normally needing both hands (climbing, combat, etc.) at -3 or worse.",
-      "description": "Perhaps it was an accident or a punishment in your past that cost you one of your hands. Climbing, combat, and other activities normally requiring both hands are at a penalty of -3 or greater."
+      "description": "Perhaps it was an accident or a punishment in your past that cost you one of your hands. Climbing, combat, and other activities normally requiring both hands are at a penalty of -3 or greater.",
+      "physical": true
     },
     {
       "id": "vf_mistaken_identity",
@@ -12441,7 +12464,8 @@
       ],
       "source": "DE",
       "summary": "Cannot speak; magi get -10 to all spellcasting unless offset by Quiet Magic.",
-      "description": "You cannot speak; perhaps your tongue was cut out. You probably use rudimentary hand gestures and grunts to communicate your needs. You can still understand languages perfectly well, and may learn to read and write if you have an appropriate Virtue. Note that magi with this Flaw get a -10 penalty to all spellcasting, although this may be offset by taking the Quiet Magic Virtue (page 105). A magus with this Flaw can be assumed to be able to make sounds, which are sufficient to allow normal use of the Voice Range."
+      "description": "You cannot speak; perhaps your tongue was cut out. You probably use rudimentary hand gestures and grunts to communicate your needs. You can still understand languages perfectly well, and may learn to read and write if you have an appropriate Virtue. Note that magi with this Flaw get a -10 penalty to all spellcasting, although this may be offset by taking the Quiet Magic Virtue (page 105). A magus with this Flaw can be assumed to be able to make sounds, which are sufficient to allow normal use of the Voice Range.",
+      "physical": true
     },
     {
       "id": "vf_necessary_condition",
@@ -12513,7 +12537,8 @@
       ],
       "source": "DE",
       "summary": "Activities needing hands impossible; magi -5 to all Casting Scores (offset by Subtle Magic or Still Casting mastery).",
-      "description": "You have no hands. Any activity requiring hands is impossible, and magi with this Flaw take a -5 penalty to all Casting Scores. This may be offset by taking the Subtle Magic Virtue (page 110) or the Still Casting Spell Mastery ability."
+      "description": "You have no hands. Any activity requiring hands is impossible, and magi with this Flaw take a -5 penalty to all Casting Scores. This may be offset by taking the Subtle Magic Virtue (page 110) or the Still Casting Spell Mastery ability.",
+      "physical": true
     },
     {
       "id": "vf_no_sense_of_direction",
@@ -12590,7 +12615,8 @@
       "cost": -1,
       "source": "DE",
       "summary": "-1 to rolls for moving quickly or gracefully, -3 to Fatigue rolls; Size unchanged.",
-      "description": "You are large because of fat, not muscle. You are at -1 to all rolls that involve moving quickly or gracefully and at -3 to all Fatigue rolls. You are not so large that your Size is increased, and you may take this Flaw along with the Virtues and Flaws that change your Size."
+      "description": "You are large because of fat, not muscle. You are at -1 to all rolls that involve moving quickly or gracefully and at -3 to all Fatigue rolls. You are not so large that your Size is increased, and you may take this Flaw along with the Virtues and Flaws that change your Size.",
+      "physical": true
     },
     {
       "id": "vf_obsessed",
@@ -12816,7 +12842,8 @@
       ],
       "source": "DE",
       "summary": "-2 to rolls holding or wielding objects, including weapons; gesture-based casters roll an extra botch die.",
-      "description": "Your hands shake uncontrollably, which makes casting spells or holding objects difficult. All rolls involving holding or wielding an object are made at -2, including weapon skills. Magi and others who rely on hand gestures to work magic must roll an extra botch die when casting a spell."
+      "description": "Your hands shake uncontrollably, which makes casting spells or holding objects difficult. All rolls involving holding or wielding an object are made at -2, including weapon skills. Magi and others who rely on hand gestures to work magic must roll an extra botch die when casting a spell.",
+      "physical": true
     },
     {
       "id": "vf_pessimistic",
@@ -12953,7 +12980,8 @@
           "applies_to": "combat_defense",
           "amount": -3
         }
-      ]
+      ],
+      "physical": true
     },
     {
       "id": "vf_poor_formulaic_magic",
@@ -12982,7 +13010,8 @@
       "cost": -1,
       "source": "DE",
       "summary": "-3 to hearing rolls; accented or hard-to-understand speech almost impossible to follow.",
-      "description": "Subtract 3 from rolls involving hearing. Speech that is hard for others to understand because of language, dialect, or accent is almost impossible for you to follow. You often pretend to be listening to people when in fact you are not."
+      "description": "Subtract 3 from rolls involving hearing. Speech that is hard for others to understand because of language, dialect, or accent is almost impossible for you to follow. You often pretend to be listening to people when in fact you are not.",
+      "physical": true
     },
     {
       "id": "vf_poor_living_conditions",
@@ -13559,7 +13588,8 @@
       "cost": -1,
       "source": "DE",
       "summary": "-3 to Stamina rolls to avoid fatigue, including rolls to maintain Concentration.",
-      "description": "The character cannot last as long as others when exerting himself and quickly tires during extended physical activity. He receives a -3 penalty to all Stamina rolls to avoid fatigue, including rolls to maintain Concentration."
+      "description": "The character cannot last as long as others when exerting himself and quickly tires during extended physical activity. He receives a -3 penalty to all Stamina rolls to avoid fatigue, including rolls to maintain Concentration.",
+      "physical": true
     },
     {
       "id": "vf_short_lived_magic",
@@ -13682,7 +13712,8 @@
           "applies_to": "combat_initiative",
           "amount": -3
         }
-      ]
+      ],
+      "physical": true
     },
     {
       "id": "vf_small_frame",
@@ -13699,7 +13730,8 @@
       ],
       "source": "DE",
       "summary": "Size -1: wound levels in 4-point rather than 5-point increments.",
-      "description": "You are of a lighter-than-average build. Your Size is reduced to -1. This means that the severity of wounds you take increases in four point increments, rather than five point. (See page 404). You cannot take this Flaw and Giant Blood (page 83), Large (page 89), or Dwarf (page 126)."
+      "description": "You are of a lighter-than-average build. Your Size is reduced to -1. This means that the severity of wounds you take increases in four point increments, rather than five point. (See page 404). You cannot take this Flaw and Giant Blood (page 83), Large (page 89), or Dwarf (page 126).",
+      "physical": true
     },
     {
       "id": "vf_social_handicap",
@@ -14438,7 +14470,8 @@
       ],
       "source": "DE",
       "summary": "One sensory oddity: Sensitive or Weak (Sense) gives -2 in relevant conditions; Sensitive to Cold/Heat loses Fatigue hourly in extremes.",
-      "description": "The character has become overly sensitive to environmental conditions, which affects his behavior in certain uncommon circumstances. Some examples include:\n\n*Sensitive (Sense):* One of your senses is so sensitive that it is overwhelmed under circumstances that others find normal. If it is sight, normal daylight dazzles you. If it is hearing, sounds above normal speaking volume hurt your ears. If it is taste, only bland food is tolerable. If it is smell, strong odors, good or bad, are nauseating. You suffer a -2 penalty on all activities under relevant circumstances. (It is inadvisable to combine Sensitive Sight with Keen Vision, and Sensitive Hearing with Sharp Ears, and these are incompatible with Blind and Deaf, respectively.)\n\n*Weak (Sense):* One of your senses is so weak that it is useless under circumstances that others find normal. If it is sight, you can only see well in good illumination (e.g. broad daylight). If it is hearing, you can only hear sounds above normal speaking volume. If taste, only highly flavored food is palatable. If smell, you can only detect strong odors. You suffer a -2 penalty on all activities under relevant circumstances. (Weak Sight is incompatible with Sensitive Sight, Keen Vision, and Blind and you cannot take Weak Hearing with Sensitive Hearing, Sharp Ears, or Deaf.)\n\n*Sensitive to Cold:* You function normally at temperatures considerably above the norm for your part of the world. You lose 1 Fatigue level for every hour you spend in an environment two steps or more below your accustomed conditions on the Environmental Temperatures chart (see sidebar). Your responses to heat are reduced in intensity by 2 (page 407).\n\n*Sensitive to Heat:* You function normally at temperatures considerably below the norm for your part of the world. You lose 1 Fatigue level for every hour you spend in an environment two steps or more above your habituated conditions on the Environmental Temperatures chart (see sidebar). Your response to ice is reduced in intensity to 0 (page 407).\n\nThis is a common Flaw for characters who become Warped by a strong magic environment.\n\n**Environmental Temperatures**\n\n- Unnaturally hot\n- As hot as being next to a raging fire, molten lava, or molten iron\n- Tropical mid-day\n- As warm as a fine summer's day in southern Europe\n- Comfortable for a normal inhabitant of the Normandy, Rhine, Stonehenge, and Hibernia Tribunals\n- As cold as a chilly winter's day in Western Europe\n- Arctic winter\n- Unnaturally cold"
+      "description": "The character has become overly sensitive to environmental conditions, which affects his behavior in certain uncommon circumstances. Some examples include:\n\n*Sensitive (Sense):* One of your senses is so sensitive that it is overwhelmed under circumstances that others find normal. If it is sight, normal daylight dazzles you. If it is hearing, sounds above normal speaking volume hurt your ears. If it is taste, only bland food is tolerable. If it is smell, strong odors, good or bad, are nauseating. You suffer a -2 penalty on all activities under relevant circumstances. (It is inadvisable to combine Sensitive Sight with Keen Vision, and Sensitive Hearing with Sharp Ears, and these are incompatible with Blind and Deaf, respectively.)\n\n*Weak (Sense):* One of your senses is so weak that it is useless under circumstances that others find normal. If it is sight, you can only see well in good illumination (e.g. broad daylight). If it is hearing, you can only hear sounds above normal speaking volume. If taste, only highly flavored food is palatable. If smell, you can only detect strong odors. You suffer a -2 penalty on all activities under relevant circumstances. (Weak Sight is incompatible with Sensitive Sight, Keen Vision, and Blind and you cannot take Weak Hearing with Sensitive Hearing, Sharp Ears, or Deaf.)\n\n*Sensitive to Cold:* You function normally at temperatures considerably above the norm for your part of the world. You lose 1 Fatigue level for every hour you spend in an environment two steps or more below your accustomed conditions on the Environmental Temperatures chart (see sidebar). Your responses to heat are reduced in intensity by 2 (page 407).\n\n*Sensitive to Heat:* You function normally at temperatures considerably below the norm for your part of the world. You lose 1 Fatigue level for every hour you spend in an environment two steps or more above your habituated conditions on the Environmental Temperatures chart (see sidebar). Your response to ice is reduced in intensity to 0 (page 407).\n\nThis is a common Flaw for characters who become Warped by a strong magic environment.\n\n**Environmental Temperatures**\n\n- Unnaturally hot\n- As hot as being next to a raging fire, molten lava, or molten iron\n- Tropical mid-day\n- As warm as a fine summer's day in southern Europe\n- Comfortable for a normal inhabitant of the Normandy, Rhine, Stonehenge, and Hibernia Tribunals\n- As cold as a chilly winter's day in Western Europe\n- Arctic winter\n- Unnaturally cold",
+      "physical": true
     },
     {
       "id": "vf_waster_of_vis",

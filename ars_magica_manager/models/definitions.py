@@ -88,6 +88,9 @@ class VirtueFlawDef:
     #: A state the character enters and leaves (Ríastradh): a condition
     #: effect, whose Condition holds its modifiers while the state does.
     state: SpellEffect | None = None
+    #: Whether this bodily Flaw is suppressed in an Epitome inner heartbeast
+    #: (HoH:MC p. 31; DE pp. 61, 117-118 has no separate Physical category).
+    physical: bool = False
 
     def __post_init__(self) -> None:
         _validate_vf_tier_cost(self.id, self.tier, self.cost)

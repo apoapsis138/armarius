@@ -28,6 +28,7 @@ from ...models import (
     VirtueFlawInstance,
 )
 from .. import activity_groups as groups
+from .. import bjornaer
 
 if TYPE_CHECKING:
     from ..roll_engine import RollKind
@@ -268,7 +269,7 @@ def multiplier(character: Character) -> int:
 def characteristic(character: Character, plan: SeasonPlan, default: str) -> int:
     """The plan's Characteristic's score (`default` when it names none)."""
     name = (plan.characteristic or default).lower()
-    return getattr(character.characteristics, name, 0)
+    return getattr(bjornaer.human_characteristics(character), name, 0)
 
 
 def subject_ability(plan: SeasonPlan) -> str:
