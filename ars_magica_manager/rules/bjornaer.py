@@ -60,8 +60,7 @@ sense (sensory_line).
 from __future__ import annotations
 
 import random
-import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, replace
 
 from .. import catalog
@@ -488,10 +487,11 @@ def _same_word(a: str, b: str) -> bool:
     return _plain(a) == _plain(b)
 
 
-def _table_entry(name: str) -> catalog.WeaponDef | None:
+def _table_entry(name: str, parents: Collection[str] = ()) -> catalog.WeaponDef | None:
     """The natural weapons table's entry for an attack, read past the
     parent a chimera names it for ("Teeth (Wolf)")."""
-    name = re.sub(r"\s*\([^)]*\)$", "", name)
+    for species in parents:
+        name = name.removesuffix(f" ({species})")
     wanted = _PRINTED_AS.get(_plain(name), name)
     return next(
         (
@@ -504,12 +504,15 @@ def _table_entry(name: str) -> catalog.WeaponDef | None:
 
 
 def _attack_skill(
-    attack: CreatureAttack, animal: HeartbeastAnimal, typed: str = ""
+    attack: CreatureAttack,
+    animal: HeartbeastAnimal,
+    typed: str = "",
+    parents: Collection[str] = (),
 ) -> int:
     """The animal's Ability in a printed attack (Brawl, with its specialty
     when it names the weapon), or 0; `typed` is the Ability an attack the
     table doesn't name is read with."""
-    found = _table_entry(attack.name)
+    found = _table_entry(attack.name, parents)
     ability = typed if found is None else found.ability
     if not ability:
         return 0
@@ -525,16 +528,18 @@ def _attack_skill(
     return skill.level + int(combat.specialty_names(skill.specialty or "", weapon))
 
 
-def _natural_weapon(attack: CreatureAttack, animal: HeartbeastAnimal) -> Possession:
+def _natural_weapon(
+    attack: CreatureAttack, animal: HeartbeastAnimal, parents: Collection[str]
+) -> Possession:
     beast = animal.characteristics
-    found = _table_entry(attack.name)
+    found = _table_entry(attack.name, parents)
     weapon = Possession(
         attack.id,
         name=attack.name,
         kind="weapon",
         gear_id=None if found is None else found.id,
     )
-    animal_skill = _attack_skill(attack, animal)
+    animal_skill = _attack_skill(attack, animal, parents=parents)
 
     def weapon_only(printed: int | None, *animal_scores: int) -> int | None:
         return None if printed is None else printed - sum(animal_scores)
@@ -555,10 +560,13 @@ def _natural_weapon(attack: CreatureAttack, animal: HeartbeastAnimal) -> Possess
 NATURAL_DODGE = "natural_dodge"
 
 
-def natural_weapons(animal: HeartbeastAnimal) -> list[Possession]:
-    """The animal's attacks as weapons; one with none can still dodge."""
+def natural_weapons(
+    animal: HeartbeastAnimal, parents: Collection[str] = ()
+) -> list[Possession]:
+    """The animal's attacks as weapons; one with none can still dodge.
+    `parents` are the species a chimera names a weapon both keep for."""
     if animal.attacks:
-        return [_natural_weapon(a, animal) for a in animal.attacks]
+        return [_natural_weapon(a, animal, parents) for a in animal.attacks]
     dodge = catalog.load_weapon_catalog_by_id()[NATURAL_DODGE]
     return [
         Possession(
@@ -618,7 +626,7 @@ def as_played(magus: Character) -> Character:
             magus.background,
             size=animal.size - int(effects.amount_total(sized)),
         ),
-        inventory=natural_weapons(animal),
+        inventory=natural_weapons(animal, chimera_parents(magus) if inner else ()),
         personality_traits=[*magus.personality_traits, figures.personality],
     )
 
@@ -702,6 +710,16 @@ def shape_animal(magus: Character) -> HeartbeastAnimal | None:
     if in_inner(magus) and _chimera_held(magus):
         return chimera_animal(magus)
     return magus.heartbeast
+
+
+def chimera_parents(magus: Character) -> tuple[str, ...]:
+    """The outer heartbeast's and the added creature's species, () until
+    the Chimera's added creature is written down."""
+    outer, inner = magus.heartbeast, magus.inner_heartbeast
+    if not _chimera_held(magus) or outer is None or inner is None:
+        return ()
+    assert inner.chimera_added is not None
+    return (outer.species, inner.chimera_added.species)
 
 
 def chimera_name(magus: Character) -> str:

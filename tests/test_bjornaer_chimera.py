@@ -527,12 +527,22 @@ def test_an_attack_both_parents_keep_is_named_for_each_parent() -> None:
     assert block is not None
     assert [a.name for a in block.attacks] == ["Teeth (Wolf)", "Claws", "Teeth (Bear)"]
     # Each is still the table's Teeth: Brawl, with the wolf's teeth specialty.
-    weapons = bj.natural_weapons(block)
+    magus.shape = bj.INNER_HEARTBEAST
+    weapons = bj.as_played(magus).inventory
     assert [w.gear_id for w in weapons] == [
         "natural_teeth",
         "natural_claw",
         "natural_teeth",
     ]
+
+
+def test_a_printed_attack_s_own_bracket_still_reads_as_typed() -> None:
+    # Only a chimera's parent in brackets is read past: a boar's "Tusks
+    # (berserk)" stays the bestiary's own line, as before the Chimera.
+    boar = HeartbeastAnimal(
+        species="Boar", attacks=[CreatureAttack("Tusks (berserk)", 0, 9, 3, 10)]
+    )
+    assert [w.gear_id for w in bj.natural_weapons(boar)] == [None]
 
 
 def test_a_typed_natural_attack_rolls_brawl_in_the_chimera() -> None:
