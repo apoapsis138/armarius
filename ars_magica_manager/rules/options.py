@@ -188,10 +188,9 @@ def no_governing_options(_saga: Saga, _plan: SeasonPlan) -> tuple[str, ...]:
 
 def always(*keys: str) -> GoverningOptions:
     """Resolver returning fixed optional rule `keys` for every plan."""
-    fixed = tuple(keys)
 
     def _resolve(_saga: Saga, _plan: SeasonPlan) -> tuple[str, ...]:
-        return fixed
+        return keys
 
     return _resolve
 

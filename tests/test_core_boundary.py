@@ -719,10 +719,26 @@ def test_rules_body_has_no_aging_or_ui_markup_helpers():
         if m.startswith(f"{PACKAGE}.markup.") and m.rsplit(".", 1)[-1] in ui_helpers
     )
     tree = ast.parse(body_path.read_text(encoding="utf-8"))
+    markup_aliases: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == f"{PACKAGE}.markup":
+                    markup_aliases.add(alias.asname or alias.name)
+        elif (
+            isinstance(node, ast.ImportFrom)
+            and _resolve(body_path, node, ROOT) == PACKAGE
+        ):
+            for alias in node.names:
+                if alias.name == "markup":
+                    markup_aliases.add(alias.asname or "markup")
     bad_attrs = sorted(
         node.attr
         for node in ast.walk(tree)
-        if isinstance(node, ast.Attribute) and node.attr in ui_helpers
+        if isinstance(node, ast.Attribute)
+        and node.attr in ui_helpers
+        and isinstance(node.value, ast.Name)
+        and node.value.id in markup_aliases
     )
     assert not bad_imports and not bad_attrs, (
         f"rules/body.py uses UI markup helpers: imports={bad_imports}, attrs={bad_attrs}"

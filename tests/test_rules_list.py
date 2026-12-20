@@ -74,6 +74,37 @@ def test_option_tables_reexport_every_option_and_subject_by_family():
         assert set(mod.SUBJECTS) == {o.subject for o in mod.OPTIONS}
 
     # Display order on Saga Settings (per heading) and book sheets.
+    assert [o.key for o in options.OPTIONS[:29]] == [
+        options.SIMPLE_DICE_ONLY,
+        options.CONFIRM_SPELL_EFFECTS,
+        options.DOMINION_MAGIC_RESISTANCE,
+        options.HARSHER_INFERNAL_VIS,
+        options.INCOME_PER_MAGUS,
+        options.STRICT_CREATION,
+        options.ANY_SPELL_PARAMETER,
+        options.LONGEVITY_SUBSTITUTE_VIS,
+        options.EXTENDED_BOOK_QUALITY,
+        options.RESEARCH_AIDS_STACK,
+        options.BRUISES,
+        options.ART_ACADEME_MEDICINE,
+        options.ART_ACADEME_WOUND_RECOVERY,
+        options.ART_ACADEME_LASTING_DAMAGE,
+        options.DOMINION_GROWTH,
+        options.AURA_CHANGE,
+        options.INFERNAL_AURA_CHANGE,
+        options.STANDARD_APPRENTICESHIP,
+        options.CANTATIONS_IN_PLAY,
+        options.HAZARDOUS_LAB_TEXTS,
+        options.NO_MAGICAL_LAB_TEXTS,
+        options.LARGE_LIBRARY,
+        options.MORALE_DISCIPLINE,
+        options.CHARTER_STRENGTH,
+        options.FOUR_FOOTED_ENCUMBRANCE,
+        options.DIVINE_ASCENT,
+        options.FAERIE_CALLING,
+        options.VITUPERATION,
+        options.INSTANT_TRANSPORT_TRAITS,
+    ]
     assert [o.key for o in options.SETTINGS if o.group == options.DICE] == [
         options.SIMPLE_DICE_ONLY,
         options.CONFIRM_SPELL_EFFECTS,
