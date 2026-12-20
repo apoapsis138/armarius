@@ -401,7 +401,8 @@ app reads a few things itself:
   has the outer one's figures.
 
 The card, the side pane, the banner, fights, the cast sheet and certamen
-read the chimera's figures in the inner shape.
+read the chimera's figures in the inner shape. The side pane lists the
+chimera's own Abilities, each at the score it takes from its parents.
 
 #### Fighting in the shape
 

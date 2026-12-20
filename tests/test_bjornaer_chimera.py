@@ -284,6 +284,14 @@ def test_the_cards_and_side_pane_name_the_chimera_and_give_its_figures() -> None
     )
     assert notes["Temperament Virtue"] == "Reserves of Strength (the wolf is choleric)"
     assert "Wolf's Abilities" not in notes
+    # The chimera's own: the higher of the two where both parents keep one.
+    assert notes["Wolf-Bear Chimera's Abilities"] == (
+        "Brawl 5 (teeth), Athletics 5, Swim 3"
+    )
+    labels = [f.label for f in pane.notes]
+    assert labels.index("Wolf-Bear Chimera's Abilities") == (
+        labels.index("Temperament Virtue") + 1
+    )
 
 
 def test_a_chimera_without_its_added_creature_shows_the_inner_wolf() -> None:

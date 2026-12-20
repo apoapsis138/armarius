@@ -197,7 +197,7 @@ def _heartbeast_view(
     inner_line: str = "",
     inner_title: str = "",
     extra_notes: list[Fact] | None = None,
-    own_abilities: bool = True,
+    abilities_of: str = "",
 ) -> Heartbeast:
     species = _species_name(animal)
     size = signed(figures.size)
@@ -206,10 +206,8 @@ def _heartbeast_view(
     notes = [
         *(extra_notes or []),
         Fact(
-            f"{species}'s Abilities",
-            _listed([_ability_line(a) for a in figures.abilities])
-            if own_abilities
-            else "",
+            f"{abilities_of or species}'s Abilities",
+            _listed([_ability_line(a) for a in figures.abilities]),
         ),
         Fact(
             "Yours that carry over",
@@ -299,7 +297,7 @@ def inner_view(magus: Character) -> Heartbeast | None:
             f"{species.lower()} and {added}",
             shape_heading="Characteristics in chimera shape",
             extra_notes=_chimera_notes(magus),
-            own_abilities=False,
+            abilities_of=bj.chimera_name(magus),
         )
     extra: list[Fact] = []
     if mystery == bj.EPITOME:
