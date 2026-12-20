@@ -148,7 +148,6 @@ from ars_magica_manager.rules import (
     group_morale,
     harm,
     options,
-    realm_warping,
     ship_building,
     spell_effects,
 )
@@ -1575,9 +1574,7 @@ def _search_the_library(saga: Saga) -> tuple[Command, dict[str, Any]]:
 def _homunculus_saga() -> Saga:
     """Terrena, a homunculus wizard: a Faerie Calling, not Twilight."""
     saga = _magus_saga()
-    saga.characters[0].virtues_flaws.append(
-        VirtueFlawInstance(realm_warping.HOMUNCULUS_WIZARD)
-    )
+    saga.characters[0].virtues_flaws.append(VirtueFlawInstance("vf_homunculus_wizard"))
     return saga
 
 

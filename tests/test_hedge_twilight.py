@@ -19,7 +19,6 @@ from ars_magica_manager.models import (
     Saga,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import realm_warping
 from ars_magica_manager.rules.xp import ability_xp
 
 
@@ -51,7 +50,7 @@ def test_a_folk_witch_s_botch_is_not_asked_about() -> None:
 
 
 def test_an_infernalist_hedge_caster_is_asked_about_vituperation() -> None:
-    saga, grete = _grete(realm_warping.FALSE_GIFT)
+    saga, grete = _grete("vf_the_false_gift")
     then = _botched(saga, grete)
     assert isinstance(then, Then) and isinstance(then.step, Form)
     assert then.step.title == "Vituperation"
@@ -63,7 +62,7 @@ def test_an_infernalist_hedge_caster_is_asked_about_vituperation() -> None:
 def test_a_hedge_botch_s_warping_is_taken_back_if_its_roll_isn_t_kept() -> None:
     """At a Session, a refused roll takes back the botch's Warping and
     asks nothing (table_rolls.unless_kept), as Cast a Spell's does."""
-    saga, grete = _grete(realm_warping.FALSE_GIFT)
+    saga, grete = _grete("vf_the_false_gift")
     taken: list[Callable[[], None]] = []
     token = table_rolls._taking_back.set(taken)
     try:
