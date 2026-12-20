@@ -1382,11 +1382,12 @@ a disease and deprivation ask the same rows either way.
   below 0 (p. 407).
   - While **Volcano hazards** is on (Hermetic Projects' sheet, pp. 13-14),
     the tables add a volcano's hazards. Lava is +15 each round, x2 a limb,
-    x3 half the body and x4 immersed. Armour counts against it only while it covers less than half
-    the body. Boiling mud is +3, the heat within 30 yards of lava +3 a
-    Diameter, and falling rocks in an eruption +5 at its edge to +20 at its
-    heart. Its fumes are a poison, a Stamina check against 6 each Diameter
-    or a Medium Wound, beside an air Deprivation check every 30 seconds.
+    x3 half the body and x4 immersed. Armour counts against it only while
+    it covers less than half the body. Boiling mud is +3, the heat within
+    30 yards of lava +3 a Diameter, and falling rocks in an eruption +5 at
+    its edge to +20 at its heart. Its fumes are a poison, a Stamina check
+    against 6 each Diameter or a Medium Wound, beside an air Deprivation
+    check every 30 seconds.
 - **A poison** or **a disease**: a Stamina check (stress die) against its
   Ease Factor. That comes from the Poison table (p. 406), City & Guild's
   urban diseases (pp. 27-28), or is typed. The check takes the Wound and
