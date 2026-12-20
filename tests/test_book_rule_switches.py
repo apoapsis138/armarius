@@ -15,6 +15,9 @@ MEDICINE = options.ART_ACADEME_MEDICINE
 BOOK_RULES = [o.key for o in options.SWITCHES if o.on_sheet]
 FORMER_BASELINE = {
     options.VITUPERATION,
+    options.INFERNAL_RECOVERY,
+    options.VOLCANO_HAZARDS,
+    options.GROG_AGING_CHART,
     options.INSTANT_TRANSPORT_TRAITS,
     options.DIVINE_ASCENT,
     options.FAERIE_CALLING,
@@ -52,7 +55,7 @@ def test_a_saga_saved_before_this_keeps_every_choice():
 
 def test_older_saves_keep_the_former_baseline_warping_rules():
     saga = _saved_before_book_rules(
-        {}, books_in_play=["RoP:I", "TME", "RoP:D", "RoP:F", "Grogs"]
+        {}, books_in_play=["RoP:I", "TME", "RoP:D", "RoP:F", "Grogs", "HP"]
     )
     assert all(options.is_on(saga, key) for key in FORMER_BASELINE)
     disabled = _saved_before_book_rules(

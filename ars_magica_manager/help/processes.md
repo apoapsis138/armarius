@@ -1035,7 +1035,7 @@ Either way, click **Roll pre-play aging** again for the remaining years. Dice yo
 
 A character older than 35 makes an aging roll for each year from 35 before play. **Roll pre-play aging** makes them all, each written in the Diary. With entered dice allowed you can type them (see [Pre-play aging's dice](help:creation-worksheet-aging-dice)).
 
-While the Grogs book is in play, a grog can instead **Use the Grogs Aging Chart**, on the Finishing Touches step. So can a companion, and a grog promoted from a Line or Sketch, not only a new grog (Grogs p. 65). It gives the expected Aging Points for each decade, from the chart in Grogs, Chapter 5 (Aging, the Easy Way, pp. 65-66).
+While **Grog Aging Chart** is on (Grogs' sheet, pp. 65-66), a grog can instead **Use the Grogs Aging Chart**, on the Finishing Touches step. So can a companion, and a grog promoted from a Line or Sketch, not only a new grog (Grogs p. 65). It gives the expected Aging Points for each decade, from the chart in Grogs, Chapter 5 (Aging, the Easy Way, pp. 65-66).
 
 **You type:**
 

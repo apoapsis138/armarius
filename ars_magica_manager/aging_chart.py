@@ -10,16 +10,15 @@ from __future__ import annotations
 import random
 import re
 
-from . import seasons, sourcebooks
+from . import seasons
 from .markup import plural
 from .models import Character, DiaryEntry, Saga, character_age
 from .models.common import CharacterType
 from .rules import aging as aging_rules
 from .rules import creation_magus as magus
 from .rules import grog_aging as rules
+from .rules import options
 from .seasons import chance
-
-BOOK = "Grogs"
 
 
 def cite(source: str) -> str:
@@ -37,11 +36,11 @@ CHART_TYPES: tuple[CharacterType, ...] = ("grog", "companion", "mythic companion
 def offered(saga: Saga, character: Character) -> bool:
     """Whether the worksheet offers the chart: a grog or companion (not an
     animal, whose kind ages by its own table) with pre-play aging still to
-    make, while the Grogs book is in play."""
+    make, while the Grog Aging Chart option is on."""
     return (
         character.type in CHART_TYPES
         and character.animal is None
-        and sourcebooks.rules_apply(saga, BOOK)
+        and options.is_on(saga, options.GROG_AGING_CHART, character)
         and magus.aging_due(saga, character) > 0
         and bool(decades(saga, character, "average"))
     )
@@ -112,6 +111,8 @@ def apply(
 ) -> list[str]:
     """Take the chart's Aging Points for every pre-play aging roll still to
     make, in place of the rolls. Returns its notes."""
+    if not offered(saga, character):
+        return []
     found = decades(saga, character, kind)
     if not found:
         return []

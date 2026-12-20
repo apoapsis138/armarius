@@ -1005,7 +1005,8 @@ Infernal p. 12):
 - a familiar's Bronze Cord
 - Rapid Convalescence or Fragile Constitution
 - half the strength of a Healing-aligned Magic aura, rounded up
-- less an Infernal aura where they live
+- less an Infernal aura where they live, while **Infernal auras and
+  recovery** is on (Realms of Power: The Infernal's sheet, p. 12)
 
 Pass Days and Advance Season roll for wounds as each interval comes due (see
 [Recovery](help:recovery-roll)). Short-Term Fatigue clears with rest and
@@ -1013,10 +1014,12 @@ Long-Term Fatigue comes back one level per night. Food and water deprivation
 levels stay until the character eats or drinks. Lower Fatigue on the sheet
 when they do. Sap the Life's two levels stay until the disease abates.
 
-The aura bonuses and penalties also apply to Art & Academe diseases. An
-Infernal aura can prevent a disease from improving. The app applies this at
-the character's home and does not track whether the aura is dominant or
-permanent, or carry the penalty over to the first roll after leaving it.
+The aura bonuses and penalties also apply to Art & Academe diseases. While
+**Infernal auras and recovery** is on (Realms of Power: The Infernal p. 12),
+an Infernal aura prevents a disease tended there from improving. The app
+applies this at the character's home and does not track whether the aura is
+dominant or permanent, or carry the penalty over to the first roll after
+leaving it.
 
 With the **Art & Academe medicine** rule option, an injury's Recovery
 counts **first aid** and **palliative care** in place of the medic's whole
@@ -1423,13 +1426,14 @@ a disease and deprivation ask the same rows either way.
   **Armour protects** for boiling water and the like (Definitive Edition
   p. 407). A botched damage roll does no damage, even against a Soak
   below 0 (p. 407).
-  - With Hermetic Projects in play, the tables add a volcano's hazards
-    (pp. 13-14). Lava is +15 each round, x2 a limb, x3 half the body and x4
-    immersed. Armour counts against it only while it covers less than half
-    the body. Boiling mud is +3, the heat within 30 yards of lava +3 a
-    Diameter, and falling rocks in an eruption +5 at its edge to +20 at its
-    heart. Its fumes are a poison, a Stamina check against 6 each Diameter
-    or a Medium Wound, beside an air Deprivation check every 30 seconds.
+  - While **Volcano hazards** is on (Hermetic Projects' sheet, pp. 13-14),
+    the tables add a volcano's hazards. Lava is +15 each round, x2 a limb,
+    x3 half the body and x4 immersed. Armour counts against it only while
+    it covers less than half the body. Boiling mud is +3, the heat within
+    30 yards of lava +3 a Diameter, and falling rocks in an eruption +5 at
+    its edge to +20 at its heart. Its fumes are a poison, a Stamina check
+    against 6 each Diameter or a Medium Wound, beside an air Deprivation
+    check every 30 seconds.
 - **A poison** or **a disease**: a Stamina check (stress die) against its
   Ease Factor. That comes from the Poison table (p. 406), City & Guild's
   urban diseases (pp. 27-28), or is typed. The check takes the Wound and
@@ -3400,8 +3404,8 @@ An infernalist's **Vituperation** is worked out on their tradition's Warping (Re
 Two or more Warping Points at once roll the tradition's answer straight away, as Twilight is rolled for a magus, and write it in the Diary. Each roll's Ability, and the Vim Form Bonus avoiding Twilight, counts Puissant (DE p. 105).
 
 - **Divine Ascent**, for a holy tradition's member or anyone with a holy Method or Power (Realms of Power: The Divine pp. 63-65). The roll is Presence + Concentration (or Meditation) + stress die against Warping Score + the points + True Faith + the aura + stress die. The book writes "(no botch)" after the second die only, so the app reads it as the Warping's die alone, as Twilight's avoidance roll is written. The character's own die may botch, with one botch die, and a botch totals no more than 0 (Realms of Power: The Divine p. 63; DE p. 7). Failing, they gain the margin in Warping Points more. They ascend for Warping Score + every point gained - True Faith days, at least 1, or months from Warping Score 6. The Diary gives what each of the three forms brings: Gloom, Form and Unity.
-- **Vituperation**, for an infernalist when the rule is active on the Infernal book's sheet (Realms of Power: The Infernal p. 95). Failing, they're torn away as long as Twilight's table gives their Warping Score. The Diary records the Aging roll they must make after the ordeal. Once they've made that roll, choose **Complete Vituperation** on [Aging](help:section-aging). That awards one Confidence Point per Warping Point unless they botched the avoidance roll, and raises their Confidence Score by 1 if it's below their Warping Score at the ordeal or their Decrepitude after Aging.
-- **Faerie Calling**, for a character with Faerie Rank, unless another realm takes precedence (Realms of Power: Faerie p. 120). It gives the Ease Factor to act while dazed, the roll that resolves it (a stress die that can botch), and the Faerie Rank from which it's a good Calling. The character's own Faerie Rank shows under [Aging & Warping](help:section-aging).
+- **Vituperation**, for an infernalist when the rule is active on the Infernal book's sheet (Realms of Power: The Infernal p. 95). A character with **The False Gift** keeps Vituperation even when Realms of Power: The Infernal is out of play, unless the troupe switches Vituperation off on that book's sheet (Realms of Power: The Infernal p. 124). Failing, they're torn away as long as Twilight's table gives their Warping Score. The Diary records the Aging roll they must make after the ordeal. Once they've made that roll, choose **Complete Vituperation** on [Aging](help:section-aging). That awards one Confidence Point per Warping Point unless they botched the avoidance roll, and raises their Confidence Score by 1 if it's below their Warping Score at the ordeal or their Decrepitude after Aging.
+- **Faerie Calling**, for a character with Faerie Rank, unless another realm takes precedence (Realms of Power: Faerie p. 120). A **Homunculus Wizard** keeps Faerie Calling even when Realms of Power: Faerie is out of play, unless the troupe switches Faerie Calling off on that book's sheet (Realms of Power: Faerie p. 118). It gives the Ease Factor to act while dazed, the roll that resolves it (a stress die that can botch), and the Faerie Rank from which it's a good Calling. The character's own Faerie Rank shows under [Aging & Warping](help:section-aging).
 
 A Hermetic magus goes into Twilight, True Faith or not, unless something takes its place:
 

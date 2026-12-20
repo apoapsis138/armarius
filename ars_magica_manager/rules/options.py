@@ -56,12 +56,14 @@ from .option_tables import (
     FAERIE_CALLING,
     FAMILIES,
     FOUR_FOOTED_ENCUMBRANCE,
+    GROG_AGING_CHART,
     GROUPS,
     HARSHER_INFERNAL_VIS,
     HAZARDOUS_LAB_TEXTS,
     HOUSE_RULES_SOURCE,
     INCOME_PER_MAGUS,
     INFERNAL_AURA_CHANGE,
+    INFERNAL_RECOVERY,
     INSTANT_TRANSPORT_TRAITS,
     KINDS,
     LARGE_LIBRARY,
@@ -78,6 +80,7 @@ from .option_tables import (
     STRICT_CREATION,
     SUBJECTS,
     VITUPERATION,
+    VOLCANO_HAZARDS,
     Family,
     Kind,
     RuleOption,
@@ -107,11 +110,13 @@ __all__ = [
     "FAERIE_CALLING",
     "FAMILIES",
     "FOUR_FOOTED_ENCUMBRANCE",
+    "GROG_AGING_CHART",
     "GROUPS",
     "HARSHER_INFERNAL_VIS",
     "HAZARDOUS_LAB_TEXTS",
     "INCOME_PER_MAGUS",
     "INFERNAL_AURA_CHANGE",
+    "INFERNAL_RECOVERY",
     "INSTANT_TRANSPORT_TRAITS",
     "KINDS",
     "LARGE_LIBRARY",
@@ -132,6 +137,7 @@ __all__ = [
     "SUBJECTS",
     "SWITCHES",
     "VITUPERATION",
+    "VOLCANO_HAZARDS",
     "Clash",
     "Family",
     "GoverningOptions",
@@ -146,7 +152,6 @@ __all__ = [
     "chosen",
     "cited",
     "clashes",
-    "infernal_recovery_on",
     "is_on",
     "no_governing_options",
     "normalized",
@@ -200,10 +205,6 @@ def offered(saga: Saga | None) -> list[RuleOption]:
     is in play."""
     books = sourcebooks.rule_books(saga)
     return [o for o in SETTINGS if books.apply_to(o.book)]
-
-
-def infernal_recovery_on(saga: Saga) -> bool:
-    return sourcebooks.rules_apply(saga, "RoP:I")
 
 
 def rule_for(
