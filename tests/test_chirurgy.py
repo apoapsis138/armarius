@@ -9,7 +9,7 @@ import random
 import pytest
 from support import everything_saga
 
-from ars_magica_manager import health
+from ars_magica_manager import aging_due, health
 from ars_magica_manager.commands import Confirm, Form, Refuse
 from ars_magica_manager.models import (
     Ability,
@@ -397,6 +397,56 @@ def test_surgical_intervention_holds_a_failing_wound(monkeypatch):
     assert "(suggested: Intelligence)" in patient.aging.aging_due[0]
 
 
+def test_the_characteristic_hurt_is_asked_by_the_place(monkeypatch):
+    saga = _saga()
+    patient = _person("p", "Halfgrim", wounds=Wounds(medium=1))
+    saga.characters += [patient, _person("s", "Surgeon", 5)]
+    fields = {f.key: f for f in health.recovery_fields(patient, saga)}
+    limbs = fields["characteristic_limbs"]
+    assert limbs.label == "Characteristic hurt"
+    assert [v for _, v in limbs.options or []] == ["dexterity", "quickness"]
+    assert limbs.placeholder == "(the storyguide picks, by the place)"
+    assert "(A&A p. 62)" in limbs.hint
+    shown = {"which": "all", "intervene": True, "location": "limbs"}
+    assert limbs.show_if is not None and limbs.show_if(shown)
+    assert not limbs.show_if({**shown, "location": "head"})
+    assert not limbs.show_if({**shown, "intervene": False})
+
+
+@pytest.mark.parametrize(
+    ("chosen", "suggested"), [("presence", "Presence"), ("strength", "Intelligence")]
+)
+def test_the_characteristic_hurt_takes_the_aging_points(monkeypatch, chosen, suggested):
+    """A Characteristic the place doesn't hold falls back to its first."""
+    saga = _saga()
+    patient = _person(
+        "p", "Halfgrim", wounds=Wounds(medium=1), background=Background(year_born=1190)
+    )
+    surgeon = _person("s", "Surgeon", 5, characteristics=Characteristics(dexterity=2))
+    saga.characters += [patient, surgeon]
+    monkeypatch.setattr(dice, "stress_die", _die(1, 3))
+    health.recovery_form(saga, patient).apply(
+        {
+            "which": "all",
+            "intervene": True,
+            "location": "head",
+            "characteristic_head": chosen,
+            "chirurgeon": "s",
+        }
+    ).apply()
+    assert len(patient.aging.aging_due) == 2
+    assert all(f"(suggested: {suggested})" in p for p in patient.aging.aging_due)
+
+
+def test_a_surgery_s_aging_point_cites_its_page():
+    person = _person("p", "Halfgrim")
+    person.aging.aging_due = [
+        f"{chirurgy.INTERVENTION_POINT} on the head, Winter 1220 (suggested: Presence)"
+    ]
+    [field] = aging_due.fields([person])
+    assert "(Art & Academe p. 62)" in field.hint
+
+
 def test_a_botched_intervention_worsens_two_steps(monkeypatch):
     saga = _saga()
     patient = _person("p", "Halfgrim", wounds=Wounds(heavy=1))
@@ -407,6 +457,13 @@ def test_a_botched_intervention_worsens_two_steps(monkeypatch):
     )
     assert patient.wounds.dead
     assert "botched" in lines[-1] and "Minor Flaw" in lines[-1]
+    assert _died(patient, saga) == [
+        (saga.current_year, saga.current_season, "A botched surgical intervention")
+    ]
+
+
+def _died(patient, saga):
+    return [(e.year, e.season, e.details) for e in patient.diary if e.name == "Died"]
 
 
 @pytest.mark.parametrize(
@@ -431,6 +488,10 @@ def test_one_intervention_answers_a_shared_incapacitation_roll(
         patient.wounds.crisis,
     ) == (dead, count, crisis)
     assert sum("Major Flaw" in line for line in recovery.texts(lines)) == 1
+    # A patient left dead has the dated entry; one the surgeon saved has none.
+    assert [d for _, _, d in _died(patient, saga)] == (
+        ["A botched surgical intervention"] if dead else []
+    )
 
 
 @pytest.mark.parametrize("book_live", [False, True])

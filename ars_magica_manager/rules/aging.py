@@ -31,6 +31,7 @@ import random
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
+from .. import catalog
 from ..models import Aging, Character, Saga
 from . import animal_aging, effects, roll_engine, sites
 from . import xp as xp_rules
@@ -131,7 +132,10 @@ def _amount(character: Character, applies_to: str) -> int:
 
 def start_age(character: Character) -> int:
     """The age the character's aging rolls start at."""
-    found = [e.amount or 0 for e in _effects(character, "aging_start")]
+    found = [
+        animal_aging.scaled_start(character, int(e.amount or 0))
+        for e in _effects(character, "aging_start")
+    ]
     animal = animal_aging.start_age(character)
     return int(max([START_AGE if animal is None else animal, *found]))
 
@@ -203,17 +207,12 @@ def take_points(aging: Aging, name: str, points: int) -> None:
     aging.aging_points[name] = max(0, aging.aging_points.get(name, 0) - points)
 
 
-AGE_QUICKLY = "vf_age_quickly"
-
-
 def quick_since(character: Character) -> int | None:
     """The year Age Quickly began, when the Flaw names one (a curse or a
     magical disaster later in life, DE p. 119); None: from birth."""
-    for vf in character.virtues_flaws:
-        if vf.vf_id == AGE_QUICKLY:
-            since = vf.params.get("since", "").strip()
-            return int(since) if since.isdigit() else None
-    return None
+    flaw = catalog.held_virtue(character, "vf_age_quickly")
+    since = flaw.params.get("since", "").strip() if flaw else ""
+    return int(since) if since.isdigit() else None
 
 
 def _quick_from(character: Character) -> int | None:
@@ -438,13 +437,11 @@ def roll(
 #: What Decrepitude 4 and 5 mean (DE p. 392; Unaging, p. 114).
 FRAIL, DYING = 4, 5
 
-#: Unnatural Vitality: no Crisis from stress above Decrepitude 4, and no
-#: need to die at 5 (Lands of the Nile p. 100; Errata p. 87).
-UNNATURAL_VITALITY = "vf_unnatural_vitality"
-
 
 def _vital(character: Character) -> bool:
-    return any(vf.vf_id == UNNATURAL_VITALITY for vf in character.virtues_flaws)
+    """Unnatural Vitality: no Crisis from stress above Decrepitude 4, and no
+    need to die at 5 (Lands of the Nile p. 100; Errata p. 87)."""
+    return catalog.has_virtue(character, "vf_unnatural_vitality")
 
 
 def dying(character: Character) -> bool:
@@ -460,12 +457,9 @@ def frail(character: Character) -> bool:
     return FRAIL <= character.aging.decrepitude < DYING and not unaging(character)
 
 
-LEPROSY = "vf_leprosy"
-
-
 def leper(character: Character) -> bool:
     """Leprosy: a Heavy Wound at every Aging Crisis (DE p. 135)."""
-    return any(vf.vf_id == LEPROSY for vf in character.virtues_flaws)
+    return catalog.has_virtue(character, "vf_leprosy")
 
 
 #: The Crisis results that can kill: an illness with a survival roll, or

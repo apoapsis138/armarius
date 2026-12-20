@@ -1,0 +1,1 @@
+**Animal Aging now rounds its figures down and puts spare rolls in Winter.** Before, figures rounded to the nearest year, two rolls a year fell in Summer and Winter, and a dog with Strong Faerie Blood started aging at 50. Now figures round down, extra rolls fall in Winter, and that start age scales (Grogs p. 138, DE p. 6).

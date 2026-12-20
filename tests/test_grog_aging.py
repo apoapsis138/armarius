@@ -5,6 +5,7 @@ and the Ability cap it moves."""
 from __future__ import annotations
 
 import random
+from dataclasses import asdict
 
 import pytest
 
@@ -222,14 +223,30 @@ def test_the_chart_with_crises_gives_decrepitude():
     assert grog.creation_conditions.aging_chart_cap == 0
 
 
-def test_harsh_aging_raises_the_ability_cap_and_mild_lowers_it():
+def test_harsh_aging_raises_the_ability_cap():
     grog = _grog()
     assert access.ability_cap_for(grog, 45, "Brawl") == 8
     grog.creation_conditions.aging_chart_cap = 1
     assert access.ability_cap_for(grog, 45, "Brawl") == 9
     assert access.character_ability_cap(grog, 45) == 9
-    grog.creation_conditions.aging_chart_cap = -1
-    assert access.ability_cap_for(grog, 45, "Brawl") == 7
+
+
+def test_mild_aging_leaves_the_ability_cap():
+    """Grogs p. 66 gives mild aging no number for a lower cap."""
+    grog = _grog()
+    aging_chart.apply(_saga(grog), grog, "mild", False, True, random.Random(3))
+    assert grog.creation_conditions.aging_chart_cap == 0
+    assert access.ability_cap_for(grog, 45, "Brawl") == 8
+    assert aging_chart.worksheet_text(grog) == "the Grogs Aging Chart, mild aging"
+
+
+def test_a_saved_lower_cap_after_mild_aging_loads_as_zero():
+    """A cap of -1 from mild aging, which the book doesn't give, loads as 0."""
+    data = asdict(_grog())
+    data["creation_conditions"] = {"aging_chart": "mild", "aging_chart_cap": -1}
+    loaded = Character.from_dict(data)
+    assert loaded.creation_conditions.aging_chart_cap == 0
+    assert access.ability_cap_for(loaded, 45, "Brawl") == 8
 
 
 # -- the form --
@@ -246,6 +263,13 @@ def test_the_form_asks_the_kind_crises_and_cap():
     show_if = fields["move_cap"].show_if
     assert show_if is not None
     assert not show_if({"kind": "average"}) and show_if({"kind": "harsh"})
+    assert not show_if({"kind": "mild"})
+    assert fields["move_cap"].label == "Raise the Ability cap"
+    mild_note = fields["_mild"]
+    assert mild_note.kind == "info" and mild_note.show_if is not None
+    assert mild_note.show_if({"kind": "mild"})
+    assert not mild_note.show_if({"kind": "harsh"})
+    assert "Grogs p. 66" in str(mild_note.value)
     assert form.live is not None
     assert "Ages 35-44 (10 years) at Aging Score 5: 5 Aging Points, 1 crisis." in (
         form.live({"kind": "average", "crises": False})

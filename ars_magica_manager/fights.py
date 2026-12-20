@@ -2190,7 +2190,10 @@ def _effects_form(
                 else None
             )
             return notes(NO_EFFECTS, *([escape(turned_down)] if turned_down else []))
-        applied = [spell_effects.apply(harm, held.bearer()) for harm, held in chosen]
+        when = body.today(saga)
+        applied = [
+            spell_effects.apply(harm, held.bearer(), when) for harm, held in chosen
+        ]
         text = (
             "; ".join(
                 f"{held.name} {spell_effects.told(harm, done)}"

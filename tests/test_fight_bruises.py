@@ -134,7 +134,7 @@ def test_a_confirmed_bruise_is_taken_back_whole():
     air = Combatant("Air", id="air")
     bruise = spell_effects.worded(spell_effects.Harm(bruise="dead"))
     assert bruise.text == "takes a Fatal Bruise"
-    done = spell_effects.apply(bruise, air)
+    done = spell_effects.apply(bruise, air, None)
     assert air.wounds.bruises == {"fatal": 1}
     spell_effects.undo(done, air)
     assert air.wounds.bruises == {}
@@ -142,7 +142,7 @@ def test_a_confirmed_bruise_is_taken_back_whole():
 
 def test_a_bruise_taken_back_leaves_no_more_spent_than_held():
     air = Combatant("Air", id="air")
-    done = spell_effects.apply(spell_effects.Harm(bruise="medium"), air)
+    done = spell_effects.apply(spell_effects.Harm(bruise="medium"), air, None)
     air.wounds.spent_bruises = {"medium": 1}
     spell_effects.undo(done, air)
     assert air.wounds.bruises == {} and air.wounds.spent_bruises == {}

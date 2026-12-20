@@ -723,7 +723,7 @@ def ability_cap(age: int | None) -> int:
 
 def character_ability_cap(character: Character, age: int | None) -> int:
     """The age cap for this character: the Grogs Aging Chart's harsh aging
-    may raise it by 1, its mild aging lower it by 1."""
+    may raise it by 1 (Grogs p. 66)."""
     return ability_cap(age) + grog_aging.cap_change(character)
 
 

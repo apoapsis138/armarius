@@ -351,7 +351,12 @@ class FamiliarPage(QWidget):
                 "Health",
                 p,
                 wound_track(
-                    f, fs.wound_track(f), p, self.run, editable=not seat.read_only()
+                    f,
+                    fs.wound_track(f),
+                    p,
+                    self.run,
+                    editable=not seat.read_only(),
+                    when=None,
                 ),
                 text("Fatigue", p["heading"], serif(LABEL, italic=True)),
                 fatigue_ladder(

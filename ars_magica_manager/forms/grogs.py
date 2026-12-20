@@ -29,8 +29,8 @@ from ..models import (
     Saga,
     ScoredTrait,
 )
+from ..rules import body, harm
 from ..rules import grog_discipline as gd
-from ..rules import harm
 
 DISCIPLINE_TITLE = "Reward or Punish"
 PENSION_TITLE = "Pension"
@@ -417,7 +417,13 @@ def apply_discipline(
     done = outcome(saga, character, values)
     covenant = saga.covenant(character.covenant_id)
     for severity in done.wounds:
-        harm.take_wound(character.wounds, harm.wound_result(severity), crushing=None)
+        harm.take_wound(
+            character,
+            harm.wound_result(severity),
+            crushing=None,
+            when=body.today(saga),
+            cause=f"The {gd.LABELS[str(values.get('kind'))].lower()}",
+        )
     ended: list[str] = []
     for _ in range(done.fatigue):
         harm.lose_fatigue(character, long_term=True, said=ended)

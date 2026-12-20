@@ -99,7 +99,7 @@ def total_text(sum_up: rules.ChartTotal, take_crises: bool) -> str:
 
 
 def cap_text(change: int) -> str:
-    return {1: "Ability cap 1 higher", -1: "Ability cap 1 lower"}.get(change, "")
+    return "Ability cap 1 higher" if change > 0 else ""
 
 
 def apply(

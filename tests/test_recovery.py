@@ -223,6 +223,17 @@ def test_an_incapacitated_character_lives_or_dies(monkeypatch):
     assert dying.wounds.dead
 
 
+def test_a_death_on_the_recovery_roll_writes_the_dated_entry(monkeypatch):
+    dying = _patient(stamina=0, incapacitated=True)
+    saga = Saga(id="s", name="S", characters=[dying])
+    saga.current_year, saga.current_season = 1220, "Winter"
+    monkeypatch.setattr(dice, "stress_die", _die(0))
+    recovery.roll_now(saga, dying, random.Random())
+    assert [(e.year, e.season, e.name, e.details) for e in dying.diary] == [
+        (1220, "Winter", "Died", "An Incapacitating wound")
+    ]
+
+
 @pytest.mark.parametrize("second_die, heavy, dead", [(1, 0, True), (10, 2, False)])
 def test_manual_recovery_roll_applies_to_every_incapacitating_wound(
     monkeypatch: pytest.MonkeyPatch, second_die: int, heavy: int, dead: bool

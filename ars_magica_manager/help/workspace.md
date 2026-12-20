@@ -615,10 +615,11 @@ From an animal template you also choose its age (Dog 1 or 4, Horse 3 or 10, Hawk
 - **No training packages.** The Ability cap is that of a person of the same share of a human life. That's advice, since the book says it "might" apply.
 - **Aging**, by kind:
   - a clawed beast is grown at 1 and ages from 6. It makes five aging rolls a year, one each season and two in Winter, with +1 to the roll every 2 years.
-  - a hoofed beast is grown at 3 and ages from 20, with two rolls a year (Summer and Winter) and +1 every 5 years.
+  - a hoofed beast is grown at 3 and ages from 20, with two rolls a year (both in Winter) and +1 every 5 years.
   - a bird is grown at 8 and ages from 55, with a roll every second year and +1 every 15 years.
   - a fish or serpent is grown at 24 and ages from 170, with a roll every fifth year and +1 every 50 years.
-  - a different lifespan scales the figures by 50 / lifespan. The rolls are made as the seasons pass.
+  - a different lifespan scales the figures by 50 / lifespan, each rounded down as the core book's default (DE p. 6), never below 1. A cat living 15 years is grown at 1, ages from 10, and makes three rolls a year with +1 every 3 years. The rolls are made as the seasons pass. Rolls beyond one a season all fall in Winter. The book doesn't say which seasons take them, so this is the app's reading.
+  - a Virtue that moves the age aging starts, such as Strong Faerie Blood's "at the age of fifty, rather than the normal 35" (DE p. 110), is scaled the same way: a horse starts at 50 × 27 / 50 = 27. The books don't say how the two combine, so this is the app's reading.
 
 An animal grog can be put on the covenant's Horses or Hounds list, in its Covenfolk.
 

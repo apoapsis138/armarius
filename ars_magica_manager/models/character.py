@@ -384,6 +384,8 @@ class Wounds:
     conditions: list[str] = field(default_factory=list)
     deprived_fatigue: int = 0
     incapacitating: int = 0
+    #: How the character died, typed beside Dead ("" for none given).
+    death_cause: str = ""
 
     def __post_init__(self) -> None:
         if is_whole(self.incapacitating) and isinstance(self.incapacitated, bool):
@@ -1038,6 +1040,13 @@ class CreationConditions:
     #: the parent's score in it, which caps the child's to age 14 at half.
     vocation: str = ""
     vocation_score: int = 0
+
+    def __post_init__(self) -> None:
+        # Only harsh aging moves the cap (Grogs p. 66), so a negative cap
+        # (mild aging's, which the book doesn't give) loads as 0. A value
+        # of the wrong kind is left for the load's field check to refuse.
+        if is_whole(self.aging_chart_cap):
+            self.aging_chart_cap = max(0, self.aging_chart_cap)
 
 
 #: The bestiaries' kinds an animal grog belongs to: rules.animal_grogs.

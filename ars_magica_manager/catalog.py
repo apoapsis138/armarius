@@ -333,7 +333,13 @@ class _HoldsVirtues(Protocol):
 def has_virtue(record: _HoldsVirtues, vf_id: str) -> bool:
     """Whether a character or laboratory holds a Structural Virtue (GLOSSARY),
     the one kind checked by its id rather than through its entry's effects."""
-    return any(vf.vf_id == vf_id for vf in record.virtues_flaws)
+    return held_virtue(record, vf_id) is not None
+
+
+def held_virtue(record: _HoldsVirtues, vf_id: str) -> VirtueFlawInstance | None:
+    """The record's instance of a Structural Virtue, for its parameters;
+    None when it holds none."""
+    return next((vf for vf in record.virtues_flaws if vf.vf_id == vf_id), None)
 
 
 def describe_virtue_flaw(

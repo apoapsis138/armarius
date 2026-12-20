@@ -1,0 +1,1 @@
+**Surgical intervention now asks which Characteristic a Medium wound's surgery hurt.** Before, Place Aging Points always offered the place's first Characteristic. Now Recovery Roll has a Characteristic hurt choice under the wound's place, and Place Aging Points offers it first (Art & Academe p. 62).

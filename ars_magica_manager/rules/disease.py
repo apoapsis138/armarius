@@ -782,7 +782,7 @@ def roll(
     stalled = realms.infernal_home_aura(saga, character) > 0
     if disease.level == CRITICAL:
         if total <= CRISIS_DIES:
-            body.die(character.wounds)
+            body.dies(character, disease.name, body.today(saga))
             return f"{disease.name}, in Crisis: {total}, the terminal stage: dies."
         if total >= stable and not stalled:
             body.pass_disease_crisis(disease)

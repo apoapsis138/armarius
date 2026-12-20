@@ -647,12 +647,16 @@ def aging_form(saga: Saga, character: Character) -> Form:
 
 
 def wounds_fields(
-    wounds: Wounds, *, soak: bool = True, academe: bool = False
+    wounds: Wounds,
+    *,
+    soak: bool = True,
+    academe: bool = False,
+    cause: bool = False,
 ) -> list[DialogField]:
-    """Wound counts and Dead; a character's Soak too (a
-    Familiar's lives with its Characteristics instead); with Art & Academe's
-    medicine, the Recovery Modifiers of where the patient heals and a
-    disease cured by other means."""
+    """Wound counts and Dead; a character's Soak and cause of death too (a
+    Familiar's Soak lives with its Characteristics instead); with Art &
+    Academe's medicine, the Recovery Modifiers of where the patient heals
+    and a disease cured by other means."""
     fields = (
         [
             DialogField(
@@ -677,8 +681,20 @@ def wounds_fields(
             body.incapacitating_count(wounds),
         ),
         DialogField("dead", "Dead", "check", wounds.dead),
+        *([death_cause_field(wounds)] if cause else []),
         *(academe_fields(wounds) if academe else []),
     ]
+
+
+def death_cause_field(wounds: Wounds) -> DialogField:
+    return DialogField(
+        "death_cause",
+        "Cause of death",
+        "text",
+        wounds.death_cause,
+        hint="Written in the Diary with the date; unticking Dead takes the entry out.",
+        show_if=lambda v: bool(v.get("dead")),
+    )
 
 
 def academe_fields(wounds: Wounds) -> list[DialogField]:
@@ -849,7 +865,15 @@ def description_edits(
     c = character
 
     def set_wounds(result: dict[str, Any]) -> None:
-        c.wounds = apply_wounds(c.wounds, result)
+        found = dict(result)
+        cause = str(found.pop("death_cause", "") or "").strip()
+        was = (c.wounds.dead, c.wounds.death_cause)
+        dead = bool(found.get("dead", False))
+        if dead and was != (True, cause):
+            body.mark_dead(c, cause, saga.current_year, saga.current_season)
+        elif was[0] and not dead:
+            body.unmark_dead(c)
+        c.wounds = apply_wounds(c.wounds, found)
 
     def set_fatigue(result: dict[str, Any]) -> list[str] | None:
         return health_edits.fatigue_to(c, result["level"])
@@ -878,7 +902,9 @@ def description_edits(
         "Wounds": Form(
             "Edit Wounds",
             lambda: wounds_fields(
-                c.wounds, academe=disease.on(saga) or bool(c.wounds.diseases)
+                c.wounds,
+                academe=disease.on(saga) or bool(c.wounds.diseases),
+                cause=True,
             ),
             set_wounds,
         ),
