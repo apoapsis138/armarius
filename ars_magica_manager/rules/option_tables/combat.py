@@ -36,7 +36,6 @@ OPTIONS: tuple[RuleOption, ...] = (
         source="Lords of Men, Chapter Nine: Non-Lethal Combat, pp. 131-132",
         book="LoM",
     ),
-    # Lords of Men's optional combat rules.
     RuleOption(
         key=MORALE_DISCIPLINE,
         chapter="Chapter Nine: Optional Combat Rules",

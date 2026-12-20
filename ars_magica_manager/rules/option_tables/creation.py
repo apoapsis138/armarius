@@ -47,7 +47,6 @@ OPTIONS: tuple[RuleOption, ...] = (
             "Detailed Character Creation Summary, p. 44"
         ),
     ),
-    # Young characters (Apprentices).
     RuleOption(
         key=STANDARD_APPRENTICESHIP,
         chapter="Chapter Two: Creating Young Characters",
@@ -72,7 +71,6 @@ OPTIONS: tuple[RuleOption, ...] = (
         ),
         book="App",
     ),
-    # An apprentice's cantations (Apprentices).
     RuleOption(
         key=CANTATIONS_IN_PLAY,
         chapter="Chapter Four: Pueritia",

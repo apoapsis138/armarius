@@ -15,7 +15,6 @@ SUBJECTS: dict[str, Subject] = {
 }
 
 OPTIONS: tuple[RuleOption, ...] = (
-    # Charter Strength (Transforming Mythic Europe).
     RuleOption(
         key=CHARTER_STRENGTH,
         chapter="Chapter Two: The Fourth Estate",

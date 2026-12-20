@@ -78,7 +78,6 @@ OPTIONS: tuple[RuleOption, ...] = (
         book="Covenants",
         own_reading=True,
     ),
-    # Copying Lab Texts by magic (Transforming Mythic Europe).
     RuleOption(
         key=HAZARDOUS_LAB_TEXTS,
         chapter="Chapter Four: Magic as Technology",

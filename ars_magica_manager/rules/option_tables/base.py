@@ -63,14 +63,11 @@ class RuleOption:
     label: str
     #: What it does in a few words, for its card on Saga Settings.
     brief: str
-    #: The heading it comes under on Saga Settings.
     group: str
-    #: What turning it on does, in full.
     effect: str
     #: The rule it changes, as cited in the rules reference.
     source: str
     chapter: str
-    #: Its printed pages in that book ("45-62").
     pages: str
     family: Family
     kind: Kind
