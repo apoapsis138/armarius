@@ -392,7 +392,10 @@ app reads a few things itself:
 - The hide comes with the Stamina: the chimera's Soak is the Soak, less
   Stamina, of the parent its Stamina comes from, plus the chimera's Stamina.
 - Each weapon kept is printed again with the chimera's Characteristics and
-  Brawl in place of its parent's.
+  Brawl in place of its parent's. A weapon typed in by a name the natural
+  weapons table doesn't list counts as Brawl too, as every weapon in it does.
+  A weapon both parents keep is listed once for each, named for its parent:
+  **Teeth (Wolf)** and **Teeth (Bear)**.
 - The chimera is named for its parents, outer first (**Wolf-Bear
   Chimera**). Until the added creature is written down, the inner heartbeast
   has the outer one's figures.

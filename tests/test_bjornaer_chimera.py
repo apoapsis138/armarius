@@ -454,7 +454,7 @@ def test_one_of_two_like_parts_can_be_kept_alone() -> None:
     ticks = choose([], {"added": bear})
     assert isinstance(ticks, Form)
     rows = [f.label for f in ticks.fields()]
-    assert "Improved Characteristics (2)" in rows
+    assert rows.count("Improved Characteristics") == 2
     first = rows.index("Improved Characteristics")
     picked = ticks.apply({f"part{first}": True})
     values = _form_values(form)
@@ -499,7 +499,7 @@ def test_the_second_of_two_like_parts_stays_kept_when_the_creature_changes() -> 
     assert choose is not None
     ticks = choose(values["added_kept"], values)
     assert isinstance(ticks, Form)
-    assert [f.label for f in ticks.fields()][:3] == ["Claws", "Grapple", "Claws (2)"]
+    assert [f.label for f in ticks.fields()][:3] == ["Claws", "Grapple", "Claws"]
     edited = copy.deepcopy(bear)
     values["added"] = edited
     fills = fields["added"].fills
@@ -507,6 +507,41 @@ def test_the_second_of_two_like_parts_stays_kept_when_the_creature_changes() -> 
     values["added_kept"] = fills(values)["added_kept"]
     assert values["added_kept"] == [edited.attacks[2]]
     assert values["added_kept"][0] is edited.attacks[2]
+
+
+def test_an_attack_both_parents_keep_is_named_for_each_parent() -> None:
+    bear = _bear()
+    bear.attacks.append(CreatureAttack("Teeth", 0, 12, 8, 9))
+    magus = _chimera(
+        chimera_added=bear, chimera_added_kept=["attack:Claws", "attack:Teeth"]
+    )
+    block = bj.chimera_animal(magus)
+    assert block is not None
+    assert [a.name for a in block.attacks] == ["Teeth (Wolf)", "Claws", "Teeth (Bear)"]
+    # Each is still the table's Teeth: Brawl, with the wolf's teeth specialty.
+    weapons = bj.natural_weapons(block)
+    assert [w.gear_id for w in weapons] == [
+        "natural_teeth",
+        "natural_claw",
+        "natural_teeth",
+    ]
+
+
+def test_a_typed_natural_attack_rolls_brawl_in_the_chimera() -> None:
+    # Every natural weapon in the catalog's table rolls Brawl, so an attack
+    # typed in by name is read as Brawl too: our reading.
+    bear = _bear()
+    bear.attacks.append(CreatureAttack("Gore", 0, 9, 7, 8))
+    magus = _chimera(
+        chimera_added=bear,
+        chimera_added_kept=["attack:Gore", "ability:Brawl"],
+    )
+    block = bj.chimera_animal(magus)
+    assert block is not None
+    gore = next(a for a in block.attacks if a.name == "Gore")
+    # The chimera's Brawl 5 (the wolf's) in place of the bear's 3; Quickness
+    # +2 from the wolf in place of the bear's 0.
+    assert (gore.attack, gore.defense) == (11, 11)
 
 
 def test_size_is_one_above_the_outer_s_when_the_added_is_no_larger() -> None:

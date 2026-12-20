@@ -628,15 +628,9 @@ def _kept_entry(
         )
     kept = {id(p) for p in current or []}
     keys = [f"part{n}" for n in range(len(parts))]
-    seen: dict[str, int] = {}
-    labels: list[str] = []
-    for part in parts:
-        label = _part_label(part)
-        seen[label] = seen.get(label, 0) + 1
-        labels.append(label if seen[label] == 1 else f"{label} ({seen[label]})")
     fields = [
-        DialogField(key, escape(label), "check", id(part) in kept)
-        for key, label, part in zip(keys, labels, parts, strict=True)
+        DialogField(key, escape(_part_label(part)), "check", id(part) in kept)
+        for key, part in zip(keys, parts, strict=True)
     ]
     return Form(
         title,

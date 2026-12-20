@@ -60,6 +60,7 @@ sense (sensory_line).
 from __future__ import annotations
 
 import random
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 
@@ -488,6 +489,9 @@ def _same_word(a: str, b: str) -> bool:
 
 
 def _table_entry(name: str) -> catalog.WeaponDef | None:
+    """The natural weapons table's entry for an attack, read past the
+    parent a chimera names it for ("Teeth (Wolf)")."""
+    name = re.sub(r"\s*\([^)]*\)$", "", name)
     wanted = _PRINTED_AS.get(_plain(name), name)
     return next(
         (
@@ -499,16 +503,25 @@ def _table_entry(name: str) -> catalog.WeaponDef | None:
     )
 
 
-def _attack_skill(attack: CreatureAttack, animal: HeartbeastAnimal) -> int:
+def _attack_skill(
+    attack: CreatureAttack, animal: HeartbeastAnimal, typed: str = ""
+) -> int:
     """The animal's Ability in a printed attack (Brawl, with its specialty
-    when it names the weapon), or 0."""
+    when it names the weapon), or 0; `typed` is the Ability an attack the
+    table doesn't name is read with."""
     found = _table_entry(attack.name)
-    if found is None or not found.ability:
+    ability = typed if found is None else found.ability
+    if not ability:
         return 0
-    skill = next((a for a in animal.abilities if a.name == found.ability), None)
+    skill = next((a for a in animal.abilities if a.name == ability), None)
     if skill is None:
         return 0
-    weapon = Possession(attack.id, name=attack.name, kind="weapon", gear_id=found.id)
+    weapon = Possession(
+        attack.id,
+        name=attack.name,
+        kind="weapon",
+        gear_id=None if found is None else found.id,
+    )
     return skill.level + int(combat.specialty_names(skill.specialty or "", weapon))
 
 
@@ -870,10 +883,13 @@ def _reprinted(
     """A parent's printed attack printed again with the chimera's scores in
     place of the parent's (DE p. 440): Quickness in Initiative and Defense,
     Dexterity in Attack, Strength in Damage, the fighting Ability in Attack
-    and Defense."""
+    and Defense. An attack the table doesn't name is read as Brawl, as every
+    natural weapon in it is (our reading)."""
     was, now = parent.characteristics, block.characteristics
     fight = now.quickness - was.quickness
-    skill = _attack_skill(attack, block) - _attack_skill(attack, parent)
+    skill = _attack_skill(attack, block, "Brawl") - _attack_skill(
+        attack, parent, "Brawl"
+    )
     return replace(
         attack,
         init=attack.init + fight,
@@ -1069,17 +1085,21 @@ def _chimera_block(magus: Character) -> HeartbeastAnimal | None:
         abilities=list(abilities.values()),
         virtues_flaws=virtues,
     )
+    outer_attacks = [a for a in from_outer if isinstance(a, CreatureAttack)]
+    added_attacks = [a for a in from_added if isinstance(a, CreatureAttack)]
+    both = {_plain(a.name) for a in outer_attacks} & {
+        _plain(a.name) for a in added_attacks
+    }
+
+    def named(attack: CreatureAttack, parent: HeartbeastAnimal) -> CreatureAttack:
+        printed = _reprinted(attack, parent, block)
+        if _plain(attack.name) not in both:
+            return printed
+        return replace(printed, name=f"{attack.name} ({parent.species})")
+
     block.attacks = [
-        *(
-            _reprinted(a, outer, block)
-            for a in from_outer
-            if isinstance(a, CreatureAttack)
-        ),
-        *(
-            _reprinted(a, added, block)
-            for a in from_added
-            if isinstance(a, CreatureAttack)
-        ),
+        *(named(a, outer) for a in outer_attacks),
+        *(named(a, added) for a in added_attacks),
     ]
     return block
 
