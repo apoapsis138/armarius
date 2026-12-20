@@ -27,6 +27,7 @@ steps stay named steps of their roll kind, not sources."""
 
 from __future__ import annotations
 
+import random
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Protocol, cast
@@ -96,6 +97,7 @@ def present_context(saga: Saga, roller: Character) -> RollContext:
 
 type Source[I, C = RollContext] = Callable[[C, I], Sequence[Line]]
 type EffectsOf[I, C = RollContext] = Callable[[C, I], Sequence[effects.Effect]]
+type BotchDiceOf[I, C = RollContext] = Callable[[C, I], int]
 type DiceSource[I] = Callable[[RollContext | None, I], int]
 
 
@@ -104,12 +106,15 @@ class RollKind[I, C = RollContext]:
     """A roll kind: the sources of its terms and the effects that change
     its whole sum. Its context is a character's RollContext unless it
     names another: another Roller's (RollContext[Roller]), or the fight
-    itself for a fight's blows."""
+    itself for a fight's blows. `botch_dice` and `stress` declare the die
+    `roll` throws for it."""
 
     name: str
     sources: tuple[Source[I, C], ...]
     effects: EffectsOf[I, C] | None = None
     season: bool = False
+    botch_dice: int | BotchDiceOf[I, C] = 1
+    stress: bool = True
 
 
 @dataclass(frozen=True)
@@ -151,12 +156,57 @@ def run[I, C](kind: RollKind[I, C], context: C, inputs: I) -> Breakdown:
     )
 
 
-def rolled[I, C](
-    kind: RollKind[I, C], context: C, inputs: I, die: dice.DieResult
-) -> int:
-    """The kind's total + its die; a botch totals no more than 0 (DE p. 7)."""
-    total = int(run(kind, context, inputs).total)
-    return dice.rolled_total(total, die.value, die.botched)
+@dataclass(frozen=True)
+class Rolled:
+    """A roll kind run with its die thrown: the total (with the DE p. 7
+    botch cap), the die, and the Breakdown."""
+
+    total: int
+    die: dice.DieResult
+    breakdown: Breakdown
+
+    @property
+    def lines(self) -> tuple[Line, ...]:
+        return tuple(self.breakdown.lines)
+
+    @property
+    def botched(self) -> bool:
+        return self.die.botched
+
+
+def roll[I, C](
+    kind: RollKind[I, C],
+    context: C,
+    inputs: I,
+    rng: random.Random,
+    saga: Saga | None = None,
+    *,
+    stress: bool | None = None,
+    botch_dice: int | None = None,
+) -> Rolled:
+    """Run `kind`, throw its die on `rng`, and total them with the DE p. 7
+    botch cap. The kind supplies whether it is a stress die and how many
+    botch dice it takes; pass `stress` or `botch_dice` only where a
+    caller's circumstance overrides them."""
+    if saga is None and isinstance(context, RollContext):
+        saga = context.saga
+    breakdown = run(kind, context, inputs)
+    use_stress = kind.stress if stress is None else stress
+    if use_stress:
+        dice_count = (
+            botch_dice
+            if botch_dice is not None
+            else (
+                kind.botch_dice(context, inputs)
+                if callable(kind.botch_dice)
+                else kind.botch_dice
+            )
+        )
+        die = dice.stress_die(rng, dice_count, saga=saga)
+    else:
+        die = dice.simple_roll(rng)
+    total = dice.rolled_total(int(breakdown.total), die.value, die.botched)
+    return Rolled(total=total, die=die, breakdown=breakdown)
 
 
 def count_dice[I](kind: BotchKind[I], context: RollContext | None, inputs: I) -> int:

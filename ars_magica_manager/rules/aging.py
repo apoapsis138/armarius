@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from typing import NamedTuple
 
 from ..models import Aging, Character, Saga
-from . import animal_aging, dice, effects, roll_engine, sites
+from . import animal_aging, effects, roll_engine, sites
 from . import xp as xp_rules
 from .breakdown import Breakdown, Line
 from .roll_engine import RollContext
@@ -302,11 +302,10 @@ class AgingResult:
 
 @dataclass(frozen=True)
 class AgingInputs:
-    """An aging roll's own figures: the die, the age modifier, the Living
+    """An aging roll's own figures: the age modifier, the Living
     Conditions modifier and what a Longevity Ritual, a Lesser Elixir taken
     with it and a familiar's bronze cord take off."""
 
-    die: int
     age: int
     living: int
     longevity: int = 0
@@ -323,10 +322,7 @@ def _own_terms(inputs: AgingInputs) -> list[tuple[Line, str]]:
         ("Lesser Elixir", inputs.elixir),
         ("bronze cord", inputs.bronze_cord),
     )
-    terms = [
-        (Line("die", amount=inputs.die), f"die {inputs.die}"),
-        (Line("age", amount=inputs.age), _signed("age", inputs.age)),
-    ]
+    terms = [(Line("age", amount=inputs.age), _signed("age", inputs.age))]
     if inputs.living:
         terms.append(
             (
@@ -364,15 +360,19 @@ def _roll_effects(context: RollContext, _inputs: AgingInputs) -> list[effects.Ef
 #: Aging Total = die + age / 10 - Living Conditions - Longevity Ritual -
 #: bronze cord + Virtues and Flaws (DE pp. 391-392).
 AGING = roll_engine.RollKind[AgingInputs](
-    "Aging", sources=(_roll_terms,), effects=_roll_effects, season=True
+    "Aging",
+    sources=(_roll_terms,),
+    effects=_roll_effects,
+    season=True,
+    botch_dice=0,
 )
 
 
-def _working(inputs: AgingInputs, found: Breakdown) -> str:
+def _working(die: int, inputs: AgingInputs, found: Breakdown) -> str:
     """The Aging Total's working as the diary writes it: "die 8 + age 5 -
     Living Conditions +1 - Faerie Blood 1"."""
     own = _own_terms(inputs)
-    parts = [text for _, text in own]
+    parts = [f"die {die}", *(text for _, text in own)]
     parts += [_signed(line.label, line.amount or 0) for line in found.lines[len(own) :]]
     return " ".join(parts)
 
@@ -390,24 +390,32 @@ def roll(
     """The year's aging roll for `character` aged `age`. A `young` roll
     (workshop exertion under 35) takes a simple die for the stress die,
     and its 13 brings no Crisis (City & Guild p. 74)."""
-    die = dice.simple_die(rng) if young else dice.stress_die(rng, 0, saga=saga).value
     longevity = ritual_modifier(character, age)
     # The Lesser Elixir, in a dose of his own ritual (TMRE p. 42).
     elixir = character.alchemy.elixir_bonus if character.alchemy is not None else 0
     inputs = AgingInputs(
-        die=die,
         age=animal_aging.age_modifier(character, age),
         living=living_conditions(character, living),
         longevity=longevity,
         elixir=elixir if longevity else 0,
         bronze_cord=bronze_cord,
     )
-    found = roll_engine.run(AGING, RollContext(roller=character, saga=saga), inputs)
-    total = int(found.total)
+    rolled = roll_engine.roll(
+        AGING,
+        RollContext(roller=character, saga=saga),
+        inputs,
+        rng,
+        saga,
+        stress=not young,
+    )
+    die = rolled.die.value
+    total = rolled.total
     if age < start_age(character) and longevity and total >= 10:
         total = 9
     result = AgingResult(character.id, total, die)
-    result.notes.append(f"Aging Total {total} ({_working(inputs, found)}).")
+    result.notes.append(
+        f"Aging Total {total} ({_working(die, inputs, rolled.breakdown)})."
+    )
     if total >= 3:
         result.apparent = True
     stats = character.characteristics
@@ -499,7 +507,7 @@ def _crisis_terms(_context: RollContext, inputs: CrisisInputs) -> list[Line]:
 
 #: A Crisis: a simple die + age / 10 + Decrepitude (DE p. 392).
 CRISIS_ROLL = roll_engine.RollKind[CrisisInputs](
-    "Aging Crisis", sources=(_crisis_terms,)
+    "Aging Crisis", sources=(_crisis_terms,), stress=False
 )
 
 
@@ -513,12 +521,11 @@ def crisis(
     """Roll the Crisis: (what happens, whether the Longevity Ritual ends).
     Survival rolls are reported, not decided (the storyguide, medicine and
     magic can change them)."""
-    die = dice.simple_die(rng)
     inputs = CrisisInputs(animal_aging.age_modifier(character, age), decrepitude)
-    found = roll_engine.run(
-        CRISIS_ROLL, RollContext(roller=character, saga=saga), inputs
+    rolled = roll_engine.roll(
+        CRISIS_ROLL, RollContext(roller=character, saga=saga), inputs, rng, saga
     )
-    total = die + int(found.total)
+    die, total = rolled.die.value, rolled.total
     ritual = ritual_modifier(character, age) > 0
     what, against = TERMINAL, None
     for top, label, difficulty in CRISIS:

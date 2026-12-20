@@ -103,7 +103,6 @@ from ..markup import plural
 from ..models import Character, Saga, VituperationAward
 from . import (
     confidence,
-    dice,
     faerie_sympathy,
     hybrid_magic,
     infernalists,
@@ -475,7 +474,7 @@ ASCENSION = roll_engine.RollKind[object](
     "Divine Ascension", sources=(_ascension_lines,)
 )
 ASCENT_PULL = roll_engine.RollKind[warping_rules.Pull](
-    "The Ascent's pull", sources=(_ascent_pull_lines,)
+    "The Ascent's pull", sources=(_ascent_pull_lines,), botch_dice=0
 )
 
 
@@ -493,12 +492,11 @@ def divine_ascent(
     a = character.aging
     faith = character.background.true_faith_score
     context = RollContext(roller=character)
-    mine = dice.stress_die(rng, 1, saga=saga)
-    theirs = dice.stress_die(rng, 0, saga=saga)
-    resist = roll_engine.rolled(ASCENSION, context, None, mine)
-    against = roll_engine.rolled(
-        ASCENT_PULL, context, warping_rules.Pull(gained, aura), theirs
+    mine = roll_engine.roll(ASCENSION, context, None, rng, saga)
+    theirs = roll_engine.roll(
+        ASCENT_PULL, context, warping_rules.Pull(gained, aura), rng, saga
     )
+    resist, against = mine.total, theirs.total
     notes = [
         f"Divine Ascension: {resist} (Presence + Concentration or "
         f"Meditation) against {against} (True Faith {faith}, aura {aura})"
@@ -600,13 +598,11 @@ def vituperation(
         notes.append("The infernalist accepts Vituperation without the roll.")
     else:
         context = RollContext(roller=character)
-        mine = dice.stress_die(rng, 1, saga=saga)
-        theirs = dice.stress_die(rng, 0, saga=saga)
-        resist = roll_engine.rolled(infernalists.RESISTING, context, None, mine)
-        against = roll_engine.rolled(
-            infernalists.PULL, context, warping_rules.Pull(gained, aura), theirs
+        mine = roll_engine.roll(infernalists.RESISTING, context, None, rng, saga)
+        theirs = roll_engine.roll(
+            infernalists.PULL, context, warping_rules.Pull(gained, aura), rng, saga
         )
-        botched = mine.botched
+        resist, against, botched = mine.total, theirs.total, mine.botched
         notes.append(
             f"Resisting Vituperation: {resist} (Stamina + Concentration + "
             f"Confidence) against {against} (Hierarchy "
@@ -672,8 +668,8 @@ def faerie_calling(
     it lasts, and the roll that resolves it, read against Faerie Rank."""
     score = character.aging.warping_score
     act = CALLING_FACTOR * (score + gained)
-    die = dice.stress_die(rng, 1, saga=saga)
-    total = roll_engine.rolled(CALLING, RollContext(roller=character), None, die)
+    rolled = roll_engine.roll(CALLING, RollContext(roller=character), None, rng, saga)
+    total, die = rolled.total, rolled.die
     rank = good_calling_rank(score, total)
     notes = [
         "Faerie Calling: dazed until the scene ends; to act, Perception + "

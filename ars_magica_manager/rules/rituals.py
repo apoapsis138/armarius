@@ -416,7 +416,7 @@ def take_cost(character: Character, levels: int, said: list[str] | None = None) 
     for _ in range(cost.lost):
         harm.lose_fatigue(character, long_term=True, said=said)
     if cost.wound is not None:
-        harm.take_wound(character.wounds, cost.wound, crushing=False)
+        harm.take_wound(character.wounds, harm.wound_result(cost.wound), crushing=False)
     return cost
 
 

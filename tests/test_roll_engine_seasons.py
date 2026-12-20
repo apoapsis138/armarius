@@ -149,13 +149,14 @@ def test_only_the_aging_roll_drops_a_condition_shorter_than_the_season() -> None
 def test_an_aging_total_is_the_engines_total() -> None:
     elder = _elder()
     elder.aging.longevity_modifier = 4
-    inputs = aging.AgingInputs(die=8, age=6, living=1, longevity=4, bronze_cord=1)
+    inputs = aging.AgingInputs(age=6, living=1, longevity=4, bronze_cord=1)
 
-    found = roll_engine.run(aging.AGING, RollContext(roller=elder), inputs)
+    rolled = roll_engine.roll(
+        aging.AGING, RollContext(roller=elder), inputs, Scripted(8)
+    )
 
-    assert found.total == aging.roll(elder, 60, 1, 1, Scripted(8)).total
-    assert [line.label for line in found.lines] == [
-        "die",
+    assert rolled.total == aging.roll(elder, 60, 1, 1, Scripted(8)).total
+    assert [line.label for line in rolled.lines] == [
         "age",
         "Living Conditions",
         "Longevity Ritual",

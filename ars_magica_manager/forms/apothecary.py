@@ -16,8 +16,8 @@ from ..form_spec import DialogField
 from ..markup import escape, plural
 from ..models import Character, Saga
 from ..rules import apothecary as ap
-from ..rules import dice, roll_engine
 from ..rules import philosophy as ph
+from ..rules import roll_engine
 from ..rules.roll_engine import RollContext
 
 LIGATURE_TITLE = "Make a Ligature"
@@ -44,15 +44,10 @@ def _roll[I](
     rng: random.Random,
     stress: bool,
 ) -> _Rolled:
-    base = int(
-        roll_engine.run(kind, RollContext(roller=character, saga=saga), inputs).total
+    rolled = roll_engine.roll(
+        kind, RollContext(roller=character, saga=saga), inputs, rng, saga, stress=stress
     )
-    if not stress:
-        die = dice.simple_die(rng)
-        return _Rolled(base + die, False, dice_text.die_text(dice_text.simple(die)))
-    found = dice.stress_die(rng, 1, saga=saga)
-    total = dice.rolled_total(base, found.value, found.botched)
-    return _Rolled(total, found.botched, dice_text.die_text(found))
+    return _Rolled(rolled.total, rolled.botched, dice_text.die_text(rolled.die))
 
 
 # -- Make a Ligature -----------------------------------------------------------

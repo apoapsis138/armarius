@@ -5,12 +5,13 @@ kind on it."""
 from __future__ import annotations
 
 import ast
+import random
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
 
-from ars_magica_manager.models import Character, Modifier, VirtueFlawInstance
+from ars_magica_manager.models import Character, Modifier, Saga, VirtueFlawInstance
 from ars_magica_manager.rules import (
     casting,
     dice,
@@ -81,15 +82,80 @@ def test_a_roll_kind_adds_its_sources_lines_in_order_then_its_effects():
     ]
 
 
-def test_a_kind_rolled_with_its_die_totals_no_more_than_zero_on_a_botch():
-    """The kind's sum + the die; a botch leaves no more than 0, or the sum
-    when it is below 0 (DE p. 7)."""
+def test_roll_throws_the_die_applies_botch_cap_and_returns_lines():
+    """roll_engine.roll runs the kind, throws its die and caps a botch at
+    min(0, base) (DE p. 7), returning total, die and lines."""
     kind = roll_engine.RollKind[int, None]("sample", sources=(_amount,))
-    seven = dice.DieResult(value=7, faces=(7,))
-    botch = dice.DieResult(value=0, faces=(0,), botch_faces=(0,))
-    assert roll_engine.rolled(kind, None, 3, seven) == 10
-    assert roll_engine.rolled(kind, None, 3, botch) == 0
-    assert roll_engine.rolled(kind, None, -2, botch) == -2
+
+    class Fixed(random.Random):
+        def __init__(self, faces: list[int]) -> None:
+            self._faces = iter(faces)
+
+        def randrange(self, *args: object, **kwargs: object) -> int:
+            return next(self._faces)
+
+    plain = roll_engine.roll(kind, None, 3, Fixed([7]))
+    assert plain.total == 10
+    assert plain.die == dice.DieResult(value=7, faces=(7,))
+    assert not plain.botched
+    assert [(line.label, line.amount) for line in plain.lines] == [("Sum", 3)]
+
+    botched_pos = roll_engine.roll(kind, None, 3, Fixed([0, 0]))
+    assert botched_pos.total == 0
+    assert botched_pos.botched
+
+    botched_neg = roll_engine.roll(kind, None, -2, Fixed([0, 0]))
+    assert botched_neg.total == -2
+    assert botched_neg.botched
+
+
+def test_roll_supports_no_botch_simple_callable_botch_dice_and_simple_only_saga():
+    class Fixed(random.Random):
+        def __init__(self, faces: list[int]) -> None:
+            self._faces = iter(faces)
+
+        def randrange(self, *args: object, **kwargs: object) -> int:
+            return next(self._faces)
+
+    no_botch = roll_engine.RollKind[int, None](
+        "no-botch", sources=(_amount,), botch_dice=0
+    )
+    zero = roll_engine.roll(no_botch, None, 4, Fixed([0]))
+    assert zero.total == 4
+    assert not zero.botched
+    assert zero.die.botch_faces == ()
+
+    simple_kind = roll_engine.RollKind[int, None](
+        "simple", sources=(_amount,), stress=False
+    )
+    ten = roll_engine.roll(simple_kind, None, 4, Fixed([0]))
+    assert ten.total == 14
+    assert not ten.die.stress
+
+    dynamic = roll_engine.RollKind[int, None](
+        "dynamic", sources=(_amount,), botch_dice=lambda _ctx, n: n
+    )
+    botch = roll_engine.roll(dynamic, None, 3, Fixed([0, 5, 5, 0]))
+    assert botch.botched
+    assert botch.die.botch_faces == (5, 5, 0)
+
+    saga = Saga(id="s", name="Simple", rule_options={"simple_dice_only": True})
+    as_simple = roll_engine.roll(dynamic, None, 3, Fixed([0]), saga)
+    assert as_simple.total == 13
+    assert not as_simple.die.stress
+
+
+def test_roll_notifies_listening_rng_and_propagates_deferred_die():
+    class Defer(Exception):
+        pass
+
+    class Deferred(random.Random):
+        def randrange(self, *args: object, **kwargs: object) -> int:
+            raise Defer
+
+    kind = roll_engine.RollKind[int, None]("sample", sources=(_amount,))
+    with pytest.raises(Defer):
+        roll_engine.roll(kind, None, 3, Deferred())
 
 
 def _amount(_context: None, n: int) -> list[Line]:

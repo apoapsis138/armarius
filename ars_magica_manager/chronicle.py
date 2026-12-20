@@ -936,18 +936,30 @@ def rolled_for(
     give)."""
     asked = _sheet_roll_inputs(saga, request)
     if asked is None:
-        breakdown, extra = roll_engine.run(FREE_ROLL, None, request.modifier), 0
+        rolled = roll_engine.roll(
+            FREE_ROLL,
+            None,
+            request.modifier,
+            rng,
+            saga,
+            stress=request.stress,
+            botch_dice=request.botch_dice if request.stress else 0,
+        )
     else:
-        breakdown = roll_engine.run(SHEET_ROLL, *asked)
         extra = roll_engine.count_dice(SHEET_BOTCH_DICE, *asked)
-    terms = _terms(breakdown)
-    result = dice.roll(
-        rng,
-        sum(amount for _label, amount in terms),
+        rolled = roll_engine.roll(
+            SHEET_ROLL,
+            *asked,
+            rng,
+            saga,
+            stress=request.stress,
+            botch_dice=request.botch_dice + extra if request.stress else 0,
+        )
+    terms = _terms(rolled.breakdown)
+    result = dice.Roll(
+        modifiers=sum(amount for _label, amount in terms),
+        die=rolled.die,
         ease_factor=request.ease_factor,
-        stress=request.stress,
-        botch_dice=request.botch_dice + extra if request.stress else 0,
-        saga=saga,
     )
     return terms, result
 

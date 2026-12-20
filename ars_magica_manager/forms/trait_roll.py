@@ -198,9 +198,8 @@ def roll_form(saga: Saga, bearer: Bearer, rng: random.Random | None = None) -> F
         def apply(values: dict[str, Any]) -> list[str]:
             kind: TraitRollName = values.get("kind") or TRAIT
             roll = ROLLS[kind]
-            breakdown = roll_engine.run(roll.kind, on, _Asked(who, values))
-            die = dice.stress_die(source, 1, saga=on)
-            if die.botched:
+            rolled = roll_engine.roll(roll.kind, on, _Asked(who, values), source, on)
+            if rolled.botched:
                 return notes(
                     escape(
                         "A botch: the familiar's mind is overcome too."
@@ -208,7 +207,9 @@ def roll_form(saga: Saga, bearer: Bearer, rng: random.Random | None = None) -> F
                         else "A botch."
                     )
                 )
-            return notes(escape(_rolled(roll, breakdown, die, roll.ease(values))))
+            return notes(
+                escape(_rolled(roll, rolled.breakdown, rolled.die, roll.ease(values)))
+            )
 
         return Form(
             f"{TITLE}: {escape(who.name or 'the familiar')}",

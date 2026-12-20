@@ -199,11 +199,17 @@ def _aid_now(context: RollContext, tending: Tending) -> list[Line]:
     return conditions.aid_lines(context.roller, days=0, source=tending.source)
 
 
+def _kind_botch_dice(context: RollContext, tending: Tending) -> int:
+    return botch_dice(context.roller, tending, context.saga)
+
+
 #: Surgery: Dexterity + Chirurgy + Recovery Modifiers + stress die (p. 61).
-SURGERY_ROLL = roll_engine.RollKind[Tending]("Surgery", sources=(_tending_lines,))
+SURGERY_ROLL = roll_engine.RollKind[Tending](
+    "Surgery", sources=(_tending_lines,), botch_dice=_kind_botch_dice
+)
 #: First Aid: the same, + magical aid (p. 61).
 FIRST_AID_ROLL = roll_engine.RollKind[Tending](
-    "First Aid", sources=(_tending_lines, _aid_now)
+    "First Aid", sources=(_tending_lines, _aid_now), botch_dice=_kind_botch_dice
 )
 
 
@@ -234,10 +240,12 @@ def _roll(
     ease: int,
     rng: random.Random,
 ) -> Rolled:
-    die = dice.stress_die(rng, botch_dice(patient, tending, saga), saga=saga)
-    base = roll_engine.run(kind, RollContext(roller=patient, saga=saga), tending)
-    result = dice.rolled_total(int(base.total), die.value, die.botched)
-    return Rolled(result, not die.botched and result >= ease, die.botched)
+    rolled = roll_engine.roll(
+        kind, RollContext(roller=patient, saga=saga), tending, rng, saga
+    )
+    return Rolled(
+        rolled.total, not rolled.botched and rolled.total >= ease, rolled.botched
+    )
 
 
 # -- first aid --

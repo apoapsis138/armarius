@@ -23,7 +23,7 @@ from __future__ import annotations
 import random
 
 from ..models import Character, Saga
-from . import body, chirurgy, derived, dice, options, roll_engine
+from . import body, chirurgy, derived, options, roll_engine
 from .breakdown import Line
 from .roll_engine import RollContext
 
@@ -64,16 +64,14 @@ def roll(
     saying how it went ([] when the rule is off). A botch fails."""
     if not applies(saga):
         return []
-    die = dice.stress_die(rng, saga=saga)
-    base = roll_engine.run(LASTING, RollContext(roller=character), None)
-    total = dice.rolled_total(int(base.total), die.value, die.botched)
-    said = f"Stamina roll for lasting damage: {total} against {EASE}"
-    if not die.botched and total >= EASE:
+    rolled = roll_engine.roll(LASTING, RollContext(roller=character), None, rng, saga)
+    said = f"Stamina roll for lasting damage: {rolled.total} against {EASE}"
+    if not rolled.botched and rolled.total >= EASE:
         return [f"{said}, no lasting complication."]
     where = location if location in chirurgy.LOCATIONS else "torso"
     *rest, last = flaws(where)
     choices = f"{', '.join(rest)} or {last}" if rest else last
     return [
-        f"{said}{', botched' if die.botched else ''}: a lasting complication, "
+        f"{said}{', botched' if rolled.botched else ''}: a lasting complication, "
         f"a Minor Flaw fitting the {where} ({choices}; A&A p. 43)."
     ]

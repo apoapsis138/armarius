@@ -237,11 +237,16 @@ def _sickness(context: RollContext, inputs: RecoveryInputs) -> list[Line]:
     return lines + disease.condition_lines(saga, character, medicine=medicine)
 
 
+def _kind_botch_dice(context: RollContext, inputs: RecoveryInputs) -> int:
+    return _botch_dice(context.saga, context.roller, inputs.state)
+
+
 #: Recovery Total = Stamina + the medic's Ability + magical aid, with what
 #: the books add to it (DE pp. 405-406).
 RECOVERY = roll_engine.RollKind[RecoveryInputs](
     "Recovery",
     sources=(_stamina, _medic, _stable, _aid, _home, _held, _auras, _sickness),
+    botch_dice=_kind_botch_dice,
 )
 
 
@@ -255,7 +260,9 @@ def _crisis(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:
 #: An Incapacitating wound's twice-daily roll: the Recovery Total, less its
 #: crisis so far (DE p. 405).
 INCAPACITATED = roll_engine.RollKind[RecoveryInputs](
-    "Recovery while Incapacitated", sources=(*RECOVERY.sources, _crisis)
+    "Recovery while Incapacitated",
+    sources=(*RECOVERY.sources, _crisis),
+    botch_dice=_kind_botch_dice,
 )
 
 
@@ -332,17 +339,17 @@ def roll_wound(
     is the roll for doing more than the wounds allow: it can only stay or
     worsen. `days` as for `total`; `elapsed` for a roll at the end of an
     interval played on the recovery clock."""
-    base = roll_engine.run(
+    rolled = roll_engine.roll(
         RECOVERY,
         RollContext(roller=character, saga=saga),
         _inputs(state, days, elapsed),
+        rng,
+        saga,
     )
-    die = dice.stress_die(rng, _botch_dice(saga, character, state), saga=saga)
-    result = dice.rolled_total(int(base.total), die.value, die.botched)
+    result, die, terms = rolled.total, rolled.die, rolled.lines
     _, stable, improve = TABLE[state.severity]
     before = state.severity
     wound = f"{before.title()} wound"
-    terms = tuple(base.lines)
     body.reset_recovery_time(state)
     if chirurgy.on(saga) and state.source == body.INJURY:
         body.spend_first_aid(state)
@@ -376,19 +383,19 @@ def _roll_incapacitated(
     """Roll once for the character (DE p. 405), using the highest total."""
     group = [wound for wound in found if wound.severity == "incapacitating"]
     context = RollContext(roller=character, saga=saga)
-    base, botch_dice = max(
-        (
-            (
-                roll_engine.run(INCAPACITATED, context, _inputs(wound, days, elapsed)),
-                _botch_dice(saga, character, wound),
-            )
-            for wound in group
+    best = max(
+        group,
+        key=lambda wound: (
+            roll_engine.run(
+                INCAPACITATED, context, _inputs(wound, days, elapsed)
+            ).total,
+            _botch_dice(saga, character, wound),
         ),
-        key=lambda entry: (entry[0].total, entry[1]),
     )
-    die = dice.stress_die(rng, botch_dice, saga=saga)
-    result = dice.rolled_total(int(base.total), die.value, die.botched)
-    terms = tuple(base.lines)
+    rolled = roll_engine.roll(
+        INCAPACITATED, context, _inputs(best, days, elapsed), rng, saga
+    )
+    result, die, terms = rolled.total, rolled.die, rolled.lines
     first_aid_applies = chirurgy.on(saga)
     for wound in group:
         body.reset_recovery_time(wound)
