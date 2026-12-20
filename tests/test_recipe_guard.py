@@ -563,6 +563,28 @@ def test_a_die_thrown_with_no_engine_score_is_off_the_recipe():
     ]
 
 
+#: Body rolls as they were when each threw its own stress die beside
+#: roll_engine.run and added the die by hand.
+PAST_BESIDE_ENGINE = """
+def damage(character, bonus, rng, saga):
+    die = dice.stress_die(rng, saga=saga)
+    blow = roll_engine.run(DAMAGE, None, bonus)
+    return dice.rolled_total(int(blow.total), die.value, die.botched)
+
+def roll_wound(saga, character, state, rng):
+    base = roll_engine.run(RECOVERY, RollContext(roller=character, saga=saga), state)
+    die = dice.stress_die(rng, _botch_dice(saga, character, state), saga=saga)
+    return dice.rolled_total(int(base.total), die.value, die.botched)
+"""
+
+
+def test_the_past_hand_rolled_engine_sites_are_caught():
+    assert off_recipe_rolls(PAST_BESIDE_ENGINE) == [
+        (3, "damage"),
+        (9, "roll_wound"),
+    ]
+
+
 TOTALS = """
 from ars_magica_manager.rules import dice, roll_engine
 

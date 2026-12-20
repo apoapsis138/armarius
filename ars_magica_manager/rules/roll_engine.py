@@ -188,8 +188,6 @@ def roll[I, C](
     botch cap. The kind supplies whether it is a stress die and how many
     botch dice it takes; pass `stress` or `botch_dice` only where a
     caller's circumstance overrides them."""
-    if saga is None and isinstance(context, RollContext):
-        saga = context.saga
     breakdown = run(kind, context, inputs)
     use_stress = kind.stress if stress is None else stress
     if use_stress:

@@ -227,14 +227,7 @@ def twilight(
     if enter:
         notes.append("The magus chooses to enter Twilight.")
     else:
-        mine = roll_engine.roll(
-            AVOIDANCE,
-            context,
-            None,
-            rng,
-            saga,
-            botch_dice=roll_engine.count_dice(AVOIDANCE_BOTCH_DICE, None, gained),
-        )
+        mine = roll_engine.roll(AVOIDANCE, context, gained, rng, saga)
         theirs = roll_engine.roll(PULL, context, Pull(gained, aura), rng, saga)
         resist, against = mine.total, theirs.total
         notes.append(
@@ -246,13 +239,8 @@ def twilight(
             notes.append("The magus regains control in two minutes.")
             return TwilightResult(False, notes=notes)
     extra = roll_engine.roll(EXTRA_WARPING, None, None, rng).total
-    botch_dice = comprehension_botch_dice(gained)
-    my_roll = roll_engine.roll(
-        COMPREHENSION, context, None, rng, saga, botch_dice=botch_dice
-    )
-    their_roll = roll_engine.roll(
-        TWILIGHT_SIDE, context, None, rng, saga, botch_dice=botch_dice
-    )
+    my_roll = roll_engine.roll(COMPREHENSION, context, gained, rng, saga)
+    their_roll = roll_engine.roll(TWILIGHT_SIDE, context, gained, rng, saga)
     comprehend, twilight_total = my_roll.total, their_roll.total
     my_die, their_die = my_roll.die, their_roll.die
     # p. 228 is silent on a tie, so a total that meets the target passes
@@ -340,17 +328,31 @@ def _score_line(context: RollContext, _: object) -> list[Line]:
     ]
 
 
-AVOIDANCE = roll_engine.RollKind[object](
-    "Avoiding Twilight", sources=(_avoidance_lines, _body)
+def _avoidance_botch(_context: RollContext, gained: int) -> int:
+    return roll_engine.count_dice(AVOIDANCE_BOTCH_DICE, None, gained)
+
+
+def _comprehension_botch(_context: RollContext, gained: int) -> int:
+    return comprehension_botch_dice(gained)
+
+
+AVOIDANCE = roll_engine.RollKind[int](
+    "Avoiding Twilight",
+    sources=(_avoidance_lines, _body),
+    botch_dice=_avoidance_botch,
 )
 PULL = roll_engine.RollKind[Pull](
     "Twilight's pull", sources=(_pull_lines,), botch_dice=0
 )
-COMPREHENSION = roll_engine.RollKind[object](
-    "Comprehending Twilight", sources=(_comprehension_lines, _body)
+COMPREHENSION = roll_engine.RollKind[int](
+    "Comprehending Twilight",
+    sources=(_comprehension_lines, _body),
+    botch_dice=_comprehension_botch,
 )
-TWILIGHT_SIDE = roll_engine.RollKind[object](
-    "The Twilight's roll", sources=(_score_line,)
+TWILIGHT_SIDE = roll_engine.RollKind[int](
+    "The Twilight's roll",
+    sources=(_score_line,),
+    botch_dice=_comprehension_botch,
 )
 EXTRA_WARPING = roll_engine.RollKind[None, None](
     "Extra Twilight Warping", sources=(), stress=False
@@ -359,12 +361,12 @@ EXTRA_WARPING = roll_engine.RollKind[None, None](
 
 def avoidance(character: Character) -> Breakdown:
     """The roll to avoid Twilight, before the die."""
-    return roll_engine.run(AVOIDANCE, RollContext(roller=character), None)
+    return roll_engine.run(AVOIDANCE, RollContext(roller=character), 0)
 
 
 def comprehension(character: Character) -> Breakdown:
     """The roll to comprehend Twilight, before the die."""
-    return roll_engine.run(COMPREHENSION, RollContext(roller=character), None)
+    return roll_engine.run(COMPREHENSION, RollContext(roller=character), 0)
 
 
 def _one_die(_context: roll_engine.RollContext | None, _: int) -> int:

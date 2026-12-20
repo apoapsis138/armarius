@@ -780,7 +780,6 @@ def roll_bruises(
                 recovery.RecoveryInputs(WoundState(), hours / 24),
                 rng,
                 saga,
-                botch_dice=disease.botch_dice(character, medicine=False),
             )
             if rolled.total < improve:
                 lines.append(f"{severity.title()} Bruise holds ({rolled.total})")

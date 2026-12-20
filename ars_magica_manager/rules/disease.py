@@ -635,13 +635,27 @@ class Ailing(NamedTuple):
     elapsed: bool = False
 
 
+def _active_healer(
+    saga: Saga | None, character: Character, ailing: Ailing
+) -> tuple[Character, str] | None:
+    """The healer whose Prognosis Total beats the disease's Severity, or
+    None when no healer's treatment applies (A&A pp. 47, 58)."""
+    picked = _healer(saga, character, ailing.disease)
+    planned = _prognosis_for(saga, character, ailing.living, picked)
+    if (
+        picked is not None
+        and planned.lines
+        and planned.total > severity(ailing.disease)
+    ):
+        return picked
+    return None
+
+
 def _recovery_lines(context: RollContext, ailing: Ailing) -> list[Line]:
     saga, character, disease = context.saga, context.roller, ailing.disease
     days = interval_days(disease) if ailing.days is None else ailing.days
     lines = [Line("Stamina", amount=character.characteristics.stamina, source=SOURCE)]
-    picked = _healer(saga, character, disease)
-    planned = _prognosis_for(saga, character, ailing.living, picked)
-    if picked is not None and planned.lines and planned.total > severity(disease):
+    if (picked := _active_healer(saga, character, ailing)) is not None:
         physician, ability = picked
         lines.append(
             Line(
@@ -692,14 +706,8 @@ def _recovery_lines(context: RollContext, ailing: Ailing) -> list[Line]:
 
 
 def _recovery_botch_dice(context: RollContext, ailing: Ailing) -> int:
-    picked = _healer(context.saga, context.roller, ailing.disease)
-    planned = _prognosis_for(context.saga, context.roller, ailing.living, picked)
-    self_treated = (
-        picked is not None
-        and picked[0].id == context.roller.id
-        and bool(planned.lines)
-        and planned.total > severity(ailing.disease)
-    )
+    picked = _active_healer(context.saga, context.roller, ailing)
+    self_treated = picked is not None and picked[0].id == context.roller.id
     return botch_dice(context.roller, medicine=True) + int(self_treated)
 
 
