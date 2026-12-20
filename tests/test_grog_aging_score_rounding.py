@@ -24,6 +24,8 @@ def test_a_fractional_modifier_rounds_the_whole_score_down(
     grog = Character(id="g", name="G", type="grog")
     # 30 / 10 = 3, less 1.5: 1.5 rounds down to 1 (the -1.5 takes off 2).
     assert grog_aging.aging_score(grog, 30, 0) == 1
+    # 30 / 10 - 3 - 1.5 = -1.5: rounds down to -2, not truncated to -1 (DE p. 6).
+    assert grog_aging.aging_score(grog, 30, 3) == -2
 
 
 def test_a_whole_modifier_is_taken_as_it_is() -> None:

@@ -1,11 +1,22 @@
 """The death cause: a short line on Dead, written in the Diary with the
 date; un-ticking Dead takes the entry out."""
 
-from ars_magica_manager.commands import Act, Confirm, Finished, drive
+import random
+from dataclasses import asdict
+
+from ars_magica_manager import health, players
+from ars_magica_manager.commands import Act, Confirm, Finished, Form, drive
 from ars_magica_manager.forms.character import description_edits
 from ars_magica_manager.health_edits import toggle_dead
-from ars_magica_manager.models import Character, DiaryEntry, Saga, Wounds
-from ars_magica_manager.rules import body
+from ars_magica_manager.models import (
+    Character,
+    Combatant,
+    DiaryEntry,
+    Player,
+    Saga,
+    Wounds,
+)
+from ars_magica_manager.rules import body, fight, harm
 
 
 def _saga() -> tuple[Saga, Character]:
@@ -149,12 +160,6 @@ def test_clearing_dead_takes_out_the_death_s_entry_not_an_older_blank_one():
 
 
 def test_a_take_harm_roll_writes_the_death_only_when_kept():
-    import random
-
-    from ars_magica_manager import health
-    from ars_magica_manager.commands import Form
-    from ars_magica_manager.rules import harm
-
     saga, grog = _saga()
     step = health.take_harm_form(saga, grog, random.Random(1))
     assert isinstance(step, Form)
@@ -168,9 +173,6 @@ def test_a_take_harm_roll_writes_the_death_only_when_kept():
 
 
 def test_a_killing_blow_in_a_fight_writes_the_dated_entry():
-    from ars_magica_manager.models import Combatant
-    from ars_magica_manager.rules import fight
-
     saga, grog = _saga()
     fighter = fight.Fighter(saga, Combatant(grog.name, "character", grog.id))
     fighter.wound("dead")
@@ -189,11 +191,6 @@ def test_an_older_save_with_no_death_cause_loads_blank():
 
 def test_a_player_cannot_set_another_s_death_or_its_cause():
     """The save guard keeps another's wounds and Diary as they were."""
-    from dataclasses import asdict
-
-    from ars_magica_manager import players
-    from ars_magica_manager.models import Player
-
     saga, grog = _saga()
     before = {"characters": [asdict(grog)]}
     _save(saga, grog, dead=True, death_cause="A fall")

@@ -16,9 +16,10 @@ from typing import Protocol
 
 from .commands import Act, Confirm
 from .markup import escape
-from .models import Character, FatigueLevel, Wounds
+from .models import Character, FatigueLevel
 from .models.character import WoundSeverity
 from .rules import body, fatigue, virtue_states
+from .rules.body import HasWounds
 from .rules.fatigue import HasFatigue
 
 SOURCE = (
@@ -49,12 +50,6 @@ def fatigue_to(record: HasFatigue, level: FatigueLevel) -> list[str] | None:
 
 
 # -- wounds: add or heal one of a severity --
-
-
-class HasWounds(Protocol):
-    """A record with Wounds: a character, a familiar or a creature."""
-
-    wounds: Wounds
 
 
 def add_wound(record: HasWounds, severity: WoundSeverity) -> Act:

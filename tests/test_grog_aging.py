@@ -5,6 +5,7 @@ and the Ability cap it moves."""
 from __future__ import annotations
 
 import random
+from dataclasses import asdict
 
 import pytest
 
@@ -241,10 +242,6 @@ def test_mild_aging_leaves_the_ability_cap():
 
 def test_a_saved_lower_cap_after_mild_aging_loads_as_zero():
     """A cap of -1 from mild aging, which the book doesn't give, loads as 0."""
-    from dataclasses import asdict
-
-    from ars_magica_manager.models import Character
-
     data = asdict(_grog())
     data["creation_conditions"] = {"aging_chart": "mild", "aging_chart_cap": -1}
     loaded = Character.from_dict(data)

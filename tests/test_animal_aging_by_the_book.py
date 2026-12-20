@@ -7,6 +7,7 @@ from fractions import Fraction
 import pytest
 
 from ars_magica_manager.models import (
+    SEASONS,
     AnimalForm,
     Character,
     VirtueFlawInstance,
@@ -15,8 +16,6 @@ from ars_magica_manager.models.character import AnimalKind
 from ars_magica_manager.rules import aging
 from ars_magica_manager.rules import animal_aging as aa
 from ars_magica_manager.rules.animal_aging import AgingFigures
-
-SEASONS = ("Spring", "Summer", "Autumn", "Winter")
 
 
 def _beast(kind: AnimalKind = "clawed", lifespan: int | None = None) -> Character:
@@ -87,3 +86,14 @@ def test_a_scaled_aging_start_rounds_down():
     # 40 x 27 / 50 = 21.6 for a horse: 21, not 22 (DE p. 6).
     assert aa.scaled_start(_beast("hoofed"), 40) == 21
     assert aa.scaled_start(Character(id="p", name="P", type="grog"), 40) == 40
+
+
+def test_an_animal_with_no_kind_uses_human_figures():
+    unnamed = Character(
+        id="u",
+        name="Unnamed",
+        type="grog",
+        animal=AnimalForm("", "Unnamed", "Unnamed"),  # type: ignore[arg-type]
+    )
+    assert aa.figures(unnamed) == aa.HUMAN
+    assert aa.scaled_start(unnamed, 40) == 40
