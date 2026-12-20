@@ -98,16 +98,6 @@ def _throws_saga_die(call: ast.Call, module: Module) -> bool:
     )
 
 
-def _runs_engine(call: ast.Call) -> bool:
-    func = call.func
-    return (
-        isinstance(func, ast.Attribute)
-        and func.attr in ("run", "rolled")
-        and isinstance(func.value, ast.Name)
-        and func.value.id == "roll_engine"
-    )
-
-
 def off_recipe_rolls(source: str) -> list[tuple[int, str]]:
     return _rolls(_parse(source))
 
@@ -116,8 +106,6 @@ def _rolls(module: Module) -> list[tuple[int, str]]:
     found: list[tuple[int, str]] = []
     for name, nodes in module.scopes:
         calls = [n for n in nodes if isinstance(n, ast.Call)]
-        if any(_runs_engine(c) for c in calls):
-            continue
         found += [(c.lineno, name) for c in calls if _throws_saga_die(c, module)]
     return sorted(found)
 
@@ -311,6 +299,7 @@ def _writes(module: Module) -> list[tuple[int, str, str]]:
 
 
 DICE_MODULE = "rules/dice.py"
+ROLL_ENGINE_MODULE = "rules/roll_engine.py"
 
 
 class Writer(NamedTuple):
@@ -499,8 +488,9 @@ def _sites(root: Path = PACKAGE, structural: dict[str, str] | None = None) -> Si
         )
         if where.startswith("rules/") and where != OPTIONS_MODULE:
             sites.books.update(f"{where}:{fn}" for _, fn in _book_asks(module))
-        if where != DICE_MODULE:
+        if where not in (DICE_MODULE, ROLL_ENGINE_MODULE):
             sites.rolls.update(f"{where}:{fn}" for _, fn in _rolls(module))
+        if where != DICE_MODULE:
             for _, fn in _totals(module):
                 key = f"{where}:{fn}"
                 if key in OWN_BOTCH:
@@ -555,6 +545,9 @@ def aliased(rng):
     return dice_rules.roll(rng, 3), thrown(rng, 2)
 
 def on_the_engine(rng, kind, context):
+    return roll_engine.roll(kind, context, None, rng)
+
+def beside_the_engine(rng, kind, context):
     score = roll_engine.run(kind, context, None).total
     return dice.roll(rng, int(score))
 
@@ -563,7 +556,7 @@ def other_tabletops(rng, deck):
 """
 
 
-def test_a_die_thrown_with_no_engine_score_is_off_the_recipe():
+def test_a_die_thrown_outside_the_roll_engine_is_off_the_recipe():
     assert off_recipe_rolls(ROLLS) == [
         (7, "by_hand"),
         (10, "simple"),
@@ -571,6 +564,29 @@ def test_a_die_thrown_with_no_engine_score_is_off_the_recipe():
         (10, "simple"),
         (13, "aliased"),
         (13, "aliased"),
+        (20, "beside_the_engine"),
+    ]
+
+
+#: Rolls that throw their own stress die beside roll_engine.run and add it
+#: by hand.
+PAST_BESIDE_ENGINE = """
+def damage(character, bonus, rng, saga):
+    die = dice.stress_die(rng, saga=saga)
+    blow = roll_engine.run(DAMAGE, None, bonus)
+    return dice.rolled_total(int(blow.total), die.value, die.botched)
+
+def roll_wound(saga, character, state, rng):
+    base = roll_engine.run(RECOVERY, RollContext(roller=character, saga=saga), state)
+    die = dice.stress_die(rng, _botch_dice(saga, character, state), saga=saga)
+    return dice.rolled_total(int(base.total), die.value, die.botched)
+"""
+
+
+def test_the_past_hand_rolled_engine_sites_are_caught():
+    assert off_recipe_rolls(PAST_BESIDE_ENGINE) == [
+        (3, "damage"),
+        (9, "roll_wound"),
     ]
 
 
@@ -744,6 +760,7 @@ def test_the_recipes_own_places_and_allowed_writers_pass(tmp_path: Path):
             "forms/totals.py": TOTALS,
             "forms/writes.py": WRITES,
             "rules/dice.py": ROLLS + TOTALS,
+            "rules/roll_engine.py": ROLLS,
             "rules/confidence.py": (
                 "def spend(c):\n    c.background.confidence_points -= 1\n"
             ),
@@ -778,9 +795,11 @@ def test_the_recipes_own_places_and_allowed_writers_pass(tmp_path: Path):
         "forms/rolls.py:by_hand": 1,
         "forms/rolls.py:simple": 3,
         "forms/rolls.py:aliased": 2,
+        "forms/rolls.py:beside_the_engine": 1,
         "forms/totals.py:plain": 1,
         "forms/totals.py:botch_by_hand": 1,
         "forms/totals.py:face_kept": 1,
+        "forms/totals.py:inline": 1,
         "forms/totals.py:stepped": 1,
         "forms/totals.py:split": 1,
         "forms/totals.py:twice": 1,
@@ -802,6 +821,7 @@ def test_the_recipes_own_places_and_allowed_writers_pass(tmp_path: Path):
         "forms/totals.py:split": 1,
         "forms/totals.py:twice": 2,
         "forms/totals.py:Fight.strike": 1,
+        "rules/roll_engine.py:by_hand": 1,
     }
     assert sites.writes == {
         "forms/writes.py:f:warping_points": 1,
@@ -865,12 +885,12 @@ def test_every_exception_still_excuses_a_site():
     assert not stale, f"These exceptions excuse nothing now: remove them: {stale}"
 
 
-def test_no_new_roll_throws_a_die_without_its_engine_score():
+def test_no_new_roll_throws_a_die_outside_the_roll_engine():
     new = _beyond_list(_package_sites().rolls, ROLLS_KNOWN)
     assert not new, (
-        "Take each roll's score from its roll kind with roll_engine.run "
-        "(ADR 0044) in the function that throws the die, then total it with "
-        f"dice.rolled_total: {new}"
+        "Throw each roll's die through roll_engine.roll(kind, context, inputs, "
+        "rng, saga) (ADR 0044), which runs the roll kind and applies the DE "
+        f"p. 7 botch cap: {new}"
     )
 
 

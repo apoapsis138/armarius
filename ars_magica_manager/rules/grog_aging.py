@@ -273,7 +273,7 @@ def _nothing_added(_context: None, _decade: Decade) -> list[Line]:
 
 #: Apparent age: a simple die for each decade (Grogs p. 66).
 APPARENT_AGE = roll_engine.RollKind[Decade, None](
-    "Apparent age", sources=(_nothing_added,)
+    "Apparent age", sources=(_nothing_added,), stress=False
 )
 
 
@@ -286,9 +286,7 @@ def roll_apparent(
     rolled = []
     for decade in found:
         dice.rolling(rng, f"{whose}apparent age, ages {decade.first}-{decade.last}")
-        die = dice.simple_die(rng) + int(
-            roll_engine.run(APPARENT_AGE, None, decade).total
-        )
+        die = roll_engine.roll(APPARENT_AGE, None, decade, rng).total
         rolled.append((die, apparent_years(decade, die)))
     return rolled
 

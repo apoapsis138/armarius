@@ -22,8 +22,8 @@ from ..dice_text import dice_line
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Character, Familiar, Saga
-from ..rules import dice, roll_engine
-from ..rules.breakdown import Breakdown, Line
+from ..rules import roll_engine
+from ..rules.breakdown import Line
 
 TITLE = "Roll"
 HELP_ID = "trait-roll"
@@ -166,13 +166,12 @@ ROLLS: dict[TraitRollName, _TraitRoll] = {
 }
 
 
-def _rolled(
-    roll: _TraitRoll, breakdown: Breakdown, die: dice.DieResult, ease: int
-) -> str:
-    terms = [(label, int(amount)) for label, amount in roll_engine.to_terms(breakdown)]
-    total = dice.rolled_total(sum(a for _l, a in terms), die.value, die.botched)
-    outcome = roll.passed if total >= ease else roll.failed
-    return f"{roll.lead}{dice_line(die, terms, total, ease)}. {outcome}"
+def _rolled(roll: _TraitRoll, rolled: roll_engine.Rolled, ease: int) -> str:
+    terms = [
+        (label, int(amount)) for label, amount in roll_engine.to_terms(rolled.breakdown)
+    ]
+    outcome = roll.passed if rolled.total >= ease else roll.failed
+    return f"{roll.lead}{dice_line(rolled.die, terms, rolled.total, ease)}. {outcome}"
 
 
 def live(saga: Saga, bearer: Bearer, values: dict[str, Any]) -> str:
@@ -198,9 +197,8 @@ def roll_form(saga: Saga, bearer: Bearer, rng: random.Random | None = None) -> F
         def apply(values: dict[str, Any]) -> list[str]:
             kind: TraitRollName = values.get("kind") or TRAIT
             roll = ROLLS[kind]
-            breakdown = roll_engine.run(roll.kind, on, _Asked(who, values))
-            die = dice.stress_die(source, 1, saga=on)
-            if die.botched:
+            rolled = roll_engine.roll(roll.kind, on, _Asked(who, values), source, on)
+            if rolled.botched:
                 return notes(
                     escape(
                         "A botch: the familiar's mind is overcome too."
@@ -208,7 +206,7 @@ def roll_form(saga: Saga, bearer: Bearer, rng: random.Random | None = None) -> F
                         else "A botch."
                     )
                 )
-            return notes(escape(_rolled(roll, breakdown, die, roll.ease(values))))
+            return notes(escape(_rolled(roll, rolled, roll.ease(values))))
 
         return Form(
             f"{TITLE}: {escape(who.name or 'the familiar')}",

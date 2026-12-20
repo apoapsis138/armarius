@@ -707,7 +707,9 @@ def _surgery(
         ended: list[str] = []
         harm.lose_fatigue(character, long_term=False, said=ended)
         return [*done.lines, *ended]
-    harm.take_wound(character, done.wound, crushing=False, when=body.today(saga))
+    harm.take_wound(
+        character, harm.wound_result(done.wound), crushing=False, when=body.today(saga)
+    )
     return done.lines
 
 

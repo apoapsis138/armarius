@@ -401,7 +401,7 @@ class Fighter:
             or harm.knocked_out(self.wounds)
         )
 
-    def wound(self, severity: str) -> None:
+    def wound(self, severity: harm.WoundResult) -> None:
         harm.take_wound(
             self.bearer(),
             severity,
@@ -1633,13 +1633,13 @@ def _land(victims: list[Fighter], blows: int, excess: int, leaves: str) -> list[
                 levels, wound = combat_groups.scuffle(severity)
                 fighter.tire(levels)
                 if wound:
-                    fighter.wound(wound)
+                    fighter.wound(harm.wound_result(wound))
                 told.append(
                     f"{fighter.name} loses {levels} Fatigue level(s)"
                     + (f" and takes {_a(wound.title())} Wound" if wound else "")
                 )
             else:
-                fighter.wound(severity)
+                fighter.wound(harm.SEVERITY_OF_BAND[band])
                 told.append(f"{fighter.name} takes {_a(band)} Wound")
     return told
 
@@ -3022,7 +3022,7 @@ def _spontaneous_short(
     if owed > spent:
         band = derived.wound_for(owed - spent, fighter.figures().size)
         if band is not None:
-            fighter.wound(band.lower())
+            fighter.wound(harm.SEVERITY_OF_BAND[band])
             lines.append(
                 f"Life-Linked: {owed - spent} levels still owed, {_a(band)} Wound"
             )

@@ -635,13 +635,27 @@ class Ailing(NamedTuple):
     elapsed: bool = False
 
 
+def _active_healer(
+    saga: Saga | None, character: Character, ailing: Ailing
+) -> tuple[Character, str] | None:
+    """The healer whose Prognosis Total beats the disease's Severity, or
+    None when no healer's treatment applies (A&A pp. 47, 58)."""
+    picked = _healer(saga, character, ailing.disease)
+    planned = _prognosis_for(saga, character, ailing.living, picked)
+    if (
+        picked is not None
+        and planned.lines
+        and planned.total > severity(ailing.disease)
+    ):
+        return picked
+    return None
+
+
 def _recovery_lines(context: RollContext, ailing: Ailing) -> list[Line]:
     saga, character, disease = context.saga, context.roller, ailing.disease
     days = interval_days(disease) if ailing.days is None else ailing.days
     lines = [Line("Stamina", amount=character.characteristics.stamina, source=SOURCE)]
-    picked = _healer(saga, character, disease)
-    planned = _prognosis_for(saga, character, ailing.living, picked)
-    if picked is not None and planned.lines and planned.total > severity(disease):
+    if (picked := _active_healer(saga, character, ailing)) is not None:
         physician, ability = picked
         lines.append(
             Line(
@@ -691,10 +705,16 @@ def _recovery_lines(context: RollContext, ailing: Ailing) -> list[Line]:
     return lines
 
 
+def _recovery_botch_dice(context: RollContext, ailing: Ailing) -> int:
+    picked = _active_healer(context.saga, context.roller, ailing)
+    self_treated = picked is not None and picked[0].id == context.roller.id
+    return botch_dice(context.roller, medicine=True) + int(self_treated)
+
+
 #: Disease Recovery: Stamina + Medicine + Recovery Modifiers + stress die
 #: (A&A p. 47).
 RECOVERY_ROLL = roll_engine.RollKind[Ailing](
-    "Disease Recovery", sources=(_recovery_lines,)
+    "Disease Recovery", sources=(_recovery_lines,), botch_dice=_recovery_botch_dice
 )
 
 
@@ -747,19 +767,16 @@ def roll(
     `days` as for `recovery_total`; `elapsed` as for `Ailing`."""
     if disease.interval == LIFELONG:
         return f"{disease.name} is lifelong: no Recovery roll."
-    found = roll_engine.run(
+    rolled = roll_engine.roll(
         RECOVERY_ROLL,
         RollContext(roller=character, saga=saga),
         Ailing(disease, living, days, elapsed),
+        rng,
+        saga,
     )
-    base = int(found.total)
     body.reset_recovery_time(disease)
     body.spend_surgery(disease)
-    self_treated = any(line.label == ON_SELF[0] for line in found.lines)
-    die = dice.stress_die(
-        rng, botch_dice(character, medicine=True) + int(self_treated), saga=saga
-    )
-    total = dice.rolled_total(base, die.value, die.botched)
+    total = rolled.total
     stable = disease.stable if disease.stable is not None else 0
     improve = disease.improve if disease.improve is not None else stable + 1
     stalled = realms.infernal_home_aura(saga, character) > 0

@@ -419,7 +419,7 @@ def apply_discipline(
     for severity in done.wounds:
         harm.take_wound(
             character,
-            severity,
+            harm.wound_result(severity),
             crushing=None,
             when=body.today(saga),
             cause=f"The {gd.LABELS[str(values.get('kind'))].lower()}",

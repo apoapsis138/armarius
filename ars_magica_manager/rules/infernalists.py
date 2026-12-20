@@ -85,7 +85,9 @@ def _pull_lines(context: RollContext, pull: Pull) -> list[Line]:
 RESISTING = roll_engine.RollKind[object](
     "Resisting Vituperation", sources=(_resisting_lines,)
 )
-PULL = roll_engine.RollKind[Pull]("Vituperation's pull", sources=(_pull_lines,))
+PULL = roll_engine.RollKind[Pull](
+    "Vituperation's pull", sources=(_pull_lines,), botch_dice=0
+)
 
 
 def avoid_total(character: Character) -> int:

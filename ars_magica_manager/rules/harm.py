@@ -44,13 +44,13 @@ from __future__ import annotations
 import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Final, NamedTuple
+from typing import Any, Final, Literal, NamedTuple
 
 from .. import sourcebooks
 from ..arts import Form
 from ..markup import a_or_an
 from ..models import BRUISE_SEVERITIES, Character, Saga, Wounds, WoundState
-from ..models.character import WOUND_SEVERITIES, BruiseSeverity
+from ..models.character import WOUND_SEVERITIES, BruiseSeverity, WoundSeverity
 from ..models.checked import one_of
 from ..models.common import WoundSource, is_one_of
 from . import (
@@ -224,7 +224,11 @@ DEPRIVATION_FORMS: dict[str, tuple[str, ...]] = {
 }
 #: Corpus resists disease, though not aging (DE p. 209).
 DISEASE_FORMS: tuple[Form, ...] = ("Corpus",)
-SEVERITY_OF_BAND = {
+#: A Damage Table outcome: one of the four wound severities, or death.
+type WoundResult = WoundSeverity | Literal["dead"]
+WOUND_RESULTS: tuple[WoundResult, ...] = (*WOUND_SEVERITIES, "dead")
+
+SEVERITY_OF_BAND: dict[str, WoundResult] = {
     "Light": "light",
     "Medium": "medium",
     "Heavy": "heavy",
@@ -235,9 +239,13 @@ SEVERITY_OF_BAND = {
 DEAD: Final = "dead"
 
 
+def wound_result(value: str) -> WoundResult:
+    return one_of(value, WOUND_RESULTS, "a wound")
+
+
 def take_wound(
     holder: body.HasWounds,
-    severity: str,
+    severity: WoundResult,
     source: WoundSource = body.INJURY,
     *,
     crushing: bool | None,
@@ -251,18 +259,18 @@ def take_wound(
     if severity == DEAD:
         body.dies(holder, cause, when)
         return None
-    dealt = body.Dealt(one_of(severity, WOUND_SEVERITIES, "a wound"), source, crushing)
+    dealt = body.Dealt(severity, source, crushing)
     body.add_wound(holder.wounds, dealt)
     return dealt
 
 
-def take_back_wound(holder: body.HasWounds, severity: str) -> None:
+def take_back_wound(holder: body.HasWounds, severity: WoundResult) -> None:
     """Take back a wound `take_wound` gave: its "dead" clears the Dead
     mark, and a character's Diary entry saying how."""
     if severity == DEAD:
         body.undies(holder)
         return
-    body.heal_wound(holder.wounds, one_of(severity, WOUND_SEVERITIES, "a wound"))
+    body.heal_wound(holder.wounds, severity)
 
 
 def volcanoes(saga: Saga | None) -> bool:
@@ -355,10 +363,10 @@ def _stamina_check(
     which: str = "",
 ) -> tuple[int, bool]:
     dice.rolling(rng, f"{character.name}'s Stamina check{which}")
-    die = dice.stress_die(rng, saga=saga)
-    base = roll_engine.run(STAMINA_CHECK, RollContext(roller=character), bonus)
-    result = dice.rolled_total(int(base.total), die.value, die.botched)
-    return result, not die.botched and result >= ease
+    rolled = roll_engine.roll(
+        STAMINA_CHECK, RollContext(roller=character), bonus, rng, saga
+    )
+    return rolled.total, not rolled.botched and rolled.total >= ease
 
 
 class Guard(NamedTuple):
@@ -385,7 +393,7 @@ def _soak_lines(context: RollContext, guard: Guard) -> list[Line]:
 
 #: A non-combat blow's damage and the Soak against it (DE p. 407).
 DAMAGE = roll_engine.RollKind[int, None]("The harm's damage", sources=(_bonus_line,))
-SOAK = roll_engine.RollKind[Guard]("Soak", sources=(_soak_lines,))
+SOAK = roll_engine.RollKind[Guard]("Soak", sources=(_soak_lines,), botch_dice=0)
 
 
 def damage(
@@ -396,26 +404,22 @@ def damage(
     *,
     armour: bool = True,
     form_bonus: int = 0,
-) -> tuple[int, int, str | None]:
+) -> tuple[int, int, WoundResult | None]:
     """A non-combat blow: (damage total, soak total, the wound it deals or
     None). `armour` False leaves the armour out of Soak (boiling water);
     `form_bonus` is the Form Bonus that adds to Soak against it. A botch
     does no damage, however low the Soak (DE p. 407)."""
     dice.rolling(rng, "The harm's damage")
-    die = dice.stress_die(rng, saga=saga)
-    blow = roll_engine.run(DAMAGE, None, bonus)
-    hit = dice.rolled_total(int(blow.total), die.value, die.botched)
+    blow = roll_engine.roll(DAMAGE, None, bonus, rng, saga)
     dice.rolling(rng, f"{character.name}'s Soak")
-    guard = dice.stress_die(rng, 0, saga=saga)
-    soak = roll_engine.run(
-        SOAK, RollContext(roller=character), Guard(form_bonus, armour)
+    soak = roll_engine.roll(
+        SOAK, RollContext(roller=character), Guard(form_bonus, armour), rng, saga
     )
-    soaked = dice.rolled_total(int(soak.total), guard.value, guard.botched)
-    if die.botched:
-        return hit, soaked, None
+    if blow.botched:
+        return blow.total, soak.total, None
     size = int(derived.size(character).total)
-    band = derived.wound_for(hit - soaked, size)
-    return hit, soaked, SEVERITY_OF_BAND[band] if band is not None else None
+    band = derived.wound_for(blow.total - soak.total, size)
+    return blow.total, soak.total, SEVERITY_OF_BAND[band] if band is not None else None
 
 
 def injury(
@@ -456,7 +460,6 @@ def _debilitation(source: WoundSource) -> Callable[..., Harmed]:
         rng: random.Random,
     ) -> Harmed:
         raw_ease = values.get("ease")
-        wound = str(values.get("wound") or "light")
         if raw_ease is None and "ease" in values:
             done = Harmed([str(values.get("disease") or "A disease")])
         else:
@@ -472,6 +475,7 @@ def _debilitation(source: WoundSource) -> Callable[..., Harmed]:
             if resisted:
                 done.lines.append("Resisted: nothing more than discomfort.")
                 return done
+        wound = wound_result(str(values.get("wound") or "light"))
         take_wound(
             character,
             wound,
@@ -631,12 +635,10 @@ def catch_disease(
             ]
         )
     living_now = living.living_conditions(saga, character) if saga is not None else 0
-    avoidance = roll_engine.run(
-        disease.AVOIDANCE, RollContext(roller=character), living_now
+    avoidance = roll_engine.roll(
+        disease.AVOIDANCE, RollContext(roller=character), living_now, rng, saga
     )
-    die = dice.stress_die(rng, saga=saga)
-    rolled = dice.rolled_total(int(avoidance.total), die.value, die.botched)
-    caught = disease.from_def(found, worse=die.botched and found.avoidable)
+    caught = disease.from_def(found, worse=avoidance.botched and found.avoidable)
     ill_suited_note = (
         "The place is ill-suited to their temperament: worth a roll or two in "
         "their first season there (A&A p. 46)."
@@ -652,13 +654,13 @@ def catch_disease(
     elif found.stable is None:
         done = Harmed([f"{found.name} can't be avoided."])
     else:
-        done = Harmed([f"Disease Avoidance {rolled} against {found.stable}"])
-        if disease.avoids(rolled, caught):
+        done = Harmed([f"Disease Avoidance {avoidance.total} against {found.stable}"])
+        if disease.avoids(avoidance.total, caught):
             done.lines.append("Avoided.")
             if ill_suited_note:
                 done.lines.append(ill_suited_note)
             return done
-    if die.botched and found.avoidable:
+    if avoidance.botched and found.avoidable:
         done.lines.append("Botched: caught a stage worse.")
     ended: list[str] = []
     for _ in range(found.fatigue):
@@ -780,20 +782,18 @@ def roll_bruises(
                 rng, f"{character.name}'s Recovery roll, {severity.title()} Bruise"
             )
             # An injury's Recovery Total, over the bruise's own interval.
-            base = roll_engine.run(
+            rolled = roll_engine.roll(
                 recovery.RECOVERY,
                 RollContext(roller=character, saga=saga),
                 recovery.RecoveryInputs(WoundState(), hours / 24),
+                rng,
+                saga,
             )
-            die = dice.stress_die(
-                rng, disease.botch_dice(character, medicine=False), saga=saga
-            )
-            result = dice.rolled_total(int(base.total), die.value, die.botched)
-            if result < improve:
-                lines.append(f"{severity.title()} Bruise holds ({result})")
+            if rolled.total < improve:
+                lines.append(f"{severity.title()} Bruise holds ({rolled.total})")
                 continue
             lines.append(
-                _improve_bruise(wounds, severity, result, was_spent=index < spent)
+                _improve_bruise(wounds, severity, rolled.total, was_spent=index < spent)
             )
     return lines
 
