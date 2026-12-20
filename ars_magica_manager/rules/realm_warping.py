@@ -322,8 +322,6 @@ NAMES: dict[str, str] = {
 #: is checked whenever it is set off (RoP: The Divine p. 63), a Faerie
 #: Calling has no roll to avoid (RoP: Faerie p. 120): both are rolled at once.
 CHOSEN: frozenset[str] = frozenset({MAGIC, INFERNAL})
-FALSE_GIFT = "vf_the_false_gift"
-HOMUNCULUS_WIZARD = "vf_homunculus_wizard"
 #: Each response's rule, for the Diary.
 SOURCES: dict[str, str] = {
     MAGIC: warping_rules.TWILIGHT_SOURCE,
@@ -491,10 +489,10 @@ def divine_ascent(
     Warping's has no botch."""
     a = character.aging
     faith = character.background.true_faith_score
-    context = RollContext(roller=character)
-    mine = roll_engine.roll(ASCENSION, context, None, rng, saga)
+    context = RollContext(roller=character, saga=saga)
+    mine = roll_engine.roll(ASCENSION, context, None, rng)
     theirs = roll_engine.roll(
-        ASCENT_PULL, context, warping_rules.Pull(gained, aura), rng, saga
+        ASCENT_PULL, context, warping_rules.Pull(gained, aura), rng
     )
     resist, against = mine.total, theirs.total
     notes = [
@@ -597,10 +595,10 @@ def vituperation(
     if enter:
         notes.append("The infernalist accepts Vituperation without the roll.")
     else:
-        context = RollContext(roller=character)
-        mine = roll_engine.roll(infernalists.RESISTING, context, None, rng, saga)
+        context = RollContext(roller=character, saga=saga)
+        mine = roll_engine.roll(infernalists.RESISTING, context, None, rng)
         theirs = roll_engine.roll(
-            infernalists.PULL, context, warping_rules.Pull(gained, aura), rng, saga
+            infernalists.PULL, context, warping_rules.Pull(gained, aura), rng
         )
         resist, against, botched = mine.total, theirs.total, mine.botched
         notes.append(
@@ -668,7 +666,9 @@ def faerie_calling(
     it lasts, and the roll that resolves it, read against Faerie Rank."""
     score = character.aging.warping_score
     act = CALLING_FACTOR * (score + gained)
-    rolled = roll_engine.roll(CALLING, RollContext(roller=character), None, rng, saga)
+    rolled = roll_engine.roll(
+        CALLING, RollContext(roller=character, saga=saga), None, rng
+    )
     total, die = rolled.total, rolled.die
     rank = good_calling_rank(score, total)
     notes = [

@@ -218,6 +218,7 @@ LAYERS: tuple[Layer, ...] = (
                 # saves' threats into stories that loading makes.
                 "story_kinds",
                 "totals",
+                "rules.body",
                 "rules.xp",
             }
         ),
@@ -698,3 +699,47 @@ def test_the_stale_check_catches_a_name_whose_module_has_gone(tmp_path: Path):
 def test_every_name_in_a_layer_is_a_module():
     stale = sorted(_stale())
     assert not stale, f"LAYERS names modules that are gone: {', '.join(stale)}"
+
+
+def test_rules_body_has_no_aging_or_ui_markup_helpers():
+    """`rules/body.py` stays pure record transitions (in the `base` layer, so
+    it cannot import `rules.aging` or `rules.options`) and uses no UI markup
+    formatting helpers (`escape`, `problem`, `todo`), whether imported by name
+    or accessed through the `markup` module."""
+    body_path = ROOT / "rules" / "body.py"
+    imports = set(_imports(body_path))
+    assert not any(
+        m == f"{PACKAGE}.rules.aging" or m.startswith(f"{PACKAGE}.rules.aging.")
+        for m in imports
+    ), f"rules/body.py imports aging: {sorted(imports)}"
+    ui_helpers = frozenset({"escape", "problem", "todo"})
+    bad_imports = sorted(
+        m
+        for m in imports
+        if m.startswith(f"{PACKAGE}.markup.") and m.rsplit(".", 1)[-1] in ui_helpers
+    )
+    tree = ast.parse(body_path.read_text(encoding="utf-8"))
+    markup_aliases: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == f"{PACKAGE}.markup":
+                    markup_aliases.add(alias.asname or alias.name)
+        elif (
+            isinstance(node, ast.ImportFrom)
+            and _resolve(body_path, node, ROOT) == PACKAGE
+        ):
+            for alias in node.names:
+                if alias.name == "markup":
+                    markup_aliases.add(alias.asname or "markup")
+    bad_attrs = sorted(
+        node.attr
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Attribute)
+        and node.attr in ui_helpers
+        and isinstance(node.value, ast.Name)
+        and node.value.id in markup_aliases
+    )
+    assert not bad_imports and not bad_attrs, (
+        f"rules/body.py uses UI markup helpers: imports={bad_imports}, attrs={bad_attrs}"
+    )

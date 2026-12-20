@@ -224,9 +224,10 @@ books print: never invent lists or figures to fill a gap.
 **Every rule follows the recipe** (ADR 0045):
 
 1. Its numbers are data that cite book and page.
-2. A die thrown for it takes its score from its roll kind
-   (`roll_engine.run`, ADR 0044), and a stress die's total is
-   `dice.rolled_total`, which keeps a botch no higher than 0: the
+2. `roll_engine.roll` runs its roll kind (ADR 0044) and throws its die,
+   in the saga of its context (`SagaOnly` for a roll with no roller);
+   never throw one by hand beside `roll_engine.run`. A stress die's total
+   is `dice.rolled_total`, which keeps a botch no higher than 0: the
    modifiers when they are below it, else 0 (DE p. 7).
 3. Steps on the whole sum run after it, in the order its roll kind names.
 4. A record changes through one rules function per kind of change:
@@ -249,19 +250,20 @@ whose own book treats a botch otherwise goes in `OWN_BOTCH` with its page.
 
 Once a family's rules have book tests, check that those tests would notice
 a wrong rule: `uv run python tools/mutants.py <module.py>...` changes one
-piece of rule logic at a time (a threshold, a formula, a rounding, a cap, a
-condition or book gate, the order of stages), leaving plain table rows
-alone, and runs the fast tests against each change. It runs the book tests
-(`tests/rules_books/`) first, then the older tests that import the module,
-and says when only an older test caught a change, so a book test can be
-added. Every change no test catches must be killed with a test, or listed
-in `tools/mutants_known.py` with why no caller could see it (at 0 both
-branches agree, say). That list only shrinks: a fixed entry is removed,
+piece of rule logic at a time (a threshold, a formula, a rounding or `int()`
+truncation, a cap, a condition or book gate, the order of stages), leaving
+plain table rows alone, and runs the fast tests against each change. It runs
+the book tests (`tests/rules_books/`) first, those that import the module
+ahead of the rest, then the older tests that import the module,
+and says when only an older test caught a change, so a book test can be added. Every
+change no test catches must be killed with a test, or listed in
+`tools/mutants_known.py` with why no caller could see it (at 0 both branches
+agree, say). That list only shrinks: a fixed entry is removed,
 and each module's count is pinned in `tests/test_mutants.py`, set once on
 the family's first run.
 
 A family's run stops after 15 minutes (`--minutes` to change it); dice and
-rounding together take about 5 on 12 workers. A run that passes says the
+rounding together take about 4 on 12 workers. A run that passes says the
 same thing when run again.
 
 ## Performance rules

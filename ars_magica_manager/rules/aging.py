@@ -404,7 +404,6 @@ def roll(
         RollContext(roller=character, saga=saga),
         inputs,
         rng,
-        saga,
         stress=not young,
     )
     die = rolled.die.value
@@ -517,7 +516,7 @@ def crisis(
     magic can change them)."""
     inputs = CrisisInputs(animal_aging.age_modifier(character, age), decrepitude)
     rolled = roll_engine.roll(
-        CRISIS_ROLL, RollContext(roller=character, saga=saga), inputs, rng, saga
+        CRISIS_ROLL, RollContext(roller=character, saga=saga), inputs, rng
     )
     die, total = rolled.die.value, rolled.total
     ritual = ritual_modifier(character, age) > 0

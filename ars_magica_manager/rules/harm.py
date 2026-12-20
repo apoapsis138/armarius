@@ -363,7 +363,7 @@ def _stamina_check(
 ) -> tuple[int, bool]:
     dice.rolling(rng, f"{character.name}'s Stamina check{which}")
     rolled = roll_engine.roll(
-        STAMINA_CHECK, RollContext(roller=character), bonus, rng, saga
+        STAMINA_CHECK, RollContext(roller=character, saga=saga), bonus, rng
     )
     return rolled.total, not rolled.botched and rolled.total >= ease
 
@@ -376,7 +376,7 @@ class Guard(NamedTuple):
     armour: bool
 
 
-def _bonus_line(_context: None, bonus: int) -> list[Line]:
+def _bonus_line(_context: roll_engine.SagaOnly, bonus: int) -> list[Line]:
     return [Line("Damage bonus", amount=bonus, source=SOURCE)]
 
 
@@ -391,7 +391,9 @@ def _soak_lines(context: RollContext, guard: Guard) -> list[Line]:
 
 
 #: A non-combat blow's damage and the Soak against it (DE p. 407).
-DAMAGE = roll_engine.RollKind[int, None]("The harm's damage", sources=(_bonus_line,))
+DAMAGE = roll_engine.RollKind[int, roll_engine.SagaOnly](
+    "The harm's damage", sources=(_bonus_line,)
+)
 SOAK = roll_engine.RollKind[Guard]("Soak", sources=(_soak_lines,), botch_dice=0)
 
 
@@ -409,10 +411,13 @@ def damage(
     `form_bonus` is the Form Bonus that adds to Soak against it. A botch
     does no damage, however low the Soak (DE p. 407)."""
     dice.rolling(rng, "The harm's damage")
-    blow = roll_engine.roll(DAMAGE, None, bonus, rng, saga)
+    blow = roll_engine.roll(DAMAGE, roll_engine.SagaOnly(saga), bonus, rng)
     dice.rolling(rng, f"{character.name}'s Soak")
     soak = roll_engine.roll(
-        SOAK, RollContext(roller=character), Guard(form_bonus, armour), rng, saga
+        SOAK,
+        RollContext(roller=character, saga=saga),
+        Guard(form_bonus, armour),
+        rng,
     )
     if blow.botched:
         return blow.total, soak.total, None
@@ -635,7 +640,10 @@ def catch_disease(
         )
     living_now = living.living_conditions(saga, character) if saga is not None else 0
     avoidance = roll_engine.roll(
-        disease.AVOIDANCE, RollContext(roller=character), living_now, rng, saga
+        disease.AVOIDANCE,
+        RollContext(roller=character, saga=saga),
+        living_now,
+        rng,
     )
     caught = disease.from_def(found, worse=avoidance.botched and found.avoidable)
     ill_suited_note = (
@@ -786,7 +794,6 @@ def roll_bruises(
                 RollContext(roller=character, saga=saga),
                 recovery.RecoveryInputs(WoundState(), hours / 24),
                 rng,
-                saga,
             )
             if rolled.total < improve:
                 lines.append(f"{severity.title()} Bruise holds ({rolled.total})")

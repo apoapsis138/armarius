@@ -426,4 +426,4 @@ def why_not_offered(saga: Saga, character: Character) -> str | None:
 def why_not_roll_here(saga: Saga, character: Character) -> str | None:
     """Why `character` can't be rolled for from the sheet now, or None: it
     must be offered (`why_not_offered`) and the character able to act."""
-    return why_not_offered(saga, character) or table_rules.why_not_act(character)
+    return why_not_offered(saga, character) or table_rules.why_not_act(character, saga)

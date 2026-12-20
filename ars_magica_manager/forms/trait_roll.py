@@ -110,23 +110,23 @@ class _Asked:
     values: dict[str, Any]
 
 
-def _trait_line(_: Saga, asked: _Asked) -> list[Line]:
+def _trait_line(_: roll_engine.SagaOnly[Saga], asked: _Asked) -> list[Line]:
     name, score = _trait_score(asked.bearer, asked.values)
     return [Line(name or "Personality Trait", amount=score, source=SOURCE)]
 
 
-def _own_line(_: Saga, asked: _Asked) -> list[Line]:
+def _own_line(_: roll_engine.SagaOnly[Saga], asked: _Asked) -> list[Line]:
     return [Line("Own total", amount=asked.values.get("score") or 0, source=SOURCE)]
 
 
-def _cord_line(saga: Saga, asked: _Asked) -> list[Line]:
-    cord = silver_cord(saga, asked.bearer)
+def _cord_line(context: roll_engine.SagaOnly[Saga], asked: _Asked) -> list[Line]:
+    cord = silver_cord(context.saga, asked.bearer)
     return [Line("Silver Cord", amount=cord, source=SOURCE)]
 
 
 @dataclass(frozen=True)
 class _TraitRoll:
-    kind: roll_engine.RollKind[_Asked, Saga]
+    kind: roll_engine.RollKind[_Asked, roll_engine.SagaOnly[Saga]]
     ease: Callable[[dict[str, Any]], int]
     lead: str
     passed: str
@@ -197,7 +197,9 @@ def roll_form(saga: Saga, bearer: Bearer, rng: random.Random | None = None) -> F
         def apply(values: dict[str, Any]) -> list[str]:
             kind: TraitRollName = values.get("kind") or TRAIT
             roll = ROLLS[kind]
-            rolled = roll_engine.roll(roll.kind, on, _Asked(who, values), source, on)
+            rolled = roll_engine.roll(
+                roll.kind, roll_engine.SagaOnly(on), _Asked(who, values), source
+            )
             if rolled.botched:
                 return notes(
                     escape(

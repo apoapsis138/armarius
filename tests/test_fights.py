@@ -32,6 +32,7 @@ from ars_magica_manager.models import (
     VirtueFlawInstance,
 )
 from ars_magica_manager.rules import fight as rules
+from ars_magica_manager.rules import options
 from ars_magica_manager.rules.xp import ability_xp
 
 
@@ -271,6 +272,23 @@ def test_add_combatant_gives_the_unaging_no_crisis_note():
         saga, fight, {"kind": CHARACTER_FIGHTER, "character": "old"}
     )
     assert "Decrepitude" not in plain(shown)
+
+
+def test_fighter_with_knockout_bruise_is_not_down_when_bruises_option_is_off():
+    """Lords of Men p. 131: turning Bruises off mid-saga or taking Lords of
+    Men out of play stops enforcing a stored knockout bruise in a fight."""
+    saga, _fight, _ = _against_na()
+    grog = Character(id="g", name="Wulf", type="grog")
+    grog.wounds.bruises = {"incapacitating": 1}
+    saga.characters.append(grog)
+    combatant = Combatant(id="cg", kind=CHARACTER_FIGHTER, ref_id="g", name="Wulf")
+    saga.books_in_play = ["LoM"]
+    assert rules.Fighter(saga, combatant).down()
+    saga.rule_options = {options.BRUISES: False}
+    assert not rules.Fighter(saga, combatant).down()
+    saga.books_in_play = []
+    saga.rule_options = {options.BRUISES: True}
+    assert not rules.Fighter(saga, combatant).down()
 
 
 def test_a_botched_attack_on_a_defense_n_a_still_misses():

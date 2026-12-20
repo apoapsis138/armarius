@@ -32,6 +32,9 @@ class Module(NamedTuple):
     scopes: list[Scope]
     dice_modules: frozenset[str]
     dice_rolls: frozenset[str]
+    engine_modules: frozenset[str]
+    engine_rolls: frozenset[str]
+    replaces: frozenset[str]
 
 
 def _scopes(tree: ast.AST) -> list[Scope]:
@@ -56,25 +59,40 @@ def _scopes(tree: ast.AST) -> list[Scope]:
     return scopes
 
 
-def _parse(source: str) -> Module:
-    tree = ast.parse(source)
-    modules = {"dice"}
-    rolls: set[str] = set()
+def _bound(tree: ast.AST, module: str, member: str) -> tuple[set[str], set[str]]:
+    """The names `tree` imports `module` and its `member` as. Only imports
+    are read: a name bound by assignment isn't followed."""
+    modules, members = {module}, set[str]()
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom):
-            from_dice = (node.module or "").split(".")[-1] == "dice"
+            from_module = (node.module or "").split(".")[-1] == module
             for alias in node.names:
-                if alias.name == "dice":
-                    modules.add(alias.asname or "dice")
-                elif from_dice and alias.name == "roll":
-                    rolls.add(alias.asname or "roll")
+                if alias.name == module:
+                    modules.add(alias.asname or module)
+                elif from_module and alias.name == member:
+                    members.add(alias.asname or member)
         elif isinstance(node, ast.Import):
             modules |= {
                 alias.asname
                 for alias in node.names
-                if alias.asname and alias.name.endswith(".dice")
+                if alias.asname and alias.name.endswith(f".{module}")
             }
-    return Module(_scopes(tree), frozenset(modules), frozenset(rolls))
+    return modules, members
+
+
+def _parse(source: str) -> Module:
+    tree = ast.parse(source)
+    dice_modules, dice_rolls = _bound(tree, "dice", "roll")
+    engines, engine_rolls = _bound(tree, "roll_engine", "roll")
+    _, replaces = _bound(tree, "dataclasses", "replace")
+    return Module(
+        _scopes(tree),
+        frozenset(dice_modules),
+        frozenset(dice_rolls),
+        frozenset(engines),
+        frozenset(engine_rolls),
+        frozenset(replaces | {"replace"}),
+    )
 
 
 def _call_name(call: ast.Call) -> str:
@@ -85,16 +103,21 @@ def _call_name(call: ast.Call) -> str:
 
 
 def _throws_saga_die(call: ast.Call, module: Module) -> bool:
+    return _call_name(call) in THROWS or _calls_roll(
+        call, module.dice_modules, module.dice_rolls
+    )
+
+
+def _calls_roll(call: ast.Call, modules: frozenset[str], rolls: frozenset[str]) -> bool:
+    """Whether `call` is the `roll` of a module known by one of `modules`."""
     func = call.func
-    if _call_name(call) in THROWS:
-        return True
     if isinstance(func, ast.Name):
-        return func.id in module.dice_rolls
+        return func.id in rolls
     return (
         isinstance(func, ast.Attribute)
         and func.attr == "roll"
         and isinstance(func.value, ast.Name)
-        and func.value.id in module.dice_modules
+        and func.value.id in modules
     )
 
 
@@ -108,6 +131,33 @@ def _rolls(module: Module) -> list[tuple[int, str]]:
         calls = [n for n in nodes if isinstance(n, ast.Call)]
         found += [(c.lineno, name) for c in calls if _throws_saga_die(c, module)]
     return sorted(found)
+
+
+def botch_overrides(source: str) -> list[tuple[int, str, str]]:
+    return _botch_overrides(_parse(source))
+
+
+def _botch_overrides(module: Module) -> list[tuple[int, str, str]]:
+    """The calls that set botch dice past a RollKind's own: on
+    `roll_engine.roll`, or on a copy of anything, as which names hold a roll
+    kind can't be read from the source (BOTCH_COPIES lists the others)."""
+    found: list[tuple[int, str, str]] = []
+    for name, nodes in module.scopes:
+        calls = [n for n in nodes if isinstance(n, ast.Call)]
+        found += [
+            (c.lineno, name, ast.unparse(c))
+            for c in calls
+            if _overrides_botch(c, module)
+        ]
+    return sorted(found)
+
+
+def _overrides_botch(call: ast.Call, module: Module) -> bool:
+    if all(keyword.arg != "botch_dice" for keyword in call.keywords):
+        return False
+    return _call_name(call) in module.replaces or _calls_roll(
+        call, module.engine_modules, module.engine_rolls
+    )
 
 
 def _is_stress_die(node: ast.AST) -> bool:
@@ -336,6 +386,14 @@ WRITERS: dict[str, Writer] = {
 OWN_BOTCH: dict[str, str] = {
     "forms/charter_strength.py:draft": "a botch makes the Charter Strength 0 (TME p. 36)",
     "forms/charter_strength.py:seek": "a botch makes the Charter Strength 0 (TME p. 36)",
+    "rules/roll_engine.py:roll": "a botch counts no die and its last stage caps it at 0 (DE p. 7)",
+}
+
+
+BOTCH_COPIES: dict[str, str] = {
+    "chronicle_commands.py:_rolled: replace(request, botch_dice=0)": (
+        "a RollRequest, no roll kind"
+    ),
 }
 
 
@@ -381,18 +439,23 @@ def _writer(where: str, function: str, field: str) -> str | None:
 
 BOOK_ASKS = frozenset({"rules_apply", "rule_books", "apply_to"})
 OPTIONS_MODULE = "rules/options.py"
+#: The list of rules reads which books are in play, but may not switch a
+#: rule on by asking for its book.
+OPTIONS_ASKS = frozenset({"rules_apply"})
 
 
 def book_asks(source: str) -> list[tuple[int, str]]:
     return _book_asks(_parse(source))
 
 
-def _book_asks(module: Module) -> list[tuple[int, str]]:
+def _book_asks(
+    module: Module, asks: frozenset[str] = BOOK_ASKS
+) -> list[tuple[int, str]]:
     return sorted(
         (n.lineno, name)
         for name, nodes in module.scopes
         for n in nodes
-        if isinstance(n, ast.Call) and _call_name(n) in BOOK_ASKS
+        if isinstance(n, ast.Call) and _call_name(n) in asks
     )
 
 
@@ -403,21 +466,81 @@ VF_ID = ".vf_id"
 HAS_VIRTUE = "has_virtue(id held in a name)"
 
 
+#: The structural check (GLOSSARY): a literal id in one of these catalog
+#: calls, catalog.has_virtue(record, "vf_...") or catalog.held_virtue(...).
+CATALOG_CHECKS = frozenset({"has_virtue", "held_virtue"})
+
+
+class Checked(NamedTuple):
+    """A Virtue check found: what it is, as a site reports it, and the id
+    when it is a structural check (a literal catalog call), else None."""
+
+    what: str
+    structural: str | None = None
+
+
+def _literal_id(node: ast.AST, shadowed: bool = False) -> str | None:
+    """The Virtue id a literal catalog check names, else None: `shadowed`
+    when the scope binds its own `catalog`, which isn't the module."""
+    if not (
+        not shadowed
+        and isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "catalog"
+        and node.func.attr in CATALOG_CHECKS
+        and len(node.args) == 2
+        and not any(isinstance(arg, ast.Starred) for arg in node.args)
+        and not node.keywords
+    ):
+        return None
+    named = node.args[1]
+    if isinstance(named, ast.Constant) and isinstance(named.value, str):
+        return named.value if VIRTUE_ID.fullmatch(named.value) else None
+    return None
+
+
 def _is_vf_id(node: ast.AST) -> bool:
     return isinstance(node, ast.Attribute) and node.attr == "vf_id"
 
 
-def _checked(node: ast.AST) -> list[str]:
+def _binds_catalog(module: Module) -> bool:
+    """Whether the module binds a `catalog` of its own (a parameter or an
+    assignment, in any function, so a nested one sees it too), which isn't
+    the catalog module; a comprehension's own name is local to it."""
+    nodes = [n for _, scope in module.scopes for n in scope]
+    comprehended = {
+        id(name)
+        for n in nodes
+        if isinstance(n, ast.comprehension)
+        for name in ast.walk(n.target)
+    }
+    return any(
+        (isinstance(n, ast.arg) and n.arg == "catalog")
+        or (
+            isinstance(n, ast.Name)
+            and n.id == "catalog"
+            and isinstance(n.ctx, ast.Store)
+            and id(n) not in comprehended
+        )
+        for n in nodes
+    )
+
+
+def _checked(node: ast.AST, shadowed: bool = False) -> list[Checked]:
+    if (virtue := _literal_id(node, shadowed)) is not None:
+        assert isinstance(node, ast.Call)
+        return [Checked(f'{_call_name(node)}("{virtue}")', virtue)]
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         named = VIRTUE_ID.fullmatch(node.value) and node.value not in VIRTUE_FIELDS
-        return [node.value] if named else []
+        return [Checked(node.value)] if named else []
     if (
         isinstance(node, ast.Call)
-        and _call_name(node) == "has_virtue"
+        and _call_name(node) in CATALOG_CHECKS
         and len(node.args) == 2
         and not isinstance(node.args[1], ast.Constant)
     ):
-        return [HAS_VIRTUE]
+        return [Checked(f"{_call_name(node)}(id held in a name)")]
     if isinstance(node, ast.Compare) and any(isinstance(o, CHECKS) for o in node.ops):
         operands = [
             elt
@@ -430,20 +553,31 @@ def _checked(node: ast.AST) -> list[str]:
         operands = [node.elt]
     else:
         return []
-    return [VF_ID for operand in operands if _is_vf_id(operand)]
+    return [Checked(VF_ID) for operand in operands if _is_vf_id(operand)]
 
 
 def virtue_checks(source: str) -> list[tuple[int, str, str]]:
-    return _virtue_checks(_parse(source))
+    return [
+        (line, fn, found.what) for line, fn, found in _virtue_checks(_parse(source))
+    ]
 
 
-def _virtue_checks(module: Module) -> list[tuple[int, str, str]]:
-    return sorted(
-        (getattr(node, "lineno", 0), name, what)
-        for name, nodes in module.scopes
-        for node in nodes
-        for what in _checked(node)
-    )
+def _virtue_checks(module: Module) -> list[tuple[int, str, Checked]]:
+    found: list[tuple[int, str, Checked]] = []
+    shadowed = _binds_catalog(module)
+    for name, nodes in module.scopes:
+        in_calls = {
+            id(node.args[1])
+            for node in nodes
+            if isinstance(node, ast.Call) and _literal_id(node, shadowed) is not None
+        }
+        found += [
+            (getattr(node, "lineno", 0), name, check)
+            for node in nodes
+            if id(node) not in in_calls
+            for check in _checked(node, shadowed)
+        ]
+    return sorted(found)
 
 
 VIRTUE_HOME = ("catalog.py", "rules/effects.py", "rules/virtue_states.py")
@@ -466,6 +600,7 @@ class Sites(NamedTuple):
     excused: set[str]
     books: Counter[str]
     virtues: Counter[str]
+    botches: set[str]
 
 
 def _virtue_sites(
@@ -476,23 +611,27 @@ def _virtue_sites(
     if where in VIRTUE_IO:
         sites.excused.add(where)
         return
-    for _, fn, what in _virtue_checks(module):
-        if what in structural:
-            sites.excused.add(what)
+    for _, fn, found in _virtue_checks(module):
+        if found.structural in structural:
+            sites.excused.add(found.structural)
         else:
             sites.virtues[f"{where}:{fn}"] += 1
 
 
 def _sites(root: Path = PACKAGE, structural: dict[str, str] | None = None) -> Sites:
-    sites = Sites(Counter(), Counter(), Counter(), set(), Counter(), Counter())
+    sites = Sites(Counter(), Counter(), Counter(), set(), Counter(), Counter(), set())
     for path in sorted(root.rglob("*.py")):
         where = path.relative_to(root).as_posix()
         module = _parse(path.read_text(encoding="utf-8"))
         _virtue_sites(
             sites, where, module, STRUCTURAL if structural is None else structural
         )
-        if where.startswith("rules/") and where != OPTIONS_MODULE:
-            sites.books.update(f"{where}:{fn}" for _, fn in _book_asks(module))
+        for _, fn, call in _botch_overrides(module):
+            key = f"{where}:{fn}: {call}"
+            (sites.excused if key in BOTCH_COPIES else sites.botches).add(key)
+        if where.startswith("rules/"):
+            asks = OPTIONS_ASKS if where == OPTIONS_MODULE else BOOK_ASKS
+            sites.books.update(f"{where}:{fn}" for _, fn in _book_asks(module, asks))
         if where not in (DICE_MODULE, ROLL_ENGINE_MODULE):
             sites.rolls.update(f"{where}:{fn}" for _, fn in _rolls(module))
         if where != DICE_MODULE:
@@ -868,6 +1007,7 @@ def test_the_lists_hold_each_site_once_and_cite_each_exception():
     assert not unpaged(STRUCTURAL)
     assert all(writer.why for writer in WRITERS.values())
     assert all(VIRTUE_IO.values())
+    assert all(BOTCH_COPIES.values())
 
 
 def test_an_exception_that_excuses_nothing_is_stale():
@@ -882,7 +1022,11 @@ def test_an_exception_that_excuses_nothing_is_stale():
 
 def test_every_exception_still_excuses_a_site():
     stale = stale_exceptions(
-        sites=set(OWN_BOTCH) | set(WRITERS) | set(VIRTUE_IO) | set(STRUCTURAL),
+        sites=set(OWN_BOTCH)
+        | set(WRITERS)
+        | set(VIRTUE_IO)
+        | set(STRUCTURAL)
+        | set(BOTCH_COPIES),
         excused=_package_sites().excused,
         no_total=set(NO_SEASON_TOTAL),
         seasons=ACTIVITIES.values(),
@@ -894,8 +1038,77 @@ def test_no_new_roll_throws_a_die_outside_the_roll_engine():
     new = _beyond_list(_package_sites().rolls, ROLLS_KNOWN)
     assert not new, (
         "Throw each roll's die through roll_engine.roll(kind, context, inputs, "
-        "rng, saga) (ADR 0044), which runs the roll kind and applies the DE "
+        "rng), the saga in its context (ADR 0044), which runs the roll kind and applies the DE "
         f"p. 7 botch cap: {new}"
+    )
+
+
+BOTCH_OVERRIDES = """
+from ars_magica_manager.rules import roll_engine as engine
+from ars_magica_manager.rules.roll_engine import roll as thrown
+import ars_magica_manager.rules.roll_engine as imported
+from dataclasses import replace as copy_kind
+
+def on_the_call(rng, context):
+    return roll_engine.roll(KIND, context, None, rng, botch_dice=2)
+
+def aliased(rng, context):
+    return engine.roll(KIND, context, None, rng, botch_dice=2), thrown(
+        KIND, context, None, rng, botch_dice=2
+    )
+
+def on_a_copy(rng, context, extra):
+    kind = replace(rules.KIND, botch_dice=extra)
+    return dataclasses.replace(OTHER_KIND, botch_dice=extra)
+
+def by_other_names(rng, context):
+    imported.roll(KIND, context, None, rng, botch_dice=2)
+    copy_kind(OTHER_KIND, botch_dice=2)
+
+def by_a_local_name(rng, context):
+    kind = KIND
+    return replace(kind, botch_dice=2)
+
+def not_a_kind(rng):
+    dice.roll(rng, 3, botch_dice=2)
+    dice.stress_die(rng, botch_dice=2)
+
+DECLARED = roll_engine.RollKind[None]("Declared", (), botch_dice=2)
+"""
+
+
+def test_a_botch_dice_override_is_off_the_recipe():
+    found = [(line, fn) for line, fn, _ in botch_overrides(BOTCH_OVERRIDES)]
+    assert found == [
+        (8, "on_the_call"),
+        (11, "aliased"),
+        (11, "aliased"),
+        (16, "on_a_copy"),
+        (17, "on_a_copy"),
+        (20, "by_other_names"),
+        (21, "by_other_names"),
+        (25, "by_a_local_name"),
+    ]
+
+
+def test_a_listed_botch_copy_excuses_that_call_alone(tmp_path: Path):
+    (tmp_path / "chronicle_commands.py").write_text(
+        "def _rolled(request):\n"
+        "    replace(request, botch_dice=0)\n"
+        "    return replace(FREE_ROLL, botch_dice=2)\n",
+        encoding="utf-8",
+    )
+    assert _sites(tmp_path).botches == {
+        "chronicle_commands.py:_rolled: replace(FREE_ROLL, botch_dice=2)"
+    }
+
+
+def test_no_roll_overrides_its_kinds_botch_dice():
+    found = sorted(_package_sites().botches)
+    assert not found, (
+        "Declare botch dice on the roll's RollKind (a number, or a function of "
+        "its context and inputs); dice a person typed are one of its inputs, "
+        f"as the Chronicle's Free roll and sheet roll take them: {found}"
     )
 
 
@@ -953,7 +1166,7 @@ def test_a_rules_module_asking_a_book_itself_is_found():
     ]
 
 
-def test_only_rules_modules_but_the_list_count_as_asking_a_book(tmp_path: Path):
+def test_which_book_calls_count_in_rules_modules_and_the_list(tmp_path: Path):
     _plant(
         tmp_path,
         {"rules/medicine.py": ASKS, OPTIONS_MODULE: ASKS, "forms/medicine.py": ASKS},
@@ -963,6 +1176,8 @@ def test_only_rules_modules_but_the_list_count_as_asking_a_book(tmp_path: Path):
         "rules/medicine.py:bare": 1,
         "rules/medicine.py:looped": 2,
         "rules/medicine.py:held": 1,
+        "rules/options.py:gated": 1,
+        "rules/options.py:bare": 1,
     }
 
 
@@ -1022,7 +1237,7 @@ def test_a_virtue_checked_by_its_id_is_found():
         (13, "gathered", "vf_poor"),
         (16, "tupled", ".vf_id"),
         (16, "tupled", ".vf_id"),
-        (19, "literal", "vf_diedne_magic"),
+        (19, "literal", 'has_virtue("vf_diedne_magic")'),
         (34, "named", HAS_VIRTUE),
         (34, "named", HAS_VIRTUE),
     ]
@@ -1079,9 +1294,72 @@ def test_only_virtue_checks_outside_the_catalog_and_its_io_are_sites(tmp_path: P
         "forms/sheet.py:gathered": 2,
         "forms/sheet.py:tupled": 2,
         "forms/sheet.py:named": 2,
+        "rules/diedne.py:<module>": 1,
         "rules/diedne.py:casts": 1,
     }
     assert {"transfer.py", "vf_diedne_magic"} <= sites.excused
+
+
+#: Only a literal id in a catalog call is the structural check: the same
+#: id in a constant, in another object's call, or in a call that takes
+#: more is a site.
+NOT_A_CALL = """
+FALSE_GIFT = "vf_the_false_gift"
+
+def gifted(c):
+    return catalog.held_virtue(c, "vf_the_false_gift"), c.vf == FALSE_GIFT
+
+def spelled(c):
+    return catalog.has_virtue(c, FALSE_GIFT), catalog.has_virtue("vf_the_false_gift")
+
+def elsewhere(c, other):
+    return other.has_virtue(c, "vf_the_false_gift"), has_virtue(c, "vf_the_false_gift")
+
+def more(c):
+    return catalog.has_virtue(c, "vf_the_false_gift", extra=1)
+
+def held_by_name(c, wanted):
+    return catalog.held_virtue(c, FALSE_GIFT), catalog.held_virtue(c, wanted)
+
+def unpacked(records):
+    return catalog.has_virtue(*records, "vf_the_false_gift")
+"""
+
+
+def test_a_structural_id_outside_a_literal_catalog_call_is_a_site(tmp_path: Path):
+    _plant(tmp_path, {"rules/gift.py": NOT_A_CALL})
+    sites = _sites(tmp_path, structural={"vf_the_false_gift": "RoP:I p. 124"})
+    assert sites.virtues == {
+        "rules/gift.py:<module>": 1,
+        "rules/gift.py:spelled": 2,
+        "rules/gift.py:elsewhere": 2,
+        "rules/gift.py:more": 1,
+        "rules/gift.py:held_by_name": 2,
+        "rules/gift.py:unpacked": 1,
+    }
+    assert "vf_the_false_gift" in sites.excused
+
+
+#: A `catalog` the module binds itself, even in another function the call
+#: sits inside, isn't the catalog module; a comprehension's own name is
+#: local to it.
+SHADOWED = """
+def outer(c, catalog):
+    def inner():
+        return catalog.has_virtue(c, "vf_the_false_gift")
+    return inner
+"""
+COMPREHENDED = """
+def ages(c, records):
+    names = [catalog for catalog in records]
+    return names, catalog.held_virtue(c, "vf_the_false_gift")
+"""
+
+
+def test_a_catalog_the_module_binds_is_not_the_catalog(tmp_path: Path):
+    _plant(tmp_path, {"rules/shadow.py": SHADOWED, "rules/comp.py": COMPREHENDED})
+    sites = _sites(tmp_path, structural={"vf_the_false_gift": "RoP:I p. 124"})
+    assert sites.virtues == {"rules/shadow.py:outer.inner": 1}
 
 
 def test_a_structural_virtue_without_its_page_is_found():
@@ -1537,6 +1815,7 @@ WRITES_KNOWN: dict[str, dict[str, int]] = {
 BOOK_CALLS_KNOWN: dict[str, dict[str, int]] = {
     "Body, aging and Warping": {
         "rules/harm.py:volcanoes": 1,
+        "rules/options.py:infernal_recovery_on": 1,
     },
     "Creation and advancement": {
         "rules/childhood.py:in_play": 1,
@@ -1563,7 +1842,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/nightwalkers.py:<module>": 2,
     },
     "Creation and advancement": {
-        "default_interests.py:<module>": 54,
+        "default_interests.py:<module>": 56,
         "default_interests.py:by_virtue": 1,
         "forms/character.py:character_info_fields": 1,
         "forms/character.py:is_mercurian": 1,
@@ -1577,7 +1856,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/childhood.py:_held": 1,
         "rules/childhood.py:deft_in": 1,
         "rules/childhood.py:gifted": 1,
-        "rules/creation_access.py:<module>": 128,
+        "rules/creation_access.py:<module>": 129,
         "rules/creation_access.py:_foe_arts": 1,
         "rules/creation_access.py:_opened_names": 3,
         "rules/creation_access.py:ability_cap_for": 1,
@@ -1585,7 +1864,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/creation_access.py:lore_limited": 2,
         "rules/creation_access.py:savant_ability": 1,
         "rules/creation_animal.py:animal_later_life": 1,
-        "rules/creation_character.py:<module>": 28,
+        "rules/creation_character.py:<module>": 29,
         "rules/creation_characteristics.py:<module>": 10,
         "rules/creation_characteristics.py:budget": 2,
         "rules/creation_characteristics.py:heritage_cap": 1,
@@ -1613,13 +1892,14 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/creation_rest.py:<module>": 20,
         "rules/creation_rest.py:_has": 1,
         "rules/creation_rest.py:rest_checks": 3,
+        "rules/creation_tradition.py:_held_anyway": 1,
         "rules/creation_tradition.py:_modifier": 1,
         "rules/creation_tradition.py:gifted": 1,
         "rules/creation_tradition.py:join": 1,
         "rules/creation_tradition.py:joining_adds": 1,
         "rules/creation_tradition.py:leave_offers": 3,
         "rules/creation_tradition.py:missing_virtues": 1,
-        "rules/creation_virtues.py:<module>": 41,
+        "rules/creation_virtues.py:<module>": 42,
         "rules/creation_virtues.py:_exclusion_checks": 1,
         "rules/creation_virtues.py:_house_slot_picks": 2,
         "rules/creation_virtues.py:_requirement_checks": 1,
@@ -1750,7 +2030,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/disputatio.py:disputer": 1,
         "rules/font_of_knowledge.py:<module>": 1,
         "rules/font_of_knowledge.py:holds": 1,
-        "rules/gauntlet.py:<module>": 6,
+        "rules/gauntlet.py:<module>": 7,
         "rules/gauntlet.py:_ids": 1,
         "rules/gauntlet.py:lose_gift": 2,
         "rules/gauntlet.py:pass_gauntlet": 1,
@@ -1785,6 +2065,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "battle_muster.py:_ally_problem": 1,
         "fights.py:_magic_lines": 1,
         "rules/battle_transformation.py:<module>": 4,
+        "rules/combat.py:<module>": 1,
         "rules/combat.py:virtue_lines": 1,
         "rules/fight.py:unsettles_horses": 1,
     },
@@ -1816,13 +2097,14 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "forms/heartbeast.py:_virtue_entry.apply": 1,
         "mystery_cults.py:_gain": 1,
         "mystery_cults.py:holds": 1,
-        "rules/africa.py:<module>": 66,
+        "rules/africa.py:<module>": 67,
         "rules/africa.py:plinian_social_status": 2,
         "rules/bjornaer.py:<module>": 36,
         "rules/bjornaer.py:as_played": 2,
         "rules/bjornaer.py:_combined_figures": 2,
         # The Chimera's Minor Virtue, unless already held (HoH:MC p. 32).
         "rules/bjornaer.py:_holds": 2,
+        "rules/characteristics.py:<module>": 1,
         "rules/clesrada.py:<module>": 1,
         "rules/criamon.py:<module>": 36,
         "rules/criamon.py:held": 1,
@@ -1885,7 +2167,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
     "Tribunal and law": {
         "rules/debate.py:debater": 3,
         "rules/hermetic_law.py:gift_penalty": 4,
-        "rules/rhine_ranks.py:<module>": 3,
+        "rules/rhine_ranks.py:<module>": 4,
         "rules/rhine_ranks.py:promote": 1,
         "rules/rhine_ranks.py:rank": 1,
         "rules/theban_customs.py:<module>": 13,
@@ -1896,7 +2178,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
     },
     "Beings and realms": {
         "forms/animal.py:apply_animal": 1,
-        "rules/animal_grogs.py:<module>": 75,
+        "rules/animal_grogs.py:<module>": 77,
         "rules/creature_build.py:<module>": 2,
         "rules/creature_build.py:base_might": 1,
         "rules/creature_build.py:problems": 1,
@@ -1941,7 +2223,7 @@ VIRTUES_KNOWN: dict[str, dict[str, int]] = {
         "rules/pilgrimage.py:<module>": 3,
         "rules/pilgrimage.py:gainable": 1,
         "rules/pilgrimage.py:holy_magic_problem": 1,
-        "rules/sin.py:<module>": 2,
+        "rules/sin.py:<module>": 3,
         "rules/sin.py:absolution_costs": 2,
         "rules/sin.py:may_influence_strangers": 1,
     },

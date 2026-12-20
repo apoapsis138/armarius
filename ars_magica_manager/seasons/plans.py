@@ -80,7 +80,9 @@ def set_plan(saga: Saga, plan: SeasonPlan) -> None:
         ):
             plan.rules_applied = list(existing.rules_applied)
         else:
-            governed = rule_options.plan_rules(saga, plan)
+            governed = rule_options.plan_rules(
+                saga, plan, rules.ACTIVITIES.get(plan.activity)
+            )
             if governed:
                 character = saga.character(plan.character_id)
                 live = rule_options.applying(saga, character)

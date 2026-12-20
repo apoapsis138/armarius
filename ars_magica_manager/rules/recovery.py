@@ -55,7 +55,7 @@ from . import (
 )
 from .breakdown import Breakdown, Line
 from .roll_engine import RollContext
-from .scores import effective_ability, sources
+from .scores import effective_ability
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Recovering "
@@ -199,23 +199,10 @@ def _home(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:
     return lines
 
 
-def _held(context: RollContext, inputs: RecoveryInputs) -> list[Line]:
-    """The Virtues and the Conditions holding the interval that change
-    Recovery rolls (Rapid Convalescence)."""
-    character = context.roller
-    held = sources(
-        character,
-        conditions.holding(character, inputs.interval, elapsed=inputs.elapsed),
+def _held(context: RollContext, inputs: RecoveryInputs) -> list[effects.Effect]:
+    return disease.recovery_effects(
+        context.roller, inputs.interval, elapsed=inputs.elapsed
     )
-    return [
-        Line(
-            effect.name,
-            amount=effect.modifier.amount,
-            source=conditions.line_source(effect, ""),
-        )
-        for effect in effects.collect(held, "recovery")
-        if effect.modifier.amount
-    ]
 
 
 def _auras(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:
@@ -246,7 +233,8 @@ def _kind_botch_dice(context: RollContext, inputs: RecoveryInputs) -> int:
 #: the books add to it (DE pp. 405-406).
 RECOVERY = roll_engine.RollKind[RecoveryInputs](
     "Recovery",
-    sources=(_stamina, _medic, _stable, _aid, _home, _held, _auras, _sickness),
+    sources=(_stamina, _medic, _stable, _aid, _home, _auras, _sickness),
+    effects=_held,
     botch_dice=_kind_botch_dice,
 )
 
@@ -263,6 +251,7 @@ def _crisis(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:
 INCAPACITATED = roll_engine.RollKind[RecoveryInputs](
     "Recovery while Incapacitated",
     sources=(*RECOVERY.sources, _crisis),
+    effects=_held,
     botch_dice=_kind_botch_dice,
 )
 
@@ -345,7 +334,6 @@ def roll_wound(
         RollContext(roller=character, saga=saga),
         _inputs(state, days, elapsed),
         rng,
-        saga,
     )
     result, die, terms = rolled.total, rolled.die, rolled.lines
     _, stable, improve = TABLE[state.severity]
@@ -393,9 +381,7 @@ def _roll_incapacitated(
             _botch_dice(saga, character, wound),
         ),
     )
-    rolled = roll_engine.roll(
-        INCAPACITATED, context, _inputs(best, days, elapsed), rng, saga
-    )
+    rolled = roll_engine.roll(INCAPACITATED, context, _inputs(best, days, elapsed), rng)
     result, die, terms = rolled.total, rolled.die, rolled.lines
     first_aid_applies = chirurgy.on(saga)
     for wound in group:
