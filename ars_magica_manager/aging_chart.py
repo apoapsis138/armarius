@@ -113,6 +113,8 @@ def apply(
 ) -> list[str]:
     """Take the chart's Aging Points for every pre-play aging roll still to
     make, in place of the rolls. Returns its notes."""
+    if not offered(saga, character):
+        return []
     found = decades(saga, character, kind)
     if not found:
         return []

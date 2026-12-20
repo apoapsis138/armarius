@@ -24,6 +24,7 @@ import random
 from dataclasses import asdict
 
 from ars_magica_manager import aging_chart, storage
+from ars_magica_manager.forms import worksheet as wf
 from ars_magica_manager.models import (
     Ability,
     Aging,
@@ -328,3 +329,26 @@ def test_recorded_ascent_and_calling_persist_when_books_leave_play():
     faerie_saga.books_in_play = []
     assert "Faerie Rank" in character_sheet.aging_text(fae_char, faerie_saga)
     assert realm_warping.response_realm(fae_char, saga=faerie_saga) is None
+
+
+def test_grog_aging_chart_apply_rechecks_eligibility_at_mutation_boundary():
+    """Grogs pp. 65-66: an already-open Grog Aging Chart form cannot mutate
+    the character if the option is switched off or Grogs leaves play before
+    submit."""
+    for disable in (
+        lambda s: setattr(s, "rule_options", {options.GROG_AGING_CHART: False}),
+        lambda s: setattr(s, "books_in_play", []),
+    ):
+        saga = _saga(["Grogs"])
+        grog = Character(
+            id="g",
+            name="Paul",
+            type="grog",
+            background=Background(year_born=1175),
+        )
+        form = wf.grog_aging_chart_form(saga, grog, random.Random(1))
+        disable(saga)
+        form.apply({"kind": "average", "crises": False, "move_cap": False})
+        assert grog.creation_conditions.aging_chart == ""
+        assert grog.aging.decrepitude_points == 0
+        assert grog.diary == []
