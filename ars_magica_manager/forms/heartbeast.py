@@ -24,6 +24,7 @@ from ..commands import Act, Command, Form, Picked, Refuse, SectionOps, delete, n
 from ..form_spec import DialogField, attr, list_field
 from ..markup import add_title, and_list, escape, plural
 from ..models import (
+    ANIMA_MODIFIER_KINDS,
     ANIMA_SAMPLES,
     EPITOME_CHARACTERISTICS,
     IN_HEARTBEAST,
@@ -39,6 +40,7 @@ from ..models import (
     VirtueFlawInstance,
 )
 from ..models.character import (
+    AnimaModifierKind,
     ChimeraPart,
     EpitomeCharacteristic,
     HeartbeastShape,
@@ -1341,7 +1343,9 @@ _REFINEMENT_BUILDERS: dict[str, Callable[[dict[str, Any]], InnerModifier]] = {
 }
 
 
-_ANIMA_MODIFIER_BUILDERS: dict[str, Callable[[dict[str, Any]], InnerModifier]] = {
+_ANIMA_MODIFIER_BUILDERS: dict[
+    AnimaModifierKind, Callable[[dict[str, Any]], InnerModifier]
+] = {
     "size": _REFINEMENT_BUILDERS["size"],
     "soak": lambda v: InnerModifier("soak", amount=int(v["amount"])),
     "touch_damage": lambda v: InnerModifier("touch_damage", amount=int(v["amount"])),
@@ -1454,7 +1458,9 @@ def _anima_modifier_entry(current: InnerModifier | None) -> Command:
         return None
 
     def apply(values: dict[str, Any]) -> Picked:
-        return Picked(_ANIMA_MODIFIER_BUILDERS[str(values.get("kind") or "")](values))
+        kind = str(values.get("kind") or "")
+        assert is_one_of(kind, ANIMA_MODIFIER_KINDS)
+        return Picked(_ANIMA_MODIFIER_BUILDERS[kind](values))
 
     return Form(
         "Add modifier" if current is None else "Edit modifier",

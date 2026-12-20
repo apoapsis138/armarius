@@ -524,7 +524,7 @@ def _shift_attacks(
     ]
 
 
-_CHAR_ATTACK_DELTAS: dict[str, Callable[[int], dict[str, int]]] = {
+_CHAR_ATTACK_DELTAS: dict[EpitomeCharacteristic, Callable[[int], dict[str, int]]] = {
     "quickness": lambda d: {"init": d, "defense": d},
     "dexterity": lambda d: {"attack": d},
     "strength": lambda d: {"damage": d},
