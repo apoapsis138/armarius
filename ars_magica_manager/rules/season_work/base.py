@@ -86,7 +86,6 @@ class SimpleActivity:
     in_lab: bool = False
     #: The roll kind (or kinds) its outcome runs for the season's total.
     total: SeasonTotal | None = None
-    #: Resolver returning the optional rule keys governing a plan of this activity.
     governing_options: options.GoverningOptions = options.no_governing_options
 
     @property

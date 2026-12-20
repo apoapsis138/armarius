@@ -66,9 +66,8 @@ FAMILY_MODULES: tuple[ModuleType, ...] = (
     society,
 )
 
-#: Display order of the existing options on Saga Settings and book sheets;
-#: options added later by new family modules appear after these in
-#: `FAMILY_MODULES` order.
+#: Display order on Saga Settings and book sheets; an option not listed
+#: follows these, in `FAMILY_MODULES` order.
 OPTION_ORDER: tuple[str, ...] = (
     SIMPLE_DICE_ONLY,
     CONFIRM_SPELL_EFFECTS,

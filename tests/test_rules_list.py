@@ -73,8 +73,7 @@ def test_option_tables_reexport_every_option_and_subject_by_family():
         assert len(families) == 1, f"{mod.__name__} mixes families: {families}"
         assert set(mod.SUBJECTS) == {o.subject for o in mod.OPTIONS}
 
-    # Splitting into per-family tables preserves the Saga Settings card order
-    # per heading and the book-sheet option order.
+    # Display order on Saga Settings (per heading) and book sheets.
     assert [o.key for o in options.SETTINGS if o.group == options.DICE] == [
         options.SIMPLE_DICE_ONLY,
         options.CONFIRM_SPELL_EFFECTS,
