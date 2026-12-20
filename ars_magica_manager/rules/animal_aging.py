@@ -45,7 +45,8 @@ SOURCE = "Grogs, Chapter 7: Grog Templates, Horses & Hounds, Animal Aging, p. 13
 class AgingFigures:
     """A kind's aging: its average lifespan, the age it is grown (the end
     of its 120 xp of pre-adult life), the age its aging rolls start, the
-    years each +1 to the roll takes, and its rolls a year."""
+    years each +1 to the roll takes, and its rolls a year (a whole number,
+    or 1/n for a roll every n years)."""
 
     lifespan: int
     grown: int
@@ -75,16 +76,14 @@ def scaled(lifespan: int) -> AgingFigures:
     ones divided by 50 / lifespan."""
     lifespan = max(1, lifespan)
     factor = Fraction(HUMAN.lifespan, lifespan)
-    if factor >= 1:
-        rolls = Fraction(_down(factor))
-    else:
-        rolls = Fraction(1, _down(1 / factor))
     return AgingFigures(
         lifespan,
         _down(HUMAN.grown / factor),
         _down(HUMAN.aging_from / factor),
         _down(HUMAN.years_a_point / factor),
-        rolls,
+        # Whole rolls a year, or one every whole number of years: one of
+        # the two parts is always 1.
+        Fraction(_down(factor), _down(1 / factor)),
     )
 
 
@@ -136,10 +135,10 @@ def rolls_in_season(character: Character, age: int, season: Season) -> int:
         return 0
     rolls = found.rolls_a_year
     winter = season == "Winter"
-    if rolls < 1:
-        every = int(1 / rolls)
-        return int(winter and (age - found.aging_from) % every == 0)
-    each, left = divmod(int(rolls), len(SEASONS))
+    if rolls.denominator > 1:
+        every = rolls.denominator
+        return 1 if winter and (age - found.aging_from) % every == 0 else 0
+    each, left = divmod(rolls.numerator, len(SEASONS))
     return each + (left if winter else 0)
 
 
@@ -160,11 +159,10 @@ def schedule_text(character: Character) -> str:
     if found is None:
         return ""
     rolls = found.rolls_a_year
-    if rolls < 1:
-        every = int(1 / rolls)
-        how = f"a roll every {every} years in Winter"
+    if rolls.denominator > 1:
+        how = f"a roll every {rolls.denominator} years in Winter"
     else:
-        count = int(rolls)
+        count = rolls.numerator
         winter = rolls_in_season(character, found.aging_from, "Winter")
         how = f"{count} roll{'s' if count != 1 else ''} a year"
         if count > 1:

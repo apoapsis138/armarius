@@ -425,3 +425,24 @@ def test_a_theriac_without_a_store_of_his_own_draws_on_the_covenant_s_apothecary
     result = SupplementWork()
     academe._ingredients(saga, maker, "theriac", 10, 2, result)
     assert result.labor_from == [("k", 4)] and result.labor_points == 0
+
+
+def _keeper(cid: str, score: int, covenant: str | None = "cov") -> Character:
+    keeper = Character(id=cid, name=cid, type="companion", covenant_id=covenant)
+    if score:
+        keeper.abilities = [Ability("Profession: Apothecary", xp=ability_xp(score))]
+    return keeper
+
+
+def test_a_physician_s_store_is_the_best_apothecary_s_at_their_covenant():
+    physician = _keeper("d", 0)
+    weaker, best, away, none = (
+        _keeper("w", 1),
+        _keeper("b", 3),
+        _keeper("x", 5, "elsewhere"),
+        _keeper("n", 0),
+    )
+    assert ap.supplier(_saga(physician, weaker, best, away), physician) is best
+    assert ap.supplier(_saga(physician, none, away), physician) is None
+    physician.covenant_id = None
+    assert ap.supplier(_saga(physician, away), physician) is away

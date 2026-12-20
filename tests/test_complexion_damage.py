@@ -91,7 +91,15 @@ def test_the_principal_humour_sets_the_season_and_the_diet():
     assert "heating and drying" in complexion.diet(phlegmatic)
     line = complexion.text(phlegmatic, "Winter")
     assert "cold and moist" in line and "Winter (now)" in line
+    assert "(now)" not in complexion.text(phlegmatic, "Spring")
     assert complexion.text(Description()) == ""
+
+
+def test_compounds_list_the_principal_first_in_the_humours_order():
+    assert complexion.compounds()[:2] == [
+        ("sanguine", "melancholic"),
+        ("sanguine", "phlegmatic"),
+    ]
 
 
 def test_the_biographical_form_asks_for_complexion_with_the_option():

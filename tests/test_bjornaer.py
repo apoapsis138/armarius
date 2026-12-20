@@ -934,6 +934,15 @@ def test_a_heartbeast_with_no_soak_written_has_no_negative_hide() -> None:
     magus.heartbeast.soak = 0
     soak = derived.soak(magus)
     assert all(line.amount >= 0 for line in soak.lines)
+    assert "Natural Protection" not in [line.label for line in soak.lines]
+
+
+def test_a_human_shaped_magus_has_no_hide() -> None:
+    magus = _shifted()
+    magus.shape = ""
+    soak = derived.soak(magus)
+    assert "Natural Protection" not in [line.label for line in soak.lines]
+    assert soak.total == 4
 
 
 def test_a_brawl_specialty_named_as_printed_counts_once() -> None:

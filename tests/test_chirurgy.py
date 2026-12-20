@@ -16,13 +16,16 @@ from ars_magica_manager.models import (
     Background,
     Character,
     Characteristics,
+    Condition,
     Disease,
+    Modifier,
     Wounds,
     WoundState,
 )
 from ars_magica_manager.rules import (
     body,
     chirurgy,
+    conditions,
     dice,
     disease,
     harm,
@@ -599,3 +602,81 @@ def test_a_light_wound_s_intervention_makes_an_aging_roll(monkeypatch):
     )
     shown.apply()
     assert any(e.name.startswith("Aging (surgery)") for e in patient.diary)
+
+
+def test_chirurgeons_are_the_living_with_chirurgy_most_skilled_first():
+    saga = _saga()
+    patient = _person("p", "Halfgrim", 3)
+    peer = _person("q", "Peer", 3)
+    best = _person("b", "Best", 5)
+    novice = _person("n", "Novice", 1)
+    dead = _person("d", "Dead", 6)
+    dead.wounds.dead = True
+    saga.characters += [patient, _person("x", "Unskilled"), novice, peer, best, dead]
+    found = chirurgy.chirurgeons(saga, patient)
+    assert [c.name for c in found] == ["Best", "Peer", "Halfgrim", "Novice"]
+
+
+@pytest.mark.parametrize(
+    ("severity", "location", "said"),
+    [
+        (
+            "heavy",
+            "head",
+            "A Minor Flaw fitting the head: Disfigured, Missing Eye or Missing Ear.",
+        ),
+        (
+            "incapacitating",
+            "torso",
+            "A Major Flaw fitting the torso: Crippled or Enfeebled.",
+        ),
+        (
+            "medium",
+            "limbs",
+            "Two Aging Points in a Characteristic fitting the limbs (Dexterity, Quickness)",
+        ),
+    ],
+)
+def test_an_intervention_s_consequence_names_the_place_s_list(severity, location, said):
+    assert chirurgy.Consequence(severity, location).text().startswith(said)
+
+
+def test_magical_aid_held_now_counts_on_the_first_aid_roll():
+    saga = _saga()
+    patient = _person("p", "Halfgrim")
+    patient.conditions = [
+        Condition(
+            name="Aid",
+            duration="Diameter",
+            modifiers=[Modifier(conditions.MAGICAL_AID, amount=5)],
+        )
+    ]
+    medic = _person("m", "Medicus", 3)
+    found = _labels(chirurgy.first_aid_total(saga, patient, medic))
+    assert found["Magical aid"] == 5
+
+
+@pytest.mark.parametrize(
+    "state",
+    [WoundState("light", "disease"), WoundState("light", first_aid=3)],
+    ids=["disease", "already tended"],
+)
+def test_first_aid_tends_only_injuries_not_yet_tended(state):
+    medic = _person("m", "Medicus", 5)
+    before = state.first_aid
+    _, lines = chirurgy.first_aid(
+        None, _person("p", "Halfgrim"), medic, None, [state], random.Random()
+    )
+    assert state.first_aid == before
+    assert lines == ["No injury left without first aid: no further bonus."]
+
+
+def test_a_patient_without_a_covenant_has_no_nurse():
+    saga = _saga()
+    patient = _person("p", "Halfgrim", wounds=Wounds(light=1))
+    patient.covenant_id = None
+    nurse = _person("n", "Nurse", 5)
+    nurse.covenant_id = None
+    saga.characters += [patient, nurse]
+    found = _labels(recovery.total(saga, patient, WoundState("light")))
+    assert not any(label.startswith("Palliative") for label in found)

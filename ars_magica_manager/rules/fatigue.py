@@ -44,8 +44,7 @@ def rest(character: Character, *, night: bool, unregainable: int) -> int:
     long_term = min(before, character.long_term_fatigue)
     floor = max(0, min(long_term, unregainable))
     after = max(floor, long_term - int(night))
-    if after < before:
-        set_fatigue(character, FATIGUE_LEVELS[after])
+    set_fatigue(character, FATIGUE_LEVELS[after])
     return before - after
 
 

@@ -208,3 +208,44 @@ def test_the_aging_diary_entry_keeps_its_dice():
     seasons.year_end_aging(saga, _Dice(1, 8))
     entry = saga.character("m").diary[-1]
     assert "Stress die 1, 8 → 8 × 2 = 16" in entry.details.splitlines()
+
+
+def test_a_crisis_suggests_its_points_highest_characteristic_first():
+    magus = _saga().characters[0]  # Intelligence 3, Stamina 1, Quickness -1
+    # Die 8 + 5 (age / 10) = 13: the 5 points to Decrepitude 1.
+    found = aging.roll(magus, 50, 0, 0, _Dice(8))
+    assert found.suggested[:2] == ["intelligence", "stamina"]
+    assert len(found.suggested) == found.any_points == 5
+
+
+def test_age_quickly_begun_later_ages_twice_only_from_then():
+    magus = _saga(age=20).characters[0]
+    magus.virtues_flaws = [VirtueFlawInstance("vf_age_quickly", {"since": "1210"})]
+    # Born 1200: Age Quickly began at 10.
+    assert [aging.effective_age(magus, age) for age in (9, 10, 15)] == [9, 10, 20]
+    assert [aging.rolls_per_year(magus, age) for age in (10, 11)] == [1, 2]
+
+
+def test_hand_edited_aging_points_move_decrepitude_by_as_much():
+    kept = Aging(decrepitude_points=7, aging_points={"strength": 3})
+    aging.set_aging_points(kept, {"strength": 1, "dexterity": 0})
+    assert kept.aging_points == {"strength": 1}
+    assert kept.decrepitude_points == 5
+
+
+def test_hand_edits_never_take_decrepitude_below_none():
+    kept = Aging(decrepitude_points=1, aging_points={"strength": 3})
+    aging.set_aging_points(kept, {"strength": 0})
+    assert (kept.aging_points, kept.decrepitude_points) == ({}, 0)
+
+
+def test_decrepitude_set_to_none_has_no_points():
+    kept = Aging(decrepitude=2, decrepitude_points=15)
+    aging.set_decrepitude(kept, 0)
+    assert (kept.decrepitude, kept.decrepitude_points) == (0, 0)
+
+
+def test_taking_no_points_off_a_characteristic_without_any_leaves_none():
+    kept = Aging()
+    aging.take_points(kept, "dexterity", 0)
+    assert kept.aging_points == {"dexterity": 0}

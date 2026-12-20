@@ -93,8 +93,8 @@ LIFELONG = "lifelong"
 DAY = "day"
 DAYS_A_WEEK = 7
 INTERVAL_MOD = {"day": 0, "week": 0, "month": 1, "season": 3, "lifelong": 10}
-STABLE_MOD = {4: -1, 6: 0, 9: 1, 12: 3}
-IMPROVE_MOD = {10: -1, 12: 0, 15: 1, 18: 3}
+STABLE_MOD: dict[int | None, int] = {4: -1, 6: 0, 9: 1, 12: 3}
+IMPROVE_MOD: dict[int | None, int] = {10: -1, 12: 0, 15: 1, 18: 3}
 CRISIS_DIES = 0
 #: Most an apothecary or a chirurgeon adds to the Prognosis Total.
 HELPER_MOST = 3
@@ -401,8 +401,8 @@ def severity_of(
     return (
         value_for(BASE_SEVERITY, level, 0)
         + INTERVAL_MOD.get(interval, 0)
-        + STABLE_MOD.get(stable or 0, 0)
-        + IMPROVE_MOD.get(improve or 0, 0)
+        + STABLE_MOD.get(stable, 0)
+        + IMPROVE_MOD.get(improve, 0)
     )
 
 
@@ -475,7 +475,8 @@ def avoids(total: int, disease: Disease) -> bool:
 
 
 def _best(saga: Saga | None, character: Character, ability: str) -> Character | None:
-    """The covenant-mate (not the patient) with the most `ability`."""
+    """The covenant-mate (not the patient) with the most `ability`, though
+    it may be 0."""
     if saga is None or character.covenant_id is None:
         return None
     found = [
@@ -484,7 +485,6 @@ def _best(saga: Saga | None, character: Character, ability: str) -> Character | 
         if other.id != character.id
         and other.covenant_id == character.covenant_id
         and not other.wounds.dead
-        and effective_ability(other, ability) > 0
     ]
     return max(found, key=lambda c: effective_ability(c, ability), default=None)
 

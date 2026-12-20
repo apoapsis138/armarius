@@ -4,13 +4,18 @@ import pytest
 
 from ars_magica_manager import sheet_text
 from ars_magica_manager.models import (
+    AnimalForm,
+    Background,
     Character,
     Characteristics,
+    Condition,
+    Modifier,
     Possession,
     VirtueFlawInstance,
     Wounds,
 )
-from ars_magica_manager.rules import derived
+from ars_magica_manager.rules import derived, divine_state
+from ars_magica_manager.rules.breakdown import Breakdown, Line
 
 
 def _character(*vf_ids: str, **kw) -> Character:
@@ -108,3 +113,102 @@ def test_armour_soak_is_what_the_worn_armour_adds():
 def test_frail_and_nephilim():
     assert derived.soak(_character("vf_frail")).total == -3
     assert derived.size(_character("vf_blood_of_the_nephilim")).total == 1
+
+
+def test_a_penalty_made_better_stops_at_zero():
+    # No Fatigue's +5 lifts Weary's -1 no further than 0.
+    assert derived.fatigue_penalty("weary", [VirtueFlawInstance("vf_no_fatigue")]) == 0
+
+
+def test_an_unknown_fatigue_level_has_no_penalty_to_worsen():
+    worse = Condition(
+        name="Drained", modifiers=[Modifier("fatigue_penalty", amount=-2)]
+    )
+    assert derived.fatigue_penalty("nonsense", conditions=[worse]) == 0
+
+
+def test_a_multiplier_only_soak_modifier_adds_nothing():
+    held = Condition(name="Doubled", modifiers=[Modifier("soak", multiplier=2)])
+    person = _character(characteristics=Characteristics(stamina=2), conditions=[held])
+    assert derived.soak(person).total == 2
+
+
+def test_soak_s_total_is_its_lines_added_up():
+    person = _character(
+        "vf_tough",
+        characteristics=Characteristics(stamina=1),
+        animal=AnimalForm(kind="hoofed", protection=2),
+        background=Background(church_rank="Pope"),
+    )
+    found = derived.soak(person)
+    assert found.total == sum(line.amount or 0 for line in found.lines)
+    assert {line.label: line.amount for line in found.lines}["Natural Protection"] == 2
+
+
+@pytest.mark.parametrize(
+    ("amounts", "skip", "said"),
+    [
+        ((0, 3), True, "Tough +3"),
+        ((0, 3), False, "Stamina +0, Tough +3"),
+        ((1, 0), True, "Stamina +1, Tough +0"),
+    ],
+)
+def test_terms_skip_only_a_first_zero_when_asked(amounts, skip, said):
+    found = Breakdown(
+        total=sum(amounts),
+        lines=[Line("Stamina", amount=amounts[0]), Line("Tough", amount=amounts[1])],
+    )
+    assert derived.terms(found, skip_first_zero=skip) == said
+
+
+def test_worn_armour_is_the_suit_worn_or_none():
+    suit = Possession(
+        id="a", name="Mail", kind="armor", armor_protection=3, carried=True
+    )
+    assert derived.worn_armour([]) is None
+    assert derived.worn_armour([suit]) is suit
+
+
+def test_a_catalog_entry_s_cost_wins_over_the_typed_quality():
+    dagger = Possession(
+        id="w",
+        name="Dagger",
+        kind="weapon",
+        gear_id="weapon_dagger",
+        gear_quality="Standard",
+    )
+    assert derived.weapon_cost(dagger) == "Inexpensive"
+    leather = Possession(
+        id="a",
+        name="Leather",
+        kind="armor",
+        gear_id="armor_heavy_leather",
+        gear_quality="Standard",
+        carried=True,
+    )
+    primitive = _character("vf_primitive_equipment")
+    assert derived.primitive_armour(primitive, leather) is False
+    padded = Possession(
+        id="p",
+        name="Padded",
+        kind="armor",
+        gear_id="armor_piece_padded_cuirass",
+        gear_quality="Standard",
+        carried=True,
+    )
+    assert derived.primitive_armour(primitive, padded) is False
+
+
+def test_a_halved_penalty_rounds_toward_none():
+    hurt = _character(wounds=Wounds(medium=1))
+    assert derived.body_lines(hurt, halved=True) == [
+        Line("Wounds", amount=-1, source=derived.BODY_SOURCE)
+    ]
+
+
+def test_a_divine_form_s_soak_counts_in_the_total():
+    contemplative = _character(characteristics=Characteristics(stamina=1))
+    divine_state.set_path(contemplative, divine_state.CONTEMPLATIVE)
+    divine_state.note_ascent(contemplative)
+    contemplative.aging.warping_score = 6
+    assert derived.soak(contemplative).total == 1 + 1

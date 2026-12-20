@@ -150,7 +150,8 @@ def record(character: Character, realm: str, points: int) -> None:
     if points <= 0:
         return
     counts = character.aging.warping_realms
-    counts[realm or MAGIC] = counts.get(realm or MAGIC, 0) + points
+    key = realm or MAGIC
+    counts[key] = counts.get(key, 0) + points
 
 
 def main_realm(saga: Saga, character: Character) -> str:
@@ -160,7 +161,7 @@ def main_realm(saga: Saga, character: Character) -> str:
     _, home = home_aura(saga, character)
     counts = character.aging.warping_realms
     if not counts:
-        return home or MAGIC
+        return home
     top = max(counts.values())
     tied = sorted(realm for realm, points in counts.items() if points == top)
     return home if home in tied else tied[0]
