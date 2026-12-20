@@ -666,7 +666,7 @@ def sheet_terms(saga: Saga, request: RollRequest) -> tuple[list[Term], int]:
     asked = _sheet_roll_inputs(saga, request)
     if asked is None:
         breakdown, extra = (
-            roll_engine.run(FREE_ROLL, roll_engine.SagaOnly(saga), request.modifier),
+            roll_engine.run(FREE_ROLL, roll_engine.SagaOnly(saga), request),
             0,
         )
     else:
@@ -712,19 +712,20 @@ def _sheet_roll_inputs(
         aura_realm=sheet.aura_realm or realms.HERMETIC,
         in_regio=sheet.in_regio,
     )
-    return context, _Sheet(character, sheet, held, request.modifier)
+    return context, _Sheet(character, sheet, held, request.modifier, request.botch_dice)
 
 
 @dataclass(frozen=True)
 class _Sheet:
     """What a roll from the sheet is made of: who rolls, what they chose,
     the Ability as they hold it (None when they don't), and the modifier
-    typed beyond."""
+    and botch dice typed beyond."""
 
     character: Character
     sheet: SheetRoll
     held: Ability | None
     modifier: int
+    botch_dice: int
 
 
 SHEET_SOURCE = "Ars Magica Definitive Edition, Abilities, p. 157"
@@ -787,6 +788,10 @@ def _modifier_line(_: roll_engine.RollContext, roll: _Sheet) -> list[Line]:
     return [Line("Modifier", amount=roll.modifier)] if roll.modifier else []
 
 
+def _sheet_botch_dice(context: roll_engine.RollContext, roll: _Sheet) -> int:
+    return roll.botch_dice + roll_engine.count_dice(SHEET_BOTCH_DICE, context, roll)
+
+
 SHEET_ROLL = roll_engine.RollKind[_Sheet](
     "Roll from the sheet",
     sources=(
@@ -796,6 +801,7 @@ SHEET_ROLL = roll_engine.RollKind[_Sheet](
         _body_lines,
         _modifier_line,
     ),
+    botch_dice=_sheet_botch_dice,
 )
 
 
@@ -823,12 +829,16 @@ SHEET_BOTCH_DICE = roll_engine.BotchKind[_Sheet](
 )
 
 
-def _free_modifier(_: roll_engine.SagaOnly[Saga], modifier: int) -> list[Line]:
-    return [Line("Modifier", amount=modifier)]
+def _free_modifier(_: roll_engine.SagaOnly[Saga], request: RollRequest) -> list[Line]:
+    return [Line("Modifier", amount=request.modifier)]
 
 
-FREE_ROLL = roll_engine.RollKind[int, roll_engine.SagaOnly[Saga]](
-    "Free roll", sources=(_free_modifier,)
+def _free_botch_dice(_: roll_engine.SagaOnly[Saga], request: RollRequest) -> int:
+    return request.botch_dice
+
+
+FREE_ROLL = roll_engine.RollKind[RollRequest, roll_engine.SagaOnly[Saga]](
+    "Free roll", sources=(_free_modifier,), botch_dice=_free_botch_dice
 )
 
 
@@ -946,20 +956,12 @@ def rolled_for(
         rolled = roll_engine.roll(
             FREE_ROLL,
             roll_engine.SagaOnly(saga),
-            request.modifier,
+            request,
             rng,
             stress=request.stress,
-            botch_dice=request.botch_dice if request.stress else 0,
         )
     else:
-        extra = roll_engine.count_dice(SHEET_BOTCH_DICE, *asked)
-        rolled = roll_engine.roll(
-            SHEET_ROLL,
-            *asked,
-            rng,
-            stress=request.stress,
-            botch_dice=request.botch_dice + extra if request.stress else 0,
-        )
+        rolled = roll_engine.roll(SHEET_ROLL, *asked, rng, stress=request.stress)
     terms = _terms(rolled.breakdown)
     result = dice.Roll(
         modifiers=sum(amount for _label, amount in terms),

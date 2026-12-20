@@ -32,6 +32,9 @@ class Module(NamedTuple):
     scopes: list[Scope]
     dice_modules: frozenset[str]
     dice_rolls: frozenset[str]
+    engine_modules: frozenset[str]
+    engine_rolls: frozenset[str]
+    replaces: frozenset[str]
 
 
 def _scopes(tree: ast.AST) -> list[Scope]:
@@ -56,25 +59,40 @@ def _scopes(tree: ast.AST) -> list[Scope]:
     return scopes
 
 
-def _parse(source: str) -> Module:
-    tree = ast.parse(source)
-    modules = {"dice"}
-    rolls: set[str] = set()
+def _bound(tree: ast.AST, module: str, member: str) -> tuple[set[str], set[str]]:
+    """The names `tree` imports `module` and its `member` as. Only imports
+    are read: a name bound by assignment isn't followed."""
+    modules, members = {module}, set[str]()
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom):
-            from_dice = (node.module or "").split(".")[-1] == "dice"
+            from_module = (node.module or "").split(".")[-1] == module
             for alias in node.names:
-                if alias.name == "dice":
-                    modules.add(alias.asname or "dice")
-                elif from_dice and alias.name == "roll":
-                    rolls.add(alias.asname or "roll")
+                if alias.name == module:
+                    modules.add(alias.asname or module)
+                elif from_module and alias.name == member:
+                    members.add(alias.asname or member)
         elif isinstance(node, ast.Import):
             modules |= {
                 alias.asname
                 for alias in node.names
-                if alias.asname and alias.name.endswith(".dice")
+                if alias.asname and alias.name.endswith(f".{module}")
             }
-    return Module(_scopes(tree), frozenset(modules), frozenset(rolls))
+    return modules, members
+
+
+def _parse(source: str) -> Module:
+    tree = ast.parse(source)
+    dice_modules, dice_rolls = _bound(tree, "dice", "roll")
+    engines, engine_rolls = _bound(tree, "roll_engine", "roll")
+    _, replaces = _bound(tree, "dataclasses", "replace")
+    return Module(
+        _scopes(tree),
+        frozenset(dice_modules),
+        frozenset(dice_rolls),
+        frozenset(engines),
+        frozenset(engine_rolls),
+        frozenset(replaces | {"replace"}),
+    )
 
 
 def _call_name(call: ast.Call) -> str:
@@ -85,16 +103,21 @@ def _call_name(call: ast.Call) -> str:
 
 
 def _throws_saga_die(call: ast.Call, module: Module) -> bool:
+    return _call_name(call) in THROWS or _calls_roll(
+        call, module.dice_modules, module.dice_rolls
+    )
+
+
+def _calls_roll(call: ast.Call, modules: frozenset[str], rolls: frozenset[str]) -> bool:
+    """Whether `call` is the `roll` of a module known by one of `modules`."""
     func = call.func
-    if _call_name(call) in THROWS:
-        return True
     if isinstance(func, ast.Name):
-        return func.id in module.dice_rolls
+        return func.id in rolls
     return (
         isinstance(func, ast.Attribute)
         and func.attr == "roll"
         and isinstance(func.value, ast.Name)
-        and func.value.id in module.dice_modules
+        and func.value.id in modules
     )
 
 
@@ -108,6 +131,33 @@ def _rolls(module: Module) -> list[tuple[int, str]]:
         calls = [n for n in nodes if isinstance(n, ast.Call)]
         found += [(c.lineno, name) for c in calls if _throws_saga_die(c, module)]
     return sorted(found)
+
+
+def botch_overrides(source: str) -> list[tuple[int, str, str]]:
+    return _botch_overrides(_parse(source))
+
+
+def _botch_overrides(module: Module) -> list[tuple[int, str, str]]:
+    """The calls that set botch dice past a RollKind's own: on
+    `roll_engine.roll`, or on a copy of anything, as which names hold a roll
+    kind can't be read from the source (BOTCH_COPIES lists the others)."""
+    found: list[tuple[int, str, str]] = []
+    for name, nodes in module.scopes:
+        calls = [n for n in nodes if isinstance(n, ast.Call)]
+        found += [
+            (c.lineno, name, ast.unparse(c))
+            for c in calls
+            if _overrides_botch(c, module)
+        ]
+    return sorted(found)
+
+
+def _overrides_botch(call: ast.Call, module: Module) -> bool:
+    if all(keyword.arg != "botch_dice" for keyword in call.keywords):
+        return False
+    return _call_name(call) in module.replaces or _calls_roll(
+        call, module.engine_modules, module.engine_rolls
+    )
 
 
 def _is_stress_die(node: ast.AST) -> bool:
@@ -340,6 +390,13 @@ OWN_BOTCH: dict[str, str] = {
 }
 
 
+BOTCH_COPIES: dict[str, str] = {
+    "chronicle_commands.py:_rolled: replace(request, botch_dice=0)": (
+        "a RollRequest, no roll kind"
+    ),
+}
+
+
 VIRTUE_IO: dict[str, str] = {
     "character_templates.py": "a template's starting Virtues",
     "choice_templates.py": "a template's choices among Virtues",
@@ -543,6 +600,7 @@ class Sites(NamedTuple):
     excused: set[str]
     books: Counter[str]
     virtues: Counter[str]
+    botches: set[str]
 
 
 def _virtue_sites(
@@ -561,13 +619,16 @@ def _virtue_sites(
 
 
 def _sites(root: Path = PACKAGE, structural: dict[str, str] | None = None) -> Sites:
-    sites = Sites(Counter(), Counter(), Counter(), set(), Counter(), Counter())
+    sites = Sites(Counter(), Counter(), Counter(), set(), Counter(), Counter(), set())
     for path in sorted(root.rglob("*.py")):
         where = path.relative_to(root).as_posix()
         module = _parse(path.read_text(encoding="utf-8"))
         _virtue_sites(
             sites, where, module, STRUCTURAL if structural is None else structural
         )
+        for _, fn, call in _botch_overrides(module):
+            key = f"{where}:{fn}: {call}"
+            (sites.excused if key in BOTCH_COPIES else sites.botches).add(key)
         if where.startswith("rules/"):
             asks = OPTIONS_ASKS if where == OPTIONS_MODULE else BOOK_ASKS
             sites.books.update(f"{where}:{fn}" for _, fn in _book_asks(module, asks))
@@ -946,6 +1007,7 @@ def test_the_lists_hold_each_site_once_and_cite_each_exception():
     assert not unpaged(STRUCTURAL)
     assert all(writer.why for writer in WRITERS.values())
     assert all(VIRTUE_IO.values())
+    assert all(BOTCH_COPIES.values())
 
 
 def test_an_exception_that_excuses_nothing_is_stale():
@@ -960,7 +1022,11 @@ def test_an_exception_that_excuses_nothing_is_stale():
 
 def test_every_exception_still_excuses_a_site():
     stale = stale_exceptions(
-        sites=set(OWN_BOTCH) | set(WRITERS) | set(VIRTUE_IO) | set(STRUCTURAL),
+        sites=set(OWN_BOTCH)
+        | set(WRITERS)
+        | set(VIRTUE_IO)
+        | set(STRUCTURAL)
+        | set(BOTCH_COPIES),
         excused=_package_sites().excused,
         no_total=set(NO_SEASON_TOTAL),
         seasons=ACTIVITIES.values(),
@@ -974,6 +1040,75 @@ def test_no_new_roll_throws_a_die_outside_the_roll_engine():
         "Throw each roll's die through roll_engine.roll(kind, context, inputs, "
         "rng), the saga in its context (ADR 0044), which runs the roll kind and applies the DE "
         f"p. 7 botch cap: {new}"
+    )
+
+
+BOTCH_OVERRIDES = """
+from ars_magica_manager.rules import roll_engine as engine
+from ars_magica_manager.rules.roll_engine import roll as thrown
+import ars_magica_manager.rules.roll_engine as imported
+from dataclasses import replace as copy_kind
+
+def on_the_call(rng, context):
+    return roll_engine.roll(KIND, context, None, rng, botch_dice=2)
+
+def aliased(rng, context):
+    return engine.roll(KIND, context, None, rng, botch_dice=2), thrown(
+        KIND, context, None, rng, botch_dice=2
+    )
+
+def on_a_copy(rng, context, extra):
+    kind = replace(rules.KIND, botch_dice=extra)
+    return dataclasses.replace(OTHER_KIND, botch_dice=extra)
+
+def by_other_names(rng, context):
+    imported.roll(KIND, context, None, rng, botch_dice=2)
+    copy_kind(OTHER_KIND, botch_dice=2)
+
+def by_a_local_name(rng, context):
+    kind = KIND
+    return replace(kind, botch_dice=2)
+
+def not_a_kind(rng):
+    dice.roll(rng, 3, botch_dice=2)
+    dice.stress_die(rng, botch_dice=2)
+
+DECLARED = roll_engine.RollKind[None]("Declared", (), botch_dice=2)
+"""
+
+
+def test_a_botch_dice_override_is_off_the_recipe():
+    found = [(line, fn) for line, fn, _ in botch_overrides(BOTCH_OVERRIDES)]
+    assert found == [
+        (8, "on_the_call"),
+        (11, "aliased"),
+        (11, "aliased"),
+        (16, "on_a_copy"),
+        (17, "on_a_copy"),
+        (20, "by_other_names"),
+        (21, "by_other_names"),
+        (25, "by_a_local_name"),
+    ]
+
+
+def test_a_listed_botch_copy_excuses_that_call_alone(tmp_path: Path):
+    (tmp_path / "chronicle_commands.py").write_text(
+        "def _rolled(request):\n"
+        "    replace(request, botch_dice=0)\n"
+        "    return replace(FREE_ROLL, botch_dice=2)\n",
+        encoding="utf-8",
+    )
+    assert _sites(tmp_path).botches == {
+        "chronicle_commands.py:_rolled: replace(FREE_ROLL, botch_dice=2)"
+    }
+
+
+def test_no_roll_overrides_its_kinds_botch_dice():
+    found = sorted(_package_sites().botches)
+    assert not found, (
+        "Declare botch dice on the roll's RollKind (a number, or a function of "
+        "its context and inputs); dice a person typed are one of its inputs, "
+        f"as the Chronicle's Free roll and sheet roll take them: {found}"
     )
 
 

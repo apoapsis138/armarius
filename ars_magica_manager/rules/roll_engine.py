@@ -224,7 +224,6 @@ def roll[I, C: HasSaga | None](
     rng: random.Random,
     *,
     stress: bool | None = None,
-    botch_dice: int | None = None,
     after: Sequence[Stage] = (),
 ) -> Rolled:
     """Run `kind`, throw its die on `rng`, and total them: the sum and the
@@ -233,22 +232,19 @@ def roll[I, C: HasSaga | None](
     each rounded once), rounded down (DE p. 6). A botch counts no die, and
     its last stage caps it at 0 (DE p. 7), so no stage lifts a botch above
     0; the last stage's number, rounded down, is the total. The kind
-    supplies whether it is a stress die and how many botch dice it takes;
-    pass `stress` or `botch_dice` only where a caller's circumstance
-    overrides them. The die's saga is the context's (a roll with no
+    supplies whether it is a stress die, which `stress` overrides only
+    where a caller's circumstance does, and how many botch dice it takes,
+    which nothing overrides: dice a person typed are one of the kind's
+    inputs. The die's saga is the context's (a roll with no
     context has none), so no second one can disagree with it."""
     saga = None if context is None else context.saga
     breakdown = run(kind, context, inputs)
     use_stress = kind.stress if stress is None else stress
     if use_stress:
         dice_count = (
-            botch_dice
-            if botch_dice is not None
-            else (
-                kind.botch_dice(context, inputs)
-                if callable(kind.botch_dice)
-                else kind.botch_dice
-            )
+            kind.botch_dice(context, inputs)
+            if callable(kind.botch_dice)
+            else kind.botch_dice
         )
         die = dice.stress_die(rng, dice_count, saga=saga)
     else:
