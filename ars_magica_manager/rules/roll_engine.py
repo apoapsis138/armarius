@@ -2,7 +2,7 @@
 sources its roll kind declares, run over one roll context.
 
 A roll context is who rolls, the aura they roll in (its score, realm and
-kind) and the saga. That aura is the present aura, where the roller is
+kind) and the saga, the only place `roll` reads the saga from. That aura is the present aura, where the roller is
 now: the playing Scene's (scene_aura.roll_context), else
 present_context's (the place they are at, the aura typed for them while
 away, a covenant they're a guest at, else home), and a form may change
@@ -66,6 +66,21 @@ class NoSheet:
     Conditions."""
 
     conditions: list[Condition] = field(default_factory=list)
+
+
+class HasSaga(Protocol):
+    """A roll context as `roll` reads it: the saga the die is thrown in."""
+
+    @property
+    def saga(self) -> Saga | None: ...
+
+
+@dataclass(frozen=True)
+class SagaOnly[S: Saga | None = Saga | None]:
+    """The context of a roll that reads no roller's sheet, such as a
+    harm's damage or a Free roll."""
+
+    saga: S
 
 
 @dataclass(frozen=True)
@@ -202,12 +217,11 @@ class Rolled:
         return self.die.botched
 
 
-def roll[I, C](
+def roll[I, C: HasSaga | None](
     kind: RollKind[I, C],
     context: C,
     inputs: I,
     rng: random.Random,
-    saga: Saga | None = None,
     *,
     stress: bool | None = None,
     botch_dice: int | None = None,
@@ -221,7 +235,9 @@ def roll[I, C](
     0; the last stage's number, rounded down, is the total. The kind
     supplies whether it is a stress die and how many botch dice it takes;
     pass `stress` or `botch_dice` only where a caller's circumstance
-    overrides them."""
+    overrides them. The die's saga is the context's (a roll with no
+    context has none), so no second one can disagree with it."""
+    saga = None if context is None else context.saga
     breakdown = run(kind, context, inputs)
     use_stress = kind.stress if stress is None else stress
     if use_stress:

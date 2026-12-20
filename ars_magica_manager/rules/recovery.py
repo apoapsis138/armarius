@@ -334,7 +334,6 @@ def roll_wound(
         RollContext(roller=character, saga=saga),
         _inputs(state, days, elapsed),
         rng,
-        saga,
     )
     result, die, terms = rolled.total, rolled.die, rolled.lines
     _, stable, improve = TABLE[state.severity]
@@ -382,9 +381,7 @@ def _roll_incapacitated(
             _botch_dice(saga, character, wound),
         ),
     )
-    rolled = roll_engine.roll(
-        INCAPACITATED, context, _inputs(best, days, elapsed), rng, saga
-    )
+    rolled = roll_engine.roll(INCAPACITATED, context, _inputs(best, days, elapsed), rng)
     result, die, terms = rolled.total, rolled.die, rolled.lines
     first_aid_applies = chirurgy.on(saga)
     for wound in group:

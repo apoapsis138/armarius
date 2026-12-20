@@ -64,7 +64,9 @@ def roll(
     saying how it went ([] when the rule is off). A botch fails."""
     if not applies(saga):
         return []
-    rolled = roll_engine.roll(LASTING, RollContext(roller=character), None, rng, saga)
+    rolled = roll_engine.roll(
+        LASTING, RollContext(roller=character, saga=saga), None, rng
+    )
     said = f"Stamina roll for lasting damage: {rolled.total} against {EASE}"
     if not rolled.botched and rolled.total >= EASE:
         return [f"{said}, no lasting complication."]

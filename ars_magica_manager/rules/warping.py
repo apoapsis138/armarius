@@ -221,14 +221,14 @@ def twilight(
     `enter`, the magus chooses Twilight and makes no avoidance roll."""
     a = character.aging
     vim = form_bonus(character, "Vim")
-    context = RollContext(roller=character)
+    context = RollContext(roller=character, saga=saga)
     notes: list[str] = []
     botched = False
     if enter:
         notes.append("The magus chooses to enter Twilight.")
     else:
-        mine = roll_engine.roll(AVOIDANCE, context, gained, rng, saga)
-        theirs = roll_engine.roll(PULL, context, Pull(gained, aura), rng, saga)
+        mine = roll_engine.roll(AVOIDANCE, context, gained, rng)
+        theirs = roll_engine.roll(PULL, context, Pull(gained, aura), rng)
         resist, against = mine.total, theirs.total
         notes.append(
             f"Avoiding Twilight: {resist} (Vim Form Bonus {vim:+d}) against "
@@ -239,8 +239,8 @@ def twilight(
             notes.append("The magus regains control in two minutes.")
             return TwilightResult(False, notes=notes)
     extra = roll_engine.roll(EXTRA_WARPING, None, None, rng).total
-    my_roll = roll_engine.roll(COMPREHENSION, context, gained, rng, saga)
-    their_roll = roll_engine.roll(TWILIGHT_SIDE, context, gained, rng, saga)
+    my_roll = roll_engine.roll(COMPREHENSION, context, gained, rng)
+    their_roll = roll_engine.roll(TWILIGHT_SIDE, context, gained, rng)
     comprehend, twilight_total = my_roll.total, their_roll.total
     my_die, their_die = my_roll.die, their_roll.die
     # p. 228 is silent on a tie, so a total that meets the target passes
@@ -414,18 +414,18 @@ def _twilight_time(
     if step < 1:
         return "a mere moment", 0
     if step == FINAL_STEP - 1:
-        years = roll_engine.roll(LONGEST, None, None, rng, saga).total
+        years = roll_engine.roll(LONGEST, roll_engine.SagaOnly(saga), None, rng).total
         return f"{years} years", 4 * years
     return TWILIGHT_TIME[step - 1]
 
 
-def _seven_years(_context: None, _: None) -> list[Line]:
+def _seven_years(_context: roll_engine.SagaOnly, _: None) -> list[Line]:
     """The table's last row before Final Twilight: seven years + a stress
     die of years (DE p. 228)."""
     return [Line("Seven years", amount=7, source=TWILIGHT_SOURCE)]
 
 
-LONGEST = roll_engine.RollKind[None, None](
+LONGEST = roll_engine.RollKind[None, roll_engine.SagaOnly](
     "Twilight's years", sources=(_seven_years,), botch_dice=0
 )
 

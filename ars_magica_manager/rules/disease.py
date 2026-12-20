@@ -779,7 +779,6 @@ def roll(
         RollContext(roller=character, saga=saga),
         Ailing(disease, living, days, elapsed),
         rng,
-        saga,
     )
     body.reset_recovery_time(disease)
     body.spend_surgery(disease)

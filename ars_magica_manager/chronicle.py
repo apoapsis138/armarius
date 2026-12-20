@@ -665,7 +665,10 @@ def sheet_terms(saga: Saga, request: RollRequest) -> tuple[list[Term], int]:
     modifier. ValueError says why the sheet can't be rolled."""
     asked = _sheet_roll_inputs(saga, request)
     if asked is None:
-        breakdown, extra = roll_engine.run(FREE_ROLL, None, request.modifier), 0
+        breakdown, extra = (
+            roll_engine.run(FREE_ROLL, roll_engine.SagaOnly(saga), request.modifier),
+            0,
+        )
     else:
         breakdown = roll_engine.run(SHEET_ROLL, *asked)
         extra = roll_engine.count_dice(SHEET_BOTCH_DICE, *asked)
@@ -820,11 +823,13 @@ SHEET_BOTCH_DICE = roll_engine.BotchKind[_Sheet](
 )
 
 
-def _free_modifier(_: None, modifier: int) -> list[Line]:
+def _free_modifier(_: roll_engine.SagaOnly[Saga], modifier: int) -> list[Line]:
     return [Line("Modifier", amount=modifier)]
 
 
-FREE_ROLL = roll_engine.RollKind[int, None]("Free roll", sources=(_free_modifier,))
+FREE_ROLL = roll_engine.RollKind[int, roll_engine.SagaOnly[Saga]](
+    "Free roll", sources=(_free_modifier,)
+)
 
 
 def ability_realm(
@@ -940,10 +945,9 @@ def rolled_for(
     if asked is None:
         rolled = roll_engine.roll(
             FREE_ROLL,
-            None,
+            roll_engine.SagaOnly(saga),
             request.modifier,
             rng,
-            saga,
             stress=request.stress,
             botch_dice=request.botch_dice if request.stress else 0,
         )
@@ -953,7 +957,6 @@ def rolled_for(
             SHEET_ROLL,
             *asked,
             rng,
-            saga,
             stress=request.stress,
             botch_dice=request.botch_dice + extra if request.stress else 0,
         )

@@ -972,7 +972,7 @@ def test_no_new_roll_throws_a_die_outside_the_roll_engine():
     new = _beyond_list(_package_sites().rolls, ROLLS_KNOWN)
     assert not new, (
         "Throw each roll's die through roll_engine.roll(kind, context, inputs, "
-        "rng, saga) (ADR 0044), which runs the roll kind and applies the DE "
+        "rng), the saga in its context (ADR 0044), which runs the roll kind and applies the DE "
         f"p. 7 botch cap: {new}"
     )
 
