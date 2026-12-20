@@ -740,6 +740,13 @@ here. It also adds the year's Warping Points from a Longevity Ritual or a
 strong aura of another realm (DE, Chapter 10: Long-Term Events). A
 Condition on the aging roll counts when it lasts the season.
 
+A laboratory's Health divided by two (rounded down) adds to the Living
+Conditions Modifier of any inhabitant assigned to it at their home
+covenant who spends at least half the year there, not only magi (DE p.
+289). Where the save doesn't record where each season was spent, an
+assigned laboratory at the character's covenant counts unless they are
+staying elsewhere or spent more than two seasons campaigning that year.
+
 **Time in their home aura** sets how much of that they gain, by DE p.
 390's table:
 
@@ -868,12 +875,6 @@ carrying any weapon that isn't Inexpensive and 1 when wearing any armour
 that isn't Inexpensive (DE p. 141). With *Grogs* in play, four-footed
 beasts (clawed or hoofed) multiply Strength by 1.5 (rounded down) when
 working out Encumbrance (Grogs p. 48).
-
-A laboratory's Health divided by two (rounded down) adds to the Living
-Conditions Modifier of any inhabitant assigned to it who spends at least
-half the year there, not only magi (DE p. 289). Where the save doesn't
-record where each season was spent, an assigned laboratory counts unless
-the character spent more than two seasons campaigning that year.
 
 Enduring Constitution makes the wound and fatigue penalties 1 better, and
 Low Tolerance 1 worse (DE, Chapter 11: Obstacles). A creature with the No

@@ -115,7 +115,7 @@ def ops(character: Character) -> SectionOps:
 
     def edit(index: int) -> Form | Refuse:
         held = character.conditions[index]
-        if not conditions.can_keep_up(held):
+        if not conditions.can_keep_up(held) and not held.kept_up:
             return Refuse(
                 "Edit a Condition",
                 "Only a Condition from a Diameter, Sun, Moon or Year spell "

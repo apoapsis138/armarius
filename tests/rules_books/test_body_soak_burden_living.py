@@ -11,7 +11,14 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from ars_magica_manager import section_verbs, sheet_text, storage
+from ars_magica_manager import (
+    catalog,
+    character_templates,
+    section_verbs,
+    sheet_text,
+    storage,
+    transfer,
+)
 from ars_magica_manager.commands import Act, Form, Refuse
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.forms import virtue_states as state_forms
@@ -143,6 +150,22 @@ PRIMITIVE_BURDEN_CASES = [
         4,  # Load 6 -> Burden 3 + 1
     ),
     Case(
+        "catalog Standard weapon (by gear_id) adds 1 to Burden",
+        "DE p. 141",
+        _armed(
+            Possession(
+                id="w",
+                name="Long Sword",
+                kind="weapon",
+                gear_id="weapon_long_sword",
+                load=1,
+                carried=True,
+            ),
+            primitive=True,
+        ),
+        2,  # Load 1 -> Burden 1 + 1
+    ),
+    Case(
         "uncarried weapon adds nothing",
         "DE p. 141",
         _armed(
@@ -270,7 +293,7 @@ def test_guardian_angel_enters_with_soak_and_mr_and_withdraws_and_recalls() -> N
     held = state_forms.held(person)
     assert len(held) == 1
     assert held[0].title == "Guardian Angel"
-    assert held[0].note == "Soak total +5"
+    assert held[0].note == "Soak +5"
     assert held[0].leave_label == "Withdraw"
     assert state_forms.health_offer(person) is None
 
@@ -350,6 +373,49 @@ def test_older_save_with_guardian_angel_loads_in_state_and_withdrawn_stays_withd
     assert virtue_states.holding(reloaded_person, "vf_guardian_angel") is None
     assert int(derived.soak(reloaded_person).total) == 1
     assert penetration.faith_magic_resistance(reloaded_person) == 0
+
+
+def test_template_and_imported_guardian_angel_start_held() -> None:
+    """DE p. 84: a character built from a template or imported from an older
+    pack/export holding Guardian Angel starts in the Guardian Angel state."""
+    saga = Saga(id="s", name="S")
+    template = next(
+        t
+        for t in catalog.load_pack_template_catalog()
+        if any(vf["vf_id"] == "vf_guardian_angel" for vf in t.virtues_flaws)
+    )
+    made = Character(id="m", name="Angelica", type="companion")
+    character_templates.apply(saga, made, template)
+    assert virtue_states.holding(made, "vf_guardian_angel") is not None
+
+    exported = Saga(
+        id="src",
+        name="Src",
+        characters=[
+            Character(
+                id="p",
+                name="Imported",
+                type="companion",
+                characteristics=Characteristics(stamina=1),
+                virtues_flaws=[VirtueFlawInstance("vf_guardian_angel")],
+            )
+        ],
+    )
+    raw_saga = asdict(exported)
+    raw_saga.pop("virtue_states_seeded", None)
+    payload = {
+        "kind": transfer.PACK,
+        "name": "Test Pack",
+        "from_saga": "Src",
+        "saga": raw_saga,
+    }
+    target = Saga(id="dst", name="Dst")
+    plan = transfer.plan_import(target, payload)
+    transfer.apply(target, plan)
+    imported = next(c for c in target.characters if c.name == "Imported")
+    assert virtue_states.holding(imported, "vf_guardian_angel") is not None
+    assert int(derived.soak(imported).total) == 6
+    assert penetration.faith_magic_resistance(imported) == 15
 
 
 # -- Living Conditions (DE pp. 190, 289) --
@@ -584,3 +650,22 @@ def test_kept_up_diameter_condition_does_not_lapse_in_fight() -> None:
     assert person.conditions == [kept]
     conditions.lapse(saga, fight, every=True)
     assert person.conditions == [kept]
+
+
+def test_already_kept_up_non_recastable_condition_can_still_be_unticked() -> None:
+    """A Condition saved kept up before Duration filtering can still be
+    edited so the storyguide can untick Kept up."""
+    legacy = Condition(
+        name="Legacy Aid",
+        duration="Ring",
+        modifiers=[Modifier(conditions.MAGICAL_AID, amount=6)],
+        kept_up=True,
+    )
+    person = Character(id="p", name="P", type="grog", conditions=[legacy])
+    saga = Saga(id="s", name="S", characters=[person])
+    edit = section_verbs.ops_of(saga, person)[CONDITIONS_SECTION].edit
+    assert edit is not None
+    step = edit(0)
+    assert isinstance(step, Form)
+    step.apply({"kept_up": False})
+    assert legacy.kept_up is False

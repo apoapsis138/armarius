@@ -5,7 +5,7 @@ Leave a State does either."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import partial
 from typing import Any
@@ -13,7 +13,7 @@ from typing import Any
 from ..commands import Act, Command, Confirm, Form, Refuse
 from ..form_spec import DialogField
 from ..markup import escape
-from ..models import Character, Saga
+from ..models import Character, Modifier, Saga
 from ..rules import bjornaer as bj
 from ..rules import virtue_states as states
 from ..totals import describe_modifier
@@ -98,6 +98,16 @@ def _leave_label(vf_id: str, name: str, *, alone: bool) -> str:
     return verb if alone else f"{verb} {name}"
 
 
+def _band_note(modifiers: Sequence[Modifier]) -> str:
+    parts: list[str] = []
+    for m in modifiers:
+        text = describe_modifier(m.applies_to, m.activity, m.amount, m.multiplier)
+        if m.applies_to == "soak":
+            text = text.replace("Soak total", "Soak", 1)
+        parts.append(text)
+    return "; ".join(parts)
+
+
 def held(character: Character) -> list[Held]:
     """The states the character is in, in the order entered. A state's
     button is its plain verb ("Leave" or "Withdraw") only when nothing else
@@ -107,10 +117,7 @@ def held(character: Character) -> list[Held]:
     return [
         Held(
             c.name,
-            "; ".join(
-                describe_modifier(m.applies_to, m.activity, m.amount, m.multiplier)
-                for m in c.modifiers
-            ),
+            _band_note(c.modifiers),
             _leave_label(c.virtue_id, c.name, alone=alone),
             Act(partial(states.leave, character, c.virtue_id), ""),
         )

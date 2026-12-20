@@ -149,7 +149,7 @@ def on_virtue_added(character: Character, vf_id: str) -> Condition | None:
 def on_virtue_removed(
     character: Character,
     vf_id: str,
-    instance: VirtueFlawInstance | None = None,
+    instance: VirtueFlawInstance,
 ) -> Condition | None:
     """Leave the state of `vf_id` when no other copy of it stays on the sheet."""
     if any(vf is not instance and vf.vf_id == vf_id for vf in character.virtues_flaws):
