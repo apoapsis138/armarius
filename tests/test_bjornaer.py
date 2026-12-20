@@ -1319,3 +1319,20 @@ def test_epitome_at_cap_without_typed_plus_one_derives_plus_four() -> None:
     )
     assert magus.characteristics.perception == 3
     assert bj.as_played(magus).characteristics.perception == 4
+
+
+def test_epitome_inner_form_drops_physical_flaw_on_animal_block() -> None:
+    magus = _eagle_epitome(epitome_char="perception")
+    assert magus.heartbeast is not None
+    magus.heartbeast.virtues_flaws.append(VirtueFlawInstance("vf_lame"))
+    magus.shape = bj.INNER_HEARTBEAST
+    assert "vf_lame" not in {v.vf_id for v in bj.as_played(magus).virtues_flaws}
+
+
+def test_printed_play_sheet_shows_derived_epitome_characteristics() -> None:
+    magus = _eagle_epitome(human_per=-1, epitome_char="perception")
+    saga = Saga(id="s", name="S", characters=[magus])
+    doc = print_layout.play_sheet(saga, magus)
+    boxes = next(b for b in doc.blocks if isinstance(b, print_layout.ScoreBoxes))
+    scores = dict(boxes.items)
+    assert scores["Perception"] == "0"

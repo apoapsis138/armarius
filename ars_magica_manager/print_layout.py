@@ -1380,7 +1380,8 @@ def play_sheet(saga: Saga, character: Character) -> Document:
     and the spells a line each; anyone else's raw vis while they hold
     some. No story, books or diary."""
     subtitle = cs.subtitle(saga, character)
-    blocks: list[Block] = [Title(character.name, subtitle), _characteristics(character)]
+    played = bjornaer.as_played(character)
+    blocks: list[Block] = [Title(character.name, subtitle), _characteristics(played)]
     blocks += _virtue_flaw_names(saga, character)
     blocks += traits_blocks(character.personality_traits, character.reputations)
     blocks += abilities_blocks(cs.ability_table(character))

@@ -553,16 +553,13 @@ def as_played(magus: Character) -> Character:
     animal = magus.heartbeast
     if figures is None or animal is None:
         return magus
-    base_vf = (
-        [v for v in magus.virtues_flaws if not is_physical_flaw(v)]
-        if inner and has(magus, EPITOME)
-        else list(magus.virtues_flaws)
-    )
-    own = {v.vf_id for v in base_vf}
+    own = {v.vf_id for v in magus.virtues_flaws}
     virtues = [
-        *base_vf,
+        *magus.virtues_flaws,
         *(v for v in animal.virtues_flaws if v.vf_id not in own),
     ]
+    if inner and has(magus, EPITOME):
+        virtues = [v for v in virtues if not is_physical_flaw(v)]
     # derived.size adds Size Virtues back; it must come out at the printed Size.
     sized = effects.collect([character_source(virtues)], "size")
     abilities = {a.name: a for a in figures.abilities}
