@@ -2093,7 +2093,7 @@ def _locate(
     if signs.unseeable:
         lines.append(f"{target.name} leaves no signs: found by sound alone.")
     seek = magic_combat.locate_base(who.vanguard.holder())
-    hide = magic_combat.hide_base(target.vanguard.holder(), signs)
+    hide = magic_combat.hide_base(target.vanguard.holder(), signs, saga)
     found, botched = _roll(
         rng, saga, "Perception + Awareness", int(seek.total), lines, who=who.name
     )

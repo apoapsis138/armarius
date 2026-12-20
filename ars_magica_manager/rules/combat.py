@@ -54,7 +54,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from .. import catalog
-from ..models import Character, Possession
+from ..models import Character, Possession, Saga
 from . import conditions, derived, effects, equipment, roll_engine
 from .breakdown import Breakdown, Line
 from .roll_engine import RollContext
@@ -430,6 +430,7 @@ def combat_totals(
     *,
     mounted_: bool = False,
     shield: Possession | None | bool = True,
+    saga: Saga | None = None,
 ) -> CombatTotals:
     """The totals with `weapon`, and the shield carried with it (`shield`:
     True for the best one carried, None or False for none, or the shield
@@ -441,7 +442,7 @@ def combat_totals(
         shield = carried if takes_shield(weapon) else None
     off: Possession | None = shield if isinstance(shield, Possession) else None
     armed = _Armed(weapon, off, carried)
-    context = RollContext(roller=character)
+    context = RollContext(roller=character, saga=saga)
 
     def run(kind: roll_engine.RollKind[_Armed]) -> Breakdown:
         return roll_engine.run(kind, context, armed)

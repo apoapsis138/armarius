@@ -328,20 +328,23 @@ def character_burden(character: Character) -> int:
     return burden(carried_load(played.inventory)) + primitive_burden(played)
 
 
+def effective_encumbrance_strength(
+    character: Character, saga: Saga | None = None
+) -> int:
+    """Strength for Encumbrance: with Grogs in play, four-footed beasts
+    multiply positive Strength by 1.5, rounded down (Grogs p. 48)."""
+    played = bjornaer.as_played(character)
+    if saga is not None and options.is_on(saga, options.FOUR_FOOTED_ENCUMBRANCE):
+        return equipment.effective_strength(played)
+    return played.characteristics.strength
+
+
 def character_encumbrance(character: Character, saga: Saga | None = None) -> int:
     """The character's Encumbrance: Burden less Strength (with Grogs in
     play, four-footed beasts multiply Strength by 1.5, rounded down)
     (DE pp. 141, 403; Grogs p. 48)."""
     played = bjornaer.as_played(character)
-    strength = played.characteristics.strength
-    if (
-        saga is not None
-        and options.is_on(saga, options.FOUR_FOOTED_ENCUMBRANCE)
-        and played.animal is not None
-        and played.animal.kind in equipment.FOUR_FOOTED
-        and strength > 0
-    ):
-        strength = equipment.effective_strength(played)
+    strength = effective_encumbrance_strength(played, saga)
     return max(0, character_burden(played) - max(strength, 0))
 
 

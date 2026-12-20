@@ -90,6 +90,8 @@ def living_conditions(saga: Saga, character: Character) -> int:
     lab = saga.laboratory(character.assigned_lab_id)
     if (
         lab is not None
+        and character.stay is None
+        and (not character.covenant_id or lab.covenant_id == character.covenant_id)
         and campaign_seasons(character, saga.current_year) <= HALF_YEAR_SEASONS
     ):
         health = lab_characteristic_total(

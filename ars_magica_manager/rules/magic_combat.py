@@ -54,7 +54,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..models import Character, Creature, KnownSpell, Spell
+from ..models import Character, Creature, KnownSpell, Saga, Spell
 from . import casting
 from .breakdown import Breakdown, Line
 from .derived import character_encumbrance, fatigue_penalty, wound_penalty
@@ -458,13 +458,17 @@ def locate_base(holder: Character | Creature | None) -> Breakdown:
     return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)
 
 
-def hide_base(holder: Character | Creature | None, signs: Clarity) -> Breakdown:
+def hide_base(
+    holder: Character | Creature | None,
+    signs: Clarity,
+    saga: Saga | None = None,
+) -> Breakdown:
     """An invisible fighter's roll against being located, before the
     stress die: Dexterity + Stealth - Encumbrance + the Stealth bonus for
     his signs (HoH:S p. 32)."""
     lines: list[Line] = []
     if isinstance(holder, Character):
-        enc = character_encumbrance(holder)
+        enc = character_encumbrance(holder, saga)
         lines += [
             Line("Dexterity", amount=holder.characteristics.dexterity, source=SOURCE),
             Line("Stealth", amount=_level(holder, "Stealth"), source=SOURCE),

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from ars_magica_manager import section_verbs, storage
+from ars_magica_manager import section_verbs, sheet_text, storage
 from ars_magica_manager.commands import Act, Form, Refuse
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.forms import virtue_states as state_forms
@@ -25,6 +25,7 @@ from ars_magica_manager.models import (
     Covenant,
     Fight,
     FightSide,
+    GuestStay,
     LabCharacteristics,
     Laboratory,
     Modifier,
@@ -33,9 +34,11 @@ from ars_magica_manager.models import (
     VirtueFlawInstance,
 )
 from ars_magica_manager.rules import (
+    combat,
     conditions,
     derived,
     living,
+    options,
     penetration,
     virtue_states,
 )
@@ -201,6 +204,41 @@ def test_four_footed_encumbrance(case: Case) -> None:
     character, books = case.inputs
     saga = Saga(id="s", name="S", books_in_play=books)
     assert derived.character_encumbrance(character, saga) == case.expected
+
+
+def test_four_footed_encumbrance_respects_option_switch_and_combat_initiative() -> None:
+    """Grogs p. 48: switching the four-footed rule off drops the bonus even
+    with Grogs in play; combat Initiative uses the saga's rule."""
+    destrier = _armed(_armour(36), strength=6, animal_kind="hoofed")
+    weapon = _weapon(0, quality="Inexpensive")
+    on_saga = Saga(id="s", name="S", books_in_play=["Grogs"])
+    off_saga = Saga(
+        id="s",
+        name="S",
+        books_in_play=["Grogs"],
+        rule_options={options.FOUR_FOOTED_ENCUMBRANCE: False},
+    )
+    assert derived.character_encumbrance(destrier, off_saga) == 2
+    assert (
+        int(combat.combat_totals(destrier, weapon, saga=on_saga).initiative.total) == 0
+    )
+    assert (
+        int(combat.combat_totals(destrier, weapon, saga=off_saga).initiative.total)
+        == -2
+    )
+
+
+def test_health_text_encumbrance_terms_add_up() -> None:
+    """DE p. 141; Grogs p. 48: Health text shows Primitive Equipment Burden
+    and four-footed effective Strength so the terms match the total."""
+    grog = _armed(_weapon(3, quality="Standard"), primitive=True)
+    text = sheet_text.character_wounds_text(grog)
+    assert "Encumbrance: 3 (Load 3, Burden 3 (Primitive Equipment +1))" in text
+
+    beast = _armed(_armour(15), strength=3, animal_kind="clawed")
+    saga = Saga(id="s", name="S", books_in_play=["Grogs"])
+    beast_text = sheet_text.character_wounds_text(beast, saga)
+    assert "Encumbrance: 1 (Load 15, Burden 5, Str +4 (four-footed))" in beast_text
 
 
 # -- Guardian Angel (DE p. 84) --
@@ -434,6 +472,18 @@ def test_living_conditions(case: Case) -> None:
         campaign_seasons=campaigning,
     )
     assert living.living_conditions(saga, person) == case.expected
+
+
+def test_lab_health_ignored_when_lab_at_another_covenant_or_guest_stay() -> None:
+    """DE p. 289: a lab at another covenant or while staying as a guest
+    elsewhere does not add its Health to Living Conditions."""
+    saga, person = _living_saga("companion", lab_health=4, covenant_season="Summer")
+    saga.laboratories[0].covenant_id = "other"
+    assert living.living_conditions(saga, person) == 1
+
+    saga2, guest = _living_saga("companion", lab_health=4, covenant_season="Summer")
+    guest.stay = GuestStay(host_id="other", year=1220, season="Spring")
+    assert living.living_conditions(saga2, guest) == 1
 
 
 # -- Kept up on spell Conditions (DE p. 304) --

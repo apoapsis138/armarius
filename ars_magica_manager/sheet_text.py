@@ -31,6 +31,7 @@ from .models import (
 from .rules import (
     ancient_integrations,
     battle_transformation,
+    bjornaer,
     body,
     combat,
     derived,
@@ -654,25 +655,32 @@ def recovery_lines(saga: Saga | None, character: Character) -> list[str]:
 def character_wounds_text(character: Character, saga: Saga | None = None) -> str:
     """A character's Health column: Soak and Encumbrance worked out, the
     Wound Penalty, the wounds as typed, and their recovery."""
-    soak = derived.soak(character)
-    load = derived.carried_load(character.inventory)
-    burden = derived.character_burden(character)
-    strength = character.characteristics.strength
-    encumbrance = derived.character_encumbrance(character, saga)
+    played = bjornaer.as_played(character)
+    soak = derived.soak(played)
+    load = derived.carried_load(played.inventory)
+    burden = derived.character_burden(played)
+    primitive = derived.primitive_burden(played)
+    strength = derived.effective_encumbrance_strength(played, saga)
+    encumbrance = derived.character_encumbrance(played, saga)
     enc_terms = f"Load {load}, Burden {burden}"
-    walk = derived.walking_pace(character, saga)
-    carry, lift, drag = equipment.carrying(character)
+    if primitive:
+        enc_terms += f" (Primitive Equipment +{primitive})"
+    walk = derived.walking_pace(played, saga)
+    carry, lift, drag = equipment.carrying(played)
     if strength > 0 and burden:
-        enc_terms += f", Str {strength:+d}"
+        boosted = strength != played.characteristics.strength
+        enc_terms += (
+            f", Str {strength:+d} (four-footed)" if boosted else f", Str {strength:+d}"
+        )
     lines = [
         f"Soak: {int(soak.total)} ({derived.terms(soak)})",
         f"Encumbrance: {encumbrance} ({enc_terms})",
         f"Moves: {walk} paces a round walking, {2 * walk} hurrying, {4 * walk} running",
         f"Carries: Load {carry} (about {carry * equipment.POUNDS_PER_LOAD} lb); "
         f"lifts {lift}, drags {drag}",
-        f"Pushing hard: {travel.forced_march(character)} miles a day on foot, "
-        f"{travel.forced_ride(character)} riding (Grogs p. 51)",
-        f"Wound Penalty: {derived.character_wound_penalty(character):+d}",
+        f"Pushing hard: {travel.forced_march(played, saga)} miles a day on foot, "
+        f"{travel.forced_ride(played)} riding (Grogs p. 51)",
+        f"Wound Penalty: {derived.character_wound_penalty(played):+d}",
         "",
         wounds_text(character.wounds),
     ]
