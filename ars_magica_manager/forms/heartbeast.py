@@ -88,7 +88,7 @@ def band_words(magus: Character) -> tuple[str, str] | None:
         parts.append(f"casting at −{-penalty}")
     if bj.in_inner(magus):
         elem = bj.anima_element_name(magus)
-        form = bj.anima_form(magus)
+        form = bj.anima_affecting_form(magus)
         if elem and form:
             parts.append(f"{elem}: affected by {form}")
     return (
@@ -158,7 +158,7 @@ def _inner_card_line(magus: Character, mystery: str) -> str:
         return f"{bj.INNER_MYSTERIES[mystery]}  ·  Size {signed(inner.size)}"
     if mystery == bj.ANIMA and inner is not None:
         elem = bj.anima_element_name(magus)
-        form = bj.anima_form(magus)
+        form = bj.anima_affecting_form(magus)
         if elem and form:
             return (
                 f"{bj.INNER_MYSTERIES[mystery]}  ·  {elem} ({form})"
@@ -359,18 +359,23 @@ def inner_view(magus: Character) -> Heartbeast | None:
             extra.append(Fact("Physical Flaws", f"Not applied in inner form ({names})"))
     elif mystery == bj.ANIMA:
         elem = bj.anima_element_name(magus)
-        form = bj.anima_form(magus)
+        form = bj.anima_affecting_form(magus)
         if elem and form:
             owner = (
                 f"{_owner_prefix(magus)}'s inner heartbeast  ·  "
                 f"Anima: {elem}  ·  affected by {form}"
             )
-            extra.append(Fact("Anima", escape(elem)))
+            details = [
+                *(f"constant spell: {s}" for s in figures.constant_spells),
+                *(
+                    [f"{signed(figures.touch_damage)} damage on touch"]
+                    if figures.touch_damage
+                    else []
+                ),
+            ]
+            anima_val = f"{elem} ({', '.join(details)})" if details else elem
+            extra.append(Fact("Anima", escape(anima_val)))
             extra.append(Fact("Form that affects you", escape(form)))
-        if figures.constant_spells:
-            extra.append(Fact("Constant spell", _listed(figures.constant_spells)))
-        if figures.touch_damage:
-            extra.append(Fact("Damage on touch", signed(figures.touch_damage)))
     extra += ref_notes
     return _heartbeast_view(
         magus,
@@ -892,7 +897,7 @@ def inner_form(saga: Saga, magus: Character) -> Form | None:
     if mystery == bj.CHIMERA:
         return chimera_form(saga, magus)
     if mystery == bj.ANIMA:
-        return anima_form(saga, magus)
+        return anima_form(magus)
     return None
 
 
@@ -1115,45 +1120,46 @@ _ANIMA_MODIFIER_OPTIONS: list[tuple[str, str]] = [
 ]
 
 
-def _vf_param(vf_id: str) -> str:
-    found = catalog.load_virtue_flaw_catalog_by_id().get(vf_id)
-    return found.parameters[0] if found is not None and found.parameters else ""
+def _virtue_refinement_label(entry: InnerModifier) -> str:
+    found = catalog.load_virtue_flaw_catalog_by_id().get(entry.vf_id)
+    key = "major_virtue" if found and found.tier == "Major" else "minor_virtue"
+    return bj.REFINEMENTS[key].name
+
+
+_REFINEMENT_LABEL_BY_KIND: dict[str, Callable[[InnerModifier], str]] = {
+    "size": lambda _e: bj.REFINEMENTS["size"].name,
+    "characteristic": lambda _e: bj.REFINEMENTS["characteristic"].name,
+    "quality": lambda _e: bj.REFINEMENTS["quality"].name,
+    "virtue": _virtue_refinement_label,
+    "power": lambda e: bj.REFINEMENTS["major_power" if e.major else "minor_power"].name,
+}
 
 
 def refinement_label(entry: InnerModifier) -> str:
     """The Refinement column label matching HoH:MC p. 33."""
-    if entry.kind == "size":
-        return bj.REFINEMENTS["size"].name
-    if entry.kind == "characteristic":
-        return bj.REFINEMENTS["characteristic"].name
-    if entry.kind == "quality":
-        return bj.REFINEMENTS["quality"].name
-    if entry.kind == "virtue":
-        found = catalog.load_virtue_flaw_catalog_by_id().get(entry.vf_id)
-        key = "major_virtue" if found and found.tier == "Major" else "minor_virtue"
-        return bj.REFINEMENTS[key].name
-    key = "major_power" if entry.major else "minor_power"
-    return bj.REFINEMENTS[key].name
+    return _REFINEMENT_LABEL_BY_KIND[entry.kind](entry)
+
+
+def _vf_change_text(entry: InnerModifier) -> str:
+    inst = bj.modifier_virtue(entry)
+    return _virtue_name(inst) if inst is not None else ""
+
+
+_MODIFIER_TEXT_BY_KIND: dict[str, Callable[[InnerModifier], str]] = {
+    "size": lambda e: f"Size {signed(e.amount)}",
+    "soak": lambda e: f"Soak {signed(e.amount)}",
+    "characteristic": lambda e: f"{e.characteristic.title()} {signed(e.amount)}",
+    "touch_damage": lambda e: f"Damage on touch {signed(e.amount)}",
+    "quality": _vf_change_text,
+    "virtue": _vf_change_text,
+    "constant_spell": lambda e: f"Constant spell: {e.text}",
+    "power": lambda e: e.text,
+}
 
 
 def modifier_change_text(entry: InnerModifier) -> str:
-    """Short human description of an InnerModifier ("Size +1", "Stamina +1",
-    "Keen Vision", "Constant spell: Cloak of Mist")."""
-    if entry.kind == "size":
-        return f"Size {signed(entry.amount)}"
-    if entry.kind == "soak":
-        return f"Soak {signed(entry.amount)}"
-    if entry.kind == "characteristic":
-        return f"{entry.characteristic.title()} {signed(entry.amount)}"
-    if entry.kind == "touch_damage":
-        return f"Damage on touch {signed(entry.amount)}"
-    if entry.kind in ("quality", "virtue"):
-        param = _vf_param(entry.vf_id)
-        params = {param: entry.detail} if param and entry.detail else {}
-        return _virtue_name(VirtueFlawInstance(entry.vf_id, params))
-    if entry.kind == "constant_spell":
-        return f"Constant spell: {entry.text}"
-    return entry.text
+    """E.g. "Size +1", "Stamina +1", "Keen Vision", "Constant spell: Cloak of Mist"."""
+    return _MODIFIER_TEXT_BY_KIND[entry.kind](entry)
 
 
 def refinements_table(magus: Character) -> Table:
@@ -1204,9 +1210,9 @@ def refinement_fields(current: InnerModifier | None) -> list[DialogField]:
     def needs_detail(values: dict[str, Any]) -> bool:
         k = values.get("kind")
         if k == "quality":
-            return bool(_vf_param(str(values.get("quality_id") or "")))
+            return bool(bj.virtue_parameter(str(values.get("quality_id") or "")))
         if k == "virtue":
-            return bool(_vf_param(str(values.get("virtue_id") or "")))
+            return bool(bj.virtue_parameter(str(values.get("virtue_id") or "")))
         return False
 
     return [
@@ -1295,33 +1301,38 @@ def _validate_refinement(values: dict[str, Any]) -> str | None:
     return None
 
 
-def _refinement_from(values: dict[str, Any]) -> InnerModifier:
-    kind = str(values.get("kind") or "")
-    if kind == "size":
-        return InnerModifier("size", amount=int(values["amount"]))
-    if kind == "characteristic":
-        chosen = str(values.get("characteristic") or "")
-        assert is_one_of(chosen, EPITOME_CHARACTERISTICS)
-        return InnerModifier(
-            "characteristic", characteristic=chosen, amount=int(values["amount"])
-        )
-    if kind == "quality":
-        return InnerModifier(
-            "quality",
-            vf_id=str(values["quality_id"]),
-            detail=str(values.get("detail") or "").strip(),
-        )
-    if kind == "virtue":
-        return InnerModifier(
-            "virtue",
-            vf_id=str(values["virtue_id"]),
-            detail=str(values.get("detail") or "").strip(),
-        )
+def _characteristic_from(values: dict[str, Any]) -> InnerModifier:
+    chosen = str(values.get("characteristic") or "")
+    assert is_one_of(chosen, EPITOME_CHARACTERISTICS)
     return InnerModifier(
-        "power",
-        text=str(values.get("text") or "").strip(),
-        major=(kind == "major_power"),
+        "characteristic", characteristic=chosen, amount=int(values["amount"])
     )
+
+
+_REFINEMENT_BUILDERS: dict[str, Callable[[dict[str, Any]], InnerModifier]] = {
+    "size": lambda v: InnerModifier("size", amount=int(v["amount"])),
+    "characteristic": _characteristic_from,
+    "quality": lambda v: InnerModifier(
+        "quality",
+        vf_id=str(v["quality_id"]),
+        detail=str(v.get("detail") or "").strip(),
+    ),
+    "virtue": lambda v: InnerModifier(
+        "virtue",
+        vf_id=str(v["virtue_id"]),
+        detail=str(v.get("detail") or "").strip(),
+    ),
+    "minor_power": lambda v: InnerModifier(
+        "power", text=str(v.get("text") or "").strip(), major=False
+    ),
+    "major_power": lambda v: InnerModifier(
+        "power", text=str(v.get("text") or "").strip(), major=True
+    ),
+}
+
+
+def _refinement_from(values: dict[str, Any]) -> InnerModifier:
+    return _REFINEMENT_BUILDERS[str(values.get("kind") or "")](values)
 
 
 def refinement_form(magus: Character, index: int | None = None) -> Form:
@@ -1443,25 +1454,20 @@ def _anima_modifier_entry(current: InnerModifier | None) -> Command:
             return "Choose a spell."
         return None
 
+    _anima_builders: dict[str, Callable[[dict[str, Any]], InnerModifier]] = {
+        "size": lambda v: InnerModifier("size", amount=int(v["amount"])),
+        "soak": lambda v: InnerModifier("soak", amount=int(v["amount"])),
+        "touch_damage": lambda v: InnerModifier(
+            "touch_damage", amount=int(v["amount"])
+        ),
+        "characteristic": _characteristic_from,
+        "constant_spell": lambda v: InnerModifier(
+            "constant_spell", text=str(v["spell"])
+        ),
+    }
+
     def apply(values: dict[str, Any]) -> Picked:
-        kind = str(values.get("kind") or "")
-        if kind == "size":
-            return Picked(InnerModifier("size", amount=int(values["amount"])))
-        if kind == "soak":
-            return Picked(InnerModifier("soak", amount=int(values["amount"])))
-        if kind == "touch_damage":
-            return Picked(InnerModifier("touch_damage", amount=int(values["amount"])))
-        if kind == "characteristic":
-            chosen = str(values.get("characteristic") or "")
-            assert is_one_of(chosen, EPITOME_CHARACTERISTICS)
-            return Picked(
-                InnerModifier(
-                    "characteristic",
-                    characteristic=chosen,
-                    amount=int(values["amount"]),
-                )
-            )
-        return Picked(InnerModifier("constant_spell", text=str(values["spell"])))
+        return Picked(_anima_builders[str(values.get("kind") or "")](values))
 
     return Form(
         "Add modifier" if current is None else "Edit modifier",
@@ -1575,10 +1581,9 @@ def _validate_anima(values: dict[str, Any]) -> str | None:
     return None
 
 
-def anima_form(saga: Saga, magus: Character) -> Form:
+def anima_form(magus: Character) -> Form:
     """Pick a sample or homebrew element for the Mystery of the Anima
     (HoH:MC p. 32; DE p. 335)."""
-    _ = saga
 
     def apply(values: dict[str, Any]) -> None:
         inner = magus.inner_heartbeast or InnerHeartbeast()

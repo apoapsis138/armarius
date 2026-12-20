@@ -937,6 +937,7 @@ def _initiation_fields(
             "select",
             (plan.refinement_characteristic if plan else "") or None,
             options=[(c.title(), c) for c in EPITOME_CHARACTERISTICS],
+            required=True,
             allow_blank=True,
             placeholder="(pick to count earlier increases)",
             hint="Counts earlier Refinements to this Characteristic (+3 Ease Factor each, HoH:MC p. 33).",

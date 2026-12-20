@@ -62,6 +62,7 @@ from __future__ import annotations
 import random
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from typing import Literal
 
 from .. import catalog
 from ..arts import Form
@@ -79,6 +80,7 @@ from ..models import (
     CreatureAttack,
     HeartbeastAnimal,
     InnerModifier,
+    InnerModifierKind,
     Possession,
     Saga,
     ScoredTrait,
@@ -487,10 +489,11 @@ INNER_MYSTERY_STEPS: dict[str, InnerStep] = {
 }
 
 
-def _modifier_virtue(entry: InnerModifier) -> VirtueFlawInstance | None:
+def modifier_virtue(entry: InnerModifier) -> VirtueFlawInstance | None:
+    """The Virtue or Quality instance carried by an InnerModifier, or None."""
     if not entry.vf_id:
         return None
-    named = _named(entry.vf_id)
+    named = virtue_parameter(entry.vf_id)
     params = {named: entry.detail} if named and entry.detail else {}
     return VirtueFlawInstance(entry.vf_id, params)
 
@@ -499,6 +502,155 @@ def _virtue_amount(virtues: list[VirtueFlawInstance], applies_to: str) -> int:
     return int(
         effects.amount_total(effects.collect([character_source(virtues)], applies_to))
     )
+
+
+def _shift_attacks(
+    attacks: list[CreatureAttack],
+    *,
+    init: int = 0,
+    attack: int = 0,
+    defense: int = 0,
+    damage: int = 0,
+) -> list[CreatureAttack]:
+    return [
+        replace(
+            a,
+            init=a.init + init,
+            attack=None if a.attack is None else a.attack + attack,
+            defense=None if a.defense is None else a.defense + defense,
+            damage=None if a.damage is None else a.damage + damage,
+        )
+        for a in attacks
+    ]
+
+
+_CHAR_ATTACK_DELTAS: dict[str, Callable[[int], dict[str, int]]] = {
+    "quickness": lambda d: {"init": d, "defense": d},
+    "dexterity": lambda d: {"attack": d},
+    "strength": lambda d: {"damage": d},
+}
+
+
+def _apply_size(
+    _magus: Character,
+    figures: HeartbeastFigures,
+    _animal: HeartbeastAnimal,
+    m: InnerModifier,
+) -> HeartbeastFigures:
+    return replace(figures, size=figures.size + m.amount)
+
+
+def _apply_soak(
+    _magus: Character,
+    figures: HeartbeastFigures,
+    _animal: HeartbeastAnimal,
+    m: InnerModifier,
+) -> HeartbeastFigures:
+    return replace(
+        figures,
+        soak=figures.soak + m.amount,
+        soak_bonus=figures.soak_bonus + m.amount,
+    )
+
+
+def _apply_characteristic(
+    _magus: Character,
+    figures: HeartbeastFigures,
+    _animal: HeartbeastAnimal,
+    m: InnerModifier,
+) -> HeartbeastFigures:
+    if not m.characteristic:
+        return figures
+    delta = m.amount
+    chars = replace(
+        figures.characteristics,
+        **{
+            m.characteristic: getattr(figures.characteristics, m.characteristic) + delta
+        },
+    )
+    soak = figures.soak + (delta if m.characteristic == "stamina" else 0)
+    delta_fn = _CHAR_ATTACK_DELTAS.get(m.characteristic)
+    attacks = (
+        _shift_attacks(figures.attacks, **delta_fn(delta))
+        if delta_fn is not None
+        else figures.attacks
+    )
+    return replace(figures, characteristics=chars, soak=soak, attacks=attacks)
+
+
+def _apply_touch_damage(
+    _magus: Character,
+    figures: HeartbeastFigures,
+    _animal: HeartbeastAnimal,
+    m: InnerModifier,
+) -> HeartbeastFigures:
+    return replace(
+        figures,
+        touch_damage=figures.touch_damage + m.amount,
+        attacks=_shift_attacks(figures.attacks, damage=m.amount),
+    )
+
+
+def _apply_virtue_or_quality(
+    magus: Character,
+    figures: HeartbeastFigures,
+    animal: HeartbeastAnimal,
+    m: InnerModifier,
+) -> HeartbeastFigures:
+    inst = modifier_virtue(m)
+    if (
+        inst is None
+        or inst in magus.virtues_flaws
+        or inst in animal.virtues_flaws
+        or inst in figures.extra_virtues
+    ):
+        return figures
+    return replace(
+        figures,
+        size=figures.size + _virtue_amount([inst], "size"),
+        soak=figures.soak + _virtue_amount([inst], "soak"),
+        extra_virtues=[*figures.extra_virtues, inst],
+    )
+
+
+def _apply_power(
+    _magus: Character,
+    figures: HeartbeastFigures,
+    _animal: HeartbeastAnimal,
+    m: InnerModifier,
+) -> HeartbeastFigures:
+    text = m.text.strip()
+    return replace(figures, powers=[*figures.powers, text]) if text else figures
+
+
+def _apply_constant_spell(
+    _magus: Character,
+    figures: HeartbeastFigures,
+    _animal: HeartbeastAnimal,
+    m: InnerModifier,
+) -> HeartbeastFigures:
+    text = m.text.strip()
+    return (
+        replace(figures, constant_spells=[*figures.constant_spells, text])
+        if text
+        else figures
+    )
+
+
+_ModifierApplier = Callable[
+    [Character, HeartbeastFigures, HeartbeastAnimal, InnerModifier], HeartbeastFigures
+]
+
+_MODIFIER_APPLIERS: dict[InnerModifierKind, _ModifierApplier] = {
+    "size": _apply_size,
+    "soak": _apply_soak,
+    "characteristic": _apply_characteristic,
+    "touch_damage": _apply_touch_damage,
+    "quality": _apply_virtue_or_quality,
+    "virtue": _apply_virtue_or_quality,
+    "power": _apply_power,
+    "constant_spell": _apply_constant_spell,
+}
 
 
 def _apply_modifiers(
@@ -511,91 +663,9 @@ def _apply_modifiers(
     Strength or Quickness, HoH:MC pp. 32-33), Soak, Characteristics (updating
     derived Soak and attacks), touch damage, Qualities, Virtues, Powers and
     constant spells."""
-    if not modifiers:
-        return figures
-    chars = figures.characteristics
-    size = figures.size
-    soak = figures.soak
-    soak_bonus = figures.soak_bonus
-    touch_damage = figures.touch_damage
-    attacks = list(figures.attacks)
-    extra_virtues = list(figures.extra_virtues)
-    constant_spells = list(figures.constant_spells)
-    powers = list(figures.powers)
     for m in modifiers:
-        if m.kind == "size":
-            size += m.amount
-        elif m.kind == "soak":
-            soak += m.amount
-            soak_bonus += m.amount
-        elif m.kind == "characteristic" and m.characteristic:
-            delta = m.amount
-            chars = replace(
-                chars,
-                **{m.characteristic: getattr(chars, m.characteristic) + delta},
-            )
-            if m.characteristic == "stamina":
-                soak += delta
-            elif m.characteristic == "quickness":
-                attacks = [
-                    replace(
-                        a,
-                        init=a.init + delta,
-                        defense=None if a.defense is None else a.defense + delta,
-                    )
-                    for a in attacks
-                ]
-            elif m.characteristic == "dexterity":
-                attacks = [
-                    replace(
-                        a,
-                        attack=None if a.attack is None else a.attack + delta,
-                    )
-                    for a in attacks
-                ]
-            elif m.characteristic == "strength":
-                attacks = [
-                    replace(
-                        a,
-                        damage=None if a.damage is None else a.damage + delta,
-                    )
-                    for a in attacks
-                ]
-        elif m.kind == "touch_damage":
-            touch_damage += m.amount
-            attacks = [
-                replace(
-                    a,
-                    damage=None if a.damage is None else a.damage + m.amount,
-                )
-                for a in attacks
-            ]
-        elif m.kind in ("quality", "virtue"):
-            inst = _modifier_virtue(m)
-            if (
-                inst is not None
-                and inst not in magus.virtues_flaws
-                and inst not in animal.virtues_flaws
-                and inst not in extra_virtues
-            ):
-                extra_virtues.append(inst)
-                soak += _virtue_amount([inst], "soak")
-        elif m.kind == "power" and m.text.strip():
-            powers.append(m.text.strip())
-        elif m.kind == "constant_spell" and m.text.strip():
-            constant_spells.append(m.text.strip())
-    return replace(
-        figures,
-        characteristics=chars,
-        size=size,
-        soak=soak,
-        soak_bonus=soak_bonus,
-        touch_damage=touch_damage,
-        attacks=attacks,
-        extra_virtues=extra_virtues,
-        constant_spells=constant_spells,
-        powers=powers,
-    )
+        figures = _MODIFIER_APPLIERS[m.kind](magus, figures, animal, m)
+    return figures
 
 
 def inner_figures(magus: Character) -> HeartbeastFigures | None:
@@ -1026,7 +1096,7 @@ def anima_element_name(magus: Character) -> str:
     return spec.name if spec is not None else raw
 
 
-def anima_form(magus: Character) -> str:
+def anima_affecting_form(magus: Character) -> str:
     """The Hermetic Form that affects the magus in Anima inner form (HoH:MC
     p. 32), or "" if no element is set."""
     if inner_heartbeast(magus) != ANIMA or magus.inner_heartbeast is None:
@@ -1257,10 +1327,13 @@ def chimera_virtue_names(magus: Character) -> str:
     return _named(_chimera_virtue_id(magus, block)) if block is not None else ""
 
 
-def _named(vf_id: str) -> str:
-    """The parameter a Virtue names ("hazard"), or ""."""
+def virtue_parameter(vf_id: str) -> str:
+    """The parameter a Virtue or Quality names ("hazard"), or ""."""
     found = catalog.load_virtue_flaw_catalog_by_id().get(vf_id)
     return found.parameters[0] if found is not None and found.parameters else ""
+
+
+_named = virtue_parameter
 
 
 def _chimera_virtue(
@@ -1456,7 +1529,11 @@ SYMPATHY_RANGE = (-5, 5)
 REFINEMENT_WARPING = 1
 
 
-def refinement_count(magus: Character, key: str, characteristic: str = "") -> int:
+def refinement_count(
+    magus: Character,
+    key: str,
+    characteristic: EpitomeCharacteristic | Literal[""] = "",
+) -> int:
     """Earlier recorded Refinements of `key` on `magus`'s inner heartbeast
     (HoH:MC p. 33): Size counts Size Refinements, Characteristic counts
     earlier increases to that same Characteristic."""
@@ -1806,7 +1883,7 @@ def initiation_notes(
     vf_id: str,
     script_key: str,
     *,
-    characteristic: str = "",
+    characteristic: EpitomeCharacteristic | Literal[""] = "",
 ) -> list[str]:
     """What an Initiation's season notes besides its Total."""
     notes: list[str] = []
@@ -1830,12 +1907,18 @@ def initiation_notes(
         earlier = refinement_count(initiate, key, characteristic)
         ease = refinement_ease(key, earlier)
         vis = found.vis or "the Power's Form"
+        pick = (
+            " Choose Refined Characteristic on the plan so earlier increases "
+            "to that Characteristic are counted."
+            if key == "characteristic" and not characteristic
+            else ""
+        )
         notes.append(
             f"{found.name}: eat {refinement_vis(ease)} pawns of {vis} vis (one "
             f"per three points of the Ease Factor) and gain {REFINEMENT_WARPING} "
             "Warping Point; it changes only the inner heartbeast, so record it "
-            f"under Refinements on the House Bjornaer chapter once Initiated. "
-            f"({REFINEMENT_SOURCE})"
+            f"under Refinements on the House Bjornaer chapter once Initiated."
+            f"{pick} ({REFINEMENT_SOURCE})"
         )
     if gives_heartbeast(vf_id, script_key) and not vf_id:
         notes.append("Choose Heartbeast as the Virtue initiated so it is added.")

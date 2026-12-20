@@ -278,7 +278,7 @@ def test_anima_stone_and_refinements_apply_in_order() -> None:
     )
 
     assert bj.anima_element_name(magus) == "Stone"
-    assert bj.anima_form(magus) == "Terram"
+    assert bj.anima_affecting_form(magus) == "Terram"
     inner = bj.inner_figures(magus)
     assert inner is not None
     # Wolf Size -1 + Stone +2 + Refinement +1 = +2; Strength unchanged (-1)
@@ -319,28 +319,39 @@ def test_anima_fire_air_and_water_samples() -> None:
     # Fire (HoH:MC p. 32): +10 damage on touch, affected by Ignem.
     fire = _ulf(bj.ANIMA, anima_element="fire")
     assert bj.anima_element_name(fire) == "Fire"
-    assert bj.anima_form(fire) == "Ignem"
+    assert bj.anima_affecting_form(fire) == "Ignem"
     inner_fire = bj.inner_figures(fire)
     assert inner_fire is not None
     assert inner_fire.touch_damage == 10
     assert inner_fire.attacks[0].damage == 10
     fire.shape = INNER_HEARTBEAST
     played_fire = bj.as_played(fire)
-    # Wolf Teeth base weapon_damage is 0 - (-1) = +1; +10 touch = +11.
+    # Wolf Teeth damage (0 with Str -1 -> +1 weapon modifier, DE p. 440) + 10 touch.
     assert played_fire.inventory[0].weapon_damage == 11
+
+    fire_pane = hb_forms.inner_view(fire)
+    assert fire_pane is not None
+    assert {f.label: f.value for f in fire_pane.notes}[
+        "Anima"
+    ] == "Fire (+10 damage on touch)"
 
     # Air (HoH:MC p. 32; DE p. 335): constant Cloak of Mist, affected by Auram.
     air = _ulf(bj.ANIMA, anima_element="air")
     assert bj.anima_element_name(air) == "Air"
-    assert bj.anima_form(air) == "Auram"
+    assert bj.anima_affecting_form(air) == "Auram"
     inner_air = bj.inner_figures(air)
     assert inner_air is not None
     assert inner_air.constant_spells == ["Cloak of Mist"]
+    air_pane = hb_forms.inner_view(air)
+    assert air_pane is not None
+    assert {f.label: f.value for f in air_pane.notes}["Anima"] == (
+        "Air (constant spell: Cloak of Mist)"
+    )
 
     # Water (HoH:MC p. 32; DE p. 335): constant Transform to Water, affected by Aquam.
     water = _ulf(bj.ANIMA, anima_element="water")
     assert bj.anima_element_name(water) == "Water"
-    assert bj.anima_form(water) == "Aquam"
+    assert bj.anima_affecting_form(water) == "Aquam"
     inner_water = bj.inner_figures(water)
     assert inner_water is not None
     assert inner_water.constant_spells == ["Transform to Water"]
@@ -358,7 +369,7 @@ def test_homebrew_anima_element_limited_to_sample_kinds_and_allows_empty() -> No
         ],
     )
     assert bj.anima_element_name(smoke) == "Smoke"
-    assert bj.anima_form(smoke) == "Auram"
+    assert bj.anima_affecting_form(smoke) == "Auram"
     inner_smoke = bj.inner_figures(smoke)
     assert inner_smoke is not None
     assert inner_smoke.constant_spells == ["Cloak of Mist"]
@@ -374,7 +385,7 @@ def test_homebrew_anima_element_limited_to_sample_kinds_and_allows_empty() -> No
         anima_modifiers=[],
     )
     assert bj.anima_element_name(shadow) == "Shadow"
-    assert bj.anima_form(shadow) == "Imaginem"
+    assert bj.anima_affecting_form(shadow) == "Imaginem"
     inner_shadow = bj.inner_figures(shadow)
     assert inner_shadow is not None
     assert inner_shadow.size == -1
@@ -445,7 +456,7 @@ def test_anima_form_and_refinements_section_ops() -> None:
     form.apply({"element": "stone"})
     assert magus.inner_heartbeast is not None
     assert magus.inner_heartbeast.anima_element == "stone"
-    assert bj.anima_form(magus) == "Terram"
+    assert bj.anima_affecting_form(magus) == "Terram"
 
     # Switch to a homebrew element.
     form2 = hb_forms.inner_form(saga, magus)
@@ -491,3 +502,28 @@ def test_anima_form_and_refinements_section_ops() -> None:
     assert isinstance(del_cmd, Confirm)
     del_cmd.apply()
     assert magus.inner_heartbeast.refinements == []
+
+
+def test_size_virtue_refinement_and_sample_element_ignores_stale_modifiers() -> None:
+    magus = _ulf(
+        bj.EPITOME,
+        refinements=[InnerModifier("virtue", vf_id="vf_large")],
+    )
+    magus.shape = INNER_HEARTBEAST
+    inner = bj.inner_figures(magus)
+    assert inner is not None
+    assert inner.size == 0
+    assert derived.size(magus).total == 0
+
+    stone_with_stale = _ulf(
+        bj.ANIMA,
+        anima_element="stone",
+        anima_modifiers=[InnerModifier("soak", amount=99)],
+    )
+    assert bj.anima_modifiers(stone_with_stale) == list(
+        bj.ANIMA_ELEMENT_SPECS["stone"].modifiers
+    )
+
+    char_script = f"{bj.CULT_TRADITION}/Refinement: Increasing a Characteristic"
+    blank_notes = bj.initiation_notes(magus, "", char_script)
+    assert any("Refined Characteristic" in n for n in blank_notes)
