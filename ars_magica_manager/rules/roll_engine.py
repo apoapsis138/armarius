@@ -182,7 +182,8 @@ def run[I, C](kind: RollKind[I, C], context: C, inputs: I) -> Breakdown:
 class Rolled:
     """A roll kind run with its die thrown: the total (with the DE p. 7
     botch cap), the die, the Breakdown, and each stage that ran after the
-    die (rules.stages; none when the roll has no multiplier or stage)."""
+    die (rules.stages; a botch's cap at least, and none for a roll with no
+    multiplier or stage that doesn't botch)."""
 
     total: int
     die: dice.DieResult
@@ -213,10 +214,11 @@ def roll[I, C](
     die, then the stages after the die (the Breakdown's multipliers and
     `after`, such as a spontaneous spell's Divide, in rules.stages' order,
     each rounded once), rounded down (DE p. 6). A botch counts no die, and
-    its last stage caps it at 0 (DE p. 7), so no stage lifts a botch above 0
-    and the working ends at the total. The kind supplies whether it is a stress die and
-    how many botch dice it takes; pass `stress` or `botch_dice` only where
-    a caller's circumstance overrides them."""
+    its last stage caps it at 0 (DE p. 7), so no stage lifts a botch above
+    0; the last stage's number, rounded down, is the total. The kind
+    supplies whether it is a stress die and how many botch dice it takes;
+    pass `stress` or `botch_dice` only where a caller's circumstance
+    overrides them."""
     breakdown = run(kind, context, inputs)
     use_stress = kind.stress if stress is None else stress
     if use_stress:
