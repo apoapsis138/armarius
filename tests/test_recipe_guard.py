@@ -977,6 +977,82 @@ def test_no_new_roll_throws_a_die_outside_the_roll_engine():
     )
 
 
+def botch_overrides(source: str) -> list[int]:
+    """The lines of `source` that set a roll's botch dice past its RollKind:
+    on `roll_engine.roll`, or on a copy of a declared (ALL_CAPS) kind."""
+    tree = ast.parse(source)
+    engines, rolls = {"roll_engine"}, set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            from_engine = (node.module or "").split(".")[-1] == "roll_engine"
+            for alias in node.names:
+                if alias.name == "roll_engine":
+                    engines.add(alias.asname or alias.name)
+                elif from_engine and alias.name == "roll":
+                    rolls.add(alias.asname or alias.name)
+    found = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        if all(keyword.arg != "botch_dice" for keyword in node.keywords):
+            continue
+        copied = node.args[0] if node.args else None
+        name = copied.id if isinstance(copied, ast.Name) else ""
+        name = copied.attr if isinstance(copied, ast.Attribute) else name
+        func = node.func
+        on_engine = (
+            isinstance(func, ast.Attribute)
+            and func.attr == "roll"
+            and isinstance(func.value, ast.Name)
+            and func.value.id in engines
+        ) or (isinstance(func, ast.Name) and func.id in rolls)
+        if on_engine or (_call_name(node) == "replace" and name.isupper()):
+            found.append(node.lineno)
+    return sorted(found)
+
+
+BOTCH_OVERRIDES = """
+from ars_magica_manager.rules import roll_engine as engine
+from ars_magica_manager.rules.roll_engine import roll as thrown
+
+def on_the_call(rng, context):
+    return roll_engine.roll(KIND, context, None, rng, botch_dice=2)
+
+def aliased(rng, context):
+    return engine.roll(KIND, context, None, rng, botch_dice=2), thrown(
+        KIND, context, None, rng, botch_dice=2
+    )
+
+def on_a_copy(rng, context, extra):
+    kind = replace(rules.KIND, botch_dice=extra)
+    return dataclasses.replace(OTHER_KIND, botch_dice=extra)
+
+def not_a_kind(request, spec, rng, deck):
+    dice.roll(rng, 3, botch_dice=2)
+    dice.stress_die(rng, botch_dice=2)
+    return replace(request, botch_dice=0)
+
+DECLARED = roll_engine.RollKind[None]("Declared", (), botch_dice=2)
+"""
+
+
+def test_a_botch_dice_override_is_off_the_recipe():
+    assert botch_overrides(BOTCH_OVERRIDES) == [6, 9, 9, 14, 15]
+
+
+def test_no_roll_overrides_its_kinds_botch_dice():
+    found = [
+        f"{path.relative_to(PACKAGE).as_posix()}:{line}"
+        for path in sorted(PACKAGE.rglob("*.py"))
+        for line in botch_overrides(path.read_text(encoding="utf-8"))
+    ]
+    assert not found, (
+        "Declare botch dice on the roll's RollKind (a number, or a function of "
+        "its context and inputs); dice a person typed are one of its inputs, "
+        f"as the Chronicle's Free roll and sheet roll take them: {found}"
+    )
+
+
 def test_no_new_total_adds_a_stress_die_by_hand():
     new = _beyond_list(_package_sites().totals, TOTALS_KNOWN)
     assert not new, (

@@ -145,12 +145,6 @@ def test_roll_supports_no_botch_simple_callable_botch_dice_and_simple_only_saga(
     assert override_simple.total == 13
     assert not override_simple.die.stress
 
-    override_botch = roll_engine.roll(
-        no_botch, None, 4, _Fixed([0, 5, 0]), botch_dice=2
-    )
-    assert override_botch.botched
-    assert override_botch.die.botch_faces == (5, 0)
-
 
 _SIMPLE = Saga(id="s", name="Simple", rule_options={"simple_dice_only": True})
 
@@ -183,6 +177,10 @@ def test_a_context_whose_saga_rolls_stress_dice_still_botches():
 
 def test_roll_takes_no_second_saga_that_could_disagree_with_its_context():
     assert "saga" not in inspect.signature(roll_engine.roll).parameters
+
+
+def test_roll_takes_no_botch_dice_past_its_kind():
+    assert "botch_dice" not in inspect.signature(roll_engine.roll).parameters
 
 
 def test_roll_notifies_listening_rng_and_propagates_deferred_die():
