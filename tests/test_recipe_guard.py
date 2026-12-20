@@ -958,7 +958,7 @@ def test_a_rules_module_asking_a_book_itself_is_found():
     ]
 
 
-def test_only_rules_modules_but_the_list_count_as_asking_a_book(tmp_path: Path):
+def test_which_book_calls_count_in_rules_modules_and_the_list(tmp_path: Path):
     _plant(
         tmp_path,
         {"rules/medicine.py": ASKS, OPTIONS_MODULE: ASKS, "forms/medicine.py": ASKS},
