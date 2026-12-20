@@ -380,18 +380,23 @@ def _writer(where: str, function: str, field: str) -> str | None:
 
 BOOK_ASKS = frozenset({"rules_apply", "rule_books", "apply_to"})
 OPTIONS_MODULE = "rules/options.py"
+#: The list of rules reads which books are in play, but may not switch a
+#: rule on by asking for its book.
+OPTIONS_ASKS = frozenset({"rules_apply"})
 
 
 def book_asks(source: str) -> list[tuple[int, str]]:
     return _book_asks(_parse(source))
 
 
-def _book_asks(module: Module) -> list[tuple[int, str]]:
+def _book_asks(
+    module: Module, asks: frozenset[str] = BOOK_ASKS
+) -> list[tuple[int, str]]:
     return sorted(
         (n.lineno, name)
         for name, nodes in module.scopes
         for n in nodes
-        if isinstance(n, ast.Call) and _call_name(n) in BOOK_ASKS
+        if isinstance(n, ast.Call) and _call_name(n) in asks
     )
 
 
@@ -490,8 +495,9 @@ def _sites(root: Path = PACKAGE, structural: dict[str, str] | None = None) -> Si
         _virtue_sites(
             sites, where, module, STRUCTURAL if structural is None else structural
         )
-        if where.startswith("rules/") and where != OPTIONS_MODULE:
-            sites.books.update(f"{where}:{fn}" for _, fn in _book_asks(module))
+        if where.startswith("rules/"):
+            asks = OPTIONS_ASKS if where == OPTIONS_MODULE else BOOK_ASKS
+            sites.books.update(f"{where}:{fn}" for _, fn in _book_asks(module, asks))
         if where not in (DICE_MODULE, ROLL_ENGINE_MODULE):
             sites.rolls.update(f"{where}:{fn}" for _, fn in _rolls(module))
         if where != DICE_MODULE:
@@ -962,6 +968,8 @@ def test_only_rules_modules_but_the_list_count_as_asking_a_book(tmp_path: Path):
         "rules/medicine.py:bare": 1,
         "rules/medicine.py:looped": 2,
         "rules/medicine.py:held": 1,
+        "rules/options.py:gated": 1,
+        "rules/options.py:bare": 1,
     }
 
 
@@ -1536,6 +1544,7 @@ WRITES_KNOWN: dict[str, dict[str, int]] = {
 BOOK_CALLS_KNOWN: dict[str, dict[str, int]] = {
     "Body, aging and Warping": {
         "rules/harm.py:volcanoes": 1,
+        "rules/options.py:infernal_recovery_on": 1,
     },
     "Creation and advancement": {
         "rules/childhood.py:in_play": 1,

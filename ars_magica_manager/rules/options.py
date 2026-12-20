@@ -342,19 +342,6 @@ _WARPING_OPTIONS: tuple[RuleOption, ...] = (
     ),
 )
 
-#: Book-sheet rules that keep their default when loading a save without
-#: `book_rules_start_on`.
-_LEGACY_BASELINE: frozenset[str] = frozenset(
-    {
-        DIVINE_ASCENT,
-        FAERIE_CALLING,
-        VITUPERATION,
-        INSTANT_TRANSPORT_TRAITS,
-        FOUR_FOOTED_ENCUMBRANCE,
-    }
-)
-
-
 OPTIONS: tuple[RuleOption, ...] = (
     RuleOption(
         key=SIMPLE_DICE_ONLY,
@@ -1131,11 +1118,34 @@ def turned_off(rule_options: dict[str, bool], key: str) -> dict[str, bool]:
     return normalized({**rule_options, OPTIONS_BY_KEY[key].system: False})
 
 
+#: The book switches that were off until picked in a save without
+#: `book_rules_start_on`; a rule listed since keeps its default there.
+_LEGACY_OPT_IN: frozenset[str] = frozenset(
+    {
+        HARSHER_INFERNAL_VIS,
+        EXTENDED_BOOK_QUALITY,
+        BRUISES,
+        ART_ACADEME_MEDICINE,
+        ART_ACADEME_LASTING_DAMAGE,
+        DOMINION_GROWTH,
+        AURA_CHANGE,
+        INFERNAL_AURA_CHANGE,
+        STANDARD_APPRENTICESHIP,
+        CANTATIONS_IN_PLAY,
+        HAZARDOUS_LAB_TEXTS,
+        NO_MAGICAL_LAB_TEXTS,
+        LARGE_LIBRARY,
+        MORALE_DISCIPLINE,
+        CHARTER_STRENGTH,
+    }
+)
+
+
 def older_choices(saga: Saga) -> dict[str, bool]:
-    """`saga`'s choices, saved before a book's rules started on: each rule
-    of a book already in play that it didn't have on is saved off, so it
-    keeps every choice; a book not yet in play starts its rules on when it
-    goes in. "Auras change", since split by book, gives Realms of Power:
+    """`saga`'s choices, saved before a book's rules started on: each
+    `_LEGACY_OPT_IN` rule of a book already in play that it didn't have on
+    is saved off, so it keeps every choice; a book not yet in play starts
+    its rules on when it goes in. "Auras change", since split by book, gives Realms of Power:
     The Infernal's its choice."""
     saved = dict(saga.rule_options)
     if AURA_CHANGE in saved:
@@ -1144,7 +1154,7 @@ def older_choices(saga: Saga) -> dict[str, bool]:
     off = {
         o.key: False
         for o in SWITCHES
-        if o.on_sheet and o.key not in _LEGACY_BASELINE and books.offers(o.book)
+        if o.key in _LEGACY_OPT_IN and books.offers(o.book)
     }
     return normalized({**off, **saved})
 

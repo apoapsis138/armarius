@@ -9,7 +9,7 @@ ADR 0044 gave every roll's score one engine, but nothing made a rule use it. A d
 So every rule follows one recipe:
 
 - **Numbers are data with pages.** A rule's figures live in data that cites its book and printed page, not in code.
-- **Every roll goes through the roll engine.** A die thrown for a rule takes its score from its roll kind (ADR 0044), and a stress die's total is `dice.rolled_total`, which keeps a botch no higher than 0: the modifiers when they are below it, else 0.
+- **Every roll goes through the roll engine.** `roll_engine.roll` runs a rule's roll kind (ADR 0044) and throws its die; no die is thrown by hand beside `roll_engine.run`. A stress die's total is `dice.rolled_total`, which keeps a botch no higher than 0: the modifiers when they are below it, else 0.
 - **Whole-sum steps in one order.** Steps that act on the whole sum run after it, in the order their roll kind names.
 - **One function per change to a record.** Warping, aging, Confidence, Fatigue, wounds, xp and raw vis each change through their rules function.
 - **Tests take their values from the book.** An expected value is the book's, with its page.
@@ -20,7 +20,7 @@ One guard, `tests/test_recipe_guard.py`, holds the recipe for the whole app. It 
 
 ## Consequences
 
-A new rule can't go round the recipe without the guard naming what to use instead. The guard reads named functions and fields in the source, so code that reaches them some other way, such as a `setattr` loop over a form's values or a record handed to a helper under another name, isn't seen. A function that runs the roll engine has all its dice counted as on the recipe. Wounds, xp and raw vis have no single function yet; until one is made, the guard only stops new writers of them.
+A new rule can't go round the recipe without the guard naming what to use instead. The guard reads named functions and fields in the source, so code that reaches them some other way, such as a `setattr` loop over a form's values or a record handed to a helper under another name, isn't seen. A die thrown outside `dice` and the roll engine is off the recipe even in a function that also runs the roll kind. Wounds, xp and raw vis have no single function yet; until one is made, the guard only stops new writers of them.
 
 ## Considered options
 

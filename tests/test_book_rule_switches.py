@@ -226,3 +226,21 @@ def test_another_books_rival_stays_on_so_turning_it_back_on_clashes(rival: str):
     saga.rule_options = options.picked(saga.rule_options, rival)
     assert options.chosen(saga, MEDICINE)
     assert options.rule_for(saga, "disease") is None
+
+
+def test_an_older_save_leaves_a_rule_listed_since_then_on(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    later = replace(
+        options.OPTIONS_BY_KEY[MEDICINE],
+        key="later_rule",
+        system="later_rule",
+        book="TME",
+    )
+    listed = (*options.OPTIONS, later)
+    monkeypatch.setattr(options, "OPTIONS", listed)
+    monkeypatch.setattr(options, "OPTIONS_BY_KEY", {o.key: o for o in listed})
+    monkeypatch.setattr(options, "SWITCHES", (*options.SWITCHES, later))
+    saga = _saved_before_book_rules({}, books_in_play=["TME"])
+    assert options.is_on(saga, "later_rule")
+    assert not options.chosen(saga, options.LARGE_LIBRARY)

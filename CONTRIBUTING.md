@@ -224,9 +224,9 @@ books print: never invent lists or figures to fill a gap.
 **Every rule follows the recipe** (ADR 0045):
 
 1. Its numbers are data that cite book and page.
-2. A die thrown for it takes its score from its roll kind
-   (`roll_engine.run`, ADR 0044), and a stress die's total is
-   `dice.rolled_total`, which keeps a botch no higher than 0: the
+2. `roll_engine.roll` runs its roll kind (ADR 0044) and throws its die;
+   never throw one by hand beside `roll_engine.run`. A stress die's total
+   is `dice.rolled_total`, which keeps a botch no higher than 0: the
    modifiers when they are below it, else 0 (DE p. 7).
 3. Steps on the whole sum run after it, in the order its roll kind names.
 4. A record changes through one rules function per kind of change:
