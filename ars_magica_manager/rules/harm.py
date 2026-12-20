@@ -118,7 +118,6 @@ POISONS: tuple[tuple[str, int, str], ...] = (
     ("Arsenic", 9, "medium"),
 )
 #: A volcano's heat, blows and fumes (Hermetic Projects pp. 13-14).
-VOLCANO_BOOK = "HP"
 LAVA = "Lava"
 VOLCANIC_HEAT: tuple[tuple[str, int], ...] = (
     (LAVA, 15),
@@ -272,8 +271,6 @@ def take_back_wound(holder: body.HasWounds, severity: WoundResult) -> None:
 
 
 def volcanoes(saga: Saga | None) -> bool:
-    """Whether a volcano's hazards are offered: Hermetic Projects' Volcano
-    hazards option on (Hermetic Projects pp. 13-14)."""
     return options.is_on(saga, options.VOLCANO_HAZARDS)
 
 

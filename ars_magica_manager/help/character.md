@@ -1381,8 +1381,8 @@ a disease and deprivation ask the same rows either way.
   p. 407). A botched damage roll does no damage, even against a Soak
   below 0 (p. 407).
   - While **Volcano hazards** is on (Hermetic Projects' sheet, pp. 13-14),
-    the tables add a volcano's hazards. Lava is +15 each round, x2 a limb, x3 half the body and x4
-    immersed. Armour counts against it only while it covers less than half
+    the tables add a volcano's hazards. Lava is +15 each round, x2 a limb,
+    x3 half the body and x4 immersed. Armour counts against it only while it covers less than half
     the body. Boiling mud is +3, the heat within 30 yards of lava +3 a
     Diameter, and falling rocks in an eruption +5 at its edge to +20 at its
     heart. Its fumes are a poison, a Stamina check against 6 each Diameter

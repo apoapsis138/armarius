@@ -20,8 +20,6 @@ from .rules import grog_aging as rules
 from .rules import options
 from .seasons import chance
 
-BOOK = "Grogs"
-
 
 def cite(source: str) -> str:
     """A rule's citation without its web address, as the Diary shows one."""

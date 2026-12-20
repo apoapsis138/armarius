@@ -33,11 +33,13 @@ from ars_magica_manager.models import (
     Character,
     Characteristics,
     Covenant,
+    Disease,
     Saga,
     ScoredTrait,
     VirtueFlawInstance,
 )
 from ars_magica_manager.rules import (
+    disease,
     faerie_sympathy,
     grog_aging,
     harm,
@@ -120,6 +122,21 @@ def test_infernal_recovery_rule_option_gates_aura_penalty_and_disease_stall():
     de_saga.covenants.append(cov)
     assert realms.infernal_home_aura(de_saga, char) == 0
     assert realms.recovery_aura(de_saga, char) == []
+
+    # Behavioural disease-recovery check (RoP:I p. 12): a disease tended in an
+    # Infernal aura stalls while INFERNAL_RECOVERY is on, and improves when off.
+    char.characteristics = Characteristics(stamina=10)
+    stalled_illness = Disease(
+        name="Fever", level="Serious", interval="Week", stable=3, improve=6
+    )
+    disease.roll(on_saga, char, stalled_illness, 0, random.Random(2))
+    assert stalled_illness.level == "Serious"
+
+    healing_illness = Disease(
+        name="Fever", level="Serious", interval="Week", stable=3, improve=6
+    )
+    disease.roll(off_saga, char, healing_illness, 0, random.Random(2))
+    assert healing_illness.level == "Minor"
 
 
 def test_volcano_hazards_rule_option_gates_harm_tables():
