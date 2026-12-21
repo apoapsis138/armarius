@@ -14,6 +14,7 @@ So in Armarius 6 the catalogs and the Tribunal and region packs are written as d
 - **The Definitive Edition comes first.** It must pass with no supplement loaded. Supplements and the shipped packs come back afterwards, a book at a time, each entry verified.
 - **Every rule a book adds can be turned off** for a saga, and turning it off removes all its effects (ADR 0046).
 - **A homebrew pack loads through the same schema** at runtime, and a pack that fails it is refused whole, with the field named, rather than half loaded.
+- **It replaces ADR 0007 and ADR 0039.** A pack is no longer built by code and imported like a saga export (0007), and a pack that gives a Choice key its catalog entry doesn't declare fails the schema, so a wrong key is refused at its source rather than renamed on load (0039). The 5.x rename table of 0039 is still read, but only by the frozen 5.x reader the converter uses (ADR 0047), so a saga converted from 5.x keeps its Virtue and Flaw choices.
 - **Catalogs load as JSON at start-up.** A build-time SQLite catalog with full-text search waits until a benchmark on the finished Definitive Edition catalog shows the load is too slow.
 
 ## Considered options
@@ -26,4 +27,5 @@ So in Armarius 6 the catalogs and the Tribunal and region packs are written as d
 
 - The catalog and pack schema is a one-way door: homebrew packs are written against it.
 - A saga converted from 5.x may hold supplement data for a book not yet added. It waits in the converter's overflow (ADR 0047) and binds again when its book lands.
+- Whether a pack brought in again matches what it brought before by name, rather than adding a second copy (as ADR 0007 decided for 5.x), is decided when the shipped packs come back.
 - The rule recipe (ADR 0045) stands: a rule's numbers come from these entries, with their book and page.

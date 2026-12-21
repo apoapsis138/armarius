@@ -26,5 +26,6 @@ So, until 6.0.0:
 ## Consequences
 
 - The `v5-final` tag and the merge into `main` are the maintainer's, and one-way.
+- `summer` never edits a 5.x changelog fragment. Each 5.x release on `main` deletes the fragments it publishes, so at the merge the deletions carry over cleanly and no 5.x entry is published twice; an edit on `summer` would make that a conflict.
 - While both branches live, every pull request names its base on purpose: `main` for a 5.x change, `summer` for an Armarius 6 one.
 - The converter reads 5.x saves through a frozen copy taken at the cutover, so a 5.x fix to the save format made before then is caught by `tests/test_v5_landing.py` when the copy is taken.

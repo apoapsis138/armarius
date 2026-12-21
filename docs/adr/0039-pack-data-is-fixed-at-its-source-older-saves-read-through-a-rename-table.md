@@ -1,8 +1,12 @@
 ---
-status: accepted
+status: superseded
 ---
 
 # Pack data is fixed at its source; older saves are read through a rename table
+
+Status: Superseded by [ADR 0049](0049-catalogs-and-packs-are-authored-data.md):
+the pack schema refuses an undeclared Choice key, and the rename table is
+read only by the 5.x reader the converter uses.
 
 Shipped packs gave Virtues, Flaws and Qualities values under Choice keys their catalog entry doesn't declare: free-text notes as `detail` on entries that take none, creature powers as `power` on Qualities that declared nothing, and keys such as Improved Attack's `detail` where its effect reads `weapon`. A misnamed key is silent: the effect finds nothing and the bonus is lost, and a note nothing declares is never shown.
 
