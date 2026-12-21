@@ -1,8 +1,12 @@
 ---
-status: accepted
+status: superseded
 ---
 
 # Development is trunk-based, and a release is a tag
+
+Status: Superseded by [ADR 0050](0050-armarius-6-is-built-on-a-branch-of-its-own.md):
+Armarius 6 is built on `summer` beside `main` until 6.0.0, and ADR 0050
+restates this rule for after the cutover.
 
 Until now the project used two long-lived branches: work went into `dev`, and `main` held the latest release, changed only by a release pull request from `dev`. With one maintainer and many short stories merged a day, that cost more than it gave: every release needed its own pull request and a second full run of the checks, the two branches had to be kept in step, and every open pull request had to be brought up to date with `dev` after each merge before it could merge in turn.
 
