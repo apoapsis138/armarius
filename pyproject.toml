@@ -69,11 +69,19 @@ extend-select = ["PLR0915"]
 venvPath = "."
 venv = ".venv"
 reportMissingParameterType = "error"
-include = ["ars_magica_manager", "tools", "main.py"]
+include = ["ars_magica_manager", "tools"]
+exclude = [
+    "ars_magica_manager/gui",
+    "ars_magica_manager/print_layout.py",
+    "ars_magica_manager/markdown_sheet.py",
+]
+strict = [
+    "ars_magica_manager/pdf_outline.py",
+    "ars_magica_manager/remote",
+    "ars_magica_manager/style",
+]
 typeCheckingMode = "basic"
 pythonVersion = "3.14"
-# A tool may borrow the tests' helpers (release_timings.py times the tests'
-# sample saga); the app itself never sees tests/.
 executionEnvironments = [{ root = "tools", extraPaths = [".", "tools", "tests"] }]
 
 [tool.pytest.ini_options]

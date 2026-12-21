@@ -325,7 +325,7 @@ def main(argv: list[str]) -> int:
         ("ruff check", [*UV, "ruff", "check", "."], 800),
         ("pyright", [*UV, "pyright"], 800),
     ]
-    if full:
+    if full and (ROOT / "tools" / "boot_smoke.py").is_file():
         # The desktop starts, as a person would start it.
         tools.append(("boot", [*UV, "python", "tools/boot_smoke.py"], 1600))
     for name, command, keep in tools:

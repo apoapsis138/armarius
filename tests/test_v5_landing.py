@@ -1,0 +1,156 @@
+"""v5 persisted field landing-check harness.
+
+Every field a v5 JSON save can hold (2,115 dataclass fields across 170 classes
+plus 3 retired keys still seen in real saves, recorded in
+tests/v5_landing/inventory.json) must appear in tests/v5_landing/manifest.json
+with one of:
+
+- "mapped": has a v6 home (requires non-empty "target")
+- "overflow": kept in the flagged overflow table (requires non-empty "reason")
+- "dropped": dropped on purpose (requires non-empty "reason")
+- "pending": not yet converted (tracked under a shrinking pending_budget until
+  the converter lands; pending_budget may only shrink, never grow)
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+LANDING_DIR = Path(__file__).resolve().parent / "v5_landing"
+INVENTORY_FILE = LANDING_DIR / "inventory.json"
+MANIFEST_FILE = LANDING_DIR / "manifest.json"
+
+VALID_STATUSES = frozenset({"mapped", "overflow", "dropped", "pending"})
+
+
+def inventory_keys(inventory: dict[str, Any]) -> set[str]:
+    """Every qualified v5 field key (class.field + retired keys)."""
+    keys = {
+        f"{cls}.{field['name']}"
+        for cls, fields in inventory["classes"].items()
+        for field in fields
+    }
+    keys.update(inventory.get("retired_keys", []))
+    return keys
+
+
+def landing_violations(
+    inventory: dict[str, Any],
+    manifest: dict[str, Any],
+) -> list[str]:
+    """Return every discrepancy between the v5 inventory and the landing manifest."""
+    expected = inventory_keys(inventory)
+    entries: dict[str, dict[str, Any]] = manifest.get("fields", {})
+    actual = set(entries)
+    problems: list[str] = []
+
+    missing = sorted(expected - actual)
+    if missing:
+        sample = ", ".join(missing[:10])
+        suffix = f" (+{len(missing) - 10} more)" if len(missing) > 10 else ""
+        problems.append(
+            f"{len(missing)} v5 field(s) missing from landing manifest: {sample}{suffix}"
+        )
+
+    extra = sorted(actual - expected)
+    if extra:
+        sample = ", ".join(extra[:10])
+        problems.append(f"{len(extra)} unknown field(s) in landing manifest: {sample}")
+
+    pending_count = 0
+    for key, entry in sorted(entries.items()):
+        status = entry.get("status")
+        if status not in VALID_STATUSES:
+            problems.append(f"{key}: invalid status {status!r}")
+            continue
+        if status == "pending":
+            pending_count += 1
+        elif status == "mapped" and not str(entry.get("target", "")).strip():
+            problems.append(f"{key}: mapped entry must name a non-empty target")
+        elif (
+            status in ("overflow", "dropped")
+            and not str(entry.get("reason", "")).strip()
+        ):
+            problems.append(f"{key}: {status} entry must name a non-empty reason")
+
+    budget = int(manifest.get("pending_budget", 0))
+    if pending_count > budget:
+        problems.append(
+            f"{pending_count} pending field(s) exceed pending_budget {budget}"
+        )
+    elif pending_count < budget:
+        problems.append(
+            f"{pending_count} pending field(s) is below pending_budget {budget} "
+            "(lower pending_budget in manifest.json)"
+        )
+
+    return problems
+
+
+# -- Live repository checks ---------------------------------------------------
+
+
+def test_every_v5_field_is_tracked_in_landing_manifest():
+    inventory = json.loads(INVENTORY_FILE.read_text(encoding="utf-8"))
+    manifest = json.loads(MANIFEST_FILE.read_text(encoding="utf-8"))
+    assert len(inventory["classes"]) == 170
+    assert len(inventory_keys(inventory)) == 2118
+    problems = landing_violations(inventory, manifest)
+    assert not problems, "v5 landing check failed:\n" + "\n".join(problems)
+
+
+# -- Proof that the landing check fails on a real v5 mistake ------------------
+
+
+def test_guard_catches_silently_dropped_v5_field():
+    inventory = {
+        "root": "models.saga.Saga",
+        "classes": {
+            "models.traits.KnownSpell": [
+                {"name": "name", "type": "str", "free_form": False},
+                {"name": "level", "type": "int", "free_form": False},
+            ]
+        },
+        "retired_keys": ["models.traits.KnownSpell.in_focus"],
+    }
+    manifest = {
+        "pending_budget": 1,
+        "fields": {
+            "models.traits.KnownSpell.name": {
+                "status": "mapped",
+                "target": "spells.name",
+            },
+            "models.traits.KnownSpell.level": {"status": "pending"},
+            # models.traits.KnownSpell.in_focus omitted (real v5 silent drop)
+        },
+    }
+    problems = landing_violations(inventory, manifest)
+    assert problems == [
+        "1 v5 field(s) missing from landing manifest: models.traits.KnownSpell.in_focus"
+    ]
+
+
+def test_guard_catches_incomplete_mapping_or_stale_pending_budget():
+    inventory = {
+        "root": "models.saga.Saga",
+        "classes": {
+            "models.saga.Saga": [
+                {"name": "name", "type": "str", "free_form": False},
+                {"name": "notes", "type": "str", "free_form": False},
+            ]
+        },
+        "retired_keys": [],
+    }
+    manifest = {
+        "pending_budget": 2,
+        "fields": {
+            "models.saga.Saga.name": {"status": "mapped", "target": ""},
+            "models.saga.Saga.notes": {"status": "dropped", "reason": ""},
+        },
+    }
+    problems = landing_violations(inventory, manifest)
+    assert any("mapped entry must name a non-empty target" in p for p in problems)
+    assert any("dropped entry must name a non-empty reason" in p for p in problems)
+    assert any("below pending_budget 2" in p for p in problems)
