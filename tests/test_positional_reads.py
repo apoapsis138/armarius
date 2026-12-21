@@ -1,8 +1,8 @@
 """A rule's result is read by name, not by place: `split[0][2]` reads the
-third field of the first row, and says nothing of which field that is (a
-share read the wrong field this way, STORY-3994). Rule code unpacks a row
-(`name, chars, n = split[0]`) instead. A table written in CAPITALS is the
-book's own list, read where it is written, and may be indexed."""
+third field of the first row, and says nothing of which field that is.
+Rule code unpacks a row (`name, chars, n = split[0]`) instead. A table
+written in CAPITALS is the book's own list, read where it is written, and
+may be indexed."""
 
 from __future__ import annotations
 
@@ -13,6 +13,9 @@ RULES = Path(__file__).resolve().parent.parent / "ars_magica_manager" / "rules"
 
 
 def _place(node: ast.expr) -> bool:
+    """Whether `node` is a place: a whole number, counted from either end."""
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        node = node.operand
     return isinstance(node, ast.Constant) and type(node.value) is int
 
 
@@ -48,6 +51,11 @@ def positional_reads(source: str) -> list[str]:
 def test_the_read_that_took_the_wrong_share_is_found() -> None:
     source = "split = shares(points)\nany_points = split[0][2]\n"
     assert positional_reads(source) == ["2: split[0][2]"]
+
+
+def test_a_place_counted_from_the_end_is_found() -> None:
+    source = "last = split[-1][2]\ntail = split[0][-1]\n"
+    assert positional_reads(source) == ["1: split[-1][2]", "2: split[0][-1]"]
 
 
 def test_a_table_in_capitals_a_name_and_an_unpacked_row_are_not() -> None:

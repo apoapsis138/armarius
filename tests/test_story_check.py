@@ -240,6 +240,23 @@ def test_a_note_gone_before_it_is_read_is_a_finished_test(
     assert check.still_running() == ["tests/test_a.py::test_slow"]
 
 
+class _Rewritten:
+    """A note its worker has open as it is read (Windows: WinError 32)."""
+
+    def read_text(self, encoding: str) -> str:
+        raise PermissionError(32, "being used by another process")
+
+
+def test_a_note_being_rewritten_as_it_is_read_leaves_the_others(
+    check: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    alive = tmp_path / "gw0.txt"
+    alive.write_text("tests/test_a.py::test_slow\n", encoding="utf-8")
+    listed = SimpleNamespace(is_dir=lambda: True, glob=lambda _: [alive, _Rewritten()])
+    monkeypatch.setattr(check, "RUNNING", listed)
+    assert check.still_running() == ["tests/test_a.py::test_slow"]
+
+
 def test_a_short_run_prints_no_progress(check, monkeypatch, capsys) -> None:
     """A run over before the first PROGRESS_EVERY prints no progress line."""
     monkeypatch.setattr(check, "PROGRESS_EVERY", 3600.0)
