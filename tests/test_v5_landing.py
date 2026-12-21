@@ -23,7 +23,9 @@ INVENTORY_FILE = LANDING_DIR / "inventory.json"
 MANIFEST_FILE = LANDING_DIR / "manifest.json"
 
 VALID_STATUSES = frozenset({"mapped", "overflow", "dropped", "pending"})
-#: Shrinking ceiling pinned in code so raising pending_budget in manifest.json fails CI.
+#: Exact pending ceiling pinned in code: raising pending_budget in manifest.json
+#: fails as exceeding it, and lowering manifest.json requires lowering this
+#: constant too so pending_budget cannot grow back.
 MAX_PENDING_BUDGET = 2118
 
 
@@ -80,8 +82,11 @@ def landing_violations(
 
     budget = int(manifest.get("pending_budget", 0))
     if budget > MAX_PENDING_BUDGET:
+        problems.append(f"pending_budget {budget} exceeds ceiling {MAX_PENDING_BUDGET}")
+    elif budget < MAX_PENDING_BUDGET:
         problems.append(
-            f"pending_budget {budget} exceeds shrinking ceiling {MAX_PENDING_BUDGET}"
+            f"pending_budget {budget} is below ceiling {MAX_PENDING_BUDGET} "
+            "(lower MAX_PENDING_BUDGET in test_v5_landing.py)"
         )
     if pending_count > budget:
         problems.append(
@@ -117,7 +122,7 @@ def test_guard_catches_silently_dropped_v5_field():
         "retired_keys": ["models.traits.KnownSpell.in_focus"],
     }
     manifest = {
-        "pending_budget": 1,
+        "pending_budget": MAX_PENDING_BUDGET,
         "fields": {
             "models.traits.KnownSpell.name": {
                 "status": "mapped",
@@ -128,9 +133,10 @@ def test_guard_catches_silently_dropped_v5_field():
         },
     }
     problems = landing_violations(inventory, manifest)
-    assert problems == [
+    assert (
         "1 v5 field(s) missing from landing manifest: models.traits.KnownSpell.in_focus"
-    ]
+        in problems
+    )
 
 
 def test_guard_catches_incomplete_mapping_or_stale_pending_budget():
@@ -154,5 +160,16 @@ def test_guard_catches_incomplete_mapping_or_stale_pending_budget():
     problems = landing_violations(inventory, manifest)
     assert any("mapped entry must name a non-empty target" in p for p in problems)
     assert any("dropped entry must name a non-empty reason" in p for p in problems)
-    assert any("exceeds shrinking ceiling" in p for p in problems)
+    assert any("exceeds ceiling" in p for p in problems)
     assert any(f"below pending_budget {MAX_PENDING_BUDGET + 1}" in p for p in problems)
+    lowered = landing_violations(
+        inventory,
+        {
+            "pending_budget": MAX_PENDING_BUDGET - 1,
+            "fields": {
+                "models.saga.Saga.name": {"status": "mapped", "target": "saga.name"},
+                "models.saga.Saga.notes": {"status": "dropped", "reason": "retired"},
+            },
+        },
+    )
+    assert any("is below ceiling" in p for p in lowered)
