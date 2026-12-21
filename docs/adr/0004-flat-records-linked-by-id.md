@@ -1,4 +1,11 @@
+---
+status: superseded
+---
+
 # Records are flat lists linked by id; a book has one owner
+
+Status: Superseded by [ADR 0047](0047-a-saga-is-one-sqlite-file-with-its-pictures-beside-it.md):
+a saga is one SQLite file, its records linked by id through typed columns.
 
 A saga is one human-readable JSON file whose records sit in flat lists
 linked by id (`covenant_id`, `owner_id`, `spell_id`), not nested inside each
