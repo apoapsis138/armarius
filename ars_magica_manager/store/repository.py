@@ -465,15 +465,18 @@ class SagaStore(SagaReads):
         return cls._claimed(path, lambda: writer.open_existing(path))
 
     _closed = False
+    _held: Path
 
     @classmethod
     def _claimed(cls, path: Path, connect: Callable[[], Connection]) -> SagaStore:
-        writer.claim(path)
+        held = writer.claim(path)
         try:
-            return cls(connect(), path)
+            store = cls(connect(), path)
         except BaseException:
-            writer.release(path)
+            writer.release(held)
             raise
+        store._held = held
+        return store
 
     def close(self) -> None:
         """Close the saga, so it can be opened for writing again."""
@@ -481,7 +484,7 @@ class SagaStore(SagaReads):
             return
         super().close()
         self._closed = True
-        writer.release(self.path)
+        writer.release(self._held)
 
     @contextmanager
     def write(self) -> Generator[Transaction]:

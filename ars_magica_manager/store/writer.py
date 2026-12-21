@@ -24,19 +24,21 @@ _writing: set[Path] = set()
 _writing_lock = threading.Lock()
 
 
-def claim(path: Path) -> None:
-    """Make the caller the saga at `path`'s one writer until `release`.
-    StoreError if it already has one."""
+def claim(path: Path) -> Path:
+    """Make the caller the saga at `path`'s one writer until it passes what
+    this returns to `release`. StoreError if it already has one."""
+    held = path.resolve()
     with _writing_lock:
-        if path.resolve() in _writing:
+        if held in _writing:
             raise StoreError(f"{path.name} is already open for writing.")
-        _writing.add(path.resolve())
+        _writing.add(held)
+    return held
 
 
-def release(path: Path) -> None:
-    """Let the saga at `path` be opened for writing again."""
+def release(held: Path) -> None:
+    """Let the saga `claim` returned `held` for be opened for writing again."""
     with _writing_lock:
-        _writing.discard(path.resolve())
+        _writing.discard(held)
 
 
 def _connect(path: Path) -> sqlite3.Connection:

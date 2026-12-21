@@ -311,3 +311,22 @@ def test_a_close_that_fails_keeps_the_saga_claimed(saga: SagaStore):
     with pytest.raises(StoreError, match="already open for writing"):
         SagaStore.open(saga.path)
     assert saga.change_counter == 0
+
+
+def test_a_saga_opened_by_a_relative_path_frees_only_its_own_claim(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    name = Path("Durenmar.armarius")
+    for folder in ("a", "b"):
+        (tmp_path / folder).mkdir()
+    monkeypatch.chdir(tmp_path / "a")
+    first = SagaStore.create(name, INFO)
+    monkeypatch.chdir(tmp_path / "b")
+    second = SagaStore.create(name, INFO)
+
+    first.close()
+
+    with pytest.raises(StoreError, match="already open for writing"):
+        SagaStore.open(tmp_path / "b" / name)
+    second.close()
+    SagaStore.open(tmp_path / "a" / name).close()
