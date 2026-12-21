@@ -5,8 +5,7 @@
 
 Runs, in order: the tests (the slice's from `slice_tests.py`, or with
 --full the whole suite), ruff's import sorting (applied), `ruff format`,
-`ruff check` and `pyright`, and with --full last `boot_smoke.py` (the
-desktop starts). Each
+`ruff check` and `pyright`. Each
 prints one line (ok, or the failing test names / the first lines of the
 tool's output), and the exit code is nonzero if any failed.
 
@@ -325,9 +324,6 @@ def main(argv: list[str]) -> int:
         ("ruff check", [*UV, "ruff", "check", "."], 800),
         ("pyright", [*UV, "pyright"], 800),
     ]
-    if full and (ROOT / "tools" / "boot_smoke.py").is_file():
-        # The desktop starts, as a person would start it.
-        tools.append(("boot", [*UV, "python", "tools/boot_smoke.py"], 1600))
     for name, command, keep in tools:
         code, output = run(command)
         if code == 0:

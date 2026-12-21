@@ -65,7 +65,6 @@ def analysis(script):
 
 
 desktop = analysis("gui.py")
-host = analysis("main.py")
 
 desktop_exe = EXE(
     PYZ(desktop.pure),
@@ -76,23 +75,11 @@ desktop_exe = EXE(
     console=False,
     upx=False,
 )
-host_exe = EXE(
-    PYZ(host.pure),
-    host.scripts,
-    [],
-    exclude_binaries=True,
-    name="armarius-host",
-    console=True,
-    upx=False,
-)
 
 COLLECT(
     desktop_exe,
     desktop.binaries,
     desktop.datas,
-    host_exe,
-    host.binaries,
-    host.datas,
     name="Armarius",
     upx=False,
 )

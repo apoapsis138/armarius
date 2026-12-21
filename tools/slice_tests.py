@@ -2,6 +2,21 @@
 of the area the working tree touches.
 
     uv run python tools/slice_tests.py [--dry-run] [pytest args...]
+
+The fast tier is every test file that isn't a screen test (tiers.py says
+which are). Screen tests (Qt) are most of the suite's time, so a slice
+runs only those that match what changed since the last commit (tracked
+and untracked files):
+
+* a changed test file runs itself;
+* a changed source or help file runs the screen tests whose file names
+  share a word with its own name, or the name of the folder it is in;
+* `AREA_TESTS` adds the tests a cross-cutting file needs whatever its name
+  says;
+* a change to what every test stands on (`EVERYTHING`) runs every screen test.
+
+The run takes a slice's share of the cores (runner_turns.SLICE_WORKERS),
+never `-n auto`.
 """
 
 from __future__ import annotations
@@ -75,6 +90,8 @@ def _words(name: str) -> set[str]:
 def _area_words(path: str) -> set[str]:
     parts = Path(path).with_suffix("").parts
     words = _words(parts[-1])
+    # A source folder names an area (gui/...); a folder under tests/ only
+    # groups test files, so its name picks nothing.
     if len(parts) > 1 and parts[0] != "tests":
         words |= _words(parts[-2])
     return words
@@ -84,6 +101,7 @@ def screen_tests_for(changed: list[str]) -> list[Path]:
     screens = [p for p in test_files() if is_screen_test_file(p)]
     if EVERYTHING.intersection(changed):
         return screens
+    # AREA_TESTS names test files at the top of tests/.
     by_name = {p.name: p for p in screens if p.parent.name == "tests"}
     by_path = {p.relative_to(ROOT).as_posix(): p for p in screens}
     chosen: set[Path] = set()

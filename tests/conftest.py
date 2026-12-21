@@ -83,12 +83,15 @@ RUNNING = Path(__file__).resolve().parent.parent / ".pytest_cache" / "running"
 
 
 def _running_file() -> Path:
+    # The process id too: two runs in one folder each have a "main" (and a
+    # "gw0"), and on Windows one can't replace or delete the other's file
+    # while it has it open (WinError 5 or 32).
     worker = os.environ.get("PYTEST_XDIST_WORKER", "main")
     return RUNNING / f"{worker}-{os.getpid()}.txt"
 
 
 def pytest_runtest_logstart(nodeid, location):
-    try:
+    try:  # only a note for story_check: never worth failing a test over
         RUNNING.mkdir(parents=True, exist_ok=True)
         _running_file().write_text(nodeid, encoding="utf-8")
     except OSError:
@@ -106,7 +109,8 @@ def note_failed(nodeid: str, phase: str) -> None:
     """Add a failed test to the file tools/rerun_once.py named
     (FAILED_IDS_ENV): a line of its phase (collect, setup, call or
     teardown), a tab and its exact id, spaces and all, so story_check and
-    CI can rerun it."""
+    CI can rerun it. Only the process that reports (xdist's controller, or
+    a run without workers) writes it."""
     path = os.environ.get("RERUN_FAILED_IDS")
     if not path or "PYTEST_XDIST_WORKER" in os.environ:
         return
@@ -124,13 +128,17 @@ def pytest_collectreport(report):
         note_failed(report.nodeid, "collect")
 
 
-#: How long a window may wait for an answer in a test before it gives up (ms).
+#: How long a window may wait for an answer in a test before it gives up
+#: (ms). A test answers at once (a timer, or `ask` replaced), so a window
+#: still waiting is one no test will answer: without this the test, and its
+#: worker, would wait forever.
 MODAL_WAIT_MS = 5000
 
 
 class _MemoryKeyring(keyring.backend.KeyringBackend):
     """A keychain that lives only for one test: no test reads or writes the
-    computer's own (Credential Manager, Keychain, Secret Service)."""
+    computer's own (Credential Manager, Keychain, Secret Service), and a
+    machine without one, such as a CI runner, runs the same tests."""
 
     priority = 1  # type: ignore[assignment]
 
@@ -171,7 +179,7 @@ def windows_never_wait_forever(monkeypatch):
     def bounded(dialog: QDialog) -> int:
         def give_up() -> None:
             stuck.append(dialog.windowTitle() or type(dialog).__name__)
-            dialog.done(QDialog.DialogCode.Rejected)
+            dialog.done(QDialog.DialogCode.Rejected)  # done: no "are you sure?"
 
         timer = QTimer()
         timer.setSingleShot(True)
@@ -193,7 +201,9 @@ def windows_never_wait_forever(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def close_qt_windows():
-    """Close and delete every top-level Qt window a test left open."""
+    """Close and delete every top-level Qt window a test left open. The
+    QApplication lives for the whole process, so without this each test's
+    windows stay alive and every later test in that process gets slower."""
     yield
     if "PySide6.QtWidgets" not in sys.modules:
         return
@@ -204,8 +214,10 @@ def close_qt_windows():
     if app is None:
         return
     for window in QApplication.topLevelWidgets():
+        # A form left with changes would otherwise stop to ask.
         if hasattr(window, "unsaved"):
             window.unsaved = lambda: False
+        # So would a joined saga's window holding changes not yet sent.
         if hasattr(window, "unsent"):
             window.unsent = False
         window.close()
