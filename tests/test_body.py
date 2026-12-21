@@ -5,11 +5,13 @@ of an Incapacitating wound (DE pp. 404-407)."""
 from __future__ import annotations
 
 from dataclasses import asdict
+from typing import Any
 
 import pytest
 
 from ars_magica_manager import sheet_text, storage
 from ars_magica_manager.models import Character, Disease, Saga, Wounds, WoundState
+from ars_magica_manager.models.character import WoundSeverity
 from ars_magica_manager.rules import body
 
 
@@ -30,6 +32,53 @@ def test_healing_takes_a_plain_wound_before_one_whose_recovery_is_under_way():
     wounds = Wounds(light=2, states=[WoundState("light", "disease", 3)])
     body.heal_wound(wounds, "light")
     assert [(s.source, s.bonus) for s in body.states(wounds)] == [("disease", 3)]
+
+
+def _plain(severity: WoundSeverity) -> WoundState:
+    return WoundState(severity)
+
+
+@pytest.mark.parametrize(
+    "wounds, severity, left",
+    [
+        (
+            [_plain("light"), WoundState("light", bonus=3), _plain("light")],
+            "light",
+            [_plain("light"), WoundState("light", bonus=3)],
+        ),
+        (
+            [
+                _plain("light"),
+                WoundState("light", "poison"),
+                WoundState("light", days=1),
+            ],
+            "light",
+            [WoundState("light", "poison"), WoundState("light", days=1)],
+        ),
+        (
+            [_plain("light"), WoundState("light", first_aid=2), _plain("medium")],
+            "light",
+            [WoundState("light", first_aid=2), _plain("medium")],
+        ),
+        (
+            [
+                WoundState("heavy", bonus=3),
+                WoundState("heavy", bonus=6),
+                _plain("light"),
+            ],
+            "heavy",
+            [WoundState("heavy", bonus=3), _plain("light")],
+        ),
+        ([_plain("light")], "medium", [_plain("light")]),
+        ([], "light", []),
+    ],
+)
+def test_one_wound_less_takes_the_last_plain_one_else_the_most_recent(
+    wounds: list[WoundState], severity: WoundSeverity, left: list[WoundState]
+) -> None:
+    """The book doesn't say which wound heals; the app keeps those that
+    matter for Recovery."""
+    assert body.without_one(wounds, severity) == left
 
 
 def test_incapacitating_wound_states_survive_a_save_round_trip() -> None:
@@ -54,7 +103,9 @@ def test_incapacitating_wound_states_survive_a_save_round_trip() -> None:
 @pytest.mark.parametrize(
     "fields, count", [({"incapacitated": True}, 1), ({"incapacitating": 2}, 2)]
 )
-def test_constructed_incapacitating_wounds_round_trip(fields, count):
+def test_constructed_incapacitating_wounds_round_trip(
+    fields: dict[str, Any], count: int
+) -> None:
     wounds = Wounds(**fields)
     assert (wounds.incapacitating, wounds.incapacitated) == (count, True)
     assert Wounds.from_dict(asdict(wounds)) == wounds

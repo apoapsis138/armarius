@@ -19,7 +19,6 @@ from ..models import (
     Season,
     Wounds,
     WoundState,
-    without_one,
 )
 from ..models.character import (
     DISEASE_STAGES,
@@ -72,6 +71,23 @@ def states(wounds: Wounds) -> list[WoundState]:
         kept = [s for s in wounds.states if s.severity == severity]
         for index in range(counts[severity]):
             found.append(kept[index] if index < len(kept) else WoundState(severity))
+    return found
+
+
+def _plain(state: WoundState) -> bool:
+    """Whether the wound carries nothing for Recovery: an injury with no
+    stable-roll bonus, first aid or days toward its next roll."""
+    return state.source == INJURY and not (state.bonus or state.first_aid or state.days)
+
+
+def without_one(states: Sequence[WoundState], severity: str) -> list[WoundState]:
+    """A copy of `states` less one wound of `severity`: the last plain one,
+    else the most recent (every wound, if none is of that severity)."""
+    found = list(states)
+    of_severity = [i for i, s in enumerate(found) if s.severity == severity]
+    plain = [i for i in of_severity if _plain(found[i])]
+    if chosen := plain or of_severity:
+        del found[chosen[-1]]
     return found
 
 
