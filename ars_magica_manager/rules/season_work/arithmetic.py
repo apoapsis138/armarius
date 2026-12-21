@@ -55,16 +55,14 @@ def _rote_total(saga: Saga, character: Character, plan: SeasonPlan) -> int | Non
     own = saga.laboratory(character.assigned_lab_id)
     if own is None:
         return None
-    return int(
-        tn.rote_lab_total(
-            saga,
-            character,
-            plan.technique,
-            plan.form,
-            own,
-            days_missed=max(0, plan.days_away),
-        ).total
-    )
+    return tn.rote_lab_total(
+        saga,
+        character,
+        plan.technique,
+        plan.form,
+        own,
+        days_missed=max(0, plan.days_away),
+    ).whole
 
 
 def _invent_rotes(
@@ -143,7 +141,7 @@ def _bind(
     if rng is None:
         # A Deficiency halves the total after the die (TtA p. 78).
         times = casting.times_text(score)
-        sum_ = f"{int(score.total)} + stress die"
+        sum_ = f"{score.whole} + stress die"
         result.notes.append(
             f"Placing {tn.components_needed(size)} components: {placing} + stress "
             f"die against {ease}, each miss costing {rework} day(s) of reworking "

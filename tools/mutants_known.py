@@ -10,86 +10,20 @@ from __future__ import annotations
 #: Why a change can't be seen.
 AT_ZERO = "at 0 both branches give 0, so where the line falls between them can't show"
 WHOLE_BOOL = "a True or False is already 1 or 0, so rounding it changes nothing"
-WHOLE_AMOUNTS = (
-    "every catalog and place effect amount is a whole number, so int, ceil and"
-    " floor agree"
-)
-WHOLE_SIZE = (
-    "Size is a whole number, so rounding it up, down or toward zero gives the same"
-)
-WHOLE_ROLL = "the roll's lines are whole numbers, so their total is too"
 NOT_HANDED_OVER = (
     "the wound is never handed over as dealt, so nothing reads whether it crushed"
 )
 NO_BOTCH_DICE = "the points gained only count the botch dice, which run() never rolls"
-SOAK_WHOLE = "Soak Virtues add whole numbers, so their total has no fraction"
 
 KNOWN: dict[str, tuple[int, str]] = {
-    "rules/aging.py:_amount: int(effects.amount_total(_effects(character, applies_to)))"
-    " -> math.ceil(effects.amount_total(_effects(character, applies_to)))": (
-        1,
-        WHOLE_AMOUNTS,
-    ),
-    "rules/aging.py:_amount: int(effects.amount_total(_effects(character, applies_to)))"
-    " -> math.floor(effects.amount_total(_effects(character, applies_to)))": (
-        1,
-        WHOLE_AMOUNTS,
-    ),
-    "rules/aging.py:_signed: int(amount) -> math.ceil(amount)": (1, WHOLE_AMOUNTS),
-    "rules/aging.py:_signed: int(amount) -> math.floor(amount)": (1, WHOLE_AMOUNTS),
     "rules/aging.py:_working: line.amount or 0 -> line.amount or 1": (
         1,
         "every line past the roll's own terms is an aging_roll effect, which"
         " always carries an amount",
     ),
-    "rules/aging.py:aging_rate: e.amount or 1 -> e.amount or 2": (
-        1,
-        "Age Quickly and Demonic Blood, the only aging_rate effects, both give"
-        " the amount 2 in the catalog",
-    ),
-    "rules/aging.py:aging_rate: int(e.amount or 1) -> math.ceil(e.amount or 1)": (
-        1,
-        WHOLE_AMOUNTS,
-    ),
-    "rules/aging.py:aging_rate: int(e.amount or 1) -> math.floor(e.amount or 1)": (
-        1,
-        WHOLE_AMOUNTS,
-    ),
     "rules/aging.py:start_age: e.amount or 0 -> e.amount or 1": (
         1,
         "every aging_start effect in the catalog gives its age",
-    ),
-    "rules/aging.py:start_age: int(e.amount or 0) -> math.ceil(e.amount or 0)": (
-        1,
-        WHOLE_AMOUNTS,
-    ),
-    "rules/aging.py:start_age: int(e.amount or 0) -> math.floor(e.amount or 0)": (
-        1,
-        WHOLE_AMOUNTS,
-    ),
-    "rules/apothecary.py:preserve_base: int(roll_engine.run(PRESERVING,"
-    " RollContext(roller=character), None).total) -> math.ceil(roll_engine.run("
-    "PRESERVING, RollContext(roller=character), None).total)": (
-        1,
-        "Dexterity + an Ability score: a whole number already",
-    ),
-    "rules/apothecary.py:preserve_base: int(roll_engine.run(PRESERVING,"
-    " RollContext(roller=character), None).total) -> math.floor(roll_engine.run("
-    "PRESERVING, RollContext(roller=character), None).total)": (
-        1,
-        "Dexterity + an Ability score: a whole number already",
-    ),
-    "rules/apothecary.py:search_base: int(roll_engine.run(SEARCHING,"
-    " RollContext(roller=character), None).total) -> math.ceil(roll_engine.run("
-    "SEARCHING, RollContext(roller=character), None).total)": (
-        1,
-        "Perception + an Ability score: a whole number already",
-    ),
-    "rules/apothecary.py:search_base: int(roll_engine.run(SEARCHING,"
-    " RollContext(roller=character), None).total) -> math.floor(roll_engine.run("
-    "SEARCHING, RollContext(roller=character), None).total)": (
-        1,
-        "Perception + an Ability score: a whole number already",
     ),
     "rules/body.py:add_wounds: crushing=False -> crushing=True": (
         2,
@@ -113,18 +47,6 @@ KNOWN: dict[str, tuple[int, str]] = {
         1,
         "the test compares hot with hot, the same either way round",
     ),
-    "rules/derived.py:_adjusted: int(effects.combine(penalty, found).total)"
-    " -> math.ceil(effects.combine(penalty, found).total)": (
-        1,
-        "ceil and int agree on every negative total, and min(0, ...) turns any"
-        " positive one to 0 either way",
-    ),
-    "rules/derived.py:_adjusted: int(effects.combine(penalty, found).total)"
-    " -> math.floor(effects.combine(penalty, found).total)": (
-        1,
-        "no Virtue, Flaw or Condition multiplies a Wound or Fatigue penalty by"
-        " a fraction (only x0 and whole adds), so the total is always whole",
-    ),
     "rules/derived.py:primitive_burden: int(primitive_outfit(character))"
     " -> math.ceil(primitive_outfit(character))": (1, WHOLE_BOOL),
     "rules/derived.py:primitive_burden: int(primitive_outfit(character))"
@@ -144,14 +66,10 @@ KNOWN: dict[str, tuple[int, str]] = {
         "every office's Magic Resistance is a multiple of 5 (DE p. 420), so"
         " rounding up or down gives the same fifth",
     ),
-    "rules/derived.py:soak: int(effects.amount_total(printed))"
-    " -> math.ceil(effects.amount_total(printed))": (1, SOAK_WHOLE),
-    "rules/derived.py:soak: int(effects.amount_total(printed))"
-    " -> math.floor(effects.amount_total(printed))": (1, SOAK_WHOLE),
     "rules/derived.py:wound_penalty: wounds.light * WOUND_PENALTIES['light']"
     " -> wounds.light / WOUND_PENALTIES['light']": (
         1,
-        "n * -1 and n / -1 are the same number, and _adjusted takes int of it",
+        "n * -1 and n / -1 are the same number, which _adjusted rounds down",
     ),
     "rules/dice.py:botch_chance: botch_dice <= 0 -> botch_dice < 0": (
         1,
@@ -178,20 +96,12 @@ KNOWN: dict[str, tuple[int, str]] = {
         1,
         NOT_HANDED_OVER,
     ),
-    "rules/harm.py:damage: int(derived.size(character).total)"
-    " -> math.ceil(derived.size(character).total)": (1, WHOLE_SIZE),
-    "rules/harm.py:damage: int(derived.size(character).total)"
-    " -> math.floor(derived.size(character).total)": (1, WHOLE_SIZE),
     "rules/harm.py:deprivation: crushing=False -> crushing=True": (1, NOT_HANDED_OVER),
     "rules/harm.py:roll_bruises: hours / 24 -> hours / 25": (
         1,
         "the interval only meets an aid's Duration, and none (Sun half a day,"
         " Moon 14 days) falls between a bruise's hours over 25 and over 24",
     ),
-    "rules/living.py:living_conditions: int(effects.amount_total(here))"
-    " -> math.ceil(effects.amount_total(here))": (1, WHOLE_AMOUNTS),
-    "rules/living.py:living_conditions: int(effects.amount_total(here))"
-    " -> math.floor(effects.amount_total(here))": (1, WHOLE_AMOUNTS),
     "rules/realm_warping.py:holy: (methods, powers) -> (powers, methods)": (
         1,
         "the Methods and Powers are joined into one set, the same either way round",
@@ -245,10 +155,6 @@ KNOWN: dict[str, tuple[int, str]] = {
         1,
         "score * (score + 1) is always even, so the halving never rounds",
     ),
-    "rules/warping.py:steps_shorter: int(comprehension(character).total)"
-    " -> math.ceil(comprehension(character).total)": (1, WHOLE_ROLL),
-    "rules/warping.py:steps_shorter: int(comprehension(character).total)"
-    " -> math.floor(comprehension(character).total)": (1, WHOLE_ROLL),
     "rules/xp.py:score_from_xp: 4 * m + 1 -> 4 * m + 2": (
         1,
         "4m + 2 is never a square, so its square root rounds down to the"

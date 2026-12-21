@@ -25,6 +25,7 @@ from typing import Final, Literal
 from ..models import FightGroup
 from ..models.conflicts import GroupState
 from . import combat_options as co
+from .rounding import round_up
 
 SOURCE = "Lords of Men, Morale and Discipline, pp. 134-135"
 
@@ -95,5 +96,5 @@ def hits(group: FightGroup | None, attackers: int) -> int:
         return attackers
     state = state_of(group)
     if state.half_hits or (group.state == DISORDERED and not group.trained):
-        return -(-attackers // 2)
+        return round_up(attackers / 2)
     return attackers

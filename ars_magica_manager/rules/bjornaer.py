@@ -499,8 +499,8 @@ def modifier_virtue(entry: InnerModifier) -> VirtueFlawInstance | None:
 
 
 def _virtue_amount(virtues: list[VirtueFlawInstance], applies_to: str) -> int:
-    return int(
-        effects.amount_total(effects.collect([character_source(virtues)], applies_to))
+    return effects.amount_total(
+        effects.collect([character_source(virtues)], applies_to)
     )
 
 
@@ -883,7 +883,7 @@ TAKE_INNER = "Take Inner Heartbeast Form"
 
 def inner_total(magus: Character) -> int:
     """Stamina + Heartbeast, with the outer form's Stamina (HoH:MC p. 32)."""
-    return int(change_total(as_played(magus)).total)
+    return change_total(as_played(magus)).whole
 
 
 def inner_roll(
@@ -1982,7 +1982,7 @@ def reminders(magus: Character) -> list[str]:
     """The House's form-changing rolls, for the sheet's reminders."""
     if not is_bjornaer(magus):
         return []
-    total = int(change_total(magus).total)
+    total = change_total(magus).whole
     found = [
         f"Heartbeast: Stamina + Heartbeast ({total}) against 3 + the magnitude "
         "to change form despite a shapechange or an Aegis, dispelling the "

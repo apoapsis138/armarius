@@ -39,7 +39,7 @@ from . import (
     lab_virtues,
 )
 from .magical_focus import FOCI, MYTHIC_BLOOD, has_focus
-from .rounding import round_down
+from .rounding import round_down, round_up
 
 __all__ = ["FOCI", "MYTHIC_BLOOD", "has_focus"]  # magical_focus's, named here too
 
@@ -335,7 +335,7 @@ def life_linked_cost(level: int, total: int) -> int:
     usual one: one for each five points, or part, it falls short of the
     level declared (DE p. 91)."""
     short = level - total
-    return 0 if short <= 0 else -(-short // 5)
+    return 0 if short <= 0 else round_up(short / 5)
 
 
 def _imbued(magus: Character) -> str:

@@ -37,6 +37,7 @@ from . import animal_aging, effects, roll_engine, sites
 from . import xp as xp_rules
 from .breakdown import Breakdown, Line
 from .roll_engine import RollContext
+from .rounding import round_down
 from .scores import sources
 
 SOURCE = (
@@ -127,13 +128,13 @@ def _effects(character: Character, applies_to: str) -> list[effects.Effect]:
 
 
 def _amount(character: Character, applies_to: str) -> int:
-    return int(effects.amount_total(_effects(character, applies_to)))
+    return effects.amount_total(_effects(character, applies_to))
 
 
 def start_age(character: Character) -> int:
     """The age the character's aging rolls start at."""
     found = [
-        animal_aging.scaled_start(character, int(e.amount or 0))
+        animal_aging.scaled_start(character, round_down(e.amount or 0))
         for e in _effects(character, "aging_start")
     ]
     animal = animal_aging.start_age(character)
@@ -154,7 +155,7 @@ def living_conditions(character: Character, living: int) -> int:
 def aging_rate(character: Character) -> int:
     """How many years of effective age each year adds: 2 with Age Quickly
     or Demonic Blood (DE pp. 76, 119), else 1."""
-    found = [int(e.amount or 1) for e in _effects(character, "aging_rate")]
+    found = [round_down(e.amount or 1) for e in _effects(character, "aging_rate")]
     return max([1, *found])
 
 
@@ -338,8 +339,9 @@ def _own_terms(inputs: AgingInputs) -> list[tuple[Line, str]]:
 
 
 def _signed(label: str, amount: float) -> str:
-    amount = int(amount)
-    return f"{'+' if amount >= 0 else '-'} {label} {abs(amount)}"
+    """One term as it adds in: a half stays a half, since the Aging Total
+    rounds once, after the sum."""
+    return f"{'+' if amount >= 0 else '-'} {label} {abs(amount):g}"
 
 
 def _roll_terms(_context: RollContext, inputs: AgingInputs) -> list[Line]:
@@ -530,7 +532,7 @@ def crisis(
         text += " The Longevity Ritual sees the character through, then ends."
     elif against is not None:
         bonus = _effects(character, "crisis_survival")
-        extra = "".join(f" + {e.name} {int(e.amount or 0)}" for e in bonus)
+        extra = "".join(f" + {e.name} {round_down(e.amount or 0)}" for e in bonus)
         text += f" Survival: Stamina{extra} stress roll against {against}."
         text += " " + PHYSICIAN
     return text, ritual

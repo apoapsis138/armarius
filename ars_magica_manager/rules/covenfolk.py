@@ -186,12 +186,10 @@ class InhabitantEntry:
         if self.character is not None:
             # The ordinary Gift, changed by Virtues and Flaws that carry a
             # gift_loyalty effect (Gentle Gift, Blatant Gift).
-            modifier = GIFT_LOYALTY_MODIFIERS["The Gift"] + int(
-                effects.amount_total(
-                    effects.collect(
-                        [scores.character_source(self.character.virtues_flaws)],
-                        "gift_loyalty",
-                    )
+            modifier = GIFT_LOYALTY_MODIFIERS["The Gift"] + effects.amount_total(
+                effects.collect(
+                    [scores.character_source(self.character.virtues_flaws)],
+                    "gift_loyalty",
                 )
             )
             return _GIFT_BY_MODIFIER.get(modifier, "The Gift")
@@ -291,7 +289,7 @@ class InhabitantEntry:
         """An animal's Size: an animal grog's from its sheet, else the
         entry's, else its kind's usual (0 for livestock with none)."""
         if self.character is not None:
-            return int(derived.size(self.character).total)
+            return derived.size(self.character).whole
         stored = self._own("size", None)
         if stored is not None:
             return stored

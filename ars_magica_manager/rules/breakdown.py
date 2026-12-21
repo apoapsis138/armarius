@@ -4,7 +4,10 @@ number (the Rules Engine's convention: every rule cites its source)."""
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
+
+from .rounding import round_down
 
 
 @dataclass(frozen=True)
@@ -40,3 +43,14 @@ class Line:
 class Breakdown:
     total: float
     lines: list[Line] = field(default_factory=list)
+
+    @property
+    def whole(self) -> int:
+        """The total rounded down (DE p. 6), for a rule that takes it as a
+        whole number and says nothing on rounding."""
+        return round_down(self.total)
+
+
+def whole_sum(lines: Iterable[Line]) -> int:
+    """The lines' amounts added, rounded down once (DE p. 6)."""
+    return round_down(sum(line.amount or 0 for line in lines))

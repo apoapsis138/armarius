@@ -89,7 +89,7 @@ from . import xp as xp_rules
 from .breakdown import Breakdown, Line
 from .journeys import SEASON_DAYS
 from .powers import magnitude
-from .rounding import round_down
+from .rounding import round_down, round_up
 
 COPY_SOURCE = (
     "Transforming Mythic Europe, The Copying of a Book, pp. 98-103 (Errata p. 84); "
@@ -231,7 +231,7 @@ def lab_text_needed(levels: int) -> int | None:
 def scribe_days(pages: int) -> int:
     """The days a mundane scribe takes to copy `pages` (p. 101), before
     as many again tidying and illuminating them."""
-    return -(-max(0, pages) // SCRIBE_PAGES_PER_DAY)
+    return round_up(max(0, pages) / SCRIBE_PAGES_PER_DAY)
 
 
 def _effect(device: EnchantedDevice, name: str) -> InstilledEffect | None:

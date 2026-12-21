@@ -835,7 +835,7 @@ def boon_hook_checks(saga: Saga, record: Record) -> list[Check]:
         )
     aura_boons = sum(1 for bh in covenant.boons_hooks if bh.vf_id == AURA_BOON)
     if aura_boons:
-        aura = int(realms.covenant_aura(covenant, boons_catalog).total)
+        aura = realms.covenant_aura(covenant, boons_catalog).whole
         found.append(
             _c(
                 "boons_hooks",

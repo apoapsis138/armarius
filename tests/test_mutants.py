@@ -502,22 +502,22 @@ def test_a_module_path_names_its_module():
 #: How many harmless survivors each module may have: a count may fall,
 #: never rise. A family's first run adds its module's pin.
 KNOWN_PINS = {
-    "rules/aging.py": 11,
-    "rules/apothecary.py": 4,
+    "rules/aging.py": 2,
+    "rules/apothecary.py": 0,
     "rules/body.py": 5,
     "rules/chirurgy.py": 1,
     "rules/complexion.py": 1,
-    "rules/derived.py": 11,
+    "rules/derived.py": 7,
     "rules/dice.py": 2,
     "rules/disease.py": 2,
     "rules/fatigue.py": 3,
-    "rules/harm.py": 5,
-    "rules/living.py": 2,
+    "rules/harm.py": 3,
+    "rules/living.py": 0,
     "rules/realm_warping.py": 1,
     "rules/recovery.py": 4,
     "rules/rounding.py": 2,
     "rules/stages.py": 1,
-    "rules/warping.py": 7,
+    "rules/warping.py": 5,
     "rules/xp.py": 1,
 }
 

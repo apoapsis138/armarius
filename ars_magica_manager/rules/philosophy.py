@@ -336,7 +336,7 @@ LIGATURE = roll_engine.RollKind[str]("Ligature", sources=(_ligature_lines,))
 
 def ligature_base(character: Character, ability: str) -> int:
     """Intelligence + the Ability, the ligature roll before its die."""
-    return int(roll_engine.run(LIGATURE, RollContext(roller=character), ability).total)
+    return roll_engine.run(LIGATURE, RollContext(roller=character), ability).whole
 
 
 def ligature_bonus(total: int) -> int:

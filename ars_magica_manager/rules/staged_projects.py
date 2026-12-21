@@ -63,7 +63,6 @@ one:
 
 from __future__ import annotations
 
-import math
 import random
 from dataclasses import dataclass
 from typing import get_args
@@ -77,6 +76,7 @@ from ..models.hermetic_projects import (
     LIVING_CORPSE,
 )
 from . import dice
+from .rounding import round_up
 
 HP = "Hermetic Projects"
 SOURCE = "Hermetic Projects, Chapters Two, Five and Six, pp. 9-118"
@@ -300,7 +300,7 @@ def starting_might(power: str, ghost: str) -> int:
 
 def vis_pawns(might: int) -> int:
     """One pawn of its Form for every 5 points of Might, rounded up."""
-    return math.ceil(might / 5) if might > 0 else 0
+    return round_up(might / 5) if might > 0 else 0
 
 
 def decay(days: int) -> int | None:

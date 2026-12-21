@@ -46,7 +46,7 @@ from . import (
 )
 from . import creation_access as access
 from . import hybrid_magic as hybrid
-from .breakdown import Line
+from .breakdown import Line, whole_sum
 from .derived import character_wound_penalty
 from .lab import ability_score
 from .roll_engine import RollContext
@@ -257,12 +257,10 @@ def season_bonus(
     modifiers = effects.collect(
         scores.season_sources(student), "study_total", activity=activity
     )
-    return int(
-        effects.amount_total(
-            effect
-            for effect in modifiers
-            if not activity_only or effect.modifier.activity == activity
-        )
+    return effects.amount_total(
+        effect
+        for effect in modifiers
+        if not activity_only or effect.modifier.activity == activity
     )
 
 
@@ -270,10 +268,8 @@ def teacher_bonus(teacher: Character) -> int:
     """What the teacher's or master's Virtues, and Conditions lasting the
     season, add to the Source Quality of anyone who studies with them:
     Good Teacher +5 (DE p. 83)."""
-    return int(
-        effects.amount_total(
-            effects.collect(scores.season_sources(teacher), "teaching_source_quality")
-        )
+    return effects.amount_total(
+        effects.collect(scores.season_sources(teacher), "teaching_source_quality")
     )
 
 
@@ -288,13 +284,12 @@ def teaching_quality(teacher: Character, students: int = 1) -> int:
     """A teacher's Source Quality: Communication + Teaching + 3, +6 with one
     student, +3 with two, plus Virtues such as Good Teacher (+5)."""
     bonus = {1: 6, 2: 3}.get(students, 0)
-    extra = teacher_bonus(teacher)
     return (
         bjornaer.human_characteristics(teacher).communication
         + effective_ability(teacher, "Teaching", season=True)
         + 3
         + bonus
-        + int(extra)
+        + teacher_bonus(teacher)
     )
 
 
@@ -481,9 +476,9 @@ def season_of_study(
         student,
         StudyInputs(subject, source_quality, is_art, tuple(bonuses), activity),
     )
-    quality = max(0, int(sum(line.amount or 0 for line in lines)))
+    quality = max(0, whole_sum(lines))
     lines += after
-    total = max(0, int(sum(line.amount or 0 for line in lines)))
+    total = max(0, whole_sum(lines))
     if after and quality > 0:
         # Poor Student is the only modifier applied here (DE p. 141).
         total = max(total, 1)

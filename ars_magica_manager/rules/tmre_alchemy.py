@@ -81,7 +81,7 @@ from ..models import (
 )
 from . import lab, lab_virtues, scores
 from . import xp as xp_rules
-from .breakdown import Breakdown, Line
+from .breakdown import Breakdown, Line, whole_sum
 from .rounding import round_down, round_up
 
 _CH5 = "The Mysteries Revised Edition, Chapter Five: Hermetic Alchemy, {}, {}"
@@ -500,7 +500,7 @@ class GreatTest:
 
     @property
     def total(self) -> int:
-        return self.die + int(sum(line.amount or 0 for line in self.lines))
+        return self.die + whole_sum(self.lines)
 
     @property
     def succeeds(self) -> bool:

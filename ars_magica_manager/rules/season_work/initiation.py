@@ -34,7 +34,7 @@ from .. import activity_groups as groups
 from .. import bjornaer, criamon, dice, enchantment, merinita, mysteries, verditius
 from .. import tradition_seasons as ts
 from ..apprentice_seasons import gifted
-from ..breakdown import Line
+from ..breakdown import Line, whole_sum
 from ..creation_finish import touched_by_the_fay
 from ..rounding import round_up
 from ..scores import effective_ability, prerequisite_level
@@ -109,9 +109,9 @@ def initiation_target(saga: Saga, character: Character, plan: SeasonPlan) -> int
                     character, ref_key, plan.refinement_characteristic
                 ),
             )
-        return int(
-            mysteries.hedge_target(ease, tier, knows, ordeal_reduction(character)).total
-        )
+        return mysteries.hedge_target(
+            ease, tier, knows, ordeal_reduction(character)
+        ).whole
     tier = virtue.tier if virtue is not None else "Minor"
     target = INITIATION_TARGET[(tier if tier == "Major" else "Minor", knows)]
     return max(mysteries.MINIMUM_TARGET, target - ordeal_reduction(character))
@@ -915,12 +915,12 @@ def _initiation_terms(
     hedge = ts.hedge_script(plan.hedge_script)
     if hedge is None:
         name = plan.title.strip()
-        listed = sum(line.amount or 0 for line in script_lines(initiate, plan))
+        listed = whole_sum(script_lines(initiate, plan))
         return (
             "Presence",
             name,
             _hermetic_lore(mystagogue, name),
-            int(listed) + plan.other_modifier + hubris_bonus(initiate, plan),
+            listed + plan.other_modifier + hubris_bonus(initiate, plan),
         )
     tradition, script = hedge
     rule = tradition.initiation

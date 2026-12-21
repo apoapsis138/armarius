@@ -292,7 +292,7 @@ def _supernatural(
             f"{student.name} has Supernatural Abilities: opening the Arts needs "
             f"{magus.name}'s Intellego Vim Lab Total, so give them a laboratory."
         )
-    total = int(lab.lab_total(saga, magus, "Intellego", "Vim", laboratory).total)
+    total = lab.lab_total(saga, magus, "Intellego", "Vim", laboratory).whole
     if total < level:
         return (
             f"Opening {student.name}'s Arts needs an Intellego Vim Lab Total of "

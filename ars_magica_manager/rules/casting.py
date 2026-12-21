@@ -85,7 +85,7 @@ from . import (
     stages,
 )
 from . import hybrid_magic as hybrid
-from .breakdown import Breakdown, Line
+from .breakdown import Breakdown, Line, whole_sum
 from .derived import (
     character_encumbrance,
     character_fatigue_penalty,
@@ -94,7 +94,7 @@ from .derived import (
 from .magical_focus import SOURCE as FOCUS_SOURCE
 from .magical_focus import focus_line
 from .roll_engine import RollContext
-from .rounding import round_down
+from .rounding import round_down, round_up
 from .scores import effective_ability, limit_art
 from .scores import lowest_art as _lowest
 
@@ -516,8 +516,8 @@ def _voice(
     amount, name = base, ""
     worst = min(flaws, key=lambda e: e.amount or 0, default=None)
     if worst is not None and (worst.amount or 0) < amount:
-        amount, name = int(worst.amount or 0), worst.name
-    relief = sum(int(e.amount or 0) for e in found if e not in flaws) + mastered
+        amount, name = round_down(worst.amount or 0), worst.name
+    relief = effects.amount_total(e for e in found if e not in flaws) + mastered
     if amount < 0 and relief:
         amount = min(0, amount + relief)
     return amount, name
@@ -548,9 +548,9 @@ def fatigue_levels(
     for e in found:
         if e.modifier.multiplier is not None:
             levels = round_down(levels * e.modifier.multiplier)
-    general = sum(int(e.amount or 0) for e in found if e.modifier.activity is None)
+    general = effects.amount_total(e for e in found if e.modifier.activity is None)
     levels = max(1, levels + general)
-    own = sum(int(e.amount or 0) for e in found if e.modifier.activity is not None)
+    own = effects.amount_total(e for e in found if e.modifier.activity is not None)
     return max(0, levels + own)
 
 
@@ -731,7 +731,7 @@ TABLET_BANDS: tuple[tuple[int, int, int], ...] = (
 
 def magnitude(level: int) -> int:
     """A spell's magnitude: its level / 5, rounded up (at least 1)."""
-    return max(1, -(-level // 5))
+    return max(1, round_up(level / 5))
 
 
 def tablet_outcome(
@@ -885,7 +885,7 @@ def shape_penalty(magus: Character) -> int:
     """What having no words or gestures takes off a magus in heartbeast
     shape, after Quiet and Subtle Magic (DE pp. 37, 234)."""
     lines = casting_score(magus, "Creo", "Ignem").lines
-    return int(sum(line.amount or 0 for line in lines if "None" in line.label))
+    return whole_sum(line for line in lines if "None" in line.label)
 
 
 def fast_casting_speed(magus: Character, quick: int = 0) -> int:

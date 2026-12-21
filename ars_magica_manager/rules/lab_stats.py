@@ -115,8 +115,8 @@ def lab_characteristic_total(
     """
     manual = getattr(lab.characteristics, characteristic)
     found = characteristic_effects(lab, catalog_by_id, characteristic, saga)
-    virtue_sum = int(effects.amount_total(e for e in found if not e.is_negative_side))
-    flaw_sum = int(effects.amount_total(e for e in found if e.is_negative_side))
+    virtue_sum = effects.amount_total(e for e in found if not e.is_negative_side)
+    flaw_sum = effects.amount_total(e for e in found if e.is_negative_side)
     total = manual + virtue_sum + flaw_sum
     if characteristic == "aesthetics":
         # The change counts with the side that made it, so the parts still
@@ -290,7 +290,7 @@ def specialization_scores(saga: Saga, lab: Laboratory) -> list[SpecializationSco
         ]
     source = laboratory_source(lab, saga=saga)
     found += [
-        (effect.target or "", effect.name, int(effect.amount or 0))
+        (effect.target or "", effect.name, round_down(effect.amount or 0))
         for effect in effects.collect(
             [source, lab_items.item_source(saga, lab)], "lab_specialization"
         )
@@ -308,7 +308,7 @@ def specialization_scores(saga: Saga, lab: Laboratory) -> list[SpecializationSco
     for effect in effects.collect([source], "lab_specialization_high"):
         for name, entries in sources.items():
             if sum(points for _, points in entries) >= 2:
-                entries.append((effect.name, int(effect.amount or 0)))
+                entries.append((effect.name, round_down(effect.amount or 0)))
     return [
         SpecializationScore(
             name,

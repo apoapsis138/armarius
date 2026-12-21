@@ -154,7 +154,6 @@ def covenant_aura(covenant: Covenant, catalog_by_id: Mapping[str, Any]) -> Break
         found,
         base_label="Base aura",
         base_source=COVENANT_AURA_SOURCE,
-        rounding=round_down,
     )
 
 
@@ -164,7 +163,7 @@ def covenant_effective_aura(
     """The covenant's Aura score (covenant_aura): its base `aura` plus
     every `covenant_aura` modifier of its Boons/Hooks. This is what its
     laboratories inherit."""
-    return int(covenant_aura(covenant, catalog_by_id).total)
+    return covenant_aura(covenant, catalog_by_id).whole
 
 
 def home_in_regio(saga: Saga, character: Character) -> bool:
@@ -228,7 +227,7 @@ def _boon_points(covenant: Covenant) -> int:
         [effects.EffectSource("covenant", covenant.boons_hooks, boons)],
         "covenant_aura",
     )
-    return int(effects.combine(0, found, rounding=round_down).total)
+    return effects.combine(0, found).whole
 
 
 def _in_force(

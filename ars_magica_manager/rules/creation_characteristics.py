@@ -163,7 +163,7 @@ def size_adjustment(character: Character, key: str) -> int:
     are spent (animal_grogs.size_adjustment); 0 for a person."""
     if not animal_grogs.is_animal(character):
         return 0
-    return animal_grogs.size_adjustment(character, key, int(size(character).total))
+    return animal_grogs.size_adjustment(character, key, size(character).whole)
 
 
 @dataclass(frozen=True)

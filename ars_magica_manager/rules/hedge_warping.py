@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from .. import catalog
 from ..models import BoundBeing, Character, TraditionDef
 from . import hedge_casting as hc
+from .rounding import round_up
 
 
 def hermetic_warping(character: Character, tradition: TraditionDef) -> bool:
@@ -80,7 +81,7 @@ def elemental_traits(character: Character) -> list[ElementalTrait]:
         if not hc.holds(character, form):
             continue
         score = hc.score(character, form, season=True)
-        found.append(ElementalTrait(trait, form, score, warping + -(-score // 5)))
+        found.append(ElementalTrait(trait, form, score, warping + round_up(score / 5)))
     return found
 
 

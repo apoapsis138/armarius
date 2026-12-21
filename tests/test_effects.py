@@ -17,8 +17,9 @@ from ars_magica_manager.models import (
     VirtueFlawInstance,
 )
 from ars_magica_manager.rules import effects, scores, stages
+from ars_magica_manager.rules.breakdown import Breakdown, Line, whole_sum
 from ars_magica_manager.rules.lab_stats import lab_characteristic_total
-from ars_magica_manager.rules.rounding import round_down
+from ars_magica_manager.rules.rounding import round_down, round_up
 
 
 def _entry(id_: str, type_: str, *modifiers: Modifier, **kw) -> VirtueFlawDef:
@@ -83,6 +84,63 @@ def test_sources_are_combined_and_unknown_entries_skipped():
     assert [e.kind for e in found] == ["character"]
 
 
+def _fractions(*amounts: float) -> effects.EffectSource:
+    catalog = {
+        f"f{i}": _entry(f"f{i}", "Virtue", Modifier("study_total", amount=amount))
+        for i, amount in enumerate(amounts)
+    }
+    return effects.EffectSource(
+        "character", [VirtueFlawInstance(vf_id=k) for k in catalog], catalog
+    )
+
+
+@pytest.mark.parametrize(
+    ("amounts", "whole"),
+    [((0.5,), 0), ((-0.5,), -1), ((2.5,), 2), ((1.5, 1.5), 3), ((-1.5,), -2)],
+)
+def test_an_amount_total_is_whole_rounded_down_at_the_source(
+    amounts: tuple[float, ...], whole: int
+):
+    # DE p. 6: where a rule doesn't say, round down; -0.5 is -1, not 0.
+    found = effects.collect([_fractions(*amounts)], "study_total")
+    assert effects.amount_total(found) == whole
+
+
+def test_an_amount_total_rounds_as_its_rule_asks_or_stays_exact():
+    found = effects.collect([_fractions(0.5, 2.0)], "study_total")
+    assert effects.amount_total(found, rounding=round_up) == 3
+    assert effects.amount_total(found, exact=True) == 2.5
+
+
+def test_a_combined_total_is_whole_rounded_down_unless_asked_exact():
+    # A Light wound's -1 halved: -0.5 rounds down to -1 (DE p. 6).
+    half = _entry("half", "Flaw", Modifier("wound_penalty", multiplier=0.5))
+    source = effects.EffectSource(
+        "character", [VirtueFlawInstance(vf_id="half")], {"half": half}
+    )
+    found = effects.collect([source], "wound_penalty")
+    assert effects.combine(-1, found).total == -1
+    assert effects.combine(-1, found, exact=True).total == -0.5
+
+
+def test_a_combined_total_of_fractional_amounts_rounds_once():
+    found = effects.collect([_fractions(0.5, 0.5, 0.5)], "study_total")
+    assert effects.combine(1, found).total == 2
+    assert effects.combine(1, found, rounding=round_up).total == 3
+
+
+def test_a_breakdown_reads_whole_rounded_down():
+    assert Breakdown(total=-0.5).whole == -1
+    assert Breakdown(total=2.5).whole == 2
+    assert Breakdown(total=7).whole == 7
+
+
+def test_lines_add_up_whole_rounded_down():
+    lines = [Line("a", amount=2), Line("b", amount=-2.5), Line("x", multiplier=2)]
+    assert whole_sum(lines) == -1
+    assert whole_sum([Line("a", amount=1.5)]) == 1
+
+
 def test_flat_amounts_are_added_before_multipliers():
     # The DE advancement pipeline: 10 + 3 = 13, x1.5 = 19.5 (Affinity then
     # rounds up to 20, but rounding is the owning rule's call).
@@ -90,7 +148,7 @@ def test_flat_amounts_are_added_before_multipliers():
     affinity = effects.collect(
         [_source("affinity", params={"art": "creo"})], "art_xp_gain", target="creo"
     )
-    result = effects.combine(10, bonus + affinity)
+    result = effects.combine(10, bonus + affinity, exact=True)
     assert result.total == 19.5
     assert [(line.amount, line.multiplier) for line in result.lines] == [
         (10, None),
@@ -107,7 +165,8 @@ def test_a_combined_total_hands_back_no_multiplier_it_applied():
     source = effects.EffectSource(
         "character", [VirtueFlawInstance(vf_id="half")], {"half": half, **CATALOG}
     )
-    result = effects.combine(7, effects.collect([source], "vis_extraction"))
+    found = effects.collect([source], "vis_extraction")
+    result = effects.combine(7, found, exact=True)
     assert result.total == 4.5
     assert stages.from_lines(result.lines) == []
     assert [w.stage.name for w in result.worked] == [stages.HALVE]
@@ -122,8 +181,8 @@ def test_several_multipliers_multiply_and_rounding_is_applied_last():
         {"double": double, "half": half, **CATALOG},
     )
     found = effects.collect([source], "vis_extraction")
-    assert effects.combine(7, found).total == 7
-    assert effects.combine(3, found[1:], rounding=int).total == 1
+    assert effects.combine(7, found, exact=True).total == 7
+    assert effects.combine(3, found[1:]).total == 1
 
 
 def test_a_rounded_total_halves_then_increases_each_rounded_once():

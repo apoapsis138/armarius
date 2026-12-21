@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from ..models import Character
 from ..models.common import Realm, value_for
 from .lab_virtues import has
-from .rounding import round_up
+from .rounding import round_down, round_up
 from .scores import effective_ability, effective_art
 
 SOURCE = "Houses of Hermes: True Lineages, Bonisagus, Example Discoveries, pp. 30-34"
@@ -190,7 +190,7 @@ ALIGNMENTS = tuple(ALIGNED_TABLE)
 def aligned_aura_modifier(alignment: str, aura_realm: str, aura: int) -> int:
     """What an aura adds to a realm-aligned spell's Casting Total."""
     factor = value_for(ALIGNED_TABLE, alignment, {}).get(aura_realm, 0)
-    return int(factor * aura) if factor >= 0 else round(factor * aura)
+    return round_down(factor * aura)
 
 
 def aligned_magic_theory(magic_theory: int, realm_lore: int) -> int:

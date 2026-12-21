@@ -669,7 +669,7 @@ def casting_total(rule: CastingRule, score: Breakdown, die: int = 0) -> int:
         die = 0
     rounding = round_up if rule.rounds_up else round_down
     return stages.finished(
-        int(score.total) + die,
+        score.whole + die,
         [
             stages.divide(f"Divided by {rule.divisor}", rule.divisor, rounding),
             *stages.from_lines(score.lines),
@@ -728,7 +728,7 @@ def vis_cap(
 
 def penetration_bonus(character: Character) -> int:
     """The Penetration bonus with no Arcane Connection."""
-    return int(penetration.penetration_bonus(character).total)
+    return penetration.penetration_bonus(character).whole
 
 
 def penetration_total(

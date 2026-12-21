@@ -124,7 +124,7 @@ def feat_total(
 def feat_penetration(character: Character) -> int:
     """The Penetration Total a feat counts as: 0 + the Penetration bonus
     (p. 101)."""
-    return int(penetration.penetration_bonus(character).total)
+    return penetration.penetration_bonus(character).whole
 
 
 def chain(results: Sequence[tuple[int, int]]) -> int:

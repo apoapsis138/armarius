@@ -46,7 +46,7 @@ from dataclasses import dataclass, field
 
 from ..models import Character, Saga, SeasonPlan
 from . import childhood, dice, laboratory_seasons, realms
-from .breakdown import Line
+from .breakdown import Line, whole_sum
 from .creation_character import age
 from .penetration import aegis_penalty
 from .rounding import round_down, round_up
@@ -151,7 +151,7 @@ class Incurring:
 
     @property
     def modifiers(self) -> int:
-        return int(sum(line.amount or 0 for line in self.lines))
+        return whole_sum(self.lines)
 
     @property
     def total(self) -> int:
@@ -447,7 +447,7 @@ def halved_aid_lines(
     Turbulence (p. 56); nothing otherwise."""
     if not aid_halved(saga, helper, plan):
         return []
-    total = int(sum(line.amount or 0 for line in aid))
+    total = whole_sum(aid)
     if total <= 0:
         return []
     return [

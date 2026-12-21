@@ -239,7 +239,7 @@ def _bind(
         experimenting=plan.experimenting,
     )
     total = options(magus, plan, plan.technique, plan.form, total)
-    lab_total = int(total.total)
+    lab_total = total.whole
     level = binding_level(familiar)
     if lab_total < level:
         return [
@@ -328,7 +328,7 @@ def _empower(
             ],
         )
     total = options(magus, plan, power.technique, power.form, total)
-    lab_total = int(total.total)
+    lab_total = total.whole
     if lab_total <= level:
         return [
             f"Lab Total {lab_total} isn't above {power.name}'s level "

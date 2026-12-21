@@ -12,21 +12,27 @@ stages (rules.stages): the halvings multiplied together, then the
 increases. This follows the Definitive
 Edition's advancement pipeline, where the xp gained is the Advancement Total
 (with its flat bonuses) "then modified by e.g. Affinity" (rules reference
-section 10, Advancement Total and xp pipeline). Rounding a multiplied total
-is left to the rule that owns it (Affinity rounds up; the default is down).
+section 10, Advancement Total and xp pipeline).
+
+Totals come back whole, rounded down (DE p. 6), so no caller rounds them
+by hand. A rule the book rounds another way passes `rounding=` (Affinity
+rounds up); a total that feeds another sum asks for `exact=True` and rounds
+once at the end through rules.rounding.
 """
 
 from __future__ import annotations
 
-import math
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol, overload
 
 from ..models import Modifier, VirtueFlawInstance
 from . import stages
 from .breakdown import Breakdown, Line
+from .rounding import round_down, round_up
+
+type Rounding = Callable[[float], int]
 
 
 class _Entry(Protocol):
@@ -131,7 +137,7 @@ def resolve_amount(modifier: Modifier, params: Mapping[str, str]) -> float | Non
         value = int(str(params.get(modifier.amount_param, "")).strip())
     except ValueError:
         return None
-    return math.ceil(value / modifier.amount_divisor)
+    return round_up(value / modifier.amount_divisor)
 
 
 def collect(
@@ -178,9 +184,27 @@ def collect(
     return found
 
 
-def amount_total(effects: Iterable[Effect]) -> float:
-    """The sum of the effects' flat amounts."""
-    return sum(effect.amount for effect in effects if effect.amount is not None)
+@overload
+def amount_total(
+    effects: Iterable[Effect], *, rounding: Rounding = ..., exact: Literal[False] = ...
+) -> int: ...
+
+
+@overload
+def amount_total(effects: Iterable[Effect], *, exact: Literal[True]) -> float: ...
+
+
+def amount_total(
+    effects: Iterable[Effect],
+    *,
+    rounding: Rounding = round_down,
+    exact: bool = False,
+) -> int | float:
+    """The sum of the effects' flat amounts, rounded once by `rounding`
+    (down, DE p. 6, unless the rule says otherwise); `exact` leaves it as
+    it is, for a sum that rounds later."""
+    total = sum(effect.amount for effect in effects if effect.amount is not None)
+    return total if exact else rounding(total)
 
 
 @dataclass
@@ -192,19 +216,43 @@ class Combined(Breakdown):
     worked: tuple[stages.Worked, ...] = ()
 
 
+@overload
+def combine(
+    base: float,
+    effects: Iterable[Effect],
+    *,
+    base_label: str = ...,
+    base_source: str = ...,
+    rounding: Rounding = ...,
+    exact: Literal[False] = ...,
+) -> Combined: ...
+
+
+@overload
+def combine(
+    base: float,
+    effects: Iterable[Effect],
+    *,
+    base_label: str = ...,
+    base_source: str = ...,
+    exact: Literal[True],
+) -> Combined: ...
+
+
 def combine(
     base: float,
     effects: Iterable[Effect],
     *,
     base_label: str = "Base",
     base_source: str = "",
-    rounding: Callable[[float], int] | None = None,
+    rounding: Rounding = round_down,
+    exact: bool = False,
 ) -> Combined:
     """`base` with the effects applied: flat amounts added first, a line
     for each, then the multipliers as the total's stages (rules.stages:
-    the halvings, then the increases). Given a `rounding`, the owning rule
-    rounds: each stage rounds as its own rule says, then the total by
-    `rounding`; without one nothing is rounded."""
+    the halvings, then the increases). Each stage rounds as its own rule
+    says, then the total by `rounding` (down, DE p. 6, unless the rule says
+    otherwise); `exact` rounds nothing, for a total that rounds later."""
     effects = list(effects)
     lines = [Line(base_label, amount=base, source=base_source)]
     lines += [
@@ -218,8 +266,8 @@ def combine(
         if effect.modifier.multiplier is not None
     ]
     found = stages.from_lines(multipliers)
-    if rounding is None:
+    if exact:
         found = [replace(stage, rounding=None) for stage in found]
     finished = stages.finish(sum(line.amount or 0 for line in lines), found)
-    total = finished.total if rounding is None else rounding(finished.total)
+    total = finished.total if exact else rounding(finished.total)
     return Combined(total=total, lines=lines, worked=finished.worked)

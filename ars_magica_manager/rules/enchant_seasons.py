@@ -779,7 +779,7 @@ def _effect_work(
     total = house_magic.with_portal_note(
         effect, options(magus, plan, technique, form, total, own)
     )
-    lab_total = int(total.total)
+    lab_total = total.whole
     name = enchantment.effect_name(effect)
     if text is not None and lab_total < level:
         return [
@@ -834,7 +834,7 @@ def investigate(
 
     device = work_.device
     assert device is not None
-    lab_total = int(work_.lab_total.total)
+    lab_total = work_.lab_total.whole
     notes: list[str] = []
     for level, effect_id in hidden_powers(device):
         rolled = dice.stress_die(rng, 1, saga=saga)

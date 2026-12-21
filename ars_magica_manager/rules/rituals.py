@@ -253,7 +253,7 @@ def cast(
         # costs the table's Fatigue for that 0.
         outcome = casting.Outcome(False, outcome.fatigue, long_term=True)
     fatigue = casting.fatigue_levels(outcome.fatigue, magus.virtues_flaws, "ritual")
-    return Casting(int(breakdown.total), botches, die, total, outcome, fatigue)
+    return Casting(breakdown.whole, botches, die, total, outcome, fatigue)
 
 
 def cast_tablet(
@@ -308,7 +308,7 @@ def cast_tablet(
         # As from memory: a botch never casts, and costs the table's 0.
         outcome = replace(outcome, cast=False)
     fatigue = casting.fatigue_levels(outcome.fatigue, magus.virtues_flaws, "ritual")
-    return Casting(int(breakdown.total), botches, die, total, outcome, fatigue)
+    return Casting(breakdown.whole, botches, die, total, outcome, fatigue)
 
 
 class Source(StrEnum):

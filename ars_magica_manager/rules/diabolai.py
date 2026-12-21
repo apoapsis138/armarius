@@ -157,7 +157,7 @@ def perform(
     """Roll a slander rite against a being of `realm` and `might`."""
     base = total(caller, realm, modifiers, apt)
     ease = ease_factor(might)
-    rolled = dice.roll(rng, int(base.total), ease_factor=ease, saga=saga)
+    rolled = dice.roll(rng, base.whole, ease_factor=ease, saga=saga)
     result = outcome(rolled.total, ease, rolled.die.botched)
     return Rite(
         total=rolled.total,

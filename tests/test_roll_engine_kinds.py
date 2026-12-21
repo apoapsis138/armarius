@@ -107,7 +107,8 @@ def test_a_mastered_rune_halves_a_scripts_wounds_and_fatigue() -> None:
             if line.label in ("Wounds", "Fatigue")
         }
 
-    assert body(("Fehu",)) == {"Wounds": -1}
+    # Halved with no rounding named, so down (DE p. 6): -3 is -2, -1 stays -1.
+    assert body(("Fehu",)) == {"Wounds": -2, "Fatigue": -1}
     assert body(("Uruz",)) == {"Wounds": -3, "Fatigue": -1}
 
 

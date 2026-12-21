@@ -322,7 +322,7 @@ def resistance(
     faith = faith_magic_resistance(character, saga)
     if character.arts:
         parma = magic_resistance(character, form, aura=aura, aura_realm=aura_realm)
-        return max(int(parma.total), faith)
+        return max(parma.whole, faith)
     return faith or None
 
 

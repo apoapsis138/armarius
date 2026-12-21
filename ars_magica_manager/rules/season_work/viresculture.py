@@ -70,7 +70,7 @@ def _vitalize(
     the sum of the Levels for several, which then all finish); the Vim
     vis is paid with its first season."""
     stirpes = _stirpes(plan)
-    total = int(vc.vitalization_total(saga, character).total)
+    total = vc.vitalization_total(saga, character).whole
     pawns = _vitalization_vis(character, plan)
     if pawns:
         result.vis_cost["Vim"] = pawns
@@ -124,7 +124,7 @@ def _invigorate(
     """The breeding seasons the Total gives each Stirps (shared among
     several), and each one's yield."""
     stirpes = _stirpes(plan)
-    total = int(vc.invigoration_total(saga, character, plan.form).total)
+    total = vc.invigoration_total(saga, character, plan.form).whole
     share = vc.shared_total(total, len(stirpes))
     seasons = vc.breeding_seasons(share)
     used = vc.requisite_form(character, plan.form)
@@ -184,7 +184,7 @@ def _vitalize_problems(saga: Saga, character: Character, plan: SeasonPlan) -> li
     stirpes = _stirpes(plan)
     levels = [level for _, level in stirpes]
     if len(stirpes) > 1:
-        total = int(vc.vitalization_total(saga, character).total)
+        total = vc.vitalization_total(saga, character).whole
         if not vc.vitalized_together(total, levels):
             return [
                 f"Vitalizing several Stirpes in a season needs the Total ({total}) "
