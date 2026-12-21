@@ -10,8 +10,9 @@ entry, and commits; then it tells every listener what changed.
 Admitting and revoking a seat take the same lock as a transaction, so a
 revocation waits for the open transaction and every later one sees it: a
 revocation between a Command's check and its commit would otherwise let a
-revoked seat's Command apply. Each admission is a new one, so a Command
-queued before a revocation is refused even if the seat is admitted again.
+revoked seat's Command apply. A seat admitted after a revocation is a new
+admission, so a Command queued before the revocation is refused; admitting
+a seat already admitted only changes its role.
 """
 
 from __future__ import annotations
@@ -77,7 +78,9 @@ class SingleWriter:
         self._dice = dice
         self._jobs: queue.SimpleQueue[_Job | None] = queue.SimpleQueue()
         self._lock = threading.Lock()
+        #: Changed under both locks; read under either.
         self._seats: dict[str, _Admission] = {}
+        self._seats_lock = threading.Lock()
         self._admissions = itertools.count(1)
         self._listeners: list[Listener] = []
         self._queueing = threading.Lock()
@@ -91,13 +94,15 @@ class SingleWriter:
 
     def admit(self, seat: str, role: Role) -> None:
         """Let `seat` ask for changes as `role` from now on."""
-        with self._lock:
-            self._seats[seat] = _Admission(role, next(self._admissions))
+        with self._lock, self._seats_lock:
+            now = self._seats.get(seat)
+            number = next(self._admissions) if now is None else now.number
+            self._seats[seat] = _Admission(role, number)
 
     def revoke(self, seat: str) -> None:
         """Refuse every Command from `seat` not yet applied, queued ones
         included. Waits for the transaction open now, if any."""
-        with self._lock:
+        with self._lock, self._seats_lock:
             self._seats.pop(seat, None)
 
     def on_change(self, listener: Listener) -> None:
@@ -126,7 +131,7 @@ class SingleWriter:
     def _admission(self, command: Command) -> _Admission | None:
         if not isinstance(command.actor, Seat):
             return None
-        with self._lock:
+        with self._seats_lock:
             return self._seats.get(command.actor.id)
 
     def _run(self, path: Path, ready: Future[None]) -> None:
@@ -163,8 +168,10 @@ class SingleWriter:
         actor = job.command.actor
         if not isinstance(actor, Seat):
             return "storyguide"
-        now = self._seats.get(actor.id)
-        return now.role if now is not None and now == job.admission else None
+        now, then = self._seats.get(actor.id), job.admission
+        if now is None or then is None or now.number != then.number:
+            return None
+        return now.role
 
     def _execute(self, store: SagaStore, job: _Job) -> Result:
         command = job.command

@@ -464,6 +464,8 @@ class SagaStore(SagaReads):
         for writing."""
         return cls._claimed(path, lambda: writer.open_existing(path))
 
+    _closed = False
+
     @classmethod
     def _claimed(cls, path: Path, connect: Callable[[], Connection]) -> SagaStore:
         writer.claim(path)
@@ -475,6 +477,9 @@ class SagaStore(SagaReads):
 
     def close(self) -> None:
         """Close the saga, so it can be opened for writing again."""
+        if self._closed:
+            return
+        self._closed = True
         try:
             super().close()
         finally:

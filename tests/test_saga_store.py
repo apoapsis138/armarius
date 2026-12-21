@@ -281,3 +281,13 @@ def test_a_saga_has_one_writer_at_a_time(saga: SagaStore):
     saga.close()
 
     SagaStore.open(saga.path).close()
+
+
+def test_closing_a_saga_twice_never_frees_another_writers_claim(saga: SagaStore):
+    saga.close()
+    second = SagaStore.open(saga.path)
+    saga.close()
+
+    with pytest.raises(StoreError, match="already open for writing"):
+        SagaStore.open(saga.path)
+    second.close()

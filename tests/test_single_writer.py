@@ -487,3 +487,50 @@ def test_closing_finishes_queued_commands_and_refuses_later_ones(path: Path):
     assert isinstance(queued.result(10), Applied)
     with pytest.raises(RuntimeError, match="closed"):
         writer.submit(put(Desk(), {"cov-3": 0}, Covenant(id="cov-3", name="Fengheld")))
+
+
+def test_a_seat_submits_without_waiting_for_the_open_transaction(
+    path: Path, writer: SingleWriter
+):
+    writer.admit("ana", "storyguide")
+    entered, release = threading.Event(), threading.Event()
+    applying = writer.submit(
+        Waiting(actor=Desk(), read=RecordsRead({}), entered=entered, release=release)
+    )
+    assert entered.wait(10)
+
+    queued = writer.submit(
+        put(Seat("ana"), {"cov-2": 0}, Covenant(id="cov-2", name="Crintera"))
+    )
+    with read(path) as saga:
+        committed_while_submitting = saga.change_counter
+    release.set()
+
+    assert committed_while_submitting == 0
+    assert isinstance(applying.result(10), Applied)
+    assert isinstance(queued.result(10), Applied)
+
+
+@pytest.mark.parametrize(
+    ("again", "expected"),
+    [
+        ("storyguide", "applied"),
+        ("player", "not permitted"),
+    ],
+)
+def test_admitting_a_seat_again_changes_its_role_without_revoking_it(
+    path: Path, writer: SingleWriter, again: Role, expected: str
+):
+    writer.admit("ana", "storyguide")
+    entered, release = holding(writer)
+    writer.submit(put(Desk(), {"cov-1": 0}, Covenant(id="cov-1", name="Durenmar")))
+    queued = writer.submit(
+        put(Seat("ana"), {"cov-2": 0}, Covenant(id="cov-2", name="Crintera"))
+    )
+    assert entered.wait(10)
+    writer.admit("ana", again)
+    release.set()
+
+    result = queued.result(10)
+    outcome = "applied" if isinstance(result, Applied) else result.reason
+    assert outcome == expected
