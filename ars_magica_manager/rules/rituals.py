@@ -340,7 +340,8 @@ class Gain:
         the botch.")."""
         gained = f"{self.character.name} gains {plural(self.points, 'Warping Point')}"
         if len(self.parts) == 1:
-            return f"{gained} from {self.parts[0][1]}."
+            [(_n, source)] = self.parts
+            return f"{gained} from {source}."
         each = " and ".join(f"{n} from {source}" for n, source in self.parts)
         return f"{gained}: {each}."
 

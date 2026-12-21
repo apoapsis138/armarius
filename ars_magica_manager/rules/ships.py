@@ -404,7 +404,8 @@ def _taking(ship: Ship, lab_size: int | None) -> str:
         takers.append(("fighting men", True))
     names = [name for name, _ in takers]
     if len(takers) == 1:
-        return names[0] + (" take" if takers[0][1] else " takes")
+        [(name, many)] = takers
+        return name + (" take" if many else " takes")
     return ", ".join(names[:-1]) + " and " + names[-1] + " take"
 
 

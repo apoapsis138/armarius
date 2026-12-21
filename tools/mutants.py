@@ -660,6 +660,9 @@ LIMIT_MINUTES = 15
 #: this many seconds more, before it counts as never finishing.
 HANG_TIMES = 4
 HANG_SECONDS = 30
+#: How often a run waiting for another's test-runner turn looks again
+#: (seconds); the wait doesn't count against LIMIT_MINUTES.
+TURN_EVERY = 5.0
 
 
 def _pytest(tests: list[str], env: dict[str, str], timeout: float) -> Verdict:
@@ -764,9 +767,10 @@ def main(argv: list[str] | None = None) -> int:
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")
     modules = [_module(given) for given in args.modules]
-    deadline = time.monotonic() + args.minutes * 60
-    with runner_turns.turn("mutants " + " ".join(m.package_path for m in modules)):
+    what = "mutants " + " ".join(m.package_path for m in modules)
+    with runner_turns.turn(what, every=TURN_EVERY):
         started = time.monotonic()
+        deadline = started + args.minutes * 60
         alone = _baseline(modules[0].book, modules, args.minutes)
         timeout = alone * HANG_TIMES + HANG_SECONDS
 

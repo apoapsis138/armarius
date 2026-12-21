@@ -5,7 +5,10 @@ pytest are faked; nothing here mutates the app's own modules."""
 from __future__ import annotations
 
 import importlib
+import io
+import subprocess
 import sys
+import threading
 from collections.abc import Callable
 from pathlib import Path
 
@@ -347,6 +350,89 @@ def test_one_that_never_finished_is_named_but_passes():
     line = _outcome(mutants.TIMED_OUT).site.line
     assert judged.never_finished == [f"rules/half.py:half: a -> b (line {line})"]
     assert judged.passed
+
+
+RULE = "ars_magica_manager/rules/rounding.py"
+
+
+class _Clock:
+    """The run's clock, moved by hand: seconds since the run began."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def monotonic(self) -> float:
+        return self.now
+
+
+@pytest.fixture
+def faked_runs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Clock:
+    """Every pytest run passes at once; the clock moves only when a test
+    moves it. The computer's turn is this test's own."""
+    monkeypatch.setattr(mutants.runner_turns, "LOCK", tmp_path / "runner.lock")
+    monkeypatch.setattr(mutants.runner_turns, "RUNS_AT_ONCE", 1)
+    monkeypatch.setattr(mutants, "TURN_EVERY", 0.05)
+    clock = _Clock()
+    monkeypatch.setattr(mutants, "time", clock)
+    passing = subprocess.CompletedProcess[bytes]([], pytest.ExitCode.OK)
+    monkeypatch.setattr(mutants.subprocess, "run", lambda *_a, **_k: passing)
+    return clock
+
+
+def test_the_time_limit_starts_once_the_run_holds_its_turn(
+    faked_runs: _Clock,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """An hour waiting for another run's turn spends none of a one-minute
+    limit: every mutant is still tried."""
+    holding, release = threading.Event(), threading.Event()
+    captured = sys.stdout
+
+    class Heard(io.StringIO):
+        def write(self, text: str) -> int:
+            if text.startswith("wait"):
+                faked_runs.now = 3600.0
+                release.set()
+            return captured.write(text)
+
+    # The other run gives its turn back once this one says it waits.
+    monkeypatch.setattr(sys, "stdout", Heard())
+
+    def other_run() -> None:
+        with mutants.runner_turns.turn("story_check --full", say=lambda _: None):
+            holding.set()
+            release.wait(30)
+
+    other = threading.Thread(target=other_run)
+    other.start()
+    try:
+        assert holding.wait(10)
+        mutants.main([RULE, "--minutes", "1"])
+    finally:
+        release.set()
+        other.join(10)
+    out = capsys.readouterr().out
+    assert "wait  every test-runner turn is taken" in out
+    assert "not tried" not in out
+    assert f"mutants  {len(mutants._module(RULE).sites)} made" in out
+
+
+def test_a_run_past_its_time_limit_stops_saying_how_many_were_not_tried(
+    faked_runs: _Clock,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    passing = subprocess.CompletedProcess[bytes]([], pytest.ExitCode.OK)
+
+    def slow(*_a: object, **_k: object) -> subprocess.CompletedProcess[bytes]:
+        faked_runs.now += 61.0
+        return passing
+
+    monkeypatch.setattr(mutants.subprocess, "run", slow)
+    assert mutants.main([RULE, "--minutes", "1"]) == 1
+    sites = len(mutants._module(RULE).sites)
+    assert f"stopped at the 1 min limit: {sites} not tried" in capsys.readouterr().out
 
 
 def test_a_modules_older_tests_are_those_that_import_it(tmp_path: Path):

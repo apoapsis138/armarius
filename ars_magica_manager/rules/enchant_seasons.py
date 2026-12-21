@@ -510,7 +510,8 @@ def _investigate(
     hidden = hidden_powers(device)
     if not hidden:
         return [f"Every power of {device.name} is already known."], None
-    return [], LabWork(None, total, hidden[0][0], finished=True, device=device)
+    weakest, _effect = hidden[0]
+    return [], LabWork(None, total, weakest, finished=True, device=device)
 
 
 #: The activities that work on the device as a whole, not one of its

@@ -83,10 +83,18 @@ RUNNING = ROOT / ".pytest_cache" / "running"
 
 
 def still_running() -> list[str]:
-    """The tests the workers were in when the run was stopped."""
+    """The tests the workers were in when the run was stopped. A note gone
+    before it is read is a worker that finished in between; one its worker
+    has open (Windows) is left out, the others still named."""
     if not RUNNING.is_dir():
         return []
-    return sorted(f.read_text(encoding="utf-8").strip() for f in RUNNING.glob("*.txt"))
+    found: list[str] = []
+    for note in RUNNING.glob("*.txt"):
+        try:
+            found.append(note.read_text(encoding="utf-8").strip())
+        except OSError:
+            continue
+    return sorted(found)
 
 
 def stopped(limit: float) -> str:
