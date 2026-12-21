@@ -19,7 +19,7 @@ from pathlib import Path
 from sqlite3 import Connection
 from typing import Any, Self
 
-from ..records import Record, SagaInfo
+from ..records import Record, SagaInfo, Season
 from . import boundary, pictures, writer
 from .errors import InvalidRecord, LinkError, MissingRecord, StoreError
 from .kinds import SAGA, Kind, kind_of
@@ -45,6 +45,19 @@ class Overflow:
     book: str
     path: str
     value: object
+
+
+@dataclass(frozen=True, slots=True)
+class DiaryEntry:
+    """What one change did, in plain words, and when in the saga."""
+
+    #: The change counter the change was written at.
+    change_counter: int
+    year: int
+    season: Season
+    #: The Remote seat that asked for the change; empty for the host.
+    actor: str
+    words: str
 
 
 def _select(kind: Kind[Record]) -> str:
@@ -133,6 +146,13 @@ class SagaReads:
             for record_id, book, path, value in rows.fetchall()
         ]
 
+    def diary(self) -> list[DiaryEntry]:
+        """Every Diary entry, oldest first."""
+        rows = self._connection.execute(
+            "SELECT change_counter, year, season, actor, words FROM diary ORDER BY id"
+        )
+        return [DiaryEntry(*row) for row in rows.fetchall()]
+
     def kept_pictures(self) -> list[tuple[str, str]]:
         """Every picture the saga lists, as (name, kind), by name then kind.
         The same bytes kept as two kinds are listed once for each."""
@@ -213,9 +233,19 @@ class Transaction:
         self._path = path
         self._stamp: int | None = None
         self._ended = False
+        #: The ids of the records this write put or removed.
+        self.records: set[str] = set()
+        #: Whether this write changed the saga's own info.
+        self.saga_changed = False
 
     def end(self) -> None:
         self._ended = True
+
+    @property
+    def change_counter(self) -> int | None:
+        """The change counter this write is stamped with; None while it
+        has changed nothing."""
+        return self._stamp
 
     def _check_open(self) -> None:
         if self._ended:
@@ -240,6 +270,37 @@ class Transaction:
             "UPDATE saga SET year = :year, season = :season, body = :body",
             {**columns, "body": body},
         )
+        self.saga_changed = True
+
+    def write_diary(self, actor: str, words: str) -> None:
+        """The Diary entry for this write's change, dated by the saga as the
+        change leaves it. InvalidRecord if it has no words; StoreError if
+        the write has changed nothing to write an entry for."""
+        if not words.strip():
+            raise InvalidRecord("A Diary entry needs words.")
+        if self._stamp is None:
+            raise StoreError("Nothing has changed to write a Diary entry for.")
+        self._check_open()
+        self._connection.execute(
+            "INSERT INTO diary (change_counter, year, season, actor, words) "
+            "SELECT change_counter, year, season, ?, ? FROM saga",
+            (actor, words),
+        )
+
+    def keep_diary(self, year: int, season: Season, actor: str, words: str) -> None:
+        """Keep a Diary entry as an export held it, after those already
+        kept, at this write's change counter."""
+        stamp = self._change()
+        try:
+            self._connection.execute(
+                "INSERT INTO diary (change_counter, year, season, actor, words) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (stamp, year, season, actor, words),
+            )
+        except sqlite3.IntegrityError:
+            raise InvalidRecord(
+                f"Diary entry {words!r} isn't one a saga can keep."
+            ) from None
 
     @contextmanager
     def _all_or_nothing(self) -> Generator[None]:
@@ -293,6 +354,7 @@ class Transaction:
                     f"{kind.name} {columns['id']!r} not saved: it links to "
                     "something that isn't in the saga."
                 ) from None
+        self.records.add(columns["id"])
         return found[0]
 
     def keep_picture(self, kind: pictures.PictureKindName, data: bytes) -> str:
@@ -368,6 +430,7 @@ class Transaction:
                 raise MissingRecord(
                     f"There is no {kind.name} {record_id!r} in the saga."
                 )
+        self.records.add(record_id)
 
 
 class SagaStore(SagaReads):

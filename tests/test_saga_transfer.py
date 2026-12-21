@@ -44,6 +44,10 @@ def saga(tmp_path: Path):
             )
         )
         tx.keep_overflow("ch-1", "Houses of Hermes: Societates", "lineage", ["a"])
+        tx.write_diary("", "Durenmar was founded.")
+    with store.write() as tx:
+        tx.set_info(SagaInfo(name="Durenmar", year=1220, season="Winter"))
+        tx.write_diary("seat-1", "The saga moved on to Winter 1220.")
     yield store
     store.close()
 
@@ -68,6 +72,19 @@ def test_an_exported_saga_imports_whole(saga: SagaStore, tmp_path: Path):
         portrait = copy.get(Character, "ch-1").record.portrait
         assert portrait is not None and copy.picture(portrait) == PNG
         assert export_saga(copy) == text
+
+
+def test_the_diary_imports_in_its_order(saga: SagaStore, tmp_path: Path):
+    with import_saga(export_saga(saga), _target(tmp_path)) as copy:
+        assert [(e.year, e.season, e.actor, e.words) for e in copy.diary()] == [
+            (1220, "Autumn", "", "Durenmar was founded."),
+            (1220, "Winter", "seat-1", "The saga moved on to Winter 1220."),
+        ]
+        later = copy.change_counter + 1
+        with copy.write() as tx:
+            tx.put(Covenant(id="cov-2", name="Crintera"))
+            tx.write_diary("", "Crintera was founded.")
+        assert [e.change_counter for e in copy.diary()][-1] == later
 
 
 def test_a_picture_whose_file_had_gone_stays_missing_after_import(
@@ -117,6 +134,10 @@ def _twice_kept(document: dict[str, Any]) -> None:
     document["overflow"].append({**document["overflow"][0], "value": ["b"]})
 
 
+def _wordless_diary(document: dict[str, Any]) -> None:
+    document["diary"][0]["words"] = ""
+
+
 def _not_ascii(document: dict[str, Any]) -> None:
     document["pictures"][0]["data"] = "é"
 
@@ -132,6 +153,7 @@ def _not_ascii(document: dict[str, Any]) -> None:
         (_twice_named, InvalidRecord, "'ch-1' twice"),
         (_twice_kept, InvalidRecord, "'lineage' twice"),
         (_not_ascii, InvalidRecord, "isn't base64"),
+        (_wordless_diary, InvalidRecord, "Diary entry ''"),
     ],
 )
 def test_an_invalid_import_is_refused_whole(

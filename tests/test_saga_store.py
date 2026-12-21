@@ -239,3 +239,13 @@ def test_a_snapshot_reads_one_commit_whatever_the_writer_commits(
                 tx.put(Covenant(id="cov-2", name="Crintera"))
             assert len(reader.find(Covenant)) == 1
         assert len(reader.find(Covenant)) == 2
+
+
+def test_a_diary_entry_needs_words_and_a_change_to_record(saga: SagaStore):
+    with pytest.raises(StoreError, match="Nothing has changed"), saga.write() as tx:
+        tx.write_diary("", "Nothing happened.")
+    with pytest.raises(InvalidRecord, match="needs words"), saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
+        tx.write_diary("", "  ")
+
+    assert (saga.change_counter, saga.diary()) == (0, [])

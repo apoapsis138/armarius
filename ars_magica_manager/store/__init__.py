@@ -12,10 +12,19 @@ from .errors import (
     NotASaga,
     StoreError,
 )
-from .repository import Overflow, SagaReader, SagaStore, Stored, Transaction
+from .repository import (
+    DiaryEntry,
+    Overflow,
+    SagaReader,
+    SagaReads,
+    SagaStore,
+    Stored,
+    Transaction,
+)
 from .transfer import export_saga, import_saga
 
 __all__ = [
+    "DiaryEntry",
     "InvalidRecord",
     "LinkError",
     "MissingRecord",
@@ -23,6 +32,7 @@ __all__ = [
     "NotASaga",
     "Overflow",
     "SagaReader",
+    "SagaReads",
     "SagaStore",
     "StoreError",
     "Stored",

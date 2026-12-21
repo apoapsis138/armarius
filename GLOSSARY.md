@@ -501,8 +501,9 @@ storyguide ticks is applied.
 _Avoid_: World update, world tick
 
 **Diary**:
-A record's dated account of what happened to it, one entry at a time; each
-change the app makes is a diary entry, so it can be undone.
+The saga's dated account of what happened, in plain words: one entry for
+each change, in the order made, with the season it was made in and the
+Remote seat that asked for it.
 _Avoid_: Log, journal, history
 
 **History**:

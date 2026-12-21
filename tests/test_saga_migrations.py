@@ -43,7 +43,7 @@ def _set_user_version(path: Path, version: int) -> None:
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 1
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 2
 
 
 def test_a_saga_from_a_newer_armarius_is_refused_untouched(tmp_path: Path):
@@ -119,7 +119,7 @@ def test_a_new_kind_needs_only_a_migration_that_adds_its_table(tmp_path: Path):
 
     writer.open_existing(path, (*MIGRATIONS, add_familiars)).close()
 
-    assert _user_version(path) == 2
+    assert _user_version(path) == len(MIGRATIONS) + 1
 
 
 def test_an_older_saga_runs_the_migrations_it_lacks_in_order(tmp_path: Path):
@@ -137,7 +137,7 @@ def test_an_older_saga_runs_the_migrations_it_lacks_in_order(tmp_path: Path):
     raw = sqlite3.connect(path)
     assert raw.execute("SELECT motto FROM covenant").fetchall() == [("Lux",)]
     raw.close()
-    assert _user_version(path) == 3
+    assert _user_version(path) == len(MIGRATIONS) + 2
 
 
 def test_a_migration_that_fails_leaves_the_saga_as_it_was(tmp_path: Path):
@@ -152,10 +152,30 @@ def test_a_migration_that_fails_leaves_the_saga_as_it_was(tmp_path: Path):
     with pytest.raises(sqlite3.OperationalError):
         writer.open_existing(path, (*MIGRATIONS, add_motto, broken))
 
-    assert _user_version(path) == 1
+    assert _user_version(path) == len(MIGRATIONS)
     with SagaStore.open(path) as saga:
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar"
     raw = sqlite3.connect(path)
     columns = [row[1] for row in raw.execute("PRAGMA table_info(covenant)")]
     raw.close()
     assert "motto" not in columns
+
+
+def test_a_saga_made_before_the_diary_gains_one_when_opened(tmp_path: Path):
+    path = tmp_path / "Durenmar.armarius"
+
+    def seed(connection: sqlite3.Connection) -> None:
+        connection.execute(
+            "INSERT INTO saga (id, year, season, change_counter, body) "
+            "VALUES (1, 1220, 'Spring', 0, '{\"name\": \"Durenmar\"}')"
+        )
+
+    writer.create(path, seed, MIGRATIONS[:1]).close()
+
+    with SagaStore.open(path) as saga:
+        assert saga.diary() == []
+        with saga.write() as tx:
+            tx.put(Covenant(id="cov-1", name="Durenmar"))
+            tx.write_diary("", "Durenmar was founded.")
+        assert [entry.words for entry in saga.diary()] == ["Durenmar was founded."]
+    assert _user_version(path) == 2

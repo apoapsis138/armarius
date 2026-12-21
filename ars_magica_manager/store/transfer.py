@@ -1,7 +1,8 @@
 """A whole saga as one JSON document, and back.
 
 The document holds the saga's info, every record by kind, what is kept
-unplaced, and every Picture's bytes, so it stands alone. It carries no
+unplaced, the Diary in its order, and every Picture's bytes, so it stands
+alone. It carries no
 record versions or change counter: an imported saga starts its own, and its
 format version, not the saga's tables, says how to read it. An import is
 checked whole at the store's door before anything is written, and is built
@@ -23,7 +24,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
 
-from ..records import Record, SagaInfo
+from ..records import Record, SagaInfo, Season
 from . import boundary, pictures
 from .errors import InvalidRecord, NewerSaga
 from .kinds import BY_NAME, KINDS, SAGA
@@ -53,12 +54,20 @@ class OverflowEntry(_Strict):
     value: JsonValue
 
 
+class DiaryLine(_Strict):
+    year: int
+    season: Season
+    actor: str
+    words: str
+
+
 class SagaDocument(_Strict):
     format: Literal["armarius-saga"]
     format_version: int
     info: dict[str, JsonValue]
     records: dict[str, list[dict[str, JsonValue]]]
     overflow: list[OverflowEntry]
+    diary: list[DiaryLine]
     pictures: list[PictureEntry]
 
 
@@ -99,6 +108,10 @@ def _document_of(saga: SagaReads) -> SagaDocument:
                 }
             )
             for o in saga.kept_overflow()
+        ],
+        diary=[
+            DiaryLine(year=e.year, season=e.season, actor=e.actor, words=e.words)
+            for e in saga.diary()
         ],
         pictures=kept,
     )
@@ -186,6 +199,8 @@ def _build(path: Path, document: SagaDocument) -> None:
             tx.put(record)
         for entry in document.overflow:
             tx.keep_overflow(entry.record_id, entry.book, entry.path, entry.value)
+        for line in document.diary:
+            tx.keep_diary(line.year, line.season, line.actor, line.words)
 
 
 def _publish(source: Path, target: Path) -> None:
