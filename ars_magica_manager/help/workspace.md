@@ -993,7 +993,7 @@ The common goods follow, at their standard price each (C&G p. 144). Their detail
 
 A good's details show its class and page, its prices, how it's sold, its purities, where it's bought in bulk (the commercial sources, pp. 138-140) and the book's note on it. The weights are 16 ounces to the pound and 2,240 pounds to the ton, as the errata corrects p. 140 (errata p. 57).
 
-- **Silver** stays 2,420 a ton as printed, since the table is built on it (gold's 24,200 is ten times silver, p. 141). Its 250*, 1,650* and 2,200* are prices at lesser purities, about 10%, 68% and 91% silver.
+- **Silver** stays 2,420 a ton as printed, since the table is built on it (gold's 24,200 is ten times silver, p. 141). Its `250*`, `1,650*` and `2,200*` are prices at lesser purities, about 10%, 68% and 91% silver.
 - **Priced by purity** are alum, copper, gold, iron, lead, saffron, salt, silver and tin. A lesser purity's price is the pure price times its metal content (p. 140). Alum's three prices are its three kinds instead, salt-adulterated, European and Asian, with no Expensive (p. 134).
 - **Gemstones and pearls** show their price an ounce by column. That's the table's price over the 2,420-pound ton it's built on, which matches the book's 2 and 2 1/2 pounds an ounce for average and fine gems. Pearls are 2 an ounce from rivers and 3 from the sea (p. 141).
 

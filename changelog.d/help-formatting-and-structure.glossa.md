@@ -1,0 +1,1 @@
+**Help pages now show every topic and paragraph in its right section.** Before, Heartbeast's level-5 headings broke paragraph rendering on Windows, Hermetic Background notes sat under Heartbeast, Religion and Familiar sections sat under dialog pages, and two formatting slips hid `<city>` or italicized silver prices. Now every topic renders under its own tab.

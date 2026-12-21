@@ -510,3 +510,138 @@ def test_reference_comes_before_the_guides_and_the_filter_finds_whats_new() -> N
     for query, topic_id in (("what's new", ht.WHATS_NEW), ("about this", ht.ABOUT)):
         [(_, found)] = ht.contents(book, [], query)
         assert found[0].id == topic_id, query
+
+
+# -- Formatting and structure guards ----------------------------
+
+_MD_HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
+_RAW_HTML_TAG = re.compile(r"<(?!!--\s*help:)[/a-zA-Z][^>]*>")
+
+
+def _help_files() -> list[Path]:
+    return [
+        path
+        for path in sorted(ht.HELP_DIR.glob("*.md"))
+        if path.name.casefold() != "readme.md"
+    ]
+
+
+def test_help_headings_stay_at_level_four_or_above_without_skips() -> None:
+    """Qt's Markdown parser gives level-5+ headings negative font-size
+    adjustments, and skipping levels (other than the standard # page to
+    ### topic jump) breaks document structure."""
+    offenders: list[str] = []
+    for path in _help_files():
+        in_code = False
+        prev_level = 0
+        for line_no, line in enumerate(
+            path.read_text(encoding="utf-8").splitlines(), 1
+        ):
+            if line.startswith("```"):
+                in_code = not in_code
+                continue
+            if in_code:
+                continue
+            if re.match(r"^#{1,6}[^#\s]", line):
+                offenders.append(
+                    f"{path.name}:{line_no}: missing space after #: {line}"
+                )
+                continue
+            match = _MD_HEADING.match(line)
+            if match is None:
+                continue
+            level = len(match.group(1))
+            if level >= 5:
+                offenders.append(
+                    f"{path.name}:{line_no}: level-{level} heading: {line}"
+                )
+            if (
+                prev_level > 0
+                and level > prev_level + 1
+                and not (prev_level == 1 and level == 3)
+            ):
+                offenders.append(
+                    f"{path.name}:{line_no}: skipped level {prev_level} -> {level}: {line}"
+                )
+            prev_level = level
+    assert not offenders, "help heading violations:\n" + "\n".join(offenders)
+
+
+def _check_help_paragraph(
+    name: str, plines: list[tuple[int, str]], offenders: list[str]
+) -> None:
+    if not plines:
+        return
+    start = plines[0][0]
+    joined = " ".join(text for _, text in plines)
+    no_double = re.sub(r"``[^`]*``", "", joined)
+    if no_double.count("`") % 2 != 0:
+        offenders.append(f"{name}:{start}: unclosed backtick")
+    cleaned = re.sub(r"`[^`]*`", "", no_double)
+    if len(re.findall(r"(?<!\\)\*\*", cleaned)) % 2 != 0:
+        offenders.append(f"{name}:{start}: unclosed bold (**)")
+    no_bold = re.sub(r"(?<!\\)\*\*", "", cleaned)
+    no_bullets = re.sub(r"(?:^|\s)\*\s", " ", no_bold)
+    if len(re.findall(r"(?<!\\)\*", no_bullets)) % 2 != 0:
+        offenders.append(f"{name}:{start}: unclosed italic (*)")
+    for tag in _RAW_HTML_TAG.finditer(cleaned):
+        offenders.append(f"{name}:{start}: raw HTML tag {tag.group(0)!r}")
+
+
+def test_help_files_have_no_unclosed_spans_or_raw_html_tags() -> None:
+    """Unclosed emphasis/code spans or raw <tag> placeholders outside
+    backticks render wrongly or disappear in QTextBrowser.setMarkdown()."""
+    offenders: list[str] = []
+    for path in _help_files():
+        lines = path.read_text(encoding="utf-8").splitlines()
+        in_code = False
+        para: list[tuple[int, str]] = []
+        for line_no, line in enumerate(lines, 1):
+            if line.startswith("```"):
+                _check_help_paragraph(path.name, para, offenders)
+                para = []
+                in_code = not in_code
+                continue
+            if in_code:
+                continue
+            if not line.strip():
+                _check_help_paragraph(path.name, para, offenders)
+                para = []
+            else:
+                para.append((line_no, line))
+        _check_help_paragraph(path.name, para, offenders)
+        if in_code:
+            offenders.append(f"{path.name}: unclosed code fence")
+    assert not offenders, "help Markdown formatting violations:\n" + "\n".join(
+        offenders
+    )
+
+
+def test_section_topics_sit_on_a_sheet_or_tab_page() -> None:
+    """A level-3 section-* topic belongs on its sheet (level 1) or tab
+    (tab-*), never stranded under a level-2 process dialog page."""
+    stranded = [
+        f"{t.file}: {t.id} sits under non-tab page {t.page!r}"
+        for t in BOOK.topics.values()
+        if t.level == 3
+        and t.id.startswith("section-")
+        and not t.page.startswith("tab-")
+        and BOOK.topics[t.page].level != 1
+    ]
+    assert not stranded, "stranded section topics:\n" + "\n".join(stranded)
+
+
+def test_hermetic_background_keeps_its_own_paragraphs_out_of_heartbeast() -> None:
+    """Tremere voting sigils, School of certamen, Road Magic and Renounced
+    belong under Hermetic Background, not stranded at the end of Heartbeast."""
+    bg = BOOK.topics["section-hermetic-background"].text
+    hb = BOOK.topics["section-heartbeast"].text
+    for phrase in (
+        "Holds own voting sigil",
+        "Sigils held",
+        "School of certamen",
+        "Has learned Road Magic",
+        "Renounced (year)",
+    ):
+        assert phrase in bg, f"missing from Hermetic Background: {phrase}"
+        assert phrase not in hb, f"still stranded in Heartbeast: {phrase}"

@@ -142,8 +142,8 @@ class HelpPage(QWidget):
         self.page.setOpenLinks(False)
         self.page.anchorClicked.connect(self._link)
         self.page.setStyleSheet(
-            f"QTextBrowser {{ background:{p['surface']}; border:none;"
-            " padding:8px 14px; }"
+            f"QTextBrowser {{ background:{p['surface']}; color:{p['foreground']};"
+            " border:none; padding:8px 14px; }"
         )
         split = QSplitter()
         split.addWidget(side)
@@ -269,11 +269,15 @@ class HelpPage(QWidget):
                     ranges.append((fragment.position(), fragment.length(), code))
                 fragments += 1
             block = block.next()
-        for start, length, format_ in ranges:
-            cursor = QTextCursor(document)
-            cursor.setPosition(start)
-            cursor.setPosition(start + length, QTextCursor.MoveMode.KeepAnchor)
-            cursor.mergeCharFormat(format_)
+        cursor = QTextCursor(document)
+        cursor.beginEditBlock()
+        try:
+            for start, length, format_ in ranges:
+                cursor.setPosition(start)
+                cursor.setPosition(start + length, QTextCursor.MoveMode.KeepAnchor)
+                cursor.mergeCharFormat(format_)
+        finally:
+            cursor.endEditBlock()
 
     def _scroll_to(self, topic_id: str) -> None:
         """Scroll the page to `topic_id`'s heading (its top for a page)."""
