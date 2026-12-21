@@ -12,8 +12,7 @@ import sqlite3
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from .errors import NewerSaga, NotASaga
-from .reader import header
+from .reader import saga_version
 from .schema import APPLICATION_ID, MIGRATIONS, Migration
 
 Seed = Callable[[sqlite3.Connection], None]
@@ -43,7 +42,8 @@ def _migrate(
             seed(connection)
         connection.execute("COMMIT")
     except BaseException:
-        connection.execute("ROLLBACK")
+        if connection.in_transaction:
+            connection.execute("ROLLBACK")
         raise
 
 
@@ -73,16 +73,10 @@ def remove_files(path: Path) -> None:
 def open_existing(
     path: Path, migrations: Sequence[Migration] = MIGRATIONS
 ) -> sqlite3.Connection:
-    """The saga at `path`, migrated to this version's tables. NewerSaga,
-    leaving the file untouched, if a newer Armarius saved it."""
-    application_id, user_version = header(path)
-    if application_id != APPLICATION_ID:
-        raise NotASaga(f"{path.name} isn't an Armarius saga.")
-    if user_version > len(migrations):
-        raise NewerSaga(
-            f"{path.name} was saved by a newer Armarius than this one. "
-            "Update Armarius to open it; the file has been left as it is."
-        )
+    """The saga at `path`, migrated to the tables `migrations` build.
+    NotASaga or NewerSaga, leaving the file untouched, if it isn't a saga or
+    a newer Armarius saved it."""
+    user_version = saga_version(path, len(migrations))
     connection = _connect(path)
     if user_version < len(migrations):
         try:

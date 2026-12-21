@@ -2,30 +2,37 @@
 
 The document holds the saga's info, every record by kind, what is kept
 unplaced, and every Picture's bytes, so it stands alone. It carries no
-record versions or change counter: an imported saga starts its own. An
-import is checked whole at the store's door before anything is written, is
-built under a temporary name, and takes its real name only once it is
-complete, so a refused or failed import leaves nothing behind.
+record versions or change counter: an imported saga starts its own, and its
+format version, not the saga's tables, says how to read it. An import is
+checked whole at the store's door before anything is written, and is built
+in a folder of its own beside its target; it takes its real name only once
+it is complete, and never in place of a file already there. A refused or
+failed import removes everything it made.
 """
 
 from __future__ import annotations
 
 import base64
-import binascii
+import os
 import shutil
+import tempfile
+from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
 
 from ..records import Record, SagaInfo
-from . import boundary, pictures, writer
+from . import boundary, pictures
 from .errors import InvalidRecord, NewerSaga
 from .kinds import BY_NAME, KINDS, SAGA
 from .repository import SagaReads, SagaStore
-from .schema import MIGRATIONS
 
 FORMAT = "armarius-saga"
+#: Raised only when an older Armarius would misread an export (GLOSSARY,
+#: "Format version"); a migration of the saga's tables leaves it alone.
+FORMAT_VERSION = 1
 
 
 class _Strict(BaseModel):
@@ -48,7 +55,7 @@ class OverflowEntry(_Strict):
 
 class SagaDocument(_Strict):
     format: Literal["armarius-saga"]
-    schema_version: int
+    format_version: int
     info: dict[str, JsonValue]
     records: dict[str, list[dict[str, JsonValue]]]
     overflow: list[OverflowEntry]
@@ -56,7 +63,13 @@ class SagaDocument(_Strict):
 
 
 def export_saga(saga: SagaReads) -> str:
-    """The whole saga as JSON text."""
+    """The whole saga as JSON text, as one commit left it, for `import_saga`
+    to read back. Pictures whose files have gone are listed without bytes."""
+    with saga.snapshot():
+        return _document_of(saga).model_dump_json(indent=1)
+
+
+def _document_of(saga: SagaReads) -> SagaDocument:
     records: dict[str, list[dict[str, JsonValue]]] = {}
     for kind in KINDS:
         checker = boundary.adapter(kind.record)
@@ -71,9 +84,9 @@ def export_saga(saga: SagaReads) -> str:
         kept.append(
             PictureEntry.model_validate({"name": name, "kind": kind, "data": encoded})
         )
-    document = SagaDocument(
+    return SagaDocument(
         format=FORMAT,
-        schema_version=len(MIGRATIONS),
+        format_version=FORMAT_VERSION,
         info=boundary.adapter(SagaInfo).dump_python(saga.info(), mode="json"),
         records=records,
         overflow=[
@@ -89,23 +102,20 @@ def export_saga(saga: SagaReads) -> str:
         ],
         pictures=kept,
     )
-    return document.model_dump_json(indent=1)
 
 
 def _document(text: str) -> SagaDocument:
     try:
         document = SagaDocument.model_validate_json(text)
     except ValidationError as error:
-        first = error.errors()[0]
-        where = ".".join(str(part) for part in first["loc"]) or "the file"
         raise InvalidRecord(
-            f"That isn't an Armarius saga export ({where}: {first['msg']})."
+            f"That isn't an Armarius saga export ({boundary.problem(error, 'the file')})."
         ) from None
-    if document.schema_version > len(MIGRATIONS):
+    if document.format_version > FORMAT_VERSION:
         raise NewerSaga("That export was made by a newer Armarius than this one.")
-    if document.schema_version < len(MIGRATIONS):
+    if document.format_version < FORMAT_VERSION:
         raise InvalidRecord(
-            f"Exports at schema {document.schema_version} can't be read."
+            f"Exports at format version {document.format_version} can't be read."
         )
     unknown = sorted(set(document.records) - set(BY_NAME))
     if unknown:
@@ -120,7 +130,7 @@ def _picture_bytes(entry: PictureEntry) -> bytes | None:
         return None
     try:
         data = base64.b64decode(entry.data, validate=True)
-    except binascii.Error:
+    except ValueError:
         raise InvalidRecord(
             f"Picture {entry.name!r} in the import isn't base64."
         ) from None
@@ -131,26 +141,39 @@ def _picture_bytes(entry: PictureEntry) -> bytes | None:
     return data
 
 
+def _once(what: str, keys: Iterable[object]) -> None:
+    twice = [key for key, count in Counter(keys).items() if count > 1]
+    if twice:
+        raise InvalidRecord(f"That export holds {what} {twice[0]} twice.")
+
+
 def _checked(
     document: SagaDocument,
 ) -> tuple[SagaInfo, list[Record], list[tuple[PictureEntry, bytes | None]]]:
     info = boundary.validate(SAGA, dict(document.info), found_in="import")
-    assert isinstance(info, SagaInfo)
     records = [
         boundary.validate(kind, dict(fields), found_in="import")
         for kind in KINDS
         for fields in document.records.get(kind.name, [])
     ]
+    _once(
+        "record",
+        (
+            repr(fields.get("id"))
+            for kinds in document.records.values()
+            for fields in kinds
+        ),
+    )
+    _once(
+        "unplaced value",
+        (f"{o.record_id!r} {o.book} {o.path}" for o in document.overflow),
+    )
+    _once("picture", (f"{p.kind} {p.name}" for p in document.pictures))
     return (
         info,
         records,
         [(entry, _picture_bytes(entry)) for entry in document.pictures],
     )
-
-
-def _remove(saga_path: Path) -> None:
-    writer.remove_files(saga_path)
-    shutil.rmtree(pictures.folder_of(saga_path), ignore_errors=True)
 
 
 def _build(path: Path, document: SagaDocument) -> None:
@@ -167,23 +190,44 @@ def _build(path: Path, document: SagaDocument) -> None:
             tx.keep_overflow(entry.record_id, entry.book, entry.path, entry.value)
 
 
+def _move_file(source: Path, target: Path) -> None:
+    """Move `source` to `target`, never in place of a file already there."""
+    try:
+        os.link(source, target)
+    except FileExistsError:
+        raise
+    except OSError:
+        # No hard links on this drive: rename, which on Windows also refuses
+        # to replace a file.
+        source.rename(target)
+    else:
+        source.unlink()
+
+
 def import_saga(text: str, path: Path) -> SagaStore:
     """A new saga at `path` from an export's text, open for writing.
     Refused whole (InvalidRecord, LinkError or NewerSaga) if any of it fails
     the store's checks; FileExistsError if a saga or its Pictures folder is
     already there."""
-    if path.exists() or pictures.folder_of(path).exists():
+    folder = pictures.folder_of(path)
+    if path.exists() or folder.exists():
         raise FileExistsError(f"{path.name} already exists.")
     document = _document(text)
-    building = path.with_name(f"{path.stem}.importing{path.suffix}")
-    _remove(building)
+    workshop = Path(
+        tempfile.mkdtemp(prefix=f".{path.stem}.importing-", dir=path.parent)
+    )
+    built = workshop / path.name
+    moved_folder = False
     try:
-        _build(building, document)
+        _build(built, document)
+        if pictures.folder_of(built).exists():
+            pictures.folder_of(built).rename(folder)
+            moved_folder = True
+        _move_file(built, path)
     except BaseException:
-        _remove(building)
+        if moved_folder:
+            shutil.rmtree(folder, ignore_errors=True)
         raise
-    folder = pictures.folder_of(building)
-    if folder.exists():
-        folder.rename(pictures.folder_of(path))
-    building.replace(path)
+    finally:
+        shutil.rmtree(workshop, ignore_errors=True)
     return SagaStore.open(path)

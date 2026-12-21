@@ -7,7 +7,8 @@ from pathlib import Path
 from sqlite3 import Connection
 from urllib.parse import quote
 
-from .errors import NotASaga
+from .errors import NewerSaga, NotASaga
+from .schema import APPLICATION_ID
 
 
 def connect_reader(path: Path) -> Connection:
@@ -18,9 +19,10 @@ def connect_reader(path: Path) -> Connection:
     return sqlite3.connect(f"file:{quote(path.as_posix())}?mode=ro", uri=True)
 
 
-def header(path: Path) -> tuple[int, int]:
-    """The file's `application_id` and `user_version`, read without writing
-    anything. NotASaga if it isn't an SQLite file."""
+def saga_version(path: Path, known: int) -> int:
+    """The `user_version` of the saga at `path`, read without writing
+    anything. NotASaga if it isn't an Armarius saga; NewerSaga if it is past
+    the `known` number of migrations, so a newer Armarius saved it."""
     connection = connect_reader(path)
     try:
         (application_id,) = connection.execute("PRAGMA application_id").fetchone()
@@ -29,4 +31,11 @@ def header(path: Path) -> tuple[int, int]:
         raise NotASaga(f"{path.name} isn't an Armarius saga.") from None
     finally:
         connection.close()
-    return application_id, user_version
+    if application_id != APPLICATION_ID or user_version < 0:
+        raise NotASaga(f"{path.name} isn't an Armarius saga.")
+    if user_version > known:
+        raise NewerSaga(
+            f"{path.name} was saved by a newer Armarius than this one. "
+            "Update Armarius to open it; the file has been left as it is."
+        )
+    return user_version

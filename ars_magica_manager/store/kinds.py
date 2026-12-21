@@ -10,20 +10,20 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..records import Character, Covenant, Record, SagaInfo
+from ..records import Character, Covenant, Kept, Record, SagaInfo
 
 
 @dataclass(frozen=True, slots=True)
-class Kind:
+class Kind[K: Kept]:
     #: The kind's name, which is also its table's.
     name: str
-    record: type[Record]
+    record: type[K]
     #: The fields kept as typed columns beside `id`; the rest go in `body`.
     columns: tuple[str, ...] = ()
 
 
 #: Every kind, in an order where a record only links to kinds before it.
-KINDS: tuple[Kind, ...] = (
+KINDS: tuple[Kind[Record], ...] = (
     Kind("covenant", Covenant),
     Kind("character", Character, ("covenant_id", "owner", "portrait")),
 )
@@ -31,11 +31,11 @@ KINDS: tuple[Kind, ...] = (
 #: The saga's own row, kept apart from the records.
 SAGA = Kind("saga", SagaInfo, ("year", "season"))
 
-BY_RECORD: dict[type[Record], Kind] = {kind.record: kind for kind in KINDS}
-BY_NAME: dict[str, Kind] = {kind.name: kind for kind in KINDS}
+BY_RECORD: dict[type[Record], Kind[Record]] = {kind.record: kind for kind in KINDS}
+BY_NAME: dict[str, Kind[Record]] = {kind.name: kind for kind in KINDS}
 
 
-def kind_of(record_type: type[Record]) -> Kind:
+def kind_of(record_type: type[Record]) -> Kind[Record]:
     try:
         return BY_RECORD[record_type]
     except KeyError:

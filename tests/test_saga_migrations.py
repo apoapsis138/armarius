@@ -8,7 +8,14 @@ from pathlib import Path
 import pytest
 
 from ars_magica_manager.records import Covenant, SagaInfo
-from ars_magica_manager.store import NewerSaga, NotASaga, SagaStore
+from ars_magica_manager.store import (
+    NewerSaga,
+    NotASaga,
+    SagaReader,
+    SagaStore,
+    StoreError,
+    writer,
+)
 from ars_magica_manager.store.schema import MIGRATIONS
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
@@ -61,6 +68,60 @@ def test_a_file_that_isnt_a_saga_is_refused(tmp_path: Path, content: bytes):
     assert path.read_bytes() == content
 
 
+def test_a_saga_with_a_negative_version_is_refused_untouched(tmp_path: Path):
+    path = _saga(tmp_path)
+    _set_user_version(path, -1)
+    before = path.read_bytes()
+
+    with pytest.raises(NotASaga):
+        SagaStore.open(path)
+
+    assert path.read_bytes() == before
+
+
+def test_a_reader_refuses_what_the_writer_refuses(tmp_path: Path):
+    path = _saga(tmp_path)
+    _set_user_version(path, len(MIGRATIONS) + 1)
+    other = tmp_path / "Notes.armarius"
+    other.write_bytes(b"not a database at all, just words")
+
+    with pytest.raises(NewerSaga, match="newer Armarius"):
+        SagaReader.open(path)
+    with pytest.raises(NotASaga):
+        SagaReader.open(other)
+
+
+def test_a_reader_waits_for_an_older_saga_to_be_brought_up_to_date(
+    tmp_path: Path,
+):
+    path = _saga(tmp_path)
+    _set_user_version(path, len(MIGRATIONS) - 1)
+
+    with pytest.raises(StoreError, match="brought up to date"):
+        SagaReader.open(path)
+
+
+def test_a_new_kind_needs_only_a_migration_that_adds_its_table(tmp_path: Path):
+    path = _saga(tmp_path)
+
+    def add_familiars(connection: sqlite3.Connection) -> None:
+        connection.execute(
+            "CREATE TABLE familiar (id TEXT PRIMARY KEY, kind TEXT NOT NULL "
+            "DEFAULT 'familiar' CHECK (kind = 'familiar'), body TEXT NOT NULL, "
+            "FOREIGN KEY (id, kind) REFERENCES record (id, kind) ON DELETE CASCADE"
+            ") STRICT"
+        )
+        connection.execute(
+            "INSERT INTO record (id, kind, version, changed_at) "
+            "VALUES ('fam-1', 'familiar', 1, 0)"
+        )
+        connection.execute("INSERT INTO familiar (id, body) VALUES ('fam-1', '{}')")
+
+    writer.open_existing(path, (*MIGRATIONS, add_familiars)).close()
+
+    assert _user_version(path) == 2
+
+
 def test_an_older_saga_runs_the_migrations_it_lacks_in_order(tmp_path: Path):
     path = _saga(tmp_path)
 
@@ -71,7 +132,7 @@ def test_an_older_saga_runs_the_migrations_it_lacks_in_order(tmp_path: Path):
         connection.execute("UPDATE covenant SET motto = 'Lux'")
 
     chain = (*MIGRATIONS, add_motto, fill_motto)
-    SagaStore.open(path, chain).close()
+    writer.open_existing(path, chain).close()
 
     raw = sqlite3.connect(path)
     assert raw.execute("SELECT motto FROM covenant").fetchall() == [("Lux",)]
@@ -89,7 +150,7 @@ def test_a_migration_that_fails_leaves_the_saga_as_it_was(tmp_path: Path):
         connection.execute("UPDATE nowhere SET x = 1")
 
     with pytest.raises(sqlite3.OperationalError):
-        SagaStore.open(path, (*MIGRATIONS, add_motto, broken))
+        writer.open_existing(path, (*MIGRATIONS, add_motto, broken))
 
     assert _user_version(path) == 1
     with SagaStore.open(path) as saga:

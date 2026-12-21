@@ -1,8 +1,8 @@
 """The saga's records: frozen dataclasses the core reads and the store keeps.
 
-A record knows nothing of how it is stored. `Record` carries the settings the
-store's door checks every record against (no unknown field, no value of the
-wrong type), as a plain dict so the core never imports pydantic.
+A record knows nothing of how it is stored. `Kept` carries the settings the
+store's door checks everything it keeps against (no unknown field, no value
+of the wrong type), as a plain dict so the core never imports pydantic.
 """
 
 from __future__ import annotations
@@ -14,8 +14,8 @@ Season = Literal["Spring", "Summer", "Autumn", "Winter"]
 SEASONS: tuple[Season, ...] = get_args(Season)
 
 
-class Record:
-    """A kept record: every one is a frozen dataclass with an `id`."""
+class Kept:
+    """Something the saga keeps: a frozen dataclass checked at the door."""
 
     __slots__ = ()
     __pydantic_config__: ClassVar[dict[str, Any]] = {
@@ -25,8 +25,15 @@ class Record:
     }
 
 
+class Record(Kept):
+    """One of the saga's records, which others link to by its `id`."""
+
+    __slots__ = ()
+    id: str
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
-class SagaInfo(Record):
+class SagaInfo(Kept):
     """The saga itself: its name and the season it has reached."""
 
     name: str

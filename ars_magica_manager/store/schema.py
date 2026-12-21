@@ -8,7 +8,10 @@ The schema is hybrid. Every record has a row in `record` (its kind, its
 `version` for the optimistic lock, and the change counter it was last
 written at) and a row in its kind's own table, which holds as columns the
 fields the database must enforce or the app searches by (links, held by
-foreign keys), and the rest as one JSON `body`. `overflow` keeps what a v5
+foreign keys), and the rest as one JSON `body`. Each kind's table holds
+its kind by the foreign key to `record (id, kind)`, so `record` lists no
+kinds and a new kind is one migration that adds its table (SQLite can't
+change a CHECK without rebuilding the table). `overflow` keeps what a v5
 save held that no table places yet, by book, until that book is added.
 """
 
@@ -35,8 +38,8 @@ _V1 = (
     """,
     """
     CREATE TABLE record (
-        id TEXT PRIMARY KEY,
-        kind TEXT NOT NULL CHECK (kind IN ('covenant', 'character')),
+        id TEXT PRIMARY KEY CHECK (id <> ''),
+        kind TEXT NOT NULL CHECK (kind <> ''),
         version INTEGER NOT NULL CHECK (version >= 1),
         changed_at INTEGER NOT NULL,
         UNIQUE (id, kind)
@@ -45,8 +48,13 @@ _V1 = (
     "CREATE INDEX record_changed_at ON record (changed_at)",
     """
     CREATE TABLE picture (
-        name TEXT PRIMARY KEY,
-        kind TEXT NOT NULL CHECK (kind IN ('portraits', 'maps', 'handouts'))
+        kind TEXT NOT NULL CHECK (kind IN ('portraits', 'maps', 'handouts')),
+        name TEXT NOT NULL CHECK (
+            length(name) IN (68, 69)
+            AND substr(name, 1, 64) NOT GLOB '*[^0-9a-f]*'
+            AND substr(name, 65) IN ('.png', '.jpg', '.webp')
+        ),
+        PRIMARY KEY (kind, name)
     ) STRICT
     """,
     """
@@ -63,14 +71,17 @@ _V1 = (
         kind TEXT NOT NULL DEFAULT 'character' CHECK (kind = 'character'),
         covenant_id TEXT REFERENCES covenant (id),
         owner TEXT NOT NULL,
-        portrait TEXT REFERENCES picture (name),
+        portrait TEXT,
+        portrait_kind TEXT NOT NULL DEFAULT 'portraits'
+            CHECK (portrait_kind = 'portraits'),
         body TEXT NOT NULL CHECK (json_valid(body)),
-        FOREIGN KEY (id, kind) REFERENCES record (id, kind) ON DELETE CASCADE
+        FOREIGN KEY (id, kind) REFERENCES record (id, kind) ON DELETE CASCADE,
+        FOREIGN KEY (portrait_kind, portrait) REFERENCES picture (kind, name)
     ) STRICT
     """,
     "CREATE INDEX character_covenant ON character (covenant_id)",
     "CREATE INDEX character_owner ON character (owner)",
-    "CREATE INDEX character_portrait ON character (portrait)",
+    "CREATE INDEX character_portrait ON character (portrait_kind, portrait)",
     """
     CREATE TABLE overflow (
         id INTEGER PRIMARY KEY,

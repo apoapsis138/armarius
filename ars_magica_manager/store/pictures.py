@@ -3,8 +3,9 @@
 A saga `Durenmar.armarius` keeps its Pictures in `Durenmar.pictures/`, one
 folder per kind (ADR 0029). A picture's name is the SHA-256 of its bytes and
 the suffix its bytes show, never a name someone sent, so the same picture is
-kept once and a name can't point outside its folder. The saga's `picture`
-table lists every one it keeps, and only a listed name is ever read.
+kept once. The saga's `picture` table lists every one it keeps by kind and
+name, its CHECK refuses any name not of that shape, and only a listed name
+is ever read, so no name can point outside its folder.
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ class PictureKind:
 
 
 #: Pattern: Registry. A hand-drawn map is often far larger than a portrait.
-KINDS: dict[str, PictureKind] = {
+KINDS: dict[PictureKindName, PictureKind] = {
     kind.folder: kind
     for kind in (
         PictureKind("portraits", 5 * MB, "portrait"),
@@ -59,12 +60,18 @@ def _suffix(data: bytes) -> str | None:
     return None
 
 
-def kept_name(kind: str, data: bytes) -> str:
+def kind_named(kind: str) -> PictureKind:
+    """The kind of picture called `kind`. InvalidRecord if there is none."""
+    for name, found in KINDS.items():
+        if name == kind:
+            return found
+    raise InvalidRecord(f"{kind!r} isn't a kind of picture.")
+
+
+def kept_name(kind: PictureKindName, data: bytes) -> str:
     """The name `data` is kept under as a picture of `kind`. InvalidRecord
     if it isn't a PNG, JPEG or WebP, or is over the kind's cap."""
-    found = KINDS.get(kind)
-    if found is None:
-        raise InvalidRecord(f"{kind!r} isn't a kind of picture.")
+    found = kind_named(kind)
     suffix = _suffix(data)
     if suffix is None:
         raise InvalidRecord("That isn't a PNG, JPEG or WebP picture.")
@@ -80,7 +87,7 @@ def is_kept_name(name: str) -> bool:
     return _NAME.fullmatch(name) is not None
 
 
-def write(saga_path: Path, kind: str, data: bytes) -> str:
+def write(saga_path: Path, kind: PictureKindName, data: bytes) -> str:
     """Keep `data` on disk as a picture of `kind`; its name."""
     name = kept_name(kind, data)
     target = folder_of(saga_path) / kind / name

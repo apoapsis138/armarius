@@ -100,11 +100,25 @@ def _swapped_picture(document: dict[str, Any]) -> None:
 
 
 def _newer(document: dict[str, Any]) -> None:
-    document["schema_version"] = 99
+    document["format_version"] = 99
 
 
 def _unknown_kind(document: dict[str, Any]) -> None:
     document["records"]["dragon"] = []
+
+
+def _twice_named(document: dict[str, Any]) -> None:
+    document["records"]["character"].append(
+        {**document["records"]["character"][0], "name": "Trianoma"}
+    )
+
+
+def _twice_kept(document: dict[str, Any]) -> None:
+    document["overflow"].append({**document["overflow"][0], "value": ["b"]})
+
+
+def _not_ascii(document: dict[str, Any]) -> None:
+    document["pictures"][0]["data"] = "é"
 
 
 @pytest.mark.parametrize(
@@ -115,6 +129,9 @@ def _unknown_kind(document: dict[str, Any]) -> None:
         (_swapped_picture, InvalidRecord, "doesn't match its bytes"),
         (_newer, NewerSaga, "newer Armarius"),
         (_unknown_kind, InvalidRecord, "dragon"),
+        (_twice_named, InvalidRecord, "'ch-1' twice"),
+        (_twice_kept, InvalidRecord, "lineage twice"),
+        (_not_ascii, InvalidRecord, "isn't base64"),
     ],
 )
 def test_an_invalid_import_is_refused_whole(
@@ -142,6 +159,36 @@ def test_text_that_isnt_an_export_is_refused(tmp_path: Path):
 def test_an_import_never_overwrites_a_saga(saga: SagaStore):
     with pytest.raises(FileExistsError):
         import_saga(export_saga(saga), saga.path)
+
+
+def test_an_import_leaves_other_files_beside_it_alone(saga: SagaStore, tmp_path: Path):
+    target = _target(tmp_path)
+    neighbour = target.with_name("Durenmar.importing.armarius")
+    neighbour.write_bytes(b"someone else's")
+
+    import_saga(export_saga(saga), target).close()
+
+    assert neighbour.read_bytes() == b"someone else's"
+    assert sorted(p.name for p in target.parent.iterdir()) == [
+        "Durenmar.armarius",
+        "Durenmar.importing.armarius",
+        "Durenmar.pictures",
+    ]
+
+
+def test_the_export_carries_its_format_version(saga: SagaStore):
+    assert json.loads(export_saga(saga))["format_version"] == 1
+
+
+def test_an_empty_saga_round_trips(tmp_path: Path):
+    with SagaStore.create(
+        tmp_path / "Empty.armarius", SagaInfo(name="Empty", year=1220, season="Winter")
+    ) as empty:
+        text = export_saga(empty)
+
+    with import_saga(text, _target(tmp_path)) as copy:
+        assert export_saga(copy) == text
+        assert copy.find(Character) == []
 
 
 def test_a_large_saga_round_trips(tmp_path: Path):

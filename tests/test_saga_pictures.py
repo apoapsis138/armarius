@@ -4,6 +4,7 @@ per kind (ADR 0029), each named in the saga's `picture` table."""
 from __future__ import annotations
 
 import hashlib
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -56,9 +57,43 @@ def test_a_picture_that_isnt_one_or_is_too_large_is_refused(
     assert not saga.path.with_name("Durenmar.pictures").exists()
 
 
-def test_a_portrait_must_be_a_kept_picture(saga: SagaStore):
-    with pytest.raises(LinkError), saga.write() as tx:
-        tx.put(Character(id="ch-1", name="Bonisagus", portrait="nowhere.png"))
+def test_a_webp_at_its_kinds_cap_is_kept(saga: SagaStore):
+    webp = b"RIFF\x00\x00\x00\x00WEBP"
+    webp += b"\x00" * (KINDS["portraits"].cap - len(webp))
+    with saga.write() as tx:
+        name = tx.keep_picture("portraits", webp)
+
+    assert name.endswith(".webp")
+    assert saga.picture(name) == webp
+
+
+def test_the_same_picture_may_be_kept_as_two_kinds(saga: SagaStore):
+    with saga.write() as tx:
+        tx.keep_picture("portraits", PNG)
+        name = tx.keep_picture("handouts", PNG)
+
+    assert saga.kept_pictures() == [(name, "handouts"), (name, "portraits")]
+
+
+def test_a_portrait_must_be_a_kept_portrait(saga: SagaStore):
+    with saga.write() as tx:
+        a_map = tx.keep_picture("maps", JPEG)
+
+    for name in ("nowhere.png", a_map):
+        with pytest.raises(LinkError), saga.write() as tx:
+            tx.put(Character(id="ch-1", name="Bonisagus", portrait=name))
+
+
+@pytest.mark.parametrize(
+    "name", ["../Durenmar.armarius", "g" * 64 + ".png", "a" * 64 + ".gif"]
+)
+def test_the_saga_lists_only_names_shaped_like_a_kept_picture(
+    saga: SagaStore, name: str
+):
+    raw = sqlite3.connect(saga.path)
+    with pytest.raises(sqlite3.IntegrityError):
+        raw.execute("INSERT INTO picture (name, kind) VALUES (?, 'portraits')", (name,))
+    raw.close()
 
 
 def test_a_picture_whose_file_has_gone_reads_as_missing(saga: SagaStore):

@@ -17,6 +17,7 @@ from ars_magica_manager.store import (
     SagaReader,
     SagaStore,
     Stored,
+    StoreError,
 )
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
@@ -62,6 +63,47 @@ def test_a_record_put_twice_in_one_write_moves_on_one_version(saga: SagaStore):
     )
 
 
+def test_a_kept_record_put_twice_in_one_write_moves_on_one_version(
+    saga: SagaStore,
+):
+    with saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
+    with saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar Vetus"))
+        tx.put(Covenant(id="cov-1", name="Durenmar Nova"))
+
+    assert saga.versions(["cov-1", "gone"]) == {"cov-1": 2}
+
+
+def test_a_refused_put_leaves_no_trace(saga: SagaStore):
+    with saga.write() as tx:
+        tx.put(Character(id="ch-1", name="Bonisagus"))
+    with saga.write() as tx:
+        for record in (
+            Character(id="ch-1", name="Bonisagus", covenant_id="nowhere"),
+            Character(id="ch-2", name="Trianoma", covenant_id="nowhere"),
+        ):
+            with pytest.raises(LinkError):
+                tx.put(record)
+
+    assert saga.versions(["ch-1", "ch-2"]) == {"ch-1": 1}
+    assert saga.get(Character, "ch-1").record.covenant_id is None
+
+
+def test_a_write_that_has_ended_takes_no_more_changes(saga: SagaStore):
+    with saga.write() as tx:
+        pass
+
+    with pytest.raises(StoreError, match="has ended"):
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
+    assert saga.find(Covenant) == []
+
+
+def test_a_record_with_an_empty_id_is_refused(saga: SagaStore):
+    with pytest.raises(InvalidRecord, match="id"), saga.write() as tx:
+        tx.put(Covenant(id="", name="Durenmar"))
+
+
 def test_a_value_of_the_wrong_type_is_refused_and_nothing_lands(saga: SagaStore):
     with pytest.raises(InvalidRecord, match="name"), saga.write() as tx:
         tx.put(Covenant(id="cov-1", name="Durenmar"))
@@ -102,12 +144,15 @@ def test_one_id_never_names_two_kinds(saga: SagaStore):
         tx.put(Character(id="x", name="Bonisagus"))
 
 
-def test_a_damaged_row_is_refused_on_read(saga: SagaStore, tmp_path: Path):
+@pytest.mark.parametrize(
+    "body", ['{"name": 3}', "[1, 2]", '{"id": "cov-2", "name": "Durenmar"}']
+)
+def test_a_damaged_row_is_refused_on_read(saga: SagaStore, tmp_path: Path, body: str):
     with saga.write() as tx:
         tx.put(Covenant(id="cov-1", name="Durenmar"))
     raw = sqlite3.connect(tmp_path / "Durenmar.armarius")
     with raw:
-        raw.execute("""UPDATE covenant SET body = '{"name": 3}'""")
+        raw.execute("UPDATE covenant SET body = ?", (body,))
     raw.close()
 
     with pytest.raises(InvalidRecord, match=r"covenant 'cov-1' in the saga is damaged"):
@@ -142,6 +187,22 @@ def test_unplaced_supplement_data_is_kept_by_book_until_its_record_goes(
     with saga.write() as tx:
         tx.delete(Character, "ch-1")
     assert saga.overflow("ch-1") == []
+
+
+@pytest.mark.parametrize(
+    ("book", "path", "value"),
+    [
+        ("Covenants", "boons", float("nan")),
+        ("", "boons", 1),
+        ("Covenants", "", 1),
+        ("Covenants", "boons", object()),
+    ],
+)
+def test_overflow_a_saga_cannot_keep_is_refused(
+    saga: SagaStore, book: str, path: str, value: object
+):
+    with pytest.raises(InvalidRecord), saga.write() as tx:
+        tx.keep_overflow(None, book, path, value)
 
 
 def test_a_reader_sees_the_last_commit_while_the_writer_works(
