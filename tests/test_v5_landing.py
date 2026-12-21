@@ -67,13 +67,14 @@ def landing_violations(
             continue
         if status == "pending":
             pending_count += 1
-        elif status == "mapped" and not str(entry.get("target", "")).strip():
-            problems.append(f"{key}: mapped entry must name a non-empty target")
-        elif (
-            status in ("overflow", "dropped")
-            and not str(entry.get("reason", "")).strip()
-        ):
-            problems.append(f"{key}: {status} entry must name a non-empty reason")
+        elif status == "mapped":
+            target = entry.get("target")
+            if not isinstance(target, str) or not target.strip():
+                problems.append(f"{key}: mapped entry must name a non-empty target")
+        elif status in ("overflow", "dropped"):
+            reason = entry.get("reason")
+            if not isinstance(reason, str) or not reason.strip():
+                problems.append(f"{key}: {status} entry must name a non-empty reason")
 
     budget = int(manifest.get("pending_budget", 0))
     if pending_count > budget:
@@ -146,8 +147,8 @@ def test_guard_catches_incomplete_mapping_or_stale_pending_budget():
     manifest = {
         "pending_budget": 2,
         "fields": {
-            "models.saga.Saga.name": {"status": "mapped", "target": ""},
-            "models.saga.Saga.notes": {"status": "dropped", "reason": ""},
+            "models.saga.Saga.name": {"status": "mapped", "target": None},
+            "models.saga.Saga.notes": {"status": "dropped", "reason": None},
         },
     }
     problems = landing_violations(inventory, manifest)

@@ -5,7 +5,6 @@ from __future__ import annotations
 import ast
 import functools
 import re
-import sys
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -852,22 +851,19 @@ def test_the_recipes_own_places_and_allowed_writers_pass(
         "forms/charter_strength.py:draft",
         "a botch makes the Charter Strength 0 (TME p. 36)",
     )
-    monkeypatch.setattr(
-        sys.modules[__name__],
-        "WRITERS",
-        {
-            "models/": Writer("loading a save, clamped to its rule"),
-            "book_packs/": Writer(
-                "a pack character's starting xp, wounds and vis",
-                frozenset({"xp", "wounds", "raw_vis"}),
-            ),
-            "health.py::_restore": Writer("undo puts back the snapshot"),
-            "forms/character.py::description_edits.set_wounds": Writer(
-                "a storyguide's edit of wounds (DE p. 407)",
-                frozenset({"wounds"}),
-            ),
-        },
-    )
+    for key, writer in {
+        "models/": Writer("loading a save, clamped to its rule"),
+        "book_packs/": Writer(
+            "a pack character's starting xp, wounds and vis",
+            frozenset({"xp", "wounds", "raw_vis"}),
+        ),
+        "health.py::_restore": Writer("undo puts back the snapshot"),
+        "forms/character.py::description_edits.set_wounds": Writer(
+            "a storyguide's edit of wounds (DE p. 407)",
+            frozenset({"wounds"}),
+        ),
+    }.items():
+        monkeypatch.setitem(WRITERS, key, writer)
     _plant(
         tmp_path,
         {

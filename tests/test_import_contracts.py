@@ -21,8 +21,10 @@ including imports inside functions and under TYPE_CHECKING):
 from __future__ import annotations
 
 import ast
+import re
 import tomllib
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 PACKAGE = "ars_magica_manager"
 REPO = Path(__file__).resolve().parent.parent
@@ -144,8 +146,13 @@ def legacy_v5_violations(root: Path = ROOT) -> list[str]:
     return bad
 
 
+_READONLY_QUERY = re.compile(r"[?&]mode=ro(?:&|$)")
+
+
 def _is_readonly_sqlite_connect(call: ast.Call) -> bool:
-    """True only when sqlite3.connect(..., uri=True) explicitly passes mode=ro."""
+    """True only when sqlite3.connect(..., uri=True) passes a `file:` URI
+    whose query string sets `mode=ro` (as a string literal or an f-string
+    containing `?mode=ro` or `&mode=ro` in its literal parts)."""
     has_uri = any(
         kw.arg == "uri"
         and isinstance(kw.value, ast.Constant)
@@ -156,15 +163,21 @@ def _is_readonly_sqlite_connect(call: ast.Call) -> bool:
         return False
     first = call.args[0]
     if isinstance(first, ast.Constant) and isinstance(first.value, str):
-        return "mode=ro" in first.value
+        parsed = urlparse(first.value)
+        return parsed.scheme == "file" and parse_qs(parsed.query).get("mode") == ["ro"]
     if isinstance(first, ast.JoinedStr):
-        return any(
-            isinstance(part, ast.Constant)
-            and isinstance(part.value, str)
-            and "mode=ro" in part.value
+        parts = [
+            part.value
             for part in first.values
-        )
+            if isinstance(part, ast.Constant) and isinstance(part.value, str)
+        ]
+        if not parts or not parts[0].startswith("file:"):
+            return False
+        return any(_READONLY_QUERY.search(part) for part in parts)
     return False
+
+
+_SQLITE_OPENERS = frozenset({"connect", "Connection"})
 
 
 def sqlite_writer_violations(root: Path = ROOT) -> list[str]:
@@ -175,32 +188,54 @@ def sqlite_writer_violations(root: Path = ROOT) -> list[str]:
         if mod == SQLITE_WRITER_MODULE:
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        sqlite_aliases: set[str] = set()
-        connect_aliases: set[str] = set()
+        sqlite_modules: set[str] = set()
+        opener_names: set[str] = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
-                    if alias.name == "sqlite3":
-                        sqlite_aliases.add(alias.asname or "sqlite3")
-            elif isinstance(node, ast.ImportFrom) and node.module == "sqlite3":
+                    if alias.name in ("sqlite3", "sqlite3.dbapi2"):
+                        sqlite_modules.add(alias.asname or alias.name)
+            elif isinstance(node, ast.ImportFrom) and node.module in (
+                "sqlite3",
+                "sqlite3.dbapi2",
+            ):
                 for alias in node.names:
-                    if alias.name == "connect":
-                        connect_aliases.add(alias.asname or "connect")
-        if not sqlite_aliases and not connect_aliases:
+                    if alias.name == "dbapi2":
+                        sqlite_modules.add(alias.asname or "dbapi2")
+                    elif alias.name in _SQLITE_OPENERS:
+                        opener_names.add(alias.asname or alias.name)
+        if not sqlite_modules and not opener_names:
             continue
+        readonly_call_funcs: set[int] = set()
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
             is_connect = (
-                isinstance(node.func, ast.Name) and node.func.id in connect_aliases
+                isinstance(node.func, ast.Name) and node.func.id in opener_names
             ) or (
                 isinstance(node.func, ast.Attribute)
-                and node.func.attr == "connect"
+                and node.func.attr in _SQLITE_OPENERS
                 and isinstance(node.func.value, ast.Name)
-                and node.func.value.id in sqlite_aliases
+                and node.func.value.id in sqlite_modules
             )
-            if is_connect and not _is_readonly_sqlite_connect(node):
+            if not is_connect:
+                continue
+            if _is_readonly_sqlite_connect(node):
+                readonly_call_funcs.add(id(node.func))
+            else:
                 bad.append(f"{mod}:{node.lineno} opens writable sqlite3 connection")
+        for node in ast.walk(tree):
+            if id(node) in readonly_call_funcs:
+                continue
+            if (
+                isinstance(node, ast.Attribute)
+                and node.attr in _SQLITE_OPENERS
+                and isinstance(node.value, ast.Name)
+                and node.value.id in sqlite_modules
+            ):
+                entry = f"{mod}:{node.lineno} opens writable sqlite3 connection"
+                if entry not in bad:
+                    bad.append(entry)
     return bad
 
 
@@ -346,12 +381,24 @@ def test_guard_catches_second_sqlite_writer_and_allows_readonly(tmp_path: Path):
     )
     (pkg / "store" / "reader.py").write_text(
         "import sqlite3\n"
+        "from sqlite3 import dbapi2\n"
         "def ok(p): return sqlite3.connect(f'file:{p}?mode=ro', uri=True)\n"
-        "def bad(p): return sqlite3.connect(p)\n",
+        "def ok_lit(): return sqlite3.connect('file:saga.armarius?mode=ro', uri=True)\n"
+        "def bad(p): return sqlite3.connect(p)\n"
+        "def bad_name(): return sqlite3.connect('file:saga-mode=ro.armarius', uri=True)\n"
+        "def bad_conn(p): return sqlite3.Connection(p)\n"
+        "def bad_alias(p):\n"
+        "    opener = sqlite3.connect\n"
+        "    return opener(p)\n"
+        "def bad_dbapi(p): return dbapi2.connect(p)\n",
         encoding="utf-8",
     )
     assert sqlite_writer_violations(pkg) == [
-        f"{PACKAGE}.store.reader:3 opens writable sqlite3 connection"
+        f"{PACKAGE}.store.reader:5 opens writable sqlite3 connection",
+        f"{PACKAGE}.store.reader:6 opens writable sqlite3 connection",
+        f"{PACKAGE}.store.reader:7 opens writable sqlite3 connection",
+        f"{PACKAGE}.store.reader:11 opens writable sqlite3 connection",
+        f"{PACKAGE}.store.reader:9 opens writable sqlite3 connection",
     ]
 
 

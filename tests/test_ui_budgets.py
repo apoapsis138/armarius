@@ -52,10 +52,34 @@ def _is_unbounded_cache(decorator: ast.expr) -> bool:
 
 
 def _returns_qt_image(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
-    if fn.returns is None:
-        return False
-    annotation = ast.unparse(fn.returns)
-    return "QPixmap" in annotation or "QImage" in annotation
+    if fn.returns is not None:
+        annotation = ast.unparse(fn.returns)
+        if "QPixmap" in annotation or "QImage" in annotation:
+            return True
+    for node in ast.walk(fn):
+        if isinstance(node, ast.Return) and node.value is not None:
+            for sub in ast.walk(node.value):
+                if isinstance(sub, ast.Name) and sub.id in ("QPixmap", "QImage"):
+                    return True
+                if isinstance(sub, ast.Attribute) and sub.attr in ("QPixmap", "QImage"):
+                    return True
+    return False
+
+
+def _iter_functions(
+    node: ast.AST, prefix: str = ""
+) -> list[tuple[str, ast.FunctionDef | ast.AsyncFunctionDef]]:
+    found: list[tuple[str, ast.FunctionDef | ast.AsyncFunctionDef]] = []
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            name = f"{prefix}{child.name}"
+            found.append((name, child))
+            found.extend(_iter_functions(child, f"{name}."))
+        elif isinstance(child, ast.ClassDef):
+            found.extend(_iter_functions(child, f"{prefix}{child.name}."))
+        else:
+            found.extend(_iter_functions(child, prefix))
+    return found
 
 
 def scan_gui(
@@ -91,13 +115,11 @@ def scan_gui(
         )
         if ss:
             stylesheets[rel] = ss
-        for node in ast.walk(tree):
-            if (
-                isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-                and any(_is_unbounded_cache(d) for d in node.decorator_list)
-                and _returns_qt_image(node)
-            ):
-                unbounded_caches.append(f"{rel}:{node.name}")
+        for qualname, fn in _iter_functions(tree):
+            if any(
+                _is_unbounded_cache(d) for d in fn.decorator_list
+            ) and _returns_qt_image(fn):
+                unbounded_caches.append(f"{rel}:{qualname}")
 
     return paint_events, stylesheets, file_lines, sorted(unbounded_caches)
 
@@ -122,13 +144,17 @@ def _check_count_budget(
 
 
 def _check_cache_budget(actual: list[str], budget: list[str]) -> list[str]:
-    actual_set = set(actual)
-    budget_set = set(budget)
+    from collections import Counter
+
+    actual_counts = Counter(actual)
+    budget_counts = Counter(budget)
     problems: list[str] = []
-    for site in sorted(actual_set - budget_set):
-        problems.append(f"unbounded QPixmap/QImage cache not allowed: {site}")
-    for site in sorted(budget_set - actual_set):
-        problems.append(f"stale cache entry in ui_budgets.json (remove it): {site}")
+    for site in sorted(actual_counts.keys() | budget_counts.keys()):
+        got, allowed = actual_counts[site], budget_counts[site]
+        if got > allowed:
+            problems.append(f"unbounded QPixmap/QImage cache not allowed: {site}")
+        elif got < allowed:
+            problems.append(f"stale cache entry in ui_budgets.json (remove it): {site}")
     return problems
 
 
@@ -202,19 +228,38 @@ def test_guard_catches_unbounded_pixmap_and_image_caches(tmp_path: Path):
         "@cache\n"
         "def bad_pixmap(name: str) -> QPixmap:\n"
         "    return QPixmap()\n"
+        "@cache\n"
+        "def bad_unannotated(name):\n"
+        "    return QPixmap(name)\n"
         "@lru_cache(maxsize=None)\n"
         "def bad_image(name: str) -> QImage | None:\n"
         "    return None\n"
         "@lru_cache(maxsize=64)\n"
         "def ok_bounded(name: str) -> QPixmap:\n"
-        "    return QPixmap()\n",
+        "    return QPixmap()\n"
+        "class A:\n"
+        "    @cache\n"
+        "    def icon(self) -> QPixmap:\n"
+        "        return QPixmap()\n"
+        "class B:\n"
+        "    @cache\n"
+        "    def icon(self) -> QPixmap:\n"
+        "        return QPixmap()\n",
         encoding="utf-8",
     )
     _, _, _, caches = scan_gui(tmp_path)
-    assert caches == ["icons.py:bad_image", "icons.py:bad_pixmap"]
-    assert _check_cache_budget(caches, []) == [
+    assert caches == [
+        "icons.py:A.icon",
+        "icons.py:B.icon",
+        "icons.py:bad_image",
+        "icons.py:bad_pixmap",
+        "icons.py:bad_unannotated",
+    ]
+    assert _check_cache_budget(caches, ["icons.py:A.icon"]) == [
+        "unbounded QPixmap/QImage cache not allowed: icons.py:B.icon",
         "unbounded QPixmap/QImage cache not allowed: icons.py:bad_image",
         "unbounded QPixmap/QImage cache not allowed: icons.py:bad_pixmap",
+        "unbounded QPixmap/QImage cache not allowed: icons.py:bad_unannotated",
     ]
 
 
