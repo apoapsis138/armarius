@@ -204,14 +204,17 @@ def test_revoking_waits_for_the_open_transaction(path: Path, writer: SingleWrite
     )
     assert entered.wait(10)
     seen_after_revoking: list[int] = []
+    revoking_now = threading.Event()
 
     def revoke() -> None:
+        revoking_now.set()
         writer.revoke("ana")
         with read(path) as saga:
             seen_after_revoking.append(saga.change_counter)
 
     revoking = threading.Thread(target=revoke)
     revoking.start()
+    assert revoking_now.wait(10)
     revoking.join(0.2)
     release.set()
     revoking.join(10)

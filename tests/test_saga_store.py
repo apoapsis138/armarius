@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from pathlib import Path
 
 import pytest
@@ -291,3 +292,22 @@ def test_closing_a_saga_twice_never_frees_another_writers_claim(saga: SagaStore)
     with pytest.raises(StoreError, match="already open for writing"):
         SagaStore.open(saga.path)
     second.close()
+
+
+def test_a_close_that_fails_keeps_the_saga_claimed(saga: SagaStore):
+    failed: list[BaseException] = []
+
+    def close_elsewhere() -> None:
+        try:
+            saga.close()
+        except sqlite3.ProgrammingError as error:
+            failed.append(error)
+
+    elsewhere = threading.Thread(target=close_elsewhere)
+    elsewhere.start()
+    elsewhere.join(10)
+
+    assert len(failed) == 1
+    with pytest.raises(StoreError, match="already open for writing"):
+        SagaStore.open(saga.path)
+    assert saga.change_counter == 0

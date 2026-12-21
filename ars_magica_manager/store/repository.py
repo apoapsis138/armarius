@@ -3,8 +3,8 @@
 Pattern: Repository, with `SagaStore.write()` as the Unit of Work. Each
 `write()` is one transaction: everything in it lands or nothing does. It
 bumps the saga's change counter once, and each record it writes takes that
-counter as its `version`, however many times it was put, so a version is
-never given twice, even to a record removed and made again. Whoever holds a
+counter as its `version`, however many times it was put, so one record
+never has the same version twice, even if it was removed and made again. Whoever holds a
 `SagaStore` is the single writer, one at a time; anyone else reads through
 a `SagaReader`.
 """
@@ -479,11 +479,9 @@ class SagaStore(SagaReads):
         """Close the saga, so it can be opened for writing again."""
         if self._closed:
             return
+        super().close()
         self._closed = True
-        try:
-            super().close()
-        finally:
-            writer.release(self.path)
+        writer.release(self.path)
 
     @contextmanager
     def write(self) -> Generator[Transaction]:
