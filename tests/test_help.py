@@ -512,9 +512,7 @@ def test_reference_comes_before_the_guides_and_the_filter_finds_whats_new() -> N
         assert found[0].id == topic_id, query
 
 
-# -- Formatting and structure guards ----------------------------
-
-_RAW_HTML_TAG = re.compile(r"<(?!!--\s*help:)[/a-zA-Z][^>]*>")
+_RAW_HTML_TAG = re.compile(r"<(?!!--\s*help:|https?://|mailto:)[/a-zA-Z][^>]*>")
 
 
 @pytest.mark.parametrize(
@@ -570,6 +568,16 @@ def _check_help_paragraph(
         offenders.append(f"{name}:{start}: unclosed italic (*)")
     for tag in _RAW_HTML_TAG.finditer(cleaned):
         offenders.append(f"{name}:{start}: raw HTML tag {tag.group(0)!r}")
+
+
+def test_paragraph_guard_allows_autolinks_and_flags_raw_html_tags() -> None:
+    offenders: list[str] = []
+    _check_help_paragraph(
+        "x.md", [(1, "See <https://example.com> and <mailto:a@b.example>.")], offenders
+    )
+    assert offenders == []
+    _check_help_paragraph("x.md", [(2, "Recorded as 'Lacunae of <city>'.")], offenders)
+    assert offenders == ["x.md:2: raw HTML tag '<city>'"]
 
 
 def test_help_files_have_no_unclosed_spans_or_raw_html_tags() -> None:
@@ -633,6 +641,7 @@ def test_hermetic_background_keeps_its_own_paragraphs_out_of_heartbeast() -> Non
         "School of certamen",
         "Has learned Road Magic",
         "Renounced (year)",
+        "Wizard's War",
     ):
         assert phrase in bg, f"missing from Hermetic Background: {phrase}"
         assert phrase not in hb, f"still in Heartbeast: {phrase}"
