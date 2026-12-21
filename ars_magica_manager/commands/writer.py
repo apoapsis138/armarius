@@ -8,25 +8,26 @@ counter for a Command based on the whole saga), applies it, writes its Diary
 entry, and commits; then it tells every listener what changed.
 
 Admitting and revoking a seat take the same lock as a transaction, so a
-revocation waits for the open transaction and every later one sees it. The
-TLA+ model in the vault (Build/Architecture/single-writer-model) shows why:
-a revocation between the check and the commit would let a revoked seat's
-Command apply.
+revocation waits for the open transaction and every later one sees it: a
+revocation between a Command's check and its commit would otherwise let a
+revoked seat's Command apply. Each admission is a new one, so a Command
+queued before a revocation is refused even if the seat is admitted again.
 """
 
 from __future__ import annotations
 
+import itertools
 import logging
 import queue
 import threading
 from collections.abc import Callable
 from concurrent.futures import Future
+from dataclasses import dataclass
 from pathlib import Path
 
 from ..rules.dice import DieSource
 from ..store import SagaStore, StoreError
 from .command import (
-    Actor,
     Applied,
     Change,
     ChangeEvent,
@@ -42,9 +43,23 @@ from .command import (
 )
 
 Listener = Callable[[ChangeEvent], None]
-_Job = tuple[Command, Future[Result]]
 
 log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class _Admission:
+    role: Role
+    number: int
+
+
+@dataclass(frozen=True, slots=True)
+class _Job:
+    command: Command
+    #: The seat's admission when the Command was queued; None for the desk
+    #: or a seat not admitted.
+    admission: _Admission | None
+    future: Future[Result]
 
 
 class _Refuse(Exception):
@@ -56,32 +71,28 @@ class _Refuse(Exception):
 class SingleWriter:
     """Applies Commands to one saga, one at a time, on a thread of its own."""
 
-    def __init__(self, dice: DieSource) -> None:
+    def __init__(self, path: Path, *, dice: DieSource) -> None:
+        """The single writer of the saga at `path`, throwing its dice from
+        `dice`. Raises as `SagaStore.open` does if the saga can't be opened."""
         self._dice = dice
         self._jobs: queue.SimpleQueue[_Job | None] = queue.SimpleQueue()
         self._lock = threading.Lock()
-        self._seats: dict[str, Role] = {}
+        self._seats: dict[str, _Admission] = {}
+        self._admissions = itertools.count(1)
         self._listeners: list[Listener] = []
-        self._thread: threading.Thread | None = None
+        self._queueing = threading.Lock()
         self._closed = False
-
-    @classmethod
-    def open(cls, path: Path, *, dice: DieSource) -> SingleWriter:
-        """The single writer of the saga at `path`, throwing its dice from
-        `dice`. Raises as `SagaStore.open` does if the saga can't be opened."""
-        writer = cls(dice)
         ready: Future[None] = Future()
-        writer._thread = threading.Thread(
-            target=writer._run, args=(path, ready), name="single writer", daemon=True
+        self._thread = threading.Thread(
+            target=self._run, args=(path, ready), name="single writer", daemon=True
         )
-        writer._thread.start()
+        self._thread.start()
         ready.result()
-        return writer
 
     def admit(self, seat: str, role: Role) -> None:
         """Let `seat` ask for changes as `role` from now on."""
         with self._lock:
-            self._seats[seat] = role
+            self._seats[seat] = _Admission(role, next(self._admissions))
 
     def revoke(self, seat: str) -> None:
         """Refuse every Command from `seat` not yet applied, queued ones
@@ -90,63 +101,74 @@ class SingleWriter:
             self._seats.pop(seat, None)
 
     def on_change(self, listener: Listener) -> None:
-        """Call `listener`, on the writer's thread, after each change."""
+        """Call `listener`, on the writer's thread, after each later change."""
         self._listeners.append(listener)
 
     def submit(self, command: Command) -> Future[Result]:
-        """Queue `command`; its future answers `Applied` or `Refused`."""
-        if self._closed:
-            raise RuntimeError("The single writer is closed.")
+        """Queue `command`; its future answers `Applied` or `Refused`.
+        RuntimeError once the writer is closing."""
         future: Future[Result] = Future()
-        self._jobs.put((command, future))
+        with self._queueing:
+            if self._closed:
+                raise RuntimeError("The single writer is closed.")
+            self._jobs.put(_Job(command, self._admission(command), future))
         return future
 
     def close(self) -> None:
         """Finish the Commands already queued, then close the saga."""
-        if self._closed:
-            return
-        self._closed = True
-        self._jobs.put(None)
-        if self._thread is not None:
+        with self._queueing:
+            if not self._closed:
+                self._closed = True
+                self._jobs.put(None)
+        if threading.current_thread() is not self._thread:
             self._thread.join()
+
+    def _admission(self, command: Command) -> _Admission | None:
+        if not isinstance(command.actor, Seat):
+            return None
+        with self._lock:
+            return self._seats.get(command.actor.id)
 
     def _run(self, path: Path, ready: Future[None]) -> None:
         try:
             store = SagaStore.open(path)
-        except BaseException as error:  # noqa: BLE001 - raised by open()
+        except BaseException as error:  # noqa: BLE001 - the constructor waits on `ready` and raises it there
             ready.set_exception(error)
             return
         ready.set_result(None)
         try:
             while (job := self._jobs.get()) is not None:
-                self._answer(store, *job)
+                self._answer(store, job)
         finally:
             store.close()
 
-    def _answer(
-        self, store: SagaStore, command: Command, future: Future[Result]
-    ) -> None:
-        if not future.set_running_or_notify_cancel():
+    def _answer(self, store: SagaStore, job: _Job) -> None:
+        if not job.future.set_running_or_notify_cancel():
             return
         try:
             with self._lock:
-                result = self._execute(store, command)
-        except BaseException as error:  # noqa: BLE001 - raised by its result()
-            future.set_exception(error)
+                result = self._execute(store, job)
+        except BaseException as error:  # noqa: BLE001 - the submitter's result() raises it, and the writer goes on to the next Command
+            job.future.set_exception(error)
             return
         if isinstance(result, Applied) and result.event is not None:
-            for listener in self._listeners:
+            for listener in tuple(self._listeners):
                 try:
                     listener(result.event)
                 except Exception:
                     log.exception("A change listener failed.")
-        future.set_result(result)
+        job.future.set_result(result)
 
-    def _role(self, actor: Actor) -> Role | None:
-        return self._seats.get(actor.id) if isinstance(actor, Seat) else "storyguide"
+    def _role(self, job: _Job) -> Role | None:
+        actor = job.command.actor
+        if not isinstance(actor, Seat):
+            return "storyguide"
+        now = self._seats.get(actor.id)
+        return now.role if now is not None and now == job.admission else None
 
-    def _execute(self, store: SagaStore, command: Command) -> Result:
-        role = self._role(command.actor)
+    def _execute(self, store: SagaStore, job: _Job) -> Result:
+        command = job.command
+        role = self._role(job)
         if role is None:
             return Refused("revoked", "That seat has been closed.")
         if not command.permits(role):
@@ -156,11 +178,11 @@ class SingleWriter:
                 _check_read(store, command)
                 try:
                     words = command.apply(Change(store, tx, self._dice))
+                    if tx.change_counter is None:
+                        return Applied(None)
+                    tx.write_diary(actor_name(command.actor), words)
                 except (Refusal, StoreError) as error:
                     raise _Refuse(Refused("invalid", str(error))) from error
-                if tx.change_counter is None:
-                    return Applied(None)
-                tx.write_diary(actor_name(command.actor), words)
                 event = ChangeEvent(
                     tx.change_counter, frozenset(tx.records), tx.saga_changed
                 )

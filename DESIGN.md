@@ -61,7 +61,7 @@ list only grows.
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
 | `records.py` | The frozen records the store keeps: the saga, its covenants and characters |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
-| `rules/` | The rules; so far the injected die source every die is thrown from |
+| `rules/` | The injected die source every rule throws its dice from |
 | `store/` | The `.armarius` SQLite saga store: a Repository with one table per kind, its migrations, Pictures and JSON export, checking every record at its door |
 | `style/` | The palettes and bundled fonts, with no UI library |
 

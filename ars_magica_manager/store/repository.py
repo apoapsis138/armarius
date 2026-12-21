@@ -2,17 +2,18 @@
 
 Pattern: Repository, with `SagaStore.write()` as the Unit of Work. Each
 `write()` is one transaction: everything in it lands or nothing does. It
-bumps the saga's change counter once, and each record it writes gets one
-more `version` and is stamped with that counter, however many times it was
-put. Whoever holds a `SagaStore` is the single writer; anyone else reads
-through a `SagaReader`.
+bumps the saga's change counter once, and each record it writes takes that
+counter as its `version`, however many times it was put, so a version is
+never given twice, even to a record removed and made again. Whoever holds a
+`SagaStore` is the single writer, one at a time; anyone else reads through
+a `SagaReader`.
 """
 
 from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Generator, Iterable
+from collections.abc import Callable, Generator, Iterable
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -289,18 +290,22 @@ class Transaction:
 
     def keep_diary(self, year: int, season: Season, actor: str, words: str) -> None:
         """Keep a Diary entry as an export held it, after those already
-        kept, at this write's change counter."""
-        stamp = self._change()
-        try:
-            self._connection.execute(
-                "INSERT INTO diary (change_counter, year, season, actor, words) "
-                "VALUES (?, ?, ?, ?, ?)",
-                (stamp, year, season, actor, words),
-            )
-        except sqlite3.IntegrityError:
-            raise InvalidRecord(
-                f"Diary entry {words!r} isn't one a saga can keep."
-            ) from None
+        kept, at this write's change counter. InvalidRecord, keeping
+        nothing, if it has no words or isn't dated in a season."""
+        if not words.strip():
+            raise InvalidRecord("A Diary entry needs words.")
+        with self._all_or_nothing():
+            stamp = self._change()
+            try:
+                self._connection.execute(
+                    "INSERT INTO diary (change_counter, year, season, actor, words) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (stamp, year, season, actor, words),
+                )
+            except sqlite3.IntegrityError:
+                raise InvalidRecord(
+                    f"Diary entry {words!r} isn't one a saga can keep."
+                ) from None
 
     @contextmanager
     def _all_or_nothing(self) -> Generator[None]:
@@ -327,11 +332,10 @@ class Transaction:
             stamp = self._change()
             found = self._connection.execute(
                 "INSERT INTO record (id, kind, version, changed_at) "
-                "VALUES (?, ?, 1, ?) ON CONFLICT (id) DO UPDATE SET "
-                "version = version + (changed_at <> excluded.changed_at), "
-                "changed_at = excluded.changed_at "
+                "VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET "
+                "version = excluded.version, changed_at = excluded.changed_at "
                 "WHERE kind = excluded.kind RETURNING version",
-                (columns["id"], kind.name, stamp),
+                (columns["id"], kind.name, stamp, stamp),
             ).fetchone()
             if found is None:
                 raise InvalidRecord(
@@ -450,14 +454,31 @@ class SagaStore(SagaReads):
                 {**columns, "body": body},
             )
 
-        return cls(writer.create(path, seed), path)
+        return cls._claimed(path, lambda: writer.create(path, seed))
 
     @classmethod
     def open(cls, path: Path) -> SagaStore:
         """The saga at `path`, brought up to this Armarius's tables.
         NotASaga or NewerSaga, leaving the file untouched, if it isn't a
-        saga or a newer Armarius saved it."""
-        return cls(writer.open_existing(path), path)
+        saga or a newer Armarius saved it; StoreError if it is already open
+        for writing."""
+        return cls._claimed(path, lambda: writer.open_existing(path))
+
+    @classmethod
+    def _claimed(cls, path: Path, connect: Callable[[], Connection]) -> SagaStore:
+        writer.claim(path)
+        try:
+            return cls(connect(), path)
+        except BaseException:
+            writer.release(path)
+            raise
+
+    def close(self) -> None:
+        """Close the saga, so it can be opened for writing again."""
+        try:
+            super().close()
+        finally:
+            writer.release(self.path)
 
     @contextmanager
     def write(self) -> Generator[Transaction]:

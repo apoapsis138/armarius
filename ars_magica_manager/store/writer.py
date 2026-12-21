@@ -1,7 +1,8 @@
 """The one place a saga is opened for writing.
 
 Only this module opens a writable connection (tests/test_import_contracts.py
-holds that), so whoever owns what it returns is the saga's single writer.
+holds that), so whoever owns what it returns is the saga's single writer;
+`claim` lets each saga have one such owner at a time.
 Opening also brings an older file up to date: every migration still to run
 runs in one transaction, so a failure leaves the file as it was.
 """
@@ -9,13 +10,33 @@ runs in one transaction, so a failure leaves the file as it was.
 from __future__ import annotations
 
 import sqlite3
+import threading
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from .errors import StoreError
 from .reader import saga_version
 from .schema import APPLICATION_ID, MIGRATIONS, Migration
 
 Seed = Callable[[sqlite3.Connection], None]
+
+_writing: set[Path] = set()
+_writing_lock = threading.Lock()
+
+
+def claim(path: Path) -> None:
+    """Make the caller the saga at `path`'s one writer until `release`.
+    StoreError if it already has one."""
+    with _writing_lock:
+        if path.resolve() in _writing:
+            raise StoreError(f"{path.name} is already open for writing.")
+        _writing.add(path.resolve())
+
+
+def release(path: Path) -> None:
+    """Let the saga at `path` be opened for writing again."""
+    with _writing_lock:
+        _writing.discard(path.resolve())
 
 
 def _connect(path: Path) -> sqlite3.Connection:

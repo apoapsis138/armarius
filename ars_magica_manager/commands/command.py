@@ -12,10 +12,11 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Literal
+from typing import Literal, Protocol
 
+from ..records import Record, SagaInfo
 from ..rules.dice import DieSource
-from ..store import SagaReads, Transaction
+from ..store import SagaReads
 
 Role = Literal["player", "storyguide"]
 
@@ -61,13 +62,24 @@ class WholeSaga:
 Read = RecordsRead | WholeSaga
 
 
+class Writes(Protocol):
+    """The changes a Command may make. The writer keeps the Diary entry and
+    ends the transaction itself."""
+
+    def put(self, record: Record) -> int: ...
+
+    def delete(self, record_type: type[Record], record_id: str) -> None: ...
+
+    def set_info(self, info: SagaInfo) -> None: ...
+
+
 @dataclass(frozen=True, slots=True)
 class Change:
     """What a Command's `apply` works with, inside its transaction."""
 
     #: The saga as the transaction sees it, this Command's changes included.
     saga: SagaReads
-    write: Transaction
+    write: Writes
     dice: DieSource
 
 
@@ -97,7 +109,7 @@ class ChangeEvent:
     change_counter: int
     #: The ids of the records put or removed.
     records: frozenset[str]
-    #: Whether the saga's own info (its date) changed.
+    #: Whether the saga's own info (its name or date) changed.
     saga: bool
 
 

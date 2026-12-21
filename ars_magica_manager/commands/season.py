@@ -15,7 +15,6 @@ from .command import Change, Command, WholeSaga
 SeasonStep = Callable[[Change], str | None]
 
 #: The work every season advance does, in order, in the season it leaves.
-#: Each rule family adds its own as it is built.
 SEASON_STEPS: tuple[SeasonStep, ...] = ()
 
 

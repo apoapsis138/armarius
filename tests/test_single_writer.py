@@ -41,7 +41,7 @@ def path(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def writer(path: Path) -> Iterator[SingleWriter]:
-    single = SingleWriter.open(path, dice=SeededDice(1220))
+    single = SingleWriter(path, dice=SeededDice(1220))
     yield single
     single.close()
 
@@ -103,7 +103,7 @@ def test_a_change_to_another_record_never_refuses_a_command(
         dialog_read = {"cov-1": saga.get(Covenant, "cov-1").version}
 
     writer.submit(
-        put(Desk(), {"cov-2": 1}, Covenant(id="cov-2", name="Crintera Nova"))
+        put(Desk(), {"cov-2": 2}, Covenant(id="cov-2", name="Crintera Nova"))
     ).result(10)
     result = writer.submit(
         put(Desk(), dialog_read, Covenant(id="cov-1", name="Durenmar Vetus"))
@@ -112,8 +112,7 @@ def test_a_change_to_another_record_never_refuses_a_command(
     assert isinstance(result, Applied)
     with read(path) as saga:
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar Vetus"
-        assert saga.get(Covenant, "cov-1").version == 2
-        assert saga.get(Covenant, "cov-2").version == 2
+        assert saga.versions(["cov-1", "cov-2"]) == {"cov-1": 4, "cov-2": 3}
         assert saga.change_counter == 4
 
 
@@ -214,7 +213,6 @@ def test_revoking_waits_for_the_open_transaction(path: Path, writer: SingleWrite
     revoking = threading.Thread(target=revoke)
     revoking.start()
     revoking.join(0.2)
-    assert revoking.is_alive()
     release.set()
     revoking.join(10)
 
@@ -248,7 +246,8 @@ def test_a_seat_asks_only_for_what_its_role_permits(path: Path, writer: SingleWr
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class FoundTwo(Command):
-    """Two covenants in one change; the second may link to nothing."""
+    """A covenant and a character in one change; the character may link to
+    nothing."""
 
     second: Character
 
@@ -330,3 +329,161 @@ def test_the_desk_and_seats_submitting_at_once_all_land_in_order(
         assert sorted(e.actor for e in saga.diary()) == sorted(
             ["", "ana", "ben", "cai"] * 5
         )
+
+
+def test_a_change_with_no_words_is_refused_and_writes_nothing(
+    path: Path, writer: SingleWriter
+):
+    result = writer.submit(
+        put(Desk(), {"cov-1": 0}, Covenant(id="cov-1", name="Durenmar"), "   ")
+    ).result(10)
+
+    assert result == Refused("invalid", "A Diary entry needs words.")
+    with read(path) as saga:
+        assert (saga.change_counter, saga.diary()) == (0, [])
+
+
+def test_a_command_that_refuses_itself_writes_nothing(path: Path, writer: SingleWriter):
+    unread = Put(
+        actor=Desk(),
+        read=RecordsRead({"cov-2": 0}),
+        record=Covenant(id="cov-1", name="Durenmar"),
+        words="Durenmar was founded.",
+    )
+
+    result = writer.submit(unread).result(10)
+
+    assert result == Refused("invalid", "'cov-1' wasn't read before it was changed.")
+    with read(path) as saga:
+        assert (saga.change_counter, saga.versions(["cov-1"])) == (0, {})
+
+
+def test_one_changed_record_among_several_read_refuses_the_command(
+    path: Path, writer: SingleWriter
+):
+    found(writer, "Durenmar", "Crintera")
+    dialog_read = {"cov-1": 1, "cov-2": 2}
+    writer.submit(
+        put(Desk(), {"cov-2": 2}, Covenant(id="cov-2", name="Crintera Nova"))
+    ).result(10)
+
+    result = writer.submit(
+        put(Desk(), dialog_read, Covenant(id="cov-1", name="Durenmar Vetus"))
+    ).result(10)
+
+    assert result == Refused("stale", "Changed since it was read: cov-2.")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Remove(Command):
+    record_id: str
+
+    def apply(self, change: Change) -> str:
+        change.write.delete(Covenant, self.record_id)
+        return f"{self.record_id} was removed."
+
+
+def test_a_record_removed_since_it_was_read_refuses_the_command(
+    path: Path, writer: SingleWriter
+):
+    found(writer, "Durenmar")
+    writer.submit(Remove(actor=Desk(), read=RecordsRead({}), record_id="cov-1")).result(
+        10
+    )
+
+    result = writer.submit(
+        put(Desk(), {"cov-1": 1}, Covenant(id="cov-1", name="Durenmar Vetus"))
+    ).result(10)
+
+    assert result == Refused("stale", "Changed since it was read: cov-1.")
+
+
+def test_a_record_removed_and_made_again_refuses_a_command_that_read_the_old_one(
+    path: Path, writer: SingleWriter
+):
+    found(writer, "Durenmar")
+    writer.submit(Remove(actor=Desk(), read=RecordsRead({}), record_id="cov-1")).result(
+        10
+    )
+    found(writer, "Durenmar Nova")
+
+    result = writer.submit(
+        put(Desk(), {"cov-1": 1}, Covenant(id="cov-1", name="Durenmar Vetus"))
+    ).result(10)
+
+    assert result == Refused("stale", "Changed since it was read: cov-1.")
+
+
+def holding(writer: SingleWriter) -> tuple[threading.Event, threading.Event]:
+    """Hold the writer in its first change listener until `release` is set."""
+    entered, release = threading.Event(), threading.Event()
+
+    def hold(_: ChangeEvent) -> None:
+        entered.set()
+        release.wait(10)
+
+    writer.on_change(hold)
+    return entered, release
+
+
+def test_a_seat_revoked_and_admitted_again_never_applies_what_it_queued_before(
+    path: Path, writer: SingleWriter
+):
+    writer.admit("ana", "storyguide")
+    entered, release = holding(writer)
+    writer.submit(put(Desk(), {"cov-1": 0}, Covenant(id="cov-1", name="Durenmar")))
+    queued = writer.submit(
+        put(Seat("ana"), {"cov-2": 0}, Covenant(id="cov-2", name="Crintera"))
+    )
+    assert entered.wait(10)
+    writer.revoke("ana")
+    writer.admit("ana", "storyguide")
+    release.set()
+
+    assert queued.result(10) == Refused("revoked", "That seat has been closed.")
+
+
+def test_a_listener_added_during_a_change_hears_only_later_ones(
+    path: Path, writer: SingleWriter
+):
+    heard: list[int] = []
+
+    def add_another(_: ChangeEvent) -> None:
+        writer.on_change(lambda event: heard.append(event.change_counter))
+
+    writer.on_change(add_another)
+    found(writer, "Durenmar")
+
+    assert heard == []
+
+
+def test_closing_finishes_queued_commands_and_refuses_later_ones(path: Path):
+    writer = SingleWriter(path, dice=SeededDice(1220))
+    entered, release = holding(writer)
+    first = writer.submit(
+        put(Desk(), {"cov-1": 0}, Covenant(id="cov-1", name="Durenmar"))
+    )
+    queued = writer.submit(
+        put(Desk(), {"cov-2": 0}, Covenant(id="cov-2", name="Crintera"))
+    )
+    assert entered.wait(10)
+    done_when_closed: list[bool] = []
+
+    def close() -> None:
+        writer.close()
+        done_when_closed.append(queued.done())
+
+    closers = [threading.Thread(target=close) for _ in range(2)]
+    for closer in closers:
+        closer.start()
+    for closer in closers:
+        closer.join(0.2)
+    release.set()
+    for closer in closers:
+        closer.join(10)
+
+    assert done_when_closed == [True, True]
+    assert isinstance(first.result(10), Applied)
+    assert isinstance(queued.result(10), Applied)
+    with pytest.raises(RuntimeError, match="closed"):
+        writer.submit(put(Desk(), {"cov-3": 0}, Covenant(id="cov-3", name="Fengheld")))

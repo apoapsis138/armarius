@@ -138,6 +138,10 @@ def _wordless_diary(document: dict[str, Any]) -> None:
     document["diary"][0]["words"] = ""
 
 
+def _blank_diary(document: dict[str, Any]) -> None:
+    document["diary"][0]["words"] = "   "
+
+
 def _not_ascii(document: dict[str, Any]) -> None:
     document["pictures"][0]["data"] = "é"
 
@@ -153,7 +157,8 @@ def _not_ascii(document: dict[str, Any]) -> None:
         (_twice_named, InvalidRecord, "'ch-1' twice"),
         (_twice_kept, InvalidRecord, "'lineage' twice"),
         (_not_ascii, InvalidRecord, "isn't base64"),
-        (_wordless_diary, InvalidRecord, "Diary entry ''"),
+        (_wordless_diary, InvalidRecord, r"diary\.0\.words"),
+        (_blank_diary, InvalidRecord, r"diary\.0\.words"),
     ],
 )
 def test_an_invalid_import_is_refused_whole(
@@ -165,6 +170,17 @@ def test_an_invalid_import_is_refused_whole(
         import_saga(_broken(export_saga(saga), change), target)
 
     assert list(target.parent.iterdir()) == []
+
+
+def test_an_export_made_before_the_diary_imports_with_none(
+    saga: SagaStore, tmp_path: Path
+):
+    def no_diary(document: dict[str, Any]) -> None:
+        del document["diary"]
+
+    with import_saga(_broken(export_saga(saga), no_diary), _target(tmp_path)) as copy:
+        assert copy.diary() == []
+        assert copy.get(Character, "ch-1").record.name == "Bonisagus"
 
 
 def test_text_that_isnt_an_export_is_refused(tmp_path: Path):

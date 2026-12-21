@@ -22,7 +22,13 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    JsonValue,
+    ValidationError,
+    field_validator,
+)
 
 from ..records import Record, SagaInfo, Season
 from . import boundary, pictures
@@ -60,6 +66,13 @@ class DiaryLine(_Strict):
     actor: str
     words: str
 
+    @field_validator("words")
+    @classmethod
+    def _has_words(cls, words: str) -> str:
+        if not words.strip():
+            raise ValueError("a Diary entry needs words")
+        return words
+
 
 class SagaDocument(_Strict):
     format: Literal["armarius-saga"]
@@ -67,7 +80,8 @@ class SagaDocument(_Strict):
     info: dict[str, JsonValue]
     records: dict[str, list[dict[str, JsonValue]]]
     overflow: list[OverflowEntry]
-    diary: list[DiaryLine]
+    #: Absent from an export made before sagas kept a Diary.
+    diary: list[DiaryLine] = []
     pictures: list[PictureEntry]
 
 

@@ -43,7 +43,7 @@ def autumn(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def writer(autumn: Path) -> Iterator[SingleWriter]:
-    single = SingleWriter.open(autumn, dice=SeededDice(1220))
+    single = SingleWriter(autumn, dice=SeededDice(1220))
     yield single
     single.close()
 
@@ -107,8 +107,19 @@ def test_an_advance_is_refused_once_anything_in_the_saga_changed(
         assert saga.change_counter == 1
 
 
+class Counted:
+    """Seeded dice that count every die thrown."""
+
+    def __init__(self, seed: int) -> None:
+        self._dice = SeededDice(seed)
+        self.thrown = 0
+
+    def face(self, sides: int) -> int:
+        self.thrown += 1
+        return self._dice.face(sides)
+
+
 def throw_for_each_character(change: Change) -> str:
-    """A season's work that throws a die for every character."""
     faces: list[str] = []
     for stored in change.saga.find(Character):
         face = change.dice.face(10)
@@ -117,10 +128,11 @@ def throw_for_each_character(change: Change) -> str:
     return "Thrown: " + ", ".join(faces) + "."
 
 
-def played_season(folder: Path, seed: int) -> tuple[list[str], list[str]]:
+def played_season(folder: Path, seed: int) -> tuple[list[str], list[str], int]:
     folder.mkdir()
     path = saga_at(folder, SagaInfo(name="Durenmar", year=1220, season="Spring"))
-    writer = SingleWriter.open(path, dice=SeededDice(seed))
+    dice = Counted(seed)
+    writer = SingleWriter(path, dice=dice)
     try:
         for number, name in enumerate(("Bonisagus", "Tytalus", "Guernicus"), 1):
             record = Character(id=f"ch-{number}", name=name)
@@ -149,14 +161,17 @@ def played_season(folder: Path, seed: int) -> tuple[list[str], list[str]]:
         return (
             [entry.words for entry in saga.diary()],
             [stored.record.concept for stored in saga.find(Character)],
+            dice.thrown,
         )
 
 
 def test_a_seeded_season_replays_the_same_rolls(tmp_path: Path):
-    words, concepts = played_season(tmp_path / "first", 1220)
+    first = played_season(tmp_path / "first", 1220)
+    words, concepts, thrown = first
 
-    assert played_season(tmp_path / "again", 1220) == (words, concepts)
-    assert played_season(tmp_path / "other", 1221) != (words, concepts)
+    assert played_season(tmp_path / "again", 1220) == first
+    assert played_season(tmp_path / "other", 1221) != first
+    assert thrown == 6
     assert words[3].startswith("Thrown: Bonisagus ")
     assert words[3].endswith(" The saga moved on to Summer 1220.")
     assert all(concept.startswith("threw ") for concept in concepts)

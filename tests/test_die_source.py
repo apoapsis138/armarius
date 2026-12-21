@@ -19,5 +19,8 @@ def test_a_seeded_source_replays_the_same_faces():
     assert len(set(first)) > 1
 
 
-def test_the_system_source_throws_faces_in_range():
-    assert set(faces(SystemDice(), 200)) <= set(range(1, 11))
+def test_a_source_throws_every_face_of_the_die_asked_for_and_no_other():
+    for source in (SeededDice(1220), SystemDice()):
+        for sides in (6, 10):
+            thrown = {source.face(sides) for _ in range(400)}
+            assert thrown == set(range(1, sides + 1))

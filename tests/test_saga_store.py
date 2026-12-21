@@ -249,3 +249,35 @@ def test_a_diary_entry_needs_words_and_a_change_to_record(saga: SagaStore):
         tx.write_diary("", "  ")
 
     assert (saga.change_counter, saga.diary()) == (0, [])
+
+
+def test_a_kept_diary_entry_needs_words_and_a_refused_one_leaves_no_trace(
+    saga: SagaStore,
+):
+    with saga.write() as tx:
+        for words in ("", "   "):
+            with pytest.raises(InvalidRecord, match="needs words"):
+                tx.keep_diary(1220, "Spring", "", words)
+
+    assert (saga.change_counter, saga.diary()) == (0, [])
+
+
+def test_a_record_removed_and_made_again_never_reads_at_an_old_version(
+    saga: SagaStore,
+):
+    with saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
+    with saga.write() as tx:
+        tx.delete(Covenant, "cov-1")
+    with saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar Nova"))
+
+    assert saga.versions(["cov-1"]) == {"cov-1": 3}
+
+
+def test_a_saga_has_one_writer_at_a_time(saga: SagaStore):
+    with pytest.raises(StoreError, match="already open for writing"):
+        SagaStore.open(saga.path)
+    saga.close()
+
+    SagaStore.open(saga.path).close()
