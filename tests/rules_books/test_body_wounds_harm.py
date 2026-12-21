@@ -15,7 +15,7 @@ Men, Art & Academe, Against the Dark and Dies Irae state them:
   bruise's interval and Improvement Ease Factor, and its one residual
   wound at its first improvement.
 - Disease (Art & Academe p. 46): Disease Avoidance meets or beats the
-  Stable Ease Factor (BODY-0139's ruling), a botch catching it a stage
+  Stable Ease Factor (DE p. 7's equals-or-exceeds), a botch catching it a stage
   worse; a power's disease (Against the Dark p. 116) has no avoidance and
   takes its long-term Fatigue; surgery returns a disease only if it had
   worsened (Art & Academe p. 61).

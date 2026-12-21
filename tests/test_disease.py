@@ -12,9 +12,11 @@ from ars_magica_manager.models import (
     Ability,
     Character,
     Characteristics,
+    Condition,
     Covenant,
     Disease,
     Familiar,
+    Modifier,
     Neighbour,
     Saga,
     VirtueFlawInstance,
@@ -549,6 +551,34 @@ def test_only_a_living_covenant_mate_s_store_eases_no_herbs():
     alone, loner = _person(), _apothecary("a", 2)
     alone.covenant_id = loner.covenant_id = None
     assert _no_herbs(_saga(alone, loner), alone) == -3
+
+
+def _hindered(cid: str, ability: str) -> Character:
+    """A covenant-mate with `ability` 1 under a -2 Condition: -1 in all."""
+    held = Ability(ability, xp=ability_xp(1))
+    worse = Condition(
+        "Hurt",
+        modifiers=[Modifier("ability_score_effective", amount=-2, target=ability)],
+    )
+    return _person(cid, abilities=[held], conditions=[worse])
+
+
+def test_a_helper_below_zero_takes_nothing_off():
+    patient = _person()
+    saga = _saga(patient, _hindered("a", "Profession: Apothecary"))
+    assert _no_herbs(saga, patient) == -3
+    saga = _saga(
+        patient,
+        _medic("d", 3),
+        _hindered("a", "Profession: Apothecary"),
+        _hindered("c", "Chirurgy"),
+    )
+    found = disease.prognosis(saga, patient, 0)
+    # Int 2 + Medicine 3 - 3 (no herbs), and nothing off for either helper.
+    assert found.total == 2
+    labels = [line.label for line in found.lines]
+    assert "Apothecary" not in labels
+    assert "Chirurgeon" not in labels
 
 
 def test_with_no_ease_factors_or_no_improvement_one_over_stable_improves(

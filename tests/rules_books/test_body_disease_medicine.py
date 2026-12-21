@@ -141,27 +141,34 @@ def test_a_botched_avoidance_catches_it_a_stage_worse(case: Case) -> None:
 
 
 AVOIDANCE = [
-    Case("a magus adds the Corpus Form Bonus", "A&A p. 46", ("magus", 10), True),
-    Case("no one else adds a Form Bonus", "A&A p. 46", ("companion", 10), False),
+    Case(
+        "a magus adds the Corpus Form Bonus, 10 / 5 = 2",
+        "A&A p. 46; DE p. 206",
+        ("magus", 10),
+        2,
+    ),
+    Case("no one else adds a Form Bonus", "A&A p. 46", ("companion", 10), None),
 ]
+
+
+def _line_amount(found: Breakdown, label: str) -> float | None:
+    return next((line.amount for line in found.lines if line.label == label), None)
 
 
 @table(AVOIDANCE)
 def test_only_a_magus_adds_the_corpus_form_bonus(case: Case) -> None:
     kind, corpus = case.inputs
     found = disease.avoidance_total(_person("p", kind=kind, corpus=corpus), 0)
-    assert (
-        "Corpus Form Bonus" in [line.label for line in found.lines]
-    ) == case.expected
+    assert _line_amount(found, "Corpus Form Bonus") == case.expected
 
 
 WOUNDED = [
-    Case("a wound's penalty counts", "A&A p. 46", Wounds(light=1), True),
+    Case("a Light wound's -1 counts", "A&A p. 46; DE p. 404", Wounds(light=1), -1),
     Case(
         "a disease's penalty doesn't",
         "A&A p. 46",
         Wounds(diseases=[Disease("Coryza", "Minor")]),
-        False,
+        None,
     ),
 ]
 
@@ -169,7 +176,7 @@ WOUNDED = [
 @table(WOUNDED)
 def test_avoidance_takes_the_wound_penalty_without_diseases(case: Case) -> None:
     found = disease.avoidance_total(_person("p", wounds=case.inputs), 0)
-    assert ("Wound Penalty" in [line.label for line in found.lines]) == case.expected
+    assert _line_amount(found, "Wound Penalty") == case.expected
 
 
 RECOVERY = [

@@ -342,6 +342,13 @@ def test_one_only_an_older_test_catches_is_named_but_passes():
     assert judged.passed
 
 
+def test_one_that_never_finished_is_named_but_passes():
+    judged = mutants.judge([_outcome(mutants.TIMED_OUT)], {}, ["rules/half.py"])
+    line = _outcome(mutants.TIMED_OUT).site.line
+    assert judged.never_finished == [f"rules/half.py:half: a -> b (line {line})"]
+    assert judged.passed
+
+
 def test_a_modules_older_tests_are_those_that_import_it(tmp_path: Path):
     (tmp_path / "rules_books").mkdir()
     files = {

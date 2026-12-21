@@ -31,6 +31,8 @@ state them:
 
 from __future__ import annotations
 
+from typing import Any
+
 from ars_magica_manager.models import (
     Ability,
     Background,
@@ -61,7 +63,7 @@ def _person(
     chirurgy_score: int = 0,
     id: str = "p",
     name: str = "Patient",
-    **kw: object,
+    **kw: Any,
 ) -> Character:
     abilities = (
         [Ability("Chirurgy", xp=ability_xp(chirurgy_score))] if chirurgy_score else []
@@ -75,16 +77,16 @@ def _person(
             stamina=stamina, quickness=quickness, dexterity=dexterity
         ),
         abilities=abilities,
-        **kw,  # type: ignore[arg-type]
+        **kw,
     )
 
 
-def _saga(*people: Character, books: tuple[str, ...] = (), **covenant: object) -> Saga:
+def _saga(*people: Character, books: tuple[str, ...] = (), **covenant: Any) -> Saga:
     return Saga(
         id="s",
         name="S",
         books_in_play=list(books),
-        covenants=[Covenant(id="cov1", saga_id="s", name="Keep", **covenant)],  # type: ignore[arg-type]
+        covenants=[Covenant(id="cov1", saga_id="s", name="Keep", **covenant)],
         characters=list(people),
     )
 

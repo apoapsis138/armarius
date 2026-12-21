@@ -287,7 +287,7 @@ def poison_table(saga: Saga | None) -> tuple[tuple[str, int, str], ...]:
 
 
 def _whole(values: dict[str, Any], key: str, blank: int) -> int:
-    """The form's whole number under `key`, `blank` when left empty."""
+    """The form's whole number under `key`, `blank` when left empty or 0."""
     return int(values.get(key) or blank)
 
 

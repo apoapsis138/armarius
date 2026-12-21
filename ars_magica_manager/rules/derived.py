@@ -393,8 +393,8 @@ def soak(character: Character) -> Breakdown:
         # The stat block prints Soak, which is Stamina + Protection (DE
         # p. 542), and fur or hide adds to Protection (DE p. 440). The book
         # gives no hide figure, so this reading takes what is left once the
-        # animal's own Stamina and Soak Virtues are out; a Soak left blank
-        # gives no hide, never a negative one.
+        # animal's own Stamina and Soak Virtues are out, and never less
+        # than no hide at all.
         printed = effects.collect([character_source(animal.virtues_flaws)], "soak")
         hide = animal.soak - animal.characteristics.stamina
         hide = max(0, hide - int(effects.amount_total(printed)))

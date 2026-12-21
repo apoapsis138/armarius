@@ -10,15 +10,18 @@
   comprehension a step longer; a Virtue from 7 points.
 - Effects for a non-magus by realm (DE p. 391; RoP: The Divine p. 62;
   RoP: The Infernal p. 17): the Major Flaw at 6 comes at each Score after.
-- 2 or more points at once (RoP: Faerie p. 120, with the ruling on
-  BODY-0200): Divine before Infernal before Faerie.
+- 2 or more points at once (RoP: Faerie p. 120): Divine before Infernal
+  before Faerie, a reading where the books leave the order open.
 - Divine Ascent (RoP: The Divine p. 63): a tie avoids it; months from
-  Warping Score 6, three months a season (ruling on BODY-0204).
+  Warping Score 6, three months a season by the saga's reading.
 - Vituperation (RoP: The Infernal p. 95; DE p. 7): a tie resists it, a
   botched roll fails.
 - Faerie Calling (RoP: Faerie p. 120): good when the total beats 3 x
   (Warping Score - Faerie Rank).
-- Instant transport (TME p. 114; DE p. 390): a level 30 effect is powerful.
+- Instant transport (TME pp. 112, 114; DE p. 390): a level 30 effect is
+  powerful and warps the one carried, unless it was designed for them or
+  they cast it; a Hermes' or Mercere's Portal never does, since its target
+  is the portal's far end.
 """
 
 from __future__ import annotations
@@ -145,7 +148,7 @@ def test_twilight_time_and_effects(case: Case) -> None:
 
 
 def test_a_botched_avoidance_roll_means_twilight() -> None:
-    """DE p. 228 (BODY-0064): a botch on the roll to avoid Twilight."""
+    """DE p. 228: a botch on the roll to avoid Twilight."""
     magus = _person(score=1, stamina=5)
     result = warping.twilight(magus, 2, 0, Dice([0, 0, 2]))
     assert result.entered
@@ -189,7 +192,7 @@ PRECEDENCE_CASES = [
         "Infernal",
     ),
     Case(
-        "Divine before Infernal (ruling BODY-0200)",
+        "Divine before Infernal",
         "RoP: The Divine p. 63",
         _precedence_magus("vf_the_false_gift", seeks_ascent=True),
         "Divine",
@@ -204,7 +207,7 @@ def test_which_realm_answers_first(case: Case) -> None:
 
 
 def test_a_tie_avoids_the_divine_ascent() -> None:
-    """RoP: The Divine p. 63 (BODY-0202): Presence 2 + die 5 against 2
+    """RoP: The Divine p. 63: Presence 2 + die 5 against 2
     points + die 5."""
     person = _person("companion", presence=2)
     result = realm_warping.divine_ascent(person, 2, 0, Dice([5, 5]), None, False)
@@ -212,7 +215,7 @@ def test_a_tie_avoids_the_divine_ascent() -> None:
 
 
 def test_ten_months_of_ascent_take_three_seasons() -> None:
-    """RoP: The Divine p. 63 (BODY-0204, ruling: three months a season)."""
+    """RoP: The Divine p. 63, read as three months a season."""
     assert realm_warping.ascent_time(6, 4, 0) == (10, "months", 3)
 
 
@@ -232,7 +235,7 @@ def test_resisting_vituperation(case: Case) -> None:
 
 
 def test_a_calling_is_good_at_the_lowest_rank_it_beats() -> None:
-    """RoP: Faerie p. 120 (BODY-0209): Perception 1 + die 5 = 6 beats 3 x
+    """RoP: Faerie p. 120: Perception 1 + die 5 = 6 beats 3 x
     (Warping Score 2 - Faerie Rank 1)."""
     person = _person("companion", score=2, perception=1)
     person.personality_traits = [ScoredTrait("Winter", 1, type="Sympathy")]
@@ -240,6 +243,31 @@ def test_a_calling_is_good_at_the_lowest_rank_it_beats() -> None:
     assert "Faerie Rank +1: a good Calling." in result.notes[-1]
 
 
-def test_a_level_30_transport_is_powerful() -> None:
-    """TME p. 114, DE p. 390 (BODY-0212)."""
-    assert realm_warping.transit_points(30) == 1
+TRANSIT_CASES = [
+    Case("a level 30 transport is powerful", "TME p. 114; DE p. 390", (30, {}), 1),
+    Case("a level 25 transport is not", "TME p. 114; DE p. 390", (25, {}), 0),
+    Case(
+        "one designed for its target",
+        "DE p. 390",
+        (30, {"designed_for": True}),
+        0,
+    ),
+    Case(
+        "one the target cast themselves",
+        "DE p. 390",
+        (30, {"cast_by_target": True}),
+        0,
+    ),
+    Case(
+        "through Hermes' or a Mercere's Portal",
+        "TME p. 112",
+        (30, {"portal": True}),
+        0,
+    ),
+]
+
+
+@table(TRANSIT_CASES)
+def test_warping_from_instant_transport(case: Case) -> None:
+    level, kind = case.inputs
+    assert realm_warping.transit_points(level, **kind) == case.expected

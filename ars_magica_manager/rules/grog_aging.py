@@ -214,9 +214,10 @@ def placements(points: int, crisis_points: int, scores: dict[str, int]) -> list[
     order = sorted(aging.CHARACTERISTICS, key=lambda c: -scores[c])
     placed = [order[i % len(order)] for i in range(crisis_points)]
     split = shares(points)
-    any_points = split[0][2]
-    for _, chars, n in split[1:]:
-        placed += [chars[i % len(chars)] for i in range(n)]
+    for name, chars, n in split:
+        if name != ANY:
+            placed += [chars[i % len(chars)] for i in range(n)]
+    any_points = next(n for name, _, n in split if name == ANY)
     return placed + [ANY] * any_points
 
 

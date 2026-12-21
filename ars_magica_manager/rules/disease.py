@@ -474,23 +474,24 @@ def avoids(total: int, disease: Disease) -> bool:
 # -- who treats it --
 
 
-def _best(saga: Saga | None, character: Character, ability: str) -> Character | None:
-    """The covenant-mate (not the patient) with the most `ability`, though
-    it may be 0."""
+def _helper_score(saga: Saga | None, character: Character, ability: str) -> int:
+    """The most `ability` among the patient's living covenant-mates: 0 with
+    none, and never below it, since a helper adds what they know and never
+    takes away."""
     if saga is None or character.covenant_id is None:
-        return None
-    found = [
-        other
-        for other in saga.characters
-        if other.id != character.id
-        and other.covenant_id == character.covenant_id
-        and not other.wounds.dead
-    ]
-    return max(found, key=lambda c: effective_ability(c, ability), default=None)
-
-
-def _score(character: Character | None, ability: str) -> int:
-    return effective_ability(character, ability) if character is not None else 0
+        return 0
+    return max(
+        [
+            0,
+            *(
+                effective_ability(other, ability)
+                for other in saga.characters
+                if other.id != character.id
+                and other.covenant_id == character.covenant_id
+                and not other.wounds.dead
+            ),
+        ]
+    )
 
 
 def _ability_source(ability: str) -> str:
@@ -551,14 +552,9 @@ def _prognosis_for(
         return Breakdown(total=0, lines=[])
     physician, ability = picked
     apothecary = min(
-        HELPER_MOST,
-        _score(
-            _best(saga, character, "Profession: Apothecary"), "Profession: Apothecary"
-        ),
+        HELPER_MOST, _helper_score(saga, character, "Profession: Apothecary")
     )
-    chirurgeon = min(
-        HELPER_MOST, _score(_best(saga, character, "Chirurgy"), "Chirurgy")
-    )
+    chirurgeon = min(HELPER_MOST, _helper_score(saga, character, "Chirurgy"))
     lines = [
         Line(
             f"Intelligence ({physician.name})",
@@ -567,7 +563,7 @@ def _prognosis_for(
         ),
         Line(
             ability,
-            amount=_score(physician, ability),
+            amount=effective_ability(physician, ability),
             source=_ability_source(ability),
         ),
         Line("Diet (Living Conditions)", amount=living, source=PROGNOSIS_SOURCE),
@@ -607,10 +603,7 @@ def condition_lines(
             continue
         label, amount = CONDITIONS[key]
         if key == NO_HERBS:
-            apothecary = _score(
-                _best(saga, character, "Profession: Apothecary"),
-                "Profession: Apothecary",
-            )
+            apothecary = _helper_score(saga, character, "Profession: Apothecary")
             amount = min(0, amount + apothecary)
         lines.append(Line(label, amount=amount, source=MODIFIERS_SOURCE))
     return lines
@@ -660,7 +653,7 @@ def _recovery_lines(context: RollContext, ailing: Ailing) -> list[Line]:
         lines.append(
             Line(
                 f"{ability} ({physician.name})",
-                amount=_score(physician, ability),
+                amount=effective_ability(physician, ability),
                 source=_ability_source(ability),
             )
         )
