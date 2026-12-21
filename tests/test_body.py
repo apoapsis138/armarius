@@ -41,13 +41,11 @@ def _plain(severity: WoundSeverity) -> WoundState:
 @pytest.mark.parametrize(
     "wounds, severity, left",
     [
-        # The last plain one of the severity goes, whatever its place.
         (
             [_plain("light"), WoundState("light", bonus=3), _plain("light")],
             "light",
             [_plain("light"), WoundState("light", bonus=3)],
         ),
-        # Anything Recovery counts keeps a wound from being plain.
         (
             [
                 _plain("light"),
