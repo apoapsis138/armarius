@@ -41,8 +41,10 @@ HELP_DIR = Path(__file__).parent / "help"
 
 #: Any ATX heading (levels 1 to 6, optionally indented 0-3 spaces).
 _ATX_HEADING = re.compile(r"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?\s*$")
-#: A fenced code block delimiter (at most 3 leading spaces per CommonMark).
-_FENCE = re.compile(r"^ {0,3}```")
+#: A fence's opening backticks.
+_FENCE_OPEN = re.compile(r"^ {0,3}(`{3,})")
+#: A fence's closing backticks (no info string).
+_FENCE_CLOSE = re.compile(r"^ {0,3}(`{3,})[ \t]*$")
 _ID = re.compile(r"^<!--\s*help:\s*([\w-]+)\s*-->\s*$")
 #: A line that is a help id, however it is written: refused anywhere but on
 #: the line straight after a heading (where _ID reads it). Within a line, as
@@ -228,10 +230,18 @@ def display_text(text: str) -> str:
     return "\n".join(line for line in text.splitlines() if not _ID.match(line))
 
 
-def is_fence(line: str) -> bool:
-    """Whether `line` opens or closes a fenced code block (at most 3
-    leading spaces; 4+ spaces is an indented code block, not a fence)."""
-    return _FENCE.match(line) is not None
+def fence_state(line: str, open_len: int) -> int:
+    """Track a CommonMark backtick fence: returns the active fence's
+    backtick count (0 outside a fence). A fence opens on at most 3 leading
+    spaces and 3+ backticks, and closes only on at least `open_len`
+    backticks with no info string."""
+    if open_len == 0:
+        opened = _FENCE_OPEN.match(line)
+        return len(opened.group(1)) if opened is not None else 0
+    closed = _FENCE_CLOSE.match(line)
+    if closed is not None and len(closed.group(1)) >= open_len:
+        return 0
+    return open_len
 
 
 def _misplaced(name: str, topic_heading: str, lines: list[str], index: int) -> str:
@@ -259,13 +269,11 @@ def _misplaced(name: str, topic_heading: str, lines: list[str], index: int) -> s
     )
 
 
-def _check_heading(
-    name: str, line: str, prev_level: int
-) -> tuple[int, tuple[int, str] | None]:
+def _check_heading(name: str, line: str, prev_level: int) -> tuple[int, str | None]:
     """Headings stay at levels 1 to 4 and never skip a level, except a
     page's `#` to its `###` topics; returns the level the next heading is
-    compared with, and `(level, title)` when the line starts a topic
-    (levels 1 to 3)."""
+    compared with, and the title when the line starts a topic (levels 1
+    to 3)."""
     atx = _ATX_HEADING.match(line)
     if atx is None:
         return prev_level, None
@@ -287,7 +295,7 @@ def _check_heading(
     if level <= 3:
         if not title:
             raise HelpError(f"{name}: heading {line.strip()!r} has no title")
-        return level, (level, title)
+        return level, title
     return level, None
 
 
@@ -319,20 +327,20 @@ def parse(name: str, text: str) -> list[Topic]:
             )
 
     index = 0
-    in_code = False
+    fence = 0
     prev_level = 0
     while index < len(lines):
         line = lines[index]
-        if is_fence(line) or in_code:
-            if is_fence(line):
-                in_code = not in_code
+        next_fence = fence_state(line, fence)
+        if fence > 0 or next_fence > 0:
+            fence = next_fence
             if current is None:
                 raise HelpError(f"{name}: text before the first heading")
             current[3].append(line)
             index += 1
             continue
-        prev_level, topic_heading = _check_heading(name, line, prev_level)
-        if topic_heading is None:
+        prev_level, title = _check_heading(name, line, prev_level)
+        if title is None:
             if current is None:
                 if line.strip():
                     raise HelpError(f"{name}: text before the first heading")
@@ -348,7 +356,7 @@ def parse(name: str, text: str) -> list[Topic]:
                 f"{name}: heading {line!r} has no help id on the line straight after it"
             )
         close()
-        level, title = topic_heading
+        level = prev_level
         topic_id = found.group(1)
         if level < 3:
             page_id = topic_id

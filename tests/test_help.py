@@ -527,7 +527,17 @@ _RAW_HTML_TAG = re.compile(r"<(?!!--\s*help:|https?://|mailto:)[/a-zA-Z][^>]*>")
             "level 5",
         ),
         ("# A\n<!-- help: a -->\n### B\n<!-- help: b -->\n#### C\n#####\n", "level 5"),
+        ("# A\n<!-- help: a -->\n###\n", "no title"),
         ("# A\n<!-- help: a -->\n  ### B\nbody\n", "no help id"),
+        (
+            "# A\n<!-- help: a -->\n### B\n<!-- help: b -->\n  #### C\n<!-- help: c -->\n",
+            "only headings of levels 1 to 3 are topics",
+        ),
+        (
+            "# A\n<!-- help: a -->\n### B\n<!-- help: b -->\n#### C\n"
+            "````\n```\n````python\n````\n##### Too deep\n",
+            "level 5",
+        ),
         ("# A\n<!-- help: a -->\n## B\n<!-- help: b -->\n#### Skip\n", "skips from"),
         ("# A\n<!-- help: a -->\n#### Skip\n", "skips from"),
     ],
@@ -590,15 +600,14 @@ def test_help_files_have_no_unclosed_spans_or_raw_html_tags() -> None:
     offenders: list[str] = []
     for path in ht.help_files():
         lines = path.read_text(encoding="utf-8").splitlines()
-        in_code = False
+        fence = 0
         para: list[tuple[int, str]] = []
         for line_no, line in enumerate(lines, 1):
-            if ht.is_fence(line):
+            next_fence = ht.fence_state(line, fence)
+            if fence > 0 or next_fence > 0:
                 _check_help_paragraph(path.name, para, offenders)
                 para = []
-                in_code = not in_code
-                continue
-            if in_code:
+                fence = next_fence
                 continue
             if not line.strip():
                 _check_help_paragraph(path.name, para, offenders)
@@ -606,7 +615,7 @@ def test_help_files_have_no_unclosed_spans_or_raw_html_tags() -> None:
             else:
                 para.append((line_no, line))
         _check_help_paragraph(path.name, para, offenders)
-        if in_code:
+        if fence > 0:
             offenders.append(f"{path.name}: unclosed code fence")
     assert not offenders, "help Markdown formatting violations:\n" + "\n".join(
         offenders
