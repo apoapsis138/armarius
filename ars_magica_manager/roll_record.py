@@ -39,6 +39,7 @@ from .rules import casting, roll_engine
 from .rules.breakdown import Breakdown
 from .rules.dice import DieResult
 from .rules.roll_engine import Term
+from .rules.rounding import round_down
 
 #: The most terms a roll the card reads may have: a record with more is
 #: out of shape, and the entry keeps its text card.
@@ -225,7 +226,7 @@ def ease_roll(
         who=who,
         what=what,
         terms=tuple((label, float(amount)) for label, amount in terms),
-        score=int(terms_total(terms)),
+        score=_score(terms),
         die=die,
         total=total,
         against=against,
@@ -350,7 +351,7 @@ def _terms(terms: Sequence[Term]) -> tuple[Term, ...]:
 
 
 def _score(terms: Sequence[Term]) -> int:
-    return int(terms_total(terms))
+    return round_down(terms_total(terms))
 
 
 def followed(verdict: str, then: str) -> str:

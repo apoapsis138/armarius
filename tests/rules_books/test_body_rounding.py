@@ -5,7 +5,7 @@ down" (DE p. 6), so -0.5 is -1, never 0."""
 from __future__ import annotations
 
 from ars_magica_manager.models import Character, Condition, Modifier
-from ars_magica_manager.rules import aging, certamen, derived
+from ars_magica_manager.rules import aging, certamen, certamen_duel, derived
 
 from .cases import Case, Dice, table
 
@@ -106,6 +106,27 @@ def test_half_a_point_off_certamen_shows_as_a_half_and_takes_a_whole_point():
     )
     found = certamen.certamen_totals(magus, "Creo", "Ignem")
     assert (found.initiative, found.attack_technique, found.resistance) == (-1, -1, -1)
+
+
+def test_a_duel_card_scores_half_a_point_off_as_a_whole_point():
+    # The first duelist's Initiative die botches (0, then a botch die of
+    # 0): a botch totals no more than the terms, here -0.5 rounded down to
+    # -1 (DE pp. 6, 7), and the card shows the half as it adds in.
+    one, two = (Character(id=n, name=n, type="magus") for n in ("One", "Two"))
+    one.conditions = [
+        Condition("A", modifiers=[Modifier("certamen_total", amount=-0.5)])
+    ]
+    duel = certamen_duel.play(
+        None,
+        certamen_duel.Plan(one),
+        certamen_duel.Plan(two),
+        "Creo",
+        "Ignem",
+        Dice([0, 0, 5]),
+    )
+    card = duel.rolls[0]
+    assert ("A", -0.5) in card.terms
+    assert (card.score, card.total) == (-1, -1)
 
 
 def test_a_fractional_aging_start_rounds_down():
