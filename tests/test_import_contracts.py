@@ -243,7 +243,8 @@ def pyright_strict_violations(
     pyproject_path: Path = REPO / "pyproject.toml",
     root: Path = ROOT,
 ) -> list[str]:
-    """Verify strict pyright covers every live core module and never shrinks."""
+    """Verify strict pyright covers every live core module, exclude stays
+    within QUARANTINED, and strict never shrinks."""
     data = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
     pyright = data.get("tool", {}).get("pyright", {})
     strict = set(pyright.get("strict", []))
@@ -252,19 +253,22 @@ def pyright_strict_violations(
     dropped = sorted(STRICT_FLOOR - strict)
     if dropped:
         bad.append(f"strict pyright floor shrunk (missing: {', '.join(dropped)})")
+    unquarantined_excludes = sorted(excluded - QUARANTINED)
+    if unquarantined_excludes:
+        bad.append(
+            "unexpected [tool.pyright].exclude entry outside QUARANTINED: "
+            + ", ".join(unquarantined_excludes)
+        )
     for path in sorted(root.rglob("*.py")):
         rel = path.relative_to(root.parent).as_posix()
         if rel == f"{PACKAGE}/__init__.py":
             continue
-        if any(rel == q or rel.startswith(f"{q}/") for q in QUARANTINED | excluded):
+        if any(rel == q or rel.startswith(f"{q}/") for q in QUARANTINED):
             continue
         covered = any(rel == s or rel.startswith(f"{s}/") for s in strict)
         if not covered:
             bad.append(f"{rel} is not covered by [tool.pyright].strict")
     return bad
-
-
-# -- Live repository checks ---------------------------------------------------
 
 
 def test_no_core_module_imports_qt_or_gui():
@@ -313,9 +317,6 @@ def test_only_single_writer_opens_writable_sqlite_connection():
 def test_pyright_strict_ratchet_covers_all_live_core_modules():
     bad = pyright_strict_violations()
     assert not bad, "\n".join(bad)
-
-
-# -- Proofs that each guardrail fails on a real v5 mistake --------------------
 
 
 def test_guard_catches_core_importing_qt_or_gui(tmp_path: Path):
@@ -410,9 +411,12 @@ def test_guard_catches_unstrict_core_module_or_shrunk_floor(tmp_path: Path):
     (pkg / "new_core" / "mod.py").write_text("x = 1\n", encoding="utf-8")
     pyproject = tmp_path / "pyproject.toml"
     pyproject.write_text(
-        '[tool.pyright]\nstrict = ["ars_magica_manager/remote"]\n',
+        "[tool.pyright]\n"
+        'strict = ["ars_magica_manager/remote"]\n'
+        'exclude = ["ars_magica_manager/new_core"]\n',
         encoding="utf-8",
     )
     bad = pyright_strict_violations(pyproject, pkg)
     assert any("strict pyright floor shrunk" in msg for msg in bad)
+    assert any("unexpected [tool.pyright].exclude" in msg for msg in bad)
     assert any("ars_magica_manager/new_core/mod.py" in msg for msg in bad)

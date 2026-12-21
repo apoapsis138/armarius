@@ -16,10 +16,27 @@ from __future__ import annotations
 
 import ast
 import json
+from collections import Counter
 from pathlib import Path
+from typing import TypedDict
 
 GUI_ROOT = Path(__file__).resolve().parent.parent / "ars_magica_manager" / "gui"
 BUDGETS_FILE = Path(__file__).resolve().parent / "ui_budgets.json"
+
+#: Shrinking ceilings pinned in code so raising ui_budgets.json alone fails CI.
+MAX_GUI_FILE_LINES = 500
+MAX_PAINT_EVENTS = 64
+MAX_STYLESHEETS = 69
+MAX_LARGE_GUI_FILES = 33
+MAX_UNBOUNDED_IMAGE_CACHES = 9
+
+
+class UIBudgets(TypedDict):
+    max_gui_file_lines: int
+    paint_events: dict[str, int]
+    set_style_sheet: dict[str, int]
+    file_lines: dict[str, int]
+    unbounded_image_caches: list[str]
 
 
 def _is_unbounded_cache(decorator: ast.expr) -> bool:
@@ -144,8 +161,6 @@ def _check_count_budget(
 
 
 def _check_cache_budget(actual: list[str], budget: list[str]) -> list[str]:
-    from collections import Counter
-
     actual_counts = Counter(actual)
     budget_counts = Counter(budget)
     problems: list[str] = []
@@ -158,44 +173,94 @@ def _check_cache_budget(actual: list[str], budget: list[str]) -> list[str]:
     return problems
 
 
-def _load_budgets() -> dict[str, object]:
-    return json.loads(BUDGETS_FILE.read_text(encoding="utf-8"))
+def _check_ceilings(budgets: UIBudgets) -> list[str]:
+    problems: list[str] = []
+    if budgets["max_gui_file_lines"] > MAX_GUI_FILE_LINES:
+        problems.append(
+            f"max_gui_file_lines {budgets['max_gui_file_lines']} exceeds ceiling "
+            f"{MAX_GUI_FILE_LINES}"
+        )
+    if sum(budgets["paint_events"].values()) > MAX_PAINT_EVENTS:
+        problems.append(
+            f"total paintEvent budget {sum(budgets['paint_events'].values())} "
+            f"exceeds ceiling {MAX_PAINT_EVENTS}"
+        )
+    if sum(budgets["set_style_sheet"].values()) > MAX_STYLESHEETS:
+        problems.append(
+            f"total setStyleSheet budget {sum(budgets['set_style_sheet'].values())} "
+            f"exceeds ceiling {MAX_STYLESHEETS}"
+        )
+    if len(budgets["file_lines"]) > MAX_LARGE_GUI_FILES:
+        problems.append(
+            f"large gui/ file count {len(budgets['file_lines'])} "
+            f"exceeds ceiling {MAX_LARGE_GUI_FILES}"
+        )
+    if len(budgets["unbounded_image_caches"]) > MAX_UNBOUNDED_IMAGE_CACHES:
+        problems.append(
+            f"unbounded image cache budget {len(budgets['unbounded_image_caches'])} "
+            f"exceeds ceiling {MAX_UNBOUNDED_IMAGE_CACHES}"
+        )
+    return problems
 
 
-# -- Live repository checks ---------------------------------------------------
+def _load_budgets(path: Path = BUDGETS_FILE) -> UIBudgets:
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError("ui_budgets.json must be a JSON object")
+    return UIBudgets(
+        max_gui_file_lines=int(raw["max_gui_file_lines"]),
+        paint_events={str(k): int(v) for k, v in raw["paint_events"].items()},
+        set_style_sheet={str(k): int(v) for k, v in raw["set_style_sheet"].items()},
+        file_lines={str(k): int(v) for k, v in raw["file_lines"].items()},
+        unbounded_image_caches=[str(x) for x in raw["unbounded_image_caches"]],
+    )
 
 
 def test_gui_budgets_hold_and_only_shrink():
     budgets = _load_budgets()
-    max_lines = int(budgets["max_gui_file_lines"])  # type: ignore[arg-type]
+    max_lines = budgets["max_gui_file_lines"]
     paint_events, stylesheets, file_lines, unbounded_caches = scan_gui(
         GUI_ROOT, max_lines=max_lines
     )
     problems = (
-        _check_count_budget(
-            paint_events,
-            budgets["paint_events"],  # type: ignore[arg-type]
-            "paintEvent(s)",
+        _check_ceilings(budgets)
+        + _check_count_budget(paint_events, budgets["paint_events"], "paintEvent(s)")
+        + _check_count_budget(
+            stylesheets, budgets["set_style_sheet"], "setStyleSheet call(s)"
         )
         + _check_count_budget(
-            stylesheets,
-            budgets["set_style_sheet"],  # type: ignore[arg-type]
-            "setStyleSheet call(s)",
+            file_lines, budgets["file_lines"], f"lines (limit {max_lines})"
         )
-        + _check_count_budget(
-            file_lines,
-            budgets["file_lines"],  # type: ignore[arg-type]
-            f"lines (limit {max_lines})",
-        )
-        + _check_cache_budget(
-            unbounded_caches,
-            budgets["unbounded_image_caches"],  # type: ignore[arg-type]
-        )
+        + _check_cache_budget(unbounded_caches, budgets["unbounded_image_caches"])
     )
     assert not problems, "UI budget violations:\n" + "\n".join(problems)
 
 
-# -- Proofs that each UI guardrail fails on a real v5 mistake -----------------
+def test_guard_catches_real_v5_unbounded_cache_in_marks(tmp_path: Path):
+    (tmp_path / "marks.py").write_text(
+        (GUI_ROOT / "marks.py").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    _, _, _, caches = scan_gui(tmp_path)
+    assert "marks.py:pixmap" in caches
+    assert "marks.py:_light_parts" in caches
+    assert _check_cache_budget(caches, []) == [
+        "unbounded QPixmap/QImage cache not allowed: marks.py:_light_parts",
+        "unbounded QPixmap/QImage cache not allowed: marks.py:pixmap",
+    ]
+
+
+def test_guard_catches_raised_budget_ceilings():
+    raised = UIBudgets(
+        max_gui_file_lines=MAX_GUI_FILE_LINES + 1,
+        paint_events={"a.py": MAX_PAINT_EVENTS + 1},
+        set_style_sheet={"a.py": MAX_STYLESHEETS + 1},
+        file_lines={f"f{i}.py": 600 for i in range(MAX_LARGE_GUI_FILES + 1)},
+        unbounded_image_caches=[
+            f"f.py:fn{i}" for i in range(MAX_UNBOUNDED_IMAGE_CACHES + 1)
+        ],
+    )
+    problems = _check_ceilings(raised)
+    assert len(problems) == 5
 
 
 def test_guard_catches_new_paint_event_and_stylesheet(tmp_path: Path):

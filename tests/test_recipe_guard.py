@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import functools
 import re
+import tomllib
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -14,12 +15,19 @@ from typing import NamedTuple, Protocol
 
 import pytest
 
-PACKAGE = Path(__file__).resolve().parent.parent / "ars_magica_manager"
-#: Unported desktop and print files quarantined until their port stories land.
-QUARANTINED_PREFIXES = ("gui/",)
-QUARANTINED_FILES = frozenset({"print_layout.py", "markdown_sheet.py"})
+REPO = Path(__file__).resolve().parent.parent
+PACKAGE = REPO / "ars_magica_manager"
 THROWS = frozenset({"stress_die", "simple_die", "simple_roll", "botch_roll"})
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+
+
+@functools.cache
+def _quarantined_paths() -> frozenset[str]:
+    """Paths excluded from type-checking in pyproject.toml until ported."""
+    data = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))
+    excluded = data.get("tool", {}).get("pyright", {}).get("exclude", [])
+    prefix = f"{PACKAGE.name}/"
+    return frozenset(p.removeprefix(prefix) for p in excluded if p.startswith(prefix))
 
 
 class Scope(NamedTuple):
@@ -563,11 +571,10 @@ def _virtue_sites(
 
 def _sites(root: Path = PACKAGE, structural: dict[str, str] | None = None) -> Sites:
     sites = Sites(Counter(), Counter(), Counter(), set(), Counter(), Counter(), set())
+    quarantined = _quarantined_paths() if root == PACKAGE else frozenset()
     for path in sorted(root.rglob("*.py")):
         where = path.relative_to(root).as_posix()
-        if root == PACKAGE and (
-            where in QUARANTINED_FILES or where.startswith(QUARANTINED_PREFIXES)
-        ):
+        if any(where == q or where.startswith(f"{q}/") for q in quarantined):
             continue
         module = _parse(path.read_text(encoding="utf-8"))
         _virtue_sites(

@@ -23,6 +23,8 @@ INVENTORY_FILE = LANDING_DIR / "inventory.json"
 MANIFEST_FILE = LANDING_DIR / "manifest.json"
 
 VALID_STATUSES = frozenset({"mapped", "overflow", "dropped", "pending"})
+#: Shrinking ceiling pinned in code so raising pending_budget in manifest.json fails CI.
+MAX_PENDING_BUDGET = 2118
 
 
 def inventory_keys(inventory: dict[str, Any]) -> set[str]:
@@ -77,6 +79,10 @@ def landing_violations(
                 problems.append(f"{key}: {status} entry must name a non-empty reason")
 
     budget = int(manifest.get("pending_budget", 0))
+    if budget > MAX_PENDING_BUDGET:
+        problems.append(
+            f"pending_budget {budget} exceeds shrinking ceiling {MAX_PENDING_BUDGET}"
+        )
     if pending_count > budget:
         problems.append(
             f"{pending_count} pending field(s) exceed pending_budget {budget}"
@@ -90,9 +96,6 @@ def landing_violations(
     return problems
 
 
-# -- Live repository checks ---------------------------------------------------
-
-
 def test_every_v5_field_is_tracked_in_landing_manifest():
     inventory = json.loads(INVENTORY_FILE.read_text(encoding="utf-8"))
     manifest = json.loads(MANIFEST_FILE.read_text(encoding="utf-8"))
@@ -100,9 +103,6 @@ def test_every_v5_field_is_tracked_in_landing_manifest():
     assert len(inventory_keys(inventory)) == 2118
     problems = landing_violations(inventory, manifest)
     assert not problems, "v5 landing check failed:\n" + "\n".join(problems)
-
-
-# -- Proof that the landing check fails on a real v5 mistake ------------------
 
 
 def test_guard_catches_silently_dropped_v5_field():
@@ -145,7 +145,7 @@ def test_guard_catches_incomplete_mapping_or_stale_pending_budget():
         "retired_keys": [],
     }
     manifest = {
-        "pending_budget": 2,
+        "pending_budget": MAX_PENDING_BUDGET + 1,
         "fields": {
             "models.saga.Saga.name": {"status": "mapped", "target": None},
             "models.saga.Saga.notes": {"status": "dropped", "reason": None},
@@ -154,4 +154,5 @@ def test_guard_catches_incomplete_mapping_or_stale_pending_budget():
     problems = landing_violations(inventory, manifest)
     assert any("mapped entry must name a non-empty target" in p for p in problems)
     assert any("dropped entry must name a non-empty reason" in p for p in problems)
-    assert any("below pending_budget 2" in p for p in problems)
+    assert any("exceeds shrinking ceiling" in p for p in problems)
+    assert any(f"below pending_budget {MAX_PENDING_BUDGET + 1}" in p for p in problems)

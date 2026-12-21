@@ -82,9 +82,6 @@ def duration_budget_violations(
     return bad
 
 
-# -- Live repository checks ---------------------------------------------------
-
-
 def test_no_test_imports_private_app_symbols():
     bad = private_import_violations()
     assert not bad, (
@@ -100,9 +97,6 @@ def test_suite_runtime_budgets_are_bounded():
     assert 0 < story_check.FULL_LIMIT <= MAX_FULL_LIMIT_SECONDS
     bad = duration_budget_violations()
     assert not bad, "Test duration budget exceeded:\n" + "\n".join(bad)
-
-
-# -- Proofs that each hygiene guardrail fails on a real v5 mistake ------------
 
 
 def test_guard_catches_private_import_in_test(tmp_path: Path):
