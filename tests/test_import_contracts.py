@@ -259,11 +259,17 @@ def pyright_strict_violations(
             "unexpected [tool.pyright].exclude entry outside QUARANTINED: "
             + ", ".join(unquarantined_excludes)
         )
+    stale_quarantine = sorted(QUARANTINED - excluded)
+    if stale_quarantine:
+        bad.append(
+            "stale QUARANTINED entry removed from [tool.pyright].exclude "
+            "(remove from QUARANTINED): " + ", ".join(stale_quarantine)
+        )
     for path in sorted(root.rglob("*.py")):
         rel = path.relative_to(root.parent).as_posix()
         if rel == f"{PACKAGE}/__init__.py":
             continue
-        if any(rel == q or rel.startswith(f"{q}/") for q in QUARANTINED):
+        if any(rel == q or rel.startswith(f"{q}/") for q in excluded):
             continue
         covered = any(rel == s or rel.startswith(f"{s}/") for s in strict)
         if not covered:
@@ -419,4 +425,9 @@ def test_guard_catches_unstrict_core_module_or_shrunk_floor(tmp_path: Path):
     bad = pyright_strict_violations(pyproject, pkg)
     assert any("strict pyright floor shrunk" in msg for msg in bad)
     assert any("unexpected [tool.pyright].exclude" in msg for msg in bad)
-    assert any("ars_magica_manager/new_core/mod.py" in msg for msg in bad)
+    assert any("stale QUARANTINED entry" in msg for msg in bad)
+    # new_core/mod.py is excluded, so check an un-excluded module too
+    (pkg / "other_core").mkdir(parents=True)
+    (pkg / "other_core" / "mod.py").write_text("x = 1\n", encoding="utf-8")
+    bad2 = pyright_strict_violations(pyproject, pkg)
+    assert any("ars_magica_manager/other_core/mod.py" in msg for msg in bad2)
