@@ -1,0 +1,44 @@
+"""Each kind of record the store keeps, and how its fields split between its
+table's columns and its JSON body.
+
+Pattern: Registry, a plain dict. Moving a field from the body to a column is
+a migration plus a change to its entry's `columns`; nothing outside the
+store sees either.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from ..records import Character, Covenant, Kept, Record, SagaInfo
+
+
+@dataclass(frozen=True, slots=True)
+class Kind[K: Kept]:
+    #: The kind's name, which is also its table's.
+    name: str
+    record: type[K]
+    #: The fields kept as typed columns beside `id`; the rest go in `body`.
+    columns: tuple[str, ...] = ()
+
+
+#: Every kind, in an order where a record only links to kinds before it.
+KINDS: tuple[Kind[Record], ...] = (
+    Kind("covenant", Covenant),
+    Kind("character", Character, ("covenant_id", "owner", "portrait")),
+)
+
+#: The saga's own row, kept apart from the records.
+SAGA = Kind("saga", SagaInfo, ("year", "season"))
+
+BY_RECORD: dict[type[Record], Kind[Record]] = {kind.record: kind for kind in KINDS}
+BY_NAME: dict[str, Kind[Record]] = {kind.name: kind for kind in KINDS}
+
+
+def kind_of(record_type: type[Record]) -> Kind[Record]:
+    try:
+        return BY_RECORD[record_type]
+    except KeyError:
+        raise TypeError(
+            f"{record_type.__name__} isn't a kind the store keeps"
+        ) from None

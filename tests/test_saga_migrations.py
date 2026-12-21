@@ -1,0 +1,161 @@
+"""Opening a saga: `PRAGMA user_version` migrations, and the files refused."""
+
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+from ars_magica_manager.records import Covenant, SagaInfo
+from ars_magica_manager.store import (
+    NewerSaga,
+    NotASaga,
+    SagaReader,
+    SagaStore,
+    StoreError,
+    writer,
+)
+from ars_magica_manager.store.schema import MIGRATIONS
+
+INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
+
+
+def _saga(tmp_path: Path) -> Path:
+    path = tmp_path / "Durenmar.armarius"
+    with SagaStore.create(path, INFO) as saga, saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
+    return path
+
+
+def _user_version(path: Path) -> int:
+    raw = sqlite3.connect(path)
+    try:
+        return raw.execute("PRAGMA user_version").fetchone()[0]
+    finally:
+        raw.close()
+
+
+def _set_user_version(path: Path, version: int) -> None:
+    raw = sqlite3.connect(path)
+    raw.execute(f"PRAGMA user_version = {version}")
+    raw.close()
+
+
+def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 1
+
+
+def test_a_saga_from_a_newer_armarius_is_refused_untouched(tmp_path: Path):
+    path = _saga(tmp_path)
+    _set_user_version(path, len(MIGRATIONS) + 1)
+    before = path.read_bytes()
+
+    with pytest.raises(NewerSaga, match="newer Armarius"):
+        SagaStore.open(path)
+
+    assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("content", [b"", b"not a database at all, just words"])
+def test_a_file_that_isnt_a_saga_is_refused(tmp_path: Path, content: bytes):
+    path = tmp_path / "Notes.armarius"
+    path.write_bytes(content)
+
+    with pytest.raises(NotASaga):
+        SagaStore.open(path)
+
+    assert path.read_bytes() == content
+
+
+def test_a_saga_with_a_negative_version_is_refused_untouched(tmp_path: Path):
+    path = _saga(tmp_path)
+    _set_user_version(path, -1)
+    before = path.read_bytes()
+
+    with pytest.raises(NotASaga):
+        SagaStore.open(path)
+
+    assert path.read_bytes() == before
+
+
+def test_a_reader_refuses_what_the_writer_refuses(tmp_path: Path):
+    path = _saga(tmp_path)
+    _set_user_version(path, len(MIGRATIONS) + 1)
+    other = tmp_path / "Notes.armarius"
+    other.write_bytes(b"not a database at all, just words")
+
+    with pytest.raises(NewerSaga, match="newer Armarius"):
+        SagaReader.open(path)
+    with pytest.raises(NotASaga):
+        SagaReader.open(other)
+
+
+def test_a_reader_waits_for_an_older_saga_to_be_brought_up_to_date(
+    tmp_path: Path,
+):
+    path = _saga(tmp_path)
+    _set_user_version(path, len(MIGRATIONS) - 1)
+
+    with pytest.raises(StoreError, match="brought up to date"):
+        SagaReader.open(path)
+
+
+def test_a_new_kind_needs_only_a_migration_that_adds_its_table(tmp_path: Path):
+    path = _saga(tmp_path)
+
+    def add_familiars(connection: sqlite3.Connection) -> None:
+        connection.execute(
+            "CREATE TABLE familiar (id TEXT PRIMARY KEY, kind TEXT NOT NULL "
+            "DEFAULT 'familiar' CHECK (kind = 'familiar'), body TEXT NOT NULL, "
+            "FOREIGN KEY (id, kind) REFERENCES record (id, kind) ON DELETE CASCADE"
+            ") STRICT"
+        )
+        connection.execute(
+            "INSERT INTO record (id, kind, version, changed_at) "
+            "VALUES ('fam-1', 'familiar', 1, 0)"
+        )
+        connection.execute("INSERT INTO familiar (id, body) VALUES ('fam-1', '{}')")
+
+    writer.open_existing(path, (*MIGRATIONS, add_familiars)).close()
+
+    assert _user_version(path) == 2
+
+
+def test_an_older_saga_runs_the_migrations_it_lacks_in_order(tmp_path: Path):
+    path = _saga(tmp_path)
+
+    def add_motto(connection: sqlite3.Connection) -> None:
+        connection.execute("ALTER TABLE covenant ADD COLUMN motto TEXT")
+
+    def fill_motto(connection: sqlite3.Connection) -> None:
+        connection.execute("UPDATE covenant SET motto = 'Lux'")
+
+    chain = (*MIGRATIONS, add_motto, fill_motto)
+    writer.open_existing(path, chain).close()
+
+    raw = sqlite3.connect(path)
+    assert raw.execute("SELECT motto FROM covenant").fetchall() == [("Lux",)]
+    raw.close()
+    assert _user_version(path) == 3
+
+
+def test_a_migration_that_fails_leaves_the_saga_as_it_was(tmp_path: Path):
+    path = _saga(tmp_path)
+
+    def add_motto(connection: sqlite3.Connection) -> None:
+        connection.execute("ALTER TABLE covenant ADD COLUMN motto TEXT")
+
+    def broken(connection: sqlite3.Connection) -> None:
+        connection.execute("UPDATE nowhere SET x = 1")
+
+    with pytest.raises(sqlite3.OperationalError):
+        writer.open_existing(path, (*MIGRATIONS, add_motto, broken))
+
+    assert _user_version(path) == 1
+    with SagaStore.open(path) as saga:
+        assert saga.get(Covenant, "cov-1").record.name == "Durenmar"
+    raw = sqlite3.connect(path)
+    columns = [row[1] for row in raw.execute("PRAGMA table_info(covenant)")]
+    raw.close()
+    assert "motto" not in columns

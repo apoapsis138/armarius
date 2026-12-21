@@ -1,0 +1,216 @@
+"""Whole-saga JSON export and import, through the store's door."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from ars_magica_manager.records import Character, Covenant, SagaInfo
+from ars_magica_manager.store import (
+    InvalidRecord,
+    LinkError,
+    NewerSaga,
+    Overflow,
+    SagaStore,
+    export_saga,
+    import_saga,
+)
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+JPEG = b"\xff\xd8\xff\xe0" + b"\x01" * 32
+
+
+@pytest.fixture
+def saga(tmp_path: Path):
+    store = SagaStore.create(
+        tmp_path / "Durenmar.armarius",
+        SagaInfo(name="Durenmar", year=1220, season="Autumn"),
+    )
+    with store.write() as tx:
+        portrait = tx.keep_picture("portraits", PNG)
+        tx.keep_picture("maps", JPEG)
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
+        tx.put(
+            Character(
+                id="ch-1",
+                name="Bonisagus",
+                covenant_id="cov-1",
+                owner="seat-1",
+                portrait=portrait,
+                concept="Founder",
+            )
+        )
+        tx.keep_overflow("ch-1", "Houses of Hermes: Societates", "lineage", ["a"])
+    yield store
+    store.close()
+
+
+def _target(tmp_path: Path) -> Path:
+    (tmp_path / "copy").mkdir(exist_ok=True)
+    return tmp_path / "copy" / "Durenmar.armarius"
+
+
+def test_an_exported_saga_imports_whole(saga: SagaStore, tmp_path: Path):
+    text = export_saga(saga)
+
+    with import_saga(text, _target(tmp_path)) as copy:
+        assert copy.info() == saga.info()
+        assert [s.record for s in copy.find(Character)] == [
+            s.record for s in saga.find(Character)
+        ]
+        assert copy.find(Covenant)[0].record == Covenant(id="cov-1", name="Durenmar")
+        assert copy.overflow("ch-1") == [
+            Overflow("ch-1", "Houses of Hermes: Societates", "lineage", ["a"])
+        ]
+        portrait = copy.get(Character, "ch-1").record.portrait
+        assert portrait is not None and copy.picture(portrait) == PNG
+        assert export_saga(copy) == text
+
+
+def test_a_picture_whose_file_had_gone_stays_missing_after_import(
+    saga: SagaStore, tmp_path: Path
+):
+    portrait = saga.get(Character, "ch-1").record.portrait
+    assert portrait is not None
+    (saga.path.with_name("Durenmar.pictures") / "portraits" / portrait).unlink()
+
+    with import_saga(export_saga(saga), _target(tmp_path)) as copy:
+        assert copy.missing_pictures() == [(portrait, "portraits")]
+
+
+def _broken(text: str, change: Any) -> str:
+    document = json.loads(text)
+    change(document)
+    return json.dumps(document)
+
+
+def _drop_covenant(document: dict[str, Any]) -> None:
+    document["records"]["covenant"] = []
+
+
+def _bad_record(document: dict[str, Any]) -> None:
+    document["records"]["character"][0]["name"] = 3
+
+
+def _swapped_picture(document: dict[str, Any]) -> None:
+    document["pictures"][0]["data"] = document["pictures"][1]["data"]
+
+
+def _newer(document: dict[str, Any]) -> None:
+    document["format_version"] = 99
+
+
+def _unknown_kind(document: dict[str, Any]) -> None:
+    document["records"]["dragon"] = []
+
+
+def _twice_named(document: dict[str, Any]) -> None:
+    document["records"]["character"].append(
+        {**document["records"]["character"][0], "name": "Trianoma"}
+    )
+
+
+def _twice_kept(document: dict[str, Any]) -> None:
+    document["overflow"].append({**document["overflow"][0], "value": ["b"]})
+
+
+def _not_ascii(document: dict[str, Any]) -> None:
+    document["pictures"][0]["data"] = "é"
+
+
+@pytest.mark.parametrize(
+    ("change", "error", "why"),
+    [
+        (_drop_covenant, LinkError, "links to something"),
+        (_bad_record, InvalidRecord, "character 'ch-1' in the import is damaged"),
+        (_swapped_picture, InvalidRecord, "doesn't match its bytes"),
+        (_newer, NewerSaga, "newer Armarius"),
+        (_unknown_kind, InvalidRecord, "dragon"),
+        (_twice_named, InvalidRecord, "'ch-1' twice"),
+        (_twice_kept, InvalidRecord, "'lineage' twice"),
+        (_not_ascii, InvalidRecord, "isn't base64"),
+    ],
+)
+def test_an_invalid_import_is_refused_whole(
+    saga: SagaStore, tmp_path: Path, change: Any, error: type[Exception], why: str
+):
+    target = _target(tmp_path)
+
+    with pytest.raises(error, match=why):
+        import_saga(_broken(export_saga(saga), change), target)
+
+    assert list(target.parent.iterdir()) == []
+
+
+def test_text_that_isnt_an_export_is_refused(tmp_path: Path):
+    target = _target(tmp_path)
+
+    with pytest.raises(InvalidRecord):
+        import_saga("{not json", target)
+    with pytest.raises(InvalidRecord):
+        import_saga('{"format": "something else"}', target)
+
+    assert list(target.parent.iterdir()) == []
+
+
+def test_an_import_never_overwrites_a_saga(saga: SagaStore):
+    with pytest.raises(FileExistsError):
+        import_saga(export_saga(saga), saga.path)
+
+
+def test_an_import_leaves_other_files_beside_it_alone(saga: SagaStore, tmp_path: Path):
+    target = _target(tmp_path)
+    neighbour = target.with_name("Durenmar.importing.armarius")
+    neighbour.write_bytes(b"someone else's")
+
+    import_saga(export_saga(saga), target).close()
+
+    assert neighbour.read_bytes() == b"someone else's"
+    assert sorted(p.name for p in target.parent.iterdir()) == [
+        "Durenmar.armarius",
+        "Durenmar.importing.armarius",
+        "Durenmar.pictures",
+    ]
+
+
+def test_unplaced_values_whose_words_run_together_both_import(
+    saga: SagaStore, tmp_path: Path
+):
+    with saga.write() as tx:
+        tx.keep_overflow(None, "A B", "C", 1)
+        tx.keep_overflow(None, "A", "B C", 2)
+
+    with import_saga(export_saga(saga), _target(tmp_path)) as copy:
+        assert len(copy.overflow(None)) == 2
+
+
+def test_the_export_carries_its_format_version(saga: SagaStore):
+    assert json.loads(export_saga(saga))["format_version"] == 1
+
+
+def test_an_empty_saga_round_trips(tmp_path: Path):
+    with SagaStore.create(
+        tmp_path / "Empty.armarius", SagaInfo(name="Empty", year=1220, season="Winter")
+    ) as empty:
+        text = export_saga(empty)
+
+    with import_saga(text, _target(tmp_path)) as copy:
+        assert export_saga(copy) == text
+        assert copy.find(Character) == []
+
+
+def test_a_large_saga_round_trips(tmp_path: Path):
+    with SagaStore.create(
+        tmp_path / "Big.armarius", SagaInfo(name="Big", year=1220, season="Winter")
+    ) as big:
+        with big.write() as tx:
+            tx.put(Covenant(id="cov", name="Covenant"))
+            for n in range(3000):
+                tx.put(Character(id=f"ch-{n:05}", name=f"Grog {n}", covenant_id="cov"))
+        text = export_saga(big)
+
+    with import_saga(text, _target(tmp_path)) as copy:
+        assert len(copy.find(Character)) == 3000

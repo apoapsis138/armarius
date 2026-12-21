@@ -1,0 +1,75 @@
+"""The store's door: every record is checked here on its way in and out.
+
+A record going in is checked against its dataclass's types and split into
+its kind's columns and a JSON body; a row coming out is joined again and
+checked the same way, so a damaged or hand-edited file is refused with the
+record named, not handed to the rules.
+"""
+
+from __future__ import annotations
+
+import json
+from functools import cache
+from typing import Any
+
+from pydantic import TypeAdapter, ValidationError
+
+from ..records import Kept
+from .errors import InvalidRecord
+from .kinds import Kind
+
+Columns = dict[str, Any]
+
+
+@cache
+def adapter(record_type: type[Kept]) -> TypeAdapter[Any]:
+    return TypeAdapter(record_type)
+
+
+def problem(error: ValidationError, whole: str = "the record") -> str:
+    """The first thing pydantic found wrong, as where it is and what."""
+    first = error.errors()[0]
+    where = ".".join(str(part) for part in first["loc"]) or whole
+    return f"{where}: {first['msg']}"
+
+
+def encode[K: Kept](kind: Kind[K], record: K) -> tuple[Columns, str]:
+    """The record's columns (with `id`) and its JSON body. InvalidRecord if
+    a field holds a value its type doesn't allow, or the id is empty."""
+    checker = adapter(kind.record)
+    try:
+        fields: dict[str, Any] = checker.dump_python(
+            checker.validate_python(record), mode="json"
+        )
+    except ValidationError as error:
+        raise InvalidRecord(f"{kind.name} not saved, {problem(error)}") from None
+    if fields.get("id") == "":
+        raise InvalidRecord(f"{kind.name} not saved, id: it is empty")
+    columns = {
+        name: fields.pop(name) for name in ("id", *kind.columns) if name in fields
+    }
+    return columns, json.dumps(fields, ensure_ascii=False, sort_keys=True)
+
+
+def decode[K: Kept](kind: Kind[K], columns: Columns, body: str) -> K:
+    """The record a row holds, refused if the row doesn't make a valid one:
+    its body must be an object holding none of the row's columns."""
+    found = json.loads(body)
+    if not isinstance(found, dict) or columns.keys() & found.keys():
+        raise InvalidRecord(
+            f"{kind.name} {columns.get('id', '')!r} in the saga is damaged, "
+            "its body doesn't fit its row."
+        )
+    return validate(kind, {**found, **columns}, found_in="saga")
+
+
+def validate[K: Kept](kind: Kind[K], fields: dict[str, Any], *, found_in: str) -> K:
+    """`fields` as a checked record of `kind`. InvalidRecord, naming the
+    record and where it was found, if they don't make one."""
+    try:
+        return adapter(kind.record).validate_json(json.dumps(fields))
+    except ValidationError as error:
+        record_id = fields.get("id", "?")
+        raise InvalidRecord(
+            f"{kind.name} {record_id!r} in the {found_in} is damaged, {problem(error)}"
+        ) from None

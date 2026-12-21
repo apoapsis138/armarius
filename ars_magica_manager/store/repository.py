@@ -1,0 +1,412 @@
+"""The saga store: the core asks it for records and never sees a table.
+
+Pattern: Repository, with `SagaStore.write()` as the Unit of Work. Each
+`write()` is one transaction: everything in it lands or nothing does. It
+bumps the saga's change counter once, and each record it writes gets one
+more `version` and is stamped with that counter, however many times it was
+put. Whoever holds a `SagaStore` is the single writer; anyone else reads
+through a `SagaReader`.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from collections.abc import Generator, Iterable
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from sqlite3 import Connection
+from typing import Any, Self
+
+from ..records import Record, SagaInfo
+from . import boundary, pictures, writer
+from .errors import InvalidRecord, LinkError, MissingRecord, StoreError
+from .kinds import SAGA, Kind, kind_of
+from .reader import connect_reader, saga_version
+from .schema import MIGRATIONS
+
+
+@dataclass(frozen=True, slots=True)
+class Stored[R: Record]:
+    """A record as the saga holds it, with the version it was read at."""
+
+    record: R
+    version: int
+
+
+@dataclass(frozen=True, slots=True)
+class Overflow:
+    """A value a v5 save held that no record has a place for yet: where it
+    sat, and the book whose rules would place it."""
+
+    #: The record it belongs to; None for the saga itself.
+    record_id: str | None
+    book: str
+    path: str
+    value: object
+
+
+def _select(kind: Kind[Record]) -> str:
+    columns = ", ".join(f"k.{name}" for name in ("id", *kind.columns))
+    return (
+        f"SELECT r.version, {columns}, k.body FROM record AS r "
+        f"JOIN {kind.name} AS k ON k.id = r.id"
+    )
+
+
+class SagaReads:
+    """What every connection to a saga can read."""
+
+    def __init__(self, connection: Connection, path: Path) -> None:
+        self._connection = connection
+        self.path = path
+
+    def close(self) -> None:
+        self._connection.close()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    @property
+    def change_counter(self) -> int:
+        (counter,) = self._connection.execute(
+            "SELECT change_counter FROM saga"
+        ).fetchone()
+        return counter
+
+    def info(self) -> SagaInfo:
+        year, season, body = self._connection.execute(
+            "SELECT year, season, body FROM saga"
+        ).fetchone()
+        return boundary.decode(SAGA, {"year": year, "season": season}, body)
+
+    def _stored[R: Record](
+        self, record_type: type[R], row: tuple[Any, ...]
+    ) -> Stored[R]:
+        kind = kind_of(record_type)
+        version, *values, body = row
+        record = boundary.decode(kind, dict(zip(("id", *kind.columns), values)), body)
+        assert isinstance(record, record_type)
+        return Stored(record, version)
+
+    def get[R: Record](self, record_type: type[R], record_id: str) -> Stored[R]:
+        """The record of that kind with that id. MissingRecord if none."""
+        kind = kind_of(record_type)
+        row = self._connection.execute(
+            f"{_select(kind)} WHERE r.id = ?", (record_id,)
+        ).fetchone()
+        if row is None:
+            raise MissingRecord(f"There is no {kind.name} {record_id!r} in the saga.")
+        return self._stored(record_type, row)
+
+    def find[R: Record](self, record_type: type[R]) -> list[Stored[R]]:
+        """Every record of that kind, by id."""
+        rows = self._connection.execute(
+            f"{_select(kind_of(record_type))} ORDER BY r.id"
+        ).fetchall()
+        return [self._stored(record_type, row) for row in rows]
+
+    def overflow(self, record_id: str | None) -> list[Overflow]:
+        """What is kept unplaced for one record (None: for the saga itself)."""
+        rows = self._connection.execute(
+            "SELECT book, path, value FROM overflow WHERE record_id IS ? "
+            "ORDER BY book, path",
+            (record_id,),
+        )
+        return [
+            Overflow(record_id, book, path, json.loads(value))
+            for book, path, value in rows.fetchall()
+        ]
+
+    def kept_overflow(self) -> list[Overflow]:
+        """Everything kept unplaced, for every record and the saga."""
+        rows = self._connection.execute(
+            "SELECT record_id, book, path, value FROM overflow "
+            "ORDER BY ifnull(record_id, ''), book, path"
+        )
+        return [
+            Overflow(record_id, book, path, json.loads(value))
+            for record_id, book, path, value in rows.fetchall()
+        ]
+
+    def kept_pictures(self) -> list[tuple[str, str]]:
+        """Every picture the saga lists, as (name, kind), by name then kind.
+        The same bytes kept as two kinds are listed once for each."""
+        return self._connection.execute(
+            "SELECT name, kind FROM picture ORDER BY name, kind"
+        ).fetchall()
+
+    def picture(
+        self, name: str, kind: pictures.PictureKindName | None = None
+    ) -> bytes | None:
+        """A kept picture's bytes, as `kind` or as any kind the saga keeps it
+        as; None for a name the saga doesn't keep or whose files have gone."""
+        rows = self._connection.execute(
+            "SELECT kind FROM picture WHERE name = ? AND kind = ifnull(?, kind) "
+            "ORDER BY kind",
+            (name, kind),
+        ).fetchall()
+        for (listed,) in rows:
+            data = pictures.read(self.path, listed, name)
+            if data is not None:
+                return data
+        return None
+
+    def missing_pictures(self) -> list[tuple[str, str]]:
+        """The kept pictures, as (name, kind), whose files are no longer
+        beside the saga."""
+        return [
+            (name, kind)
+            for name, kind in self.kept_pictures()
+            if not pictures.file_of(self.path, kind, name).is_file()
+        ]
+
+    def versions(self, record_ids: Iterable[str]) -> dict[str, int]:
+        """The current version of each of these records still in the saga."""
+        ids = list(record_ids)
+        marks = ", ".join("?" * len(ids))
+        rows = self._connection.execute(
+            f"SELECT id, version FROM record WHERE id IN ({marks})", ids
+        )
+        return dict(rows.fetchall())
+
+    @contextmanager
+    def snapshot(self) -> Generator[None]:
+        """Every read inside sees the saga as one commit left it, whatever
+        the writer commits meanwhile."""
+        if self._connection.in_transaction:
+            yield
+            return
+        self._connection.execute("BEGIN")
+        try:
+            yield
+        finally:
+            self._connection.execute("COMMIT")
+
+
+class SagaReader(SagaReads):
+    """A read-only view of a saga, safe beside the single writer."""
+
+    @classmethod
+    def open(cls, path: Path) -> SagaReader:
+        """A reader of the saga at `path`. NotASaga or NewerSaga as for
+        `SagaStore.open`; StoreError if the saga is older than this
+        Armarius, since only its writer may bring it up to date."""
+        if saga_version(path, len(MIGRATIONS)) < len(MIGRATIONS):
+            raise StoreError(
+                f"{path.name} must be opened for writing first, so it is "
+                "brought up to date."
+            )
+        return cls(connect_reader(path), path)
+
+
+class Transaction:
+    """One `SagaStore.write()`: the changes it makes land together. It
+    takes no changes once its write has ended."""
+
+    def __init__(self, connection: Connection, path: Path) -> None:
+        self._connection = connection
+        self._path = path
+        self._stamp: int | None = None
+        self._ended = False
+
+    def end(self) -> None:
+        self._ended = True
+
+    def _check_open(self) -> None:
+        if self._ended:
+            raise StoreError("That write has ended; start another to change the saga.")
+
+    def _change(self) -> int:
+        """The change counter this write stamps its changes with, moved on
+        the first time something changes."""
+        self._check_open()
+        if self._stamp is None:
+            (self._stamp,) = self._connection.execute(
+                "UPDATE saga SET change_counter = change_counter + 1 "
+                "RETURNING change_counter"
+            ).fetchone()
+        assert self._stamp is not None
+        return self._stamp
+
+    def set_info(self, info: SagaInfo) -> None:
+        columns, body = boundary.encode(SAGA, info)
+        self._change()
+        self._connection.execute(
+            "UPDATE saga SET year = :year, season = :season, body = :body",
+            {**columns, "body": body},
+        )
+
+    @contextmanager
+    def _all_or_nothing(self) -> Generator[None]:
+        """The statements inside land together or, if one fails, none do
+        (the change counter too), while the rest of the write goes on."""
+        first_change = self._stamp is None
+        self._connection.execute("SAVEPOINT step")
+        try:
+            yield
+        except BaseException:
+            self._connection.execute("ROLLBACK TO step")
+            if first_change:
+                self._stamp = None
+            raise
+        finally:
+            self._connection.execute("RELEASE step")
+
+    def put(self, record: Record) -> int:
+        """Keep `record`, new or changed; its version afterwards. A refused
+        put changes nothing."""
+        kind = kind_of(type(record))
+        columns, body = boundary.encode(kind, record)
+        with self._all_or_nothing():
+            stamp = self._change()
+            found = self._connection.execute(
+                "INSERT INTO record (id, kind, version, changed_at) "
+                "VALUES (?, ?, 1, ?) ON CONFLICT (id) DO UPDATE SET "
+                "version = version + (changed_at <> excluded.changed_at), "
+                "changed_at = excluded.changed_at "
+                "WHERE kind = excluded.kind RETURNING version",
+                (columns["id"], kind.name, stamp),
+            ).fetchone()
+            if found is None:
+                raise InvalidRecord(
+                    f"{kind.name} not saved: {columns['id']!r} already names "
+                    "another record."
+                )
+            names = list(columns)
+            updates = ", ".join(
+                f"{name} = excluded.{name}" for name in [*names[1:], "body"]
+            )
+            try:
+                self._connection.execute(
+                    f"INSERT INTO {kind.name} ({', '.join(names)}, body) "
+                    f"VALUES ({', '.join('?' * (len(names) + 1))}) "
+                    f"ON CONFLICT (id) DO UPDATE SET {updates}",
+                    [*columns.values(), body],
+                )
+            except sqlite3.IntegrityError:
+                raise LinkError(
+                    f"{kind.name} {columns['id']!r} not saved: it links to "
+                    "something that isn't in the saga."
+                ) from None
+        return found[0]
+
+    def keep_picture(self, kind: pictures.PictureKindName, data: bytes) -> str:
+        """Keep `data` as a picture of `kind`; the name a record links to it
+        by. The file is written at once; if the write is rolled back, the
+        saga doesn't list it."""
+        self._check_open()
+        name = pictures.write(self._path, kind, data)
+        self._list_picture(kind, name)
+        return name
+
+    def keep_missing_picture(self, kind: pictures.PictureKindName, name: str) -> None:
+        """List a picture whose file has gone (from an export or an old
+        save), so records linking to it keep the link and it reads as
+        missing."""
+        if not pictures.is_kept_name(name):
+            raise InvalidRecord(f"{name!r} isn't the name of a kept {kind} picture.")
+        self._list_picture(kind, name)
+
+    def _list_picture(self, kind: pictures.PictureKindName, name: str) -> None:
+        self._change()
+        self._connection.execute(
+            "INSERT INTO picture (kind, name) VALUES (?, ?) "
+            "ON CONFLICT (kind, name) DO NOTHING",
+            (kind, name),
+        )
+
+    def keep_overflow(
+        self, record_id: str | None, book: str, path: str, value: object
+    ) -> None:
+        """Keep `value`, unplaced, for `record_id` (None: the saga itself),
+        replacing what was kept at the same book and path. InvalidRecord if
+        the book or path is empty or the value isn't plain JSON."""
+        try:
+            text = json.dumps(
+                value, ensure_ascii=False, sort_keys=True, allow_nan=False
+            )
+        except TypeError, ValueError:
+            text = None
+        if text is None or not book or not path:
+            raise InvalidRecord(f"{book!r} {path!r}: not something a saga can keep.")
+        with self._all_or_nothing():
+            self._change()
+            try:
+                self._connection.execute(
+                    "INSERT INTO overflow (record_id, book, path, value) "
+                    "VALUES (?, ?, ?, ?) "
+                    "ON CONFLICT (ifnull(record_id, ''), book, path) "
+                    "DO UPDATE SET value = excluded.value",
+                    (record_id, book, path, text),
+                )
+            except sqlite3.IntegrityError:
+                raise LinkError(
+                    f"{book} {path} not kept: {record_id!r} isn't in the saga."
+                ) from None
+
+    def delete(self, record_type: type[Record], record_id: str) -> None:
+        """Remove a record. LinkError if another record still links to it."""
+        kind = kind_of(record_type)
+        with self._all_or_nothing():
+            self._change()
+            try:
+                gone = self._connection.execute(
+                    "DELETE FROM record WHERE id = ? AND kind = ?",
+                    (record_id, kind.name),
+                ).rowcount
+            except sqlite3.IntegrityError:
+                raise LinkError(
+                    f"{kind.name} {record_id!r} not removed: another record "
+                    "links to it."
+                ) from None
+            if not gone:
+                raise MissingRecord(
+                    f"There is no {kind.name} {record_id!r} in the saga."
+                )
+
+
+class SagaStore(SagaReads):
+    """A saga open for writing, by its single writer."""
+
+    @classmethod
+    def create(cls, path: Path, info: SagaInfo) -> SagaStore:
+        """A new, empty saga at `path`, at change counter 0. FileExistsError
+        if something is already there; InvalidRecord if `info` isn't valid.
+        Nothing is left behind if it fails."""
+        columns, body = boundary.encode(SAGA, info)
+
+        def seed(connection: Connection) -> None:
+            connection.execute(
+                "INSERT INTO saga (id, year, season, change_counter, body) "
+                "VALUES (1, :year, :season, 0, :body)",
+                {**columns, "body": body},
+            )
+
+        return cls(writer.create(path, seed), path)
+
+    @classmethod
+    def open(cls, path: Path) -> SagaStore:
+        """The saga at `path`, brought up to this Armarius's tables.
+        NotASaga or NewerSaga, leaving the file untouched, if it isn't a
+        saga or a newer Armarius saved it."""
+        return cls(writer.open_existing(path), path)
+
+    @contextmanager
+    def write(self) -> Generator[Transaction]:
+        """One transaction: all of its changes land, or none if it raises."""
+        self._connection.execute("BEGIN IMMEDIATE")
+        transaction = Transaction(self._connection, self.path)
+        try:
+            yield transaction
+            self._connection.execute("COMMIT")
+        except BaseException:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise
+        finally:
+            transaction.end()
