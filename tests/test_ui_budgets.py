@@ -177,7 +177,7 @@ def _check_cache_budget(actual: list[str], budget: list[str]) -> list[str]:
     return problems
 
 
-def _check_ceilings(budgets: UIBudgets) -> list[str]:
+def _check_pinned_values(budgets: UIBudgets) -> list[str]:
     checks: tuple[tuple[str, int, int], ...] = (
         ("max_gui_file_lines", budgets["max_gui_file_lines"], MAX_GUI_FILE_LINES),
         (
@@ -205,10 +205,10 @@ def _check_ceilings(budgets: UIBudgets) -> list[str]:
     problems: list[str] = []
     for label, actual, pinned in checks:
         if actual > pinned:
-            problems.append(f"{label} {actual} exceeds pinned total {pinned}")
+            problems.append(f"{label} {actual} exceeds pinned value {pinned}")
         elif actual < pinned:
             problems.append(
-                f"{label} {actual} is below pinned total {pinned} "
+                f"{label} {actual} is below pinned value {pinned} "
                 "(lower the constant in test_ui_budgets.py)"
             )
     return problems
@@ -234,7 +234,7 @@ def test_gui_budgets_hold_and_only_shrink():
         GUI_ROOT, max_lines=max_lines
     )
     problems = (
-        _check_ceilings(budgets)
+        _check_pinned_values(budgets)
         + _check_count_budget(paint_events, budgets["paint_events"], "paintEvent(s)")
         + _check_count_budget(
             stylesheets, budgets["set_style_sheet"], "setStyleSheet call(s)"
@@ -274,7 +274,7 @@ def test_guard_catches_real_v5_unbounded_cache_in_marks(tmp_path: Path):
     ]
 
 
-def test_guard_catches_raised_and_stale_budget_ceilings():
+def test_guard_catches_raised_and_stale_pinned_values():
     raised = UIBudgets(
         max_gui_file_lines=MAX_GUI_FILE_LINES + 1,
         paint_events={"a.py": PINNED_PAINT_EVENTS + 1},
@@ -284,7 +284,7 @@ def test_guard_catches_raised_and_stale_budget_ceilings():
             f"f.py:fn{i}" for i in range(PINNED_UNBOUNDED_IMAGE_CACHES + 1)
         ],
     )
-    problems = _check_ceilings(raised)
+    problems = _check_pinned_values(raised)
     for label in (
         "max_gui_file_lines",
         "total paintEvent",
@@ -293,7 +293,7 @@ def test_guard_catches_raised_and_stale_budget_ceilings():
         "large gui/ total lines",
         "unbounded image cache count",
     ):
-        assert any(label in msg and "exceeds pinned total" in msg for msg in problems)
+        assert any(label in msg and "exceeds pinned value" in msg for msg in problems)
 
     lowered = UIBudgets(
         max_gui_file_lines=MAX_GUI_FILE_LINES,
@@ -304,12 +304,12 @@ def test_guard_catches_raised_and_stale_budget_ceilings():
             f"f.py:fn{i}" for i in range(PINNED_UNBOUNDED_IMAGE_CACHES)
         ],
     )
-    stale = _check_ceilings(lowered)
+    stale = _check_pinned_values(lowered)
     assert any(
-        "total paintEvent" in msg and "below pinned total" in msg for msg in stale
+        "total paintEvent" in msg and "below pinned value" in msg for msg in stale
     )
     assert any(
-        "large gui/ file count" in msg and "below pinned total" in msg for msg in stale
+        "large gui/ file count" in msg and "below pinned value" in msg for msg in stale
     )
 
 
