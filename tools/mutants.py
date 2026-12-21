@@ -566,11 +566,13 @@ class Outcome:
 @dataclass(frozen=True)
 class Judged:
     """A run's verdict: the survivors not on the known list, the listed
-    ones that no longer survive, and those only an older test caught."""
+    ones that no longer survive, those only an older test caught, and
+    those whose tests hung (a hang counts as caught)."""
 
     unexplained: list[str]
     stale: list[str]
     missing_book_tests: list[str]
+    never_finished: list[str]
 
     @property
     def passed(self) -> bool:
@@ -592,7 +594,10 @@ def judge(
         if key.partition(":")[0] in modules and survivors[key] < count
     )
     missing = sorted(o.key for o in outcomes if o.result == BY_EXISTING)
-    return Judged(unexplained, stale, missing)
+    hung = sorted(
+        f"{o.key} (line {o.site.line})" for o in outcomes if o.result == TIMED_OUT
+    )
+    return Judged(unexplained, stale, missing, hung)
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -743,6 +748,8 @@ def _say_outcomes(outcomes: list[Outcome], judged: Judged, took: float) -> None:
         print(f"  {counts[result]:4}  {result}")
     for key in judged.missing_book_tests:
         print(f"  a book test is missing for  {key}")
+    for key in judged.never_finished:
+        print(f"  never finished  {key}")
     for key in judged.unexplained:
         print(f"✘ survived, not on the known list  {key}")
     for key in judged.stale:

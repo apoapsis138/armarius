@@ -217,3 +217,50 @@ def test_first_aid_given_then_spent_on_the_next_recovery_roll():
     assert cut.first_aid == 5
     body.spend_first_aid(cut)
     assert cut.first_aid == 0
+
+
+def test_holding_or_resetting_a_wound_restarts_its_recovery_time():
+    held = WoundState("medium", days=20)
+    body.hold_wound(held)
+    assert (held.bonus, held.days) == (body.STABLE_BONUS, 0)
+    timed = WoundState("light", days=3)
+    body.reset_recovery_time(timed)
+    assert timed.days == 0
+
+
+def test_an_incapacitating_wound_worsens_no_further():
+    state = WoundState("incapacitating")
+    body.worsen_wound(state)
+    assert state.severity == "incapacitating"
+
+
+def test_a_disease_worsens_to_critical_and_no_further():
+    major = Disease("Ague", "Major")
+    body.worsen_disease(major)
+    assert major.level == "Critical"
+    body.worsen_disease(major)
+    assert major.level == "Critical"
+
+
+def test_with_counts_keeps_the_soak_unless_given():
+    wounds = Wounds(soak=2)
+    kept = body.with_counts(wounds, light=0, medium=0, heavy=0, incapacitating=0)
+    assert kept.soak == 2
+    given = body.with_counts(
+        wounds, light=0, medium=0, heavy=0, incapacitating=0, soak=5
+    )
+    assert given.soak == 5
+
+
+def test_with_counts_drops_states_past_the_old_counts():
+    stale = WoundState("light", bonus=3)
+    wounds = Wounds(light=0, states=[stale])
+    kept = body.with_counts(wounds, light=1, medium=0, heavy=0, incapacitating=0)
+    assert body.states(kept) == [WoundState("light")]
+
+
+def test_with_counts_drops_plain_wounds_first():
+    held = WoundState("medium", bonus=3)
+    wounds = Wounds(medium=2, states=[WoundState("medium"), held])
+    kept = body.with_counts(wounds, light=0, medium=1, heavy=0, incapacitating=0)
+    assert kept.states == [held]

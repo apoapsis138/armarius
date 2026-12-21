@@ -12,9 +12,11 @@ from ars_magica_manager.models import (
     Ability,
     Character,
     Characteristics,
+    Condition,
     Covenant,
     Disease,
     Familiar,
+    Modifier,
     Neighbour,
     Saga,
     VirtueFlawInstance,
@@ -420,3 +422,181 @@ def test_a_death_in_crisis_writes_the_dated_entry(monkeypatch):
     assert [
         (e.year, e.season, e.details) for e in patient.diary if e.name == "Died"
     ] == [(saga.current_year, saga.current_season, "Apoplexy")]
+
+
+def _rolls(monkeypatch: pytest.MonkeyPatch, value: int) -> None:
+    monkeypatch.setattr(
+        dice, "stress_die", lambda *a, **k: dice.DieResult(value, (value % 10,))
+    )
+
+
+def test_severity_parts_missing_from_the_tables_add_nothing():
+    assert disease.severity_of("Minor", "fortnight", 6, 12) == 6
+    assert disease.severity_of("Minor", "week", None, None) == 6
+    assert disease.severity_of("", "week", 6, 12) == 0
+
+
+def test_describe_says_the_stage_its_rolls_and_its_notes():
+    flux = disease.from_def(disease.CATALOG_BY_NAME["Bloody Flux"])
+    flux.bonus = 3
+    assert disease.describe(flux) == (
+        "Bloody Flux: Serious, Severity 9, -3; rolls weekly, Stable 6, "
+        "Improve 12; +3 from stable rolls."
+    )
+    fit = Disease("Fit", "Critical", "Critical", 15, 6, 12)
+    assert disease.describe(fit) == (
+        "Fit: Critical, Severity 15, no actions; rolls weekly, Stable 6, "
+        "Improve 12; in Crisis: two rolls a day."
+    )
+    fit.crisis = 2
+    assert disease.describe(fit).endswith("in Crisis: two rolls a day, -2.")
+    itch = Disease("Itch", penalty=False, interval="lifelong", stable=None)
+    assert (
+        disease.describe(itch)
+        == "Itch: Minor, Severity 6, no Disease Penalty; lifelong."
+    )
+    cough = Disease("Cough", notes="Winded")
+    assert disease.describe(cough) == (
+        "Cough: Minor, Severity 6, -1; rolls weekly, Stable 6, Improve 12; Winded."
+    )
+
+
+def test_a_critical_disease_caught_worse_stays_critical_and_flaws_give_no_penalty():
+    apoplexy = disease.from_def(disease.CATALOG_BY_NAME["Apoplexy"], worse=True)
+    assert apoplexy.level == disease.CRITICAL
+    assert disease.penalty(Disease("Itch", penalty=False)) == 0
+
+
+def test_the_ability_line_cites_the_book_that_lets_it_treat():
+    scholar = _person("f", abilities=[Ability("Faerie Lore", xp=ability_xp(13))])
+    doctor = _person("d", abilities=[Ability("Medicine", xp=ability_xp(5))])
+    patient = _person()
+    sap = disease.from_def(disease.CATALOG_BY_NAME["Sap the Life"])
+    sources = {
+        line.label: line.source
+        for line in disease.prognosis(
+            _saga(scholar, patient), patient, 0, record=sap
+        ).lines
+    }
+    assert sources["Faerie Lore"] == disease.SAP_SOURCE
+    sources = {
+        line.label: line.source
+        for line in disease.prognosis(_saga(doctor, patient), patient, 0).lines
+    }
+    assert sources["Medicine"] == disease.PROGNOSIS_SOURCE
+
+
+def _healer(saga: Saga, patient: Character) -> str:
+    lines = disease.prognosis(saga, patient, 0).lines
+    return lines[0].label if lines else ""
+
+
+def _medic(cid: str, medicine: int, wounds: Wounds | None = None) -> Character:
+    medic = Ability("Medicine", xp=ability_xp(medicine))
+    return _person(cid, abilities=[medic], wounds=wounds or Wounds())
+
+
+def test_the_healer_is_the_best_after_the_self_treatment_penalty():
+    # Medicine 6 on oneself nets 3: a tie goes to the covenant-mate.
+    patient = _medic("p", 6)
+    assert _healer(_saga(patient, _medic("d", 3)), patient) == "Intelligence (D)"
+    # Medicine 7 nets 4, over the covenant-mate's 3.
+    patient = _medic("p", 7)
+    assert _healer(_saga(patient, _medic("d", 3)), patient) == "Intelligence (P)"
+    # Medicine 5 nets 2, under it.
+    patient = _medic("p", 5)
+    assert _healer(_saga(patient, _medic("d", 3)), patient) == "Intelligence (D)"
+    # A covenant-mate's Medicine 1 still treats.
+    patient = _person()
+    assert disease.prognosis(_saga(patient, _medic("d", 1)), patient, 0).total == 3
+
+
+def test_with_no_covenant_a_living_patient_may_treat_themself():
+    assert disease.prognosis(None, _medic("p", 6), 0).total == 2 + 6 - 3
+    dead = _medic("p", 6, wounds=Wounds(dead=True))
+    assert disease.prognosis(None, dead, 0).lines == []
+
+
+def test_a_dead_or_distant_physician_doesnt_treat():
+    patient = _person()
+    gone = _medic("d", 8, wounds=Wounds(dead=True))
+    away = _medic("e", 8)
+    away.covenant_id = "elsewhere"
+    assert disease.prognosis(_saga(patient, gone, away), patient, 0).lines == []
+
+
+def _apothecary(cid: str, score: int, wounds: Wounds | None = None) -> Character:
+    profession = Ability("Profession: Apothecary", xp=ability_xp(score))
+    return _person(cid, abilities=[profession], wounds=wounds or Wounds())
+
+
+def _no_herbs(saga: Saga | None, patient: Character) -> int:
+    patient.wounds.conditions = ["no_herbs"]
+    return int(disease.condition_lines(saga, patient)[0].amount or 0)
+
+
+def test_only_a_living_covenant_mate_s_store_eases_no_herbs():
+    patient = _person()
+    dead = _apothecary("a", 3, wounds=Wounds(dead=True))
+    away = _apothecary("b", 3)
+    away.covenant_id = "elsewhere"
+    assert _no_herbs(_saga(patient, dead, away), patient) == -3
+    assert (
+        _no_herbs(_saga(patient, _apothecary("a", 1), _apothecary("b", 2)), patient)
+        == -1
+    )
+    own = _apothecary("p", 2)
+    assert _no_herbs(_saga(own), own) == -3
+    assert _no_herbs(None, _person()) == -3
+    alone, loner = _person(), _apothecary("a", 2)
+    alone.covenant_id = loner.covenant_id = None
+    assert _no_herbs(_saga(alone, loner), alone) == -3
+
+
+def _hindered(cid: str, *abilities: str) -> Character:
+    """A covenant-mate with each of `abilities` at 1 under a -2 Condition:
+    -1 in all."""
+    worse = Condition(
+        "Hurt",
+        modifiers=[
+            Modifier("ability_score_effective", amount=-2, target=ability)
+            for ability in abilities
+        ],
+    )
+    return _person(
+        cid,
+        abilities=[Ability(ability, xp=ability_xp(1)) for ability in abilities],
+        conditions=[worse],
+    )
+
+
+def test_a_helper_below_zero_takes_nothing_off():
+    patient = _person()
+    saga = _saga(patient, _hindered("a", "Profession: Apothecary"))
+    assert _no_herbs(saga, patient) == -3
+    # A physician treating themself, so the one covenant-mate is the only
+    # helper, at -1 in both.
+    physician = _medic("p", 6)
+    physician.wounds.conditions = ["no_herbs"]
+    saga = _saga(physician, _hindered("a", "Profession: Apothecary", "Chirurgy"))
+    found = disease.prognosis(saga, physician, 0)
+    # Int 2 + Medicine 6 - 3 (no herbs) - 3 (on self), nothing off for helpers.
+    assert found.total == 2
+    labels = [line.label for line in found.lines]
+    assert "Apothecary" not in labels
+    assert "Chirurgeon" not in labels
+
+
+def test_with_no_ease_factors_or_no_improvement_one_over_stable_improves(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    patient = _person()
+    odd = Disease("Odd", "Serious", "Serious", stable=None, improve=None)
+    _rolls(monkeypatch, 1)
+    disease.roll(None, patient, odd, 0, random.Random())
+    assert odd.level == "Minor"
+    for total, level in ((7, "Minor"), (6, "Serious")):
+        flux = Disease("Flux", "Serious", "Serious", stable=6, improve=None)
+        _rolls(monkeypatch, total)
+        disease.roll(None, patient, flux, 0, random.Random())
+        assert flux.level == level

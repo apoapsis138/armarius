@@ -296,3 +296,17 @@ def test_the_form_offers_only_the_kind_a_virtue_requires():
 def test_the_form_refuses_when_nothing_is_due():
     grog = _grog(30)
     assert isinstance(wf.grog_aging_chart(_saga(grog), grog), Refuse)
+
+
+def test_two_crises_in_a_decade_are_named_crises():
+    text = rules.decade_text(rules.Decade(35, 44, 5, 6, 2))
+    assert text.endswith("6 Aging Points, 2 crises")
+
+
+def test_crisis_points_go_highest_first_and_a_pair_alternates():
+    scores: dict[str, int] = dict.fromkeys(rules.aging.CHARACTERISTICS, 0)
+    scores |= {"intelligence": 3, "stamina": 1, "quickness": -1}
+    placed = rules.placements(8, 2, scores)
+    assert placed[:2] == ["intelligence", "stamina"]
+    # 8 chart points put 2 on Quickness or Stamina: one each.
+    assert placed[2:4] == ["quickness", "stamina"]

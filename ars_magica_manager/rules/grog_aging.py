@@ -79,7 +79,8 @@ SHARES: tuple[tuple[str, tuple[str, ...], int], ...] = (
     ("strength or dexterity", ("strength", "dexterity"), 33),
     ("intelligence or communication", ("intelligence", "communication"), 11),
 )
-_WHOLE = sum(share for _, _, share in SHARES)
+_SHARE_OF = tuple(entry[2] for entry in SHARES)
+_WHOLE = sum(_SHARE_OF)
 
 
 def chart(score: int, kind: Kind) -> tuple[int, int]:
@@ -109,8 +110,7 @@ def aging_score(
     places that change aging rolls, and the Conditions the character is in;
     a fraction rounds the whole score down (DE p. 6)."""
     found = effects.collect(sources(character), "aging_roll")
-    if saga is not None:
-        found += sites.character_effects(saga, character, "aging_roll")
+    found += sites.character_effects(saga, character, "aging_roll")
     return round_down(
         round_up(age / 10)
         - aging.living_conditions(character, living)
@@ -189,7 +189,7 @@ def total(
     if not crises:
         return ChartTotal(points, 0, 0, before)
     score = before + crises
-    reach = max(0, aging.points_for_score(score) - decrepitude_points)
+    reach = aging.points_for_score(score) - decrepitude_points
     return ChartTotal(round_up(points / (crises + 1)), crises, reach, score)
 
 
@@ -200,11 +200,9 @@ def shares(points: int) -> list[tuple[str, tuple[str, ...], int]]:
     never takes a point from another group."""
     given = [0] * len(SHARES)
     for k in range(1, points + 1):
-        behind = [
-            share * k - given[i] * _WHOLE for i, (_, _, share) in enumerate(SHARES)
-        ]
+        behind = [share * k - given[i] * _WHOLE for i, share in enumerate(_SHARE_OF)]
         given[behind.index(max(behind))] += 1
-    return [(name, chars, n) for (name, chars, _), n in zip(SHARES, given, strict=True)]
+    return [(name, chars, given[i]) for i, (name, chars, _) in enumerate(SHARES)]
 
 
 def placements(points: int, crisis_points: int, scores: dict[str, int]) -> list[str]:
@@ -215,12 +213,11 @@ def placements(points: int, crisis_points: int, scores: dict[str, int]) -> list[
     the time, as the yearly roll takes)."""
     order = sorted(aging.CHARACTERISTICS, key=lambda c: -scores[c])
     placed = [order[i % len(order)] for i in range(crisis_points)]
-    any_points = 0
-    for name, chars, n in shares(points):
-        if name == ANY:
-            any_points = n
-        else:
+    split = shares(points)
+    for name, chars, n in split:
+        if name != ANY:
             placed += [chars[i % len(chars)] for i in range(n)]
+    any_points = next(n for name, _, n in split if name == ANY)
     return placed + [ANY] * any_points
 
 

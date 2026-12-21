@@ -18,8 +18,11 @@ from ars_magica_manager.models import (
     AnimalForm,
     Character,
     Characteristics,
+    Condition,
+    Covenant,
     Disease,
     Familiar,
+    Modifier,
     Saga,
     VirtueFlawInstance,
     Wounds,
@@ -30,6 +33,7 @@ from ars_magica_manager.rules import (
     battle_transformation,
     body,
     casting,
+    conditions,
     derived,
     dice,
     disease,
@@ -820,3 +824,205 @@ def test_rapid_convalescence_counts_on_an_incapacitated_characters_roll(monkeypa
     [rolled] = recovery.roll_now(None, patient, random.Random())
     assert isinstance(rolled, recovery.Roll)
     assert ("Rapid Convalescence", 3) in [(l.label, l.amount) for l in rolled.lines]
+
+
+class _AppDice(random.Random):
+    """Dice the app rolls (5s), counted as under Every die entered."""
+
+    def __init__(self) -> None:
+        super().__init__(0)
+        self.label = ""
+        self.entered_count = 0
+        self.app_rolled = 0
+
+    def rolling(self, label: str) -> None:
+        self.label = label
+
+    def randrange(self, *args, **kwargs):  # type: ignore[override]
+        self.app_rolled += 1
+        return 5
+
+
+def _medic_saga(*others: Character) -> tuple[Saga, Character]:
+    patient = _patient(light=1)
+    patient.abilities = [Ability("Chirurgy", xp=ability_xp(4))]
+    return Saga(id="s", name="S", characters=[patient, *others]), patient
+
+
+def _skilled(id_: str, score: int, covenant: str = "cov1") -> Character:
+    return Character(
+        id=id_,
+        name=id_.title(),
+        type="grog",
+        covenant_id=covenant,
+        abilities=[Ability("Chirurgy", xp=ability_xp(score))],
+    )
+
+
+def test_the_medic_is_another_covenant_mate():
+    saga, patient = _medic_saga(_skilled("stranger", 5, "elsewhere"))
+    assert recovery.medic(saga, patient, "Chirurgy", 7) == ("", 0)
+
+
+def test_the_first_of_two_equal_medics_tends():
+    saga, patient = _medic_saga(_skilled("first", 3), _skilled("second", 3))
+    assert recovery.medic(saga, patient, "Chirurgy", 7) == ("First", 3)
+
+
+def test_first_aid_is_spent_only_by_an_injury_s_roll_under_art_and_academe():
+    tended = WoundState("light", first_aid=3)
+    recovery.roll_wound(None, _patient(), tended, _AppDice())
+    assert tended.first_aid == 3
+    saga = Saga(id="s", name="S", books_in_play=["A&A"])
+    sick = WoundState("light", "disease", first_aid=3)
+    recovery.roll_wound(saga, _patient(), sick, _AppDice())
+    assert sick.first_aid == 3
+
+
+def test_an_incapacitated_roll_spends_first_aid_only_under_art_and_academe():
+    patient = _patient(stamina=0)
+    body.add_wound(patient.wounds, body.Dealt("incapacitating", "injury", False))
+    patient.wounds.states[-1].first_aid = 3
+    recovery.roll_now(None, patient, _AppDice())
+    assert patient.wounds.states[-1].first_aid == 3
+
+
+def test_a_lifelong_disease_makes_no_recovery_rolls():
+    patient = _patient()
+    patient.wounds.diseases = [
+        Disease("Gout", level="Minor", first_level="Minor", interval=disease.LIFELONG)
+    ]
+    played = recovery.advance_recovery(None, patient, 7, _AppDice())
+    assert played.rolls == []
+
+
+def test_an_app_rolled_die_is_marked_as_the_app_s():
+    patient = _patient(light=1)
+    patient.wounds.states = [WoundState("light", days=6.5)]
+    played = recovery.advance_recovery(None, patient, 1, _AppDice())
+    assert played.dice_marks == {0: (False, True)}
+
+
+def test_dying_of_an_incapacitating_wound_keeps_the_other_wounds(monkeypatch):
+    patient = _patient(stamina=-3, light=1)
+    body.add_wound(patient.wounds, body.Dealt("incapacitating", "injury", False))
+    monkeypatch.setattr(dice, "stress_die", _die(2))
+    recovery.advance_recovery(None, patient, 1, random.Random())
+    assert patient.wounds.dead
+    assert (patient.wounds.light, patient.wounds.incapacitating) == (1, 0)
+
+
+def _self_treated(saga: Saga | None) -> list[str]:
+    patient = _patient()
+    patient.abilities = [Ability("Medicine", xp=ability_xp(8))]
+    patient.wounds.diseases = [
+        Disease(
+            "Ague",
+            level="Minor",
+            first_level="Minor",
+            severity=5,
+            stable=6,
+            improve=12,
+            interval="week",
+            days=6.5,
+        )
+    ]
+    if saga is not None:
+        saga.characters = [patient]
+    return recovery.advance_recovery(saga, patient, 1, _AppDice()).rolls
+
+
+def test_living_conditions_reach_a_disease_s_prognosis_only_with_a_saga():
+    # Int 0 + Medicine 8 - 3 on self = 5 doesn't beat Severity 5; a Summer
+    # covenant's +1 does, and the physician's treatment applies.
+    assert _self_treated(None) == ["Day 0.5: Ague: 6, holds (+3 to its next rolls)."]
+    saga = Saga(
+        id="s",
+        name="S",
+        current_year=1220,
+        books_in_play=["A&A"],
+        covenants=[
+            Covenant(id="cov1", saga_id="s", name="K", covenant_season="Summer")
+        ],
+    )
+    assert _self_treated(saga) == ["Day 0.5: Ague: 11, holds (+3 to its next rolls)."]
+
+
+def test_a_disease_s_roll_on_the_clock_counts_only_aid_that_held_the_interval():
+    def rolled(aided: bool) -> list[str]:
+        patient = _patient()
+        patient.wounds.diseases = [
+            Disease(
+                "Ague",
+                level="Minor",
+                first_level="Minor",
+                severity=5,
+                stable=6,
+                improve=12,
+                interval="week",
+                days=6.5,
+            )
+        ]
+        if aided:
+            patient.conditions = [
+                Condition(
+                    name="Aid",
+                    duration="Moon",
+                    modifiers=[Modifier(conditions.MAGICAL_AID, amount=5)],
+                )
+            ]
+        return recovery.advance_recovery(None, patient, 1, _AppDice()).rolls
+
+    assert rolled(True)[0] == rolled(False)[0]
+
+
+def test_a_wound_s_roll_on_the_clock_counts_only_aid_that_held_the_interval():
+    def rolled(aided: bool) -> str:
+        patient = _patient(light=1)
+        patient.wounds.states = [WoundState("light", days=6.5)]
+        if aided:
+            patient.conditions = [
+                Condition(
+                    name="Aid",
+                    duration="Moon",
+                    modifiers=[Modifier(conditions.MAGICAL_AID, amount=5)],
+                )
+            ]
+        return recovery.advance_recovery(None, patient, 1, _AppDice()).rolls[0]
+
+    assert rolled(True) == rolled(False)
+
+
+def test_a_cured_disease_left_on_the_sheet_is_not_rolled():
+    patient = _patient()
+    patient.wounds.diseases = [
+        Disease(
+            "Ague",
+            level="",
+            first_level="Minor",
+            severity=5,
+            stable=6,
+            improve=12,
+            interval="week",
+            days=6.5,
+        )
+    ]
+    assert recovery.advance_recovery(None, patient, 1, _AppDice()).rolls == []
+
+
+def _heavy(days: float = 0) -> Character:
+    patient = _patient(stamina=0, heavy=1)
+    patient.wounds.states = [WoundState("heavy", days=days)]
+    return patient
+
+
+def test_a_season_of_recovery_plays_the_whole_season_without_a_saga():
+    played = recovery.season(None, _heavy(), _AppDice())
+    assert played.rolls[:1] == ["Day 91: Heavy wound worsens (5)"]
+
+
+def test_a_season_of_recovery_plays_only_the_days_left():
+    saga = Saga(id="s", name="S", season_day=1)
+    assert recovery.season(saga, _heavy(), _AppDice()).rolls == []
+    over = Saga(id="s", name="S", season_day=91)
+    assert recovery.season(over, _heavy(days=90.5), _AppDice()).rolls == []

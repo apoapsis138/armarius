@@ -137,7 +137,7 @@ def start_age(character: Character) -> int:
         for e in _effects(character, "aging_start")
     ]
     animal = animal_aging.start_age(character)
-    return int(max([START_AGE if animal is None else animal, *found]))
+    return max([START_AGE if animal is None else animal, *found])
 
 
 def unaging(character: Character) -> bool:
@@ -227,9 +227,9 @@ def effective_age(character: Character, age: int) -> int:
     DE p. 76) or from the year Age Quickly began."""
     rate = aging_rate(character)
     start = _quick_from(character)
-    if rate == 1 or start is None:
+    if start is None:
         return age * rate
-    return age if age <= start else start + (age - start) * rate
+    return max(age, start + (age - start) * rate)
 
 
 def rolls_per_year(character: Character, age: int | None = None) -> int:

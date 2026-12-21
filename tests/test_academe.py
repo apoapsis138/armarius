@@ -233,3 +233,53 @@ def test_regimen_is_gated_by_art_and_academe_medicine():
     full_saga.current_year = 1221
     assert medicine.regimen_bonus(full_saga, six[0]) == 0
     assert "at most 5 client(s)" in medicine.regimen_problems(full_saga, six[0])[0]
+
+
+def test_a_regimen_multiplier_below_plus_1_or_past_plus_3():
+    assert medicine.regimen_multiplier(0) == medicine.regimen_multiplier(-1) == 1.0
+    assert medicine.regimen_multiplier(4) == 2.5
+
+
+def _galen(medicine_score: int = 7, chirurgy: int = 3) -> Character:
+    doctor = _scholar("d", "Galen")
+    doctor.abilities += [
+        Ability("Medicine", xp=ability_xp(medicine_score)),
+        Ability("Chirurgy", xp=ability_xp(chirurgy)),
+    ]
+    return doctor
+
+
+def test_a_physician_with_no_clients_yet_keeps_the_level_for_one():
+    doctor = _galen()
+    assert medicine.active_level(
+        Saga(id="s", name="S", characters=[doctor]), doctor, 3
+    ) == (3, 1)
+
+
+def test_no_regimen_or_no_physician_has_no_problems():
+    doctor = _galen(chirurgy=0)
+    patient = _scholar("p", "Odo")
+    saga = Saga(id="s", name="S", characters=[doctor, patient])
+    patient.aging.regimen_by = "d"
+    assert medicine.regimen_problems(saga, patient) == []
+    patient.aging.regimen, patient.aging.regimen_by = 3, "gone"
+    assert medicine.regimen_problems(saga, patient) == []
+
+
+def test_the_regimen_line_says_what_stops_or_delays_it():
+    doctor = _galen()
+    patient = _scholar("p", "Odo")
+    saga = Saga(id="s", name="S", characters=[doctor, patient])
+    saga.current_year = 1221
+    patient.aging.regimen, patient.aging.regimen_by = 3, "d"
+    line = "Regimen by Galen: +3 to Living Conditions for aging"
+    assert medicine.regimen_text(saga, patient) == line + "; type the year it began."
+    patient.aging.regimen_since = 1220
+    assert medicine.regimen_text(saga, patient) == line
+    patient.aging.regimen_since = 1222
+    assert medicine.regimen_text(saga, patient) == line + ", from 1223"
+    doctor.abilities[-1] = Ability("Chirurgy", xp=ability_xp(2))
+    assert medicine.regimen_text(saga, patient) == (
+        line + "; it gives nothing: no chirurgeon with Chirurgy 3 to bleed them "
+        "(A&A p. 59)."
+    )

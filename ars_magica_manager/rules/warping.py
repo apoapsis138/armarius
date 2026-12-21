@@ -133,8 +133,9 @@ def set_total(character: Character, total: int) -> None:
     """Store `total` Warping Points as the Score and the points toward the
     next."""
     a = character.aging
-    a.warping_score = score_for(max(0, total))
-    a.warping_points = max(0, total) - points_for(a.warping_score)
+    kept = max(0, total)
+    a.warping_score = score_for(kept)
+    a.warping_points = kept - points_for(a.warping_score)
 
 
 def opened_to_arts(character: Character) -> bool:
@@ -190,8 +191,8 @@ def aura_points(aura: int, time: str = ALWAYS, year: int = 0) -> int:
         return 0
     strength = min(aura, 10)
     if time not in PART_TIME_POINTS:
-        return AURA_POINTS.get(strength, 0)
-    each = PART_TIME_POINTS[time].get(strength, 0)
+        return AURA_POINTS[strength]
+    each = PART_TIME_POINTS[time][strength]
     if 0 < each < 1:
         return 1 if year % 2 == 0 else 0
     return int(each)

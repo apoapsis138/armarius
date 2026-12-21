@@ -185,13 +185,6 @@ def diet(description: Description) -> str:
     return FOODS[(found.hot, found.moist)] if found is not None else ""
 
 
-def ill_suited(description: Description, humours: tuple[str, ...]) -> bool:
-    """Whether a disease of these humours (its complexions' names) is an
-    excess of the character's own principal humour (A&A pp. 45-46)."""
-    found = principal(description)
-    return found is not None and found.complexion in humours
-
-
 def text(description: Description, season: Season | Literal[""] = "") -> str:
     """The Biographical Detail's line on the complexion ("" for none):
     the blend, its qualities, the season it waxes, the traits it suggests

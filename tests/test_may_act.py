@@ -146,3 +146,35 @@ def test_why_not_act_gives_the_first_bar_and_ignores_a_cost():
     assert table_rules.why_not_act(magus) is None
     magus.wounds.incapacitated = True
     assert table_rules.why_not_act(magus) == "Tiberius is Incapacitated: no actions."
+
+
+def test_the_bars_come_in_a_fixed_order_death_first():
+    """why_not_act gives the first bar, so the order is the contract."""
+    magus = _magus()
+    magus.wounds.incapacitated = True
+    magus.wounds.diseases = [Disease(name="Fever", level="Critical")]
+    magus.fatigue_level = "unconscious"
+    texts = [r.text for r in body_state.may_act(magus).reasons]
+    assert texts == [
+        "Tiberius is Incapacitated: no actions",
+        "Tiberius has a Critical disease (Fever): no actions",
+        "Tiberius is Unconscious",
+    ]
+    magus.wounds.dead = True
+    assert body_state.may_act(magus).reasons[0].text == "Tiberius is dead"
+
+
+def test_unconsciousness_comes_before_frailty():
+    magus = _magus(4)
+    magus.fatigue_level = "unconscious"
+    found = body_state.may_act(magus)
+    assert [r.level for r in found.reasons] == ["none", "cost"]
+    assert found.costs == (found.reasons[1],)
+    assert found.bars == (found.reasons[0],)
+
+
+def test_a_reason_is_marked_as_a_problem_or_as_advice():
+    bar = body_state.Reason("none", "Dead", "DE p. 404")
+    advice = body_state.Reason("cost", "Frail", "DE p. 392", problem=False)
+    assert bar.marked.startswith("[$text-error]")
+    assert advice.marked.startswith("[$text-warning]")

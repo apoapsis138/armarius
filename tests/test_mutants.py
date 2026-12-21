@@ -342,6 +342,13 @@ def test_one_only_an_older_test_catches_is_named_but_passes():
     assert judged.passed
 
 
+def test_one_that_never_finished_is_named_but_passes():
+    judged = mutants.judge([_outcome(mutants.TIMED_OUT)], {}, ["rules/half.py"])
+    line = _outcome(mutants.TIMED_OUT).site.line
+    assert judged.never_finished == [f"rules/half.py:half: a -> b (line {line})"]
+    assert judged.passed
+
+
 def test_a_modules_older_tests_are_those_that_import_it(tmp_path: Path):
     (tmp_path / "rules_books").mkdir()
     files = {
@@ -409,9 +416,22 @@ def test_a_module_path_names_its_module():
 #: How many harmless survivors each module may have: a count may fall,
 #: never rise. A family's first run adds its module's pin.
 KNOWN_PINS = {
+    "rules/aging.py": 11,
+    "rules/apothecary.py": 4,
+    "rules/body.py": 5,
+    "rules/chirurgy.py": 1,
+    "rules/complexion.py": 1,
+    "rules/derived.py": 11,
     "rules/dice.py": 2,
+    "rules/disease.py": 2,
+    "rules/fatigue.py": 3,
+    "rules/harm.py": 5,
+    "rules/living.py": 2,
+    "rules/realm_warping.py": 1,
+    "rules/recovery.py": 4,
     "rules/rounding.py": 2,
     "rules/stages.py": 1,
+    "rules/warping.py": 7,
     "rules/xp.py": 1,
 }
 

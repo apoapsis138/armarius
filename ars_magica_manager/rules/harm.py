@@ -286,11 +286,21 @@ def poison_table(saga: Saga | None) -> tuple[tuple[str, int, str], ...]:
     return POISONS + (VOLCANIC_POISONS if volcanoes(saga) else ())
 
 
+def _whole(values: dict[str, Any], key: str, blank: int) -> int:
+    """The form's whole number under `key`, `blank` when left empty or 0."""
+    return int(values.get(key) or blank)
+
+
+def _coverage(values: dict[str, Any]) -> int:
+    """How many times its bonus heat or corrosion deals: x1 (a hand or
+    foot) when left blank (DE p. 407)."""
+    return _whole(values, "coverage", 1)
+
+
 def armour_counts(values: dict[str, Any]) -> bool:
     """Whether armour adds to Soak: as ticked, and never against lava
     covering half the body or more (Hermetic Projects p. 14)."""
-    covers = int(values.get("coverage") or 1)
-    if values.get("preset") == LAVA and covers >= LAVA_PAST_ARMOUR:
+    if values.get("preset") == LAVA and _coverage(values) >= LAVA_PAST_ARMOUR:
         return False
     return bool(values.get("armour", True))
 
@@ -355,7 +365,7 @@ def _stamina_check(
     ease: int,
     rng: random.Random,
     saga: Saga | None,
-    bonus: int = 0,
+    bonus: int,
     which: str = "",
 ) -> tuple[int, bool]:
     dice.rolling(rng, f"{character.name}'s Stamina check{which}")
@@ -426,7 +436,7 @@ def damage(
 def injury(
     saga: Saga | None, character: Character, values: dict[str, Any], rng: random.Random
 ) -> Harmed:
-    bonus = int(values.get("bonus") or 0) * int(values.get("coverage") or 1)
+    bonus = _whole(values, "bonus", 0) * _coverage(values)
     resist, named = _resisting(
         character, _sources(INJURY_SOURCES, values.get("harm_from"))
     )
@@ -464,7 +474,7 @@ def _debilitation(source: WoundSource) -> Callable[..., Harmed]:
         if raw_ease is None and "ease" in values:
             done = Harmed([str(values.get("disease") or "A disease")])
         else:
-            ease = int(raw_ease or 0)
+            ease = _whole(values, "ease", 0)
             forms = (
                 DISEASE_FORMS
                 if source == DISEASE
@@ -512,7 +522,7 @@ def deprivation(
     saga: Saga | None, character: Character, values: dict[str, Any], rng: random.Random
 ) -> Harmed:
     kind = str(values.get("kind") or "food")
-    periods = max(1, int(values.get("periods") or 1))
+    periods = max(1, _whole(values, "periods", 1))
     long_term = kind != "air"
     drowning = kind == "air" and bool(values.get("drowning"))
     resist, named = _resisting(
@@ -558,7 +568,7 @@ def deprivation(
 def bruise(
     saga: Saga | None, character: Character, values: dict[str, Any], rng: random.Random
 ) -> Harmed:
-    bonus = int(values.get("bonus") or 0)
+    bonus = _whole(values, "bonus", 0)
     resist, named = _resisting(
         character, _sources(INJURY_SOURCES, values.get("harm_from"))
     )
@@ -702,11 +712,9 @@ def _resists_blight(character: Character, saga: Saga | None) -> bool:
         else (0, realms.HERMETIC)
     )
     hermetic = (
-        int(
-            penetration.magic_resistance(
-                character, "Corpus", aura=aura, aura_realm=realm
-            ).total
-        )
+        penetration.magic_resistance(
+            character, "Corpus", aura=aura, aura_realm=realm
+        ).total
         if character.type == "magus" or character.arts
         else 0
     )

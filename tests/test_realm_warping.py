@@ -14,6 +14,7 @@ from ars_magica_manager.forms.page import Page
 from ars_magica_manager.models import (
     Ability,
     Aging,
+    ArtScore,
     Character,
     Characteristics,
     Covenant,
@@ -21,8 +22,15 @@ from ars_magica_manager.models import (
     Saga,
     ScoredTrait,
     VirtueFlawInstance,
+    VituperationAward,
 )
-from ars_magica_manager.rules import hybrid_magic, options, realm_warping, warping
+from ars_magica_manager.rules import (
+    divine_state,
+    hybrid_magic,
+    options,
+    realm_warping,
+    warping,
+)
 from ars_magica_manager.rules.xp import ability_xp
 from ars_magica_manager.sheets.character import aging_text
 
@@ -550,3 +558,98 @@ def test_the_form_s_transits_are_points_apart_with_travel_flaws():
     notes = character_forms.apply_aging(saga, magus, values, _Dice())
     assert not any("Motion Sickness" in line for line in notes)
     assert magus.aging.warping_score == 1
+
+
+def test_travel_effects_stop_at_the_score_reached():
+    saga = _saga()
+    assert len(realm_warping.travel_effects(saga, 0, 2)) == 1
+
+
+# --- seams' contracts --------------------------------------------------------
+
+
+def test_points_with_no_realm_count_as_magic_and_none_count_nothing():
+    person = _saga().characters[0]
+    realm_warping.record(person, "", 2)
+    realm_warping.record(person, "Divine", 0)
+    assert person.aging.warping_realms == {"Magic": 2}
+
+
+def test_with_no_home_and_nothing_counted_the_main_source_is_magic():
+    saga = _saga()
+    person = saga.characters[0]
+    person.covenant_id = ""
+    assert realm_warping.main_realm(saga, person) == "Magic"
+
+
+def test_holy_needs_a_holy_ability_held_at_one_or_more():
+    person = _saga().characters[0]
+    person.abilities = [Ability("Brawl", xp=5), Ability(_holy_power(), xp=0)]
+    assert not realm_warping.holy(person)
+    person.abilities.append(Ability(_holy_power(), xp=5))
+    assert realm_warping.holy(person)
+
+
+def test_a_holy_tradition_of_the_divine_offers_no_choice_of_ascent():
+    person = _saga().characters[0]
+    person.traditions = ["trad_ascetics"]
+    person.abilities = [Ability(_holy_power(), xp=5)]
+    assert not realm_warping.may_seek_ascent(person)
+
+
+def test_opened_asks_about_the_arts_not_the_character_type():
+    saga = _saga()
+    person = saga.characters[0]
+    person.arts = {"creo": ArtScore(xp=5)}
+    assert realm_warping.response_realm(person, saga=saga, opened=True) == "Magic"
+    assert realm_warping.response_realm(person, saga=saga) is None
+
+
+def test_a_non_mystic_s_ascent_names_the_forms_with_every_point():
+    person = _saga().characters[0]
+    # Presence 2 + die 2 = 4 against 2 + die 9 = 11: 7 more points.
+    result = realm_warping.divine_ascent(person, 2, 0, _Dice(2, 9), None, False)
+    assert "Divine Gloom (9 xp among Dominion Lore" in result.notes[-1]
+
+
+def test_a_monist_s_gloom_counts_every_point_first_and_the_ascent_s_after():
+    person = _saga().characters[0]
+    divine_state.set_path(person, divine_state.MONISTIC)
+    # Presence 2 + die 2 = 4 against 2 + die 5 = 7: 3 more points.
+    first = realm_warping.divine_ascent(person, 2, 0, _Dice(2, 5), None, False)
+    assert any("Divine Gloom: 5 experience points" in n for n in first.notes)
+    again = realm_warping.divine_ascent(person, 2, 0, _Dice(2, 5), None, False)
+    assert any("Divine Gloom: 3 experience points" in n for n in again.notes)
+    assert divine_state.ascents(person) == 2
+
+
+def test_confidence_rises_at_once_only_below_the_warping_score():
+    person = _saga().characters[0]
+    person.background.confidence_score = 3
+    warping.set_total(person, warping.points_for(3))
+    due = realm_warping.confidence_due(person, 2, botched=False)
+    assert "rises by 1 only if that Aging roll" in due
+    award = VituperationAward(3, 2)
+    assert realm_warping.vituperation_award_due(person, award) == (0, 2)
+
+
+def test_completing_vituperation_returns_the_rise_then_the_points():
+    person = _saga().characters[0]
+    award = VituperationAward(3, 2)
+    person.aging.vituperation_awards = [award]
+    assert realm_warping.complete_vituperation(person, award.id) == (1, 2)
+
+
+@pytest.mark.parametrize(
+    ("days", "fable", "passed"),
+    [
+        (0, 2, "no time"),
+        (1, 2, "1 day"),
+        (2, 2, "2 days"),
+        (3, 1, "about 1 day"),
+    ],
+)
+def test_time_passed_outside_faerie_reads_in_whole_units(
+    days: int, fable: int, passed: str
+):
+    assert realm_warping.leaving_faerie(days, fable).passed == passed

@@ -97,3 +97,26 @@ def test_an_animal_with_no_kind_uses_human_figures():
     )
     assert aa.figures(unnamed) == aa.HUMAN
     assert aa.scaled_start(unnamed, 40) == 40
+
+
+def test_a_person_makes_no_animal_rolls():
+    person = Character(id="p", name="P", type="grog")
+    assert [aa.rolls_in_season(person, 40, s) for s in SEASONS] == [0, 0, 0, 0]
+
+
+def test_a_roll_every_few_years_falls_in_winter_counted_from_the_start():
+    # 50 / 175: a roll every 3 years (3.5 rounded down), from 122.
+    slow = aa.figures(_beast("bird", 175))
+    assert slow is not None
+    assert (slow.aging_from, slow.rolls_a_year) == (122, Fraction(1, 3))
+    rolling = [aa.rolls_in_season(_beast("bird", 175), 125, s) for s in SEASONS]
+    assert rolling == [0, 0, 0, 1]
+    assert aa.rolls_in_year(_beast("bird", 175), 124) == 0
+    bird = _beast("bird")
+    assert [aa.rolls_in_year(bird, age) for age in (55, 56, 57)] == [1, 0, 1]
+    assert aa.schedule_text(bird).endswith("a roll every 2 years in Winter")
+
+
+def test_one_roll_a_year_names_no_winter_count():
+    yearly = _beast("clawed", 30)  # 50 / 30 = 1.67: one roll a year
+    assert aa.schedule_text(yearly).endswith(", 1 roll a year")

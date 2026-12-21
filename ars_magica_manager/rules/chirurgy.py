@@ -288,11 +288,9 @@ def first_aid(
             )
         )
     from_score = chirurgy(chirurgeon, FIRST_AID)
-    treated = 0
-    for state in wounds:
-        if state.source == "injury" and not state.first_aid:
-            body.give_first_aid(state, from_score)
-            treated += 1
+    treated = [s for s in wounds if s.source == "injury" and not s.first_aid]
+    for state in treated:
+        body.give_first_aid(state, from_score)
     if treated:
         lines.append(
             f"First aid: +{half(from_score)} to the wounds' Recovery rolls "

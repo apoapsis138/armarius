@@ -15,6 +15,7 @@ from ars_magica_manager.models import (
     Covenant,
     DiaryEntry,
     Saga,
+    Season,
     SeasonPlan,
     VirtueFlawInstance,
 )
@@ -315,3 +316,40 @@ def test_a_non_magus_warping_score_brings_flaws_and_a_virtue():
         "Warping Score 1: a Minor Flaw from the main source of the Warping."
     ]
     assert len(warping.mundane_effects(4, 7)) == 3  # 5, 6 and 7
+
+
+@pytest.mark.parametrize(
+    ("until", "season", "year", "inside"),
+    [
+        ("", "Winter", 1220, False),
+        ("Winter 1220", "Winter", 1220, True),
+        ("Winter 1220", "Spring", 1221, False),
+        ("Blah 1220", "Winter", 1220, False),
+        ("Winter x", "Winter", 1220, False),
+    ],
+)
+def test_twilight_lasts_through_its_last_season_and_ignores_a_garbled_one(
+    until: str, season: Season, year: int, inside: bool
+) -> None:
+    saga = _saga(twilight_until=until)
+    saga.current_season, saga.current_year = season, year
+    assert warping.in_twilight(saga, saga.characters[0]) is inside
+
+
+def test_an_art_with_no_experience_does_not_open_to_the_arts() -> None:
+    person = _saga(kind="companion").characters[0]
+    person.arts = {"creo": ArtScore(xp=0)}
+    assert not warping.opened_to_arts(person)
+    person.arts = {"creo": ArtScore(xp=1)}
+    assert warping.opened_to_arts(person)
+
+
+def test_a_total_below_zero_sets_no_warping() -> None:
+    person = _saga().characters[0]
+    warping.set_total(person, -3)
+    assert (person.aging.warping_score, person.aging.warping_points) == (0, 0)
+
+
+def test_aura_warping_defaults_to_an_even_year_and_caps_at_ten() -> None:
+    assert warping.aura_points(7, warping.HALF) == 1
+    assert warping.aura_points(12) == warping.aura_points(10) == 12
