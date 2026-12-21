@@ -526,7 +526,8 @@ _RAW_HTML_TAG = re.compile(r"<(?!!--\s*help:|https?://|mailto:)[/a-zA-Z][^>]*>")
             "# A\n<!-- help: a -->\n### B\n<!-- help: b -->\n#### C\n  ##### Indented\n",
             "level 5",
         ),
-        ("# A\n<!-- help: a -->\n##Bad\n", "missing a space"),
+        ("# A\n<!-- help: a -->\n### B\n<!-- help: b -->\n#### C\n#####\n", "level 5"),
+        ("# A\n<!-- help: a -->\n  ### B\nbody\n", "no help id"),
         ("# A\n<!-- help: a -->\n## B\n<!-- help: b -->\n#### Skip\n", "skips from"),
         ("# A\n<!-- help: a -->\n#### Skip\n", "skips from"),
     ],
@@ -541,12 +542,15 @@ def test_parse_refuses_deep_skipped_or_malformed_headings(
         ht.parse("x.md", text)
 
 
-def test_parse_ignores_hashes_inside_fenced_code_blocks() -> None:
+def test_parse_ignores_fenced_code_and_plain_hash_text() -> None:
     topics = ht.parse(
         "x.md",
-        "# A\n<!-- help: a -->\n```\n##### not a heading\n#also-not\n```\n",
+        "# A\n<!-- help: a -->\nSee Lab Text\n#3 on the shelf.\n\n"
+        "```\n##### not a heading\n### Fake\n<!-- help: fake -->\n```\n\n"
+        "    ```\n\n### Real\n<!-- help: real -->\nBody.\n",
     )
-    assert len(topics) == 1
+    assert [t.id for t in topics] == ["a", "real"]
+    assert "<!-- help: fake -->" in topics[0].text
 
 
 def _check_help_paragraph(
@@ -589,7 +593,7 @@ def test_help_files_have_no_unclosed_spans_or_raw_html_tags() -> None:
         in_code = False
         para: list[tuple[int, str]] = []
         for line_no, line in enumerate(lines, 1):
-            if line.lstrip().startswith("```"):
+            if ht.is_fence(line):
                 _check_help_paragraph(path.name, para, offenders)
                 para = []
                 in_code = not in_code
@@ -632,7 +636,6 @@ def test_level_three_topics_sit_on_a_sheet_or_tab_page() -> None:
 
 
 def test_hermetic_background_keeps_its_own_paragraphs_out_of_heartbeast() -> None:
-    """Hermetic Background's own fields are described under its topic."""
     bg = BOOK.topics["section-hermetic-background"].text
     hb = BOOK.topics["section-heartbeast"].text
     for phrase in (

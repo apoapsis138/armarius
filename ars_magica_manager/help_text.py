@@ -39,19 +39,16 @@ from . import ROOT, __version__, changelog
 #: Where the help files live.
 HELP_DIR = Path(__file__).parent / "help"
 
-_HEADING = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
+#: Any ATX heading (levels 1 to 6, optionally indented 0-3 spaces).
+_ATX_HEADING = re.compile(r"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?\s*$")
+#: A fenced code block delimiter (at most 3 leading spaces per CommonMark).
+_FENCE = re.compile(r"^ {0,3}```")
 _ID = re.compile(r"^<!--\s*help:\s*([\w-]+)\s*-->\s*$")
 #: A line that is a help id, however it is written: refused anywhere but on
 #: the line straight after a heading (where _ID reads it). Within a line, as
 #: in a code span showing how one is written, it is text. (An old one-app
 #: marker is refused before either is looked for.)
 _ANY_ID = re.compile(r"^\s*<!--\s*help\s*:", re.IGNORECASE)
-#: A heading below level 3, which isn't a topic.
-_DEEP_HEADING = re.compile(r"^#{4,}\s")
-#: Any ATX heading (levels 1 to 6, optionally indented 0-3 spaces).
-_ATX_HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.+?)\s*$")
-#: A heading line missing a space after its hashes.
-_BAD_HEADING = re.compile(r"^ {0,3}#{1,6}[^#\s]")
 #: An old marker naming the terminal or desktop app (tui or gui), from
 #: before the desktop was the only one: refused.
 _FRONT_END_MARKER = re.compile(
@@ -231,6 +228,12 @@ def display_text(text: str) -> str:
     return "\n".join(line for line in text.splitlines() if not _ID.match(line))
 
 
+def is_fence(line: str) -> bool:
+    """Whether `line` opens or closes a fenced code block (at most 3
+    leading spaces; 4+ spaces is an indented code block, not a fence)."""
+    return _FENCE.match(line) is not None
+
+
 def _misplaced(name: str, topic_heading: str, lines: list[str], index: int) -> str:
     """Why the help id at `lines[index]`, in the text of the topic headed
     `topic_heading`, is refused, naming the heading it belongs to."""
@@ -238,12 +241,14 @@ def _misplaced(name: str, topic_heading: str, lines: list[str], index: int) -> s
     below = lines[index + 1] if index + 1 < len(lines) else ""
     if _ID.match(above):
         return f"{name}: {topic_heading!r} has a second help id"
-    if _DEEP_HEADING.match(above):
+    above_heading = _ATX_HEADING.match(above)
+    if above_heading is not None and len(above_heading.group(1)) >= 4:
         return (
             f"{name}: {above.strip()!r} has a help id, but only headings of "
             "levels 1 to 3 are topics"
         )
-    if _HEADING.match(below):
+    below_heading = _ATX_HEADING.match(below)
+    if below_heading is not None and len(below_heading.group(1)) <= 3:
         return (
             f"{name}: the help id above {below.strip()!r} belongs on the line "
             "straight after it"
@@ -254,14 +259,18 @@ def _misplaced(name: str, topic_heading: str, lines: list[str], index: int) -> s
     )
 
 
-def _check_heading(name: str, line: str, prev_level: int) -> int:
-    """Validate an ATX heading line and return the updated previous level."""
-    if _BAD_HEADING.match(line):
-        raise HelpError(f"{name}: heading {line.strip()!r} is missing a space after #")
+def _check_heading(
+    name: str, line: str, prev_level: int
+) -> tuple[int, tuple[int, str] | None]:
+    """Headings stay at levels 1 to 4 and never skip a level, except a
+    page's `#` to its `###` topics; returns the level the next heading is
+    compared with, and `(level, title)` when the line starts a topic
+    (levels 1 to 3)."""
     atx = _ATX_HEADING.match(line)
     if atx is None:
-        return prev_level
+        return prev_level, None
     level = len(atx.group(1))
+    title = (atx.group(2) or "").strip()
     if level >= 5:
         raise HelpError(
             f"{name}: {line.strip()!r} is level {level}; "
@@ -275,7 +284,11 @@ def _check_heading(name: str, line: str, prev_level: int) -> int:
         raise HelpError(
             f"{name}: {line.strip()!r} skips from heading level {prev_level} to {level}"
         )
-    return level
+    if level <= 3:
+        if not title:
+            raise HelpError(f"{name}: heading {line.strip()!r} has no title")
+        return level, (level, title)
+    return level, None
 
 
 def parse(name: str, text: str) -> list[Topic]:
@@ -310,23 +323,21 @@ def parse(name: str, text: str) -> list[Topic]:
     prev_level = 0
     while index < len(lines):
         line = lines[index]
-        if line.lstrip().startswith("```") or in_code:
-            if line.lstrip().startswith("```"):
+        if is_fence(line) or in_code:
+            if is_fence(line):
                 in_code = not in_code
             if current is None:
                 raise HelpError(f"{name}: text before the first heading")
             current[3].append(line)
             index += 1
             continue
-        prev_level = _check_heading(name, line, prev_level)
-        heading = _HEADING.match(line)
-        if heading is None:
+        prev_level, topic_heading = _check_heading(name, line, prev_level)
+        if topic_heading is None:
             if current is None:
                 if line.strip():
                     raise HelpError(f"{name}: text before the first heading")
             elif _ANY_ID.search(line):
-                topic_heading = current[3][0]
-                raise HelpError(_misplaced(name, topic_heading, lines, index))
+                raise HelpError(_misplaced(name, current[3][0], lines, index))
             else:
                 current[3].append(line)
             index += 1
@@ -337,13 +348,13 @@ def parse(name: str, text: str) -> list[Topic]:
                 f"{name}: heading {line!r} has no help id on the line straight after it"
             )
         close()
-        level = len(heading.group(1))
+        level, title = topic_heading
         topic_id = found.group(1)
         if level < 3:
             page_id = topic_id
         elif page_id is None:
             raise HelpError(f"{name}: {line!r} comes before any page")
-        current = (topic_id, heading.group(2), level, [line])
+        current = (topic_id, title, level, [line])
         index += 2
     close()
     return topics

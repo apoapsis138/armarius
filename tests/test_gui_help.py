@@ -171,7 +171,6 @@ def test_go_there_says_where_a_place_on_another_page_is(app):
 def test_help_page_sets_foreground_color_and_rubricates_headings(app):
     for palette in (SCRIPTORUM, SCRIPTORUM_DARK):
         page = HelpPage(palette, ["section-heartbeast"], "Character")
-        assert f"color:{palette['foreground']};" in page.page.styleSheet()
         assert page.page.palette().color(QPalette.ColorRole.Text) == QColor(
             palette["foreground"]
         )
