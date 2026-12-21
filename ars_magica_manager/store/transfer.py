@@ -188,10 +188,22 @@ def _build(path: Path, document: SagaDocument) -> None:
             tx.keep_overflow(entry.record_id, entry.book, entry.path, entry.value)
 
 
+def _publish(source: Path, target: Path) -> None:
+    """Give the finished file `source` the name `target`, never in place of
+    a file already there, however lately made (FileExistsError). A hard link
+    does it in one step, so `target` never names half a file."""
+    try:
+        os.link(source, target)
+    except FileExistsError:
+        raise
+    except OSError:
+        _copy_new(source, target)
+
+
 def _copy_new(source: Path, target: Path) -> None:
-    """Copy `source` to a new file `target`. Creating it exclusively means
-    a file already there, however lately made, is never replaced: that is
-    FileExistsError. A failed copy removes what it made."""
+    """For a drive without hard links: copy `source` to a file created new
+    at `target`, removing it if the copy fails. Only a crash mid-copy can
+    leave part of it there."""
     with source.open("rb") as reading, target.open("xb") as writing:
         try:
             shutil.copyfileobj(reading, writing)
@@ -222,7 +234,7 @@ def import_saga(text: str, path: Path) -> SagaStore:
         if pictures.folder_of(built).exists():
             pictures.folder_of(built).rename(folder)
             moved_folder = True
-        _copy_new(built, path)
+        _publish(built, path)
     except BaseException:
         if moved_folder:
             shutil.rmtree(folder, ignore_errors=True)

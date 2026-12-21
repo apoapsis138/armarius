@@ -217,9 +217,14 @@ class Transaction:
     def end(self) -> None:
         self._ended = True
 
-    def _change(self) -> int:
+    def _check_open(self) -> None:
         if self._ended:
             raise StoreError("That write has ended; start another to change the saga.")
+
+    def _change(self) -> int:
+        """The change counter this write stamps its changes with, moved on
+        the first time something changes."""
+        self._check_open()
         if self._stamp is None:
             (self._stamp,) = self._connection.execute(
                 "UPDATE saga SET change_counter = change_counter + 1 "
@@ -238,24 +243,27 @@ class Transaction:
 
     @contextmanager
     def _all_or_nothing(self) -> Generator[None]:
-        """The statements inside land together or, if one fails, none do,
-        while the rest of the write goes on."""
+        """The statements inside land together or, if one fails, none do
+        (the change counter too), while the rest of the write goes on."""
+        first_change = self._stamp is None
         self._connection.execute("SAVEPOINT step")
         try:
             yield
         except BaseException:
             self._connection.execute("ROLLBACK TO step")
+            if first_change:
+                self._stamp = None
             raise
         finally:
             self._connection.execute("RELEASE step")
 
     def put(self, record: Record) -> int:
         """Keep `record`, new or changed; its version afterwards. A refused
-        put changes nothing (the change counter aside)."""
+        put changes nothing."""
         kind = kind_of(type(record))
         columns, body = boundary.encode(kind, record)
-        stamp = self._change()
         with self._all_or_nothing():
+            stamp = self._change()
             found = self._connection.execute(
                 "INSERT INTO record (id, kind, version, changed_at) "
                 "VALUES (?, ?, 1, ?) ON CONFLICT (id) DO UPDATE SET "
@@ -291,7 +299,7 @@ class Transaction:
         """Keep `data` as a picture of `kind`; the name a record links to it
         by. The file is written at once; if the write is rolled back, the
         saga doesn't list it."""
-        self._change()
+        self._check_open()
         name = pictures.write(self._path, kind, data)
         self._list_picture(kind, name)
         return name
@@ -326,33 +334,40 @@ class Transaction:
             text = None
         if text is None or not book or not path:
             raise InvalidRecord(f"{book!r} {path!r}: not something a saga can keep.")
-        self._change()
-        try:
-            self._connection.execute(
-                "INSERT INTO overflow (record_id, book, path, value) VALUES (?, ?, ?, ?) "
-                "ON CONFLICT (ifnull(record_id, ''), book, path) "
-                "DO UPDATE SET value = excluded.value",
-                (record_id, book, path, text),
-            )
-        except sqlite3.IntegrityError:
-            raise LinkError(
-                f"{book} {path} not kept: {record_id!r} isn't in the saga."
-            ) from None
+        with self._all_or_nothing():
+            self._change()
+            try:
+                self._connection.execute(
+                    "INSERT INTO overflow (record_id, book, path, value) "
+                    "VALUES (?, ?, ?, ?) "
+                    "ON CONFLICT (ifnull(record_id, ''), book, path) "
+                    "DO UPDATE SET value = excluded.value",
+                    (record_id, book, path, text),
+                )
+            except sqlite3.IntegrityError:
+                raise LinkError(
+                    f"{book} {path} not kept: {record_id!r} isn't in the saga."
+                ) from None
 
     def delete(self, record_type: type[Record], record_id: str) -> None:
         """Remove a record. LinkError if another record still links to it."""
         kind = kind_of(record_type)
-        self._change()
-        try:
-            gone = self._connection.execute(
-                "DELETE FROM record WHERE id = ? AND kind = ?", (record_id, kind.name)
-            ).rowcount
-        except sqlite3.IntegrityError:
-            raise LinkError(
-                f"{kind.name} {record_id!r} not removed: another record links to it."
-            ) from None
-        if not gone:
-            raise MissingRecord(f"There is no {kind.name} {record_id!r} in the saga.")
+        with self._all_or_nothing():
+            self._change()
+            try:
+                gone = self._connection.execute(
+                    "DELETE FROM record WHERE id = ? AND kind = ?",
+                    (record_id, kind.name),
+                ).rowcount
+            except sqlite3.IntegrityError:
+                raise LinkError(
+                    f"{kind.name} {record_id!r} not removed: another record "
+                    "links to it."
+                ) from None
+            if not gone:
+                raise MissingRecord(
+                    f"There is no {kind.name} {record_id!r} in the saga."
+                )
 
 
 class SagaStore(SagaReads):

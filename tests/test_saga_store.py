@@ -85,7 +85,10 @@ def test_a_refused_put_leaves_no_trace(saga: SagaStore):
         ):
             with pytest.raises(LinkError):
                 tx.put(record)
+        with pytest.raises(InvalidRecord):
+            tx.keep_picture("portraits", b"not a picture")
 
+    assert saga.change_counter == 1
     assert saga.versions(["ch-1", "ch-2"]) == {"ch-1": 1}
     assert saga.get(Character, "ch-1").record.covenant_id is None
 
