@@ -4,8 +4,8 @@ A saga `Durenmar.armarius` keeps its Pictures in `Durenmar.pictures/`, one
 folder per kind (ADR 0029). A picture's name is the SHA-256 of its bytes and
 the suffix its bytes show, never a name someone sent, so the same picture is
 kept once. The saga's `picture` table lists every one it keeps by kind and
-name, its CHECK refuses any name not of that shape, and only a listed name
-is ever read, so no name can point outside its folder.
+name; only a listed name is ever read, and only once it is checked to have
+that shape, so no name can point outside its folder.
 """
 
 from __future__ import annotations
@@ -99,9 +99,19 @@ def write(saga_path: Path, kind: PictureKindName, data: bytes) -> str:
     return name
 
 
+def file_of(saga_path: Path, kind: str, name: str) -> Path:
+    """Where a listed picture's file is kept. InvalidRecord if the saga
+    lists a kind or name no kept picture has, as a file made outside
+    Armarius might, so no listing can reach outside the Pictures folder."""
+    found = kind_named(kind)
+    if not is_kept_name(name):
+        raise InvalidRecord(f"The saga is damaged: it lists a picture {name!r}.")
+    return folder_of(saga_path) / found.folder / name
+
+
 def read(saga_path: Path, kind: str, name: str) -> bytes | None:
     """The kept picture's bytes, or None if its file has gone."""
     try:
-        return (folder_of(saga_path) / kind / name).read_bytes()
+        return file_of(saga_path, kind, name).read_bytes()
     except FileNotFoundError:
         return None

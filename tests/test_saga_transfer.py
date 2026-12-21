@@ -78,7 +78,7 @@ def test_a_picture_whose_file_had_gone_stays_missing_after_import(
     (saga.path.with_name("Durenmar.pictures") / "portraits" / portrait).unlink()
 
     with import_saga(export_saga(saga), _target(tmp_path)) as copy:
-        assert copy.missing_pictures() == [portrait]
+        assert copy.missing_pictures() == [(portrait, "portraits")]
 
 
 def _broken(text: str, change: Any) -> str:
@@ -130,7 +130,7 @@ def _not_ascii(document: dict[str, Any]) -> None:
         (_newer, NewerSaga, "newer Armarius"),
         (_unknown_kind, InvalidRecord, "dragon"),
         (_twice_named, InvalidRecord, "'ch-1' twice"),
-        (_twice_kept, InvalidRecord, "lineage twice"),
+        (_twice_kept, InvalidRecord, "'lineage' twice"),
         (_not_ascii, InvalidRecord, "isn't base64"),
     ],
 )
@@ -174,6 +174,17 @@ def test_an_import_leaves_other_files_beside_it_alone(saga: SagaStore, tmp_path:
         "Durenmar.importing.armarius",
         "Durenmar.pictures",
     ]
+
+
+def test_unplaced_values_whose_words_run_together_both_import(
+    saga: SagaStore, tmp_path: Path
+):
+    with saga.write() as tx:
+        tx.keep_overflow(None, "A B", "C", 1)
+        tx.keep_overflow(None, "A", "B C", 2)
+
+    with import_saga(export_saga(saga), _target(tmp_path)) as copy:
+        assert len(copy.overflow(None)) == 2
 
 
 def test_the_export_carries_its_format_version(saga: SagaStore):

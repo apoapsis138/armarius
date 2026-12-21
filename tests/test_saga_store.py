@@ -96,7 +96,10 @@ def test_a_write_that_has_ended_takes_no_more_changes(saga: SagaStore):
 
     with pytest.raises(StoreError, match="has ended"):
         tx.put(Covenant(id="cov-1", name="Durenmar"))
+    with pytest.raises(StoreError, match="has ended"):
+        tx.keep_picture("portraits", b"\x89PNG\r\n\x1a\n" + b"\x00" * 32)
     assert saga.find(Covenant) == []
+    assert not saga.path.with_name("Durenmar.pictures").exists()
 
 
 def test_a_record_with_an_empty_id_is_refused(saga: SagaStore):
@@ -218,3 +221,18 @@ def test_a_reader_sees_the_last_commit_while_the_writer_works(
         assert reader.get(Covenant, "cov-1") == Stored(
             Covenant(id="cov-1", name="Durenmar Vetus"), 2
         )
+
+
+def test_a_snapshot_reads_one_commit_whatever_the_writer_commits(
+    saga: SagaStore, tmp_path: Path
+):
+    with saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
+
+    with SagaReader.open(tmp_path / "Durenmar.armarius") as reader:
+        with reader.snapshot():
+            assert reader.change_counter == 1
+            with saga.write() as tx:
+                tx.put(Covenant(id="cov-2", name="Crintera"))
+            assert len(reader.find(Covenant)) == 1
+        assert len(reader.find(Covenant)) == 2

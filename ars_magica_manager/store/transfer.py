@@ -79,7 +79,7 @@ def _document_of(saga: SagaReads) -> SagaDocument:
         ]
     kept: list[PictureEntry] = []
     for name, kind in saga.kept_pictures():
-        data = saga.picture(name)
+        data = pictures.read(saga.path, kind, name)
         encoded = None if data is None else base64.b64encode(data).decode("ascii")
         kept.append(
             PictureEntry.model_validate({"name": name, "kind": kind, "data": encoded})
@@ -141,10 +141,11 @@ def _picture_bytes(entry: PictureEntry) -> bytes | None:
     return data
 
 
-def _once(what: str, keys: Iterable[object]) -> None:
+def _once(what: str, keys: Iterable[tuple[object, ...]]) -> None:
     twice = [key for key, count in Counter(keys).items() if count > 1]
     if twice:
-        raise InvalidRecord(f"That export holds {what} {twice[0]} twice.")
+        named = " ".join(repr(part) for part in twice[0])
+        raise InvalidRecord(f"That export holds {what} {named} twice.")
 
 
 def _checked(
@@ -159,16 +160,13 @@ def _checked(
     _once(
         "record",
         (
-            repr(fields.get("id"))
+            (fields.get("id"),)
             for kinds in document.records.values()
             for fields in kinds
         ),
     )
-    _once(
-        "unplaced value",
-        (f"{o.record_id!r} {o.book} {o.path}" for o in document.overflow),
-    )
-    _once("picture", (f"{p.kind} {p.name}" for p in document.pictures))
+    _once("unplaced value", ((o.record_id, o.book, o.path) for o in document.overflow))
+    _once("picture", ((p.kind, p.name) for p in document.pictures))
     return (
         info,
         records,
@@ -190,18 +188,19 @@ def _build(path: Path, document: SagaDocument) -> None:
             tx.keep_overflow(entry.record_id, entry.book, entry.path, entry.value)
 
 
-def _move_file(source: Path, target: Path) -> None:
-    """Move `source` to `target`, never in place of a file already there."""
-    try:
-        os.link(source, target)
-    except FileExistsError:
-        raise
-    except OSError:
-        # No hard links on this drive: rename, which on Windows also refuses
-        # to replace a file.
-        source.rename(target)
-    else:
-        source.unlink()
+def _copy_new(source: Path, target: Path) -> None:
+    """Copy `source` to a new file `target`. Creating it exclusively means
+    a file already there, however lately made, is never replaced: that is
+    FileExistsError. A failed copy removes what it made."""
+    with source.open("rb") as reading, target.open("xb") as writing:
+        try:
+            shutil.copyfileobj(reading, writing)
+            writing.flush()
+            os.fsync(writing.fileno())
+        except BaseException:
+            writing.close()
+            target.unlink(missing_ok=True)
+            raise
 
 
 def import_saga(text: str, path: Path) -> SagaStore:
@@ -223,7 +222,7 @@ def import_saga(text: str, path: Path) -> SagaStore:
         if pictures.folder_of(built).exists():
             pictures.folder_of(built).rename(folder)
             moved_folder = True
-        _move_file(built, path)
+        _copy_new(built, path)
     except BaseException:
         if moved_folder:
             shutil.rmtree(folder, ignore_errors=True)

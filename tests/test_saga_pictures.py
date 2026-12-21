@@ -73,6 +73,10 @@ def test_the_same_picture_may_be_kept_as_two_kinds(saga: SagaStore):
         name = tx.keep_picture("handouts", PNG)
 
     assert saga.kept_pictures() == [(name, "handouts"), (name, "portraits")]
+    (saga.path.with_name("Durenmar.pictures") / "handouts" / name).unlink()
+    assert saga.picture(name) == saga.picture(name, "portraits") == PNG
+    assert saga.picture(name, "handouts") is None
+    assert saga.missing_pictures() == [(name, "handouts")]
 
 
 def test_a_portrait_must_be_a_kept_portrait(saga: SagaStore):
@@ -96,13 +100,28 @@ def test_the_saga_lists_only_names_shaped_like_a_kept_picture(
     raw.close()
 
 
+def test_a_listing_made_outside_armarius_never_reads_outside_its_folder(
+    saga: SagaStore,
+):
+    (saga.path.parent / "secret.txt").write_text("not a picture")
+    raw = sqlite3.connect(saga.path)
+    with raw:
+        raw.execute("DROP TABLE picture")
+        raw.execute("CREATE TABLE picture (kind TEXT, name TEXT)")
+        raw.execute("INSERT INTO picture VALUES ('portraits', '../../secret.txt')")
+    raw.close()
+
+    with pytest.raises(InvalidRecord, match="damaged"):
+        saga.picture("../../secret.txt")
+
+
 def test_a_picture_whose_file_has_gone_reads_as_missing(saga: SagaStore):
     with saga.write() as tx:
         name = tx.keep_picture("maps", JPEG)
     (saga.path.with_name("Durenmar.pictures") / "maps" / name).unlink()
 
     assert saga.picture(name) is None
-    assert saga.missing_pictures() == [name]
+    assert saga.missing_pictures() == [(name, "maps")]
 
 
 def test_a_name_that_isnt_a_kept_picture_reads_nothing(saga: SagaStore):

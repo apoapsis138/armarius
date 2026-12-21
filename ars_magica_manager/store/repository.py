@@ -140,21 +140,29 @@ class SagaReads:
             "SELECT name, kind FROM picture ORDER BY name, kind"
         ).fetchall()
 
-    def picture(self, name: str) -> bytes | None:
-        """A kept picture's bytes; None for a name the saga doesn't keep or
-        whose file has gone."""
-        row = self._connection.execute(
-            "SELECT kind FROM picture WHERE name = ? ORDER BY kind LIMIT 1", (name,)
-        ).fetchone()
-        return None if row is None else pictures.read(self.path, row[0], name)
+    def picture(
+        self, name: str, kind: pictures.PictureKindName | None = None
+    ) -> bytes | None:
+        """A kept picture's bytes, as `kind` or as any kind the saga keeps it
+        as; None for a name the saga doesn't keep or whose files have gone."""
+        rows = self._connection.execute(
+            "SELECT kind FROM picture WHERE name = ? AND kind = ifnull(?, kind) "
+            "ORDER BY kind",
+            (name, kind),
+        ).fetchall()
+        for (listed,) in rows:
+            data = pictures.read(self.path, listed, name)
+            if data is not None:
+                return data
+        return None
 
-    def missing_pictures(self) -> list[str]:
-        """The kept pictures whose files are no longer beside the saga."""
-        folder = pictures.folder_of(self.path)
+    def missing_pictures(self) -> list[tuple[str, str]]:
+        """The kept pictures, as (name, kind), whose files are no longer
+        beside the saga."""
         return [
-            name
+            (name, kind)
             for name, kind in self.kept_pictures()
-            if not (folder / kind / name).is_file()
+            if not pictures.file_of(self.path, kind, name).is_file()
         ]
 
     def versions(self, record_ids: Iterable[str]) -> dict[str, int]:
@@ -283,20 +291,20 @@ class Transaction:
         """Keep `data` as a picture of `kind`; the name a record links to it
         by. The file is written at once; if the write is rolled back, the
         saga doesn't list it."""
+        self._change()
         name = pictures.write(self._path, kind, data)
         self._list_picture(kind, name)
         return name
 
-    def keep_missing_picture(self, kind: str, name: str) -> None:
+    def keep_missing_picture(self, kind: pictures.PictureKindName, name: str) -> None:
         """List a picture whose file has gone (from an export or an old
         save), so records linking to it keep the link and it reads as
         missing."""
-        pictures.kind_named(kind)
         if not pictures.is_kept_name(name):
             raise InvalidRecord(f"{name!r} isn't the name of a kept {kind} picture.")
         self._list_picture(kind, name)
 
-    def _list_picture(self, kind: str, name: str) -> None:
+    def _list_picture(self, kind: pictures.PictureKindName, name: str) -> None:
         self._change()
         self._connection.execute(
             "INSERT INTO picture (kind, name) VALUES (?, ?) "
