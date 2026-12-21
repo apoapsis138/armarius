@@ -54,12 +54,14 @@ list only grows.
 | Package | What lives there |
 | --- | --- |
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
+| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; the season advance |
 | `gui/` | The desktop, ported in place from 5.x |
 | `markdown_sheet.py` | A sheet written out as Markdown |
 | `pdf_outline.py` | Bookmarks added to a written PDF |
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
 | `records.py` | The frozen records the store keeps: the saga, its covenants and characters |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
+| `rules/` | The injected die source every rule throws its dice from |
 | `store/` | The `.armarius` SQLite saga store: a Repository with one table per kind, its migrations, Pictures and JSON export, checking every record at its door |
 | `style/` | The palettes and bundled fonts, with no UI library |
 
@@ -85,7 +87,9 @@ only shrink, and refuses a new unbounded cache on anything returning a
 Every change, from the desktop or a seat, is a Command: a frozen dataclass
 naming the change, who asks for it, and the version of each record it read.
 One single-writer executor applies each in one transaction, refusing it if
-a record it read has changed since, then signals what changed (ADR 0048).
+a record it read has changed since, writes its Diary entry, then signals
+what changed (ADR 0048). Revoking a seat waits for the open transaction, so
+a revoked seat's queued Command never applies.
 
 - **Gather, then submit.** A desktop button asks all its questions in its
   dialogs first, then submits one Command, so no dialog is open while a

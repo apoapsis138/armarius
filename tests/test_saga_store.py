@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from pathlib import Path
 
 import pytest
@@ -239,3 +240,93 @@ def test_a_snapshot_reads_one_commit_whatever_the_writer_commits(
                 tx.put(Covenant(id="cov-2", name="Crintera"))
             assert len(reader.find(Covenant)) == 1
         assert len(reader.find(Covenant)) == 2
+
+
+def test_a_diary_entry_needs_words_and_a_change_to_record(saga: SagaStore):
+    with pytest.raises(StoreError, match="Nothing has changed"), saga.write() as tx:
+        tx.write_diary("", "Nothing happened.")
+    with pytest.raises(InvalidRecord, match="needs words"), saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
+        tx.write_diary("", "  ")
+
+    assert (saga.change_counter, saga.diary()) == (0, [])
+
+
+def test_a_kept_diary_entry_needs_words_and_a_refused_one_leaves_no_trace(
+    saga: SagaStore,
+):
+    with saga.write() as tx:
+        for words in ("", "   "):
+            with pytest.raises(InvalidRecord, match="needs words"):
+                tx.keep_diary(1220, "Spring", "", words)
+
+    assert (saga.change_counter, saga.diary()) == (0, [])
+
+
+def test_a_record_removed_and_made_again_never_reads_at_an_old_version(
+    saga: SagaStore,
+):
+    with saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
+    with saga.write() as tx:
+        tx.delete(Covenant, "cov-1")
+    with saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar Nova"))
+
+    assert saga.versions(["cov-1"]) == {"cov-1": 3}
+
+
+def test_a_saga_has_one_writer_at_a_time(saga: SagaStore):
+    with pytest.raises(StoreError, match="already open for writing"):
+        SagaStore.open(saga.path)
+    saga.close()
+
+    SagaStore.open(saga.path).close()
+
+
+def test_closing_a_saga_twice_never_frees_another_writers_claim(saga: SagaStore):
+    saga.close()
+    second = SagaStore.open(saga.path)
+    saga.close()
+
+    with pytest.raises(StoreError, match="already open for writing"):
+        SagaStore.open(saga.path)
+    second.close()
+
+
+def test_a_close_that_fails_keeps_the_saga_claimed(saga: SagaStore):
+    failed: list[BaseException] = []
+
+    def close_elsewhere() -> None:
+        try:
+            saga.close()
+        except sqlite3.ProgrammingError as error:
+            failed.append(error)
+
+    elsewhere = threading.Thread(target=close_elsewhere)
+    elsewhere.start()
+    elsewhere.join(10)
+
+    assert len(failed) == 1
+    with pytest.raises(StoreError, match="already open for writing"):
+        SagaStore.open(saga.path)
+    assert saga.change_counter == 0
+
+
+def test_a_saga_opened_by_a_relative_path_frees_only_its_own_claim(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    name = Path("Durenmar.armarius")
+    for folder in ("a", "b"):
+        (tmp_path / folder).mkdir()
+    monkeypatch.chdir(tmp_path / "a")
+    first = SagaStore.create(name, INFO)
+    monkeypatch.chdir(tmp_path / "b")
+    second = SagaStore.create(name, INFO)
+
+    first.close()
+
+    with pytest.raises(StoreError, match="already open for writing"):
+        SagaStore.open(tmp_path / "b" / name)
+    second.close()
+    SagaStore.open(tmp_path / "a" / name).close()

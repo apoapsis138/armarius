@@ -13,6 +13,9 @@ its kind by the foreign key to `record (id, kind)`, so `record` lists no
 kinds and a new kind is one migration that adds its table (SQLite can't
 change a CHECK without rebuilding the table). `overflow` keeps what a v5
 save held that no table places yet, by book, until that book is added.
+`diary` keeps each change's entry in plain words, in the order written,
+with the change counter it was written at (an imported saga restarts its
+counter, so the order is the entry's own).
 """
 
 from __future__ import annotations
@@ -103,4 +106,18 @@ def _statements(statements: Sequence[str]) -> Migration:
     return run
 
 
-MIGRATIONS: tuple[Migration, ...] = (_statements(_V1),)
+_V2 = (
+    """
+    CREATE TABLE diary (
+        id INTEGER PRIMARY KEY,
+        change_counter INTEGER NOT NULL CHECK (change_counter >= 1),
+        year INTEGER NOT NULL,
+        season TEXT NOT NULL
+            CHECK (season IN ('Spring', 'Summer', 'Autumn', 'Winter')),
+        actor TEXT NOT NULL,
+        words TEXT NOT NULL CHECK (words <> '')
+    ) STRICT
+    """,
+)
+
+MIGRATIONS: tuple[Migration, ...] = (_statements(_V1), _statements(_V2))

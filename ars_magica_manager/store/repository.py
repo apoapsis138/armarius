@@ -2,24 +2,25 @@
 
 Pattern: Repository, with `SagaStore.write()` as the Unit of Work. Each
 `write()` is one transaction: everything in it lands or nothing does. It
-bumps the saga's change counter once, and each record it writes gets one
-more `version` and is stamped with that counter, however many times it was
-put. Whoever holds a `SagaStore` is the single writer; anyone else reads
-through a `SagaReader`.
+bumps the saga's change counter once, and each record it writes takes that
+counter as its `version`, however many times it was put, so one record
+never has the same version twice, even if it was removed and made again. Whoever holds a
+`SagaStore` is the single writer, one at a time; anyone else reads through
+a `SagaReader`.
 """
 
 from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Generator, Iterable
+from collections.abc import Callable, Generator, Iterable
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from sqlite3 import Connection
 from typing import Any, Self
 
-from ..records import Record, SagaInfo
+from ..records import Record, SagaInfo, Season
 from . import boundary, pictures, writer
 from .errors import InvalidRecord, LinkError, MissingRecord, StoreError
 from .kinds import SAGA, Kind, kind_of
@@ -45,6 +46,19 @@ class Overflow:
     book: str
     path: str
     value: object
+
+
+@dataclass(frozen=True, slots=True)
+class DiaryEntry:
+    """What one change did, in plain words, and when in the saga."""
+
+    #: The change counter the change was written at.
+    change_counter: int
+    year: int
+    season: Season
+    #: The Remote seat that asked for the change; empty for the host.
+    actor: str
+    words: str
 
 
 def _select(kind: Kind[Record]) -> str:
@@ -133,6 +147,13 @@ class SagaReads:
             for record_id, book, path, value in rows.fetchall()
         ]
 
+    def diary(self) -> list[DiaryEntry]:
+        """Every Diary entry, oldest first."""
+        rows = self._connection.execute(
+            "SELECT change_counter, year, season, actor, words FROM diary ORDER BY id"
+        )
+        return [DiaryEntry(*row) for row in rows.fetchall()]
+
     def kept_pictures(self) -> list[tuple[str, str]]:
         """Every picture the saga lists, as (name, kind), by name then kind.
         The same bytes kept as two kinds are listed once for each."""
@@ -213,9 +234,19 @@ class Transaction:
         self._path = path
         self._stamp: int | None = None
         self._ended = False
+        #: The ids of the records this write put or removed.
+        self.records: set[str] = set()
+        #: Whether this write changed the saga's own info.
+        self.saga_changed = False
 
     def end(self) -> None:
         self._ended = True
+
+    @property
+    def change_counter(self) -> int | None:
+        """The change counter this write is stamped with; None while it
+        has changed nothing."""
+        return self._stamp
 
     def _check_open(self) -> None:
         if self._ended:
@@ -240,6 +271,41 @@ class Transaction:
             "UPDATE saga SET year = :year, season = :season, body = :body",
             {**columns, "body": body},
         )
+        self.saga_changed = True
+
+    def write_diary(self, actor: str, words: str) -> None:
+        """The Diary entry for this write's change, dated by the saga as the
+        change leaves it. InvalidRecord if it has no words; StoreError if
+        the write has changed nothing to write an entry for."""
+        if not words.strip():
+            raise InvalidRecord("A Diary entry needs words.")
+        if self._stamp is None:
+            raise StoreError("Nothing has changed to write a Diary entry for.")
+        self._check_open()
+        self._connection.execute(
+            "INSERT INTO diary (change_counter, year, season, actor, words) "
+            "SELECT change_counter, year, season, ?, ? FROM saga",
+            (actor, words),
+        )
+
+    def keep_diary(self, year: int, season: Season, actor: str, words: str) -> None:
+        """Keep a Diary entry as an export held it, after those already
+        kept, at this write's change counter. InvalidRecord, keeping
+        nothing, if it has no words or isn't dated in a season."""
+        if not words.strip():
+            raise InvalidRecord("A Diary entry needs words.")
+        with self._all_or_nothing():
+            stamp = self._change()
+            try:
+                self._connection.execute(
+                    "INSERT INTO diary (change_counter, year, season, actor, words) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (stamp, year, season, actor, words),
+                )
+            except sqlite3.IntegrityError:
+                raise InvalidRecord(
+                    f"Diary entry {words!r} isn't one a saga can keep."
+                ) from None
 
     @contextmanager
     def _all_or_nothing(self) -> Generator[None]:
@@ -266,11 +332,10 @@ class Transaction:
             stamp = self._change()
             found = self._connection.execute(
                 "INSERT INTO record (id, kind, version, changed_at) "
-                "VALUES (?, ?, 1, ?) ON CONFLICT (id) DO UPDATE SET "
-                "version = version + (changed_at <> excluded.changed_at), "
-                "changed_at = excluded.changed_at "
+                "VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET "
+                "version = excluded.version, changed_at = excluded.changed_at "
                 "WHERE kind = excluded.kind RETURNING version",
-                (columns["id"], kind.name, stamp),
+                (columns["id"], kind.name, stamp, stamp),
             ).fetchone()
             if found is None:
                 raise InvalidRecord(
@@ -293,6 +358,7 @@ class Transaction:
                     f"{kind.name} {columns['id']!r} not saved: it links to "
                     "something that isn't in the saga."
                 ) from None
+        self.records.add(columns["id"])
         return found[0]
 
     def keep_picture(self, kind: pictures.PictureKindName, data: bytes) -> str:
@@ -368,6 +434,7 @@ class Transaction:
                 raise MissingRecord(
                     f"There is no {kind.name} {record_id!r} in the saga."
                 )
+        self.records.add(record_id)
 
 
 class SagaStore(SagaReads):
@@ -387,14 +454,37 @@ class SagaStore(SagaReads):
                 {**columns, "body": body},
             )
 
-        return cls(writer.create(path, seed), path)
+        return cls._claimed(path, lambda: writer.create(path, seed))
 
     @classmethod
     def open(cls, path: Path) -> SagaStore:
         """The saga at `path`, brought up to this Armarius's tables.
         NotASaga or NewerSaga, leaving the file untouched, if it isn't a
-        saga or a newer Armarius saved it."""
-        return cls(writer.open_existing(path), path)
+        saga or a newer Armarius saved it; StoreError if it is already open
+        for writing."""
+        return cls._claimed(path, lambda: writer.open_existing(path))
+
+    _closed = False
+    _held: Path
+
+    @classmethod
+    def _claimed(cls, path: Path, connect: Callable[[], Connection]) -> SagaStore:
+        held = writer.claim(path)
+        try:
+            store = cls(connect(), path)
+        except BaseException:
+            writer.release(held)
+            raise
+        store._held = held
+        return store
+
+    def close(self) -> None:
+        """Close the saga, so it can be opened for writing again."""
+        if self._closed:
+            return
+        super().close()
+        self._closed = True
+        writer.release(self._held)
 
     @contextmanager
     def write(self) -> Generator[Transaction]:
