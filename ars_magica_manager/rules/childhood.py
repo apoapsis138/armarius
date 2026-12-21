@@ -46,6 +46,7 @@ from . import creation_access as access
 from . import effects
 from .creation_base import CHARACTER_CHECKS, Check, Record, check, judged
 from .creation_character import age
+from .rounding import round_toward_zero
 from .scores import character_source, learned_level
 
 BOOK = "App"
@@ -158,14 +159,14 @@ def characteristic_modifier(
     shift = -1 if _held(character, LATE_BLOOMER) else 0
     modifier = _row(years, shift)[1]
     if characteristic.lower() in deft_in(character):
-        modifier = -(-modifier // 2)
+        modifier = round_toward_zero(modifier / 2)
     return modifier
 
 
 def virtue_size(character: Character) -> int:
     """What the character's Size Virtues and Flaws add (Large +1...)."""
     found = effects.collect([character_source(character.virtues_flaws)], "size")
-    return int(effects.amount_total(found))
+    return effects.amount_total(found)
 
 
 def size_for_age(character: Character, years: int) -> int:

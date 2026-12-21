@@ -132,7 +132,7 @@ def living_conditions(saga: Saga, character: Character) -> int:
     here = sites.character_effects(saga, character, "living_conditions")
     return (
         living
-        + int(effects.amount_total(here))
+        + effects.amount_total(here)
         + medicine.regimen_bonus(saga, character)
         + campaign_living(saga, character)
         + siege_living(saga, character)

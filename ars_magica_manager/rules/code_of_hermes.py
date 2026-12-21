@@ -21,6 +21,8 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
+from .rounding import round_down
+
 SOURCE = "Houses of Hermes: True Lineages, The Code of Hermes, pp. 45-61"
 
 
@@ -91,7 +93,7 @@ def high_crime(charge: str) -> Crime | None:
 def fine_shares(amount: int) -> tuple[int, int]:
     """A fine split: the prosecutor's third (rounded down) and the
     Tribunal's coffers' rest."""
-    prosecutor = int(amount * FINE_TO_PROSECUTOR)
+    prosecutor = round_down(amount * FINE_TO_PROSECUTOR)
     return prosecutor, amount - prosecutor
 
 

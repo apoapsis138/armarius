@@ -68,7 +68,7 @@ def animal_concept(saga: Saga, record: Record) -> list[Check]:
             ag.LANGUAGE_SOURCE,
         ),
     ]
-    total = int(size(character).total)
+    total = size(character).whole
     low, high = ag.SIZE_RANGE
     found.append(
         _check(
@@ -162,7 +162,7 @@ def animal_characteristics(saga: Saga, record: Record) -> list[Check]:
     character = _animal(record)
     if character is None:
         return []
-    total = int(size(character).total)
+    total = size(character).whole
     if not total:
         return []
     return [

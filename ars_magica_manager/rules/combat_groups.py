@@ -115,7 +115,7 @@ class CombatGroup:
 
 def _figures(totals: combat.CombatTotals) -> dict[str, int | None]:
     def whole(breakdown: Breakdown | None) -> int | None:
-        return None if breakdown is None else int(breakdown.total)
+        return None if breakdown is None else breakdown.whole
 
     return {
         "initiative": whole(totals.initiative),

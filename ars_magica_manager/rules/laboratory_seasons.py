@@ -28,7 +28,6 @@ assisting in someone else's (planned on the assistant's sheet).
 
 from __future__ import annotations
 
-import math
 import random
 from dataclasses import replace
 
@@ -44,6 +43,7 @@ from ..models import (
 from . import bjornaer, dice, lab, scores
 from .lab_stats import lab_characteristic_total, lab_free_virtues
 from .lab_work import LabWork
+from .rounding import round_up
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 8: Laboratory, Setting Up a Laboratory, p. "
@@ -377,7 +377,7 @@ def serves(character: Character) -> bool:
 def servant_safety(servant: Character) -> int:
     """The Safety a servant adds: Intelligence / 2, rounded up, as the lab
     reads the Servant Virtue (effects.resolve_amount)."""
-    return math.ceil(servant.characteristics.intelligence / 2)
+    return round_up(servant.characteristics.intelligence / 2)
 
 
 def servant_instance(servant: Character) -> VirtueFlawInstance:

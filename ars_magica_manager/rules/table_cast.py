@@ -520,7 +520,7 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
             return Cast(False, total, fatigue, [], missed, lines, roll=roll)
     else:
         pierce = penetration.penetration_total(
-            total, int(c.penetration.total), c.level, magus
+            total, c.penetration.whole, c.level, magus
         )
         why = resisted(magus, c.spell, c.name, target, pierce, lines)
         if why:
@@ -590,7 +590,7 @@ def _aim(
     lines.append(f"{c.name} is aimed: Magic Resistance doesn't stop it (DE p. 223).")
     abilities = magic_combat.mastery_abilities(c.known)
     precise = abilities.get(casting.PRECISE_CASTING, 0)
-    aim = int(magic_combat.aiming(c.magus, precise=precise).total)
+    aim = magic_combat.aiming(c.magus, precise=precise).whole
     hit, botched = _roll(
         rng,
         saga,

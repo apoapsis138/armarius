@@ -93,7 +93,6 @@ one per realm for its aura's year).
 
 from __future__ import annotations
 
-import math
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -115,6 +114,7 @@ from . import warping as warping_rules
 from .breakdown import Line
 from .realms import home_aura
 from .roll_engine import RollContext
+from .rounding import round_down
 from .scores import ability_lines, effective_ability
 
 FAERIE_SOURCE = (
@@ -634,7 +634,7 @@ CALLING_FACTOR = 3
 def good_calling_rank(score: int, total: int) -> int:
     """The lowest Faerie Rank for which a Calling's total beats 3 x
     (Warping Score - Faerie Rank)."""
-    return math.floor(score - total / CALLING_FACTOR) + 1
+    return round_down(score - total / CALLING_FACTOR) + 1
 
 
 def _calling_lines(context: RollContext, _: object) -> list[Line]:

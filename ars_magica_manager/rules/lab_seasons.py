@@ -630,7 +630,7 @@ def _spell_work(
     level = spell.level
     if level is None:
         return [f"{spell.name} has no level."], None
-    lab_total = int(total.total)
+    lab_total = total.whole
     result = LabWork(spell, total, level)
     if plan.activity == LAB_TEXT:
         why, more = _more_texts(saga, magus, plan, spell, spell_total)
@@ -639,7 +639,7 @@ def _spell_work(
         if more:
             # Several texts: the lowest of their Lab Totals against the sum
             # of their levels (DE pp. 262, 264).
-            totals = [(lab_total, total), *((int(t.total), t) for _, t in more)]
+            totals = [(lab_total, total), *((t.whole, t) for _, t in more)]
             lab_total, total = min(totals, key=lambda pair: pair[0])
             level += sum(s.level or 0 for s, _ in more)
             result = LabWork(spell, total, level, more_spells=[s for s, _ in more])
@@ -743,7 +743,7 @@ def _taught(
             saga, teacher, technique, form, lab_, activity="invent_spells"
         )
         totals.append(mine)
-        taught.append(spell_teaching.Taught(spell, int(mine.total), int(theirs.total)))
+        taught.append(spell_teaching.Taught(spell, mine.whole, theirs.whole))
     found = spell_teaching.problems(taught, magus.name, teacher.name)
     if found:
         return found, None
@@ -924,7 +924,7 @@ def _extraction(
             ],
         )
     total = _with_options(magus, plan, "Creo", art, total, saga)
-    lab_total = max(0, int(total.total))
+    lab_total = max(0, total.whole)
     if form:
         divisor = lab_virtues.form_extraction_divisor(magus, form)
         pawns = max(0, round_up(lab_total / divisor))
@@ -1039,7 +1039,7 @@ def longevity_total_at_creation(saga: Saga, magus: Character) -> int:
         Line("Aura", amount=conditions.aura),
         Line("Lab quality", amount=conditions.lab_quality),
     ]
-    return int(_difficult_halved(lab.with_lines(total, worked), magus).total)
+    return _difficult_halved(lab.with_lines(total, worked), magus).whole
 
 
 def _longevity(
@@ -1091,7 +1091,7 @@ def _longevity(
     if plan.extra_vis:
         extra.append(Line("Extra vis", amount=plan.extra_vis, source=LONGEVITY_SOURCE))
     total = _difficult_halved(lab.with_lines(total, extra), subject)
-    lab_total = int(total.total)
+    lab_total = total.whole
     if subject is not magus and lab_total < LONGEVITY_FOR_OTHERS:
         return [
             f"Lab Total {lab_total}: a Longevity Ritual for someone else needs "
@@ -1341,10 +1341,10 @@ def _taming(
         )
     total = lab.with_lines(total, extra)
     total = options(magus, plan, "Rego", plan.form, total)
-    gained = int(total.total) - might
+    gained = total.whole - might
     if gained <= 0:
         return [
-            f"Lab Total {int(total.total)} isn't above the creature's Might {might}."
+            f"Lab Total {total.whole} isn't above the creature's Might {might}."
         ], None
     record = next(
         (
@@ -1418,7 +1418,7 @@ def _decode(
         project_points_key(saga, decode_key(magus, author)),
         book_seasons.access_level(magus, author),
     )
-    gained = max(0, int(total.total))
+    gained = max(0, total.whole)
     if gained <= 0:
         return ["The Lab Total is 0: no progress is possible."], None
     return [], LabWork(

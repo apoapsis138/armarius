@@ -49,7 +49,7 @@ from . import (
     stages,
 )
 from . import hybrid_magic as hybrid
-from .breakdown import Breakdown, Line
+from .breakdown import Breakdown, Line, whole_sum
 from .lab_stats import (
     lab_aura_total,
     lab_characteristic_total,
@@ -207,7 +207,7 @@ def _art_lines(magus: Character, art: str, own: str = "") -> list[Line]:
 
 
 def _sum(lines: Sequence[Line]) -> int:
-    return int(sum(line.amount or 0 for line in lines))
+    return whole_sum(lines)
 
 
 def _ability_lines(
@@ -940,7 +940,7 @@ def shape_material_cap(magus: Character, *, saga: Saga | None) -> int:
     label, _ = hybrid.theory(magus)
     found = _condition_lines(magus, "ability_score_effective", _theory_name(label))
     limit = hybrid.theory_limit(magus, saga=saga)
-    return limit + int(sum(line.amount or 0 for line in found))
+    return limit + whole_sum(found)
 
 
 def lowest_total(totals: Sequence[int]) -> int:

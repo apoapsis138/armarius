@@ -286,7 +286,7 @@ def casting_tool_total(
             Line(craft, amount=_score(magus, craft), source=CASTING_TOOLS_SOURCE)
         )
     return Breakdown(
-        total=int(total.total) + sum(line.amount or 0 for line in added),
+        total=total.whole + sum(line.amount or 0 for line in added),
         lines=[*total.lines, *added],
     )
 
@@ -1019,7 +1019,7 @@ def binding_total(saga: Saga, magus: Character, laboratory: Laboratory) -> Break
     if hubris:
         added.append(Line(HUBRIS, amount=hubris, source=BINDING_SOURCE))
     return Breakdown(
-        total=int(total.total) + sum(line.amount or 0 for line in added),
+        total=total.whole + sum(line.amount or 0 for line in added),
         lines=[*total.lines, *added],
     )
 

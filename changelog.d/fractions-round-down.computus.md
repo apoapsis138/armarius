@@ -1,0 +1,1 @@
+**Every half or fraction a rule doesn't settle now rounds down.** Before, each total rounded its own way, mostly toward zero, so a halved -3 wound penalty under Mastered Rune showed -1 and living conditions of -0.5 counted as 0. Now the first is -2 and the second -1, and so on for every total built from Virtues, Flaws and Conditions (DE p. 6).

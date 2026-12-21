@@ -786,7 +786,7 @@ def working_seasons(character: Character, year: int | None = None) -> int:
     none and all four; with Fluctuating Fortune, one fewer in a Wealthy
     `year` and one more in a Poor one."""
     found = effects.collect(scores.season_sources(character), "working_seasons")
-    owed = WORKING_SEASONS_PER_YEAR + int(effects.amount_total(found))
+    owed = WORKING_SEASONS_PER_YEAR + effects.amount_total(found)
     if year is not None and any(
         vf.vf_id == FLUCTUATING_FORTUNE for vf in character.virtues_flaws
     ):

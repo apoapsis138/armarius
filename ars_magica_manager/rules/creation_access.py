@@ -25,7 +25,7 @@ from ..models.common import AbilityCategory, XpTable
 from . import animal_grogs, grog_aging, schools, xp
 from .creation_character import THE_GIFT
 from .creation_xp import NATIVE
-from .rounding import round_up
+from .rounding import round_down, round_up
 
 # The asterisk rule lives with the scores, which read it (DE p. 157).
 from .scores import UNTRAINED_NEVER, ability_def, needs_experience  # noqa: F401
@@ -702,7 +702,7 @@ def xp_giving(gain: int, multiplier: float) -> int:
     needs only 9 (9 x 1.5 = 13.5, rounded up to 14)."""
     if gain <= 0:
         return 0
-    xp = max(0, int((gain - 1) // multiplier))
+    xp = max(0, round_down((gain - 1) // multiplier))
     while round_up(xp * multiplier) < gain:
         xp += 1
     return xp

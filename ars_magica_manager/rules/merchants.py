@@ -155,7 +155,8 @@ def season_labor(character: Character, ability: str, characteristic: str) -> int
 
 
 def seasons_text(seasons: float) -> str:
-    whole, half = int(seasons), seasons - int(seasons) >= 0.5
+    whole = round_down(seasons)
+    half = seasons - whole >= 0.5
     if not whole and not half:
         return "no Labor Points"
     words = f"{whole}{'½' if half else ''}" if whole else "½"

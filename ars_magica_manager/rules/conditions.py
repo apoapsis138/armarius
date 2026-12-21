@@ -151,7 +151,7 @@ def magical_aid(character: Character, days: float, *, elapsed: bool = False) -> 
         for modifier in condition.modifiers
         if modifier.applies_to == MAGICAL_AID and modifier.amount
     ]
-    return int(max([character.wounds.aid, *held]))
+    return rounding.round_down(max([character.wounds.aid, *held]))
 
 
 def aid_lines(

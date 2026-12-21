@@ -302,7 +302,7 @@ def forest_trees(level: int) -> int:
 
 def manors_supported(area_acres: float, *, fertile: bool = False) -> int:
     """Whole manors the land makes (TME p. 62)."""
-    return int(area_acres // (FERTILE_ACRES if fertile else MANOR_ACRES))
+    return round_down(area_acres // (FERTILE_ACRES if fertile else MANOR_ACRES))
 
 
 def manor_acres(fertile: bool) -> int:

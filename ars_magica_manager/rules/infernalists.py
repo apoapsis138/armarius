@@ -92,14 +92,14 @@ PULL = roll_engine.RollKind[Pull](
 
 def avoid_total(character: Character) -> int:
     """Stamina + Concentration + Confidence Score, before the stress die."""
-    return int(roll_engine.run(RESISTING, RollContext(roller=character), None).total)
+    return roll_engine.run(RESISTING, RollContext(roller=character), None).whole
 
 
 def against_total(character: Character, points: int, aura: int) -> int:
     """Warping Score + points gained + Hierarchy + aura, before the stress
     die (no botch)."""
     context = RollContext(roller=character)
-    return int(roll_engine.run(PULL, context, Pull(points, aura)).total)
+    return roll_engine.run(PULL, context, Pull(points, aura)).whole
 
 
 def confidence_after(

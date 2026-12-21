@@ -86,15 +86,13 @@ def _shape_land(
             )
             break
         if rng is None:
-            score = int(
-                rituals.ritual_score(
-                    bjornaer.own_shape(character),
-                    work.technique,
-                    work.form,
-                    aura=aura,
-                    aura_realm=realm,
-                ).total
-            )
+            score = rituals.ritual_score(
+                bjornaer.own_shape(character),
+                work.technique,
+                work.form,
+                aura=aura,
+                aura_realm=realm,
+            ).whole
             _spend(pool, taken, result.vis_cost)
             cast += 1
             result.notes.append(

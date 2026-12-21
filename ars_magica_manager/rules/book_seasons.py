@@ -176,8 +176,8 @@ def magical_subject(subject: str) -> bool:
 def quality_bonus(character: Character) -> int:
     """What the author's Virtues and Conditions add to the Quality of their
     books (Good Teacher +3, DE p. 83)."""
-    return int(
-        effects.amount_total(effects.collect(season_sources(character), "book_quality"))
+    return effects.amount_total(
+        effects.collect(season_sources(character), "book_quality")
     )
 
 

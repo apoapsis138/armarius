@@ -254,7 +254,7 @@ def open_work(
     ]:
         return [f"{student.name} is already Opened to {tradition.name}."], None
     aura, realm = realms.home_aura(saga, master)
-    total = int(opening_total(master, tradition, aura, realm).total)
+    total = opening_total(master, tradition, aura, realm).whole
     gathering = plan.other_modifier and sabbat_group(tradition, "Opening Total")
     if gathering and plan.site_aura is None:
         return [
@@ -558,8 +558,8 @@ def lab_total(
     def total(uses: Sequence[str]) -> int:
         score = hc.casting_score(
             character, tradition, rule, uses, aura=aura, aura_realm=realm, saga=saga
-        ).total
-        return int(score) + (bonus(uses) if bonus is not None else 0)
+        ).whole
+        return score + (bonus(uses) if bonus is not None else 0)
 
     best = max(using, key=lambda c: total(c.uses))
     return best.label, total(best.uses)

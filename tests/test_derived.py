@@ -199,10 +199,11 @@ def test_a_catalog_entry_s_cost_wins_over_the_typed_quality():
     assert derived.primitive_armour(primitive, padded) is False
 
 
-def test_a_halved_penalty_rounds_toward_none():
+def test_a_halved_penalty_rounds_down():
+    # No rounding named, so down (DE p. 6): a Medium wound's -3 halved is -2.
     hurt = _character(wounds=Wounds(medium=1))
     assert derived.body_lines(hurt, halved=True) == [
-        Line("Wounds", amount=-1, source=derived.BODY_SOURCE)
+        Line("Wounds", amount=-2, source=derived.BODY_SOURCE)
     ]
 
 

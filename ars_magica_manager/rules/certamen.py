@@ -87,7 +87,7 @@ def _certamen_terms(magus: Character, art: str | None) -> list[tuple[str, int]]:
     that Art's; without, those for every roll alone (Hornet Fire's penalty
     to all rolls, DE p. 345)."""
     return [
-        (e.name, int(e.amount or 0))
+        (e.name, round_down(e.amount or 0))
         for e in effects.collect(scores.sources(magus), "certamen_total", target=art)
         if e.amount and (art is not None or e.target is None)
     ]
@@ -169,7 +169,7 @@ def total_terms(
     exchange = _Exchange(technique, form, art, attacking)
     found = roll_engine.run(EXCHANGE, RollContext(roller=magus), exchange)
     terms = [(label, int(amount)) for label, amount in roll_engine.to_terms(found)]
-    whole = int(found.total)
+    whole = found.whole
     halved = round_down(whole * _halving(magus, art))
     if halved != whole:
         terms.append((f"Deficient {art} (halved)", halved - whole))

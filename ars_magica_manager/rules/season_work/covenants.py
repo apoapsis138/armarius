@@ -155,7 +155,7 @@ def _library_research(
         RollContext(roller=character, saga=saga),
         ResearchInputs(name, best, cited),
     )
-    total = int(found.total)
+    total = found.whole
     text = f"Research roll: Intelligence + {name}"
     text += f" + {cited}" if cited else " (no library bonus)"
     result.notes.append(

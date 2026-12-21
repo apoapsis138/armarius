@@ -33,6 +33,7 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.rules import fight as rules
 from ars_magica_manager.rules import options
+from ars_magica_manager.rules.breakdown import Breakdown
 from ars_magica_manager.rules.xp import ability_xp
 
 
@@ -194,7 +195,7 @@ def test_next_round_outside_a_session_stops_before_a_blow_on_a_defense_n_a():
 def test_an_aimed_spell_at_a_defense_n_a_rolls_no_defence():
     saga, fight, _ = _against_na()
     every = rules.units(saga, fight)
-    aim = SimpleNamespace(name="Pilum", aim=SimpleNamespace(total=3), aim_botch_dice=1)
+    aim = SimpleNamespace(name="Pilum", aim=Breakdown(total=3), aim_botch_dice=1)
     lines: list[str] = []
     missed = rules._aim(
         saga, fight, every["grog"], every["air"], aim, Scripted(1), lines

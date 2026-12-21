@@ -103,7 +103,7 @@ def _targeted(holder: Holder, applies_to: str, target: str) -> list[effects.Effe
 
 def _bonus(holder: Holder, applies_to: str, target: str) -> tuple[int, list[str]]:
     found = _targeted(holder, applies_to, target)
-    return rounding.round_down(effects.amount_total(found)), effect_names(found)
+    return effects.amount_total(found), effect_names(found)
 
 
 def condition_parts(
@@ -140,7 +140,7 @@ def botch_dice_change(
         for e in effects.collect(sources(holder, held), "botch_dice")
         if e.modifier.activity in (None, *activities)
     ]
-    return int(effects.amount_total(found)), effect_names(found)
+    return effects.amount_total(found), effect_names(found)
 
 
 def with_botch_change(count: int, change: int) -> int:
@@ -390,14 +390,10 @@ def _puissant_part(
     found = effects.collect(
         [character_source(virtues_flaws)], applies_to, target=target
     )
-    return int(
-        effects.amount_total(
-            [
-                e
-                for e in found
-                if e.target is not None and e.instance.vf_id in PUISSANT_VIRTUES
-            ]
-        )
+    return effects.amount_total(
+        e
+        for e in found
+        if e.target is not None and e.instance.vf_id in PUISSANT_VIRTUES
     )
 
 

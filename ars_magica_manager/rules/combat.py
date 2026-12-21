@@ -56,7 +56,7 @@ from dataclasses import dataclass, field, replace
 from .. import catalog
 from ..models import Character, Possession, Saga
 from . import conditions, derived, effects, equipment, roll_engine
-from .breakdown import Breakdown, Line
+from .breakdown import Breakdown, Line, whole_sum
 from .roll_engine import RollContext
 from .scores import ability_lines, effective_ability, sources
 
@@ -196,7 +196,7 @@ def shield_defence(character: Character) -> int:
     """The Defence the carried shield adds, how well it is made
     included (0 for none)."""
     lines = _shield_lines(carried_shield(character)).get("defense", [])
-    return int(sum(line.amount or 0 for line in lines))
+    return whole_sum(lines)
 
 
 def _names(weapon: Possession) -> set[str]:
@@ -535,9 +535,7 @@ def mounted(character: Character, weapon: Possession) -> Mounted | None:
     # bonus alone (Lords of Men pp. 126-127, expanding DE p. 397).
     melee = _table(weapon) != "missile"
     attack = (
-        None
-        if totals.attack is None
-        else int(totals.attack.total) + (ride if melee else 0)
+        None if totals.attack is None else totals.attack.whole + (ride if melee else 0)
     )
     ability = totals.ability
     charge = None
@@ -545,10 +543,10 @@ def mounted(character: Character, weapon: Possession) -> Mounted | None:
         charge = attack + effective_ability(character, ability)
     return Mounted(
         ride=ride,
-        initiative=int(totals.initiative.total),
+        initiative=totals.initiative.whole,
         attack=attack,
-        defence=int(totals.defence.total) + ride,
-        damage=None if totals.damage is None else int(totals.damage.total),
+        defence=totals.defence.whole + ride,
+        damage=None if totals.damage is None else totals.damage.whole,
         charge=charge,
         shield=totals.shield,
     )

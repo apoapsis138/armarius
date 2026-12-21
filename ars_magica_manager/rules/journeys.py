@@ -68,11 +68,11 @@ its figures), read by `journey`, which the Travel form's inspector shows.
 from __future__ import annotations
 
 import heapq
-import math
 from dataclasses import dataclass
 
 from ..models import FATIGUE_LEVELS as MODEL_FATIGUE_LEVELS
 from ..models import Season, next_season
+from .rounding import round_up
 
 SOURCE = (
     "City & Guild, Chapter V: Travel, pp. 80, 85-86, 89-90; Errata p. 57; "
@@ -581,7 +581,7 @@ class Journey:
 
 def _days(miles: float, speed: float) -> int:
     """Whole days to cover `miles` at `speed` a day: a part day counts."""
-    return max(1, math.ceil(miles / speed - 1e-9)) if miles > 0 else 0
+    return max(1, round_up(miles / speed - 1e-9)) if miles > 0 else 0
 
 
 def travel_days(

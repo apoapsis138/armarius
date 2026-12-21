@@ -311,20 +311,20 @@ class Fighter:
             )
 
             def whole(part: Breakdown | None) -> int | None:
-                return None if part is None else int(part.total)
+                return None if part is None else part.whole
 
             # The Ability the totals were worked with (a lance on foot is
             # fought with Great Weapon).
             ability = totals.ability
             skill = effective_ability(c, ability) if ability else 0
             return Figures(
-                init=int(totals.initiative.total),
+                init=totals.initiative.whole,
                 attack=whole(totals.attack),
-                defence=int(totals.defence.total),
+                defence=totals.defence.whole,
                 damage=whole(totals.damage),
-                soak=int(derived.soak(c).total),
-                size=int(derived.size(c).total),
-                missile_defence=int((totals.missile_defence or totals.defence).total),
+                soak=derived.soak(c).whole,
+                size=derived.size(c).whole,
+                missile_defence=(totals.missile_defence or totals.defence).whole,
                 ability=skill,
                 leadership=effective_ability(c, "Leadership"),
                 bare_damage=c.characteristics.strength,
@@ -340,9 +340,9 @@ class Fighter:
             inputs = FigureInputs(label, written, penalty, applies_to)
             if c is not None:
                 sheet = RollContext[Character](roller=c, saga=self.saga)
-                return int(roll_engine.run(SHEET_FIGURE, sheet, inputs).total)
+                return roll_engine.run(SHEET_FIGURE, sheet, inputs).whole
             own = RollContext[Combatant](roller=typed, saga=self.saga)
-            return int(roll_engine.run(FIGHTER_FIGURE, own, inputs).total)
+            return roll_engine.run(FIGHTER_FIGURE, own, inputs).whole
 
         defence = (
             None
@@ -2103,10 +2103,10 @@ def _locate(
     seek = magic_combat.locate_base(who.vanguard.holder())
     hide = magic_combat.hide_base(target.vanguard.holder(), signs, saga)
     found, botched = _roll(
-        rng, saga, "Perception + Awareness", int(seek.total), lines, who=who.name
+        rng, saga, "Perception + Awareness", seek.whole, lines, who=who.name
     )
     cover, _ = _roll(
-        rng, saga, "Dexterity + Stealth", int(hide.total), lines, who=target.name
+        rng, saga, "Dexterity + Stealth", hide.whole, lines, who=target.name
     )
     if botched or found <= cover:
         return Played(
@@ -2240,7 +2240,7 @@ def resistance_of(saga: Saga, fight: Fight, fighter: Fighter, form: str) -> int:
         return found or 0
     found = creature_resistance(saga, fight, fighter)
     if found is not None:
-        return int(found.total)
+        return found.whole
     return fighter.combatant.resistance
 
 
@@ -2457,8 +2457,8 @@ def spell_odds(
         technique,
         form,
         level,
-        int(score.total),
-        int(pierce.total),
+        score.whole,
+        pierce.whole,
         resistance,
         spontaneous=blow.spell == SPONTANEOUS,
         breakdown=score,
@@ -2974,7 +2974,7 @@ def _aim(
     )
     guard_terms = aim_defence(fight, target)
     lines += [t.line for t in guard_terms or [] if t.line]
-    aim = int(odds_.aim.total) if odds_.aim is not None else 0
+    aim = odds_.aim.whole if odds_.aim is not None else 0
     hit, botched = _roll(
         rng, saga, "Aiming", aim, lines, odds_.aim_botch_dice, who.name
     )

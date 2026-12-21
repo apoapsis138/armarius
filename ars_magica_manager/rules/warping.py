@@ -393,7 +393,7 @@ def steps_shorter(character: Character, die: int, twilight_total: int) -> int:
     roll beats the Twilight's total by without Enigmatic Wisdom, the
     wound and Fatigue penalties still counting (DE pp. 228-230)."""
     wisdom = effective_ability(character, "Enigmatic Wisdom")
-    margin = int(comprehension(character).total) - wisdom + die - twilight_total
+    margin = comprehension(character).whole - wisdom + die - twilight_total
     return max(0, margin)
 
 

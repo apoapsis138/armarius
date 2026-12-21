@@ -74,6 +74,8 @@ from __future__ import annotations
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
+from .rounding import round_up
+
 SOURCE = (
     "Lands of the Nile: traps, puzzles and magical defenses pp. 32-35; "
     "designing tombs and mortuaries pp. 40-46; magical craftwork pp. 55-56. "
@@ -137,7 +139,7 @@ def tomb_aura(key: str, decay: int = 0) -> int:
 
 def magnitude(level: int) -> int:
     """An effect's magnitude: its level / 5, rounded up (DE p. 301)."""
-    return max(0, -(-level // 5))
+    return max(0, round_up(level / 5))
 
 
 def enchantment_build_points(level: int) -> int:

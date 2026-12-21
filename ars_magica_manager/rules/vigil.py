@@ -46,6 +46,7 @@ from . import (
 from .casting_virtues import MERCURIAN
 from .fight import whose
 from .roll_engine import RollContext
+from .rounding import round_up
 
 SOURCE = (
     "Ars Magica Definitive Edition pp. 98 (Mercurian Magic), 263 (Casting "
@@ -84,7 +85,7 @@ def most_members(level: int) -> int:
 def target(level: int, members: int) -> int:
     """What the roller's Ritual total must reach: its level shared by the
     members, rounded up."""
-    return -(-level // max(members, 1))
+    return round_up(level / max(members, 1))
 
 
 @dataclass(frozen=True)
@@ -166,11 +167,11 @@ def roll(
     )
     level = spell.level or 0
     if die.botched:
-        return VigilRoll(magus, known, spell, int(breakdown.total), die, 0, 0)
+        return VigilRoll(magus, known, spell, breakdown.whole, die, 0, 0)
     total = casting.casting_total(breakdown, die.value)
     outcome = casting.formulaic_outcome(total, level)
     fatigue = casting.fatigue_levels(outcome.fatigue, magus.virtues_flaws, "formulaic")
-    return VigilRoll(magus, known, spell, int(breakdown.total), die, total, fatigue)
+    return VigilRoll(magus, known, spell, breakdown.whole, die, total, fatigue)
 
 
 def mercurian_bonus(magus: Character, vigil: KnownSpell, ritual: Spell) -> int:

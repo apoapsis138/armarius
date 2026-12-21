@@ -428,7 +428,7 @@ def damage(
     )
     if blow.botched:
         return blow.total, soak.total, None
-    size = int(derived.size(character).total)
+    size = derived.size(character).whole
     band = derived.wound_for(blow.total - soak.total, size)
     return blow.total, soak.total, SEVERITY_OF_BAND[band] if band is not None else None
 

@@ -543,4 +543,4 @@ def warping_per_year(saga: Saga, character: Character) -> int:
     """The Warping Points a year where `character` lives gives: its
     Warping a season, four times."""
     found = character_effects(saga, character, "warping_per_season")
-    return 4 * int(fx.amount_total(found))
+    return 4 * fx.amount_total(found)

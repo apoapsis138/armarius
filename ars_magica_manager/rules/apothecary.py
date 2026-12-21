@@ -150,7 +150,7 @@ PRESERVING = roll_engine.RollKind[None]("Preserving", sources=(_preserving,))
 
 def preserve_base(character: Character) -> int:
     """Dexterity + Profession: Apothecary, the roll before its die."""
-    return int(roll_engine.run(PRESERVING, RollContext(roller=character), None).total)
+    return roll_engine.run(PRESERVING, RollContext(roller=character), None).whole
 
 
 def preserve_ease(duration: str) -> int:
@@ -204,7 +204,7 @@ SEARCHING = roll_engine.RollKind[None]("Searching", sources=(_searching,))
 
 def search_base(character: Character) -> int:
     """Perception + Profession: Apothecary, the roll before its die."""
-    return int(roll_engine.run(SEARCHING, RollContext(roller=character), None).total)
+    return roll_engine.run(SEARCHING, RollContext(roller=character), None).whole
 
 
 def most_assistants(character: Character, *, saga: Saga | None) -> int:

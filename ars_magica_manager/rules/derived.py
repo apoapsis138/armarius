@@ -40,7 +40,7 @@ from . import armour as armour_rules
 from . import bjornaer, conditions, divine_state, effects, equipment, options
 from . import xp as xp_rules
 from .breakdown import Breakdown, Line
-from .rounding import round_up
+from .rounding import round_down, round_up
 from .scores import character_source, effective_art, sources
 
 #: The Magic Resistance the Divine gives the ordained and anointed, by
@@ -136,7 +136,7 @@ def _adjusted(
     found = effects.collect(
         [character_source(virtues_flaws), conditions.source(held)], applies_to
     )
-    return min(0, int(effects.combine(penalty, found).total))
+    return min(0, effects.combine(penalty, found).whole)
 
 
 #: A disease's Disease Penalty by its stage (Art & Academe p. 46); a
@@ -219,13 +219,14 @@ BODY_SOURCE = (
 def body_lines(character: Character, *, halved: bool = False) -> list[Line]:
     """The wound and Fatigue penalties a roll takes, each on its own line
     (on all rolls and totals but Soak, DE pp. 403-404); `halved` halves
-    each, rounded toward none (a Mastered Rune, Hedge Magic RE p. 121)."""
+    each (a Mastered Rune, Hedge Magic RE p. 121), rounded down as the
+    rule names no rounding (DE p. 6): -3 halved is -2."""
     lines: list[Line] = []
     for label, penalty in (
         ("Wounds", character_wound_penalty(character)),
         ("Fatigue", character_fatigue_penalty(character)),
     ):
-        amount = -(-penalty // 2) if halved else penalty
+        amount = round_down(penalty / 2) if halved else penalty
         if amount:
             lines.append(Line(label, amount=amount, source=BODY_SOURCE))
     return lines
@@ -402,7 +403,7 @@ def soak(character: Character) -> Breakdown:
         # than no hide at all.
         printed = effects.collect([character_source(animal.virtues_flaws)], "soak")
         hide = animal.soak - animal.characteristics.stamina
-        hide = max(0, hide - int(effects.amount_total(printed)))
+        hide = max(0, hide - effects.amount_total(printed))
         if hide:
             lines.append(
                 Line("Natural Protection", amount=hide, source=bjornaer.SOURCE)
