@@ -1,0 +1,1 @@
+**An apothecary or chirurgeon who is hindered no longer worsens a patient's Prognosis.** Before, a covenant-mate whose Profession: Apothecary or Chirurgy fell below 0 under a Condition subtracted from the Prognosis Total and deepened the no-herbs penalty. Now a helper adds what they know or nothing.
