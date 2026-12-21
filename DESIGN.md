@@ -58,7 +58,9 @@ list only grows.
 | `markdown_sheet.py` | A sheet written out as Markdown |
 | `pdf_outline.py` | Bookmarks added to a written PDF |
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
+| `records.py` | The frozen records the store keeps: the saga, its covenants and characters |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
+| `store/` | The `.armarius` SQLite saga store: a Repository with one table per kind, its migrations, Pictures and JSON export, checking every record at its door |
 | `style/` | The palettes and bundled fonts, with no UI library |
 
 `tests/test_docs.py` fails when this table and `ars_magica_manager/`
