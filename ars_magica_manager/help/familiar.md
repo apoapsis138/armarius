@@ -90,6 +90,20 @@ Laboratory, Familiars).
 - **Silver Cord**: added by [Roll](help:trait-roll) beside Personality
   Traits, on the familiar's sheet and its magus's.
 
+### Personality Traits
+<!-- help: section-fam-personality-traits -->
+
+The familiar's Personality Traits, each a name and a score that you type.
+The Loyal (Partner) trait comes from the bond. A trait may gain experience
+instead, as a character's
+[Personality Traits](help:section-personality-traits) explain.
+
+### Reputations
+<!-- help: section-fam-reputations -->
+
+The familiar's Reputations, typed as a character's
+[Reputations](help:section-reputations) are.
+
 ## Roll
 <!-- help: trait-roll -->
 
@@ -111,20 +125,6 @@ box (see [Who rolls the dice](help:entered-dice)). The result is shown,
 not kept.
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
-
-### Personality Traits
-<!-- help: section-fam-personality-traits -->
-
-The familiar's Personality Traits, each a name and a score that you type.
-The Loyal (Partner) trait comes from the bond. A trait may gain experience
-instead, as a character's
-[Personality Traits](help:section-personality-traits) explain.
-
-### Reputations
-<!-- help: section-fam-reputations -->
-
-The familiar's Reputations, typed as a character's
-[Reputations](help:section-reputations) are.
 
 ## Virtues & Flaws
 <!-- help: tab-fam-vf -->

@@ -510,3 +510,150 @@ def test_reference_comes_before_the_guides_and_the_filter_finds_whats_new() -> N
     for query, topic_id in (("what's new", ht.WHATS_NEW), ("about this", ht.ABOUT)):
         [(_, found)] = ht.contents(book, [], query)
         assert found[0].id == topic_id, query
+
+
+_RAW_HTML_TAG = re.compile(r"<(?!!--\s*help:|https?://|mailto:)[/a-zA-Z][^>]*>")
+
+
+@pytest.mark.parametrize(
+    ("text", "match"),
+    [
+        (
+            "# A\n<!-- help: a -->\n### B\n<!-- help: b -->\n#### C\n##### Deep\n",
+            "level 5",
+        ),
+        (
+            "# A\n<!-- help: a -->\n### B\n<!-- help: b -->\n#### C\n  ##### Indented\n",
+            "level 5",
+        ),
+        ("# A\n<!-- help: a -->\n### B\n<!-- help: b -->\n#### C\n#####\n", "level 5"),
+        ("# A\n<!-- help: a -->\n###\n", "no title"),
+        ("# A\n<!-- help: a -->\n  ### B\nbody\n", "no help id"),
+        (
+            "# A\n<!-- help: a -->\n### B\n<!-- help: b -->\n  #### C\n<!-- help: c -->\n",
+            "only headings of levels 1 to 3 are topics",
+        ),
+        (
+            "# A\n<!-- help: a -->\n### B\n<!-- help: b -->\n#### C\n"
+            "````\n```\n````python\n````\n##### Too deep\n",
+            "level 5",
+        ),
+        ("# A\n<!-- help: a -->\n## B\n<!-- help: b -->\n#### Skip\n", "skips from"),
+        ("# A\n<!-- help: a -->\n#### Skip\n", "skips from"),
+    ],
+)
+def test_parse_refuses_deep_skipped_or_malformed_headings(
+    text: str, match: str
+) -> None:
+    """Qt's Markdown parser gives level-5+ headings a negative font-size
+    adjustment; headings stay within levels 1 to 4 without skipping levels
+    (other than a # page to its ### topics)."""
+    with pytest.raises(ht.HelpError, match=match):
+        ht.parse("x.md", text)
+
+
+def test_parse_ignores_fenced_code_and_plain_hash_text() -> None:
+    topics = ht.parse(
+        "x.md",
+        "# A\n<!-- help: a -->\nSee Lab Text\n#3 on the shelf.\n\n"
+        "```\n##### not a heading\n### Fake\n<!-- help: fake -->\n```\n\n"
+        "    ```\n\n### Real\n<!-- help: real -->\nBody.\n",
+    )
+    assert [t.id for t in topics] == ["a", "real"]
+    assert "<!-- help: fake -->" in topics[0].text
+
+
+def _check_help_paragraph(
+    name: str, plines: list[tuple[int, str]], offenders: list[str]
+) -> None:
+    if not plines:
+        return
+    start = plines[0][0]
+    joined = " ".join(text for _, text in plines)
+    no_double = re.sub(r"``[^`]*``", "", joined)
+    if no_double.count("`") % 2 != 0:
+        offenders.append(f"{name}:{start}: unclosed backtick")
+    cleaned = re.sub(r"`[^`]*`", "", no_double)
+    if len(re.findall(r"(?<!\\)\*\*", cleaned)) % 2 != 0:
+        offenders.append(f"{name}:{start}: unclosed bold (**)")
+    no_bold = re.sub(r"(?<!\\)\*\*", "", cleaned)
+    no_bullets = re.sub(r"(?:^|\s)\*\s", " ", no_bold)
+    if len(re.findall(r"(?<!\\)\*", no_bullets)) % 2 != 0:
+        offenders.append(f"{name}:{start}: unclosed italic (*)")
+    for tag in _RAW_HTML_TAG.finditer(cleaned):
+        offenders.append(f"{name}:{start}: raw HTML tag {tag.group(0)!r}")
+
+
+def test_paragraph_guard_allows_autolinks_and_flags_raw_html_tags() -> None:
+    offenders: list[str] = []
+    _check_help_paragraph(
+        "x.md", [(1, "See <https://example.com> and <mailto:a@b.example>.")], offenders
+    )
+    assert offenders == []
+    _check_help_paragraph("x.md", [(2, "Recorded as 'Lacunae of <city>'.")], offenders)
+    assert offenders == ["x.md:2: raw HTML tag '<city>'"]
+
+
+def test_help_files_have_no_unclosed_spans_or_raw_html_tags() -> None:
+    """Unclosed emphasis/code spans or raw <tag> placeholders outside
+    backticks render wrongly or disappear in QTextBrowser.setMarkdown()."""
+    offenders: list[str] = []
+    for path in ht.help_files():
+        lines = path.read_text(encoding="utf-8").splitlines()
+        fence = 0
+        para: list[tuple[int, str]] = []
+        for line_no, line in enumerate(lines, 1):
+            next_fence = ht.fence_state(line, fence)
+            if fence > 0 or next_fence > 0:
+                _check_help_paragraph(path.name, para, offenders)
+                para = []
+                fence = next_fence
+                continue
+            if not line.strip():
+                _check_help_paragraph(path.name, para, offenders)
+                para = []
+            else:
+                para.append((line_no, line))
+        _check_help_paragraph(path.name, para, offenders)
+        if fence > 0:
+            offenders.append(f"{path.name}: unclosed code fence")
+    assert not offenders, "help Markdown formatting violations:\n" + "\n".join(
+        offenders
+    )
+
+
+#: Level-2 non-tab, non-section pages that legitimately hold level-3 subtopics.
+_SUBTOPIC_PAGES = {"scenes"}
+
+
+def test_level_three_topics_sit_on_a_sheet_or_tab_page() -> None:
+    """A level-3 section-* topic belongs on a sheet (level 1) or tab
+    (tab-*), and any other level-3 topic belongs on a sheet, tab, section
+    page, or an explicitly listed subtopic page — never under a dialog."""
+    stranded: list[str] = []
+    for t in BOOK.topics.values():
+        if t.level != 3:
+            continue
+        page_topic = BOOK.topics[t.page]
+        if page_topic.level == 1 or t.page.startswith("tab-"):
+            continue
+        if t.id.startswith("section-"):
+            stranded.append(f"{t.file}: {t.id} sits under non-tab page {t.page!r}")
+        elif not t.page.startswith("section-") and t.page not in _SUBTOPIC_PAGES:
+            stranded.append(f"{t.file}: {t.id} sits under dialog page {t.page!r}")
+    assert not stranded, "stranded level-3 topics:\n" + "\n".join(stranded)
+
+
+def test_hermetic_background_keeps_its_own_paragraphs_out_of_heartbeast() -> None:
+    bg = BOOK.topics["section-hermetic-background"].text
+    hb = BOOK.topics["section-heartbeast"].text
+    for phrase in (
+        "Holds own voting sigil",
+        "Sigils held",
+        "School of certamen",
+        "Has learned Road Magic",
+        "Renounced (year)",
+        "Wizard's War",
+    ):
+        assert phrase in bg, f"missing from Hermetic Background: {phrase}"
+        assert phrase not in hb, f"still in Heartbeast: {phrase}"

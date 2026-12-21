@@ -181,7 +181,7 @@ The Activity list offers what this character may do. Activities marked "magi" ar
   - They build new levels, at their effective Craft: Mason / 5 a season and of their Workshop Total's quality, repair a damage level, or rebuild a shoddy section as standard.
   - It's kept in the project's Works on [Hermetic Works](help:tab-cov-projects), with Exposure in Craft: Mason. A grog mason has no season plans, so their seasons are added by hand on Works.
 - **Search for a lacuna:** Intelligence + the chosen Area Lore + a stress die against 9 (Houses of Hermes: Societates p. 57).
-  - The first success finds the city's obvious lacunae, recorded as 'Lacunae of <city>'. The searcher then knows three small lacunae per level of that Area Lore, which the player names with the troupe.
+  - The first success finds the city's obvious lacunae, recorded as `Lacunae of <city>`. The searcher then knows three small lacunae per level of that Area Lore, which the player names with the troupe.
   - Later seasons searching there are Area Lore practice, and the Area Lore's specialty may become lacunae.
   - A character raised in the area by a magus knows them already and needs no search.
   - A lacuna that gives more than a place to cast, not bought at creation nor won in a story, carries a limitation. It might be unavailable by day, have inhabitants to placate, risk exposure with overuse, or have an Infernal aura.

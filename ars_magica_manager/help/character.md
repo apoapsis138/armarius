@@ -257,6 +257,55 @@ laboratory. While a magus has no familiar, a blank **Bind Familiar** card
 stands under the section, where the familiar would be. A magus with the
 Heartbeast Ability is offered none (DE p. 234); see [Heartbeast](help:section-heartbeast).
 
+For a magus of House Tremere, **Holds own voting sigil** records that
+they've beaten their parens in certamen for their sigil. Until then the
+sheet says who holds it: the parens, or the first magus up the line of
+parentes who does when the parens doesn't hold their own. A parens of the
+saga's who has died no longer holds it (DE p. 16).
+
+For a Tremere whose parens still holds the sigil, **Has challenged for their
+sigil** records that they've made their one challenge for it, at a time of
+their choosing. After that they may challenge only at the House's
+Decennials, every ten years (1218, 1228...), and the sheet says when the
+next falls. Winning the certamen gives them their own sigil (Houses of
+Hermes: True Lineages p. 123).
+
+A player at a [Remote seat](help:guide-hosting-internet) can't give a magus
+already in the saga a sigil this way: its **Holds own voting sigil** and
+**Has challenged for their sigil** stay as the host's saga has them, and a
+change of House, parens or sigils held that would let it cast more sigils
+is refused. The host's saga decides. A new magus keeps what its worksheet
+set.
+
+**Sigils held** lists, one name a line, the sigils this magus holds for
+magi who aren't in the saga, such as a retired Rhine magus's. Each is a
+seat with theirs. The sheet's **Sigils held** names both kinds: these,
+and the sigils of the saga's magi who name this magus in their
+[Tribunal](help:section-char-proxy) section.
+
+**School of certamen** records the style they were trained in, or joined by
+a season's study with a member of the school (True Lineages p. 135). The
+Casting Totals section then names it and what its followers can do.
+
+For a magus with Mercurian Magic, **Has learned Road Magic** opens the Road
+and Road Network Ranges and Targets for their spells. It takes a season's
+teaching by one who knows it, with no further Virtue. A starting magus
+whose parens has Mercurian Magic may be assumed to have learned it (TMRE
+p. 116).
+
+**Renounced (year)** and **Renounced by** record a magus cast out of the
+Order by a Wizard's March. Closing a Tribunal meeting that Marched them
+sets both. The section then says they're renounced. Any magus may slay
+them, and by tradition what they have goes to whoever does (DE p. 18).
+
+Their parens is expected to strike first, a social expectation rather than
+a legal duty (DE p. 21), so nothing charges an heir who fails to. Houses of
+Hermes: True Lineages p. 53 makes it the heir's duty, and lets the slayer
+settle for the heir's inheritance. The Tribunal's case shows that
+convention. A Wizard's War they're fighting, or about to fight, shows here
+too, with its months (see the Tribunal's
+[Cases](help:section-trib-cases)).
+
 ### Heartbeast
 <!-- help: section-heartbeast -->
 
@@ -326,7 +375,7 @@ reads that they can. Click the inner heartbeast card to see its figures in
 the side pane; until it is refined, an unchanged inner heartbeast has the
 outer one's figures.
 
-##### Mystery of the Epitome
+#### Mystery of the Epitome
 
 For a magus initiated into the Mystery of the Epitome, **Edit** on the inner
 heartbeast card picks the raised Characteristic (any other than Intelligence;
@@ -358,7 +407,7 @@ entering your own. The feat is written to the Session's Chronicle for the
 table and counts against Confidence left (from a Remote seat, the host checks
 and writes it). The feat's mechanical effect stays the storyguide's to judge.
 
-##### Mystery of the Chimera
+#### Mystery of the Chimera
 
 For a magus initiated into the Mystery of the Chimera, the inner heartbeast
 is the outer animal mixed with a second creature (HoH:MC pp. 31-32).
@@ -404,7 +453,7 @@ The card, the side pane, the banner, fights, the cast sheet and certamen
 read the chimera's figures in the inner shape. The side pane lists the
 chimera's own Abilities, each at the score it takes from its parents.
 
-##### Mystery of the Anima
+#### Mystery of the Anima
 
 For a magus initiated into the Mystery of the Anima, **Edit** on the inner
 heartbeast card opens **Mystery of the Anima** (HoH:MC p. 32). Pick one of
@@ -451,55 +500,6 @@ when something tries to stop the change, such as a shapechanging spell or an
 Aegis; 3 + the magnitude is its suggested Ease Factor (DE pp. 233-234). The
 book doesn't say whose Stamina changes a magus back, so the app reads it as
 that of the shape they are in. The button shows where sheet rolls do.
-
-For a magus of House Tremere, **Holds own voting sigil** records that
-they've beaten their parens in certamen for their sigil. Until then the
-sheet says who holds it: the parens, or the first magus up the line of
-parentes who does when the parens doesn't hold their own. A parens of the
-saga's who has died no longer holds it (DE p. 16).
-
-For a Tremere whose parens still holds the sigil, **Has challenged for their
-sigil** records that they've made their one challenge for it, at a time of
-their choosing. After that they may challenge only at the House's
-Decennials, every ten years (1218, 1228...), and the sheet says when the
-next falls. Winning the certamen gives them their own sigil (Houses of
-Hermes: True Lineages p. 123).
-
-A player at a [Remote seat](help:guide-hosting-internet) can't give a magus
-already in the saga a sigil this way: its **Holds own voting sigil** and
-**Has challenged for their sigil** stay as the host's saga has them, and a
-change of House, parens or sigils held that would let it cast more sigils
-is refused. The host's saga decides. A new magus keeps what its worksheet
-set.
-
-**Sigils held** lists, one name a line, the sigils this magus holds for
-magi who aren't in the saga, such as a retired Rhine magus's. Each is a
-seat with theirs. The sheet's **Sigils held** names both kinds: these,
-and the sigils of the saga's magi who name this magus in their
-[Tribunal](help:section-char-proxy) section.
-
-**School of certamen** records the style they were trained in, or joined by
-a season's study with a member of the school (True Lineages p. 135). The
-Casting Totals section then names it and what its followers can do.
-
-For a magus with Mercurian Magic, **Has learned Road Magic** opens the Road
-and Road Network Ranges and Targets for their spells. It takes a season's
-teaching by one who knows it, with no further Virtue. A starting magus
-whose parens has Mercurian Magic may be assumed to have learned it (TMRE
-p. 116).
-
-**Renounced (year)** and **Renounced by** record a magus cast out of the
-Order by a Wizard's March. Closing a Tribunal meeting that Marched them
-sets both. The section then says they're renounced. Any magus may slay
-them, and by tradition what they have goes to whoever does (DE p. 18).
-
-Their parens is expected to strike first, a social expectation rather than
-a legal duty (DE p. 21), so nothing charges an heir who fails to. Houses of
-Hermes: True Lineages p. 53 makes it the heir's duty, and lets the slayer
-settle for the heir's inheritance. The Tribunal's case shows that
-convention. A Wizard's War they're fighting, or about to fight, shows here
-too, with its months (see the Tribunal's
-[Cases](help:section-trib-cases)).
 
 ### Refinements
 <!-- help: section-heartbeast-refinements -->
@@ -5339,71 +5339,6 @@ Edit Religion sits beside the title, with what their faith lets them do:
 A pagan's dealings with them are in the Deeds chapter under Dealings with
 Faerie: Ars Fabulosa, A Faerie Bargain and An Offer to Faerie.
 
-## Invoke Baraka
-<!-- help: baraka -->
-
-A Muslim seeks a holy forbear's blessing, the forbear's baraka, as a
-Christian invokes a saint (Realms of Power: The Divine pp. 103-105). The
-roll is as for [a saint](help:devotion), with the modifiers below, and
-the storyguide's die is rolled in secret. The petitioner must be at
-the forbear's shrine, usually their tomb (tick **At their shrine**). The
-Qur'an itself may be invoked anywhere. A forbear is never threatened.
-
-**The forbears** are the book's, each with where their baraka is sought
-and their powers:
-
-- the Qur'an, Might 100
-- Muhammad, 100
-- Abraham, David and al-Husayn, 75. The book lists no powers for David.
-- Rabi'a al-'Adawiyya, 50
-- al-Shafi'i and Nur al-Din, 25.
-
-**The modifiers** (p. 103):
-
-- the petitioner's highest Muslim Personality Trait, + its value. The book
-  doesn't say which traits are Muslim ones, so you choose, and Pious is
-  offered first.
-- a Divine aura, +1 a level. The ritual prayer, a Muslim holiday and
-  Ramadan each raise a Muslim Dominion aura by 1 (pp. 107-108).
-- the forbear's feast day, normally their birthday, +3
-- a pilgrimage made to their tomb or shrine +2
-- touching their relic +1, owning it +2
-- a donation +1 to +3
-- imminent peril +2
-- a recent sinful act -1 to -3
-- no zakat paid within a year -3
-- a miracle received within a month -5
-- an unfamiliar forbear -10
-- choosing a specific miracle of theirs, rather than general aid, -5.
-
-**The Baraka** shows the total, the chance and the forbear's powers.
-**Pray** rolls it, and the Diary records it. While the saga allows entered
-dice, **Dice** offers I'll roll it, at a Session too (see
-[Who rolls the dice](help:entered-dice)). The storyguide's die stays
-secret as it does for [a saint](help:devotion): a player is asked only
-for their own die and sees only whether the blessing comes, and at a
-Session the host rolls the storyguide's as a Blind roll.
-
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane), as an invocation's is: each term of the total, the die and the total, and only Heard or Not heard. See [Table rolls](help:table-rolls).
-
-## The Hajj
-<!-- help: hajj -->
-
-The pilgrimage to Mecca every Muslim who is able makes once, in the first
-half of Dhu'l-Hijja (Realms of Power: The Divine p. 108). **Complete the
-Hajj** gives Pious +3 and 3 Faith Points. Made again, it restores both,
-but never raises Pious above +3. A Pious already higher stays as it is.
-The Diary records it, with any notes. Play out the journey itself as a
-story, or plan its seasons as travel.
-
-## Edit Religion
-<!-- help: religion -->
-
-The character's religion, from the list: Christian, Muslim, Jewish,
-Mazdean, Pagan or Other. Left blank, they count as Christian. It decides
-what [Religion](help:tab-religion) offers them. Biographical Detail edits
-the same field.
-
 ### Holy Orders
 <!-- help: section-char-orders -->
 
@@ -5519,6 +5454,71 @@ swearing to the accused's good character acquit them, which is
 compurgation. Canon courts shed no blood, and no one need attend one more
 than two days' travel from their diocese (pp. 35-37). A clergyman a
 secular court finds guilty is tried again in the bishop's court (p. 35).
+
+## Invoke Baraka
+<!-- help: baraka -->
+
+A Muslim seeks a holy forbear's blessing, the forbear's baraka, as a
+Christian invokes a saint (Realms of Power: The Divine pp. 103-105). The
+roll is as for [a saint](help:devotion), with the modifiers below, and
+the storyguide's die is rolled in secret. The petitioner must be at
+the forbear's shrine, usually their tomb (tick **At their shrine**). The
+Qur'an itself may be invoked anywhere. A forbear is never threatened.
+
+**The forbears** are the book's, each with where their baraka is sought
+and their powers:
+
+- the Qur'an, Might 100
+- Muhammad, 100
+- Abraham, David and al-Husayn, 75. The book lists no powers for David.
+- Rabi'a al-'Adawiyya, 50
+- al-Shafi'i and Nur al-Din, 25.
+
+**The modifiers** (p. 103):
+
+- the petitioner's highest Muslim Personality Trait, + its value. The book
+  doesn't say which traits are Muslim ones, so you choose, and Pious is
+  offered first.
+- a Divine aura, +1 a level. The ritual prayer, a Muslim holiday and
+  Ramadan each raise a Muslim Dominion aura by 1 (pp. 107-108).
+- the forbear's feast day, normally their birthday, +3
+- a pilgrimage made to their tomb or shrine +2
+- touching their relic +1, owning it +2
+- a donation +1 to +3
+- imminent peril +2
+- a recent sinful act -1 to -3
+- no zakat paid within a year -3
+- a miracle received within a month -5
+- an unfamiliar forbear -10
+- choosing a specific miracle of theirs, rather than general aid, -5.
+
+**The Baraka** shows the total, the chance and the forbear's powers.
+**Pray** rolls it, and the Diary records it. While the saga allows entered
+dice, **Dice** offers I'll roll it, at a Session too (see
+[Who rolls the dice](help:entered-dice)). The storyguide's die stays
+secret as it does for [a saint](help:devotion): a player is asked only
+for their own die and sees only whether the blessing comes, and at a
+Session the host rolls the storyguide's as a Blind roll.
+
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane), as an invocation's is: each term of the total, the die and the total, and only Heard or Not heard. See [Table rolls](help:table-rolls).
+
+## The Hajj
+<!-- help: hajj -->
+
+The pilgrimage to Mecca every Muslim who is able makes once, in the first
+half of Dhu'l-Hijja (Realms of Power: The Divine p. 108). **Complete the
+Hajj** gives Pious +3 and 3 Faith Points. Made again, it restores both,
+but never raises Pious above +3. A Pious already higher stays as it is.
+The Diary records it, with any notes. Play out the journey itself as a
+story, or plan its seasons as travel.
+
+## Edit Religion
+<!-- help: religion -->
+
+The character's religion, from the list: Christian, Muslim, Jewish,
+Mazdean, Pagan or Other. Left blank, they count as Christian. It decides
+what [Religion](help:tab-religion) offers them. Biographical Detail edits
+the same field.
 
 ## Petition the Church
 <!-- help: petition-church -->

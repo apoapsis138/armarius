@@ -142,8 +142,8 @@ class HelpPage(QWidget):
         self.page.setOpenLinks(False)
         self.page.anchorClicked.connect(self._link)
         self.page.setStyleSheet(
-            f"QTextBrowser {{ background:{p['surface']}; border:none;"
-            " padding:8px 14px; }"
+            f"QTextBrowser {{ background:{p['surface']}; color:{p['foreground']};"
+            " border:none; padding:8px 14px; }"
         )
         split = QSplitter()
         split.addWidget(side)
@@ -243,8 +243,9 @@ class HelpPage(QWidget):
         as the rest of the app's are, and its inline code and key names
         (marked fixed pitch; a code block is set in the monospace family
         instead, and keeps it) in the data face. The ranges are found
-        first and coloured after, since merging a format can split the
-        fragments being walked."""
+        first and applied together in one edit block, since merging a
+        format can split the fragments being walked and relayout on each
+        call."""
         heading = QTextCharFormat()
         heading.setForeground(QColor(self.p["heading"]))
         heading.setFontFamilies([pictures.SERIF])
@@ -269,11 +270,13 @@ class HelpPage(QWidget):
                     ranges.append((fragment.position(), fragment.length(), code))
                 fragments += 1
             block = block.next()
+        cursor = QTextCursor(document)
+        cursor.beginEditBlock()
         for start, length, format_ in ranges:
-            cursor = QTextCursor(document)
             cursor.setPosition(start)
             cursor.setPosition(start + length, QTextCursor.MoveMode.KeepAnchor)
             cursor.mergeCharFormat(format_)
+        cursor.endEditBlock()
 
     def _scroll_to(self, topic_id: str) -> None:
         """Scroll the page to `topic_id`'s heading (its top for a page)."""
