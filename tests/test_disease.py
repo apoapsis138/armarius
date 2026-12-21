@@ -553,28 +553,34 @@ def test_only_a_living_covenant_mate_s_store_eases_no_herbs():
     assert _no_herbs(_saga(alone, loner), alone) == -3
 
 
-def _hindered(cid: str, ability: str) -> Character:
-    """A covenant-mate with `ability` 1 under a -2 Condition: -1 in all."""
-    held = Ability(ability, xp=ability_xp(1))
+def _hindered(cid: str, *abilities: str) -> Character:
+    """A covenant-mate with each of `abilities` at 1 under a -2 Condition:
+    -1 in all."""
     worse = Condition(
         "Hurt",
-        modifiers=[Modifier("ability_score_effective", amount=-2, target=ability)],
+        modifiers=[
+            Modifier("ability_score_effective", amount=-2, target=ability)
+            for ability in abilities
+        ],
     )
-    return _person(cid, abilities=[held], conditions=[worse])
+    return _person(
+        cid,
+        abilities=[Ability(ability, xp=ability_xp(1)) for ability in abilities],
+        conditions=[worse],
+    )
 
 
 def test_a_helper_below_zero_takes_nothing_off():
     patient = _person()
     saga = _saga(patient, _hindered("a", "Profession: Apothecary"))
     assert _no_herbs(saga, patient) == -3
-    saga = _saga(
-        patient,
-        _medic("d", 3),
-        _hindered("a", "Profession: Apothecary"),
-        _hindered("c", "Chirurgy"),
-    )
-    found = disease.prognosis(saga, patient, 0)
-    # Int 2 + Medicine 3 - 3 (no herbs), and nothing off for either helper.
+    # A physician treating themself, so the one covenant-mate is the only
+    # helper, at -1 in both.
+    physician = _medic("p", 6)
+    physician.wounds.conditions = ["no_herbs"]
+    saga = _saga(physician, _hindered("a", "Profession: Apothecary", "Chirurgy"))
+    found = disease.prognosis(saga, physician, 0)
+    # Int 2 + Medicine 6 - 3 (no herbs) - 3 (on self), nothing off for helpers.
     assert found.total == 2
     labels = [line.label for line in found.lines]
     assert "Apothecary" not in labels

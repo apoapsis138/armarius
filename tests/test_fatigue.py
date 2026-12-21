@@ -30,7 +30,7 @@ def test_a_night_gives_back_one_long_term_level_too():
 
 def test_a_record_with_no_known_level_tires_from_fresh():
     pia = _tired("fresh", 0)
-    # Deliberately malformed, as a hand-edited save might leave it.
+    # A hand-edited save can contain an empty Fatigue level.
     pia.fatigue_level = ""  # type: ignore[assignment]
     assert fatigue.tire(pia, 1) == 1
     assert pia.fatigue_level == "winded"
