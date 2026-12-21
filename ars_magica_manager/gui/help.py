@@ -243,8 +243,9 @@ class HelpPage(QWidget):
         as the rest of the app's are, and its inline code and key names
         (marked fixed pitch; a code block is set in the monospace family
         instead, and keeps it) in the data face. The ranges are found
-        first and coloured after, since merging a format can split the
-        fragments being walked."""
+        first and applied together in one edit block, since merging a
+        format can split the fragments being walked and relayout on each
+        call."""
         heading = QTextCharFormat()
         heading.setForeground(QColor(self.p["heading"]))
         heading.setFontFamilies([pictures.SERIF])
@@ -271,13 +272,11 @@ class HelpPage(QWidget):
             block = block.next()
         cursor = QTextCursor(document)
         cursor.beginEditBlock()
-        try:
-            for start, length, format_ in ranges:
-                cursor.setPosition(start)
-                cursor.setPosition(start + length, QTextCursor.MoveMode.KeepAnchor)
-                cursor.mergeCharFormat(format_)
-        finally:
-            cursor.endEditBlock()
+        for start, length, format_ in ranges:
+            cursor.setPosition(start)
+            cursor.setPosition(start + length, QTextCursor.MoveMode.KeepAnchor)
+            cursor.mergeCharFormat(format_)
+        cursor.endEditBlock()
 
     def _scroll_to(self, topic_id: str) -> None:
         """Scroll the page to `topic_id`'s heading (its top for a page)."""

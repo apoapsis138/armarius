@@ -1,0 +1,1 @@
+**Heartbeast's inner-mystery subheadings now match the rest of the Help page.** Before, the three Inner Mystery subheadings were level-5 headings drawn smaller than body text, and Help set its page colour only through inheritance. Now they are level-4 subheadings and Help sets its text colour and formats in one edit block.

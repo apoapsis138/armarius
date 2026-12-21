@@ -514,57 +514,41 @@ def test_reference_comes_before_the_guides_and_the_filter_finds_whats_new() -> N
 
 # -- Formatting and structure guards ----------------------------
 
-_MD_HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 _RAW_HTML_TAG = re.compile(r"<(?!!--\s*help:)[/a-zA-Z][^>]*>")
 
 
-def _help_files() -> list[Path]:
-    return [
-        path
-        for path in sorted(ht.HELP_DIR.glob("*.md"))
-        if path.name.casefold() != "readme.md"
-    ]
+@pytest.mark.parametrize(
+    ("text", "match"),
+    [
+        (
+            "# A\n<!-- help: a -->\n### B\n<!-- help: b -->\n#### C\n##### Deep\n",
+            "level 5",
+        ),
+        (
+            "# A\n<!-- help: a -->\n### B\n<!-- help: b -->\n#### C\n  ##### Indented\n",
+            "level 5",
+        ),
+        ("# A\n<!-- help: a -->\n##Bad\n", "missing a space"),
+        ("# A\n<!-- help: a -->\n## B\n<!-- help: b -->\n#### Skip\n", "skips from"),
+        ("# A\n<!-- help: a -->\n#### Skip\n", "skips from"),
+    ],
+)
+def test_parse_refuses_deep_skipped_or_malformed_headings(
+    text: str, match: str
+) -> None:
+    """Qt's Markdown parser gives level-5+ headings a negative font-size
+    adjustment; headings stay within levels 1 to 4 without skipping levels
+    (other than a # page to its ### topics)."""
+    with pytest.raises(ht.HelpError, match=match):
+        ht.parse("x.md", text)
 
 
-def test_help_headings_stay_at_level_four_or_above_without_skips() -> None:
-    """Qt's Markdown parser gives level-5+ headings negative font-size
-    adjustments, and skipping levels (other than the standard # page to
-    ### topic jump) breaks document structure."""
-    offenders: list[str] = []
-    for path in _help_files():
-        in_code = False
-        prev_level = 0
-        for line_no, line in enumerate(
-            path.read_text(encoding="utf-8").splitlines(), 1
-        ):
-            if line.startswith("```"):
-                in_code = not in_code
-                continue
-            if in_code:
-                continue
-            if re.match(r"^#{1,6}[^#\s]", line):
-                offenders.append(
-                    f"{path.name}:{line_no}: missing space after #: {line}"
-                )
-                continue
-            match = _MD_HEADING.match(line)
-            if match is None:
-                continue
-            level = len(match.group(1))
-            if level >= 5:
-                offenders.append(
-                    f"{path.name}:{line_no}: level-{level} heading: {line}"
-                )
-            if (
-                prev_level > 0
-                and level > prev_level + 1
-                and not (prev_level == 1 and level == 3)
-            ):
-                offenders.append(
-                    f"{path.name}:{line_no}: skipped level {prev_level} -> {level}: {line}"
-                )
-            prev_level = level
-    assert not offenders, "help heading violations:\n" + "\n".join(offenders)
+def test_parse_ignores_hashes_inside_fenced_code_blocks() -> None:
+    topics = ht.parse(
+        "x.md",
+        "# A\n<!-- help: a -->\n```\n##### not a heading\n#also-not\n```\n",
+    )
+    assert len(topics) == 1
 
 
 def _check_help_paragraph(
@@ -592,12 +576,12 @@ def test_help_files_have_no_unclosed_spans_or_raw_html_tags() -> None:
     """Unclosed emphasis/code spans or raw <tag> placeholders outside
     backticks render wrongly or disappear in QTextBrowser.setMarkdown()."""
     offenders: list[str] = []
-    for path in _help_files():
+    for path in ht.help_files():
         lines = path.read_text(encoding="utf-8").splitlines()
         in_code = False
         para: list[tuple[int, str]] = []
         for line_no, line in enumerate(lines, 1):
-            if line.startswith("```"):
+            if line.lstrip().startswith("```"):
                 _check_help_paragraph(path.name, para, offenders)
                 para = []
                 in_code = not in_code
@@ -617,23 +601,30 @@ def test_help_files_have_no_unclosed_spans_or_raw_html_tags() -> None:
     )
 
 
-def test_section_topics_sit_on_a_sheet_or_tab_page() -> None:
-    """A level-3 section-* topic belongs on its sheet (level 1) or tab
-    (tab-*), never stranded under a level-2 process dialog page."""
-    stranded = [
-        f"{t.file}: {t.id} sits under non-tab page {t.page!r}"
-        for t in BOOK.topics.values()
-        if t.level == 3
-        and t.id.startswith("section-")
-        and not t.page.startswith("tab-")
-        and BOOK.topics[t.page].level != 1
-    ]
-    assert not stranded, "stranded section topics:\n" + "\n".join(stranded)
+#: Level-2 non-tab, non-section pages that legitimately hold level-3 subtopics.
+_SUBTOPIC_PAGES = {"scenes"}
+
+
+def test_level_three_topics_sit_on_a_sheet_or_tab_page() -> None:
+    """A level-3 section-* topic belongs on a sheet (level 1) or tab
+    (tab-*), and any other level-3 topic belongs on a sheet, tab, section
+    page, or an explicitly listed subtopic page — never under a dialog."""
+    stranded: list[str] = []
+    for t in BOOK.topics.values():
+        if t.level != 3:
+            continue
+        page_topic = BOOK.topics[t.page]
+        if page_topic.level == 1 or t.page.startswith("tab-"):
+            continue
+        if t.id.startswith("section-"):
+            stranded.append(f"{t.file}: {t.id} sits under non-tab page {t.page!r}")
+        elif not t.page.startswith("section-") and t.page not in _SUBTOPIC_PAGES:
+            stranded.append(f"{t.file}: {t.id} sits under dialog page {t.page!r}")
+    assert not stranded, "stranded level-3 topics:\n" + "\n".join(stranded)
 
 
 def test_hermetic_background_keeps_its_own_paragraphs_out_of_heartbeast() -> None:
-    """Tremere voting sigils, School of certamen, Road Magic and Renounced
-    belong under Hermetic Background, not stranded at the end of Heartbeast."""
+    """Hermetic Background's own fields are described under its topic."""
     bg = BOOK.topics["section-hermetic-background"].text
     hb = BOOK.topics["section-heartbeast"].text
     for phrase in (
@@ -644,4 +635,4 @@ def test_hermetic_background_keeps_its_own_paragraphs_out_of_heartbeast() -> Non
         "Renounced (year)",
     ):
         assert phrase in bg, f"missing from Hermetic Background: {phrase}"
-        assert phrase not in hb, f"still stranded in Heartbeast: {phrase}"
+        assert phrase not in hb, f"still in Heartbeast: {phrase}"

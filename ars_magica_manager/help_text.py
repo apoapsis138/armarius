@@ -48,6 +48,10 @@ _ID = re.compile(r"^<!--\s*help:\s*([\w-]+)\s*-->\s*$")
 _ANY_ID = re.compile(r"^\s*<!--\s*help\s*:", re.IGNORECASE)
 #: A heading below level 3, which isn't a topic.
 _DEEP_HEADING = re.compile(r"^#{4,}\s")
+#: Any ATX heading (levels 1 to 6, optionally indented 0-3 spaces).
+_ATX_HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.+?)\s*$")
+#: A heading line missing a space after its hashes.
+_BAD_HEADING = re.compile(r"^ {0,3}#{1,6}[^#\s]")
 #: An old marker naming the terminal or desktop app (tui or gui), from
 #: before the desktop was the only one: refused.
 _FRONT_END_MARKER = re.compile(
@@ -250,6 +254,30 @@ def _misplaced(name: str, topic_heading: str, lines: list[str], index: int) -> s
     )
 
 
+def _check_heading(name: str, line: str, prev_level: int) -> int:
+    """Validate an ATX heading line and return the updated previous level."""
+    if _BAD_HEADING.match(line):
+        raise HelpError(f"{name}: heading {line.strip()!r} is missing a space after #")
+    atx = _ATX_HEADING.match(line)
+    if atx is None:
+        return prev_level
+    level = len(atx.group(1))
+    if level >= 5:
+        raise HelpError(
+            f"{name}: {line.strip()!r} is level {level}; "
+            "only headings of levels 1 to 4 are allowed"
+        )
+    if (
+        prev_level > 0
+        and level > prev_level + 1
+        and not (prev_level == 1 and level == 3)
+    ):
+        raise HelpError(
+            f"{name}: {line.strip()!r} skips from heading level {prev_level} to {level}"
+        )
+    return level
+
+
 def parse(name: str, text: str) -> list[Topic]:
     """The topics in one help file, in order."""
     lines = text.splitlines()
@@ -278,8 +306,19 @@ def parse(name: str, text: str) -> list[Topic]:
             )
 
     index = 0
+    in_code = False
+    prev_level = 0
     while index < len(lines):
         line = lines[index]
+        if line.lstrip().startswith("```") or in_code:
+            if line.lstrip().startswith("```"):
+                in_code = not in_code
+            if current is None:
+                raise HelpError(f"{name}: text before the first heading")
+            current[3].append(line)
+            index += 1
+            continue
+        prev_level = _check_heading(name, line, prev_level)
         heading = _HEADING.match(line)
         if heading is None:
             if current is None:
@@ -310,12 +349,19 @@ def parse(name: str, text: str) -> list[Topic]:
     return topics
 
 
+def help_files(folder: Path = HELP_DIR) -> list[Path]:
+    """Every help Markdown file in `folder`, by name."""
+    return [
+        path
+        for path in sorted(folder.glob("*.md"))
+        if path.name.casefold() != "readme.md"
+    ]
+
+
 def load(folder: Path = HELP_DIR) -> HelpBook:
     """Read every help file in `folder` (by name)."""
     topics: dict[str, Topic] = {}
-    for path in sorted(folder.glob("*.md")):
-        if path.name.casefold() == "readme.md":
-            continue
+    for path in help_files(folder):
         for topic in parse(path.name, path.read_text(encoding="utf-8")):
             if topic.id in topics:
                 raise HelpError(

@@ -10,6 +10,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QUrl
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 from sagas import _sample_saga_with_covenant
 from support import everything_saga
@@ -19,6 +20,7 @@ from ars_magica_manager import storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.help import HelpPage
+from ars_magica_manager.gui.themes import SCRIPTORUM, SCRIPTORUM_DARK
 from ars_magica_manager.gui.window import _HELP_IDS, MainWindow
 
 
@@ -164,3 +166,24 @@ def test_go_there_says_where_a_place_on_another_page_is(app):
     page._link(QUrl("go:tab-lab-totals"))
     assert isinstance(window.page(), HelpPage)
     assert page.note.text().endswith("It is on the Laboratory sheet.")
+
+
+def test_help_page_sets_foreground_color_and_rubricates_headings(app):
+    for palette in (SCRIPTORUM, SCRIPTORUM_DARK):
+        page = HelpPage(palette, ["section-heartbeast"], "Character")
+        assert f"color:{palette['foreground']};" in page.page.styleSheet()
+        assert page.page.palette().color(QPalette.ColorRole.Text) == QColor(
+            palette["foreground"]
+        )
+        doc = page.page.document()
+        block = doc.begin()
+        heading_block = None
+        while block.isValid():
+            if block.text() == "Mystery of the Epitome":
+                heading_block = block
+                break
+            block = block.next()
+        assert heading_block is not None
+        assert heading_block.blockFormat().headingLevel() == 4
+        fragment = heading_block.begin().fragment()
+        assert fragment.charFormat().foreground().color() == QColor(palette["heading"])
