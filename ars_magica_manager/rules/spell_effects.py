@@ -35,7 +35,6 @@ from ..models import (
     Wounds,
     WoundState,
 )
-from ..models.character import without_one
 from ..models.traits import (
     CONDITION,
     DAMAGE,
@@ -401,7 +400,7 @@ def _heal(wounds: Wounds, worst: str, sources: tuple[str, ...]) -> WoundState | 
     found = body.states(wounds)
     reached = [s for s in found if not sources or s.source in sources]
     for severity in reversed(HEALABLE[: HEALABLE.index(worst) + 1]):
-        left = without_one(reached, severity)
+        left = body.without_one(reached, severity)
         if len(left) < len(reached):
             healed = next(s for s in reached if not any(s is k for k in left))
             body.set_states(wounds, [s for s in found if s is not healed])

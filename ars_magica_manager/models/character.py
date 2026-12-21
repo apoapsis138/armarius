@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, get_args
 
@@ -298,25 +297,6 @@ class WoundState:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> WoundState:
         return cls(**known_fields(cls, data))
-
-    @property
-    def plain(self) -> bool:
-        """Whether the wound carries nothing for Recovery: an injury with no
-        stable-roll bonus and no first aid."""
-        return self.source == "injury" and not (
-            self.bonus or self.first_aid or self.days
-        )
-
-
-def without_one(states: Sequence[WoundState], severity: str) -> list[WoundState]:
-    """`states` less one wound of `severity`: the last plain one, else the
-    most recent (the same list if there is none)."""
-    found = list(states)
-    of_severity = [i for i, s in enumerate(found) if s.severity == severity]
-    plain = [i for i in of_severity if found[i].plain]
-    if chosen := plain or of_severity:
-        del found[chosen[-1]]
-    return found
 
 
 @dataclass
