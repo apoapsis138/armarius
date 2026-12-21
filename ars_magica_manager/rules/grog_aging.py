@@ -115,7 +115,7 @@ def aging_score(
         round_up(age / 10)
         - aging.living_conditions(character, living)
         - aging.ritual_modifier(character, age)
-        + effects.amount_total(found)
+        + effects.amount_total(found, exact=True)
     )
 
 

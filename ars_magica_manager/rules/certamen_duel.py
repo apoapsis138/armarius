@@ -372,14 +372,15 @@ def _initiative(
     first duelist goes first."""
     first, second = (side.plan.magus.name for side in sides)
     terms = [certamen.initiative_terms(side.magus) for side in sides]
+    initiatives = [certamen.initiative_total(side.magus) for side in sides]
     said: list[str] = []
     what = "Initiative"
     for _ in range(MOST_ROUNDS):
         botch = roll_engine.count_dice(certamen.BOTCH_DICE, None, None)
         thrown = [dice.stress_die(rng, botch, saga=saga) for _side in sides]
         totals = [
-            dice.rolled_total(sum(a for _label, a in made), die.value, die.botched)
-            for made, die in zip(terms, thrown, strict=True)
+            dice.rolled_total(initiative, die.value, die.botched)
+            for initiative, die in zip(initiatives, thrown, strict=True)
         ]
         shown = [
             f"{total} ({dice_text.die_text(die)})"

@@ -4,8 +4,10 @@ down" (DE p. 6), so -0.5 is -1, never 0."""
 
 from __future__ import annotations
 
+import random
+
 from ars_magica_manager.models import Character, Condition, Modifier
-from ars_magica_manager.rules import aging, derived
+from ars_magica_manager.rules import aging, certamen, derived
 
 from .cases import Case, table
 
@@ -30,6 +32,33 @@ def test_a_halved_light_wound_still_costs_one():
     assert derived.character_wound_penalty(hurt) == -1
 
 
+SOAK = [
+    Case("half a point off Soak is a whole point", "DE p. 6", -0.5, -1),
+    Case("half a point on Soak is none", "DE p. 6", 0.5, 0),
+]
+
+
+@table(SOAK)
+def test_soak_rounds_down(case: Case) -> None:
+    assert (
+        derived.soak(_in(Modifier("soak", amount=case.inputs))).total == case.expected
+    )
+
+
+SIZE = [
+    Case("half a Size smaller is a whole one", "DE p. 6", -0.5, -1),
+    Case("half a Size larger is none", "DE p. 6", 0.5, 0),
+]
+
+
+@table(SIZE)
+def test_size_rounds_down_and_narrows_the_wound_bands(case: Case) -> None:
+    # Each wound band is 5 + Size wide, so Size -1 makes a Light wound 1 to 4.
+    size = derived.size(_in(Modifier("size", amount=case.inputs))).whole
+    assert size == case.expected
+    assert derived.wound_ranges(size)[0] == ("Light", 1, 5 + case.expected)
+
+
 LIVING = [
     Case("half a point worse is a whole point", "DE p. 6", -0.5, -1),
     Case("half a point better is none", "DE p. 6", 0.5, 0),
@@ -40,6 +69,41 @@ LIVING = [
 def test_living_conditions_round_down(case: Case) -> None:
     held = _in(Modifier("living_conditions", amount=case.inputs))
     assert aging.living_conditions(held, 0) == case.expected
+
+
+class _Die(random.Random):
+    """A Random whose every die comes up 2."""
+
+    def randrange(self, *args: object, **kwargs: object) -> int:
+        return 2
+
+    def randint(self, a: int, b: int) -> int:
+        return 2
+
+
+def test_two_half_points_off_an_aging_roll_round_once_at_the_total():
+    # Two -0.5 modifiers add to -1, then the total rounds down (DE p. 6):
+    # die 2 + age 40 / 10 = 4, less 1, is 5. The working shows each half.
+    held = Character(id="h", name="Held", type="companion")
+    held.conditions = [
+        Condition("A", modifiers=[Modifier("aging_roll", amount=-0.5)]),
+        Condition("B", modifiers=[Modifier("aging_roll", amount=-0.5)]),
+    ]
+    found = aging.roll(held, 40, 0, 0, _Die())
+    assert found.total == 5
+    assert found.notes[0] == "Aging Total 5 (die 2 + age 4 - A 0.5 - B 0.5)."
+
+
+def test_two_half_points_off_certamen_round_once_at_each_total():
+    # Two -0.5 modifiers add to -1 before the total rounds down (DE p. 6),
+    # never -1 each.
+    magus = Character(id="m", name="Duelist", type="magus")
+    magus.conditions = [
+        Condition("A", modifiers=[Modifier("certamen_total", amount=-0.5)]),
+        Condition("B", modifiers=[Modifier("certamen_total", amount=-0.5)]),
+    ]
+    found = certamen.certamen_totals(magus, "Creo", "Ignem")
+    assert (found.initiative, found.attack_technique, found.resistance) == (-1, -1, -1)
 
 
 def test_a_fractional_aging_start_rounds_down():

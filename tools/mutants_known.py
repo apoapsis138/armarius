@@ -10,20 +10,12 @@ from __future__ import annotations
 #: Why a change can't be seen.
 AT_ZERO = "at 0 both branches give 0, so where the line falls between them can't show"
 WHOLE_BOOL = "a True or False is already 1 or 0, so rounding it changes nothing"
-WHOLE_AMOUNTS = (
-    "every catalog and place effect amount is a whole number, so int, ceil and"
-    " floor agree"
-)
 NOT_HANDED_OVER = (
     "the wound is never handed over as dealt, so nothing reads whether it crushed"
 )
 NO_BOTCH_DICE = "the points gained only count the botch dice, which run() never rolls"
 
 KNOWN: dict[str, tuple[int, str]] = {
-    "rules/aging.py:_signed: round_down(amount) -> math.ceil(amount)": (
-        1,
-        WHOLE_AMOUNTS,
-    ),
     "rules/aging.py:_working: line.amount or 0 -> line.amount or 1": (
         1,
         "every line past the roll's own terms is an aging_roll effect, which"
@@ -31,8 +23,8 @@ KNOWN: dict[str, tuple[int, str]] = {
     ),
     "rules/aging.py:aging_rate: e.amount or 1 -> e.amount or 2": (
         1,
-        "Age Quickly and Demonic Blood, the only aging_rate effects, both give"
-        " the amount 2 in the catalog",
+        "every aging_rate effect carries its rate, as Age Quickly's and Demonic"
+        " Blood's 2 in the catalog do, so the fallback is never reached",
     ),
     "rules/aging.py:start_age: e.amount or 0 -> e.amount or 1": (
         1,

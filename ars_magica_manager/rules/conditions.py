@@ -87,9 +87,7 @@ def amount(conditions: Sequence[Condition], applies_to: str) -> int:
     """What the Conditions add to one total of a typed fighter or creature,
     whose figures are written down rather than worked out, rounded down
     (DE p. 6)."""
-    return rounding.round_down(
-        effects.amount_total(effects.collect([source(conditions)], applies_to))
-    )
+    return effects.amount_total(effects.collect([source(conditions)], applies_to))
 
 
 def name(condition: Condition) -> str:

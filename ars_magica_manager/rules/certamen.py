@@ -30,7 +30,7 @@ from dataclasses import dataclass, replace
 from ..models import Character, Saga
 from . import bjornaer, effects, roll_engine, scores
 from . import certamen_styles as styles
-from .breakdown import Line
+from .breakdown import Breakdown, Line
 from .derived import body_lines
 from .roll_engine import RollContext
 from .rounding import round_down, round_up
@@ -81,13 +81,14 @@ def _halving(magus: Character, art: str) -> float:
     return factor
 
 
-def _certamen_terms(magus: Character, art: str | None) -> list[tuple[str, int]]:
+def _certamen_terms(magus: Character, art: str | None) -> list[tuple[str, float]]:
     """What the magus's Virtues, Flaws and Conditions add to certamen
     rolls, each by name: with `art`, those for every roll and those for
     that Art's; without, those for every roll alone (Hornet Fire's penalty
-    to all rolls, DE p. 345)."""
+    to all rolls, DE p. 345). A fraction stays, for the total to round
+    once."""
     return [
-        (e.name, round_down(e.amount or 0))
+        (e.name, e.amount or 0)
         for e in effects.collect(scores.sources(magus), "certamen_total", target=art)
         if e.amount and (art is not None or e.target is None)
     ]
@@ -98,16 +99,11 @@ def certamen_totals(magus: Character, technique: str, form: str) -> CertamenTota
     c = magus.characteristics
 
     def total(attacking: bool, art: str) -> int:
-        return sum(
-            amount
-            for _label, amount in total_terms(
-                magus, technique, form, art, attacking=attacking
-            )
-        )
+        return _exchange(magus, _Exchange(technique, form, art, attacking))[1]
 
-    every = sum(amount for _label, amount in _certamen_terms(magus, None))
+    every = round_down(sum(amount for _name, amount in _certamen_terms(magus, None)))
     return CertamenTotals(
-        initiative=sum(amount for _label, amount in initiative_terms(magus)),
+        initiative=initiative_total(magus),
         attack_technique=total(True, technique),
         defence_form=total(False, form),
         attack_form=total(True, form),
@@ -123,6 +119,13 @@ def initiative_terms(magus: Character) -> list[tuple[str, int]]:
     played = bjornaer.as_played(magus)
     found = roll_engine.run(INITIATIVE, RollContext(roller=played), None)
     return [(label, int(amount)) for label, amount in roll_engine.to_terms(found)]
+
+
+def initiative_total(magus: Character) -> int:
+    """The Initiative Total, its terms summed and rounded down once (DE
+    p. 6)."""
+    played = bjornaer.as_played(magus)
+    return roll_engine.run(INITIATIVE, RollContext(roller=played), None).whole
 
 
 def _initiative_lines(context: RollContext, _: None) -> list[Line]:
@@ -166,14 +169,18 @@ def total_terms(
     p. 125), shown as what the halving takes. Each Condition on the Art,
     and each on certamen, is a term of its own."""
     magus = bjornaer.as_played(magus)
-    exchange = _Exchange(technique, form, art, attacking)
-    found = roll_engine.run(EXCHANGE, RollContext(roller=magus), exchange)
+    found, halved = _exchange(magus, _Exchange(technique, form, art, attacking))
     terms = [(label, int(amount)) for label, amount in roll_engine.to_terms(found)]
-    whole = found.whole
-    halved = round_down(whole * _halving(magus, art))
-    if halved != whole:
-        terms.append((f"Deficient {art} (halved)", halved - whole))
+    if halved != found.whole:
+        terms.append((f"Deficient {art} (halved)", halved - found.whole))
     return terms
+
+
+def _exchange(magus: Character, exchange: _Exchange) -> tuple[Breakdown, int]:
+    """The played magus's exchange total before a Deficiency, and after it
+    halves the whole total (DE p. 125)."""
+    found = roll_engine.run(EXCHANGE, RollContext(roller=magus), exchange)
+    return found, round_down(found.whole * _halving(magus, exchange.art))
 
 
 @dataclass(frozen=True)

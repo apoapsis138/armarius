@@ -433,7 +433,7 @@ def soak(character: Character) -> Breakdown:
     if character.wounds.soak:
         lines.append(Line("Adjustment", amount=character.wounds.soak))
         total += character.wounds.soak
-    return Breakdown(total=total, lines=lines)
+    return Breakdown(total=round_down(total), lines=lines)
 
 
 def terms(breakdown: Breakdown, *, skip_first_zero: bool = False) -> str:

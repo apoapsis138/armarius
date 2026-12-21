@@ -10,12 +10,10 @@ from __future__ import annotations
 import ast
 import functools
 from collections import Counter
-from collections.abc import Iterator
 from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parent.parent / "ars_magica_manager"
 RULES = PACKAGE / "rules"
-#: The one module that rounds.
 ROUNDING = RULES / "rounding.py"
 MATH_CALLS = {"floor", "ceil", "trunc"}
 
@@ -30,8 +28,10 @@ def _call_name(node: ast.Call) -> str:
 def _parses_text(node: ast.Call) -> bool:
     """An `int()` that reads a typed number rather than rounding one: given
     a base, or a string's method, a `str()` or a string literal."""
-    if len(node.args) != 1:
+    if len(node.args) == 2 or any(k.arg == "base" for k in node.keywords):
         return True
+    if len(node.args) != 1:
+        return False
     arg = node.args[0]
     if isinstance(arg, ast.Constant):
         return isinstance(arg.value, str)
@@ -53,7 +53,23 @@ def _negated_floor_division(node: ast.AST) -> bool:
     )
 
 
-def _rounding_here(node: ast.AST) -> str | None:
+def _math_names(tree: ast.AST) -> tuple[set[str], dict[str, str]]:
+    """The names `math` goes by, and each name a floor, ceil or trunc was
+    imported as."""
+    modules, functions = {"math"}, {name: name for name in MATH_CALLS}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            modules |= {a.asname or a.name for a in node.names if a.name == "math"}
+        elif isinstance(node, ast.ImportFrom) and node.module == "math":
+            functions |= {
+                a.asname or a.name: a.name for a in node.names if a.name in MATH_CALLS
+            }
+    return modules, functions
+
+
+def _rounding_here(
+    node: ast.AST, modules: set[str], functions: dict[str, str]
+) -> str | None:
     """What a node rounds with by hand, or None."""
     if _negated_floor_division(node):
         return "-(-x // n)"
@@ -63,13 +79,14 @@ def _rounding_here(node: ast.AST) -> str | None:
     if isinstance(func, ast.Name):
         if func.id == "int" and not _parses_text(node):
             return "int"
-        if func.id == "round" or func.id in MATH_CALLS:
-            return func.id
-    elif (
+        if func.id == "round":
+            return "round"
+        return functions.get(func.id)
+    if (
         isinstance(func, ast.Attribute)
         and func.attr in MATH_CALLS
         and isinstance(func.value, ast.Name)
-        and func.value.id == "math"
+        and func.value.id in modules
     ):
         return func.attr
     return None
@@ -78,32 +95,21 @@ def _rounding_here(node: ast.AST) -> str | None:
 def rounding_sites(source: str) -> list[tuple[int, str, str]]:
     """The hand-rounding in a module's source: (line, enclosing function,
     what rounds), one for each."""
+    tree = ast.parse(source)
+    modules, functions = _math_names(tree)
     found: list[tuple[int, str, str]] = []
 
-    def visit(scope: ast.AST, where: str) -> None:
-        for node in ast.iter_child_nodes(scope):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                visit(node, node.name)
-                continue
-            if isinstance(node, ast.ClassDef):
-                visit(node, where)
-                continue
-            for inner in _own_nodes(node):
-                what = _rounding_here(inner)
-                if what is not None and isinstance(inner, ast.expr):
-                    found.append((inner.lineno, where, what))
+    def visit(node: ast.AST, where: str) -> None:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            where = node.name
+        what = _rounding_here(node, modules, functions)
+        if what is not None and isinstance(node, ast.expr):
+            found.append((node.lineno, where, what))
+        for child in ast.iter_child_nodes(node):
+            visit(child, where)
 
-    visit(ast.parse(source), "<module>")
+    visit(tree, "<module>")
     return sorted(found)
-
-
-def _own_nodes(node: ast.AST) -> Iterator[ast.AST]:
-    """A node and everything under it, bar nested functions and classes
-    (visited as scopes of their own)."""
-    yield node
-    for child in ast.iter_child_nodes(node):
-        if not isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            yield from _own_nodes(child)
 
 
 SAMPLE = """
@@ -136,6 +142,28 @@ def test_the_finder_names_each_hand_rounding_and_its_function():
         ("near", "floor"),
         ("near", "round"),
         ("near", "trunc"),
+    ]
+
+
+HIDDEN = """
+import math as m
+from math import floor as down
+
+def outer(x):
+    if x:
+        def inner(y):
+            return int(y / 2)
+        return inner(x)
+    return m.floor(x) + down(x) + int(x=x / 2)
+"""
+
+
+def test_a_renamed_math_or_a_function_under_an_if_is_still_found():
+    assert [(where, what) for _, where, what in rounding_sites(HIDDEN)] == [
+        ("inner", "int"),
+        ("outer", "floor"),
+        ("outer", "floor"),
+        ("outer", "int"),
     ]
 
 

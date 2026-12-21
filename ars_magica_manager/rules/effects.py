@@ -216,6 +216,29 @@ class Combined(Breakdown):
     worked: tuple[stages.Worked, ...] = ()
 
 
+@overload
+def combine(
+    base: float,
+    effects: Iterable[Effect],
+    *,
+    base_label: str = ...,
+    base_source: str = ...,
+    rounding: Rounding = ...,
+    exact: Literal[False] = ...,
+) -> Combined: ...
+
+
+@overload
+def combine(
+    base: float,
+    effects: Iterable[Effect],
+    *,
+    base_label: str = ...,
+    base_source: str = ...,
+    exact: Literal[True],
+) -> Combined: ...
+
+
 def combine(
     base: float,
     effects: Iterable[Effect],

@@ -339,8 +339,9 @@ def _own_terms(inputs: AgingInputs) -> list[tuple[Line, str]]:
 
 
 def _signed(label: str, amount: float) -> str:
-    whole = round_down(amount)
-    return f"{'+' if whole >= 0 else '-'} {label} {abs(whole)}"
+    """One term as it adds in: a half stays a half, since the Aging Total
+    rounds once, after the sum."""
+    return f"{'+' if amount >= 0 else '-'} {label} {abs(amount):g}"
 
 
 def _roll_terms(_context: RollContext, inputs: AgingInputs) -> list[Line]:
