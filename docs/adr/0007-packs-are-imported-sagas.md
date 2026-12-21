@@ -1,4 +1,11 @@
+---
+status: superseded
+---
+
 # Tribunal books ship as packs imported like any export
+
+Status: Superseded by [ADR 0049](0049-catalogs-and-packs-are-authored-data.md):
+packs are written as data and load through one schema, with no builders.
 
 Each Tribunal or region book is built in code once (`book_packs/<book>/`,
 with the shared `Builder`), written to `data/packs/*.amm.json`, and imported
