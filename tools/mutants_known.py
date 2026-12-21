@@ -21,11 +21,6 @@ KNOWN: dict[str, tuple[int, str]] = {
         "every line past the roll's own terms is an aging_roll effect, which"
         " always carries an amount",
     ),
-    "rules/aging.py:aging_rate: e.amount or 1 -> e.amount or 2": (
-        1,
-        "every aging_rate effect carries its rate, as Age Quickly's and Demonic"
-        " Blood's 2 in the catalog do, so the fallback is never reached",
-    ),
     "rules/aging.py:start_age: e.amount or 0 -> e.amount or 1": (
         1,
         "every aging_start effect in the catalog gives its age",

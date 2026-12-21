@@ -4,12 +4,10 @@ down" (DE p. 6), so -0.5 is -1, never 0."""
 
 from __future__ import annotations
 
-import random
-
 from ars_magica_manager.models import Character, Condition, Modifier
 from ars_magica_manager.rules import aging, certamen, derived
 
-from .cases import Case, table
+from .cases import Case, Dice, table
 
 
 def _in(*modifiers: Modifier) -> Character:
@@ -71,16 +69,6 @@ def test_living_conditions_round_down(case: Case) -> None:
     assert aging.living_conditions(held, 0) == case.expected
 
 
-class _Die(random.Random):
-    """A Random whose every die comes up 2."""
-
-    def randrange(self, *args: object, **kwargs: object) -> int:
-        return 2
-
-    def randint(self, a: int, b: int) -> int:
-        return 2
-
-
 def test_two_half_points_off_an_aging_roll_round_once_at_the_total():
     # Two -0.5 modifiers add to -1, then the total rounds down (DE p. 6):
     # die 2 + age 40 / 10 = 4, less 1, is 5. The working shows each half.
@@ -89,7 +77,7 @@ def test_two_half_points_off_an_aging_roll_round_once_at_the_total():
         Condition("A", modifiers=[Modifier("aging_roll", amount=-0.5)]),
         Condition("B", modifiers=[Modifier("aging_roll", amount=-0.5)]),
     ]
-    found = aging.roll(held, 40, 0, 0, _Die())
+    found = aging.roll(held, 40, 0, 0, Dice([2]))
     assert found.total == 5
     assert found.notes[0] == "Aging Total 5 (die 2 + age 4 - A 0.5 - B 0.5)."
 
@@ -106,9 +94,27 @@ def test_two_half_points_off_certamen_round_once_at_each_total():
     assert (found.initiative, found.attack_technique, found.resistance) == (-1, -1, -1)
 
 
+def test_half_a_point_off_certamen_shows_as_a_half_and_takes_a_whole_point():
+    # The card keeps the term as it adds in; the total rounds down (DE p. 6).
+    magus = Character(id="m", name="Duelist", type="magus")
+    magus.conditions = [
+        Condition("A", modifiers=[Modifier("certamen_total", amount=-0.5)])
+    ]
+    assert ("A", -0.5) in certamen.initiative_terms(magus)
+    assert ("A", -0.5) in certamen.total_terms(
+        magus, "Creo", "Ignem", "Creo", attacking=True
+    )
+    found = certamen.certamen_totals(magus, "Creo", "Ignem")
+    assert (found.initiative, found.attack_technique, found.resistance) == (-1, -1, -1)
+
+
 def test_a_fractional_aging_start_rounds_down():
     assert aging.start_age(_in(Modifier("aging_start", amount=40.5))) == 40
 
 
 def test_a_fractional_aging_rate_rounds_down():
     assert aging.aging_rate(_in(Modifier("aging_rate", amount=2.5))) == 2
+
+
+def test_an_aging_rate_with_no_amount_ages_a_year_a_year():
+    assert aging.aging_rate(_in(Modifier("aging_rate"))) == 1

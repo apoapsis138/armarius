@@ -199,8 +199,6 @@ KNOWN: dict[str, tuple[int, str]] = {
     "rules/aura_kinds.py:parse_tints:int": (1, TEXT),
     "rules/bjornaer.py:_attack_skill:int": (1, YES_NO),
     "rules/body.py:incapacitating_count:int": (1, YES_NO),
-    "rules/certamen.py:initiative_terms:int": (1, TERM),
-    "rules/certamen.py:total_terms:int": (1, TERM),
     "rules/combat.py:combat_totals:int": (1, YES_NO),
     "rules/confidence.py:_to_new:int": (1, "the score's sign as 1 or -1"),
     "rules/creation_packages.py:parse:int": (2, TEXT),

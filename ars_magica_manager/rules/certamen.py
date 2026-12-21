@@ -113,12 +113,13 @@ def certamen_totals(magus: Character, technique: str, form: str) -> CertamenTota
     )
 
 
-def initiative_terms(magus: Character) -> list[tuple[str, int]]:
+def initiative_terms(magus: Character) -> list[roll_engine.Term]:
     """The Initiative Total's terms, as the roll card names them (DE
-    p. 231), with the wound and Fatigue penalties (DE pp. 403-404)."""
+    p. 231), with the wound and Fatigue penalties (DE pp. 403-404), each
+    as it adds in: a half stays a half, since the total rounds once."""
     played = bjornaer.as_played(magus)
     found = roll_engine.run(INITIATIVE, RollContext(roller=played), None)
-    return [(label, int(amount)) for label, amount in roll_engine.to_terms(found)]
+    return list(roll_engine.to_terms(found))
 
 
 def initiative_total(magus: Character) -> int:
@@ -161,16 +162,16 @@ BOTCH_DICE = roll_engine.BotchKind[object]("Certamen", sources=(_one_die,))
 
 def total_terms(
     magus: Character, technique: str, form: str, art: str, *, attacking: bool
-) -> list[tuple[str, int]]:
+) -> list[roll_engine.Term]:
     """The Attack (Presence) or Defence (Perception) Total's terms with
     `art`, one of the duel's `technique` and `form`, as the roll card names
     them: the Tremere Focus doubles the lower Art (DE p. 233), Wounds and
     Fatigue take from it (DE pp. 403-404), and a Deficiency halves it (DE
     p. 125), shown as what the halving takes. Each Condition on the Art,
-    and each on certamen, is a term of its own."""
+    and each on certamen, is a term of its own, a half kept as a half."""
     magus = bjornaer.as_played(magus)
     found, halved = _exchange(magus, _Exchange(technique, form, art, attacking))
-    terms = [(label, int(amount)) for label, amount in roll_engine.to_terms(found)]
+    terms = list(roll_engine.to_terms(found))
     if halved != found.whole:
         terms.append((f"Deficient {art} (halved)", halved - found.whole))
     return terms

@@ -229,7 +229,7 @@ class Thrown:
 
 def _terms(
     thrown: Thrown, technique: str, form: str, *, attacking: bool
-) -> list[tuple[str, int]]:
+) -> list[roll_engine.Term]:
     terms = certamen.total_terms(
         thrown.side.magus, technique, form, thrown.art, attacking=attacking
     )
