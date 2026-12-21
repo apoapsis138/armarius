@@ -23,10 +23,10 @@ INVENTORY_FILE = LANDING_DIR / "inventory.json"
 MANIFEST_FILE = LANDING_DIR / "manifest.json"
 
 VALID_STATUSES = frozenset({"mapped", "overflow", "dropped", "pending"})
-#: Exact pending ceiling pinned in code: raising pending_budget in manifest.json
+#: Exact pending total pinned in code: raising pending_budget in manifest.json
 #: fails as exceeding it, and lowering manifest.json requires lowering this
 #: constant too so pending_budget cannot grow back.
-MAX_PENDING_BUDGET = 2118
+PINNED_PENDING_BUDGET = 2118
 
 
 def inventory_keys(inventory: dict[str, Any]) -> set[str]:
@@ -43,6 +43,8 @@ def inventory_keys(inventory: dict[str, Any]) -> set[str]:
 def landing_violations(
     inventory: dict[str, Any],
     manifest: dict[str, Any],
+    *,
+    pinned_pending: int = PINNED_PENDING_BUDGET,
 ) -> list[str]:
     """Return every discrepancy between the v5 inventory and the landing manifest."""
     expected = inventory_keys(inventory)
@@ -81,12 +83,14 @@ def landing_violations(
                 problems.append(f"{key}: {status} entry must name a non-empty reason")
 
     budget = int(manifest.get("pending_budget", 0))
-    if budget > MAX_PENDING_BUDGET:
-        problems.append(f"pending_budget {budget} exceeds ceiling {MAX_PENDING_BUDGET}")
-    elif budget < MAX_PENDING_BUDGET:
+    if budget > pinned_pending:
         problems.append(
-            f"pending_budget {budget} is below ceiling {MAX_PENDING_BUDGET} "
-            "(lower MAX_PENDING_BUDGET in test_v5_landing.py)"
+            f"pending_budget {budget} exceeds pinned total {pinned_pending}"
+        )
+    elif budget < pinned_pending:
+        problems.append(
+            f"pending_budget {budget} is below pinned total {pinned_pending} "
+            "(lower PINNED_PENDING_BUDGET in test_v5_landing.py)"
         )
     if pending_count > budget:
         problems.append(
@@ -122,7 +126,7 @@ def test_guard_catches_silently_dropped_v5_field():
         "retired_keys": ["models.traits.KnownSpell.in_focus"],
     }
     manifest = {
-        "pending_budget": MAX_PENDING_BUDGET,
+        "pending_budget": 1,
         "fields": {
             "models.traits.KnownSpell.name": {
                 "status": "mapped",
@@ -132,11 +136,10 @@ def test_guard_catches_silently_dropped_v5_field():
             # models.traits.KnownSpell.in_focus omitted (real v5 silent drop)
         },
     }
-    problems = landing_violations(inventory, manifest)
-    assert (
+    problems = landing_violations(inventory, manifest, pinned_pending=1)
+    assert problems == [
         "1 v5 field(s) missing from landing manifest: models.traits.KnownSpell.in_focus"
-        in problems
-    )
+    ]
 
 
 def test_guard_catches_incomplete_mapping_or_stale_pending_budget():
@@ -151,25 +154,31 @@ def test_guard_catches_incomplete_mapping_or_stale_pending_budget():
         "retired_keys": [],
     }
     manifest = {
-        "pending_budget": MAX_PENDING_BUDGET + 1,
+        "pending_budget": 3,
         "fields": {
             "models.saga.Saga.name": {"status": "mapped", "target": None},
             "models.saga.Saga.notes": {"status": "dropped", "reason": None},
         },
     }
-    problems = landing_violations(inventory, manifest)
-    assert any("mapped entry must name a non-empty target" in p for p in problems)
-    assert any("dropped entry must name a non-empty reason" in p for p in problems)
-    assert any("exceeds ceiling" in p for p in problems)
-    assert any(f"below pending_budget {MAX_PENDING_BUDGET + 1}" in p for p in problems)
+    problems = landing_violations(inventory, manifest, pinned_pending=2)
+    assert problems == [
+        "models.saga.Saga.name: mapped entry must name a non-empty target",
+        "models.saga.Saga.notes: dropped entry must name a non-empty reason",
+        "pending_budget 3 exceeds pinned total 2",
+        "0 pending field(s) is below pending_budget 3 (lower pending_budget in manifest.json)",
+    ]
     lowered = landing_violations(
         inventory,
         {
-            "pending_budget": MAX_PENDING_BUDGET - 1,
+            "pending_budget": 0,
             "fields": {
                 "models.saga.Saga.name": {"status": "mapped", "target": "saga.name"},
                 "models.saga.Saga.notes": {"status": "dropped", "reason": "retired"},
             },
         },
+        pinned_pending=1,
     )
-    assert any("is below ceiling" in p for p in lowered)
+    assert lowered == [
+        "pending_budget 0 is below pinned total 1 "
+        "(lower PINNED_PENDING_BUDGET in test_v5_landing.py)"
+    ]
