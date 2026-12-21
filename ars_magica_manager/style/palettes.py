@@ -40,7 +40,7 @@ class Palette:
 
 def luminance(colour: str) -> float:
     """`colour`'s relative luminance (WCAG 2), 0 for black to 1 for white."""
-    channels = []
+    channels: list[float] = []
     for i in (1, 3, 5):
         c = int(colour[i : i + 2], 16) / 255
         channels.append(c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4)

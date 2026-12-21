@@ -1,14 +1,10 @@
-# PyInstaller spec for a Build of Armarius: one folder holding two programs
-# over one set of files. `Armarius` is the desktop (no console window);
-# `armarius-host` is the console program, which hosting runs with a word
-# (seats, admin) in place of Python (docs/adr/0017). Started with no word,
-# it points to the desktop.
+# PyInstaller spec for a Build of Armarius: one folder holding the desktop
+# program (`Armarius`, no console window) and its files.
 #
 #     uv run --group build pyinstaller armarius.spec --noconfirm
 #
 # makes dist/Armarius/. The files the app reads from its own folder are
-# listed in APP_FILES; tests/test_build_spec.py fails if the app reads one
-# that isn't.
+# listed in APP_FILES.
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
@@ -65,7 +61,6 @@ def analysis(script):
 
 
 desktop = analysis("gui.py")
-host = analysis("main.py")
 
 desktop_exe = EXE(
     PYZ(desktop.pure),
@@ -76,23 +71,11 @@ desktop_exe = EXE(
     console=False,
     upx=False,
 )
-host_exe = EXE(
-    PYZ(host.pure),
-    host.scripts,
-    [],
-    exclude_binaries=True,
-    name="armarius-host",
-    console=True,
-    upx=False,
-)
 
 COLLECT(
     desktop_exe,
     desktop.binaries,
     desktop.datas,
-    host_exe,
-    host.binaries,
-    host.datas,
     name="Armarius",
     upx=False,
 )

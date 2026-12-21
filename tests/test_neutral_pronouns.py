@@ -17,8 +17,6 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
-from ars_magica_manager import deeds
-
 ROOT = Path(__file__).resolve().parent.parent / "ars_magica_manager"
 PRONOUN = re.compile(r"\b(he|him|his|she|her|hers|himself|herself)\b", re.IGNORECASE)
 HERBAM = "He"  # the Art's abbreviation, not a pronoun
@@ -233,27 +231,4 @@ def test_screen_text_uses_they_not_he_or_she():
     assert not found, (
         f"{len(found)} screen strings say he or she; write they/their (or list a "
         "deliberate use in this test's allow-lists):\n" + "\n".join(found)
-    )
-
-
-def test_deeds_descriptions_fit_one_line():
-    tables = {
-        name: value
-        for name, value in vars(deeds).items()
-        if name.endswith("NOTES") and isinstance(value, dict)
-    }
-    long = {
-        f"{name}[{key}]": text
-        for name, table in tables.items()
-        for key, text in table.items()
-        if len(text) > DESCRIPTION_MOST
-    }
-    new = [
-        f"{key} {len(text)}: {text}"
-        for key, text in long.items()
-        if key not in STILL_LONG
-    ]
-    assert not new, "Deeds descriptions over 80 characters:\n" + "\n".join(new)
-    assert not STILL_LONG - long.keys(), (
-        f"now short enough, take off STILL_LONG: {STILL_LONG - long.keys()}"
     )

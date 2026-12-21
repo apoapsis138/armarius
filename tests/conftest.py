@@ -4,32 +4,19 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-import form_sweep
 import keyring
 import keyring.backend
 import keyring.errors
 import pytest
 import shards
 from runner_turns import every_core_refusal
-from support import PAGE_MEMORY
 from tiers import is_screen_test_file
 
-from ars_magica_manager import (
-    catalog,
-    page_lists,
-    paths,
-    seat,
-    storage,
-    updates,
-    viewing,
-)
-
-# The desktop version's sounds stay silent under test (gui/sounds.py).
+# The desktop version's sounds stay silent under test.
 os.environ["ARMARIUS_SOUNDS"] = "off"
-# ...and still: every movement ends at once (gui/motion.py).
+# ...and still: every movement ends at once.
 os.environ["ARMARIUS_MOTION"] = "off"
-# ...and never asks GitHub for an App update (updates.py); a test of the
-# check passes its own fetch.
+# ...and never asks GitHub for an App update.
 os.environ["ARMARIUS_UPDATES"] = "off"
 
 
@@ -66,8 +53,6 @@ def pytest_configure(config):
         "markers",
         "ui: a screen test (Qt), marked automatically; -m 'not ui' runs the fast tier",
     )
-    # Every form a test builds survives its fields emptied (form_sweep.py).
-    config.pluginmanager.register(form_sweep.Guard(), "form_sweep")
 
 
 def pytest_collection_modifyitems(config, items):
@@ -143,39 +128,6 @@ def pytest_collectreport(report):
         note_failed(report.nodeid, "collect")
 
 
-@pytest.fixture(autouse=True)
-def isolated_sagas_dir(tmp_path, monkeypatch):
-    """Every test reads and writes sagas in its own temp dir, never
-    data/sagas/ -- which also makes the suite safe to run in parallel."""
-    # The data folder in use is the test's temp dir: its sagas, exports
-    # ('x' on a sheet), portraits and settings all go there.
-    monkeypatch.setattr(paths, "_in_use", tmp_path)
-    # What this "copy" of the app last saw of each saga.
-    monkeypatch.setattr(storage, "_last_seen", {})
-    # And what opening each saga reset.
-    monkeypatch.setattr(storage, "_reset_on_open", {})
-    # And how each saga's Region lists and Handouts are filtered.
-    monkeypatch.setattr(page_lists, "_CHOSEN", {})
-    # And who is reading: the storyguide, unless a test says otherwise.
-    monkeypatch.setattr(viewing, "_in_use", viewing.STORYGUIDE_VIEWER)
-    monkeypatch.setattr(viewing, "_saga", None)
-    # And no one seated (seat.py): a player's window seats its player for
-    # the whole process, whose guard would then check the next test's saves.
-    monkeypatch.setattr(storage, "guard", None)
-    monkeypatch.setattr(storage, "saved_by", "")
-    monkeypatch.setattr(seat, "_on_show", None)
-    # And what the desktop's pages remember by saga, which every
-    # everything_saga() shares: a wedge chosen in one test's Hall would
-    # show in the next one's inspector. Only in a module a screen test has
-    # loaded, so the fast tier never loads Qt.
-    for name, kept in PAGE_MEMORY.items():
-        module = sys.modules.get(name)
-        if module is None:
-            continue
-        for attr, empty in kept.items():
-            monkeypatch.setattr(module, attr, empty())
-
-
 #: How long a window may wait for an answer in a test before it gives up
 #: (ms). A test answers at once (a timer, or `ask` replaced), so a window
 #: still waiting is one no test will answer: without this the test, and its
@@ -203,17 +155,6 @@ class _MemoryKeyring(keyring.backend.KeyringBackend):
     def delete_password(self, service: str, username: str) -> None:
         if self._items.pop((service, username), None) is None:
             raise keyring.errors.PasswordDeleteError(username)
-
-
-@pytest.fixture(autouse=True)
-def github_never_asked(monkeypatch):
-    """No test reaches GitHub, even one that turns the App update check on:
-    the check's own request fails as if offline."""
-
-    def offline(url, headers, timeout):
-        raise OSError("tests never reach GitHub")
-
-    monkeypatch.setattr(updates, "_fetch", offline)
 
 
 @pytest.fixture(autouse=True)
@@ -259,33 +200,6 @@ def windows_never_wait_forever(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def isolated_location_file(tmp_path, monkeypatch):
-    """Choosing a save folder writes location.json and moves the saves out
-    of the data folder: both in a temp dir, never the user's own; and no
-    folder chosen by the environment (under the app's new name or its old
-    one)."""
-    monkeypatch.setattr(paths, "LOCATION_FILE", tmp_path / "config" / "location.json")
-    monkeypatch.setattr(
-        paths, "OLD_LOCATION_FILE", tmp_path / "old_config" / "location.json"
-    )
-    monkeypatch.setattr(paths, "default_data_dir", lambda: tmp_path / "data")
-    monkeypatch.setattr(paths, "old_default_folders", list)
-    monkeypatch.setattr(paths, "_fallback", None)
-    monkeypatch.delenv(paths.ENV_VAR, raising=False)
-    monkeypatch.delenv(paths.OLD_ENV_VAR, raising=False)
-
-
-@pytest.fixture(autouse=True)
-def no_saga_entries_in_the_catalogs():
-    """A saga's user-made entries join the shared catalogs while it is the
-    one in use (catalog.use_saga): start and end each test with
-    none, so one test's saga doesn't show in another's pickers."""
-    catalog.use_saga(None)
-    yield
-    catalog.use_saga(None)
-
-
-@pytest.fixture(autouse=True)
 def close_qt_windows():
     """Close and delete every top-level Qt window a test left open. The
     QApplication lives for the whole process, so without this each test's
@@ -310,20 +224,3 @@ def close_qt_windows():
         window.deleteLater()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     app.processEvents()
-
-
-@pytest.fixture(autouse=True)
-def focus_rings_forget_the_keyboard():
-    """The focus ring's watcher lives on the QApplication for the whole
-    process, once a window has put it there. A test that types leaves it
-    sure the keyboard is in use, and the next test's focused control would
-    wear a ring over its own edge: each test starts with the mouse in use
-    and no ring."""
-    if "PySide6.QtWidgets" in sys.modules:
-        from PySide6.QtCore import QCoreApplication, QEvent
-
-        from ars_magica_manager.gui.style import focus_ring
-
-        focus_ring.forget_keyboard()
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-    yield

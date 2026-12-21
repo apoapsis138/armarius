@@ -25,9 +25,9 @@ name: Checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, summer]
   pull_request:
-    branches: [main]
+    branches: [main, summer]
   workflow_dispatch:
 
 permissions:

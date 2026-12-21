@@ -293,18 +293,7 @@ class _Suite:
         )
 
 
-ALLOWED_SKIPS: dict[tuple[str, str], str] = {
-    ("test_export_file_names.py", "test_a_root_names_no_file_to_add_a_suffix_to"): (
-        "off Windows a drive or share is a plain name, not a root"
-    ),
-    ("test_file_key_store.py", "posix_only"): "POSIX file modes and owners",
-    ("test_file_key_store.py", "windows_only"): "the refusal only Windows gives",
-    (
-        "test_gui_narrow_choice.py",
-        "test_a_form_of_thirty_drop_downs_asks_for_no_precise_timers",
-    ): "only Windows limits a program to 16 precise timers",
-    ("test_host_backup.py", "test_a_backup_is_the_owners_alone"): "POSIX file modes",
-}
+ALLOWED_SKIPS: dict[tuple[str, str], str] = {}
 
 UNLISTED_SKIP = "a skip not listed with its reason"
 MODULE_SKIP = "a skip for the whole file; skip the tests that need it, by name"
