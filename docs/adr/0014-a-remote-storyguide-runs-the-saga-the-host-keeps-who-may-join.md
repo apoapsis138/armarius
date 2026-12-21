@@ -1,8 +1,12 @@
 ---
-status: accepted (narrowed by ADR 0015: a storyguide reads only their own and unassigned stories)
+status: superseded
 ---
 
 # A remote storyguide runs the saga; the host keeps who may join
+
+Status: Superseded by [ADR 0048](0048-remote-seats-are-hosted-in-the-storyguides-app-through-one-writer.md),
+which restates its roles: a storyguide's season advance is a Command through
+the one writer, not a whole saga merged back. ADR 0015 narrows who reads what.
 
 In troupe-style play more than one Player holds the Storyguide role. The role lives on the Player record, as it does for a browser sign-in, so one person has one role wherever they sign in, and only the host grants or takes it back. A Remote seat whose Player is a storyguide reads the whole saga (Secrets, unknown records, Roll Tables, threats' stages to come), but never the passcode hashes or the host's Remote seat files (devices, invites, log).
 

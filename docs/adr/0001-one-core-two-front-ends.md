@@ -1,6 +1,10 @@
+---
+status: superseded
+---
+
 # One core, two front-ends; the core imports no UI library
 
-Superseded by [ADR 0036](0036-one-core-one-front-end-the-seam-stays.md):
+Status: Superseded by [ADR 0036](0036-one-core-one-front-end-the-seam-stays.md):
 the terminal app is gone, and the seam stays with one front-end.
 
 Armarius has a terminal app (Textual) and a desktop app (PySide6). Everything

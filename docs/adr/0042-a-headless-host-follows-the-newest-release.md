@@ -1,8 +1,11 @@
 ---
-status: accepted
+status: superseded
 ---
 
 # A headless host follows the newest release
+
+Status: Superseded by [ADR 0048](0048-remote-seats-are-hosted-in-the-storyguides-app-through-one-writer.md):
+there is no headless host or server image.
 
 A self-hosted saga's server was pinned to an exact version in `.env`, and compose refused to start without one. Updating meant reading the notes, editing `ARMARIUS_VERSION`, and running `docker compose pull` and `up -d` over SSH with `sudo`; a NAS's Docker app never offered the update, and a pinned server never learned of a security fix.
 

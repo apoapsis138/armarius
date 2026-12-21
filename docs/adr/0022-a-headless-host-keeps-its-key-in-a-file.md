@@ -1,8 +1,11 @@
 ---
-status: accepted
+status: superseded
 ---
 
 # A headless host keeps its key in a file on its own volume
+
+Status: Superseded by [ADR 0048](0048-remote-seats-are-hosted-in-the-storyguides-app-through-one-writer.md):
+there is no headless host, and the host's key stays in the keychain.
 
 This amends the keychain-only rule of `remote/identity.py` (and ADR 0009) for a host with no keychain, such as a container on a NAS or a small server. With `ARMARIUS_KEYSTORE=file`, and only then, the host's private key is kept in a file through the existing `KeyStore` protocol: mode 0600, owned by the app's non-root user, on a `/keys` volume apart from the saga's data, meant to sit in an encrypted shared folder on the NAS. Without that setting the keychain-only rule stands unchanged, and a desktop never uses a file.
 

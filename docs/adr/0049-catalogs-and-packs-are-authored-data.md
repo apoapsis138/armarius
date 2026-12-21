@@ -1,0 +1,29 @@
+---
+status: accepted
+---
+
+# Catalogs and packs are authored data
+
+In 5.x a Tribunal or region book is a Python builder under `book_packs/` that writes a pack file, and the catalogs grew by bulk ingestion of forty-odd books. Entries were never uniformly checked against their pages, and a builder can compute a list the book never printed.
+
+So in Armarius 6 the catalogs and the Tribunal and region packs are written as data, not code:
+
+- **Each catalog and pack is a JSON or YAML file** checked against one schema when it loads. There are no builders.
+- **Every shipped entry carries its book, printed page and a `verified` flag.** CI fails on an entry without them.
+- **The schema is proven on one real slice** of the Definitive Edition before any bulk entry is written.
+- **The Definitive Edition comes first.** It must pass with no supplement loaded. Supplements and the shipped packs come back afterwards, a book at a time, each entry verified.
+- **Every rule a book adds can be turned off** for a saga, and turning it off removes all its effects (ADR 0046).
+- **A homebrew pack loads through the same schema** at runtime, and a pack that fails it is refused whole, with the field named, rather than half loaded.
+- **Catalogs load as JSON at start-up.** A build-time SQLite catalog with full-text search waits until a benchmark on the finished Definitive Edition catalog shows the load is too slow.
+
+## Considered options
+
+- **Keep the builders:** one place to compute repeated entries, but code that writes data is code that can invent it, and a reviewer has to run it to see what it made.
+- **A SQLite catalog built at release:** faster searches, and one more build step and file format, before anything shows the plain load is slow.
+- **Ingest every book again at once:** quickest to parity with 5.x, and the way the unverified entries got in.
+
+## Consequences
+
+- The catalog and pack schema is a one-way door: homebrew packs are written against it.
+- A saga converted from 5.x may hold supplement data for a book not yet added. It waits in the converter's overflow (ADR 0047) and binds again when its book lands.
+- The rule recipe (ADR 0045) stands: a rule's numbers come from these entries, with their book and page.

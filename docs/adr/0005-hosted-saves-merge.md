@@ -1,4 +1,11 @@
+---
+status: superseded
+---
+
 # A hosted save merges three ways, record by record
+
+Status: Superseded by [ADR 0047](0047-a-saga-is-one-sqlite-file-with-its-pictures-beside-it.md):
+one writer owns the saga, so no save is merged.
 
 When the storyguide hosts a saga, each player's copy of the app holds it in
 memory, so saving the whole saga from one copy would wipe what another saved
