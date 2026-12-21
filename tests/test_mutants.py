@@ -5,7 +5,10 @@ pytest are faked; nothing here mutates the app's own modules."""
 from __future__ import annotations
 
 import importlib
+import io
+import subprocess
 import sys
+import threading
 from collections.abc import Callable
 from pathlib import Path
 
@@ -347,6 +350,45 @@ def test_one_that_never_finished_is_named_but_passes():
     line = _outcome(mutants.TIMED_OUT).site.line
     assert judged.never_finished == [f"rules/half.py:half: a -> b (line {line})"]
     assert judged.passed
+
+
+def test_the_time_limit_starts_once_the_run_holds_its_turn(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Waiting for another run's turn doesn't spend the mutants' minutes: a
+    one-second limit still tries every mutant after a two-second wait."""
+    monkeypatch.setattr(mutants.runner_turns, "LOCK", tmp_path / "runner.lock")
+    monkeypatch.setattr(mutants.runner_turns, "RUNS_AT_ONCE", 1)
+    monkeypatch.setattr(mutants, "TURN_EVERY", 2.0)
+    passing = subprocess.CompletedProcess[bytes]([], pytest.ExitCode.OK)
+    monkeypatch.setattr(mutants.subprocess, "run", lambda *_a, **_k: passing)
+    holding, release = threading.Event(), threading.Event()
+    captured = sys.stdout
+
+    class Heard(io.StringIO):
+        def write(self, text: str) -> int:
+            if text.startswith("wait"):
+                release.set()
+            return captured.write(text)
+
+    # The other run gives its turn back once this one says it waits.
+    monkeypatch.setattr(sys, "stdout", Heard())
+
+    def other_run() -> None:
+        with mutants.runner_turns.turn("story_check --full", say=lambda _: None):
+            holding.set()
+            release.wait(30)
+
+    other = threading.Thread(target=other_run)
+    other.start()
+    assert holding.wait(10)
+    rule = "ars_magica_manager/rules/rounding.py"
+    mutants.main([rule, "--minutes", str(1 / 60)])
+    other.join(10)
+    out = capsys.readouterr().out
+    assert "wait  every test-runner turn is taken" in out
+    assert "not tried" not in out
+    assert f"mutants  {len(mutants._module(rule).sites)} made" in out
 
 
 def test_a_modules_older_tests_are_those_that_import_it(tmp_path: Path):

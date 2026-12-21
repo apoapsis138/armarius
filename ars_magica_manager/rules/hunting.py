@@ -408,7 +408,10 @@ def area_lore(character: Character, name: str | None = None) -> int:
     if name:
         return scores.effective_ability(character, name)
     found = area_lores(character)
-    return found[0][1] if found else 0
+    if not found:
+        return 0
+    _best, score = found[0]
+    return score
 
 
 @dataclass(frozen=True)

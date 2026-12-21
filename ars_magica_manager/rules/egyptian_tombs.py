@@ -271,10 +271,13 @@ def action_order(actors: Sequence[tuple[str, int, bool]]) -> list[str]:
     """Who acts when a trap springs, each (name, Quickness, in danger):
     the one in danger first, then by Quickness, highest first; the trap
     acts after them all (p. 33). Ties keep the order given."""
-    ranked = sorted(
-        enumerate(actors), key=lambda pair: (not pair[1][2], -pair[1][1], pair[0])
-    )
-    return [actor[0] for _index, actor in ranked]
+
+    def turn(actor: tuple[str, int, bool]) -> tuple[bool, int]:
+        _name, quickness, in_danger = actor
+        return not in_danger, -quickness
+
+    # A sort keeps ties in the order given.
+    return [name for name, _quickness, _in_danger in sorted(actors, key=turn)]
 
 
 def suffering(caught: Sequence[str], spared: Collection[str]) -> list[str]:
