@@ -183,9 +183,9 @@ def _made(values: dict[str, Any], existing: CharacterPower | None) -> CharacterP
 def live(character: Character, index: int | None) -> Any:
     """The inspector: the power's Initiative, Fatigue and Penetration, and
     what its Virtue has left once it is counted."""
+    current = character.powers[index] if index is not None else None
 
     def inspect(values: dict[str, Any]) -> str:
-        current = character.powers[index] if index is not None else None
         draft = _made(values, current)
         kind = powers.kind_of(draft)
         trial = Character(
