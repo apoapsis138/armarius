@@ -1,0 +1,159 @@
+"""The saga store's Repository seam: records go in and come back through
+`SagaStore`, whatever tables hold them."""
+
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+from ars_magica_manager.records import Character, Covenant, SagaInfo
+from ars_magica_manager.store import (
+    InvalidRecord,
+    LinkError,
+    MissingRecord,
+    Overflow,
+    SagaReader,
+    SagaStore,
+    Stored,
+)
+
+INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
+
+
+@pytest.fixture
+def saga(tmp_path: Path):
+    store = SagaStore.create(tmp_path / "Durenmar.armarius", INFO)
+    yield store
+    store.close()
+
+
+def test_a_written_record_reads_back_with_its_version(saga: SagaStore):
+    covenant = Covenant(id="cov-1", name="Durenmar")
+    character = Character(id="ch-1", name="Bonisagus", covenant_id="cov-1")
+    with saga.write() as tx:
+        tx.put(covenant)
+        tx.put(character)
+
+    stored = saga.get(Character, "ch-1")
+    assert stored.record == character
+    assert stored.version == 1
+    assert saga.get(Covenant, "cov-1").record == covenant
+
+    with saga.write() as tx:
+        tx.put(Character(id="ch-1", name="Bonisagus", concept="Founder"))
+
+    assert saga.get(Character, "ch-1").version == 2
+    assert saga.get(Covenant, "cov-1").version == 1
+    assert saga.change_counter == 2
+
+
+def test_a_record_put_twice_in_one_write_moves_on_one_version(saga: SagaStore):
+    with saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
+        tx.put(Covenant(id="cov-1", name="Durenmar Vetus"))
+
+    stored = saga.get(Covenant, "cov-1")
+    assert (stored.record.name, stored.version, saga.change_counter) == (
+        "Durenmar Vetus",
+        1,
+        1,
+    )
+
+
+def test_a_value_of_the_wrong_type_is_refused_and_nothing_lands(saga: SagaStore):
+    with pytest.raises(InvalidRecord, match="name"), saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
+        tx.put(Character(id="ch-1", name=7))  # pyright: ignore[reportArgumentType]
+
+    assert saga.find(Covenant) == []
+    assert saga.change_counter == 0
+
+
+def test_a_link_to_a_missing_record_is_refused(saga: SagaStore):
+    with pytest.raises(LinkError), saga.write() as tx:
+        tx.put(Character(id="ch-1", name="Bonisagus", covenant_id="nowhere"))
+
+    assert saga.find(Character) == []
+
+
+def test_a_record_still_linked_to_cannot_be_removed(saga: SagaStore):
+    with saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
+        tx.put(Character(id="ch-1", name="Bonisagus", covenant_id="cov-1"))
+
+    with pytest.raises(LinkError), saga.write() as tx:
+        tx.delete(Covenant, "cov-1")
+
+    with saga.write() as tx:
+        tx.delete(Character, "ch-1")
+        tx.delete(Covenant, "cov-1")
+    assert saga.versions(["ch-1", "cov-1"]) == {}
+    with pytest.raises(MissingRecord):
+        saga.get(Covenant, "cov-1")
+
+
+def test_one_id_never_names_two_kinds(saga: SagaStore):
+    with saga.write() as tx:
+        tx.put(Covenant(id="x", name="Durenmar"))
+
+    with pytest.raises(InvalidRecord, match="already names"), saga.write() as tx:
+        tx.put(Character(id="x", name="Bonisagus"))
+
+
+def test_a_damaged_row_is_refused_on_read(saga: SagaStore, tmp_path: Path):
+    with saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
+    raw = sqlite3.connect(tmp_path / "Durenmar.armarius")
+    with raw:
+        raw.execute("""UPDATE covenant SET body = '{"name": 3}'""")
+    raw.close()
+
+    with pytest.raises(InvalidRecord, match=r"covenant 'cov-1' in the saga is damaged"):
+        saga.get(Covenant, "cov-1")
+
+
+def test_the_saga_info_is_kept(saga: SagaStore, tmp_path: Path):
+    with saga.write() as tx:
+        tx.set_info(SagaInfo(name="Durenmar", year=1220, season="Summer"))
+    saga.close()
+
+    with SagaStore.open(tmp_path / "Durenmar.armarius") as reopened:
+        assert reopened.info() == SagaInfo(name="Durenmar", year=1220, season="Summer")
+        assert reopened.change_counter == 1
+
+
+def test_unplaced_supplement_data_is_kept_by_book_until_its_record_goes(
+    saga: SagaStore,
+):
+    with saga.write() as tx:
+        tx.put(Character(id="ch-1", name="Bonisagus"))
+        tx.keep_overflow("ch-1", "Houses of Hermes: True Lineages", "mysteries", [1, 2])
+        tx.keep_overflow(None, "Covenants", "boons.extra", {"name": "Aegis"})
+        tx.keep_overflow("ch-1", "Houses of Hermes: True Lineages", "mysteries", [3])
+
+    assert saga.overflow("ch-1") == [
+        Overflow("ch-1", "Houses of Hermes: True Lineages", "mysteries", [3])
+    ]
+    assert saga.overflow(None) == [
+        Overflow(None, "Covenants", "boons.extra", {"name": "Aegis"})
+    ]
+    with saga.write() as tx:
+        tx.delete(Character, "ch-1")
+    assert saga.overflow("ch-1") == []
+
+
+def test_a_reader_sees_the_last_commit_while_the_writer_works(
+    saga: SagaStore, tmp_path: Path
+):
+    with saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
+
+    with SagaReader.open(tmp_path / "Durenmar.armarius") as reader:
+        with saga.write() as tx:
+            tx.put(Covenant(id="cov-1", name="Durenmar Vetus"))
+            assert reader.get(Covenant, "cov-1").record.name == "Durenmar"
+        assert reader.get(Covenant, "cov-1") == Stored(
+            Covenant(id="cov-1", name="Durenmar Vetus"), 2
+        )

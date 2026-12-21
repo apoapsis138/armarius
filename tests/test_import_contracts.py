@@ -46,7 +46,9 @@ QUARANTINED = frozenset(
 STRICT_FLOOR = frozenset(
     {
         "ars_magica_manager/pdf_outline.py",
+        "ars_magica_manager/records.py",
         "ars_magica_manager/remote",
+        "ars_magica_manager/store",
         "ars_magica_manager/style",
     }
 )
