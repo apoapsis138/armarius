@@ -12,11 +12,8 @@ SOAK_CITATION = Citation(book=DE_BOOK, page=394)
 
 
 def soak_total(context: RuleContext) -> Breakdown:
-    """Soak Total (DE p. 394): Stamina + Armor Protection + modifiers.
-
-    Form Bonus for magi is added when Arts land; Wound Penalties do not apply
-    to Soak (DE p. 395).
-    """
+    """Soak Total (DE p. 394): Stamina + Armor Protection + modifiers
+    (without Form Bonus). Wound Penalties do not apply to Soak (DE p. 395)."""
     character = context.character
     base: list[Line] = [
         Line(

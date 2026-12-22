@@ -3,7 +3,7 @@
 from .breakdown import Breakdown, Line
 from .context import Place, Realm, RuleContext
 from .dice import DieSource, SeededDice, SystemDice
-from .modifiers import collect_modifiers, matches
+from .modifiers import collect_modifiers
 from .totals import soak_total
 
 __all__ = [
@@ -16,6 +16,5 @@ __all__ = [
     "SeededDice",
     "SystemDice",
     "collect_modifiers",
-    "matches",
     "soak_total",
 ]

@@ -47,17 +47,38 @@ def writer(path: Path) -> Iterator[SingleWriter]:
     single.close()
 
 
+def _line(source_id: str, label: str, amount: int, page: int) -> Line:
+    return Line(
+        source_id=source_id,
+        label=label,
+        amount=amount,
+        citation=Citation(book=DE_BOOK, page=page),
+    )
+
+
+def _put(
+    writer: SingleWriter,
+    record: Character,
+    read_version: int,
+    words: str,
+) -> None:
+    result = writer.submit(
+        Put(
+            actor=Desk(),
+            read=RecordsRead({record.id: read_version}),
+            record=record,
+            words=words,
+        )
+    ).result(timeout=10)
+    assert isinstance(result, Applied)
+
+
 def test_flat_virtue_changes_soak_breakdown_and_survives_save_reopen(
     path: Path, writer: SingleWriter
 ) -> None:
     """DE p. 394 (Stamina + Armor Protection) and DE p. 113 (Tough: +3 Soak)."""
     catalog = load_definitive_edition()
-    plain = Character(
-        id="ch-plain",
-        name="Aldric",
-        stamina=-1,
-        armor_protection=4,
-    )
+    plain = Character(id="ch-plain", name="Aldric", stamina=-1, armor_protection=4)
     tough = Character(
         id="ch-tough",
         name="Bram",
@@ -67,72 +88,39 @@ def test_flat_virtue_changes_soak_breakdown_and_survives_save_reopen(
     )
 
     for character in (plain, tough):
-        result = writer.submit(
-            Put(
-                actor=Desk(),
-                read=RecordsRead({character.id: 0}),
-                record=character,
-                words=f"Added {character.name}.",
-            )
-        ).result(timeout=10)
-        assert isinstance(result, Applied)
+        _put(writer, character, 0, f"Added {character.name}.")
 
     with SagaReader.open(path) as saga:
         info = saga.info()
         plain_loaded = saga.get(Character, "ch-plain").record
         tough_loaded = saga.get(Character, "ch-tough").record
 
-    # Off-case: character without Tough gets Stamina (-1) + Armor (4) = 3.
     plain_breakdown = soak_total(
         RuleContext(saga=info, character=plain_loaded, place=MUNDANE, catalog=catalog)
     )
     assert plain_breakdown == Breakdown(
         total_kind="soak",
         lines=(
-            Line(
-                source_id="stamina",
-                label="Stamina",
-                amount=-1,
-                citation=Citation(book=DE_BOOK, page=394),
-            ),
-            Line(
-                source_id="armor_protection",
-                label="Armor Protection",
-                amount=4,
-                citation=Citation(book=DE_BOOK, page=394),
-            ),
+            _line("stamina", "Stamina", -1, 394),
+            _line("armor_protection", "Armor Protection", 4, 394),
         ),
     )
-    assert plain_breakdown.total == 3
+    assert plain_breakdown.total == 3, "DE p. 394: Stamina (-1) + Armor (4)"
 
-    # On-case: Tough adds +3 to Stamina (2) + Armor (5) = 10.
     tough_breakdown = soak_total(
         RuleContext(saga=info, character=tough_loaded, place=MUNDANE, catalog=catalog)
     )
     assert tough_breakdown == Breakdown(
         total_kind="soak",
         lines=(
-            Line(
-                source_id="stamina",
-                label="Stamina",
-                amount=2,
-                citation=Citation(book=DE_BOOK, page=394),
-            ),
-            Line(
-                source_id="armor_protection",
-                label="Armor Protection",
-                amount=5,
-                citation=Citation(book=DE_BOOK, page=394),
-            ),
-            Line(
-                source_id="vf_tough",
-                label="Tough",
-                amount=3,
-                citation=Citation(book=DE_BOOK, page=113),
-            ),
+            _line("stamina", "Stamina", 2, 394),
+            _line("armor_protection", "Armor Protection", 5, 394),
+            _line("vf_tough", "Tough", 3, 113),
         ),
     )
-    assert tough_breakdown.total == 10
+    assert tough_breakdown.total == 10, (
+        "DE p. 394 & p. 113: Stamina (2) + Armor (5) + Tough (3)"
+    )
 
 
 def test_unknown_catalog_entry_is_kept_across_save_and_shown_as_unknown(
@@ -152,15 +140,7 @@ def test_unknown_catalog_entry_is_kept_across_save_and_shown_as_unknown(
         ),
     )
 
-    result = writer.submit(
-        Put(
-            actor=Desk(),
-            read=RecordsRead({"ch-unknown": 0}),
-            record=character,
-            words="Added Corvus.",
-        )
-    ).result(timeout=10)
-    assert isinstance(result, Applied)
+    _put(writer, character, 0, "Added Corvus.")
 
     with SagaReader.open(path) as saga:
         info = saga.info()
@@ -173,18 +153,8 @@ def test_unknown_catalog_entry_is_kept_across_save_and_shown_as_unknown(
     assert breakdown == Breakdown(
         total_kind="soak",
         lines=(
-            Line(
-                source_id="stamina",
-                label="Stamina",
-                amount=1,
-                citation=Citation(book=DE_BOOK, page=394),
-            ),
-            Line(
-                source_id="vf_tough",
-                label="Tough",
-                amount=3,
-                citation=Citation(book=DE_BOOK, page=113),
-            ),
+            _line("stamina", "Stamina", 1, 394),
+            _line("vf_tough", "Tough", 3, 113),
         ),
         unknown=("vf_from_unloaded_book",),
     )
@@ -204,11 +174,7 @@ def test_invalid_entries_duplicates_and_bad_place_are_refused_cleanly(
     with pytest.raises(ValueError, match="armor_protection"):
         Character(id="ch-bad", name="Bad", armor_protection=-1)
     with pytest.raises(ValueError, match="duplicate"):
-        Character(
-            id="ch-dup-state",
-            name="DupState",
-            states=("berserk", "berserk"),
-        )
+        Character(id="ch-dup-state", name="DupState", states=("berserk", "berserk"))
     with pytest.raises(ValueError, match="between 1 and 10"):
         Place(realm="magic", aura=11)
     with pytest.raises(ValueError, match="aura 0"):
@@ -259,8 +225,6 @@ def test_invalid_entries_duplicates_and_bad_place_are_refused_cleanly(
         assert saga.look_up("ch-refused") is None
         assert saga.diary() == []
 
-    # DE p. 63: non-repeatable entries count at most once even if repeated;
-    # repeatable entries count per occurrence.
     catalog = load_definitive_edition()
     doubled_non_repeatable = Character(
         id="ch-dup-vf",
@@ -268,15 +232,7 @@ def test_invalid_entries_duplicates_and_bad_place_are_refused_cleanly(
         stamina=0,
         virtues_and_flaws=(TakenEntry(id="vf_tough"), TakenEntry(id="vf_tough")),
     )
-    applied = writer.submit(
-        Put(
-            actor=Desk(),
-            read=RecordsRead({"ch-dup-vf": 0}),
-            record=doubled_non_repeatable,
-            words="Added Doubled.",
-        )
-    ).result(timeout=10)
-    assert isinstance(applied, Applied)
+    _put(writer, doubled_non_repeatable, 0, "Added Doubled.")
     with SagaReader.open(path) as saga:
         info = saga.info()
         reopened = saga.get(Character, "ch-dup-vf").record
@@ -287,18 +243,8 @@ def test_invalid_entries_duplicates_and_bad_place_are_refused_cleanly(
     assert once_breakdown == Breakdown(
         total_kind="soak",
         lines=(
-            Line(
-                source_id="stamina",
-                label="Stamina",
-                amount=0,
-                citation=Citation(book=DE_BOOK, page=394),
-            ),
-            Line(
-                source_id="vf_tough",
-                label="Tough",
-                amount=3,
-                citation=Citation(book=DE_BOOK, page=113),
-            ),
+            _line("stamina", "Stamina", 0, 394),
+            _line("vf_tough", "Tough", 3, 113),
         ),
     )
     repeatable_catalog = Catalog(
@@ -330,7 +276,7 @@ def test_invalid_entries_duplicates_and_bad_place_are_refused_cleanly(
             catalog=repeatable_catalog,
         )
     )
-    assert stacked_breakdown.total == 2
+    assert stacked_breakdown.total == 2, "DE p. 63: repeatable entry counts twice"
     assert [line.source_id for line in stacked_breakdown.lines] == [
         "stamina",
         "vf_stack",
@@ -363,18 +309,8 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
     )
 
     for character in (warrior, calm_bystander):
-        res = writer.submit(
-            Put(
-                actor=Desk(),
-                read=RecordsRead({character.id: 0}),
-                record=character,
-                words=f"Added {character.name}.",
-            )
-        ).result(timeout=10)
-        assert isinstance(res, Applied)
+        _put(writer, character, 0, f"Added {character.name}.")
 
-    # Off-case 1: warrior has Berserk Virtue, but is not berserk -> only Tough counts.
-    # Off-case 2: bystander is in berserk state without Berserk Virtue -> no Berserk bonus.
     with SagaReader.open(path) as saga:
         info = saga.info()
         w_v1 = saga.get(Character, "ch-warrior")
@@ -386,24 +322,9 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
     assert calm_breakdown == Breakdown(
         total_kind="soak",
         lines=(
-            Line(
-                source_id="stamina",
-                label="Stamina",
-                amount=1,
-                citation=Citation(book=DE_BOOK, page=394),
-            ),
-            Line(
-                source_id="armor_protection",
-                label="Armor Protection",
-                amount=3,
-                citation=Citation(book=DE_BOOK, page=394),
-            ),
-            Line(
-                source_id="vf_tough",
-                label="Tough",
-                amount=3,
-                citation=Citation(book=DE_BOOK, page=113),
-            ),
+            _line("stamina", "Stamina", 1, 394),
+            _line("armor_protection", "Armor Protection", 3, 394),
+            _line("vf_tough", "Tough", 3, 113),
         ),
     )
     assert calm_breakdown.total == 7
@@ -413,7 +334,6 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
     )
     assert bystander_breakdown.total == 7
 
-    # Meet condition: enter berserk state, save via Put, reopen.
     enraged = Character(
         id="ch-warrior",
         name="Ulf",
@@ -422,15 +342,7 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
         virtues_and_flaws=w_v1.record.virtues_and_flaws,
         states=("berserk",),
     )
-    res_on = writer.submit(
-        Put(
-            actor=Desk(),
-            read=RecordsRead({"ch-warrior": w_v1.version}),
-            record=enraged,
-            words="Ulf went berserk.",
-        )
-    ).result(timeout=10)
-    assert isinstance(res_on, Applied)
+    _put(writer, enraged, w_v1.version, "Ulf went berserk.")
 
     with SagaReader.open(path) as saga:
         info = saga.info()
@@ -442,35 +354,16 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
     assert berserk_breakdown == Breakdown(
         total_kind="soak",
         lines=(
-            Line(
-                source_id="stamina",
-                label="Stamina",
-                amount=1,
-                citation=Citation(book=DE_BOOK, page=394),
-            ),
-            Line(
-                source_id="armor_protection",
-                label="Armor Protection",
-                amount=3,
-                citation=Citation(book=DE_BOOK, page=394),
-            ),
-            Line(
-                source_id="vf_tough",
-                label="Tough",
-                amount=3,
-                citation=Citation(book=DE_BOOK, page=113),
-            ),
-            Line(
-                source_id="vf_berserk",
-                label="Berserk",
-                amount=2,
-                citation=Citation(book=DE_BOOK, page=72),
-            ),
+            _line("stamina", "Stamina", 1, 394),
+            _line("armor_protection", "Armor Protection", 3, 394),
+            _line("vf_tough", "Tough", 3, 113),
+            _line("vf_berserk", "Berserk", 2, 72),
         ),
     )
-    assert berserk_breakdown.total == 9
+    assert berserk_breakdown.total == 9, (
+        "DE p. 394, p. 113 & p. 72: Stamina (1) + Armor (3) + Tough (3) + Berserk (2)"
+    )
 
-    # Fail condition again (two-step reversal): calm down, save via Put, reopen.
     calmed = Character(
         id="ch-warrior",
         name="Ulf",
@@ -479,15 +372,7 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
         virtues_and_flaws=w_v2.record.virtues_and_flaws,
         states=(),
     )
-    res_off = writer.submit(
-        Put(
-            actor=Desk(),
-            read=RecordsRead({"ch-warrior": w_v2.version}),
-            record=calmed,
-            words="Ulf calmed down.",
-        )
-    ).result(timeout=10)
-    assert isinstance(res_off, Applied)
+    _put(writer, calmed, w_v2.version, "Ulf calmed down.")
 
     with SagaReader.open(path) as saga:
         info = saga.info()
