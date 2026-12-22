@@ -286,7 +286,8 @@ class SingleWriter:
         """Restore the pre-advance game-state snapshot in one transaction.
         Returns `NeedsConfirmation` if changes landed after the advance and
         `confirm_at` does not match the current counter, or `LEFT_TO_HOST`
-        for a Remote seat when another storyguide made post-advance changes."""
+        for a Remote seat when another storyguide made post-advance changes
+        or one of the changed records is one the seat can't read."""
         if rule is None or not rule(viewer, command, store):
             return Refused(
                 "not permitted",
@@ -332,18 +333,19 @@ class SingleWriter:
                 "That confirmation no longer matches the current season advance.",
             )
         if current_counter > loaded.advance_change_counter:
-            if isinstance(command.actor, Seat) and store.other_storyguide_changed_since(
-                loaded.advance_change_counter, command.actor.id
+            changed, saga_changed = store.changes_since(loaded.advance_change_counter)
+            if isinstance(command.actor, Seat) and (
+                store.other_storyguide_changed_since(
+                    loaded.advance_change_counter, command.actor.id
+                )
+                # A removed record counts as unreadable: who could read it is gone.
+                or any(seen(viewer, store, i) is None for i in changed)
             ):
                 return Refused(
                     LEFT_TO_HOST,
-                    "Another storyguide changed the saga after the season advance; "
-                    "only the host may undo it.",
+                    "Changes made after the season advance leave this undo to the host.",
                 )
             if command.confirm_at != current_counter:
-                changed, saga_changed = store.changes_since(
-                    loaded.advance_change_counter
-                )
                 return NeedsConfirmation(
                     change_counter=current_counter,
                     changed_records=changed,

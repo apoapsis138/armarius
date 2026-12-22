@@ -15,10 +15,17 @@ change a CHECK without rebuilding the table). `overflow` keeps what a v5
 save held that no table places yet, by book, until that book is added.
 `diary` keeps each change's entry in plain words, in the order written,
 with the change counter it was written at (an imported saga restarts its
-counter, so the order is the entry's own) and, in `about`, a JSON list of
-the ids of the records it is about (NULL for an entry from before that was
-kept). They aren't links: an entry outlives the records it names.
-`as_player` says whether its actor asked in the player role.
+counter, so the order is the entry's own). `as_player` says whether its actor
+asked in the player role. It keeps two lists of record ids, for two questions,
+and neither is a link: an entry outlives the records it names.
+
+- `about`: who may read the entry. The records the change wrote and those it
+  read and found, as JSON. NULL if unknown (an entry from before it was
+  kept) or forgotten (a removed record's id has since been reused), and then
+  nobody reads the entry.
+- `records`, with `saga_changed`: what Season Undo would discard. Only what
+  the change wrote, never forgotten. An entry kept from an export holds `[]`
+  and 0, since the change it describes was made elsewhere.
 """
 
 from __future__ import annotations
