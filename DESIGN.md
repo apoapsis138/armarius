@@ -132,8 +132,11 @@ a frozen `RuleContext` holding the saga, character, place and loaded
 first, then multipliers multiply the sum; rounding is the owning rule's
 call. Nothing looks an entry up by name or id to decide what it does
 (`tests/test_catalog_gate.py` enforces this for `armarius/rules/` by
-refusing `vf_*`, `ab_*` and `spell_*` literals), and a structural rule that
-data can't express is targeted code with its book and page. Every total
+refusing `vf_*`, `ab_*` and `spell_*` literals). A structural rule that data
+can't express, such as a Magical Focus adding the lowest applicable Art
+again, is a function with its book and page in `armarius/rules/structural.py`:
+the entry names its `handler`, a plain dict finds the function, and the same
+test holds the dict to one. Every total
 returns a `Breakdown` of `Line`s citing source id, book, printed page and
 verification status (ADR 0003), and any saved entry id missing from the
 loaded catalog is kept on the record and reported in `Breakdown.unknown`.

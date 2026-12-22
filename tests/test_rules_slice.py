@@ -5,6 +5,9 @@ Books cited (verified against Definitive Edition and Errata):
 - Berserk: Ars Magica Fifth Edition: Definitive Edition, p. 72 (+2 Attack/Soak, -2 Defense while berserk)
 - Tough: Ars Magica Fifth Edition: Definitive Edition, p. 113 (+3 Soak)
 - Soak Total: Ars Magica Fifth Edition: Definitive Edition, p. 394
+- Major Magical Focus: Ars Magica Fifth Edition: Definitive Edition, p. 94
+- Casting Score: Ars Magica Fifth Edition: Definitive Edition, p. 213
+- Requisites: Ars Magica Fifth Edition: Definitive Edition, p. 312
 """
 
 from __future__ import annotations
@@ -18,18 +21,20 @@ import pytest
 from armarius.catalog import (
     DE_BOOK,
     Catalog,
-    CatalogEntry,
     Citation,
     Modifier,
+    Spell,
+    VirtueOrFlaw,
     load_definitive_edition,
 )
 from armarius.commands import Applied, Desk, Put, RecordsRead, Refused, SingleWriter
-from armarius.records import Character, SagaInfo, TakenEntry
+from armarius.records import ArtXp, Character, SagaInfo, TakenEntry
 from armarius.rules import (
     Breakdown,
     Line,
     Place,
     RuleContext,
+    casting_score,
     collect_modifiers,
     soak_total,
 )
@@ -225,6 +230,7 @@ def test_invalid_entries_and_bad_place_are_refused_cleanly(
     # leaving change_counter, records and diary untouched.
     bad_entry = object.__new__(TakenEntry)
     object.__setattr__(bad_entry, "id", "INVALID")
+    object.__setattr__(bad_entry, "detail", "")
     bad_char = Character(
         id="ch-refused", name="Refused", virtues_and_flaws=(bad_entry,)
     )
@@ -271,7 +277,7 @@ def test_repeatability_follows_catalog_entry(path: Path, writer: SingleWriter) -
     )
     repeatable_catalog = Catalog(
         {
-            "vf_stack": CatalogEntry(
+            "vf_stack": VirtueOrFlaw(
                 id="vf_stack",
                 kind="virtue",
                 name="Stacking",
@@ -420,3 +426,62 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
     )
     assert after_calm == calm_breakdown
     assert after_calm.total == 7
+
+
+def test_magical_focus_adds_the_lowest_applicable_art_again_after_reopen(
+    path: Path, writer: SingleWriter
+) -> None:
+    """DE p. 94's own examples: Muto 14, Animal 18, Ignem 10 and a focus on
+    birds. MuAn (Ig) is 34, MuAn with no requisite 46."""
+    cite = Citation(book=DE_BOOK, page=94, verified=True)
+    to_flame = Spell(
+        id="spell_bird_to_flame",
+        name="Bird to Flame",
+        citation=cite,
+        technique="muto",
+        form="animal",
+        requisites=("ignem",),
+        level=25,
+    )
+    to_bird = Spell(
+        id="spell_bird_to_bird",
+        name="Bird to Bird",
+        citation=cite,
+        technique="muto",
+        form="animal",
+        level=15,
+    )
+    catalog = load_definitive_edition()
+    arts = (
+        ArtXp(art="muto", xp=105),
+        ArtXp(art="animal", xp=171),
+        ArtXp(art="ignem", xp=55),
+    )
+    focus = TakenEntry(id="vf_major_magical_focus", detail="birds")
+    focused = Character(
+        id="ch-avis", name="Avis", arts=arts, virtues_and_flaws=(focus, focus)
+    )
+    plain = Character(id="ch-plain", name="Aldric", arts=arts)
+    _put(writer, focused, 0, "Added Avis.")
+    with SagaReader.open(path) as saga:
+        info = saga.info()
+        reopened = saga.get(Character, "ch-avis").record
+    assert reopened == focused
+
+    def score(who: Character, spell: Spell, *, within_focus: bool) -> Breakdown:
+        context = RuleContext(saga=info, character=who, place=MUNDANE, catalog=catalog)
+        return casting_score(context, spell, within_focus=within_focus)
+
+    assert score(reopened, to_flame, within_focus=True) == Breakdown(
+        total_kind="formulaic_casting",
+        lines=(
+            _line("muto", "Muto", 14, 213),
+            _line("ignem", "Ignem (requisite)", 10, 312),
+            _line("stamina", "Stamina", 0, 213),
+            _line("vf_major_magical_focus", "Major Magical Focus (birds)", 10, 94),
+        ),
+    )
+    assert score(reopened, to_flame, within_focus=True).total == 34
+    assert score(reopened, to_bird, within_focus=True).total == 46
+    assert score(reopened, to_flame, within_focus=False).total == 24
+    assert score(plain, to_flame, within_focus=True).total == 24

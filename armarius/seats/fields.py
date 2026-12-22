@@ -11,7 +11,19 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from ..records import Character, Covenant, Kept, Record, SagaInfo, Secret, TakenEntry
+from ..records import (
+    CHARACTERISTICS,
+    AbilityXp,
+    ArtXp,
+    Character,
+    Covenant,
+    Kept,
+    Record,
+    RuleChoice,
+    SagaInfo,
+    Secret,
+    TakenEntry,
+)
 from .viewer import Standing, Viewer
 
 _RANK: Mapping[Standing, int] = {"anyone": 0, "player": 1, "storyguide": 2}
@@ -66,9 +78,11 @@ FIELDS: Table = {
             "name": Field("anyone"),
             "year": Field("anyone"),
             "season": Field("anyone"),
+            "rule_choices": Field("anyone"),
         },
         shown=_always,
     ),
+    RuleChoice: Shape({"key": Field("anyone"), "on": Field("anyone")}, shown=_always),
     Secret: Shape(
         {
             "id": Field("anyone"),
@@ -92,6 +106,17 @@ FIELDS: Table = {
     TakenEntry: Shape(
         {
             "id": Field("anyone"),
+            "detail": Field("anyone"),
+        },
+        shown=_always,
+    ),
+    ArtXp: Shape({"art": Field("anyone"), "xp": Field("anyone")}, shown=_always),
+    AbilityXp: Shape(
+        {
+            "id": Field("anyone"),
+            "detail": Field("anyone"),
+            "xp": Field("anyone"),
+            "specialty": Field("anyone"),
         },
         shown=_always,
     ),
@@ -105,8 +130,12 @@ FIELDS: Table = {
             "owner": Field("anyone", change="player"),
             "portrait": Field("anyone", change="player", picture=True),
             "concept": Field("anyone", change="player"),
-            "stamina": Field("anyone", change="player"),
+            **{name: Field("anyone", change="player") for name in CHARACTERISTICS},
             "armor_protection": Field("anyone", change="player"),
+            "encumbrance": Field("anyone", change="player"),
+            "arts": Field("anyone", change="player"),
+            "abilities": Field("anyone", change="player"),
+            "spells": Field("anyone", change="player"),
             "virtues_and_flaws": Field("anyone", change="player"),
             "states": Field("anyone", change="player"),
             "known": Field("storyguide"),

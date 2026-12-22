@@ -33,6 +33,7 @@ from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..catalog import Catalog, load_definitive_edition
 from ..rules.dice import DieSource
 from ..seats import HOST, Role, Viewer, seen
 from ..store import SagaStore, StoreError
@@ -93,10 +94,14 @@ class SingleWriter:
         *,
         dice: DieSource,
         permissions: Mapping[type[SagaCommand], Rule] = PERMISSIONS,
+        catalog: Catalog | None = None,
     ) -> None:
         """The single writer of the saga at `path`, throwing its dice from
-        `dice`. Raises as `SagaStore.open` does if the saga can't be opened."""
+        `dice` and reading the rules' entries from `catalog`, the Definitive
+        Edition's alone if none is given. Raises as `SagaStore.open` does if
+        the saga can't be opened."""
         self._dice = dice
+        self._catalog = load_definitive_edition() if catalog is None else catalog
         self._permissions = permissions
         self._jobs: queue.SimpleQueue[_Job | None] = queue.SimpleQueue()
         self._lock = threading.Lock()
@@ -229,7 +234,9 @@ class SingleWriter:
                     else None
                 )
                 try:
-                    words = command.apply(Change(store, tx, self._dice, viewer))
+                    words = command.apply(
+                        Change(store, tx, self._dice, viewer, self._catalog)
+                    )
                     if tx.change_counter is None:
                         return Applied(None)
                     about = tx.records | _found(command)

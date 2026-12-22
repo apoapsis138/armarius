@@ -10,12 +10,13 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import ClassVar, Final, Literal, Protocol
 
+from ..catalog import Catalog
 from ..records import Record, SagaInfo
-from ..rules.dice import DieSource
+from ..rules import DieSource, Roll
 from ..seats import Viewer
 from ..store import SagaReads
 
@@ -61,6 +62,16 @@ class WholeSaga:
 Read = RecordsRead | WholeSaga
 
 
+@dataclass(frozen=True, slots=True)
+class RollEvent:
+    """A roll made on the host. It holds the whole `Breakdown`, so whatever
+    passes it to a seat asks first whether that seat may read the character."""
+
+    actor: Actor
+    character_id: str
+    roll: Roll
+
+
 class Writes(Protocol):
     """The changes a Command may make. The writer keeps the Diary entry and
     ends the transaction itself."""
@@ -82,6 +93,10 @@ class Change:
     dice: DieSource
     #: Who asked, in the role they asked in and still hold.
     viewer: Viewer
+    catalog: Catalog
+    #: What `apply` rolled, for it to add to. The writer sends these on once
+    #: the transaction has committed, and drops them if it is refused.
+    rolls: list[RollEvent] = field(default_factory=list[RollEvent])
 
 
 class Refusal(Exception):
@@ -122,6 +137,7 @@ class ChangeEvent:
 class Applied:
     #: None for a Command that changed nothing.
     event: ChangeEvent | None
+    rolls: tuple[RollEvent, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

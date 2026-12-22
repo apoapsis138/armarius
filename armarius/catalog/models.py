@@ -6,17 +6,23 @@ authored JSON at the boundary and hands these types to the core.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Final, Literal
 
-from ..records import check_int, check_plain_id
+from ..records import Art, Form, Technique, check_int, check_plain_id
 
 DE_BOOK: Final[str] = "Ars Magica Fifth Edition: Definitive Edition"
 
-TotalKind = Literal["soak", "attack", "defense"]
-EntryKind = Literal["virtue", "flaw"]
+NAME_BLANK: Final = re.compile(r"\{([a-z ]+)\}")
+
+TotalKind = Literal["soak", "attack", "defense", "formulaic_casting", "ability"]
+AbilityType = Literal["general", "academic", "arcane", "martial", "supernatural"]
+VirtueKind = Literal["virtue", "flaw"]
+#: The structural rules an entry may name; `rules/structural.py` holds each.
+HandlerName = Literal["lowest_art_again"]
 VirtueSize = Literal["free", "minor", "major"]
 VirtueCategory = Literal[
     "general",
@@ -82,21 +88,51 @@ class Modifier:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CatalogEntry:
-    """One authored catalog entry with its book citation and modifiers."""
+    """What every authored entry has. Its `name` may hold one `{blank}` that
+    whoever holds the entry fills in, as `Area Lore: {region}` does."""
 
     id: str
-    kind: EntryKind
     name: str
-    size: VirtueSize
-    category: VirtueCategory
     citation: Citation
-    #: DE p. 63: most Virtues and Flaws may be taken only once.
-    repeatable: bool = False
-    modifiers: tuple[Modifier, ...] = ()
 
     @property
     def verified(self) -> bool:
         return self.citation.verified
+
+    def label(self, detail: str = "") -> str:
+        """The name with its blank filled by `detail`, or by the blank's own
+        word while there is none."""
+        return NAME_BLANK.sub(lambda blank: detail.strip() or blank[1], self.name)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class VirtueOrFlaw(CatalogEntry):
+    kind: VirtueKind
+    size: VirtueSize
+    category: VirtueCategory
+    #: DE p. 63: most Virtues and Flaws may be taken only once.
+    repeatable: bool = False
+    modifiers: tuple[Modifier, ...] = ()
+    #: The structural rule that works out what a `Modifier` can't say.
+    handler: HandlerName | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Ability(CatalogEntry):
+    type: AbilityType
+    #: Whether a character with no experience in it can't use it at all, as
+    #: the book's asterisk says (DE p. 157).
+    needs_experience: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Spell(CatalogEntry):
+    """One Formulaic spell."""
+
+    technique: Technique
+    form: Form
+    requisites: tuple[Art, ...] = ()
+    level: int
 
 
 @dataclass(frozen=True, slots=True)

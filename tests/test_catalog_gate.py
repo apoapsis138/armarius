@@ -5,7 +5,8 @@
   no supplement loaded.
 - Duplicate entry ids within a file, across files, or across folders are
   refused whole, and `CatalogError` never discloses local directory paths.
-- `armarius/rules/` holds zero catalog-id literals (`vf_*`, `ab_*`, `spell_*`).
+- `armarius/rules/` holds zero catalog-id literals (`vf_*`, `ab_*`, `spell_*`),
+  and at most one structural rule an entry can name.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import ast
 import json
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 
@@ -23,11 +24,13 @@ from armarius.catalog import (
     DATA_DE,
     DE_BOOK,
     CatalogError,
+    HandlerName,
     load_catalog,
     load_definitive_edition,
 )
 from armarius.records import Character, SagaInfo, TakenEntry
 from armarius.rules import Place, RuleContext, soak_total
+from armarius.rules.structural import HANDLERS
 
 REPO = Path(__file__).resolve().parent.parent
 RULES_DIR = REPO / "armarius" / "rules"
@@ -277,6 +280,14 @@ def test_rules_package_contains_no_catalog_id_literals() -> None:
         "armarius/rules/ must not hardcode catalog entry ids "
         "(drive effects from catalog data instead):\n" + "\n".join(bad)
     )
+
+
+def test_escape_hatch_holds_one_rule_that_names_its_page() -> None:
+    """ADR 0002: a structural rule is code only when a `Modifier` can't say it.
+    A second one is a design question, not another row."""
+    assert set(HANDLERS) == set(get_args(HandlerName))
+    assert len(HANDLERS) <= 1
+    assert all("(DE p. " in (rule.__doc__ or "") for rule in HANDLERS.values())
 
 
 def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:

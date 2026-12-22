@@ -31,6 +31,9 @@ class Breakdown:
 
     total_kind: TotalKind
     lines: tuple[Line, ...]
+    #: Botch dice a rule adds to the storyguide's own if this is rolled with
+    #: a stress die.
+    botch_dice: tuple[Line, ...] = ()
     unknown: tuple[str, ...] = ()
 
     @property
