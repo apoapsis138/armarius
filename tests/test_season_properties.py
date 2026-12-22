@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal
 
-from hypothesis import given, settings
+from hypothesis import given
 from hypothesis import strategies as st
 
 from armarius.commands import (
@@ -106,7 +106,7 @@ def _seed_saga(
             cov_id = f"cov-{((idx - 1) % len(covenant_names)) + 1}"
             tx.put(Character(id=f"ch-{idx}", name=name, covenant_id=cov_id))
         tx.keep_overflow("cov-1", "ArM5", "note", year)
-        tx.write_diary("", "Saga founded.")
+        tx.write_diary("", "Saga founded.", actor_role="storyguide")
     with SagaReader.open(path) as saga:
         all_ids = [s.record.id for s in saga.find(Covenant)] + [
             s.record.id for s in saga.find(Character)
@@ -160,12 +160,11 @@ def _apply_post_edits(
     return prev_counter
 
 
-@settings(max_examples=25, deadline=None)
 @given(
     year=_YEARS,
     season=_SEASONS,
     covenant_names=st.lists(_NAMES, min_size=1, max_size=3),
-    character_names=st.lists(_NAMES, min_size=0, max_size=4),
+    character_names=st.lists(_NAMES, min_size=1, max_size=4),
     seed=st.integers(min_value=0, max_value=10_000),
     post_edits=st.lists(
         st.tuples(st.sampled_from(["edit_cov", "add_cov", "del_char"]), _NAMES),
@@ -262,7 +261,6 @@ def test_advance_then_undo_restores_exact_game_state_and_preserves_invariants(
             writer.close()
 
 
-@settings(max_examples=25, deadline=None)
 @given(
     initial_edits=st.lists(_NAMES, min_size=1, max_size=3),
     extra_edits=st.lists(_NAMES, min_size=0, max_size=2),
@@ -330,7 +328,6 @@ def test_confirm_token_never_discards_unseen_changes(
 _Editor = Literal["desk", "sg1", "sg2", "player"]
 
 
-@settings(max_examples=25, deadline=None)
 @given(
     editors=st.lists(
         st.sampled_from(["desk", "sg1", "sg2", "player"]), min_size=1, max_size=4

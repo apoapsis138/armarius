@@ -32,6 +32,10 @@ class Seat:
 
     id: str
 
+    def __post_init__(self) -> None:
+        if not self.id.strip():
+            raise ValueError("A seat id cannot be empty.")
+
 
 Actor = Desk | Seat
 
@@ -129,11 +133,13 @@ class NeedsConfirmation:
     #: Sorted ids of records created, changed or removed after the advance.
     changed_records: tuple[str, ...]
     words: str
+    #: Whether saga-level state (info, overflow or pictures) also changed.
+    saga_changed: bool = False
 
 
-RefusedFor = Literal["revoked", "not permitted", "stale", "invalid", "left_to_host"]
+RefusedFor = Literal["revoked", "not permitted", "stale", "invalid", "left to host"]
 
-LEFT_TO_HOST: Final[RefusedFor] = "left_to_host"
+LEFT_TO_HOST: Final[RefusedFor] = "left to host"
 
 
 @dataclass(frozen=True, slots=True)

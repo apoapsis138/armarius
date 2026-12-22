@@ -9,8 +9,12 @@ import keyring.backend
 import keyring.errors
 import pytest
 import shards
+from hypothesis import settings as hypothesis_settings
 from runner_turns import every_core_refusal
 from tiers import is_screen_test_file
+
+hypothesis_settings.register_profile("armarius", max_examples=25, deadline=None)
+hypothesis_settings.load_profile("armarius")
 
 # The desktop version's sounds stay silent under test.
 os.environ["ARMARIUS_SOUNDS"] = "off"

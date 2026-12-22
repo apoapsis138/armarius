@@ -131,6 +131,11 @@ _V3 = (
     ADD COLUMN records TEXT NOT NULL DEFAULT '[]'
         CHECK (json_valid(records))
     """,
+    """
+    ALTER TABLE diary
+    ADD COLUMN saga_changed INTEGER NOT NULL DEFAULT 0
+        CHECK (saga_changed IN (0, 1))
+    """,
 )
 
 MIGRATIONS: tuple[Migration, ...] = (

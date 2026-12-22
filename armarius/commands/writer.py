@@ -104,6 +104,8 @@ class SingleWriter:
 
     def admit(self, seat: str, role: Role) -> None:
         """Let `seat` ask for changes as `role` from now on."""
+        if not seat.strip():
+            raise ValueError("A seat id cannot be empty.")
         with self._lock, self._seats_lock:
             now = self._seats.get(seat)
             number = next(self._admissions) if now is None else now.number
@@ -273,12 +275,13 @@ class SingleWriter:
                     "only the host may undo it.",
                 )
             if command.confirm_at != current_counter:
-                changed = store.changes_since(
+                changed, saga_changed = store.changes_since(
                     loaded.advance_change_counter, loaded.record_ids
                 )
                 return NeedsConfirmation(
                     change_counter=current_counter,
                     changed_records=changed,
+                    saga_changed=saga_changed,
                     words="Changes were made after the season advance; confirm to discard them.",
                 )
         try:

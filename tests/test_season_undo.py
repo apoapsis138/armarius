@@ -54,7 +54,7 @@ def autumn(tmp_path: Path) -> Path:
             )
         )
         tx.keep_overflow("ch-1", "ArM5", "legacy.note", "kept")
-        tx.write_diary("", "Saga began.")
+        tx.write_diary("", "Saga began.", actor_role="storyguide")
     return path
 
 
@@ -540,3 +540,30 @@ def test_undo_refused_when_snapshot_counter_is_ahead_of_saga(
     assert result.reason == "invalid"
     with SagaReader.open(autumn) as saga:
         assert saga.info().season == "Winter"
+
+
+def test_undo_warns_when_saga_info_changed_without_record_edits(
+    autumn: Path, writer: SingleWriter
+):
+    assert isinstance(advance(writer, autumn), Applied)
+    renamed = writer.submit(
+        MoveDate(
+            actor=Desk(),
+            read=RecordsRead({}),
+            info=SagaInfo(name="Durenmar II", year=1220, season="Winter"),
+        )
+    ).result(10)
+    assert isinstance(renamed, Applied)
+
+    warning = writer.submit(UndoSeason(actor=Desk())).result(10)
+
+    assert isinstance(warning, NeedsConfirmation)
+    assert warning.changed_records == ()
+    assert warning.saga_changed is True
+
+
+def test_empty_seat_id_is_refused(writer: SingleWriter):
+    with pytest.raises(ValueError, match="empty"):
+        writer.admit("", "storyguide")
+    with pytest.raises(ValueError, match="empty"):
+        Seat("")

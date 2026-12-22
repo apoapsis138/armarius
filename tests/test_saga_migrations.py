@@ -176,6 +176,6 @@ def test_a_saga_made_before_the_diary_gains_one_when_opened(tmp_path: Path):
         assert saga.diary() == []
         with saga.write() as tx:
             tx.put(Covenant(id="cov-1", name="Durenmar"))
-            tx.write_diary("", "Durenmar was founded.")
+            tx.write_diary("", "Durenmar was founded.", actor_role="storyguide")
         assert [entry.words for entry in saga.diary()] == ["Durenmar was founded."]
     assert _user_version(path) == len(MIGRATIONS)

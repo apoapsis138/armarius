@@ -44,10 +44,12 @@ def saga(tmp_path: Path):
             )
         )
         tx.keep_overflow("ch-1", "Houses of Hermes: Societates", "lineage", ["a"])
-        tx.write_diary("", "Durenmar was founded.")
+        tx.write_diary("", "Durenmar was founded.", actor_role="storyguide")
     with store.write() as tx:
         tx.set_info(SagaInfo(name="Durenmar", year=1220, season="Winter"))
-        tx.write_diary("seat-1", "The saga moved on to Winter 1220.")
+        tx.write_diary(
+            "seat-1", "The saga moved on to Winter 1220.", actor_role="storyguide"
+        )
     yield store
     store.close()
 
@@ -83,7 +85,7 @@ def test_the_diary_imports_in_its_order(saga: SagaStore, tmp_path: Path):
         later = copy.change_counter + 1
         with copy.write() as tx:
             tx.put(Covenant(id="cov-2", name="Crintera"))
-            tx.write_diary("", "Crintera was founded.")
+            tx.write_diary("", "Crintera was founded.", actor_role="storyguide")
         assert [e.change_counter for e in copy.diary()][-1] == later
 
 
