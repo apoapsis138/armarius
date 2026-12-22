@@ -45,6 +45,7 @@ QUARANTINED = frozenset(
 #: Strict pyright floor: entries may only be added, never removed.
 STRICT_FLOOR = frozenset(
     {
+        "armarius/catalog",
         "armarius/commands",
         "armarius/pdf_outline.py",
         "armarius/records.py",

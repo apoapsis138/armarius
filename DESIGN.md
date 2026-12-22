@@ -54,6 +54,7 @@ list only grows.
 | Package | What lives there |
 | --- | --- |
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
+| `catalog/` | Authored catalog data loader and pydantic boundary schema (`data/de/`), producing immutable entries with book and page citations |
 | `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance |
 | `gui/` | The desktop, ported in place from 5.x |
 | `markdown_sheet.py` | A sheet written out as Markdown |
@@ -61,7 +62,7 @@ list only grows.
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
 | `records.py` | The frozen records the store keeps: the saga, its covenants and characters, and their Secrets |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
-| `rules/` | The injected die source every rule throws its dice from |
+| `rules/` | The injected die source, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance and Definitive Edition totals |
 | `seats/` | Who may read and change each field, and the seat view: the saga as one viewer may have it |
 | `store/` | The `.armarius` SQLite saga store: a Repository with one table per kind, its migrations, Pictures and JSON export, checking every record at its door |
 | `style/` | The palettes and bundled fonts, with no UI library |
@@ -106,10 +107,13 @@ a revoked seat's queued Command never applies.
 One SQLite file per saga, `<saga>.armarius`, with Pictures as files named
 by their hash in a folder per kind beside it (ADR 0047, ADR 0029). Each
 record kind is a table: typed columns for the id, owner, season, version and
-every link, and a JSON body for the rest, checked against the record's
-schema on every write and read. Schema changes are `PRAGMA user_version`
-migrations; a file from a newer Armarius is refused unopened. The store is a
-Repository: nothing else sees a table.
+every link to another saga record, and a JSON body for the rest (including
+catalog entry references such as `virtues_and_flaws`, which stay in the body
+so entries from unloaded supplements or packs are kept rather than refused by
+a foreign key), checked against the record's schema on every write and read.
+Schema changes are `PRAGMA user_version` migrations; a file from a newer
+Armarius is refused unopened. The store is a Repository: nothing else sees a
+table.
 
 A 5.x `.json` saga converts on first open, through a frozen copy of the 5.x
 reader, into a temporary file that is checked before the original moves to
@@ -119,23 +123,34 @@ or a reason it is dropped when the converter lands.
 ## 5. Effects: one modifier model
 
 Every catalog entry that can change a number carries its effects as
-`Modifier`s: what it applies to, an amount or a multiplier, and optionally
-a target and an activity (ADR 0002, ADR 0044). Flat amounts add to the base
+`Modifier`s: which total it applies to (`TotalKind`), an amount, and
+optionally a declarative `when` condition (`Condition`) evaluated by the
+data-driven `Modifier` Interpreter (`armarius/rules/modifiers.py`) against
+a frozen `RuleContext` holding the saga, character, place and loaded
+`Catalog` (ADR 0002, ADR 0044); multipliers and optional `target` and
+`activity` join the shape as rules need them. Flat amounts add to the base
 first, then multipliers multiply the sum; rounding is the owning rule's
-call. Nothing looks an entry up by name to decide what it does, and a
-structural rule that data can't express is targeted code with its book and
-page.
+call. Nothing looks an entry up by name or id to decide what it does
+(`tests/test_catalog_gate.py` enforces this for `armarius/rules/` by
+refusing `vf_*`, `ab_*` and `spell_*` literals), and a structural rule that
+data can't express is targeted code with its book and page. Every total
+returns a `Breakdown` of `Line`s citing source id, book, printed page and
+verification status (ADR 0003), and any saved entry id missing from the
+loaded catalog is kept on the record and reported in `Breakdown.unknown`.
 
 ## 6. Rules and catalogs
 
 - **The recipe** (ADR 0045): a rule's numbers are data citing book and
   page, one roll engine throws every die from an injected, seeded source,
   and one rules function makes each kind of change to a record.
-- **Catalogs and packs are authored data** (ADR 0049): JSON or YAML checked
-  against one schema, every shipped entry with its book, printed page and a
-  verified flag. The Definitive Edition comes first and passes with no
-  supplement loaded; supplements return a book at a time, each rule
-  switchable per saga.
+- **Catalogs and packs are authored data** (ADR 0049): JSON files under
+  `data/de/` (and homebrew or supplement packs) validated whole at the
+  boundary by `armarius/catalog/` against one strict pydantic schema
+  (non-blank `book`, printed `page >= 1`, boolean `verified`, plain ids, no
+  duplicates across loaded folders or subfolders). `tests/test_catalog_gate.py`
+  holds that every shipped entry carries a listed book and `verified: true`
+  and passes with no supplement loaded; supplements return a book at a time,
+  each rule switchable per saga.
 
 ## 7. Remote seats
 

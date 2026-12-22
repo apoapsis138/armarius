@@ -78,6 +78,7 @@ exclude = [
     "armarius/markdown_sheet.py",
 ]
 strict = [
+    "armarius/catalog",
     "armarius/commands",
     "armarius/pdf_outline.py",
     "armarius/records.py",
