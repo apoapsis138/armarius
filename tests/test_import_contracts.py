@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import ast
 import re
+import symtable
 import tomllib
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -279,15 +280,8 @@ def ported_gui_violations(root: Path = ROOT) -> list[str]:
         """The names a package gives that aren't its modules."""
         start = root.parent.joinpath(*package.split("."), "__init__.py")
         code = start.read_text(encoding="utf-8") if start.is_file() else ""
-        given: set[str] = set()
-        for node in ast.walk(ast.parse(code)):
-            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
-                given.add(node.id)
-            elif isinstance(node, ast.FunctionDef | ast.ClassDef):
-                given.add(node.name)
-            elif isinstance(node, ast.alias):
-                given.add(node.asname or node.name)
-        return given
+        names = symtable.symtable(code, str(start), "exec").get_symbols()
+        return {n.get_name() for n in names if n.is_assigned() or n.is_imported()}
 
     bad: list[str] = []
     for path in sorted((root / "gui").rglob("*.py")):
@@ -397,13 +391,15 @@ def test_the_ported_desktop_imports_nothing_unported(tmp_path: Path):
     gui = tmp_path / PACKAGE / "gui"
     gui.mkdir(parents=True)
     (gui.parent / "__init__.py").write_text(
-        '"""Keeps sagas."""\nNAME = "Armarius"  # and sagas\n', encoding="utf-8"
+        '"""Keeps sagas."""\nimport os.path\nNAME = "Armarius"  # and sagas\n'
+        "async def start():\n    sagas = [sagas for sagas in ()]\n",
+        encoding="utf-8",
     )
     (gui.parent / "paths.py").touch()
     (gui / "hall.py").write_text("from ..models import Saga\n", encoding="utf-8")
     for line, gone in (
         ("import os", None),
-        ("from .. import NAME, paths", None),
+        ("from .. import NAME, os, paths, start", None),
         (f"import {PACKAGE}.paths", None),
         ("def later():\n    from ..models import Saga", "models"),
         ("from .. import models", "models"),
