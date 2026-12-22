@@ -6,7 +6,6 @@ from __future__ import annotations
 import os
 import sys
 from collections.abc import MutableMapping
-from pathlib import Path
 
 #: Qt's variable naming the display system it draws on.
 QT_PLATFORM = "QT_QPA_PLATFORM"
@@ -28,38 +27,9 @@ def choose_display(env: MutableMapping[str, str], platform: str = sys.platform) 
         env[QT_PLATFORM] = X11_FIRST
 
 
-def settle_saves(legacy: Path | None = None) -> str:
-    """Settle the data folder, then keep to it: an older version's default
-    folder is kept as the chosen one, and one that can't be used falls back
-    to another. An old SSH host key is then removed from it, and, unless it
-    fell back, saves an older version left in the repo's data/ folder
-    (`legacy`) move to it on the first start only. Returns what the app says
-    about it as it opens ("" for nothing)."""
-    # start-up: the data folder is settled before the app's modules load.
-    from .. import paths
-
-    legacy = paths.DATA_DIR if legacy is None else legacy
-    paths.keep_old_default_folder()
-    problem = paths.settle_data_dir(legacy)
-    paths.use_data_dir(paths.data_dir())
-    # start-up: start_up loads settings, which may load only once the data
-    # folder is settled (above).
-    from .. import start_up
-
-    start_up.remove_ssh_host_key()
-    if problem:
-        return problem
-    return "; ".join(start_up.move_legacy_data_once(legacy))
-
-
 def main() -> int:
     # Before Qt starts: it reads the display to draw on once.
     choose_display(os.environ)
-    said = settle_saves()
-    # start-up: the crash log goes in the data folder just settled.
-    from .. import crash_log
-
-    crash_log.start()
     from PySide6.QtWidgets import QApplication
 
     # start-up: the icon is drawn with Qt, once it is loaded.
@@ -78,12 +48,6 @@ def main() -> int:
     app.setWindowIcon(app_icon())
     pictures.register_fonts()
     window = MainWindow()
-    window.show_title()
-    if said:
-        window.statusBar().showMessage(said)
     fit_to_screen(window, 1400, 900)
     window.show()
-    # Once the window is up: a thread of its own asks GitHub, if a day has
-    # passed since it last did (updates.py).
-    window.update_notices.check_at_start()
     return app.exec()

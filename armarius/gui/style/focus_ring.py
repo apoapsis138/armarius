@@ -95,7 +95,8 @@ class Ring(QWidget):
         if view is not None:
             # A list's ring follows its current row as it moves or scrolls.
             chosen = view.selectionModel()
-            if chosen is not None:
+            # Qt answers None here, though its stubs say otherwise.
+            if chosen is not None:  # pyright: ignore[reportUnnecessaryComparison]
                 chosen.currentChanged.connect(self.update)
             view.verticalScrollBar().valueChanged.connect(self.update)
             view.horizontalScrollBar().valueChanged.connect(self.update)

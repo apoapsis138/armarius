@@ -19,6 +19,10 @@ class InvalidRecord(StoreError, ValueError):
     """A record, or an imported saga, failed the store's checks."""
 
 
+class UnreadableSaga(StoreError):
+    """SQLite couldn't read the saga: its file is damaged, or can't be used."""
+
+
 class LinkError(StoreError):
     """A write would leave a link pointing at nothing."""
 

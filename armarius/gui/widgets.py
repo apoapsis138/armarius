@@ -85,10 +85,10 @@ from ..style.palettes import words_on
 from ..tables import Table
 from ..tribunal_packages.rhine import gild_tree
 from . import marks, motion, pictures, sounds
+from .cards import CARD_KEYS, ClickableCard, card_key, edit_button
 from .fold import FoldingPane
 from .markup_html import cell_style, struck, to_html
 from .style import focus_ring, gilding, liveries
-from .style.ornaments import corner_flourishes
 from .style.paper import lift, shade, translucent
 from .style.pieces import (
     CARDS_ACROSS,
@@ -123,11 +123,13 @@ __all__ = [
     "SETTING",
     "STATUS",
     "Card",
+    "ClickableCard",
     "GiltName",
     "badge",
     "card_grid",
     "chapter_title",
     "display_name",
+    "edit_button",
     "mix",
     "pill",
     "scrolling_page",
@@ -144,24 +146,6 @@ XP_FROM = Qt.ItemDataRole.UserRole + 2
 
 #: What the inspector shows beside a title: an SVG symbol, or a picture.
 Symbol = Path | QPixmap | None
-
-
-def edit_button(
-    words: str,
-    p: Palette,
-    on_click: Callable[[], None],
-    concept: str = "edit",
-    main: bool = False,
-) -> QPushButton:
-    """A section's button (Edit, Add, Delete...), with its verb's icon; the
-    `main` one is in the heading ink, as a dialog's default button is."""
-    ink = p["heading" if main else "label"]
-    button = QPushButton(pictures.icon(concept, ink, 14), f" {words}")
-    button.setObjectName("edit")
-    button.setProperty("main", main)
-    button.setCursor(Qt.CursorShape.PointingHandCursor)
-    button.clicked.connect(lambda _checked=False: on_click())
-    return button
 
 
 #: A roll die's side and its icon's, in pixels (roll_die).
@@ -658,28 +642,6 @@ class StateSwitch(QWidget):
         painter.setBrush(QColor(self.p["background"]))
         stop = self.stops.index(self.state)
         painter.drawEllipse(QRectF(2 + self.STOP * stop, 3, 12, 12))
-
-
-#: The keys that do what a click on a card does (each card's PRESS_KEYS,
-#: which tells style/tab_order.py that Enter acts on it).
-CARD_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space)
-
-
-def card_key(card: QWidget, event: QKeyEvent, click: Callable[[], None]) -> bool:
-    """Do what a click on `card` does if `event` is Enter or Space pressed
-    on the card itself, with no modifier: once per press, as a button, as a
-    key held down repeats. Whether it was such a key."""
-    plain = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
-    if not (
-        card.hasFocus()
-        and event.key() in CARD_KEYS
-        and plain == Qt.KeyboardModifier.NoModifier
-    ):
-        return False
-    event.accept()
-    if not event.isAutoRepeat():
-        click()
-    return True
 
 
 class NewCard(QFrame):
@@ -1236,67 +1198,6 @@ class Inspector(QFrame):
         self.subtitle.hide()
         self.body.setText("")
         self.symbol.hide()
-
-
-class ClickableCard(Card):
-    """A card that calls `clicked` when clicked, or when Enter or Space is
-    pressed on it, and lights its border under the mouse. Tab stops at it,
-    so the focus ring (style/focus_ring.py) shows outside its edge, clear
-    of the chosen card's outline. A `flourished` card (a troupe
-    covenant's) has a gilt scroll in each corner."""
-
-    #: The keys that do what a click does.
-    PRESS_KEYS = CARD_KEYS
-
-    def __init__(
-        self,
-        p: Palette,
-        *,
-        pad: int = 12,
-        edge: str | None = None,
-        flourished: bool = False,
-    ) -> None:
-        super().__init__(p, pad=pad, edge=edge)
-        self.flourished = flourished
-        self.clicked: Callable[[], None] = lambda: None
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setProperty(focus_ring.OUTSIDE, True)
-        left = f"border-left:4px solid {edge};" if edge else ""
-        self.setStyleSheet(
-            self.styleSheet()
-            + f" QFrame#card:hover {{ border:1px solid {p['mark']}; {left} }}"
-        )
-
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        self.clicked()
-        super().mousePressEvent(event)
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        # A key a control on the card passed on (a switch ignores Enter)
-        # goes on to the window, so its default button takes Enter.
-        if not card_key(self, event, lambda: self.clicked()):
-            super().keyPressEvent(event)
-
-    def set_chosen(self, chosen: bool) -> None:
-        """Outline the card as the row its section's Edit and Delete act
-        on."""
-        self.chosen = chosen
-        self.update()
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        super().paintEvent(event)
-        if self.flourished:
-            painter = QPainter(self)
-            corner_flourishes(
-                painter, QRectF(self.rect()).adjusted(1, 1, -1, -1), self.p, 16
-            )
-            painter.end()
-        if getattr(self, "chosen", False):
-            painter = QPainter(self)
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.setPen(QPen(QColor(self.p["heading"]), 2))
-            painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 6, 6)
 
 
 class RailRows(QStyledItemDelegate):

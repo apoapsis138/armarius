@@ -3,12 +3,24 @@
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Generator
+from contextlib import contextmanager
 from pathlib import Path
 from sqlite3 import Connection
 from urllib.parse import quote
 
-from .errors import NewerSaga, NotASaga
+from .errors import NewerSaga, NotASaga, UnreadableSaga
 from .schema import APPLICATION_ID
+
+
+@contextmanager
+def readable(path: Path) -> Generator[None]:
+    """UnreadableSaga for whatever SQLite can't do to the saga at `path`
+    inside: a damaged file, or one that can't be opened."""
+    try:
+        yield
+    except sqlite3.DatabaseError as error:
+        raise UnreadableSaga(f"{path.name} can't be read: {error}.") from error
 
 
 def connect_reader(path: Path) -> Connection:
@@ -16,7 +28,8 @@ def connect_reader(path: Path) -> Connection:
     be open while the single writer commits (the file is in WAL mode)."""
     if not path.is_file():
         raise NotASaga(f"There is no saga at {path}.")
-    return sqlite3.connect(f"file:{quote(path.as_posix())}?mode=ro", uri=True)
+    with readable(path):
+        return sqlite3.connect(f"file:{quote(path.as_posix())}?mode=ro", uri=True)
 
 
 def saga_version(path: Path, known: int) -> int:

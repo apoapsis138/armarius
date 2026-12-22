@@ -250,7 +250,9 @@ class DragStrip(QWidget):
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         handle = self.window_.windowHandle()
-        if event.button() == Qt.MouseButton.LeftButton and handle is not None:
+        # Qt answers None here, though its stubs say otherwise.
+        shown = handle is not None  # pyright: ignore[reportUnnecessaryComparison]
+        if event.button() == Qt.MouseButton.LeftButton and shown:
             handle.startSystemMove()
         event.accept()
 
@@ -335,7 +337,9 @@ class Grip(QWidget):
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         handle = self.window().windowHandle()
-        if event.button() == Qt.MouseButton.LeftButton and handle is not None:
+        # Qt answers None here, though its stubs say otherwise.
+        shown = handle is not None  # pyright: ignore[reportUnnecessaryComparison]
+        if event.button() == Qt.MouseButton.LeftButton and shown:
             handle.startSystemResize(self.edges)
         event.accept()
 

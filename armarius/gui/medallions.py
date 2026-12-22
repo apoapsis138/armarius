@@ -1,14 +1,10 @@
-"""The season medallions, drawn: six sets of roundels (medallions.SETS),
-each a painter keyed by its set (a Strategy), all drawn in code.
+"""The season medallions, drawn: six sets of roundels, each a painter keyed by its set (a Strategy), all drawn in code.
 
 The glass, enamel, wax and illumination keep their own pigments on either
 theme, as the illuminated initial does; only the rings and ink of the
 quieter sets, and the present season's glow, follow the theme.
 
-Screens draw a season through paint_season or the Medallion widget, which
-take the saga and look up its set; they rest in the window's headpiece,
-the Seasons page, Ahead, the covenant's header and Seasons chapter, a
-character's This Season, the calendars and a siege's track.
+Screens draw a season through `paint` or the Medallion widget.
 """
 
 from __future__ import annotations
@@ -36,10 +32,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QHBoxLayout, QWidget
 
-from .. import medallions
-from ..models import Saga, Season
-from ..models.common import value_for
-from ..models.saga import MedallionSet
+from ..records import SagaInfo, Season
 from .pictures import SERIF
 from .style.illumination import gold
 from .style.ornaments import Headpiece
@@ -60,6 +53,30 @@ GOLD, GOLD_LIGHT, GOLD_DARK = (
     QColor(PIGMENTS["gold-dark"]),
 )
 COPPER = QColor(DRAWN["copper"])
+#: The set drawn for want of another.
+STAINED_GLASS = "stained_glass"
+#: The seasons' Latin names, for the wax seals' legends.
+LATIN: dict[str, str] = {
+    "Spring": "VER",
+    "Summer": "AESTAS",
+    "Autumn": "AUTUMNUS",
+    "Winter": "HIEMS",
+}
+_NUMERALS = (
+    *((1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC")),
+    *((50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")),
+)
+
+
+def roman(year: int) -> str:
+    """A year in Roman numerals (1221: MCCXXI), or in figures before year 1."""
+    if year < 1:
+        return str(year)
+    found = ""
+    for value, letters in _NUMERALS:
+        times, year = divmod(year, value)
+        found += letters * times
+    return found
 
 
 def _font(size: float, *, bold: bool = False) -> QFont:
@@ -486,7 +503,7 @@ def wax_seal(
     _wax(g, c, r, colour, random.Random(season + "w"))
     for rr, w in ((r * 0.82, 2.0), (r * 0.6, 1.6)):
         _pressed_ring(g, c, rr, w, colour)
-    legend = f"+ {value_for(medallions.LATIN, season, '')} · {medallions.roman(year)} ·"
+    legend = f"+ {LATIN.get(season, '')} · {roman(year)} ·"
     g.setFont(_font(max(5.0, r * 0.18), bold=True))
     step = 300 / max(1, len(legend))
     box = r * 0.12
@@ -665,8 +682,7 @@ def pen_and_wash(
 
 Painter = Callable[[QPainter, QPointF, float, Season | Literal[""], int, Palette], None]
 
-#: Each set's painter, by medallions.KEYS.
-PAINTERS: dict[MedallionSet, Painter] = {
+PAINTERS: dict[str, Painter] = {
     "stained_glass": stained_glass,
     "illuminated": illuminated,
     "wax_seal": wax_seal,
@@ -698,13 +714,13 @@ def paint(
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(glow))
         painter.drawEllipse(centre, radius * 1.6, radius * 1.6)
-    value_for(PAINTERS, key, stained_glass)(painter, centre, radius, season, year, p)
+    PAINTERS.get(key, stained_glass)(painter, centre, radius, season, year, p)
     painter.restore()
 
 
 #: The roundel a numbered medallion carries, for each set: the first
 #: side's ground, the second side's, the rim, and the number's ink.
-ROUNDELS: dict[MedallionSet, tuple[QColor, QColor, QColor, QColor]] = {
+ROUNDELS: dict[str, tuple[QColor, QColor, QColor, QColor]] = {
     "stained_glass": (QColor(DRAWN["glass-gold"]), LAPIS.lighter(210), LEAD, INK),
     "illuminated": (VERMILION, LAPIS, GOLD_DARK, WHITE),
     "wax_seal": (VERMILION_DEEP, LAPIS_DEEP, VERMILION_DEEP.darker(140), WHITE),
@@ -732,7 +748,7 @@ def numbered(
     The roundel's ground tells the two sides apart (the second side's
     number is in vermilion where the set has one ground)."""
     paint(painter, key, centre, radius, season, year, p, now=now)
-    first, second, rim, ink = value_for(ROUNDELS, key, ROUNDELS["stained_glass"])
+    first, second, rim, ink = ROUNDELS.get(key, ROUNDELS[STAINED_GLASS])
     ground = first if side == 0 else second
     if key == "pen_and_wash" and side:
         ink = VERMILION
@@ -820,36 +836,18 @@ def figure_medallion(
     painter.restore()
 
 
-def paint_season(
-    painter: QPainter,
-    saga: Saga,
-    centre: QPointF,
-    radius: float,
-    season: Season | Literal[""],
-    year: int,
-    p: Palette,
-    *,
-    now: bool = False,
-) -> None:
-    """Draw the season's medallion in the saga's set. Every screen draws
-    them through this (or Medallion, which calls it), so none picks a set
-    itself, and each is drawn in the set the saga has when it is painted."""
-    paint(painter, medallions.chosen(saga), centre, radius, season, year, p, now=now)
-
-
 #: The room a medallion needs, in radii across: the illuminated set's ivy
 #: reaches 1.47 r from the centre and the present season's glow 1.53 r.
 ROOM = 3.35
 
 
 class Medallion(QWidget):
-    """One season's medallion in the saga's set (or the set `drawn_as`),
+    """One season's medallion in the set `drawn_as`,
     `radius` across with room round it for any set's ivy and the present
     season's glow; with its name under it when `caption`."""
 
     def __init__(
         self,
-        saga: Saga,
         season: Season | Literal[""],
         year: int,
         p: Palette,
@@ -857,10 +855,10 @@ class Medallion(QWidget):
         radius: float = 31,
         now: bool = False,
         caption: bool = False,
-        drawn_as: str = "",
+        drawn_as: str = STAINED_GLASS,
     ) -> None:
         super().__init__()
-        self.saga, self.year, self.p = saga, year, p
+        self.year, self.p = year, p
         self.season: Season | Literal[""] = season
         self.drawn_as = drawn_as
         self.now, self.caption = now, caption
@@ -881,7 +879,7 @@ class Medallion(QWidget):
         side = self.width()
         paint(
             painter,
-            self.drawn_as or medallions.chosen(self.saga),
+            self.drawn_as,
             QPointF(side / 2, side / 2),
             self.radius,
             self.season,
@@ -927,20 +925,20 @@ class SeasonHeadpiece(Headpiece):
 
     def __init__(self, p: Palette) -> None:
         super().__init__(p)
-        self.saga: Saga | None = None
+        self.saga: SagaInfo | None = None
 
     def draw(self, painter: QPainter, width: float, cy: float) -> None:
         saga = self.saga
         if saga is None:
             super().draw(painter, width, cy)
             return
-        paint_season(
+        paint(
             painter,
-            saga,
+            STAINED_GLASS,
             QPointF(width / 2, cy),
             self.RADIUS,
-            saga.current_season,
-            saga.current_year,
+            saga.season,
+            saga.year,
             self.p,
         )
         self.band(painter, width, cy, self.INNER)

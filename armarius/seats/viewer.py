@@ -43,3 +43,8 @@ class Viewer:
         if self.runs(record):
             return "storyguide"
         return "player" if self.plays(record) else "anyone"
+
+
+#: Whoever is at the host's own desktop, which has no switch to the player's
+#: view yet.
+DESKTOP = Viewer(HOST, "storyguide")

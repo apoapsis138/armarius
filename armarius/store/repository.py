@@ -23,9 +23,15 @@ from typing import Any, Self, cast
 
 from ..records import Record, SagaInfo, Season
 from . import boundary, pictures, writer
-from .errors import InvalidRecord, LinkError, MissingRecord, StoreError
+from .errors import (
+    InvalidRecord,
+    LinkError,
+    MissingRecord,
+    StoreError,
+    UnreadableSaga,
+)
 from .kinds import BY_NAME, SAGA, Kind, id_taken, kind_of
-from .reader import connect_reader, saga_version
+from .reader import connect_reader, readable, saga_version
 from .schema import MIGRATIONS
 
 
@@ -106,23 +112,30 @@ class SagaReads:
     def __exit__(self, *_: object) -> None:
         self.close()
 
+    def _rows(self, sql: str, values: Sequence[object] = ()) -> list[Any]:
+        """What `sql` finds: every read goes through here, so SQLite's own
+        errors never get out. UnreadableSaga if it can't be read."""
+        with readable(self.path):
+            return self._connection.execute(sql, values).fetchall()
+
+    def _saga_row(self, columns: str) -> tuple[Any, ...]:
+        for row in self._rows(f"SELECT {columns} FROM saga"):
+            return row
+        raise UnreadableSaga(
+            f"{self.path.name} can't be read: its name and date are missing."
+        )
+
     @property
     def change_counter(self) -> int:
-        (counter,) = self._connection.execute(
-            "SELECT change_counter FROM saga"
-        ).fetchone()
-        return counter
+        return self._saga_row("change_counter")[0]
 
     @property
     def saga_id(self) -> str:
         """The saga's own persistent identity, binding its season snapshots to it."""
-        (found,) = self._connection.execute("SELECT saga_id FROM saga").fetchone()
-        return found
+        return self._saga_row("saga_id")[0]
 
     def info(self) -> SagaInfo:
-        year, season, body = self._connection.execute(
-            "SELECT year, season, body FROM saga"
-        ).fetchone()
+        year, season, body = self._saga_row("year, season, body")
         return boundary.decode(SAGA, {"year": year, "season": season}, body)
 
     def _stored[R: Record](
@@ -137,53 +150,47 @@ class SagaReads:
     def get[R: Record](self, record_type: type[R], record_id: str) -> Stored[R]:
         """The record of that kind with that id. MissingRecord if none."""
         kind = kind_of(record_type)
-        row = self._connection.execute(
-            f"{_select(kind)} WHERE r.id = ?", (record_id,)
-        ).fetchone()
-        if row is None:
-            raise MissingRecord(f"There is no {kind.name} {record_id!r} in the saga.")
-        return self._stored(record_type, row)
+        for row in self._rows(f"{_select(kind)} WHERE r.id = ?", (record_id,)):
+            return self._stored(record_type, row)
+        raise MissingRecord(f"There is no {kind.name} {record_id!r} in the saga.")
 
     def look_up(self, record_id: str) -> Stored[Record] | None:
         """The record with that id, of whatever kind; None if there is none."""
-        row = self._connection.execute(
-            "SELECT kind FROM record WHERE id = ?", (record_id,)
-        ).fetchone()
-        return None if row is None else self.get(BY_NAME[row[0]].record, record_id)
+        for (kind,) in self._rows("SELECT kind FROM record WHERE id = ?", (record_id,)):
+            return self.get(BY_NAME[kind].record, record_id)
+        return None
 
     def find[R: Record](self, record_type: type[R]) -> list[Stored[R]]:
         """Every record of that kind, by id."""
-        rows = self._connection.execute(
-            f"{_select(kind_of(record_type))} ORDER BY r.id"
-        ).fetchall()
+        rows = self._rows(f"{_select(kind_of(record_type))} ORDER BY r.id")
         return [self._stored(record_type, row) for row in rows]
 
     def overflow(self, record_id: str | None) -> list[Overflow]:
         """What is kept unplaced for one record (None: for the saga itself)."""
-        rows = self._connection.execute(
+        rows = self._rows(
             "SELECT book, path, value FROM overflow WHERE record_id IS ? "
             "ORDER BY book, path",
             (record_id,),
         )
         return [
             Overflow(record_id, book, path, json.loads(value))
-            for book, path, value in rows.fetchall()
+            for book, path, value in rows
         ]
 
     def kept_overflow(self) -> list[Overflow]:
         """Everything kept unplaced, for every record and the saga."""
-        rows = self._connection.execute(
+        rows = self._rows(
             "SELECT record_id, book, path, value FROM overflow "
             "ORDER BY ifnull(record_id, ''), book, path"
         )
         return [
             Overflow(record_id, book, path, json.loads(value))
-            for record_id, book, path, value in rows.fetchall()
+            for record_id, book, path, value in rows
         ]
 
     def diary(self) -> list[DiaryEntry]:
         """Every Diary entry, oldest first."""
-        rows = self._connection.execute(
+        rows = self._rows(
             "SELECT change_counter, year, season, actor, words, about, as_player "
             "FROM diary ORDER BY id"
         )
@@ -193,26 +200,24 @@ class SagaReads:
                 about=None if about is None else frozenset(json.loads(about)),
                 as_player=bool(as_player),
             )
-            for *row, about, as_player in rows.fetchall()
+            for *row, about, as_player in rows
         ]
 
     def kept_pictures(self) -> list[tuple[str, str]]:
         """Every picture the saga lists, as (name, kind), by name then kind.
         The same bytes kept as two kinds are listed once for each."""
-        return self._connection.execute(
-            "SELECT name, kind FROM picture ORDER BY name, kind"
-        ).fetchall()
+        return self._rows("SELECT name, kind FROM picture ORDER BY name, kind")
 
     def picture(
         self, name: str, kind: pictures.PictureKindName | None = None
     ) -> bytes | None:
         """A kept picture's bytes, as `kind` or as any kind the saga keeps it
         as; None for a name the saga doesn't keep or whose files have gone."""
-        rows = self._connection.execute(
+        rows = self._rows(
             "SELECT kind FROM picture WHERE name = ? AND kind = ifnull(?, kind) "
             "ORDER BY kind",
             (name, kind),
-        ).fetchall()
+        )
         for (listed,) in rows:
             data = pictures.read(self.path, listed, name)
             if data is not None:
@@ -232,25 +237,24 @@ class SagaReads:
         """The current version of each of these records still in the saga."""
         ids = list(record_ids)
         marks = ", ".join("?" * len(ids))
-        rows = self._connection.execute(
-            f"SELECT id, version FROM record WHERE id IN ({marks})", ids
+        return dict(
+            self._rows(f"SELECT id, version FROM record WHERE id IN ({marks})", ids)
         )
-        return dict(rows.fetchall())
 
     def changes_since(self, change_counter: int) -> tuple[tuple[str, ...], bool]:
         """Sorted ids of records created, changed or removed after `change_counter`,
         and whether saga-level state (info, overflow or pictures) also changed."""
         changed: set[str] = {
             row[0]
-            for row in self._connection.execute(
+            for row in self._rows(
                 "SELECT id FROM record WHERE changed_at > ?", (change_counter,)
-            ).fetchall()
+            )
         }
         saga_changed = False
-        for raw, flag in self._connection.execute(
+        for raw, flag in self._rows(
             "SELECT records, saga_changed FROM diary WHERE change_counter > ?",
             (change_counter,),
-        ).fetchall():
+        ):
             if flag:
                 saga_changed = True
             parsed: object = json.loads(raw)
@@ -262,22 +266,22 @@ class SagaReads:
 
     def has_diary_at(self, change_counter: int, year: int, season: Season) -> bool:
         """Whether the Diary has an entry at `change_counter` dated `season` `year`."""
-        row = self._connection.execute(
+        rows = self._rows(
             "SELECT 1 FROM diary WHERE change_counter = ? AND year = ? "
             "AND season = ? LIMIT 1",
             (change_counter, year, season),
-        ).fetchone()
-        return row is not None
+        )
+        return bool(rows)
 
     def other_storyguide_changed_since(self, change_counter: int, seat_id: str) -> bool:
         """Whether another storyguide (the host or another storyguide seat)
         wrote a Diary entry after `change_counter`."""
-        row = self._connection.execute(
+        rows = self._rows(
             "SELECT 1 FROM diary WHERE change_counter > ? "
             "AND as_player = 0 AND actor <> ? LIMIT 1",
             (change_counter, seat_id),
-        ).fetchone()
-        return row is not None
+        )
+        return bool(rows)
 
     @contextmanager
     def snapshot(self) -> Generator[None]:
@@ -286,11 +290,13 @@ class SagaReads:
         if self._connection.in_transaction:
             yield
             return
-        self._connection.execute("BEGIN")
+        self._rows("BEGIN")
         try:
             yield
         finally:
-            self._connection.execute("COMMIT")
+            # SQLite may have ended it itself, on an error.
+            if self._connection.in_transaction:
+                self._rows("COMMIT")
 
 
 class SagaReader(SagaReads):
@@ -675,9 +681,10 @@ class SagaStore(SagaReads):
     def open(cls, path: Path) -> SagaStore:
         """The saga at `path`, brought up to this Armarius's tables.
         NotASaga or NewerSaga, leaving the file untouched, if it isn't a
-        saga or a newer Armarius saved it; StoreError if it is already open
-        for writing."""
-        return cls._claimed(path, lambda: writer.open_existing(path))
+        saga or a newer Armarius saved it; UnreadableSaga if SQLite can't
+        use it; StoreError if it is already open for writing."""
+        with readable(path):
+            return cls._claimed(path, lambda: writer.open_existing(path))
 
     _closed = False
     _held: Path

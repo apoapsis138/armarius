@@ -172,7 +172,8 @@ class Window(QDialog):
         if not self.isMaximized():
             keep_on_screen(self)
         super().showEvent(event)
-        if self.focusWidget() is None:
+        # Qt answers None with no focus, though its stubs say otherwise.
+        if self.focusWidget() is None:  # pyright: ignore[reportUnnecessaryComparison]
             # It opens at its first field, not at the title bar's buttons,
             # which Qt would choose. Never at a button or a card: Enter
             # there would press it, not the window's default (Save).
