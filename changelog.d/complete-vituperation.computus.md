@@ -1,1 +1,0 @@
-**Vituperation now awards Confidence after Aging.** Before, the app gave the points when the ordeal began. Now the award waits on the Aging section until the storyguide completes Vituperation and confirms its Aging roll. The app applies the Confidence Points and any Confidence Score increase together (RoP: The Infernal p. 95).

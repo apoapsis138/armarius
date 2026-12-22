@@ -1,1 +1,0 @@
-**Lasting damage is now its own Art & Academe switch, for crushing wounds.** Before, with Art & Academe medicine on, every Incapacitating injury rolled for lasting damage. Now the switch starts off, and the roll comes only after a crushing wound, with the Wound and Fatigue Penalties (A&A p. 43).

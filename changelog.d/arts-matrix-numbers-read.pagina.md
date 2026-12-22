@@ -1,1 +1,0 @@
-**The numbers in the Lab Totals and Casting Scores grids now read in every theme.** Before, the middle cells set light numbers on a mid-coloured fill, hard to read in every theme. Each number's colour is now chosen against its own cell, so it reads at the contrast the app keeps for text.

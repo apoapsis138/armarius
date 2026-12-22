@@ -1,1 +1,0 @@
-**A halved Lab Total now shows its working.** Before, the Laboratory's inspector listed each halving as "x0.5" among the terms. Now the terms are followed by their Subtotal and one Halve line, such as "Halve (Deficient Form) ×½ → 5, rounded down"; two halvings show as ×¼, rounded once (DE pp. 6, 125).

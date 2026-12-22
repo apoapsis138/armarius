@@ -1,1 +1,0 @@
-**A hindered helper now never lowers a patient's Prognosis.** Before, a covenant-mate whose Apothecary or Chirurgy fell below 0 under a Condition took that from the Prognosis Total, and a hindered apothecary deepened the no-herbs penalty. Now a helper adds up to +3 or nothing (Art & Academe pp. 54, 58).

@@ -1,1 +1,0 @@
-**A botched roll now totals 0 at most, or its modifiers when below 0.** Before, some rolls counted a botch as 0 and lost a negative modifier, and a Disguise, Faerie Calling, disputatio or Recovery roll could succeed on a botch. In the Divine Ascension only the character's roll botches (DE p. 7; RoP: The Divine p. 63).

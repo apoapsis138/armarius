@@ -1,1 +1,0 @@
-**Season pills show their kind by icon as well as colour.** Each season on a character's Diary, a laboratory's calendar and the covenant's timeline now carries its kind's icon, such as a flask for Laboratory or a sword for Adventure & Travel, and the key shows the same icons. Seasons can now be told apart without telling the colours apart.

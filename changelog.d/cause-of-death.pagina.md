@@ -1,1 +1,0 @@
-**Every death now goes in the Diary.** Marking Dead, a killing blow or spell, a disease, a failed Recovery roll, a botched surgery, the fustuarium or a terminal Aging Crisis writes a dated "Died" entry with its cause, which Edit Wounds asks. Clearing Dead, a Strike or a surgeon's revival takes it out. Before, only the Dead mark showed it.

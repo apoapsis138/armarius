@@ -1,1 +1,0 @@
-**Deprivation now worsens one wound.** Before, each failed check after unconsciousness added a new wound, so the penalties piled up. Now the first failure is a Light Wound that gets one step worse with each later failure (DE p. 407).

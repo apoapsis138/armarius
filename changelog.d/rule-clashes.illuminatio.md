@@ -1,1 +1,0 @@
-**Rule clashes are shown until they're settled.** While two rules on one subject are both on, neither applies. The Books page counts the clashes and can show only the marked books; a book's sheet shows the clashing rules side by side, and Settings says one waits. A new how-to, How to settle a rule clash.

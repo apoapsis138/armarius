@@ -1,1 +1,0 @@
-**A new saga now starts with the core book only, and offers Start or Set up.** Before, a new saga had every supplement in play. Now it has only the Definitive Edition, plus a pack's book when made from one, and Set up opens it on Saga Content's Books to choose more. Existing sagas keep every book.

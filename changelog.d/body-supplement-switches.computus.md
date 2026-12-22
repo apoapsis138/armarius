@@ -1,1 +1,0 @@
-**Book-sheet switches for Infernal recovery, volcano hazards and the Grog Aging Chart.** Realms of Power: The Infernal (p. 12), Hermetic Projects (pp. 13-14) and Grogs (pp. 65-66) each gain their Body rule switch on their book sheet. Homunculus Wizard and The False Gift keep Faerie Calling and Vituperation when those books leave play.

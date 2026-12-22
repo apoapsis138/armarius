@@ -1,1 +1,0 @@
-**Pass Days in the saga's Seasons chapter.** Play part of a season to roll for wounds and diseases, rest Fatigue and end expired Conditions. Advance Season plays the remaining days, and each wound or disease carries its unfinished Recovery interval into the next season. Set Season moves the saga to a different season or year.

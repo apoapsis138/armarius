@@ -1,1 +1,0 @@
-**A botched damage roll now does no damage.** Before, a botched fall, fire or other harm counted as 0 and could still wound a character whose Soak was below 0. A Fatal poison or disease now says the character is killed, not that they took a Dead Wound (DE pp. 404, 407).

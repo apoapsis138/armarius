@@ -1,1 +1,0 @@
-**Heartbeast's Help now shows every paragraph on Windows.** Before, the three Inner Mystery subheadings were level-5 headings drawn smaller than body text, and paragraphs after them could appear blank on Windows. Now they are level-4 subheadings and every paragraph renders visibly.

@@ -1,1 +1,0 @@
-**Mystery of the Epitome inner heartbeast and Mythic Feats.** Epitome Bjornaer magi can now pick their raised Characteristic on the inner heartbeast card for +3 in inner form, a derived +1 in human form (adjusting a previously entered +1 once), Physical Flaws dropped in inner form, and **Mythic Feat** to spend 1 Confidence in the Chronicle (HoH:MC pp. 30–31).

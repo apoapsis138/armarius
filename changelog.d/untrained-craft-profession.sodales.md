@@ -1,1 +1,0 @@
-**Roll from the sheet now offers an untrained Craft or Profession.** Before, Untrained… left out every Craft and Profession, so a character with none couldn't try one. Now Craft and Profession are on the list, with a box to name which, rolled at 0 with three more botch dice (DE pp. 157, 159).

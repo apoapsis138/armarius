@@ -1,1 +1,0 @@
-**A total's working shows the stages it ran:** a cast halved and then raised records each step ("× ½ × 3/2") rather than one combined factor, and the Laboratory's Lab Total working shows its Subtotal before a halving. A Galdor conjuring's total now applies the halvings its score carries, as its roll card already said.
