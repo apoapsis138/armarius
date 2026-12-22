@@ -12,13 +12,15 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from ..records import PLAIN_ID
+from ..records import PLAIN_ID, CharacterState
 from .models import (
     Book,
     Catalog,
     CatalogEntry,
     Citation,
+    Condition,
     EntryKind,
+    HasState,
     Modifier,
     TotalKind,
     VirtueCategory,
@@ -36,9 +38,18 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
 
+class _HasStateData(_Strict):
+    kind: Literal["character_state"]
+    state: CharacterState
+
+
+_ConditionData = _HasStateData
+
+
 class _ModifierData(_Strict):
     total: TotalKind
     amount: int
+    when: _ConditionData | None = None
 
 
 class _EntryData(_Strict):
@@ -77,6 +88,12 @@ def _problem(error: ValidationError) -> str:
     return f"{where}: {first['msg']}"
 
 
+def _to_condition(raw: _ConditionData | None) -> Condition | None:
+    if raw is None:
+        return None
+    return HasState(state=raw.state)
+
+
 def _to_entry(raw: _EntryData) -> CatalogEntry:
     return CatalogEntry(
         id=raw.id,
@@ -87,7 +104,12 @@ def _to_entry(raw: _EntryData) -> CatalogEntry:
         citation=Citation(book=raw.book, page=raw.page),
         verified=raw.verified,
         modifiers=tuple(
-            Modifier(total=mod.total, amount=mod.amount) for mod in raw.modifiers
+            Modifier(
+                total=mod.total,
+                amount=mod.amount,
+                when=_to_condition(mod.when),
+            )
+            for mod in raw.modifiers
         ),
     )
 

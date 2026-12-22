@@ -108,6 +108,7 @@ FIELDS: Table = {
             "stamina": Field("anyone", change="player"),
             "armor_protection": Field("anyone", change="player"),
             "virtues_and_flaws": Field("anyone", change="player"),
+            "states": Field("anyone", change="player"),
             "known": Field("storyguide"),
             "storyguide_id": Field("storyguide"),
             "secrets": Field("anyone"),

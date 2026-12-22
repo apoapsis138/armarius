@@ -1,16 +1,25 @@
 """Data-driven `Modifier` Interpreter (ADR 0002).
 
 Walks a character's saved catalog entries, resolves each against
-`context.catalog`, and collects every matching `Modifier` as a
-provenance-bearing `Line`. Entries missing from the catalog are reported in
-`unknown` rather than dropped.
+`context.catalog`, evaluates any `when` condition against `context`, and
+collects every matching `Modifier` as a provenance-bearing `Line`. Entries
+missing from the catalog are reported in `unknown` rather than dropped.
 """
 
 from __future__ import annotations
 
-from ..catalog import TotalKind
+from ..catalog import Condition, HasState, TotalKind
 from .breakdown import Line
 from .context import RuleContext
+
+
+def matches(condition: Condition | None, context: RuleContext) -> bool:
+    """Evaluate a data-driven modifier `condition` against `context`."""
+    if condition is None:
+        return True
+    match condition:
+        case HasState(state=state):
+            return state in context.character.states
 
 
 def collect_modifiers(
@@ -26,7 +35,7 @@ def collect_modifiers(
             unknown.append(taken.id)
             continue
         for modifier in entry.modifiers:
-            if modifier.total == total_kind:
+            if modifier.total == total_kind and matches(modifier.when, context):
                 lines.append(
                     Line(
                         source_id=entry.id,

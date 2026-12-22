@@ -1,0 +1,217 @@
+"""Catalog and rule-engine CI gates (ADR 0002, ADR 0049).
+
+- Every shipped entry in `data/de/` loads through the single pydantic boundary
+  schema with a known `book`, printed `page >= 1` and `verified: true`, with
+  no supplement loaded.
+- Duplicate entry ids within a file, across files, or across folders are
+  refused whole, and `CatalogError` never discloses local directory paths.
+- `armarius/rules/` holds zero catalog-id literals (`vf_*`, `ab_*`, `spell_*`).
+"""
+
+from __future__ import annotations
+
+import ast
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from armarius.catalog import (
+    DE_BOOK,
+    CatalogError,
+    load_catalog,
+    load_definitive_edition,
+)
+
+REPO = Path(__file__).resolve().parent.parent
+RULES_DIR = REPO / "armarius" / "rules"
+CATALOG_ID_LITERAL = re.compile(r"\b(?:vf|ab|spell)_[a-z0-9_-]*", re.IGNORECASE)
+
+
+def catalog_id_literal_violations(root: Path = RULES_DIR) -> list[str]:
+    """String literals in `root` that name a catalog id prefix (`vf_`, `ab_`,
+    `spell_`), including f-string literal parts."""
+    bad: list[str] = []
+    for path in sorted(root.rglob("*.py")):
+        rel = path.relative_to(root.parent).as_posix()
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                for match in CATALOG_ID_LITERAL.finditer(node.value):
+                    bad.append(f"{rel}:{node.lineno} names {match.group(0)!r}")
+    return bad
+
+
+def _valid_entry(**overrides: Any) -> dict[str, Any]:
+    entry: dict[str, Any] = {
+        "id": "vf_sample",
+        "kind": "virtue",
+        "name": "Sample",
+        "size": "minor",
+        "category": "general",
+        "book": DE_BOOK,
+        "page": 113,
+        "verified": True,
+        "modifiers": [{"total": "soak", "amount": 1}],
+    }
+    entry.update(overrides)
+    return entry
+
+
+def _write_entries(path: Path, entries: list[dict[str, Any]]) -> None:
+    path.write_text(json.dumps({"entries": entries}), encoding="utf-8")
+
+
+def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
+    """Shipped `data/de/` loads cleanly with no supplements; every entry carries
+    DE book, printed page >= 1, and `verified: true`."""
+    catalog = load_definitive_edition()
+    assert len(catalog) >= 2
+    assert "vf_tough" in catalog
+    assert "vf_berserk" in catalog
+    for entry in catalog.entries.values():
+        assert entry.verified is True
+        assert entry.citation.book == DE_BOOK
+        assert entry.citation.page >= 1
+
+
+@pytest.mark.parametrize(
+    ("label", "entry_patch"),
+    [
+        ("missing book", {"book": None}),
+        ("blank book", {"book": "   "}),
+        ("unknown book", {"book": "Some Unregistered Book"}),
+        ("missing page", {"page": None}),
+        ("zero page", {"page": 0}),
+        ("negative page", {"page": -5}),
+        ("bool page", {"page": True}),
+        ("missing verified", {"verified": None}),
+        ("unverified", {"verified": False}),
+        ("empty id", {"id": ""}),
+        ("non-plain id", {"id": "VF_Bad!"}),
+        ("blank name", {"name": "  "}),
+        ("unknown extra field", {"rogue": 1}),
+        (
+            "unknown condition kind",
+            {
+                "modifiers": [
+                    {
+                        "total": "soak",
+                        "amount": 2,
+                        "when": {"kind": "bogus", "state": "berserk"},
+                    }
+                ]
+            },
+        ),
+        (
+            "unknown condition state",
+            {
+                "modifiers": [
+                    {
+                        "total": "soak",
+                        "amount": 2,
+                        "when": {"kind": "character_state", "state": "flying"},
+                    }
+                ]
+            },
+        ),
+    ],
+)
+def test_catalog_gate_refuses_missing_book_page_or_unverified_entry(
+    tmp_path: Path, label: str, entry_patch: dict[str, Any]
+) -> None:
+    """Every broken shipped entry fails `load_catalog` whole without leaking
+    local paths."""
+    folder = tmp_path / "catalog"
+    folder.mkdir()
+    entry = _valid_entry()
+    for key, value in entry_patch.items():
+        if value is None:
+            entry.pop(key, None)
+        else:
+            entry[key] = value
+    _write_entries(folder / "virtues.json", [entry])
+
+    with pytest.raises(CatalogError) as raised:
+        load_catalog(folder)
+
+    message = str(raised.value)
+    assert "virtues.json" in message, f"{label}: {message}"
+    assert str(tmp_path) not in message
+
+
+def test_catalog_refuses_duplicate_ids_and_bad_folders(tmp_path: Path) -> None:
+    """Duplicate entry ids within one file, across files, and across loaded
+    folders are refused, as are missing/empty folders and invalid JSON."""
+    missing = tmp_path / "does_not_exist"
+    with pytest.raises(CatalogError) as missing_err:
+        load_catalog(missing)
+    assert str(tmp_path) not in str(missing_err.value)
+
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    with pytest.raises(CatalogError) as empty_err:
+        load_catalog(empty)
+    assert str(tmp_path) not in str(empty_err.value)
+
+    bad_json = tmp_path / "bad_json"
+    bad_json.mkdir()
+    (bad_json / "broken.json").write_text("{not valid json", encoding="utf-8")
+    with pytest.raises(CatalogError, match="broken.json"):
+        load_catalog(bad_json)
+
+    # Duplicate within one file.
+    one_file = tmp_path / "one_file"
+    one_file.mkdir()
+    _write_entries(
+        one_file / "a.json", [_valid_entry(id="vf_dup"), _valid_entry(id="vf_dup")]
+    )
+    with pytest.raises(CatalogError, match="vf_dup"):
+        load_catalog(one_file)
+
+    # Duplicate across two files in one folder.
+    two_files = tmp_path / "two_files"
+    two_files.mkdir()
+    _write_entries(two_files / "a.json", [_valid_entry(id="vf_shared")])
+    _write_entries(two_files / "b.json", [_valid_entry(id="vf_shared")])
+    with pytest.raises(CatalogError, match="vf_shared"):
+        load_catalog(two_files)
+
+    # Duplicate across two folders loaded together.
+    dir_a = tmp_path / "dir_a"
+    dir_b = tmp_path / "dir_b"
+    dir_a.mkdir()
+    dir_b.mkdir()
+    _write_entries(dir_a / "a.json", [_valid_entry(id="vf_cross")])
+    _write_entries(dir_b / "b.json", [_valid_entry(id="vf_cross")])
+    with pytest.raises(CatalogError, match="vf_cross"):
+        load_catalog(dir_a, dir_b)
+
+
+def test_rules_package_contains_no_catalog_id_literals() -> None:
+    bad = catalog_id_literal_violations()
+    assert not bad, (
+        "armarius/rules/ must not hardcode catalog entry ids "
+        "(drive effects from catalog data instead):\n" + "\n".join(bad)
+    )
+
+
+def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:
+    rules = tmp_path / "rules"
+    rules.mkdir()
+    (rules / "leaky.py").write_text(
+        'TOUGH = "vf_tough"\n'
+        'ABILITY = "ab_latin"\n'
+        'SPELL = "spell_pilum"\n'
+        "def dynamic(slug: str) -> str:\n"
+        '    return f"vf_{slug}"\n',
+        encoding="utf-8",
+    )
+    assert catalog_id_literal_violations(rules) == [
+        "rules/leaky.py:1 names 'vf_tough'",
+        "rules/leaky.py:2 names 'ab_latin'",
+        "rules/leaky.py:3 names 'spell_pilum'",
+        "rules/leaky.py:5 names 'vf_'",
+    ]

@@ -15,6 +15,42 @@
           "amount": 3
         }
       ]
+    },
+    {
+      "id": "vf_berserk",
+      "kind": "virtue",
+      "name": "Berserk",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 72,
+      "verified": true,
+      "modifiers": [
+        {
+          "total": "attack",
+          "amount": 2,
+          "when": {
+            "kind": "character_state",
+            "state": "berserk"
+          }
+        },
+        {
+          "total": "soak",
+          "amount": 2,
+          "when": {
+            "kind": "character_state",
+            "state": "berserk"
+          }
+        },
+        {
+          "total": "defense",
+          "amount": -2,
+          "when": {
+            "kind": "character_state",
+            "state": "berserk"
+          }
+        }
+      ]
     }
   ]
 }

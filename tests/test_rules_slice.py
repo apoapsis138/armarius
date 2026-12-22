@@ -2,8 +2,9 @@
 
 Books cited (verified against Definitive Edition and Errata):
 - Virtues and Flaws repeats: Ars Magica Fifth Edition: Definitive Edition, p. 63
-- Soak Total: Ars Magica Fifth Edition: Definitive Edition, p. 394
+- Berserk: Ars Magica Fifth Edition: Definitive Edition, p. 72 (+2 Attack/Soak, -2 Defense while berserk)
 - Tough: Ars Magica Fifth Edition: Definitive Edition, p. 113 (+3 Soak)
+- Soak Total: Ars Magica Fifth Edition: Definitive Edition, p. 394
 """
 
 from __future__ import annotations
@@ -229,3 +230,165 @@ def test_invalid_entries_duplicates_and_bad_place_are_refused_cleanly(
         assert saga.change_counter == 0
         assert saga.look_up("ch-refused") is None
         assert saga.diary() == []
+
+
+def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
+    path: Path, writer: SingleWriter
+) -> None:
+    """DE p. 72 (Berserk: +2 Attack and Soak, -2 Defense while berserk) and
+    DE p. 113 (Tough: +3 Soak): condition toggles Berserk's Soak line on/off
+    across save/reopen, while Tough stays and non-Soak modifiers stay out."""
+    catalog = load_definitive_edition()
+    warrior = Character(
+        id="ch-warrior",
+        name="Ulf",
+        stamina=1,
+        armor_protection=3,
+        virtues_and_flaws=(TakenEntry(id="vf_tough"), TakenEntry(id="vf_berserk")),
+        states=(),
+    )
+    calm_bystander = Character(
+        id="ch-bystander",
+        name="Hilda",
+        stamina=1,
+        armor_protection=3,
+        virtues_and_flaws=(TakenEntry(id="vf_tough"),),
+        states=("berserk",),
+    )
+
+    for character in (warrior, calm_bystander):
+        res = writer.submit(
+            Put(
+                actor=Desk(),
+                read=RecordsRead({character.id: 0}),
+                record=character,
+                words=f"Added {character.name}.",
+            )
+        ).result(timeout=10)
+        assert isinstance(res, Applied)
+
+    # Off-case 1: warrior has Berserk Virtue, but is not berserk -> only Tough counts.
+    # Off-case 2: bystander is in berserk state without Berserk Virtue -> no Berserk bonus.
+    with SagaReader.open(path) as saga:
+        info = saga.info()
+        w_v1 = saga.get(Character, "ch-warrior")
+        b_v1 = saga.get(Character, "ch-bystander")
+
+    calm_breakdown = soak_total(
+        RuleContext(saga=info, character=w_v1.record, place=MUNDANE, catalog=catalog)
+    )
+    assert calm_breakdown == Breakdown(
+        total_kind="soak",
+        lines=(
+            Line(
+                source_id="stamina",
+                label="Stamina",
+                amount=1,
+                citation=Citation(book=DE_BOOK, page=394),
+            ),
+            Line(
+                source_id="armor_protection",
+                label="Armor Protection",
+                amount=3,
+                citation=Citation(book=DE_BOOK, page=394),
+            ),
+            Line(
+                source_id="vf_tough",
+                label="Tough",
+                amount=3,
+                citation=Citation(book=DE_BOOK, page=113),
+            ),
+        ),
+    )
+    assert calm_breakdown.total == 7
+
+    bystander_breakdown = soak_total(
+        RuleContext(saga=info, character=b_v1.record, place=MUNDANE, catalog=catalog)
+    )
+    assert bystander_breakdown.total == 7
+
+    # Meet condition: enter berserk state, save via Put, reopen.
+    enraged = Character(
+        id="ch-warrior",
+        name="Ulf",
+        stamina=1,
+        armor_protection=3,
+        virtues_and_flaws=w_v1.record.virtues_and_flaws,
+        states=("berserk",),
+    )
+    res_on = writer.submit(
+        Put(
+            actor=Desk(),
+            read=RecordsRead({"ch-warrior": w_v1.version}),
+            record=enraged,
+            words="Ulf went berserk.",
+        )
+    ).result(timeout=10)
+    assert isinstance(res_on, Applied)
+
+    with SagaReader.open(path) as saga:
+        info = saga.info()
+        w_v2 = saga.get(Character, "ch-warrior")
+
+    berserk_breakdown = soak_total(
+        RuleContext(saga=info, character=w_v2.record, place=MUNDANE, catalog=catalog)
+    )
+    assert berserk_breakdown == Breakdown(
+        total_kind="soak",
+        lines=(
+            Line(
+                source_id="stamina",
+                label="Stamina",
+                amount=1,
+                citation=Citation(book=DE_BOOK, page=394),
+            ),
+            Line(
+                source_id="armor_protection",
+                label="Armor Protection",
+                amount=3,
+                citation=Citation(book=DE_BOOK, page=394),
+            ),
+            Line(
+                source_id="vf_tough",
+                label="Tough",
+                amount=3,
+                citation=Citation(book=DE_BOOK, page=113),
+            ),
+            Line(
+                source_id="vf_berserk",
+                label="Berserk",
+                amount=2,
+                citation=Citation(book=DE_BOOK, page=72),
+            ),
+        ),
+    )
+    assert berserk_breakdown.total == 9
+
+    # Fail condition again (two-step reversal): calm down, save via Put, reopen.
+    calmed = Character(
+        id="ch-warrior",
+        name="Ulf",
+        stamina=1,
+        armor_protection=3,
+        virtues_and_flaws=w_v2.record.virtues_and_flaws,
+        states=(),
+    )
+    res_off = writer.submit(
+        Put(
+            actor=Desk(),
+            read=RecordsRead({"ch-warrior": w_v2.version}),
+            record=calmed,
+            words="Ulf calmed down.",
+        )
+    ).result(timeout=10)
+    assert isinstance(res_off, Applied)
+
+    with SagaReader.open(path) as saga:
+        info = saga.info()
+        w_v3 = saga.get(Character, "ch-warrior")
+
+    after_calm = soak_total(
+        RuleContext(saga=info, character=w_v3.record, place=MUNDANE, catalog=catalog)
+    )
+    assert after_calm == calm_breakdown
+    assert after_calm.total == 7

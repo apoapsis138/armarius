@@ -120,23 +120,28 @@ or a reason it is dropped when the converter lands.
 ## 5. Effects: one modifier model
 
 Every catalog entry that can change a number carries its effects as
-`Modifier`s: what it applies to, an amount or a multiplier, and optionally
-a target and an activity (ADR 0002, ADR 0044). Flat amounts add to the base
-first, then multipliers multiply the sum; rounding is the owning rule's
-call. Nothing looks an entry up by name to decide what it does, and a
-structural rule that data can't express is targeted code with its book and
-page.
+`Modifier`s: which total it applies to (`TotalKind`), an amount, and
+optionally a declarative `when` condition (`Condition`) evaluated by the
+data-driven `Modifier` Interpreter (`armarius/rules/modifiers.py`) against
+a frozen `RuleContext` holding the saga, character, place and loaded
+`Catalog` (ADR 0002, ADR 0044). Nothing in `armarius/rules/` looks an entry
+up by id (`tests/test_catalog_gate.py` refuses `vf_*`, `ab_*` and `spell_*`
+literals in `armarius/rules/`). Every total returns a `Breakdown` of
+`Line`s citing source id, book and printed page (ADR 0003), and any saved
+entry id missing from the loaded catalog is kept on the record and reported
+in `Breakdown.unknown`.
 
 ## 6. Rules and catalogs
 
 - **The recipe** (ADR 0045): a rule's numbers are data citing book and
   page, one roll engine throws every die from an injected, seeded source,
   and one rules function makes each kind of change to a record.
-- **Catalogs and packs are authored data** (ADR 0049): JSON or YAML checked
-  against one schema, every shipped entry with its book, printed page and a
-  verified flag. The Definitive Edition comes first and passes with no
-  supplement loaded; supplements return a book at a time, each rule
-  switchable per saga.
+- **Catalogs and packs are authored data** (ADR 0049): JSON files under
+  `data/de/` validated whole at the boundary by `armarius/catalog/` against
+  one strict pydantic schema (`book`, printed `page >= 1`, `verified: true`,
+  plain ids, no duplicates across loaded folders). `tests/test_catalog_gate.py`
+  holds that every shipped entry passes with no supplement loaded;
+  supplements return a book at a time, each rule switchable per saga.
 
 ## 7. Remote seats
 

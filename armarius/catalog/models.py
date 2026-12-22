@@ -11,11 +11,13 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final, Literal, get_args
 
+from ..records import CHARACTER_STATES, CharacterState
+
 Book = Literal["Ars Magica Fifth Edition: Definitive Edition"]
 DE_BOOK: Final[Book] = "Ars Magica Fifth Edition: Definitive Edition"
 BOOKS: tuple[Book, ...] = get_args(Book)
 
-TotalKind = Literal["soak"]
+TotalKind = Literal["soak", "attack", "defense"]
 EntryKind = Literal["virtue", "flaw"]
 VirtueSize = Literal["free", "minor", "major"]
 VirtueCategory = Literal[
@@ -44,11 +46,26 @@ class Citation:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class HasState:
+    """True while the character holds `state`."""
+
+    state: CharacterState
+
+    def __post_init__(self) -> None:
+        if self.state not in CHARACTER_STATES:
+            raise ValueError(f"{self.state!r} is not a known character state.")
+
+
+Condition = HasState
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Modifier:
     """One data-driven numeric effect carried by a catalog entry (ADR 0002)."""
 
     total: TotalKind
     amount: int
+    when: Condition | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

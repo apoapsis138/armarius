@@ -14,6 +14,9 @@ from typing import Any, ClassVar, Literal, get_args
 Season = Literal["Spring", "Summer", "Autumn", "Winter"]
 SEASONS: tuple[Season, ...] = get_args(Season)
 
+CharacterState = Literal["berserk"]
+CHARACTER_STATES: tuple[CharacterState, ...] = get_args(CharacterState)
+
 #: Plain id (ADR 0028): lowercase letters, digits, `_` and `-`, starting with
 #: a letter or digit, at most 200 characters.
 PLAIN_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,199}$")
@@ -102,6 +105,8 @@ class Character(Record):
     armor_protection: int = 0
     #: Virtues and Flaws held by the character, by catalog id.
     virtues_and_flaws: tuple[TakenEntry, ...] = ()
+    #: Active states on the character that conditional modifiers read.
+    states: tuple[CharacterState, ...] = ()
     #: A character someone plays is known, whatever this says.
     known: bool = False
     storyguide_id: str = ""
@@ -116,3 +121,8 @@ class Character(Record):
             raise ValueError("armor_protection must not be negative.")
         if len(set(self.virtues_and_flaws)) != len(self.virtues_and_flaws):
             raise ValueError("virtues_and_flaws must not contain duplicate entries.")
+        invalid_states = [s for s in self.states if s not in CHARACTER_STATES]
+        if invalid_states:
+            raise ValueError(f"{invalid_states[0]!r} is not a known character state.")
+        if len(set(self.states)) != len(self.states):
+            raise ValueError("states must not contain duplicate entries.")
