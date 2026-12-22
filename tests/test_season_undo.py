@@ -498,21 +498,21 @@ def test_seat_storyguide_is_never_told_of_a_changed_record_they_cant_read(
     writer.admit("ana", "player")
     hidden = Covenant(id="cov-2", name="Hidden", storyguide_id="sg2", known=False)
 
-    def player_edit(actor: Actor, record: Covenant) -> Result:
+    def put_covenant(actor: Actor, record: Covenant) -> Result:
         asked = PlayerEdit(actor=actor, read=RecordsRead({}), record=record)
         return writer.submit(asked).result(10)
 
-    def left_to_host() -> None:
+    def left_to_host(unnamed: str) -> None:
         by_sg1 = writer.submit(UndoSeason(actor=Seat("sg1"))).result(10)
         assert isinstance(by_sg1, Refused)
         assert by_sg1.reason == LEFT_TO_HOST
-        assert "cov-" not in by_sg1.words
+        assert unnamed not in by_sg1.words
 
-    assert isinstance(player_edit(Desk(), hidden), Applied)
+    assert isinstance(put_covenant(Desk(), hidden), Applied)
     assert isinstance(advance(writer, autumn, actor=Seat("sg1")), Applied)
     edited = replace(hidden, name="Edited as a player")
-    assert isinstance(player_edit(Seat("ana"), edited), Applied)
-    left_to_host()
+    assert isinstance(put_covenant(Seat("ana"), edited), Applied)
+    left_to_host("cov-2")
 
     assert isinstance(
         writer.submit(UndoSeason(actor=Desk(), confirm_at=4)).result(10), Applied
@@ -522,7 +522,7 @@ def test_seat_storyguide_is_never_told_of_a_changed_record_they_cant_read(
         actor=Seat("sg1"), read=RecordsRead({}), character_id="ch-1"
     )
     assert isinstance(writer.submit(removal).result(10), Applied)
-    left_to_host()
+    left_to_host("ch-1")
 
 
 def test_undo_and_left_to_host_persist_across_writer_restart(autumn: Path):

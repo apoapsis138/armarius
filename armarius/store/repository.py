@@ -367,9 +367,10 @@ class Transaction:
         as_player: bool = False,
     ) -> None:
         """The Diary entry for this write's change, dated by the saga as the
-        change leaves it, about the records whose ids are in `about`.
-        InvalidRecord if it has no words; StoreError if the write has
-        changed nothing to write an entry for."""
+        change leaves it, about the records whose ids are in `about`, keeping
+        apart what this write itself changed, for Season Undo (the two lists
+        are set out in `schema.py`). InvalidRecord if it has no words;
+        StoreError if the write has changed nothing to write an entry for."""
         if not words.strip():
             raise InvalidRecord("A Diary entry needs words.")
         if self._stamp is None:
@@ -395,8 +396,10 @@ class Transaction:
         as_player: bool = False,
     ) -> None:
         """Keep a Diary entry as an export held it, after those already
-        kept, at this write's change counter. InvalidRecord, keeping
-        nothing, if it has no words or isn't dated in a season."""
+        kept, at this write's change counter. Its change was made elsewhere,
+        so it gives Season Undo nothing: `records` and `saga_changed` stay at
+        their defaults. InvalidRecord, keeping nothing, if it has no words or
+        isn't dated in a season."""
         if not words.strip():
             raise InvalidRecord("A Diary entry needs words.")
         with self._all_or_nothing():
@@ -517,7 +520,8 @@ class Transaction:
 
     def _forget_an_older(self, record_id: str) -> None:
         """If no record has that id now, let no Diary entry about an earlier
-        one that did be taken for an entry about the next."""
+        one that did be taken for an entry about the next. Only `about` is
+        forgotten: Season Undo still needs `records`."""
         self._connection.execute(
             "UPDATE diary SET about = NULL "
             "WHERE NOT EXISTS (SELECT 1 FROM record WHERE id = :id) "
