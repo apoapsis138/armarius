@@ -21,22 +21,32 @@ def load_settings() -> dict[str, object]:
     must never stop the app starting."""
     try:
         return _read()
-    except OSError:
+    except OSError, ValueError:
         return {}
 
 
 def _read() -> dict[str, object]:
+    """The saved settings, {} with no file; ValueError if it is damaged."""
     try:
         data: object = json.loads(paths.settings_file().read_text(encoding="utf-8"))
-    except FileNotFoundError, ValueError:
+    except FileNotFoundError:
         return {}
-    return cast("dict[str, object]", data) if isinstance(data, dict) else {}
+    if not isinstance(data, dict):
+        raise ValueError("The settings aren't a JSON object.")
+    return cast("dict[str, object]", data)
 
 
 def update_settings(**changes: object) -> None:
-    """Save `changes`, keeping every other setting. OSError, changing
-    nothing, if the file can't be read or written."""
-    _write_atomic(paths.settings_file(), json.dumps(_read() | changes, indent=2))
+    """Save `changes`, keeping every other setting. A damaged file is set
+    aside as app_settings.damaged.json (in place of an earlier one) and a new
+    one started. OSError if the file can't be read or written."""
+    path = paths.settings_file()
+    try:
+        saved = _read()
+    except ValueError:
+        path.replace(path.with_suffix(".damaged.json"))
+        saved = {}
+    _write_atomic(path, json.dumps(saved | changes, indent=2))
 
 
 def _write_atomic(path: Path, text: str) -> None:

@@ -272,6 +272,18 @@ def test_a_theme_chosen_over_an_open_saga_is_kept(
     assert saved_choice()[1]
 
 
+@pytest.mark.parametrize("damaged", [b'{"zoom": 11', b"[1, 2]", b"\xff\xfe\x00"])
+def test_a_damaged_settings_file_is_set_aside_not_written_over(damaged: bytes):
+    settings_file().write_bytes(damaged)
+    assert load_settings() == {}
+
+    for zoom in (110, 125):
+        update_settings(zoom=zoom)
+        assert load_settings() == {"zoom": zoom}
+        aside = settings_file().with_name("app_settings.damaged.json")
+        assert aside.read_bytes() == damaged
+
+
 def test_a_step_open_keeps_its_words_while_a_seat_changes_the_saga(
     window: MainWindow, sagas: Path
 ):
