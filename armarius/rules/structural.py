@@ -28,21 +28,14 @@ def _lowest_art_again(arts: Sequence[Line]) -> int:
 HANDLERS: Mapping[HandlerName, Handler] = {"lowest_art_again": _lowest_art_again}
 
 
-def structural_line(
-    context: RuleContext, name: HandlerName, arts: Sequence[Line]
-) -> tuple[Line, ...]:
-    """The handler's line, once however many entries name it: a character has
-    one Magical Focus, major or minor (DE p. 94)."""
-    held, _ = held_virtues_and_flaws(context)
-    for entry, label in held:
-        if entry.handler == name:
-            return (entry_line(entry, label, HANDLERS[name](arts)),)
-    return ()
-
-
 def magical_focus(context: RuleContext, arts: Sequence[Line]) -> tuple[Line, ...]:
     """What a Magical Focus adds to a spell within it, while the saga has the
-    rule on."""
+    rule on: once however many are held, since a character has one, major or
+    minor (DE p. 94)."""
     if not is_on(context.saga, "magical_focus"):
         return ()
-    return structural_line(context, "lowest_art_again", arts)
+    held, _ = held_virtues_and_flaws(context)
+    for entry, label in held:
+        if entry.handler == "lowest_art_again":
+            return (entry_line(entry, label, HANDLERS[entry.handler](arts)),)
+    return ()
