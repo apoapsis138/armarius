@@ -82,19 +82,19 @@ In 5.x the listener was a process of its own. In Armarius 6 it is a thread of th
 - **One read model.** Everything a seat is sent comes from `seat_view` (`armarius/seats/`), taken from the data itself, never hidden by how it is drawn. The storyguide's own window follows the same rule: ADR 0015 makes no exception for the host.
 - **Fail closed.** A table names each kind of record and each field, with who may read it and who may change it. A kind or field with no entry reaches nobody, and `tests/test_seat_view.py` fails until it has one (built).
 - **Withholding doesn't show.** A hidden link reads as no link and hidden Secrets are left out of their list, so the view a player holds is the one they'd hold if there were nothing to hide.
-- **A Diary entry keeps the ids of the records it is about.** A storyguide reads an entry only if they run every one of them, even one for a change they asked for. A player reads only the entries for changes they asked for, and only while they play every record it is about: that they can read a record isn't enough, since its entries are in its storyguide's words. An entry with no such list, from before it was kept, and one about a record since removed are read by nobody, the host's own window included, and a new record given a removed one's id shows none of what was said of the old one (built).
+- **A Diary entry keeps the ids of the records it is about, and the role its change was asked for in.** A storyguide reads an entry only if they run every one of them, even one for a change they asked for. A player reads only the entries for changes they asked for as a player, and only while they play every record it is about: that they can read a record isn't enough, since its entries are in its storyguide's words. An entry with no such list, from before it was kept, and one about a record since removed are read by nobody, the host's own window included, and a new record given a removed one's id shows none of what was said of the old one (built).
 
 **What a seat changes**
 
 - **One permission rule per Command**, in one table (`commands/permissions.py`), asked inside the writer's transaction, so it judges the saga the change would land on. A Command with no rule is refused to everyone, the host's desktop included (built).
-- **The order of refusals** is: revoked, not permitted, stale, invalid. Each says the least it can: "not permitted" never says which record or why.
+- **The order of refusals** is: revoked, role changed, not permitted, stale, invalid. Each says the least it can: "not permitted" never says which record or why.
 - **Hidden values are put back.** An edit is laid over the saga's own record, so what its sender may not change keeps its value: a player's Secrets are ignored, and a hidden link an editor saw as none stays (built).
 - **A storyguide who also plays is one or the other.** In the storyguide role, a character of theirs that another storyguide runs is to them as to anyone; they read its notes and change it by switching to the player role (built).
 - **A guessed id teaches nothing by its version, by a link or by an edit.** A record the actor can't read counts as absent when the Command's rule is asked and when the versions they read are checked. A new link to one gets the same words as a link to nothing, and so does a portrait their view doesn't show. A record made at its id is refused, never written over it (built). So a new Picture is chosen only through the Command that sends it up, which checks it (listener).
 - **A link is cleared only by who saw it.** A link to a record made known since the view was sent looks like none to its sender, so clearing one needs the linked record among those the Command read (built).
 - **A storyguide's seat may advance the season**, whoever runs the records, because the season is worked on the host from the whole saga and the seat is told only what its seat view holds. A player may not.
 - **A seat's Undo goes to the host** whenever another storyguide's records changed after the advance (ADR 0048), before any record is named. Season Undo gets its row in the permission table in the change that builds it; until then no seat can ask for it.
-- **Only the host** admits a seat, gives it a role and revokes it. Revoking waits for the open transaction and refuses whatever that seat had queued, even if it is admitted again (built: `tests/test_single_writer.py`). A Command is held to the lesser of the roles its seat had when it was queued and has when it runs, so a new storyguide's old edit can't clear the Secrets its view left out (built). After a role change the listener sends the new view before it takes another Command (listener).
+- **Only the host** admits a seat, gives it a role and revokes it. Revoking waits for the open transaction and refuses whatever that seat had queued, even if it is admitted again (built: `tests/test_single_writer.py`). A role change refuses, as stale, whatever the seat had queued, since each role's view leaves out things an edit made from it could clear in the other: Secrets from a player's, and a character's notes from a storyguide's who doesn't run it (built). After a role change the listener sends the new view before it takes another Command (listener).
 
 **Who is at the seat** (carried from 5.x)
 
@@ -121,7 +121,7 @@ This list is carried from 5.x and is a requirement on every kind of record and e
 | Another player's private notes, or that they exist | The seat's storyguide runs the character |
 | Which storyguide runs a record, or whether it is marked known | The seat's storyguide runs it |
 | Another storyguide's record, other than as the players see it | |
-| A Diary entry | The seat's storyguide runs every record it is about; or its player asked for the change and plays every one |
+| A Diary entry | The seat's storyguide runs every record it is about; or its player asked for the change, as a player, and plays every one |
 | The name of a picture no record in the seat's view shows | |
 | Values kept unplaced from a 5.x save | |
 | Passcode hashes, Device credentials, the audit log | |

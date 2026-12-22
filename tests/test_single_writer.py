@@ -25,7 +25,7 @@ from armarius.commands import (
     Seat,
     SingleWriter,
 )
-from armarius.records import Character, Covenant, Record, SagaInfo, Secret
+from armarius.records import Character, Covenant, Record, SagaInfo
 from armarius.rules.dice import SeededDice
 from armarius.seats import Role, Viewer
 from armarius.store import DiaryEntry, SagaReader, SagaReads, SagaStore
@@ -519,20 +519,26 @@ def test_a_seat_submits_without_waiting_for_the_open_transaction(
 
 
 @pytest.mark.parametrize(
-    ("again", "expected"),
+    ("then", "again", "expected"),
     [
-        ("storyguide", "applied"),
-        ("player", "not permitted"),
+        ("storyguide", "storyguide", "applied"),
+        ("storyguide", "player", "stale"),
+        ("player", "player", "applied"),
+        ("player", "storyguide", "stale"),
     ],
 )
-def test_admitting_a_seat_again_changes_its_role_without_revoking_it(
-    path: Path, writer: SingleWriter, again: Role, expected: str
+def test_what_a_seat_queued_in_one_role_isnt_applied_in_another(
+    path: Path, writer: SingleWriter, then: Role, again: Role, expected: str
 ):
-    writer.admit("ana", "storyguide")
+    """Neither role sees all the other does, so either could clear what it
+    was never shown."""
+    magus = Character(id="ch-1", name="Tytalus", owner="ana")
+    writer.submit(put(Desk(), {"ch-1": 0}, magus)).result(10)
+    writer.admit("ana", then)
     entered, release = holding(writer)
     writer.submit(put(Desk(), {"cov-1": 0}, Covenant(id="cov-1", name="Durenmar")))
     queued = writer.submit(
-        put(Seat("ana"), {"cov-2": 0}, Covenant(id="cov-2", name="Crintera"))
+        put(Seat("ana"), {"ch-1": 1}, replace(magus, name="Changed"))
     )
     assert entered.wait(10)
     writer.admit("ana", again)
@@ -541,26 +547,6 @@ def test_admitting_a_seat_again_changes_its_role_without_revoking_it(
     result = queued.result(10)
     outcome = "applied" if isinstance(result, Applied) else result.reason
     assert outcome == expected
-
-
-def test_what_a_player_queued_isnt_applied_as_a_storyguides_change(
-    path: Path, writer: SingleWriter
-):
-    """They saw no Secret to send back, so it must not be cleared."""
-    secret = Secret(id="s-1", title="Lineage", text="Merinita's.")
-    magus = Character(id="ch-1", name="Tytalus", owner="ana", secrets=(secret,))
-    writer.submit(put(Desk(), {"ch-1": 0}, magus)).result(10)
-    writer.admit("ana", "player")
-    entered, release = holding(writer)
-    writer.submit(put(Desk(), {"cov-1": 0}, Covenant(id="cov-1", name="Durenmar")))
-    queued = writer.submit(
-        put(Seat("ana"), {"ch-1": 1}, replace(magus, name="Changed", secrets=()))
-    )
-    assert entered.wait(10)
-    writer.admit("ana", "storyguide")
-    release.set()
-
-    assert isinstance(queued.result(10), Applied)
     with read(path) as saga:
-        kept = saga.get(Character, "ch-1").record
-        assert (kept.name, kept.secrets) == ("Changed", (secret,))
+        name = saga.get(Character, "ch-1").record.name
+        assert name == ("Changed" if expected == "applied" else "Tytalus")

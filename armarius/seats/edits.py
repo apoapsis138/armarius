@@ -20,9 +20,7 @@ _NOTHING = ""
 
 
 def seen(viewer: Viewer, saga: SagaReads, record_id: str) -> Stored[Record] | None:
-    """The record with that id, if there is one `viewer` can read. Whatever
-    answers a viewer about an id asks this, so a guessed one teaches them
-    nothing."""
+    """The record with that id, if there is one `viewer` can read."""
     stored = saga.look_up(record_id)
     return stored if stored and can_read(viewer, stored.record) else None
 

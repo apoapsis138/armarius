@@ -13,7 +13,8 @@ revocation waits for the open transaction and every later one sees it: a
 revocation between a Command's check and its commit would otherwise let a
 revoked seat's Command apply. A seat admitted after a revocation is a new
 admission, so a Command queued before the revocation is refused; admitting
-a seat already admitted only changes its role.
+a seat already admitted only changes its role, and refuses what it queued
+in the old one as stale.
 """
 
 from __future__ import annotations
@@ -176,24 +177,25 @@ class SingleWriter:
                     log.exception("A change listener failed.")
         job.future.set_result(result)
 
-    def _viewer(self, job: _Job) -> Viewer | None:
-        """Who asked, in the lesser of the roles they held then and hold now;
-        None for a seat revoked since. A new storyguide's queued Command was
-        made from a player's view, which showed no Secret there was."""
+    def _viewer(self, job: _Job) -> Viewer | Refused:
+        """Who asked, in their role; refused for a seat revoked since, or
+        given another role, since each role's view leaves out things the
+        other could clear without knowing."""
         actor = job.command.actor
         if not isinstance(actor, Seat):
             return Viewer(HOST, "storyguide")
         now, then = self._seats.get(actor.id), job.admission
         if now is None or then is None or now.number != then.number:
-            return None
-        both = now.role == then.role == "storyguide"
-        return Viewer(actor.id, "storyguide" if both else "player")
+            return Refused("revoked", "That seat has been closed.")
+        if now.role != then.role:
+            return Refused("stale", "That seat's role has changed since it asked.")
+        return Viewer(actor.id, now.role)
 
     def _execute(self, store: SagaStore, job: _Job) -> Result:
         command = job.command
         viewer = self._viewer(job)
-        if viewer is None:
-            return Refused("revoked", "That seat has been closed.")
+        if isinstance(viewer, Refused):
+            return viewer
         rule = self._permissions.get(type(command))
         try:
             with store.write() as tx:
@@ -210,7 +212,12 @@ class SingleWriter:
                     if tx.change_counter is None:
                         return Applied(None)
                     about = tx.records | _found(command)
-                    tx.write_diary(actor_name(command.actor), words, about)
+                    tx.write_diary(
+                        actor_name(command.actor),
+                        words,
+                        about,
+                        as_player=viewer.role == "player",
+                    )
                 except (Refusal, StoreError) as error:
                     raise _Refuse(Refused("invalid", str(error))) from error
                 event = ChangeEvent(

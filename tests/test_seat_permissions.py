@@ -325,9 +325,13 @@ def test_a_seat_cant_take_the_hosts_name(writer: SingleWriter, name: str):
     assert outcome(put(writer, Seat(name), replace(OPEN, name="Changed"))) == "revoked"
 
 
-def test_a_diary_entry_keeps_the_records_it_read_and_changed(
+def test_a_diary_entry_keeps_what_it_is_about_and_the_role_it_was_asked_in(
     path: Path, writer: SingleWriter
 ):
     put(writer, SG, replace(BENS, covenant_id="known"), known=SEEDED, nothing=0)
+    put(writer, ANA, replace(SEEN, name="Changed"))
     with SagaReader.open(path) as saga:
-        assert saga.diary()[-1].about == {"bens", "known"}
+        assert [(e.about, e.as_player) for e in saga.diary()] == [
+            ({"bens", "known"}, False),
+            ({"anas"}, True),
+        ]

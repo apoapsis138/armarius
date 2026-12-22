@@ -63,6 +63,8 @@ class DiaryEntry:
     #: for an entry from before this was kept, or about a removed record
     #: whose id another has taken.
     about: frozenset[str] | None = None
+    #: Whether the actor asked in the player role, not the storyguide's.
+    as_player: bool = False
 
 
 def _ids(about: Iterable[str] | None) -> str | None:
@@ -165,14 +167,16 @@ class SagaReads:
     def diary(self) -> list[DiaryEntry]:
         """Every Diary entry, oldest first."""
         rows = self._connection.execute(
-            "SELECT change_counter, year, season, actor, words, about "
+            "SELECT change_counter, year, season, actor, words, about, as_player "
             "FROM diary ORDER BY id"
         )
         return [
             DiaryEntry(
-                *row, about=None if about is None else frozenset(json.loads(about))
+                *row,
+                about=None if about is None else frozenset(json.loads(about)),
+                as_player=bool(as_player),
             )
-            for *row, about in rows.fetchall()
+            for *row, about, as_player in rows.fetchall()
         ]
 
     def kept_pictures(self) -> list[tuple[str, str]]:
@@ -295,7 +299,12 @@ class Transaction:
         self.saga_changed = True
 
     def write_diary(
-        self, actor: str, words: str, about: Iterable[str] | None = None
+        self,
+        actor: str,
+        words: str,
+        about: Iterable[str] | None = None,
+        *,
+        as_player: bool = False,
     ) -> None:
         """The Diary entry for this write's change, dated by the saga as the
         change leaves it, about the records whose ids are in `about`.
@@ -307,9 +316,10 @@ class Transaction:
             raise StoreError("Nothing has changed to write a Diary entry for.")
         self._check_open()
         self._connection.execute(
-            "INSERT INTO diary (change_counter, year, season, actor, words, about) "
-            "SELECT change_counter, year, season, ?, ?, ? FROM saga",
-            (actor, words, _ids(about)),
+            "INSERT INTO diary "
+            "(change_counter, year, season, actor, words, about, as_player) "
+            "SELECT change_counter, year, season, ?, ?, ?, ? FROM saga",
+            (actor, words, _ids(about), as_player),
         )
 
     def keep_diary(
@@ -319,6 +329,8 @@ class Transaction:
         actor: str,
         words: str,
         about: Iterable[str] | None = None,
+        *,
+        as_player: bool = False,
     ) -> None:
         """Keep a Diary entry as an export held it, after those already
         kept, at this write's change counter. InvalidRecord, keeping
@@ -330,9 +342,9 @@ class Transaction:
             try:
                 self._connection.execute(
                     "INSERT INTO diary "
-                    "(change_counter, year, season, actor, words, about) "
-                    "VALUES (?, ?, ?, ?, ?, ?)",
-                    (stamp, year, season, actor, words, _ids(about)),
+                    "(change_counter, year, season, actor, words, about, as_player) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (stamp, year, season, actor, words, _ids(about), as_player),
                 )
             except sqlite3.IntegrityError:
                 raise InvalidRecord(

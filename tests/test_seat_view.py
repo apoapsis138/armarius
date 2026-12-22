@@ -109,26 +109,31 @@ def test_each_marked_word_reaches_only_the_seats_that_may_read_it(path: Path):
     } == MARKED
 
 
-def seen_character(view: SeatView, record_id: str) -> Mapping[str, object]:
+def seen_record(view: SeatView, record_id: str) -> Mapping[str, object]:
     return next(r.fields for r in view.records if r.fields["id"] == record_id)
 
 
 def test_a_withheld_field_leaves_no_trace_of_itself(path: Path):
     storyguides_own = {"known", "storyguide_id"}
     with SagaReader.open(path) as saga:
-        seen = {v: seen_character(seat_view(saga, v), "ben-magus") for v in VIEWERS}
+        views = {v: seat_view(saga, v) for v in VIEWERS}
 
-    assert {v for v in VIEWERS if storyguides_own & set(seen[v])} == {SG}
-    assert {v for v in VIEWERS if "private_notes" in seen[v]} == {BEN, SG}
+    for record_id in ("ben-magus", "durenmar"):
+        seen = {v: seen_record(views[v], record_id) for v in VIEWERS}
+        assert {v for v in VIEWERS if storyguides_own & set(seen[v])} == {SG}
+    notes = {
+        v for v in VIEWERS if "private_notes" in seen_record(views[v], "ben-magus")
+    }
+    assert notes == {BEN, SG}
 
 
 def test_a_link_to_a_hidden_record_reads_as_no_link(path: Path):
     with SagaReader.open(path) as saga:
         ana, sg = seat_view(saga, ANA), seat_view(saga, SG)
 
-    assert seen_character(ana, "ana-magus")["covenant_id"] is None
-    assert seen_character(ana, "ben-magus")["covenant_id"] == "durenmar"
-    assert seen_character(sg, "ana-magus")["covenant_id"] == "unknown-id"
+    assert seen_record(ana, "ana-magus")["covenant_id"] is None
+    assert seen_record(ana, "ben-magus")["covenant_id"] == "durenmar"
+    assert seen_record(sg, "ana-magus")["covenant_id"] == "unknown-id"
 
 
 def test_a_seat_may_ask_only_for_pictures_its_view_shows(path: Path):
@@ -178,12 +183,13 @@ def test_an_undeclared_kind_or_field_reaches_nobody(path: Path):
         without_secrets = seat_view(saga, SG, no_secrets)
 
     assert {record.kind for record in without_covenants.records} == {"character"}
-    assert seen_character(without_covenants, "ben-magus")["covenant_id"] is None
-    assert "name" not in seen_character(without_names, "ana-magus")
-    assert seen_character(without_secrets, "ana-magus")["secrets"] == ()
+    assert seen_record(without_covenants, "ben-magus")["covenant_id"] is None
+    assert "name" not in seen_record(without_names, "ana-magus")
+    assert seen_record(without_secrets, "ana-magus")["secrets"] == ()
 
 
 def test_a_diary_entry_reaches_only_who_may_read_what_it_is_about(path: Path):
+    asked_as_storyguide = "Ana's, while a storyguide"
     entries: list[tuple[str, str, set[str] | None]] = [
         ("", "about nothing", set()),
         ("", "about Ben", {"ben-magus"}),
@@ -191,12 +197,14 @@ def test_a_diary_entry_reaches_only_who_may_read_what_it_is_about(path: Path):
         ("ana", "Ana's own", {"ana-magus"}),
         ("ana", "Ana's, of a hidden record", {"ana-magus", "unknown-id"}),
         ("other", "a storyguide's, about another's", {"ben-magus"}),
+        ("ana", asked_as_storyguide, {"ana-magus"}),
         ("ana", "about a record since removed", {"gone"}),
         ("ana", "from before entries kept it", None),
     ]
     with SagaStore.open(path) as saga, saga.write() as tx:
         for actor, words, about in entries:
-            tx.keep_diary(1220, "Spring", actor, words, about)
+            as_player = actor == "ana" and words != asked_as_storyguide
+            tx.keep_diary(1220, "Spring", actor, words, about, as_player=as_player)
     with SagaReader.open(path) as saga:
         read = {v: [e.words for e in seat_view(saga, v).diary] for v in VIEWERS}
 
@@ -210,9 +218,10 @@ def test_a_diary_entry_reaches_only_who_may_read_what_it_is_about(path: Path):
             "Ana's own",
             "Ana's, of a hidden record",
             "a storyguide's, about another's",
+            asked_as_storyguide,
         ],
-        OTHER_SG: ["about nothing", "about Tytalus", "Ana's own"],
-        DESK: ["about nothing", "about Tytalus", "Ana's own"],
+        OTHER_SG: ["about nothing", "about Tytalus", "Ana's own", asked_as_storyguide],
+        DESK: ["about nothing", "about Tytalus", "Ana's own", asked_as_storyguide],
     }
 
 

@@ -94,14 +94,15 @@ def _reads_entry(
     entry: DiaryEntry, viewer: Viewer, run: frozenset[str], played: frozenset[str]
 ) -> bool:
     """Whether `viewer` may read `entry`: a storyguide, if they run every
-    record it is about, or the player who asked for the change, if they play
-    every one. Being able to read a record isn't enough, since its entries
+    record it is about, or the player who asked for the change as a player,
+    if they play every one. Being able to read a record isn't enough, since its entries
     are in its storyguide's words."""
     if entry.about is None:
         return False
     if viewer.role == "storyguide":
         return entry.about <= run
-    return entry.actor == viewer.id and entry.about <= played
+    asked = entry.as_player and entry.actor == viewer.id
+    return asked and entry.about <= played
 
 
 def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatView:

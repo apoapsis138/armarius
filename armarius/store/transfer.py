@@ -68,6 +68,7 @@ class DiaryLine(_Strict):
     #: The ids of the records it is about; absent from an export made before
     #: entries kept them.
     about: list[str] | None = None
+    as_player: bool = False
 
     @field_validator("words")
     @classmethod
@@ -133,6 +134,7 @@ def _document_of(saga: SagaReads) -> SagaDocument:
                 actor=e.actor,
                 words=e.words,
                 about=None if e.about is None else sorted(e.about),
+                as_player=e.as_player,
             )
             for e in saga.diary()
         ],
@@ -223,7 +225,14 @@ def _build(path: Path, document: SagaDocument) -> None:
         for entry in document.overflow:
             tx.keep_overflow(entry.record_id, entry.book, entry.path, entry.value)
         for line in document.diary:
-            tx.keep_diary(line.year, line.season, line.actor, line.words, line.about)
+            tx.keep_diary(
+                line.year,
+                line.season,
+                line.actor,
+                line.words,
+                line.about,
+                as_player=line.as_player,
+            )
 
 
 def _publish(source: Path, target: Path) -> None:
