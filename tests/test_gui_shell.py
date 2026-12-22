@@ -172,8 +172,8 @@ def test_a_saga_that_can_no_longer_be_read_is_closed_and_said(
 
     def cancelled() -> None:
         held.append(window.saga is not None)
-        QTimer.singleShot(50, close_app)
         QApplication.processEvents()  # the second change is still on its way
+        QTimer.singleShot(0, close_app)
 
     if drawn_by == "a theme":
         window.ask = lambda notice: told.append(words(notice)) or 0
