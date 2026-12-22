@@ -74,8 +74,16 @@ def _write_entries(path: Path, entries: list[dict[str, Any]]) -> None:
 
 def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
     """Shipped `data/de/` loads cleanly with no supplements; every entry carries
-    DE book, printed page >= 1, and `verified: true`."""
+    DE book, printed page >= 1, and `verified: true`. A Build ships the folder,
+    since no saga opens without it."""
     assert DATA_DE == armarius.DATA_DIR / "de"
+    shipped = next(
+        ast.literal_eval(node.value)
+        for node in ast.parse((REPO / "armarius.spec").read_text("utf-8")).body
+        if isinstance(node, ast.Assign)
+        and ast.unparse(node.targets[0]) == "DATA_FOLDERS"
+    )
+    assert DATA_DE.name in shipped
     catalog = load_definitive_edition()
     assert len(catalog) >= 2
     assert "vf_tough" in catalog
