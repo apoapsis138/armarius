@@ -50,6 +50,7 @@ STRICT_FLOOR = frozenset(
         "armarius/records.py",
         "armarius/remote",
         "armarius/rules",
+        "armarius/seats",
         "armarius/store",
         "armarius/style",
     }

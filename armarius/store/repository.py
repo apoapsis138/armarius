@@ -23,7 +23,7 @@ from typing import Any, Self
 from ..records import Record, SagaInfo, Season
 from . import boundary, pictures, writer
 from .errors import InvalidRecord, LinkError, MissingRecord, StoreError
-from .kinds import SAGA, Kind, kind_of
+from .kinds import BY_NAME, SAGA, Kind, kind_of
 from .reader import connect_reader, saga_version
 from .schema import MIGRATIONS
 
@@ -59,6 +59,13 @@ class DiaryEntry:
     #: The Remote seat that asked for the change; empty for the host.
     actor: str
     words: str
+    #: The ids of the records it is about, some perhaps since removed; None
+    #: for an entry from before this was kept.
+    about: frozenset[str] | None = None
+
+
+def _ids(about: Iterable[str] | None) -> str | None:
+    return None if about is None else json.dumps(sorted(about), ensure_ascii=False)
 
 
 def _select(kind: Kind[Record]) -> str:
@@ -117,6 +124,13 @@ class SagaReads:
             raise MissingRecord(f"There is no {kind.name} {record_id!r} in the saga.")
         return self._stored(record_type, row)
 
+    def look_up(self, record_id: str) -> Stored[Record] | None:
+        """The record with that id, of whatever kind; None if there is none."""
+        row = self._connection.execute(
+            "SELECT kind FROM record WHERE id = ?", (record_id,)
+        ).fetchone()
+        return None if row is None else self.get(BY_NAME[row[0]].record, record_id)
+
     def find[R: Record](self, record_type: type[R]) -> list[Stored[R]]:
         """Every record of that kind, by id."""
         rows = self._connection.execute(
@@ -150,9 +164,15 @@ class SagaReads:
     def diary(self) -> list[DiaryEntry]:
         """Every Diary entry, oldest first."""
         rows = self._connection.execute(
-            "SELECT change_counter, year, season, actor, words FROM diary ORDER BY id"
+            "SELECT change_counter, year, season, actor, words, about "
+            "FROM diary ORDER BY id"
         )
-        return [DiaryEntry(*row) for row in rows.fetchall()]
+        return [
+            DiaryEntry(
+                *row, about=None if about is None else frozenset(json.loads(about))
+            )
+            for *row, about in rows.fetchall()
+        ]
 
     def kept_pictures(self) -> list[tuple[str, str]]:
         """Every picture the saga lists, as (name, kind), by name then kind.
@@ -273,22 +293,32 @@ class Transaction:
         )
         self.saga_changed = True
 
-    def write_diary(self, actor: str, words: str) -> None:
+    def write_diary(
+        self, actor: str, words: str, about: Iterable[str] | None = None
+    ) -> None:
         """The Diary entry for this write's change, dated by the saga as the
-        change leaves it. InvalidRecord if it has no words; StoreError if
-        the write has changed nothing to write an entry for."""
+        change leaves it, about the records whose ids are in `about`.
+        InvalidRecord if it has no words; StoreError if the write has
+        changed nothing to write an entry for."""
         if not words.strip():
             raise InvalidRecord("A Diary entry needs words.")
         if self._stamp is None:
             raise StoreError("Nothing has changed to write a Diary entry for.")
         self._check_open()
         self._connection.execute(
-            "INSERT INTO diary (change_counter, year, season, actor, words) "
-            "SELECT change_counter, year, season, ?, ? FROM saga",
-            (actor, words),
+            "INSERT INTO diary (change_counter, year, season, actor, words, about) "
+            "SELECT change_counter, year, season, ?, ?, ? FROM saga",
+            (actor, words, _ids(about)),
         )
 
-    def keep_diary(self, year: int, season: Season, actor: str, words: str) -> None:
+    def keep_diary(
+        self,
+        year: int,
+        season: Season,
+        actor: str,
+        words: str,
+        about: Iterable[str] | None = None,
+    ) -> None:
         """Keep a Diary entry as an export held it, after those already
         kept, at this write's change counter. InvalidRecord, keeping
         nothing, if it has no words or isn't dated in a season."""
@@ -298,9 +328,10 @@ class Transaction:
             stamp = self._change()
             try:
                 self._connection.execute(
-                    "INSERT INTO diary (change_counter, year, season, actor, words) "
-                    "VALUES (?, ?, ?, ?, ?)",
-                    (stamp, year, season, actor, words),
+                    "INSERT INTO diary "
+                    "(change_counter, year, season, actor, words, about) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (stamp, year, season, actor, words, _ids(about)),
                 )
             except sqlite3.IntegrityError:
                 raise InvalidRecord(

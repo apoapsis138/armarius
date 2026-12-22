@@ -1,0 +1,136 @@
+"""The seat view: the saga as one viewer may have it, and the only thing a
+Remote seat is sent of it.
+
+Pattern: Read Model. It is projected afresh from the store through the table
+in `fields.py`, so what a viewer may not read is absent from the data rather
+than hidden when it is drawn, and nothing says that something was left out.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any, cast
+
+from ..records import Kept, Record, Season
+from ..store import KINDS, DiaryEntry, SagaReads, Stored
+from .fields import FIELDS, Field, Table, can_read, reaches
+from .viewer import HOST, Standing, Viewer
+
+
+@dataclass(frozen=True, slots=True)
+class SeenRecord:
+    kind: str
+    version: int
+    #: The fields the viewer may read, by name. Something kept within a
+    #: record, such as a Secret, is a mapping of its own.
+    fields: Mapping[str, object]
+
+
+@dataclass(frozen=True, slots=True)
+class SeenEntry:
+    """A Diary entry the viewer may read."""
+
+    year: int
+    season: Season
+    #: The Remote seat that asked for the change; empty for the host.
+    actor: str
+    words: str
+
+
+@dataclass(frozen=True, slots=True)
+class SeatView:
+    change_counter: int
+    info: Mapping[str, object]
+    records: tuple[SeenRecord, ...]
+    #: The Pictures the records show: the only ones the viewer may ask for.
+    pictures: frozenset[str]
+    #: Oldest first.
+    diary: tuple[SeenEntry, ...]
+
+
+#: What a value the viewer may not read is projected to.
+_HIDDEN = object()
+
+
+@dataclass(frozen=True, slots=True)
+class _Projection:
+    table: Table
+    #: The ids of the records the viewer may read.
+    readable: frozenset[str]
+
+    def fields_of(self, kept: Kept, standing: Standing) -> dict[str, object]:
+        read = {
+            name: self._field(field, getattr(kept, name), standing)
+            for name, field in self.table[type(kept)].fields.items()
+            if reaches(standing, field.read)
+        }
+        return {name: value for name, value in read.items() if value is not _HIDDEN}
+
+    def _field(self, field: Field, value: object, standing: Standing) -> object:
+        if field.link:
+            return value if value in self.readable else None
+        return self._value(value, standing)
+
+    def _value(self, value: object, standing: Standing) -> object:
+        if value is None or isinstance(value, str | int | float):
+            return value
+        if isinstance(value, Kept):
+            shape = self.table.get(type(value))
+            if shape is None or not (standing == "storyguide" or shape.shown(value)):
+                return _HIDDEN
+            return self.fields_of(value, standing)
+        if isinstance(value, tuple):
+            items = cast(tuple[Any, ...], value)
+            seen = [self._value(item, standing) for item in items]
+            return tuple(item for item in seen if item is not _HIDDEN)
+        return _HIDDEN
+
+
+def _reads_entry(
+    entry: DiaryEntry, viewer: Viewer, readable: frozenset[str], run: frozenset[str]
+) -> bool:
+    """Whether `viewer` may read `entry`: a storyguide who runs every record
+    it is about, or whoever asked for the change, while they can read them
+    all."""
+    if entry.about is None:
+        return False
+    if viewer.role == "storyguide" and entry.about <= run:
+        return True
+    asked = entry.actor == ("" if viewer.id == HOST else viewer.id)
+    return asked and entry.about <= readable
+
+
+def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatView:
+    """The saga as `viewer` may have it, as one commit left it."""
+    with saga.snapshot():
+        counter, info, diary = saga.change_counter, saga.info(), saga.diary()
+        kept: list[tuple[str, Stored[Record]]] = [
+            (kind.name, stored) for kind in KINDS for stored in saga.find(kind.record)
+        ]
+    mine = [(k, stored) for k, stored in kept if can_read(viewer, stored.record, table)]
+    readable = frozenset(stored.record.id for _, stored in mine)
+    run = frozenset(s.record.id for _, s in mine if viewer.runs(s.record))
+    project = _Projection(table, readable)
+    records: list[SeenRecord] = []
+    pictures: set[str] = set()
+    for kind, stored in mine:
+        record = stored.record
+        fields = project.fields_of(record, viewer.standing(record))
+        records.append(SeenRecord(kind, stored.version, fields))
+        pictures |= {
+            str(fields[name])
+            for name, field in table[type(record)].fields.items()
+            if field.picture and fields.get(name) is not None
+        }
+    return SeatView(
+        change_counter=counter,
+        info=project.fields_of(info, "anyone"),
+        records=tuple(records),
+        pictures=frozenset(pictures),
+        diary=tuple(
+            SeenEntry(entry.year, entry.season, entry.actor, entry.words)
+            for entry in diary
+            if _reads_entry(entry, viewer, readable, run)
+        ),
+    )

@@ -44,7 +44,7 @@ def saga(tmp_path: Path):
             )
         )
         tx.keep_overflow("ch-1", "Houses of Hermes: Societates", "lineage", ["a"])
-        tx.write_diary("", "Durenmar was founded.")
+        tx.write_diary("", "Durenmar was founded.", {"cov-1", "ch-1"})
     with store.write() as tx:
         tx.set_info(SagaInfo(name="Durenmar", year=1220, season="Winter"))
         tx.write_diary("seat-1", "The saga moved on to Winter 1220.")
@@ -76,9 +76,10 @@ def test_an_exported_saga_imports_whole(saga: SagaStore, tmp_path: Path):
 
 def test_the_diary_imports_in_its_order(saga: SagaStore, tmp_path: Path):
     with import_saga(export_saga(saga), _target(tmp_path)) as copy:
-        assert [(e.year, e.season, e.actor, e.words) for e in copy.diary()] == [
-            (1220, "Autumn", "", "Durenmar was founded."),
-            (1220, "Winter", "seat-1", "The saga moved on to Winter 1220."),
+        kept = [(e.year, e.season, e.actor, e.words, e.about) for e in copy.diary()]
+        assert kept == [
+            (1220, "Autumn", "", "Durenmar was founded.", {"cov-1", "ch-1"}),
+            (1220, "Winter", "seat-1", "The saga moved on to Winter 1220.", None),
         ]
         later = copy.change_counter + 1
         with copy.write() as tx:

@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from armarius.commands import (
+    PERMISSIONS,
     Actor,
     Applied,
     Change,
@@ -21,13 +22,13 @@ from armarius.commands import (
     RecordsRead,
     Refused,
     Result,
-    Role,
     Seat,
     SingleWriter,
 )
 from armarius.records import Character, Covenant, Record, SagaInfo
 from armarius.rules.dice import SeededDice
-from armarius.store import DiaryEntry, SagaReader, SagaStore
+from armarius.seats import Role, Viewer
+from armarius.store import DiaryEntry, SagaReader, SagaReads, SagaStore
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 
@@ -41,7 +42,12 @@ def path(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def writer(path: Path) -> Iterator[SingleWriter]:
-    single = SingleWriter(path, dice=SeededDice(1220))
+    def anyone(_: Viewer, __: Command, ___: SagaReads) -> bool:
+        return True
+
+    ours = (Waiting, FoundTwo, Nothing, Remove)
+    rules = {**PERMISSIONS, **dict.fromkeys(ours, anyone)}
+    single = SingleWriter(path, dice=SeededDice(1220), permissions=rules)
     yield single
     single.close()
 
@@ -78,6 +84,7 @@ def test_a_desk_command_lands_with_its_diary_entry_and_event(
                 season="Spring",
                 actor="",
                 words="Durenmar was founded.",
+                about=frozenset({"cov-1"}),
             )
         ]
 
@@ -180,9 +187,6 @@ class Waiting(Command):
 
     entered: threading.Event
     release: threading.Event
-
-    def permits(self, role: Role) -> bool:
-        return True
 
     def apply(self, change: Change) -> str:
         change.write.put(Covenant(id="cov-1", name="Durenmar"))
