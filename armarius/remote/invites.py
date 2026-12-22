@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import itertools
 import json
 import secrets
 import threading
@@ -193,6 +194,7 @@ class PendingApproval:
 class _SeatRecord:
     seat_id: str
     role: Role
+    generation: int
     credential_hash: str
     passcode_salt: str
     passcode_digest: str
@@ -219,6 +221,7 @@ class SeatRegistry:
         self._invites: dict[str, _IssuedInvite] = {}
         self._pending: dict[str, PendingApproval] = {}
         self._seats: dict[str, _SeatRecord] = {}
+        self._generations = itertools.count(1)
         self._resets: set[str] = set()
 
     @property
@@ -287,6 +290,7 @@ class SeatRegistry:
             self._seats[seat_id] = _SeatRecord(
                 seat_id=seat_id,
                 role=pending.role,
+                generation=next(self._generations),
                 credential_hash=hash_credential(credential),
                 passcode_salt=pending.passcode_salt,
                 passcode_digest=pending.passcode_digest,
@@ -308,8 +312,9 @@ class SeatRegistry:
                 raise InviteError("Too many wrong passcodes; wait before trying again.")
             return rec.passcode_salt, secrets.token_hex(16)
 
-    def finish_sign_in(self, seat_id: str, nonce: str, proof: str) -> Role:
-        """Verify HMAC passcode proof; locks out this device on failure."""
+    def finish_sign_in(self, seat_id: str, nonce: str, proof: str) -> tuple[Role, int]:
+        """Verify HMAC passcode proof; returns `(role, generation)` and locks
+        out this device on failure."""
         with self._lock:
             rec = self._seats.get(seat_id)
             if rec is None or not secrets.compare_digest(rec.pin, self._pin):
@@ -326,7 +331,13 @@ class SeatRegistry:
                 )
                 raise InviteError("Sign-in refused.")
             self._seats[seat_id] = replace(rec, failures=0, locked_until=0.0)
-            return rec.role
+            return rec.role, rec.generation
+
+    def current_state(self, seat_id: str) -> tuple[int, Role] | None:
+        """Current `(generation, role)` for `seat_id`, or None if revoked."""
+        with self._lock:
+            rec = self._seats.get(seat_id)
+            return (rec.generation, rec.role) if rec is not None else None
 
     def role_of(self, seat_id: str) -> Role | None:
         with self._lock:

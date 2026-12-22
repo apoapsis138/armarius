@@ -86,7 +86,7 @@ def _parse_about(raw: str | None, path: Path) -> frozenset[str] | None:
     if not isinstance(parsed, list) or not all(
         isinstance(item, str) for item in cast(list[object], parsed)
     ):
-        raise InvalidRecord(f"Diary entry in {path.name} is damaged.")
+        raise UnreadableSaga(f"Diary entry in {path.name} is damaged.")
     return frozenset(cast(list[str], parsed))
 
 

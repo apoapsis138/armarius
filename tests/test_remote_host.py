@@ -35,12 +35,18 @@ from armarius.remote.invites import (
     MIN_PASSCODE_LENGTH,
     InviteError,
     SeatRegistry,
+    decode_invite,
+    encode_invite,
     hash_passcode,
     passcode_proof,
     pin_words,
 )
 from armarius.remote.limits import Limits
-from armarius.remote.protocol import WireProtocolError, decode_client_message
+from armarius.remote.protocol import (
+    WireProtocolError,
+    build_command,
+    decode_client_message,
+)
 from armarius.remote.secure import (
     CallableWire,
     ChannelClosed,
@@ -48,7 +54,7 @@ from armarius.remote.secure import (
     SecureChannel,
 )
 from armarius.rules.dice import SeededDice
-from armarius.store import SagaStore
+from armarius.store import SagaReader, SagaStore
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 PASSCODE = "bonisagus-founded-durenmar"
@@ -206,7 +212,10 @@ async def _join_and_sign_in(
 
 
 async def test_threat_model_refusals_before_and_after_sign_in(
-    host: RemoteHost, writer: SingleWriter, identity: ident.HostIdentity
+    host: RemoteHost,
+    writer: SingleWriter,
+    saga_path: Path,
+    identity: ident.HostIdentity,
 ) -> None:
     assert len(pin_words(identity.pin).split()) == 6
     assert len(PASSCODE) >= MIN_PASSCODE_LENGTH
@@ -262,15 +271,27 @@ async def test_threat_model_refusals_before_and_after_sign_in(
     assert stale["status"] == "refused"
     assert stale["reason"] == "stale"
 
-    # Revoked seat's queued Command never applies.
+    # Revoked seat's queued Command never applies: hold the writer on a desk
+    # Command, wait until the seat's Command is queued, revoke, release, and
+    # verify the persisted saga contains only the desk's change.
     entered, release = threading.Event(), threading.Event()
+    queued_at_writer = threading.Event()
+    real_submit = writer.submit
+
+    def spy_submit(cmd: Any) -> Any:
+        fut = real_submit(cmd)
+        if getattr(cmd.actor, "id", None) == "ana":
+            queued_at_writer.set()
+        return fut
+
+    writer.submit = spy_submit  # type: ignore[method-assign]
 
     def hold(_: ChangeEvent) -> None:
         entered.set()
         release.wait(5)
 
     writer.on_change(hold)
-    blocker = writer.submit(
+    blocker = real_submit(
         Create(actor=Desk(), record=Covenant(id="", name="Crintera"), words="Founded.")
     )
     assert entered.wait(5)
@@ -284,17 +305,57 @@ async def test_threat_model_refusals_before_and_after_sign_in(
             "words": "Joined.",
         },
     )
-    await asyncio.sleep(0.05)
+    assert queued_at_writer.wait(5)
     host.revoke_seat("ana")
     release.set()
     assert isinstance(blocker.result(5), Applied)
+    # Drain the writer with one more check and assert Blocked Magus was never written.
+    writer.off_change(hold)
+    writer.submit = real_submit  # type: ignore[method-assign]
+    drain = writer.submit(
+        Create(actor=Desk(), record=Covenant(id="", name="Drain"), words="Drain.")
+    ).result(5)
+    assert isinstance(drain, Applied)
+    with SagaReader.open(saga_path) as saga:
+        names = [s.record.name for s in saga.find(Character)]
+        assert "Blocked Magus" not in names
     seat_pipe.close_peer()
 
 
-@given(payload=st.binary(max_size=512))
-def test_wire_decoder_fuzz_never_raises_outside_protocol_error(payload: bytes) -> None:
+@given(
+    payload=st.binary(max_size=512),
+    fields=st.dictionaries(
+        st.text(max_size=12),
+        st.one_of(
+            st.none(),
+            st.booleans(),
+            st.integers(-10, 10),
+            st.text(max_size=12),
+            st.lists(st.integers(0, 5), max_size=3),
+        ),
+        max_size=5,
+    ),
+)
+def test_wire_decoder_fuzz_never_raises_outside_protocol_error(
+    payload: bytes, fields: dict[str, Any]
+) -> None:
     try:
         decode_client_message(payload, max_bytes=256)
+    except WireProtocolError as exc:
+        assert exc.code in ("oversized", "malformed")
+    raw_create = json.dumps(
+        {
+            "type": "create",
+            "request_id": "fuzz-1",
+            "kind": "character",
+            "fields": fields,
+            "words": "Fuzz.",
+        }
+    ).encode("utf-8")
+    try:
+        msg = decode_client_message(raw_create)
+        assert msg.type == "create"
+        build_command(msg, "ana")
     except WireProtocolError as exc:
         assert exc.code in ("oversized", "malformed")
 
@@ -351,10 +412,12 @@ def test_fresh_v6_invites_expire_are_single_use_and_rotate_with_host_key(
     digest = hash_passcode(PASSCODE, bytes.fromhex(salt))
 
     invite = reg.issue_invite("ana", "player", "wss://example.invalid")
-    # Wrong seat_id in a tampered token does not burn Ana's invite.
-    tampered = invite[:-4] + "AAAA"
-    with pytest.raises(InviteError):
-        reg.redeem_invite(tampered, salt, digest)
+    parsed_invite = decode_invite(invite)
+    wrong_seat = encode_invite(
+        parsed_invite.address, parsed_invite.pin, parsed_invite.code, "other"
+    )
+    with pytest.raises(InviteError, match="unknown or has already been used"):
+        reg.redeem_invite(wrong_seat, salt, digest)
 
     pending = reg.redeem_invite(invite, salt, digest)
     assert pending.seat_id == "ana"
@@ -382,12 +445,9 @@ def test_fresh_v6_invites_expire_are_single_use_and_rotate_with_host_key(
     new_digest = hash_passcode("a-brand-new-passcode", bytes.fromhex(salt))
     reg.reset_passcode("ana", salt, new_digest)
     _, nonce2 = reg.start_sign_in("ana", cred)
-    assert (
-        reg.finish_sign_in(
-            "ana", nonce2, passcode_proof(new_digest, nonce2, identity.pin)
-        )
-        == "player"
-    )
+    assert reg.finish_sign_in(
+        "ana", nonce2, passcode_proof(new_digest, nonce2, identity.pin)
+    ) == ("player", 1)
 
     # Rotating the host key invalidates every Invite and Device credential.
     other_id = ident.build(ident.ec.generate_private_key(ident.ec.SECP256R1()))
@@ -437,6 +497,12 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
     )
     put_res = await _recv_result(ana_ch, "p1")
     assert put_res["status"] == "applied"
+    # Drain view_updates from create/put on sg_ch before testing cast_spell isolation.
+    while True:
+        try:
+            await asyncio.wait_for(sg_ch.receive(), timeout=0.05)
+        except TimeoutError:
+            break
 
     # Player casts a spell and receives the roll.
     await _send_json(
@@ -457,6 +523,9 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
     cast_msg = await _recv_result(ana_ch, "cast1")
     assert cast_msg["status"] == "applied"
     assert len(cast_msg["rolls"]) == 1
+    # No other seat receives Ana's roll.
+    with pytest.raises(TimeoutError):
+        await asyncio.wait_for(sg_ch.receive(), timeout=0.15)
 
     # Storyguide switches a rule, advances the season, and undoes it.
     await _send_json(
@@ -557,19 +626,45 @@ async def test_pushed_change_events_reach_only_seats_that_can_read_them(
 
 
 async def test_role_change_pushes_new_view_and_readmitting_closes_old_device(
-    host: RemoteHost, identity: ident.HostIdentity
+    host: RemoteHost,
+    writer: SingleWriter,
+    saga_path: Path,
+    identity: ident.HostIdentity,
 ) -> None:
     ana_ch, ana_pipe, _ = await _join_and_sign_in(
         host, identity.pin, "ana", role="player"
     )
 
-    host.set_role("ana", "storyguide")
+    # Role change before the new view reaches the seat: an edit built from the
+    # old player view must be refused as stale and must not wipe hidden secrets.
+    host.registry.set_role("ana", "storyguide")
+    writer.admit("ana", "storyguide")
+    await _send_json(
+        ana_ch,
+        {
+            "type": "put",
+            "request_id": "race-role",
+            "kind": "character",
+            "id": "ch-ana",
+            "fields": {"name": "Tytalus Race", "owner": "ana"},
+            "read": {"ch-ana": 1},
+            "words": "Stale player edit.",
+        },
+    )
+    race_res = await _recv_result(ana_ch, "race-role")
+    assert race_res["status"] == "refused"
+    assert race_res["reason"] == "stale"
+    with SagaReader.open(saga_path) as saga:
+        assert len(saga.get(Character, "ch-ana").record.secrets) == 1
+
+    # The host automatically pushed the new storyguide view after refusing the stale edit.
     update = await _recv_json(ana_ch)
     assert update["type"] == "view_update"
     assert update["role"] == "storyguide"
     assert "Hidden." in json.dumps(update["view"])
 
-    # Re-inviting and approving Ana closes the old device's live session.
+    # Re-approving Ana replaces her admission generation immediately so the old
+    # device's session cannot submit Commands even before the close task runs.
     invite2 = host.issue_invite("ana", "player", "wss://example.invalid")
     salt = os.urandom(16).hex()
     digest = hash_passcode(PASSCODE, bytes.fromhex(salt))
@@ -584,11 +679,26 @@ async def test_role_change_pushes_new_view_and_readmitting_closes_old_device(
         },
     )
     assert (await _recv_json(new_ch))["type"] == "pending_approval"
-    host.approve_seat("ana")
-
-    closed_msg = await _recv_json(ana_ch)
-    assert closed_msg["type"] == "error"
-    assert closed_msg["code"] == "revoked"
+    _, new_role = host.registry.approve("ana")
+    writer.revoke("ana")
+    writer.admit("ana", new_role)
+    await _send_json(
+        ana_ch,
+        {
+            "type": "put",
+            "request_id": "race-readmit",
+            "kind": "character",
+            "id": "ch-ana",
+            "fields": {"name": "Old Device Edit", "owner": "ana"},
+            "read": {"ch-ana": 1},
+            "words": "Should be revoked.",
+        },
+    )
+    revoked_msg = await _recv_json(ana_ch)
+    assert revoked_msg["type"] == "error"
+    assert revoked_msg["code"] == "revoked"
+    with SagaReader.open(saga_path) as saga:
+        assert saga.get(Character, "ch-ana").record.name == "Tytalus"
 
     ana_pipe.close_peer()
     new_pipe.close_peer()
@@ -680,12 +790,57 @@ async def test_abuse_limits_peer_key_and_loopback_websocket_over_wire(
         writer=writer,
         saga_path=saga_path,
         identity=identity,
-        limits=Limits(max_strikes=2, max_message=4096),
+        limits=Limits(
+            max_strikes=2, max_message=4096, max_connections=3, max_per_address=2
+        ),
         max_in_flight=1,
     )
     try:
         with pytest.raises(ValueError, match="loopback"):
             remote.start_websocket(host="0.0.0.0")
+
+        # Exercise max_in_flight cap on a signed-in seat while the writer is held.
+        seat_ch, seat_pipe, _ = await _join_and_sign_in(
+            remote, identity.pin, "ana", role="player"
+        )
+        entered, release = threading.Event(), threading.Event()
+
+        def hold(_: ChangeEvent) -> None:
+            entered.set()
+            release.wait(5)
+
+        writer.on_change(hold)
+        blocker = writer.submit(
+            Create(actor=Desk(), record=Covenant(id="", name="Hold"), words="Hold.")
+        )
+        assert entered.wait(5)
+        await _send_json(
+            seat_ch,
+            {
+                "type": "create",
+                "request_id": "inflight-1",
+                "kind": "character",
+                "fields": {"name": "One", "owner": "ana"},
+                "words": "One.",
+            },
+        )
+        await _send_json(
+            seat_ch,
+            {
+                "type": "create",
+                "request_id": "inflight-2",
+                "kind": "character",
+                "fields": {"name": "Two", "owner": "ana"},
+                "words": "Two.",
+            },
+        )
+        rate_err = await _recv_json(seat_ch)
+        assert rate_err["type"] == "error"
+        assert rate_err["code"] == "rate_limited"
+        release.set()
+        writer.off_change(hold)
+        assert isinstance(blocker.result(5), Applied)
+        seat_pipe.close_peer()
 
         # Real WebSocket listener on 127.0.0.1 carrying pinned TLS 1.3 over Wire.
         port = remote.start_websocket(host="127.0.0.1", port=0)

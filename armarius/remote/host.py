@@ -42,6 +42,7 @@ from .limits import MAX_KEYS, ConnectionGate, Limits, RateLimiter
 from .protocol import (
     ClientMessage,
     CommandMessage,
+    ErrorCode,
     GetPictureMsg,
     GetViewMsg,
     HelloMsg,
@@ -113,6 +114,7 @@ class _Session:
     )
     seat_id: str | None = None
     role: Role | None = None
+    generation: int | None = None
     challenge_seat: str | None = None
     challenge_nonce: str | None = None
     strikes: int = 0
@@ -292,7 +294,7 @@ class RemoteHost:
                 asyncio.run_coroutine_threadsafe(_shutdown(), self.loop).result(
                     timeout=5
                 )
-            except Exception:
+            except TimeoutError, ChannelError:
                 log.exception("Error while shutting down remote host.")
             self.loop.call_soon_threadsafe(self.loop.stop)
         if threading.current_thread() is not self._thread:
@@ -334,9 +336,11 @@ class RemoteHost:
         for session in tuple(self._sessions):
             if session.closed or session.seat_id is None or session.role is None:
                 continue
-            if self.registry.role_of(session.seat_id) is None:
+            state = self.registry.current_state(session.seat_id)
+            if state is None or state[0] != session.generation:
                 await self._close_session(session)
                 continue
+            session.role = state[1]
             try:
                 await self._push_view_if_changed(session)
             except StoreError:
@@ -463,7 +467,9 @@ class RemoteHost:
                 if session.strikes >= self._limits.max_strikes:
                     return
 
-    async def _send_error(self, session: _Session, code: str, message: str) -> None:
+    async def _send_error(
+        self, session: _Session, code: ErrorCode, message: str
+    ) -> None:
         await self._send_safe(
             session, {"type": "error", "code": code, "message": message}
         )
@@ -472,15 +478,17 @@ class RemoteHost:
         if session.seat_id is None:
             await self._dispatch_pre_auth(session, msg)
             return
-        if self.registry.role_of(session.seat_id) is None:
+        state = self.registry.current_state(session.seat_id)
+        if state is None or state[0] != session.generation:
             await self._send_error(session, "revoked", "That seat has been closed.")
             await self._close_session(session)
             return
+        live_role = state[1]
         match msg:
             case GetViewMsg():
-                assert session.role is not None
+                session.role = live_role
                 try:
-                    view = self._current_view(session.seat_id, session.role)
+                    view = self._current_view(session.seat_id, live_role)
                 except StoreError:
                     log.exception("Failed to read seat view for %s.", session.seat_id)
                     await self._send_error(
@@ -497,12 +505,22 @@ class RemoteHost:
                     },
                 )
             case GetPictureMsg():
+                session.role = live_role
                 await self._serve_picture(session, msg)
             case RedeemInviteMsg() | HelloMsg() | ProveMsg() | RequestResetMsg():
                 raise WireProtocolError(
                     "malformed", "Already signed in on this connection."
                 )
             case _:
+                if session.role != live_role:
+                    refused = Refused(
+                        "stale", "That seat's role has changed since it asked."
+                    )
+                    await self._send_safe(
+                        session, _result_payload(msg.request_id, refused)
+                    )
+                    await self._push_role_update(session.seat_id, live_role)
+                    return
                 self._start_command(session, msg)
 
     async def _dispatch_pre_auth(self, session: _Session, msg: ClientMessage) -> None:
@@ -542,11 +560,14 @@ class RemoteHost:
                 session.challenge_seat = None
                 session.challenge_nonce = None
                 try:
-                    role = self.registry.finish_sign_in(seat_id, nonce, msg.proof)
+                    role, generation = self.registry.finish_sign_in(
+                        seat_id, nonce, msg.proof
+                    )
                 except InviteError as exc:
                     raise WireProtocolError("unauthenticated", str(exc)) from exc
                 session.seat_id = seat_id
                 session.role = role
+                session.generation = generation
                 view = self._current_view(seat_id, role)
                 session.last_view = view
                 await self._send_safe(

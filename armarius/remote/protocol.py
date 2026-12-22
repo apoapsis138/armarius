@@ -49,6 +49,15 @@ def _no_id(fields: dict[str, Any]) -> dict[str, Any]:
 PlainId = Annotated[str, AfterValidator(check_plain_id)]
 RecordFields = Annotated[dict[str, Any], AfterValidator(_no_id)]
 RecordKindName = Literal["covenant", "character"]
+ErrorCode = Literal[
+    "unauthenticated",
+    "malformed",
+    "revoked",
+    "rate_limited",
+    "oversized",
+    "invalid_invite",
+    "unavailable",
+]
 
 _STRICT = ConfigDict(extra="forbid", strict=True)
 
@@ -56,9 +65,9 @@ _STRICT = ConfigDict(extra="forbid", strict=True)
 class WireProtocolError(ValueError):
     """A wire message failed size, shape, or state checks."""
 
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(self, code: ErrorCode, message: str) -> None:
         super().__init__(message)
-        self.code = code
+        self.code: ErrorCode = code
         self.message = message
 
 

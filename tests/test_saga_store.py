@@ -80,7 +80,7 @@ def test_a_kept_record_put_twice_in_one_write_moves_on_one_version(
     ("method", "error"),
     [
         ("put", LinkError),
-        ("create", InvalidRecord),
+        ("create", LinkError),
         ("delete", LinkError),
         ("set_info", InvalidRecord),
         ("keep_picture", InvalidRecord),
@@ -98,13 +98,22 @@ def test_a_refused_write_leaves_no_trace(
         tx.put(Covenant(id="cov-1", name="Durenmar"))
         tx.put(Character(id="ch-1", name="Bonisagus", covenant_id="cov-1"))
         tx.write_diary("", "Founded.")
+    before = (
+        saga.change_counter,
+        saga.info(),
+        saga.find(Covenant),
+        saga.find(Character),
+        saga.diary(),
+        saga.kept_overflow(),
+        saga.kept_pictures(),
+    )
 
     with saga.write() as tx, pytest.raises(error):
         match method:
             case "put":
                 tx.put(Character(id="ch-1", name="Bonisagus", covenant_id="nowhere"))
             case "create":
-                tx.create(Covenant(id="cov-2", name="Has an id"))
+                tx.create(Character(id="", name="Orphan", covenant_id="nowhere"))
             case "delete":
                 tx.delete(Covenant, "cov-1")
             case "set_info":
@@ -129,13 +138,16 @@ def test_a_refused_write_leaves_no_trace(
                     (),
                 )
 
-    assert saga.change_counter == 1
-    assert saga.versions(["cov-1", "ch-1", "cov-2"]) == {"cov-1": 1, "ch-1": 1}
-    assert saga.get(Character, "ch-1").record.covenant_id == "cov-1"
-    assert saga.info() == INFO
-    assert len(saga.diary()) == 1
-    assert saga.kept_overflow() == []
-    assert saga.kept_pictures() == []
+    after = (
+        saga.change_counter,
+        saga.info(),
+        saga.find(Covenant),
+        saga.find(Character),
+        saga.diary(),
+        saga.kept_overflow(),
+        saga.kept_pictures(),
+    )
+    assert after == before
     assert not saga.path.with_name("Durenmar.pictures").exists()
 
 

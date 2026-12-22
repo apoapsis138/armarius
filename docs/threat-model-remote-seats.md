@@ -171,12 +171,12 @@ S spoofing, T tampering, R repudiation, I information disclosure, D denial of se
 | | E | A revoked seat's queued Command landing (A, C) | High | Refused as revoked (built: `test_a_revoked_seats_queued_command_never_applies`, `test_a_seat_revoked_and_admitted_again_never_applies_what_it_queued_before`) |
 | | I | Learning by refusals that a hidden record exists (A) | Medium | Unreadable reads as absent to the rule and the stale check; the same words for a hidden link, Picture or record changed and a missing one (built); creating at a guessed id is in section 7 |
 | | R | "I never did that" (A) | Low | A Diary entry with each change, naming the seat, in the same transaction (built); the audit log for sign-ins and refusals (listener) |
-| | D | Commands sent faster than they are written (A) | Medium | Messages limited per connection; a cap on each seat's unanswered Commands, so a queue can't grow in the app's memory (listener) |
+| | D | Commands sent faster than they are written (A) | Medium | Messages limited per connection; a cap on each seat's unanswered Commands, so a queue can't grow in the app's memory (built: `test_abuse_limits_peer_key_and_loopback_websocket_over_wire`) |
 | B3 view to seat | I | A Secret, an unknown record or another player's notes in the data (A) | High | The seat view and its marked-word test (built) |
 | | I | A new kind or field sent before anyone decided who reads it (A) | High | Fail closed, and a test that names it (built) |
 | | I | A change event naming a hidden record (A) | High | Events hold ids, so a seat is sent only that its view changed and the parts of the new view that differ, never the event (built: `test_pushed_change_events_reach_only_seats_that_can_read_them`) |
 | | I | A picture asked for by a guessed name (A) | Low | Only names in the seat's own view are served (built: `SeatView.pictures`, `test_picture_serving_and_read_only_saga_never_leak_secrets_or_paths`) |
-| | D | Views built over and over (A) | Medium | Requests limited; one view kept for each change counter (built: `remote/host.py`, `_current_view`) |
+| | D | Views built over and over (A) | Medium | Requests limited; one view kept for each change counter (built: `remote/host.py`, `test_pushed_change_events_reach_only_seats_that_can_read_them`) |
 | B4 core to files | E | A path sent as an id or a picture name (A) | High | Plain ids; pictures named by their hash (built: `store/pictures.py`, `test_wire_decoder_refuses_bad_ids_and_id_in_create_fields`) |
 | | T | SQL built from what a seat sent (A) | High | Values only as parameters; table and column names only from the app's own list of kinds (built: `store/repository.py`) |
 | | D | Filling the disk (A) | Medium | Message size, rate, and caps on what a seat may add or send up (listener) |
