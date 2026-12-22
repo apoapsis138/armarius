@@ -54,14 +54,15 @@ list only grows.
 | Package | What lives there |
 | --- | --- |
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
-| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; the season advance |
+| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance |
 | `gui/` | The desktop, ported in place from 5.x |
 | `markdown_sheet.py` | A sheet written out as Markdown |
 | `pdf_outline.py` | Bookmarks added to a written PDF |
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
-| `records.py` | The frozen records the store keeps: the saga, its covenants and characters |
+| `records.py` | The frozen records the store keeps: the saga, its covenants and characters, and their Secrets |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
 | `rules/` | The injected die source every rule throws its dice from |
+| `seats/` | Who may read and change each field, and the seat view: the saga as one viewer may have it |
 | `store/` | The `.armarius` SQLite saga store: a Repository with one table per kind, its migrations, Pictures and JSON export, checking every record at its door |
 | `style/` | The palettes and bundled fonts, with no UI library |
 
@@ -95,9 +96,10 @@ a revoked seat's queued Command never applies.
 - **Season Undo.** The writer snapshots the saga before an advance. Undo
   lists whatever changed since and discards it only once the storyguide
   confirms, and is refused once the saga's date has moved on.
-- **Seats keep their permission hooks.** What a seat may change and read is
-  decided in the core, by the same rule for a button drawn on the desktop
-  and a Command sent from a seat.
+- **One permission rule per Command**, in `armarius/commands/permissions.py`,
+  asked inside the transaction and the same for the desktop and a seat. A
+  Command with no rule is refused to everyone. An edit keeps the saga's own
+  value in each field its sender couldn't see or may not change.
 
 ## 4. Data
 
@@ -141,14 +143,16 @@ The storyguide's app hosts them (ADR 0048). The listener runs on a thread
 of its own with asyncio and never touches Qt; a seat's message is checked
 for size before it is parsed, decoded and authenticated, then submitted to
 the same writer as the desktop's Commands. What a seat reads comes from one
-seat-view read model. The wire is `remote/secure.py`'s, carried from 5.x
-unchanged and held by `tests/test_remote_secure.py`: TLS 1.3, the host's
-key pinned (ADR 0009) and kept in the keychain
+read model, the seat view (`armarius/seats/`): a table says who may read and
+change each field, a kind or field left out of it reaches nobody, and
+`tests/test_seat_view.py` holds both. The wire is `remote/secure.py`'s,
+carried from 5.x unchanged and held by `tests/test_remote_secure.py`: TLS
+1.3, the host's key pinned (ADR 0009) and kept in the keychain
 (`tests/test_remote_identity.py`). Passcodes never cross the internet
 (ADR 0013), each storyguide reads only their own and unassigned records
 (ADR 0015), and every id coming in is a plain id (ADR 0028). The threat
-model, `docs/threat-model-remote-seats.md`, is written again for the
-in-process host before the listener is built.
+model, `docs/threat-model-remote-seats.md`, marks each control as built or
+as one the listener may not ship without.
 
 ## 8. UI conventions
 

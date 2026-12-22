@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..records import Character, Covenant, Kept, Record, SagaInfo
+from .errors import InvalidRecord
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,3 +43,11 @@ def kind_of(record_type: type[Record]) -> Kind[Record]:
         raise TypeError(
             f"{record_type.__name__} isn't a kind the store keeps"
         ) from None
+
+
+def id_taken(record_type: type[Record], record_id: str) -> InvalidRecord:
+    """The refusal of a new record whose id another record has."""
+    return InvalidRecord(
+        f"{kind_of(record_type).name} not saved: {record_id!r} already names "
+        "another record."
+    )

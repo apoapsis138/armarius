@@ -5,12 +5,13 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
 
 from armarius.commands import (
+    PERMISSIONS,
     Actor,
     Applied,
     Change,
@@ -21,13 +22,13 @@ from armarius.commands import (
     RecordsRead,
     Refused,
     Result,
-    Role,
     Seat,
     SingleWriter,
 )
 from armarius.records import Character, Covenant, Record, SagaInfo
 from armarius.rules.dice import SeededDice
-from armarius.store import DiaryEntry, SagaReader, SagaStore
+from armarius.seats import Role, Viewer
+from armarius.store import DiaryEntry, SagaReader, SagaReads, SagaStore
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 
@@ -41,7 +42,12 @@ def path(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def writer(path: Path) -> Iterator[SingleWriter]:
-    single = SingleWriter(path, dice=SeededDice(1220))
+    def anyone(_: Viewer, __: Command, ___: SagaReads) -> bool:
+        return True
+
+    ours = (Waiting, FoundTwo, Nothing, Remove)
+    rules = {**PERMISSIONS, **dict.fromkeys(ours, anyone)}
+    single = SingleWriter(path, dice=SeededDice(1220), permissions=rules)
     yield single
     single.close()
 
@@ -78,6 +84,7 @@ def test_a_desk_command_lands_with_its_diary_entry_and_event(
                 season="Spring",
                 actor="",
                 words="Durenmar was founded.",
+                about=frozenset({"cov-1"}),
             )
         ]
 
@@ -180,9 +187,6 @@ class Waiting(Command):
 
     entered: threading.Event
     release: threading.Event
-
-    def permits(self, role: Role) -> bool:
-        return True
 
     def apply(self, change: Change) -> str:
         change.write.put(Covenant(id="cov-1", name="Durenmar"))
@@ -515,20 +519,26 @@ def test_a_seat_submits_without_waiting_for_the_open_transaction(
 
 
 @pytest.mark.parametrize(
-    ("again", "expected"),
+    ("then", "again", "expected"),
     [
-        ("storyguide", "applied"),
-        ("player", "not permitted"),
+        ("storyguide", "storyguide", "applied"),
+        ("storyguide", "player", "stale"),
+        ("player", "player", "applied"),
+        ("player", "storyguide", "stale"),
     ],
 )
-def test_admitting_a_seat_again_changes_its_role_without_revoking_it(
-    path: Path, writer: SingleWriter, again: Role, expected: str
+def test_what_a_seat_queued_in_one_role_isnt_applied_in_another(
+    path: Path, writer: SingleWriter, then: Role, again: Role, expected: str
 ):
-    writer.admit("ana", "storyguide")
+    """Neither role sees all the other does, so either could clear what it
+    was never shown."""
+    magus = Character(id="ch-1", name="Tytalus", owner="ana")
+    writer.submit(put(Desk(), {"ch-1": 0}, magus)).result(10)
+    writer.admit("ana", then)
     entered, release = holding(writer)
     writer.submit(put(Desk(), {"cov-1": 0}, Covenant(id="cov-1", name="Durenmar")))
     queued = writer.submit(
-        put(Seat("ana"), {"cov-2": 0}, Covenant(id="cov-2", name="Crintera"))
+        put(Seat("ana"), {"ch-1": 1}, replace(magus, name="Changed"))
     )
     assert entered.wait(10)
     writer.admit("ana", again)
@@ -537,3 +547,6 @@ def test_admitting_a_seat_again_changes_its_role_without_revoking_it(
     result = queued.result(10)
     outcome = "applied" if isinstance(result, Applied) else result.reason
     assert outcome == expected
+    with read(path) as saga:
+        name = saga.get(Character, "ch-1").record.name
+        assert name == ("Changed" if expected == "applied" else "Tytalus")

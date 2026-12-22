@@ -13,15 +13,16 @@ from .command import (
     Refusal,
     Refused,
     Result,
-    Role,
     Seat,
     WholeSaga,
 )
 from .edits import Put
+from .permissions import PERMISSIONS, Rule
 from .season import AdvanceSeason
 from .writer import SingleWriter
 
 __all__ = [
+    "PERMISSIONS",
     "Actor",
     "AdvanceSeason",
     "Applied",
@@ -35,7 +36,7 @@ __all__ = [
     "Refusal",
     "Refused",
     "Result",
-    "Role",
+    "Rule",
     "Seat",
     "SingleWriter",
     "WholeSaga",

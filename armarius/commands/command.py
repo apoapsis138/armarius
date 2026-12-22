@@ -16,9 +16,8 @@ from typing import Literal, Protocol
 
 from ..records import Record, SagaInfo
 from ..rules.dice import DieSource
+from ..seats import Viewer
 from ..store import SagaReads
-
-Role = Literal["player", "storyguide"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +80,8 @@ class Change:
     saga: SagaReads
     write: Writes
     dice: DieSource
+    #: Who asked, in the role they asked in and still hold.
+    viewer: Viewer
 
 
 class Refusal(Exception):
@@ -90,12 +91,10 @@ class Refusal(Exception):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Command(ABC):
+    """Each kind of Command has its rule in `permissions.py`."""
+
     actor: Actor
     read: Read
-
-    def permits(self, role: Role) -> bool:
-        """Whether an actor in `role` may ask for this change."""
-        return role == "storyguide"
 
     @abstractmethod
     def apply(self, change: Change) -> str:

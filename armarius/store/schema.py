@@ -15,7 +15,10 @@ change a CHECK without rebuilding the table). `overflow` keeps what a v5
 save held that no table places yet, by book, until that book is added.
 `diary` keeps each change's entry in plain words, in the order written,
 with the change counter it was written at (an imported saga restarts its
-counter, so the order is the entry's own).
+counter, so the order is the entry's own) and, in `about`, a JSON list of
+the ids of the records it is about (NULL for an entry from before that was
+kept). They aren't links: an entry outlives the records it names.
+`as_player` says whether its actor asked in the player role.
 """
 
 from __future__ import annotations
@@ -120,4 +123,14 @@ _V2 = (
     """,
 )
 
-MIGRATIONS: tuple[Migration, ...] = (_statements(_V1), _statements(_V2))
+_V3 = (
+    "ALTER TABLE diary ADD COLUMN about TEXT CHECK (about IS NULL OR json_valid(about))",
+    "ALTER TABLE diary ADD COLUMN as_player INTEGER NOT NULL DEFAULT 0 "
+    "CHECK (as_player IN (0, 1))",
+)
+
+MIGRATIONS: tuple[Migration, ...] = (
+    _statements(_V1),
+    _statements(_V2),
+    _statements(_V3),
+)
