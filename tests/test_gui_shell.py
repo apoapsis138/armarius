@@ -261,6 +261,16 @@ def test_a_theme_chosen_over_an_open_saga_is_kept(
     settings.pick("Tremere")
     assert (saved_choice()[0].name, load_settings()["zoom"]) == ("Tremere", 110)
 
+    # So does pressing Dark again.
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "read_text", held)
+        with pytest.raises(PermissionError):
+            window.choose_theme("Tremere", True)
+    assert not saved_choice()[1]
+    [settings] = [s for s in window.findChildren(SettingsWindow) if s.isVisible()]
+    QTest.mouseClick(settings.brightness.dark_button, Qt.MouseButton.LeftButton)
+    assert saved_choice()[1]
+
 
 def test_a_step_open_keeps_its_words_while_a_seat_changes_the_saga(
     window: MainWindow, sagas: Path

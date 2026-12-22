@@ -274,13 +274,11 @@ class BrightnessSwitch(QWidget):
         return self._dark
 
     def choose(self, dark: bool) -> None:
-        """Choose Light or `dark`, as a click does, and pass it on when it
-        changed (last: the window may be drawn again in the new palette)."""
-        changed = dark != self._dark
+        """Choose Light or `dark`, as a click does, and pass it on (last: the
+        window may be drawn again in the new palette)."""
         self._dark = dark
         self._show()
-        if changed:
-            self.flip(dark)
+        self.flip(dark)
 
     def _show(self) -> None:
         for button, on in (
