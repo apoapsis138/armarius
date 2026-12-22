@@ -36,7 +36,7 @@ from pathlib import Path
 from ..catalog import Catalog, load_definitive_edition
 from ..rules.dice import DieSource
 from ..seats import DESKTOP, HOST, Role, Viewer, seen
-from ..store import SagaStore, StoreError
+from ..store import SagaStore, StoreError, UnreadableSaga
 from ..store import snapshot as season_snapshot
 from .command import (
     LEFT_TO_HOST,
@@ -300,6 +300,11 @@ class SingleWriter:
             if staged_snapshot is not None:
                 _unlink_best_effort(staged_snapshot)
             return refusal.refused
+        except UnreadableSaga:
+            if staged_snapshot is not None:
+                _unlink_best_effort(staged_snapshot)
+            log.exception("Failed to write saga.")
+            return Refused("invalid", "The saga could not be saved.")
         except StoreError as error:
             if staged_snapshot is not None:
                 _unlink_best_effort(staged_snapshot)
@@ -331,6 +336,9 @@ class SingleWriter:
             )
         try:
             loaded = season_snapshot.load_snapshot(store.path)
+        except UnreadableSaga:
+            log.exception("Failed to restore saga snapshot.")
+            return Refused("invalid", "The saga could not be saved.")
         except StoreError as error:
             return Refused("invalid", str(error))
         now = store.info()
@@ -403,6 +411,9 @@ class SingleWriter:
                     as_player=viewer.role == "player",
                 )
                 event = ChangeEvent(tx.change_counter, frozenset(affected), saga=True)
+        except UnreadableSaga:
+            log.exception("Failed to restore saga snapshot.")
+            return Refused("invalid", "The saga could not be saved.")
         except StoreError as error:
             return Refused("invalid", str(error))
         _remove_snapshot_best_effort(store.path)

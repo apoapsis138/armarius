@@ -30,6 +30,10 @@ INVITE_PREFIX = "armarius6:"
 INVITE_VERSION = 6
 INVITE_TTL_SECONDS = 24 * 3600.0
 MIN_PASSCODE_LENGTH = 14
+_OLD_INVITE = (
+    "Invites from Armarius 5.x are no longer valid; "
+    "ask the storyguide for a fresh Invite."
+)
 _WORDS_PATH = (
     Path(__file__).resolve().parent.parent / "assets" / "words" / "english.txt"
 )
@@ -129,22 +133,18 @@ def encode_invite(address: str, pin: str, code: str, seat_id: str) -> str:
 def decode_invite(token: str) -> InviteToken:
     """Decode a fresh v6 Invite, refusing 5.x Invites and malformed tokens."""
     if not token.startswith(INVITE_PREFIX):
-        raise InviteError(
-            "Invites from Armarius 5.x are no longer valid; ask the storyguide for a fresh Invite."
-        )
+        raise InviteError(_OLD_INVITE)
     body = token[len(INVITE_PREFIX) :]
     padded = body + "=" * (-len(body) % 4)
     try:
         data: object = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")))
-    except (ValueError, UnicodeDecodeError) as exc:
+    except ValueError as exc:
         raise InviteError("That Invite cannot be read.") from exc
     if not isinstance(data, dict):
         raise InviteError("That Invite cannot be read.")
     obj = cast(dict[str, object], data)
     if obj.get("v") != INVITE_VERSION:
-        raise InviteError(
-            "Invites from Armarius 5.x are no longer valid; ask the storyguide for a fresh Invite."
-        )
+        raise InviteError(_OLD_INVITE)
     address, pin, code, seat_id = (
         obj.get("address"),
         obj.get("pin"),
@@ -226,6 +226,11 @@ class SeatRegistry:
         with self._lock:
             return self._pin
 
+    def _sweep_expired(self, now: float) -> None:
+        expired = [code for code, inv in self._invites.items() if now > inv.expires_at]
+        for code in expired:
+            del self._invites[code]
+
     def issue_invite(self, seat_id: str, role: Role, address: str) -> str:
         """Issue a single-use v6 Invite valid for `invite_ttl` seconds."""
         if seat_id in (HOST, "") or not seat_id.strip():
@@ -233,12 +238,14 @@ class SeatRegistry:
         check_plain_id(seat_id, "seat_id")
         code = secrets.token_urlsafe(24)
         with self._lock:
+            now = self._clock()
+            self._sweep_expired(now)
             pin = self._pin
             self._invites[code] = _IssuedInvite(
                 seat_id=seat_id,
                 role=role,
                 pin=pin,
-                expires_at=self._clock() + self._invite_ttl,
+                expires_at=now + self._invite_ttl,
             )
         return encode_invite(address, pin, code, seat_id)
 
@@ -250,15 +257,16 @@ class SeatRegistry:
         clean_salt = _check_hex(passcode_salt, 16, "passcode_salt")
         clean_digest = _check_hex(passcode_digest, 32, "passcode_digest")
         with self._lock:
+            now = self._clock()
+            self._sweep_expired(now)
             if not secrets.compare_digest(parsed.pin, self._pin):
                 raise InviteError("That Invite is for another host key.")
-            issued = self._invites.pop(parsed.code, None)
+            issued = self._invites.get(parsed.code)
             if issued is None or issued.seat_id != parsed.seat_id:
                 raise InviteError("That Invite is unknown or has already been used.")
+            del self._invites[parsed.code]
             if not secrets.compare_digest(issued.pin, self._pin):
                 raise InviteError("That Invite is no longer valid.")
-            if self._clock() > issued.expires_at:
-                raise InviteError("That Invite has expired.")
             pending = PendingApproval(
                 seat_id=issued.seat_id,
                 role=issued.role,

@@ -563,7 +563,7 @@ class Transaction:
                 body,
                 stamp,
                 link_message=(
-                    f"{kind.name} {record_id!r} not saved: it links to "
+                    f"{kind.name} not saved: it links to "
                     "something that isn't in the saga."
                 ),
             )
@@ -769,7 +769,7 @@ class SagaStore(SagaReads):
     @contextmanager
     def write(self) -> Generator[Transaction]:
         """One transaction: all of its changes land, or none if it raises."""
-        with readable(self.path):
+        try:
             self._connection.execute("BEGIN IMMEDIATE")
             transaction = Transaction(self._connection, self.path)
             try:
@@ -781,3 +781,7 @@ class SagaStore(SagaReads):
                 raise
             finally:
                 transaction.end()
+        except sqlite3.DatabaseError as error:
+            raise UnreadableSaga(
+                f"{self.path.name} can't be written: {error}."
+            ) from error

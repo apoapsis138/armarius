@@ -40,7 +40,8 @@ class OpenSaga(QObject):
             raise
         self._closed = False
         self._committed.connect(self._pass_on, Qt.ConnectionType.QueuedConnection)
-        self.writer.on_change(self._committed.emit)
+        self._emit_committed = self._committed.emit
+        self.writer.on_change(self._emit_committed)
 
     def _pass_on(self, event: ChangeEvent) -> None:
         if not self._closed:
@@ -49,6 +50,6 @@ class OpenSaga(QObject):
     def close(self) -> None:
         """Finish the changes already asked for, then let the file go."""
         self._closed = True
-        self.writer.off_change(self._committed.emit)
+        self.writer.off_change(self._emit_committed)
         self.writer.close()
         self.reader.close()

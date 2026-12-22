@@ -118,14 +118,7 @@ async def _connect(
 ) -> tuple[SecureChannel, _LoopPipe]:
     test_loop = asyncio.get_running_loop()
     to_client: asyncio.Queue[bytes | None] = asyncio.Queue()
-
-    async def _make_host_queue() -> asyncio.Queue[bytes | None]:
-        return asyncio.Queue()
-
-    to_host = asyncio.wrap_future(
-        asyncio.run_coroutine_threadsafe(_make_host_queue(), host.loop)
-    )
-    host_inbox = await to_host
+    host_inbox: asyncio.Queue[bytes | None] = asyncio.Queue()
     client_wire = _LoopPipe(host_inbox, host.loop, to_client)
     host_wire = _LoopPipe(to_client, test_loop, host_inbox)
     host.accept_wire(host_wire, peer=peer)

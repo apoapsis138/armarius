@@ -17,8 +17,6 @@ from pydantic import (
     ConfigDict,
     Field,
     TypeAdapter,
-    ValidationError,
-    field_validator,
 )
 
 from ..commands import (
@@ -33,16 +31,23 @@ from ..commands import (
     WholeSaga,
 )
 from ..commands.writer import Request
-from ..records import check_plain_id
+from ..records import Record, check_plain_id
 from ..rules import DieMode, Place, Realm
 from ..rules.options import RuleKey
 from ..seats import SeatView
-from ..store import InvalidRecord
 from ..store.boundary import validate
 from ..store.kinds import BY_NAME
 from .limits import Limits
 
+
+def _no_id(fields: dict[str, Any]) -> dict[str, Any]:
+    if "id" in fields:
+        raise ValueError("A record's fields must not carry its id.")
+    return fields
+
+
 PlainId = Annotated[str, AfterValidator(check_plain_id)]
+RecordFields = Annotated[dict[str, Any], AfterValidator(_no_id)]
 RecordKindName = Literal["covenant", "character"]
 
 _STRICT = ConfigDict(extra="forbid", strict=True)
@@ -90,16 +95,9 @@ class CreateRecordMsg(_WireModel):
     type: Literal["create"]
     request_id: PlainId
     kind: RecordKindName
-    fields: dict[str, Any]
+    fields: RecordFields
     read: dict[PlainId, int] = Field(default_factory=dict)
     words: str = Field(min_length=1, max_length=500)
-
-    @field_validator("fields")
-    @classmethod
-    def _no_id_field(cls, value: dict[str, Any]) -> dict[str, Any]:
-        if "id" in value:
-            raise ValueError("A new record message must not carry an id.")
-        return value
 
 
 class PutRecordMsg(_WireModel):
@@ -107,16 +105,9 @@ class PutRecordMsg(_WireModel):
     request_id: PlainId
     kind: RecordKindName
     id: PlainId
-    fields: dict[str, Any]
+    fields: RecordFields
     read: dict[PlainId, int]
     words: str = Field(min_length=1, max_length=500)
-
-    @field_validator("fields")
-    @classmethod
-    def _no_id_in_fields(cls, value: dict[str, Any]) -> dict[str, Any]:
-        if "id" in value:
-            raise ValueError("Put fields must not repeat id.")
-        return value
 
 
 class AdvanceSeasonMsg(_WireModel):
@@ -172,18 +163,7 @@ CommandMessage = (
     | CastSpellMsg
 )
 ClientMessage = Annotated[
-    RedeemInviteMsg
-    | HelloMsg
-    | ProveMsg
-    | RequestResetMsg
-    | CreateRecordMsg
-    | PutRecordMsg
-    | AdvanceSeasonMsg
-    | UndoSeasonMsg
-    | SwitchRuleMsg
-    | CastSpellMsg
-    | GetViewMsg
-    | GetPictureMsg,
+    PreAuthMessage | CommandMessage | GetViewMsg | GetPictureMsg,
     Field(discriminator="type"),
 ]
 
@@ -199,8 +179,19 @@ def decode_client_message(
         raise WireProtocolError("oversized", "Message exceeds the size limit.")
     try:
         return _CLIENT_ADAPTER.validate_json(raw)
-    except (ValidationError, UnicodeDecodeError, ValueError) as exc:
+    except ValueError as exc:
         raise WireProtocolError("malformed", "Message was not understood.") from exc
+
+
+def _record(message: CreateRecordMsg | PutRecordMsg, record_id: str) -> Record:
+    try:
+        return validate(
+            BY_NAME[message.kind],
+            {**message.fields, "id": record_id},
+            found_in="message",
+        )
+    except ValueError as exc:
+        raise WireProtocolError("malformed", str(exc)) from exc
 
 
 def build_command(message: CommandMessage, seat_id: str) -> Request:
@@ -208,31 +199,17 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
     actor = Seat(seat_id)
     match message:
         case CreateRecordMsg():
-            kind = BY_NAME[message.kind]
-            try:
-                record = validate(
-                    kind, {**message.fields, "id": ""}, found_in="message"
-                )
-            except (InvalidRecord, ValueError) as exc:
-                raise WireProtocolError("malformed", str(exc)) from exc
             return Create(
                 actor=actor,
                 read=RecordsRead(message.read),
-                record=record,
+                record=_record(message, ""),
                 words=message.words,
             )
         case PutRecordMsg():
-            kind = BY_NAME[message.kind]
-            try:
-                record = validate(
-                    kind, {**message.fields, "id": message.id}, found_in="message"
-                )
-            except (InvalidRecord, ValueError) as exc:
-                raise WireProtocolError("malformed", str(exc)) from exc
             return Put(
                 actor=actor,
                 read=RecordsRead(message.read),
-                record=record,
+                record=_record(message, message.id),
                 words=message.words,
             )
         case AdvanceSeasonMsg():

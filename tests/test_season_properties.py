@@ -125,7 +125,6 @@ def _apply_post_edits(
     writer: SingleWriter,
     path: Path,
     post_edits: list[tuple[str, str]],
-    next_cov: int,
     all_ids: list[str],
     max_versions: dict[str, int],
     prev_counter: int,
@@ -141,7 +140,6 @@ def _apply_post_edits(
                     words="Edited covenant.",
                 )
             elif kind == "add_cov":
-                next_cov += 1
                 cmd = Create(
                     actor=Desk(),
                     record=Covenant(id="", name=label),
@@ -220,7 +218,6 @@ def test_advance_then_undo_restores_exact_game_state_and_preserves_invariants(
                 writer,
                 path,
                 post_edits,
-                len(covenant_names) + 1,
                 all_ids,
                 max_versions,
                 prev_counter,

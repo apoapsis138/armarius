@@ -13,13 +13,14 @@ from __future__ import annotations
 import asyncio
 import base64
 import ipaddress
+import itertools
 import logging
 import socket
 import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import Future
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -34,7 +35,7 @@ from ..commands import (
     SingleWriter,
 )
 from ..seats import Role, SeatView, Viewer, seat_view
-from ..store import SagaReader
+from ..store import SagaReader, StoreError
 from .identity import HostIdentity
 from .invites import InviteError, SeatRegistry
 from .limits import MAX_KEYS, ConnectionGate, Limits, RateLimiter
@@ -55,6 +56,7 @@ from .protocol import (
 )
 from .secure import (
     MAX_FRAME,
+    MAX_MESSAGE,
     ChannelClosed,
     ChannelError,
     SecureChannel,
@@ -104,6 +106,11 @@ class _WebSocketWire:
 class _Session:
     channel: SecureChannel
     peer: str
+    conn_key: str
+    send_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    command_tasks: set[asyncio.Task[None]] = field(
+        default_factory=set[asyncio.Task[None]]
+    )
     seat_id: str | None = None
     role: Role | None = None
     challenge_seat: str | None = None
@@ -144,6 +151,7 @@ class RemoteHost:
         )
         self._sessions: set[_Session] = set()
         self._tasks: set[asyncio.Task[None]] = set()
+        self._conn_ids = itertools.count(1)
         self._view_cache: dict[tuple[str, Role, int], SeatView] = {}
         self._reader: SagaReader | None = None
         self._runner: web.AppRunner | None = None
@@ -190,10 +198,14 @@ class RemoteHost:
         return self.registry.issue_invite(seat_id, role, address)
 
     def approve_seat(self, seat_id: str) -> str:
-        """Approve a pending seat, admit it to the writer, and return its
+        """Approve a pending seat, replace any earlier admission for `seat_id`
+        so an old device's queued Commands cannot apply, and return its
         one-time Device credential."""
         credential, role = self.registry.approve(seat_id)
+        self._writer.revoke(seat_id)
         self._writer.admit(seat_id, role)
+        if not self._stopping:
+            self.loop.call_soon_threadsafe(self._schedule_close_seat, seat_id)
         return credential
 
     def set_role(self, seat_id: str, role: Role) -> None:
@@ -220,9 +232,17 @@ class RemoteHost:
 
     def start_websocket(self, host: str = "127.0.0.1", port: int = 0) -> int:
         """Start a localhost-only WebSocket listener behind `Wire`; returns the
-        bound port."""
+        bound port. Refuses any non-loopback bind address."""
         if self._stopping:
             raise RuntimeError("The remote host is stopped.")
+        try:
+            addr = ipaddress.ip_address(host)
+        except ValueError as exc:
+            raise ValueError(
+                "WebSocket listener must bind to a loopback address."
+            ) from exc
+        if not addr.is_loopback:
+            raise ValueError("WebSocket listener must bind to a loopback address.")
 
         async def _start() -> int:
             app = web.Application()
@@ -298,12 +318,13 @@ class RemoteHost:
 
     def _current_view(self, seat_id: str, role: Role) -> SeatView:
         assert self._reader is not None
-        counter = self._reader.change_counter
-        key = (seat_id, role, counter)
-        cached = self._view_cache.get(key)
-        if cached is not None:
-            return cached
-        view = seat_view(self._reader, Viewer(seat_id, role))
+        with self._reader.snapshot():
+            counter = self._reader.change_counter
+            key = (seat_id, role, counter)
+            cached = self._view_cache.get(key)
+            if cached is not None:
+                return cached
+            view = seat_view(self._reader, Viewer(seat_id, role))
         if len(self._view_cache) > 64:
             self._view_cache.clear()
         self._view_cache[(seat_id, role, view.change_counter)] = view
@@ -313,7 +334,13 @@ class RemoteHost:
         for session in tuple(self._sessions):
             if session.closed or session.seat_id is None or session.role is None:
                 continue
-            await self._push_view_if_changed(session)
+            if self.registry.role_of(session.seat_id) is None:
+                await self._close_session(session)
+                continue
+            try:
+                await self._push_view_if_changed(session)
+            except StoreError:
+                log.exception("Failed to build seat view for %s.", session.seat_id)
 
     async def _push_role_update(self, seat_id: str, role: Role) -> None:
         for session in tuple(self._sessions):
@@ -334,14 +361,7 @@ class RemoteHost:
     async def _close_seat_sessions(self, seat_id: str) -> None:
         for session in tuple(self._sessions):
             if session.seat_id == seat_id:
-                await self._send_safe(
-                    session,
-                    {
-                        "type": "error",
-                        "code": "revoked",
-                        "message": "That seat has been closed.",
-                    },
-                )
+                await self._send_error(session, "revoked", "That seat has been closed.")
                 await self._close_session(session)
 
     async def _push_view_if_changed(self, session: _Session) -> None:
@@ -363,9 +383,23 @@ class RemoteHost:
     async def _send_safe(self, session: _Session, payload: dict[str, Any]) -> None:
         if session.closed:
             return
+        encoded = encode_server_message(payload)
+        if len(encoded) > MAX_MESSAGE:
+            log.warning(
+                "Outbound message for %s exceeded MAX_MESSAGE.", session.seat_id
+            )
+            encoded = encode_server_message(
+                {
+                    "type": "error",
+                    "code": "oversized",
+                    "message": "Response exceeds the wire size limit.",
+                }
+            )
         try:
-            await session.channel.send(encode_server_message(payload))
-        except ChannelError, ValueError:
+            async with session.send_lock:
+                if not session.closed:
+                    await session.channel.send(encoded)
+        except ChannelError:
             await self._close_session(session)
 
     async def _close_session(self, session: _Session) -> None:
@@ -373,8 +407,12 @@ class RemoteHost:
             return
         session.closed = True
         self._sessions.discard(session)
+        for task in tuple(session.command_tasks):
+            task.cancel()
+        session.command_tasks.clear()
         try:
-            await session.channel.close()
+            async with session.send_lock:
+                await session.channel.close()
         except ChannelError:
             log.debug("Channel already closed during session shutdown.")
 
@@ -387,7 +425,11 @@ class RemoteHost:
                 SecureChannel.accept(wire, self._tls_context),
                 timeout=self._limits.handshake_timeout,
             )
-            session = _Session(channel=channel, peer=peer)
+            session = _Session(
+                channel=channel,
+                peer=peer,
+                conn_key=f"conn-{next(self._conn_ids)}",
+            )
             self._sessions.add(session)
             await self._session_loop(session)
         except ChannelError, TimeoutError, asyncio.CancelledError:
@@ -401,7 +443,6 @@ class RemoteHost:
 
     async def _session_loop(self, session: _Session) -> None:
         sign_in_end = self._clock() + self._limits.sign_in_deadline
-        conn_key = str(id(session))
         while not session.closed and not self._stopping:
             timeout = self._limits.idle_timeout
             if session.seat_id is None:
@@ -410,7 +451,7 @@ class RemoteHost:
                     return
                 timeout = min(timeout, left)
             raw = await asyncio.wait_for(session.channel.receive(), timeout=timeout)
-            if not self._message_limiter.allow(conn_key):
+            if not self._message_limiter.allow(session.conn_key):
                 await self._send_error(session, "rate_limited", "Too many messages.")
                 return
             try:
@@ -431,10 +472,21 @@ class RemoteHost:
         if session.seat_id is None:
             await self._dispatch_pre_auth(session, msg)
             return
+        if self.registry.role_of(session.seat_id) is None:
+            await self._send_error(session, "revoked", "That seat has been closed.")
+            await self._close_session(session)
+            return
         match msg:
             case GetViewMsg():
                 assert session.role is not None
-                view = self._current_view(session.seat_id, session.role)
+                try:
+                    view = self._current_view(session.seat_id, session.role)
+                except StoreError:
+                    log.exception("Failed to read seat view for %s.", session.seat_id)
+                    await self._send_error(
+                        session, "unavailable", "Saga cannot be read."
+                    )
+                    return
                 session.last_view = view
                 await self._send_safe(
                     session,
@@ -451,7 +503,7 @@ class RemoteHost:
                     "malformed", "Already signed in on this connection."
                 )
             case _:
-                await self._submit_command(session, msg)
+                self._start_command(session, msg)
 
     async def _dispatch_pre_auth(self, session: _Session, msg: ClientMessage) -> None:
         match msg:
@@ -467,6 +519,8 @@ class RemoteHost:
                     {"type": "pending_approval", "seat_id": pending.seat_id},
                 )
             case HelloMsg():
+                session.challenge_seat = None
+                session.challenge_nonce = None
                 try:
                     salt, nonce = self.registry.start_sign_in(
                         msg.seat_id, msg.credential
@@ -513,18 +567,12 @@ class RemoteHost:
     async def _serve_picture(self, session: _Session, msg: GetPictureMsg) -> None:
         assert session.seat_id is not None and session.role is not None
         assert self._reader is not None
-        view = self._current_view(session.seat_id, session.role)
-        if msg.name not in view.pictures:
-            await self._send_safe(
-                session,
-                {
-                    "type": "picture_error",
-                    "request_id": msg.request_id,
-                    "message": "Picture not available.",
-                },
-            )
-            return
-        data = self._reader.picture(msg.name)
+        try:
+            view = self._current_view(session.seat_id, session.role)
+            data = self._reader.picture(msg.name) if msg.name in view.pictures else None
+        except StoreError:
+            log.exception("Failed to read picture for %s.", session.seat_id)
+            data = None
         if data is None:
             await self._send_safe(
                 session,
@@ -545,17 +593,28 @@ class RemoteHost:
             },
         )
 
-    async def _submit_command(self, session: _Session, msg: CommandMessage) -> None:
+    def _start_command(self, session: _Session, msg: CommandMessage) -> None:
         assert session.seat_id is not None
         if session.in_flight >= self._max_in_flight:
             raise WireProtocolError("rate_limited", "Too many unanswered commands.")
         command = build_command(msg, session.seat_id)
         session.in_flight += 1
+        task = self.loop.create_task(
+            self._finish_command(session, msg.request_id, command)
+        )
+        session.command_tasks.add(task)
+        task.add_done_callback(session.command_tasks.discard)
+
+    async def _finish_command(
+        self, session: _Session, request_id: str, command: Any
+    ) -> None:
         try:
             result = await asyncio.wrap_future(self._writer.submit(command))
+        except RuntimeError:
+            result = Refused("revoked", "The host is closing.")
         finally:
             session.in_flight -= 1
-        await self._send_safe(session, _result_payload(msg.request_id, result))
+        await self._send_safe(session, _result_payload(request_id, result))
 
 
 def _result_payload(request_id: str, result: Result) -> dict[str, Any]:
