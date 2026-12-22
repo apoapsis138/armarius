@@ -34,7 +34,9 @@ def _chosen() -> Path | None:
     if not isinstance(data, dict):
         return None
     folder = cast("dict[str, object]", data).get("data_dir")
-    return Path(folder).expanduser() if isinstance(folder, str) and folder else None
+    if not isinstance(folder, str) or not folder.strip():
+        return None
+    return Path(folder.strip()).expanduser()
 
 
 def data_dir() -> Path:

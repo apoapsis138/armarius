@@ -32,8 +32,10 @@ from armarius.gui.cards import ClickableCard
 from armarius.gui.settings_window import SettingsWindow
 from armarius.gui.themes import liveries
 from armarius.gui.window import MainWindow
+from armarius.paths import settings_file
 from armarius.records import Character, Covenant, Record, SagaInfo
 from armarius.rules.dice import SeededDice
+from armarius.settings import update_settings
 from armarius.store import SagaStore
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
@@ -236,13 +238,20 @@ def test_a_theme_chosen_over_an_open_saga_is_kept(
     again = MainWindow()
     assert (again.theme.name, again.dark) == ("Flambeau", True)
 
-    # One that can't be saved is still drawn, and can be chosen again.
-    def full(*_: object) -> None:
-        raise PermissionError("The settings can't be written.")
+    # Settings that can't be read just now aren't written over with this one,
+    # and the theme is still drawn.
+    update_settings(zoom=110)
+    saved, read_text = settings_file().read_bytes(), Path.read_text
 
-    monkeypatch.setattr("armarius.gui.window.remember_theme", full)
+    def held(path: Path, encoding: str | None = None) -> str:
+        if path == settings_file():
+            raise PermissionError("Another program has the settings open.")
+        return read_text(path, encoding=encoding)
+
+    monkeypatch.setattr(Path, "read_text", held)
     with pytest.raises(PermissionError):
         window.choose_theme("Tremere", False)
+    assert settings_file().read_bytes() == saved
     assert window.body.p == window.palette_
     assert window.theme.name == "Tremere"
 
