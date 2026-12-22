@@ -157,8 +157,9 @@ again, is a function with its book and page in `armarius/rules/structural.py`:
 the entry names its `handler`, a plain dict finds the function, and the same
 test holds the dict to one. Every total
 returns a `Breakdown` of `Line`s citing source id, book, printed page and
-verification status (ADR 0003), and any saved entry id missing from the
-loaded catalog is kept on the record and reported in `Breakdown.unknown`.
+verification status (ADR 0003). A saved entry id missing from the loaded
+catalog is kept on the record: a Virtue or Flaw is reported in
+`Breakdown.unknown`, and a spell or an Ability can't be cast or rolled.
 
 ## 6. Rules and catalogs
 

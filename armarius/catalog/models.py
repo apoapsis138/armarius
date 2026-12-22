@@ -131,7 +131,8 @@ class Ability(CatalogEntry):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Spell(CatalogEntry):
-    """One Formulaic spell."""
+    """An authored spell. The catalog has only Formulaic ones so far: nothing
+    here says whether a spell is a Ritual."""
 
     technique: Technique
     form: Form

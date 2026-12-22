@@ -51,7 +51,8 @@ class Roll:
     @property
     def total(self) -> int:
         """The die and everything added to it. A botch is never above 0, but
-        keeps a sum below it (DE p. 7)."""
+        keeps a sum below it (DE p. 7), except that a botched Casting Total
+        is always 0 (DE p. 213)."""
         if not self.botches:
             return self.breakdown.total + self.die.result
         if self.breakdown.total_kind in _BOTCHED_TO_ZERO:
