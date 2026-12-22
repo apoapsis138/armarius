@@ -83,7 +83,10 @@ class _CatalogFileData(_Strict):
 
 def _problem(error: ValidationError) -> str:
     first = error.errors()[0]
-    where = ".".join(str(part) for part in first["loc"]) or "file"
+    loc = first["loc"]
+    if first["type"] == "extra_forbidden" and loc:
+        loc = loc[:-1]
+    where = ".".join(str(part) for part in loc) or "file"
     return f"{where}: {first['msg']}"
 
 

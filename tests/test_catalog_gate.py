@@ -94,6 +94,7 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
         ("path-like id", {"id": "__PATH_LEAK__"}),
         ("blank name", {"name": "  "}),
         ("unknown extra field", {"rogue": 1}),
+        ("path-like extra key", {"__PATH_KEY__": 1}),
         (
             "unknown condition kind",
             {
@@ -129,7 +130,9 @@ def test_catalog_gate_refuses_missing_book_page_or_unverified_entry(
     folder.mkdir()
     entry = _valid_entry()
     for key, value in entry_patch.items():
-        if value is None:
+        if key == "__PATH_KEY__":
+            entry[str(tmp_path / "secret_dir" / "leak.json")] = value
+        elif value is None:
             entry.pop(key, None)
         elif value == "__PATH_LEAK__":
             entry[key] = str(tmp_path / "secret_dir" / "leak")
