@@ -3,12 +3,24 @@
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Generator
+from contextlib import contextmanager
 from pathlib import Path
 from sqlite3 import Connection
 from urllib.parse import quote
 
-from .errors import NewerSaga, NotASaga
+from .errors import NewerSaga, NotASaga, UnreadableSaga
 from .schema import APPLICATION_ID
+
+
+@contextmanager
+def readable(path: Path) -> Generator[None]:
+    """UnreadableSaga for whatever SQLite can't do to the saga at `path`
+    inside: a damaged file, or one that can't be opened."""
+    try:
+        yield
+    except sqlite3.DatabaseError as error:
+        raise UnreadableSaga(f"{path.name} can't be read: {error}.") from error
 
 
 def connect_reader(path: Path) -> Connection:
@@ -23,7 +35,8 @@ def saga_version(path: Path, known: int) -> int:
     """The `user_version` of the saga at `path`, read without writing
     anything. NotASaga if it isn't an Armarius saga; NewerSaga if it is past
     the `known` number of migrations, so a newer Armarius saved it."""
-    connection = connect_reader(path)
+    with readable(path):
+        connection = connect_reader(path)
     try:
         (application_id,) = connection.execute("PRAGMA application_id").fetchone()
         (user_version,) = connection.execute("PRAGMA user_version").fetchone()

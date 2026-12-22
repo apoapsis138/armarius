@@ -12,6 +12,7 @@ from .errors import (
     NewerSaga,
     NotASaga,
     StoreError,
+    UnreadableSaga,
 )
 from .kinds import KINDS, id_taken
 from .repository import (
@@ -41,6 +42,7 @@ __all__ = [
     "StoreError",
     "Stored",
     "Transaction",
+    "UnreadableSaga",
     "export_saga",
     "id_taken",
     "import_saga",

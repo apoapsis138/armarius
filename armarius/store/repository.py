@@ -23,9 +23,15 @@ from typing import Any, Self, cast
 
 from ..records import Record, SagaInfo, Season
 from . import boundary, pictures, writer
-from .errors import InvalidRecord, LinkError, MissingRecord, StoreError
+from .errors import (
+    InvalidRecord,
+    LinkError,
+    MissingRecord,
+    StoreError,
+    UnreadableSaga,
+)
 from .kinds import BY_NAME, SAGA, Kind, id_taken, kind_of
-from .reader import connect_reader, saga_version
+from .reader import connect_reader, readable, saga_version
 from .schema import MIGRATIONS
 
 
@@ -120,9 +126,12 @@ class SagaReads:
         return found
 
     def info(self) -> SagaInfo:
-        year, season, body = self._connection.execute(
-            "SELECT year, season, body FROM saga"
-        ).fetchone()
+        row = self._connection.execute("SELECT year, season, body FROM saga").fetchone()
+        if row is None:
+            raise UnreadableSaga(
+                f"{self.path.name} can't be read: its name and date are missing."
+            )
+        year, season, body = row
         return boundary.decode(SAGA, {"year": year, "season": season}, body)
 
     def _stored[R: Record](
@@ -282,15 +291,17 @@ class SagaReads:
     @contextmanager
     def snapshot(self) -> Generator[None]:
         """Every read inside sees the saga as one commit left it, whatever
-        the writer commits meanwhile."""
-        if self._connection.in_transaction:
-            yield
-            return
-        self._connection.execute("BEGIN")
-        try:
-            yield
-        finally:
-            self._connection.execute("COMMIT")
+        the writer commits meanwhile. UnreadableSaga if SQLite can't read
+        it."""
+        with readable(self.path):
+            if self._connection.in_transaction:
+                yield
+                return
+            self._connection.execute("BEGIN")
+            try:
+                yield
+            finally:
+                self._connection.execute("COMMIT")
 
 
 class SagaReader(SagaReads):
@@ -675,9 +686,10 @@ class SagaStore(SagaReads):
     def open(cls, path: Path) -> SagaStore:
         """The saga at `path`, brought up to this Armarius's tables.
         NotASaga or NewerSaga, leaving the file untouched, if it isn't a
-        saga or a newer Armarius saved it; StoreError if it is already open
-        for writing."""
-        return cls._claimed(path, lambda: writer.open_existing(path))
+        saga or a newer Armarius saved it; UnreadableSaga if SQLite can't
+        use it; StoreError if it is already open for writing."""
+        with readable(path):
+            return cls._claimed(path, lambda: writer.open_existing(path))
 
     _closed = False
     _held: Path

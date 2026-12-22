@@ -152,18 +152,49 @@ def test_one_id_never_names_two_kinds(saga: SagaStore):
 
 
 @pytest.mark.parametrize(
-    "body", ['{"name": 3}', "[1, 2]", '{"id": "cov-2", "name": "Durenmar"}']
+    "body",
+    ['{"name": 3}', "[1, 2]", '{"id": "cov-2", "name": "Durenmar"}', "{broken"],
 )
 def test_a_damaged_row_is_refused_on_read(saga: SagaStore, tmp_path: Path, body: str):
     with saga.write() as tx:
         tx.put(Covenant(id="cov-1", name="Durenmar"))
     raw = sqlite3.connect(tmp_path / "Durenmar.armarius")
     with raw:
+        # As a damaged file could hold it.
+        raw.execute("PRAGMA ignore_check_constraints = ON")
         raw.execute("UPDATE covenant SET body = ?", (body,))
     raw.close()
 
     with pytest.raises(InvalidRecord, match=r"covenant 'cov-1' in the saga is damaged"):
         saga.get(Covenant, "cov-1")
+
+
+@pytest.mark.parametrize("damage", ["DROP TABLE covenant", "DELETE FROM saga"])
+def test_a_damaged_saga_is_refused_in_words(
+    saga: SagaStore, tmp_path: Path, damage: str
+):
+    saga.close()
+    path = tmp_path / "Durenmar.armarius"
+    raw = sqlite3.connect(path)
+    with raw:
+        raw.execute(damage)
+    raw.close()
+
+    with (
+        SagaReader.open(path) as reader,
+        pytest.raises(StoreError, match=r"Durenmar\.armarius can't be read"),
+        reader.snapshot(),
+    ):
+        reader.info()
+        reader.find(Covenant)
+
+    # Its tables aren't those of the version it says it is.
+    raw = sqlite3.connect(path)
+    raw.execute("PRAGMA user_version = 1")
+    raw.close()
+    with pytest.raises(StoreError, match=r"Durenmar\.armarius can't be read"):
+        SagaStore.open(path)
+    path.unlink()  # nothing still holds it
 
 
 def test_the_saga_info_is_kept(saga: SagaStore, tmp_path: Path):
