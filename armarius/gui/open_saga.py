@@ -49,5 +49,6 @@ class OpenSaga(QObject):
     def close(self) -> None:
         """Finish the changes already asked for, then let the file go."""
         self._closed = True
+        self.writer.off_change(self._committed.emit)
         self.writer.close()
         self.reader.close()

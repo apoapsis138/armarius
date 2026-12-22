@@ -113,6 +113,7 @@ class SingleWriter:
         self._admissions = itertools.count(1)
         self._listeners: list[Listener] = []
         self._roll_listeners: list[RollListener] = []
+        self._listeners_lock = threading.Lock()
         self._queueing = threading.Lock()
         self._closed = False
         ready: Future[None] = Future()
@@ -140,14 +141,22 @@ class SingleWriter:
 
     def on_change(self, listener: Listener) -> None:
         """Call `listener`, on the writer's thread, after each later change."""
-        self._listeners.append(listener)
+        with self._listeners_lock:
+            self._listeners.append(listener)
+
+    def off_change(self, listener: Listener) -> None:
+        """Stop calling `listener` on later changes."""
+        with self._listeners_lock:
+            if listener in self._listeners:
+                self._listeners.remove(listener)
 
     def on_roll(self, listener: RollListener) -> None:
         """Call `listener`, on the writer's thread, with each later roll once
         its Command has been applied. A listener that shows one in the host's
         window or sends it to a seat has to settle who may see it (ADR 0018):
         the event holds the character whole, another storyguide's included."""
-        self._roll_listeners.append(listener)
+        with self._listeners_lock:
+            self._roll_listeners.append(listener)
 
     def submit(self, command: Request) -> Future[Result]:
         """Queue `command`; its future answers `Applied`, `NeedsConfirmation`
@@ -199,9 +208,14 @@ class SingleWriter:
             return
         if isinstance(result, Applied):
             if result.event is not None:
-                _tell(self._listeners, result.event)
-            for made in rolls:
-                _tell(self._roll_listeners, made)
+                with self._listeners_lock:
+                    change_listeners = tuple(self._listeners)
+                _tell(change_listeners, result.event)
+            if rolls:
+                with self._listeners_lock:
+                    roll_listeners = tuple(self._roll_listeners)
+                for made in rolls:
+                    _tell(roll_listeners, made)
         job.future.set_result(result)
 
     def _viewer(self, job: _Job) -> Viewer | Refused:
@@ -281,17 +295,22 @@ class SingleWriter:
                 event = ChangeEvent(
                     tx.change_counter, frozenset(tx.records), tx.saga_changed
                 )
+                created_id = tx.created_id
         except _Refuse as refusal:
             if staged_snapshot is not None:
                 _unlink_best_effort(staged_snapshot)
             return refusal.refused
+        except StoreError as error:
+            if staged_snapshot is not None:
+                _unlink_best_effort(staged_snapshot)
+            return Refused("invalid", str(error))
         except BaseException:
             if staged_snapshot is not None:
                 _unlink_best_effort(staged_snapshot)
             raise
         if staged_snapshot is not None:
             _publish_or_clear_snapshot(staged_snapshot, store.path)
-        return Applied(event, tuple(made.roll for made in rolls))
+        return Applied(event, tuple(made.roll for made in rolls), created_id=created_id)
 
     def _execute_undo(
         self,

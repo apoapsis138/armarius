@@ -32,6 +32,7 @@ from armarius.catalog import (
 from armarius.commands import (
     Applied,
     CastSpell,
+    Create,
     Desk,
     Put,
     RecordsRead,
@@ -91,6 +92,15 @@ def _line(
     )
 
 
+def _create(writer: SingleWriter, record: Character, words: str) -> str:
+    result = writer.submit(
+        Create(actor=Desk(), record=replace(record, id=""), words=words)
+    ).result(timeout=10)
+    assert isinstance(result, Applied)
+    assert result.created_id is not None
+    return result.created_id
+
+
 def _put(
     writer: SingleWriter,
     record: Character,
@@ -113,22 +123,22 @@ def test_flat_virtue_changes_soak_breakdown_and_survives_save_reopen(
 ) -> None:
     """DE p. 394 (Stamina + Armor Protection) and DE p. 113 (Tough: +3 Soak)."""
     catalog = load_definitive_edition()
-    plain = Character(id="ch-plain", name="Aldric", stamina=-1, armor_protection=4)
+    plain = Character(id="", name="Aldric", stamina=-1, armor_protection=4)
     tough = Character(
-        id="ch-tough",
+        id="",
         name="Bram",
         stamina=2,
         armor_protection=5,
         virtues_and_flaws=(TakenEntry(id="vf_tough"),),
     )
 
-    for character in (plain, tough):
-        _put(writer, character, 0, f"Added {character.name}.")
+    plain_id = _create(writer, plain, "Added Aldric.")
+    tough_id = _create(writer, tough, "Added Bram.")
 
     with SagaReader.open(path) as saga:
         info = saga.info()
-        plain_loaded = saga.get(Character, "ch-plain").record
-        tough_loaded = saga.get(Character, "ch-tough").record
+        plain_loaded = saga.get(Character, plain_id).record
+        tough_loaded = saga.get(Character, tough_id).record
 
     plain_breakdown = soak_total(
         RuleContext(saga=info, character=plain_loaded, place=MUNDANE, catalog=catalog)
@@ -176,11 +186,11 @@ def test_unknown_catalog_entry_is_kept_across_save_and_shown_as_unknown(
         states=("from_unloaded_pack",),
     )
 
-    _put(writer, character, 0, "Added Corvus.")
+    corvus_id = _create(writer, character, "Added Corvus.")
 
     with SagaReader.open(path) as saga:
         info = saga.info()
-        reopened = saga.get(Character, "ch-unknown").record
+        reopened = saga.get(Character, corvus_id).record
 
     assert reopened.virtues_and_flaws == character.virtues_and_flaws
     assert reopened.states == ("from_unloaded_pack",)
@@ -262,22 +272,15 @@ def test_invalid_entries_and_bad_place_are_refused_cleanly(
     bad_entry = object.__new__(TakenEntry)
     object.__setattr__(bad_entry, "id", "INVALID")
     object.__setattr__(bad_entry, "detail", "")
-    bad_char = Character(
-        id="ch-refused", name="Refused", virtues_and_flaws=(bad_entry,)
-    )
+    bad_char = Character(id="", name="Refused", virtues_and_flaws=(bad_entry,))
     refused = writer.submit(
-        Put(
-            actor=Desk(),
-            read=RecordsRead({"ch-refused": 0}),
-            record=bad_char,
-            words="Should fail.",
-        )
+        Create(actor=Desk(), record=bad_char, words="Should fail.")
     ).result(timeout=10)
     assert isinstance(refused, Refused)
     assert refused.reason == "invalid"
     with SagaReader.open(path) as saga:
         assert saga.change_counter == 0
-        assert saga.look_up("ch-refused") is None
+        assert saga.find(Character) == []
         assert saga.diary() == []
 
 
@@ -291,10 +294,10 @@ def test_repeatability_follows_catalog_entry(path: Path, writer: SingleWriter) -
         stamina=0,
         virtues_and_flaws=(TakenEntry(id="vf_tough"), TakenEntry(id="vf_tough")),
     )
-    _put(writer, doubled_non_repeatable, 0, "Added Doubled.")
+    doubled_id = _create(writer, doubled_non_repeatable, "Added Doubled.")
     with SagaReader.open(path) as saga:
         info = saga.info()
-        reopened = saga.get(Character, "ch-dup-vf").record
+        reopened = saga.get(Character, doubled_id).record
     assert reopened.virtues_and_flaws == doubled_non_repeatable.virtues_and_flaws
     once_breakdown = soak_total(
         RuleContext(saga=info, character=reopened, place=MUNDANE, catalog=catalog)
@@ -366,13 +369,13 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
         states=("berserk",),
     )
 
-    for character in (warrior, calm_bystander):
-        _put(writer, character, 0, f"Added {character.name}.")
+    warrior_id = _create(writer, warrior, "Added Ulf.")
+    bystander_id = _create(writer, calm_bystander, "Added Hilda.")
 
     with SagaReader.open(path) as saga:
         info = saga.info()
-        warrior_saved = saga.get(Character, "ch-warrior")
-        bystander_saved = saga.get(Character, "ch-bystander")
+        warrior_saved = saga.get(Character, warrior_id)
+        bystander_saved = saga.get(Character, bystander_id)
 
     calm_ctx = RuleContext(
         saga=info, character=warrior_saved.record, place=MUNDANE, catalog=catalog
@@ -398,7 +401,7 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
     assert bystander_breakdown == calm_breakdown
 
     enraged = Character(
-        id="ch-warrior",
+        id=warrior_id,
         name="Ulf",
         stamina=1,
         armor_protection=3,
@@ -409,7 +412,7 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
 
     with SagaReader.open(path) as saga:
         info = saga.info()
-        warrior_enraged = saga.get(Character, "ch-warrior")
+        warrior_enraged = saga.get(Character, warrior_id)
 
     berserk_ctx = RuleContext(
         saga=info, character=warrior_enraged.record, place=MUNDANE, catalog=catalog
@@ -437,7 +440,7 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
     ), "DE p. 72: -2 Defense while berserk"
 
     calmed = Character(
-        id="ch-warrior",
+        id=warrior_id,
         name="Ulf",
         stamina=1,
         armor_protection=3,
@@ -448,7 +451,7 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
 
     with SagaReader.open(path) as saga:
         info = saga.info()
-        warrior_calmed = saga.get(Character, "ch-warrior")
+        warrior_calmed = saga.get(Character, warrior_id)
 
     after_calm = soak_total(
         RuleContext(
@@ -491,11 +494,11 @@ def test_magical_focus_adds_the_lowest_applicable_art_again_after_reopen(
         virtues_and_flaws=(focus, focus, minor),
     )
     plain = Character(id="ch-plain", name="Aldric", arts=arts)
-    _put(writer, focused, 0, "Added Avis.")
+    avis_id = _create(writer, focused, "Added Avis.")
     with SagaReader.open(path) as saga:
         info = saga.info()
-        reopened = saga.get(Character, "ch-avis").record
-    assert reopened == focused
+        reopened = saga.get(Character, avis_id).record
+    assert reopened == replace(focused, id=avis_id)
 
     def score(who: Character, spell: Spell, *, within_focus: bool) -> Breakdown:
         context = RuleContext(saga=info, character=who, place=MUNDANE, catalog=catalog)
@@ -596,8 +599,10 @@ def dice() -> Tens:
 
 @pytest.fixture
 def tens(path: Path, dice: Tens) -> Iterator[SingleWriter]:
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(FLAMMA)
+        tx.write_diary("", "Added Flamma.")
     single = SingleWriter(path, dice=dice)
-    _put(single, FLAMMA, 0, "Added Flamma.")
     yield single
     single.close()
 

@@ -19,6 +19,7 @@ from armarius.commands import (
     CastSpell,
     Change,
     Command,
+    Create,
     Desk,
     Put,
     RecordsRead,
@@ -121,7 +122,8 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(BENS, owner="ana"), 1, "not permitted"),
         (ANA, replace(OPEN, owner="ana"), 1, "not permitted"),
         (ANA, replace(KNOWN, name="Changed"), 1, "not permitted"),
-        (ANA, replace(NEW, owner="ana"), 0, "applied"),
+        # Put only changes a record the saga has; version 0 never creates.
+        (ANA, replace(NEW, owner="ana"), 0, "not permitted"),
         (ANA, replace(NEW, owner="ben"), 0, "not permitted"),
         (ANA, NEW, 0, "not permitted"),
         (SG, replace(HIDDEN, name="Changed"), 1, "applied"),
@@ -142,9 +144,9 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(SEEN, name="Changed"), 0, "stale"),
         (ANA, replace(BENS, name="Changed"), 0, "not permitted"),
         (Seat("stranger"), replace(OPEN, name="Changed"), 1, "revoked"),
-        # A record its sender can't read is never written over.
-        (ANA, replace(NEW, id="hidden", owner="ana"), 0, "invalid"),
-        (OTHER_SG, replace(HIDDEN, storyguide_id=""), 0, "invalid"),
+        # A record its sender can't read is refused as absent.
+        (ANA, replace(NEW, id="hidden", owner="ana"), 0, "not permitted"),
+        (OTHER_SG, replace(HIDDEN, storyguide_id=""), 0, "not permitted"),
     ],
 )
 def test_who_may_put_which_record(
@@ -259,8 +261,9 @@ def test_an_edit_keeps_what_its_player_couldnt_see_or_change(
 def test_a_new_character_takes_no_storyguides_fields_from_its_player(
     path: Path, writer: SingleWriter
 ):
-    sent = replace(
-        NEW,
+    sent = Character(
+        id="",
+        name="Trianoma",
         owner="ana",
         storyguide_id="sg",
         known=True,
@@ -268,10 +271,35 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
         concept="Bold",
     )
 
-    assert outcome(put(writer, ANA, sent, 0)) == "applied"
+    first = writer.submit(Create(actor=ANA, record=sent, words="Created.")).result(10)
+    second = writer.submit(Create(actor=ANA, record=sent, words="Created.")).result(10)
+    assert isinstance(first, Applied) and first.created_id
+    assert isinstance(second, Applied) and second.created_id
+    assert first.created_id != second.created_id
+    assert first.event is not None and first.event.records == frozenset(
+        {first.created_id}
+    )
     with SagaReader.open(path) as saga:
-        assert saga.get(Character, "new").record == Character(
-            id="new", name="Trianoma", owner="ana", concept="Bold"
+        assert saga.get(Character, first.created_id).record == Character(
+            id=first.created_id, name="Trianoma", owner="ana", concept="Bold"
+        )
+
+    # A Create carrying an id is refused, and unauthorised Creates are refused.
+    assert writer.submit(
+        Create(actor=Desk(), record=Covenant(id="chosen", name="Bad"), words="No.")
+    ).result(10) == Refused("invalid", "A new record must not carry an id.")
+    for actor, record in (
+        (ANA, Character(id="", name="Not hers", owner="ben")),
+        (ANA, Covenant(id="", name="Not a player's")),
+        (SG, Covenant(id="", name="For another", storyguide_id="other")),
+    ):
+        assert (
+            outcome(
+                writer.submit(Create(actor=actor, record=record, words="No.")).result(
+                    10
+                )
+            )
+            == "not permitted"
         )
 
 

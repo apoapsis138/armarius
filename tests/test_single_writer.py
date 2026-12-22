@@ -18,6 +18,7 @@ from armarius.commands import (
     Change,
     ChangeEvent,
     Command,
+    Create,
     Desk,
     Put,
     RecordsRead,
@@ -64,19 +65,21 @@ def test_a_desk_command_lands_with_its_diary_entry_and_event(
     writer.on_change(events.append)
 
     result = writer.submit(
-        Put(
+        Create(
             actor=Desk(),
-            read=RecordsRead({"cov-1": 0}),
-            record=Covenant(id="cov-1", name="Durenmar"),
+            record=Covenant(id="", name="Durenmar"),
             words="Durenmar was founded.",
         )
     ).result(timeout=10)
 
-    event = ChangeEvent(change_counter=1, records=frozenset({"cov-1"}), saga=False)
-    assert result == Applied(event)
+    assert isinstance(result, Applied)
+    assert result.created_id is not None
+    cov_id = result.created_id
+    event = ChangeEvent(change_counter=1, records=frozenset({cov_id}), saga=False)
+    assert result == Applied(event, created_id=cov_id)
     assert events == [event]
     with read(path) as saga:
-        assert saga.get(Covenant, "cov-1").version == 1
+        assert saga.get(Covenant, cov_id).version == 1
         assert saga.change_counter == 1
         assert saga.diary() == [
             DiaryEntry(
@@ -85,7 +88,7 @@ def test_a_desk_command_lands_with_its_diary_entry_and_event(
                 season="Spring",
                 actor="",
                 words="Durenmar was founded.",
-                about=frozenset({"cov-1"}),
+                about=frozenset({cov_id}),
             )
         ]
 
@@ -96,51 +99,58 @@ def put(
     return Put(actor=actor, read=RecordsRead(read), record=record, words=words)
 
 
-def found(writer: SingleWriter, *names: str) -> None:
-    for number, name in enumerate(names, 1):
-        record = Covenant(id=f"cov-{number}", name=name)
-        result = writer.submit(put(Desk(), {record.id: 0}, record)).result(10)
+def create(actor: Actor, record: Record, words: str = "Created.") -> Create:
+    return Create(actor=actor, record=record, words=words)
+
+
+def found(writer: SingleWriter, *names: str) -> list[str]:
+    ids: list[str] = []
+    for name in names:
+        result = writer.submit(create(Desk(), Covenant(id="", name=name))).result(10)
         assert isinstance(result, Applied)
+        assert result.created_id is not None
+        ids.append(result.created_id)
+    return ids
 
 
 def test_a_change_to_another_record_never_refuses_a_command(
     path: Path, writer: SingleWriter
 ):
-    found(writer, "Durenmar", "Crintera")
+    cov1, cov2 = found(writer, "Durenmar", "Crintera")
     with read(path) as saga:
-        dialog_read = {"cov-1": saga.get(Covenant, "cov-1").version}
+        dialog_read = {cov1: saga.get(Covenant, cov1).version}
 
     writer.submit(
-        put(Desk(), {"cov-2": 2}, Covenant(id="cov-2", name="Crintera Nova"))
+        put(Desk(), {cov2: 2}, Covenant(id=cov2, name="Crintera Nova"))
     ).result(10)
     result = writer.submit(
-        put(Desk(), dialog_read, Covenant(id="cov-1", name="Durenmar Vetus"))
+        put(Desk(), dialog_read, Covenant(id=cov1, name="Durenmar Vetus"))
     ).result(10)
 
     assert isinstance(result, Applied)
     with read(path) as saga:
-        assert saga.get(Covenant, "cov-1").record.name == "Durenmar Vetus"
-        assert saga.versions(["cov-1", "cov-2"]) == {"cov-1": 4, "cov-2": 3}
+        assert saga.get(Covenant, cov1).record.name == "Durenmar Vetus"
+        assert saga.versions([cov1, cov2]) == {cov1: 4, cov2: 3}
         assert saga.change_counter == 4
 
 
 def test_a_command_whose_read_record_changed_is_refused_and_writes_nothing(
     path: Path, writer: SingleWriter
 ):
-    found(writer, "Durenmar")
-    dialog_read = {"cov-1": 1}
+    (cov1,) = found(writer, "Durenmar")
+    dialog_read = {cov1: 1}
     writer.admit("ana", "storyguide")
     writer.submit(
-        put(Seat("ana"), dialog_read, Covenant(id="cov-1", name="Durenmar Nova"))
+        put(Seat("ana"), dialog_read, Covenant(id=cov1, name="Durenmar Nova"))
     ).result(10)
 
     result = writer.submit(
-        put(Desk(), dialog_read, Covenant(id="cov-1", name="Durenmar Vetus"))
+        put(Desk(), dialog_read, Covenant(id=cov1, name="Durenmar Vetus"))
     ).result(10)
 
-    assert result == Refused("stale", "Changed since it was read: cov-1.")
+    assert result == Refused("stale", f"Changed since it was read: {cov1}.")
     with read(path) as saga:
-        assert saga.get(Covenant, "cov-1").record.name == "Durenmar Nova"
+        assert saga.get(Covenant, cov1).record.name == "Durenmar Nova"
         assert saga.change_counter == 2
         assert [entry.change_counter for entry in saga.diary()] == [1, 2]
 
@@ -148,13 +158,13 @@ def test_a_command_whose_read_record_changed_is_refused_and_writes_nothing(
 def test_a_record_created_meanwhile_refuses_a_command_that_read_it_absent(
     path: Path, writer: SingleWriter
 ):
-    found(writer, "Durenmar")
+    (cov1,) = found(writer, "Durenmar")
 
     result = writer.submit(
-        put(Desk(), {"cov-1": 0}, Covenant(id="cov-1", name="Another Durenmar"))
+        put(Desk(), {cov1: 0}, Covenant(id=cov1, name="Another Durenmar"))
     ).result(10)
 
-    assert result == Refused("stale", "Changed since it was read: cov-1.")
+    assert result == Refused("stale", f"Changed since it was read: {cov1}.")
 
 
 def test_a_revoked_seats_queued_command_never_applies(path: Path, writer: SingleWriter):
@@ -166,20 +176,19 @@ def test_a_revoked_seats_queued_command_never_applies(path: Path, writer: Single
         release.wait(10)
 
     writer.on_change(hold)
-    first = writer.submit(
-        put(Desk(), {"cov-1": 0}, Covenant(id="cov-1", name="Durenmar"))
-    )
-    queued = writer.submit(
-        put(Seat("ana"), {"cov-2": 0}, Covenant(id="cov-2", name="Crintera"))
-    )
+    first = writer.submit(create(Desk(), Covenant(id="", name="Durenmar")))
+    queued = writer.submit(create(Seat("ana"), Covenant(id="", name="Crintera")))
     assert entered.wait(10)
     writer.revoke("ana")
     release.set()
 
-    assert isinstance(first.result(10), Applied)
+    first_result = first.result(10)
+    assert isinstance(first_result, Applied)
+    assert first_result.created_id is not None
     assert queued.result(10) == Refused("revoked", "That seat has been closed.")
     with read(path) as saga:
-        assert saga.versions(["cov-1", "cov-2"]) == {"cov-1": 1}
+        assert saga.versions([first_result.created_id]) == {first_result.created_id: 1}
+        assert len(saga.find(Covenant)) == 1
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -237,11 +246,11 @@ def test_revoking_waits_for_the_open_transaction(path: Path, writer: SingleWrite
 def test_a_seat_asks_only_for_what_its_role_permits(path: Path, writer: SingleWriter):
     writer.admit("ana", "player")
     writer.admit("sg", "storyguide")
-    covenant = Covenant(id="cov-1", name="Durenmar")
+    covenant = Covenant(id="", name="Durenmar")
 
-    by_player = writer.submit(put(Seat("ana"), {"cov-1": 0}, covenant)).result(10)
+    by_player = writer.submit(create(Seat("ana"), covenant)).result(10)
     by_storyguide = writer.submit(
-        put(Seat("sg"), {"cov-1": 0}, covenant, "Durenmar was founded.")
+        create(Seat("sg"), covenant, "Durenmar was founded.")
     ).result(10)
 
     assert by_player == Refused("not permitted", "A player may not make that change.")
@@ -317,8 +326,8 @@ def test_the_desk_and_seats_submitting_at_once_all_land_in_order(
     def edit(actor: Actor, number: int) -> None:
         start.wait(10)
         for turn in range(5):
-            record = Covenant(id=f"cov-{number}-{turn}", name=f"Covenant {turn}")
-            results.append(writer.submit(put(actor, {record.id: 0}, record)).result(10))
+            record = Covenant(id="", name=f"Covenant {number}-{turn}")
+            results.append(writer.submit(create(actor, record)).result(10))
 
     threads = [
         threading.Thread(target=edit, args=(actor, number))
@@ -343,7 +352,7 @@ def test_a_change_with_no_words_is_refused_and_writes_nothing(
     path: Path, writer: SingleWriter
 ):
     result = writer.submit(
-        put(Desk(), {"cov-1": 0}, Covenant(id="cov-1", name="Durenmar"), "   ")
+        create(Desk(), Covenant(id="", name="Durenmar"), "   ")
     ).result(10)
 
     assert result == Refused("invalid", "A Diary entry needs words.")
@@ -352,34 +361,38 @@ def test_a_change_with_no_words_is_refused_and_writes_nothing(
 
 
 def test_a_command_that_refuses_itself_writes_nothing(path: Path, writer: SingleWriter):
+    (cov1,) = found(writer, "Durenmar")
     unread = Put(
         actor=Desk(),
         read=RecordsRead({"cov-2": 0}),
-        record=Covenant(id="cov-1", name="Durenmar"),
-        words="Durenmar was founded.",
+        record=Covenant(id=cov1, name="Durenmar Nova"),
+        words="Durenmar was renamed.",
     )
 
     result = writer.submit(unread).result(10)
 
-    assert result == Refused("invalid", "'cov-1' wasn't read before it was changed.")
+    assert result == Refused("invalid", f"{cov1!r} wasn't read before it was changed.")
     with read(path) as saga:
-        assert (saga.change_counter, saga.versions(["cov-1"])) == (0, {})
+        assert (saga.change_counter, saga.get(Covenant, cov1).record.name) == (
+            1,
+            "Durenmar",
+        )
 
 
 def test_one_changed_record_among_several_read_refuses_the_command(
     path: Path, writer: SingleWriter
 ):
-    found(writer, "Durenmar", "Crintera")
-    dialog_read = {"cov-1": 1, "cov-2": 2}
+    cov1, cov2 = found(writer, "Durenmar", "Crintera")
+    dialog_read = {cov1: 1, cov2: 2}
     writer.submit(
-        put(Desk(), {"cov-2": 2}, Covenant(id="cov-2", name="Crintera Nova"))
+        put(Desk(), {cov2: 2}, Covenant(id=cov2, name="Crintera Nova"))
     ).result(10)
 
     result = writer.submit(
-        put(Desk(), dialog_read, Covenant(id="cov-1", name="Durenmar Vetus"))
+        put(Desk(), dialog_read, Covenant(id=cov1, name="Durenmar Vetus"))
     ).result(10)
 
-    assert result == Refused("stale", "Changed since it was read: cov-2.")
+    assert result == Refused("stale", f"Changed since it was read: {cov2}.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -394,32 +407,33 @@ class Remove(Command):
 def test_a_record_removed_since_it_was_read_refuses_the_command(
     path: Path, writer: SingleWriter
 ):
-    found(writer, "Durenmar")
-    writer.submit(Remove(actor=Desk(), read=RecordsRead({}), record_id="cov-1")).result(
-        10
-    )
+    (cov1,) = found(writer, "Durenmar")
+    writer.submit(Remove(actor=Desk(), read=RecordsRead({}), record_id=cov1)).result(10)
 
     result = writer.submit(
-        put(Desk(), {"cov-1": 1}, Covenant(id="cov-1", name="Durenmar Vetus"))
+        put(Desk(), {cov1: 1}, Covenant(id=cov1, name="Durenmar Vetus"))
     ).result(10)
 
-    assert result == Refused("stale", "Changed since it was read: cov-1.")
+    assert result == Refused("not permitted", "A storyguide may not make that change.")
 
 
 def test_a_record_removed_and_made_again_refuses_a_command_that_read_the_old_one(
     path: Path, writer: SingleWriter
 ):
-    found(writer, "Durenmar")
-    writer.submit(Remove(actor=Desk(), read=RecordsRead({}), record_id="cov-1")).result(
-        10
-    )
-    found(writer, "Durenmar Nova")
+    (cov1,) = found(writer, "Durenmar")
+    writer.submit(Remove(actor=Desk(), read=RecordsRead({}), record_id=cov1)).result(10)
+    writer.close()
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(Covenant(id=cov1, name="Durenmar Nova"))
+    reopened = SingleWriter(path, dice=SeededDice(1220))
+    try:
+        result = reopened.submit(
+            put(Desk(), {cov1: 1}, Covenant(id=cov1, name="Durenmar Vetus"))
+        ).result(10)
+    finally:
+        reopened.close()
 
-    result = writer.submit(
-        put(Desk(), {"cov-1": 1}, Covenant(id="cov-1", name="Durenmar Vetus"))
-    ).result(10)
-
-    assert result == Refused("stale", "Changed since it was read: cov-1.")
+    assert result == Refused("stale", f"Changed since it was read: {cov1}.")
 
 
 def test_a_seat_revoked_and_admitted_again_never_applies_what_it_queued_before(
@@ -427,10 +441,8 @@ def test_a_seat_revoked_and_admitted_again_never_applies_what_it_queued_before(
 ):
     writer.admit("ana", "storyguide")
     entered, release = holding(writer)
-    writer.submit(put(Desk(), {"cov-1": 0}, Covenant(id="cov-1", name="Durenmar")))
-    queued = writer.submit(
-        put(Seat("ana"), {"cov-2": 0}, Covenant(id="cov-2", name="Crintera"))
-    )
+    writer.submit(create(Desk(), Covenant(id="", name="Durenmar")))
+    queued = writer.submit(create(Seat("ana"), Covenant(id="", name="Crintera")))
     assert entered.wait(10)
     writer.revoke("ana")
     writer.admit("ana", "storyguide")
@@ -456,12 +468,8 @@ def test_a_listener_added_during_a_change_hears_only_later_ones(
 def test_closing_finishes_queued_commands_and_refuses_later_ones(path: Path):
     writer = SingleWriter(path, dice=SeededDice(1220))
     entered, release = holding(writer)
-    first = writer.submit(
-        put(Desk(), {"cov-1": 0}, Covenant(id="cov-1", name="Durenmar"))
-    )
-    queued = writer.submit(
-        put(Desk(), {"cov-2": 0}, Covenant(id="cov-2", name="Crintera"))
-    )
+    first = writer.submit(create(Desk(), Covenant(id="", name="Durenmar")))
+    queued = writer.submit(create(Desk(), Covenant(id="", name="Crintera")))
     assert entered.wait(10)
     done_when_closed: list[bool] = []
 
@@ -482,7 +490,7 @@ def test_closing_finishes_queued_commands_and_refuses_later_ones(path: Path):
     assert isinstance(first.result(10), Applied)
     assert isinstance(queued.result(10), Applied)
     with pytest.raises(RuntimeError, match="closed"):
-        writer.submit(put(Desk(), {"cov-3": 0}, Covenant(id="cov-3", name="Fengheld")))
+        writer.submit(create(Desk(), Covenant(id="", name="Fengheld")))
 
 
 def test_a_seat_submits_without_waiting_for_the_open_transaction(
@@ -495,9 +503,7 @@ def test_a_seat_submits_without_waiting_for_the_open_transaction(
     )
     assert entered.wait(10)
 
-    queued = writer.submit(
-        put(Seat("ana"), {"cov-2": 0}, Covenant(id="cov-2", name="Crintera"))
-    )
+    queued = writer.submit(create(Seat("ana"), Covenant(id="", name="Crintera")))
     with read(path) as saga:
         committed_while_submitting = saga.change_counter
     release.set()
@@ -521,14 +527,16 @@ def test_what_a_seat_queued_in_one_role_isnt_applied_in_another(
 ):
     """Neither role sees all the other does, so either could clear what it
     was never shown."""
-    magus = Character(id="ch-1", name="Tytalus", owner="ana")
-    writer.submit(put(Desk(), {"ch-1": 0}, magus)).result(10)
+    created = writer.submit(
+        create(Desk(), Character(id="", name="Tytalus", owner="ana"))
+    ).result(10)
+    assert isinstance(created, Applied) and created.created_id is not None
+    ch_id = created.created_id
+    magus = Character(id=ch_id, name="Tytalus", owner="ana")
     writer.admit("ana", then)
     entered, release = holding(writer)
-    writer.submit(put(Desk(), {"cov-1": 0}, Covenant(id="cov-1", name="Durenmar")))
-    queued = writer.submit(
-        put(Seat("ana"), {"ch-1": 1}, replace(magus, name="Changed"))
-    )
+    writer.submit(create(Desk(), Covenant(id="", name="Durenmar")))
+    queued = writer.submit(put(Seat("ana"), {ch_id: 1}, replace(magus, name="Changed")))
     assert entered.wait(10)
     writer.admit("ana", again)
     release.set()
@@ -537,5 +545,5 @@ def test_what_a_seat_queued_in_one_role_isnt_applied_in_another(
     outcome = "applied" if isinstance(result, Applied) else result.reason
     assert outcome == expected
     with read(path) as saga:
-        name = saga.get(Character, "ch-1").record.name
+        name = saga.get(Character, ch_id).record.name
         assert name == ("Changed" if expected == "applied" else "Tytalus")

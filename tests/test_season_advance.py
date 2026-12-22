@@ -16,9 +16,8 @@ from armarius.commands import (
     Applied,
     Change,
     ChangeEvent,
+    Create,
     Desk,
-    Put,
-    RecordsRead,
     Refused,
     Result,
     Seat,
@@ -91,10 +90,9 @@ def test_an_advance_is_refused_once_anything_in_the_saga_changed(
 ):
     asked = AdvanceSeason(actor=Desk(), read=WholeSaga(0))
     writer.submit(
-        Put(
+        Create(
             actor=Desk(),
-            read=RecordsRead({"cov-1": 0}),
-            record=Covenant(id="cov-1", name="Durenmar"),
+            record=Covenant(id="", name="Durenmar"),
             words="Durenmar was founded.",
         )
     ).result(10)
@@ -132,18 +130,12 @@ def played_season(folder: Path, seed: int) -> tuple[list[str], list[str], int]:
     folder.mkdir()
     path = saga_at(folder, SagaInfo(name="Durenmar", year=1220, season="Spring"))
     dice = Counted(seed)
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        for number, name in enumerate(("Bonisagus", "Tytalus", "Guernicus"), 1):
+            tx.put(Character(id=f"ch-{number}", name=name))
+        tx.write_diary("", "Joined.")
     writer = SingleWriter(path, dice=dice)
     try:
-        for number, name in enumerate(("Bonisagus", "Tytalus", "Guernicus"), 1):
-            record = Character(id=f"ch-{number}", name=name)
-            writer.submit(
-                Put(
-                    actor=Desk(),
-                    read=RecordsRead({record.id: 0}),
-                    record=record,
-                    words="Joined.",
-                )
-            ).result(10)
         for _ in range(2):
             with SagaReader.open(path) as saga:
                 counter = saga.change_counter
@@ -172,6 +164,6 @@ def test_a_seeded_season_replays_the_same_rolls(tmp_path: Path):
     assert played_season(tmp_path / "again", 1220) == first
     assert played_season(tmp_path / "other", 1221) != first
     assert thrown == 6
-    assert words[3].startswith("Thrown: Bonisagus ")
-    assert words[3].endswith(" The saga moved on to Summer 1220.")
+    assert words[1].startswith("Thrown: Bonisagus ")
+    assert words[1].endswith(" The saga moved on to Summer 1220.")
     assert all(concept.startswith("threw ") for concept in concepts)

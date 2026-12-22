@@ -21,6 +21,7 @@ from armarius.commands import (
     Applied,
     Change,
     Command,
+    Create,
     Desk,
     NeedsConfirmation,
     Put,
@@ -140,12 +141,10 @@ def _apply_post_edits(
                     words="Edited covenant.",
                 )
             elif kind == "add_cov":
-                new_id = f"cov-{next_cov}"
                 next_cov += 1
-                cmd = Put(
+                cmd = Create(
                     actor=Desk(),
-                    read=RecordsRead({new_id: 0}),
-                    record=Covenant(id=new_id, name=label),
+                    record=Covenant(id="", name=label),
                     words="Added covenant.",
                 )
             else:
@@ -289,14 +288,12 @@ def test_confirm_token_never_discards_unseen_changes(
                 ),
                 Applied,
             )
-            for idx, name in enumerate(initial_edits, 1):
-                cid = f"cov-{idx}"
+            for name in initial_edits:
                 assert isinstance(
                     writer.submit(
-                        Put(
+                        Create(
                             actor=Desk(),
-                            read=RecordsRead({cid: 0}),
-                            record=Covenant(id=cid, name=name),
+                            record=Covenant(id="", name=name),
                             words="Initial edit.",
                         )
                     ).result(10),
@@ -305,19 +302,17 @@ def test_confirm_token_never_discards_unseen_changes(
             warning = writer.submit(UndoSeason(actor=Desk())).result(10)
             assert isinstance(warning, NeedsConfirmation)
 
-            for offset, name in enumerate(extra_edits, 1):
-                cid = f"late-{offset}"
-                assert isinstance(
-                    writer.submit(
-                        Put(
-                            actor=Desk(),
-                            read=RecordsRead({cid: 0}),
-                            record=Covenant(id=cid, name=name),
-                            words="Late edit.",
-                        )
-                    ).result(10),
-                    Applied,
-                )
+            late_ids: list[str] = []
+            for name in extra_edits:
+                late_res = writer.submit(
+                    Create(
+                        actor=Desk(),
+                        record=Covenant(id="", name=name),
+                        words="Late edit.",
+                    )
+                ).result(10)
+                assert isinstance(late_res, Applied) and late_res.created_id is not None
+                late_ids.append(late_res.created_id)
 
             confirm = writer.submit(
                 UndoSeason(actor=Desk(), confirm_at=warning.change_counter)
@@ -327,8 +322,8 @@ def test_confirm_token_never_discards_unseen_changes(
             else:
                 assert isinstance(confirm, NeedsConfirmation)
                 assert confirm.change_counter > warning.change_counter
-                for offset in range(1, len(extra_edits) + 1):
-                    assert f"late-{offset}" in confirm.changed_records
+                for late_id in late_ids:
+                    assert late_id in confirm.changed_records
         finally:
             writer.close()
 
@@ -370,10 +365,9 @@ def test_seat_left_to_host_iff_another_storyguide_changed(editors: list[_Editor]
                 else:
                     actor: Actor = Desk() if who == "desk" else Seat(who)
                     res = writer.submit(
-                        Put(
+                        Create(
                             actor=actor,
-                            read=RecordsRead({f"cov-{idx}": 0}),
-                            record=Covenant(id=f"cov-{idx}", name=f"Cov {idx}"),
+                            record=Covenant(id="", name=f"Cov {idx}"),
                             words=f"By {who}.",
                         )
                     ).result(10)
