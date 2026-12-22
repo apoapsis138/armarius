@@ -28,11 +28,12 @@ import itertools
 import logging
 import queue
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..catalog import Catalog, load_definitive_edition
 from ..rules.dice import DieSource
 from ..seats import DESKTOP, HOST, Role, Viewer, seen
 from ..store import SagaStore, StoreError
@@ -48,6 +49,7 @@ from .command import (
     Refusal,
     Refused,
     Result,
+    RollEvent,
     SagaCommand,
     Seat,
     WholeSaga,
@@ -59,6 +61,7 @@ from .season import UndoSeason
 Request = Command | UndoSeason
 
 Listener = Callable[[ChangeEvent], None]
+RollListener = Callable[[RollEvent], None]
 
 log = logging.getLogger(__name__)
 
@@ -93,10 +96,14 @@ class SingleWriter:
         *,
         dice: DieSource,
         permissions: Mapping[type[SagaCommand], Rule] = PERMISSIONS,
+        catalog: Catalog | None = None,
     ) -> None:
         """The single writer of the saga at `path`, throwing its dice from
-        `dice`. Raises as `SagaStore.open` does if the saga can't be opened."""
+        `dice` and reading the rules' entries from `catalog`, the Definitive
+        Edition's alone if none is given. Raises as `SagaStore.open` does if
+        the saga can't be opened."""
         self._dice = dice
+        self._catalog = load_definitive_edition() if catalog is None else catalog
         self._permissions = permissions
         self._jobs: queue.SimpleQueue[_Job | None] = queue.SimpleQueue()
         self._lock = threading.Lock()
@@ -105,6 +112,7 @@ class SingleWriter:
         self._seats_lock = threading.Lock()
         self._admissions = itertools.count(1)
         self._listeners: list[Listener] = []
+        self._roll_listeners: list[RollListener] = []
         self._queueing = threading.Lock()
         self._closed = False
         ready: Future[None] = Future()
@@ -133,6 +141,13 @@ class SingleWriter:
     def on_change(self, listener: Listener) -> None:
         """Call `listener`, on the writer's thread, after each later change."""
         self._listeners.append(listener)
+
+    def on_roll(self, listener: RollListener) -> None:
+        """Call `listener`, on the writer's thread, with each later roll once
+        its Command has been applied. A listener that shows one in the host's
+        window or sends it to a seat has to settle who may see it (ADR 0018):
+        the event holds the character whole, another storyguide's included."""
+        self._roll_listeners.append(listener)
 
     def submit(self, command: Request) -> Future[Result]:
         """Queue `command`; its future answers `Applied`, `NeedsConfirmation`
@@ -175,18 +190,18 @@ class SingleWriter:
     def _answer(self, store: SagaStore, job: _Job) -> None:
         if not job.future.set_running_or_notify_cancel():
             return
+        rolls: list[RollEvent] = []
         try:
             with self._lock:
-                result = self._execute(store, job)
+                result = self._execute(store, job, rolls)
         except BaseException as error:  # noqa: BLE001 - the submitter's result() raises it, and the writer goes on to the next Command
             job.future.set_exception(error)
             return
-        if isinstance(result, Applied) and result.event is not None:
-            for listener in tuple(self._listeners):
-                try:
-                    listener(result.event)
-                except Exception:
-                    log.exception("A change listener failed.")
+        if isinstance(result, Applied):
+            if result.event is not None:
+                _tell(self._listeners, result.event)
+            for made in rolls:
+                _tell(self._roll_listeners, made)
         job.future.set_result(result)
 
     def _viewer(self, job: _Job) -> Viewer | Refused:
@@ -203,7 +218,8 @@ class SingleWriter:
             return Refused("stale", "That seat's role has changed since it asked.")
         return Viewer(actor.id, now.role)
 
-    def _execute(self, store: SagaStore, job: _Job) -> Result:
+    def _execute(self, store: SagaStore, job: _Job, rolls: list[RollEvent]) -> Result:
+        """The answer to `job`, with what it rolled added to `rolls`."""
         command = job.command
         viewer = self._viewer(job)
         if isinstance(viewer, Refused):
@@ -228,10 +244,11 @@ class SingleWriter:
                     if command.takes_snapshot
                     else None
                 )
+                change = Change(store, tx, self._dice, viewer, self._catalog, rolls)
                 try:
-                    words = command.apply(Change(store, tx, self._dice, viewer))
+                    words = command.apply(change)
                     if tx.change_counter is None:
-                        return Applied(None)
+                        return Applied(None, tuple(made.roll for made in rolls))
                     about = tx.records | _found(command)
                     tx.write_diary(
                         actor_name(command.actor),
@@ -274,7 +291,7 @@ class SingleWriter:
             raise
         if staged_snapshot is not None:
             _publish_or_clear_snapshot(staged_snapshot, store.path)
-        return Applied(event)
+        return Applied(event, tuple(made.roll for made in rolls))
 
     def _execute_undo(
         self,
@@ -371,6 +388,14 @@ class SingleWriter:
             return Refused("invalid", str(error))
         _remove_snapshot_best_effort(store.path)
         return Applied(event)
+
+
+def _tell[E](listeners: Iterable[Callable[[E], None]], event: E) -> None:
+    for listener in tuple(listeners):
+        try:
+            listener(event)
+        except Exception:
+            log.exception("A listener failed.")
 
 
 def _publish_or_clear_snapshot(staged: Path, saga_path: Path) -> None:

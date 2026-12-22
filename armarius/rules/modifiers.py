@@ -8,8 +8,8 @@ missing from the catalog are reported in `unknown` rather than dropped.
 
 from __future__ import annotations
 
-from ..catalog import Condition, HasState, TotalKind
-from .breakdown import Line
+from ..catalog import Condition, HasState, TotalKind, VirtueOrFlaw
+from .breakdown import Line, entry_line
 from .context import RuleContext
 
 
@@ -22,38 +22,38 @@ def matches(condition: Condition | None, context: RuleContext) -> bool:
             return state in context.character.states
 
 
-def collect_modifiers(
+def held_virtues_and_flaws(
     context: RuleContext,
-    total_kind: TotalKind,
-) -> tuple[tuple[Line, ...], tuple[str, ...]]:
-    """Matching modifier `Line`s for `total_kind` and any unknown entry ids.
+) -> tuple[list[tuple[VirtueOrFlaw, str]], tuple[str, ...]]:
+    """Each Virtue and Flaw that counts, with its label, and the ids the
+    catalog has no Virtue or Flaw for.
 
     Non-repeatable catalog entries count at most once even if repeated on the
     character record (DE p. 63); repeatable entries count per occurrence.
     """
-    lines: list[Line] = []
-    unknown: list[str] = []
-    seen_known: set[str] = set()
-    seen_unknown: set[str] = set()
+    held: list[tuple[VirtueOrFlaw, str]] = []
+    unknown: dict[str, None] = {}
+    seen: set[str] = set()
     for taken in context.character.virtues_and_flaws:
         entry = context.catalog.get(taken.id)
-        if entry is None:
-            if taken.id not in seen_unknown:
-                seen_unknown.add(taken.id)
-                unknown.append(taken.id)
-            continue
-        if not entry.repeatable:
-            if entry.id in seen_known:
-                continue
-            seen_known.add(entry.id)
-        for modifier in entry.modifiers:
-            if modifier.total == total_kind and matches(modifier.when, context):
-                lines.append(
-                    Line(
-                        source_id=entry.id,
-                        label=entry.name,
-                        amount=modifier.amount,
-                        citation=entry.citation,
-                    )
-                )
-    return tuple(lines), tuple(unknown)
+        if not isinstance(entry, VirtueOrFlaw):
+            unknown[taken.id] = None
+        elif entry.repeatable or entry.id not in seen:
+            seen.add(entry.id)
+            held.append((entry, entry.label(taken.detail)))
+    return held, tuple(unknown)
+
+
+def collect_modifiers(
+    context: RuleContext,
+    total_kind: TotalKind,
+) -> tuple[tuple[Line, ...], tuple[str, ...]]:
+    """Matching modifier `Line`s for `total_kind` and any unknown entry ids."""
+    held, unknown = held_virtues_and_flaws(context)
+    lines = tuple(
+        entry_line(entry, label, modifier.amount)
+        for entry, label in held
+        for modifier in entry.modifiers
+        if modifier.total == total_kind and matches(modifier.when, context)
+    )
+    return lines, unknown

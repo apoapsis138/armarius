@@ -1,13 +1,18 @@
 import importlib
 import os
 import sys
+import threading
 from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import keyring
 import keyring.backend
 import keyring.errors
 import pytest
 from hypothesis import settings as hypothesis_settings
+
+if TYPE_CHECKING:
+    from armarius.commands import ChangeEvent, SingleWriter
 
 hypothesis_settings.register_profile("armarius", max_examples=25, deadline=None)
 hypothesis_settings.load_profile("armarius")
@@ -32,6 +37,18 @@ def qt_problem(
                 "can't run: reinstall with `uv sync`."
             )
     return None
+
+
+def holding(writer: SingleWriter) -> tuple[threading.Event, threading.Event]:
+    """Hold the writer in its first change listener until `release` is set."""
+    entered, release = threading.Event(), threading.Event()
+
+    def hold(_: ChangeEvent) -> None:
+        entered.set()
+        release.wait(10)
+
+    writer.on_change(hold)
+    return entered, release
 
 
 def pytest_configure(config):

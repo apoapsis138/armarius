@@ -14,8 +14,9 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import ClassVar, Final, Literal, Protocol
 
-from ..records import Record, SagaInfo
-from ..rules.dice import DieSource
+from ..catalog import Catalog
+from ..records import Character, Record, SagaInfo
+from ..rules import DieSource, Roll
 from ..seats import Viewer
 from ..store import SagaReads
 
@@ -61,6 +62,22 @@ class WholeSaga:
 Read = RecordsRead | WholeSaga
 
 
+@dataclass(frozen=True, slots=True)
+class RollEvent:
+    """A roll made on the host, for `SingleWriter.on_roll` listeners alone.
+    Whoever asked is answered with the `Roll`, since the character is whole
+    here, with what the asker may not read of them. No other seat may have
+    the roll before its audience is settled (ADR 0018): reading the character
+    isn't enough to see their every roll."""
+
+    #: Who asked, in the role they asked in.
+    asked_by: Viewer
+    #: The character as they were when it was rolled, so that a later change
+    #: to who may read them, or their id used again, changes nothing here.
+    character: Character
+    roll: Roll
+
+
 class Writes(Protocol):
     """The changes a Command may make. The writer keeps the Diary entry and
     ends the transaction itself."""
@@ -82,6 +99,10 @@ class Change:
     dice: DieSource
     #: Who asked, in the role they asked in and still hold.
     viewer: Viewer
+    catalog: Catalog
+    #: What `apply` rolled, for it to add to. The writer sends these on once
+    #: the transaction has committed, and drops them if it is refused.
+    rolls: list[RollEvent]
 
 
 class Refusal(Exception):
@@ -122,6 +143,7 @@ class ChangeEvent:
 class Applied:
     #: None for a Command that changed nothing.
     event: ChangeEvent | None
+    rolls: tuple[Roll, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

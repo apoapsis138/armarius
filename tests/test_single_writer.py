@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
+from conftest import holding
 
 from armarius.commands import (
     PERMISSIONS,
@@ -419,18 +420,6 @@ def test_a_record_removed_and_made_again_refuses_a_command_that_read_the_old_one
     ).result(10)
 
     assert result == Refused("stale", "Changed since it was read: cov-1.")
-
-
-def holding(writer: SingleWriter) -> tuple[threading.Event, threading.Event]:
-    """Hold the writer in its first change listener until `release` is set."""
-    entered, release = threading.Event(), threading.Event()
-
-    def hold(_: ChangeEvent) -> None:
-        entered.set()
-        release.wait(10)
-
-    writer.on_change(hold)
-    return entered, release
 
 
 def test_a_seat_revoked_and_admitted_again_never_applies_what_it_queued_before(

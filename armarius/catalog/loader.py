@@ -11,23 +11,29 @@ from __future__ import annotations
 
 from collections.abc import Collection
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from .. import DATA_DIR
-from ..records import check_plain_id
+from ..records import Art, Form, Technique, check_plain_id
 from .models import (
     DE_BOOK,
+    NAME_BLANK,
+    Ability,
+    AbilityType,
     Catalog,
     CatalogEntry,
     Citation,
     Condition,
-    EntryKind,
+    HandlerName,
     HasState,
     Modifier,
+    Spell,
     TotalKind,
     VirtueCategory,
+    VirtueKind,
+    VirtueOrFlaw,
     VirtueSize,
 )
 
@@ -63,15 +69,10 @@ class _ModifierData(_Strict):
 
 class _EntryData(_Strict):
     id: str
-    kind: EntryKind
     name: str
-    size: VirtueSize
-    category: VirtueCategory
     book: str
     page: int = Field(ge=1)
     verified: bool
-    repeatable: bool = False
-    modifiers: tuple[_ModifierData, ...] = ()
 
     @field_validator("id")
     @classmethod
@@ -85,18 +86,58 @@ class _EntryData(_Strict):
             raise ValueError("must not be empty")
         return value
 
+    @field_validator("name")
+    @classmethod
+    def _one_blank(cls, value: str) -> str:
+        rest = NAME_BLANK.sub("", value, count=1)
+        if "{" in rest or "}" in rest:
+            raise ValueError("may hold one {blank} in lower-case words")
+        return value
+
+
+class _VirtueOrFlawData(_EntryData):
+    kind: VirtueKind
+    size: VirtueSize
+    category: VirtueCategory
+    repeatable: bool = False
+    modifiers: tuple[_ModifierData, ...] = ()
+    handler: HandlerName | None = None
+
+
+class _AbilityData(_EntryData):
+    kind: Literal["ability"]
+    type: AbilityType
+    needs_experience: bool
+
+
+class _SpellData(_EntryData):
+    kind: Literal["spell"]
+    technique: Technique
+    form: Form
+    requisites: tuple[Art, ...] = ()
+    level: int = Field(ge=1)
+
+
+_AnyEntryData = Annotated[
+    _VirtueOrFlawData | _AbilityData | _SpellData,
+    Field(discriminator="kind"),
+]
+
 
 class _CatalogFileData(_Strict):
-    entries: tuple[_EntryData, ...]
+    entries: tuple[_AnyEntryData, ...]
 
 
 def _problem(error: ValidationError) -> str:
+    """Where the first problem is and what, without the rejected text."""
     first = error.errors()[0]
-    loc = first["loc"]
+    loc, words = first["loc"], first["msg"]
     if first["type"] == "extra_forbidden" and loc:
         loc = loc[:-1]
+    if first["type"] in ("union_tag_invalid", "union_tag_not_found"):
+        words = "kind should be 'ability', 'flaw', 'spell' or 'virtue'"
     where = ".".join(str(part) for part in loc) or "file"
-    return f"{where}: {first['msg']}"
+    return f"{where}: {words}"
 
 
 def _to_condition(raw: _ConditionData | None) -> Condition | None:
@@ -106,7 +147,7 @@ def _to_condition(raw: _ConditionData | None) -> Condition | None:
 
 
 def _to_entry(
-    raw: _EntryData,
+    raw: _AnyEntryData,
     source: str,
     *,
     require_verified: bool,
@@ -118,14 +159,34 @@ def _to_entry(
         )
     if allowed_books is not None and raw.book not in allowed_books:
         raise CatalogError(f"{source}: entry {raw.id!r} names an unlisted book.")
-    return CatalogEntry(
+    citation = Citation(book=raw.book, page=raw.page, verified=raw.verified)
+    if isinstance(raw, _AbilityData):
+        return Ability(
+            id=raw.id,
+            name=raw.name,
+            citation=citation,
+            type=raw.type,
+            needs_experience=raw.needs_experience,
+        )
+    if isinstance(raw, _SpellData):
+        return Spell(
+            id=raw.id,
+            name=raw.name,
+            citation=citation,
+            technique=raw.technique,
+            form=raw.form,
+            requisites=raw.requisites,
+            level=raw.level,
+        )
+    return VirtueOrFlaw(
         id=raw.id,
         kind=raw.kind,
         name=raw.name,
         size=raw.size,
         category=raw.category,
-        citation=Citation(book=raw.book, page=raw.page, verified=raw.verified),
+        citation=citation,
         repeatable=raw.repeatable,
+        handler=raw.handler,
         modifiers=tuple(
             Modifier(
                 total=mod.total,
@@ -139,15 +200,17 @@ def _to_entry(
 
 def load_catalog(
     *directories: Path,
+    base: Catalog | None = None,
     require_verified: bool = False,
     allowed_books: Collection[str] | None = None,
 ) -> Catalog:
     """Load and validate every `.json` catalog file under `directories`
     (including subfolders), refusing duplicate entry ids across all loaded
-    files and folders."""
+    files and folders. A pack is loaded on top of `base`, whose entries were
+    checked when it was loaded; the pack can't replace one of them."""
     if not directories:
         raise CatalogError("At least one catalog folder is required.")
-    loaded: dict[str, CatalogEntry] = {}
+    loaded: dict[str, CatalogEntry] = {} if base is None else dict(base.entries)
     for directory in directories:
         if not directory.is_dir():
             raise CatalogError(f"Catalog folder {directory.name!r} does not exist.")

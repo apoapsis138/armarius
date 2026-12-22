@@ -5,7 +5,8 @@
   no supplement loaded.
 - Duplicate entry ids within a file, across files, or across folders are
   refused whole, and `CatalogError` never discloses local directory paths.
-- `armarius/rules/` holds zero catalog-id literals (`vf_*`, `ab_*`, `spell_*`).
+- `armarius/rules/` holds zero catalog-id literals (`vf_*`, `ab_*`, `spell_*`),
+  and at most one structural rule an entry can name.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import ast
 import json
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 
@@ -23,11 +24,14 @@ from armarius.catalog import (
     DATA_DE,
     DE_BOOK,
     CatalogError,
+    HandlerName,
+    Spell,
     load_catalog,
     load_definitive_edition,
 )
 from armarius.records import Character, SagaInfo, TakenEntry
-from armarius.rules import Place, RuleContext, soak_total
+from armarius.rules import Place, RuleContext, casting_score, soak_total
+from armarius.rules.structural import HANDLERS
 
 REPO = Path(__file__).resolve().parent.parent
 RULES_DIR = REPO / "armarius" / "rules"
@@ -70,8 +74,16 @@ def _write_entries(path: Path, entries: list[dict[str, Any]]) -> None:
 
 def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
     """Shipped `data/de/` loads cleanly with no supplements; every entry carries
-    DE book, printed page >= 1, and `verified: true`."""
+    DE book, printed page >= 1, and `verified: true`. A Build ships the folder,
+    since no saga opens without it."""
     assert DATA_DE == armarius.DATA_DIR / "de"
+    shipped = next(
+        ast.literal_eval(node.value)
+        for node in ast.parse((REPO / "armarius.spec").read_text("utf-8")).body
+        if isinstance(node, ast.Assign)
+        and ast.unparse(node.targets[0]) == "DATA_FOLDERS"
+    )
+    assert DATA_DE.name in shipped
     catalog = load_definitive_edition()
     assert len(catalog) >= 2
     assert "vf_tough" in catalog
@@ -99,6 +111,10 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
         ("non-plain id", {"id": "VF_Bad!"}),
         ("path-like id", {"id": "__PATH_LEAK__"}),
         ("blank name", {"name": "  "}),
+        ("spaces for a name's blank", {"name": "{   }"}),
+        ("two blanks in a name", {"name": "{region} {area}"}),
+        ("unknown kind", {"kind": "monster"}),
+        ("unknown handler", {"handler": "os.system"}),
         ("unknown extra field", {"rogue": 1}),
         ("path-like extra key", {"__PATH_KEY__": 1}),
         (
@@ -243,32 +259,68 @@ def test_catalog_loads_homebrew_pack_with_unverified_lines_and_custom_state(
                             "kind": "character_state",
                             "state": "in_animal_form",
                         },
-                    }
+                    },
+                    {"total": "formulaic_casting", "amount": -2},
                 ],
             )
         ],
     )
-    combined = load_catalog(DATA_DE, pack_dir)
+    combined = load_catalog(pack_dir, base=load_definitive_edition())
+    assert "vf_tough" in combined
     pack_entry = combined.get("vf_house_hide")
     assert pack_entry is not None
     assert pack_entry.citation.book == "House Rules"
     assert pack_entry.verified is False
-    breakdown = soak_total(
-        RuleContext(
-            saga=SagaInfo(name="Durenmar", year=1220, season="Spring"),
-            character=Character(
-                id="ch-pack",
-                name="Skinchanger",
-                stamina=1,
-                virtues_and_flaws=(TakenEntry(id="vf_house_hide"),),
-                states=("in_animal_form",),
-            ),
-            place=Place(realm="mundane", aura=0),
-            catalog=combined,
-        )
+    context = RuleContext(
+        saga=SagaInfo(name="Durenmar", year=1220, season="Spring"),
+        character=Character(
+            id="ch-pack",
+            name="Skinchanger",
+            stamina=1,
+            virtues_and_flaws=(TakenEntry(id="vf_house_hide"),),
+            states=("in_animal_form",),
+        ),
+        place=Place(realm="mundane", aura=0),
+        catalog=combined,
     )
+    breakdown = soak_total(context)
     assert breakdown.total == 3
     assert [line.citation.verified for line in breakdown.lines] == [True, False]
+    # Its other modifier reaches the Casting Score: Stamina 1, no Arts, -2.
+    pilum = combined.get("spell_pilum_of_fire")
+    assert isinstance(pilum, Spell)
+    assert casting_score(context, pilum, within_focus=False).total == -1
+
+
+@pytest.mark.parametrize(
+    ("second", "words"),
+    [
+        (
+            {"id": "vf_tough"},
+            "pack.json: duplicate catalog entry id 'vf_tough'.",
+        ),
+        (
+            {"id": "vf_house_late", "page": 0},
+            "pack.json: entries.1.virtue.page: "
+            "Input should be greater than or equal to 1",
+        ),
+    ],
+)
+def test_a_pack_with_one_bad_entry_is_refused_whole(
+    tmp_path: Path, second: dict[str, Any], words: str
+) -> None:
+    """ADR 0049: refused with the field named, a shipped entry never replaced,
+    and the entries before the bad one not kept."""
+    shipped = load_definitive_edition()
+    before = dict(shipped.entries)
+    good = _valid_entry(id="vf_house_first", book="House Rules", verified=False)
+    _write_entries(tmp_path / "pack.json", [good, {**good, **second, "name": "Second"}])
+
+    with pytest.raises(CatalogError) as raised:
+        load_catalog(tmp_path, base=shipped)
+
+    assert str(raised.value) == words
+    assert dict(shipped.entries) == before
 
 
 def test_rules_package_contains_no_catalog_id_literals() -> None:
@@ -277,6 +329,14 @@ def test_rules_package_contains_no_catalog_id_literals() -> None:
         "armarius/rules/ must not hardcode catalog entry ids "
         "(drive effects from catalog data instead):\n" + "\n".join(bad)
     )
+
+
+def test_escape_hatch_holds_one_rule_that_names_its_page() -> None:
+    """ADR 0002: a structural rule is code only when a `Modifier` can't say it.
+    A second one is a design question, not another row."""
+    assert set(HANDLERS) == set(get_args(HandlerName))
+    assert len(HANDLERS) <= 1
+    assert all("(DE p. " in (rule.__doc__ or "") for rule in HANDLERS.values())
 
 
 def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:

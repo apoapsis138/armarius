@@ -56,7 +56,7 @@ list only grows.
 | `artwork.py` | The app's artwork by what it stands for, so no screen names an image file |
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
 | `catalog/` | Authored catalog data loader and pydantic boundary schema (`data/de/`), producing immutable entries with book and page citations |
-| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance |
+| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell and switching a rule |
 | `gui/` | The desktop, ported in place from 5.x |
 | `markup.py` | The app's own markup, `[b]bold[/b]` |
 | `markdown_sheet.py` | A sheet written out as Markdown |
@@ -65,7 +65,7 @@ list only grows.
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
 | `records.py` | The frozen records the store keeps: the saga, its covenants and characters, and their Secrets |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
-| `rules/` | The injected die source, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance and Definitive Edition totals |
+| `rules/` | The injected die source and the one roll function, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance, Definitive Edition totals and the list of rules a saga can switch off |
 | `saga_list.py` | What the Saga list shows of each saga in the save folder, read only |
 | `seats/` | Who may read and change each field, and the seat view: the saga as one viewer may have it |
 | `settings.py` | The app's own settings, tied to no saga |
@@ -114,6 +114,12 @@ a revoked seat's queued Command never applies.
   asked inside the transaction and the same for the desktop and a seat. A
   Command with no rule is refused to everyone. An edit keeps the saga's own
   value in each field its sender couldn't see or may not change.
+- **Rolls are Commands too.** The host throws the die inside the
+  transaction, and once it commits the roll goes on the Command's answer.
+  Each `SingleWriter.on_roll` listener, the hook an extension uses, also gets
+  the character as they were and who asked. A Command that depends on a rule carries the person's choices, never
+  a figure worked out before, and is refused if a rule it needs has been
+  switched off while it waited.
 
 ## 4. Data
 
@@ -145,22 +151,36 @@ a frozen `RuleContext` holding the saga, character, place and loaded
 first, then multipliers multiply the sum; rounding is the owning rule's
 call. Nothing looks an entry up by name or id to decide what it does
 (`tests/test_catalog_gate.py` enforces this for `armarius/rules/` by
-refusing `vf_*`, `ab_*` and `spell_*` literals), and a structural rule that
-data can't express is targeted code with its book and page. Every total
+refusing `vf_*`, `ab_*` and `spell_*` literals). A structural rule that data
+can't express, such as a Magical Focus adding the lowest applicable Art
+again, is a function with its book and page in `armarius/rules/structural.py`:
+the entry names its `handler`, a plain dict finds the function, and the same
+test holds the dict to one. Every total
 returns a `Breakdown` of `Line`s citing source id, book, printed page and
-verification status (ADR 0003), and any saved entry id missing from the
-loaded catalog is kept on the record and reported in `Breakdown.unknown`.
+verification status (ADR 0003). A saved entry id missing from the loaded
+catalog is kept on the record: a Virtue or Flaw is reported in
+`Breakdown.unknown`, and a spell or an Ability can't be cast or rolled.
 
 ## 6. Rules and catalogs
 
 - **The recipe** (ADR 0045): a rule's numbers are data citing book and
   page, one roll engine throws every die from an injected, seeded source,
   and one rules function makes each kind of change to a record.
+- **Every roll is a `Breakdown` and a die** (`armarius/rules/rolls.py`). A
+  rule that adds botch dice, such as a foreign aura, adds them to its
+  `Breakdown` as cited lines, and the storyguide's own are added when the
+  die is thrown.
+- **Rules a saga can switch off** are one list, `armarius/rules/options.py`
+  (ADR 0046). Each is on until a storyguide switches it off, and the rules
+  function that works it out asks `is_on` first, so off leaves no effect.
 - **Catalogs and packs are authored data** (ADR 0049): JSON files under
   `data/de/` (and homebrew or supplement packs) validated whole at the
   boundary by `armarius/catalog/` against one strict pydantic schema
   (non-blank `book`, printed `page >= 1`, boolean `verified`, plain ids, no
-  duplicates across loaded folders or subfolders). `tests/test_catalog_gate.py`
+  duplicates across loaded folders or subfolders). A pack loads on top of
+  the shipped catalog (`load_catalog(folder, base=...)`): one bad entry, or
+  a shipped entry's id used again, refuses the whole pack.
+  `tests/test_catalog_gate.py`
   holds that every shipped entry carries a listed book and `verified: true`
   and passes with no supplement loaded; supplements return a book at a time,
   each rule switchable per saga.

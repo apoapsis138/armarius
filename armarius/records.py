@@ -8,11 +8,40 @@ of the wrong type), as a plain dict so the core never imports pydantic.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import Field, dataclass
 from typing import Any, ClassVar, Literal, get_args
 
 Season = Literal["Spring", "Summer", "Autumn", "Winter"]
 SEASONS: tuple[Season, ...] = get_args(Season)
+
+Characteristic = Literal[
+    "intelligence",
+    "perception",
+    "presence",
+    "communication",
+    "strength",
+    "stamina",
+    "dexterity",
+    "quickness",
+]
+CHARACTERISTICS: tuple[Characteristic, ...] = get_args(Characteristic)
+
+Technique = Literal["creo", "intellego", "muto", "perdo", "rego"]
+TECHNIQUES: tuple[Technique, ...] = get_args(Technique)
+Form = Literal[
+    "animal",
+    "aquam",
+    "auram",
+    "corpus",
+    "herbam",
+    "ignem",
+    "imaginem",
+    "mentem",
+    "terram",
+    "vim",
+]
+Art = Technique | Form
 
 #: Plain id (ADR 0028).
 PLAIN_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,199}$")
@@ -36,6 +65,16 @@ def check_int(value: object, what: str, *, minimum: int | None = None) -> int:
             raise ValueError(f"{what} must not be negative.")
         raise ValueError(f"{what} must be at least {minimum}.")
     return value
+
+
+def _check_trimmed(value: str, what: str) -> None:
+    if value != value.strip():
+        raise ValueError(f"{what} must not start or end with spaces.")
+
+
+def _check_distinct(keys: Sequence[object], what: str) -> None:
+    if len(set(keys)) != len(keys):
+        raise ValueError(f"{what} must not contain duplicate entries.")
 
 
 class Kept:
@@ -65,12 +104,30 @@ class Record(Kept):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class RuleChoice(Kept):
+    """The storyguide's choice to have one rule in `rules/options.py` on or
+    off. A key that list no longer has is kept and does nothing."""
+
+    key: str
+    on: bool
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.key, "rule key")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class SagaInfo(Kept):
-    """The saga itself: its name and the season it has reached."""
+    """The saga itself: its name, the season it has reached and the rules it
+    plays by."""
 
     name: str
     year: int
     season: Season
+    #: Only the rules someone chose about; the others are as the list has them.
+    rule_choices: tuple[RuleChoice, ...] = ()
+
+    def __post_init__(self) -> None:
+        _check_distinct([choice.key for choice in self.rule_choices], "rule_choices")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -100,9 +157,37 @@ class TakenEntry(Kept):
     """One catalog entry held by a character, named by its catalog id."""
 
     id: str
+    #: What fills the blank in the entry's name, such as a focus's subject.
+    detail: str = ""
 
     def __post_init__(self) -> None:
         check_plain_id(self.id, "entry id")
+        _check_trimmed(self.detail, "detail")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ArtXp(Kept):
+    art: Art
+    xp: int
+
+    def __post_init__(self) -> None:
+        check_int(self.xp, "Art xp", minimum=0)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AbilityXp(Kept):
+    #: The Ability's catalog id.
+    id: str
+    #: What fills the blank in its name, such as the region of an Area Lore.
+    detail: str = ""
+    xp: int
+    specialty: str = ""
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.id, "Ability id")
+        _check_trimmed(self.detail, "detail")
+        check_int(self.xp, "Ability xp", minimum=0)
+        _check_trimmed(self.specialty, "specialty")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -116,8 +201,20 @@ class Character(Record):
     portrait: str | None = None
     concept: str = ""
     #: Characteristics and combat inputs (DE p. 44, p. 394).
+    intelligence: int = 0
+    perception: int = 0
+    presence: int = 0
+    communication: int = 0
+    strength: int = 0
     stamina: int = 0
+    dexterity: int = 0
+    quickness: int = 0
     armor_protection: int = 0
+    encumbrance: int = 0
+    arts: tuple[ArtXp, ...] = ()
+    abilities: tuple[AbilityXp, ...] = ()
+    #: The Formulaic spells the character knows, by catalog id.
+    spells: tuple[TakenEntry, ...] = ()
     #: Virtues and Flaws held by the character, by catalog id.
     virtues_and_flaws: tuple[TakenEntry, ...] = ()
     #: Active states on the character that conditional modifiers read (plain ids).
@@ -130,9 +227,15 @@ class Character(Record):
     private_notes: str = ""
 
     def __post_init__(self) -> None:
-        check_int(self.stamina, "stamina")
+        for name in CHARACTERISTICS:
+            check_int(getattr(self, name), name)
         check_int(self.armor_protection, "armor_protection", minimum=0)
+        check_int(self.encumbrance, "encumbrance", minimum=0)
         for state in self.states:
             check_plain_id(state, "state")
-        if len(set(self.states)) != len(self.states):
-            raise ValueError("states must not contain duplicate entries.")
+        _check_distinct(self.states, "states")
+        _check_distinct([held.art for held in self.arts], "arts")
+        _check_distinct([known.id for known in self.spells], "spells")
+        _check_distinct(
+            [(held.id, held.detail) for held in self.abilities], "abilities"
+        )

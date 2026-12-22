@@ -1,0 +1,26 @@
+"""Scores worked out from experience points (DE p. 49, Advancement Table), and
+rounding."""
+
+from __future__ import annotations
+
+from fractions import Fraction
+from math import floor, isqrt
+
+from ..records import Art, Character
+
+
+def score_from_xp(xp: int, step: int) -> int:
+    """The highest score whose cost, `step` x score x (score + 1) / 2, is no
+    more than `xp`: `step` is 1 for an Art and 5 for an Ability."""
+    return (isqrt(8 * xp // step + 1) - 1) // 2
+
+
+def round_down(value: Fraction) -> int:
+    """Rounded down, as every fraction is unless its rule says otherwise (DE
+    p. 6). Below zero that is away from it: -2.5 is -3."""
+    return floor(value)
+
+
+def art_score(character: Character, art: Art) -> int:
+    xp = next((held.xp for held in character.arts if held.art == art), 0)
+    return score_from_xp(xp, 1)

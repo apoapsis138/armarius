@@ -1,39 +1,59 @@
 """End-to-end thin rules slice at the Command seam (ADR 0002, ADR 0003, ADR 0049).
 
-Books cited (verified against Definitive Edition and Errata):
+Books cited:
 - Virtues and Flaws repeats: Ars Magica Fifth Edition: Definitive Edition, p. 63
 - Berserk: Ars Magica Fifth Edition: Definitive Edition, p. 72 (+2 Attack/Soak, -2 Defense while berserk)
 - Tough: Ars Magica Fifth Edition: Definitive Edition, p. 113 (+3 Soak)
 - Soak Total: Ars Magica Fifth Edition: Definitive Edition, p. 394
+- Major Magical Focus: Ars Magica Fifth Edition: Definitive Edition, p. 94
+- Casting Score: Ars Magica Fifth Edition: Definitive Edition, p. 213
+- Requisites: Ars Magica Fifth Edition: Definitive Edition, p. 312
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
+from conftest import holding
 
 from armarius.catalog import (
     DE_BOOK,
     Catalog,
-    CatalogEntry,
     Citation,
     Modifier,
+    Spell,
+    VirtueOrFlaw,
     load_definitive_edition,
 )
-from armarius.commands import Applied, Desk, Put, RecordsRead, Refused, SingleWriter
-from armarius.records import Character, SagaInfo, TakenEntry
+from armarius.commands import (
+    Applied,
+    CastSpell,
+    Desk,
+    Put,
+    RecordsRead,
+    Refused,
+    Result,
+    RollEvent,
+    SingleWriter,
+    SwitchRule,
+)
+from armarius.records import AbilityXp, ArtXp, Character, SagaInfo, TakenEntry
 from armarius.rules import (
     Breakdown,
     Line,
     Place,
     RuleContext,
+    RuleKey,
+    casting_score,
     collect_modifiers,
     soak_total,
 )
 from armarius.rules.dice import SeededDice
+from armarius.seats import DESKTOP
 from armarius.store import SagaReader, SagaStore
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
@@ -187,12 +207,28 @@ def test_invalid_entries_and_bad_place_are_refused_cleanly(
         TakenEntry(id="")
     with pytest.raises(ValueError, match="plain id"):
         TakenEntry(id="Bad Id!")
-    with pytest.raises(ValueError, match="armor_protection"):
-        Character(id="ch-bad", name="Bad", armor_protection=-1)
+    for burden in ("armor_protection", "encumbrance"):
+        with pytest.raises(ValueError, match=burden):
+            Character(id="ch-bad", name="Bad", **cast(Any, {burden: -1}))
     with pytest.raises(ValueError, match="duplicate"):
         Character(id="ch-dup-state", name="DupState", states=("berserk", "berserk"))
     with pytest.raises(ValueError, match="plain id"):
         Character(id="ch-bad-state", name="BadState", states=("Not Plain!",))
+    with pytest.raises(ValueError, match="spaces"):
+        TakenEntry(id="vf_major_magical_focus", detail=" birds")
+    with pytest.raises(ValueError, match="spaces"):
+        AbilityXp(id="ab_area_lore", detail="Normandy ", xp=5)
+    with pytest.raises(ValueError, match="spaces"):
+        AbilityXp(id="ab_awareness", xp=5, specialty="   ")
+    normandy = AbilityXp(id="ab_area_lore", detail="Normandy", xp=5)
+    with pytest.raises(ValueError, match="duplicate"):
+        Character(id="ch-dup-ab", name="Dup", abilities=(normandy, normandy))
+    with pytest.raises(ValueError, match="duplicate"):
+        Character(
+            id="ch-dup-spell",
+            name="Dup",
+            spells=(TakenEntry(id="spell_x"), TakenEntry(id="spell_x", detail="y")),
+        )
     with pytest.raises(ValueError, match="between 1 and 10"):
         Place(realm="magic", aura=11)
     with pytest.raises(ValueError, match="aura 0"):
@@ -225,6 +261,7 @@ def test_invalid_entries_and_bad_place_are_refused_cleanly(
     # leaving change_counter, records and diary untouched.
     bad_entry = object.__new__(TakenEntry)
     object.__setattr__(bad_entry, "id", "INVALID")
+    object.__setattr__(bad_entry, "detail", "")
     bad_char = Character(
         id="ch-refused", name="Refused", virtues_and_flaws=(bad_entry,)
     )
@@ -271,7 +308,7 @@ def test_repeatability_follows_catalog_entry(path: Path, writer: SingleWriter) -
     )
     repeatable_catalog = Catalog(
         {
-            "vf_stack": CatalogEntry(
+            "vf_stack": VirtueOrFlaw(
                 id="vf_stack",
                 kind="virtue",
                 name="Stacking",
@@ -420,3 +457,269 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
     )
     assert after_calm == calm_breakdown
     assert after_calm.total == 7
+
+
+def test_magical_focus_adds_the_lowest_applicable_art_again_after_reopen(
+    path: Path, writer: SingleWriter
+) -> None:
+    """DE p. 94's own examples: Muto 14, Animal 18, Ignem 10 and a focus on
+    birds. MuAn (Ig) is 34, MuAn with no requisite 46."""
+    cite = Citation(book=DE_BOOK, page=94, verified=True)
+    to_flame = Spell(
+        id="spell_bird_to_flame",
+        name="Bird to Flame",
+        citation=cite,
+        technique="muto",
+        form="animal",
+        requisites=("ignem",),
+        level=25,
+    )
+    to_bird = replace(to_flame, requisites=())
+    catalog = load_definitive_edition()
+    arts = (
+        ArtXp(art="muto", xp=105),
+        ArtXp(art="animal", xp=171),
+        ArtXp(art="ignem", xp=55),
+    )
+    focus = TakenEntry(id="vf_major_magical_focus", detail="birds")
+    minor = TakenEntry(id="vf_minor_magical_focus", detail="wings")
+    focused = Character(
+        id="ch-avis",
+        name="Avis",
+        arts=arts,
+        # One Magical Focus counts, major or minor (DE p. 94).
+        virtues_and_flaws=(focus, focus, minor),
+    )
+    plain = Character(id="ch-plain", name="Aldric", arts=arts)
+    _put(writer, focused, 0, "Added Avis.")
+    with SagaReader.open(path) as saga:
+        info = saga.info()
+        reopened = saga.get(Character, "ch-avis").record
+    assert reopened == focused
+
+    def score(who: Character, spell: Spell, *, within_focus: bool) -> Breakdown:
+        context = RuleContext(saga=info, character=who, place=MUNDANE, catalog=catalog)
+        return casting_score(context, spell, within_focus=within_focus)
+
+    assert score(reopened, to_flame, within_focus=True) == Breakdown(
+        total_kind="formulaic_casting",
+        lines=(
+            _line("muto", "Muto", 14, 213),
+            _line("ignem", "Ignem (requisite)", 10, 312),
+            _line("stamina", "Stamina", 0, 213),
+            _line("vf_major_magical_focus", "Major Magical Focus (birds)", 10, 94),
+        ),
+    )
+    assert score(reopened, to_flame, within_focus=True).total == 34
+    assert score(reopened, to_bird, within_focus=True).total == 46
+    assert score(reopened, to_flame, within_focus=False).total == 24
+    assert score(plain, to_flame, within_focus=True).total == 24
+
+
+def _switch(writer: SingleWriter, key: str, *, on: bool) -> Result:
+    asked = SwitchRule(actor=Desk(), key=cast("RuleKey", key), on=on)
+    return writer.submit(asked).result(timeout=10)
+
+
+#: Creo 5, Ignem 10, Stamina 1 and a focus on fire, for Pilum of Fire (CrIg).
+#: The catalog has no such spell as her second, and her third is a Virtue.
+FLAMMA = Character(
+    id="ch-flamma",
+    name="Flamma",
+    stamina=1,
+    arts=(ArtXp(art="creo", xp=15), ArtXp(art="ignem", xp=55)),
+    spells=(
+        TakenEntry(id="spell_pilum_of_fire"),
+        TakenEntry(id="spell_from_a_pack"),
+        TakenEntry(id="vf_tough"),
+    ),
+    virtues_and_flaws=(TakenEntry(id="vf_major_magical_focus", detail="fire"),),
+)
+
+
+def test_a_rule_switched_off_loses_every_effect_and_gets_them_back(
+    path: Path, writer: SingleWriter
+) -> None:
+    """In a Faerie aura of 5 (DE p. 411: +2 and five botch dice), with a focus
+    (DE p. 94: Creo's 5 again): 5 + 10 + 1 + 2 + 5."""
+    catalog = load_definitive_edition()
+    pilum = catalog.get("spell_pilum_of_fire")
+    assert isinstance(pilum, Spell)
+
+    def score() -> tuple[int, int]:
+        with SagaReader.open(path) as saga:
+            context = RuleContext(
+                saga=saga.info(),
+                character=FLAMMA,
+                place=Place(realm="faerie", aura=5),
+                catalog=catalog,
+            )
+        made = casting_score(context, pilum, within_focus=True)
+        return made.total, sum(line.amount for line in made.botch_dice)
+
+    assert score() == (23, 5)
+    assert isinstance(_switch(writer, "magical_focus", on=False), Applied)
+    assert score() == (18, 5)
+    assert isinstance(_switch(writer, "realm_interaction", on=False), Applied)
+    assert score() == (16, 0)
+    assert _switch(writer, "realm_interaction", on=False) == Applied(None)
+    assert isinstance(_switch(writer, "magical_focus", on=True), Applied)
+    assert score() == (21, 0)
+    assert isinstance(_switch(writer, "realm_interaction", on=True), Applied)
+    assert score() == (23, 5)
+    assert _switch(writer, "no_such_rule", on=False) == Refused(
+        "invalid", "'no_such_rule' is not a rule that can be switched."
+    )
+    with SagaReader.open(path) as saga:
+        assert [entry.words for entry in saga.diary()] == [
+            "Magical Focus was switched off.",
+            "Realm Interaction was switched off.",
+            "Magical Focus was switched on.",
+            "Realm Interaction was switched on.",
+        ]
+
+
+class Tens:
+    """Dice that always fall on the 0."""
+
+    thrown = 0
+
+    def face(self, sides: int) -> int:
+        self.thrown += 1
+        return sides
+
+
+@pytest.fixture
+def dice() -> Tens:
+    return Tens()
+
+
+@pytest.fixture
+def tens(path: Path, dice: Tens) -> Iterator[SingleWriter]:
+    single = SingleWriter(path, dice=dice)
+    _put(single, FLAMMA, 0, "Added Flamma.")
+    yield single
+    single.close()
+
+
+#: Flamma casts Pilum of Fire in a Faerie aura of 5: a Casting Score of 23.
+CAST = CastSpell(
+    actor=Desk(),
+    read=RecordsRead({"ch-flamma": 1}),
+    character_id="ch-flamma",
+    spell_id="spell_pilum_of_fire",
+    place=Place(realm="faerie", aura=5),
+    mode="simple",
+    botch_dice=2,
+    within_focus=True,
+)
+
+
+def test_a_cast_reports_its_roll_and_writes_nothing(
+    path: Path, tens: SingleWriter
+) -> None:
+    """DE p. 213 and p. 7: a simple 0 adds ten; a stress 0 with the storyguide's
+    two botch dice and the aura's five botches seven times, for a total of 0."""
+    heard: list[RollEvent] = []
+
+    def fails(_: RollEvent) -> None:
+        raise RuntimeError("No window to show it in.")
+
+    tens.on_roll(fails)
+    tens.on_roll(heard.append)
+
+    simple = tens.submit(CAST).result(10)
+    stress = tens.submit(replace(CAST, mode="stress")).result(10)
+
+    assert isinstance(simple, Applied) and isinstance(stress, Applied)
+    assert (simple.event, stress.event) == (None, None)
+    # The asker is told the roll alone: the character holds what they may not read.
+    assert (*simple.rolls, *stress.rolls) == tuple(event.roll for event in heard)
+    assert [(e.asked_by, e.character) for e in heard] == [(DESKTOP, FLAMMA)] * 2
+    assert [(e.roll.total, e.roll.botches) for e in heard] == [(33, 0), (0, 7)]
+    with SagaReader.open(path) as saga:
+        assert (saga.change_counter, len(saga.diary())) == (1, 1)
+
+
+NO_SUCH_SPELL = "Flamma knows no such spell."
+
+
+@pytest.mark.parametrize(
+    ("asked", "words"),
+    [
+        (replace(CAST, spell_id="spell_unknown"), NO_SUCH_SPELL),
+        (replace(CAST, spell_id="spell_from_a_pack"), NO_SUCH_SPELL),
+        (replace(CAST, spell_id="vf_tough"), NO_SUCH_SPELL),
+        (replace(CAST, botch_dice=-1), "There can be from 0 to 100 botch dice."),
+        (replace(CAST, botch_dice=101), "There can be from 0 to 100 botch dice."),
+        (replace(CAST, botch_dice=True), "botch_dice must be an integer."),
+        (
+            replace(CAST, botch_dice=cast(Any, 1.5)),
+            "botch_dice must be an integer.",
+        ),
+        (
+            replace(CAST, mode=cast(Any, "streess")),
+            "A die is thrown as 'simple' or 'stress'.",
+        ),
+        (
+            replace(CAST, read=RecordsRead({})),
+            "'ch-flamma' wasn't read before the spell was cast.",
+        ),
+    ],
+)
+def test_a_cast_that_cant_be_made_is_refused_and_throws_nothing(
+    path: Path, tens: SingleWriter, dice: Tens, asked: CastSpell, words: str
+) -> None:
+    """A spell not known, one no loaded folder has and an id that isn't a
+    spell's are answered alike."""
+    heard: list[RollEvent] = []
+    tens.on_roll(heard.append)
+
+    assert tens.submit(asked).result(10) == Refused("invalid", words)
+    assert (heard, dice.thrown) == ([], 0)
+    with SagaReader.open(path) as saga:
+        assert (saga.change_counter, len(saga.diary())) == (1, 1)
+
+
+def test_a_focus_switched_off_while_a_cast_waited_refuses_it(
+    tens: SingleWriter,
+) -> None:
+    entered, release = holding(tens)
+    switching = tens.submit(SwitchRule(actor=Desk(), key="magical_focus", on=False))
+    assert entered.wait(10)
+    casting = tens.submit(CAST)
+    unfocused = tens.submit(replace(CAST, within_focus=False))
+    release.set()
+
+    assert isinstance(switching.result(10), Applied)
+    assert casting.result(10) == Refused(
+        "invalid", "Magical Focus is switched off in this saga."
+    )
+    assert isinstance(unfocused.result(10), Applied)
+
+
+def test_entries_added_as_data_alone_change_a_cast(tens: SingleWriter) -> None:
+    """Palm of Flame (DE p. 343, CrIg 5) with a Minor Magical Focus (DE
+    p. 98): 5 + 10 + 1 + 5."""
+    learned = replace(
+        FLAMMA,
+        spells=(TakenEntry(id="spell_palm_of_flame"),),
+        virtues_and_flaws=(TakenEntry(id="vf_minor_magical_focus", detail="candles"),),
+    )
+    _put(tens, learned, 1, "Flamma studied.")
+
+    asked = replace(
+        CAST,
+        read=RecordsRead({"ch-flamma": 2}),
+        spell_id="spell_palm_of_flame",
+        place=MUNDANE,
+    )
+    cast_now = tens.submit(asked).result(10)
+
+    assert isinstance(cast_now, Applied)
+    breakdown = cast_now.rolls[0].breakdown
+    assert breakdown.total == 21
+    assert breakdown.lines[-1] == _line(
+        "vf_minor_magical_focus", "Minor Magical Focus (candles)", 5, 98
+    )
+    assert "ab_magic_theory" in load_definitive_edition()
