@@ -19,7 +19,7 @@ APP_FILES = [
 ]
 #: data/ whole, but for sagas/: saves were once kept there, and a Build
 #: never has any.
-DATA_FOLDERS = ["book_packages", "packs", "saga_starters", "tutorials"]
+DATA_FOLDERS = ["saga_starters", "tutorials"]
 
 import glob
 import os

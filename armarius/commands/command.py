@@ -16,9 +16,8 @@ from typing import ClassVar, Final, Literal, Protocol
 
 from ..records import Record, SagaInfo
 from ..rules.dice import DieSource
+from ..seats import Viewer
 from ..store import SagaReads
-
-Role = Literal["player", "storyguide"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,10 +30,6 @@ class Seat:
     """A Remote seat, by its id."""
 
     id: str
-
-    def __post_init__(self) -> None:
-        if not self.id.strip():
-            raise ValueError("A seat id cannot be empty.")
 
 
 Actor = Desk | Seat
@@ -85,6 +80,8 @@ class Change:
     saga: SagaReads
     write: Writes
     dice: DieSource
+    #: Who asked, in the role they asked in and still hold.
+    viewer: Viewer
 
 
 class Refusal(Exception):
@@ -94,13 +91,10 @@ class Refusal(Exception):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SagaCommand(ABC):
-    """Any frozen change submitted to the single writer."""
+    """Any frozen change submitted to the single writer. Each kind has its
+    rule in `permissions.py`."""
 
     actor: Actor
-
-    def permits(self, role: Role) -> bool:
-        """Whether an actor in `role` may ask for this change."""
-        return role == "storyguide"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

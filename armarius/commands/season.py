@@ -12,7 +12,9 @@ from ..records import SEASONS
 from .command import Change, Command, SagaCommand, WholeSaga
 
 #: A season's work: it makes its changes, throwing any dice from
-#: `change.dice`, and gives its Diary words, or None if it did nothing.
+#: `change.dice`, and gives its Diary words, or None if it did nothing. Its
+#: words are only about records it changes, since who may read the entry is
+#: settled by those.
 SeasonStep = Callable[[Change], str | None]
 
 #: The work every season advance does, in order, in the season it leaves.

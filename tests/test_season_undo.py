@@ -14,6 +14,7 @@ import pytest
 
 from armarius.commands import (
     LEFT_TO_HOST,
+    PERMISSIONS,
     Actor,
     AdvanceSeason,
     Applied,
@@ -26,7 +27,8 @@ from armarius.commands import (
     Refusal,
     Refused,
     Result,
-    Role,
+    Rule,
+    SagaCommand,
     Seat,
     SingleWriter,
     UndoSeason,
@@ -51,17 +53,22 @@ def autumn(tmp_path: Path) -> Path:
         tx.put(Covenant(id="cov-1", name="Durenmar"))
         tx.put(
             Character(
-                id="ch-1", name="Bonisagus", covenant_id="cov-1", concept="founder"
+                id="ch-1",
+                name="Bonisagus",
+                covenant_id="cov-1",
+                owner="ana",
+                concept="founder",
+                known=True,
             )
         )
         tx.keep_overflow("ch-1", "ArM5", "legacy.note", "kept")
-        tx.write_diary("", "Saga began.", actor_role="storyguide")
+        tx.write_diary("", "Saga began.")
     return path
 
 
 @pytest.fixture
 def writer(autumn: Path) -> Iterator[SingleWriter]:
-    single = SingleWriter(autumn, dice=SeededDice(1220))
+    single = SingleWriter(autumn, dice=SeededDice(1220), permissions=_TEST_PERMISSIONS)
     yield single
     single.close()
 
@@ -108,9 +115,6 @@ class RemoveCharacter(Command):
 class PlayerEdit(Command):
     record: Character
 
-    def permits(self, role: Role) -> bool:
-        return True
-
     def apply(self, change: Change) -> str:
         change.write.put(self.record)
         return f"{self.record.name} updated."
@@ -123,6 +127,21 @@ class MoveDate(Command):
     def apply(self, change: Change) -> str:
         change.write.set_info(self.info)
         return f"Moved date to {self.info.season} {self.info.year}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DiskFull(Command):
+    def apply(self, change: Change) -> str:
+        raise OSError("disk full")
+
+
+_TEST_PERMISSIONS: dict[type[SagaCommand], Rule] = {
+    **PERMISSIONS,
+    RemoveCharacter: lambda viewer, _cmd, _saga: viewer.role == "storyguide",
+    PlayerEdit: lambda _viewer, _cmd, _saga: True,
+    MoveDate: lambda viewer, _cmd, _saga: viewer.role == "storyguide",
+    DiskFull: lambda viewer, _cmd, _saga: viewer.role == "storyguide",
+}
 
 
 def mutate_bonisagus(change: Change) -> str:
@@ -445,7 +464,9 @@ def test_seat_storyguide_undo_warns_and_confirms_for_own_or_player_edits(
                     id="ch-1",
                     name="Bonisagus",
                     covenant_id="cov-1",
+                    owner="ana",
                     concept="player edit",
+                    known=True,
                 ),
             )
         ).result(10),
@@ -560,11 +581,6 @@ def test_failed_commit_leaves_previous_season_undoable(
 
 
 def test_command_oserror_is_not_blamed_on_snapshot(autumn: Path, writer: SingleWriter):
-    @dataclass(frozen=True, slots=True, kw_only=True)
-    class DiskFull(Command):
-        def apply(self, change: Change) -> str:
-            raise OSError("disk full")
-
     with pytest.raises(OSError, match="disk full"):
         writer.submit(DiskFull(actor=Desk(), read=RecordsRead({}))).result(10)
 
@@ -638,10 +654,13 @@ def test_undo_warns_when_saga_info_changed_without_record_edits(
 
 
 def test_empty_seat_id_is_refused(writer: SingleWriter):
-    with pytest.raises(ValueError, match="empty"):
+    with pytest.raises(ValueError, match="seat"):
         writer.admit("", "storyguide")
-    with pytest.raises(ValueError, match="empty"):
-        Seat("")
+    with pytest.raises(ValueError, match="seat"):
+        writer.admit("   ", "storyguide")
+    assert writer.submit(UndoSeason(actor=Seat(""))).result(10) == Refused(
+        "revoked", "That seat has been closed."
+    )
 
 
 def test_stale_confirmation_from_earlier_season_never_undoes_newer_season(

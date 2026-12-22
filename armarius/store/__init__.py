@@ -13,6 +13,7 @@ from .errors import (
     NotASaga,
     StoreError,
 )
+from .kinds import KINDS, id_taken
 from .repository import (
     DiaryEntry,
     Overflow,
@@ -25,6 +26,7 @@ from .repository import (
 from .transfer import export_saga, import_saga
 
 __all__ = [
+    "KINDS",
     "DiaryEntry",
     "InvalidRecord",
     "LinkError",
@@ -40,5 +42,6 @@ __all__ = [
     "Stored",
     "Transaction",
     "export_saga",
+    "id_taken",
     "import_saga",
 ]

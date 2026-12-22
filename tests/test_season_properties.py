@@ -15,6 +15,7 @@ from hypothesis import strategies as st
 
 from armarius.commands import (
     LEFT_TO_HOST,
+    PERMISSIONS,
     Actor,
     AdvanceSeason,
     Applied,
@@ -25,7 +26,8 @@ from armarius.commands import (
     Put,
     RecordsRead,
     Refused,
-    Role,
+    Rule,
+    SagaCommand,
     Seat,
     SingleWriter,
     UndoSeason,
@@ -48,9 +50,6 @@ _YEARS = st.integers(min_value=1100, max_value=1400)
 class _PlayerEdit(Command):
     record: Character
 
-    def permits(self, role: Role) -> bool:
-        return True
-
     def apply(self, change: Change) -> str:
         change.write.put(self.record)
         return f"Updated {self.record.id}."
@@ -63,6 +62,13 @@ class _DeleteCharacter(Command):
     def apply(self, change: Change) -> str:
         change.write.delete(Character, self.character_id)
         return f"Removed {self.character_id}."
+
+
+_TEST_PERMISSIONS: dict[type[SagaCommand], Rule] = {
+    **PERMISSIONS,
+    _PlayerEdit: lambda _viewer, _cmd, _saga: True,
+    _DeleteCharacter: lambda viewer, _cmd, _saga: viewer.role == "storyguide",
+}
 
 
 def _snapshot_game_state(
@@ -106,7 +112,7 @@ def _seed_saga(
             cov_id = f"cov-{((idx - 1) % len(covenant_names)) + 1}"
             tx.put(Character(id=f"ch-{idx}", name=name, covenant_id=cov_id))
         tx.keep_overflow("cov-1", "ArM5", "note", year)
-        tx.write_diary("", "Saga founded.", actor_role="storyguide")
+        tx.write_diary("", "Saga founded.")
     with SagaReader.open(path) as saga:
         all_ids = [s.record.id for s in saga.find(Covenant)] + [
             s.record.id for s in saga.find(Character)
@@ -189,7 +195,9 @@ def test_advance_then_undo_restores_exact_game_state_and_preserves_invariants(
         )
         before_state = _snapshot_game_state(path)
 
-        writer = SingleWriter(path, dice=SeededDice(seed))
+        writer = SingleWriter(
+            path, dice=SeededDice(seed), permissions=_TEST_PERMISSIONS
+        )
         try:
             writer.admit("sg1", "storyguide")
             adv = writer.submit(
@@ -339,7 +347,7 @@ def test_seat_left_to_host_iff_another_storyguide_changed(editors: list[_Editor]
         SagaStore.create(
             path, SagaInfo(name="Saga", year=1220, season="Spring")
         ).close()
-        writer = SingleWriter(path, dice=SeededDice(2))
+        writer = SingleWriter(path, dice=SeededDice(2), permissions=_TEST_PERMISSIONS)
         try:
             writer.admit("sg1", "storyguide")
             writer.admit("sg2", "storyguide")

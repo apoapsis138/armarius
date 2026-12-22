@@ -15,7 +15,10 @@ change a CHECK without rebuilding the table). `overflow` keeps what a v5
 save held that no table places yet, by book, until that book is added.
 `diary` keeps each change's entry in plain words, in the order written,
 with the change counter it was written at (an imported saga restarts its
-counter, so the order is the entry's own).
+counter, so the order is the entry's own) and, in `about`, a JSON list of
+the ids of the records it is about (NULL for an entry from before that was
+kept). They aren't links: an entry outlives the records it names.
+`as_player` says whether its actor asked in the player role.
 """
 
 from __future__ import annotations
@@ -122,14 +125,15 @@ _V2 = (
 )
 
 _V3 = (
+    "ALTER TABLE diary ADD COLUMN about TEXT CHECK (about IS NULL OR json_valid(about))",
+    "ALTER TABLE diary ADD COLUMN as_player INTEGER NOT NULL DEFAULT 0 "
+    "CHECK (as_player IN (0, 1))",
+)
+
+_V4 = (
     """
     ALTER TABLE saga
     ADD COLUMN saga_id TEXT NOT NULL DEFAULT ''
-    """,
-    """
-    ALTER TABLE diary
-    ADD COLUMN actor_role TEXT NOT NULL DEFAULT 'storyguide'
-        CHECK (actor_role IN ('player', 'storyguide'))
     """,
     """
     ALTER TABLE diary
@@ -144,8 +148,8 @@ _V3 = (
 )
 
 
-def _migrate_v3(connection: Connection) -> None:
-    for statement in _V3:
+def _migrate_v4(connection: Connection) -> None:
+    for statement in _V4:
         connection.execute(statement)
     connection.execute(
         "UPDATE saga SET saga_id = ? WHERE saga_id = ''", (uuid.uuid4().hex,)
@@ -155,5 +159,6 @@ def _migrate_v3(connection: Connection) -> None:
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
-    _migrate_v3,
+    _statements(_V3),
+    _migrate_v4,
 )

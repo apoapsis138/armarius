@@ -15,17 +15,18 @@ from .command import (
     Refusal,
     Refused,
     Result,
-    Role,
     SagaCommand,
     Seat,
     WholeSaga,
 )
 from .edits import Put
+from .permissions import PERMISSIONS, Rule
 from .season import AdvanceSeason, UndoSeason
 from .writer import SingleWriter
 
 __all__ = [
     "LEFT_TO_HOST",
+    "PERMISSIONS",
     "Actor",
     "AdvanceSeason",
     "Applied",
@@ -40,7 +41,7 @@ __all__ = [
     "Refusal",
     "Refused",
     "Result",
-    "Role",
+    "Rule",
     "SagaCommand",
     "Seat",
     "SingleWriter",
