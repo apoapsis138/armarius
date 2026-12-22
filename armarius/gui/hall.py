@@ -226,7 +226,6 @@ class GrandHall(QWidget):
         #: and how far they have turned (0 to 1).
         self.flipping: dict[tuple[int, int], str] = {}
         self.flip = 1.0
-        self._symbols: dict[tuple[str, str, int, float], QPixmap] = {}
         self._shields: (
             tuple[float, tuple[QPainterPath, QPainterPath, QPainterPath]] | None
         ) = None
@@ -668,18 +667,12 @@ class GrandHall(QWidget):
     # -- drawing --
 
     def _symbol(self, house_id: str | None, colour: str, px: int) -> QPixmap | None:
-        """The House's symbol, `px` square in `colour`, drawn once for
-        each screen's pixel ratio."""
+        """The House's symbol, `px` square in `colour`, sharp on
+        this screen."""
         path = artwork.house_symbol(house_id)
         if path is None or px < 6:
             return None
-        ratio = self.devicePixelRatioF() or 1.0
-        key = (str(path), colour, px, ratio)
-        found = self._symbols.get(key)
-        if found is None:
-            found = pictures.pixmap(path, colour, px, ratio)
-            self._symbols[key] = found
-        return found
+        return pictures.pixmap(path, colour, px, self.devicePixelRatioF() or 1.0)
 
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)

@@ -8,7 +8,6 @@ abilities draws each mark once however often it is shown.
 
 from __future__ import annotations
 
-from functools import cache
 from pathlib import Path
 
 from PySide6.QtCore import QRectF, Qt
@@ -16,6 +15,7 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPixmap, QTran
 
 from ..models.common import value_of
 from .gild_charges import GILD_DETAILS, GILD_PLAIN, GILDS
+from .image_cache import cached_image
 from .mark_charges import CATEGORIES, DETAILS, IMAGES, MARKS, PLAIN, SHARED_SCALE
 from .mark_shapes import rough, stroke, tile
 
@@ -82,7 +82,7 @@ _SHARED = (
 _EMBLEM_SIDE = 192
 
 
-@cache
+@cached_image
 def _light_parts(path: Path) -> QImage:
     """The emblem's light (gilt) pixels as an opaque mask, the rest clear."""
     image = (
@@ -106,7 +106,7 @@ def _light_parts(path: Path) -> QImage:
     return out
 
 
-@cache
+@cached_image
 def pixmap(
     name: str, category: str, colour: str, size: int, ratio: float = 2.0
 ) -> QPixmap:

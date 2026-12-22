@@ -24,6 +24,7 @@ from PySide6.QtSvg import QSvgRenderer
 
 from .. import artwork
 from ..style.fonts import DISPLAY, SERIF, TITLE, UI
+from .image_cache import cached_image
 from .style.fonts import register_fonts
 
 #: What the app's other modules take from style through here.
@@ -42,7 +43,7 @@ def _svg(path: Path, colour: str) -> QByteArray:
     return QByteArray(text.encode("utf-8"))
 
 
-@cache
+@cached_image
 def pixmap(path: Path, colour: str, size: int, ratio: float = 1.0) -> QPixmap:
     """The SVG at `path`, `size` pixels square, in `colour`, sharp on a
     screen of device-pixel `ratio`."""

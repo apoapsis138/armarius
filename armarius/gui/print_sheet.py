@@ -17,7 +17,6 @@ from __future__ import annotations
 import html
 from collections.abc import Callable, Sequence
 from dataclasses import replace
-from functools import cache
 from pathlib import Path
 
 from PySide6.QtCore import (
@@ -54,6 +53,7 @@ from .. import print_layout as pl
 from ..pdf_outline import add_outline
 from ..style.palettes import CARD_OPACITY, in_brightness
 from . import handout_page, marks, pictures
+from .image_cache import cached_image
 from .markup_html import to_html
 from .style import liveries
 from .style.illumination import IlluminatedInitial
@@ -111,7 +111,7 @@ def _shade(colour: str, alpha: int) -> QColor:
 SYMBOL_PIXELS = 96
 
 
-@cache
+@cached_image
 def _picture(svg_path: Path, colour: str, pixels: int = SYMBOL_PIXELS) -> QPixmap:
     """An SVG drawn in `colour` (for its currentColor) as a picture, once;
     a picture that isn't an SVG (the Order's sigil) as it is."""

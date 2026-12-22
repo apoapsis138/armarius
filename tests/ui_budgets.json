@@ -63,7 +63,7 @@
     "figures.py": 1493,
     "finder.py": 565,
     "forms.py": 2411,
-    "hall.py": 1220,
+    "hall.py": 1213,
     "hosting.py": 507,
     "join.py": 518,
     "joined.py": 513,
@@ -78,22 +78,12 @@
     "season_weather.py": 669,
     "sheet_header.py": 1154,
     "step_abilities.py": 720,
-    "style/families.py": 2590,
+    "style/families.py": 2584,
     "style/illumination.py": 588,
     "style/pieces.py": 698,
     "tribunal.py": 1197,
     "widgets.py": 2108,
     "worksheet.py": 613
   },
-  "unbounded_image_caches": [
-    "marks.py:_light_parts",
-    "marks.py:pixmap",
-    "pictures.py:pixmap",
-    "print_sheet.py:_picture",
-    "style/families.py:_drawn_sign",
-    "style/families.py:_lit_sign",
-    "style/families.py:_mark",
-    "style/families.py:_sign",
-    "style/families.py:_small"
-  ]
+  "unbounded_image_caches": []
 }

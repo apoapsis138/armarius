@@ -81,11 +81,16 @@ is named on `pyproject.toml`'s pyright `exclude` list
 (`tests/test_import_contracts.py` checks that list against its own and that
 strict type-checking covers the rest). The import scans read all of `gui/`
 all the same, apart from the Qt and `aiohttp` ones, which are about the
-core. A module leaves the list when it is rewired. While they are ported, its largest files are split,
-its unbounded image caches are bounded, and its inline styling moves into
-the theme: `tests/test_ui_budgets.py` holds the `paintEvent`,
-`setStyleSheet` and file-size ceilings in `tests/ui_budgets.json`, and
-refuses a new unbounded cache on anything returning a `QPixmap` or `QImage`.
+core. A module leaves the list when it is rewired. An open saga
+(`gui/open_saga.py`) has its own single writer, and each change that
+commits reaches the page as one Qt signal, `changed`, on Qt's own thread
+(Observer); nothing watches the save file. While they are ported, the
+largest files are split and inline styling moves into the theme:
+`tests/test_ui_budgets.py` holds the `paintEvent`, `setStyleSheet` and
+file-size ceilings in `tests/ui_budgets.json`. Every picture kept once drawn
+goes through one cache, `gui/image_cache.py`, which drops the picture used
+longest ago to stay within a budget of bytes; the same test refuses an
+unbounded cache on anything returning a `QPixmap` or `QImage`.
 
 ## 3. Changes: Commands and one writer
 

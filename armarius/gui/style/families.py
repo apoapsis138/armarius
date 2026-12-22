@@ -63,6 +63,8 @@ from ...style.palettes import (
     pigments,
     retuned,
 )
+from .. import image_cache
+from ..image_cache import cached_image
 from . import flourish, illumination
 from .flourish import alpha, corners_of, fading, lozenge
 from .vellum import TILE, grain, laid_paper, shade, worst_ground
@@ -87,7 +89,7 @@ def watermark_ink(p: Palette) -> str:
     return p["shadow"] if p.dark else p["paper-sheen"]
 
 
-@cache
+@cached_image
 def _mark(path: Path, colour: str, side: int, ratio: float) -> QPixmap:
     """The SVG mark at `path` in `colour`, `side` pixels square."""
     svg = path.read_text(encoding="utf-8").replace("currentColor", colour)
@@ -103,7 +105,7 @@ def _mark(path: Path, colour: str, side: int, ratio: float) -> QPixmap:
     return picture
 
 
-@cache
+@cached_image
 def _sign(path: Path, colour: str, side: int, ratio: float) -> QPixmap:
     """The sign cut into the SVG mark at `path`, without the stone it is
     cut from, in `colour`, `side` pixels square. Each House's mark is a
@@ -192,7 +194,7 @@ def _sign(path: Path, colour: str, side: int, ratio: float) -> QPixmap:
 TILE_FRAME = 0.065
 
 
-@cache
+@cached_image
 def _drawn_sign(path: Path, colour: str, side: int, ratio: float) -> QPixmap:
     """The sign drawn in ink on the light tile of the SVG mark at `path`
     (Merinita's oak in its round, Verditius's ringed hand), without the
@@ -282,9 +284,13 @@ def _drawn_sign(path: Path, colour: str, side: int, ratio: float) -> QPixmap:
 CUT_SIDE = 120
 
 
-@cache
-def _small(sign: QPixmap, side: int) -> QPixmap:
-    """`sign` scaled smoothly down to `side` pixels square."""
+@cached_image
+def _small(
+    cut: Callable[[Path, str, int, float], QPixmap], path: Path, colour: str, side: int
+) -> QPixmap:
+    """The sign `cut` from the mark at `path`, scaled smoothly down to
+    `side` pixels square."""
+    sign = cut(path, colour, CUT_SIDE, 2.0)
     ratio = sign.devicePixelRatio()
     full = round(side * ratio)
     small = sign.scaled(
@@ -297,7 +303,7 @@ def _small(sign: QPixmap, side: int) -> QPixmap:
     return small
 
 
-@cache
+@cached_image
 def _lit_sign(path: Path, colour: str, side: int, ratio: float) -> QPixmap:
     """The light parts of the picture at `path` (the Order's sigil: gold
     serpents on a dark ground) as one colour, `colour`, `side` pixels
@@ -381,8 +387,6 @@ class Look:
         #: there is no House mark (Scriptorum's: the Order's sigil), or
         #: None.
         self.watermark = watermark
-        self._tiles: dict[str, QPixmap] = {}
-        self._margins: dict[str, QPixmap] = {}
         self._watermarks: dict[str, float] = {}
 
     # -- the template method -------------------------------------------------
@@ -452,10 +456,10 @@ class Look:
 
     def tile(self, p: Palette) -> QPixmap:
         """A tile of this look's paper in `p`, with its texture as strong
-        as text allows (made once per palette)."""
-        if p.name not in self._tiles:
-            self._tiles[p.name] = QPixmap.fromImage(self.paper(p))
-        return self._tiles[p.name]
+        as text allows."""
+        return image_cache.IMAGES.kept(
+            (Look.tile, self, p.name), lambda: QPixmap.fromImage(self.paper(p))
+        )
 
     def paper(self, p: Palette) -> QImage:
         """The paper's image: laid paper, and the texture over it at the
@@ -489,20 +493,24 @@ class Look:
         text sits)."""
         if not self.textured():
             return
-        if p.name not in self._margins:
-            image = QImage(TILE, TILE, QImage.Format.Format_ARGB32_Premultiplied)
-            image.fill(Qt.GlobalColor.transparent)
-            margin_painter = QPainter(image)
-            margin_painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            self.texture(margin_painter, p, 1.0)
-            margin_painter.end()
-            self._margins[p.name] = QPixmap.fromImage(image)
+        margins = image_cache.IMAGES.kept(
+            (Look.paint_margins, self, p.name), lambda: self._margin_tile(p)
+        )
         whole = rect.toRect()
         inner = whole.adjusted(MARGIN, MARGIN, -MARGIN, -MARGIN)
         painter.save()
         painter.setClipRegion(QRegion(whole).subtracted(QRegion(inner)))
-        painter.drawTiledPixmap(whole, self._margins[p.name])
+        painter.drawTiledPixmap(whole, margins)
         painter.restore()
+
+    def _margin_tile(self, p: Palette) -> QPixmap:
+        image = QImage(TILE, TILE, QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(image)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        self.texture(painter, p, 1.0)
+        painter.end()
+        return QPixmap.fromImage(image)
 
     def paint_edges(self, painter: QPainter, rect: QRectF, p: Palette) -> None:
         """The page darker toward its edges."""
@@ -535,7 +543,7 @@ class Look:
         cut = _drawn_sign if self.sign_drawn else _sign
         if side >= CUT_SIDE:
             return cut(self.mark, colour, side, 2.0)
-        return _small(cut(self.mark, colour, CUT_SIDE, 2.0), side)
+        return _small(cut, self.mark, colour, side)
 
     def inspector_mark(self, painter: QPainter, rect: QRectF, p: Palette) -> None:
         """The House's mark watermarked large at the foot of the Inspector
@@ -1934,9 +1942,6 @@ def _flame(
 #: How far in from a light Flambeau page's edge its char reaches: short of
 #: the top bar's crumbs and a dialog's title, so no text sits on it.
 CHAR_DEPTH = 9
-#: How many pages' char a Flambeau look keeps, each for its own size and
-#: palette: the main window, Settings and a dialog or two.
-CHARS_KEPT = 6
 
 
 def _charred(size: QSize, p: Palette, ratio: float) -> QPixmap:
@@ -1999,12 +2004,6 @@ class Flambeau(Societas):
     the family's lozenges, and a name's initial quartered crimson and flame
     as a knight's shield."""
 
-    def __init__(self, mark: Path | None = None) -> None:
-        super().__init__(mark)
-        #: The charred edges by day, by palette name, page size and pixel
-        #: ratio, the latest last; at most CHARS_KEPT.
-        self._char: dict[tuple[str, int, int, float], QPixmap] = {}
-
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(53)
         flame = p["heading"]
@@ -2052,13 +2051,8 @@ class Flambeau(Societas):
             return
         size = rect.toRect().size()
         ratio = painter.device().devicePixelRatioF()
-        key = (p.name, size.width(), size.height(), ratio)
-        drawn = self._char.pop(key, None)
-        if drawn is None:
-            drawn = _charred(size, p, ratio)
-            while len(self._char) >= CHARS_KEPT:
-                del self._char[next(iter(self._char))]
-        self._char[key] = drawn
+        key = (_charred, p.name, size.width(), size.height(), ratio)
+        drawn = image_cache.IMAGES.kept(key, lambda: _charred(size, p, ratio))
         painter.drawPixmap(rect.topLeft(), drawn)
 
     def corner_piece(
