@@ -120,19 +120,19 @@ or a reason it is dropped when the converter lands.
 ## 5. Effects: one modifier model
 
 Every catalog entry that can change a number carries its effects as
-`Modifier`s: which total it applies to (`TotalKind`), an amount or a
-multiplier, and optionally a declarative `when` condition (`Condition`)
-evaluated by the data-driven `Modifier` Interpreter
-(`armarius/rules/modifiers.py`) against a frozen `RuleContext` holding the
-saga, character, place and loaded `Catalog` (ADR 0002, ADR 0044). Flat
-amounts add to the base first, then multipliers multiply the sum; rounding
-is the owning rule's call. Nothing in `armarius/rules/` looks an entry up
-by id (`tests/test_catalog_gate.py` refuses `vf_*`, `ab_*` and `spell_*`
-literals in `armarius/rules/`), and a structural rule that data can't
-express is targeted code with its book and page. Every total returns a
-`Breakdown` of `Line`s citing source id, book and printed page (ADR 0003),
-and any saved entry id missing from the loaded catalog is kept on the
-record and reported in `Breakdown.unknown`.
+`Modifier`s: which total it applies to (`TotalKind`), an amount, and
+optionally a declarative `when` condition (`Condition`) evaluated by the
+data-driven `Modifier` Interpreter (`armarius/rules/modifiers.py`) against
+a frozen `RuleContext` holding the saga, character, place and loaded
+`Catalog` (ADR 0002, ADR 0044); multipliers join the shape when a rule
+needs one. Flat amounts add to the base first, then multipliers multiply
+the sum; rounding is the owning rule's call. Nothing in `armarius/rules/`
+looks an entry up by id (`tests/test_catalog_gate.py` refuses `vf_*`,
+`ab_*` and `spell_*` literals in `armarius/rules/`), and a structural rule
+that data can't express is targeted code with its book and page. Every
+total returns a `Breakdown` of `Line`s citing source id, book and printed
+page (ADR 0003), and any saved entry id missing from the loaded catalog
+is kept on the record and reported in `Breakdown.unknown`.
 
 ## 6. Rules and catalogs
 

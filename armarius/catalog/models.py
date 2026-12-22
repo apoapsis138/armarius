@@ -7,7 +7,7 @@ authored JSON at the boundary and hands these types to the core.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Final, Literal, get_args
 
@@ -91,12 +91,15 @@ class Catalog:
     """Read-only lookup over loaded catalog entries, keyed by plain id."""
 
     entries: Mapping[str, CatalogEntry]
+    _hash: int = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "entries", MappingProxyType(dict(self.entries)))
+        frozen = MappingProxyType(dict(self.entries))
+        object.__setattr__(self, "entries", frozen)
+        object.__setattr__(self, "_hash", hash(tuple(sorted(frozen.items()))))
 
     def __hash__(self) -> int:
-        return hash(tuple(sorted(self.entries.items())))
+        return self._hash
 
     def get(self, entry_id: str) -> CatalogEntry | None:
         return self.entries.get(entry_id)
