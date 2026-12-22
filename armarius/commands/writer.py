@@ -13,8 +13,8 @@ revocation waits for the open transaction and every later one sees it: a
 revocation between a Command's check and its commit would otherwise let a
 revoked seat's Command apply. A seat admitted after a revocation is a new
 admission, so a Command queued before the revocation is refused; admitting
-a seat already admitted only changes its role, and refuses what it queued
-in the old one as stale.
+a seat already admitted only changes its role, and a Command that would run
+in another role than it was queued in is refused as stale.
 """
 
 from __future__ import annotations
