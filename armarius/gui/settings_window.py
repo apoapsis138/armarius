@@ -341,6 +341,7 @@ class SettingsWindow(Window):
         super().__init__(TITLE, p, parent)
         self.add_heading(TITLE)
         self.setModal(False)
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.choose = choose
         #: Whether the window and its samples were drawn dark (the switch
         #: says what is chosen now; the main window draws it again).

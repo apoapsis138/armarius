@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QDialog,
+    QFileDialog,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -32,10 +33,12 @@ from PySide6.QtWidgets import (
 from .. import paths
 from ..paths import APP_NAME
 from ..records import Character, Covenant
-from ..saga_list import listed_sagas
+from ..saga_list import SAGA_SUFFIX, listed_sagas
+from ..store import StoreError
 from . import choices, pictures
 from .icon import app_icon
 from .medallions import SeasonHeadpiece
+from .notice import Notice
 from .open_saga import OpenSaga
 from .saga_pages import saga_list_page, saga_page
 from .settings_window import SettingsWindow
@@ -179,17 +182,36 @@ class MainWindow(QMainWindow):
         super().changeEvent(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        if self._open is not None and self._step_open():
+            self._open.reject()
         self._close_saga()
         super().closeEvent(event)
 
     # The saga
 
     def open_saga(self, path: Path) -> None:
-        """Open the saga at `path` and show its page."""
+        """Open the saga at `path` and show its page; if it can't be opened
+        or its page can't be read, say why over the Saga list."""
         self._close_saga()
-        self.saga = OpenSaga(path, self)
-        self.saga.changed.connect(self._saga_changed)
-        self.redraw()
+        try:
+            self.saga = OpenSaga(path, self)
+            self.saga.changed.connect(self._saga_changed)
+            self.redraw()
+        except (StoreError, OSError) as error:
+            self._close_saga()
+            self.redraw()
+            self.tell("This Saga Can't Be Opened", str(error))
+
+    def choose_file(self) -> None:
+        """Open a saga saved outside the save folder."""
+        chosen, _ = QFileDialog.getOpenFileName(
+            self,
+            "Open a Saga File",
+            str(paths.sagas_dir()),
+            f"Armarius sagas (*{SAGA_SUFFIX})",
+        )
+        if chosen:
+            self.open_saga(Path(chosen))
 
     def _saga_changed(self) -> None:
         """Draw the page again. A step open over it is a window of its own,
@@ -205,13 +227,22 @@ class MainWindow(QMainWindow):
     # Steps
 
     def _present(self, dialog: QDialog) -> int:
-        """Show a step as a window over the page and wait for it."""
+        """Show a step as a window over the page and wait for it. A change
+        draws the page again and deletes what it held, so a step opened from
+        a widget on it belongs to the window instead."""
+        parent = dialog.parentWidget()
+        if parent is not self and (parent is None or parent.window() is self):
+            dialog.setParent(self, dialog.windowFlags())
         # A step's own picker opens over it: the step is open again after.
         under, self._open = self._open, dialog
         try:
             return dialog.exec()
         finally:
             self._open = under
+
+    def tell(self, title: str, words: str) -> None:
+        """Show a notice and wait for its OK."""
+        self.ask(Notice(title, words, self.palette_, self))
 
     # Drawing
 
@@ -249,7 +280,7 @@ class MainWindow(QMainWindow):
             folder,
             self.palette_,
             self.open_saga,
-            lambda: None,
+            self.choose_file,
         )
 
     def _show(self, page: QScrollArea) -> None:
@@ -298,9 +329,10 @@ class MainWindow(QMainWindow):
         if theme is None or (theme is self.theme and dark == self.dark):
             return
         self.theme, self.dark = theme, dark
-        remember_theme(theme, dark)
         self._apply_theme()
         self.redraw(keep_place=True)
+        # Last, so a theme that can't be saved is still drawn.
+        remember_theme(theme, dark)
 
     def _apply_theme(self) -> None:
         p = self.palette_
@@ -348,7 +380,5 @@ class MainWindow(QMainWindow):
         flipped = shown.dark != self.dark
         shown.close()
         self._show_settings(shown)
-        # Deleted once its click has finished, so none are left hidden.
-        shown.deleteLater()
         if flipped and self._settings is not None:
             self._settings.brightness.focus_chosen()

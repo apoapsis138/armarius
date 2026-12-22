@@ -14,6 +14,8 @@ including imports inside functions and under TYPE_CHECKING):
   (and legacy_v5 itself).
 - Only one module (armarius.store.writer) may open a writable
   SQLite connection.
+- The ported desktop (gui/ outside QUARANTINED) imports no module that isn't
+  in the package or isn't ported yet, so it starts without the 5.x core.
 - pyproject.toml [tool.pyright] strict list covers every live (non-quarantined)
   core package/module and only grows.
 """
@@ -263,6 +265,33 @@ def sqlite_writer_violations(root: Path = ROOT) -> list[str]:
     return bad
 
 
+def ported_gui_violations(root: Path = ROOT) -> list[str]:
+    """Ported desktop modules that import a module that is gone or quarantined."""
+    unported = {q.removesuffix(".py").replace("/", ".") for q in QUARANTINED}
+    bad: list[str] = []
+    for path in sorted((root / "gui").rglob("*.py")):
+        mod = _module_name(path, root)
+        if mod in unported:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ImportFrom):
+                continue
+            module = _resolve(path, node, root)
+            if module.split(".")[0] != PACKAGE:
+                continue
+            place = root.parent.joinpath(*module.split("."))
+            if module in unported or not (
+                place.is_dir() or place.with_suffix(".py").is_file()
+            ):
+                bad.append(f"{mod} imports {module}")
+                continue
+            for name in (f"{module}.{alias.name}" for alias in node.names):
+                if name in unported:
+                    bad.append(f"{mod} imports {name}")
+    return bad
+
+
 def pyright_strict_violations(
     pyproject_path: Path = REPO / "pyproject.toml",
     root: Path = ROOT,
@@ -342,6 +371,26 @@ def test_only_single_writer_opens_writable_sqlite_connection():
         f"Only {SQLITE_WRITER_MODULE} may open a writable SQLite connection:\n"
         + "\n".join(bad)
     )
+
+
+def test_the_ported_desktop_imports_nothing_unported(tmp_path: Path):
+    bad = ported_gui_violations()
+    assert not bad, "The ported desktop must start without 5.x:\n" + "\n".join(bad)
+
+    gui = tmp_path / PACKAGE / "gui"
+    gui.mkdir(parents=True)
+    (gui / "shell.py").write_text(
+        "from .. import paths\n"
+        "def later():\n"
+        "    from ..models import Saga\n"
+        "    from . import hall\n",
+        encoding="utf-8",
+    )
+    (gui / "hall.py").write_text("from ..models import Saga\n", encoding="utf-8")
+    assert ported_gui_violations(tmp_path / PACKAGE) == [
+        f"{PACKAGE}.gui.shell imports {PACKAGE}.models",
+        f"{PACKAGE}.gui.shell imports {PACKAGE}.gui.hall",
+    ]
 
 
 def test_pyright_strict_ratchet_covers_all_live_core_modules():

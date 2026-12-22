@@ -30,6 +30,7 @@ class OpenSaga(QObject):
         """Open the saga at `path`, which stays open until `close`. Raises
         as `SagaStore.open` does if it can't be opened."""
         super().__init__(parent)
+        path = path.resolve()  # the writer and the reader open the same file
         self.writer = SingleWriter(path, dice=SystemDice())
         try:
             # After the writer, which brings an older saga up to date.

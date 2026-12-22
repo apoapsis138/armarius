@@ -14,8 +14,8 @@ SAGA_SUFFIX = ".armarius"
 
 @dataclass(frozen=True, slots=True)
 class ListedSaga:
-    """A saga file as its card shows it. One that can't be read yet (a newer
-    Armarius saved it, or an older one) is listed by its file's name, with no
+    """A saga file as its card shows it. One that can't be read (a newer
+    Armarius saved it, or an older one, or it is damaged) is listed by its file's name, with no
     season or counts, and opening it says why or brings it up to date."""
 
     path: Path
@@ -27,12 +27,13 @@ class ListedSaga:
 
 def listed_sagas(folder: Path) -> list[ListedSaga]:
     """The sagas in `folder`, by file name; none if there is no folder."""
-    return [_listed(path) for path in sorted(folder.glob(f"*{SAGA_SUFFIX}"))]
+    found = sorted(folder.glob(f"*{SAGA_SUFFIX}"))
+    return [_listed(path) for path in found if path.is_file()]
 
 
 def _listed(path: Path) -> ListedSaga:
     try:
-        with SagaReader.open(path) as saga:
+        with SagaReader.open(path) as saga, saga.snapshot():
             info = saga.info()
             counts = len(saga.find(Covenant)), len(saga.find(Character))
     except StoreError:

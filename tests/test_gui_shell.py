@@ -4,6 +4,7 @@ and draws a page again when the saga's single writer says it changed."""
 from __future__ import annotations
 
 import os
+import sqlite3
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -12,14 +13,24 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import Qt, QThread
+from PySide6.QtCore import QEvent, Qt, QThread, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QFileDialog,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QWidget,
+)
 
-from armarius.commands import Desk, Put, RecordsRead
+from armarius.commands import Applied, Desk, Put, RecordsRead, Seat
 from armarius.commands.writer import SingleWriter
 from armarius.gui import pictures
 from armarius.gui.cards import ClickableCard
+from armarius.gui.settings_window import SettingsWindow
+from armarius.gui.themes import liveries
 from armarius.gui.window import MainWindow
 from armarius.records import Character, Covenant, Record, SagaInfo
 from armarius.rules.dice import SeededDice
@@ -95,6 +106,69 @@ def test_the_desktop_starts_on_the_saga_list(app: QApplication, sagas: Path):
     assert "Spring 1220" in shown
 
 
+def damage(path: Path, sql: str) -> None:
+    raw = sqlite3.connect(path)
+    with raw:
+        raw.execute("PRAGMA ignore_check_constraints = ON")
+        raw.execute(sql)
+    raw.close()
+
+
+@pytest.mark.parametrize(
+    ("harm", "reason"),
+    [
+        ("PRAGMA user_version = 999", "newer Armarius"),
+        ("UPDATE saga SET body = '{broken'", "is damaged"),
+        ("DROP TABLE character", "can't be read"),
+    ],
+)
+def test_a_saga_that_cannot_be_opened_says_why_and_stays_closed(
+    window: MainWindow, sagas: Path, harm: str, reason: str
+):
+    path = saga(sagas)
+    damage(path, harm)
+    (sagas / "Not a file.armarius").mkdir()
+    window.redraw()
+    cards = window.page().findChildren(ClickableCard)
+    assert [words(card)[0] for card in cards] == ["Durenmar"]
+    told: list[tuple[list[str], list[str]]] = []
+
+    def answer(notice: QDialog) -> int:
+        buttons = [b.text() for b in notice.findChildren(QPushButton) if b.text()]
+        told.append((words(notice), buttons))
+        return 0
+
+    window.ask = answer
+    before = path.read_bytes()
+    QTest.mouseClick(cards[0], Qt.MouseButton.LeftButton)
+
+    [(said, buttons)] = told
+    assert said[0] == "This Saga Can't Be Opened"
+    assert reason in said[-1]
+    assert buttons == ["OK"]
+    assert window.crumb_names() == ["Sagas"]
+    assert window.saga is None
+    assert path.read_bytes() == before
+    path.unlink()  # nothing still holds it
+
+
+def test_a_saga_saved_elsewhere_opens_from_its_file(
+    window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    elsewhere = str(saga(tmp_path))
+    chosen = iter([("", ""), (elsewhere, "")])
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *_: next(chosen))
+
+    def press() -> list[str]:
+        for button in window.page().findChildren(QPushButton):
+            if button.text().strip() == "Open a Saga File":
+                button.click()
+        return window.crumb_names()
+
+    assert press() == ["Sagas"]  # cancelled
+    assert press() == ["Sagas", "Durenmar"]
+
+
 def test_a_saga_opens_from_its_card_and_escape_closes_it(
     window: MainWindow, sagas: Path
 ):
@@ -141,3 +215,64 @@ def test_a_change_draws_the_page_again_on_qts_thread(window: MainWindow, sagas: 
     QApplication.processEvents()
     assert len(threads) == 1
     assert window.crumb_names() == ["Sagas"]
+
+
+def test_a_theme_chosen_over_an_open_saga_is_kept(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    window.open_saga(saga(sagas))
+    for _ in range(2):  # opened and closed, no Settings window is left behind
+        window.open_settings()
+        [settings] = window.findChildren(SettingsWindow)
+        settings.close_button.click()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    assert window.findChildren(SettingsWindow) == []
+
+    window.open_settings()
+    window.findChildren(SettingsWindow)[0].pick("Flambeau")
+    window.choose_theme("Flambeau", True)
+    assert window.palette_ == liveries.named("Flambeau").palette_for(True)
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
+    again = MainWindow()
+    assert (again.theme.name, again.dark) == ("Flambeau", True)
+
+    # One that can't be saved is still drawn, and can be chosen again.
+    def full(*_: object) -> None:
+        raise PermissionError("The settings can't be written.")
+
+    monkeypatch.setattr("armarius.gui.window.remember_theme", full)
+    with pytest.raises(PermissionError):
+        window.choose_theme("Tremere", False)
+    assert window.body.p == window.palette_
+    assert window.theme.name == "Tremere"
+
+
+def test_a_step_open_keeps_its_words_while_a_seat_changes_the_saga(
+    window: MainWindow, sagas: Path
+):
+    window.open_saga(saga(sagas))
+    opened = window.saga
+    assert opened is not None
+    opened.writer.admit("seat-1", "storyguide")
+    step = QDialog(window.page())
+    field = QLineEdit(step)
+    seen: list[object] = []
+
+    def meanwhile() -> None:
+        field.setText("half a na")
+        asked = opened.writer.submit(replace(RENAME, actor=Seat("seat-1")))
+        seen.append(type(asked.result(WAIT)))  # not held up by the step
+        QApplication.processEvents()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        seen.append("Brigit the Bold" in words(window.page()))
+        seen.append((step.isVisible(), field.text()))
+        step.accept()
+
+    QTimer.singleShot(0, meanwhile)
+    assert window.ask(step) == QDialog.DialogCode.Accepted
+    assert seen == [Applied, True, (True, "half a na")]
+
+    # Closing the app cancels the step before it lets the saga go.
+    QTimer.singleShot(0, window.close)
+    assert window.ask(QDialog(window)) == QDialog.DialogCode.Rejected
+    assert window.saga is None
