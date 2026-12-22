@@ -268,6 +268,18 @@ def sqlite_writer_violations(root: Path = ROOT) -> list[str]:
 def ported_gui_violations(root: Path = ROOT) -> list[str]:
     """Ported desktop modules that import a module that is gone or quarantined."""
     unported = {q.removesuffix(".py").replace("/", ".") for q in QUARANTINED}
+
+    def gone(name: str) -> bool:
+        place = root.parent.joinpath(*name.split("."))
+        there = place.is_dir() or place.with_suffix(".py").is_file()
+        return name.split(".")[0] == PACKAGE and (name in unported or not there)
+
+    def named_in(package: str) -> set[str]:
+        """The names a package gives that aren't its modules."""
+        start = root.parent.joinpath(*package.split("."), "__init__.py")
+        words = start.read_text(encoding="utf-8") if start.is_file() else ""
+        return set(re.findall(r"\w+", words))
+
     bad: list[str] = []
     for path in sorted((root / "gui").rglob("*.py")):
         mod = _module_name(path, root)
@@ -275,20 +287,16 @@ def ported_gui_violations(root: Path = ROOT) -> list[str]:
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
-            if not isinstance(node, ast.ImportFrom):
+            if isinstance(node, ast.Import):
+                wanted = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                wanted = [module := _resolve(path, node, root)]
+                if root.parent.joinpath(*module.split(".")).is_dir():
+                    names = {alias.name for alias in node.names} - named_in(module)
+                    wanted += [f"{module}.{name}" for name in sorted(names)]
+            else:
                 continue
-            module = _resolve(path, node, root)
-            if module.split(".")[0] != PACKAGE:
-                continue
-            place = root.parent.joinpath(*module.split("."))
-            if module in unported or not (
-                place.is_dir() or place.with_suffix(".py").is_file()
-            ):
-                bad.append(f"{mod} imports {module}")
-                continue
-            for name in (f"{module}.{alias.name}" for alias in node.names):
-                if name in unported:
-                    bad.append(f"{mod} imports {name}")
+            bad += [f"{mod} imports {name}" for name in wanted if gone(name)]
     return bad
 
 
@@ -379,18 +387,23 @@ def test_the_ported_desktop_imports_nothing_unported(tmp_path: Path):
 
     gui = tmp_path / PACKAGE / "gui"
     gui.mkdir(parents=True)
-    (gui / "shell.py").write_text(
-        "from .. import paths\n"
-        "def later():\n"
-        "    from ..models import Saga\n"
-        "    from . import hall\n",
-        encoding="utf-8",
-    )
+    (gui.parent / "__init__.py").write_text("NAME = 'Armarius'\n", encoding="utf-8")
+    (gui.parent / "paths.py").touch()
     (gui / "hall.py").write_text("from ..models import Saga\n", encoding="utf-8")
-    assert ported_gui_violations(tmp_path / PACKAGE) == [
-        f"{PACKAGE}.gui.shell imports {PACKAGE}.models",
-        f"{PACKAGE}.gui.shell imports {PACKAGE}.gui.hall",
-    ]
+    for line, gone in (
+        ("import os", None),
+        ("from .. import NAME, paths", None),
+        (f"import {PACKAGE}.paths", None),
+        ("def later():\n    from ..models import Saga", "models"),
+        ("from .. import models", "models"),
+        (f"import {PACKAGE}.models", "models"),
+        ("from . import hall", "gui.hall"),
+        (f"import {PACKAGE}.gui.hall as h", "gui.hall"),
+    ):
+        (gui / "shell.py").write_text(f"{line}\n", encoding="utf-8")
+        assert ported_gui_violations(tmp_path / PACKAGE) == (
+            [f"{PACKAGE}.gui.shell imports {PACKAGE}.{gone}"] if gone else []
+        ), line
 
 
 def test_pyright_strict_ratchet_covers_all_live_core_modules():
