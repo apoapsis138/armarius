@@ -8,17 +8,13 @@ putting the wanted colour in its place before Qt reads it.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
-from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import QByteArray, QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import (
     QColor,
     QIcon,
-    QImage,
-    QImageReader,
     QPainter,
     QPainterPath,
     QPen,
@@ -26,9 +22,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtSvg import QSvgRenderer
 
-from .. import artwork, picture_files, portraits
-from ..models import Character
-from ..picture_files import PictureSource
+from .. import artwork
 from ..style.fonts import DISPLAY, SERIF, TITLE, UI
 from .style.fonts import register_fonts
 
@@ -40,98 +34,6 @@ __all__ = [
     "UI",
     "register_fonts",
 ]
-
-
-@dataclass(frozen=True)
-class PictureProblem:
-    """Why a picture can't be drawn: `reason` and `detail` as one message
-    (a portrait's, a map's); `brief` (a clause) and `repair` as a placed
-    picture tells its author (handout_layout.cant_draw)."""
-
-    reason: str
-    detail: str = ""
-    brief: str = ""
-    repair: str = ""
-
-    def message(self) -> str:
-        return f"{self.reason} {self.detail}".strip()
-
-    def why(self) -> tuple[str, str]:
-        """Its brief and repair, as handout_layout.box_lines takes them."""
-        return self.brief, self.repair
-
-
-#: What a picture whose bytes aren't there tells a Handout's author.
-MISSING = PictureProblem(
-    "The picture is missing.",
-    brief="its file can't be found",
-    repair="Choose the picture again under Pictures.",
-)
-
-
-def damaged(detail: str = "") -> PictureProblem:
-    """A picture whose bytes don't decode, `detail` saying how."""
-    return PictureProblem(
-        "The picture is damaged or unreadable.",
-        detail,
-        brief="it is damaged or unreadable",
-        repair="Use another copy of the picture.",
-    )
-
-
-def oversized(cap: int) -> PictureProblem:
-    """A picture whose file is larger than the `cap` bytes a copy carries."""
-    most = f"{cap // picture_files.MB} MB"
-    return PictureProblem(
-        f"The picture's file is larger than {most}.",
-        brief=f"its file is larger than {most}",
-        repair=f"Use a smaller copy, at most {most}.",
-    )
-
-
-def load_picture(data: bytes | None) -> QImage | PictureProblem:
-    """Decode a stored picture, or say why it can't be drawn."""
-    if data is None:
-        return MISSING
-    source = QBuffer()
-    source.setData(QByteArray(data))
-    source.open(QIODevice.OpenModeFlag.ReadOnly)
-    reader = QImageReader(source)
-    size = reader.size()
-    limit = QImageReader.allocationLimit()
-    if limit and size.isValid():
-        # Qt budgets at least 32 bits per pixel, and more for deep colour.
-        depth = QImage.toPixelFormat(reader.imageFormat()).bitsPerPixel()
-        max_pixels = limit * picture_files.MB * 8 // max(32, depth)
-        if size.width() * size.height() > max_pixels:
-            side = math.isqrt(max_pixels)
-            return PictureProblem(
-                f"The picture is too large to draw ({size.width()} × {size.height()} pixels).",
-                f"Use a smaller copy with at most {max_pixels:,} pixels "
-                f"({side} × {side} pixels for a square picture).",
-                brief=f"it is too large ({size.width()} × {size.height()} pixels)",
-                repair=f"Use a smaller copy, at most {side} × {side} pixels.",
-            )
-    image = reader.read()
-    if not image.isNull():
-        return image
-    if (
-        reader.error() == QImageReader.ImageReaderError.UnsupportedFormatError
-        and picture_files.sniffed_suffix(data) is None
-    ):
-        return PictureProblem(
-            "The file isn't a supported picture.",
-            brief="it isn't a supported picture",
-            repair="Use a PNG, JPEG or WebP copy.",
-        )
-    return damaged(reader.errorString())
-
-
-def why_not_drawn(data: bytes) -> str | None:
-    """Why a picture's bytes can't be drawn here (load_picture), or None
-    when they can: a portrait's DrawCheck."""
-    loaded = load_picture(data)
-    return loaded.message() if isinstance(loaded, PictureProblem) else None
 
 
 @cache
@@ -154,63 +56,6 @@ def pixmap(path: Path, colour: str, size: int, ratio: float = 1.0) -> QPixmap:
     painter.end()
     picture.setDevicePixelRatio(ratio)
     return picture
-
-
-def load_portrait(
-    character: Character,
-    read: PictureSource,
-    lacks: Callable[[str, str], bool] | None = None,
-) -> QImage | PictureProblem | None:
-    """The character's portrait, read with `read` (the window's saga
-    store); why it can't be drawn (load_picture); or None when they have
-    none, or at a seat (`lacks`: whether the host said it hasn't a
-    picture) while it hasn't come and the host hasn't said it's missing."""
-    if not character.portrait:
-        return None
-    data = read(picture_files.PORTRAITS, character.portrait)
-    if data is None:
-        if lacks is not None and not lacks(picture_files.PORTRAITS, character.portrait):
-            return None
-        return PictureProblem(portraits.MISSING_FILE)
-    return load_picture(data)
-
-
-def portrait(character: Character, read: PictureSource) -> QPixmap:
-    """The character's portrait, read with `read` (the window's saga
-    store), or a null pixmap when they have none or it can't be drawn."""
-    loaded = load_portrait(character, read)
-    return QPixmap.fromImage(loaded) if isinstance(loaded, QImage) else QPixmap()
-
-
-def person_picture(
-    character: Character,
-    colour: str,
-    size: int,
-    read: PictureSource,
-    ratio: float = 2.0,
-) -> QPixmap:
-    """The picture a person is shown by, `size` pixels square: their
-    portrait, cropped to fill the square, when they have one; else their
-    House's or tradition's symbol, else the figure of a person
-    (artwork.person_mark), in `colour`."""
-    picture = portrait(character, read)
-    if picture.isNull():
-        return pixmap(artwork.person_mark(character), colour, size, ratio)
-    side = round(size * ratio)
-    square = min(picture.width(), picture.height())
-    cropped = picture.copy(
-        (picture.width() - square) // 2,
-        (picture.height() - square) // 2,
-        square,
-        square,
-    ).scaled(
-        side,
-        side,
-        Qt.AspectRatioMode.IgnoreAspectRatio,
-        Qt.TransformationMode.SmoothTransformation,
-    )
-    cropped.setDevicePixelRatio(ratio)
-    return cropped
 
 
 #: How opaque an icon is drawn on a disabled button: faded with its words.

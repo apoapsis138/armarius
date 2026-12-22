@@ -1,6 +1,5 @@
-"""The Settings window the title bar's gear opens: the App update row
-(gui/updates.py), the theme the desktop is drawn in, the sounds and
-Reduce Motion.
+"""The Settings window the title bar's gear opens: the theme the desktop
+is drawn in, light or dark.
 
 It stays open beside the page without blocking it. The theme is chosen in
 a selector over the registry (style.liveries.THEMES): closed, it shows the
@@ -42,26 +41,22 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QButtonGroup,
-    QCheckBox,
     QHBoxLayout,
     QPushButton,
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
-    QVBoxLayout,
     QWidget,
 )
 
-from .. import virtual_tabletop
-from ..markup import TODO_GLYPH
-from . import motion, pictures, season_weather, sounds, troupe_row
+from . import pictures
 from .choices import OwnRows, paint_choice
-from .forms import FormWindow
 from .style.frame import CLOSE
 from .style.liveries import GROUPS, THEMES, Theme
 from .style.pieces import heading as heading_font
 from .style.pieces import light_chip, serif, text
 from .style.tokens import HEADING, HINT, MEDIUM, VALUE, XS, S
+from .style.window_frame import Window
 from .themes import Palette
 
 TITLE = "Settings"
@@ -269,7 +264,10 @@ class BrightnessSwitch(QWidget):
             row.addWidget(button)
         self._dark = dark
         self._show()
-        self.group.idClicked.connect(lambda at: self.choose(bool(at)))
+        self.group.idClicked.connect(self._clicked)
+
+    def _clicked(self, at: int) -> None:
+        self.choose(bool(at))
 
     def chosen_dark(self) -> bool:
         """Whether Dark is the one chosen."""
@@ -324,33 +322,7 @@ class BrightnessSwitch(QWidget):
         return True
 
 
-def rule_clashes_row(
-    p: Palette, notice: str, open_books: Callable[[], None]
-) -> QWidget:
-    row = QWidget()
-    column = QVBoxLayout(row)
-    column.setContentsMargins(0, 0, 0, 0)
-    column.setSpacing(XS)
-    column.addWidget(text("Rule clashes", p["heading"], heading_font(HEADING, p)))
-    column.addWidget(
-        text(
-            f"{TODO_GLYPH} {notice}",
-            p["text-warning"],
-            serif(VALUE, bold=True),
-            wrap=True,
-        )
-    )
-    button = QPushButton("Open the Books")
-    button.clicked.connect(open_books)
-    line = QHBoxLayout()
-    line.setContentsMargins(0, XS, 0, 0)
-    line.addWidget(button)
-    line.addStretch(1)
-    column.addLayout(line)
-    return row
-
-
-class SettingsWindow(FormWindow):
+class SettingsWindow(Window):
     """The Settings window (see the module's docstring). `choose` applies
     a theme by name, light or dark; `current` and `dark` are the ones in
     use."""
@@ -363,30 +335,16 @@ class SettingsWindow(FormWindow):
         current: Theme,
         choose: Callable[[str, bool], None],
         parent: QWidget | None = None,
-        update_row: QWidget | None = None,
-        redraw: Callable[[], None] = lambda: None,
         *,
         dark: bool = False,
-        clash_row: QWidget | None = None,
     ) -> None:
-        super().__init__(TITLE, p, "Close", parent)
+        super().__init__(TITLE, p, parent)
+        self.add_heading(TITLE)
         self.setModal(False)
         self.choose = choose
         #: Whether the window and its samples were drawn dark (the switch
         #: says what is chosen now; the main window draws it again).
         self.dark = dark
-        #: Draws the page on show again, for a setting that changes what
-        #: it offers (the Virtual Tabletop preview).
-        self.redraw = redraw
-        self.clash_row = clash_row
-        if clash_row is not None:
-            self.column.addWidget(clash_row)
-            self.column.addSpacing(6)
-        #: The Update row at the top (gui/updates.UpdateRow), when given.
-        self.update_row = update_row
-        if update_row is not None:
-            self.column.addWidget(update_row)
-            self.column.addSpacing(6)
         self.column.addWidget(text("Theme", p["heading"], heading_font(HEADING, p)))
         self.column.addWidget(
             text(
@@ -412,71 +370,12 @@ class SettingsWindow(FormWindow):
         beside.addWidget(self.themes, 1)
         beside.addWidget(self.brightness, 0, Qt.AlignmentFlag.AlignVCenter)
         self.column.addLayout(beside)
-        self.column.addSpacing(6)
-        self.sounds, self.motion, self.season_weather = self._sound_and_motion(p)
-        self.column.addSpacing(6)
-        self.column.addWidget(text("Pages", p["heading"], heading_font(HEADING, p)))
-        self.pin_troupe = QCheckBox("Pin The Troupe")
-        self.pin_troupe.setToolTip(
-            "Keep the Troupe row at the foot of every page's rail"
-        )
-        self.pin_troupe.setChecked(troupe_row.pinned())
-        self.pin_troupe.toggled.connect(self._pin_troupe)
-        self.column.addWidget(self.pin_troupe)
-        self.column.addSpacing(6)
-        self.column.addWidget(text("Preview", p["heading"], heading_font(HEADING, p)))
-        self.virtual_tabletop = QCheckBox("Virtual Tabletop (Preview)")
-        self.virtual_tabletop.setToolTip(
-            "Try the Chronicle and Begin Session before 5.0; "
-            "Remote seats work without it"
-        )
-        self.virtual_tabletop.setChecked(virtual_tabletop.on())
-        self.virtual_tabletop.toggled.connect(self._virtual_tabletop)
-        self.column.addWidget(self.virtual_tabletop)
         self.column.addStretch(1)
-        self.save.clicked.connect(self.close)
-        self.cancel.hide()
-        self.finish()
+        self.add_close_row()
         self.resize(MEDIUM, self.sizeHint().height())
         # Drawn again in a new theme as the arrows step through them, the
         # window keeps the selector ready for the next step.
         self.themes.setFocus()
-
-    def _sound_and_motion(self, p: Palette) -> tuple[QCheckBox, QCheckBox, QCheckBox]:
-        """The "Sound and motion" heading and its boxes: Sounds, Reduce
-        motion and Season weather, each showing its setting and turning it."""
-        self.column.addWidget(
-            text("Sound and motion", p["heading"], heading_font(HEADING, p))
-        )
-        boxes = (
-            (
-                "Sounds",
-                "Sounds for moments that mean something",
-                sounds.enabled(),
-                self._sounds,
-            ),
-            (
-                "Reduce motion",
-                "Still the pages' small movements, the dial and the seal",
-                motion.reduced(),
-                motion.set_reduced,
-            ),
-            (
-                "Season weather",
-                "The leaves, snow, petals and shimmer on the season dial",
-                season_weather.shown(),
-                season_weather.set_shown,
-            ),
-        )
-        made: list[QCheckBox] = []
-        for label, tip, on, turn in boxes:
-            box = QCheckBox(label)
-            box.setToolTip(tip)
-            box.setChecked(on)
-            box.toggled.connect(turn)
-            self.column.addWidget(box)
-            made.append(box)
-        return made[0], made[1], made[2]
 
     def chosen(self) -> str | None:
         """The name of the theme chosen in the selector."""
@@ -504,15 +403,3 @@ class SettingsWindow(FormWindow):
         name = self.chosen()
         if name is not None:
             self.choose(name, dark)
-
-    def _virtual_tabletop(self, on: bool) -> None:
-        virtual_tabletop.set_on(on)
-        self.redraw()
-
-    def _pin_troupe(self, on: bool) -> None:
-        troupe_row.set_pinned(on)
-        self.redraw()
-
-    def _sounds(self, on: bool) -> None:
-        sounds.set_enabled(on)
-        sounds.play("page")

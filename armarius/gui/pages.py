@@ -77,6 +77,7 @@ from ..sheets import stories as stories_sheet
 from ..sheets import tribunal as tribunal_sheet
 from . import pictures
 from .atlas import AtlasChapter
+from .cards import card_title, symbol_label
 from .editing import empty_line, empty_list, section
 from .figures import card_facts, compact_figures, fact_grid
 from .filter_bar import FilterBar, page_list_bar
@@ -277,37 +278,6 @@ def page_header(
     if symbol is None and concept is not None:
         symbol = HeaderSymbol(artwork.icon(concept), p["heading"], COMPACT_PICTURE)
     return record_header(title, subtitle, p, symbol)
-
-
-def card_title(
-    card: Card,
-    title: str,
-    subtitle: str,
-    p: Palette,
-    symbol: QLabel | None,
-    action: QWidget | None = None,
-) -> None:
-    top = QHBoxLayout()
-    top.setSpacing(S)
-    if symbol is not None:
-        top.addWidget(symbol, 0, Qt.AlignmentFlag.AlignTop)
-    names = QVBoxLayout()
-    names.setSpacing(0)
-    names.addWidget(text(title, p["foreground"], serif(HEADING, bold=True), wrap=True))
-    if subtitle:
-        names.addWidget(text(subtitle, p["label"], serif(HINT, italic=True), wrap=True))
-    top.addLayout(names, 1)
-    if action is not None:
-        top.addWidget(
-            action, 0, Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight
-        )
-    card.column.addLayout(top)
-
-
-def symbol_label(path: Path, p: Palette, size: int = 36) -> QLabel:
-    label = QLabel()
-    label.setPixmap(pictures.pixmap(path, p["heading"], size, 2.0))
-    return label
 
 
 def familiar_card(

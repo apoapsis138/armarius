@@ -1,0 +1,29 @@
+"""The app's artwork by what it stands for, so no screen names an image file.
+
+Every SVG is one colour, drawn in currentColor, for the desktop to tint to
+its theme. A page's port adds the concepts it shows.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+ASSETS = Path(__file__).resolve().parent / "assets"
+#: Atlas Games's Technique, Form and House symbols (NOTICE.md).
+SYMBOLS = ASSETS / "symbols"
+#: Icons the app draws itself, after a Phosphor one.
+DRAWN = ASSETS / "drawn"
+#: The Order of Hermes sigil as a picture.
+SIGIL = ASSETS / "app" / "sigil.png"
+
+#: Each app concept's Phosphor icon (assets/icons/<name>.svg).
+ICON_NAMES = {
+    "saga": "book-bookmark",
+    "covenant": "castle-turret",
+    "character": "person",
+}
+
+
+def icon(concept: str) -> Path:
+    """The icon for an app concept; KeyError for one the registry lacks."""
+    return ASSETS / "icons" / f"{ICON_NAMES[concept]}.svg"

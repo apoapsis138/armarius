@@ -635,7 +635,7 @@ def pill(
         # Qt toggles it on a click; it says what it's drawn as until the page
         # chooses it and draws it again, or lights it (light_chip).
         button.toggled.connect(
-            lambda _on: button.setChecked(bool(button.property(_CHOSEN)))
+            lambda: button.setChecked(bool(button.property(_CHOSEN)))
         )
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     button.clicked.connect(lambda _checked=False: on_click())

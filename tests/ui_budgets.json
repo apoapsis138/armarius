@@ -2,6 +2,7 @@
   "max_gui_file_lines": 500,
   "paint_events": {
     "bookmark.py": 2,
+    "cards.py": 1,
     "charter.py": 1,
     "conflicts.py": 4,
     "drawn_die.py": 1,
@@ -25,11 +26,12 @@
     "style/pieces.py": 4,
     "title.py": 2,
     "updates.py": 1,
-    "widgets.py": 6,
+    "widgets.py": 5,
     "worksheet.py": 1
   },
   "set_style_sheet": {
     "atlas.py": 1,
+    "cards.py": 1,
     "character_sheet.py": 1,
     "figures.py": 2,
     "finder.py": 2,
@@ -49,8 +51,8 @@
     "timeline.py": 3,
     "title.py": 1,
     "updates.py": 3,
-    "widgets.py": 8,
-    "window.py": 3
+    "widgets.py": 7,
+    "window.py": 2
   },
   "file_lines": {
     "atlas.py": 1046,
@@ -68,21 +70,19 @@
     "laboratory.py": 1010,
     "mark_charges.py": 2076,
     "mark_charges_books.py": 1905,
-    "medallions.py": 946,
-    "pages.py": 1839,
+    "medallions.py": 944,
+    "pages.py": 1809,
     "print_sheet.py": 1385,
     "region.py": 736,
     "saga_content.py": 1213,
     "season_weather.py": 669,
-    "settings_window.py": 518,
     "sheet_header.py": 1154,
     "step_abilities.py": 720,
     "style/families.py": 2590,
     "style/illumination.py": 588,
     "style/pieces.py": 698,
     "tribunal.py": 1197,
-    "widgets.py": 2207,
-    "window.py": 2938,
+    "widgets.py": 2108,
     "worksheet.py": 613
   },
   "unbounded_image_caches": [

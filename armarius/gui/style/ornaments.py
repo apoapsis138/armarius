@@ -113,7 +113,7 @@ class Tailpiece(_Ornament):
 
     HEIGHT = 60
 
-    def draw(self, painter: QPainter, width: float, _cy: float):
+    def draw(self, painter: QPainter, width: float, cy: float):
         liveries.look(self.p).tailpiece(painter, width, self.p)
 
 

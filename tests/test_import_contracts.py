@@ -33,10 +33,23 @@ ROOT = REPO / PACKAGE
 QT_LIBRARIES = frozenset({"PySide6", "shiboken6"})
 RETIRED_LIBRARIES = frozenset({"textual", "rich", "textual_serve", "asyncssh"})
 
+#: The desktop's pages and widgets not yet ported.
+_UNPORTED_GUI = """
+    ahead atlas bestiary bookmark character_sheet charter church closing conflicts
+    covenant diary_list direct_edits drawn_die editing familiar figures filter_bar
+    finder fold form_tiles forms gild_charges hall help heraldry hosting join joined
+    laboratory ledger_rows manage mark_charges mark_charges_books mark_shapes marks
+    markup_html menus motion mystery_cults note overview pages players_section polemic
+    print_sheet region research ruled_entry saga_content saga_settings season_panel
+    season_weather seasons seat_chip session_page sessions_section sheet_header shields
+    ships sounds state_banner step_abilities stores timeline title tribunal troupe_print
+    troupe_row updates widgets worksheet
+"""
+
 #: Unported v5 files quarantined from strict pyright until their port lands.
 QUARANTINED = frozenset(
     {
-        "armarius/gui",
+        *(f"armarius/gui/{name}.py" for name in _UNPORTED_GUI.split()),
         "armarius/print_layout.py",
         "armarius/markdown_sheet.py",
     }
@@ -45,12 +58,18 @@ QUARANTINED = frozenset(
 #: Strict pyright floor: entries may only be added, never removed.
 STRICT_FLOOR = frozenset(
     {
+        "armarius/artwork.py",
         "armarius/commands",
+        "armarius/gui",
+        "armarius/markup.py",
+        "armarius/paths.py",
         "armarius/pdf_outline.py",
         "armarius/records.py",
         "armarius/remote",
         "armarius/rules",
+        "armarius/saga_list.py",
         "armarius/seats",
+        "armarius/settings.py",
         "armarius/store",
         "armarius/style",
     }

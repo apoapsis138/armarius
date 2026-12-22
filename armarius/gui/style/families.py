@@ -1374,7 +1374,7 @@ class Tremere(TrueLineage):
             top = row * course
             # The course's stones fill the tile's width exactly, from a
             # staggered start, so the courses meet from tile to tile.
-            widths = []
+            widths: list[float] = []
             while sum(widths) < TILE:
                 widths.append(chance.uniform(48, 92))
             widths = [w * TILE / sum(widths) for w in widths]
@@ -1460,7 +1460,8 @@ def _oak_leaf(
     painter.rotate(math.degrees(angle))
     stalk = length * 0.12
     blade = length - stalk
-    upper, lower = [], []
+    upper: list[QPointF] = []
+    lower: list[QPointF] = []
     for i in range(41):
         t = i / 40
         envelope = math.sin(math.pi * t) ** 0.7
@@ -2050,8 +2051,7 @@ class Flambeau(Societas):
         if p.dark:
             return
         size = rect.toRect().size()
-        device = painter.device()
-        ratio = device.devicePixelRatioF() if device is not None else 1.0
+        ratio = painter.device().devicePixelRatioF()
         key = (p.name, size.width(), size.height(), ratio)
         drawn = self._char.pop(key, None)
         if drawn is None:
@@ -2207,13 +2207,13 @@ class ExMiscellanea(Societas):
         chance = random.Random(71)
         # The patches fill the tile exactly, column by column, so they
         # meet from tile to tile.
-        widths = []
+        widths: list[float] = []
         while sum(widths) < TILE:
             widths.append(chance.uniform(70, 150))
         widths = [w * TILE / sum(widths) for w in widths]
         x = 0.0
         for width in widths:
-            heights = []
+            heights: list[float] = []
             while sum(heights) < TILE:
                 heights.append(chance.uniform(60, 140))
             heights = [h * TILE / sum(heights) for h in heights]
