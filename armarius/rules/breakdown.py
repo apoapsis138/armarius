@@ -1,0 +1,38 @@
+"""Computed totals with book-and-page provenance (ADR 0003)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from ..catalog import Citation, TotalKind
+from ..records import check_int, check_plain_id
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Line:
+    """One term contributing to a `Breakdown`."""
+
+    source_id: str
+    label: str
+    amount: int
+    citation: Citation
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.source_id, "source id")
+        check_int(self.amount, "Line amount")
+        if not self.label.strip():
+            raise ValueError("Line label must not be empty.")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Breakdown:
+    """A worked-out total: each term that counted, its sum, and any saved
+    catalog entry ids not present in the loaded catalog."""
+
+    total_kind: TotalKind
+    lines: tuple[Line, ...]
+    unknown: tuple[str, ...] = ()
+
+    @property
+    def total(self) -> int:
+        return sum(line.amount for line in self.lines)

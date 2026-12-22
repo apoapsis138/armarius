@@ -108,6 +108,7 @@ exclude = [
 ]
 strict = [
     "armarius/artwork.py",
+    "armarius/catalog",
     "armarius/commands",
     "armarius/gui",
     "armarius/markup.py",

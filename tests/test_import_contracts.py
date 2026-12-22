@@ -61,6 +61,7 @@ QUARANTINED = frozenset(
 STRICT_FLOOR = frozenset(
     {
         "armarius/artwork.py",
+        "armarius/catalog",
         "armarius/commands",
         "armarius/gui",
         "armarius/markup.py",
