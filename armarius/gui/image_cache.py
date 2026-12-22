@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from collections.abc import Callable, Hashable
+from copy import copy
 from functools import wraps
 from typing import cast
 
@@ -31,21 +32,23 @@ class ImageCache:
         self.budget = budget
         #: The bytes of the pictures kept, never over the budget.
         self.used = 0
-        self._kept: OrderedDict[Hashable, QPixmap | QImage] = OrderedDict()
+        #: Each picture beside the bytes it was counted for.
+        self._kept: OrderedDict[Hashable, tuple[QPixmap | QImage, int]] = OrderedDict()
 
     def kept[T: (QPixmap, QImage)](self, key: Hashable, draw: Callable[[], T]) -> T:
-        """The picture under `key`, drawn if it isn't kept. One too large
-        for the whole budget is drawn each time."""
+        """The picture under `key`, drawn if it isn't kept; the caller may
+        change it. One too large for the whole budget is drawn each time."""
         found = self._kept.get(key)
         if found is not None:
             self._kept.move_to_end(key)
-            return cast("T", found)
+            # Qt shares the bytes until one is changed (its own `copy` doesn't).
+            return copy(cast("T", found[0]))
         drawn = draw()
         size = _bytes(drawn)
         if size <= self.budget:
             while self.used + size > self.budget:
-                self.used -= _bytes(self._kept.popitem(last=False)[1])
-            self._kept[key] = drawn
+                self.used -= self._kept.popitem(last=False)[1][1]
+            self._kept[key] = (copy(drawn), size)
             self.used += size
         return drawn
 
