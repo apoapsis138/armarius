@@ -25,11 +25,12 @@ from armarius.catalog import (
     DE_BOOK,
     CatalogError,
     HandlerName,
+    Spell,
     load_catalog,
     load_definitive_edition,
 )
 from armarius.records import Character, SagaInfo, TakenEntry
-from armarius.rules import Place, RuleContext, soak_total
+from armarius.rules import Place, RuleContext, casting_score, soak_total
 from armarius.rules.structural import HANDLERS
 
 REPO = Path(__file__).resolve().parent.parent
@@ -250,7 +251,8 @@ def test_catalog_loads_homebrew_pack_with_unverified_lines_and_custom_state(
                             "kind": "character_state",
                             "state": "in_animal_form",
                         },
-                    }
+                    },
+                    {"total": "formulaic_casting", "amount": -2},
                 ],
             )
         ],
@@ -261,22 +263,25 @@ def test_catalog_loads_homebrew_pack_with_unverified_lines_and_custom_state(
     assert pack_entry is not None
     assert pack_entry.citation.book == "House Rules"
     assert pack_entry.verified is False
-    breakdown = soak_total(
-        RuleContext(
-            saga=SagaInfo(name="Durenmar", year=1220, season="Spring"),
-            character=Character(
-                id="ch-pack",
-                name="Skinchanger",
-                stamina=1,
-                virtues_and_flaws=(TakenEntry(id="vf_house_hide"),),
-                states=("in_animal_form",),
-            ),
-            place=Place(realm="mundane", aura=0),
-            catalog=combined,
-        )
+    context = RuleContext(
+        saga=SagaInfo(name="Durenmar", year=1220, season="Spring"),
+        character=Character(
+            id="ch-pack",
+            name="Skinchanger",
+            stamina=1,
+            virtues_and_flaws=(TakenEntry(id="vf_house_hide"),),
+            states=("in_animal_form",),
+        ),
+        place=Place(realm="mundane", aura=0),
+        catalog=combined,
     )
+    breakdown = soak_total(context)
     assert breakdown.total == 3
     assert [line.citation.verified for line in breakdown.lines] == [True, False]
+    # The same entry reaches a cast: Stamina 1, no Arts, and the pack's -2.
+    pilum = combined.get("spell_pilum_of_fire")
+    assert isinstance(pilum, Spell)
+    assert casting_score(context, pilum, within_focus=False).total == -1
 
 
 @pytest.mark.parametrize(

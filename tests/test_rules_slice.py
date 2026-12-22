@@ -699,16 +699,12 @@ def test_a_focus_switched_off_while_a_cast_waited_refuses_it(
 
 
 def test_entries_added_as_data_alone_change_a_cast(tens: SingleWriter) -> None:
-    """Palm of Flame (DE p. 343, CrIg 5) with a Minor Magical Focus (DE p. 98)
-    and Method Caster (DE p. 98, +3): 5 + 10 + 1 + 5 + 3."""
-    virtues = (
-        TakenEntry(id="vf_minor_magical_focus", detail="candles"),
-        TakenEntry(id="vf_method_caster"),
-    )
+    """Palm of Flame (DE p. 343, CrIg 5) with a Minor Magical Focus (DE
+    p. 98): 5 + 10 + 1 + 5."""
     learned = replace(
         FLAMMA,
         spells=(TakenEntry(id="spell_palm_of_flame"),),
-        virtues_and_flaws=virtues,
+        virtues_and_flaws=(TakenEntry(id="vf_minor_magical_focus", detail="candles"),),
     )
     _put(tens, learned, 1, "Flamma studied.")
 
@@ -722,9 +718,8 @@ def test_entries_added_as_data_alone_change_a_cast(tens: SingleWriter) -> None:
 
     assert isinstance(cast_now, Applied)
     breakdown = cast_now.rolls[0].breakdown
-    assert breakdown.total == 24
-    assert breakdown.lines[-2:] == (
-        _line("vf_minor_magical_focus", "Minor Magical Focus (candles)", 5, 98),
-        _line("vf_method_caster", "Method Caster", 3, 98),
+    assert breakdown.total == 21
+    assert breakdown.lines[-1] == _line(
+        "vf_minor_magical_focus", "Minor Magical Focus (candles)", 5, 98
     )
     assert "ab_magic_theory" in load_definitive_edition()

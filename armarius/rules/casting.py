@@ -22,8 +22,9 @@ def casting_score(
     context: RuleContext, spell: Spell, *, within_focus: bool
 ) -> Breakdown:
     """Casting Score (DE p. 213): Technique + Form + Stamina - Encumbrance +
-    Aura Modifier, and what adds to a Formulaic spell's Casting Total. The
-    caster says whether the spell is `within_focus`."""
+    Aura Modifier, and what adds to a Formulaic spell's Casting Total, for a
+    firm voice and bold gestures (DE p. 216). The caster says whether the
+    spell is `within_focus`."""
     character = context.character
     arts = (
         _applicable(character, spell.technique, spell.requisites),
