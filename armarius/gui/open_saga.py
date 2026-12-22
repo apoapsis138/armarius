@@ -20,7 +20,7 @@ from ..store import SagaReader
 
 
 class OpenSaga(QObject):
-    #: A change was committed; carries the writer's ChangeEvent. None is sent
+    #: A change was committed; carries the writer's ChangeEvent. Never emitted
     #: after `close`.
     changed = Signal(ChangeEvent)
     #: The same, emitted on the writer's thread; queued to Qt's.

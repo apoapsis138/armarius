@@ -1,7 +1,7 @@
 """The app's artwork by what it stands for, so no screen names an image file.
 
 Every SVG is one colour, drawn in currentColor, for the desktop to tint to
-its theme. A page's port adds the concepts it shows.
+its theme.
 """
 
 from __future__ import annotations

@@ -4,8 +4,7 @@ The glass, enamel, wax and illumination keep their own pigments on either
 theme, as the illuminated initial does; only the rings and ink of the
 quieter sets, and the present season's glow, follow the theme.
 
-Screens draw a season through `paint` or the Medallion widget. The window's
-headpiece draws the stained glass: a saga holds no choice of set yet.
+Screens draw a season through `paint` or the Medallion widget.
 """
 
 from __future__ import annotations
@@ -70,7 +69,9 @@ _NUMERALS = (
 
 
 def roman(year: int) -> str:
-    """A year in Roman numerals, as a seal's legend has it (1221: MCCXXI)."""
+    """A year in Roman numerals (1221: MCCXXI), or in figures before year 1."""
+    if year < 1:
+        return str(year)
     found = ""
     for value, letters in _NUMERALS:
         times, year = divmod(year, value)
@@ -681,7 +682,6 @@ def pen_and_wash(
 
 Painter = Callable[[QPainter, QPointF, float, Season | Literal[""], int, Palette], None]
 
-#: Each set's painter, by its key.
 PAINTERS: dict[str, Painter] = {
     "stained_glass": stained_glass,
     "illuminated": illuminated,

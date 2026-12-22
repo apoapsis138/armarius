@@ -15,8 +15,9 @@ SAGA_SUFFIX = ".armarius"
 @dataclass(frozen=True, slots=True)
 class ListedSaga:
     """A saga file as its card shows it. One that can't be read (a newer
-    Armarius saved it, or an older one, or it is damaged) is listed by its file's name, with no
-    season or counts, and opening it says why or brings it up to date."""
+    Armarius saved it, or an older one, or it is damaged) is listed by its
+    file's name, with no season or counts, and opening it says why or
+    brings it up to date."""
 
     path: Path
     name: str

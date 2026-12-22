@@ -86,7 +86,7 @@ def move(
     order = stops(window, first, last)
     if not order:
         return False
-    focus = window.focusWidget()
+    focus = window.focusWidget()  # None with no focus, whatever Qt's stubs say
     if focus in order:
         at = order.index(focus)
         step = order[(at + (1 if forward else -1)) % len(order)]
