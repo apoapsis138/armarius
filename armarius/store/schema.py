@@ -23,6 +23,7 @@ kept). They aren't links: an entry outlives the records it names.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable, Sequence
 from sqlite3 import Connection
 
@@ -129,8 +130,35 @@ _V3 = (
     "CHECK (as_player IN (0, 1))",
 )
 
+_V4 = (
+    """
+    ALTER TABLE saga
+    ADD COLUMN saga_id TEXT NOT NULL DEFAULT ''
+    """,
+    """
+    ALTER TABLE diary
+    ADD COLUMN records TEXT NOT NULL DEFAULT '[]'
+        CHECK (json_valid(records))
+    """,
+    """
+    ALTER TABLE diary
+    ADD COLUMN saga_changed INTEGER NOT NULL DEFAULT 0
+        CHECK (saga_changed IN (0, 1))
+    """,
+)
+
+
+def _migrate_v4(connection: Connection) -> None:
+    for statement in _V4:
+        connection.execute(statement)
+    connection.execute(
+        "UPDATE saga SET saga_id = ? WHERE saga_id = ''", (uuid.uuid4().hex,)
+    )
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
     _statements(_V3),
+    _migrate_v4,
 )

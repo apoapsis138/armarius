@@ -13,12 +13,13 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Callable, Generator, Iterable
+import uuid
+from collections.abc import Callable, Generator, Iterable, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from sqlite3 import Connection
-from typing import Any, Self
+from typing import Any, Self, cast
 
 from ..records import Record, SagaInfo, Season
 from . import boundary, pictures, writer
@@ -79,6 +80,16 @@ def _select(kind: Kind[Record]) -> str:
     )
 
 
+def _overflow_text(book: str, path: str, value: object) -> str:
+    try:
+        text = json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False)
+    except TypeError, ValueError:
+        text = None
+    if text is None or not book or not path:
+        raise InvalidRecord(f"{book!r} {path!r}: not something a saga can keep.")
+    return text
+
+
 class SagaReads:
     """What every connection to a saga can read."""
 
@@ -101,6 +112,12 @@ class SagaReads:
             "SELECT change_counter FROM saga"
         ).fetchone()
         return counter
+
+    @property
+    def saga_id(self) -> str:
+        """The saga's own persistent identity, binding its season snapshots to it."""
+        (found,) = self._connection.execute("SELECT saga_id FROM saga").fetchone()
+        return found
 
     def info(self) -> SagaInfo:
         year, season, body = self._connection.execute(
@@ -220,6 +237,48 @@ class SagaReads:
         )
         return dict(rows.fetchall())
 
+    def changes_since(self, change_counter: int) -> tuple[tuple[str, ...], bool]:
+        """Sorted ids of records created, changed or removed after `change_counter`,
+        and whether saga-level state (info, overflow or pictures) also changed."""
+        changed: set[str] = {
+            row[0]
+            for row in self._connection.execute(
+                "SELECT id FROM record WHERE changed_at > ?", (change_counter,)
+            ).fetchall()
+        }
+        saga_changed = False
+        for raw, flag in self._connection.execute(
+            "SELECT records, saga_changed FROM diary WHERE change_counter > ?",
+            (change_counter,),
+        ).fetchall():
+            if flag:
+                saga_changed = True
+            parsed: object = json.loads(raw)
+            if isinstance(parsed, list):
+                for item in cast(list[object], parsed):
+                    if isinstance(item, str):
+                        changed.add(item)
+        return tuple(sorted(changed)), saga_changed
+
+    def has_diary_at(self, change_counter: int, year: int, season: Season) -> bool:
+        """Whether the Diary has an entry at `change_counter` dated `season` `year`."""
+        row = self._connection.execute(
+            "SELECT 1 FROM diary WHERE change_counter = ? AND year = ? "
+            "AND season = ? LIMIT 1",
+            (change_counter, year, season),
+        ).fetchone()
+        return row is not None
+
+    def other_storyguide_changed_since(self, change_counter: int, seat_id: str) -> bool:
+        """Whether another storyguide (the host or another storyguide seat)
+        wrote a Diary entry after `change_counter`."""
+        row = self._connection.execute(
+            "SELECT 1 FROM diary WHERE change_counter > ? "
+            "AND as_player = 0 AND actor <> ? LIMIT 1",
+            (change_counter, seat_id),
+        ).fetchone()
+        return row is not None
+
     @contextmanager
     def snapshot(self) -> Generator[None]:
         """Every read inside sees the saga as one commit left it, whatever
@@ -263,6 +322,7 @@ class Transaction:
         self.records: set[str] = set()
         #: Whether this write changed the saga's own info.
         self.saga_changed = False
+        self._non_record_changed = False
 
     def end(self) -> None:
         self._ended = True
@@ -315,11 +375,13 @@ class Transaction:
         if self._stamp is None:
             raise StoreError("Nothing has changed to write a Diary entry for.")
         self._check_open()
+        touched = json.dumps(sorted(self.records), ensure_ascii=False)
+        saga_flag = int(self.saga_changed or self._non_record_changed)
         self._connection.execute(
             "INSERT INTO diary "
-            "(change_counter, year, season, actor, words, about, as_player) "
-            "SELECT change_counter, year, season, ?, ?, ?, ? FROM saga",
-            (actor, words, _ids(about), as_player),
+            "(change_counter, year, season, actor, words, about, as_player, records, saga_changed) "
+            "SELECT change_counter, year, season, ?, ?, ?, ?, ?, ? FROM saga",
+            (actor, words, _ids(about), as_player, touched, saga_flag),
         )
 
     def keep_diary(
@@ -367,6 +429,81 @@ class Transaction:
         finally:
             self._connection.execute("RELEASE step")
 
+    def _insert_kind_row(
+        self,
+        kind: Kind[Record],
+        columns: boundary.Columns,
+        body: str,
+        *,
+        conflict: str,
+        link_message: str,
+    ) -> None:
+        names = list(columns)
+        try:
+            self._connection.execute(
+                f"INSERT INTO {kind.name} ({', '.join(names)}, body) "
+                f"VALUES ({', '.join('?' * (len(names) + 1))}){conflict}",
+                [*columns.values(), body],
+            )
+        except sqlite3.IntegrityError:
+            raise LinkError(link_message) from None
+
+    def _upsert_record(
+        self,
+        kind: Kind[Record],
+        columns: boundary.Columns,
+        body: str,
+        stamp: int,
+    ) -> int:
+        self._forget_an_older(columns["id"])
+        found = self._connection.execute(
+            "INSERT INTO record (id, kind, version, changed_at) "
+            "VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET "
+            "version = excluded.version, changed_at = excluded.changed_at "
+            "WHERE kind = excluded.kind RETURNING version",
+            (columns["id"], kind.name, stamp, stamp),
+        ).fetchone()
+        if found is None:
+            raise id_taken(kind.record, columns["id"])
+        names = list(columns)
+        conflict = " ON CONFLICT (id) DO UPDATE SET " + ", ".join(
+            f"{name} = excluded.{name}" for name in [*names[1:], "body"]
+        )
+        self._insert_kind_row(
+            kind,
+            columns,
+            body,
+            conflict=conflict,
+            link_message=(
+                f"{kind.name} {columns['id']!r} not saved: it links to "
+                "something that isn't in the saga."
+            ),
+        )
+        version: int = found[0]
+        return version
+
+    def _insert_new_record(
+        self,
+        kind: Kind[Record],
+        columns: boundary.Columns,
+        body: str,
+        stamp: int,
+    ) -> None:
+        self._connection.execute(
+            "INSERT INTO record (id, kind, version, changed_at) VALUES (?, ?, ?, ?)",
+            (columns["id"], kind.name, stamp, stamp),
+        )
+        self._insert_kind_row(
+            kind,
+            columns,
+            body,
+            conflict="",
+            link_message=(
+                f"{kind.name} {columns['id']!r} in the season snapshot "
+                "links to something that isn't in the snapshot."
+            ),
+        )
+
     def put(self, record: Record) -> int:
         """Keep `record`, new or changed; its version afterwards. A refused
         put changes nothing."""
@@ -374,34 +511,9 @@ class Transaction:
         columns, body = boundary.encode(kind, record)
         with self._all_or_nothing():
             stamp = self._change()
-            self._forget_an_older(columns["id"])
-            found = self._connection.execute(
-                "INSERT INTO record (id, kind, version, changed_at) "
-                "VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET "
-                "version = excluded.version, changed_at = excluded.changed_at "
-                "WHERE kind = excluded.kind RETURNING version",
-                (columns["id"], kind.name, stamp, stamp),
-            ).fetchone()
-            if found is None:
-                raise id_taken(type(record), columns["id"])
-            names = list(columns)
-            updates = ", ".join(
-                f"{name} = excluded.{name}" for name in [*names[1:], "body"]
-            )
-            try:
-                self._connection.execute(
-                    f"INSERT INTO {kind.name} ({', '.join(names)}, body) "
-                    f"VALUES ({', '.join('?' * (len(names) + 1))}) "
-                    f"ON CONFLICT (id) DO UPDATE SET {updates}",
-                    [*columns.values(), body],
-                )
-            except sqlite3.IntegrityError:
-                raise LinkError(
-                    f"{kind.name} {columns['id']!r} not saved: it links to "
-                    "something that isn't in the saga."
-                ) from None
+            version = self._upsert_record(kind, columns, body, stamp)
         self.records.add(columns["id"])
-        return found[0]
+        return version
 
     def _forget_an_older(self, record_id: str) -> None:
         """If no record has that id now, let no Diary entry about an earlier
@@ -437,6 +549,7 @@ class Transaction:
             "ON CONFLICT (kind, name) DO NOTHING",
             (kind, name),
         )
+        self._non_record_changed = True
 
     def keep_overflow(
         self, record_id: str | None, book: str, path: str, value: object
@@ -444,14 +557,7 @@ class Transaction:
         """Keep `value`, unplaced, for `record_id` (None: the saga itself),
         replacing what was kept at the same book and path. InvalidRecord if
         the book or path is empty or the value isn't plain JSON."""
-        try:
-            text = json.dumps(
-                value, ensure_ascii=False, sort_keys=True, allow_nan=False
-            )
-        except TypeError, ValueError:
-            text = None
-        if text is None or not book or not path:
-            raise InvalidRecord(f"{book!r} {path!r}: not something a saga can keep.")
+        text = _overflow_text(book, path, value)
         with self._all_or_nothing():
             self._change()
             try:
@@ -466,6 +572,7 @@ class Transaction:
                 raise LinkError(
                     f"{book} {path} not kept: {record_id!r} isn't in the saga."
                 ) from None
+        self._non_record_changed = True
 
     def delete(self, record_type: type[Record], record_id: str) -> None:
         """Remove a record. LinkError if another record still links to it."""
@@ -488,6 +595,58 @@ class Transaction:
                 )
         self.records.add(record_id)
 
+    def restore_game_state(
+        self,
+        info: SagaInfo,
+        records: Sequence[Record],
+        overflow: Sequence[Overflow],
+        kept_pictures: Sequence[tuple[pictures.PictureKindName, str]],
+    ) -> set[str]:
+        """Replace only the game-state tables from a Memento snapshot in this
+        transaction, stamping every restored record's `version` with the new
+        monotonic `change_counter` and leaving `diary` untouched."""
+        with self._all_or_nothing():
+            stamp = self._change()
+            before_ids = {
+                row[0]
+                for row in self._connection.execute("SELECT id FROM record").fetchall()
+            }
+            saga_columns, saga_body = boundary.encode(SAGA, info)
+            self._connection.execute(
+                "UPDATE saga SET year = :year, season = :season, body = :body",
+                {**saga_columns, "body": saga_body},
+            )
+            self._connection.execute("DELETE FROM overflow")
+            self._connection.execute("DELETE FROM record")
+            self._connection.execute("DELETE FROM picture")
+            for kind, name in kept_pictures:
+                self._connection.execute(
+                    "INSERT INTO picture (kind, name) VALUES (?, ?)", (kind, name)
+                )
+            after_ids: set[str] = set()
+            for record in records:
+                kind = kind_of(type(record))
+                columns, body = boundary.encode(kind, record)
+                self._insert_new_record(kind, columns, body, stamp)
+                after_ids.add(columns["id"])
+            for entry in overflow:
+                text = _overflow_text(entry.book, entry.path, entry.value)
+                try:
+                    self._connection.execute(
+                        "INSERT INTO overflow (record_id, book, path, value) "
+                        "VALUES (?, ?, ?, ?)",
+                        (entry.record_id, entry.book, entry.path, text),
+                    )
+                except sqlite3.IntegrityError:
+                    raise LinkError(
+                        f"{entry.book} {entry.path} in the season snapshot: "
+                        f"{entry.record_id!r} isn't in the snapshot."
+                    ) from None
+        affected = before_ids | after_ids
+        self.records.update(affected)
+        self.saga_changed = True
+        return affected
+
 
 class SagaStore(SagaReads):
     """A saga open for writing, by its single writer."""
@@ -501,9 +660,9 @@ class SagaStore(SagaReads):
 
         def seed(connection: Connection) -> None:
             connection.execute(
-                "INSERT INTO saga (id, year, season, change_counter, body) "
-                "VALUES (1, :year, :season, 0, :body)",
-                {**columns, "body": body},
+                "INSERT INTO saga (id, year, season, change_counter, body, saga_id) "
+                "VALUES (1, :year, :season, 0, :body, :saga_id)",
+                {**columns, "body": body, "saga_id": uuid.uuid4().hex},
             )
 
         return cls._claimed(path, lambda: writer.create(path, seed))

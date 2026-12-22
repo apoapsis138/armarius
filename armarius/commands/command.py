@@ -1,8 +1,8 @@
 """The Command contract (ADR 0048): every change, from the desktop or a
-Remote seat, is one frozen Command, and the single writer answers each with
-`Applied` or `Refused`.
+Remote seat, is one frozen `SagaCommand`, and the single writer answers each
+with `Applied`, `NeedsConfirmation` or `Refused`.
 
-Pattern: Command plus Unit of Work. A Command names who asks and what it
+Pattern: Command plus Unit of Work. A `Command` names who asks and what it
 read; the writer checks both, then runs its `apply` in one transaction.
 """
 
@@ -12,7 +12,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Literal, Protocol
+from typing import ClassVar, Final, Literal, Protocol
 
 from ..records import Record, SagaInfo
 from ..rules.dice import DieSource
@@ -90,10 +90,16 @@ class Refusal(Exception):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Command(ABC):
-    """Each kind of Command has its rule in `permissions.py`."""
+class SagaCommand(ABC):
+    """Any frozen change submitted to the single writer. Each kind has its
+    rule in `permissions.py`."""
 
     actor: Actor
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Command(SagaCommand):
+    takes_snapshot: ClassVar[bool] = False
     read: Read
 
     @abstractmethod
@@ -118,7 +124,22 @@ class Applied:
     event: ChangeEvent | None
 
 
-RefusedFor = Literal["revoked", "not permitted", "stale", "invalid"]
+@dataclass(frozen=True, slots=True)
+class NeedsConfirmation:
+    """Undo found changes made after the season advance; confirm with this
+    `change_counter` to discard them."""
+
+    change_counter: int
+    #: Sorted ids of records created, changed or removed after the advance.
+    changed_records: tuple[str, ...]
+    words: str
+    #: Whether saga-level state (info, overflow or pictures) also changed.
+    saga_changed: bool = False
+
+
+RefusedFor = Literal["revoked", "not permitted", "stale", "invalid", "left to host"]
+
+LEFT_TO_HOST: Final[RefusedFor] = "left to host"
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,4 +148,4 @@ class Refused:
     words: str
 
 
-Result = Applied | Refused
+Result = Applied | NeedsConfirmation | Refused

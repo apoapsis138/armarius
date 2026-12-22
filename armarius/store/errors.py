@@ -25,3 +25,7 @@ class LinkError(StoreError):
 
 class MissingRecord(StoreError, LookupError):
     """No record of that kind has that id."""
+
+
+class MissingSnapshot(StoreError, FileNotFoundError):
+    """There is no season-undo snapshot beside the saga."""

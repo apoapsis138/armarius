@@ -6,9 +6,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from typing import ClassVar
 
 from ..records import SEASONS
-from .command import Change, Command, WholeSaga
+from .command import Change, Command, SagaCommand, WholeSaga
 
 #: A season's work: it makes its changes, throwing any dice from
 #: `change.dice`, and gives its Diary words, or None if it did nothing. Its
@@ -22,6 +23,7 @@ SEASON_STEPS: tuple[SeasonStep, ...] = ()
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AdvanceSeason(Command):
+    takes_snapshot: ClassVar[bool] = True
     read: WholeSaga
     steps: tuple[SeasonStep, ...] = SEASON_STEPS
 
@@ -33,3 +35,11 @@ class AdvanceSeason(Command):
         season = SEASONS[at % len(SEASONS)]
         change.write.set_info(replace(now, year=year, season=season))
         return " ".join([*done, f"The saga moved on to {season} {year}."])
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UndoSeason(SagaCommand):
+    """Command to undo the last season advance, optionally confirming at
+    `confirm_at`."""
+
+    confirm_at: int | None = None

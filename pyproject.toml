@@ -44,6 +44,7 @@ dev = [
     # The changelog's fragments (changelog.d/), built into CHANGELOG.md at
     # a release.
     "towncrier>=26.9.0",
+    "hypothesis>=6.177.1",
     # The desktop version is type-checked and tested with the rest.
     {include-group = "gui"},
 ]

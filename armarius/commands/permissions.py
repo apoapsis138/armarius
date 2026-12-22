@@ -13,15 +13,15 @@ from typing import Any
 
 from ..seats import FIELDS, Viewer, seen
 from ..store import SagaReads
-from .command import Command
+from .command import SagaCommand
 from .edits import Put
-from .season import AdvanceSeason
+from .season import AdvanceSeason, UndoSeason
 
 #: Whether the viewer may ask for the Command, on the saga as it stands.
 Rule = Callable[[Viewer, Any, SagaReads], bool]
 
 
-def _a_storyguide(viewer: Viewer, _: Command, __: SagaReads) -> bool:
+def _a_storyguide(viewer: Viewer, _: SagaCommand, __: SagaReads) -> bool:
     return viewer.role == "storyguide"
 
 
@@ -41,7 +41,8 @@ def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
     return viewer.plays(held) and viewer.plays(new)
 
 
-PERMISSIONS: Mapping[type[Command], Rule] = {
+PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     Put: _may_put,
     AdvanceSeason: _a_storyguide,
+    UndoSeason: _a_storyguide,
 }

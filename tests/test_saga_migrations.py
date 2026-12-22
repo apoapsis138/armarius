@@ -43,7 +43,7 @@ def _set_user_version(path: Path, version: int) -> None:
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 3
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 4
 
 
 def test_a_saga_from_a_newer_armarius_is_refused_untouched(tmp_path: Path):

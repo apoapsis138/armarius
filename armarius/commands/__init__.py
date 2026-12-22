@@ -2,26 +2,30 @@
 Command, applied by the one writer that owns its write connection."""
 
 from .command import (
+    LEFT_TO_HOST,
     Actor,
     Applied,
     Change,
     ChangeEvent,
     Command,
     Desk,
+    NeedsConfirmation,
     Read,
     RecordsRead,
     Refusal,
     Refused,
     Result,
+    SagaCommand,
     Seat,
     WholeSaga,
 )
 from .edits import Put
 from .permissions import PERMISSIONS, Rule
-from .season import AdvanceSeason
+from .season import AdvanceSeason, UndoSeason
 from .writer import SingleWriter
 
 __all__ = [
+    "LEFT_TO_HOST",
     "PERMISSIONS",
     "Actor",
     "AdvanceSeason",
@@ -30,6 +34,7 @@ __all__ = [
     "ChangeEvent",
     "Command",
     "Desk",
+    "NeedsConfirmation",
     "Put",
     "Read",
     "RecordsRead",
@@ -37,7 +42,9 @@ __all__ = [
     "Refused",
     "Result",
     "Rule",
+    "SagaCommand",
     "Seat",
     "SingleWriter",
+    "UndoSeason",
     "WholeSaga",
 ]
