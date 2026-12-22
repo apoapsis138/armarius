@@ -20,6 +20,7 @@ from armarius.commands import (
     Applied,
     Change,
     Command,
+    Create,
     Desk,
     NeedsConfirmation,
     Put,
@@ -199,9 +200,11 @@ def test_undo_warns_with_changed_records_and_restores_once_confirmed(
     assert isinstance(
         put(writer, Desk(), Covenant(id="cov-1", name="Durenmar Nova"), 1), Applied
     )
-    assert isinstance(
-        put(writer, Desk(), Covenant(id="cov-2", name="Crintera"), 0), Applied
-    )
+    created = writer.submit(
+        Create(actor=Desk(), record=Covenant(id="", name="Crintera"), words="Added.")
+    ).result(10)
+    assert isinstance(created, Applied) and created.created_id is not None
+    cov2 = created.created_id
     assert isinstance(
         writer.submit(
             RemoveCharacter(actor=Desk(), read=RecordsRead({}), character_id="ch-1")
@@ -216,7 +219,7 @@ def test_undo_warns_with_changed_records_and_restores_once_confirmed(
 
     assert isinstance(warning, NeedsConfirmation)
     assert warning.change_counter == counter_after_edits
-    assert warning.changed_records == ("ch-1", "cov-1", "cov-2")
+    assert warning.changed_records == tuple(sorted(("ch-1", "cov-1", cov2)))
     with SagaReader.open(autumn) as saga:
         assert saga.info().season == "Winter"
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar Nova"
@@ -231,7 +234,7 @@ def test_undo_warns_with_changed_records_and_restores_once_confirmed(
         assert (saga.info().season, saga.info().year) == ("Autumn", 1220)
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar"
         assert saga.get(Character, "ch-1").record.name == "Bonisagus"
-        assert saga.versions(["cov-2"]) == {}
+        assert saga.versions([cov2]) == {}
         assert saga.diary()[:-1] == diary_before_undo
 
 
@@ -246,9 +249,11 @@ def test_new_edit_while_warning_is_open_is_relisted_never_discarded_unseen(
     assert isinstance(first_warning, NeedsConfirmation)
     assert first_warning.changed_records == ("cov-1",)
 
-    assert isinstance(
-        put(writer, Desk(), Covenant(id="cov-2", name="Late edit"), 0), Applied
-    )
+    late = writer.submit(
+        Create(actor=Desk(), record=Covenant(id="", name="Late edit"), words="Late.")
+    ).result(10)
+    assert isinstance(late, Applied) and late.created_id is not None
+    cov2 = late.created_id
 
     relisted = writer.submit(
         UndoSeason(actor=Desk(), confirm_at=first_warning.change_counter)
@@ -256,10 +261,10 @@ def test_new_edit_while_warning_is_open_is_relisted_never_discarded_unseen(
 
     assert isinstance(relisted, NeedsConfirmation)
     assert relisted.change_counter > first_warning.change_counter
-    assert relisted.changed_records == ("cov-1", "cov-2")
+    assert relisted.changed_records == tuple(sorted(("cov-1", cov2)))
     with SagaReader.open(autumn) as saga:
         assert saga.info().season == "Winter"
-        assert saga.get(Covenant, "cov-2").record.name == "Late edit"
+        assert saga.get(Covenant, cov2).record.name == "Late edit"
 
     confirmed = writer.submit(
         UndoSeason(actor=Desk(), confirm_at=relisted.change_counter)
@@ -267,7 +272,7 @@ def test_new_edit_while_warning_is_open_is_relisted_never_discarded_unseen(
     assert isinstance(confirmed, Applied)
     with SagaReader.open(autumn) as saga:
         assert saga.info().season == "Autumn"
-        assert saga.versions(["cov-2"]) == {}
+        assert saga.versions([cov2]) == {}
 
 
 def test_undo_refused_once_saga_date_moved_past_advanced_season(

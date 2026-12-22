@@ -9,6 +9,8 @@ it hears it, and nothing polls the file.
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt, Signal
@@ -17,6 +19,8 @@ from ..commands import ChangeEvent
 from ..commands.writer import SingleWriter
 from ..rules.dice import SystemDice
 from ..store import SagaReader
+
+log = logging.getLogger(__name__)
 
 
 class OpenSaga(QObject):
@@ -39,15 +43,29 @@ class OpenSaga(QObject):
             self.writer.close()
             raise
         self._closed = False
+        self._on_close: list[Callable[[], None]] = []
         self._committed.connect(self._pass_on, Qt.ConnectionType.QueuedConnection)
-        self.writer.on_change(self._committed.emit)
+        self._emit_committed = self._committed.emit
+        self.writer.on_change(self._emit_committed)
+
+    def on_close(self, callback: Callable[[], None]) -> None:
+        """Register a cleanup callback (such as `RemoteHost.stop`) to run when
+        this saga closes."""
+        self._on_close.append(callback)
 
     def _pass_on(self, event: ChangeEvent) -> None:
         if not self._closed:
             self.changed.emit(event)
 
     def close(self) -> None:
-        """Finish the changes already asked for, then let the file go."""
+        """Stop attached listeners, finish queued changes, then let the file go."""
         self._closed = True
+        for callback in tuple(self._on_close):
+            try:
+                callback()
+            except Exception:  # closing must still release the saga
+                log.exception("A close callback failed.")
+        self._on_close.clear()
+        self.writer.off_change(self._emit_committed)
         self.writer.close()
         self.reader.close()

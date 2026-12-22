@@ -84,6 +84,8 @@ class Writes(Protocol):
 
     def put(self, record: Record) -> int: ...
 
+    def create(self, record: Record) -> str: ...
+
     def delete(self, record_type: type[Record], record_id: str) -> None: ...
 
     def set_info(self, info: SagaInfo) -> None: ...
@@ -144,6 +146,8 @@ class Applied:
     #: None for a Command that changed nothing.
     event: ChangeEvent | None
     rolls: tuple[Roll, ...] = ()
+    #: The fresh id assigned by `Create`; None for other Commands.
+    created_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

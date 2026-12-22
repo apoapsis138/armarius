@@ -12,11 +12,12 @@ a `SagaReader`.
 from __future__ import annotations
 
 import json
+import secrets
 import sqlite3
 import uuid
 from collections.abc import Callable, Generator, Iterable, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from sqlite3 import Connection
 from typing import Any, Self, cast
@@ -76,6 +77,17 @@ class DiaryEntry:
 
 def _ids(about: Iterable[str] | None) -> str | None:
     return None if about is None else json.dumps(sorted(about), ensure_ascii=False)
+
+
+def _parse_about(raw: str | None, path: Path) -> frozenset[str] | None:
+    if raw is None:
+        return None
+    parsed: object = json.loads(raw)
+    if not isinstance(parsed, list) or not all(
+        isinstance(item, str) for item in cast(list[object], parsed)
+    ):
+        raise UnreadableSaga(f"Diary entry in {path.name} is damaged.")
+    return frozenset(cast(list[str], parsed))
 
 
 def _select(kind: Kind[Record]) -> str:
@@ -157,7 +169,12 @@ class SagaReads:
     def look_up(self, record_id: str) -> Stored[Record] | None:
         """The record with that id, of whatever kind; None if there is none."""
         for (kind,) in self._rows("SELECT kind FROM record WHERE id = ?", (record_id,)):
-            return self.get(BY_NAME[kind].record, record_id)
+            spec = BY_NAME.get(kind)
+            if spec is None:
+                raise UnreadableSaga(
+                    f"{self.path.name} can't be read: unknown record kind {kind!r}."
+                )
+            return self.get(spec.record, record_id)
         return None
 
     def find[R: Record](self, record_type: type[R]) -> list[Stored[R]]:
@@ -197,7 +214,7 @@ class SagaReads:
         return [
             DiaryEntry(
                 *row,
-                about=None if about is None else frozenset(json.loads(about)),
+                about=_parse_about(about, self.path),
                 as_player=bool(as_player),
             )
             for *row, about, as_player in rows
@@ -326,6 +343,8 @@ class Transaction:
         self._ended = False
         #: The ids of the records this write put or removed.
         self.records: set[str] = set()
+        #: The id assigned by `create`, if this write created one.
+        self.created_id: str | None = None
         #: Whether this write changed the saga's own info.
         self.saga_changed = False
         self._non_record_changed = False
@@ -497,6 +516,8 @@ class Transaction:
         columns: boundary.Columns,
         body: str,
         stamp: int,
+        *,
+        link_message: str | None = None,
     ) -> None:
         self._connection.execute(
             "INSERT INTO record (id, kind, version, changed_at) VALUES (?, ?, ?, ?)",
@@ -507,11 +528,54 @@ class Transaction:
             columns,
             body,
             conflict="",
-            link_message=(
+            link_message=link_message
+            or (
                 f"{kind.name} {columns['id']!r} in the season snapshot "
                 "links to something that isn't in the snapshot."
             ),
         )
+
+    def _fresh_id(self, kind: Kind[Record]) -> str:
+        while True:
+            candidate = f"{kind.name}-{secrets.token_hex(12)}"
+            used = (
+                self._connection.execute(
+                    "SELECT 1 FROM record WHERE id = ? "
+                    "UNION ALL "
+                    "SELECT 1 FROM diary "
+                    "WHERE EXISTS (SELECT 1 FROM json_each(records) WHERE value = ?) "
+                    "LIMIT 1",
+                    (candidate, candidate),
+                ).fetchone()
+                is not None
+            )
+            if not used:
+                return candidate
+
+    def create(self, record: Record) -> str:
+        """Assign a fresh random plain id to `record` (which must have an
+        empty id) and keep it; returns the new id. A refused create changes
+        nothing."""
+        if record.id != "":
+            raise InvalidRecord("A new record must not carry an id.")
+        kind = kind_of(type(record))
+        with self._all_or_nothing():
+            record_id = self._fresh_id(kind)
+            columns, body = boundary.encode(kind, replace(record, id=record_id))
+            stamp = self._change()
+            self._insert_new_record(
+                kind,
+                columns,
+                body,
+                stamp,
+                link_message=(
+                    f"{kind.name} not saved: it links to "
+                    "something that isn't in the saga."
+                ),
+            )
+        self.records.add(record_id)
+        self.created_id = record_id
+        return record_id
 
     def put(self, record: Record) -> int:
         """Keep `record`, new or changed; its version afterwards. A refused
@@ -711,14 +775,19 @@ class SagaStore(SagaReads):
     @contextmanager
     def write(self) -> Generator[Transaction]:
         """One transaction: all of its changes land, or none if it raises."""
-        self._connection.execute("BEGIN IMMEDIATE")
-        transaction = Transaction(self._connection, self.path)
         try:
-            yield transaction
-            self._connection.execute("COMMIT")
-        except BaseException:
-            if self._connection.in_transaction:
-                self._connection.execute("ROLLBACK")
-            raise
-        finally:
-            transaction.end()
+            self._connection.execute("BEGIN IMMEDIATE")
+            transaction = Transaction(self._connection, self.path)
+            try:
+                yield transaction
+                self._connection.execute("COMMIT")
+            except BaseException:
+                if self._connection.in_transaction:
+                    self._connection.execute("ROLLBACK")
+                raise
+            finally:
+                transaction.end()
+        except sqlite3.DatabaseError as error:
+            raise UnreadableSaga(
+                f"{self.path.name} can't be written: {error}."
+            ) from error

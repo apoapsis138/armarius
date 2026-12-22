@@ -76,22 +76,79 @@ def test_a_kept_record_put_twice_in_one_write_moves_on_one_version(
     assert saga.versions(["cov-1", "gone"]) == {"cov-1": 2}
 
 
-def test_a_refused_put_leaves_no_trace(saga: SagaStore):
+@pytest.mark.parametrize(
+    ("method", "error"),
+    [
+        ("put", LinkError),
+        ("create", LinkError),
+        ("delete", LinkError),
+        ("set_info", InvalidRecord),
+        ("keep_picture", InvalidRecord),
+        ("keep_missing_picture", InvalidRecord),
+        ("keep_overflow", LinkError),
+        ("write_diary", InvalidRecord),
+        ("keep_diary", InvalidRecord),
+        ("restore_game_state", LinkError),
+    ],
+)
+def test_a_refused_write_leaves_no_trace(
+    saga: SagaStore, method: str, error: type[StoreError]
+):
     with saga.write() as tx:
-        tx.put(Character(id="ch-1", name="Bonisagus"))
-    with saga.write() as tx:
-        for record in (
-            Character(id="ch-1", name="Bonisagus", covenant_id="nowhere"),
-            Character(id="ch-2", name="Trianoma", covenant_id="nowhere"),
-        ):
-            with pytest.raises(LinkError):
-                tx.put(record)
-        with pytest.raises(InvalidRecord):
-            tx.keep_picture("portraits", b"not a picture")
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
+        tx.put(Character(id="ch-1", name="Bonisagus", covenant_id="cov-1"))
+        tx.write_diary("", "Founded.")
+    before = (
+        saga.change_counter,
+        saga.info(),
+        saga.find(Covenant),
+        saga.find(Character),
+        saga.diary(),
+        saga.kept_overflow(),
+        saga.kept_pictures(),
+    )
 
-    assert saga.change_counter == 1
-    assert saga.versions(["ch-1", "ch-2"]) == {"ch-1": 1}
-    assert saga.get(Character, "ch-1").record.covenant_id is None
+    with saga.write() as tx, pytest.raises(error):
+        match method:
+            case "put":
+                tx.put(Character(id="ch-1", name="Bonisagus", covenant_id="nowhere"))
+            case "create":
+                tx.create(Character(id="", name="Orphan", covenant_id="nowhere"))
+            case "delete":
+                tx.delete(Covenant, "cov-1")
+            case "set_info":
+                tx.set_info(
+                    SagaInfo(name="Durenmar", year=1220, season="Bad")  # pyright: ignore[reportArgumentType]
+                )
+            case "keep_picture":
+                tx.keep_picture("portraits", b"not a picture")
+            case "keep_missing_picture":
+                tx.keep_missing_picture("portraits", "not-a-hash.png")
+            case "keep_overflow":
+                tx.keep_overflow("nowhere", "Covenants", "boons", 1)
+            case "write_diary":
+                tx.write_diary("", "   ")
+            case "keep_diary":
+                tx.keep_diary(1220, "Spring", "", "   ")
+            case "restore_game_state":
+                tx.restore_game_state(
+                    INFO,
+                    (Character(id="ch-1", name="Bonisagus", covenant_id="nowhere"),),
+                    (),
+                    (),
+                )
+
+    after = (
+        saga.change_counter,
+        saga.info(),
+        saga.find(Covenant),
+        saga.find(Character),
+        saga.diary(),
+        saga.kept_overflow(),
+        saga.kept_pictures(),
+    )
+    assert after == before
+    assert not saga.path.with_name("Durenmar.pictures").exists()
 
 
 def test_a_write_that_has_ended_takes_no_more_changes(saga: SagaStore):
@@ -127,7 +184,9 @@ def test_a_link_to_a_missing_record_is_refused(saga: SagaStore):
     assert saga.find(Character) == []
 
 
-def test_a_record_still_linked_to_cannot_be_removed(saga: SagaStore):
+def test_a_record_still_linked_to_cannot_be_removed(
+    saga: SagaStore, monkeypatch: pytest.MonkeyPatch
+):
     with saga.write() as tx:
         tx.put(Covenant(id="cov-1", name="Durenmar"))
         tx.put(Character(id="ch-1", name="Bonisagus", covenant_id="cov-1"))
@@ -141,6 +200,22 @@ def test_a_record_still_linked_to_cannot_be_removed(saga: SagaStore):
     assert saga.versions(["ch-1", "cov-1"]) == {}
     with pytest.raises(MissingRecord):
         saga.get(Covenant, "cov-1")
+
+    # Writer-made ids never reuse a previously deleted record's id.
+    with saga.write() as tx:
+        first_id = tx.create(Covenant(id="", name="Ephemeral"))
+        tx.write_diary("", "Founded.", about=frozenset({first_id}))
+    with saga.write() as tx:
+        tx.delete(Covenant, first_id)
+    reused_hex = first_id.split("-", 1)[1]
+    tokens = iter([reused_hex, "ffffffffffff"])
+    monkeypatch.setattr(
+        "armarius.store.repository.secrets.token_hex", lambda _: next(tokens)
+    )
+    with saga.write() as tx:
+        second_id = tx.create(Covenant(id="", name="Fresh"))
+    assert second_id != first_id
+    assert second_id == "covenant-ffffffffffff"
 
 
 def test_one_id_never_names_two_kinds(saga: SagaStore):
@@ -178,6 +253,20 @@ def test_a_damaged_row_is_refused_on_read(saga: SagaStore, tmp_path: Path, body:
             "ALTER TABLE covenant DROP COLUMN body; ALTER TABLE covenant ADD body ANY",
             "covenant 'cov-1' in the saga is damaged",
         ),
+        (
+            "PRAGMA foreign_keys = OFF; UPDATE record SET kind = 'dragon' WHERE id = 'cov-1'",
+            "unknown record kind 'dragon'",
+        ),
+        (
+            "INSERT INTO diary (change_counter, year, season, actor, words, about) "
+            "VALUES (2, 1220, 'Spring', '', 'Bad.', '7')",
+            "Diary entry .* is damaged",
+        ),
+        (
+            "INSERT INTO diary (change_counter, year, season, actor, words, about) "
+            "VALUES (2, 1220, 'Spring', '', 'Bad.', '[[1]]')",
+            "Diary entry .* is damaged",
+        ),
     ],
 )
 def test_a_damaged_saga_is_refused_in_words(
@@ -194,11 +283,15 @@ def test_a_damaged_saga_is_refused_in_words(
     with SagaReader.open(path) as reader:
         with pytest.raises(StoreError, match=reason), reader.snapshot():
             reader.info()
+            reader.look_up("cov-1")
             reader.find(Covenant)
+            reader.diary()
         # Nor does a read outside a snapshot let SQLite's own error out.
         with pytest.raises(StoreError, match=reason):
             _ = (reader.saga_id, reader.change_counter)
+            reader.look_up("cov-1")
             reader.find(Covenant)
+            reader.diary()
 
     # Its tables aren't those of the version it says it is.
     raw = sqlite3.connect(path)
@@ -295,15 +388,21 @@ def test_a_diary_entry_needs_words_and_a_change_to_record(saga: SagaStore):
     assert (saga.change_counter, saga.diary()) == (0, [])
 
 
-def test_a_kept_diary_entry_needs_words_and_a_refused_one_leaves_no_trace(
-    saga: SagaStore,
+def test_a_read_only_saga_refuses_writes_with_store_error(
+    saga: SagaStore, tmp_path: Path
 ):
-    with saga.write() as tx:
-        for words in ("", "   "):
-            with pytest.raises(InvalidRecord, match="needs words"):
-                tx.keep_diary(1220, "Spring", "", words)
-
-    assert (saga.change_counter, saga.diary()) == (0, [])
+    saga.close()
+    path = tmp_path / "Durenmar.armarius"
+    path.chmod(0o444)
+    try:
+        with (
+            SagaStore.open(path) as readonly,
+            pytest.raises(StoreError, match=r"Durenmar\.armarius"),
+            readonly.write() as tx,
+        ):
+            tx.put(Covenant(id="cov-1", name="Durenmar"))
+    finally:
+        path.chmod(0o666)
 
 
 def test_a_record_removed_and_made_again_never_reads_at_an_old_version(

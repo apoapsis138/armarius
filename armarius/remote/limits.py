@@ -36,6 +36,8 @@ class Limits:
     max_strikes: int = 3
     #: Bytes in one message, before encryption.
     max_message: int = 16 * 1024
+    #: New records one seat may create in `window` seconds.
+    max_creates_per_window: int = 30
 
 
 #: Keys the connection limiter tracks at once, at most; and how many keys

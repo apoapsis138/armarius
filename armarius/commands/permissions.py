@@ -16,7 +16,7 @@ from ..seats import FIELDS, Viewer, seen
 from ..store import SagaReads
 from .casting import CastSpell
 from .command import SagaCommand
-from .edits import Put
+from .edits import Create, Put
 from .season import AdvanceSeason, UndoSeason
 from .switches import SwitchRule
 
@@ -28,19 +28,30 @@ def _a_storyguide(viewer: Viewer, _: SagaCommand, __: SagaReads) -> bool:
     return viewer.role == "storyguide"
 
 
+def _may_create(viewer: Viewer, asked: Create, _: SagaReads) -> bool:
+    """A storyguide creates a record they will run (unassigned or theirs);
+    a player creates a character they will play."""
+    new = asked.record
+    if type(new) not in FIELDS:
+        return False
+    return viewer.runs(new) or viewer.plays(new)
+
+
 def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
     """A storyguide puts what they run, and only a record's own storyguide
     hands it on: one nobody runs can be taken, not given. A player puts
-    the character they play, which stays theirs. A record they can't read is
-    judged as if it weren't there, and `put_back` keeps it from being written
-    over."""
+    the character they play, which stays theirs. An id the saga hasn't got
+    or that they can't read is refused alike."""
     new, stored = asked.record, seen(viewer, saga, asked.record.id)
-    if type(new) not in FIELDS:
+    if (
+        stored is None
+        or type(new) not in FIELDS
+        or type(stored.record) is not type(new)
+    ):
         return False
-    held = new if stored is None else stored.record
+    held = stored.record
     if viewer.runs(held):
-        mine = stored is not None and held.storyguide_id == viewer.id
-        return mine or viewer.runs(new)
+        return held.storyguide_id == viewer.id or viewer.runs(new)
     return viewer.plays(held) and viewer.plays(new)
 
 
@@ -53,6 +64,7 @@ def _may_cast(viewer: Viewer, asked: CastSpell, saga: SagaReads) -> bool:
 
 
 PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
+    Create: _may_create,
     Put: _may_put,
     AdvanceSeason: _a_storyguide,
     UndoSeason: _a_storyguide,

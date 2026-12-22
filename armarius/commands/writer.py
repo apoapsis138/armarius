@@ -36,7 +36,7 @@ from pathlib import Path
 from ..catalog import Catalog, load_definitive_edition
 from ..rules.dice import DieSource
 from ..seats import DESKTOP, HOST, Role, Viewer, seen
-from ..store import SagaStore, StoreError
+from ..store import SagaStore, StoreError, UnreadableSaga
 from ..store import snapshot as season_snapshot
 from .command import (
     LEFT_TO_HOST,
@@ -78,6 +78,8 @@ class _Job:
     #: The seat's admission when the Command was queued; None for the desk
     #: or a seat not admitted.
     admission: _Admission | None
+    expected_admission: int | None
+    expected_role: Role | None
     future: Future[Result]
 
 
@@ -113,6 +115,7 @@ class SingleWriter:
         self._admissions = itertools.count(1)
         self._listeners: list[Listener] = []
         self._roll_listeners: list[RollListener] = []
+        self._listeners_lock = threading.Lock()
         self._queueing = threading.Lock()
         self._closed = False
         ready: Future[None] = Future()
@@ -122,15 +125,17 @@ class SingleWriter:
         self._thread.start()
         ready.result()
 
-    def admit(self, seat: str, role: Role) -> None:
-        """Let `seat` ask for changes as `role` from now on. ValueError for
-        a seat named as the host is or left empty."""
+    def admit(self, seat: str, role: Role) -> int:
+        """Let `seat` ask for changes as `role` from now on; returns its
+        monotonic admission number. ValueError for a seat named as the host
+        is or left empty."""
         if seat in (HOST, "") or not seat.strip():
             raise ValueError(f"A seat can't be called {seat!r}.")
         with self._lock, self._seats_lock:
             now = self._seats.get(seat)
             number = next(self._admissions) if now is None else now.number
             self._seats[seat] = _Admission(role, number)
+            return number
 
     def revoke(self, seat: str) -> None:
         """Refuse every Command from `seat` not yet applied, queued ones
@@ -140,23 +145,45 @@ class SingleWriter:
 
     def on_change(self, listener: Listener) -> None:
         """Call `listener`, on the writer's thread, after each later change."""
-        self._listeners.append(listener)
+        with self._listeners_lock:
+            self._listeners.append(listener)
+
+    def off_change(self, listener: Listener) -> None:
+        """Stop calling `listener` on later changes."""
+        with self._listeners_lock:
+            if listener in self._listeners:
+                self._listeners.remove(listener)
 
     def on_roll(self, listener: RollListener) -> None:
         """Call `listener`, on the writer's thread, with each later roll once
         its Command has been applied. A listener that shows one in the host's
         window or sends it to a seat has to settle who may see it (ADR 0018):
         the event holds the character whole, another storyguide's included."""
-        self._roll_listeners.append(listener)
+        with self._listeners_lock:
+            self._roll_listeners.append(listener)
 
-    def submit(self, command: Request) -> Future[Result]:
+    def submit(
+        self,
+        command: Request,
+        *,
+        expected_admission: int | None = None,
+        expected_role: Role | None = None,
+    ) -> Future[Result]:
         """Queue `command`; its future answers `Applied`, `NeedsConfirmation`
         or `Refused`. RuntimeError once the writer is closing."""
         future: Future[Result] = Future()
         with self._queueing:
             if self._closed:
                 raise RuntimeError("The single writer is closed.")
-            self._jobs.put(_Job(command, self._admission(command), future))
+            self._jobs.put(
+                _Job(
+                    command,
+                    self._admission(command),
+                    expected_admission,
+                    expected_role,
+                    future,
+                )
+            )
         return future
 
     def close(self) -> None:
@@ -199,9 +226,14 @@ class SingleWriter:
             return
         if isinstance(result, Applied):
             if result.event is not None:
-                _tell(self._listeners, result.event)
-            for made in rolls:
-                _tell(self._roll_listeners, made)
+                with self._listeners_lock:
+                    change_listeners = tuple(self._listeners)
+                _tell(change_listeners, result.event)
+            if rolls:
+                with self._listeners_lock:
+                    roll_listeners = tuple(self._roll_listeners)
+                for made in rolls:
+                    _tell(roll_listeners, made)
         job.future.set_result(result)
 
     def _viewer(self, job: _Job) -> Viewer | Refused:
@@ -212,9 +244,19 @@ class SingleWriter:
         if not isinstance(actor, Seat):
             return DESKTOP
         now, then = self._seats.get(actor.id), job.admission
-        if now is None or then is None or now.number != then.number:
+        if (
+            now is None
+            or then is None
+            or now.number != then.number
+            or (
+                job.expected_admission is not None
+                and now.number != job.expected_admission
+            )
+        ):
             return Refused("revoked", "That seat has been closed.")
-        if now.role != then.role:
+        if now.role != then.role or (
+            job.expected_role is not None and now.role != job.expected_role
+        ):
             return Refused("stale", "That seat's role has changed since it asked.")
         return Viewer(actor.id, now.role)
 
@@ -256,8 +298,10 @@ class SingleWriter:
                         about,
                         as_player=viewer.role == "player",
                     )
-                except (Refusal, StoreError) as error:
+                except Refusal as error:
                     raise _Refuse(Refused("invalid", str(error))) from error
+                except StoreError as error:
+                    raise _Refuse(_store_error_refusal(error)) from error
                 if captured is not None:
                     after = store.info()
                     try:
@@ -273,25 +317,27 @@ class SingleWriter:
                     except OSError as error:
                         log.exception("Failed to save the season-undo snapshot.")
                         raise _Refuse(
-                            Refused(
-                                "invalid",
-                                f"Could not save the season snapshot: {error}",
-                            )
+                            Refused("invalid", "Could not save the season snapshot.")
                         ) from error
                 event = ChangeEvent(
                     tx.change_counter, frozenset(tx.records), tx.saga_changed
                 )
+                created_id = tx.created_id
         except _Refuse as refusal:
             if staged_snapshot is not None:
                 _unlink_best_effort(staged_snapshot)
             return refusal.refused
+        except StoreError as error:
+            if staged_snapshot is not None:
+                _unlink_best_effort(staged_snapshot)
+            return _store_error_refusal(error)
         except BaseException:
             if staged_snapshot is not None:
                 _unlink_best_effort(staged_snapshot)
             raise
         if staged_snapshot is not None:
             _publish_or_clear_snapshot(staged_snapshot, store.path)
-        return Applied(event, tuple(made.roll for made in rolls))
+        return Applied(event, tuple(made.roll for made in rolls), created_id=created_id)
 
     def _execute_undo(
         self,
@@ -312,9 +358,16 @@ class SingleWriter:
             )
         try:
             loaded = season_snapshot.load_snapshot(store.path)
+            now = store.info()
+            current_counter = store.change_counter
+            saga_id = store.saga_id
+            has_diary = store.has_diary_at(
+                loaded.advance_change_counter,
+                loaded.advanced_to_year,
+                loaded.advanced_to_season,
+            )
         except StoreError as error:
-            return Refused("invalid", str(error))
-        now = store.info()
+            return _store_error_refusal(error)
         if (now.year, now.season) != (
             loaded.advanced_to_year,
             loaded.advanced_to_season,
@@ -324,15 +377,10 @@ class SingleWriter:
                 f"The saga has moved on from {loaded.advanced_to_season} "
                 f"{loaded.advanced_to_year}; that season can no longer be undone.",
             )
-        current_counter = store.change_counter
         if (
-            loaded.saga_id != store.saga_id
+            loaded.saga_id != saga_id
             or current_counter < loaded.advance_change_counter
-            or not store.has_diary_at(
-                loaded.advance_change_counter,
-                loaded.advanced_to_year,
-                loaded.advanced_to_season,
-            )
+            or not has_diary
         ):
             return Refused(
                 "invalid",
@@ -350,14 +398,20 @@ class SingleWriter:
                 "That confirmation no longer matches the current season advance.",
             )
         if current_counter > loaded.advance_change_counter:
-            changed, saga_changed = store.changes_since(loaded.advance_change_counter)
-            if isinstance(command.actor, Seat) and (
-                store.other_storyguide_changed_since(
-                    loaded.advance_change_counter, command.actor.id
+            try:
+                changed, saga_changed = store.changes_since(
+                    loaded.advance_change_counter
                 )
-                # A removed record counts as unreadable: who could read it is gone.
-                or any(seen(viewer, store, i) is None for i in changed)
-            ):
+                blocked_for_seat = isinstance(command.actor, Seat) and (
+                    store.other_storyguide_changed_since(
+                        loaded.advance_change_counter, command.actor.id
+                    )
+                    # A removed record counts as unreadable: who could read it is gone.
+                    or any(seen(viewer, store, i) is None for i in changed)
+                )
+            except StoreError as error:
+                return _store_error_refusal(error)
+            if blocked_for_seat:
                 return Refused(
                     LEFT_TO_HOST,
                     "Changes made after the season advance leave this undo to the host.",
@@ -385,9 +439,16 @@ class SingleWriter:
                 )
                 event = ChangeEvent(tx.change_counter, frozenset(affected), saga=True)
         except StoreError as error:
-            return Refused("invalid", str(error))
+            return _store_error_refusal(error)
         _remove_snapshot_best_effort(store.path)
         return Applied(event)
+
+
+def _store_error_refusal(error: StoreError) -> Refused:
+    if isinstance(error, UnreadableSaga):
+        log.exception("Failed to access saga.")
+        return Refused("invalid", "The saga could not be accessed.")
+    return Refused("invalid", str(error))
 
 
 def _tell[E](listeners: Iterable[Callable[[E], None]], event: E) -> None:

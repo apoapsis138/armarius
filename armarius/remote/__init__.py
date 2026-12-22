@@ -1,5 +1,44 @@
-"""Remote seats transport primitives: pinned TLS 1.3 (`secure.py`), host
-keychain identity (`identity.py`), and abuse/rate limits (`limits.py`).
+"""Remote seats transport and in-process host: pinned TLS 1.3 (`secure.py`),
+host keychain identity (`identity.py`), abuse/rate limits (`limits.py`), fresh
+v6 Invites (`invites.py`), strict pydantic wire protocol (`protocol.py`), and
+the dedicated-thread asyncio host (`host.py`).
 
 Nothing here draws a screen: the core never imports a UI library.
 """
+
+from .host import RemoteHost, client_peer_key
+from .invites import (
+    INVITE_PREFIX,
+    MIN_PASSCODE_LENGTH,
+    InviteError,
+    InviteToken,
+    PendingApproval,
+    SeatRegistry,
+    decode_invite,
+    encode_invite,
+    hash_credential,
+    hash_passcode,
+    passcode_proof,
+    pin_words,
+)
+from .protocol import WireProtocolError, build_command, decode_client_message
+
+__all__ = [
+    "INVITE_PREFIX",
+    "MIN_PASSCODE_LENGTH",
+    "InviteError",
+    "InviteToken",
+    "PendingApproval",
+    "RemoteHost",
+    "SeatRegistry",
+    "WireProtocolError",
+    "build_command",
+    "client_peer_key",
+    "decode_client_message",
+    "decode_invite",
+    "encode_invite",
+    "hash_credential",
+    "hash_passcode",
+    "passcode_proof",
+    "pin_words",
+]

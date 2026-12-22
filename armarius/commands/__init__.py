@@ -21,7 +21,7 @@ from .command import (
     Seat,
     WholeSaga,
 )
-from .edits import Put
+from .edits import Create, Put
 from .permissions import PERMISSIONS, Rule
 from .season import AdvanceSeason, UndoSeason
 from .switches import SwitchRule
@@ -37,6 +37,7 @@ __all__ = [
     "Change",
     "ChangeEvent",
     "Command",
+    "Create",
     "Desk",
     "NeedsConfirmation",
     "Put",
