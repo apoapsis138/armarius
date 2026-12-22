@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {
+      "id": "vf_tough",
+      "kind": "virtue",
+      "name": "Tough",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 113,
+      "verified": true,
+      "modifiers": [
+        {
+          "total": "soak",
+          "amount": 3
+        }
+      ]
+    }
+  ]
+}

@@ -11,7 +11,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from ..records import Character, Covenant, Kept, Record, SagaInfo, Secret
+from ..records import Character, Covenant, Kept, Record, SagaInfo, Secret, TakenEntry
 from .viewer import Standing, Viewer
 
 _RANK: Mapping[Standing, int] = {"anyone": 0, "player": 1, "storyguide": 2}
@@ -44,7 +44,7 @@ class Shape:
 Table = Mapping[type[Kept], Shape]
 
 
-def _always(_: SagaInfo) -> bool:
+def _always(_: SagaInfo | TakenEntry) -> bool:
     return True
 
 
@@ -89,6 +89,12 @@ FIELDS: Table = {
         },
         shown=_known,
     ),
+    TakenEntry: Shape(
+        {
+            "id": Field("anyone", change="player"),
+        },
+        shown=_always,
+    ),
     Character: Shape(
         {
             # A player names the id and owner of a character they make; the
@@ -99,6 +105,9 @@ FIELDS: Table = {
             "owner": Field("anyone", change="player"),
             "portrait": Field("anyone", change="player", picture=True),
             "concept": Field("anyone", change="player"),
+            "stamina": Field("anyone", change="player"),
+            "armor_protection": Field("anyone", change="player"),
+            "virtues_and_flaws": Field("anyone", change="player"),
             "known": Field("storyguide"),
             "storyguide_id": Field("storyguide"),
             "secrets": Field("anyone"),

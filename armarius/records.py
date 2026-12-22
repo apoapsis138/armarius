@@ -7,11 +7,16 @@ of the wrong type), as a plain dict so the core never imports pydantic.
 
 from __future__ import annotations
 
+import re
 from dataclasses import Field, dataclass
 from typing import Any, ClassVar, Literal, get_args
 
 Season = Literal["Spring", "Summer", "Autumn", "Winter"]
 SEASONS: tuple[Season, ...] = get_args(Season)
+
+#: Plain id (ADR 0028): lowercase letters, digits, `_` and `-`, starting with
+#: a letter or digit, at most 200 characters.
+PLAIN_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,199}$")
 
 
 class Kept:
@@ -72,6 +77,17 @@ class Covenant(Record):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class TakenEntry(Kept):
+    """One catalog entry held by a character, named by its catalog id."""
+
+    id: str
+
+    def __post_init__(self) -> None:
+        if not PLAIN_ID.fullmatch(self.id):
+            raise ValueError(f"{self.id!r} is not a plain entry id.")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Character(Record):
     id: str
     name: str
@@ -81,9 +97,18 @@ class Character(Record):
     #: The kept Picture of the character, by name.
     portrait: str | None = None
     concept: str = ""
+    #: Characteristics and combat inputs (DE p. 44, p. 394).
+    stamina: int = 0
+    armor_protection: int = 0
+    #: Virtues and Flaws held by the character, by catalog id.
+    virtues_and_flaws: tuple[TakenEntry, ...] = ()
     #: A character someone plays is known, whatever this says.
     known: bool = False
     storyguide_id: str = ""
     secrets: tuple[Secret, ...] = ()
     #: For the character's player and storyguide alone.
     private_notes: str = ""
+
+    def __post_init__(self) -> None:
+        if self.armor_protection < 0:
+            raise ValueError("armor_protection must not be negative.")

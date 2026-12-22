@@ -54,6 +54,7 @@ list only grows.
 | Package | What lives there |
 | --- | --- |
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
+| `catalog/` | Authored catalog data loader and pydantic boundary schema (`data/de/`), producing immutable entries with book and page citations |
 | `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance |
 | `gui/` | The desktop, ported in place from 5.x |
 | `markdown_sheet.py` | A sheet written out as Markdown |
@@ -61,7 +62,7 @@ list only grows.
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
 | `records.py` | The frozen records the store keeps: the saga, its covenants and characters, and their Secrets |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
-| `rules/` | The injected die source every rule throws its dice from |
+| `rules/` | The injected die source, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance and Definitive Edition totals |
 | `seats/` | Who may read and change each field, and the seat view: the saga as one viewer may have it |
 | `store/` | The `.armarius` SQLite saga store: a Repository with one table per kind, its migrations, Pictures and JSON export, checking every record at its door |
 | `style/` | The palettes and bundled fonts, with no UI library |
