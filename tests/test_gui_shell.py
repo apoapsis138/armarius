@@ -63,9 +63,8 @@ def app() -> QApplication:
 
 
 @pytest.fixture
-def sagas(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """The save folder's sagas, in a data folder of the test's own."""
-    monkeypatch.setenv("ARMARIUS_DATA", str(tmp_path))
+def sagas(tmp_path: Path) -> Path:
+    """The save folder, in the test's own data folder."""
     folder = tmp_path / "sagas"
     folder.mkdir()
     return folder
@@ -167,7 +166,7 @@ def test_a_saga_saved_elsewhere_opens_from_its_file(
                 button.click()
         return window.crumb_names()
 
-    assert press() == ["Sagas"]  # cancelled
+    assert press() == ["Sagas"]
     assert press() == ["Sagas", "Durenmar"]
 
 
@@ -277,7 +276,7 @@ def test_a_step_open_keeps_its_words_while_a_seat_changes_the_saga(
     def meanwhile() -> None:
         field.setText("half a na")
         asked = opened.writer.submit(replace(RENAME, actor=Seat("seat-1")))
-        seen.append(type(asked.result(WAIT)))  # not held up by the step
+        seen.append(type(asked.result(WAIT)))
         QApplication.processEvents()
         QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         seen.append("Brigit the Bold" in words(window.page()))
