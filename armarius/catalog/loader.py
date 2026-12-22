@@ -61,6 +61,7 @@ class _EntryData(_Strict):
     book: Book
     page: int = Field(ge=1)
     verified: Literal[True]
+    repeatable: bool = False
     modifiers: tuple[_ModifierData, ...] = ()
 
     @field_validator("id")
@@ -101,6 +102,7 @@ def _to_entry(raw: _EntryData) -> CatalogEntry:
         category=raw.category,
         citation=Citation(book=raw.book, page=raw.page),
         verified=raw.verified,
+        repeatable=raw.repeatable,
         modifiers=tuple(
             Modifier(
                 total=mod.total,

@@ -26,14 +26,26 @@ def collect_modifiers(
     context: RuleContext,
     total_kind: TotalKind,
 ) -> tuple[tuple[Line, ...], tuple[str, ...]]:
-    """Matching modifier `Line`s for `total_kind` and any unknown entry ids."""
+    """Matching modifier `Line`s for `total_kind` and any unknown entry ids.
+
+    Non-repeatable catalog entries count at most once even if repeated on the
+    character record (DE p. 63); repeatable entries count per occurrence.
+    """
     lines: list[Line] = []
     unknown: list[str] = []
+    seen_known: set[str] = set()
+    seen_unknown: set[str] = set()
     for taken in context.character.virtues_and_flaws:
         entry = context.catalog.get(taken.id)
         if entry is None:
-            unknown.append(taken.id)
+            if taken.id not in seen_unknown:
+                seen_unknown.add(taken.id)
+                unknown.append(taken.id)
             continue
+        if not entry.repeatable:
+            if entry.id in seen_known:
+                continue
+            seen_known.add(entry.id)
         for modifier in entry.modifiers:
             if modifier.total == total_kind and matches(modifier.when, context):
                 lines.append(

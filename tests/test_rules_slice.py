@@ -15,7 +15,14 @@ from typing import Any, cast
 
 import pytest
 
-from armarius.catalog import DE_BOOK, Citation, load_definitive_edition
+from armarius.catalog import (
+    DE_BOOK,
+    Catalog,
+    CatalogEntry,
+    Citation,
+    Modifier,
+    load_definitive_edition,
+)
 from armarius.commands import Applied, Desk, Put, RecordsRead, Refused, SingleWriter
 from armarius.records import Character, SagaInfo, TakenEntry
 from armarius.rules import Breakdown, Line, Place, RuleContext, soak_total
@@ -141,6 +148,7 @@ def test_unknown_catalog_entry_is_kept_across_save_and_shown_as_unknown(
         virtues_and_flaws=(
             TakenEntry(id="vf_from_unloaded_book"),
             TakenEntry(id="vf_tough"),
+            TakenEntry(id="vf_from_unloaded_book"),
         ),
     )
 
@@ -186,8 +194,9 @@ def test_unknown_catalog_entry_is_kept_across_save_and_shown_as_unknown(
 def test_invalid_entries_duplicates_and_bad_place_are_refused_cleanly(
     path: Path, writer: SingleWriter
 ) -> None:
-    """DE p. 63 (no duplicate entries) and DE p. 410 (aura range 1..10):
-    invalid inputs fail construction and store validation, leaving no trace."""
+    """DE p. 63 (repeatability) and DE p. 410 (aura range 1..10): invalid
+    inputs fail construction and store validation leaving no trace, while
+    repeatability follows the catalog entry's `repeatable` flag."""
     with pytest.raises(ValueError, match="plain id"):
         TakenEntry(id="")
     with pytest.raises(ValueError, match="plain id"):
@@ -196,12 +205,9 @@ def test_invalid_entries_duplicates_and_bad_place_are_refused_cleanly(
         Character(id="ch-bad", name="Bad", armor_protection=-1)
     with pytest.raises(ValueError, match="duplicate"):
         Character(
-            id="ch-dup",
-            name="Dup",
-            virtues_and_flaws=(
-                TakenEntry(id="vf_tough"),
-                TakenEntry(id="vf_tough"),
-            ),
+            id="ch-dup-state",
+            name="DupState",
+            states=("berserk", "berserk"),
         )
     with pytest.raises(ValueError, match="between 1 and 10"):
         Place(realm="magic", aura=11)
@@ -252,6 +258,84 @@ def test_invalid_entries_duplicates_and_bad_place_are_refused_cleanly(
         assert saga.change_counter == 0
         assert saga.look_up("ch-refused") is None
         assert saga.diary() == []
+
+    # DE p. 63: non-repeatable entries count at most once even if repeated;
+    # repeatable entries count per occurrence.
+    catalog = load_definitive_edition()
+    doubled_non_repeatable = Character(
+        id="ch-dup-vf",
+        name="Doubled",
+        stamina=0,
+        virtues_and_flaws=(TakenEntry(id="vf_tough"), TakenEntry(id="vf_tough")),
+    )
+    applied = writer.submit(
+        Put(
+            actor=Desk(),
+            read=RecordsRead({"ch-dup-vf": 0}),
+            record=doubled_non_repeatable,
+            words="Added Doubled.",
+        )
+    ).result(timeout=10)
+    assert isinstance(applied, Applied)
+    with SagaReader.open(path) as saga:
+        info = saga.info()
+        reopened = saga.get(Character, "ch-dup-vf").record
+    assert reopened.virtues_and_flaws == doubled_non_repeatable.virtues_and_flaws
+    once_breakdown = soak_total(
+        RuleContext(saga=info, character=reopened, place=MUNDANE, catalog=catalog)
+    )
+    assert once_breakdown == Breakdown(
+        total_kind="soak",
+        lines=(
+            Line(
+                source_id="stamina",
+                label="Stamina",
+                amount=0,
+                citation=Citation(book=DE_BOOK, page=394),
+            ),
+            Line(
+                source_id="vf_tough",
+                label="Tough",
+                amount=3,
+                citation=Citation(book=DE_BOOK, page=113),
+            ),
+        ),
+    )
+    repeatable_catalog = Catalog(
+        {
+            "vf_stack": CatalogEntry(
+                id="vf_stack",
+                kind="virtue",
+                name="Stacking",
+                size="minor",
+                category="general",
+                citation=Citation(book=DE_BOOK, page=63),
+                verified=True,
+                repeatable=True,
+                modifiers=(Modifier(total="soak", amount=1),),
+            )
+        }
+    )
+    stacked_char = Character(
+        id="ch-stack",
+        name="Stacked",
+        stamina=0,
+        virtues_and_flaws=(TakenEntry(id="vf_stack"), TakenEntry(id="vf_stack")),
+    )
+    stacked_breakdown = soak_total(
+        RuleContext(
+            saga=info,
+            character=stacked_char,
+            place=MUNDANE,
+            catalog=repeatable_catalog,
+        )
+    )
+    assert stacked_breakdown.total == 2
+    assert [line.source_id for line in stacked_breakdown.lines] == [
+        "stamina",
+        "vf_stack",
+        "vf_stack",
+    ]
 
 
 def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(

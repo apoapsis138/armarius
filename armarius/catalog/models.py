@@ -81,6 +81,8 @@ class CatalogEntry:
     category: VirtueCategory
     citation: Citation
     verified: Literal[True]
+    #: DE p. 63: most Virtues and Flaws may be taken only once.
+    repeatable: bool = False
     modifiers: tuple[Modifier, ...] = ()
 
 

@@ -135,8 +135,6 @@ class Character(Record):
     def __post_init__(self) -> None:
         check_int(self.stamina, "stamina")
         check_int(self.armor_protection, "armor_protection", minimum=0)
-        if len(set(self.virtues_and_flaws)) != len(self.virtues_and_flaws):
-            raise ValueError("virtues_and_flaws must not contain duplicate entries.")
         invalid_states = [s for s in self.states if s not in CHARACTER_STATES]
         if invalid_states:
             raise ValueError(f"{invalid_states[0]!r} is not a known character state.")
