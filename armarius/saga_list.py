@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .records import Character, Covenant
+from .seats import DESKTOP, readable
 from .store import SagaReader, StoreError
 
 SAGA_SUFFIX = ".armarius"
@@ -22,7 +23,8 @@ class ListedSaga:
     path: Path
     name: str
     season: str = ""
-    #: How many covenants and characters it has; None if it can't be read.
+    #: How many covenants and characters the host may read; None if the saga
+    #: can't be read. Any hidden from them are not counted (ADR 0015).
     counts: tuple[int, int] | None = None
 
 
@@ -36,7 +38,9 @@ def _listed(path: Path) -> ListedSaga:
     try:
         with SagaReader.open(path) as saga, saga.snapshot():
             info = saga.info()
-            counts = len(saga.find(Covenant)), len(saga.find(Character))
+            covenants = readable(saga, Covenant, DESKTOP)
+            characters = readable(saga, Character, DESKTOP)
     except StoreError:
         return ListedSaga(path, path.stem)
+    counts = len(covenants), len(characters)
     return ListedSaga(path, info.name, f"{info.season} {info.year}", counts)

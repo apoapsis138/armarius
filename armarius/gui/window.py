@@ -34,6 +34,7 @@ from .. import paths
 from ..paths import APP_NAME
 from ..records import Character, Covenant
 from ..saga_list import SAGA_SUFFIX, listed_sagas
+from ..seats import DESKTOP, readable
 from ..store import StoreError
 from . import choices, pictures
 from .icon import app_icon
@@ -274,8 +275,8 @@ class MainWindow(QMainWindow):
             reader = self.saga.reader
             with reader.snapshot():
                 info = reader.info()
-                covenants = [found.record for found in reader.find(Covenant)]
-                characters = [found.record for found in reader.find(Character)]
+                covenants = readable(reader, Covenant, DESKTOP)
+                characters = readable(reader, Character, DESKTOP)
             self._trail = ["Sagas", info.name]
             self.headpiece.saga = info
             return saga_page(info, covenants, characters, self.palette_)

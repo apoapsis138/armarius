@@ -192,6 +192,28 @@ def test_a_saga_opens_from_its_card_and_escape_closes_it(
     SingleWriter(sagas / "Durenmar.armarius", dice=SeededDice(1)).close()
 
 
+def test_the_host_is_shown_no_sign_of_what_another_storyguide_hides(
+    window: MainWindow, sagas: Path
+):
+    """ADR 0015: the host is no exception."""
+    beta = "seat-beta"
+    others = (
+        Covenant(id="cov-2", name="Hidden House", known=False, storyguide_id=beta),
+        Character(id="char-3", name="Villain", known=False, storyguide_id=beta),
+        Character(id="char-4", name="Shown", known=True, storyguide_id=beta),
+        Character(id="char-5", name="Mine", known=False, storyguide_id="host"),
+    )
+    path = saga(sagas, records=(*RECORDS, *others))
+    window.redraw()
+    listed = words(window.page())
+    assert [n for n in listed if n.isdigit()] == ["1", "4"]
+
+    window.open_saga(path)
+    shown = words(window.page())
+    assert {"Covenants (1)", "Characters (4)", "Shown", "Mine"} <= set(shown)
+    assert not {"Hidden House", "Villain"} & set(shown)
+
+
 def test_a_change_draws_the_page_again_on_qts_thread(window: MainWindow, sagas: Path):
     more = (Character(id=f"more-{n}", name=f"Grog {n}") for n in range(60))
     window.open_saga(saga(sagas, records=(*RECORDS, *more)))

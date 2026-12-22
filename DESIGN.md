@@ -85,7 +85,9 @@ all the same, apart from the Qt and `aiohttp` ones, which are about the
 core. A module leaves the list when it is rewired. An open saga
 (`gui/open_saga.py`) has its own single writer, and each change that
 commits reaches the page as one Qt signal, `changed`, on Qt's own thread
-(Observer); nothing watches the save file. While they are ported, the
+(Observer); nothing watches the save file. The desktop shows what the host
+may read as a storyguide (`seats.readable` with `seats.DESKTOP`), so another
+storyguide's hidden records are neither named nor counted (ADR 0015). While they are ported, the
 largest files are split and inline styling moves into the theme:
 `tests/test_ui_budgets.py` holds the `paintEvent`, `setStyleSheet` and
 file-size ceilings in `tests/ui_budgets.json`. Every picture kept once drawn
