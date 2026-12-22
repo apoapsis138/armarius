@@ -6,6 +6,7 @@ seat-revocation preservation, and corrupt/missing snapshot handling."""
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -504,28 +505,68 @@ def test_undo_and_left_to_host_persist_across_writer_restart(autumn: Path):
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar"
 
 
-def test_snapshot_publish_failure_rolls_back_advance_and_keeps_prior_snapshot(
+def test_snapshot_publish_failure_still_applies_advance_even_if_cleanup_fails(
     autumn: Path, writer: SingleWriter, monkeypatch: pytest.MonkeyPatch
 ):
     assert isinstance(advance(writer, autumn), Applied)
-    prior_bytes = snapshot.snapshot_path(autumn).read_bytes()
     events: list[int] = []
     writer.on_change(lambda event: events.append(event.change_counter))
 
     def fail_replace(_src: object, _dst: object) -> None:
         raise PermissionError("held open")
 
+    real_unlink = Path.unlink
+
+    def fail_part_unlink(self: Path, missing_ok: bool = False) -> None:
+        if self.name.endswith(".part"):
+            raise PermissionError("locked part")
+        real_unlink(self, missing_ok=missing_ok)
+
     monkeypatch.setattr("os.replace", fail_replace)
+    monkeypatch.setattr(Path, "unlink", fail_part_unlink)
 
     second = advance(writer, autumn)
 
-    assert isinstance(second, Refused)
-    assert second.reason == "invalid"
-    assert events == []
+    assert isinstance(second, Applied)
+    assert second.event is not None
+    assert events == [second.event.change_counter]
+    assert not snapshot.snapshot_path(autumn).exists()
+
+
+def test_failed_commit_leaves_previous_season_undoable(
+    autumn: Path, writer: SingleWriter, monkeypatch: pytest.MonkeyPatch
+):
+    assert isinstance(advance(writer, autumn), Applied)
+    prior_bytes = snapshot.snapshot_path(autumn).read_bytes()
+    real_write = SagaStore.write
+
+    @contextmanager
+    def failing_commit(self: SagaStore):
+        with real_write(self) as tx:
+            yield tx
+            raise RuntimeError("commit failed")
+
+    monkeypatch.setattr(SagaStore, "write", failing_commit)
+
+    with pytest.raises(RuntimeError, match="commit failed"):
+        advance(writer, autumn)
+
+    monkeypatch.undo()
     assert not list(autumn.parent.glob("*.part"))
     assert snapshot.snapshot_path(autumn).read_bytes() == prior_bytes
+    assert isinstance(writer.submit(UndoSeason(actor=Desk())).result(10), Applied)
     with SagaReader.open(autumn) as saga:
-        assert (saga.info().season, saga.info().year) == ("Winter", 1220)
+        assert (saga.info().season, saga.info().year) == ("Autumn", 1220)
+
+
+def test_command_oserror_is_not_blamed_on_snapshot(autumn: Path, writer: SingleWriter):
+    @dataclass(frozen=True, slots=True, kw_only=True)
+    class DiskFull(Command):
+        def apply(self, change: Change) -> str:
+            raise OSError("disk full")
+
+    with pytest.raises(OSError, match="disk full"):
+        writer.submit(DiskFull(actor=Desk(), read=RecordsRead({}))).result(10)
 
 
 def test_undo_refused_for_snapshot_from_another_saga(tmp_path: Path):

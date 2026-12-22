@@ -2,7 +2,7 @@
 Remote seat, is one frozen `SagaCommand`, and the single writer answers each
 with `Applied`, `NeedsConfirmation` or `Refused`.
 
-Pattern: Command plus Unit of Work. A Command names who asks and what it
+Pattern: Command plus Unit of Work. A `Command` names who asks and what it
 read; the writer checks both, then runs its `apply` in one transaction.
 """
 

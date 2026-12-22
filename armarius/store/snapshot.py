@@ -146,10 +146,17 @@ def stage_snapshot(
     target = snapshot_path(saga_path)
     part = target.with_name(f"{target.name}.{os.getpid()}.part")
     data = document.model_dump_json(indent=1).encode("utf-8")
-    with part.open("wb") as handle:
-        handle.write(data)
-        handle.flush()
-        os.fsync(handle.fileno())
+    try:
+        with part.open("wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except BaseException:
+        try:
+            part.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
     return part
 
 

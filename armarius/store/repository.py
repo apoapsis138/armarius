@@ -107,6 +107,7 @@ class SagaReads:
 
     @property
     def saga_id(self) -> str:
+        """The saga's own persistent identity, binding its season snapshots to it."""
         (found,) = self._connection.execute("SELECT saga_id FROM saga").fetchone()
         return found
 
