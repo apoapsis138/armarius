@@ -23,7 +23,7 @@ from typing import TypedDict
 GUI_ROOT = Path(__file__).resolve().parent.parent / "armarius" / "gui"
 BUDGETS_FILE = Path(__file__).resolve().parent / "ui_budgets.json"
 
-#: Per-file line cap for gui/ files outside the shrinking allowlist.
+#: Per-file line cap for gui/ files outside the allowlist ceiling.
 MAX_GUI_FILE_LINES = 500
 #: Upper ceilings pinned in code: raising ui_budgets.json above these fails,
 #: while counts below the ceiling pass cleanly.

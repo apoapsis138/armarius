@@ -162,3 +162,5 @@ Each holds by review until the check named beside it lands.
 | A rule family's tests notice a wrong rule | Mutation runs per family, with the first rule family |
 | A UI change is looked at on screen | The offscreen Place walk as a CI job, with the port |
 | Guard performance with counts, not timings, and read a file once per flow | Read and redraw counts per flow, as each flow is built |
+| A saved field is never renamed or dropped without a converter entry | The 5.x landing check, when the converter is built |
+| Every rule follows the recipe (ADR 0045) | Catalog schema and rule gates, with the first rule family |
