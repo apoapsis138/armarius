@@ -15,7 +15,7 @@ from types import MappingProxyType
 from typing import ClassVar, Final, Literal, Protocol
 
 from ..catalog import Catalog
-from ..records import Record, SagaInfo
+from ..records import Character, Record, SagaInfo
 from ..rules import DieSource, Roll
 from ..seats import Viewer
 from ..store import SagaReads
@@ -64,11 +64,15 @@ Read = RecordsRead | WholeSaga
 
 @dataclass(frozen=True, slots=True)
 class RollEvent:
-    """A roll made on the host. It holds the whole `Breakdown`, so whatever
-    passes it to a seat asks first whether that seat may read the character."""
+    """A roll made on the host, for the host's own app and whoever asked for
+    it. No other seat may have it before its audience is settled (ADR 0018):
+    reading the character isn't enough to see their every roll."""
 
-    actor: Actor
-    character_id: str
+    #: Who asked, in the role they asked in.
+    asked_by: Viewer
+    #: The character as they were when it was rolled, so that a later change
+    #: to who may read them, or their id used again, changes nothing here.
+    character: Character
     roll: Roll
 
 

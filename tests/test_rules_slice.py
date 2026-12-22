@@ -28,7 +28,7 @@ from armarius.catalog import (
     load_definitive_edition,
 )
 from armarius.commands import Applied, Desk, Put, RecordsRead, Refused, SingleWriter
-from armarius.records import ArtXp, Character, SagaInfo, TakenEntry
+from armarius.records import AbilityXp, ArtXp, Character, SagaInfo, TakenEntry
 from armarius.rules import (
     Breakdown,
     Line,
@@ -198,6 +198,19 @@ def test_invalid_entries_and_bad_place_are_refused_cleanly(
         Character(id="ch-dup-state", name="DupState", states=("berserk", "berserk"))
     with pytest.raises(ValueError, match="plain id"):
         Character(id="ch-bad-state", name="BadState", states=("Not Plain!",))
+    with pytest.raises(ValueError, match="spaces"):
+        TakenEntry(id="vf_major_magical_focus", detail=" birds")
+    with pytest.raises(ValueError, match="spaces"):
+        AbilityXp(id="ab_area_lore", detail="Normandy ", xp=5)
+    normandy = AbilityXp(id="ab_area_lore", detail="Normandy", xp=5)
+    with pytest.raises(ValueError, match="duplicate"):
+        Character(id="ch-dup-ab", name="Dup", abilities=(normandy, normandy))
+    with pytest.raises(ValueError, match="duplicate"):
+        Character(
+            id="ch-dup-spell",
+            name="Dup",
+            spells=(TakenEntry(id="spell_x"), TakenEntry(id="spell_x", detail="y")),
+        )
     with pytest.raises(ValueError, match="between 1 and 10"):
         Place(realm="magic", aura=11)
     with pytest.raises(ValueError, match="aura 0"):

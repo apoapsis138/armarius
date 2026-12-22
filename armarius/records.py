@@ -67,6 +67,11 @@ def check_int(value: object, what: str, *, minimum: int | None = None) -> int:
     return value
 
 
+def _check_trimmed(value: str, what: str) -> None:
+    if value != value.strip():
+        raise ValueError(f"{what} must not start or end with spaces.")
+
+
 def _check_distinct(keys: Sequence[object], what: str) -> None:
     if len(set(keys)) != len(keys):
         raise ValueError(f"{what} must not contain duplicate entries.")
@@ -157,6 +162,7 @@ class TakenEntry(Kept):
 
     def __post_init__(self) -> None:
         check_plain_id(self.id, "entry id")
+        _check_trimmed(self.detail, "detail")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -183,6 +189,7 @@ class AbilityXp(Kept):
 
     def __post_init__(self) -> None:
         check_plain_id(self.id, "Ability id")
+        _check_trimmed(self.detail, "detail")
         check_int(self.xp, "Ability xp", minimum=0)
 
 
@@ -231,6 +238,7 @@ class Character(Record):
             check_plain_id(state, "state")
         _check_distinct(self.states, "states")
         _check_distinct([held.art for held in self.arts], "arts")
+        _check_distinct([known.id for known in self.spells], "spells")
         _check_distinct(
             [(held.id, held.detail) for held in self.abilities], "abilities"
         )

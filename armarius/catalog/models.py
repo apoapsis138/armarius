@@ -16,7 +16,7 @@ from ..records import Art, Form, Technique, check_int, check_plain_id
 
 DE_BOOK: Final[str] = "Ars Magica Fifth Edition: Definitive Edition"
 
-NAME_BLANK: Final = re.compile(r"\{([a-z ]+)\}")
+NAME_BLANK: Final = re.compile(r"\{([a-z]+(?: [a-z]+)*)\}")
 
 TotalKind = Literal["soak", "attack", "defense", "formulaic_casting", "ability"]
 AbilityType = Literal["general", "academic", "arcane", "martial", "supernatural"]
@@ -102,7 +102,7 @@ class CatalogEntry:
     def label(self, detail: str = "") -> str:
         """The name with its blank filled by `detail`, or by the blank's own
         word while there is none."""
-        return NAME_BLANK.sub(lambda blank: detail.strip() or blank[1], self.name)
+        return NAME_BLANK.sub(lambda blank: detail or blank[1], self.name)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

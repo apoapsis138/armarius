@@ -102,6 +102,10 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
         ("non-plain id", {"id": "VF_Bad!"}),
         ("path-like id", {"id": "__PATH_LEAK__"}),
         ("blank name", {"name": "  "}),
+        ("spaces for a name's blank", {"name": "{   }"}),
+        ("two blanks in a name", {"name": "{region} {area}"}),
+        ("unknown kind", {"kind": "monster"}),
+        ("unknown handler", {"handler": "os.system"}),
         ("unknown extra field", {"rogue": 1}),
         ("path-like extra key", {"__PATH_KEY__": 1}),
         (

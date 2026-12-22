@@ -136,8 +136,8 @@ def _problem(error: ValidationError) -> str:
     loc, words = first["loc"], first["msg"]
     if first["type"] == "extra_forbidden" and loc:
         loc = loc[:-1]
-    if first["type"] == "union_tag_invalid":
-        words = "kind is not one this Armarius knows"
+    if first["type"] in ("union_tag_invalid", "union_tag_not_found"):
+        words = "kind should be 'ability', 'flaw', 'spell' or 'virtue'"
     where = ".".join(str(part) for part in loc) or "file"
     return f"{where}: {words}"
 
