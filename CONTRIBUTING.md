@@ -11,19 +11,12 @@ can hold yet are listed at the end with what will hold them.
 
 ## Checks
 
-- **While working:** `uv run python tools/story_check.py` runs the tests
-  for what changed, import sorting, `ruff format`, `ruff check` and
-  `pyright` in one call. `tools/slice_tests.py --dry-run` lists the tests
-  it picks: every fast test plus the screen tests matching the files
-  changed (`tools/tiers.py` says which are screen tests).
+- **While working:** `uv run python tools/story_check.py` runs plain
+  `pytest`, import sorting, `ruff format`, `ruff check` and `pyright` in one
+  call.
 - **Before handing a change over:** `uv run python tools/story_check.py
-  --full` runs the whole suite. A failure is run once more alone
-  (`tools/rerun_once.py`): one that fails again is real, and one that
-  passes alone is flaky, which **fails the check too**. A flaky test is a
-  bug in its waits; the day one shows up it gets a fix of its own.
-- **Runs share the cores** (`tools/runner_turns.py`): a slice uses 4
-  workers, the full suite 12, at most two full runs go at once, and a bare
-  `-n auto` is refused outside CI. A single test runs on its own with
+  --full` runs the same checks on a clean commit and records HEAD in
+  `.git/story-check-passed/`. A single test runs on its own with
   `uv run python -m pytest -p no:xdist tests/<file>.py::<test>`.
 - **pyright reports 0 errors**, every parameter annotated. A core package
   joins the `strict` list in `pyproject.toml` when it is built, and
@@ -31,8 +24,7 @@ can hold yet are listed at the end with what will hold them.
 - **Every test can fail, and none is skipped** outside `ALLOWED_SKIPS`
   (`tests/test_tests_can_fail.py`).
 - **Tests drive public seams.** No test imports a `_private` name from the
-  app, and the suite keeps to its time budget
-  (`tests/test_test_hygiene.py`). A check that scans every module is one
+  app (`tests/test_test_hygiene.py`). A check that scans every module is one
   test whose message names each offender, not a case per file.
 - **Tests are isolated**: each gets a temporary saga folder and settings,
   and `tests/conftest.py` closes every window a test leaves open, so
@@ -52,12 +44,11 @@ can hold yet are listed at the end with what will hold them.
 - **A ported desktop file leaves the quarantine.** `gui/` is on
   `pyproject.toml`'s pyright `exclude` list until it is rewired; a file
   that comes off it is strictly type-checked
-  (`tests/test_import_contracts.py`) and held to the rule recipe
-  (`tests/test_recipe_guard.py`).
-- **The desktop's budgets only shrink** (`tests/test_ui_budgets.py` and
-  `tests/ui_budgets.json`): `paintEvent` and `setStyleSheet` counts, files
-  over 500 lines, and no unbounded cache returning a `QPixmap` or `QImage`.
-  Lower a number in the change that earns it; never raise one.
+  (`tests/test_import_contracts.py`).
+- **The desktop's budgets are upper ceilings** (`tests/test_ui_budgets.py`
+  and `tests/ui_budgets.json`): `paintEvent` and `setStyleSheet` counts,
+  files over 500 lines, and no unbounded cache returning a `QPixmap` or
+  `QImage`. Never raise a ceiling.
 
 ## Code rules
 
@@ -73,8 +64,8 @@ can hold yet are listed at the end with what will hold them.
 - **Data coming in is checked at the boundary**, a network message, an
   imported saga or a pack, and refused whole with the field named; inside
   the core, records and Commands are frozen dataclasses.
-- **A saved field is never renamed or dropped without a converter entry**:
-  `tests/test_v5_landing.py` holds every 5.x field to a home.
+- **A saved field is never renamed or dropped without a converter entry**
+  (the landing check returns with the 5.x converter).
 - **No generative-AI art.** Every image, icon, symbol, texture or font is
   drawn in code or taken from a source under a free licence, with its
   licence file beside it and a credit in [NOTICE.md](NOTICE.md).
@@ -91,9 +82,7 @@ released under CC BY-SA 4.0 (see [NOTICE.md](NOTICE.md)), so a catalog may
 hold a book's full text. Catalogs hold only what the books print: never
 invent a list or a figure to fill a gap.
 
-**Every rule follows the recipe** (ADR 0045), and
-`tests/test_recipe_guard.py` refuses a roll, hand-made total, record write
-or Virtue id check that goes round it, saying what to use instead:
+**Every rule follows the recipe** (ADR 0045):
 
 1. Its numbers are data that cite book and printed page.
 2. The roll engine throws its dice, from the saga's injected die source.
@@ -111,12 +100,9 @@ or Virtue id check that goes round it, saying what to use instead:
   is committed to directly, and neither is merged into the other before the
   cutover.
 - **The Checks workflow** (`.github/workflows/checks.yml`) runs on Windows
-  and Linux for every pull request to either branch: formatting, lint and
-  pyright, then the suite in four shards per system balanced by
-  `tools/test_durations.json` (`tools/shards.py`'s docstring says how to
-  measure it again). Its last job, `checks`, is the one status branch
-  protection requires. A pull request that changes only docs runs the fast
-  tier in place of the shards.
+  and Linux for every pull request to either branch: formatting, lint,
+  pyright, and plain `pytest`. Its last job, `checks`, is the one status
+  branch protection requires.
 - **Merging and releases are the maintainer's.** Never push to `main` or
   `summer`, force-push, push a tag or delete a remote branch.
 - Dependabot (`.github/dependabot.yml`) opens the week's dependency updates

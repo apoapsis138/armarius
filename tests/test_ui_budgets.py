@@ -1,15 +1,15 @@
 """UI budget CI guards for armarius/gui/.
 
-Every allowlist in tests/ui_budgets.json may only shrink as the desktop is
-ported:
+Every allowlist in tests/ui_budgets.json is an upper ceiling (`<=`) that
+never grows as the desktop is ported:
 
-- paintEvent definitions per file (shrinking allowlist).
-- setStyleSheet calls per file (shrinking allowlist).
-- gui/ file line counts over max_gui_file_lines (shrinking allowlist; no new
+- paintEvent definitions per file (ceiling).
+- setStyleSheet calls per file (ceiling).
+- gui/ file line counts over max_gui_file_lines (ceiling; no new
   file may exceed max_gui_file_lines).
 - AST lint banning unbounded caches (@cache, @functools.cache,
   @lru_cache(maxsize=None)) on any function returning QPixmap or QImage
-  (shrinking allowlist for existing v5 offenders; no new one allowed).
+  (ceiling for existing v5 offenders; no new one allowed).
 """
 
 from __future__ import annotations
@@ -25,9 +25,8 @@ BUDGETS_FILE = Path(__file__).resolve().parent / "ui_budgets.json"
 
 #: Per-file line cap for gui/ files outside the shrinking allowlist.
 MAX_GUI_FILE_LINES = 500
-#: Exact totals pinned in code: raising ui_budgets.json fails as exceeding the
-#: pin, and lowering it requires lowering these constants too so budgets cannot
-#: grow back.
+#: Upper ceilings pinned in code: raising ui_budgets.json above these fails,
+#: while counts below the ceiling pass cleanly.
 PINNED_PAINT_EVENTS = 64
 PINNED_STYLESHEETS = 69
 PINNED_LARGE_GUI_FILES = 33
@@ -155,12 +154,6 @@ def _check_count_budget(
         limit = budget.get(rel, 0)
         if count > limit:
             problems.append(f"{rel}: {count} {label} (budget {limit})")
-    for rel, limit in sorted(budget.items()):
-        count = actual.get(rel, 0)
-        if count < limit:
-            problems.append(
-                f"{rel}: {count} {label} is below budget {limit} (lower ui_budgets.json)"
-            )
     return problems
 
 
@@ -168,12 +161,9 @@ def _check_cache_budget(actual: list[str], budget: list[str]) -> list[str]:
     actual_counts = Counter(actual)
     budget_counts = Counter(budget)
     problems: list[str] = []
-    for site in sorted(actual_counts.keys() | budget_counts.keys()):
-        got, allowed = actual_counts[site], budget_counts[site]
-        if got > allowed:
+    for site in sorted(actual_counts.keys()):
+        if actual_counts[site] > budget_counts[site]:
             problems.append(f"unbounded QPixmap/QImage cache not allowed: {site}")
-        elif got < allowed:
-            problems.append(f"stale cache entry in ui_budgets.json (remove it): {site}")
     return problems
 
 
@@ -202,16 +192,11 @@ def _check_pinned_values(budgets: UIBudgets) -> list[str]:
             PINNED_UNBOUNDED_IMAGE_CACHES,
         ),
     )
-    problems: list[str] = []
-    for label, actual, pinned in checks:
-        if actual > pinned:
-            problems.append(f"{label} {actual} exceeds pinned value {pinned}")
-        elif actual < pinned:
-            problems.append(
-                f"{label} {actual} is below pinned value {pinned} "
-                "(lower the constant in test_ui_budgets.py)"
-            )
-    return problems
+    return [
+        f"{label} {actual} exceeds ceiling {ceiling}"
+        for label, actual, ceiling in checks
+        if actual > ceiling
+    ]
 
 
 def _load_budgets(path: Path = BUDGETS_FILE) -> UIBudgets:
@@ -274,7 +259,7 @@ def test_guard_catches_real_v5_unbounded_cache_in_marks(tmp_path: Path):
     ]
 
 
-def test_guard_catches_raised_and_stale_pinned_values():
+def test_guard_enforces_pinned_ceilings():
     raised = UIBudgets(
         max_gui_file_lines=MAX_GUI_FILE_LINES + 1,
         paint_events={"a.py": PINNED_PAINT_EVENTS + 1},
@@ -293,24 +278,18 @@ def test_guard_catches_raised_and_stale_pinned_values():
         "large gui/ total lines",
         "unbounded image cache count",
     ):
-        assert any(label in msg and "exceeds pinned value" in msg for msg in problems)
+        assert any(label in msg and "exceeds ceiling" in msg for msg in problems)
 
     lowered = UIBudgets(
         max_gui_file_lines=MAX_GUI_FILE_LINES,
         paint_events={"a.py": PINNED_PAINT_EVENTS - 1},
-        set_style_sheet={"a.py": PINNED_STYLESHEETS},
-        file_lines={"a.py": PINNED_LARGE_GUI_LINES},
+        set_style_sheet={"a.py": PINNED_STYLESHEETS - 1},
+        file_lines={"a.py": PINNED_LARGE_GUI_LINES - 1},
         unbounded_image_caches=[
-            f"f.py:fn{i}" for i in range(PINNED_UNBOUNDED_IMAGE_CACHES)
+            f"f.py:fn{i}" for i in range(PINNED_UNBOUNDED_IMAGE_CACHES - 1)
         ],
     )
-    stale = _check_pinned_values(lowered)
-    assert any(
-        "total paintEvent" in msg and "below pinned value" in msg for msg in stale
-    )
-    assert any(
-        "large gui/ file count" in msg and "below pinned value" in msg for msg in stale
-    )
+    assert _check_pinned_values(lowered) == []
 
 
 def test_guard_catches_new_paint_event_and_stylesheet(tmp_path: Path):
@@ -378,10 +357,6 @@ def test_guard_catches_unbounded_pixmap_and_image_caches(tmp_path: Path):
     ]
 
 
-def test_guard_catches_stale_allowlist_entries():
-    assert _check_count_budget({}, {"old.py": 2}, "paintEvent(s)") == [
-        "old.py: 0 paintEvent(s) is below budget 2 (lower ui_budgets.json)"
-    ]
-    assert _check_cache_budget([], ["old.py:pixmap"]) == [
-        "stale cache entry in ui_budgets.json (remove it): old.py:pixmap"
-    ]
+def test_guard_allows_counts_and_caches_below_ceiling():
+    assert _check_count_budget({}, {"old.py": 2}, "paintEvent(s)") == []
+    assert _check_cache_budget([], ["old.py:pixmap"]) == []

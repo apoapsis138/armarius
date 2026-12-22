@@ -72,15 +72,13 @@ differ, so a package is listed in the change that adds it.
 was written against, so it sits on `pyproject.toml`'s pyright `exclude`
 list with the other modules not yet ported (`tests/test_import_contracts.py`
 checks that list against its own and that strict type-checking covers the
-rest; `tests/test_recipe_guard.py` holds every file off the list to the rule
-recipe). The import scans read `gui/` all the same, apart from the Qt and
+rest). The import scans read `gui/` all the same, apart from the Qt and
 `aiohttp` ones, which are about the core. A page leaves the list when it is
 rewired. While it is ported, its largest files are split,
 its unbounded image caches are bounded, and its inline styling moves into
 the theme: `tests/test_ui_budgets.py` holds the `paintEvent`,
-`setStyleSheet` and file-size counts in `tests/ui_budgets.json`, which may
-only shrink, and refuses a new unbounded cache on anything returning a
-`QPixmap` or `QImage`.
+`setStyleSheet` and file-size ceilings in `tests/ui_budgets.json`, and
+refuses a new unbounded cache on anything returning a `QPixmap` or `QImage`.
 
 ## 3. Changes: Commands and one writer
 
@@ -113,9 +111,8 @@ Repository: nothing else sees a table.
 
 A 5.x `.json` saga converts on first open, through a frozen copy of the 5.x
 reader, into a temporary file that is checked before the original moves to
-`migrated/`. `tests/test_v5_landing.py` fails until every field a 5.x save
-can hold has a home, an overflow entry or a reason it is dropped, against
-the field list in `tests/v5_landing/`.
+`migrated/`. Every field a 5.x save can hold gets a home, an overflow entry
+or a reason it is dropped when the converter lands.
 
 ## 5. Effects: one modifier model
 
@@ -132,13 +129,11 @@ page.
 - **The recipe** (ADR 0045): a rule's numbers are data citing book and
   page, one roll engine throws every die from an injected, seeded source,
   and one rules function makes each kind of change to a record.
-  `tests/test_recipe_guard.py` refuses what goes round it.
 - **Catalogs and packs are authored data** (ADR 0049): JSON or YAML checked
   against one schema, every shipped entry with its book, printed page and a
   verified flag. The Definitive Edition comes first and passes with no
   supplement loaded; supplements return a book at a time, each rule
-  switchable per saga. `data/` still holds the 5.x catalogs until each is
-  replaced.
+  switchable per saga.
 
 ## 7. Remote seats
 

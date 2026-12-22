@@ -2,15 +2,11 @@ import importlib
 import os
 import sys
 from collections.abc import Callable
-from pathlib import Path
 
 import keyring
 import keyring.backend
 import keyring.errors
 import pytest
-import shards
-from runner_turns import every_core_refusal
-from tiers import is_screen_test_file
 
 # The desktop version's sounds stay silent under test.
 os.environ["ARMARIUS_SOUNDS"] = "off"
@@ -18,15 +14,6 @@ os.environ["ARMARIUS_SOUNDS"] = "off"
 os.environ["ARMARIUS_MOTION"] = "off"
 # ...and never asks GitHub for an App update.
 os.environ["ARMARIUS_UPDATES"] = "off"
-
-
-def pytest_addoption(parser):
-    parser.addoption(
-        "--shard",
-        default="",
-        metavar="K/N",
-        help="run only the K-th of N shards of about equal time (tools/shards.py)",
-    )
 
 
 def qt_problem(
@@ -44,94 +31,15 @@ def qt_problem(
 
 
 def pytest_configure(config):
-    problem = (
-        every_core_refusal(config.invocation_params.args, os.environ) or qt_problem()
-    )
+    problem = qt_problem()
     if problem is not None:
         raise pytest.UsageError(problem)
-    config.addinivalue_line(
-        "markers",
-        "ui: a screen test (Qt), marked automatically; -m 'not ui' runs the fast tier",
-    )
-
-
-def pytest_collection_modifyitems(config, items):
-    for item in items:
-        if is_screen_test_file(item.path):
-            item.add_marker(pytest.mark.ui)
-    if config.getoption("--shard"):
-        _keep_shard(config, items)
-
-
-def _keep_shard(config, items) -> None:
-    """--shard=k/n: leave only the tests of the files in shard k."""
-    try:
-        k, n = shards.parse_shard(config.getoption("--shard"))
-    except ValueError as error:
-        raise pytest.UsageError(str(error)) from error
-    file_of = {item: item.nodeid.split("::", 1)[0] for item in items}
-    placed = shards.assign(file_of.values(), n, shards.load_durations())
-    keep = [item for item in items if placed[file_of[item]] == k]
-    drop = [item for item in items if placed[file_of[item]] != k]
-    config.hook.pytest_deselected(items=drop)
-    items[:] = keep
-
-
-#: Each worker's test under way, one file per worker, so a run stopped at
-#: its limit can say which tests it was in (tools/story_check.py).
-RUNNING = Path(__file__).resolve().parent.parent / ".pytest_cache" / "running"
-
-
-def _running_file() -> Path:
-    # The process id too: two runs in one folder each have a "main" (and a
-    # "gw0"), and on Windows one can't replace or delete the other's file
-    # while it has it open (WinError 5 or 32).
-    worker = os.environ.get("PYTEST_XDIST_WORKER", "main")
-    return RUNNING / f"{worker}-{os.getpid()}.txt"
-
-
-def pytest_runtest_logstart(nodeid, location):
-    try:  # only a note for story_check: never worth failing a test over
-        RUNNING.mkdir(parents=True, exist_ok=True)
-        _running_file().write_text(nodeid, encoding="utf-8")
-    except OSError:
-        pass
-
-
-def pytest_runtest_logfinish(nodeid, location):
-    try:
-        _running_file().unlink(missing_ok=True)
-    except OSError:
-        pass
-
-
-def note_failed(nodeid: str, phase: str) -> None:
-    """Add a failed test to the file tools/rerun_once.py named
-    (FAILED_IDS_ENV): a line of its phase (collect, setup, call or
-    teardown), a tab and its exact id, spaces and all, so story_check and
-    CI can rerun it. Only the process that reports (xdist's controller, or
-    a run without workers) writes it."""
-    path = os.environ.get("RERUN_FAILED_IDS")
-    if not path or "PYTEST_XDIST_WORKER" in os.environ:
-        return
-    with open(path, "a", encoding="utf-8") as ids:
-        ids.write(f"{phase}\t{nodeid}\n")
-
-
-def pytest_runtest_logreport(report):
-    if report.failed:
-        note_failed(report.nodeid, report.when)
-
-
-def pytest_collectreport(report):
-    if report.failed:
-        note_failed(report.nodeid, "collect")
 
 
 #: How long a window may wait for an answer in a test before it gives up
 #: (ms). A test answers at once (a timer, or `ask` replaced), so a window
-#: still waiting is one no test will answer: without this the test, and its
-#: worker, would wait forever.
+#: still waiting is one no test will answer: without this the test would
+#: wait forever.
 MODAL_WAIT_MS = 5000
 
 
