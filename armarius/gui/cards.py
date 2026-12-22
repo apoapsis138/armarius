@@ -27,7 +27,7 @@ def edit_button(
     words: str,
     p: Palette,
     on_click: Callable[[], None],
-    concept: str = "edit",
+    concept: str,
     main: bool = False,
 ) -> QPushButton:
     """A section's button (Edit, Add, Delete...), with its verb's icon; the
@@ -70,14 +70,13 @@ class ClickableCard(Card):
     of the chosen card's outline. A `flourished` card (a troupe
     covenant's) has a gilt scroll in each corner."""
 
-    #: The keys that do what a click does.
     PRESS_KEYS = CARD_KEYS
 
     def __init__(
         self,
         p: Palette,
         *,
-        pad: int = 12,
+        pad: int = M,
         edge: str | None = None,
         flourished: bool = False,
     ) -> None:
