@@ -3,9 +3,7 @@
 
 from .loader import DATA_DE, CatalogError, load_catalog, load_definitive_edition
 from .models import (
-    BOOKS,
     DE_BOOK,
-    Book,
     Catalog,
     CatalogEntry,
     Citation,
@@ -19,10 +17,8 @@ from .models import (
 )
 
 __all__ = [
-    "BOOKS",
     "DATA_DE",
     "DE_BOOK",
-    "Book",
     "Catalog",
     "CatalogEntry",
     "CatalogError",

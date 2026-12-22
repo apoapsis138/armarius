@@ -25,7 +25,14 @@ from armarius.catalog import (
 )
 from armarius.commands import Applied, Desk, Put, RecordsRead, Refused, SingleWriter
 from armarius.records import Character, SagaInfo, TakenEntry
-from armarius.rules import Breakdown, Line, Place, RuleContext, soak_total
+from armarius.rules import (
+    Breakdown,
+    Line,
+    Place,
+    RuleContext,
+    collect_modifiers,
+    soak_total,
+)
 from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader, SagaStore
 
@@ -47,12 +54,20 @@ def writer(path: Path) -> Iterator[SingleWriter]:
     single.close()
 
 
-def _line(source_id: str, label: str, amount: int, page: int) -> Line:
+def _line(
+    source_id: str,
+    label: str,
+    amount: int,
+    page: int,
+    *,
+    book: str = DE_BOOK,
+    verified: bool = True,
+) -> Line:
     return Line(
         source_id=source_id,
         label=label,
         amount=amount,
-        citation=Citation(book=DE_BOOK, page=page),
+        citation=Citation(book=book, page=page, verified=verified),
     )
 
 
@@ -138,6 +153,7 @@ def test_unknown_catalog_entry_is_kept_across_save_and_shown_as_unknown(
             TakenEntry(id="vf_tough"),
             TakenEntry(id="vf_from_unloaded_book"),
         ),
+        states=("from_unloaded_pack",),
     )
 
     _put(writer, character, 0, "Added Corvus.")
@@ -147,6 +163,7 @@ def test_unknown_catalog_entry_is_kept_across_save_and_shown_as_unknown(
         reopened = saga.get(Character, "ch-unknown").record
 
     assert reopened.virtues_and_flaws == character.virtues_and_flaws
+    assert reopened.states == ("from_unloaded_pack",)
     breakdown = soak_total(
         RuleContext(saga=info, character=reopened, place=MUNDANE, catalog=catalog)
     )
@@ -174,14 +191,16 @@ def test_invalid_entries_and_bad_place_are_refused_cleanly(
         Character(id="ch-bad", name="Bad", armor_protection=-1)
     with pytest.raises(ValueError, match="duplicate"):
         Character(id="ch-dup-state", name="DupState", states=("berserk", "berserk"))
+    with pytest.raises(ValueError, match="plain id"):
+        Character(id="ch-bad-state", name="BadState", states=("Not Plain!",))
     with pytest.raises(ValueError, match="between 1 and 10"):
         Place(realm="magic", aura=11)
     with pytest.raises(ValueError, match="aura 0"):
         Place(realm="mundane", aura=1)
     with pytest.raises(ValueError, match="positive integer"):
-        Citation(book=DE_BOOK, page=0)
+        Citation(book=DE_BOOK, page=0, verified=True)
     with pytest.raises(ValueError, match="integer"):
-        Citation(book=DE_BOOK, page=cast(Any, 1.5))
+        Citation(book=DE_BOOK, page=cast(Any, 1.5), verified=True)
     with pytest.raises(ValueError, match="integer"):
         Place(realm="magic", aura=cast(Any, 1.5))
     with pytest.raises(ValueError, match="integer"):
@@ -189,7 +208,7 @@ def test_invalid_entries_and_bad_place_are_refused_cleanly(
             source_id="stamina",
             label="Stamina",
             amount=cast(Any, 1.5),
-            citation=Citation(book=DE_BOOK, page=394),
+            citation=Citation(book=DE_BOOK, page=394, verified=True),
         )
     with pytest.raises(ValueError, match="integer"):
         Character(id="ch-float", name="Float", stamina=cast(Any, 1.5))
@@ -258,8 +277,7 @@ def test_repeatability_follows_catalog_entry(path: Path, writer: SingleWriter) -
                 name="Stacking",
                 size="minor",
                 category="general",
-                citation=Citation(book=DE_BOOK, page=63),
-                verified=True,
+                citation=Citation(book=DE_BOOK, page=63, verified=True),
                 repeatable=True,
                 modifiers=(Modifier(total="soak", amount=1),),
             )
@@ -319,11 +337,10 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
         warrior_saved = saga.get(Character, "ch-warrior")
         bystander_saved = saga.get(Character, "ch-bystander")
 
-    calm_breakdown = soak_total(
-        RuleContext(
-            saga=info, character=warrior_saved.record, place=MUNDANE, catalog=catalog
-        )
+    calm_ctx = RuleContext(
+        saga=info, character=warrior_saved.record, place=MUNDANE, catalog=catalog
     )
+    calm_breakdown = soak_total(calm_ctx)
     assert calm_breakdown == Breakdown(
         total_kind="soak",
         lines=(
@@ -333,6 +350,8 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
         ),
     )
     assert calm_breakdown.total == 7
+    assert collect_modifiers(calm_ctx, "attack") == ((), ())
+    assert collect_modifiers(calm_ctx, "defense") == ((), ())
 
     bystander_breakdown = soak_total(
         RuleContext(
@@ -355,11 +374,10 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
         info = saga.info()
         warrior_enraged = saga.get(Character, "ch-warrior")
 
-    berserk_breakdown = soak_total(
-        RuleContext(
-            saga=info, character=warrior_enraged.record, place=MUNDANE, catalog=catalog
-        )
+    berserk_ctx = RuleContext(
+        saga=info, character=warrior_enraged.record, place=MUNDANE, catalog=catalog
     )
+    berserk_breakdown = soak_total(berserk_ctx)
     assert berserk_breakdown == Breakdown(
         total_kind="soak",
         lines=(
@@ -372,6 +390,14 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
     assert berserk_breakdown.total == 9, (
         "DE p. 394, p. 113 & p. 72: Stamina (1) + Armor (3) + Tough (3) + Berserk (2)"
     )
+    assert collect_modifiers(berserk_ctx, "attack") == (
+        (_line("vf_berserk", "Berserk", 2, 72),),
+        (),
+    ), "DE p. 72: +2 Attack while berserk"
+    assert collect_modifiers(berserk_ctx, "defense") == (
+        (_line("vf_berserk", "Berserk", -2, 72),),
+        (),
+    ), "DE p. 72: -2 Defense while berserk"
 
     calmed = Character(
         id="ch-warrior",

@@ -1,20 +1,24 @@
 """Pydantic boundary schema and loader for authored catalog data (ADR 0049).
 
 Every file is checked whole against one strict schema before any entry enters
-the `Catalog`. Shipped catalogs require a known `book`, printed `page >= 1`
-and `verified: true`, and refuse duplicate entry ids across all loaded folders.
+the `Catalog`. Any non-blank `book` and boolean `verified` pass the shared
+pack/catalog schema; shipped catalogs additionally require `verified: true`
+and listed sourcebooks via `load_definitive_edition()`. Duplicate entry ids
+across all loaded files, subfolders and folders are refused.
 """
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from ..records import CharacterState, check_plain_id
+from .. import DATA_DIR
+from ..records import check_plain_id
 from .models import (
-    Book,
+    DE_BOOK,
     Catalog,
     CatalogEntry,
     Citation,
@@ -27,7 +31,7 @@ from .models import (
     VirtueSize,
 )
 
-DATA_DE = Path(__file__).resolve().parent.parent.parent / "data" / "de"
+DATA_DE = DATA_DIR / "de"
 
 
 class CatalogError(ValueError):
@@ -40,7 +44,12 @@ class _Strict(BaseModel):
 
 class _HasStateData(_Strict):
     kind: Literal["character_state"]
-    state: CharacterState
+    state: str
+
+    @field_validator("state")
+    @classmethod
+    def _plain_state(cls, value: str) -> str:
+        return check_plain_id(value, "state")
 
 
 _ConditionData = _HasStateData
@@ -58,9 +67,9 @@ class _EntryData(_Strict):
     name: str
     size: VirtueSize
     category: VirtueCategory
-    book: Book
+    book: str
     page: int = Field(ge=1)
-    verified: Literal[True]
+    verified: bool
     repeatable: bool = False
     modifiers: tuple[_ModifierData, ...] = ()
 
@@ -69,7 +78,7 @@ class _EntryData(_Strict):
     def _plain_id(cls, value: str) -> str:
         return check_plain_id(value, "entry id")
 
-    @field_validator("name")
+    @field_validator("name", "book")
     @classmethod
     def _non_blank(cls, value: str) -> str:
         if not value.strip():
@@ -96,15 +105,26 @@ def _to_condition(raw: _ConditionData | None) -> Condition | None:
     return HasState(state=raw.state)
 
 
-def _to_entry(raw: _EntryData) -> CatalogEntry:
+def _to_entry(
+    raw: _EntryData,
+    source: str,
+    *,
+    require_verified: bool,
+    allowed_books: Collection[str] | None,
+) -> CatalogEntry:
+    if require_verified and not raw.verified:
+        raise CatalogError(
+            f"{source}: entry {raw.id!r} is not verified (verified: true required)."
+        )
+    if allowed_books is not None and raw.book not in allowed_books:
+        raise CatalogError(f"{source}: entry {raw.id!r} names an unlisted book.")
     return CatalogEntry(
         id=raw.id,
         kind=raw.kind,
         name=raw.name,
         size=raw.size,
         category=raw.category,
-        citation=Citation(book=raw.book, page=raw.page),
-        verified=raw.verified,
+        citation=Citation(book=raw.book, page=raw.page, verified=raw.verified),
         repeatable=raw.repeatable,
         modifiers=tuple(
             Modifier(
@@ -117,45 +137,50 @@ def _to_entry(raw: _EntryData) -> CatalogEntry:
     )
 
 
-def load_catalog(*directories: Path) -> Catalog:
-    """Load and validate every `.json` catalog file across `directories`,
-    refusing duplicate entry ids across all loaded files and folders."""
+def load_catalog(
+    *directories: Path,
+    require_verified: bool = False,
+    allowed_books: Collection[str] | None = None,
+) -> Catalog:
+    """Load and validate every `.json` catalog file under `directories`
+    (including subfolders), refusing duplicate entry ids across all loaded
+    files and folders."""
     if not directories:
         raise CatalogError("At least one catalog folder is required.")
     loaded: dict[str, CatalogEntry] = {}
     for directory in directories:
         if not directory.is_dir():
             raise CatalogError(f"Catalog folder {directory.name!r} does not exist.")
-        files = sorted(directory.glob("*.json"))
+        files = sorted(path for path in directory.rglob("*.json") if path.is_file())
         if not files:
             raise CatalogError(
                 f"Catalog folder {directory.name!r} holds no .json files."
             )
         for path in files:
+            rel = path.relative_to(directory).as_posix()
             try:
                 text = path.read_text(encoding="utf-8")
             except UnicodeDecodeError:
-                raise CatalogError(
-                    f"{path.name}: could not be read as UTF-8."
-                ) from None
+                raise CatalogError(f"{rel}: could not be read as UTF-8.") from None
             except OSError as error:
                 reason = error.strerror or type(error).__name__
-                raise CatalogError(
-                    f"{path.name}: could not be read ({reason})."
-                ) from None
+                raise CatalogError(f"{rel}: could not be read ({reason}).") from None
             try:
                 parsed = _CatalogFileData.model_validate_json(text)
             except ValidationError as error:
-                raise CatalogError(f"{path.name}: {_problem(error)}") from None
+                raise CatalogError(f"{rel}: {_problem(error)}") from None
             for raw in parsed.entries:
                 if raw.id in loaded:
-                    raise CatalogError(
-                        f"{path.name}: duplicate catalog entry id {raw.id!r}."
-                    )
-                loaded[raw.id] = _to_entry(raw)
+                    raise CatalogError(f"{rel}: duplicate catalog entry id {raw.id!r}.")
+                loaded[raw.id] = _to_entry(
+                    raw,
+                    rel,
+                    require_verified=require_verified,
+                    allowed_books=allowed_books,
+                )
     return Catalog(loaded)
 
 
 def load_definitive_edition() -> Catalog:
     """Load the shipped Definitive Edition catalog with no supplements."""
-    return load_catalog(DATA_DE)
+    return load_catalog(DATA_DE, require_verified=True, allowed_books=(DE_BOOK,))

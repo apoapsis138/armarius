@@ -18,12 +18,16 @@ from typing import Any
 
 import pytest
 
+import armarius
 from armarius.catalog import (
+    DATA_DE,
     DE_BOOK,
     CatalogError,
     load_catalog,
     load_definitive_edition,
 )
+from armarius.records import Character, SagaInfo, TakenEntry
+from armarius.rules import Place, RuleContext, soak_total
 
 REPO = Path(__file__).resolve().parent.parent
 RULES_DIR = REPO / "armarius" / "rules"
@@ -67,12 +71,14 @@ def _write_entries(path: Path, entries: list[dict[str, Any]]) -> None:
 def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
     """Shipped `data/de/` loads cleanly with no supplements; every entry carries
     DE book, printed page >= 1, and `verified: true`."""
+    assert DATA_DE == armarius.DATA_DIR / "de"
     catalog = load_definitive_edition()
     assert len(catalog) >= 2
     assert "vf_tough" in catalog
     assert "vf_berserk" in catalog
     for entry in catalog.entries.values():
         assert entry.verified is True
+        assert entry.citation.verified is True
         assert entry.citation.book == DE_BOOK
         assert entry.citation.page >= 1
 
@@ -108,13 +114,13 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
             },
         ),
         (
-            "unknown condition state",
+            "non-plain condition state",
             {
                 "modifiers": [
                     {
                         "total": "soak",
                         "amount": 2,
-                        "when": {"kind": "character_state", "state": "flying"},
+                        "when": {"kind": "character_state", "state": "Not Plain!"},
                     }
                 ]
             },
@@ -124,7 +130,7 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
 def test_catalog_gate_refuses_missing_book_page_or_unverified_entry(
     tmp_path: Path, label: str, entry_patch: dict[str, Any]
 ) -> None:
-    """Every broken shipped entry fails `load_catalog` whole without leaking
+    """Every broken shipped entry fails the shipped gate whole without leaking
     local paths."""
     folder = tmp_path / "catalog"
     folder.mkdir()
@@ -141,7 +147,7 @@ def test_catalog_gate_refuses_missing_book_page_or_unverified_entry(
     _write_entries(folder / "virtues.json", [entry])
 
     with pytest.raises(CatalogError) as raised:
-        load_catalog(folder)
+        load_catalog(folder, require_verified=True, allowed_books=(DE_BOOK,))
 
     message = str(raised.value)
     assert "virtues.json" in message, f"{label}: {message}"
@@ -178,6 +184,14 @@ def test_catalog_refuses_duplicate_ids_and_bad_folders(tmp_path: Path) -> None:
     assert str(tmp_path) not in str(utf8_err.value)
     assert tmp_path.name not in str(utf8_err.value)
 
+    nested = tmp_path / "nested"
+    (nested / "sub").mkdir(parents=True)
+    _write_entries(nested / "sub" / "bad.json", [_valid_entry(verified=False)])
+    with pytest.raises(CatalogError, match="sub/bad.json") as nested_err:
+        load_catalog(nested, require_verified=True, allowed_books=(DE_BOOK,))
+    assert str(tmp_path) not in str(nested_err.value)
+    assert tmp_path.name not in str(nested_err.value)
+
     one_file = tmp_path / "one_file"
     one_file.mkdir()
     _write_entries(
@@ -202,6 +216,59 @@ def test_catalog_refuses_duplicate_ids_and_bad_folders(tmp_path: Path) -> None:
     _write_entries(dir_b / "b.json", [_valid_entry(id="vf_cross")])
     with pytest.raises(CatalogError, match="vf_cross"):
         load_catalog(dir_a, dir_b)
+
+
+def test_catalog_loads_homebrew_pack_with_unverified_lines_and_custom_state(
+    tmp_path: Path,
+) -> None:
+    """Packs and supplements load through the same schema with their own book,
+    honest `verified: false`, and custom plain-id states, while `Breakdown`
+    keeps unverified lines distinct from verified book lines."""
+    pack_dir = tmp_path / "homebrew"
+    pack_dir.mkdir()
+    _write_entries(
+        pack_dir / "pack.json",
+        [
+            _valid_entry(
+                id="vf_house_hide",
+                name="Iron Hide",
+                book="House Rules",
+                page=4,
+                verified=False,
+                modifiers=[
+                    {
+                        "total": "soak",
+                        "amount": 2,
+                        "when": {
+                            "kind": "character_state",
+                            "state": "in_animal_form",
+                        },
+                    }
+                ],
+            )
+        ],
+    )
+    combined = load_catalog(DATA_DE, pack_dir)
+    pack_entry = combined.get("vf_house_hide")
+    assert pack_entry is not None
+    assert pack_entry.citation.book == "House Rules"
+    assert pack_entry.verified is False
+    breakdown = soak_total(
+        RuleContext(
+            saga=SagaInfo(name="Durenmar", year=1220, season="Spring"),
+            character=Character(
+                id="ch-pack",
+                name="Skinchanger",
+                stamina=1,
+                virtues_and_flaws=(TakenEntry(id="vf_house_hide"),),
+                states=("in_animal_form",),
+            ),
+            place=Place(realm="mundane", aura=0),
+            catalog=combined,
+        )
+    )
+    assert breakdown.total == 3
+    assert [line.citation.verified for line in breakdown.lines] == [True, False]
 
 
 def test_rules_package_contains_no_catalog_id_literals() -> None:

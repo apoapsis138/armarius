@@ -8,7 +8,7 @@ from .breakdown import Breakdown, Line
 from .context import RuleContext
 from .modifiers import collect_modifiers
 
-SOAK_CITATION = Citation(book=DE_BOOK, page=394)
+SOAK_CITATION = Citation(book=DE_BOOK, page=394, verified=True)
 
 
 def soak_total(context: RuleContext) -> Breakdown:

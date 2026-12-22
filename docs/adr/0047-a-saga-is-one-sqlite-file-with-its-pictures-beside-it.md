@@ -10,7 +10,7 @@ A 5.x saga is one JSON file of flat record lists linked by id (ADR 0004), and ev
 
 So in Armarius 6 a saga is one SQLite file, `<saga>.armarius`, and its schema is a hybrid:
 
-- **A table per record kind.** Its typed columns are the record's id, kind, owner, season, its `version`, and every link to another record or to a catalog entry, held by foreign keys.
+- **A table per record kind.** Its typed columns are the record's id, kind, owner, season, its `version`, and every link to another saga record, held by foreign keys. References to authored catalog entries (such as a character's `virtues_and_flaws`) stay in the JSON body so entries from unloaded supplements or packs are kept and shown as unknown rather than refused by a foreign key.
 - **One JSON body per record** for its inner detail, checked against the record's schema at the store's door on every write and every read.
 - **A field goes in a column** when the database must enforce it or the app searches by it; anything else stays in the body. The first converted slice decides which links need columns.
 - **Schema changes are migrations** keyed by `PRAGMA user_version`, each one run in one transaction. A file whose `user_version` is newer than the app knows is refused, unopened, with a message.

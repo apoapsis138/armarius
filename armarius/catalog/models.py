@@ -9,13 +9,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Final, Literal, get_args
+from typing import Final, Literal
 
-from ..records import CHARACTER_STATES, CharacterState, check_int
+from ..records import check_int, check_plain_id
 
-Book = Literal["Ars Magica Fifth Edition: Definitive Edition"]
-DE_BOOK: Final[Book] = "Ars Magica Fifth Edition: Definitive Edition"
-BOOKS: tuple[Book, ...] = get_args(Book)
+DE_BOOK: Final[str] = "Ars Magica Fifth Edition: Definitive Edition"
 
 TotalKind = Literal["soak", "attack", "defense"]
 EntryKind = Literal["virtue", "flaw"]
@@ -31,28 +29,40 @@ VirtueCategory = Literal[
 ]
 
 
+def _check_non_blank(value: object, what: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{what} must not be empty.")
+    return value
+
+
+def _check_bool(value: object, what: str) -> bool:
+    if not isinstance(value, bool):
+        raise ValueError(f"{what} must be a bool.")
+    return value
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Citation:
-    """Where a rule or catalog entry is printed in the books."""
+    """Where a rule or catalog entry is printed, and whether it is verified."""
 
-    book: Book
+    book: str
     page: int
+    verified: bool
 
     def __post_init__(self) -> None:
-        if self.book not in BOOKS:
-            raise ValueError(f"{self.book!r} is not a known sourcebook.")
+        _check_non_blank(self.book, "Citation book")
         check_int(self.page, "Citation page", minimum=1)
+        _check_bool(self.verified, "Citation verified")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class HasState:
-    """True while the character holds `state`."""
+    """True while the character holds `state` (a plain id)."""
 
-    state: CharacterState
+    state: str
 
     def __post_init__(self) -> None:
-        if self.state not in CHARACTER_STATES:
-            raise ValueError(f"{self.state!r} is not a known character state.")
+        check_plain_id(self.state, "state")
 
 
 Condition = HasState
@@ -80,10 +90,13 @@ class CatalogEntry:
     size: VirtueSize
     category: VirtueCategory
     citation: Citation
-    verified: Literal[True]
     #: DE p. 63: most Virtues and Flaws may be taken only once.
     repeatable: bool = False
     modifiers: tuple[Modifier, ...] = ()
+
+    @property
+    def verified(self) -> bool:
+        return self.citation.verified
 
 
 @dataclass(frozen=True, slots=True)
