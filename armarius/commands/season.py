@@ -6,9 +6,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from typing import ClassVar
 
 from ..records import SEASONS
-from .command import Change, Command, Read, RecordsRead, WholeSaga
+from .command import Actor, Change, Command, Role, WholeSaga
 
 #: A season's work: it makes its changes, throwing any dice from
 #: `change.dice`, and gives its Diary words, or None if it did nothing.
@@ -20,6 +21,7 @@ SEASON_STEPS: tuple[SeasonStep, ...] = ()
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AdvanceSeason(Command):
+    takes_snapshot: ClassVar[bool] = True
     read: WholeSaga
     steps: tuple[SeasonStep, ...] = SEASON_STEPS
 
@@ -33,22 +35,13 @@ class AdvanceSeason(Command):
         return " ".join([*done, f"The saga moved on to {season} {year}."])
 
 
-_EMPTY_READ: Read = RecordsRead({})
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
-class UndoSeason(Command):
-    """Undo the last season advance from its game-state-only Memento snapshot.
+class UndoSeason:
+    """Request to undo the last season advance, optionally confirming at
+    `confirm_at`."""
 
-    When changes landed after the advance, returns `NeedsConfirmation` with
-    the changed record ids and current change counter; re-submit with
-    `confirm_at` set to that counter to confirm. A Remote seat storyguide
-    receives `LEFT_TO_HOST` whenever another storyguide made post-advance
-    changes.
-    """
-
-    read: Read = _EMPTY_READ
+    actor: Actor
     confirm_at: int | None = None
 
-    def apply(self, change: Change) -> str:
-        return ""
+    def permits(self, role: Role) -> bool:
+        return role == "storyguide"

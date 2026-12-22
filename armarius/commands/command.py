@@ -12,7 +12,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Final, Literal, Protocol
+from typing import ClassVar, Final, Literal, Protocol
 
 from ..records import Record, SagaInfo
 from ..rules.dice import DieSource
@@ -90,6 +90,7 @@ class Refusal(Exception):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Command(ABC):
+    takes_snapshot: ClassVar[bool] = False
     actor: Actor
     read: Read
 

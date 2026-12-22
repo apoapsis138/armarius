@@ -13,6 +13,10 @@ revocation between a Command's check and its commit would otherwise let a
 revoked seat's Command apply. A seat admitted after a revocation is a new
 admission, so a Command queued before the revocation is refused; admitting
 a seat already admitted only changes its role.
+
+A season advance stages its sibling game-state snapshot before committing
+and publishes it after commit; a publish or remove failure is logged and
+never turns a committed change into a failure.
 """
 
 from __future__ import annotations
@@ -45,7 +49,9 @@ from .command import (
     WholeSaga,
     actor_name,
 )
-from .season import AdvanceSeason, UndoSeason
+from .season import UndoSeason
+
+Request = Command | UndoSeason
 
 Listener = Callable[[ChangeEvent], None]
 
@@ -60,7 +66,7 @@ class _Admission:
 
 @dataclass(frozen=True, slots=True)
 class _Job:
-    command: Command
+    command: Request
     #: The seat's admission when the Command was queued; None for the desk
     #: or a seat not admitted.
     admission: _Admission | None
@@ -113,7 +119,7 @@ class SingleWriter:
         """Call `listener`, on the writer's thread, after each later change."""
         self._listeners.append(listener)
 
-    def submit(self, command: Command) -> Future[Result]:
+    def submit(self, command: Request) -> Future[Result]:
         """Queue `command`; its future answers `Applied` or `Refused`.
         RuntimeError once the writer is closing."""
         future: Future[Result] = Future()
@@ -132,7 +138,7 @@ class SingleWriter:
         if threading.current_thread() is not self._thread:
             self._thread.join()
 
-    def _admission(self, command: Command) -> _Admission | None:
+    def _admission(self, command: Request) -> _Admission | None:
         if not isinstance(command.actor, Seat):
             return None
         with self._seats_lock:
@@ -192,7 +198,7 @@ class SingleWriter:
                 _check_read(store, command)
                 captured = (
                     season_snapshot.capture_state(store)
-                    if isinstance(command, AdvanceSeason)
+                    if command.takes_snapshot
                     else None
                 )
                 try:
@@ -223,12 +229,16 @@ class SingleWriter:
                 staged_snapshot.unlink(missing_ok=True)
             raise
         if staged_snapshot is not None:
-            season_snapshot.publish_snapshot(staged_snapshot, store.path)
+            _publish_or_clear_snapshot(staged_snapshot, store.path)
         return Applied(event)
 
     def _execute_undo(
         self, store: SagaStore, command: UndoSeason, role: Role
     ) -> Result:
+        """Restore the pre-advance game-state snapshot in one transaction.
+        Returns `NeedsConfirmation` if changes landed after the advance and
+        `confirm_at` does not match the current counter, or `LEFT_TO_HOST`
+        for a Remote seat when another storyguide made post-advance changes."""
         try:
             loaded = season_snapshot.load_snapshot(store.path)
         except StoreError as error:
@@ -244,6 +254,15 @@ class SingleWriter:
                 f"{loaded.advanced_to_year}; that season can no longer be undone.",
             )
         current_counter = store.change_counter
+        if current_counter < loaded.advance_change_counter or not store.has_diary_at(
+            loaded.advance_change_counter,
+            loaded.advanced_to_year,
+            loaded.advanced_to_season,
+        ):
+            return Refused(
+                "invalid",
+                "The season snapshot does not match this saga and cannot be restored.",
+            )
         if current_counter > loaded.advance_change_counter:
             if isinstance(command.actor, Seat) and store.other_storyguide_changed_since(
                 loaded.advance_change_counter, command.actor.id
@@ -278,8 +297,24 @@ class SingleWriter:
                 event = ChangeEvent(tx.change_counter, frozenset(affected), saga=True)
         except StoreError as error:
             return Refused("invalid", str(error))
-        season_snapshot.remove_snapshot(store.path)
+        _remove_snapshot_best_effort(store.path)
         return Applied(event)
+
+
+def _publish_or_clear_snapshot(staged: Path, saga_path: Path) -> None:
+    try:
+        season_snapshot.publish_snapshot(staged, saga_path)
+    except OSError:
+        log.exception("Failed to publish the season-undo snapshot.")
+        staged.unlink(missing_ok=True)
+        _remove_snapshot_best_effort(saga_path)
+
+
+def _remove_snapshot_best_effort(saga_path: Path) -> None:
+    try:
+        season_snapshot.remove_snapshot(saga_path)
+    except OSError:
+        log.exception("Failed to remove the season-undo snapshot.")
 
 
 def _check_read(store: SagaStore, command: Command) -> None:

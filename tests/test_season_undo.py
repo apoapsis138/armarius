@@ -197,7 +197,6 @@ def test_undo_warns_with_changed_records_and_restores_once_confirmed(
     assert isinstance(warning, NeedsConfirmation)
     assert warning.change_counter == counter_after_edits
     assert warning.changed_records == ("ch-1", "cov-1", "cov-2")
-    # Cancelling (not confirming) leaves the saga untouched.
     with SagaReader.open(autumn) as saga:
         assert saga.info().season == "Winter"
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar Nova"
@@ -227,7 +226,6 @@ def test_new_edit_while_warning_is_open_is_relisted_never_discarded_unseen(
     assert isinstance(first_warning, NeedsConfirmation)
     assert first_warning.changed_records == ("cov-1",)
 
-    # A new edit lands while the warning dialog is open.
     assert isinstance(
         put(writer, Desk(), Covenant(id="cov-2", name="Late edit"), 0), Applied
     )
@@ -385,7 +383,6 @@ def test_seat_storyguide_undo_returns_left_to_host_when_another_storyguide_edite
     writer.admit("sg2", "storyguide")
     assert isinstance(advance(writer, autumn, actor=Seat("sg1")), Applied)
 
-    # Host desk edits after the advance -> sg1 gets LEFT_TO_HOST.
     assert isinstance(
         put(writer, Desk(), Covenant(id="cov-1", name="Host secret"), 1), Applied
     )
@@ -394,14 +391,12 @@ def test_seat_storyguide_undo_returns_left_to_host_when_another_storyguide_edite
     assert by_sg1.reason == LEFT_TO_HOST
     assert "cov-1" not in by_sg1.words
 
-    # Even if sg1 passes confirm_at, LEFT_TO_HOST still refuses.
     with SagaReader.open(autumn) as saga:
         counter = saga.change_counter
     forced = writer.submit(UndoSeason(actor=Seat("sg1"), confirm_at=counter)).result(10)
     assert isinstance(forced, Refused)
     assert forced.reason == LEFT_TO_HOST
 
-    # Host desk can still warn-and-confirm and restore.
     host_warn = writer.submit(UndoSeason(actor=Desk())).result(10)
     assert isinstance(host_warn, NeedsConfirmation)
     assert isinstance(
@@ -411,7 +406,6 @@ def test_seat_storyguide_undo_returns_left_to_host_when_another_storyguide_edite
         Applied,
     )
 
-    # Advance again; sg2 edits and is then revoked -> sg1 still gets LEFT_TO_HOST.
     assert isinstance(advance(writer, autumn, actor=Seat("sg1")), Applied)
     with SagaReader.open(autumn) as saga:
         cov_ver = saga.get(Covenant, "cov-1").version
@@ -433,12 +427,10 @@ def test_seat_storyguide_undo_warns_and_confirms_for_own_or_player_edits(
     writer.admit("ana", "player")
     assert isinstance(advance(writer, autumn, actor=Seat("sg1")), Applied)
 
-    # A player may never undo a season.
     assert writer.submit(UndoSeason(actor=Seat("ana"))).result(10) == Refused(
         "not permitted", "A player may not make that change."
     )
 
-    # Player edits a character, and sg1 edits a covenant -> sg1 gets warn-and-confirm.
     with SagaReader.open(autumn) as saga:
         ch_ver = saga.get(Character, "ch-1").version
         cov_ver = saga.get(Covenant, "cov-1").version
@@ -509,3 +501,42 @@ def test_undo_and_left_to_host_persist_across_writer_restart(autumn: Path):
     with SagaReader.open(autumn) as saga:
         assert saga.info().season == "Autumn"
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar"
+
+
+def test_snapshot_publish_failure_still_applies_advance_and_emits_event(
+    autumn: Path, writer: SingleWriter, monkeypatch: pytest.MonkeyPatch
+):
+    assert isinstance(advance(writer, autumn), Applied)
+    events: list[int] = []
+    writer.on_change(lambda event: events.append(event.change_counter))
+
+    def fail_replace(_src: object, _dst: object) -> None:
+        raise PermissionError("held open")
+
+    monkeypatch.setattr("os.replace", fail_replace)
+
+    second = advance(writer, autumn)
+
+    assert isinstance(second, Applied)
+    assert second.event is not None
+    assert events == [second.event.change_counter]
+    assert not list(autumn.parent.glob("*.part"))
+    assert not snapshot.snapshot_path(autumn).exists()
+
+
+def test_undo_refused_when_snapshot_counter_is_ahead_of_saga(
+    autumn: Path, writer: SingleWriter
+):
+    assert isinstance(advance(writer, autumn), Applied)
+    snap = snapshot.snapshot_path(autumn)
+    text = snap.read_text(encoding="utf-8").replace(
+        '"advance_change_counter": 2', '"advance_change_counter": 99'
+    )
+    snap.write_text(text, encoding="utf-8")
+
+    result = writer.submit(UndoSeason(actor=Desk())).result(10)
+
+    assert isinstance(result, Refused)
+    assert result.reason == "invalid"
+    with SagaReader.open(autumn) as saga:
+        assert saga.info().season == "Winter"

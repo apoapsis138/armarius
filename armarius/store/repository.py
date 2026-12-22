@@ -220,6 +220,15 @@ class SagaReads:
                         changed.add(item)
         return tuple(sorted(changed))
 
+    def has_diary_at(self, change_counter: int, year: int, season: Season) -> bool:
+        """Whether the Diary has an entry at `change_counter` dated `season` `year`."""
+        row = self._connection.execute(
+            "SELECT 1 FROM diary WHERE change_counter = ? AND year = ? "
+            "AND season = ? LIMIT 1",
+            (change_counter, year, season),
+        ).fetchone()
+        return row is not None
+
     def other_storyguide_changed_since(self, change_counter: int, seat_id: str) -> bool:
         """Whether another storyguide (the host or another storyguide seat)
         wrote a Diary entry after `change_counter`."""
