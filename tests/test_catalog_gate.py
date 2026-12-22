@@ -167,16 +167,23 @@ def test_catalog_refuses_duplicate_ids_and_bad_folders(tmp_path: Path) -> None:
     with pytest.raises(CatalogError, match="broken.json"):
         load_catalog(bad_json)
 
-    # Duplicate within one file.
+    bad_utf8 = tmp_path / "bad_utf8"
+    bad_utf8.mkdir()
+    (bad_utf8 / "bytes.json").write_bytes(b"\xff")
+    with pytest.raises(CatalogError, match="bytes.json") as utf8_err:
+        load_catalog(bad_utf8)
+    assert str(tmp_path) not in str(utf8_err.value)
+    assert tmp_path.name not in str(utf8_err.value)
+
     one_file = tmp_path / "one_file"
     one_file.mkdir()
     _write_entries(
-        one_file / "a.json", [_valid_entry(id="vf_dup"), _valid_entry(id="vf_dup")]
+        one_file / "a.json",
+        [_valid_entry(id="vf_dup"), _valid_entry(id="vf_dup")],
     )
     with pytest.raises(CatalogError, match="vf_dup"):
         load_catalog(one_file)
 
-    # Duplicate across two files in one folder.
     two_files = tmp_path / "two_files"
     two_files.mkdir()
     _write_entries(two_files / "a.json", [_valid_entry(id="vf_shared")])
@@ -184,7 +191,6 @@ def test_catalog_refuses_duplicate_ids_and_bad_folders(tmp_path: Path) -> None:
     with pytest.raises(CatalogError, match="vf_shared"):
         load_catalog(two_files)
 
-    # Duplicate across two folders loaded together.
     dir_a = tmp_path / "dir_a"
     dir_b = tmp_path / "dir_b"
     dir_a.mkdir()

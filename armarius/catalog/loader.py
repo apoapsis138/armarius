@@ -131,6 +131,10 @@ def load_catalog(*directories: Path) -> Catalog:
         for path in files:
             try:
                 text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                raise CatalogError(
+                    f"{path.name}: could not be read as UTF-8."
+                ) from None
             except OSError as error:
                 reason = error.strerror or type(error).__name__
                 raise CatalogError(

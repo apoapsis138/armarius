@@ -313,11 +313,13 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
 
     with SagaReader.open(path) as saga:
         info = saga.info()
-        w_v1 = saga.get(Character, "ch-warrior")
-        b_v1 = saga.get(Character, "ch-bystander")
+        warrior_saved = saga.get(Character, "ch-warrior")
+        bystander_saved = saga.get(Character, "ch-bystander")
 
     calm_breakdown = soak_total(
-        RuleContext(saga=info, character=w_v1.record, place=MUNDANE, catalog=catalog)
+        RuleContext(
+            saga=info, character=warrior_saved.record, place=MUNDANE, catalog=catalog
+        )
     )
     assert calm_breakdown == Breakdown(
         total_kind="soak",
@@ -330,26 +332,30 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
     assert calm_breakdown.total == 7
 
     bystander_breakdown = soak_total(
-        RuleContext(saga=info, character=b_v1.record, place=MUNDANE, catalog=catalog)
+        RuleContext(
+            saga=info, character=bystander_saved.record, place=MUNDANE, catalog=catalog
+        )
     )
-    assert bystander_breakdown.total == 7
+    assert bystander_breakdown == calm_breakdown
 
     enraged = Character(
         id="ch-warrior",
         name="Ulf",
         stamina=1,
         armor_protection=3,
-        virtues_and_flaws=w_v1.record.virtues_and_flaws,
+        virtues_and_flaws=warrior_saved.record.virtues_and_flaws,
         states=("berserk",),
     )
-    _put(writer, enraged, w_v1.version, "Ulf went berserk.")
+    _put(writer, enraged, warrior_saved.version, "Ulf went berserk.")
 
     with SagaReader.open(path) as saga:
         info = saga.info()
-        w_v2 = saga.get(Character, "ch-warrior")
+        warrior_enraged = saga.get(Character, "ch-warrior")
 
     berserk_breakdown = soak_total(
-        RuleContext(saga=info, character=w_v2.record, place=MUNDANE, catalog=catalog)
+        RuleContext(
+            saga=info, character=warrior_enraged.record, place=MUNDANE, catalog=catalog
+        )
     )
     assert berserk_breakdown == Breakdown(
         total_kind="soak",
@@ -369,17 +375,19 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
         name="Ulf",
         stamina=1,
         armor_protection=3,
-        virtues_and_flaws=w_v2.record.virtues_and_flaws,
+        virtues_and_flaws=warrior_enraged.record.virtues_and_flaws,
         states=(),
     )
-    _put(writer, calmed, w_v2.version, "Ulf calmed down.")
+    _put(writer, calmed, warrior_enraged.version, "Ulf calmed down.")
 
     with SagaReader.open(path) as saga:
         info = saga.info()
-        w_v3 = saga.get(Character, "ch-warrior")
+        warrior_calmed = saga.get(Character, "ch-warrior")
 
     after_calm = soak_total(
-        RuleContext(saga=info, character=w_v3.record, place=MUNDANE, catalog=catalog)
+        RuleContext(
+            saga=info, character=warrior_calmed.record, place=MUNDANE, catalog=catalog
+        )
     )
     assert after_calm == calm_breakdown
     assert after_calm.total == 7

@@ -44,7 +44,7 @@ class Shape:
 Table = Mapping[type[Kept], Shape]
 
 
-def _always(_: SagaInfo | TakenEntry) -> bool:
+def _always(_: Kept) -> bool:
     return True
 
 

@@ -10,8 +10,7 @@ from ..records import check_int, check_plain_id
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Line:
-    """One term contributing to a `Breakdown`, citing its source id, display
-    label, amount, and book and printed page."""
+    """One term contributing to a `Breakdown`."""
 
     source_id: str
     label: str
