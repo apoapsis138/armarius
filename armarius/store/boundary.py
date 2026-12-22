@@ -58,7 +58,7 @@ def decode[K: Kept](kind: Kind[K], columns: Columns, body: str) -> K:
     its body must be an object holding none of the row's columns."""
     try:
         found = json.loads(body)
-    except ValueError:
+    except TypeError, ValueError:
         found = None
     if not isinstance(found, dict) or columns.keys() & found.keys():
         raise InvalidRecord(

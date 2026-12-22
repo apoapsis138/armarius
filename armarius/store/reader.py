@@ -28,15 +28,15 @@ def connect_reader(path: Path) -> Connection:
     be open while the single writer commits (the file is in WAL mode)."""
     if not path.is_file():
         raise NotASaga(f"There is no saga at {path}.")
-    return sqlite3.connect(f"file:{quote(path.as_posix())}?mode=ro", uri=True)
+    with readable(path):
+        return sqlite3.connect(f"file:{quote(path.as_posix())}?mode=ro", uri=True)
 
 
 def saga_version(path: Path, known: int) -> int:
     """The `user_version` of the saga at `path`, read without writing
     anything. NotASaga if it isn't an Armarius saga; NewerSaga if it is past
     the `known` number of migrations, so a newer Armarius saved it."""
-    with readable(path):
-        connection = connect_reader(path)
+    connection = connect_reader(path)
     try:
         (application_id,) = connection.execute("PRAGMA application_id").fetchone()
         (user_version,) = connection.execute("PRAGMA user_version").fetchone()

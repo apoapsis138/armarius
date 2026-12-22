@@ -169,24 +169,36 @@ def test_a_damaged_row_is_refused_on_read(saga: SagaStore, tmp_path: Path, body:
         saga.get(Covenant, "cov-1")
 
 
-@pytest.mark.parametrize("damage", ["DROP TABLE covenant", "DELETE FROM saga"])
+@pytest.mark.parametrize(
+    ("damage", "reason"),
+    [
+        ("DROP TABLE covenant", r"Durenmar\.armarius can't be read"),
+        ("DELETE FROM saga", r"Durenmar\.armarius can't be read"),
+        (
+            "ALTER TABLE covenant DROP COLUMN body; ALTER TABLE covenant ADD body ANY",
+            "covenant 'cov-1' in the saga is damaged",
+        ),
+    ],
+)
 def test_a_damaged_saga_is_refused_in_words(
-    saga: SagaStore, tmp_path: Path, damage: str
+    saga: SagaStore, tmp_path: Path, damage: str, reason: str
 ):
+    with saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar"))
     saga.close()
     path = tmp_path / "Durenmar.armarius"
     raw = sqlite3.connect(path)
-    with raw:
-        raw.execute(damage)
+    raw.executescript(damage)
     raw.close()
 
-    with (
-        SagaReader.open(path) as reader,
-        pytest.raises(StoreError, match=r"Durenmar\.armarius can't be read"),
-        reader.snapshot(),
-    ):
-        reader.info()
-        reader.find(Covenant)
+    with SagaReader.open(path) as reader:
+        with pytest.raises(StoreError, match=reason), reader.snapshot():
+            reader.info()
+            reader.find(Covenant)
+        # Nor does a read outside a snapshot let SQLite's own error out.
+        with pytest.raises(StoreError, match=reason):
+            _ = (reader.saga_id, reader.change_counter)
+            reader.find(Covenant)
 
     # Its tables aren't those of the version it says it is.
     raw = sqlite3.connect(path)
