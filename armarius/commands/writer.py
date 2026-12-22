@@ -78,6 +78,9 @@ class _Job:
     #: The seat's admission when the Command was queued; None for the desk
     #: or a seat not admitted.
     admission: _Admission | None
+    #: Optional admission number and role bound to the caller's session.
+    expected_admission: int | None
+    expected_role: Role | None
     future: Future[Result]
 
 
@@ -123,15 +126,17 @@ class SingleWriter:
         self._thread.start()
         ready.result()
 
-    def admit(self, seat: str, role: Role) -> None:
-        """Let `seat` ask for changes as `role` from now on. ValueError for
-        a seat named as the host is or left empty."""
+    def admit(self, seat: str, role: Role) -> int:
+        """Let `seat` ask for changes as `role` from now on; returns its
+        monotonic admission number. ValueError for a seat named as the host
+        is or left empty."""
         if seat in (HOST, "") or not seat.strip():
             raise ValueError(f"A seat can't be called {seat!r}.")
         with self._lock, self._seats_lock:
             now = self._seats.get(seat)
             number = next(self._admissions) if now is None else now.number
             self._seats[seat] = _Admission(role, number)
+            return number
 
     def revoke(self, seat: str) -> None:
         """Refuse every Command from `seat` not yet applied, queued ones
@@ -158,14 +163,28 @@ class SingleWriter:
         with self._listeners_lock:
             self._roll_listeners.append(listener)
 
-    def submit(self, command: Request) -> Future[Result]:
+    def submit(
+        self,
+        command: Request,
+        *,
+        expected_admission: int | None = None,
+        expected_role: Role | None = None,
+    ) -> Future[Result]:
         """Queue `command`; its future answers `Applied`, `NeedsConfirmation`
         or `Refused`. RuntimeError once the writer is closing."""
         future: Future[Result] = Future()
         with self._queueing:
             if self._closed:
                 raise RuntimeError("The single writer is closed.")
-            self._jobs.put(_Job(command, self._admission(command), future))
+            self._jobs.put(
+                _Job(
+                    command,
+                    self._admission(command),
+                    expected_admission,
+                    expected_role,
+                    future,
+                )
+            )
         return future
 
     def close(self) -> None:
@@ -226,9 +245,19 @@ class SingleWriter:
         if not isinstance(actor, Seat):
             return DESKTOP
         now, then = self._seats.get(actor.id), job.admission
-        if now is None or then is None or now.number != then.number:
+        if (
+            now is None
+            or then is None
+            or now.number != then.number
+            or (
+                job.expected_admission is not None
+                and now.number != job.expected_admission
+            )
+        ):
             return Refused("revoked", "That seat has been closed.")
-        if now.role != then.role:
+        if now.role != then.role or (
+            job.expected_role is not None and now.role != job.expected_role
+        ):
             return Refused("stale", "That seat's role has changed since it asked.")
         return Viewer(actor.id, now.role)
 

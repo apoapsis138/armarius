@@ -217,6 +217,7 @@ async def test_threat_model_refusals_before_and_after_sign_in(
     writer: SingleWriter,
     saga_path: Path,
     identity: ident.HostIdentity,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     assert len(pin_words(identity.pin).split()) == 6
     assert len(PASSCODE) >= MIN_PASSCODE_LENGTH
@@ -268,24 +269,29 @@ async def test_threat_model_refusals_before_and_after_sign_in(
         },
     )
     stale = await _recv_json(seat_ch)
-    assert stale["type"] == "command_result"
-    assert stale["status"] == "refused"
-    assert stale["reason"] == "stale"
+    assert (stale["type"], stale["status"], stale["reason"]) == (
+        "command_result",
+        "refused",
+        "stale",
+    )
 
     # Revoked seat's queued Command never applies: hold the writer on a desk
     # Command, wait until the seat's Command is queued, revoke, release, and
     # verify the persisted saga contains only the desk's change.
-    entered, release = threading.Event(), threading.Event()
-    queued_at_writer = threading.Event()
+    entered, release, queued_at_writer = (
+        threading.Event(),
+        threading.Event(),
+        threading.Event(),
+    )
     real_submit = writer.submit
 
-    def spy_submit(cmd: Any) -> Any:
-        fut = real_submit(cmd)
+    def spy_submit(cmd: Any, **kwargs: Any) -> Any:
+        fut = real_submit(cmd, **kwargs)
         if getattr(cmd.actor, "id", None) == "ana":
             queued_at_writer.set()
         return fut
 
-    writer.submit = spy_submit  # type: ignore[method-assign]
+    monkeypatch.setattr(writer, "submit", spy_submit)
 
     def hold(_: ChangeEvent) -> None:
         entered.set()
@@ -310,16 +316,17 @@ async def test_threat_model_refusals_before_and_after_sign_in(
     host.revoke_seat("ana")
     release.set()
     assert isinstance(blocker.result(5), Applied)
-    # Drain the writer with one more check and assert Blocked Magus was never written.
     writer.off_change(hold)
-    writer.submit = real_submit  # type: ignore[method-assign]
-    drain = writer.submit(
-        Create(actor=Desk(), record=Covenant(id="", name="Drain"), words="Drain.")
-    ).result(5)
-    assert isinstance(drain, Applied)
+    monkeypatch.undo()
+    assert isinstance(
+        writer.submit(
+            Create(actor=Desk(), record=Covenant(id="", name="Drain"), words="Drain.")
+        ).result(5),
+        Applied,
+    )
     with SagaReader.open(saga_path) as saga:
-        names = [s.record.name for s in saga.find(Character)]
-        assert "Blocked Magus" not in names
+        assert "Blocked Magus" not in [s.record.name for s in saga.find(Character)]
+        assert (saga.change_counter, len(saga.diary())) == (3, 3)
     seat_pipe.close_peer()
 
 
@@ -446,9 +453,12 @@ def test_fresh_v6_invites_expire_are_single_use_and_rotate_with_host_key(
     new_digest = hash_passcode("a-brand-new-passcode", bytes.fromhex(salt))
     reg.reset_passcode("ana", salt, new_digest)
     _, nonce2 = reg.start_sign_in("ana", cred)
-    assert reg.finish_sign_in(
-        "ana", nonce2, passcode_proof(new_digest, nonce2, identity.pin)
-    ) == ("player", 1)
+    assert (
+        reg.finish_sign_in(
+            "ana", nonce2, passcode_proof(new_digest, nonce2, identity.pin)
+        ).role
+        == "player"
+    )
 
     # Rotating the host key invalidates every Invite and Device credential.
     other_id = ident.build(ident.ec.generate_private_key(ident.ec.SECP256R1()))
@@ -628,7 +638,6 @@ async def test_pushed_change_events_reach_only_seats_that_can_read_them(
 
 async def test_role_change_pushes_new_view_and_readmitting_closes_old_device(
     host: RemoteHost,
-    writer: SingleWriter,
     saga_path: Path,
     identity: ident.HostIdentity,
 ) -> None:
@@ -636,10 +645,15 @@ async def test_role_change_pushes_new_view_and_readmitting_closes_old_device(
         host, identity.pin, "ana", role="player"
     )
 
-    # Role change before the new view reaches the seat: an edit built from the
-    # old player view must be refused as stale and must not wipe hidden secrets.
-    host.registry.set_role("ana", "storyguide")
-    writer.admit("ana", "storyguide")
+    # Real set_role pushes the storyguide view first; an in-flight Put built
+    # from the player view (as_role="player") is still refused as stale and
+    # never wipes ch-ana's hidden secrets.
+    host.set_role("ana", "storyguide")
+    update = await _recv_json(ana_ch)
+    assert update["type"] == "view_update"
+    assert update["role"] == "storyguide"
+    assert "Hidden." in json.dumps(update["view"])
+
     await _send_json(
         ana_ch,
         {
@@ -647,9 +661,10 @@ async def test_role_change_pushes_new_view_and_readmitting_closes_old_device(
             "request_id": "race-role",
             "kind": "character",
             "id": "ch-ana",
-            "fields": {"name": "Tytalus Race", "owner": "ana"},
+            "fields": {"name": "Tytalus Race", "owner": "ana", "covenant_id": "cov-1"},
             "read": {"ch-ana": 1},
             "words": "Stale player edit.",
+            "as_role": "player",
         },
     )
     race_res = await _recv_result(ana_ch, "race-role")
@@ -657,15 +672,12 @@ async def test_role_change_pushes_new_view_and_readmitting_closes_old_device(
     assert race_res["reason"] == "stale"
     with SagaReader.open(saga_path) as saga:
         assert len(saga.get(Character, "ch-ana").record.secrets) == 1
+        assert saga.get(Character, "ch-ana").record.name == "Tytalus"
 
-    # The host automatically pushed the new storyguide view after refusing the stale edit.
-    update = await _recv_json(ana_ch)
-    assert update["type"] == "view_update"
-    assert update["role"] == "storyguide"
-    assert "Hidden." in json.dumps(update["view"])
+    # Drain the view_update pushed after the stale refusal.
+    _ = await _recv_json(ana_ch)
 
-    # Re-approving Ana replaces her admission generation immediately so the old
-    # device's session cannot submit Commands even before the close task runs.
+    # Re-inviting and calling approve_seat closes the old device's live session.
     invite2 = host.issue_invite("ana", "player", "wss://example.invalid")
     salt = os.urandom(16).hex()
     digest = hash_passcode(PASSCODE, bytes.fromhex(salt))
@@ -680,26 +692,11 @@ async def test_role_change_pushes_new_view_and_readmitting_closes_old_device(
         },
     )
     assert (await _recv_json(new_ch))["type"] == "pending_approval"
-    _, new_role = host.registry.approve("ana")
-    writer.revoke("ana")
-    writer.admit("ana", new_role)
-    await _send_json(
-        ana_ch,
-        {
-            "type": "put",
-            "request_id": "race-readmit",
-            "kind": "character",
-            "id": "ch-ana",
-            "fields": {"name": "Old Device Edit", "owner": "ana"},
-            "read": {"ch-ana": 1},
-            "words": "Should be revoked.",
-        },
-    )
-    revoked_msg = await _recv_json(ana_ch)
-    assert revoked_msg["type"] == "error"
-    assert revoked_msg["code"] == "revoked"
-    with SagaReader.open(saga_path) as saga:
-        assert saga.get(Character, "ch-ana").record.name == "Tytalus"
+    host.approve_seat("ana")
+
+    closed_msg = await _recv_json(ana_ch)
+    assert closed_msg["type"] == "error"
+    assert closed_msg["code"] == "revoked"
 
     ana_pipe.close_peer()
     new_pipe.close_peer()

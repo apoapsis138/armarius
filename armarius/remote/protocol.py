@@ -35,7 +35,7 @@ from ..commands.writer import Request
 from ..records import Record, check_plain_id
 from ..rules import DieMode, Place, Realm
 from ..rules.options import RuleKey
-from ..seats import SeatView
+from ..seats import Role, SeatView
 from ..store.boundary import problem, validate
 from ..store.kinds import BY_NAME
 from .limits import Limits
@@ -108,6 +108,7 @@ class CreateRecordMsg(_WireModel):
     fields: RecordFields
     read: dict[PlainId, int] = Field(default_factory=dict)
     words: str = Field(min_length=1, max_length=500)
+    as_role: Role | None = None
 
 
 class PutRecordMsg(_WireModel):
@@ -118,18 +119,21 @@ class PutRecordMsg(_WireModel):
     fields: RecordFields
     read: dict[PlainId, int]
     words: str = Field(min_length=1, max_length=500)
+    as_role: Role | None = None
 
 
 class AdvanceSeasonMsg(_WireModel):
     type: Literal["advance_season"]
     request_id: PlainId
     change_counter: int = Field(ge=0)
+    as_role: Role | None = None
 
 
 class UndoSeasonMsg(_WireModel):
     type: Literal["undo_season"]
     request_id: PlainId
     confirm_at: int | None = Field(default=None, ge=0)
+    as_role: Role | None = None
 
 
 class SwitchRuleMsg(_WireModel):
@@ -137,6 +141,7 @@ class SwitchRuleMsg(_WireModel):
     request_id: PlainId
     key: PlainId
     on: bool
+    as_role: Role | None = None
 
 
 class CastSpellMsg(_WireModel):
@@ -150,6 +155,7 @@ class CastSpellMsg(_WireModel):
     mode: DieMode
     botch_dice: int = Field(ge=0, le=100)
     within_focus: bool
+    as_role: Role | None = None
 
 
 class GetViewMsg(_WireModel):

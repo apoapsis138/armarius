@@ -34,7 +34,6 @@ from ..commands import (
     Result,
     SingleWriter,
 )
-from ..commands.writer import Request
 from ..seats import Role, SeatView, Viewer, seat_view
 from ..store import SagaReader, StoreError
 from .identity import HostIdentity
@@ -116,6 +115,7 @@ class _Session:
     seat_id: str | None = None
     role: Role | None = None
     generation: int | None = None
+    admission: int | None = None
     challenge_seat: str | None = None
     challenge_nonce: str | None = None
     strikes: int = 0
@@ -205,7 +205,8 @@ class RemoteHost:
         one-time Device credential."""
         credential, role = self.registry.approve(seat_id)
         self._writer.revoke(seat_id)
-        self._writer.admit(seat_id, role)
+        admission = self._writer.admit(seat_id, role)
+        self.registry.bind_admission(seat_id, admission)
         if not self._stopping:
             self.loop.call_soon_threadsafe(self._schedule_close_seat, seat_id)
         return credential
@@ -213,9 +214,10 @@ class RemoteHost:
     def set_role(self, seat_id: str, role: Role) -> None:
         """Change a seat's role and push its new view to active connections."""
         self.registry.set_role(seat_id, role)
-        self._writer.admit(seat_id, role)
+        admission = self._writer.admit(seat_id, role)
+        self.registry.bind_admission(seat_id, admission)
         if not self._stopping:
-            self.loop.call_soon_threadsafe(self._schedule_role_update, seat_id, role)
+            self.loop.call_soon_threadsafe(self._schedule_role_update, seat_id)
 
     def revoke_seat(self, seat_id: str) -> None:
         """Revoke a seat on the writer and registry and close its connections."""
@@ -290,16 +292,19 @@ class RemoteHost:
                 await self._runner.cleanup()
                 self._runner = None
 
-        if self.loop.is_running():
-            try:
-                asyncio.run_coroutine_threadsafe(_shutdown(), self.loop).result(
-                    timeout=5
-                )
-            except TimeoutError, ChannelError:
-                log.exception("Error while shutting down remote host.")
-            self.loop.call_soon_threadsafe(self.loop.stop)
-        if threading.current_thread() is not self._thread:
-            self._thread.join(timeout=10)
+        try:
+            if self.loop.is_running():
+                try:
+                    asyncio.run_coroutine_threadsafe(_shutdown(), self.loop).result(
+                        timeout=5
+                    )
+                except TimeoutError, ChannelError:
+                    log.exception("Error while shutting down remote host.")
+        finally:
+            if self.loop.is_running():
+                self.loop.call_soon_threadsafe(self.loop.stop)
+            if threading.current_thread() is not self._thread:
+                self._thread.join(timeout=10)
 
     def _on_writer_change(self, _event: ChangeEvent) -> None:
         if not self._stopping and self.loop.is_running():
@@ -308,8 +313,8 @@ class RemoteHost:
     def _schedule_broadcast(self) -> None:
         self._spawn(self._broadcast_views())
 
-    def _schedule_role_update(self, seat_id: str, role: Role) -> None:
-        self._spawn(self._push_role_update(seat_id, role))
+    def _schedule_role_update(self, seat_id: str) -> None:
+        self._spawn(self._push_role_update(seat_id))
 
     def _schedule_close_seat(self, seat_id: str) -> None:
         self._spawn(self._close_seat_sessions(seat_id))
@@ -338,31 +343,34 @@ class RemoteHost:
             if session.closed or session.seat_id is None or session.role is None:
                 continue
             state = self.registry.current_state(session.seat_id)
-            if state is None or state[0] != session.generation:
+            if state is None or state.generation != session.generation:
                 await self._close_session(session)
                 continue
-            session.role = state[1]
             try:
-                await self._push_view_if_changed(session)
+                await self._push_view_if_changed(session, state.role)
             except StoreError:
                 log.exception("Failed to build seat view for %s.", session.seat_id)
 
-    async def _push_role_update(self, seat_id: str, role: Role) -> None:
+    async def _push_role_update(self, seat_id: str) -> None:
+        state = self.registry.current_state(seat_id)
         for session in tuple(self._sessions):
             if session.closed or session.seat_id != seat_id:
                 continue
+            if state is None or state.generation != session.generation:
+                await self._close_session(session)
+                continue
             try:
-                view = self._current_view(seat_id, role)
+                view = self._current_view(seat_id, state.role)
             except StoreError:
                 log.exception("Failed to build seat view for %s.", seat_id)
                 continue
-            session.role = role
+            session.role = state.role
             session.last_view = view
             await self._send_safe(
                 session,
                 {
                     "type": "view_update",
-                    "role": role,
+                    "role": state.role,
                     "view": serialize_seat_view(view),
                 },
             )
@@ -373,15 +381,17 @@ class RemoteHost:
                 await self._send_error(session, "revoked", "That seat has been closed.")
                 await self._close_session(session)
 
-    async def _push_view_if_changed(self, session: _Session) -> None:
-        assert session.seat_id is not None and session.role is not None
-        view = self._current_view(session.seat_id, session.role)
+    async def _push_view_if_changed(self, session: _Session, role: Role) -> None:
+        assert session.seat_id is not None
+        view = self._current_view(session.seat_id, role)
         prev = session.last_view
         if (
             prev is not None
+            and session.role == role
             and replace(prev, change_counter=view.change_counter) == view
         ):
             return
+        session.role = role
         session.last_view = view
         await self._send_safe(
             session, {"type": "view_update", "view": serialize_seat_view(view)}
@@ -482,14 +492,13 @@ class RemoteHost:
             await self._dispatch_pre_auth(session, msg)
             return
         state = self.registry.current_state(session.seat_id)
-        if state is None or state[0] != session.generation:
+        if state is None or state.generation != session.generation:
             await self._send_error(session, "revoked", "That seat has been closed.")
             await self._close_session(session)
             return
-        live_role = state[1]
+        live_role = state.role
         match msg:
             case GetViewMsg():
-                session.role = live_role
                 try:
                     view = self._current_view(session.seat_id, live_role)
                 except StoreError:
@@ -498,6 +507,7 @@ class RemoteHost:
                         session, "unavailable", "Saga cannot be read."
                     )
                     return
+                session.role = live_role
                 session.last_view = view
                 await self._send_safe(
                     session,
@@ -508,23 +518,23 @@ class RemoteHost:
                     },
                 )
             case GetPictureMsg():
-                session.role = live_role
-                await self._serve_picture(session, msg)
+                await self._serve_picture(session, msg, live_role)
             case RedeemInviteMsg() | HelloMsg() | ProveMsg() | RequestResetMsg():
                 raise WireProtocolError(
                     "malformed", "Already signed in on this connection."
                 )
             case _:
-                if session.role != live_role:
+                declared_role = msg.as_role or session.role
+                if declared_role != live_role or session.role != live_role:
                     refused = Refused(
                         "stale", "That seat's role has changed since it asked."
                     )
                     await self._send_safe(
                         session, _result_payload(msg.request_id, refused)
                     )
-                    await self._push_role_update(session.seat_id, live_role)
+                    await self._push_role_update(session.seat_id)
                     return
-                self._start_command(session, msg)
+                self._start_command(session, msg, live_role)
 
     async def _dispatch_pre_auth(self, session: _Session, msg: ClientMessage) -> None:
         match msg:
@@ -563,22 +573,21 @@ class RemoteHost:
                 session.challenge_seat = None
                 session.challenge_nonce = None
                 try:
-                    role, generation = self.registry.finish_sign_in(
-                        seat_id, nonce, msg.proof
-                    )
+                    seat_state = self.registry.finish_sign_in(seat_id, nonce, msg.proof)
                 except InviteError as exc:
                     raise WireProtocolError("unauthenticated", str(exc)) from exc
                 session.seat_id = seat_id
-                session.role = role
-                session.generation = generation
-                view = self._current_view(seat_id, role)
+                session.role = seat_state.role
+                session.generation = seat_state.generation
+                session.admission = seat_state.admission
+                view = self._current_view(seat_id, seat_state.role)
                 session.last_view = view
                 await self._send_safe(
                     session,
                     {
                         "type": "welcome",
                         "seat_id": seat_id,
-                        "role": role,
+                        "role": seat_state.role,
                         "view": serialize_seat_view(view),
                     },
                 )
@@ -588,11 +597,13 @@ class RemoteHost:
             case _:
                 raise WireProtocolError("unauthenticated", "Sign in first.")
 
-    async def _serve_picture(self, session: _Session, msg: GetPictureMsg) -> None:
-        assert session.seat_id is not None and session.role is not None
+    async def _serve_picture(
+        self, session: _Session, msg: GetPictureMsg, role: Role
+    ) -> None:
+        assert session.seat_id is not None
         assert self._reader is not None
         try:
-            view = self._current_view(session.seat_id, session.role)
+            view = self._current_view(session.seat_id, role)
             data = self._reader.picture(msg.name) if msg.name in view.pictures else None
         except StoreError:
             log.exception("Failed to read picture for %s.", session.seat_id)
@@ -617,25 +628,34 @@ class RemoteHost:
             },
         )
 
-    def _start_command(self, session: _Session, msg: CommandMessage) -> None:
+    def _start_command(
+        self, session: _Session, msg: CommandMessage, role: Role
+    ) -> None:
         assert session.seat_id is not None
         if session.in_flight >= self._max_in_flight:
             raise WireProtocolError("rate_limited", "Too many unanswered commands.")
         command = build_command(msg, session.seat_id)
+        try:
+            future = self._writer.submit(
+                command,
+                expected_admission=session.admission,
+                expected_role=role,
+            )
+        except RuntimeError:
+            future: Future[Result] = Future()
+            future.set_result(Refused("revoked", "The host is closing."))
         session.in_flight += 1
         task = self.loop.create_task(
-            self._finish_command(session, msg.request_id, command)
+            self._finish_command(session, msg.request_id, future)
         )
         session.command_tasks.add(task)
         task.add_done_callback(session.command_tasks.discard)
 
     async def _finish_command(
-        self, session: _Session, request_id: str, command: Request
+        self, session: _Session, request_id: str, future: Future[Result]
     ) -> None:
         try:
-            result = await asyncio.wrap_future(self._writer.submit(command))
-        except RuntimeError:
-            result = Refused("revoked", "The host is closing.")
+            result = await asyncio.wrap_future(future)
         finally:
             session.in_flight -= 1
         await self._send_safe(session, _result_payload(request_id, result))

@@ -21,7 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
-from typing import cast
+from typing import NamedTuple, cast
 
 from ..records import check_plain_id
 from ..seats import HOST, Role
@@ -190,11 +190,20 @@ class PendingApproval:
     pin: str
 
 
+class SeatState(NamedTuple):
+    """Current admission state of a seat: generation, role, and writer admission."""
+
+    generation: int
+    role: Role
+    admission: int
+
+
 @dataclass(frozen=True, slots=True)
 class _SeatRecord:
     seat_id: str
     role: Role
     generation: int
+    admission: int
     credential_hash: str
     passcode_salt: str
     passcode_digest: str
@@ -280,7 +289,7 @@ class SeatRegistry:
             self._pending[issued.seat_id] = pending
             return pending
 
-    def approve(self, seat_id: str) -> tuple[str, Role]:
+    def approve(self, seat_id: str, *, admission: int = 0) -> tuple[str, Role]:
         """Approve a pending seat; returns its one-time Device credential and role."""
         credential = secrets.token_urlsafe(32)
         with self._lock:
@@ -291,12 +300,19 @@ class SeatRegistry:
                 seat_id=seat_id,
                 role=pending.role,
                 generation=next(self._generations),
+                admission=admission,
                 credential_hash=hash_credential(credential),
                 passcode_salt=pending.passcode_salt,
                 passcode_digest=pending.passcode_digest,
                 pin=self._pin,
             )
             return credential, pending.role
+
+    def bind_admission(self, seat_id: str, admission: int) -> None:
+        with self._lock:
+            rec = self._seats.get(seat_id)
+            if rec is not None:
+                self._seats[seat_id] = replace(rec, admission=admission)
 
     def start_sign_in(self, seat_id: str, credential: str) -> tuple[str, str]:
         """Verify Device credential and lockout state; returns `(salt, nonce)`."""
@@ -312,9 +328,9 @@ class SeatRegistry:
                 raise InviteError("Too many wrong passcodes; wait before trying again.")
             return rec.passcode_salt, secrets.token_hex(16)
 
-    def finish_sign_in(self, seat_id: str, nonce: str, proof: str) -> tuple[Role, int]:
-        """Verify HMAC passcode proof; returns `(role, generation)` and locks
-        out this device on failure."""
+    def finish_sign_in(self, seat_id: str, nonce: str, proof: str) -> SeatState:
+        """Verify HMAC passcode proof; returns `SeatState` and locks out this
+        device on failure."""
         with self._lock:
             rec = self._seats.get(seat_id)
             if rec is None or not secrets.compare_digest(rec.pin, self._pin):
@@ -331,13 +347,17 @@ class SeatRegistry:
                 )
                 raise InviteError("Sign-in refused.")
             self._seats[seat_id] = replace(rec, failures=0, locked_until=0.0)
-            return rec.role, rec.generation
+            return SeatState(rec.generation, rec.role, rec.admission)
 
-    def current_state(self, seat_id: str) -> tuple[int, Role] | None:
-        """Current `(generation, role)` for `seat_id`, or None if revoked."""
+    def current_state(self, seat_id: str) -> SeatState | None:
+        """Current `SeatState` for `seat_id`, or None if revoked."""
         with self._lock:
             rec = self._seats.get(seat_id)
-            return (rec.generation, rec.role) if rec is not None else None
+            return (
+                SeatState(rec.generation, rec.role, rec.admission)
+                if rec is not None
+                else None
+            )
 
     def role_of(self, seat_id: str) -> Role | None:
         with self._lock:

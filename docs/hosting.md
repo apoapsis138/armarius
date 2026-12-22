@@ -11,8 +11,8 @@ image, and no second copy of the saga file to sync or merge.
   listens for Remote seats on `127.0.0.1` and hands each seat's request to
   the same writer your own window uses.
 - **No separate server process:** hosting runs in-process on a dedicated
-  asyncio thread (`RemoteHost`) while the saga is open and stops cleanly via
-  `RemoteHost.stop()` when hosting stops or the saga closes.
+  background thread while the saga is open and stops cleanly when hosting
+  stops or the saga closes.
 - **End-to-end TLS 1.3:** every seat connects through your HTTPS tunnel
   (such as Cloudflare Tunnel, Tailscale Funnel, or an SSH reverse tunnel) to
   your local listener. Inside the WebSocket, Armarius runs a second TLS 1.3
@@ -27,7 +27,7 @@ image, and no second copy of the saga file to sync or merge.
 Invites from Armarius 5.x are **not** honoured. After upgrading to Armarius 6,
 send each player a fresh Invite:
 
-1. Start the in-process listener on `127.0.0.1` and point your tunnel at its
+1. Open the in-process listener on `127.0.0.1` and point your tunnel at its
    bound port.
 2. Issue an Invite for the player (`armarius6:...`). Each Invite is single-use,
    expires after 24 hours, and is bound to your current host key.
