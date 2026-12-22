@@ -161,12 +161,11 @@ def test_unknown_catalog_entry_is_kept_across_save_and_shown_as_unknown(
     assert breakdown.total == 4
 
 
-def test_invalid_entries_duplicates_and_bad_place_are_refused_cleanly(
+def test_invalid_entries_and_bad_place_are_refused_cleanly(
     path: Path, writer: SingleWriter
 ) -> None:
-    """DE p. 63 (repeatability) and DE p. 410 (aura range 1..10): invalid
-    inputs fail construction and store validation leaving no trace, while
-    repeatability follows the catalog entry's `repeatable` flag."""
+    """DE p. 410 (aura range 1..10) and boundary guards: invalid inputs fail
+    construction and store validation, leaving no trace."""
     with pytest.raises(ValueError, match="plain id"):
         TakenEntry(id="")
     with pytest.raises(ValueError, match="plain id"):
@@ -225,6 +224,10 @@ def test_invalid_entries_duplicates_and_bad_place_are_refused_cleanly(
         assert saga.look_up("ch-refused") is None
         assert saga.diary() == []
 
+
+def test_repeatability_follows_catalog_entry(path: Path, writer: SingleWriter) -> None:
+    """DE p. 63: non-repeatable entries count at most once even if repeated on
+    the saved record, while repeatable entries count per occurrence."""
     catalog = load_definitive_edition()
     doubled_non_repeatable = Character(
         id="ch-dup-vf",
