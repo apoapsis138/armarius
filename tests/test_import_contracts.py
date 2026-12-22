@@ -281,7 +281,11 @@ def ported_gui_violations(root: Path = ROOT) -> list[str]:
         start = root.parent.joinpath(*package.split("."), "__init__.py")
         code = start.read_text(encoding="utf-8") if start.is_file() else ""
         names = symtable.symtable(code, str(start), "exec").get_symbols()
-        return {n.get_name() for n in names if n.is_assigned() or n.is_imported()}
+        return {
+            n.get_name()
+            for n in names
+            if (n.is_assigned() or n.is_imported()) and not n.is_comp_iter()
+        }
 
     bad: list[str] = []
     for path in sorted((root / "gui").rglob("*.py")):
@@ -392,7 +396,7 @@ def test_the_ported_desktop_imports_nothing_unported(tmp_path: Path):
     gui.mkdir(parents=True)
     (gui.parent / "__init__.py").write_text(
         '"""Keeps sagas."""\nimport os.path\nNAME = "Armarius"  # and sagas\n'
-        "async def start():\n    sagas = [sagas for sagas in ()]\n",
+        "NONE = [sagas for sagas in ()]\nasync def start():\n    sagas = 1\n",
         encoding="utf-8",
     )
     (gui.parent / "paths.py").touch()
