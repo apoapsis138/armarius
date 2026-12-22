@@ -108,7 +108,7 @@ class CreateRecordMsg(_WireModel):
     fields: RecordFields
     read: dict[PlainId, int] = Field(default_factory=dict)
     words: str = Field(min_length=1, max_length=500)
-    as_role: Role | None = None
+    as_role: Role
 
 
 class PutRecordMsg(_WireModel):
@@ -119,21 +119,21 @@ class PutRecordMsg(_WireModel):
     fields: RecordFields
     read: dict[PlainId, int]
     words: str = Field(min_length=1, max_length=500)
-    as_role: Role | None = None
+    as_role: Role
 
 
 class AdvanceSeasonMsg(_WireModel):
     type: Literal["advance_season"]
     request_id: PlainId
     change_counter: int = Field(ge=0)
-    as_role: Role | None = None
+    as_role: Role
 
 
 class UndoSeasonMsg(_WireModel):
     type: Literal["undo_season"]
     request_id: PlainId
     confirm_at: int | None = Field(default=None, ge=0)
-    as_role: Role | None = None
+    as_role: Role
 
 
 class SwitchRuleMsg(_WireModel):
@@ -141,7 +141,7 @@ class SwitchRuleMsg(_WireModel):
     request_id: PlainId
     key: PlainId
     on: bool
-    as_role: Role | None = None
+    as_role: Role
 
 
 class CastSpellMsg(_WireModel):
@@ -155,7 +155,7 @@ class CastSpellMsg(_WireModel):
     mode: DieMode
     botch_dice: int = Field(ge=0, le=100)
     within_focus: bool
-    as_role: Role | None = None
+    as_role: Role
 
 
 class GetViewMsg(_WireModel):
@@ -291,8 +291,113 @@ def serialize_seat_view(view: SeatView) -> dict[str, Any]:
     }
 
 
-def encode_server_message(payload: dict[str, Any]) -> bytes:
-    """Serialize a server response or push event to compact UTF-8 JSON bytes."""
+class ErrorServerMsg(_WireModel):
+    type: Literal["error"] = "error"
+    code: ErrorCode
+    message: str
+
+
+class PendingApprovalMsg(_WireModel):
+    type: Literal["pending_approval"] = "pending_approval"
+    seat_id: str
+
+
+class ChallengeMsg(_WireModel):
+    type: Literal["challenge"] = "challenge"
+    salt: str
+    nonce: str
+
+
+class WelcomeMsg(_WireModel):
+    type: Literal["welcome"] = "welcome"
+    seat_id: str
+    role: Role
+    view: dict[str, Any]
+
+
+class ViewMsg(_WireModel):
+    type: Literal["view"] = "view"
+    request_id: str
+    view: dict[str, Any]
+
+
+class ViewUpdateMsg(_WireModel):
+    type: Literal["view_update"] = "view_update"
+    view: dict[str, Any]
+    role: Role | None = None
+
+
+class ResetRequestedMsg(_WireModel):
+    type: Literal["reset_requested"] = "reset_requested"
+
+
+class PictureMsg(_WireModel):
+    type: Literal["picture"] = "picture"
+    request_id: str
+    name: str
+    data_b64: str
+
+
+class PictureErrorMsg(_WireModel):
+    type: Literal["picture_error"] = "picture_error"
+    request_id: str
+    message: str
+
+
+class RollSummary(_WireModel):
+    total: int
+    botches: int
+    mode: DieMode
+
+
+class CommandAppliedMsg(_WireModel):
+    type: Literal["command_result"] = "command_result"
+    request_id: str
+    status: Literal["applied"] = "applied"
+    change_counter: int | None
+    created_id: str | None = None
+    rolls: list[RollSummary] | None = None
+
+
+class CommandNeedsConfirmationMsg(_WireModel):
+    type: Literal["command_result"] = "command_result"
+    request_id: str
+    status: Literal["needs_confirmation"] = "needs_confirmation"
+    change_counter: int
+    changed_records: list[str]
+    saga_changed: bool
+    words: str
+
+
+class CommandRefusedMsg(_WireModel):
+    type: Literal["command_result"] = "command_result"
+    request_id: str
+    status: Literal["refused"] = "refused"
+    reason: str
+    words: str
+
+
+ServerMessage = (
+    ErrorServerMsg
+    | PendingApprovalMsg
+    | ChallengeMsg
+    | WelcomeMsg
+    | ViewMsg
+    | ViewUpdateMsg
+    | ResetRequestedMsg
+    | PictureMsg
+    | PictureErrorMsg
+    | CommandAppliedMsg
+    | CommandNeedsConfirmationMsg
+    | CommandRefusedMsg
+)
+
+
+def encode_server_message(message: ServerMessage) -> bytes:
+    """Serialize a typed server response or push event to compact UTF-8 JSON."""
+    payload = message.model_dump(mode="json", exclude_none=True)
+    if isinstance(message, CommandAppliedMsg) and message.change_counter is None:
+        payload["change_counter"] = None
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode(
         "utf-8"
     )

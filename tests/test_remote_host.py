@@ -266,6 +266,7 @@ async def test_threat_model_refusals_before_and_after_sign_in(
             "fields": {"name": "Tytalus Nova", "owner": "ana"},
             "read": {"ch-ana": 99},
             "words": "Renamed.",
+            "as_role": "player",
         },
     )
     stale = await _recv_json(seat_ch)
@@ -310,6 +311,7 @@ async def test_threat_model_refusals_before_and_after_sign_in(
             "kind": "character",
             "fields": {"name": "Blocked Magus", "owner": "ana"},
             "words": "Joined.",
+            "as_role": "player",
         },
     )
     assert queued_at_writer.wait(5)
@@ -358,6 +360,7 @@ def test_wire_decoder_fuzz_never_raises_outside_protocol_error(
             "kind": "character",
             "fields": fields,
             "words": "Fuzz.",
+            "as_role": "player",
         }
     ).encode("utf-8")
     try:
@@ -402,6 +405,14 @@ def test_wire_decoder_refuses_bad_ids_and_id_in_create_fields() -> None:
             "fields": {"name": "A"},
             "words": "W.",
             "actor": "host",
+            "as_role": "storyguide",
+        },
+        {
+            "type": "create",
+            "request_id": "r1",
+            "kind": "covenant",
+            "fields": {"name": "A"},
+            "words": "W.",
         },
     ):
         with pytest.raises(WireProtocolError) as caught:
@@ -486,6 +497,7 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
             "kind": "character",
             "fields": {"name": "Trianoma", "owner": "ana"},
             "words": "Joined.",
+            "as_role": "player",
         },
     )
     created = await _recv_result(ana_ch, "c1")
@@ -504,6 +516,7 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
             "fields": {"name": "Trianoma the Wise", "owner": "ana"},
             "read": {new_id: created["change_counter"]},
             "words": "Renamed.",
+            "as_role": "player",
         },
     )
     put_res = await _recv_result(ana_ch, "p1")
@@ -529,6 +542,7 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
             "mode": "simple",
             "botch_dice": 0,
             "within_focus": False,
+            "as_role": "player",
         },
     )
     cast_msg = await _recv_result(ana_ch, "cast1")
@@ -546,6 +560,7 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
             "request_id": "sw1",
             "key": "magical_focus",
             "on": False,
+            "as_role": "storyguide",
         },
     )
     sw_msg = await _recv_result(sg_ch, "sw1")
@@ -557,12 +572,16 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
             "type": "advance_season",
             "request_id": "adv1",
             "change_counter": sw_msg["change_counter"],
+            "as_role": "storyguide",
         },
     )
     adv_msg = await _recv_result(sg_ch, "adv1")
     assert adv_msg["status"] == "applied"
 
-    await _send_json(sg_ch, {"type": "undo_season", "request_id": "undo1"})
+    await _send_json(
+        sg_ch,
+        {"type": "undo_season", "request_id": "undo1", "as_role": "storyguide"},
+    )
     undo_msg = await _recv_result(sg_ch, "undo1")
     assert undo_msg["status"] == "applied"
 
@@ -595,6 +614,7 @@ async def test_pushed_change_events_reach_only_seats_that_can_read_them(
             },
             "read": {"cov-hidden": 1},
             "words": "Hidden edit.",
+            "as_role": "storyguide",
         },
     )
     seen_sg = [await _recv_json(sg_ch), await _recv_json(sg_ch)]
@@ -760,6 +780,7 @@ async def test_picture_serving_and_read_only_saga_never_leak_secrets_or_paths(
                     "kind": "character",
                     "fields": {"name": "Blocked", "owner": "ana"},
                     "words": "Should fail.",
+                    "as_role": "player",
                 },
             )
             ro_res = await _recv_result(ro_ch, "ro1")
@@ -820,6 +841,7 @@ async def test_abuse_limits_peer_key_and_loopback_websocket_over_wire(
                 "kind": "character",
                 "fields": {"name": "One", "owner": "ana"},
                 "words": "One.",
+                "as_role": "player",
             },
         )
         await _send_json(
@@ -830,6 +852,7 @@ async def test_abuse_limits_peer_key_and_loopback_websocket_over_wire(
                 "kind": "character",
                 "fields": {"name": "Two", "owner": "ana"},
                 "words": "Two.",
+                "as_role": "player",
             },
         )
         rate_err = await _recv_json(seat_ch)

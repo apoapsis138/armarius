@@ -40,15 +40,29 @@ from .identity import HostIdentity
 from .invites import InviteError, SeatRegistry
 from .limits import MAX_KEYS, ConnectionGate, Limits, RateLimiter
 from .protocol import (
+    ChallengeMsg,
     ClientMessage,
+    CommandAppliedMsg,
     CommandMessage,
+    CommandNeedsConfirmationMsg,
+    CommandRefusedMsg,
     ErrorCode,
+    ErrorServerMsg,
     GetPictureMsg,
     GetViewMsg,
     HelloMsg,
+    PendingApprovalMsg,
+    PictureErrorMsg,
+    PictureMsg,
     ProveMsg,
     RedeemInviteMsg,
     RequestResetMsg,
+    ResetRequestedMsg,
+    RollSummary,
+    ServerMessage,
+    ViewMsg,
+    ViewUpdateMsg,
+    WelcomeMsg,
     WireProtocolError,
     build_command,
     decode_client_message,
@@ -368,11 +382,7 @@ class RemoteHost:
             session.last_view = view
             await self._send_safe(
                 session,
-                {
-                    "type": "view_update",
-                    "role": state.role,
-                    "view": serialize_seat_view(view),
-                },
+                ViewUpdateMsg(role=state.role, view=serialize_seat_view(view)),
             )
 
     async def _close_seat_sessions(self, seat_id: str) -> None:
@@ -393,24 +403,21 @@ class RemoteHost:
             return
         session.role = role
         session.last_view = view
-        await self._send_safe(
-            session, {"type": "view_update", "view": serialize_seat_view(view)}
-        )
+        await self._send_safe(session, ViewUpdateMsg(view=serialize_seat_view(view)))
 
-    async def _send_safe(self, session: _Session, payload: dict[str, Any]) -> None:
+    async def _send_safe(self, session: _Session, message: ServerMessage) -> None:
         if session.closed:
             return
-        encoded = encode_server_message(payload)
+        encoded = encode_server_message(message)
         if len(encoded) > MAX_MESSAGE:
             log.warning(
                 "Outbound message for %s exceeded MAX_MESSAGE.", session.seat_id
             )
             encoded = encode_server_message(
-                {
-                    "type": "error",
-                    "code": "oversized",
-                    "message": "Response exceeds the wire size limit.",
-                }
+                ErrorServerMsg(
+                    code="oversized",
+                    message="Response exceeds the wire size limit.",
+                )
             )
         try:
             async with session.send_lock:
@@ -483,9 +490,7 @@ class RemoteHost:
     async def _send_error(
         self, session: _Session, code: ErrorCode, message: str
     ) -> None:
-        await self._send_safe(
-            session, {"type": "error", "code": code, "message": message}
-        )
+        await self._send_safe(session, ErrorServerMsg(code=code, message=message))
 
     async def _dispatch(self, session: _Session, msg: ClientMessage) -> None:
         if session.seat_id is None:
@@ -511,11 +516,7 @@ class RemoteHost:
                 session.last_view = view
                 await self._send_safe(
                     session,
-                    {
-                        "type": "view",
-                        "request_id": msg.request_id,
-                        "view": serialize_seat_view(view),
-                    },
+                    ViewMsg(request_id=msg.request_id, view=serialize_seat_view(view)),
                 )
             case GetPictureMsg():
                 await self._serve_picture(session, msg, live_role)
@@ -524,13 +525,12 @@ class RemoteHost:
                     "malformed", "Already signed in on this connection."
                 )
             case _:
-                declared_role = msg.as_role or session.role
-                if declared_role != live_role or session.role != live_role:
+                if msg.as_role != live_role or session.role != live_role:
                     refused = Refused(
                         "stale", "That seat's role has changed since it asked."
                     )
                     await self._send_safe(
-                        session, _result_payload(msg.request_id, refused)
+                        session, _result_message(msg.request_id, refused)
                     )
                     await self._push_role_update(session.seat_id)
                     return
@@ -546,8 +546,7 @@ class RemoteHost:
                 except InviteError as exc:
                     raise WireProtocolError("invalid_invite", str(exc)) from exc
                 await self._send_safe(
-                    session,
-                    {"type": "pending_approval", "seat_id": pending.seat_id},
+                    session, PendingApprovalMsg(seat_id=pending.seat_id)
                 )
             case HelloMsg():
                 session.challenge_seat = None
@@ -560,9 +559,7 @@ class RemoteHost:
                     raise WireProtocolError("unauthenticated", str(exc)) from exc
                 session.challenge_seat = msg.seat_id
                 session.challenge_nonce = nonce
-                await self._send_safe(
-                    session, {"type": "challenge", "salt": salt, "nonce": nonce}
-                )
+                await self._send_safe(session, ChallengeMsg(salt=salt, nonce=nonce))
             case ProveMsg():
                 if session.challenge_seat is None or session.challenge_nonce is None:
                     raise WireProtocolError(
@@ -584,16 +581,15 @@ class RemoteHost:
                 session.last_view = view
                 await self._send_safe(
                     session,
-                    {
-                        "type": "welcome",
-                        "seat_id": seat_id,
-                        "role": seat_state.role,
-                        "view": serialize_seat_view(view),
-                    },
+                    WelcomeMsg(
+                        seat_id=seat_id,
+                        role=seat_state.role,
+                        view=serialize_seat_view(view),
+                    ),
                 )
             case RequestResetMsg():
                 self.registry.request_reset(msg.seat_id)
-                await self._send_safe(session, {"type": "reset_requested"})
+                await self._send_safe(session, ResetRequestedMsg())
             case _:
                 raise WireProtocolError("unauthenticated", "Sign in first.")
 
@@ -611,21 +607,18 @@ class RemoteHost:
         if data is None:
             await self._send_safe(
                 session,
-                {
-                    "type": "picture_error",
-                    "request_id": msg.request_id,
-                    "message": "Picture not available.",
-                },
+                PictureErrorMsg(
+                    request_id=msg.request_id, message="Picture not available."
+                ),
             )
             return
         await self._send_safe(
             session,
-            {
-                "type": "picture",
-                "request_id": msg.request_id,
-                "name": msg.name,
-                "data_b64": base64.b64encode(data).decode("ascii"),
-            },
+            PictureMsg(
+                request_id=msg.request_id,
+                name=msg.name,
+                data_b64=base64.b64encode(data).decode("ascii"),
+            ),
         )
 
     def _start_command(
@@ -658,47 +651,41 @@ class RemoteHost:
             result = await asyncio.wrap_future(future)
         finally:
             session.in_flight -= 1
-        await self._send_safe(session, _result_payload(request_id, result))
+        await self._send_safe(session, _result_message(request_id, result))
 
 
-def _result_payload(request_id: str, result: Result) -> dict[str, Any]:
+def _result_message(request_id: str, result: Result) -> ServerMessage:
     match result:
         case Applied():
-            payload: dict[str, Any] = {
-                "type": "command_result",
-                "request_id": request_id,
-                "status": "applied",
-                "change_counter": result.event.change_counter
-                if result.event is not None
-                else None,
-            }
-            if result.created_id is not None:
-                payload["created_id"] = result.created_id
-            if result.rolls:
-                payload["rolls"] = [
-                    {
-                        "total": roll.total,
-                        "botches": roll.botches,
-                        "mode": roll.die.mode,
-                    }
+            rolls = (
+                [
+                    RollSummary(
+                        total=roll.total, botches=roll.botches, mode=roll.die.mode
+                    )
                     for roll in result.rolls
                 ]
-            return payload
+                if result.rolls
+                else None
+            )
+            return CommandAppliedMsg(
+                request_id=request_id,
+                change_counter=(
+                    result.event.change_counter if result.event is not None else None
+                ),
+                created_id=result.created_id,
+                rolls=rolls,
+            )
         case NeedsConfirmation():
-            return {
-                "type": "command_result",
-                "request_id": request_id,
-                "status": "needs_confirmation",
-                "change_counter": result.change_counter,
-                "changed_records": list(result.changed_records),
-                "saga_changed": result.saga_changed,
-                "words": result.words,
-            }
+            return CommandNeedsConfirmationMsg(
+                request_id=request_id,
+                change_counter=result.change_counter,
+                changed_records=list(result.changed_records),
+                saga_changed=result.saga_changed,
+                words=result.words,
+            )
         case Refused():
-            return {
-                "type": "command_result",
-                "request_id": request_id,
-                "status": "refused",
-                "reason": result.reason,
-                "words": result.words,
-            }
+            return CommandRefusedMsg(
+                request_id=request_id,
+                reason=result.reason,
+                words=result.words,
+            )
