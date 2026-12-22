@@ -6,7 +6,7 @@ import keyring
 import keyring.errors
 import pytest
 
-from ars_magica_manager.remote import identity as ident
+from armarius.remote import identity as ident
 
 
 def test_identity_is_made_once_and_the_pin_is_stable() -> None:

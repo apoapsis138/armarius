@@ -9,7 +9,7 @@
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 #: The app's own files outside the package, kept at the same place in the
-#: Build as in the repo (ars_magica_manager.ROOT finds them in either).
+#: Build as in the repo (armarius.ROOT finds them in either).
 APP_FILES = [
     ("pyproject.toml", "."),
     ("CHANGELOG.md", "."),
@@ -35,13 +35,13 @@ datas += [(os.path.join("data", name), os.path.join("data", name)) for name in D
 datas += [(path, "data") for path in glob.glob(os.path.join("data", "*.json"))]
 # The package's own files: help pages, fonts, art, sounds, word lists and
 # their licences.
-package_files = collect_data_files("ars_magica_manager")
+package_files = collect_data_files("armarius")
 
 binaries = []
 # The packs' builders import their parts by name, so every module is listed.
-hiddenimports = collect_submodules("ars_magica_manager")
+hiddenimports = collect_submodules("armarius")
 if not package_files or not hiddenimports:
-    raise SystemExit("armarius.spec: the ars_magica_manager package wasn't found")
+    raise SystemExit("armarius.spec: the armarius package wasn't found")
 datas += package_files
 
 #: What neither program needs: the tests' and tools' libraries.
@@ -60,7 +60,7 @@ def analysis(script):
     )
 
 
-desktop = analysis("gui.py")
+desktop = analysis("armarius.py")
 
 desktop_exe = EXE(
     PYZ(desktop.pure),

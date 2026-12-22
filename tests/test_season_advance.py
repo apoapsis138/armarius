@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from ars_magica_manager.commands import (
+from armarius.commands import (
     Actor,
     AdvanceSeason,
     Applied,
@@ -25,9 +25,9 @@ from ars_magica_manager.commands import (
     SingleWriter,
     WholeSaga,
 )
-from ars_magica_manager.records import Character, Covenant, SagaInfo
-from ars_magica_manager.rules.dice import SeededDice
-from ars_magica_manager.store import SagaReader, SagaStore
+from armarius.records import Character, Covenant, SagaInfo
+from armarius.rules.dice import SeededDice
+from armarius.store import SagaReader, SagaStore
 
 
 def saga_at(tmp_path: Path, info: SagaInfo) -> Path:

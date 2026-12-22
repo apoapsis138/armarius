@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from ars_magica_manager.pdf_outline import add_outline, outline_titles
+from armarius.pdf_outline import add_outline, outline_titles
 
 
 def _pdf(pages: int) -> bytes:

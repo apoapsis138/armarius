@@ -7,8 +7,8 @@ import ssl
 
 import pytest
 
-from ars_magica_manager.remote import identity as ident
-from ars_magica_manager.remote.secure import (
+from armarius.remote import identity as ident
+from armarius.remote.secure import (
     MAX_MESSAGE,
     CallableWire,
     ChannelClosed,

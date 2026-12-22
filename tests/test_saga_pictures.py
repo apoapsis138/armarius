@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from ars_magica_manager.records import Character, SagaInfo
-from ars_magica_manager.store import InvalidRecord, LinkError, SagaReader, SagaStore
-from ars_magica_manager.store.pictures import KINDS
+from armarius.records import Character, SagaInfo
+from armarius.store import InvalidRecord, LinkError, SagaReader, SagaStore
+from armarius.store.pictures import KINDS
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 JPEG = b"\xff\xd8\xff\xe0" + b"\x01" * 32

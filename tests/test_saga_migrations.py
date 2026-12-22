@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from ars_magica_manager.records import Covenant, SagaInfo
-from ars_magica_manager.store import (
+from armarius.records import Covenant, SagaInfo
+from armarius.store import (
     NewerSaga,
     NotASaga,
     SagaReader,
@@ -16,7 +16,7 @@ from ars_magica_manager.store import (
     StoreError,
     writer,
 )
-from ars_magica_manager.store.schema import MIGRATIONS
+from armarius.store.schema import MIGRATIONS
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 

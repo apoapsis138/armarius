@@ -112,7 +112,7 @@ def screen_tests_for(changed: list[str]) -> list[Path]:
         for key, tests in AREA_TESTS.items():
             if path == key or (key.endswith("/") and path.startswith(key)):
                 chosen.update(by_name[t] for t in tests if t in by_name)
-        if path.startswith(("ars_magica_manager/", "tests/")):
+        if path.startswith(("armarius/", "tests/")):
             words = _area_words(path)
             chosen.update(p for p in screens if words & _words(p.stem))
     return sorted(chosen)

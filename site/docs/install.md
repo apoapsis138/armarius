@@ -160,7 +160,7 @@ On any system, in the folder, in a terminal:
 
 ```bash
 uv sync
-uv run python gui.py
+uv run python armarius.py
 ```
 
 On a Mac the save folder is `~/Library/Application Support/Armarius`.

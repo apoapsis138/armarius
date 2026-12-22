@@ -10,7 +10,7 @@ from pathlib import Path
 
 from tiers import is_screen_test_file
 
-PACKAGE = "ars_magica_manager"
+PACKAGE = "armarius"
 REPO = Path(__file__).resolve().parent.parent
 TESTS_DIR = REPO / "tests"
 
@@ -31,7 +31,7 @@ def _has_private_module(module: str) -> bool:
 
 
 def private_import_violations(tests_dir: Path = TESTS_DIR) -> list[str]:
-    """Tests that import _private modules or symbols from ars_magica_manager."""
+    """Tests that import _private modules or symbols from armarius."""
     bad: list[str] = []
     for path in sorted(tests_dir.rglob("*.py")):
         rel = path.relative_to(tests_dir).as_posix()
@@ -101,18 +101,18 @@ def test_suite_runtime_budgets_are_bounded():
 
 def test_guard_catches_private_import_in_test(tmp_path: Path):
     (tmp_path / "test_bad.py").write_text(
-        "from ars_magica_manager import __version__\n"
-        "from ars_magica_manager.remote.secure import _LENGTH_BYTES\n"
-        "from ars_magica_manager.pdf_outline import _pages\n"
-        "import ars_magica_manager.rules._tables\n"
-        "from ars_magica_manager.rules._tables import table\n",
+        "from armarius import __version__\n"
+        "from armarius.remote.secure import _LENGTH_BYTES\n"
+        "from armarius.pdf_outline import _pages\n"
+        "import armarius.rules._tables\n"
+        "from armarius.rules._tables import table\n",
         encoding="utf-8",
     )
     assert private_import_violations(tmp_path) == [
-        "test_bad.py:2 imports ars_magica_manager.remote.secure._LENGTH_BYTES",
-        "test_bad.py:3 imports ars_magica_manager.pdf_outline._pages",
-        "test_bad.py:4 imports ars_magica_manager.rules._tables",
-        "test_bad.py:5 imports ars_magica_manager.rules._tables",
+        "test_bad.py:2 imports armarius.remote.secure._LENGTH_BYTES",
+        "test_bad.py:3 imports armarius.pdf_outline._pages",
+        "test_bad.py:4 imports armarius.rules._tables",
+        "test_bad.py:5 imports armarius.rules._tables",
     ]
 
 

@@ -172,7 +172,7 @@ Each holds by review until the check named beside it lands.
 | A behaviour change updates its help in the same change | A pull request check, once help is ported |
 | A user-visible change brings a changelog fragment | A pull request check over the diff |
 | Text never says where something is on the screen | A banned-phrase scan of labels and help, as `tests/test_neutral_pronouns.py` does for pronouns, once help is ported |
-| Every asset is credited in NOTICE.md | A scan of `ars_magica_manager/assets/` against NOTICE.md |
+| Every asset is credited in NOTICE.md | A scan of `armarius/assets/` against NOTICE.md |
 | A rule family's tests notice a wrong rule | Mutation runs per family, with the first rule family |
 | A UI change is looked at on screen | The offscreen Place walk as a CI job, with the port |
 | Guard performance with counts, not timings, and read a file once per flow | Read and redraw counts per flow, as each flow is built |

@@ -65,7 +65,7 @@ list only grows.
 | `store/` | The `.armarius` SQLite saga store: a Repository with one table per kind, its migrations, Pictures and JSON export, checking every record at its door |
 | `style/` | The palettes and bundled fonts, with no UI library |
 
-`tests/test_docs.py` fails when this table and `ars_magica_manager/`
+`tests/test_docs.py` fails when this table and `armarius/`
 differ, so a package is listed in the change that adds it.
 
 **The desktop while it is ported.** `gui/` still imports the 5.x core it
