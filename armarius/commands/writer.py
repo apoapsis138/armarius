@@ -144,8 +144,9 @@ class SingleWriter:
 
     def on_roll(self, listener: RollListener) -> None:
         """Call `listener`, on the writer's thread, with each later roll once
-        its Command has been applied. For the host's own app: a listener that
-        sends one to a seat has to settle who may see it (ADR 0018)."""
+        its Command has been applied. A listener that shows one in the host's
+        window or sends it to a seat has to settle who may see it (ADR 0018):
+        the event holds the character whole, another storyguide's included."""
         self._roll_listeners.append(listener)
 
     def submit(self, command: Request) -> Future[Result]:
@@ -189,16 +190,17 @@ class SingleWriter:
     def _answer(self, store: SagaStore, job: _Job) -> None:
         if not job.future.set_running_or_notify_cancel():
             return
+        rolls: list[RollEvent] = []
         try:
             with self._lock:
-                result = self._execute(store, job)
+                result = self._execute(store, job, rolls)
         except BaseException as error:  # noqa: BLE001 - the submitter's result() raises it, and the writer goes on to the next Command
             job.future.set_exception(error)
             return
         if isinstance(result, Applied):
             if result.event is not None:
                 _tell(self._listeners, result.event)
-            for made in result.rolls:
+            for made in rolls:
                 _tell(self._roll_listeners, made)
         job.future.set_result(result)
 
@@ -216,7 +218,8 @@ class SingleWriter:
             return Refused("stale", "That seat's role has changed since it asked.")
         return Viewer(actor.id, now.role)
 
-    def _execute(self, store: SagaStore, job: _Job) -> Result:
+    def _execute(self, store: SagaStore, job: _Job, rolls: list[RollEvent]) -> Result:
+        """The answer to `job`, with what it rolled added to `rolls`."""
         command = job.command
         viewer = self._viewer(job)
         if isinstance(viewer, Refused):
@@ -241,11 +244,11 @@ class SingleWriter:
                     if command.takes_snapshot
                     else None
                 )
-                change = Change(store, tx, self._dice, viewer, self._catalog)
+                change = Change(store, tx, self._dice, viewer, self._catalog, rolls)
                 try:
                     words = command.apply(change)
                     if tx.change_counter is None:
-                        return Applied(None, tuple(change.rolls))
+                        return Applied(None, tuple(made.roll for made in rolls))
                     about = tx.records | _found(command)
                     tx.write_diary(
                         actor_name(command.actor),
@@ -288,7 +291,7 @@ class SingleWriter:
             raise
         if staged_snapshot is not None:
             _publish_or_clear_snapshot(staged_snapshot, store.path)
-        return Applied(event, tuple(change.rolls))
+        return Applied(event, tuple(made.roll for made in rolls))
 
     def _execute_undo(
         self,

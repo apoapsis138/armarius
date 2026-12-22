@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from types import MappingProxyType
 from typing import ClassVar, Final, Literal, Protocol
 
@@ -64,9 +64,11 @@ Read = RecordsRead | WholeSaga
 
 @dataclass(frozen=True, slots=True)
 class RollEvent:
-    """A roll made on the host, for the host's own app and whoever asked for
-    it. No other seat may have it before its audience is settled (ADR 0018):
-    reading the character isn't enough to see their every roll."""
+    """A roll made on the host, for `SingleWriter.on_roll` listeners alone.
+    Whoever asked is answered with the `Roll`, since the character is whole
+    here, with what the asker may not read of them. No other seat may have
+    the roll before its audience is settled (ADR 0018): reading the character
+    isn't enough to see their every roll."""
 
     #: Who asked, in the role they asked in.
     asked_by: Viewer
@@ -100,7 +102,7 @@ class Change:
     catalog: Catalog
     #: What `apply` rolled, for it to add to. The writer sends these on once
     #: the transaction has committed, and drops them if it is refused.
-    rolls: list[RollEvent] = field(default_factory=list[RollEvent])
+    rolls: list[RollEvent]
 
 
 class Refusal(Exception):
@@ -141,7 +143,7 @@ class ChangeEvent:
 class Applied:
     #: None for a Command that changed nothing.
     event: ChangeEvent | None
-    rolls: tuple[RollEvent, ...] = ()
+    rolls: tuple[Roll, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

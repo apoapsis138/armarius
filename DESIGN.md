@@ -115,9 +115,9 @@ a revoked seat's queued Command never applies.
   Command with no rule is refused to everyone. An edit keeps the saga's own
   value in each field its sender couldn't see or may not change.
 - **Rolls are Commands too.** The host throws the die inside the
-  transaction, and once it commits the roll goes on the Command's answer and
-  to each `SingleWriter.on_roll` listener, which is the hook an extension
-  uses. A Command that depends on a rule carries the person's choices, never
+  transaction, and once it commits the roll goes on the Command's answer.
+  Each `SingleWriter.on_roll` listener, the hook an extension uses, also gets
+  the character as they were and who asked. A Command that depends on a rule carries the person's choices, never
   a figure worked out before, and is refused if a rule it needs has been
   switched off while it waited.
 

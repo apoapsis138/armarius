@@ -617,7 +617,8 @@ def test_a_cast_reports_its_roll_and_writes_nothing(
 
     assert isinstance(simple, Applied) and isinstance(stress, Applied)
     assert (simple.event, stress.event) == (None, None)
-    assert (*simple.rolls, *stress.rolls) == tuple(heard)
+    # The asker is told the roll alone: the character holds what they may not read.
+    assert (*simple.rolls, *stress.rolls) == tuple(event.roll for event in heard)
     assert [(e.asked_by, e.character) for e in heard] == [(DESKTOP, FLAMMA)] * 2
     assert [(e.roll.total, e.roll.botches) for e in heard] == [(33, 0), (0, 7)]
     with SagaReader.open(path) as saga:
@@ -693,7 +694,7 @@ def test_entries_added_as_data_alone_change_a_cast(tens: SingleWriter) -> None:
     cast_now = tens.submit(asked).result(10)
 
     assert isinstance(cast_now, Applied)
-    breakdown = cast_now.rolls[0].roll.breakdown
+    breakdown = cast_now.rolls[0].breakdown
     assert breakdown.total == 24
     assert breakdown.lines[-2:] == (
         _line("vf_minor_magical_focus", "Minor Magical Focus (candles)", 5, 98),
