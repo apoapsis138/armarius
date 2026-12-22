@@ -36,8 +36,8 @@ send each player a fresh Invite:
 4. The player chooses a passcode of at least 14 characters. The passcode itself
    never crosses the internet; only a scrambled proof bound to your host key
    pin is sent.
-5. Approve the player's request in your app. Armarius hands their computer a
-   one-time Device credential and stores only its hash on your machine.
+5. Approve the player's request. Armarius delivers a one-time Device credential
+   over the encrypted channel and stores only its hash on your machine.
 
 ## Managing seats during play
 

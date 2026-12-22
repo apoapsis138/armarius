@@ -289,24 +289,25 @@ class SeatRegistry:
             self._pending[issued.seat_id] = pending
             return pending
 
-    def approve(self, seat_id: str, *, admission: int = 0) -> tuple[str, Role]:
-        """Approve a pending seat; returns its one-time Device credential and role."""
+    def approve(self, seat_id: str) -> tuple[str, Role, int]:
+        """Approve a pending seat; returns `(credential, role, generation)`."""
         credential = secrets.token_urlsafe(32)
         with self._lock:
             pending = self._pending.pop(seat_id, None)
             if pending is None or not secrets.compare_digest(pending.pin, self._pin):
                 raise InviteError(f"No pending approval for seat {seat_id!r}.")
+            generation = next(self._generations)
             self._seats[seat_id] = _SeatRecord(
                 seat_id=seat_id,
                 role=pending.role,
-                generation=next(self._generations),
-                admission=admission,
+                generation=generation,
+                admission=0,
                 credential_hash=hash_credential(credential),
                 passcode_salt=pending.passcode_salt,
                 passcode_digest=pending.passcode_digest,
                 pin=self._pin,
             )
-            return credential, pending.role
+            return credential, pending.role, generation
 
     def bind_admission(self, seat_id: str, admission: int) -> None:
         with self._lock:
@@ -358,11 +359,6 @@ class SeatRegistry:
                 if rec is not None
                 else None
             )
-
-    def role_of(self, seat_id: str) -> Role | None:
-        with self._lock:
-            rec = self._seats.get(seat_id)
-            return rec.role if rec is not None else None
 
     def set_role(self, seat_id: str, role: Role) -> None:
         with self._lock:

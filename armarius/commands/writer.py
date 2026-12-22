@@ -78,7 +78,6 @@ class _Job:
     #: The seat's admission when the Command was queued; None for the desk
     #: or a seat not admitted.
     admission: _Admission | None
-    #: Optional admission number and role bound to the caller's session.
     expected_admission: int | None
     expected_role: Role | None
     future: Future[Result]
@@ -299,8 +298,10 @@ class SingleWriter:
                         about,
                         as_player=viewer.role == "player",
                     )
-                except (Refusal, StoreError) as error:
+                except Refusal as error:
                     raise _Refuse(Refused("invalid", str(error))) from error
+                except StoreError as error:
+                    raise _Refuse(_store_error_refusal(error)) from error
                 if captured is not None:
                     after = store.info()
                     try:
@@ -316,10 +317,7 @@ class SingleWriter:
                     except OSError as error:
                         log.exception("Failed to save the season-undo snapshot.")
                         raise _Refuse(
-                            Refused(
-                                "invalid",
-                                f"Could not save the season snapshot: {error}",
-                            )
+                            Refused("invalid", "Could not save the season snapshot.")
                         ) from error
                 event = ChangeEvent(
                     tx.change_counter, frozenset(tx.records), tx.saga_changed
@@ -360,12 +358,16 @@ class SingleWriter:
             )
         try:
             loaded = season_snapshot.load_snapshot(store.path)
-        except UnreadableSaga:
-            log.exception("Failed to restore saga snapshot.")
-            return Refused("invalid", "The saga could not be saved.")
+            now = store.info()
+            current_counter = store.change_counter
+            saga_id = store.saga_id
+            has_diary = store.has_diary_at(
+                loaded.advance_change_counter,
+                loaded.advanced_to_year,
+                loaded.advanced_to_season,
+            )
         except StoreError as error:
-            return Refused("invalid", str(error))
-        now = store.info()
+            return _store_error_refusal(error)
         if (now.year, now.season) != (
             loaded.advanced_to_year,
             loaded.advanced_to_season,
@@ -375,15 +377,10 @@ class SingleWriter:
                 f"The saga has moved on from {loaded.advanced_to_season} "
                 f"{loaded.advanced_to_year}; that season can no longer be undone.",
             )
-        current_counter = store.change_counter
         if (
-            loaded.saga_id != store.saga_id
+            loaded.saga_id != saga_id
             or current_counter < loaded.advance_change_counter
-            or not store.has_diary_at(
-                loaded.advance_change_counter,
-                loaded.advanced_to_year,
-                loaded.advanced_to_season,
-            )
+            or not has_diary
         ):
             return Refused(
                 "invalid",
@@ -401,14 +398,20 @@ class SingleWriter:
                 "That confirmation no longer matches the current season advance.",
             )
         if current_counter > loaded.advance_change_counter:
-            changed, saga_changed = store.changes_since(loaded.advance_change_counter)
-            if isinstance(command.actor, Seat) and (
-                store.other_storyguide_changed_since(
-                    loaded.advance_change_counter, command.actor.id
+            try:
+                changed, saga_changed = store.changes_since(
+                    loaded.advance_change_counter
                 )
-                # A removed record counts as unreadable: who could read it is gone.
-                or any(seen(viewer, store, i) is None for i in changed)
-            ):
+                blocked_for_seat = isinstance(command.actor, Seat) and (
+                    store.other_storyguide_changed_since(
+                        loaded.advance_change_counter, command.actor.id
+                    )
+                    # A removed record counts as unreadable: who could read it is gone.
+                    or any(seen(viewer, store, i) is None for i in changed)
+                )
+            except StoreError as error:
+                return _store_error_refusal(error)
+            if blocked_for_seat:
                 return Refused(
                     LEFT_TO_HOST,
                     "Changes made after the season advance leave this undo to the host.",
@@ -444,7 +447,7 @@ class SingleWriter:
 def _store_error_refusal(error: StoreError) -> Refused:
     if isinstance(error, UnreadableSaga):
         log.exception("Failed to access saga.")
-        return Refused("invalid", "The saga could not be saved.")
+        return Refused("invalid", "The saga could not be accessed.")
     return Refused("invalid", str(error))
 
 

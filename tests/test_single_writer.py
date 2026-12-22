@@ -547,3 +547,16 @@ def test_what_a_seat_queued_in_one_role_isnt_applied_in_another(
     with read(path) as saga:
         name = saga.get(Character, ch_id).record.name
         assert name == ("Changed" if expected == "applied" else "Tytalus")
+
+    # Direct expected_admission / expected_role checks at submit time.
+    wrong_adm = writer.submit(
+        create(Seat("ana"), Character(id="", name="WrongAdm", owner="ana")),
+        expected_admission=999,
+    ).result(10)
+    assert isinstance(wrong_adm, Refused) and wrong_adm.reason == "revoked"
+    other_role: Role = "player" if again == "storyguide" else "storyguide"
+    wrong_role = writer.submit(
+        create(Seat("ana"), Character(id="", name="WrongRole", owner="ana")),
+        expected_role=other_role,
+    ).result(10)
+    assert isinstance(wrong_role, Refused) and wrong_role.reason == "stale"

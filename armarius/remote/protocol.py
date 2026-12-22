@@ -8,6 +8,7 @@ the host from the authenticated connection, never from the message.
 
 from __future__ import annotations
 
+import base64
 import json
 from typing import Annotated, Any, Literal, cast
 
@@ -295,11 +296,26 @@ class ErrorServerMsg(_WireModel):
     type: Literal["error"] = "error"
     code: ErrorCode
     message: str
+    request_id: str | None = None
 
 
 class PendingApprovalMsg(_WireModel):
     type: Literal["pending_approval"] = "pending_approval"
     seat_id: str
+
+
+class ApprovedMsg(_WireModel):
+    type: Literal["approved"] = "approved"
+    seat_id: str
+    credential: str
+
+
+class ChunkMsg(_WireModel):
+    type: Literal["chunk"] = "chunk"
+    chunk_id: str
+    index: int
+    total: int
+    data_b64: str
 
 
 class ChallengeMsg(_WireModel):
@@ -380,6 +396,8 @@ class CommandRefusedMsg(_WireModel):
 ServerMessage = (
     ErrorServerMsg
     | PendingApprovalMsg
+    | ApprovedMsg
+    | ChunkMsg
     | ChallengeMsg
     | WelcomeMsg
     | ViewMsg
@@ -395,9 +413,42 @@ ServerMessage = (
 
 def encode_server_message(message: ServerMessage) -> bytes:
     """Serialize a typed server response or push event to compact UTF-8 JSON."""
-    payload = message.model_dump(mode="json", exclude_none=True)
-    if isinstance(message, CommandAppliedMsg) and message.change_counter is None:
-        payload["change_counter"] = None
+    fields = type(message).model_fields
+    payload = {
+        key: value
+        for key, value in message.model_dump(mode="json").items()
+        if value is not None or fields[key].is_required()
+    }
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode(
         "utf-8"
     )
+
+
+#: Raw bytes per outbound chunk so its base64 + JSON envelope stays well under
+#: `secure.MAX_MESSAGE` (64 KiB).
+OUTBOUND_CHUNK_BYTES = 32 * 1024
+
+
+def chunk_server_message(
+    encoded: bytes, *, chunk_id: str, max_bytes: int
+) -> list[bytes]:
+    """Return `[encoded]` when it fits in `max_bytes`, or split it into
+    ordered `ChunkMsg` frames each within `max_bytes`."""
+    if len(encoded) <= max_bytes:
+        return [encoded]
+    parts = [
+        encoded[i : i + OUTBOUND_CHUNK_BYTES]
+        for i in range(0, len(encoded), OUTBOUND_CHUNK_BYTES)
+    ]
+    total = len(parts)
+    return [
+        encode_server_message(
+            ChunkMsg(
+                chunk_id=chunk_id,
+                index=idx,
+                total=total,
+                data_b64=base64.b64encode(part).decode("ascii"),
+            )
+        )
+        for idx, part in enumerate(parts)
+    ]

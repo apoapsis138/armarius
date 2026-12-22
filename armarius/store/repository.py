@@ -538,12 +538,18 @@ class Transaction:
     def _fresh_id(self, kind: Kind[Record]) -> str:
         while True:
             candidate = f"{kind.name}-{secrets.token_hex(12)}"
-            if (
+            used = (
                 self._connection.execute(
-                    "SELECT 1 FROM record WHERE id = ?", (candidate,)
+                    "SELECT 1 FROM record WHERE id = ? "
+                    "UNION ALL "
+                    "SELECT 1 FROM diary "
+                    "WHERE EXISTS (SELECT 1 FROM json_each(records) WHERE value = ?) "
+                    "LIMIT 1",
+                    (candidate, candidate),
                 ).fetchone()
-                is None
-            ):
+                is not None
+            )
+            if not used:
                 return candidate
 
     def create(self, record: Record) -> str:

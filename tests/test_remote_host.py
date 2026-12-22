@@ -162,8 +162,17 @@ async def _send_json(channel: SecureChannel, payload: dict[str, Any]) -> None:
 
 
 async def _recv_json(channel: SecureChannel) -> dict[str, Any]:
-    raw = await asyncio.wait_for(channel.receive(), timeout=5)
-    return json.loads(raw.decode("utf-8"))
+    chunks: dict[str, list[bytes | None]] = {}
+    while True:
+        raw = await asyncio.wait_for(channel.receive(), timeout=5)
+        msg = json.loads(raw.decode("utf-8"))
+        if msg.get("type") != "chunk":
+            return msg
+        buf = chunks.setdefault(msg["chunk_id"], [None] * msg["total"])
+        buf[msg["index"]] = base64.b64decode(msg["data_b64"])
+        if all(part is not None for part in buf):
+            assembled = b"".join(part for part in buf if part is not None)
+            return json.loads(assembled.decode("utf-8"))
 
 
 async def _recv_result(channel: SecureChannel, request_id: str) -> dict[str, Any]:
@@ -198,10 +207,13 @@ async def _join_and_sign_in(
     pending = await _recv_json(channel)
     assert pending["type"] == "pending_approval"
 
-    credential = host.approve_seat(seat_id)
+    host.approve_seat(seat_id)
+    approved = await _recv_json(channel)
+    assert approved["type"] == "approved"
+    assert approved["seat_id"] == seat_id
     await _send_json(
         channel,
-        {"type": "hello", "seat_id": seat_id, "credential": credential},
+        {"type": "hello", "seat_id": seat_id, "credential": approved["credential"]},
     )
     challenge = await _recv_json(channel)
     assert challenge["type"] == "challenge"
@@ -222,9 +234,21 @@ async def test_threat_model_refusals_before_and_after_sign_in(
     assert len(pin_words(identity.pin).split()) == 6
     assert len(PASSCODE) >= MIN_PASSCODE_LENGTH
 
-    # 1. Unauthenticated command, 5.x Invite, malformed message, oversized message.
+    # 1. Unauthenticated read and command, 5.x Invite, malformed, oversized.
     channel, pipe = await _connect(host, identity.pin)
     await _send_json(channel, {"type": "get_view", "request_id": "req-1"})
+    assert (await _recv_json(channel))["code"] == "unauthenticated"
+    await _send_json(
+        channel,
+        {
+            "type": "create",
+            "request_id": "req-2",
+            "kind": "covenant",
+            "fields": {"name": "Unauth"},
+            "words": "No.",
+            "as_role": "storyguide",
+        },
+    )
     assert (await _recv_json(channel))["code"] == "unauthenticated"
 
     for legacy in ("armarius://5.3/invite/abc", '{"v": 5, "code": "old"}', "old-token"):
@@ -255,7 +279,6 @@ async def test_threat_model_refusals_before_and_after_sign_in(
     )
     assert welcome["seat_id"] == "ana"
 
-    # Stale record version is refused.
     await _send_json(
         seat_ch,
         {
@@ -379,6 +402,7 @@ def test_wire_decoder_refuses_bad_ids_and_id_in_create_fields() -> None:
             "kind": "covenant",
             "fields": {"id": "x", "name": "A"},
             "words": "W.",
+            "as_role": "storyguide",
         },
         {
             "type": "put",
@@ -388,6 +412,7 @@ def test_wire_decoder_refuses_bad_ids_and_id_in_create_fields() -> None:
             "fields": {"name": "A"},
             "read": {},
             "words": "W.",
+            "as_role": "storyguide",
         },
         {
             "type": "put",
@@ -397,6 +422,7 @@ def test_wire_decoder_refuses_bad_ids_and_id_in_create_fields() -> None:
             "fields": {"name": "A"},
             "read": {"BAD ID": 1},
             "words": "W.",
+            "as_role": "storyguide",
         },
         {
             "type": "create",
@@ -440,24 +466,37 @@ def test_fresh_v6_invites_expire_are_single_use_and_rotate_with_host_key(
 
     pending = reg.redeem_invite(invite, salt, digest)
     assert pending.seat_id == "ana"
-    # Single-use: second redemption fails.
     with pytest.raises(InviteError, match="already been used"):
         reg.redeem_invite(invite, salt, digest)
 
-    # Expiry: an unredeemed invite past TTL is refused.
     expiring = reg.issue_invite("ben", "player", "wss://example.invalid")
     now[0] += 61.0
     with pytest.raises(InviteError, match="unknown or has already been used"):
         reg.redeem_invite(expiring, salt, digest)
 
-    # Approve Ana, test wrong-passcode lockout on Ana alone, then reset.
-    cred, role = reg.approve("ana")
+    cred, role, _ = reg.approve("ana")
     assert role == "player"
+    ben_invite = reg.issue_invite("ben", "player", "wss://example.invalid")
+    reg.redeem_invite(ben_invite, salt, digest)
+    ben_cred, _, _ = reg.approve("ben")
+
+    with pytest.raises(InviteError, match="Sign-in refused"):
+        reg.start_sign_in("ana", "wrong-credential")
+
     _, nonce = reg.start_sign_in("ana", cred)
     with pytest.raises(InviteError, match="Sign-in refused"):
         reg.finish_sign_in("ana", nonce, "00" * 32)
     with pytest.raises(InviteError, match="Too many wrong passcodes"):
         reg.start_sign_in("ana", cred)
+
+    # Lockout on Ana does not block Ben from signing in.
+    _, ben_nonce = reg.start_sign_in("ben", ben_cred)
+    assert (
+        reg.finish_sign_in(
+            "ben", ben_nonce, passcode_proof(digest, ben_nonce, identity.pin)
+        ).role
+        == "player"
+    )
 
     reg.request_reset("ana")
     assert "ana" in reg.pending_resets()
@@ -471,7 +510,6 @@ def test_fresh_v6_invites_expire_are_single_use_and_rotate_with_host_key(
         == "player"
     )
 
-    # Rotating the host key invalidates every Invite and Device credential.
     other_id = ident.build(ident.ec.generate_private_key(ident.ec.SECP256R1()))
     reg.rotate_pin(other_id.pin)
     with pytest.raises(InviteError, match="Sign-in refused"):
@@ -488,7 +526,6 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
         host, identity.pin, "sg", role="storyguide"
     )
 
-    # Player creates a new character without an id; writer assigns created_id.
     await _send_json(
         ana_ch,
         {
@@ -505,7 +542,6 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
     new_id = created["created_id"]
     assert isinstance(new_id, str) and new_id.startswith("character-")
 
-    # Put updates the newly created record.
     await _send_json(
         ana_ch,
         {
@@ -521,14 +557,12 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
     )
     put_res = await _recv_result(ana_ch, "p1")
     assert put_res["status"] == "applied"
-    # Drain view_updates from create/put on sg_ch before testing cast_spell isolation.
     while True:
         try:
             await asyncio.wait_for(sg_ch.receive(), timeout=0.05)
         except TimeoutError:
             break
 
-    # Player casts a spell and receives the roll.
     await _send_json(
         ana_ch,
         {
@@ -548,11 +582,9 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
     cast_msg = await _recv_result(ana_ch, "cast1")
     assert cast_msg["status"] == "applied"
     assert len(cast_msg["rolls"]) == 1
-    # No other seat receives Ana's roll.
     with pytest.raises(TimeoutError):
         await asyncio.wait_for(sg_ch.receive(), timeout=0.15)
 
-    # Storyguide switches a rule, advances the season, and undoes it.
     await _send_json(
         sg_ch,
         {
@@ -599,7 +631,6 @@ async def test_pushed_change_events_reach_only_seats_that_can_read_them(
         host, identity.pin, "sg", role="storyguide"
     )
 
-    # Storyguide edits their hidden covenant (only sg can read it).
     await _send_json(
         sg_ch,
         {
@@ -623,7 +654,7 @@ async def test_pushed_change_events_reach_only_seats_that_can_read_them(
         r["fields"]["name"] == "Secret Covenant II" for r in sg_push["view"]["records"]
     )
 
-    # Ana receives NO push for a hidden record she cannot read.
+    # Ana receives no push for a hidden record they cannot read.
     with pytest.raises(TimeoutError):
         await asyncio.wait_for(ana_ch.receive(), timeout=0.2)
 
@@ -665,7 +696,7 @@ async def test_role_change_pushes_new_view_and_readmitting_closes_old_device(
         host, identity.pin, "ana", role="player"
     )
 
-    # Real set_role pushes the storyguide view first; an in-flight Put built
+    # set_role pushes the storyguide view first; an in-flight Put built
     # from the player view (as_role="player") is still refused as stale and
     # never wipes ch-ana's hidden secrets.
     host.set_role("ana", "storyguide")
@@ -694,7 +725,6 @@ async def test_role_change_pushes_new_view_and_readmitting_closes_old_device(
         assert len(saga.get(Character, "ch-ana").record.secrets) == 1
         assert saga.get(Character, "ch-ana").record.name == "Tytalus"
 
-    # Drain the view_update pushed after the stale refusal.
     _ = await _recv_json(ana_ch)
 
     # Re-inviting and calling approve_seat closes the old device's live session.
@@ -714,6 +744,8 @@ async def test_role_change_pushes_new_view_and_readmitting_closes_old_device(
     assert (await _recv_json(new_ch))["type"] == "pending_approval"
     host.approve_seat("ana")
 
+    approved_new = await _recv_json(new_ch)
+    assert approved_new["type"] == "approved"
     closed_msg = await _recv_json(ana_ch)
     assert closed_msg["type"] == "error"
     assert closed_msg["code"] == "revoked"
@@ -726,15 +758,19 @@ async def test_picture_serving_and_read_only_saga_never_leak_secrets_or_paths(
     tmp_path: Path, identity: ident.HostIdentity
 ) -> None:
     path = tmp_path / "SecretSaga.armarius"
+    large_png = b"\x89PNG\r\n\x1a\n" + b"\x42" * 80_000
     with SagaStore.create(path, INFO) as saga, saga.write() as tx:
-        shown = tx.keep_picture("portraits", b"\x89PNG\r\n\x1a\nshown")
+        shown = tx.keep_picture("portraits", large_png)
         hidden = tx.keep_picture("portraits", b"\x89PNG\r\n\x1a\nhidden")
         tx.put(Character(id="ch-ana", name="Tytalus", owner="ana", portrait=shown))
         tx.put(Character(id="ch-spy", name="Spy", known=False, portrait=hidden))
         tx.write_diary("", "Started.")
 
+    audit_path = tmp_path / "audit.jsonl"
     writer = SingleWriter(path, dice=SeededDice(1220))
-    remote = RemoteHost(writer=writer, saga_path=path, identity=identity)
+    remote = RemoteHost(
+        writer=writer, saga_path=path, identity=identity, audit_path=audit_path
+    )
     try:
         ch, pipe, _ = await _join_and_sign_in(
             remote, identity.pin, "ana", role="player"
@@ -744,9 +780,8 @@ async def test_picture_serving_and_read_only_saga_never_leak_secrets_or_paths(
         )
         pic = await _recv_json(ch)
         assert pic["type"] == "picture"
-        assert base64.b64decode(pic["data_b64"]) == b"\x89PNG\r\n\x1a\nshown"
+        assert base64.b64decode(pic["data_b64"]) == large_png
 
-        # Hidden portrait and missing portrait get the exact same refusal.
         await _send_json(
             ch, {"type": "get_picture", "request_id": "pic2", "name": hidden}
         )
@@ -758,12 +793,17 @@ async def test_picture_serving_and_read_only_saga_never_leak_secrets_or_paths(
         assert hidden_reply["type"] == missing_reply["type"] == "picture_error"
         assert hidden_reply["message"] == missing_reply["message"]
 
+        audit_text = audit_path.read_text(encoding="utf-8")
+        assert (
+            '"event":"sign_in"' in audit_text
+            and PASSCODE not in audit_text
+            and "SecretSaga" not in audit_text
+        )
         pipe.close_peer()
     finally:
         remote.stop()
         writer.close()
 
-    # Read-only saga refuses writes with seat-safe words (no filename or SQLite text).
     path.chmod(0o444)
     try:
         ro_writer = SingleWriter(path, dice=SeededDice(1220))
@@ -784,10 +824,11 @@ async def test_picture_serving_and_read_only_saga_never_leak_secrets_or_paths(
                 },
             )
             ro_res = await _recv_result(ro_ch, "ro1")
-            assert ro_res["status"] == "refused"
-            assert ro_res["reason"] == "invalid"
-            assert "SecretSaga" not in ro_res["words"]
-            assert "readonly" not in ro_res["words"].lower()
+            assert (ro_res["status"], ro_res["reason"]) == ("refused", "invalid")
+            assert (
+                "SecretSaga" not in ro_res["words"]
+                and "readonly" not in ro_res["words"].lower()
+            )
             ro_pipe.close_peer()
         finally:
             ro_remote.stop()
@@ -810,7 +851,11 @@ async def test_abuse_limits_peer_key_and_loopback_websocket_over_wire(
         saga_path=saga_path,
         identity=identity,
         limits=Limits(
-            max_strikes=2, max_message=4096, max_connections=3, max_per_address=2
+            max_strikes=2,
+            max_message=4096,
+            max_connections=3,
+            max_per_address=2,
+            max_creates_per_window=1,
         ),
         max_in_flight=1,
     )
@@ -856,11 +901,34 @@ async def test_abuse_limits_peer_key_and_loopback_websocket_over_wire(
             },
         )
         rate_err = await _recv_json(seat_ch)
-        assert rate_err["type"] == "error"
-        assert rate_err["code"] == "rate_limited"
+        assert (rate_err["type"], rate_err["code"], rate_err["request_id"]) == (
+            "error",
+            "rate_limited",
+            "inflight-2",
+        )
         release.set()
         writer.off_change(hold)
         assert isinstance(blocker.result(5), Applied)
+        assert (await _recv_result(seat_ch, "inflight-1"))["status"] == "applied"
+
+        # Second create in the same window hits max_creates_per_window.
+        await _send_json(
+            seat_ch,
+            {
+                "type": "create",
+                "request_id": "cap-2",
+                "kind": "character",
+                "fields": {"name": "OverCap", "owner": "ana"},
+                "words": "Over cap.",
+                "as_role": "player",
+            },
+        )
+        cap_err = await _recv_json(seat_ch)
+        assert (cap_err["type"], cap_err["code"], cap_err["request_id"]) == (
+            "error",
+            "rate_limited",
+            "cap-2",
+        )
         seat_pipe.close_peer()
 
         # Real WebSocket listener on 127.0.0.1 carrying pinned TLS 1.3 over Wire.
@@ -879,7 +947,6 @@ async def test_abuse_limits_peer_key_and_loopback_websocket_over_wire(
             wire = CallableWire(send=ws.send_bytes, receive=_recv)
             channel = await SecureChannel.connect(wire, identity.pin)
             assert channel.version() == "TLSv1.3"
-            # Two strikes close the connection.
             await channel.send(b"{bad1")
             assert (await _recv_json(channel))["code"] == "malformed"
             await channel.send(b"{bad2")
@@ -888,3 +955,45 @@ async def test_abuse_limits_peer_key_and_loopback_websocket_over_wire(
                 await asyncio.wait_for(channel.receive(), timeout=2)
     finally:
         remote.stop()
+
+
+async def test_connection_gate_message_rate_limit_and_open_saga_close(
+    saga_path: Path, identity: ident.HostIdentity
+) -> None:
+    from armarius.gui.open_saga import OpenSaga
+
+    open_saga = OpenSaga(saga_path)
+    remote = RemoteHost(
+        writer=open_saga.writer,
+        saga_path=saga_path,
+        identity=identity,
+        limits=Limits(
+            max_connections=3,
+            max_per_address=1,
+            messages_per_window=2,
+            max_strikes=10,
+        ),
+    )
+    open_saga.on_close(remote.stop)
+    try:
+        ch1, pipe1 = await _connect(remote, identity.pin, peer="203.0.113.9")
+        # Second connection from the same address is dropped by ConnectionGate.
+        with pytest.raises((ChannelError, TimeoutError)):
+            await asyncio.wait_for(
+                _connect(remote, identity.pin, peer="203.0.113.9"), timeout=1.0
+            )
+
+        # Third message in the same window hits messages_per_window.
+        await _send_json(ch1, {"type": "get_view", "request_id": "m1"})
+        assert (await _recv_json(ch1))["code"] == "unauthenticated"
+        await _send_json(ch1, {"type": "get_view", "request_id": "m2"})
+        assert (await _recv_json(ch1))["code"] == "unauthenticated"
+        await _send_json(ch1, {"type": "get_view", "request_id": "m3"})
+        rate_msg = await _recv_json(ch1)
+        assert rate_msg["code"] == "rate_limited"
+        assert "Too many messages" in rate_msg["message"]
+        pipe1.close_peer()
+    finally:
+        open_saga.close()
+
+    assert not remote._thread.is_alive()

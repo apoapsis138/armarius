@@ -184,7 +184,9 @@ def test_a_link_to_a_missing_record_is_refused(saga: SagaStore):
     assert saga.find(Character) == []
 
 
-def test_a_record_still_linked_to_cannot_be_removed(saga: SagaStore):
+def test_a_record_still_linked_to_cannot_be_removed(
+    saga: SagaStore, monkeypatch: pytest.MonkeyPatch
+):
     with saga.write() as tx:
         tx.put(Covenant(id="cov-1", name="Durenmar"))
         tx.put(Character(id="ch-1", name="Bonisagus", covenant_id="cov-1"))
@@ -198,6 +200,22 @@ def test_a_record_still_linked_to_cannot_be_removed(saga: SagaStore):
     assert saga.versions(["ch-1", "cov-1"]) == {}
     with pytest.raises(MissingRecord):
         saga.get(Covenant, "cov-1")
+
+    # Writer-made ids never reuse a previously deleted record's id.
+    with saga.write() as tx:
+        first_id = tx.create(Covenant(id="", name="Ephemeral"))
+        tx.write_diary("", "Founded.", about=frozenset({first_id}))
+    with saga.write() as tx:
+        tx.delete(Covenant, first_id)
+    reused_hex = first_id.split("-", 1)[1]
+    tokens = iter([reused_hex, "ffffffffffff"])
+    monkeypatch.setattr(
+        "armarius.store.repository.secrets.token_hex", lambda _: next(tokens)
+    )
+    with saga.write() as tx:
+        second_id = tx.create(Covenant(id="", name="Fresh"))
+    assert second_id != first_id
+    assert second_id == "covenant-ffffffffffff"
 
 
 def test_one_id_never_names_two_kinds(saga: SagaStore):
