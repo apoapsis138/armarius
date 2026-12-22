@@ -17,9 +17,28 @@ SEASONS: tuple[Season, ...] = get_args(Season)
 CharacterState = Literal["berserk"]
 CHARACTER_STATES: tuple[CharacterState, ...] = get_args(CharacterState)
 
-#: Plain id (ADR 0028): lowercase letters, digits, `_` and `-`, starting with
-#: a letter or digit, at most 200 characters.
+#: Plain id (ADR 0028).
 PLAIN_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,199}$")
+
+
+def check_plain_id(value: object, what: str = "id") -> str:
+    """Require a plain id (ADR 0028) without echoing rejected text."""
+    if not isinstance(value, str) or not PLAIN_ID.fullmatch(value):
+        raise ValueError(f"{what} must be a plain id.")
+    return value
+
+
+def check_int(value: object, what: str, *, minimum: int | None = None) -> int:
+    """Require an exact integer (not a bool or float), optionally >= `minimum`."""
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise ValueError(f"{what} must be an integer.")
+    if minimum is not None and value < minimum:
+        if minimum == 1:
+            raise ValueError(f"{what} must be a positive integer.")
+        if minimum == 0:
+            raise ValueError(f"{what} must not be negative.")
+        raise ValueError(f"{what} must be at least {minimum}.")
+    return value
 
 
 class Kept:
@@ -86,8 +105,7 @@ class TakenEntry(Kept):
     id: str
 
     def __post_init__(self) -> None:
-        if not PLAIN_ID.fullmatch(self.id):
-            raise ValueError(f"{self.id!r} is not a plain entry id.")
+        check_plain_id(self.id, "entry id")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -115,10 +133,8 @@ class Character(Record):
     private_notes: str = ""
 
     def __post_init__(self) -> None:
-        if isinstance(self.stamina, bool):
-            raise ValueError("stamina must be an integer.")
-        if isinstance(self.armor_protection, bool) or self.armor_protection < 0:
-            raise ValueError("armor_protection must not be negative.")
+        check_int(self.stamina, "stamina")
+        check_int(self.armor_protection, "armor_protection", minimum=0)
         if len(set(self.virtues_and_flaws)) != len(self.virtues_and_flaws):
             raise ValueError("virtues_and_flaws must not contain duplicate entries.")
         invalid_states = [s for s in self.states if s not in CHARACTER_STATES]

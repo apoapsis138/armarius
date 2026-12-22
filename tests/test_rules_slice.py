@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
@@ -187,9 +188,9 @@ def test_invalid_entries_duplicates_and_bad_place_are_refused_cleanly(
 ) -> None:
     """DE p. 63 (no duplicate entries) and DE p. 410 (aura range 1..10):
     invalid inputs fail construction and store validation, leaving no trace."""
-    with pytest.raises(ValueError, match="plain entry id"):
+    with pytest.raises(ValueError, match="plain id"):
         TakenEntry(id="")
-    with pytest.raises(ValueError, match="plain entry id"):
+    with pytest.raises(ValueError, match="plain id"):
         TakenEntry(id="Bad Id!")
     with pytest.raises(ValueError, match="armor_protection"):
         Character(id="ch-bad", name="Bad", armor_protection=-1)
@@ -208,6 +209,27 @@ def test_invalid_entries_duplicates_and_bad_place_are_refused_cleanly(
         Place(realm="mundane", aura=1)
     with pytest.raises(ValueError, match="positive integer"):
         Citation(book=DE_BOOK, page=0)
+    with pytest.raises(ValueError, match="integer"):
+        Citation(book=DE_BOOK, page=cast(Any, 1.5))
+    with pytest.raises(ValueError, match="integer"):
+        Place(realm="magic", aura=cast(Any, 1.5))
+    with pytest.raises(ValueError, match="integer"):
+        Line(
+            source_id="stamina",
+            label="Stamina",
+            amount=cast(Any, 1.5),
+            citation=Citation(book=DE_BOOK, page=394),
+        )
+    with pytest.raises(ValueError, match="integer"):
+        Character(id="ch-float", name="Float", stamina=cast(Any, 1.5))
+
+    context = RuleContext(
+        saga=INFO,
+        character=Character(id="ch-hash", name="Hashable"),
+        place=MUNDANE,
+        catalog=load_definitive_edition(),
+    )
+    assert isinstance(hash(context), int)
 
     # A damaged instance bypassing __init__ is still refused at the store door,
     # leaving change_counter, records and diary untouched.

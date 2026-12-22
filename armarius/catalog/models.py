@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final, Literal, get_args
 
-from ..records import CHARACTER_STATES, CharacterState
+from ..records import CHARACTER_STATES, CharacterState, check_int
 
 Book = Literal["Ars Magica Fifth Edition: Definitive Edition"]
 DE_BOOK: Final[Book] = "Ars Magica Fifth Edition: Definitive Edition"
@@ -41,8 +41,7 @@ class Citation:
     def __post_init__(self) -> None:
         if self.book not in BOOKS:
             raise ValueError(f"{self.book!r} is not a known sourcebook.")
-        if isinstance(self.page, bool) or self.page < 1:
-            raise ValueError("Citation page must be a positive integer.")
+        check_int(self.page, "Citation page", minimum=1)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -67,6 +66,9 @@ class Modifier:
     amount: int
     when: Condition | None = None
 
+    def __post_init__(self) -> None:
+        check_int(self.amount, "Modifier amount")
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CatalogEntry:
@@ -90,6 +92,9 @@ class Catalog:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "entries", MappingProxyType(dict(self.entries)))
+
+    def __hash__(self) -> int:
+        return hash(tuple(sorted(self.entries.items())))
 
     def get(self, entry_id: str) -> CatalogEntry | None:
         return self.entries.get(entry_id)

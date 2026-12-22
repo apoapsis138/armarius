@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..catalog import Citation, TotalKind
-from ..records import PLAIN_ID
+from ..records import check_int, check_plain_id
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -19,8 +19,8 @@ class Line:
     citation: Citation
 
     def __post_init__(self) -> None:
-        if not PLAIN_ID.fullmatch(self.source_id):
-            raise ValueError(f"{self.source_id!r} is not a plain source id.")
+        check_plain_id(self.source_id, "source id")
+        check_int(self.amount, "Line amount")
         if not self.label.strip():
             raise ValueError("Line label must not be empty.")
 

@@ -91,6 +91,7 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
         ("unverified", {"verified": False}),
         ("empty id", {"id": ""}),
         ("non-plain id", {"id": "VF_Bad!"}),
+        ("path-like id", {"id": "__PATH_LEAK__"}),
         ("blank name", {"name": "  "}),
         ("unknown extra field", {"rogue": 1}),
         (
@@ -130,6 +131,8 @@ def test_catalog_gate_refuses_missing_book_page_or_unverified_entry(
     for key, value in entry_patch.items():
         if value is None:
             entry.pop(key, None)
+        elif value == "__PATH_LEAK__":
+            entry[key] = str(tmp_path / "secret_dir" / "leak")
         else:
             entry[key] = value
     _write_entries(folder / "virtues.json", [entry])
@@ -140,6 +143,8 @@ def test_catalog_gate_refuses_missing_book_page_or_unverified_entry(
     message = str(raised.value)
     assert "virtues.json" in message, f"{label}: {message}"
     assert str(tmp_path) not in message
+    assert tmp_path.name not in message
+    assert "secret_dir" not in message
 
 
 def test_catalog_refuses_duplicate_ids_and_bad_folders(tmp_path: Path) -> None:

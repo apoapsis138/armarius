@@ -12,7 +12,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from ..records import PLAIN_ID, CharacterState
+from ..records import CharacterState, check_plain_id
 from .models import (
     Book,
     Catalog,
@@ -66,9 +66,7 @@ class _EntryData(_Strict):
     @field_validator("id")
     @classmethod
     def _plain_id(cls, value: str) -> str:
-        if not PLAIN_ID.fullmatch(value):
-            raise ValueError(f"{value!r} is not a plain id")
-        return value
+        return check_plain_id(value, "entry id")
 
     @field_validator("name")
     @classmethod

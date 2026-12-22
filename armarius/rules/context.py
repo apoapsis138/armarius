@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Literal, get_args
 
 from ..catalog import Catalog
-from ..records import Character, SagaInfo
+from ..records import Character, SagaInfo, check_int
 
 Realm = Literal["mundane", "magic", "faerie", "divine", "infernal"]
 REALMS: tuple[Realm, ...] = get_args(Realm)
@@ -28,8 +28,7 @@ class Place:
     def __post_init__(self) -> None:
         if self.realm not in REALMS:
             raise ValueError(f"{self.realm!r} is not a known realm.")
-        if isinstance(self.aura, bool):
-            raise ValueError("aura must be an integer.")
+        check_int(self.aura, "aura")
         if self.realm == "mundane":
             if self.aura != 0:
                 raise ValueError("A mundane place has aura 0.")
