@@ -1,18 +1,20 @@
 """The frozen context every rule-engine calculation requires.
 
 Pattern: Parameter Object. `RuleContext` and `Place` give no defaults on
-themselves or any of their fields, so strict pyright refuses a caller that
-omits the saga, character or place.
+themselves or any of their fields, so pyright refuses a caller that omits
+the saga, character, place or catalog.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, get_args
 
+from ..catalog import Catalog
 from ..records import Character, SagaInfo
 
 Realm = Literal["mundane", "magic", "faerie", "divine", "infernal"]
+REALMS: tuple[Realm, ...] = get_args(Realm)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -24,12 +26,15 @@ class Place:
     aura: int
 
     def __post_init__(self) -> None:
-        if isinstance(self.aura, bool) or self.aura < 0:
-            raise ValueError("aura must be a non-negative integer.")
-        if self.realm == "mundane" and self.aura != 0:
-            raise ValueError("A mundane place has aura 0.")
-        if self.realm != "mundane" and self.aura == 0:
-            raise ValueError(f"A {self.realm} aura must be at least 1.")
+        if self.realm not in REALMS:
+            raise ValueError(f"{self.realm!r} is not a known realm.")
+        if isinstance(self.aura, bool):
+            raise ValueError("aura must be an integer.")
+        if self.realm == "mundane":
+            if self.aura != 0:
+                raise ValueError("A mundane place has aura 0.")
+        elif not 1 <= self.aura <= 10:
+            raise ValueError(f"A {self.realm} aura must be between 1 and 10.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -39,3 +44,4 @@ class RuleContext:
     saga: SagaInfo
     character: Character
     place: Place
+    catalog: Catalog

@@ -1,6 +1,7 @@
 """End-to-end thin rules slice at the Command seam (ADR 0002, ADR 0003, ADR 0049).
 
 Books cited (verified against Definitive Edition and Errata):
+- Virtues and Flaws repeats: Ars Magica Fifth Edition: Definitive Edition, p. 63
 - Soak Total: Ars Magica Fifth Edition: Definitive Edition, p. 394
 - Tough: Ars Magica Fifth Edition: Definitive Edition, p. 113 (+3 Soak)
 """
@@ -12,14 +13,13 @@ from pathlib import Path
 
 import pytest
 
-from armarius.catalog import Citation, load_definitive_edition
+from armarius.catalog import DE_BOOK, Citation, load_definitive_edition
 from armarius.commands import Applied, Desk, Put, RecordsRead, Refused, SingleWriter
 from armarius.records import Character, SagaInfo, TakenEntry
 from armarius.rules import Breakdown, Line, Place, RuleContext, soak_total
 from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader, SagaStore
 
-DE = "Ars Magica Fifth Edition: Definitive Edition"
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 MUNDANE = Place(realm="mundane", aura=0)
 
@@ -75,17 +75,22 @@ def test_flat_virtue_changes_soak_breakdown_and_survives_save_reopen(
 
     # Off-case: character without Tough gets Stamina (-1) + Armor (4) = 3.
     plain_breakdown = soak_total(
-        RuleContext(saga=info, character=plain_loaded, place=MUNDANE),
-        catalog,
+        RuleContext(saga=info, character=plain_loaded, place=MUNDANE, catalog=catalog)
     )
     assert plain_breakdown == Breakdown(
         total_kind="soak",
         lines=(
-            Line(label="Stamina", amount=-1, citation=Citation(book=DE, page=394)),
             Line(
+                source_id="stamina",
+                label="Stamina",
+                amount=-1,
+                citation=Citation(book=DE_BOOK, page=394),
+            ),
+            Line(
+                source_id="armor_protection",
                 label="Armor Protection",
                 amount=4,
-                citation=Citation(book=DE, page=394),
+                citation=Citation(book=DE_BOOK, page=394),
             ),
         ),
     )
@@ -93,19 +98,29 @@ def test_flat_virtue_changes_soak_breakdown_and_survives_save_reopen(
 
     # On-case: Tough adds +3 to Stamina (2) + Armor (5) = 10.
     tough_breakdown = soak_total(
-        RuleContext(saga=info, character=tough_loaded, place=MUNDANE),
-        catalog,
+        RuleContext(saga=info, character=tough_loaded, place=MUNDANE, catalog=catalog)
     )
     assert tough_breakdown == Breakdown(
         total_kind="soak",
         lines=(
-            Line(label="Stamina", amount=2, citation=Citation(book=DE, page=394)),
             Line(
+                source_id="stamina",
+                label="Stamina",
+                amount=2,
+                citation=Citation(book=DE_BOOK, page=394),
+            ),
+            Line(
+                source_id="armor_protection",
                 label="Armor Protection",
                 amount=5,
-                citation=Citation(book=DE, page=394),
+                citation=Citation(book=DE_BOOK, page=394),
             ),
-            Line(label="Tough", amount=3, citation=Citation(book=DE, page=113)),
+            Line(
+                source_id="vf_tough",
+                label="Tough",
+                amount=3,
+                citation=Citation(book=DE_BOOK, page=113),
+            ),
         ),
     )
     assert tough_breakdown.total == 10
@@ -124,7 +139,6 @@ def test_unknown_catalog_entry_is_kept_across_save_and_shown_as_unknown(
         virtues_and_flaws=(
             TakenEntry(id="vf_from_unloaded_book"),
             TakenEntry(id="vf_tough"),
-            TakenEntry(id="vf_from_unloaded_book"),
         ),
     )
 
@@ -144,35 +158,58 @@ def test_unknown_catalog_entry_is_kept_across_save_and_shown_as_unknown(
 
     assert reopened.virtues_and_flaws == character.virtues_and_flaws
     breakdown = soak_total(
-        RuleContext(saga=info, character=reopened, place=MUNDANE),
-        catalog,
+        RuleContext(saga=info, character=reopened, place=MUNDANE, catalog=catalog)
     )
     assert breakdown == Breakdown(
         total_kind="soak",
         lines=(
-            Line(label="Stamina", amount=1, citation=Citation(book=DE, page=394)),
-            Line(label="Tough", amount=3, citation=Citation(book=DE, page=113)),
+            Line(
+                source_id="stamina",
+                label="Stamina",
+                amount=1,
+                citation=Citation(book=DE_BOOK, page=394),
+            ),
+            Line(
+                source_id="vf_tough",
+                label="Tough",
+                amount=3,
+                citation=Citation(book=DE_BOOK, page=113),
+            ),
         ),
         unknown=("vf_from_unloaded_book",),
     )
     assert breakdown.total == 4
 
 
-def test_duplicate_virtue_entry_is_not_double_counted_and_bad_input_is_refused(
+def test_invalid_entries_duplicates_and_bad_place_are_refused_cleanly(
     path: Path, writer: SingleWriter
 ) -> None:
-    """DE p. 63: non-repeatable Virtues count once; invalid entry ids or
-    negative armor are refused without changing the saga."""
-    catalog = load_definitive_edition()
+    """DE p. 63 (no duplicate entries) and DE p. 410 (aura range 1..10):
+    invalid inputs fail construction and store validation, leaving no trace."""
     with pytest.raises(ValueError, match="plain entry id"):
         TakenEntry(id="")
     with pytest.raises(ValueError, match="plain entry id"):
         TakenEntry(id="Bad Id!")
     with pytest.raises(ValueError, match="armor_protection"):
         Character(id="ch-bad", name="Bad", armor_protection=-1)
+    with pytest.raises(ValueError, match="duplicate"):
+        Character(
+            id="ch-dup",
+            name="Dup",
+            virtues_and_flaws=(
+                TakenEntry(id="vf_tough"),
+                TakenEntry(id="vf_tough"),
+            ),
+        )
+    with pytest.raises(ValueError, match="between 1 and 10"):
+        Place(realm="magic", aura=11)
+    with pytest.raises(ValueError, match="aura 0"):
+        Place(realm="mundane", aura=1)
+    with pytest.raises(ValueError, match="positive integer"):
+        Citation(book=DE_BOOK, page=0)
 
-    # Even if a stored row bypasses dataclass construction via bad raw values,
-    # the store door rejects it and leaves the saga untouched.
+    # A damaged instance bypassing __init__ is still refused at the store door,
+    # leaving change_counter, records and diary untouched.
     bad_entry = object.__new__(TakenEntry)
     object.__setattr__(bad_entry, "id", "INVALID")
     bad_char = Character(
@@ -191,36 +228,4 @@ def test_duplicate_virtue_entry_is_not_double_counted_and_bad_input_is_refused(
     with SagaReader.open(path) as saga:
         assert saga.change_counter == 0
         assert saga.look_up("ch-refused") is None
-
-    # Duplicate non-repeatable Virtue counts once (Stamina 0 + Tough 3 = 3).
-    doubled = Character(
-        id="ch-dup",
-        name="Doubled",
-        stamina=0,
-        virtues_and_flaws=(TakenEntry(id="vf_tough"), TakenEntry(id="vf_tough")),
-    )
-    applied = writer.submit(
-        Put(
-            actor=Desk(),
-            read=RecordsRead({"ch-dup": 0}),
-            record=doubled,
-            words="Added Doubled.",
-        )
-    ).result(timeout=10)
-    assert isinstance(applied, Applied)
-    with SagaReader.open(path) as saga:
-        info = saga.info()
-        loaded = saga.get(Character, "ch-dup").record
-
-    breakdown = soak_total(
-        RuleContext(saga=info, character=loaded, place=MUNDANE),
-        catalog,
-    )
-    assert breakdown == Breakdown(
-        total_kind="soak",
-        lines=(
-            Line(label="Stamina", amount=0, citation=Citation(book=DE, page=394)),
-            Line(label="Tough", amount=3, citation=Citation(book=DE, page=113)),
-        ),
-    )
-    assert breakdown.total == 3
+        assert saga.diary() == []

@@ -9,7 +9,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Literal
+from typing import Final, Literal, get_args
+
+Book = Literal["Ars Magica Fifth Edition: Definitive Edition"]
+DE_BOOK: Final[Book] = "Ars Magica Fifth Edition: Definitive Edition"
+BOOKS: tuple[Book, ...] = get_args(Book)
 
 TotalKind = Literal["soak"]
 EntryKind = Literal["virtue", "flaw"]
@@ -29,8 +33,14 @@ VirtueCategory = Literal[
 class Citation:
     """Where a rule or catalog entry is printed in the books."""
 
-    book: str
+    book: Book
     page: int
+
+    def __post_init__(self) -> None:
+        if self.book not in BOOKS:
+            raise ValueError(f"{self.book!r} is not a known sourcebook.")
+        if isinstance(self.page, bool) or self.page < 1:
+            raise ValueError("Citation page must be a positive integer.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -51,7 +61,7 @@ class CatalogEntry:
     size: VirtueSize
     category: VirtueCategory
     citation: Citation
-    verified: bool
+    verified: Literal[True]
     modifiers: tuple[Modifier, ...] = ()
 
 

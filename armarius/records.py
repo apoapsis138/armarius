@@ -110,5 +110,9 @@ class Character(Record):
     private_notes: str = ""
 
     def __post_init__(self) -> None:
-        if self.armor_protection < 0:
+        if isinstance(self.stamina, bool):
+            raise ValueError("stamina must be an integer.")
+        if isinstance(self.armor_protection, bool) or self.armor_protection < 0:
             raise ValueError("armor_protection must not be negative.")
+        if len(set(self.virtues_and_flaws)) != len(self.virtues_and_flaws):
+            raise ValueError("virtues_and_flaws must not contain duplicate entries.")

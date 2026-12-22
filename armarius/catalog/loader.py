@@ -1,18 +1,20 @@
 """Pydantic boundary schema and loader for authored catalog data (ADR 0049).
 
 Every file is checked whole against one strict schema before any entry enters
-the `Catalog`. Shipped catalogs require `verified: true`, a non-empty `book`
-and a printed `page >= 1`, and refuse duplicate entry ids across files.
+the `Catalog`. Shipped catalogs require a known `book`, printed `page >= 1`
+and `verified: true`, and refuse duplicate entry ids across all loaded folders.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from ..records import PLAIN_ID
 from .models import (
+    Book,
     Catalog,
     CatalogEntry,
     Citation,
@@ -45,9 +47,9 @@ class _EntryData(_Strict):
     name: str
     size: VirtueSize
     category: VirtueCategory
-    book: str
+    book: Book
     page: int = Field(ge=1)
-    verified: bool
+    verified: Literal[True]
     modifiers: tuple[_ModifierData, ...] = ()
 
     @field_validator("id")
@@ -57,7 +59,7 @@ class _EntryData(_Strict):
             raise ValueError(f"{value!r} is not a plain id")
         return value
 
-    @field_validator("name", "book")
+    @field_validator("name")
     @classmethod
     def _non_blank(cls, value: str) -> str:
         if not value.strip():
@@ -75,11 +77,7 @@ def _problem(error: ValidationError) -> str:
     return f"{where}: {first['msg']}"
 
 
-def _to_entry(raw: _EntryData, source: str, *, require_verified: bool) -> CatalogEntry:
-    if require_verified and not raw.verified:
-        raise CatalogError(
-            f"{source}: entry {raw.id!r} is not verified (verified: true required)."
-        )
+def _to_entry(raw: _EntryData) -> CatalogEntry:
     return CatalogEntry(
         id=raw.id,
         kind=raw.kind,
@@ -94,34 +92,41 @@ def _to_entry(raw: _EntryData, source: str, *, require_verified: bool) -> Catalo
     )
 
 
-def load_catalog(directory: Path, *, require_verified: bool = True) -> Catalog:
-    """Load and validate every `.json` catalog file in `directory`."""
-    if not directory.is_dir():
-        raise CatalogError(f"Catalog folder {directory} does not exist.")
-    files = sorted(directory.glob("*.json"))
-    if not files:
-        raise CatalogError(f"Catalog folder {directory} holds no .json files.")
+def load_catalog(*directories: Path) -> Catalog:
+    """Load and validate every `.json` catalog file across `directories`,
+    refusing duplicate entry ids across all loaded files and folders."""
+    if not directories:
+        raise CatalogError("At least one catalog folder is required.")
     loaded: dict[str, CatalogEntry] = {}
-    for path in files:
-        try:
-            text = path.read_text(encoding="utf-8")
-        except OSError as error:
-            raise CatalogError(f"{path.name}: could not be read ({error}).") from None
-        try:
-            parsed = _CatalogFileData.model_validate_json(text)
-        except ValidationError as error:
-            raise CatalogError(f"{path.name}: {_problem(error)}") from None
-        for raw in parsed.entries:
-            if raw.id in loaded:
-                raise CatalogError(
-                    f"{path.name}: duplicate catalog entry id {raw.id!r}."
-                )
-            loaded[raw.id] = _to_entry(
-                raw, path.name, require_verified=require_verified
+    for directory in directories:
+        if not directory.is_dir():
+            raise CatalogError(f"Catalog folder {directory.name!r} does not exist.")
+        files = sorted(directory.glob("*.json"))
+        if not files:
+            raise CatalogError(
+                f"Catalog folder {directory.name!r} holds no .json files."
             )
+        for path in files:
+            try:
+                text = path.read_text(encoding="utf-8")
+            except OSError as error:
+                reason = error.strerror or type(error).__name__
+                raise CatalogError(
+                    f"{path.name}: could not be read ({reason})."
+                ) from None
+            try:
+                parsed = _CatalogFileData.model_validate_json(text)
+            except ValidationError as error:
+                raise CatalogError(f"{path.name}: {_problem(error)}") from None
+            for raw in parsed.entries:
+                if raw.id in loaded:
+                    raise CatalogError(
+                        f"{path.name}: duplicate catalog entry id {raw.id!r}."
+                    )
+                loaded[raw.id] = _to_entry(raw)
     return Catalog(loaded)
 
 
 def load_definitive_edition() -> Catalog:
     """Load the shipped Definitive Edition catalog with no supplements."""
-    return load_catalog(DATA_DE, require_verified=True)
+    return load_catalog(DATA_DE)

@@ -3,16 +3,15 @@
 
 from __future__ import annotations
 
-from ..catalog import Catalog, Citation
+from ..catalog import DE_BOOK, Citation
 from .breakdown import Breakdown, Line
 from .context import RuleContext
 from .modifiers import collect_modifiers
 
-DE_BOOK = "Ars Magica Fifth Edition: Definitive Edition"
 SOAK_CITATION = Citation(book=DE_BOOK, page=394)
 
 
-def soak_total(context: RuleContext, catalog: Catalog) -> Breakdown:
+def soak_total(context: RuleContext) -> Breakdown:
     """Soak Total (DE p. 394): Stamina + Armor Protection + modifiers.
 
     Form Bonus for magi is added when Arts land; Wound Penalties do not apply
@@ -20,17 +19,23 @@ def soak_total(context: RuleContext, catalog: Catalog) -> Breakdown:
     """
     character = context.character
     base: list[Line] = [
-        Line(label="Stamina", amount=character.stamina, citation=SOAK_CITATION),
+        Line(
+            source_id="stamina",
+            label="Stamina",
+            amount=character.stamina,
+            citation=SOAK_CITATION,
+        ),
     ]
     if character.armor_protection:
         base.append(
             Line(
+                source_id="armor_protection",
                 label="Armor Protection",
                 amount=character.armor_protection,
                 citation=SOAK_CITATION,
             )
         )
-    mod_lines, unknown = collect_modifiers(context, catalog, "soak")
+    mod_lines, unknown = collect_modifiers(context, "soak")
     return Breakdown(
         total_kind="soak",
         lines=(*base, *mod_lines),

@@ -91,7 +91,7 @@ FIELDS: Table = {
     ),
     TakenEntry: Shape(
         {
-            "id": Field("anyone", change="player"),
+            "id": Field("anyone"),
         },
         shown=_always,
     ),
