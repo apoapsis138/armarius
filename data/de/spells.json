@@ -10,6 +10,17 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 344,
       "verified": true
+    },
+    {
+      "id": "spell_palm_of_flame",
+      "kind": "spell",
+      "name": "Palm of Flame",
+      "technique": "creo",
+      "form": "ignem",
+      "level": 5,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 343,
+      "verified": true
     }
   ]
 }

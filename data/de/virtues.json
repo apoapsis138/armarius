@@ -62,6 +62,33 @@
       "page": 94,
       "verified": true,
       "handler": "lowest_art_again"
+    },
+    {
+      "id": "vf_minor_magical_focus",
+      "kind": "virtue",
+      "name": "Minor Magical Focus ({focus})",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 98,
+      "verified": true,
+      "handler": "lowest_art_again"
+    },
+    {
+      "id": "vf_method_caster",
+      "kind": "virtue",
+      "name": "Method Caster",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 98,
+      "verified": true,
+      "modifiers": [
+        {
+          "total": "formulaic_casting",
+          "amount": 3
+        }
+      ]
     }
   ]
 }

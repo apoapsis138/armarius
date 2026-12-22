@@ -19,6 +19,16 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 161,
       "verified": true
+    },
+    {
+      "id": "ab_magic_theory",
+      "kind": "ability",
+      "name": "Magic Theory",
+      "type": "arcane",
+      "needs_experience": true,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 168,
+      "verified": true
     }
   ]
 }
