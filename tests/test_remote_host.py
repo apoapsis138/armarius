@@ -5,6 +5,7 @@ pydantic decoder, Command submission, seat view, and filtered event push."""
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import os
 import threading
@@ -12,21 +13,40 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import aiohttp
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
-from armarius.commands import Applied, ChangeEvent, Create, Desk, SingleWriter
-from armarius.records import Character, Covenant, SagaInfo, Secret
+from armarius.commands import (
+    Applied,
+    ChangeEvent,
+    Create,
+    Desk,
+    Put,
+    RecordsRead,
+    SingleWriter,
+)
+from armarius.records import Character, Covenant, SagaInfo, Secret, TakenEntry
 from armarius.remote import identity as ident
-from armarius.remote.host import RemoteHost
+from armarius.remote.host import RemoteHost, client_peer_key
 from armarius.remote.invites import (
     INVITE_PREFIX,
     MIN_PASSCODE_LENGTH,
+    InviteError,
+    SeatRegistry,
     hash_passcode,
     passcode_proof,
     pin_words,
 )
 from armarius.remote.limits import Limits
-from armarius.remote.secure import ChannelClosed, SecureChannel
+from armarius.remote.protocol import WireProtocolError, decode_client_message
+from armarius.remote.secure import (
+    CallableWire,
+    ChannelClosed,
+    ChannelError,
+    SecureChannel,
+)
 from armarius.rules.dice import SeededDice
 from armarius.store import SagaStore
 
@@ -48,7 +68,10 @@ class _LoopPipe:
         self._recv_from = recv_from
 
     async def send(self, data: bytes) -> None:
-        self._send_loop.call_soon_threadsafe(self._send_to.put_nowait, data)
+        try:
+            self._send_loop.call_soon_threadsafe(self._send_to.put_nowait, data)
+        except RuntimeError as exc:
+            raise ChannelClosed("closed") from exc
 
     async def receive(self) -> bytes:
         data = await self._recv_from.get()
@@ -84,6 +107,7 @@ def saga_path(tmp_path: Path) -> Path:
                 name="Tytalus",
                 owner="ana",
                 covenant_id="cov-1",
+                spells=(TakenEntry(id="spell_pilum_of_fire"),),
                 secrets=(Secret(id="s-1", title="Plot", text="Hidden."),),
                 private_notes="Ana's note.",
             )
@@ -133,6 +157,13 @@ async def _send_json(channel: SecureChannel, payload: dict[str, Any]) -> None:
 async def _recv_json(channel: SecureChannel) -> dict[str, Any]:
     raw = await asyncio.wait_for(channel.receive(), timeout=5)
     return json.loads(raw.decode("utf-8"))
+
+
+async def _recv_result(channel: SecureChannel, request_id: str) -> dict[str, Any]:
+    while True:
+        msg = await _recv_json(channel)
+        if msg.get("type") == "command_result" and msg.get("request_id") == request_id:
+            return msg
 
 
 async def _join_and_sign_in(
@@ -258,3 +289,426 @@ async def test_threat_model_refusals_before_and_after_sign_in(
     release.set()
     assert isinstance(blocker.result(5), Applied)
     seat_pipe.close_peer()
+
+
+@given(payload=st.binary(max_size=512))
+def test_wire_decoder_fuzz_never_raises_outside_protocol_error(payload: bytes) -> None:
+    try:
+        decode_client_message(payload, max_bytes=256)
+    except WireProtocolError as exc:
+        assert exc.code in ("oversized", "malformed")
+
+
+def test_wire_decoder_refuses_bad_ids_and_id_in_create_fields() -> None:
+    for bad in (
+        {
+            "type": "create",
+            "request_id": "r1",
+            "kind": "covenant",
+            "fields": {"id": "x", "name": "A"},
+            "words": "W.",
+        },
+        {
+            "type": "put",
+            "request_id": "r1",
+            "kind": "covenant",
+            "id": "../etc",
+            "fields": {"name": "A"},
+            "read": {},
+            "words": "W.",
+        },
+        {
+            "type": "put",
+            "request_id": "r1",
+            "kind": "covenant",
+            "id": "cov-1",
+            "fields": {"name": "A"},
+            "read": {"BAD ID": 1},
+            "words": "W.",
+        },
+        {
+            "type": "create",
+            "request_id": "r1",
+            "kind": "covenant",
+            "fields": {"name": "A"},
+            "words": "W.",
+            "actor": "host",
+        },
+    ):
+        with pytest.raises(WireProtocolError) as caught:
+            decode_client_message(json.dumps(bad).encode("utf-8"))
+        assert caught.value.code == "malformed"
+
+
+def test_fresh_v6_invites_expire_are_single_use_and_rotate_with_host_key(
+    identity: ident.HostIdentity,
+) -> None:
+    now = [100.0]
+    reg = SeatRegistry(identity.pin, clock=lambda: now[0], invite_ttl=60.0)
+    salt = os.urandom(16).hex()
+    with pytest.raises(InviteError, match=str(MIN_PASSCODE_LENGTH)):
+        hash_passcode("too-short", bytes.fromhex(salt))
+    digest = hash_passcode(PASSCODE, bytes.fromhex(salt))
+
+    invite = reg.issue_invite("ana", "player", "wss://example.invalid")
+    # Wrong seat_id in a tampered token does not burn Ana's invite.
+    tampered = invite[:-4] + "AAAA"
+    with pytest.raises(InviteError):
+        reg.redeem_invite(tampered, salt, digest)
+
+    pending = reg.redeem_invite(invite, salt, digest)
+    assert pending.seat_id == "ana"
+    # Single-use: second redemption fails.
+    with pytest.raises(InviteError, match="already been used"):
+        reg.redeem_invite(invite, salt, digest)
+
+    # Expiry: an unredeemed invite past TTL is refused.
+    expiring = reg.issue_invite("ben", "player", "wss://example.invalid")
+    now[0] += 61.0
+    with pytest.raises(InviteError, match="unknown or has already been used"):
+        reg.redeem_invite(expiring, salt, digest)
+
+    # Approve Ana, test wrong-passcode lockout on Ana alone, then reset.
+    cred, role = reg.approve("ana")
+    assert role == "player"
+    _, nonce = reg.start_sign_in("ana", cred)
+    with pytest.raises(InviteError, match="Sign-in refused"):
+        reg.finish_sign_in("ana", nonce, "00" * 32)
+    with pytest.raises(InviteError, match="Too many wrong passcodes"):
+        reg.start_sign_in("ana", cred)
+
+    reg.request_reset("ana")
+    assert "ana" in reg.pending_resets()
+    new_digest = hash_passcode("a-brand-new-passcode", bytes.fromhex(salt))
+    reg.reset_passcode("ana", salt, new_digest)
+    _, nonce2 = reg.start_sign_in("ana", cred)
+    assert (
+        reg.finish_sign_in(
+            "ana", nonce2, passcode_proof(new_digest, nonce2, identity.pin)
+        )
+        == "player"
+    )
+
+    # Rotating the host key invalidates every Invite and Device credential.
+    other_id = ident.build(ident.ec.generate_private_key(ident.ec.SECP256R1()))
+    reg.rotate_pin(other_id.pin)
+    with pytest.raises(InviteError, match="Sign-in refused"):
+        reg.start_sign_in("ana", cred)
+
+
+async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
+    host: RemoteHost, identity: ident.HostIdentity
+) -> None:
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(
+        host, identity.pin, "ana", role="player"
+    )
+    sg_ch, sg_pipe, _ = await _join_and_sign_in(
+        host, identity.pin, "sg", role="storyguide"
+    )
+
+    # Player creates a new character without an id; writer assigns created_id.
+    await _send_json(
+        ana_ch,
+        {
+            "type": "create",
+            "request_id": "c1",
+            "kind": "character",
+            "fields": {"name": "Trianoma", "owner": "ana"},
+            "words": "Joined.",
+        },
+    )
+    created = await _recv_result(ana_ch, "c1")
+    assert created["status"] == "applied"
+    new_id = created["created_id"]
+    assert isinstance(new_id, str) and new_id.startswith("character-")
+
+    # Put updates the newly created record.
+    await _send_json(
+        ana_ch,
+        {
+            "type": "put",
+            "request_id": "p1",
+            "kind": "character",
+            "id": new_id,
+            "fields": {"name": "Trianoma the Wise", "owner": "ana"},
+            "read": {new_id: created["change_counter"]},
+            "words": "Renamed.",
+        },
+    )
+    put_res = await _recv_result(ana_ch, "p1")
+    assert put_res["status"] == "applied"
+
+    # Player casts a spell and receives the roll.
+    await _send_json(
+        ana_ch,
+        {
+            "type": "cast_spell",
+            "request_id": "cast1",
+            "character_id": "ch-ana",
+            "spell_id": "spell_pilum_of_fire",
+            "read": {"ch-ana": 1},
+            "realm": "mundane",
+            "aura": 0,
+            "mode": "simple",
+            "botch_dice": 0,
+            "within_focus": False,
+        },
+    )
+    cast_msg = await _recv_result(ana_ch, "cast1")
+    assert cast_msg["status"] == "applied"
+    assert len(cast_msg["rolls"]) == 1
+
+    # Storyguide switches a rule, advances the season, and undoes it.
+    await _send_json(
+        sg_ch,
+        {
+            "type": "switch_rule",
+            "request_id": "sw1",
+            "key": "magical_focus",
+            "on": False,
+        },
+    )
+    sw_msg = await _recv_result(sg_ch, "sw1")
+    assert sw_msg["status"] == "applied"
+
+    await _send_json(
+        sg_ch,
+        {
+            "type": "advance_season",
+            "request_id": "adv1",
+            "change_counter": sw_msg["change_counter"],
+        },
+    )
+    adv_msg = await _recv_result(sg_ch, "adv1")
+    assert adv_msg["status"] == "applied"
+
+    await _send_json(sg_ch, {"type": "undo_season", "request_id": "undo1"})
+    undo_msg = await _recv_result(sg_ch, "undo1")
+    assert undo_msg["status"] == "applied"
+
+    ana_pipe.close_peer()
+    sg_pipe.close_peer()
+
+
+async def test_pushed_change_events_reach_only_seats_that_can_read_them(
+    host: RemoteHost, writer: SingleWriter, identity: ident.HostIdentity
+) -> None:
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(
+        host, identity.pin, "ana", role="player"
+    )
+    sg_ch, sg_pipe, _ = await _join_and_sign_in(
+        host, identity.pin, "sg", role="storyguide"
+    )
+
+    # Storyguide edits their hidden covenant (only sg can read it).
+    await _send_json(
+        sg_ch,
+        {
+            "type": "put",
+            "request_id": "hid1",
+            "kind": "covenant",
+            "id": "cov-hidden",
+            "fields": {
+                "name": "Secret Covenant II",
+                "known": False,
+                "storyguide_id": "sg",
+            },
+            "read": {"cov-hidden": 1},
+            "words": "Hidden edit.",
+        },
+    )
+    seen_sg = [await _recv_json(sg_ch), await _recv_json(sg_ch)]
+    sg_push = next(m for m in seen_sg if m["type"] == "view_update")
+    assert any(
+        r["fields"]["name"] == "Secret Covenant II" for r in sg_push["view"]["records"]
+    )
+
+    # Ana receives NO push for a hidden record she cannot read.
+    with pytest.raises(TimeoutError):
+        await asyncio.wait_for(ana_ch.receive(), timeout=0.2)
+
+    # Host edits Ana's character: Ana receives the update, still without hidden secrets.
+    res2 = writer.submit(
+        Put(
+            actor=Desk(),
+            read=RecordsRead({"ch-ana": 1}),
+            record=Character(
+                id="ch-ana",
+                name="Tytalus Updated",
+                owner="ana",
+                covenant_id="cov-1",
+                secrets=(Secret(id="s-1", title="Plot", text="Hidden."),),
+                private_notes="Ana's note.",
+            ),
+            words="Renamed.",
+        )
+    ).result(5)
+    assert isinstance(res2, Applied)
+
+    ana_push = await _recv_json(ana_ch)
+    assert ana_push["type"] == "view_update"
+    raw_text = json.dumps(ana_push)
+    assert "Tytalus Updated" in raw_text
+    assert "Secret Covenant" not in raw_text
+    assert "Hidden." not in raw_text
+
+    ana_pipe.close_peer()
+    sg_pipe.close_peer()
+
+
+async def test_role_change_pushes_new_view_and_readmitting_closes_old_device(
+    host: RemoteHost, identity: ident.HostIdentity
+) -> None:
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(
+        host, identity.pin, "ana", role="player"
+    )
+
+    host.set_role("ana", "storyguide")
+    update = await _recv_json(ana_ch)
+    assert update["type"] == "view_update"
+    assert update["role"] == "storyguide"
+    assert "Hidden." in json.dumps(update["view"])
+
+    # Re-inviting and approving Ana closes the old device's live session.
+    invite2 = host.issue_invite("ana", "player", "wss://example.invalid")
+    salt = os.urandom(16).hex()
+    digest = hash_passcode(PASSCODE, bytes.fromhex(salt))
+    new_ch, new_pipe = await _connect(host, identity.pin)
+    await _send_json(
+        new_ch,
+        {
+            "type": "redeem_invite",
+            "invite": invite2,
+            "passcode_salt": salt,
+            "passcode_digest": digest,
+        },
+    )
+    assert (await _recv_json(new_ch))["type"] == "pending_approval"
+    host.approve_seat("ana")
+
+    closed_msg = await _recv_json(ana_ch)
+    assert closed_msg["type"] == "error"
+    assert closed_msg["code"] == "revoked"
+
+    ana_pipe.close_peer()
+    new_pipe.close_peer()
+
+
+async def test_picture_serving_and_read_only_saga_never_leak_secrets_or_paths(
+    tmp_path: Path, identity: ident.HostIdentity
+) -> None:
+    path = tmp_path / "SecretSaga.armarius"
+    with SagaStore.create(path, INFO) as saga, saga.write() as tx:
+        shown = tx.keep_picture("portraits", b"\x89PNG\r\n\x1a\nshown")
+        hidden = tx.keep_picture("portraits", b"\x89PNG\r\n\x1a\nhidden")
+        tx.put(Character(id="ch-ana", name="Tytalus", owner="ana", portrait=shown))
+        tx.put(Character(id="ch-spy", name="Spy", known=False, portrait=hidden))
+        tx.write_diary("", "Started.")
+
+    writer = SingleWriter(path, dice=SeededDice(1220))
+    remote = RemoteHost(writer=writer, saga_path=path, identity=identity)
+    try:
+        ch, pipe, _ = await _join_and_sign_in(
+            remote, identity.pin, "ana", role="player"
+        )
+        await _send_json(
+            ch, {"type": "get_picture", "request_id": "pic1", "name": shown}
+        )
+        pic = await _recv_json(ch)
+        assert pic["type"] == "picture"
+        assert base64.b64decode(pic["data_b64"]) == b"\x89PNG\r\n\x1a\nshown"
+
+        # Hidden portrait and missing portrait get the exact same refusal.
+        await _send_json(
+            ch, {"type": "get_picture", "request_id": "pic2", "name": hidden}
+        )
+        hidden_reply = await _recv_json(ch)
+        await _send_json(
+            ch, {"type": "get_picture", "request_id": "pic3", "name": "0" * 64 + ".png"}
+        )
+        missing_reply = await _recv_json(ch)
+        assert hidden_reply["type"] == missing_reply["type"] == "picture_error"
+        assert hidden_reply["message"] == missing_reply["message"]
+
+        pipe.close_peer()
+    finally:
+        remote.stop()
+        writer.close()
+
+    # Read-only saga refuses writes with seat-safe words (no filename or SQLite text).
+    path.chmod(0o444)
+    try:
+        ro_writer = SingleWriter(path, dice=SeededDice(1220))
+        ro_remote = RemoteHost(writer=ro_writer, saga_path=path, identity=identity)
+        try:
+            ro_ch, ro_pipe, _ = await _join_and_sign_in(
+                ro_remote, identity.pin, "ana", role="player"
+            )
+            await _send_json(
+                ro_ch,
+                {
+                    "type": "create",
+                    "request_id": "ro1",
+                    "kind": "character",
+                    "fields": {"name": "Blocked", "owner": "ana"},
+                    "words": "Should fail.",
+                },
+            )
+            ro_res = await _recv_result(ro_ch, "ro1")
+            assert ro_res["status"] == "refused"
+            assert ro_res["reason"] == "invalid"
+            assert "SecretSaga" not in ro_res["words"]
+            assert "readonly" not in ro_res["words"].lower()
+            ro_pipe.close_peer()
+        finally:
+            ro_remote.stop()
+            ro_writer.close()
+    finally:
+        path.chmod(0o666)
+
+
+async def test_abuse_limits_peer_key_and_loopback_websocket_over_wire(
+    writer: SingleWriter, saga_path: Path, identity: ident.HostIdentity
+) -> None:
+    assert client_peer_key("127.0.0.1", "10.0.0.1, 203.0.113.7") == "203.0.113.7"
+    assert (
+        client_peer_key("127.0.0.1", "2001:db8:abcd:1234::5678")
+        == "2001:db8:abcd:1234::/64"
+    )
+
+    remote = RemoteHost(
+        writer=writer,
+        saga_path=saga_path,
+        identity=identity,
+        limits=Limits(max_strikes=2, max_message=4096),
+        max_in_flight=1,
+    )
+    try:
+        with pytest.raises(ValueError, match="loopback"):
+            remote.start_websocket(host="0.0.0.0")
+
+        # Real WebSocket listener on 127.0.0.1 carrying pinned TLS 1.3 over Wire.
+        port = remote.start_websocket(host="127.0.0.1", port=0)
+        async with (
+            aiohttp.ClientSession() as client,
+            client.ws_connect(f"http://127.0.0.1:{port}/ws") as ws,
+        ):
+
+            async def _recv() -> bytes:
+                msg = await ws.receive()
+                if msg.type is aiohttp.WSMsgType.BINARY:
+                    return bytes(msg.data)
+                raise ChannelClosed("closed")
+
+            wire = CallableWire(send=ws.send_bytes, receive=_recv)
+            channel = await SecureChannel.connect(wire, identity.pin)
+            assert channel.version() == "TLSv1.3"
+            # Two strikes close the connection.
+            await channel.send(b"{bad1")
+            assert (await _recv_json(channel))["code"] == "malformed"
+            await channel.send(b"{bad2")
+            assert (await _recv_json(channel))["code"] == "malformed"
+            with pytest.raises(ChannelError):
+                await asyncio.wait_for(channel.receive(), timeout=2)
+    finally:
+        remote.stop()

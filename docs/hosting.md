@@ -1,0 +1,56 @@
+# Hosting a saga for your troupe
+
+In Armarius 6, the storyguide hosts Remote seats directly inside their own
+desktop app (ADR 0048). There is no separate server program, no headless host
+image, and no second copy of the saga file to sync or merge.
+
+## How hosting works
+
+- **One writer, one saga file:** your app owns the `.armarius` file through
+  its single writer. When you open hosting, a dedicated background thread
+  listens for Remote seats on `127.0.0.1` and hands each seat's request to
+  the same writer your own window uses.
+- **No separate server process:** hosting runs while your saga is open and
+  stops cleanly when you stop hosting or close the saga.
+- **End-to-end TLS 1.3:** every seat connects through your HTTPS tunnel
+  (such as Cloudflare Tunnel, Tailscale Funnel, or an SSH reverse tunnel) to
+  your local listener. Inside the WebSocket, Armarius runs a second TLS 1.3
+  session pinned to your host public key so the tunnel provider cannot read
+  or alter saga data.
+- **Keychain storage:** your host private key lives only in your operating
+  system's keychain (Windows Credential Manager, macOS Keychain, or a Linux
+  Secret Service), never in your save folder.
+
+## Fresh Invites in Armarius 6
+
+Invites from Armarius 5.x are **not** honoured. After upgrading to Armarius 6,
+send each player a fresh Invite:
+
+1. Start hosting from your open saga and point your tunnel at the local
+   listener address.
+2. Issue an Invite for the player (`armarius6:...`). Each Invite is single-use,
+   expires after 24 hours, and is bound to your current host key.
+3. Send the Invite to the player and compare the **six-word host fingerprint**
+   by voice before they finish signing in.
+4. The player chooses a passcode of at least 14 characters. The passcode itself
+   never crosses the internet; only a scrambled proof bound to your host key
+   pin is sent.
+5. Approve the player's request in your app. Armarius hands their computer a
+   one-time Device credential and stores only its hash on your machine.
+
+## Managing seats during play
+
+- **What seats see:** every seat receives only its own `seat_view` — never
+  unrevealed Secrets, hidden records, other players' private notes, or another
+  storyguide's assigned records (ADR 0015). Live updates are pushed only when
+  something a seat is allowed to read changes.
+- **Changing roles:** switching a seat between player and storyguide pushes a
+  fresh view immediately and refuses any in-flight edit queued under the old
+  role.
+- **Re-inviting or revoking:** revoking a seat (or approving a new Invite for
+  a replacement device) immediately closes active connections and refuses any
+  Command still waiting in the writer's queue.
+- **Rotating the host key:** rotating your host key in the keychain ends every
+  existing Invite and Device credential; issue fresh Invites afterwards.
+- **Forgotten passcode:** there is no automatic reset. Verify the player by
+  voice and reset their passcode from the host.
