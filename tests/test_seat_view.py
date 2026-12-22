@@ -31,6 +31,8 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     "REVEALED-SECRET": (ANA, BEN, SG, OTHER_SG, DESK),
     "ANA-NOTES": (ANA, SG, OTHER_SG, DESK),
     "BEN-NOTES": (BEN, SG),
+    # Kept from a storyguide who plays the character, while they are one.
+    "STORYGUIDE-NOTES": (SG,),
     "OVERFLOW": (),
 }
 VIEWERS = (ANA, BEN, SG, OTHER_SG, DESK)
@@ -80,6 +82,15 @@ def path(tmp_path: Path) -> Path:
                 private_notes="BEN-NOTES",
             )
         )
+        tx.put(
+            Character(
+                id="other-magus",
+                name="Merinita",
+                owner="other",
+                storyguide_id="sg",
+                private_notes="STORYGUIDE-NOTES",
+            )
+        )
         tx.keep_overflow("ana-magus", "Covenants", "somewhere", "OVERFLOW")
     return path
 
@@ -100,6 +111,15 @@ def test_each_marked_word_reaches_only_the_seats_that_may_read_it(path: Path):
 
 def seen_character(view: SeatView, record_id: str) -> Mapping[str, object]:
     return next(r.fields for r in view.records if r.fields["id"] == record_id)
+
+
+def test_a_withheld_field_leaves_no_trace_of_itself(path: Path):
+    storyguides_own = {"known", "storyguide_id"}
+    with SagaReader.open(path) as saga:
+        seen = {v: seen_character(seat_view(saga, v), "ben-magus") for v in VIEWERS}
+
+    assert {v for v in VIEWERS if storyguides_own & set(seen[v])} == {SG}
+    assert {v for v in VIEWERS if "private_notes" in seen[v]} == {BEN, SG}
 
 
 def test_a_link_to_a_hidden_record_reads_as_no_link(path: Path):
@@ -150,7 +170,9 @@ def test_an_undeclared_kind_or_field_reaches_nobody(path: Path):
         ),
     }
     no_secrets = {k: v for k, v in FIELDS.items() if k is not Secret}
+    no_info = {k: v for k, v in FIELDS.items() if k is not SagaInfo}
     with SagaReader.open(path) as saga:
+        assert seat_view(saga, SG, no_info).info == {}
         without_covenants = seat_view(saga, SG, no_covenants)
         without_names = seat_view(saga, SG, no_names)
         without_secrets = seat_view(saga, SG, no_secrets)
@@ -168,6 +190,7 @@ def test_a_diary_entry_reaches_only_who_may_read_what_it_is_about(path: Path):
         ("", "about Tytalus", {"ana-magus"}),
         ("ana", "Ana's own", {"ana-magus"}),
         ("ana", "Ana's, of a hidden record", {"ana-magus", "unknown-id"}),
+        ("other", "a storyguide's, about another's", {"ben-magus"}),
         ("ana", "about a record since removed", {"gone"}),
         ("ana", "from before entries kept it", None),
     ]
@@ -186,7 +209,23 @@ def test_a_diary_entry_reaches_only_who_may_read_what_it_is_about(path: Path):
             "about Tytalus",
             "Ana's own",
             "Ana's, of a hidden record",
+            "a storyguide's, about another's",
         ],
         OTHER_SG: ["about nothing", "about Tytalus", "Ana's own"],
-        DESK: ["about nothing", "about Ben", "about Tytalus", "Ana's own"],
+        DESK: ["about nothing", "about Tytalus", "Ana's own"],
     }
+
+
+def test_a_new_records_id_never_shows_what_was_said_of_an_old_one(path: Path):
+    with SagaStore.open(path) as saga:
+        with saga.write() as tx:
+            tx.put(Covenant(id="again", name="Val-Negra", storyguide_id="sg"))
+            tx.write_diary("", "Val-Negra fell.", {"again"})
+        with saga.write() as tx:
+            tx.delete(Covenant, "again")
+        with saga.write() as tx:
+            tx.put(Covenant(id="again", name="Irencillia", storyguide_id="other"))
+            tx.write_diary("", "Irencillia rose.", {"again"})
+        read = {v: [e.words for e in seat_view(saga, v).diary] for v in (SG, OTHER_SG)}
+
+    assert read == {SG: [], OTHER_SG: ["Irencillia rose."]}

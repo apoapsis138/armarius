@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..rules.dice import DieSource
-from ..seats import HOST, Role, Viewer, can_read
+from ..seats import HOST, Role, Viewer, seen
 from ..store import SagaStore, StoreError
 from .command import (
     Applied,
@@ -177,15 +177,17 @@ class SingleWriter:
         job.future.set_result(result)
 
     def _viewer(self, job: _Job) -> Viewer | None:
-        """Who asked, in the role they hold now; None for a seat revoked
-        since."""
+        """Who asked, in the lesser of the roles they held then and hold now;
+        None for a seat revoked since. A new storyguide's queued Command was
+        made from a player's view, which showed no Secret there was."""
         actor = job.command.actor
         if not isinstance(actor, Seat):
             return Viewer(HOST, "storyguide")
         now, then = self._seats.get(actor.id), job.admission
         if now is None or then is None or now.number != then.number:
             return None
-        return Viewer(actor.id, now.role)
+        both = now.role == then.role == "storyguide"
+        return Viewer(actor.id, "storyguide" if both else "player")
 
     def _execute(self, store: SagaStore, job: _Job) -> Result:
         command = job.command
@@ -227,10 +229,9 @@ def _found(command: Command) -> set[str]:
 
 
 def _seen_version(store: SagaStore, record_id: str, viewer: Viewer) -> int:
-    """The record's version, or 0 if there is none `viewer` can read, so a
-    guessed id teaches them nothing."""
-    stored = store.look_up(record_id)
-    return stored.version if stored and can_read(viewer, stored.record) else 0
+    """The record's version, or 0 if there is none `viewer` can read."""
+    stored = seen(viewer, store, record_id)
+    return stored.version if stored else 0
 
 
 def _check_read(store: SagaStore, command: Command, viewer: Viewer) -> None:

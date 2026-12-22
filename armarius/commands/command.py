@@ -80,7 +80,7 @@ class Change:
     saga: SagaReads
     write: Writes
     dice: DieSource
-    #: Who asked, in the role they hold now.
+    #: Who asked, in the role the change is held to.
     viewer: Viewer
 
 

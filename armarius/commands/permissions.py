@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from ..seats import FIELDS, Viewer
+from ..seats import FIELDS, Viewer, seen
 from ..store import SagaReads
 from .command import Command
 from .edits import Put
@@ -27,9 +27,11 @@ def _a_storyguide(viewer: Viewer, _: Command, __: SagaReads) -> bool:
 
 def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
     """A storyguide puts what they run, and only a record's own storyguide
-    hands it on: one nobody runs can be taken, not given. Anyone puts the
-    character they play, which stays theirs."""
-    new, stored = asked.record, saga.look_up(asked.record.id)
+    hands it on: one nobody runs can be taken, not given. A player puts
+    the character they play, which stays theirs. A record they can't read is
+    judged as if it weren't there, and `put_back` keeps it from being written
+    over."""
+    new, stored = asked.record, seen(viewer, saga, asked.record.id)
     if type(new) not in FIELDS:
         return False
     held = new if stored is None else stored.record

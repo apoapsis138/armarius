@@ -15,7 +15,7 @@ from typing import Any, cast
 from ..records import Kept, Record, Season
 from ..store import KINDS, DiaryEntry, SagaReads, Stored
 from .fields import FIELDS, Field, Table, can_read, reaches
-from .viewer import HOST, Standing, Viewer
+from .viewer import Standing, Viewer
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,9 +60,12 @@ class _Projection:
     readable: frozenset[str]
 
     def fields_of(self, kept: Kept, standing: Standing) -> dict[str, object]:
+        shape = self.table.get(type(kept))
+        if shape is None:
+            return {}
         read = {
             name: self._field(field, getattr(kept, name), standing)
-            for name, field in self.table[type(kept)].fields.items()
+            for name, field in shape.fields.items()
             if reaches(standing, field.read)
         }
         return {name: value for name, value in read.items() if value is not _HIDDEN}
@@ -88,17 +91,17 @@ class _Projection:
 
 
 def _reads_entry(
-    entry: DiaryEntry, viewer: Viewer, readable: frozenset[str], run: frozenset[str]
+    entry: DiaryEntry, viewer: Viewer, run: frozenset[str], played: frozenset[str]
 ) -> bool:
-    """Whether `viewer` may read `entry`: a storyguide who runs every record
-    it is about, or whoever asked for the change, while they can read them
-    all."""
+    """Whether `viewer` may read `entry`: a storyguide, if they run every
+    record it is about, or the player who asked for the change, if they play
+    every one. Being able to read a record isn't enough, since its entries
+    are in its storyguide's words."""
     if entry.about is None:
         return False
-    if viewer.role == "storyguide" and entry.about <= run:
-        return True
-    asked = entry.actor == ("" if viewer.id == HOST else viewer.id)
-    return asked and entry.about <= readable
+    if viewer.role == "storyguide":
+        return entry.about <= run
+    return entry.actor == viewer.id and entry.about <= played
 
 
 def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatView:
@@ -111,6 +114,7 @@ def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatVie
     mine = [(k, stored) for k, stored in kept if can_read(viewer, stored.record, table)]
     readable = frozenset(stored.record.id for _, stored in mine)
     run = frozenset(s.record.id for _, s in mine if viewer.runs(s.record))
+    played = frozenset(s.record.id for _, s in mine if viewer.plays(s.record))
     project = _Projection(table, readable)
     records: list[SeenRecord] = []
     pictures: set[str] = set()
@@ -131,6 +135,6 @@ def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatVie
         diary=tuple(
             SeenEntry(entry.year, entry.season, entry.actor, entry.words)
             for entry in diary
-            if _reads_entry(entry, viewer, readable, run)
+            if _reads_entry(entry, viewer, run, played)
         ),
     )

@@ -23,7 +23,7 @@ from typing import Any, Self
 from ..records import Record, SagaInfo, Season
 from . import boundary, pictures, writer
 from .errors import InvalidRecord, LinkError, MissingRecord, StoreError
-from .kinds import BY_NAME, SAGA, Kind, kind_of
+from .kinds import BY_NAME, SAGA, Kind, id_taken, kind_of
 from .reader import connect_reader, saga_version
 from .schema import MIGRATIONS
 
@@ -60,7 +60,8 @@ class DiaryEntry:
     actor: str
     words: str
     #: The ids of the records it is about, some perhaps since removed; None
-    #: for an entry from before this was kept.
+    #: for an entry from before this was kept, or about a removed record
+    #: whose id another has taken.
     about: frozenset[str] | None = None
 
 
@@ -361,6 +362,7 @@ class Transaction:
         columns, body = boundary.encode(kind, record)
         with self._all_or_nothing():
             stamp = self._change()
+            self._forget_an_older(columns["id"])
             found = self._connection.execute(
                 "INSERT INTO record (id, kind, version, changed_at) "
                 "VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET "
@@ -369,10 +371,7 @@ class Transaction:
                 (columns["id"], kind.name, stamp, stamp),
             ).fetchone()
             if found is None:
-                raise InvalidRecord(
-                    f"{kind.name} not saved: {columns['id']!r} already names "
-                    "another record."
-                )
+                raise id_taken(type(record), columns["id"])
             names = list(columns)
             updates = ", ".join(
                 f"{name} = excluded.{name}" for name in [*names[1:], "body"]
@@ -391,6 +390,16 @@ class Transaction:
                 ) from None
         self.records.add(columns["id"])
         return found[0]
+
+    def _forget_an_older(self, record_id: str) -> None:
+        """If no record has that id now, let no Diary entry about an earlier
+        one that did be taken for an entry about the next."""
+        self._connection.execute(
+            "UPDATE diary SET about = NULL "
+            "WHERE NOT EXISTS (SELECT 1 FROM record WHERE id = :id) "
+            "AND EXISTS (SELECT 1 FROM json_each(about) WHERE value = :id)",
+            {"id": record_id},
+        )
 
     def keep_picture(self, kind: pictures.PictureKindName, data: bytes) -> str:
         """Keep `data` as a picture of `kind`; the name a record links to it

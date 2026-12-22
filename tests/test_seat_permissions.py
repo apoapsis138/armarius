@@ -49,9 +49,10 @@ ANAS = Character(
 )
 #: The same as anyone but `sg` reads it, its link to a hidden record as none.
 SEEN = replace(ANAS, covenant_id=None)
-#: Ben's magus, run by the storyguide `sg`.
 BENS = Character(id="bens", name="Bonisagus", owner="ben", storyguide_id="sg")
 OPEN = Character(id="open", name="A grog", known=True)
+#: The magus of a storyguide who also plays, run by another.
+THEIRS = Character(id="theirs", name="Merinita", owner="other", storyguide_id="sg")
 #: The version every record in the fixture is at.
 SEEDED = 1
 
@@ -61,7 +62,7 @@ def path(tmp_path: Path) -> Path:
     path = tmp_path / "Durenmar.armarius"
     info = SagaInfo(name="Durenmar", year=1220, season="Spring")
     with SagaStore.create(path, info) as saga, saga.write() as tx:
-        for record in (KNOWN, HIDDEN, ANAS, BENS, OPEN):
+        for record in (KNOWN, HIDDEN, ANAS, BENS, OPEN, THEIRS):
             tx.put(record)
     return path
 
@@ -112,6 +113,8 @@ NEW = Character(id="new", name="Trianoma")
         (SG, replace(OPEN, name="Changed"), 1, "applied"),
         (OTHER_SG, replace(BENS, name="Changed"), 1, "not permitted"),
         (OTHER_SG, replace(BENS, storyguide_id="other"), 1, "not permitted"),
+        # What they play is theirs to change only while they are a player.
+        (OTHER_SG, replace(THEIRS, name="Changed"), 1, "not permitted"),
         (Desk(), replace(BENS, name="Changed"), 1, "not permitted"),
         (Desk(), replace(SEEN, name="Changed"), 1, "applied"),
         # Taking a record nobody runs, handing one's own on, releasing it.
@@ -124,6 +127,9 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(SEEN, name="Changed"), 0, "stale"),
         (ANA, replace(BENS, name="Changed"), 0, "not permitted"),
         (Seat("stranger"), replace(OPEN, name="Changed"), 1, "revoked"),
+        # A record its sender can't read is never written over.
+        (ANA, replace(NEW, id="hidden", owner="ana"), 0, "invalid"),
+        (OTHER_SG, replace(HIDDEN, storyguide_id=""), 0, "invalid"),
     ],
 )
 def test_who_may_put_which_record(
@@ -175,7 +181,8 @@ def test_an_edit_keeps_what_its_player_couldnt_see_or_change(
         )
 
     assert outcome(put(writer, ANA, replace(sent, covenant_id="known"), 2)) == "applied"
-    assert outcome(put(writer, ANA, replace(sent, covenant_id=None), 3)) == "applied"
+    cleared = replace(sent, covenant_id=None)
+    assert outcome(put(writer, ANA, cleared, 3, known=SEEDED)) == "applied"
     with SagaReader.open(path) as saga:
         kept = saga.get(Character, "anas").record
         assert (kept.covenant_id, kept.secrets) == (None, (SECRET,))
@@ -222,6 +229,61 @@ def test_a_link_to_a_hidden_record_is_refused_as_one_to_nothing(
 
     assert hidden == missing
     assert outcome(hidden) == "invalid"
+
+
+def test_a_hidden_portrait_is_refused_as_one_the_saga_hasnt(path: Path):
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        shown = tx.keep_picture("portraits", b"\x89PNG\r\n\x1a\nshown")
+        hidden = tx.keep_picture("portraits", b"\x89PNG\r\n\x1a\nhidden")
+        tx.put(replace(OPEN, portrait=shown))
+        tx.put(Character(id="secret", name="A spy", portrait=hidden))
+    writer = SingleWriter(path, dice=SeededDice(1220))
+    writer.admit("ana", "player")
+
+    asked = [put(writer, ANA, replace(SEEN, portrait=p)) for p in (hidden, "0" * 64)]
+    taken = put(writer, ANA, replace(SEEN, portrait=shown))
+    writer.close()
+
+    assert asked[0] == asked[1]
+    assert (outcome(asked[0]), outcome(taken)) == ("invalid", "applied")
+
+
+@pytest.mark.parametrize("was_read", [False, True])
+@pytest.mark.parametrize(
+    ("actor", "record"),
+    [
+        (ANA, replace(NEW, owner="ana")),
+        (ANA, replace(KNOWN, name="Probe")),
+        (OTHER_SG, Covenant(id="", name="Probe")),
+    ],
+)
+def test_a_put_at_a_hidden_id_is_refused_as_one_at_no_record(
+    writer: SingleWriter, actor: Actor, record: Record, was_read: bool
+):
+    def ask(record_id: str) -> tuple[str, str]:
+        asked = Put(
+            actor=actor,
+            read=RecordsRead({record_id: SEEDED} if was_read else {}),
+            record=replace(record, id=record_id),
+            words="Probed.",
+        )
+        result = writer.submit(asked).result(10)
+        assert isinstance(result, Refused)
+        return result.reason, result.words.replace(record_id, "...")
+
+    assert ask("hidden") == ask("nothing")
+
+
+def test_a_link_shown_since_isnt_cleared_by_an_edit_that_never_saw_it(
+    path: Path, writer: SingleWriter
+):
+    assert outcome(put(writer, SG, replace(HIDDEN, known=True))) == "applied"
+
+    assert put(writer, ANA, replace(SEEN, name="Changed")) == Refused(
+        "invalid", "'hidden' wasn't read before the link to it was cleared."
+    )
+    with SagaReader.open(path) as saga:
+        assert saga.get(Character, "anas").record == ANAS
 
 
 def test_a_hidden_record_reads_as_absent_to_the_stale_check(writer: SingleWriter):

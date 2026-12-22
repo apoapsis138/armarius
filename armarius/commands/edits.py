@@ -22,5 +22,7 @@ class Put(Command):
     def apply(self, change: Change) -> str:
         if self.record.id not in self.read.versions:
             raise Refusal(f"{self.record.id!r} wasn't read before it was changed.")
-        change.write.put(put_back(change.viewer, change.saga, self.record))
+        read = self.read.versions
+        kept = put_back(change.viewer, change.saga, self.record, read)
+        change.write.put(kept)
         return self.words

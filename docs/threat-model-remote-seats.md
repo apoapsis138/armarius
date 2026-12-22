@@ -82,17 +82,19 @@ In 5.x the listener was a process of its own. In Armarius 6 it is a thread of th
 - **One read model.** Everything a seat is sent comes from `seat_view` (`armarius/seats/`), taken from the data itself, never hidden by how it is drawn. The storyguide's own window follows the same rule: ADR 0015 makes no exception for the host.
 - **Fail closed.** A table names each kind of record and each field, with who may read it and who may change it. A kind or field with no entry reaches nobody, and `tests/test_seat_view.py` fails until it has one (built).
 - **Withholding doesn't show.** A hidden link reads as no link and hidden Secrets are left out of their list, so the view a player holds is the one they'd hold if there were nothing to hide.
-- **A Diary entry keeps the ids of the records it is about.** A storyguide's seat reads an entry only if they run every one of them. Whoever asked for a change reads its entry while they can read every record it is about. An entry with no such list, from before it was kept, and one about a record since removed are read by nobody, the host's own window included (built).
+- **A Diary entry keeps the ids of the records it is about.** A storyguide reads an entry only if they run every one of them, even one for a change they asked for. A player reads only the entries for changes they asked for, and only while they play every record it is about: that they can read a record isn't enough, since its entries are in its storyguide's words. An entry with no such list, from before it was kept, and one about a record since removed are read by nobody, the host's own window included, and a new record given a removed one's id shows none of what was said of the old one (built).
 
 **What a seat changes**
 
 - **One permission rule per Command**, in one table (`commands/permissions.py`), asked inside the writer's transaction, so it judges the saga the change would land on. A Command with no rule is refused to everyone, the host's desktop included (built).
 - **The order of refusals** is: revoked, not permitted, stale, invalid. Each says the least it can: "not permitted" never says which record or why.
 - **Hidden values are put back.** An edit is laid over the saga's own record, so what its sender may not change keeps its value: a player's Secrets are ignored, and a hidden link an editor saw as none stays (built).
-- **A guessed id teaches nothing by its version or by a link.** A record the actor can't read counts as absent when the versions they read are checked, and a new link to one gets the same words as a link to nothing (built).
+- **A storyguide who also plays is one or the other.** In the storyguide role, a character of theirs that another storyguide runs is to them as to anyone; they read its notes and change it by switching to the player role (built).
+- **A guessed id teaches nothing by its version, by a link or by an edit.** A record the actor can't read counts as absent when the Command's rule is asked and when the versions they read are checked. A new link to one gets the same words as a link to nothing, and so does a portrait their view doesn't show. A record made at its id is refused, never written over it (built). So a new Picture is chosen only through the Command that sends it up, which checks it (listener).
+- **A link is cleared only by who saw it.** A link to a record made known since the view was sent looks like none to its sender, so clearing one needs the linked record among those the Command read (built).
 - **A storyguide's seat may advance the season**, whoever runs the records, because the season is worked on the host from the whole saga and the seat is told only what its seat view holds. A player may not.
 - **A seat's Undo goes to the host** whenever another storyguide's records changed after the advance (ADR 0048), before any record is named. Season Undo gets its row in the permission table in the change that builds it; until then no seat can ask for it.
-- **Only the host** admits a seat, gives it a role and revokes it. Revoking waits for the open transaction and refuses whatever that seat had queued, even if it is admitted again (built: `tests/test_single_writer.py`). A role change counts from the next Command to run.
+- **Only the host** admits a seat, gives it a role and revokes it. Revoking waits for the open transaction and refuses whatever that seat had queued, even if it is admitted again (built: `tests/test_single_writer.py`). A Command is held to the lesser of the roles its seat had when it was queued and has when it runs, so a new storyguide's old edit can't clear the Secrets its view left out (built). After a role change the listener sends the new view before it takes another Command (listener).
 
 **Who is at the seat** (carried from 5.x)
 
@@ -119,7 +121,7 @@ This list is carried from 5.x and is a requirement on every kind of record and e
 | Another player's private notes, or that they exist | The seat's storyguide runs the character |
 | Which storyguide runs a record, or whether it is marked known | The seat's storyguide runs it |
 | Another storyguide's record, other than as the players see it | |
-| A Diary entry about a record the seat can't read | |
+| A Diary entry | The seat's storyguide runs every record it is about; or its player asked for the change and plays every one |
 | The name of a picture no record in the seat's view shows | |
 | Values kept unplaced from a 5.x save | |
 | Passcode hashes, Device credentials, the audit log | |
@@ -137,7 +139,10 @@ This list is carried from 5.x and is a requirement on every kind of record and e
 | A magus's proxy directions; their standing leaning | Another player; any player |
 | Betrayal marks, stance notes and another's free-proxy lines; each cast of a secret ballot | A seat that doesn't run the Tribunal |
 | A Handout; another Player's grants and Shows; a Handout's links to unknown records | A Player not given it; any other Player |
-| The Scenes library and a Session's prepared Scenes | A player |
+| The Scenes library and a Session's prepared Scenes; a Scene's hidden aura and its true place | A player |
+| A hidden Ease Factor | A player |
+| A spell's or an Aegis's effects waiting on a roll for the storyguide to confirm | Any seat but that of the Session's storyguide |
+| A Player's arrangement of their Handouts | Any other seat, a storyguide's included |
 | A Private or Blind roll, a Whisper, or whom each is for | A Player outside its Audience |
 
 ## 6. Threats and controls
@@ -162,7 +167,7 @@ S spoofing, T tampering, R repudiation, I information disclosure, D denial of se
 | | T | An edit that drops or rewrites what its sender couldn't see (A, by mistake) | High | Put back from the saga's record (built) |
 | | T | A change landing on a record changed since it was read (A) | Medium | Versions checked in the transaction (built: `tests/test_single_writer.py`) |
 | | E | A revoked seat's queued Command landing (A, C) | High | Refused as revoked (built: `test_a_revoked_seats_queued_command_never_applies`, `test_a_seat_revoked_and_admitted_again_never_applies_what_it_queued_before`) |
-| | I | Learning by refusals that a hidden record exists (A) | Medium | Unreadable reads as absent; the same words for a hidden link and a missing one (built); creating at a guessed id is in section 7 |
+| | I | Learning by refusals that a hidden record exists (A) | Medium | Unreadable reads as absent to the rule and the stale check; the same words for a hidden link, Picture or record changed and a missing one (built); creating at a guessed id is in section 7 |
 | | R | "I never did that" (A) | Low | A Diary entry with each change, naming the seat, in the same transaction (built); the audit log for sign-ins and refusals (listener) |
 | | D | Commands sent faster than they are written (A) | Medium | Messages limited per connection; a cap on each seat's unanswered Commands, so a queue can't grow in the app's memory (listener) |
 | B3 view to seat | I | A Secret, an unknown record or another player's notes in the data (A) | High | The seat view and its marked-word test (built) |
@@ -190,6 +195,8 @@ The goal is an unrevealed Secret read by a player. Any one of these is enough:
 - **The listener isn't isolated from the desktop.** A flaw that let bytes from the network run code would run it as the storyguide, with the whole saga, the keychain and their files in reach, and a crash or leak in the listener takes the storyguide's window with it. 5.x's separate process would have contained a crash, though not much else, since it ran as the same user with the same saga file. It is lowered by checking size before reading, by decoding no message before the handshake (the HTTP upgrade and TLS itself still read a stranger's bytes), by a strict and fuzzed decoder in a memory-safe language, by keeping the libraries that do the parsing (OpenSSL through Python, aiohttp, pydantic) up to date, and by listening only while the storyguide is hosting. It isn't removed. A host who minds can run Armarius under an operating-system account of its own.
 - **A busy listener can slow the window**, since one interpreter runs both. The limits bound it.
 - **Creating a record at a guessed id** says whether the id is taken, because an id can't name two records. Ids of records made in Armarius 6 must therefore be random rather than made from a name, which is a requirement on whatever makes them; those converted from 5.x are made from names and can be guessed.
+- **Choosing another covenant drops a hidden one.** A player shown no covenant may choose one, and that takes the place of a link they couldn't see. Refusing would tell them it was there.
+- **Some Diary entries are read by nobody.** A change has one entry, so an advanced season's, about records of two storyguides, is read by neither, and a player's own change that also read a record they don't play isn't read back by them. The entry is kept whole in the saga. Season steps will need entries of their own for each storyguide to read theirs.
 - **A version is a clock.** A player who can read a record sees its version move when something hidden in it changes, and the change counter move when anything does. They learn that something happened, not what.
 - **Words are the writer's own.** A concept, a revealed Secret or a Diary line may name a hidden record in plain text, and nothing scans for it. A season step must word its entry only about records it changes.
 - **A record assigned to someone who is no longer a storyguide** can be read whole and changed by no one until the saga keeps its Players and can treat it as unassigned.

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
@@ -25,7 +25,7 @@ from armarius.commands import (
     Seat,
     SingleWriter,
 )
-from armarius.records import Character, Covenant, Record, SagaInfo
+from armarius.records import Character, Covenant, Record, SagaInfo, Secret
 from armarius.rules.dice import SeededDice
 from armarius.seats import Role, Viewer
 from armarius.store import DiaryEntry, SagaReader, SagaReads, SagaStore
@@ -541,3 +541,26 @@ def test_admitting_a_seat_again_changes_its_role_without_revoking_it(
     result = queued.result(10)
     outcome = "applied" if isinstance(result, Applied) else result.reason
     assert outcome == expected
+
+
+def test_what_a_player_queued_isnt_applied_as_a_storyguides_change(
+    path: Path, writer: SingleWriter
+):
+    """They saw no Secret to send back, so it must not be cleared."""
+    secret = Secret(id="s-1", title="Lineage", text="Merinita's.")
+    magus = Character(id="ch-1", name="Tytalus", owner="ana", secrets=(secret,))
+    writer.submit(put(Desk(), {"ch-1": 0}, magus)).result(10)
+    writer.admit("ana", "player")
+    entered, release = holding(writer)
+    writer.submit(put(Desk(), {"cov-1": 0}, Covenant(id="cov-1", name="Durenmar")))
+    queued = writer.submit(
+        put(Seat("ana"), {"ch-1": 1}, replace(magus, name="Changed", secrets=()))
+    )
+    assert entered.wait(10)
+    writer.admit("ana", "storyguide")
+    release.set()
+
+    assert isinstance(queued.result(10), Applied)
+    with read(path) as saga:
+        kept = saga.get(Character, "ch-1").record
+        assert (kept.name, kept.secrets) == ("Changed", (secret,))

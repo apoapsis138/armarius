@@ -29,7 +29,8 @@ class Field:
     #: Whether it holds another record's id (or None), read as None by who
     #: can't read that record.
     link: bool = False
-    #: Whether it names a kept Picture (or None).
+    #: Whether it names a kept Picture (or None), which only someone whose
+    #: view already shows that Picture may choose.
     picture: bool = False
 
 

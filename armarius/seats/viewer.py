@@ -30,7 +30,14 @@ class Viewer:
         return self.role == "storyguide" and record.storyguide_id in ("", self.id)
 
     def plays(self, record: Record) -> bool:
-        return isinstance(record, Character) and record.owner == self.id != ""
+        """Whether `record` is a character the viewer plays, in the player
+        role: a storyguide who also plays sees and changes their own
+        characters as a player only once they switch to it."""
+        return (
+            self.role == "player"
+            and isinstance(record, Character)
+            and record.owner == self.id != ""
+        )
 
     def standing(self, record: Record) -> Standing:
         if self.runs(record):
