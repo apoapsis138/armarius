@@ -163,22 +163,32 @@ def test_a_saga_that_can_no_longer_be_read_is_closed_and_said(
     assert opened is not None
     damage(path, "UPDATE character SET body = '{broken' WHERE id = 'char-1'")
     told: list[list[str]] = []
-    present = window.ask
+    held: list[bool] = []
 
-    def answer(notice: QDialog) -> int:
-        told.append(words(notice))
-        return 0
+    def close_app() -> None:
+        """Close the app with the notice up, which closes that too."""
+        told.append(words(QApplication.activeModalWidget()))
+        window.close()
 
-    window.ask = answer
+    def cancelled() -> None:
+        held.append(window.saga is not None)
+        QTimer.singleShot(50, close_app)
+        QApplication.processEvents()  # the second change is still on its way
+
     if drawn_by == "a theme":
+        window.ask = lambda notice: told.append(words(notice)) or 0
         window.choose_theme("Flambeau", True)
         assert (saved_choice()[0].name, saved_choice()[1]) == ("Flambeau", True)
     else:
         opened.writer.submit(RENAME).result(WAIT)
+        again = replace(RENAME, read=RecordsRead({"char-2": 2}))
+        opened.writer.submit(again).result(WAIT)
         step = QDialog(window)
+        step.rejected.connect(cancelled)
         QTimer.singleShot(1000, step.accept)  # or a step left open hangs here
-        # The step was about the saga, so it goes when the saga does.
-        assert present(step) == QDialog.DialogCode.Rejected
+        # The step was about the saga, so it goes when the saga does, once.
+        assert window.ask(step) == QDialog.DialogCode.Rejected
+        assert held == [False]
 
     [said] = told
     assert said[0] == "This Saga Can't Be Opened"

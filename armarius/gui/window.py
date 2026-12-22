@@ -210,9 +210,10 @@ class MainWindow(QMainWindow):
 
     def _give_up(self, error: Exception, path: Path) -> None:
         """Close the saga at `path`, and any step open over it, and say why
-        over the Saga list."""
-        self._cancel_steps()
+        over the Saga list. The saga goes first: a step may do anything as
+        it is cancelled, and mustn't read it again."""
         self._close_saga()
+        self._cancel_steps()
         self.redraw()
         self.tell("This Saga Can't Be Opened", reason(error, path))
 
@@ -261,10 +262,14 @@ class MainWindow(QMainWindow):
         try:
             return dialog.exec()
         finally:
-            self._steps.pop()
+            if dialog in self._steps:
+                self._steps.remove(dialog)
 
     def _cancel_steps(self) -> None:
-        for step in reversed(self._steps_open()):
+        """Cancel every open step, the top one first. Each is forgotten at
+        once, as its `exec` may not return until a later notice closes."""
+        steps, self._steps = self._steps_open(), []
+        for step in reversed(steps):
             step.reject()
 
     def tell(self, title: str, words: str) -> None:
