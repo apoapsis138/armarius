@@ -197,9 +197,7 @@ class SagaReads:
         )
         return dict(rows.fetchall())
 
-    def changes_since(
-        self, change_counter: int, snapshot_record_ids: Iterable[str]
-    ) -> tuple[tuple[str, ...], bool]:
+    def changes_since(self, change_counter: int) -> tuple[tuple[str, ...], bool]:
         """Sorted ids of records created, changed or removed after `change_counter`,
         and whether saga-level state (info, overflow or pictures) also changed."""
         changed: set[str] = {
@@ -208,11 +206,6 @@ class SagaReads:
                 "SELECT id FROM record WHERE changed_at > ?", (change_counter,)
             ).fetchall()
         }
-        current_ids = {
-            row[0]
-            for row in self._connection.execute("SELECT id FROM record").fetchall()
-        }
-        changed.update(set(snapshot_record_ids) - current_ids)
         saga_changed = False
         for raw, flag in self._connection.execute(
             "SELECT records, saga_changed FROM diary WHERE change_counter > ?",

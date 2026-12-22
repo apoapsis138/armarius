@@ -331,8 +331,8 @@ def test_seat_revocations_made_after_advance_stay_revoked_after_undo(
         '{"format": "armarius-season-undo", "format_version": 99}',
         (
             '{"format": "armarius-season-undo", "format_version": 1, '
-            '"advance_change_counter": 2, "advanced_to_year": 1220, '
-            '"advanced_to_season": "Winter", '
+            '"captured_at_change_counter": 1, "advance_change_counter": 2, '
+            '"advanced_to_year": 1220, "advanced_to_season": "Winter", '
             '"info": {"name": "Durenmar", "year": 1220, "season": "Autumn"}, '
             '"records": {"dragon": []}, "overflow": [], "pictures": []}'
         ),
@@ -567,3 +567,44 @@ def test_empty_seat_id_is_refused(writer: SingleWriter):
         writer.admit("", "storyguide")
     with pytest.raises(ValueError, match="empty"):
         Seat("")
+
+
+def test_stale_confirmation_from_earlier_season_never_undoes_newer_season(
+    autumn: Path, writer: SingleWriter
+):
+    assert isinstance(advance(writer, autumn), Applied)
+    assert isinstance(
+        put(writer, Desk(), Covenant(id="cov-1", name="Winter edit"), 1), Applied
+    )
+    winter_warning = writer.submit(UndoSeason(actor=Desk())).result(10)
+    assert isinstance(winter_warning, NeedsConfirmation)
+
+    assert isinstance(advance(writer, autumn), Applied)
+
+    stale_confirm = writer.submit(
+        UndoSeason(actor=Desk(), confirm_at=winter_warning.change_counter)
+    ).result(10)
+
+    assert isinstance(stale_confirm, Refused)
+    assert stale_confirm.reason == "stale"
+    with SagaReader.open(autumn) as saga:
+        assert (saga.info().season, saga.info().year) == ("Spring", 1221)
+
+
+def test_warning_excludes_deletions_made_during_the_advance_itself(
+    autumn: Path, writer: SingleWriter
+):
+    def remove_bonisagus(change: Change) -> str:
+        change.write.delete(Character, "ch-1")
+        return "Bonisagus departed."
+
+    assert isinstance(advance(writer, autumn, steps=(remove_bonisagus,)), Applied)
+    assert isinstance(
+        put(writer, Desk(), Covenant(id="cov-1", name="Renamed after advance"), 1),
+        Applied,
+    )
+
+    warning = writer.submit(UndoSeason(actor=Desk())).result(10)
+
+    assert isinstance(warning, NeedsConfirmation)
+    assert warning.changed_records == ("cov-1",)

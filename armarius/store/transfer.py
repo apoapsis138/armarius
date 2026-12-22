@@ -17,7 +17,6 @@ import base64
 import os
 import shutil
 import tempfile
-from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Literal
@@ -169,9 +168,7 @@ def _picture_bytes(entry: PictureEntry) -> bytes | None:
 
 
 def _once(what: str, keys: Iterable[tuple[object, ...]]) -> None:
-    twice = [key for key, count in Counter(keys).items() if count > 1]
-    if twice:
-        named = " ".join(repr(part) for part in twice[0])
+    if (named := boundary.first_duplicate(keys)) is not None:
         raise InvalidRecord(f"That export holds {what} {named} twice.")
 
 

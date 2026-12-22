@@ -10,7 +10,6 @@ written beside `<saga>.armarius` as `<saga>.season-undo.json` through a
 from __future__ import annotations
 
 import os
-from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -47,6 +46,7 @@ class SnapshotPicture(_Strict):
 class SeasonSnapshot(_Strict):
     format: Literal["armarius-season-undo"]
     format_version: int
+    captured_at_change_counter: int
     advance_change_counter: int
     advanced_to_year: int
     advanced_to_season: Season
@@ -70,6 +70,7 @@ class CapturedState:
 class LoadedSnapshot:
     """A validated Memento snapshot ready to check or restore."""
 
+    captured_at_change_counter: int
     advance_change_counter: int
     advanced_to_year: int
     advanced_to_season: Season
@@ -77,10 +78,6 @@ class LoadedSnapshot:
     records: tuple[Record, ...]
     overflow: tuple[Overflow, ...]
     pictures: tuple[tuple[pictures.PictureKindName, str], ...]
-
-    @property
-    def record_ids(self) -> frozenset[str]:
-        return frozenset(record.id for record in self.records)
 
 
 def snapshot_path(saga_path: Path) -> Path:
@@ -124,6 +121,7 @@ def stage_snapshot(
     saga_path: Path,
     state: CapturedState,
     *,
+    captured_at_change_counter: int,
     advance_change_counter: int,
     advanced_to_year: int,
     advanced_to_season: Season,
@@ -132,6 +130,7 @@ def stage_snapshot(
     document = SeasonSnapshot(
         format=FORMAT,
         format_version=FORMAT_VERSION,
+        captured_at_change_counter=captured_at_change_counter,
         advance_change_counter=advance_change_counter,
         advanced_to_year=advanced_to_year,
         advanced_to_season=advanced_to_season,
@@ -161,9 +160,7 @@ def remove_snapshot(saga_path: Path) -> None:
 
 
 def _once(what: str, keys: Iterable[tuple[object, ...]]) -> None:
-    twice = [key for key, count in Counter(keys).items() if count > 1]
-    if twice:
-        named = " ".join(repr(part) for part in twice[0])
+    if (named := boundary.first_duplicate(keys)) is not None:
         raise InvalidRecord(f"The season snapshot holds {what} {named} twice.")
 
 
@@ -189,7 +186,10 @@ def load_snapshot(saga_path: Path) -> LoadedSnapshot:
         raise InvalidRecord(
             f"The season snapshot uses unsupported format version {document.format_version}."
         )
-    if document.advance_change_counter < 1:
+    if (
+        document.captured_at_change_counter < 0
+        or document.advance_change_counter <= document.captured_at_change_counter
+    ):
         raise InvalidRecord("The season snapshot has an invalid change counter.")
     unknown = sorted(set(document.records) - set(BY_NAME))
     if unknown:
@@ -216,6 +216,7 @@ def load_snapshot(saga_path: Path) -> LoadedSnapshot:
         Overflow(o.record_id, o.book, o.path, o.value) for o in document.overflow
     )
     return LoadedSnapshot(
+        captured_at_change_counter=document.captured_at_change_counter,
         advance_change_counter=document.advance_change_counter,
         advanced_to_year=document.advanced_to_year,
         advanced_to_season=document.advanced_to_season,

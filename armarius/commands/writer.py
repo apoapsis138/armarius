@@ -198,6 +198,7 @@ class SingleWriter:
         try:
             with store.write() as tx:
                 _check_read(store, command)
+                before_counter = store.change_counter
                 captured = (
                     season_snapshot.capture_state(store)
                     if command.takes_snapshot
@@ -213,6 +214,7 @@ class SingleWriter:
                         staged_snapshot = season_snapshot.stage_snapshot(
                             store.path,
                             captured,
+                            captured_at_change_counter=before_counter,
                             advance_change_counter=tx.change_counter,
                             advanced_to_year=after.year,
                             advanced_to_season=after.season,
@@ -265,6 +267,17 @@ class SingleWriter:
                 "invalid",
                 "The season snapshot does not match this saga and cannot be restored.",
             )
+        if command.confirm_at is not None and (
+            command.confirm_at < loaded.advance_change_counter
+            or (
+                current_counter == loaded.advance_change_counter
+                and command.confirm_at != current_counter
+            )
+        ):
+            return Refused(
+                "stale",
+                "That confirmation no longer matches the current season advance.",
+            )
         if current_counter > loaded.advance_change_counter:
             if isinstance(command.actor, Seat) and store.other_storyguide_changed_since(
                 loaded.advance_change_counter, command.actor.id
@@ -276,7 +289,7 @@ class SingleWriter:
                 )
             if command.confirm_at != current_counter:
                 changed, saga_changed = store.changes_since(
-                    loaded.advance_change_counter, loaded.record_ids
+                    loaded.advance_change_counter
                 )
                 return NeedsConfirmation(
                     change_counter=current_counter,

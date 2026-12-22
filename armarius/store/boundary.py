@@ -9,6 +9,8 @@ record named, not handed to the rules.
 from __future__ import annotations
 
 import json
+from collections import Counter
+from collections.abc import Iterable
 from functools import cache
 from typing import Any
 
@@ -61,6 +63,14 @@ def decode[K: Kept](kind: Kind[K], columns: Columns, body: str) -> K:
             "its body doesn't fit its row."
         )
     return validate(kind, {**found, **columns}, found_in="saga")
+
+
+def first_duplicate(keys: Iterable[tuple[object, ...]]) -> str | None:
+    """The first key appearing more than once, formatted for an error, or None."""
+    for key, count in Counter(keys).items():
+        if count > 1:
+            return " ".join(repr(part) for part in key)
+    return None
 
 
 def validate[K: Kept](kind: Kind[K], fields: dict[str, Any], *, found_in: str) -> K:
