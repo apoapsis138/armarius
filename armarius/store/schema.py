@@ -120,4 +120,21 @@ _V2 = (
     """,
 )
 
-MIGRATIONS: tuple[Migration, ...] = (_statements(_V1), _statements(_V2))
+_V3 = (
+    """
+    ALTER TABLE diary
+    ADD COLUMN actor_role TEXT NOT NULL DEFAULT 'storyguide'
+        CHECK (actor_role IN ('player', 'storyguide'))
+    """,
+    """
+    ALTER TABLE diary
+    ADD COLUMN records TEXT NOT NULL DEFAULT '[]'
+        CHECK (json_valid(records))
+    """,
+)
+
+MIGRATIONS: tuple[Migration, ...] = (
+    _statements(_V1),
+    _statements(_V2),
+    _statements(_V3),
+)

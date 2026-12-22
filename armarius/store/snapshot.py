@@ -1,0 +1,226 @@
+"""Game-state-only Memento snapshot kept beside a saga for Season Undo.
+
+Pattern: Memento. A snapshot captures only game-state tables (`saga` info,
+records, overflow and picture listings) — never the Diary, seat admissions
+or revocations, or monotonic record versions and change counter. It is
+written beside `<saga>.armarius` as `<saga>.season-undo.json` through a
+`.part` file and atomic rename, and checked whole at the boundary on load.
+"""
+
+from __future__ import annotations
+
+import os
+from collections import Counter
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
+
+from ..records import Record, SagaInfo, Season
+from . import boundary, pictures
+from .errors import InvalidRecord, MissingSnapshot
+from .kinds import BY_NAME, KINDS, SAGA
+from .repository import Overflow, SagaReads
+
+FORMAT = "armarius-season-undo"
+FORMAT_VERSION = 1
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+
+
+class SnapshotOverflow(_Strict):
+    record_id: str | None
+    book: str
+    path: str
+    value: JsonValue
+
+
+class SnapshotPicture(_Strict):
+    kind: pictures.PictureKindName
+    name: str
+
+
+class SeasonSnapshot(_Strict):
+    format: Literal["armarius-season-undo"]
+    format_version: int
+    advance_change_counter: int
+    advanced_to_year: int
+    advanced_to_season: Season
+    info: dict[str, JsonValue]
+    records: dict[str, list[dict[str, JsonValue]]]
+    overflow: list[SnapshotOverflow]
+    pictures: list[SnapshotPicture]
+
+
+@dataclass(frozen=True, slots=True)
+class CapturedState:
+    """Pre-advance game state held in memory until the advance commits."""
+
+    info: dict[str, JsonValue]
+    records: dict[str, list[dict[str, JsonValue]]]
+    overflow: list[SnapshotOverflow]
+    pictures: list[SnapshotPicture]
+
+
+@dataclass(frozen=True, slots=True)
+class LoadedSnapshot:
+    """A validated Memento snapshot ready to check or restore."""
+
+    advance_change_counter: int
+    advanced_to_year: int
+    advanced_to_season: Season
+    info: SagaInfo
+    records: tuple[Record, ...]
+    overflow: tuple[Overflow, ...]
+    pictures: tuple[tuple[pictures.PictureKindName, str], ...]
+
+    @property
+    def record_ids(self) -> frozenset[str]:
+        return frozenset(record.id for record in self.records)
+
+
+def snapshot_path(saga_path: Path) -> Path:
+    """The sibling Memento file for the saga at `saga_path`."""
+    return saga_path.with_name(saga_path.stem + ".season-undo.json")
+
+
+def capture_state(saga: SagaReads) -> CapturedState:
+    """Read the game-state tables from `saga` before a season advance."""
+    records: dict[str, list[dict[str, JsonValue]]] = {}
+    for kind in KINDS:
+        checker = boundary.adapter(kind.record)
+        records[kind.name] = [
+            checker.dump_python(stored.record, mode="json")
+            for stored in saga.find(kind.record)
+        ]
+    kept_pictures: list[SnapshotPicture] = []
+    for name, kind in saga.kept_pictures():
+        kept_pictures.append(
+            SnapshotPicture.model_validate({"kind": kind, "name": name})
+        )
+    return CapturedState(
+        info=boundary.adapter(SagaInfo).dump_python(saga.info(), mode="json"),
+        records=records,
+        overflow=[
+            SnapshotOverflow.model_validate(
+                {
+                    "record_id": entry.record_id,
+                    "book": entry.book,
+                    "path": entry.path,
+                    "value": entry.value,
+                }
+            )
+            for entry in saga.kept_overflow()
+        ],
+        pictures=kept_pictures,
+    )
+
+
+def stage_snapshot(
+    saga_path: Path,
+    state: CapturedState,
+    *,
+    advance_change_counter: int,
+    advanced_to_year: int,
+    advanced_to_season: Season,
+) -> Path:
+    """Write a complete snapshot to a sibling `.part` file, flushed to disk."""
+    document = SeasonSnapshot(
+        format=FORMAT,
+        format_version=FORMAT_VERSION,
+        advance_change_counter=advance_change_counter,
+        advanced_to_year=advanced_to_year,
+        advanced_to_season=advanced_to_season,
+        info=state.info,
+        records=state.records,
+        overflow=state.overflow,
+        pictures=state.pictures,
+    )
+    target = snapshot_path(saga_path)
+    part = target.with_name(f"{target.name}.{os.getpid()}.part")
+    data = document.model_dump_json(indent=1).encode("utf-8")
+    with part.open("wb") as handle:
+        handle.write(data)
+        handle.flush()
+        os.fsync(handle.fileno())
+    return part
+
+
+def publish_snapshot(part: Path, saga_path: Path) -> None:
+    """Atomically put a staged snapshot in place beside the saga."""
+    os.replace(part, snapshot_path(saga_path))
+
+
+def remove_snapshot(saga_path: Path) -> None:
+    """Remove the sibling season-undo snapshot, if one is present."""
+    snapshot_path(saga_path).unlink(missing_ok=True)
+
+
+def _once(what: str, keys: Iterable[tuple[object, ...]]) -> None:
+    twice = [key for key, count in Counter(keys).items() if count > 1]
+    if twice:
+        named = " ".join(repr(part) for part in twice[0])
+        raise InvalidRecord(f"The season snapshot holds {what} {named} twice.")
+
+
+def load_snapshot(saga_path: Path) -> LoadedSnapshot:
+    """Read and validate the sibling season snapshot.
+    MissingSnapshot if none is present; InvalidRecord if unreadable or damaged."""
+    path = snapshot_path(saga_path)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise MissingSnapshot("There is no season advance to undo.") from None
+    except OSError, UnicodeDecodeError:
+        raise InvalidRecord(
+            "The season snapshot is damaged and cannot be restored."
+        ) from None
+    try:
+        document = SeasonSnapshot.model_validate_json(text)
+    except ValidationError as error:
+        raise InvalidRecord(
+            f"The season snapshot is damaged ({boundary.problem(error, 'the file')})."
+        ) from None
+    if document.format_version != FORMAT_VERSION:
+        raise InvalidRecord(
+            f"The season snapshot uses unsupported format version {document.format_version}."
+        )
+    if document.advance_change_counter < 1:
+        raise InvalidRecord("The season snapshot has an invalid change counter.")
+    unknown = sorted(set(document.records) - set(BY_NAME))
+    if unknown:
+        raise InvalidRecord(
+            f"The season snapshot holds records of unknown kinds: {', '.join(unknown)}."
+        )
+    info = boundary.validate(SAGA, dict(document.info), found_in="season snapshot")
+    records = tuple(
+        boundary.validate(kind, dict(fields), found_in="season snapshot")
+        for kind in KINDS
+        for fields in document.records.get(kind.name, [])
+    )
+    _once("record", ((record.id,) for record in records))
+    _once("unplaced value", ((o.record_id, o.book, o.path) for o in document.overflow))
+    _once("picture", ((p.kind, p.name) for p in document.pictures))
+    kept_pictures: list[tuple[pictures.PictureKindName, str]] = []
+    for entry in document.pictures:
+        if not pictures.is_kept_name(entry.name):
+            raise InvalidRecord(
+                f"The season snapshot lists an invalid picture {entry.name!r}."
+            )
+        kept_pictures.append((entry.kind, entry.name))
+    overflow = tuple(
+        Overflow(o.record_id, o.book, o.path, o.value) for o in document.overflow
+    )
+    return LoadedSnapshot(
+        advance_change_counter=document.advance_change_counter,
+        advanced_to_year=document.advanced_to_year,
+        advanced_to_season=document.advanced_to_season,
+        info=info,
+        records=records,
+        overflow=overflow,
+        pictures=tuple(kept_pictures),
+    )

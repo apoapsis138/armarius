@@ -43,7 +43,7 @@ def _set_user_version(path: Path, version: int) -> None:
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 2
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 3
 
 
 def test_a_saga_from_a_newer_armarius_is_refused_untouched(tmp_path: Path):
@@ -178,4 +178,4 @@ def test_a_saga_made_before_the_diary_gains_one_when_opened(tmp_path: Path):
             tx.put(Covenant(id="cov-1", name="Durenmar"))
             tx.write_diary("", "Durenmar was founded.")
         assert [entry.words for entry in saga.diary()] == ["Durenmar was founded."]
-    assert _user_version(path) == 2
+    assert _user_version(path) == len(MIGRATIONS)

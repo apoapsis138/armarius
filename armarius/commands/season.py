@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from ..records import SEASONS
-from .command import Change, Command, WholeSaga
+from .command import Change, Command, Read, RecordsRead, WholeSaga
 
 #: A season's work: it makes its changes, throwing any dice from
 #: `change.dice`, and gives its Diary words, or None if it did nothing.
@@ -31,3 +31,24 @@ class AdvanceSeason(Command):
         season = SEASONS[at % len(SEASONS)]
         change.write.set_info(replace(now, year=year, season=season))
         return " ".join([*done, f"The saga moved on to {season} {year}."])
+
+
+_EMPTY_READ: Read = RecordsRead({})
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UndoSeason(Command):
+    """Undo the last season advance from its game-state-only Memento snapshot.
+
+    When changes landed after the advance, returns `NeedsConfirmation` with
+    the changed record ids and current change counter; re-submit with
+    `confirm_at` set to that counter to confirm. A Remote seat storyguide
+    receives `LEFT_TO_HOST` whenever another storyguide made post-advance
+    changes.
+    """
+
+    read: Read = _EMPTY_READ
+    confirm_at: int | None = None
+
+    def apply(self, change: Change) -> str:
+        return ""

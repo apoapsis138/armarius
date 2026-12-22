@@ -28,11 +28,14 @@ from pathlib import Path
 
 from ..rules.dice import DieSource
 from ..store import SagaStore, StoreError
+from ..store import snapshot as season_snapshot
 from .command import (
+    LEFT_TO_HOST,
     Applied,
     Change,
     ChangeEvent,
     Command,
+    NeedsConfirmation,
     RecordsRead,
     Refusal,
     Refused,
@@ -42,6 +45,7 @@ from .command import (
     WholeSaga,
     actor_name,
 )
+from .season import AdvanceSeason, UndoSeason
 
 Listener = Callable[[ChangeEvent], None]
 
@@ -180,21 +184,101 @@ class SingleWriter:
             return Refused("revoked", "That seat has been closed.")
         if not command.permits(role):
             return Refused("not permitted", f"A {role} may not make that change.")
+        if isinstance(command, UndoSeason):
+            return self._execute_undo(store, command, role)
+        staged_snapshot: Path | None = None
         try:
             with store.write() as tx:
                 _check_read(store, command)
+                captured = (
+                    season_snapshot.capture_state(store)
+                    if isinstance(command, AdvanceSeason)
+                    else None
+                )
                 try:
                     words = command.apply(Change(store, tx, self._dice))
                     if tx.change_counter is None:
                         return Applied(None)
-                    tx.write_diary(actor_name(command.actor), words)
+                    tx.write_diary(actor_name(command.actor), words, actor_role=role)
+                    if captured is not None:
+                        after = store.info()
+                        staged_snapshot = season_snapshot.stage_snapshot(
+                            store.path,
+                            captured,
+                            advance_change_counter=tx.change_counter,
+                            advanced_to_year=after.year,
+                            advanced_to_season=after.season,
+                        )
                 except (Refusal, StoreError) as error:
                     raise _Refuse(Refused("invalid", str(error))) from error
                 event = ChangeEvent(
                     tx.change_counter, frozenset(tx.records), tx.saga_changed
                 )
         except _Refuse as refusal:
+            if staged_snapshot is not None:
+                staged_snapshot.unlink(missing_ok=True)
             return refusal.refused
+        except BaseException:
+            if staged_snapshot is not None:
+                staged_snapshot.unlink(missing_ok=True)
+            raise
+        if staged_snapshot is not None:
+            season_snapshot.publish_snapshot(staged_snapshot, store.path)
+        return Applied(event)
+
+    def _execute_undo(
+        self, store: SagaStore, command: UndoSeason, role: Role
+    ) -> Result:
+        try:
+            loaded = season_snapshot.load_snapshot(store.path)
+        except StoreError as error:
+            return Refused("invalid", str(error))
+        now = store.info()
+        if (now.year, now.season) != (
+            loaded.advanced_to_year,
+            loaded.advanced_to_season,
+        ):
+            return Refused(
+                "invalid",
+                f"The saga has moved on from {loaded.advanced_to_season} "
+                f"{loaded.advanced_to_year}; that season can no longer be undone.",
+            )
+        current_counter = store.change_counter
+        if current_counter > loaded.advance_change_counter:
+            if isinstance(command.actor, Seat) and store.other_storyguide_changed_since(
+                loaded.advance_change_counter, command.actor.id
+            ):
+                return Refused(
+                    LEFT_TO_HOST,
+                    "Another storyguide changed the saga after the season advance; "
+                    "only the host may undo it.",
+                )
+            if command.confirm_at != current_counter:
+                changed = store.changes_since(
+                    loaded.advance_change_counter, loaded.record_ids
+                )
+                return NeedsConfirmation(
+                    change_counter=current_counter,
+                    changed_records=changed,
+                    words="Changes were made after the season advance; confirm to discard them.",
+                )
+        try:
+            with store.write() as tx:
+                affected = tx.restore_game_state(
+                    loaded.info, loaded.records, loaded.overflow, loaded.pictures
+                )
+                assert tx.change_counter is not None
+                tx.write_diary(
+                    actor_name(command.actor),
+                    f"Undid the season advance to {loaded.advanced_to_season} "
+                    f"{loaded.advanced_to_year}, returning to {loaded.info.season} "
+                    f"{loaded.info.year}.",
+                    actor_role=role,
+                )
+                event = ChangeEvent(tx.change_counter, frozenset(affected), saga=True)
+        except StoreError as error:
+            return Refused("invalid", str(error))
+        season_snapshot.remove_snapshot(store.path)
         return Applied(event)
 
 

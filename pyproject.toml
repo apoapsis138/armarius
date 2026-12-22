@@ -45,6 +45,7 @@ dev = [
     # a release.
     "towncrier>=26.9.0",
     # The desktop version is type-checked and tested with the rest.
+    "hypothesis>=6.177.1",
     {include-group = "gui"},
 ]
 gui = [

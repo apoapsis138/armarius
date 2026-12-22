@@ -12,7 +12,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Literal, Protocol
+from typing import Final, Literal, Protocol
 
 from ..records import Record, SagaInfo
 from ..rules.dice import DieSource
@@ -119,7 +119,20 @@ class Applied:
     event: ChangeEvent | None
 
 
-RefusedFor = Literal["revoked", "not permitted", "stale", "invalid"]
+@dataclass(frozen=True, slots=True)
+class NeedsConfirmation:
+    """Undo found changes made after the season advance; confirm with this
+    `change_counter` to discard them."""
+
+    change_counter: int
+    #: Sorted ids of records created, changed or removed after the advance.
+    changed_records: tuple[str, ...]
+    words: str
+
+
+RefusedFor = Literal["revoked", "not permitted", "stale", "invalid", "left_to_host"]
+
+LEFT_TO_HOST: Final[RefusedFor] = "left_to_host"
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,4 +141,4 @@ class Refused:
     words: str
 
 
-Result = Applied | Refused
+Result = Applied | NeedsConfirmation | Refused
