@@ -54,6 +54,7 @@ from armarius.remote.secure import (
     SecureChannel,
 )
 from armarius.rules.dice import SeededDice
+from armarius.seats import Role
 from armarius.store import SagaReader, SagaStore
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
@@ -176,10 +177,10 @@ async def _join_and_sign_in(
     host: RemoteHost,
     pin: str,
     seat_id: str,
-    role: str = "player",
+    role: Role = "player",
     passcode: str = PASSCODE,
 ) -> tuple[SecureChannel, _LoopPipe, dict[str, Any]]:
-    invite = host.issue_invite(seat_id, role, "wss://example.invalid")  # pyright: ignore[reportArgumentType]
+    invite = host.issue_invite(seat_id, role, "wss://example.invalid")
     assert invite.startswith(INVITE_PREFIX)
     salt = os.urandom(16).hex()
     digest = hash_passcode(passcode, bytes.fromhex(salt))

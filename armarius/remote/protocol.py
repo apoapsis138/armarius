@@ -17,6 +17,7 @@ from pydantic import (
     ConfigDict,
     Field,
     TypeAdapter,
+    ValidationError,
 )
 
 from ..commands import (
@@ -35,7 +36,7 @@ from ..records import Record, check_plain_id
 from ..rules import DieMode, Place, Realm
 from ..rules.options import RuleKey
 from ..seats import SeatView
-from ..store.boundary import validate
+from ..store.boundary import problem, validate
 from ..store.kinds import BY_NAME
 from .limits import Limits
 
@@ -188,6 +189,8 @@ def decode_client_message(
         raise WireProtocolError("oversized", "Message exceeds the size limit.")
     try:
         return _CLIENT_ADAPTER.validate_json(raw)
+    except ValidationError as exc:
+        raise WireProtocolError("malformed", problem(exc, whole="message")) from exc
     except ValueError as exc:
         raise WireProtocolError("malformed", "Message was not understood.") from exc
 

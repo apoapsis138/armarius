@@ -18,9 +18,9 @@ import logging
 import socket
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from concurrent.futures import Future
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +34,7 @@ from ..commands import (
     Result,
     SingleWriter,
 )
+from ..commands.writer import Request
 from ..seats import Role, SeatView, Viewer, seat_view
 from ..store import SagaReader, StoreError
 from .identity import HostIdentity
@@ -196,7 +197,6 @@ class RemoteHost:
             loop.close()
 
     def issue_invite(self, seat_id: str, role: Role, address: str) -> str:
-        """Issue a fresh v6 Invite for `seat_id`."""
         return self.registry.issue_invite(seat_id, role, address)
 
     def approve_seat(self, seat_id: str) -> str:
@@ -251,7 +251,8 @@ class RemoteHost:
             app.router.add_get("/ws", self._ws_handler)
             runner = web.AppRunner(app)
             await runner.setup()
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            family = socket.AF_INET6 if addr.version == 6 else socket.AF_INET
+            sock = socket.socket(family, socket.SOCK_STREAM)
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             sock.bind((host, port))
             bound_port = int(sock.getsockname()[1])
@@ -313,7 +314,7 @@ class RemoteHost:
     def _schedule_close_seat(self, seat_id: str) -> None:
         self._spawn(self._close_seat_sessions(seat_id))
 
-    def _spawn(self, coro: Any) -> None:
+    def _spawn(self, coro: Coroutine[Any, Any, None]) -> None:
         task: asyncio.Task[None] = self.loop.create_task(coro)
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
@@ -350,8 +351,12 @@ class RemoteHost:
         for session in tuple(self._sessions):
             if session.closed or session.seat_id != seat_id:
                 continue
+            try:
+                view = self._current_view(seat_id, role)
+            except StoreError:
+                log.exception("Failed to build seat view for %s.", seat_id)
+                continue
             session.role = role
-            view = self._current_view(seat_id, role)
             session.last_view = view
             await self._send_safe(
                 session,
@@ -372,11 +377,9 @@ class RemoteHost:
         assert session.seat_id is not None and session.role is not None
         view = self._current_view(session.seat_id, session.role)
         prev = session.last_view
-        if prev is not None and (
-            prev.info == view.info
-            and prev.records == view.records
-            and prev.pictures == view.pictures
-            and prev.diary == view.diary
+        if (
+            prev is not None
+            and replace(prev, change_counter=view.change_counter) == view
         ):
             return
         session.last_view = view
@@ -627,7 +630,7 @@ class RemoteHost:
         task.add_done_callback(session.command_tasks.discard)
 
     async def _finish_command(
-        self, session: _Session, request_id: str, command: Any
+        self, session: _Session, request_id: str, command: Request
     ) -> None:
         try:
             result = await asyncio.wrap_future(self._writer.submit(command))

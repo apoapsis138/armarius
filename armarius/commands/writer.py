@@ -300,15 +300,10 @@ class SingleWriter:
             if staged_snapshot is not None:
                 _unlink_best_effort(staged_snapshot)
             return refusal.refused
-        except UnreadableSaga:
-            if staged_snapshot is not None:
-                _unlink_best_effort(staged_snapshot)
-            log.exception("Failed to write saga.")
-            return Refused("invalid", "The saga could not be saved.")
         except StoreError as error:
             if staged_snapshot is not None:
                 _unlink_best_effort(staged_snapshot)
-            return Refused("invalid", str(error))
+            return _store_error_refusal(error)
         except BaseException:
             if staged_snapshot is not None:
                 _unlink_best_effort(staged_snapshot)
@@ -411,13 +406,17 @@ class SingleWriter:
                     as_player=viewer.role == "player",
                 )
                 event = ChangeEvent(tx.change_counter, frozenset(affected), saga=True)
-        except UnreadableSaga:
-            log.exception("Failed to restore saga snapshot.")
-            return Refused("invalid", "The saga could not be saved.")
         except StoreError as error:
-            return Refused("invalid", str(error))
+            return _store_error_refusal(error)
         _remove_snapshot_best_effort(store.path)
         return Applied(event)
+
+
+def _store_error_refusal(error: StoreError) -> Refused:
+    if isinstance(error, UnreadableSaga):
+        log.exception("Failed to access saga.")
+        return Refused("invalid", "The saga could not be saved.")
+    return Refused("invalid", str(error))
 
 
 def _tell[E](listeners: Iterable[Callable[[E], None]], event: E) -> None:
