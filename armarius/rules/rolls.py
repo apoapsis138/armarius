@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, get_args
 
 from ..catalog import TotalKind
+from ..records import check_int
 from .breakdown import Breakdown
 from .dice import DieSource
 
@@ -63,7 +64,9 @@ def roll(
 ) -> Roll:
     """Throw a die for `breakdown`. `botch_dice` are the storyguide's for the
     situation; the breakdown's own are added to them."""
-    if not 0 <= botch_dice <= MOST_BOTCH_DICE:
+    if mode not in get_args(DieMode):
+        raise ValueError("A die is thrown as 'simple' or 'stress'.")
+    if not 0 <= check_int(botch_dice, "botch_dice") <= MOST_BOTCH_DICE:
         raise ValueError(f"There can be from 0 to {MOST_BOTCH_DICE} botch dice.")
     faces = [_face(dice)]
     while mode == "stress" and faces[-1] == 1:

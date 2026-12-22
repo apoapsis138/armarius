@@ -191,6 +191,7 @@ class AbilityXp(Kept):
         check_plain_id(self.id, "Ability id")
         _check_trimmed(self.detail, "detail")
         check_int(self.xp, "Ability xp", minimum=0)
+        _check_trimmed(self.specialty, "specialty")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

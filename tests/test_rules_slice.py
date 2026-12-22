@@ -217,6 +217,8 @@ def test_invalid_entries_and_bad_place_are_refused_cleanly(
         TakenEntry(id="vf_major_magical_focus", detail=" birds")
     with pytest.raises(ValueError, match="spaces"):
         AbilityXp(id="ab_area_lore", detail="Normandy ", xp=5)
+    with pytest.raises(ValueError, match="spaces"):
+        AbilityXp(id="ab_awareness", xp=5, specialty="   ")
     normandy = AbilityXp(id="ab_area_lore", detail="Normandy", xp=5)
     with pytest.raises(ValueError, match="duplicate"):
         Character(id="ch-dup-ab", name="Dup", abilities=(normandy, normandy))
@@ -636,6 +638,15 @@ NO_SUCH_SPELL = "Flamma knows no such spell."
         (replace(CAST, spell_id="vf_tough"), NO_SUCH_SPELL),
         (replace(CAST, botch_dice=-1), "There can be from 0 to 100 botch dice."),
         (replace(CAST, botch_dice=101), "There can be from 0 to 100 botch dice."),
+        (replace(CAST, botch_dice=True), "botch_dice must be an integer."),
+        (
+            replace(CAST, botch_dice=cast(Any, 1.5)),
+            "botch_dice must be an integer.",
+        ),
+        (
+            replace(CAST, mode=cast(Any, "streess")),
+            "A die is thrown as 'simple' or 'stress'.",
+        ),
         (
             replace(CAST, read=RecordsRead({})),
             "'ch-flamma' wasn't read before the spell was cast.",
