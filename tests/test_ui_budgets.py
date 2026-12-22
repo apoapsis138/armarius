@@ -25,12 +25,11 @@ BUDGETS_FILE = Path(__file__).resolve().parent / "ui_budgets.json"
 
 #: Per-file line cap for gui/ files outside the allowlist ceiling.
 MAX_GUI_FILE_LINES = 500
-#: Upper ceilings pinned in code: raising ui_budgets.json above these fails,
-#: while counts below the ceiling pass cleanly.
-PINNED_PAINT_EVENTS = 64
-PINNED_STYLESHEETS = 69
-PINNED_LARGE_GUI_FILES = 33
-PINNED_LARGE_GUI_LINES = 43149
+#: Upper ceilings pinned in code: raising ui_budgets.json above these fails.
+PINNED_PAINT_EVENTS = 59
+PINNED_STYLESHEETS = 53
+PINNED_LARGE_GUI_FILES = 31
+PINNED_LARGE_GUI_LINES = 40084
 PINNED_UNBOUNDED_IMAGE_CACHES = 9
 
 
@@ -280,6 +279,22 @@ def test_guard_enforces_pinned_ceilings():
     ):
         assert any(label in msg and "exceeds ceiling" in msg for msg in problems)
 
+    at_ceiling = UIBudgets(
+        max_gui_file_lines=MAX_GUI_FILE_LINES,
+        paint_events={"a.py": PINNED_PAINT_EVENTS},
+        set_style_sheet={"a.py": PINNED_STYLESHEETS},
+        file_lines={
+            f"f{i}.py": (
+                PINNED_LARGE_GUI_LINES - (PINNED_LARGE_GUI_FILES - 1) if i == 0 else 1
+            )
+            for i in range(PINNED_LARGE_GUI_FILES)
+        },
+        unbounded_image_caches=[
+            f"f.py:fn{i}" for i in range(PINNED_UNBOUNDED_IMAGE_CACHES)
+        ],
+    )
+    assert _check_pinned_values(at_ceiling) == []
+
     lowered = UIBudgets(
         max_gui_file_lines=MAX_GUI_FILE_LINES,
         paint_events={"a.py": PINNED_PAINT_EVENTS - 1},
@@ -357,6 +372,8 @@ def test_guard_catches_unbounded_pixmap_and_image_caches(tmp_path: Path):
     ]
 
 
-def test_guard_allows_counts_and_caches_below_ceiling():
+def test_guard_allows_counts_and_caches_at_or_below_ceiling():
+    assert _check_count_budget({"a.py": 2}, {"a.py": 2}, "paintEvent(s)") == []
     assert _check_count_budget({}, {"old.py": 2}, "paintEvent(s)") == []
+    assert _check_cache_budget(["a.py:f"], ["a.py:f"]) == []
     assert _check_cache_budget([], ["old.py:pixmap"]) == []

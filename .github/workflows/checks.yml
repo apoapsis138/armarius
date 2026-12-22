@@ -1,5 +1,5 @@
 # The checks every change must pass (CONTRIBUTING.md), on clean Windows and
-# Linux machines: formatting, lint, types, and plain pytest on both OSes.
+# Linux machines: formatting, lint, types, and the test suite on both OSes.
 #
 # A pull request's description is checked too (`pr-body`). An edit to it
 # alone doesn't rerun this workflow (it would cancel the suite), so

@@ -64,8 +64,7 @@ can hold yet are listed at the end with what will hold them.
 - **Data coming in is checked at the boundary**, a network message, an
   imported saga or a pack, and refused whole with the field named; inside
   the core, records and Commands are frozen dataclasses.
-- **A saved field is never renamed or dropped without a converter entry**
-  (the landing check returns with the 5.x converter).
+- **A saved field is never renamed or dropped without a converter entry.**
 - **No generative-AI art.** Every image, icon, symbol, texture or font is
   drawn in code or taken from a source under a free licence, with its
   licence file beside it and a credit in [NOTICE.md](NOTICE.md).

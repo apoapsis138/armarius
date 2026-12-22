@@ -67,25 +67,24 @@ def record_pass(tested: str | None) -> str:
 def main(argv: list[str]) -> int:
     full = "--full" in argv
     tested = committed_head() if full else None
-    steps = [
-        ("pytest", [*UV, "python", "-m", "pytest", "-q"], 1600),
+    steps: list[tuple[str, list[str], int, bool]] = [
+        ("pytest", [*UV, "python", "-m", "pytest", "-q"], 1600, True),
         (
             "ruff sort imports",
             [*UV, "ruff", "check", "--select", "I", "--fix", "."],
             400,
+            False,
         ),
-        ("ruff format", [*UV, "ruff", "format", "."], 400),
-        ("ruff check", [*UV, "ruff", "check", "."], 800),
-        ("pyright", [*UV, "pyright"], 800),
+        ("ruff format", [*UV, "ruff", "format", "."], 400, False),
+        ("ruff check", [*UV, "ruff", "check", "."], 800, False),
+        ("pyright", [*UV, "pyright"], 800, False),
     ]
     bad = 0
-    for name, command, keep in steps:
+    for name, command, keep, show_tail in steps:
         code, output = _run(command)
         if code == 0:
             tail = (
-                output.strip().splitlines()[-1]
-                if name == "pytest" and output.strip()
-                else ""
+                output.strip().splitlines()[-1] if show_tail and output.strip() else ""
             )
             print(f"ok    {name}" + (f" ({tail})" if tail else ""))
         else:
