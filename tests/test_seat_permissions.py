@@ -16,6 +16,7 @@ from armarius.commands import (
     Actor,
     AdvanceSeason,
     Applied,
+    CastSpell,
     Change,
     Command,
     Desk,
@@ -25,9 +26,18 @@ from armarius.commands import (
     Result,
     Seat,
     SingleWriter,
+    SwitchRule,
     WholeSaga,
 )
-from armarius.records import Character, Covenant, Record, SagaInfo, Secret
+from armarius.records import (
+    Character,
+    Covenant,
+    Record,
+    SagaInfo,
+    Secret,
+    TakenEntry,
+)
+from armarius.rules import Place
 from armarius.rules.dice import SeededDice
 from armarius.seats import HOST
 from armarius.store import SagaReader, SagaStore
@@ -38,6 +48,7 @@ SG, OTHER_SG = Seat("sg"), Seat("other")
 KNOWN = Covenant(id="known", name="Durenmar", known=True, storyguide_id="sg")
 HIDDEN = Covenant(id="hidden", name="Unknown", storyguide_id="sg")
 SECRET = Secret(id="s-1", title="Lineage", text="Merinita's.")
+PILUM = TakenEntry(id="spell_pilum_of_fire")
 #: Ana's magus, run by no storyguide in particular.
 ANAS = Character(
     id="anas",
@@ -46,10 +57,13 @@ ANAS = Character(
     covenant_id="hidden",
     secrets=(SECRET,),
     private_notes="Hates Tremere.",
+    spells=(PILUM,),
 )
 #: The same as anyone but `sg` reads it, its link to a hidden record as none.
 SEEN = replace(ANAS, covenant_id=None)
-BENS = Character(id="bens", name="Bonisagus", owner="ben", storyguide_id="sg")
+BENS = Character(
+    id="bens", name="Bonisagus", owner="ben", storyguide_id="sg", spells=(PILUM,)
+)
 OPEN = Character(id="open", name="A grog", known=True)
 #: The magus of a storyguide who also plays, run by another.
 THEIRS = Character(id="theirs", name="Merinita", owner="other", storyguide_id="sg")
@@ -155,8 +169,47 @@ def test_who_may_put_which_record(
         (Seat("stranger"), "revoked"),
     ],
 )
-def test_who_may_advance_the_season(writer: SingleWriter, actor: Actor, expected: str):
-    asked = AdvanceSeason(actor=actor, read=WholeSaga(SEEDED))
+def test_who_may_advance_the_season_or_switch_a_rule(
+    writer: SingleWriter, actor: Actor, expected: str
+):
+    for asked in (
+        AdvanceSeason(actor=actor, read=WholeSaga(SEEDED)),
+        SwitchRule(actor=actor, key="magical_focus", on=False),
+    ):
+        assert outcome(writer.submit(asked).result(10)) == expected
+
+
+@pytest.mark.parametrize(
+    ("actor", "character_id", "expected"),
+    [
+        (ANA, "anas", "applied"),
+        (SG, "bens", "applied"),
+        (Desk(), "anas", "applied"),
+        # Reading a character isn't enough to roll for them.
+        (ANA, "open", "not permitted"),
+        (ANA, "bens", "not permitted"),
+        (OTHER_SG, "bens", "not permitted"),
+        # Theirs to roll for only while they are a player.
+        (OTHER_SG, "theirs", "not permitted"),
+        # Hidden, absent and no character at all, answered alike.
+        (ANA, "hidden", "not permitted"),
+        (ANA, "nobody", "not permitted"),
+        (SG, "known", "not permitted"),
+    ],
+)
+def test_who_may_cast_for_which_character(
+    writer: SingleWriter, actor: Actor, character_id: str, expected: str
+):
+    asked = CastSpell(
+        actor=actor,
+        read=RecordsRead({character_id: SEEDED}),
+        character_id=character_id,
+        spell_id=PILUM.id,
+        place=Place(realm="mundane", aura=0),
+        mode="simple",
+        botch_dice=0,
+        within_focus=False,
+    )
     assert outcome(writer.submit(asked).result(10)) == expected
 
 
@@ -172,6 +225,7 @@ def test_an_edit_keeps_what_its_player_couldnt_see_or_change(
         storyguide_id="ana",
         secrets=(),
         private_notes="Trusts Tremere.",
+        spells=(PILUM,),
     )
 
     assert outcome(put(writer, ANA, sent)) == "applied"

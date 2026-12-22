@@ -6,8 +6,8 @@ from collections.abc import Mapping
 from fractions import Fraction
 
 from .breakdown import Line
-from .context import Place, Realm
-from .options import OPTIONS
+from .context import Realm, RuleContext
+from .options import OPTIONS, is_on
 from .scores import round_down
 
 #: What each point of an aura adds to a magic power. The mundane realm has no
@@ -20,11 +20,13 @@ MAGIC_PER_POINT: Mapping[Realm, Fraction] = {
 }
 
 
-def aura_on_magic(place: Place) -> tuple[tuple[Line, ...], tuple[Line, ...]]:
-    """The Aura Modifier of a magic power used in `place`, and the botch dice
-    it adds: one for each point of an aura of another realm."""
+def aura_on_magic(context: RuleContext) -> tuple[tuple[Line, ...], tuple[Line, ...]]:
+    """The Aura Modifier of a magic power used in the context's place, and
+    the botch dice it adds: one for each point of an aura of another realm.
+    Neither while Realm Interaction is switched off."""
+    place = context.place
     per_point = MAGIC_PER_POINT.get(place.realm)
-    if per_point is None:
+    if per_point is None or not is_on(context.saga, "realm_interaction"):
         return (), ()
 
     def line(amount: int) -> Line:

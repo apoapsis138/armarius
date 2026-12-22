@@ -10,6 +10,7 @@ from .auras import aura_on_magic
 from .breakdown import Breakdown, Line
 from .context import RuleContext
 from .modifiers import collect_modifiers
+from .options import is_on
 from .scores import art_score
 from .structural import structural_line
 
@@ -35,9 +36,9 @@ def casting_score(
         lines.append(
             _casting_line("encumbrance", "Encumbrance", -character.encumbrance)
         )
-    aura, botch_dice = aura_on_magic(context.place)
+    aura, botch_dice = aura_on_magic(context)
     lines += aura
-    if within_focus:
+    if within_focus and is_on(context.saga, "magical_focus"):
         lines += structural_line(context, "lowest_art_again", arts)
     modifiers, unknown = collect_modifiers(context, "formulaic_casting")
     return Breakdown(

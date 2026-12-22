@@ -55,7 +55,7 @@ list only grows.
 | --- | --- |
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
 | `catalog/` | Authored catalog data loader and pydantic boundary schema (`data/de/`), producing immutable entries with book and page citations |
-| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance |
+| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell and switching a rule |
 | `gui/` | The desktop, ported in place from 5.x |
 | `markdown_sheet.py` | A sheet written out as Markdown |
 | `pdf_outline.py` | Bookmarks added to a written PDF |
@@ -101,6 +101,12 @@ a revoked seat's queued Command never applies.
   asked inside the transaction and the same for the desktop and a seat. A
   Command with no rule is refused to everyone. An edit keeps the saga's own
   value in each field its sender couldn't see or may not change.
+- **Rolls are Commands too.** The host throws the die inside the
+  transaction, and once it commits the roll goes on the Command's answer and
+  to each `SingleWriter.on_roll` listener, which is the hook an extension
+  uses. A Command that depends on a rule carries the person's choices, never
+  a figure worked out before, and is refused if a rule it needs has been
+  switched off while it waited.
 
 ## 4. Data
 
@@ -150,6 +156,9 @@ loaded catalog is kept on the record and reported in `Breakdown.unknown`.
   rule that adds botch dice, such as a foreign aura, adds them to its
   `Breakdown` as cited lines, and the storyguide's own are added when the
   die is thrown.
+- **Rules a saga can switch off** are one list, `armarius/rules/options.py`
+  (ADR 0046). Each is on until a storyguide switches it off, and the rules
+  function that works it out asks `is_on` first, so off leaves no effect.
 - **Catalogs and packs are authored data** (ADR 0049): JSON files under
   `data/de/` (and homebrew or supplement packs) validated whole at the
   boundary by `armarius/catalog/` against one strict pydantic schema
