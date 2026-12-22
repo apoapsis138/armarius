@@ -33,9 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Words too common in file names to say which area a file belongs to.
 GENERIC_WORDS = {
-    "ars",
-    "magica",
-    "manager",
+    "armarius",
     "test",
     "tests",
     "screens",
