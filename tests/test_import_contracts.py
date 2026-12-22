@@ -14,6 +14,8 @@ including imports inside functions and under TYPE_CHECKING):
   (and legacy_v5 itself).
 - Only one module (armarius.store.writer) may open a writable
   SQLite connection.
+- The ported desktop (gui/ outside QUARANTINED) imports no module that isn't
+  in the package or isn't ported yet, so it starts without the 5.x core.
 - pyproject.toml [tool.pyright] strict list covers every live (non-quarantined)
   core package/module and only grows.
 """
@@ -22,6 +24,7 @@ from __future__ import annotations
 
 import ast
 import re
+import symtable
 import tomllib
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -33,10 +36,23 @@ ROOT = REPO / PACKAGE
 QT_LIBRARIES = frozenset({"PySide6", "shiboken6"})
 RETIRED_LIBRARIES = frozenset({"textual", "rich", "textual_serve", "asyncssh"})
 
+#: The desktop's pages and widgets not yet ported.
+_UNPORTED_GUI = """
+    ahead atlas bestiary bookmark character_sheet charter church closing conflicts
+    covenant diary_list direct_edits drawn_die editing familiar figures filter_bar
+    finder fold form_tiles forms gild_charges hall help heraldry hosting join joined
+    laboratory ledger_rows manage mark_charges mark_charges_books mark_shapes marks
+    markup_html menus motion mystery_cults note overview pages players_section polemic
+    print_sheet region research ruled_entry saga_content saga_settings season_panel
+    season_weather seasons seat_chip session_page sessions_section sheet_header shields
+    ships sounds state_banner step_abilities stores timeline title tribunal troupe_print
+    troupe_row updates widgets worksheet
+"""
+
 #: Unported v5 files quarantined from strict pyright until their port lands.
 QUARANTINED = frozenset(
     {
-        "armarius/gui",
+        *(f"armarius/gui/{name}.py" for name in _UNPORTED_GUI.split()),
         "armarius/print_layout.py",
         "armarius/markdown_sheet.py",
     }
@@ -45,13 +61,19 @@ QUARANTINED = frozenset(
 #: Strict pyright floor: entries may only be added, never removed.
 STRICT_FLOOR = frozenset(
     {
+        "armarius/artwork.py",
         "armarius/catalog",
         "armarius/commands",
+        "armarius/gui",
+        "armarius/markup.py",
+        "armarius/paths.py",
         "armarius/pdf_outline.py",
         "armarius/records.py",
         "armarius/remote",
         "armarius/rules",
+        "armarius/saga_list.py",
         "armarius/seats",
+        "armarius/settings.py",
         "armarius/store",
         "armarius/style",
     }
@@ -245,6 +267,46 @@ def sqlite_writer_violations(root: Path = ROOT) -> list[str]:
     return bad
 
 
+def ported_gui_violations(root: Path = ROOT) -> list[str]:
+    """Ported desktop modules that import a module that is gone or quarantined."""
+    unported = {q.removesuffix(".py").replace("/", ".") for q in QUARANTINED}
+
+    def gone(name: str) -> bool:
+        place = root.parent.joinpath(*name.split("."))
+        there = place.is_dir() or place.with_suffix(".py").is_file()
+        return name.split(".")[0] == PACKAGE and (name in unported or not there)
+
+    def named_in(package: str) -> set[str]:
+        """The names a package gives that aren't its modules."""
+        start = root.parent.joinpath(*package.split("."), "__init__.py")
+        code = start.read_text(encoding="utf-8") if start.is_file() else ""
+        names = symtable.symtable(code, str(start), "exec").get_symbols()
+        return {
+            n.get_name()
+            for n in names
+            if (n.is_assigned() or n.is_imported()) and not n.is_comp_iter()
+        }
+
+    bad: list[str] = []
+    for path in sorted((root / "gui").rglob("*.py")):
+        mod = _module_name(path, root)
+        if mod in unported:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                wanted = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                wanted = [module := _resolve(path, node, root)]
+                if root.parent.joinpath(*module.split(".")).is_dir():
+                    names = {alias.name for alias in node.names} - named_in(module)
+                    wanted += [f"{module}.{name}" for name in sorted(names)]
+            else:
+                continue
+            bad += [f"{mod} imports {name}" for name in wanted if gone(name)]
+    return bad
+
+
 def pyright_strict_violations(
     pyproject_path: Path = REPO / "pyproject.toml",
     root: Path = ROOT,
@@ -324,6 +386,36 @@ def test_only_single_writer_opens_writable_sqlite_connection():
         f"Only {SQLITE_WRITER_MODULE} may open a writable SQLite connection:\n"
         + "\n".join(bad)
     )
+
+
+def test_the_ported_desktop_imports_nothing_unported(tmp_path: Path):
+    bad = ported_gui_violations()
+    assert not bad, "The ported desktop must start without 5.x:\n" + "\n".join(bad)
+
+    gui = tmp_path / PACKAGE / "gui"
+    gui.mkdir(parents=True)
+    (gui.parent / "__init__.py").write_text(
+        '"""Keeps sagas."""\nimport os.path\nNAME = "Armarius"  # and sagas\n'
+        "NONE = [sagas for sagas in ()]\nasync def start():\n    sagas = 1\n",
+        encoding="utf-8",
+    )
+    (gui.parent / "paths.py").touch()
+    (gui / "hall.py").write_text("from ..models import Saga\n", encoding="utf-8")
+    for line, gone in (
+        ("import os", None),
+        ("from .. import NAME, os, paths, start", None),
+        (f"import {PACKAGE}.paths", None),
+        ("def later():\n    from ..models import Saga", "models"),
+        ("from .. import models", "models"),
+        ("from .. import sagas", "sagas"),
+        (f"import {PACKAGE}.models", "models"),
+        ("from . import hall", "gui.hall"),
+        (f"import {PACKAGE}.gui.hall as h", "gui.hall"),
+    ):
+        (gui / "shell.py").write_text(f"{line}\n", encoding="utf-8")
+        assert ported_gui_violations(tmp_path / PACKAGE) == (
+            [f"{PACKAGE}.gui.shell imports {PACKAGE}.{gone}"] if gone else []
+        ), line
 
 
 def test_pyright_strict_ratchet_covers_all_live_core_modules():

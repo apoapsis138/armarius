@@ -87,6 +87,13 @@ class _MemoryKeyring(keyring.backend.KeyringBackend):
 
 
 @pytest.fixture(autouse=True)
+def own_data_folder(tmp_path, monkeypatch):
+    """Each test keeps its sagas and settings in a data folder of its own:
+    none reads or writes the computer's."""
+    monkeypatch.setenv("ARMARIUS_DATA", str(tmp_path))
+
+
+@pytest.fixture(autouse=True)
 def memory_keychain():
     """Each test starts with an empty keychain of its own."""
     keyring.set_keyring(_MemoryKeyring())

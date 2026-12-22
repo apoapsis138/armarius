@@ -10,7 +10,16 @@ rubric's red and the gilt, which stay with headings and selections.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QModelIndex, QObject, QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import (
+    QEvent,
+    QModelIndex,
+    QObject,
+    QPersistentModelIndex,
+    QPointF,
+    QRectF,
+    QSize,
+    Qt,
+)
 from PySide6.QtGui import (
     QBrush,
     QColor,
@@ -189,12 +198,17 @@ class InkSlipRows(QStyledItemDelegate):
         super().__init__(combo)
         self.combo, self.choices = combo, choices
 
-    def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex) -> QSize:
+    def sizeHint(
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> QSize:
         hint = super().sizeHint(option, index)
         return QSize(hint.width() + MARGIN + 16, max(hint.height(), ROW_HEIGHT))
 
     def paint(
-        self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
     ) -> None:
         p = self.choices.p
         purple = murex(p)
@@ -247,7 +261,7 @@ class InkedChoices(QObject):
             painter = QPainter(widget)
             if isinstance(widget, (QComboBox, PickerButton)):
                 paint_choice(painter, widget, self.p)
-            elif isinstance(widget, QAbstractSpinBox):
+            else:
                 paint_spin(painter, widget, self.p)
             painter.end()
             return True

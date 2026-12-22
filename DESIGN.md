@@ -53,34 +53,47 @@ list only grows.
 
 | Package | What lives there |
 | --- | --- |
+| `artwork.py` | The app's artwork by what it stands for, so no screen names an image file |
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
 | `catalog/` | Authored catalog data loader and pydantic boundary schema (`data/de/`), producing immutable entries with book and page citations |
 | `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell and switching a rule |
 | `gui/` | The desktop, ported in place from 5.x |
+| `markup.py` | The app's own markup, `[b]bold[/b]` |
 | `markdown_sheet.py` | A sheet written out as Markdown |
+| `paths.py` | Where the app keeps the sagas and its settings |
 | `pdf_outline.py` | Bookmarks added to a written PDF |
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
 | `records.py` | The frozen records the store keeps: the saga, its covenants and characters, and their Secrets |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
 | `rules/` | The injected die source and the one roll function, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance, Definitive Edition totals and the list of rules a saga can switch off |
+| `saga_list.py` | What the Saga list shows of each saga in the save folder, read only |
 | `seats/` | Who may read and change each field, and the seat view: the saga as one viewer may have it |
+| `settings.py` | The app's own settings, tied to no saga |
 | `store/` | The `.armarius` SQLite saga store: a Repository with one table per kind, its migrations, Pictures and JSON export, checking every record at its door |
 | `style/` | The palettes and bundled fonts, with no UI library |
 
 `tests/test_docs.py` fails when this table and `armarius/`
 differ, so a package is listed in the change that adds it.
 
-**The desktop while it is ported.** `gui/` still imports the 5.x core it
-was written against, so it sits on `pyproject.toml`'s pyright `exclude`
-list with the other modules not yet ported (`tests/test_import_contracts.py`
-checks that list against its own and that strict type-checking covers the
-rest). The import scans read `gui/` all the same, apart from the Qt and
-`aiohttp` ones, which are about the core. A page leaves the list when it is
-rewired. While it is ported, its largest files are split,
-its unbounded image caches are bounded, and its inline styling moves into
-the theme: `tests/test_ui_budgets.py` holds the `paintEvent`,
-`setStyleSheet` and file-size ceilings in `tests/ui_budgets.json`, and
-refuses a new unbounded cache on anything returning a `QPixmap` or `QImage`.
+**The desktop while it is ported.** The shell (the window, its top bar, the
+Saga list, the open saga's page and Settings) runs on the 6 core. The other
+`gui/` modules still import the 5.x core they were written against, so each
+is named on `pyproject.toml`'s pyright `exclude` list
+(`tests/test_import_contracts.py` checks that list against its own and that
+strict type-checking covers the rest). The import scans read all of `gui/`
+all the same, apart from the Qt and `aiohttp` ones, which are about the
+core. A module leaves the list when it is rewired. An open saga
+(`gui/open_saga.py`) has its own single writer, and each change that
+commits reaches the page as one Qt signal, `changed`, on Qt's own thread
+(Observer); nothing watches the save file. The desktop shows what the host
+may read as a storyguide (`seats.readable` with `seats.DESKTOP`), so another
+storyguide's hidden records are neither named nor counted (ADR 0015). While they are ported, the
+largest files are split and inline styling moves into the theme:
+`tests/test_ui_budgets.py` holds the `paintEvent`, `setStyleSheet` and
+file-size ceilings in `tests/ui_budgets.json`. Every picture kept once drawn
+goes through one cache, `gui/image_cache.py`, which drops the picture used
+longest ago to stay within a budget of bytes; the same test refuses an
+unbounded cache on anything returning a `QPixmap` or `QImage`.
 
 ## 3. Changes: Commands and one writer
 

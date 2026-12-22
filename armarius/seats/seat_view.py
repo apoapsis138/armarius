@@ -105,6 +105,13 @@ def _reads_entry(
     return asked and entry.about <= played
 
 
+def readable[R: Record](saga: SagaReads, kind: type[R], viewer: Viewer) -> list[R]:
+    """The saga's records of `kind` that `viewer` may know exist, by id. Each
+    is whole: which of its fields they may read is for `seat_view`."""
+    found = (stored.record for stored in saga.find(kind))
+    return [record for record in found if can_read(viewer, record)]
+
+
 def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatView:
     """The saga as `viewer` may have it, as one commit left it."""
     with saga.snapshot():
@@ -113,10 +120,10 @@ def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatVie
             (kind.name, stored) for kind in KINDS for stored in saga.find(kind.record)
         ]
     mine = [(k, stored) for k, stored in kept if can_read(viewer, stored.record, table)]
-    readable = frozenset(stored.record.id for _, stored in mine)
+    ids = frozenset(stored.record.id for _, stored in mine)
     run = frozenset(s.record.id for _, s in mine if viewer.runs(s.record))
     played = frozenset(s.record.id for _, s in mine if viewer.plays(s.record))
-    project = _Projection(table, readable)
+    project = _Projection(table, ids)
     records: list[SeenRecord] = []
     pictures: set[str] = set()
     for kind, stored in mine:

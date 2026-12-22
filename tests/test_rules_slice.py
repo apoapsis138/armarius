@@ -53,7 +53,7 @@ from armarius.rules import (
     soak_total,
 )
 from armarius.rules.dice import SeededDice
-from armarius.seats import HOST, Viewer
+from armarius.seats import DESKTOP
 from armarius.store import SagaReader, SagaStore
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
@@ -618,9 +618,7 @@ def test_a_cast_reports_its_roll_and_writes_nothing(
     assert isinstance(simple, Applied) and isinstance(stress, Applied)
     assert (simple.event, stress.event) == (None, None)
     assert (*simple.rolls, *stress.rolls) == tuple(heard)
-    assert [(e.asked_by, e.character) for e in heard] == [
-        (Viewer(HOST, "storyguide"), FLAMMA)
-    ] * 2
+    assert [(e.asked_by, e.character) for e in heard] == [(DESKTOP, FLAMMA)] * 2
     assert [(e.roll.total, e.roll.botches) for e in heard] == [(33, 0), (0, 7)]
     with SagaReader.open(path) as saga:
         assert (saga.change_counter, len(saga.diary())) == (1, 1)

@@ -12,7 +12,7 @@ the inspector sit on it with a soft shadow.
 from __future__ import annotations
 
 from PySide6.QtCore import QRectF
-from PySide6.QtGui import QImage, QPainter, QPaintEvent, QPixmap
+from PySide6.QtGui import QPainter, QPaintEvent, QPixmap
 from PySide6.QtWidgets import QGraphicsDropShadowEffect, QWidget
 
 from ...style.palettes import Palette
@@ -22,12 +22,6 @@ from .vellum import TILE, shade, translucent
 
 #: What the app's other modules take from here.
 __all__ = ["TILE", "Paper", "lift", "paper", "shade", "translucent"]
-
-
-def _paper(p: Palette) -> QImage:
-    """One tile of paper in palette `p`, in its theme's look; the same
-    every time it is made."""
-    return liveries.look(p).paper(p)
 
 
 def paper(p: Palette) -> QPixmap:

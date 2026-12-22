@@ -35,7 +35,7 @@ from pathlib import Path
 
 from ..catalog import Catalog, load_definitive_edition
 from ..rules.dice import DieSource
-from ..seats import HOST, Role, Viewer, seen
+from ..seats import DESKTOP, HOST, Role, Viewer, seen
 from ..store import SagaStore, StoreError
 from ..store import snapshot as season_snapshot
 from .command import (
@@ -208,7 +208,7 @@ class SingleWriter:
         other could clear without knowing."""
         actor = job.command.actor
         if not isinstance(actor, Seat):
-            return Viewer(HOST, "storyguide")
+            return DESKTOP
         now, then = self._seats.get(actor.id), job.admission
         if now is None or then is None or now.number != then.number:
             return Refused("revoked", "That seat has been closed.")
