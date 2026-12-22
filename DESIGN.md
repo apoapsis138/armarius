@@ -163,7 +163,10 @@ loaded catalog is kept on the record and reported in `Breakdown.unknown`.
   `data/de/` (and homebrew or supplement packs) validated whole at the
   boundary by `armarius/catalog/` against one strict pydantic schema
   (non-blank `book`, printed `page >= 1`, boolean `verified`, plain ids, no
-  duplicates across loaded folders or subfolders). `tests/test_catalog_gate.py`
+  duplicates across loaded folders or subfolders). A pack loads on top of
+  the shipped catalog (`load_catalog(folder, base=...)`): one bad entry, or
+  a shipped entry's id used again, refuses the whole pack.
+  `tests/test_catalog_gate.py`
   holds that every shipped entry carries a listed book and `verified: true`
   and passes with no supplement loaded; supplements return a book at a time,
   each rule switchable per saga.

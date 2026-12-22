@@ -255,7 +255,8 @@ def test_catalog_loads_homebrew_pack_with_unverified_lines_and_custom_state(
             )
         ],
     )
-    combined = load_catalog(DATA_DE, pack_dir)
+    combined = load_catalog(pack_dir, base=load_definitive_edition())
+    assert "vf_tough" in combined
     pack_entry = combined.get("vf_house_hide")
     assert pack_entry is not None
     assert pack_entry.citation.book == "House Rules"
@@ -276,6 +277,37 @@ def test_catalog_loads_homebrew_pack_with_unverified_lines_and_custom_state(
     )
     assert breakdown.total == 3
     assert [line.citation.verified for line in breakdown.lines] == [True, False]
+
+
+@pytest.mark.parametrize(
+    ("second", "words"),
+    [
+        (
+            {"id": "vf_tough"},
+            "pack.json: duplicate catalog entry id 'vf_tough'.",
+        ),
+        (
+            {"id": "vf_house_late", "page": 0},
+            "pack.json: entries.1.virtue.page: "
+            "Input should be greater than or equal to 1",
+        ),
+    ],
+)
+def test_a_pack_with_one_bad_entry_is_refused_whole(
+    tmp_path: Path, second: dict[str, Any], words: str
+) -> None:
+    """ADR 0049: refused with the field named, a shipped entry never replaced,
+    and the entries before the bad one not kept."""
+    shipped = load_definitive_edition()
+    before = dict(shipped.entries)
+    good = _valid_entry(id="vf_house_first", book="House Rules", verified=False)
+    _write_entries(tmp_path / "pack.json", [good, {**good, **second, "name": "Second"}])
+
+    with pytest.raises(CatalogError) as raised:
+        load_catalog(tmp_path, base=shipped)
+
+    assert str(raised.value) == words
+    assert dict(shipped.entries) == before
 
 
 def test_rules_package_contains_no_catalog_id_literals() -> None:

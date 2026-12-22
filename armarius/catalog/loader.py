@@ -202,15 +202,17 @@ def _to_entry(
 
 def load_catalog(
     *directories: Path,
+    base: Catalog | None = None,
     require_verified: bool = False,
     allowed_books: Collection[str] | None = None,
 ) -> Catalog:
     """Load and validate every `.json` catalog file under `directories`
     (including subfolders), refusing duplicate entry ids across all loaded
-    files and folders."""
+    files and folders. A pack is loaded on top of `base`, whose entries were
+    checked when it was loaded; the pack can't replace one of them."""
     if not directories:
         raise CatalogError("At least one catalog folder is required.")
-    loaded: dict[str, CatalogEntry] = {}
+    loaded: dict[str, CatalogEntry] = {} if base is None else dict(base.entries)
     for directory in directories:
         if not directory.is_dir():
             raise CatalogError(f"Catalog folder {directory.name!r} does not exist.")
