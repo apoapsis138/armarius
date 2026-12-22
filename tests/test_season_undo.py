@@ -113,7 +113,7 @@ class RemoveCharacter(Command):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PlayerEdit(Command):
-    record: Character
+    record: Character | Covenant
 
     def apply(self, change: Change) -> str:
         change.write.put(self.record)
@@ -489,6 +489,40 @@ def test_seat_storyguide_undo_warns_and_confirms_for_own_or_player_edits(
         assert saga.info().season == "Autumn"
         assert saga.get(Character, "ch-1").record.concept == "founder"
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar"
+
+
+def test_seat_storyguide_is_never_told_of_a_changed_record_they_cant_read(
+    autumn: Path, writer: SingleWriter
+):
+    writer.admit("sg1", "storyguide")
+    writer.admit("ana", "player")
+    hidden = Covenant(id="cov-2", name="Hidden", storyguide_id="sg2", known=False)
+
+    def player_edit(actor: Actor, record: Covenant) -> Result:
+        asked = PlayerEdit(actor=actor, read=RecordsRead({}), record=record)
+        return writer.submit(asked).result(10)
+
+    def left_to_host() -> None:
+        by_sg1 = writer.submit(UndoSeason(actor=Seat("sg1"))).result(10)
+        assert isinstance(by_sg1, Refused)
+        assert by_sg1.reason == LEFT_TO_HOST
+        assert "cov-" not in by_sg1.words
+
+    assert isinstance(player_edit(Desk(), hidden), Applied)
+    assert isinstance(advance(writer, autumn, actor=Seat("sg1")), Applied)
+    edited = replace(hidden, name="Edited as a player")
+    assert isinstance(player_edit(Seat("ana"), edited), Applied)
+    left_to_host()
+
+    assert isinstance(
+        writer.submit(UndoSeason(actor=Desk(), confirm_at=4)).result(10), Applied
+    )
+    assert isinstance(advance(writer, autumn, actor=Seat("sg1")), Applied)
+    removal = RemoveCharacter(
+        actor=Seat("sg1"), read=RecordsRead({}), character_id="ch-1"
+    )
+    assert isinstance(writer.submit(removal).result(10), Applied)
+    left_to_host()
 
 
 def test_undo_and_left_to_host_persist_across_writer_restart(autumn: Path):
