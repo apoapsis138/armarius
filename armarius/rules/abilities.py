@@ -27,7 +27,10 @@ def ability_total(
     """Characteristic + Ability (DE p. 158), and 1 more when the roller says
     the character's `specialty` applies. `detail` picks one of several with a
     blank in the name, as each Area Lore is. ValueError for an Ability that
-    can't be used untrained, or a specialty the character doesn't have."""
+    can't be used untrained, a specialty the character doesn't have, or a
+    `detail` for an Ability with no blank."""
+    if detail and not ability.has_blank:
+        raise ValueError(f"{ability.name} is a single Ability, with no kinds.")
     character = context.character
     held = next(
         (a for a in character.abilities if (a.id, a.detail) == (ability.id, detail)),

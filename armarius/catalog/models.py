@@ -99,6 +99,10 @@ class CatalogEntry:
     def verified(self) -> bool:
         return self.citation.verified
 
+    @property
+    def has_blank(self) -> bool:
+        return NAME_BLANK.search(self.name) is not None
+
     def label(self, detail: str = "") -> str:
         """The name with its blank filled by `detail`, or by the blank's own
         word while there is none."""

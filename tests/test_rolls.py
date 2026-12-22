@@ -170,6 +170,14 @@ def test_an_ability_with_a_blank_is_held_apart_and_may_need_experience() -> None
             last_line(untrained)
     with pytest.raises(ValueError, match="no specialty"):
         last_line("Normandy", specialty=True)
+    with pytest.raises(ValueError, match="Awareness is a single Ability"):
+        ability_total(
+            context,
+            _ability("ab_awareness"),
+            detail="forest",
+            characteristic="perception",
+            specialty=False,
+        )
 
 
 @pytest.mark.parametrize(
