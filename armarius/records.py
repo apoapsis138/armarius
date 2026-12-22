@@ -167,8 +167,6 @@ class TakenEntry(Kept):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ArtXp(Kept):
-    """The experience points a character has in one Art."""
-
     art: Art
     xp: int
 
@@ -178,8 +176,6 @@ class ArtXp(Kept):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AbilityXp(Kept):
-    """The experience points a character has in one Ability."""
-
     #: The Ability's catalog id.
     id: str
     #: What fills the blank in its name, such as the region of an Area Lore.

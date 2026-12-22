@@ -68,8 +68,6 @@ class _ModifierData(_Strict):
 
 
 class _EntryData(_Strict):
-    """What every kind of entry has, whatever else its own kind adds."""
-
     id: str
     name: str
     book: str
