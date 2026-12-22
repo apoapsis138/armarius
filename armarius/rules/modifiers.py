@@ -9,7 +9,7 @@ missing from the catalog are reported in `unknown` rather than dropped.
 from __future__ import annotations
 
 from ..catalog import Condition, HasState, TotalKind, VirtueOrFlaw
-from .breakdown import Line
+from .breakdown import Line, entry_line
 from .context import RuleContext
 
 
@@ -51,12 +51,7 @@ def collect_modifiers(
     """Matching modifier `Line`s for `total_kind` and any unknown entry ids."""
     held, unknown = held_virtues_and_flaws(context)
     lines = tuple(
-        Line(
-            source_id=entry.id,
-            label=label,
-            amount=modifier.amount,
-            citation=entry.citation,
-        )
+        entry_line(entry, label, modifier.amount)
         for entry, label in held
         for modifier in entry.modifiers
         if modifier.total == total_kind and matches(modifier.when, context)

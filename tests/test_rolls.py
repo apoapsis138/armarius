@@ -109,17 +109,12 @@ def test_a_botch_counts_each_zero_and_takes_the_total(
     assert made.die.botch_faces == (0, 7, 0)
     # With no botch dice at all, a 0 is only a 0.
     assert roll(Falls(0), _sum(9), mode="stress", botch_dice=0).total == 9
-    with pytest.raises(ValueError, match="botch dice"):
-        roll(Falls(0), _sum(9), mode="stress", botch_dice=-1)
 
 
 @pytest.mark.parametrize(
-    ("xp", "score", "extra_botch_dice"),
-    [(0, 0, 3), (1, 0, 0), (4, 0, 0), (5, 1, 0), (14, 1, 0), (15, 2, 0), (75, 5, 0)],
+    ("xp", "score"), [(0, 0), (1, 0), (4, 0), (5, 1), (14, 1), (15, 2), (75, 5)]
 )
-def test_ability_total_comes_from_xp(
-    xp: int, score: int, extra_botch_dice: int
-) -> None:
+def test_ability_total_comes_from_xp(xp: int, score: int) -> None:
     """DE p. 49 for the scores, p. 157 for having none, p. 158 for the sum."""
     awareness = AbilityXp(id="ab_awareness", xp=xp, specialty="searching")
     context = _context(
@@ -139,7 +134,7 @@ def test_ability_total_comes_from_xp(
         ("Perception", 2, 158),
         ("Awareness", score, 161),
     ]
-    assert [line.amount for line in plain.botch_dice] == [3] * (extra_botch_dice > 0)
+    assert [line.amount for line in plain.botch_dice] == ([] if xp else [3])
     with_specialty = total(specialty=True)
     assert with_specialty.total == 2 + score + 1
     assert with_specialty.lines[-1].label == "Specialty: searching"

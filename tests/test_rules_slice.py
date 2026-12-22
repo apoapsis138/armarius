@@ -12,13 +12,13 @@ Books cited:
 
 from __future__ import annotations
 
-import threading
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
+from conftest import holding
 
 from armarius.catalog import (
     DE_BOOK,
@@ -32,7 +32,6 @@ from armarius.catalog import (
 from armarius.commands import (
     Applied,
     CastSpell,
-    ChangeEvent,
     Desk,
     Put,
     RecordsRead,
@@ -472,14 +471,7 @@ def test_magical_focus_adds_the_lowest_applicable_art_again_after_reopen(
         requisites=("ignem",),
         level=25,
     )
-    to_bird = Spell(
-        id="spell_bird_to_bird",
-        name="Bird to Bird",
-        citation=cite,
-        technique="muto",
-        form="animal",
-        level=15,
-    )
+    to_bird = replace(to_flame, requisites=())
     catalog = load_definitive_edition()
     arts = (
         ArtXp(art="muto", xp=105),
@@ -522,12 +514,17 @@ def _switch(writer: SingleWriter, key: str, *, on: bool) -> Result:
 
 
 #: Creo 5, Ignem 10, Stamina 1 and a focus on fire, for Pilum of Fire (CrIg).
+#: The catalog has no such spell as her second, and her third is a Virtue.
 FLAMMA = Character(
     id="ch-flamma",
     name="Flamma",
     stamina=1,
     arts=(ArtXp(art="creo", xp=15), ArtXp(art="ignem", xp=55)),
-    spells=(TakenEntry(id="spell_pilum_of_fire"),),
+    spells=(
+        TakenEntry(id="spell_pilum_of_fire"),
+        TakenEntry(id="spell_from_a_pack"),
+        TakenEntry(id="vf_tough"),
+    ),
     virtues_and_flaws=(TakenEntry(id="vf_major_magical_focus", detail="fire"),),
 )
 
@@ -653,14 +650,6 @@ def test_a_cast_that_cant_be_made_is_refused_and_throws_nothing(
     spell's are answered alike."""
     heard: list[RollEvent] = []
     tens.on_roll(heard.append)
-    odd = (
-        *FLAMMA.spells,
-        TakenEntry(id="spell_from_a_pack"),
-        TakenEntry(id="vf_tough"),
-    )
-    _put(tens, replace(FLAMMA, spells=odd), 1, "Flamma learned more.")
-    if asked.read.versions:
-        asked = replace(asked, read=RecordsRead({"ch-flamma": 2}))
 
     assert tens.submit(asked).result(10) == Refused("invalid", words)
     assert heard == []
@@ -669,13 +658,7 @@ def test_a_cast_that_cant_be_made_is_refused_and_throws_nothing(
 def test_a_focus_switched_off_while_a_cast_waited_refuses_it(
     tens: SingleWriter,
 ) -> None:
-    entered, release = threading.Event(), threading.Event()
-
-    def hold(_: ChangeEvent) -> None:
-        entered.set()
-        release.wait(10)
-
-    tens.on_change(hold)
+    entered, release = holding(tens)
     switching = tens.submit(SwitchRule(actor=Desk(), key="magical_focus", on=False))
     assert entered.wait(10)
     casting = tens.submit(CAST)

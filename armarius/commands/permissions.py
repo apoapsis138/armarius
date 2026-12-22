@@ -49,7 +49,7 @@ def _may_cast(viewer: Viewer, asked: CastSpell, saga: SagaReads) -> bool:
     stored = seen(viewer, saga, asked.character_id)
     if stored is None or not isinstance(stored.record, Character):
         return False
-    return viewer.runs(stored.record) or viewer.plays(stored.record)
+    return viewer.standing(stored.record) != "anyone"
 
 
 PERMISSIONS: Mapping[type[SagaCommand], Rule] = {

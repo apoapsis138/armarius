@@ -72,17 +72,14 @@ def _revealed(secret: Secret) -> bool:
     return secret.revealed_year is not None
 
 
+def _open(*names: str) -> Shape:
+    """These fields read by anyone who can read what holds them."""
+    return Shape({name: Field("anyone") for name in names}, shown=_always)
+
+
 FIELDS: Table = {
-    SagaInfo: Shape(
-        {
-            "name": Field("anyone"),
-            "year": Field("anyone"),
-            "season": Field("anyone"),
-            "rule_choices": Field("anyone"),
-        },
-        shown=_always,
-    ),
-    RuleChoice: Shape({"key": Field("anyone"), "on": Field("anyone")}, shown=_always),
+    SagaInfo: _open("name", "year", "season", "rule_choices"),
+    RuleChoice: _open("key", "on"),
     Secret: Shape(
         {
             "id": Field("anyone"),
@@ -103,23 +100,9 @@ FIELDS: Table = {
         },
         shown=_known,
     ),
-    TakenEntry: Shape(
-        {
-            "id": Field("anyone"),
-            "detail": Field("anyone"),
-        },
-        shown=_always,
-    ),
-    ArtXp: Shape({"art": Field("anyone"), "xp": Field("anyone")}, shown=_always),
-    AbilityXp: Shape(
-        {
-            "id": Field("anyone"),
-            "detail": Field("anyone"),
-            "xp": Field("anyone"),
-            "specialty": Field("anyone"),
-        },
-        shown=_always,
-    ),
+    TakenEntry: _open("id", "detail"),
+    ArtXp: _open("art", "xp"),
+    AbilityXp: _open("id", "detail", "xp", "specialty"),
     Character: Shape(
         {
             # A player names the id and owner of a character they make; the

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..catalog import Citation, TotalKind
+from ..catalog import CatalogEntry, Citation, TotalKind
 from ..records import check_int, check_plain_id
 
 
@@ -22,6 +22,11 @@ class Line:
         check_int(self.amount, "Line amount")
         if not self.label.strip():
             raise ValueError("Line label must not be empty.")
+
+
+def entry_line(entry: CatalogEntry, label: str, amount: int) -> Line:
+    """What a catalog entry adds, cited to the entry's own page."""
+    return Line(source_id=entry.id, label=label, amount=amount, citation=entry.citation)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

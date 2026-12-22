@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ..catalog import DE_BOOK, Ability, Citation
 from ..records import AbilityXp, Characteristic
-from .breakdown import Breakdown, Line
+from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
 from .modifiers import collect_modifiers
 from .scores import score_from_xp
@@ -45,12 +45,7 @@ def ability_total(
             amount=getattr(character, characteristic),
             citation=ROLL_CITATION,
         ),
-        Line(
-            source_id=ability.id,
-            label=label,
-            amount=score_from_xp(held.xp, 5),
-            citation=ability.citation,
-        ),
+        entry_line(ability, label, score_from_xp(held.xp, 5)),
     ]
     if specialty:
         lines.append(_use_line("specialty", f"Specialty: {held.specialty}", 1))

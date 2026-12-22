@@ -6,7 +6,7 @@ from .casting import casting_score
 from .context import Place, Realm, RuleContext
 from .dice import DieSource, SeededDice, SystemDice
 from .modifiers import collect_modifiers
-from .options import OPTIONS, RuleKey, is_on
+from .options import OPTIONS, RuleKey, is_on, switched
 from .rolls import Die, DieMode, Roll, roll
 from .scores import round_down
 from .totals import soak_total
@@ -32,4 +32,5 @@ __all__ = [
     "roll",
     "round_down",
     "soak_total",
+    "switched",
 ]

@@ -7,11 +7,11 @@ effect anywhere: each rules function that works it out asks `is_on` first.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from ..catalog import DE_BOOK, Citation
-from ..records import SagaInfo
+from ..records import RuleChoice, SagaInfo
 
 RuleKey = Literal["magical_focus", "realm_interaction"]
 
@@ -35,3 +35,11 @@ OPTIONS: Mapping[RuleKey, RuleOption] = {
 
 def is_on(saga: SagaInfo, key: RuleKey) -> bool:
     return next((choice.on for choice in saga.rule_choices if choice.key == key), True)
+
+
+def switched(saga: SagaInfo, key: RuleKey, *, on: bool) -> SagaInfo:
+    """The saga with the rule `on` or not: the same one if it already is."""
+    if is_on(saga, key) == on:
+        return saga
+    others = (choice for choice in saga.rule_choices if choice.key != key)
+    return replace(saga, rule_choices=(*others, RuleChoice(key=key, on=on)))

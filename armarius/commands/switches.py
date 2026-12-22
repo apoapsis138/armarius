@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 
-from ..records import RuleChoice
-from ..rules import OPTIONS, RuleKey, is_on
+from ..rules import OPTIONS, RuleKey, switched
 from .command import Change, Command, RecordsRead, Refusal
 
 
@@ -22,8 +21,7 @@ class SwitchRule(Command):
         if self.key not in OPTIONS:
             raise Refusal(f"{self.key!r} is not a rule that can be switched.")
         info = change.saga.info()
-        if is_on(info, self.key) != self.on:
-            others = (each for each in info.rule_choices if each.key != self.key)
-            choices = (*others, RuleChoice(key=self.key, on=self.on))
-            change.write.set_info(replace(info, rule_choices=choices))
+        after = switched(info, self.key, on=self.on)
+        if after != info:
+            change.write.set_info(after)
         return f"{OPTIONS[self.key].name} was switched {'on' if self.on else 'off'}."
