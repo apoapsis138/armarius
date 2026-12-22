@@ -24,6 +24,7 @@ from armarius.commands import (
     RecordsRead,
     Refused,
     Result,
+    RollEvent,
     Seat,
     SingleWriter,
     SwitchRule,
@@ -170,13 +171,16 @@ def test_who_may_put_which_record(
     ],
 )
 def test_who_may_advance_the_season_or_switch_a_rule(
-    writer: SingleWriter, actor: Actor, expected: str
+    path: Path, writer: SingleWriter, actor: Actor, expected: str
 ):
     for asked in (
         AdvanceSeason(actor=actor, read=WholeSaga(SEEDED)),
         SwitchRule(actor=actor, key="magical_focus", on=False),
     ):
         assert outcome(writer.submit(asked).result(10)) == expected
+    made = 2 if expected == "applied" else 0
+    with SagaReader.open(path) as saga:
+        assert (saga.change_counter, len(saga.diary())) == (SEEDED + made, made)
 
 
 @pytest.mark.parametrize(
@@ -198,8 +202,10 @@ def test_who_may_advance_the_season_or_switch_a_rule(
     ],
 )
 def test_who_may_cast_for_which_character(
-    writer: SingleWriter, actor: Actor, character_id: str, expected: str
+    path: Path, writer: SingleWriter, actor: Actor, character_id: str, expected: str
 ):
+    heard: list[RollEvent] = []
+    writer.on_roll(heard.append)
     asked = CastSpell(
         actor=actor,
         read=RecordsRead({character_id: SEEDED}),
@@ -210,7 +216,15 @@ def test_who_may_cast_for_which_character(
         botch_dice=0,
         within_focus=False,
     )
-    assert outcome(writer.submit(asked).result(10)) == expected
+    result = writer.submit(asked).result(10)
+    assert outcome(result) == expected
+    assert len(heard) == (expected == "applied")
+    if isinstance(result, Refused):
+        # The words say nothing of which character, or whether there is one.
+        role = "storyguide" if actor in (SG, OTHER_SG) else "player"
+        assert result.words == f"A {role} may not make that change."
+    with SagaReader.open(path) as saga:
+        assert saga.change_counter == SEEDED
 
 
 def test_an_edit_keeps_what_its_player_couldnt_see_or_change(

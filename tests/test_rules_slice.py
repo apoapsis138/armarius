@@ -207,8 +207,9 @@ def test_invalid_entries_and_bad_place_are_refused_cleanly(
         TakenEntry(id="")
     with pytest.raises(ValueError, match="plain id"):
         TakenEntry(id="Bad Id!")
-    with pytest.raises(ValueError, match="armor_protection"):
-        Character(id="ch-bad", name="Bad", armor_protection=-1)
+    for burden in ("armor_protection", "encumbrance"):
+        with pytest.raises(ValueError, match=burden):
+            Character(id="ch-bad", name="Bad", **cast(Any, {burden: -1}))
     with pytest.raises(ValueError, match="duplicate"):
         Character(id="ch-dup-state", name="DupState", states=("berserk", "berserk"))
     with pytest.raises(ValueError, match="plain id"):
@@ -481,8 +482,13 @@ def test_magical_focus_adds_the_lowest_applicable_art_again_after_reopen(
         ArtXp(art="ignem", xp=55),
     )
     focus = TakenEntry(id="vf_major_magical_focus", detail="birds")
+    minor = TakenEntry(id="vf_minor_magical_focus", detail="wings")
     focused = Character(
-        id="ch-avis", name="Avis", arts=arts, virtues_and_flaws=(focus, focus)
+        id="ch-avis",
+        name="Avis",
+        arts=arts,
+        # One Magical Focus counts, major or minor (DE p. 94).
+        virtues_and_flaws=(focus, focus, minor),
     )
     plain = Character(id="ch-plain", name="Aldric", arts=arts)
     _put(writer, focused, 0, "Added Avis.")
@@ -576,13 +582,21 @@ def test_a_rule_switched_off_loses_every_effect_and_gets_them_back(
 class Tens:
     """Dice that always fall on the 0."""
 
+    thrown = 0
+
     def face(self, sides: int) -> int:
+        self.thrown += 1
         return sides
 
 
 @pytest.fixture
-def tens(path: Path) -> Iterator[SingleWriter]:
-    single = SingleWriter(path, dice=Tens())
+def dice() -> Tens:
+    return Tens()
+
+
+@pytest.fixture
+def tens(path: Path, dice: Tens) -> Iterator[SingleWriter]:
+    single = SingleWriter(path, dice=dice)
     _put(single, FLAMMA, 0, "Added Flamma.")
     yield single
     single.close()
@@ -654,7 +668,7 @@ NO_SUCH_SPELL = "Flamma knows no such spell."
     ],
 )
 def test_a_cast_that_cant_be_made_is_refused_and_throws_nothing(
-    tens: SingleWriter, asked: CastSpell, words: str
+    path: Path, tens: SingleWriter, dice: Tens, asked: CastSpell, words: str
 ) -> None:
     """A spell not known, one no loaded folder has and an id that isn't a
     spell's are answered alike."""
@@ -662,7 +676,9 @@ def test_a_cast_that_cant_be_made_is_refused_and_throws_nothing(
     tens.on_roll(heard.append)
 
     assert tens.submit(asked).result(10) == Refused("invalid", words)
-    assert heard == []
+    assert (heard, dice.thrown) == ([], 0)
+    with SagaReader.open(path) as saga:
+        assert (saga.change_counter, len(saga.diary())) == (1, 1)
 
 
 def test_a_focus_switched_off_while_a_cast_waited_refuses_it(

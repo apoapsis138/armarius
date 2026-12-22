@@ -195,14 +195,15 @@ def test_an_ability_with_a_blank_is_held_apart_and_may_need_experience() -> None
 def test_an_aura_helps_or_hinders_magic(
     realm: Realm, aura: int, modifier: int | None, botch_dice: int | None
 ) -> None:
-    """DE p. 411, whose own examples are Dominion 3 and Faerie 4."""
+    """DE p. 411, whose own examples are Dominion 3 and Faerie 4. Encumbrance
+    is taken away whatever the aura (DE p. 213)."""
     pilum = CATALOG.get("spell_pilum_of_fire")
     assert isinstance(pilum, Spell)
+    burdened = Character(id="ch-c", name="C", encumbrance=3)
     score = casting_score(
-        _context(Character(id="ch-c", name="C"), Place(realm=realm, aura=aura)),
-        pilum,
-        within_focus=False,
+        _context(burdened, Place(realm=realm, aura=aura)), pilum, within_focus=False
     )
+    assert score.total == (modifier or 0) - 3
     added = [line.amount for line in score.lines if line.source_id == "aura"]
     assert added == ([] if modifier is None else [modifier])
     assert [line.amount for line in score.botch_dice] == (
