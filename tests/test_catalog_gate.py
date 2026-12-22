@@ -278,7 +278,7 @@ def test_catalog_loads_homebrew_pack_with_unverified_lines_and_custom_state(
     breakdown = soak_total(context)
     assert breakdown.total == 3
     assert [line.citation.verified for line in breakdown.lines] == [True, False]
-    # The same entry reaches a cast: Stamina 1, no Arts, and the pack's -2.
+    # Its other modifier reaches the Casting Score: Stamina 1, no Arts, -2.
     pilum = combined.get("spell_pilum_of_fire")
     assert isinstance(pilum, Spell)
     assert casting_score(context, pilum, within_focus=False).total == -1
