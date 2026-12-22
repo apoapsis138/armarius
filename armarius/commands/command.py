@@ -1,6 +1,6 @@
 """The Command contract (ADR 0048): every change, from the desktop or a
-Remote seat, is one frozen Command, and the single writer answers each with
-`Applied`, `NeedsConfirmation` or `Refused`.
+Remote seat, is one frozen `SagaCommand`, and the single writer answers each
+with `Applied`, `NeedsConfirmation` or `Refused`.
 
 Pattern: Command plus Unit of Work. A Command names who asks and what it
 read; the writer checks both, then runs its `apply` in one transaction.
@@ -93,14 +93,20 @@ class Refusal(Exception):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Command(ABC):
-    takes_snapshot: ClassVar[bool] = False
+class SagaCommand(ABC):
+    """Any frozen change submitted to the single writer."""
+
     actor: Actor
-    read: Read
 
     def permits(self, role: Role) -> bool:
         """Whether an actor in `role` may ask for this change."""
         return role == "storyguide"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Command(SagaCommand):
+    takes_snapshot: ClassVar[bool] = False
+    read: Read
 
     @abstractmethod
     def apply(self, change: Change) -> str:

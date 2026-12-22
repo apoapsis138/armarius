@@ -20,6 +20,7 @@ counter, so the order is the entry's own).
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable, Sequence
 from sqlite3 import Connection
 
@@ -122,6 +123,10 @@ _V2 = (
 
 _V3 = (
     """
+    ALTER TABLE saga
+    ADD COLUMN saga_id TEXT NOT NULL DEFAULT ''
+    """,
+    """
     ALTER TABLE diary
     ADD COLUMN actor_role TEXT NOT NULL DEFAULT 'storyguide'
         CHECK (actor_role IN ('player', 'storyguide'))
@@ -138,8 +143,17 @@ _V3 = (
     """,
 )
 
+
+def _migrate_v3(connection: Connection) -> None:
+    for statement in _V3:
+        connection.execute(statement)
+    connection.execute(
+        "UPDATE saga SET saga_id = ? WHERE saga_id = ''", (uuid.uuid4().hex,)
+    )
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
-    _statements(_V3),
+    _migrate_v3,
 )

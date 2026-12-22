@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from typing import ClassVar
 
 from ..records import SEASONS
-from .command import Actor, Change, Command, Role, WholeSaga
+from .command import Change, Command, SagaCommand, WholeSaga
 
 #: A season's work: it makes its changes, throwing any dice from
 #: `change.dice`, and gives its Diary words, or None if it did nothing.
@@ -36,12 +36,8 @@ class AdvanceSeason(Command):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class UndoSeason:
-    """Request to undo the last season advance, optionally confirming at
+class UndoSeason(SagaCommand):
+    """Command to undo the last season advance, optionally confirming at
     `confirm_at`."""
 
-    actor: Actor
     confirm_at: int | None = None
-
-    def permits(self, role: Role) -> bool:
-        return role == "storyguide"

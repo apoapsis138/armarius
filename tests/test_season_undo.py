@@ -331,8 +331,9 @@ def test_seat_revocations_made_after_advance_stay_revoked_after_undo(
         '{"format": "armarius-season-undo", "format_version": 99}',
         (
             '{"format": "armarius-season-undo", "format_version": 1, '
-            '"captured_at_change_counter": 1, "advance_change_counter": 2, '
-            '"advanced_to_year": 1220, "advanced_to_season": "Winter", '
+            '"saga_id": "abc", "captured_at_change_counter": 1, '
+            '"advance_change_counter": 2, "advanced_to_year": 1220, '
+            '"advanced_to_season": "Winter", '
             '"info": {"name": "Durenmar", "year": 1220, "season": "Autumn"}, '
             '"records": {"dragon": []}, "overflow": [], "pictures": []}'
         ),
@@ -503,10 +504,11 @@ def test_undo_and_left_to_host_persist_across_writer_restart(autumn: Path):
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar"
 
 
-def test_snapshot_publish_failure_still_applies_advance_and_emits_event(
+def test_snapshot_publish_failure_rolls_back_advance_and_keeps_prior_snapshot(
     autumn: Path, writer: SingleWriter, monkeypatch: pytest.MonkeyPatch
 ):
     assert isinstance(advance(writer, autumn), Applied)
+    prior_bytes = snapshot.snapshot_path(autumn).read_bytes()
     events: list[int] = []
     writer.on_change(lambda event: events.append(event.change_counter))
 
@@ -517,11 +519,43 @@ def test_snapshot_publish_failure_still_applies_advance_and_emits_event(
 
     second = advance(writer, autumn)
 
-    assert isinstance(second, Applied)
-    assert second.event is not None
-    assert events == [second.event.change_counter]
+    assert isinstance(second, Refused)
+    assert second.reason == "invalid"
+    assert events == []
     assert not list(autumn.parent.glob("*.part"))
-    assert not snapshot.snapshot_path(autumn).exists()
+    assert snapshot.snapshot_path(autumn).read_bytes() == prior_bytes
+    with SagaReader.open(autumn) as saga:
+        assert (saga.info().season, saga.info().year) == ("Winter", 1220)
+
+
+def test_undo_refused_for_snapshot_from_another_saga(tmp_path: Path):
+    first_dir = tmp_path / "first"
+    second_dir = tmp_path / "second"
+    first_dir.mkdir()
+    second_dir.mkdir()
+    info = SagaInfo(name="Durenmar", year=1220, season="Autumn")
+    first_path = saga_at(first_dir, info)
+    second_path = saga_at(second_dir, info)
+
+    first_writer = SingleWriter(first_path, dice=SeededDice(1))
+    second_writer = SingleWriter(second_path, dice=SeededDice(2))
+    try:
+        assert isinstance(advance(first_writer, first_path), Applied)
+        assert isinstance(advance(second_writer, second_path), Applied)
+
+        snapshot.snapshot_path(second_path).write_bytes(
+            snapshot.snapshot_path(first_path).read_bytes()
+        )
+
+        result = second_writer.submit(UndoSeason(actor=Desk())).result(10)
+
+        assert isinstance(result, Refused)
+        assert result.reason == "invalid"
+        with SagaReader.open(second_path) as saga:
+            assert (saga.info().season, saga.info().year) == ("Winter", 1220)
+    finally:
+        first_writer.close()
+        second_writer.close()
 
 
 def test_undo_refused_when_snapshot_counter_is_ahead_of_saga(

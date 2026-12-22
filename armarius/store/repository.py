@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import uuid
 from collections.abc import Callable, Generator, Iterable, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -71,6 +72,16 @@ def _select(kind: Kind[Record]) -> str:
     )
 
 
+def _overflow_text(book: str, path: str, value: object) -> str:
+    try:
+        text = json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False)
+    except TypeError, ValueError:
+        text = None
+    if text is None or not book or not path:
+        raise InvalidRecord(f"{book!r} {path!r}: not something a saga can keep.")
+    return text
+
+
 class SagaReads:
     """What every connection to a saga can read."""
 
@@ -93,6 +104,11 @@ class SagaReads:
             "SELECT change_counter FROM saga"
         ).fetchone()
         return counter
+
+    @property
+    def saga_id(self) -> str:
+        (found,) = self._connection.execute("SELECT saga_id FROM saga").fetchone()
+        return found
 
     def info(self) -> SagaInfo:
         year, season, body = self._connection.execute(
@@ -371,44 +387,16 @@ class Transaction:
         finally:
             self._connection.execute("RELEASE step")
 
-    def _insert_record(
+    def _insert_kind_row(
         self,
         kind: Kind[Record],
         columns: boundary.Columns,
         body: str,
-        stamp: int,
         *,
-        upsert: bool,
+        conflict: str,
         link_message: str,
-    ) -> int:
-        if upsert:
-            found = self._connection.execute(
-                "INSERT INTO record (id, kind, version, changed_at) "
-                "VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET "
-                "version = excluded.version, changed_at = excluded.changed_at "
-                "WHERE kind = excluded.kind RETURNING version",
-                (columns["id"], kind.name, stamp, stamp),
-            ).fetchone()
-            if found is None:
-                raise InvalidRecord(
-                    f"{kind.name} not saved: {columns['id']!r} already names "
-                    "another record."
-                )
-            version: int = found[0]
-        else:
-            self._connection.execute(
-                "INSERT INTO record (id, kind, version, changed_at) "
-                "VALUES (?, ?, ?, ?)",
-                (columns["id"], kind.name, stamp, stamp),
-            )
-            version = stamp
+    ) -> None:
         names = list(columns)
-        conflict = (
-            " ON CONFLICT (id) DO UPDATE SET "
-            + ", ".join(f"{name} = excluded.{name}" for name in [*names[1:], "body"])
-            if upsert
-            else ""
-        )
         try:
             self._connection.execute(
                 f"INSERT INTO {kind.name} ({', '.join(names)}, body) "
@@ -417,7 +405,64 @@ class Transaction:
             )
         except sqlite3.IntegrityError:
             raise LinkError(link_message) from None
+
+    def _upsert_record(
+        self,
+        kind: Kind[Record],
+        columns: boundary.Columns,
+        body: str,
+        stamp: int,
+    ) -> int:
+        found = self._connection.execute(
+            "INSERT INTO record (id, kind, version, changed_at) "
+            "VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET "
+            "version = excluded.version, changed_at = excluded.changed_at "
+            "WHERE kind = excluded.kind RETURNING version",
+            (columns["id"], kind.name, stamp, stamp),
+        ).fetchone()
+        if found is None:
+            raise InvalidRecord(
+                f"{kind.name} not saved: {columns['id']!r} already names "
+                "another record."
+            )
+        names = list(columns)
+        conflict = " ON CONFLICT (id) DO UPDATE SET " + ", ".join(
+            f"{name} = excluded.{name}" for name in [*names[1:], "body"]
+        )
+        self._insert_kind_row(
+            kind,
+            columns,
+            body,
+            conflict=conflict,
+            link_message=(
+                f"{kind.name} {columns['id']!r} not saved: it links to "
+                "something that isn't in the saga."
+            ),
+        )
+        version: int = found[0]
         return version
+
+    def _insert_new_record(
+        self,
+        kind: Kind[Record],
+        columns: boundary.Columns,
+        body: str,
+        stamp: int,
+    ) -> None:
+        self._connection.execute(
+            "INSERT INTO record (id, kind, version, changed_at) VALUES (?, ?, ?, ?)",
+            (columns["id"], kind.name, stamp, stamp),
+        )
+        self._insert_kind_row(
+            kind,
+            columns,
+            body,
+            conflict="",
+            link_message=(
+                f"{kind.name} {columns['id']!r} in the season snapshot "
+                "links to something that isn't in the snapshot."
+            ),
+        )
 
     def put(self, record: Record) -> int:
         """Keep `record`, new or changed; its version afterwards. A refused
@@ -426,17 +471,7 @@ class Transaction:
         columns, body = boundary.encode(kind, record)
         with self._all_or_nothing():
             stamp = self._change()
-            version = self._insert_record(
-                kind,
-                columns,
-                body,
-                stamp,
-                upsert=True,
-                link_message=(
-                    f"{kind.name} {columns['id']!r} not saved: it links to "
-                    "something that isn't in the saga."
-                ),
-            )
+            version = self._upsert_record(kind, columns, body, stamp)
         self.records.add(columns["id"])
         return version
 
@@ -466,24 +501,13 @@ class Transaction:
         )
         self._non_record_changed = True
 
-    def _overflow_text(self, book: str, path: str, value: object) -> str:
-        try:
-            text = json.dumps(
-                value, ensure_ascii=False, sort_keys=True, allow_nan=False
-            )
-        except TypeError, ValueError:
-            text = None
-        if text is None or not book or not path:
-            raise InvalidRecord(f"{book!r} {path!r}: not something a saga can keep.")
-        return text
-
     def keep_overflow(
         self, record_id: str | None, book: str, path: str, value: object
     ) -> None:
         """Keep `value`, unplaced, for `record_id` (None: the saga itself),
         replacing what was kept at the same book and path. InvalidRecord if
         the book or path is empty or the value isn't plain JSON."""
-        text = self._overflow_text(book, path, value)
+        text = _overflow_text(book, path, value)
         with self._all_or_nothing():
             self._change()
             try:
@@ -553,20 +577,10 @@ class Transaction:
             for record in records:
                 kind = kind_of(type(record))
                 columns, body = boundary.encode(kind, record)
-                self._insert_record(
-                    kind,
-                    columns,
-                    body,
-                    stamp,
-                    upsert=False,
-                    link_message=(
-                        f"{kind.name} {columns['id']!r} in the season snapshot "
-                        "links to something that isn't in the snapshot."
-                    ),
-                )
+                self._insert_new_record(kind, columns, body, stamp)
                 after_ids.add(columns["id"])
             for entry in overflow:
-                text = self._overflow_text(entry.book, entry.path, entry.value)
+                text = _overflow_text(entry.book, entry.path, entry.value)
                 try:
                     self._connection.execute(
                         "INSERT INTO overflow (record_id, book, path, value) "
@@ -596,9 +610,9 @@ class SagaStore(SagaReads):
 
         def seed(connection: Connection) -> None:
             connection.execute(
-                "INSERT INTO saga (id, year, season, change_counter, body) "
-                "VALUES (1, :year, :season, 0, :body)",
-                {**columns, "body": body},
+                "INSERT INTO saga (id, year, season, change_counter, body, saga_id) "
+                "VALUES (1, :year, :season, 0, :body, :saga_id)",
+                {**columns, "body": body, "saga_id": uuid.uuid4().hex},
             )
 
         return cls._claimed(path, lambda: writer.create(path, seed))

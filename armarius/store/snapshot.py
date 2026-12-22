@@ -46,6 +46,7 @@ class SnapshotPicture(_Strict):
 class SeasonSnapshot(_Strict):
     format: Literal["armarius-season-undo"]
     format_version: int
+    saga_id: str
     captured_at_change_counter: int
     advance_change_counter: int
     advanced_to_year: int
@@ -70,6 +71,7 @@ class CapturedState:
 class LoadedSnapshot:
     """A validated Memento snapshot ready to check or restore."""
 
+    saga_id: str
     captured_at_change_counter: int
     advance_change_counter: int
     advanced_to_year: int
@@ -121,6 +123,7 @@ def stage_snapshot(
     saga_path: Path,
     state: CapturedState,
     *,
+    saga_id: str,
     captured_at_change_counter: int,
     advance_change_counter: int,
     advanced_to_year: int,
@@ -130,6 +133,7 @@ def stage_snapshot(
     document = SeasonSnapshot(
         format=FORMAT,
         format_version=FORMAT_VERSION,
+        saga_id=saga_id,
         captured_at_change_counter=captured_at_change_counter,
         advance_change_counter=advance_change_counter,
         advanced_to_year=advanced_to_year,
@@ -186,6 +190,8 @@ def load_snapshot(saga_path: Path) -> LoadedSnapshot:
         raise InvalidRecord(
             f"The season snapshot uses unsupported format version {document.format_version}."
         )
+    if not document.saga_id.strip():
+        raise InvalidRecord("The season snapshot is missing its saga identity.")
     if (
         document.captured_at_change_counter < 0
         or document.advance_change_counter <= document.captured_at_change_counter
@@ -216,6 +222,7 @@ def load_snapshot(saga_path: Path) -> LoadedSnapshot:
         Overflow(o.record_id, o.book, o.path, o.value) for o in document.overflow
     )
     return LoadedSnapshot(
+        saga_id=document.saga_id,
         captured_at_change_counter=document.captured_at_change_counter,
         advance_change_counter=document.advance_change_counter,
         advanced_to_year=document.advanced_to_year,

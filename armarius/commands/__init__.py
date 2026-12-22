@@ -16,6 +16,7 @@ from .command import (
     Refused,
     Result,
     Role,
+    SagaCommand,
     Seat,
     WholeSaga,
 )
@@ -40,6 +41,7 @@ __all__ = [
     "Refused",
     "Result",
     "Role",
+    "SagaCommand",
     "Seat",
     "SingleWriter",
     "UndoSeason",
