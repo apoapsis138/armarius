@@ -153,6 +153,41 @@ def test_a_saga_that_cannot_be_opened_says_why_and_stays_closed(
     path.unlink()  # nothing still holds it
 
 
+@pytest.mark.parametrize("drawn_by", ["a change", "a theme"])
+def test_a_saga_that_can_no_longer_be_read_is_closed_and_said(
+    window: MainWindow, sagas: Path, drawn_by: str
+):
+    path = saga(sagas)
+    window.open_saga(path)
+    opened = window.saga
+    assert opened is not None
+    damage(path, "UPDATE character SET body = '{broken' WHERE id = 'char-1'")
+    told: list[list[str]] = []
+    present = window.ask
+
+    def answer(notice: QDialog) -> int:
+        told.append(words(notice))
+        return 0
+
+    window.ask = answer
+    if drawn_by == "a theme":
+        window.choose_theme("Flambeau", True)
+        assert (saved_choice()[0].name, saved_choice()[1]) == ("Flambeau", True)
+    else:
+        opened.writer.submit(RENAME).result(WAIT)
+        step = QDialog(window)
+        QTimer.singleShot(1000, step.accept)  # or a step left open hangs here
+        # The step was about the saga, so it goes when the saga does.
+        assert present(step) == QDialog.DialogCode.Rejected
+
+    [said] = told
+    assert said[0] == "This Saga Can't Be Opened"
+    assert "is damaged" in said[-1]
+    assert window.saga is None
+    assert window.crumb_names() == ["Sagas"]
+    path.unlink()  # nothing still holds it
+
+
 def test_a_saga_saved_elsewhere_opens_from_its_file(
     window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):

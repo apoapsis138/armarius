@@ -191,8 +191,7 @@ class MainWindow(QMainWindow):
         super().changeEvent(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        for step in reversed(self._steps_open()):
-            step.reject()
+        self._cancel_steps()
         self._close_saga()
         super().closeEvent(event)
 
@@ -207,9 +206,15 @@ class MainWindow(QMainWindow):
             self.saga.changed.connect(self._saga_changed)
             self.redraw()
         except (StoreError, OSError) as error:
-            self._close_saga()
-            self.redraw()
-            self.tell("This Saga Can't Be Opened", reason(error, path))
+            self._give_up(error, path)
+
+    def _give_up(self, error: Exception, path: Path) -> None:
+        """Close the saga at `path`, and any step open over it, and say why
+        over the Saga list."""
+        self._cancel_steps()
+        self._close_saga()
+        self.redraw()
+        self.tell("This Saga Can't Be Opened", reason(error, path))
 
     def choose_file(self) -> None:
         """Open a saga saved outside the save folder."""
@@ -225,7 +230,17 @@ class MainWindow(QMainWindow):
     def _saga_changed(self) -> None:
         """Draw the page again. A step open over it is a window of its own,
         so it keeps what is typed in it."""
-        self.redraw(keep_place=True)
+        self._redraw_in_place()
+
+    def _redraw_in_place(self) -> None:
+        """Draw the page on show again as far down as it was; a saga that
+        can no longer be read is closed."""
+        try:
+            self.redraw(keep_place=True)
+        except StoreError as error:
+            if self.saga is None:
+                raise
+            self._give_up(error, self.saga.reader.path)
 
     def _close_saga(self) -> None:
         if self.saga is not None:
@@ -247,6 +262,10 @@ class MainWindow(QMainWindow):
             return dialog.exec()
         finally:
             self._steps.pop()
+
+    def _cancel_steps(self) -> None:
+        for step in reversed(self._steps_open()):
+            step.reject()
 
     def tell(self, title: str, words: str) -> None:
         """Show a notice and wait for its OK."""
@@ -339,7 +358,7 @@ class MainWindow(QMainWindow):
             return
         self.theme, self.dark = theme, dark
         self._apply_theme()
-        self.redraw(keep_place=True)
+        self._redraw_in_place()
         # Last, so a theme that can't be saved is still drawn.
         try:
             remember_theme(theme, dark)
