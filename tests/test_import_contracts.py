@@ -278,8 +278,16 @@ def ported_gui_violations(root: Path = ROOT) -> list[str]:
     def named_in(package: str) -> set[str]:
         """The names a package gives that aren't its modules."""
         start = root.parent.joinpath(*package.split("."), "__init__.py")
-        words = start.read_text(encoding="utf-8") if start.is_file() else ""
-        return set(re.findall(r"\w+", words))
+        code = start.read_text(encoding="utf-8") if start.is_file() else ""
+        given: set[str] = set()
+        for node in ast.walk(ast.parse(code)):
+            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+                given.add(node.id)
+            elif isinstance(node, ast.FunctionDef | ast.ClassDef):
+                given.add(node.name)
+            elif isinstance(node, ast.alias):
+                given.add(node.asname or node.name)
+        return given
 
     bad: list[str] = []
     for path in sorted((root / "gui").rglob("*.py")):
@@ -388,7 +396,9 @@ def test_the_ported_desktop_imports_nothing_unported(tmp_path: Path):
 
     gui = tmp_path / PACKAGE / "gui"
     gui.mkdir(parents=True)
-    (gui.parent / "__init__.py").write_text("NAME = 'Armarius'\n", encoding="utf-8")
+    (gui.parent / "__init__.py").write_text(
+        '"""Keeps sagas."""\nNAME = "Armarius"  # and sagas\n', encoding="utf-8"
+    )
     (gui.parent / "paths.py").touch()
     (gui / "hall.py").write_text("from ..models import Saga\n", encoding="utf-8")
     for line, gone in (
@@ -397,6 +407,7 @@ def test_the_ported_desktop_imports_nothing_unported(tmp_path: Path):
         (f"import {PACKAGE}.paths", None),
         ("def later():\n    from ..models import Saga", "models"),
         ("from .. import models", "models"),
+        ("from .. import sagas", "sagas"),
         (f"import {PACKAGE}.models", "models"),
         ("from . import hall", "gui.hall"),
         (f"import {PACKAGE}.gui.hall as h", "gui.hall"),
