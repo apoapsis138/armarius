@@ -12,6 +12,7 @@ wheels/
 # Tool caches
 .ruff_cache/
 .pytest_cache/
+.hypothesis/
 
 # Per-saga save data -- not source, these are user campaign data
 data/sagas/*.json

@@ -122,8 +122,8 @@ class SingleWriter:
         self._listeners.append(listener)
 
     def submit(self, command: Request) -> Future[Result]:
-        """Queue `command`; its future answers `Applied` or `Refused`.
-        RuntimeError once the writer is closing."""
+        """Queue `command`; its future answers `Applied`, `NeedsConfirmation`
+        or `Refused`. RuntimeError once the writer is closing."""
         future: Future[Result] = Future()
         with self._queueing:
             if self._closed:
