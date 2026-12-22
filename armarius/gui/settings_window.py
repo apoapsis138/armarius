@@ -364,7 +364,7 @@ class SettingsWindow(Window):
         self.themes.setCurrentIndex(at)
         # Tall enough to show most of the themes without scrolling.
         self.themes.setMaxVisibleItems(12)
-        self.themes.currentIndexChanged.connect(self._picked)
+        self.themes.activated.connect(self._picked)
         self.brightness = BrightnessSwitch(p, dark, self._flipped)
         beside = QHBoxLayout()
         beside.setSpacing(S)
@@ -394,6 +394,7 @@ class SettingsWindow(Window):
         at = self.themes.findData(name, NAME_ROLE)
         if at >= 0:
             self.themes.setCurrentIndex(at)
+            self.themes.activated.emit(at)
 
     def _picked(self, at: int) -> None:
         name = self.themes.itemData(at, NAME_ROLE)

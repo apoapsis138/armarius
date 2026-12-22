@@ -78,8 +78,8 @@ class MainWindow(QMainWindow):
         self._settings: SettingsWindow | None = None
         #: Shows a step as a window and waits for it (a test answers it).
         self.ask: Callable[[QDialog], int] = self._present
-        #: The step open now.
-        self._open: QDialog | None = None
+        #: The steps open now, each over the one before.
+        self._steps: list[QDialog] = []
 
         self.body = Paper(self.palette_)
         layout = QVBoxLayout(self.body)
@@ -126,7 +126,7 @@ class MainWindow(QMainWindow):
 
     def _quit_key(self) -> None:
         """Quit, unless q was meant for a field or a step is open."""
-        if not self._typing() and not self._step_open():
+        if not self._typing() and not self._steps_open():
             self.close()
 
     def _typing(self) -> bool:
@@ -139,13 +139,13 @@ class MainWindow(QMainWindow):
             and not focus.isReadOnly()
         )
 
-    def _step_open(self) -> bool:
-        return self._open is not None and shiboken6.isValid(self._open)
+    def _steps_open(self) -> list[QDialog]:
+        return [step for step in self._steps if shiboken6.isValid(step)]
 
     def back(self) -> None:
-        """Esc: cancel the step open, else go up to the page above."""
-        if self._open is not None and self._step_open():
-            self._open.reject()
+        """Esc: cancel the step on top, else go up to the page above."""
+        if steps := self._steps_open():
+            steps[-1].reject()
         elif self.saga is not None:
             self._close_saga()
             self.redraw()
@@ -182,8 +182,8 @@ class MainWindow(QMainWindow):
         super().changeEvent(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        if self._open is not None and self._step_open():
-            self._open.reject()
+        for step in reversed(self._steps_open()):
+            step.reject()
         self._close_saga()
         super().closeEvent(event)
 
@@ -233,12 +233,11 @@ class MainWindow(QMainWindow):
         parent = dialog.parentWidget()
         if parent is not self and (parent is None or parent.window() is self):
             dialog.setParent(self, dialog.windowFlags())
-        # A step's own picker opens over it: the step is open again after.
-        under, self._open = self._open, dialog
+        self._steps.append(dialog)
         try:
             return dialog.exec()
         finally:
-            self._open = under
+            self._steps.pop()
 
     def tell(self, title: str, words: str) -> None:
         """Show a notice and wait for its OK."""
@@ -324,9 +323,10 @@ class MainWindow(QMainWindow):
 
     def choose_theme(self, name: str, dark: bool) -> None:
         """Draw the desktop in the theme called `name`, light or `dark`, and
-        remember both; a name no theme has changes nothing."""
+        remember both; a name no theme has changes nothing, nor do the ones
+        in use, unless they are yet to be saved."""
         theme = liveries.named(name)
-        if theme is None or (theme is self.theme and dark == self.dark):
+        if theme is None or (theme, dark) == (self.theme, self.dark) == saved_choice():
             return
         self.theme, self.dark = theme, dark
         self._apply_theme()

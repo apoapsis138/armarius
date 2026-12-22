@@ -30,12 +30,12 @@ from armarius.commands.writer import SingleWriter
 from armarius.gui import pictures
 from armarius.gui.cards import ClickableCard
 from armarius.gui.settings_window import SettingsWindow
-from armarius.gui.themes import liveries
+from armarius.gui.themes import liveries, saved_choice
 from armarius.gui.window import MainWindow
 from armarius.paths import settings_file
 from armarius.records import Character, Covenant, Record, SagaInfo
 from armarius.rules.dice import SeededDice
-from armarius.settings import update_settings
+from armarius.settings import load_settings, update_settings
 from armarius.store import SagaStore
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
@@ -232,7 +232,8 @@ def test_a_theme_chosen_over_an_open_saga_is_kept(
 
     window.open_settings()
     window.findChildren(SettingsWindow)[0].pick("Flambeau")
-    window.choose_theme("Flambeau", True)
+    [settings] = [s for s in window.findChildren(SettingsWindow) if s.isVisible()]
+    QTest.mouseClick(settings.brightness.dark_button, Qt.MouseButton.LeftButton)
     assert window.palette_ == liveries.named("Flambeau").palette_for(True)
     assert window.crumb_names() == ["Sagas", "Durenmar"]
     again = MainWindow()
@@ -248,12 +249,18 @@ def test_a_theme_chosen_over_an_open_saga_is_kept(
             raise PermissionError("Another program has the settings open.")
         return read_text(path, encoding=encoding)
 
-    monkeypatch.setattr(Path, "read_text", held)
-    with pytest.raises(PermissionError):
-        window.choose_theme("Tremere", False)
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "read_text", held)
+        with pytest.raises(PermissionError):
+            window.choose_theme("Tremere", False)
     assert settings_file().read_bytes() == saved
     assert window.body.p == window.palette_
     assert window.theme.name == "Tremere"
+
+    # Choosing it again saves it, now that they can be.
+    [settings] = [s for s in window.findChildren(SettingsWindow) if s.isVisible()]
+    settings.pick("Tremere")
+    assert (saved_choice()[0].name, load_settings()["zoom"]) == ("Tremere", 110)
 
 
 def test_a_step_open_keeps_its_words_while_a_seat_changes_the_saga(
@@ -281,7 +288,17 @@ def test_a_step_open_keeps_its_words_while_a_seat_changes_the_saga(
     assert window.ask(step) == QDialog.DialogCode.Accepted
     assert seen == [Applied, True, (True, "half a na")]
 
-    # Closing the app cancels the step before it lets the saga go.
-    QTimer.singleShot(0, window.close)
-    assert window.ask(QDialog(window)) == QDialog.DialogCode.Rejected
+    # Closing the app cancels every step before it lets the saga go.
+    answers: list[tuple[int, bool]] = []
+
+    def picker() -> None:
+        QTimer.singleShot(0, window.close)
+        answers.append((window.ask(QDialog(window)), under.isVisible()))
+
+    under = QDialog(window)
+    QTimer.singleShot(0, picker)
+    # Still up after this, it would hold the app open with no window.
+    QTimer.singleShot(1000, under.accept)
+    assert window.ask(under) == QDialog.DialogCode.Rejected
+    assert answers == [(QDialog.DialogCode.Rejected, False)]
     assert window.saga is None
