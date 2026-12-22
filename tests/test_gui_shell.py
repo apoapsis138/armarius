@@ -218,9 +218,7 @@ def test_a_change_draws_the_page_again_on_qts_thread(window: MainWindow, sagas: 
     assert window.crumb_names() == ["Sagas"]
 
 
-def test_a_theme_chosen_over_an_open_saga_is_kept(
-    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
-):
+def test_a_theme_chosen_over_an_open_saga_is_kept(window: MainWindow, sagas: Path):
     window.open_saga(saga(sagas))
     for _ in range(2):  # opened and closed, no Settings window is left behind
         window.open_settings()
@@ -237,6 +235,13 @@ def test_a_theme_chosen_over_an_open_saga_is_kept(
     assert window.crumb_names() == ["Sagas", "Durenmar"]
     again = MainWindow()
     assert (again.theme.name, again.dark) == ("Flambeau", True)
+
+
+def test_a_theme_that_cannot_be_saved_is_drawn_said_and_tried_again(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+):
+    window.choose_theme("Flambeau", True)
+    window.open_settings()
 
     # Settings that can't be read just now aren't written over with this one,
     # and the theme is still drawn.
@@ -277,11 +282,16 @@ def test_a_theme_chosen_over_an_open_saga_is_kept(
     settings.pick("Tremere")
     assert (saved_choice()[0].name, load_settings()["zoom"]) == ("Tremere", 110)
 
-    # So does pressing Dark again.
+    # So does pressing Dark again, when only the save's last step was refused:
+    # the notice names the settings, not the temporary file they were in.
+    def refused(source: str, target: Path) -> None:
+        raise PermissionError(13, "Access is denied", source, None, str(target))
+
     with monkeypatch.context() as patch:
-        patch.setattr(Path, "read_text", held)
+        patch.setattr(os, "replace", refused)
         QTimer.singleShot(0, answer)
         window.choose_theme("Tremere", True)
+    assert told[-1][-1] == f"Access is denied: {settings_file()}"
     assert not saved_choice()[1]
     [settings] = [s for s in window.findChildren(SettingsWindow) if s.isVisible()]
     QTest.mouseClick(settings.brightness.dark_button, Qt.MouseButton.LeftButton)
