@@ -1,1 +1,0 @@
-**Give a character their Longevity Ritual during creation.** A new **Longevity Ritual…** button in the Creation Worksheet's **Pre-play Aging** section takes the Lab Total or the agreed bonus, and the pre-play aging rolls are made under it from the age it was made, with its Warping Point each year (DE pp. 261, 390-391). Thanks to kilgs for reporting it.

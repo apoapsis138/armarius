@@ -1,1 +1,0 @@
-**Kept up is now offered on any recastable spell Condition.** Before, **Edit** in Conditions allowed **Kept up** only on a healing spell's Recovery aid. Any Condition from a Diameter, Sun, Moon or Year spell can now be marked **Kept up**, holding past its Duration and a fight's twenty rounds until ended (DE p. 304).

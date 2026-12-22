@@ -1,1 +1,0 @@
-**Companions and grogs now carry raw vis.** Before, only a magus had Raw Vis in Inventory, and Give offered vis only to magi and places. Now any character with a full sheet keeps raw vis in Inventory, gives it and receives it. Their printed sheet lists it while they hold some. Thanks to @kilgs for asking for it.

@@ -1,1 +1,0 @@
-**Carried weapons and armor now count toward the covenant's Weapons cost.** Before, the Points of Weapons and Armor counted only the covenant's stores. Now they add the gear on its characters' sheets, and the Treasury sets them out as a ledger of Stores and Carried (DE p. 191; Covenants p. 64). Thanks to kilgs for reporting it.

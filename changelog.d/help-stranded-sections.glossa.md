@@ -1,1 +1,0 @@
-**Help sections now appear under their own sheet or tab.** Before, Hermetic Background's Tremere, Road Magic and Renounced notes sat at the end of Heartbeast, and sections of Religion and Familiar Identity & Cords sat under dialog pages. Now each sits under its own topic.

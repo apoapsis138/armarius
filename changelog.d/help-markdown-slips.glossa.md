@@ -1,1 +1,0 @@
-**Help pages now show `<city>` and silver purity prices as written.** Before, `<city>` in Plan Season was hidden as HTML and silver purity prices in Goods turned text italic. Now both show in the data face.

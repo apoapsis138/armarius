@@ -1,1 +1,0 @@
-**Entries the Definitive Edition prints are now offered with no supplement in play.** Before, 54 laboratory Virtues and Flaws, 45 animal Qualities, Hermetic taming, two Ex Miscellanea traditions and eight other Virtues and Flaws needed their supplement. Now they cite the Definitive Edition (pp. 235-246, 293-297, 384-385, 438-440, 486-487), which adds Eyes of the Bat and Fins.

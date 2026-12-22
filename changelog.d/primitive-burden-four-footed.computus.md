@@ -1,1 +1,0 @@
-**Burden and Encumbrance now count Primitive Equipment and four-footed Strength.** Before, Primitive Equipment added nothing to Burden and four-footed beasts used plain Strength for Encumbrance. Non-Inexpensive weapons and armour each add 1 to Burden (DE p. 141), and with *Grogs* in play four-footed beasts use Strength × 1.5 (rounded down) for Encumbrance (Grogs p. 48).

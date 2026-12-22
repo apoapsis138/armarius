@@ -1,1 +1,0 @@
-**Guardian Angel can now be withdrawn and recalled.** Before, Guardian Angel always added +5 Soak and Magic Resistance 15. Taking the Virtue now enters its Guardian Angel state; **Withdraw** on the state band drops both bonuses while the character acts against God's will, and **Recall Angel** in Health restores them (DE p. 84).

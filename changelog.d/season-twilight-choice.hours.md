@@ -1,1 +1,0 @@
-**Entered season dice now pause for the Twilight choice.** Before, Advance Season with entered dice treated a held Twilight as resisted. Now the storyguide can choose to Resist or Enter before the follow-up dice, and canceling those dice leaves the season unplayed (DE p. 228).

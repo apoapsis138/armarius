@@ -1,1 +1,0 @@
-**A Virtue's state and a heartbeast's shape now share one band that keeps its place.** Before, the heartbeast's banner pushed the Characteristics down. Now a band over the Characteristics names each state or shape held, with its Leave or Return. Health's button enters a state by name ("Enter Ríastradh"), or "Enter a State" for a choice.

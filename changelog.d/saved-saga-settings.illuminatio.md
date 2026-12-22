@@ -1,1 +1,0 @@
-**Saved Saga Settings for new sagas.** Saga Settings' new card saves a saga's books, their content and rules, the optional rules and the general settings on this computer. A new saga starts from them, and Load Saved Settings puts them on a saga you already have. The card counts what's saved, and the Inspector lists it.
