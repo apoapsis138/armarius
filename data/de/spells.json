@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "spell_pilum_of_fire",
+      "kind": "spell",
+      "name": "Pilum of Fire",
+      "technique": "creo",
+      "form": "ignem",
+      "level": 20,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 344,
+      "verified": true
+    }
+  ]
+}

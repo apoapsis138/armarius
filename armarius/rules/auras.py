@@ -1,0 +1,39 @@
+"""What a supernatural aura does to magic (DE p. 411, Realm Interaction)."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from fractions import Fraction
+
+from .breakdown import Line
+from .context import Place, Realm
+from .options import OPTIONS
+from .scores import round_down
+
+#: What each point of an aura adds to a magic power. The mundane realm has no
+#: aura, so it has no row.
+MAGIC_PER_POINT: Mapping[Realm, Fraction] = {
+    "magic": Fraction(1),
+    "faerie": Fraction(1, 2),
+    "divine": Fraction(-3),
+    "infernal": Fraction(-1),
+}
+
+
+def aura_on_magic(place: Place) -> tuple[tuple[Line, ...], tuple[Line, ...]]:
+    """The Aura Modifier of a magic power used in `place`, and the botch dice
+    it adds: one for each point of an aura of another realm."""
+    per_point = MAGIC_PER_POINT.get(place.realm)
+    if per_point is None:
+        return (), ()
+
+    def line(amount: int) -> Line:
+        return Line(
+            source_id="aura",
+            label=f"{place.realm.capitalize()} aura {place.aura}",
+            amount=amount,
+            citation=OPTIONS["realm_interaction"].citation,
+        )
+
+    foreign = () if place.realm == "magic" else (line(place.aura),)
+    return (line(round_down(per_point * place.aura)),), foreign

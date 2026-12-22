@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "id": "ab_area_lore",
+      "kind": "ability",
+      "name": "Area Lore: {region}",
+      "type": "general",
+      "needs_experience": true,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 159,
+      "verified": true
+    },
+    {
+      "id": "ab_awareness",
+      "kind": "ability",
+      "name": "Awareness",
+      "type": "general",
+      "needs_experience": false,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 161,
+      "verified": true
+    }
+  ]
+}

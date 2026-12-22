@@ -62,7 +62,7 @@ list only grows.
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
 | `records.py` | The frozen records the store keeps: the saga, its covenants and characters, and their Secrets |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
-| `rules/` | The injected die source, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance and Definitive Edition totals |
+| `rules/` | The injected die source and the one roll function, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance, Definitive Edition totals and the list of rules a saga can switch off |
 | `seats/` | Who may read and change each field, and the seat view: the saga as one viewer may have it |
 | `store/` | The `.armarius` SQLite saga store: a Repository with one table per kind, its migrations, Pictures and JSON export, checking every record at its door |
 | `style/` | The palettes and bundled fonts, with no UI library |
@@ -146,6 +146,10 @@ loaded catalog is kept on the record and reported in `Breakdown.unknown`.
 - **The recipe** (ADR 0045): a rule's numbers are data citing book and
   page, one roll engine throws every die from an injected, seeded source,
   and one rules function makes each kind of change to a record.
+- **Every roll is a `Breakdown` and a die** (`armarius/rules/rolls.py`). A
+  rule that adds botch dice, such as a foreign aura, adds them to its
+  `Breakdown` as cited lines, and the storyguide's own are added when the
+  die is thrown.
 - **Catalogs and packs are authored data** (ADR 0049): JSON files under
   `data/de/` (and homebrew or supplement packs) validated whole at the
   boundary by `armarius/catalog/` against one strict pydantic schema

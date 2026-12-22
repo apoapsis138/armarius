@@ -6,6 +6,7 @@ from collections.abc import Iterable
 
 from ..catalog import DE_BOOK, Citation, Spell
 from ..records import TECHNIQUES, Art
+from .auras import aura_on_magic
 from .breakdown import Breakdown, Line
 from .context import RuleContext
 from .modifiers import collect_modifiers
@@ -34,11 +35,16 @@ def casting_score(
         lines.append(
             _casting_line("encumbrance", "Encumbrance", -character.encumbrance)
         )
+    aura, botch_dice = aura_on_magic(context.place)
+    lines += aura
     if within_focus:
         lines += structural_line(context, "lowest_art_again", arts)
     modifiers, unknown = collect_modifiers(context, "formulaic_casting")
     return Breakdown(
-        total_kind="formulaic_casting", lines=(*lines, *modifiers), unknown=unknown
+        total_kind="formulaic_casting",
+        lines=(*lines, *modifiers),
+        botch_dice=botch_dice,
+        unknown=unknown,
     )
 
 

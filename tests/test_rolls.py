@@ -1,0 +1,213 @@
+"""Rolls, Ability Totals and auras, each value worked from the book.
+
+All *Ars Magica Fifth Edition: Definitive Edition*, printed pages: dice and
+botches p. 7, rounding p. 6, Abilities p. 157 and p. 158, the Advancement
+Table p. 49, Casting Score p. 213, Realm Interaction p. 411.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from fractions import Fraction
+
+import pytest
+
+from armarius.catalog import (
+    DE_BOOK,
+    Ability,
+    Citation,
+    Spell,
+    TotalKind,
+    load_definitive_edition,
+)
+from armarius.records import AbilityXp, Character, SagaInfo
+from armarius.rules import (
+    Breakdown,
+    DieMode,
+    Line,
+    Place,
+    Realm,
+    RuleContext,
+    ability_total,
+    casting_score,
+    roll,
+    round_down,
+)
+
+PAGE = Citation(book=DE_BOOK, page=7, verified=True)
+CATALOG = load_definitive_edition()
+MUNDANE = Place(realm="mundane", aura=0)
+
+
+def _context(character: Character, place: Place = MUNDANE) -> RuleContext:
+    saga = SagaInfo(name="Durenmar", year=1220, season="Spring")
+    return RuleContext(saga=saga, character=character, place=place, catalog=CATALOG)
+
+
+def _ability(entry_id: str) -> Ability:
+    entry = CATALOG.get(entry_id)
+    assert isinstance(entry, Ability)
+    return entry
+
+
+class Falls:
+    """Dice that fall as told, by the printed face: 0 is the ten."""
+
+    def __init__(self, *faces: int) -> None:
+        self.left = list(faces)
+
+    def face(self, sides: int) -> int:
+        assert sides == 10
+        return self.left.pop(0) or 10
+
+
+def _sum(amount: int, kind: TotalKind = "ability", botch_dice: int = 0) -> Breakdown:
+    def line(value: int) -> Line:
+        return Line(source_id="sample", label="Sample", amount=value, citation=PAGE)
+
+    return Breakdown(
+        total_kind=kind,
+        lines=(line(amount),),
+        botch_dice=(line(botch_dice),) if botch_dice else (),
+    )
+
+
+@pytest.mark.parametrize(
+    ("mode", "faces", "modifiers", "total"),
+    [
+        pytest.param("simple", (0,), 3, 13, id="a simple 0 is ten"),
+        pytest.param("simple", (1,), 3, 4, id="a simple 1 is one"),
+        pytest.param("stress", (6,), 9, 15, id="the book's 6"),
+        pytest.param("stress", (1, 1, 5), 9, 29, id="the book's 1, 1, 5"),
+        pytest.param("stress", (1, 0), 9, 29, id="a 0 after a 1 is ten, doubled"),
+        pytest.param("stress", (0, 4), 9, 9, id="a 0 that doesn't botch"),
+    ],
+)
+def test_a_die_adds_to_its_breakdown(
+    mode: DieMode, faces: Sequence[int], modifiers: int, total: int
+) -> None:
+    """DE p. 7."""
+    dice = Falls(*faces)
+    made = roll(dice, _sum(modifiers), mode=mode, botch_dice=1)
+    assert (made.total, made.botches) == (total, 0)
+    assert made.die.faces + made.die.botch_faces == tuple(faces)
+    assert dice.left == []
+
+
+@pytest.mark.parametrize(
+    ("kind", "modifiers", "total"),
+    [("ability", 9, 0), ("ability", -4, -4), ("formulaic_casting", -4, 0)],
+)
+def test_a_botch_counts_each_zero_and_takes_the_total(
+    kind: TotalKind, modifiers: int, total: int
+) -> None:
+    """DE p. 7: a botch is never above 0, and a Casting Total's is 0 (p. 213).
+    The storyguide's two botch dice and the rule's one are thrown together."""
+    dice = Falls(0, 0, 7, 0)
+    made = roll(dice, _sum(modifiers, kind, 1), mode="stress", botch_dice=2)
+    assert (made.botches, made.total) == (2, total)
+    assert made.die.botch_faces == (0, 7, 0)
+    # With no botch dice at all, a 0 is only a 0.
+    assert roll(Falls(0), _sum(9), mode="stress", botch_dice=0).total == 9
+    with pytest.raises(ValueError, match="botch dice"):
+        roll(Falls(0), _sum(9), mode="stress", botch_dice=-1)
+
+
+@pytest.mark.parametrize(
+    ("xp", "score", "extra_botch_dice"),
+    [(0, 0, 3), (1, 0, 0), (4, 0, 0), (5, 1, 0), (14, 1, 0), (15, 2, 0), (75, 5, 0)],
+)
+def test_ability_total_comes_from_xp(
+    xp: int, score: int, extra_botch_dice: int
+) -> None:
+    """DE p. 49 for the scores, p. 157 for having none, p. 158 for the sum."""
+    awareness = AbilityXp(id="ab_awareness", xp=xp, specialty="searching")
+    context = _context(
+        Character(id="ch-a", name="A", perception=2, abilities=(awareness,))
+    )
+
+    def total(*, specialty: bool) -> Breakdown:
+        return ability_total(
+            context,
+            _ability("ab_awareness"),
+            characteristic="perception",
+            specialty=specialty,
+        )
+
+    plain = total(specialty=False)
+    assert [(line.label, line.amount, line.citation.page) for line in plain.lines] == [
+        ("Perception", 2, 158),
+        ("Awareness", score, 161),
+    ]
+    assert [line.amount for line in plain.botch_dice] == [3] * (extra_botch_dice > 0)
+    with_specialty = total(specialty=True)
+    assert with_specialty.total == 2 + score + 1
+    assert with_specialty.lines[-1].label == "Specialty: searching"
+
+
+def test_an_ability_with_a_blank_is_held_apart_and_may_need_experience() -> None:
+    """DE p. 157 and p. 159: each Area Lore is an Ability of its own, and an
+    asterisked one can't be used with no experience in it."""
+    lore = _ability("ab_area_lore")
+    held = (
+        AbilityXp(id="ab_area_lore", detail="Normandy", xp=30),
+        AbilityXp(id="ab_area_lore", detail="Provence", xp=5),
+        AbilityXp(id="ab_area_lore", detail="Rome", xp=0),
+    )
+    context = _context(Character(id="ch-b", name="B", abilities=held))
+
+    def last_line(detail: str, *, specialty: bool = False) -> Line:
+        return ability_total(
+            context,
+            lore,
+            detail=detail,
+            characteristic="intelligence",
+            specialty=specialty,
+        ).lines[-1]
+
+    assert (last_line("Normandy").label, last_line("Normandy").amount) == (
+        "Area Lore: Normandy",
+        3,
+    )
+    assert last_line("Provence").amount == 1
+    for untrained in ("Rome", "Iberia"):
+        with pytest.raises(ValueError, match="no experience in Area Lore: "):
+            last_line(untrained)
+    with pytest.raises(ValueError, match="no specialty"):
+        last_line("Normandy", specialty=True)
+
+
+@pytest.mark.parametrize(
+    ("realm", "aura", "modifier", "botch_dice"),
+    [
+        ("mundane", 0, None, None),
+        ("magic", 5, 5, None),
+        ("faerie", 4, 2, 4),
+        ("faerie", 5, 2, 5),
+        ("faerie", 1, 0, 1),
+        ("divine", 3, -9, 3),
+        ("infernal", 5, -5, 5),
+    ],
+)
+def test_an_aura_helps_or_hinders_magic(
+    realm: Realm, aura: int, modifier: int | None, botch_dice: int | None
+) -> None:
+    """DE p. 411, whose own examples are Dominion 3 and Faerie 4."""
+    pilum = CATALOG.get("spell_pilum_of_fire")
+    assert isinstance(pilum, Spell)
+    score = casting_score(
+        _context(Character(id="ch-c", name="C"), Place(realm=realm, aura=aura)),
+        pilum,
+        within_focus=False,
+    )
+    added = [line.amount for line in score.lines if line.source_id == "aura"]
+    assert added == ([] if modifier is None else [modifier])
+    assert [line.amount for line in score.botch_dice] == (
+        [] if botch_dice is None else [botch_dice]
+    )
+
+
+def test_a_fraction_rounds_down_below_zero_too() -> None:
+    """DE p. 6."""
+    halves = [Fraction(5, 2), Fraction(-5, 2), Fraction(-3)]
+    assert [round_down(value) for value in halves] == [2, -3, -3]
