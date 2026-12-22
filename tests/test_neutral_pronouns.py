@@ -17,7 +17,7 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent / "ars_magica_manager"
+ROOT = Path(__file__).resolve().parent.parent / "armarius"
 PRONOUN = re.compile(r"\b(he|him|his|she|her|hers|himself|herself)\b", re.IGNORECASE)
 HERBAM = "He"  # the Art's abbreviation, not a pronoun
 

@@ -16,7 +16,7 @@ from typing import NamedTuple, Protocol
 import pytest
 
 REPO = Path(__file__).resolve().parent.parent
-PACKAGE = REPO / "ars_magica_manager"
+PACKAGE = REPO / "armarius"
 THROWS = frozenset({"stress_die", "simple_die", "simple_roll", "botch_roll"})
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
@@ -629,9 +629,9 @@ def _below_list(found: Counter[str], known: dict[str, dict[str, int]]) -> list[s
 
 
 ROLLS = """
-from ars_magica_manager.rules import dice, roll_engine
-from ars_magica_manager.rules import dice as dice_rules
-from ars_magica_manager.rules.dice import roll as thrown, stress_die
+from armarius.rules import dice, roll_engine
+from armarius.rules import dice as dice_rules
+from armarius.rules.dice import roll as thrown, stress_die
 
 def by_hand(rng, score):
     return score + stress_die(rng).value
@@ -689,7 +689,7 @@ def test_the_past_hand_rolled_engine_sites_are_caught():
 
 
 TOTALS = """
-from ars_magica_manager.rules import dice, roll_engine
+from armarius.rules import dice, roll_engine
 
 def plain(rng, init):
     die = dice.stress_die(rng)
@@ -1018,9 +1018,9 @@ def test_no_new_roll_throws_a_die_outside_the_roll_engine():
 
 
 BOTCH_OVERRIDES = """
-from ars_magica_manager.rules import roll_engine as engine
-from ars_magica_manager.rules.roll_engine import roll as thrown
-import ars_magica_manager.rules.roll_engine as imported
+from armarius.rules import roll_engine as engine
+from armarius.rules.roll_engine import roll as thrown
+import armarius.rules.roll_engine as imported
 from dataclasses import replace as copy_kind
 
 def on_the_call(rng, context):
@@ -1465,8 +1465,8 @@ KIND = _RollKind("Kind", (lambda context, inputs: [],))
 OTHER_KIND = _RollKind("Other kind", (lambda context, inputs: [],))
 BARE = _RollKind("Bare", ())
 HANDLER = """
-from ars_magica_manager.rules import roll_engine
-from ars_magica_manager.rules.roll_engine import run
+from armarius.rules import roll_engine
+from armarius.rules.roll_engine import run
 
 def outcome(context):
     return roll_engine.run(KIND, context, None), run(rules.OTHER_KIND, context, None)

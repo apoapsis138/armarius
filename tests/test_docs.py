@@ -12,7 +12,7 @@
   tracked file to one of their headings (the doc's name, a comma and the
   heading in double quotes, or DESIGN's section number) names a heading
   that exists.
-- DESIGN.md's package table lists exactly what is in `ars_magica_manager/`.
+- DESIGN.md's package table lists exactly what is in `armarius/`.
 - No tracked doc calls the branch's work "v2", and the docs this branch
   wrote (`OWN_DOCS` and the ADRs from 0047 on) never call it a rewrite.
 """
@@ -27,11 +27,11 @@ REPO = Path(__file__).resolve().parent.parent
 ADRS = REPO / "docs" / "adr"
 DOCS = ("DESIGN.md", "CONTRIBUTING.md")
 OWN_DOCS = (*DOCS, "docs/colour-vision.md")
-PACKAGE = "ars_magica_manager"
+PACKAGE = "armarius"
 FIRST_OWN_ADR = 47
 
 PATH_TOKEN = re.compile(
-    r"`((?:\.github|changelog\.d|data|docs|site|tests|tools|ars_magica_manager)/[\w./-]*)`"
+    r"`((?:\.github|changelog\.d|data|docs|site|tests|tools|armarius)/[\w./-]*)`"
 )
 SECTION_POINTER = re.compile(r"\b(CONTRIBUTING|DESIGN)\.md, \"([^\"]+)\"")
 NUMBERED_POINTER = re.compile(r"\bDESIGN\.md section (\d+)\b")

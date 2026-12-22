@@ -3,16 +3,16 @@
 Enforces the Ports and Adapters boundary structurally (AST scan over source,
 including imports inside functions and under TYPE_CHECKING):
 
-- Core (everything in ars_magica_manager outside gui/) imports no Qt
+- Core (everything in armarius outside gui/) imports no Qt
   (PySide6, shiboken6) and no gui/ module; print_layout.py and pdf_outline.py
   import no Qt or gui/ either.
 - Nothing in the repo imports retired front-end libraries (textual, rich,
   textual_serve, asyncssh).
-- Core imports no aiohttp outside ars_magica_manager.remote.
-- Core imports no sqlite3 outside ars_magica_manager.store.
-- ars_magica_manager.legacy_v5 is imported only by ars_magica_manager.converter
+- Core imports no aiohttp outside armarius.remote.
+- Core imports no sqlite3 outside armarius.store.
+- armarius.legacy_v5 is imported only by armarius.converter
   (and legacy_v5 itself).
-- Only one module (ars_magica_manager.store.writer) may open a writable
+- Only one module (armarius.store.writer) may open a writable
   SQLite connection.
 - pyproject.toml [tool.pyright] strict list covers every live (non-quarantined)
   core package/module and only grows.
@@ -26,7 +26,7 @@ import tomllib
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-PACKAGE = "ars_magica_manager"
+PACKAGE = "armarius"
 REPO = Path(__file__).resolve().parent.parent
 ROOT = REPO / PACKAGE
 
@@ -36,22 +36,22 @@ RETIRED_LIBRARIES = frozenset({"textual", "rich", "textual_serve", "asyncssh"})
 #: Unported v5 files quarantined from strict pyright until their port lands.
 QUARANTINED = frozenset(
     {
-        "ars_magica_manager/gui",
-        "ars_magica_manager/print_layout.py",
-        "ars_magica_manager/markdown_sheet.py",
+        "armarius/gui",
+        "armarius/print_layout.py",
+        "armarius/markdown_sheet.py",
     }
 )
 
 #: Strict pyright floor: entries may only be added, never removed.
 STRICT_FLOOR = frozenset(
     {
-        "ars_magica_manager/commands",
-        "ars_magica_manager/pdf_outline.py",
-        "ars_magica_manager/records.py",
-        "ars_magica_manager/remote",
-        "ars_magica_manager/rules",
-        "ars_magica_manager/store",
-        "ars_magica_manager/style",
+        "armarius/commands",
+        "armarius/pdf_outline.py",
+        "armarius/records.py",
+        "armarius/remote",
+        "armarius/rules",
+        "armarius/store",
+        "armarius/style",
     }
 )
 
@@ -422,8 +422,8 @@ def test_guard_catches_unstrict_core_module_or_shrunk_floor(tmp_path: Path):
     pyproject = tmp_path / "pyproject.toml"
     pyproject.write_text(
         "[tool.pyright]\n"
-        'strict = ["ars_magica_manager/remote"]\n'
-        'exclude = ["ars_magica_manager/new_core"]\n',
+        'strict = ["armarius/remote"]\n'
+        'exclude = ["armarius/new_core"]\n',
         encoding="utf-8",
     )
     bad = pyright_strict_violations(pyproject, pkg)
@@ -434,4 +434,4 @@ def test_guard_catches_unstrict_core_module_or_shrunk_floor(tmp_path: Path):
     (pkg / "other_core").mkdir(parents=True)
     (pkg / "other_core" / "mod.py").write_text("x = 1\n", encoding="utf-8")
     bad2 = pyright_strict_violations(pyproject, pkg)
-    assert any("ars_magica_manager/other_core/mod.py" in msg for msg in bad2)
+    assert any("armarius/other_core/mod.py" in msg for msg in bad2)

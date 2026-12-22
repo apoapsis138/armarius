@@ -3,7 +3,7 @@ so a seeded one gives the same faces each time it is run."""
 
 from __future__ import annotations
 
-from ars_magica_manager.rules.dice import DieSource, SeededDice, SystemDice
+from armarius.rules.dice import DieSource, SeededDice, SystemDice
 
 
 def faces(source: DieSource, count: int) -> list[int]:

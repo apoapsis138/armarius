@@ -469,7 +469,7 @@ def test_the_app_s_own_checks_and_a_checked_command_can_fail():
     assert not _refused(
         test_a="""
         import subprocess
-        from ars_magica_manager import shapes, storage
+        from armarius import shapes, storage
 
         def test_built(creature):
             shapes.check_built(creature)
@@ -484,7 +484,7 @@ def test_the_app_s_own_checks_and_a_checked_command_can_fail():
     assert _refused(
         test_a="""
         import subprocess
-        from ars_magica_manager import chronicle
+        from armarius import chronicle
 
         def test_command():
             subprocess.run(["python", "-c", "pass"], check=False)
@@ -680,7 +680,7 @@ def test_only_checks_that_can_fail_count_by_their_name():
     assert _refused(
         test_a="""
         import subprocess
-        from ars_magica_manager import shapes
+        from armarius import shapes
 
         def assert_layout(window):
             return window

@@ -13,7 +13,7 @@ import ast
 import functools
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent / "ars_magica_manager"
+ROOT = Path(__file__).resolve().parent.parent / "armarius"
 SKIPPED = ("book_packs",)
 MAX_LINES = 120
 MAX_BRANCHES = 30

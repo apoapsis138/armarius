@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from ars_magica_manager.commands import (
+from armarius.commands import (
     Actor,
     Applied,
     Change,
@@ -25,9 +25,9 @@ from ars_magica_manager.commands import (
     Seat,
     SingleWriter,
 )
-from ars_magica_manager.records import Character, Covenant, Record, SagaInfo
-from ars_magica_manager.rules.dice import SeededDice
-from ars_magica_manager.store import DiaryEntry, SagaReader, SagaStore
+from armarius.records import Character, Covenant, Record, SagaInfo
+from armarius.rules.dice import SeededDice
+from armarius.store import DiaryEntry, SagaReader, SagaStore
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 

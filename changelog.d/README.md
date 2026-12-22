@@ -101,4 +101,4 @@ Add its row to CHANGELOG.md's Features table and a
 the same place in the order, and a row to the table above.
 
 `template.md.jinja` is the template a release renders the fragments with,
-in the shape `ars_magica_manager/changelog.py` reads.
+in the shape `armarius/changelog.py` reads.

@@ -65,7 +65,7 @@ git clone https://github.com/apoapsis138/armarius.git
 cd armarius
 git checkout vX.Y.Z   # the latest release's version
 uv sync
-uv run python gui.py
+uv run python armarius.py
 ```
 
 ## Status

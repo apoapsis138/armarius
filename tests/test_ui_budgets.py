@@ -1,4 +1,4 @@
-"""UI budget CI guards for ars_magica_manager/gui/.
+"""UI budget CI guards for armarius/gui/.
 
 Every allowlist in tests/ui_budgets.json may only shrink as the desktop is
 ported:
@@ -20,7 +20,7 @@ from collections import Counter
 from pathlib import Path
 from typing import TypedDict
 
-GUI_ROOT = Path(__file__).resolve().parent.parent / "ars_magica_manager" / "gui"
+GUI_ROOT = Path(__file__).resolve().parent.parent / "armarius" / "gui"
 BUDGETS_FILE = Path(__file__).resolve().parent / "ui_budgets.json"
 
 #: Per-file line cap for gui/ files outside the shrinking allowlist.

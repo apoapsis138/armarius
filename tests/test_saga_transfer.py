@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from ars_magica_manager.records import Character, Covenant, SagaInfo
-from ars_magica_manager.store import (
+from armarius.records import Character, Covenant, SagaInfo
+from armarius.store import (
     InvalidRecord,
     LinkError,
     NewerSaga,

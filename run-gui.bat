@@ -9,4 +9,4 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-start "" "%UV_PROJECT_ENVIRONMENT%\Scripts\pythonw.exe" gui.py
+start "" "%UV_PROJECT_ENVIRONMENT%\Scripts\pythonw.exe" armarius.py

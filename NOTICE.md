@@ -24,9 +24,9 @@ adaptations are also available on their own under CC BY-SA 4.0. They are:
   spells, weapons & armor, the Definitive Edition's character templates
   and the grog templates and animal grog samples of *Grogs*, Chapter 7);
 - rules descriptions written into the code, such as the descriptions of
-  the fifteen Arts in `ars_magica_manager/arts.py`;
+  the fifteen Arts in `armarius/arts.py`;
 - the content packs in `data/packs/` and the modules that build them in
-  `ars_magica_manager/book_packs/`: summaries, in the program's own words,
+  `armarius/book_packs/`: summaries, in the program's own words,
   of the Tribunal and region sourcebooks' open content (*Guardians of the Forests:
   The Rhine Tribunal*, from its [open content on Project: Redcap](https://redcap.org/page/Guardians_of_the_Forest:_The_Rhine_Tribunal_Open_Content);
   *The Lion and the Lily: The Normandy Tribunal*; *Faith & Flame: The
@@ -88,9 +88,9 @@ under the charter's sections, its blanks made fill-ins, and a doubled
 ### Artwork, icons and fonts
 
 **The Technique, Form and House symbols** in
-`ars_magica_manager/assets/symbols/` are adapted from the released images
+`armarius/assets/symbols/` are adapted from the released images
 on Atlas Games's [Open Ars Magica](https://atlas-games.com/arsmagica/openars)
-page, and **the sigil** in `ars_magica_manager/assets/app/` from its
+page, and **the sigil** in `armarius/assets/app/` from its
 Order of Hermes sigil. Based on the material for Ars Magica, ©1993–2024,
 licensed by Trident, Inc. d/b/a Atlas Games®, under Creative Commons
 Attribution-ShareAlike 4.0 International license 4.0 ("CC-BY-SA 4.0").
@@ -104,12 +104,12 @@ and its light parts are cut out of a block as
 the Code of Hermes Ability's mark.
 
 **The Ability marks** are drawn by the app's own code
-(`ars_magica_manager/gui/mark_charges.py`) in the style of the Art
+(`armarius/gui/mark_charges.py`) in the style of the Art
 symbols; they are part of the app and under its licence. So are **the
-hedge traditions' symbols** in `ars_magica_manager/assets/symbols/traditions/`,
+hedge traditions' symbols** in `armarius/assets/symbols/traditions/`,
 drawn by `tools/draw_traditions.py` in the manner of the House symbols.
 
-**The lion** in `ars_magica_manager/assets/charges/` is adapted from
+**The lion** in `armarius/assets/charges/` is adapted from
 [Lion rampant element](https://commons.wikimedia.org/wiki/File:Lion_rampant_element.svg)
 on Wikimedia Commons, by Inductiveload after Jiří Louda, in the public
 domain. Its shapes were merged into a silhouette, line work and claws so
@@ -126,10 +126,10 @@ Fox-Davies and Graham Johnston), the star (*Coa Illustration Elements
 Planet Star*) and the tree (*Coa Illustration Elements Plant Pear Tree*,
 after Jérôme de Bara). `assets/charges/LICENSE.txt` links each file.
 
-**The icons** in `ars_magica_manager/assets/icons/` are
+**The icons** in `armarius/assets/icons/` are
 [Phosphor Icons](https://phosphoricons.com) (Light weight), © 2023
 Phosphor Icons, under the MIT licence (`assets/icons/LICENSE.txt`). **The
-ruin** in `ars_magica_manager/assets/drawn/` is drawn by the app's own
+ruin** in `armarius/assets/drawn/` is drawn by the app's own
 code (`tools/draw_ruin.py`) after Phosphor's castle turret, its top
 broken off and fallen stones at its foot; as a modified Phosphor icon it
 is under the same MIT licence. **The key and the sealed charter** beside
@@ -147,7 +147,7 @@ not adapted: the books give the Renounced House no symbol, so the app's
 own code (`tools/draw_diedne_mark.py`) draws a triskelion scraped away,
 and it is the app's own work under its licence.
 
-**The sounds** in `ars_magica_manager/assets/sounds/` are recordings from
+**The sounds** in `armarius/assets/sounds/` are recordings from
 [Freesound](https://freesound.org), each dedicated to the public domain
 under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
 (`assets/sounds/LICENSE.txt`). No credit is required; with thanks to
@@ -178,7 +178,7 @@ little over a quarter of their level, winter's cut before an end click),
 faded in and out, its level evened with the others, and saved as mono
 44.1 kHz WAV.
 
-**The fonts** in `ars_magica_manager/style/assets/fonts/` are under the SIL Open
+**The fonts** in `armarius/style/assets/fonts/` are under the SIL Open
 Font License, version 1.1, with each font's licence beside it: EB Garamond,
 © 2017 The EB Garamond Project Authors; Uncial Antiqua, © 2011 Brian J.
 Bonislawsky DBA Astigmatic (AOETI), Reserved Font Name "Uncial Antiqua";
@@ -198,7 +198,7 @@ licence beside it. It is built with MkDocs (BSD-2-Clause) and the theme
 Material for MkDocs (MIT), whose icons are Material Design Icons (Apache
 2.0); neither ships with the app.
 
-**The word list** in `ars_magica_manager/assets/words/english.txt` is the
+**The word list** in `armarius/assets/words/english.txt` is the
 English list of [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039/english.txt)
 (2,048 common words), under the MIT licence
 (`assets/words/LICENSE.txt`). The app uses it to show a host's key

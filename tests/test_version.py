@@ -3,7 +3,7 @@
 import re
 import tomllib
 
-from ars_magica_manager import ROOT, __version__
+from armarius import ROOT, __version__
 
 
 def test_the_version_comes_from_pyproject_and_is_major_minor_patch():

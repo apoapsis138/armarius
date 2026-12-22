@@ -6,7 +6,7 @@ function-level import of the app's own modules stays only with a
 import ast
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent / "ars_magica_manager"
+ROOT = Path(__file__).resolve().parent.parent / "armarius"
 MARKERS = ("# start-up:", "# cycle:")
 
 
