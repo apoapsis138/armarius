@@ -62,6 +62,15 @@ def dress_application(app: QApplication, p: Palette) -> None:
     focus_ring.ring_application(app, p)
 
 
+def reason(error: Exception) -> str:
+    """Why `error` happened, in words for a notice: the system's own words
+    and the file, without Python's error number and quoting."""
+    if isinstance(error, OSError) and error.strerror:
+        where = f": {error.filename}" if error.filename else ""
+        return error.strerror + where
+    return str(error)
+
+
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
@@ -200,7 +209,7 @@ class MainWindow(QMainWindow):
         except (StoreError, OSError) as error:
             self._close_saga()
             self.redraw()
-            self.tell("This Saga Can't Be Opened", str(error))
+            self.tell("This Saga Can't Be Opened", reason(error))
 
     def choose_file(self) -> None:
         """Open a saga saved outside the save folder."""
@@ -332,7 +341,10 @@ class MainWindow(QMainWindow):
         self._apply_theme()
         self.redraw(keep_place=True)
         # Last, so a theme that can't be saved is still drawn.
-        remember_theme(theme, dark)
+        try:
+            remember_theme(theme, dark)
+        except OSError as error:
+            self.tell("This Theme Wasn't Saved", reason(error))
 
     def _apply_theme(self) -> None:
         p = self.palette_

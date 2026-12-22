@@ -245,13 +245,29 @@ def test_a_theme_chosen_over_an_open_saga_is_kept(
 
     def held(path: Path, encoding: str | None = None) -> str:
         if path == settings_file():
-            raise PermissionError("Another program has the settings open.")
+            raise PermissionError(13, "Permission denied", str(path))
         return read_text(path, encoding=encoding)
+
+    told: list[list[str]] = []
+
+    def answer() -> None:
+        """Press OK on the notice, once it is up over the Settings window."""
+        notice = QApplication.activeModalWidget()
+        told.append(words(notice))
+        assert isinstance(notice, QDialog)
+        notice.reject()
 
     with monkeypatch.context() as patch:
         patch.setattr(Path, "read_text", held)
-        with pytest.raises(PermissionError):
-            window.choose_theme("Tremere", False)
+        QTimer.singleShot(0, answer)
+        [settings] = [s for s in window.findChildren(SettingsWindow) if s.isVisible()]
+        settings.brightness.light_button.click()
+        QTimer.singleShot(0, answer)
+        [settings] = [s for s in window.findChildren(SettingsWindow) if s.isVisible()]
+        settings.pick("Tremere")
+    assert [(said[0], said[-1]) for said in told] == 2 * [
+        ("This Theme Wasn't Saved", f"Permission denied: {settings_file()}")
+    ]
     assert settings_file().read_bytes() == saved
     assert window.body.p == window.palette_
     assert window.theme.name == "Tremere"
@@ -264,8 +280,8 @@ def test_a_theme_chosen_over_an_open_saga_is_kept(
     # So does pressing Dark again.
     with monkeypatch.context() as patch:
         patch.setattr(Path, "read_text", held)
-        with pytest.raises(PermissionError):
-            window.choose_theme("Tremere", True)
+        QTimer.singleShot(0, answer)
+        window.choose_theme("Tremere", True)
     assert not saved_choice()[1]
     [settings] = [s for s in window.findChildren(SettingsWindow) if s.isVisible()]
     QTest.mouseClick(settings.brightness.dark_button, Qt.MouseButton.LeftButton)
