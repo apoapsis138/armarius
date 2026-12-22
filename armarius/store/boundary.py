@@ -53,12 +53,12 @@ def encode[K: Kept](kind: Kind[K], record: K) -> tuple[Columns, str]:
     return columns, json.dumps(fields, ensure_ascii=False, sort_keys=True)
 
 
-def decode[K: Kept](kind: Kind[K], columns: Columns, body: str) -> K:
+def decode[K: Kept](kind: Kind[K], columns: Columns, body: object) -> K:
     """The record a row holds, refused if the row doesn't make a valid one:
     its body must be an object holding none of the row's columns."""
     try:
-        found = json.loads(body)
-    except TypeError, ValueError:
+        found = json.loads(body) if isinstance(body, str) else None
+    except ValueError:
         found = None
     if not isinstance(found, dict) or columns.keys() & found.keys():
         raise InvalidRecord(
