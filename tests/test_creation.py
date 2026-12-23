@@ -10,6 +10,7 @@ Books cited:
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 from collections.abc import Callable, Iterator
 from dataclasses import replace
@@ -20,6 +21,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+import armarius
 from armarius.catalog import (
     DE_BOOK,
     Catalog,
@@ -30,12 +32,14 @@ from armarius.catalog import (
     load_definitive_edition,
 )
 from armarius.commands import (
+    Actor,
     Applied,
     BuyCharacteristic,
     Change,
     ChooseHouse,
     Create,
     Desk,
+    DropVirtueOrFlaw,
     FinishCreation,
     FinishEffect,
     FinishSteps,
@@ -47,6 +51,7 @@ from armarius.commands import (
     Seat,
     SingleWriter,
     SwitchRule,
+    TakeVirtueOrFlaw,
 )
 from armarius.records import (
     CHARACTERISTICS,
@@ -73,6 +78,8 @@ from armarius.rules import (
     grant_ability,
     join_house,
     remove_grants,
+    soak_total,
+    take_entry,
 )
 from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader, SagaStore
@@ -284,7 +291,7 @@ def test_taking_away_an_entry_that_paid_for_a_score_leaves_it_over(
     def hold(*entries: TakenEntry) -> None:
         now, read = held(path)
         edited = replace(now, virtues_and_flaws=entries)
-        asked = Put(actor=ANA, read=read, record=edited, words="Set.")
+        asked = Put(actor=Desk(), read=read, record=edited, words="Set.")
         assert isinstance(writer.submit(asked).result(10), Applied)
 
     try:
@@ -742,7 +749,7 @@ OURS = ("gift", "vf_quiet", "")
         ("house_ours", (OURS,), "✔"),
         ("house_ours", (), "○"),
         ("house_ours", (("gift", "vf_major_magical_focus", ""),), "✘"),
-        ("house_ours", (("gift", "vf_scholar", ""),), "✘"),
+        ("house_ours", (("gift", "vf_tough", ""),), "✘"),
         (
             "house_ex_miscellanea",
             (
@@ -788,7 +795,7 @@ def test_a_house_choice_the_book_doesnt_allow_is_saved_and_marked(
 def test_changing_house_takes_back_only_what_the_old_one_gave(
     path: Path, chooser: SingleWriter
 ):
-    own = TakenEntry(id="vf_scholar")
+    own = TakenEntry(id="vf_sight")
     learnt = AbilityXp(id="ab_awareness", xp=30, specialty="Alertness")
     edit(chooser, path, type="magus", virtues_and_flaws=(own,), abilities=(learnt,))
     before, _ = held(path)
@@ -796,7 +803,7 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     assert isinstance(choose(chooser, path, "house_ours", OURS), Applied)
     now, _ = held(path)
     assert [taken.id for taken in now.virtues_and_flaws] == [
-        *("vf_scholar", "vf_scholar", "vf_quiet")
+        *("vf_sight", "vf_scholar", "vf_quiet")
     ]
     assert [(a.xp, a.granted_xp, a.specialty) for a in now.abilities] == [
         (35, 5, "Alertness")
@@ -809,7 +816,7 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     now, _ = held(path)
     assert now.abilities == (learnt, ours)
     assert [taken.id for taken in now.virtues_and_flaws] == [
-        *("vf_scholar", "vf_heartbeast")
+        *("vf_sight", "vf_heartbeast")
     ]
     assert [(a.id, a.xp) for a in now.abilities] == [
         *(("ab_awareness", 30), ("ab_heartbeast", 5))
@@ -830,6 +837,124 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     left_it = choose(chooser, path, None)
     assert held(path)[0] == before
     assert marks(left_it) == ["○"]
+
+
+def test_what_a_house_gives_that_they_took_already_is_marked(
+    path: Path, chooser: SingleWriter
+):
+    """It is kept as they took it, with no second copy, till they drop it."""
+    edit(chooser, path, type="magus")
+    take(chooser, path, "vf_scholar")
+    result = choose(chooser, path, "house_ours", OURS)
+    assert isinstance(result, Applied) and marks(result) == ["✘"]
+    assert "vf_scholar, and they have taken that already" in result.checks[0].words
+    assert "missing" not in result.checks[0].words
+    own, quiet = held(path)[0].virtues_and_flaws
+    assert (own, quiet.id) == (TakenEntry(id="vf_scholar"), "vf_quiet")
+
+    drop(chooser, path, "vf_scholar")
+    assert marks(choose(chooser, path, "house_ours", OURS)) == ["✔"]
+    before = everything(path)
+    assert isinstance(take(chooser, path, "vf_scholar"), Refused)
+    assert everything(path) == before
+    # One they name for a choice is refused, as any second copy is.
+    drop(chooser, path, "vf_quiet")
+    take(chooser, path, "vf_quiet")
+    before = everything(path)
+    assert isinstance(choose(chooser, path, "house_ours", OURS), Refused)
+    assert everything(path) == before
+
+
+def take(
+    writer: SingleWriter,
+    path: Path,
+    entry: str,
+    detail: str = "",
+    actor: Actor = ANA,
+    kind: type[TakeVirtueOrFlaw | DropVirtueOrFlaw] = TakeVirtueOrFlaw,
+) -> Result:
+    asked = kind(
+        actor=actor,
+        read=held(path)[1],
+        character_id="ch",
+        entry=EntryRef(id=entry, detail=detail),
+    )
+    return writer.submit(asked).result(10)
+
+
+def drop(
+    writer: SingleWriter, path: Path, entry: str, detail: str = "", actor: Actor = ANA
+) -> Result:
+    return take(writer, path, entry, detail, actor, DropVirtueOrFlaw)
+
+
+def test_a_take_or_drop_the_rules_dont_know_is_refused(
+    path: Path, chooser: SingleWriter
+):
+    """DE p. 63: most may be taken only once. One the catalog no longer has
+    can still be dropped."""
+    gone = TakenEntry(id="vf_elsewhere")
+    edit(chooser, path, virtues_and_flaws=(gone,))
+    assert isinstance(take(chooser, path, "vf_tough"), Applied)
+    before = everything(path)
+    for refused in (
+        take(chooser, path, "vf_elsewhere"),
+        take(chooser, path, "ab_awareness"),
+        take(chooser, path, "house_flambeau"),
+        take(chooser, path, "vf_tough"),
+        drop(chooser, path, "vf_berserk"),
+        drop(chooser, path, "vf_tough", "hide"),
+    ):
+        assert isinstance(refused, Refused) and refused.reason == "invalid"
+        assert "_" not in refused.words
+        assert everything(path) == before
+    assert isinstance(drop(chooser, path, "vf_elsewhere"), Applied)
+    assert held(path)[0].virtues_and_flaws == (TakenEntry(id="vf_tough"),)
+    with SagaReader.open(path) as saga:
+        assert [entry.words for entry in saga.diary()][-2:] == [
+            "Tough was taken for Darius.",
+            "Something the catalog doesn't have was dropped from Darius.",
+        ]
+
+
+def test_one_taken_in_play_says_how_it_was_gained(path: Path, writer: SingleWriter):
+    """DE p. 272: what is gained after creation counts at once."""
+    edit(writer, path, stamina=1)
+    assert isinstance(take(writer, path, "vf_berserk"), Applied)
+    unchecked = FinishSteps[RuleContext](checks=())
+    assert isinstance(finish(writer, path, unchecked), Applied)
+    assert isinstance(take(writer, path, "vf_tough"), Refused)
+    result = take(writer, path, "vf_tough", actor=Desk())
+    assert isinstance(result, Applied) and result.checks == ()
+    now, _ = held(path)
+    berserk, tough = now.virtues_and_flaws
+    assert berserk.grant is None
+    assert tough.grant and (tough.grant.gained, tough.grant.page) == (
+        "gained In Play",
+        272,
+    )
+    context = RuleContext(
+        saga=INFO, character=now, place=NO_AURA, catalog=load_definitive_edition()
+    )
+    assert soak_total(context).total == 1 + 3
+    # What gives it may say how instead.
+    by = Grant(gained="gained in Twilight", reason="Twilight", book=DE_BOOK, page=230)
+    given = take_entry(context, EntryRef(id="vf_redcap"), by)
+    assert given.virtues_and_flaws[-1].grant == by
+
+
+def test_nothing_else_writes_what_a_character_holds():
+    """Every Command takes and drops through `rules/taking.py`. A plain edit
+    carries the whole record, so it names no field."""
+    writes = re.compile(r"\bTakenEntry\(|\bvirtues_and_flaws\s*=[^=]")
+    package = Path(armarius.__file__).parent
+    found = {
+        path.relative_to(package).as_posix()
+        for folder in ("commands", "remote", "rules", "seats", "store")
+        for path in (package / folder).rglob("*.py")
+        if writes.search(path.read_text("utf-8"))
+    }
+    assert found == {"rules/taking.py"}
 
 
 def test_a_companion_joins_a_house_only_through_what_opens_it(
@@ -854,13 +979,11 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
 
     assert checklist(chooser, path) == ["☞", "○", "✔", "✔"]
     assert marks(choose(chooser, path, "house_mercere")) == ["✔"]
-    now, read = held(path)
+    now, _ = held(path)
     assert now.house == "house_mercere"
     assert now.virtues_and_flaws == (TakenEntry(id="vf_redcap"),)
 
-    dropped = replace(now, virtues_and_flaws=())
-    asked = Put(actor=ANA, read=read, record=dropped, words="Set.")
-    assert isinstance(chooser.submit(asked).result(10), Applied)
+    assert isinstance(drop(chooser, path, "vf_redcap"), Applied)
     assert checklist(chooser, path) == ["✘", "○", "✔", "✔"]
     # They can leave a House they may no longer join.
     assert isinstance(choose(chooser, path, None), Applied)

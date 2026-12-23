@@ -1,0 +1,75 @@
+"""Taking and dropping one Virtue or Flaw, as Commands (DE pp. 61-63)."""
+
+from __future__ import annotations
+
+from abc import abstractmethod
+from dataclasses import dataclass
+from typing import ClassVar
+
+from ..catalog import EntryRef, VirtueOrFlaw
+from ..records import Character
+from ..rules import (
+    RuleContext,
+    drop_entry,
+    held_copy,
+    take_entry,
+)
+from .command import Change, Command, RecordsRead, Refusal
+from .creation import read_character
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _EntryCommand(Command):
+    """Pattern: Template Method. Each says only what it does to the character."""
+
+    discloses: ClassVar[bool] = True
+    #: What was done, for the Diary: "Tough was taken for Darius."
+    done: ClassVar[str]
+    read: RecordsRead
+    character_id: str
+    entry: EntryRef
+
+    @abstractmethod
+    def changed(self, context: RuleContext) -> Character:
+        """The character after it. ValueError if it can't be done."""
+
+    def apply(self, change: Change) -> str:
+        context = read_character(
+            change.saga, change.catalog, self.read, self.character_id
+        )
+        try:
+            character = self.changed(context)
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        change.write.put(character)
+        known = change.catalog.get(self.entry.id)
+        label = (
+            known.label(self.entry.detail)
+            if isinstance(known, VirtueOrFlaw)
+            else "Something the catalog doesn't have"
+        )
+        return f"{label} was {self.done} {character.name}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TakeVirtueOrFlaw(_EntryCommand):
+    """Take one for a character. What breaks a limit of creation is saved and
+    marked; a second copy of one that may be taken only once is refused."""
+
+    done: ClassVar[str] = "taken for"
+
+    def changed(self, context: RuleContext) -> Character:
+        return take_entry(context, self.entry)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DropVirtueOrFlaw(_EntryCommand):
+    """Take one copy of one away from a character."""
+
+    done: ClassVar[str] = "dropped from"
+
+    def changed(self, context: RuleContext) -> Character:
+        taken = held_copy(context.character, self.entry)
+        if taken is None:
+            raise ValueError("They don't have that Virtue or Flaw.")
+        return drop_entry(context.character, taken)

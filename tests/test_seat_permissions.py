@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 
 from armarius import commands
+from armarius.catalog import EntryRef
 from armarius.commands import (
     PERMISSIONS,
     Actor,
@@ -26,6 +27,7 @@ from armarius.commands import (
     Command,
     Create,
     Desk,
+    DropVirtueOrFlaw,
     FinishCreation,
     NeedsConfirmation,
     Put,
@@ -41,6 +43,7 @@ from armarius.commands import (
     SingleWriter,
     SpendConfidence,
     SwitchRule,
+    TakeVirtueOrFlaw,
     UndoSeason,
     WholeSaga,
 )
@@ -176,7 +179,8 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(MAKING, play_state="In Play"), 1, "invalid"),
         (ANA, replace(MAKING, name="Changed"), 1, "applied"),
         # So is a House chosen, and what it gave, or a claim that something
-        # was given, is no player's to edit. What they took beside it is.
+        # was given, is no player's to edit. Nor is any Virtue or Flaw: each is
+        # taken and dropped by its own Command.
         (ANA, replace(MAKING, house=None), 1, "invalid"),
         (ANA, replace(MAKING, house="house_b"), 1, "invalid"),
         (ANA, replace(MAKING, virtues_and_flaws=()), 1, "invalid"),
@@ -186,14 +190,18 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(SEEN, spells=(GIVEN_ENTRY,)), 1, "invalid"),
         (
             ANA,
-            replace(
-                MAKING,
-                virtues_and_flaws=(OWN_ENTRY, GIVEN_ENTRY),
-                abilities=(replace(GIVEN_XP, xp=30, specialty="Shapes"),),
-            ),
+            replace(MAKING, abilities=(replace(GIVEN_XP, xp=30, specialty="Shapes"),)),
             1,
             "applied",
         ),
+        (
+            ANA,
+            replace(MAKING, virtues_and_flaws=(OWN_ENTRY, GIVEN_ENTRY)),
+            1,
+            "invalid",
+        ),
+        (ANA, replace(SEEN, virtues_and_flaws=(OWN_ENTRY,)), 1, "invalid"),
+        (SG, replace(BENS, virtues_and_flaws=(OWN_ENTRY,)), 1, "applied"),
         (
             SG,
             replace(MAKING, house=None, virtues_and_flaws=(), abilities=()),
@@ -589,6 +597,68 @@ def test_who_may_buy_check_and_finish_for_which_character(
 
 
 @pytest.mark.parametrize(
+    ("actor", "character_id", "expected"),
+    [
+        (ANA, "making", "applied"),
+        (SG, "making", "applied"),
+        (Desk(), "making", "applied"),
+        (BEN, "making", "not permitted"),
+        # In Play it is for the storyguide who runs them, and no player.
+        (ANA, "anas", "not permitted"),
+        (SG, "anas", "applied"),
+        (Desk(), "anas", "applied"),
+        (BEN, "bens", "not permitted"),
+        (SG, "bens", "applied"),
+        (OTHER_SG, "bens", "not permitted"),
+        # Someone else's, hidden, absent and no character, answered alike.
+        (ANA, "bens", "not permitted"),
+        (ANA, "open", "not permitted"),
+        (OTHER_SG, "theirs", "not permitted"),
+        (ANA, "hidden", "not permitted"),
+        (ANA, "nobody", "not permitted"),
+        (SG, "known", "not permitted"),
+        (Seat("stranger"), "making", "revoked"),
+    ],
+)
+def test_who_may_take_or_drop_a_virtue_or_flaw(
+    path: Path, writer: SingleWriter, actor: Actor, character_id: str, expected: str
+):
+    tough = EntryRef(id="vf_tough")
+    take = TakeVirtueOrFlaw(
+        actor=actor,
+        read=RecordsRead({character_id: SEEDED}),
+        character_id=character_id,
+        entry=tough,
+    )
+    drop = DropVirtueOrFlaw(
+        actor=actor, read=take.read, character_id=character_id, entry=tough
+    )
+    if expected != "applied":
+        refused = writer.submit(take).result(10)
+        assert outcome(refused) == expected
+        assert writer.submit(drop).result(10) == refused
+        if expected == "not permitted":
+            role = "player" if actor in (ANA, BEN) else "storyguide"
+            words = f"A {role} may not make that change."
+            assert refused == Refused("not permitted", words)
+        with SagaReader.open(path) as saga:
+            assert (saga.change_counter, saga.diary()) == (SEEDED, [])
+        return
+    with SagaReader.open(path) as saga:
+        before = saga.get(Character, character_id).record
+        assert outcome(writer.submit(take).result(10)) == "applied"
+        taken = saga.get(Character, character_id).record.virtues_and_flaws
+        # Taken since, so what was read is stale.
+        assert outcome(writer.submit(drop).result(10)) == "stale"
+        again = replace(drop, read=RecordsRead({character_id: SEEDED + 1}))
+        assert outcome(writer.submit(again).result(10)) == "applied"
+        assert saga.get(Character, character_id).record == before
+    assert [entry.id for entry in taken[len(before.virtues_and_flaws) :]] == [
+        "vf_tough"
+    ]
+
+
+@pytest.mark.parametrize(
     ("name", "value"),
     [
         ("type", "creature"),
@@ -674,7 +744,7 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
         ("stamina", 1),
         ("play_state", "In Creation"),
         ("house", "house_a"),
-        ("virtues_and_flaws", (GIVEN_ENTRY,)),
+        ("virtues_and_flaws", (OWN_ENTRY,)),
         ("reputations", (KNOWN_FOR,)),
     ):
         closed = replace(sent, **{name: value})

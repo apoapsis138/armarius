@@ -26,7 +26,6 @@ from .houses import (
     Pick,
     check_house,
     grant_ability,
-    grant_entry,
     join_house,
     remove_grants,
 )
@@ -56,6 +55,7 @@ from .rolls import (
     roll,
 )
 from .scores import round_down, round_up
+from .taking import drop_entry, held_copy, take_entry
 from .totals import soak_total
 
 __all__ = [
@@ -98,9 +98,10 @@ __all__ = [
     "collect_modifiers",
     "confidence_points",
     "confidence_score",
+    "drop_entry",
     "ease_factor",
     "grant_ability",
-    "grant_entry",
+    "held_copy",
     "held_reputations",
     "is_on",
     "is_unmet",
@@ -122,4 +123,5 @@ __all__ = [
     "social_statuses",
     "spend_confidence",
     "switched",
+    "take_entry",
 ]
