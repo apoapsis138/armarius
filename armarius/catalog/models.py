@@ -34,6 +34,7 @@ TotalKind = Literal[
     "ability",
     "characteristic",
     "size",
+    "characteristic_points",
     "confidence_score",
     "confidence_points",
 ]

@@ -36,6 +36,10 @@ class Place:
             raise ValueError(f"A {self.realm} aura must be between 1 and 10.")
 
 
+#: For a total no aura can change.
+NO_AURA = Place(realm="mundane", aura=0)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RuleContext:
     """Everything the rule engine reads to compute a total."""

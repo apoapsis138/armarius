@@ -18,6 +18,7 @@ from .abilities import RollAbility
 from .casting import CastSpell
 from .command import SagaCommand
 from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
+from .creation import BuyCharacteristic, CreationCommand, FinishCreation
 from .edits import Create, Put
 from .rolling import RollCommand
 from .season import AdvanceSeason, UndoSeason
@@ -59,7 +60,9 @@ def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
 
 
 def _may_act_for(
-    viewer: Viewer, asked: RollCommand | SpendConfidence, saga: SagaReads
+    viewer: Viewer,
+    asked: RollCommand | SpendConfidence | CreationCommand,
+    saga: SagaReads,
 ) -> bool:
     """Whoever runs or plays the character, reading them not being enough."""
     stored = seen(viewer, saga, asked.character_id)
@@ -84,6 +87,8 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     AdvanceSeason: _a_storyguide,
     UndoSeason: _a_storyguide,
     SwitchRule: _a_storyguide,
+    BuyCharacteristic: _may_act_for,
+    FinishCreation: _may_act_for,
     CastSpell: _may_act_for,
     RollAbility: _may_act_for,
     SpendConfidence: _may_act_for,

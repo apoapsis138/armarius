@@ -24,8 +24,10 @@ from pydantic import (
 from ..commands import (
     AdvanceSeason,
     AwardConfidence,
+    BuyCharacteristic,
     CastSpell,
     Create,
+    FinishCreation,
     Put,
     RaiseConfidenceScore,
     RecordsRead,
@@ -43,8 +45,10 @@ from ..records import Characteristic, Record, check_plain_id
 from ..rules import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_EASE_FACTOR,
+    Check,
     DieMode,
     Line,
+    Mark,
     Place,
     Realm,
     Roll,
@@ -240,6 +244,36 @@ class BaseBotchDiceMsg(_WireModel):
     as_role: Role
 
 
+class BuyCharacteristicMsg(_WireModel):
+    type: Literal["buy_characteristic"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    characteristic: Characteristic
+    #: The score wanted, not a change to it. The Command refuses one that has
+    #: no price, in words.
+    score: int
+    as_role: Role
+
+
+class FinishCreationMsg(_WireModel):
+    type: Literal["finish_creation"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    as_role: Role
+
+
+class CreationChecklistMsg(_WireModel):
+    """Asks how each step stands that finishing would check."""
+
+    type: Literal["creation_checklist"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    as_role: Role
+
+
 class GetViewMsg(_WireModel):
     type: Literal["get_view"]
     request_id: PlainId
@@ -260,20 +294,16 @@ CommandMessage = (
     | SwitchRuleMsg
     | CastSpellMsg
     | RollAbilityMsg
+    | BuyCharacteristicMsg
+    | FinishCreationMsg
     | SpendConfidenceMsg
     | AwardConfidenceMsg
     | RaiseConfidenceScoreMsg
 )
-#: Those whose answer, a refusal included, says what is on a character.
-SAYS_WHAT_A_CHARACTER_HAS = (
-    CastSpellMsg,
-    RollAbilityMsg,
-    SpendConfidenceMsg,
-    AwardConfidenceMsg,
-    RaiseConfidenceScoreMsg,
-)
+#: Asks about a Command, and sends none.
+QuestionMessage = BaseBotchDiceMsg | CreationChecklistMsg
 ClientMessage = Annotated[
-    PreAuthMessage | CommandMessage | BaseBotchDiceMsg | GetViewMsg | GetPictureMsg,
+    PreAuthMessage | CommandMessage | QuestionMessage | GetViewMsg | GetPictureMsg,
     Field(discriminator="type"),
 ]
 
@@ -341,6 +371,18 @@ def build_roll(choices: CastChoices | AbilityChoices, seat_id: str) -> RollComma
     )
 
 
+def build_finish(
+    message: FinishCreationMsg | CreationChecklistMsg, seat_id: str
+) -> FinishCreation:
+    """The Command that would finish the creation `message` names, asked for
+    by `seat_id`."""
+    return FinishCreation(
+        actor=Seat(seat_id),
+        read=RecordsRead(message.read),
+        character_id=message.character_id,
+    )
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
@@ -369,6 +411,16 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             )
         case CastSpellMsg() | RollAbilityMsg():
             return build_roll(message, seat_id)
+        case BuyCharacteristicMsg():
+            return BuyCharacteristic(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                characteristic=message.characteristic,
+                score=message.score,
+            )
+        case FinishCreationMsg():
+            return build_finish(message, seat_id)
         case SpendConfidenceMsg():
             return SpendConfidence(
                 actor=actor,
@@ -500,7 +552,7 @@ class PictureErrorMsg(_WireModel):
 
 
 class LineMsg(_WireModel):
-    """One term of a roll, with the book and page it comes from."""
+    """One term of a roll or a budget, with the book and page it comes from."""
 
     source_id: str
     label: str
@@ -578,6 +630,54 @@ class BotchDiceRefusedMsg(_WireModel):
     words: str
 
 
+class BudgetMsg(_WireModel):
+    #: What is left, less than 0 if too much is spent.
+    total: int
+    lines: list[LineMsg]
+
+
+class CheckMsg(_WireModel):
+    """How one step of creation stands. An entry the budget couldn't count
+    could be anything, so it isn't sent."""
+
+    step: str
+    mark: Mark
+    words: str
+    book: str
+    page: int
+    verified: bool
+    budget: BudgetMsg | None
+
+    @classmethod
+    def of(cls, check: Check) -> CheckMsg:
+        budget = check.budget
+        return cls(
+            step=check.step,
+            mark=check.mark,
+            words=check.words,
+            book=check.citation.book,
+            page=check.citation.page,
+            verified=check.citation.verified,
+            budget=budget
+            and BudgetMsg(
+                total=budget.total, lines=[LineMsg.of(line) for line in budget.lines]
+            ),
+        )
+
+
+class ChecklistMsg(_WireModel):
+    type: Literal["creation_checks"] = "creation_checks"
+    request_id: str
+    checks: list[CheckMsg]
+
+
+class ChecklistRefusedMsg(_WireModel):
+    type: Literal["creation_checks_refused"] = "creation_checks_refused"
+    request_id: str
+    reason: str
+    words: str
+
+
 class CommandAppliedMsg(_WireModel):
     type: Literal["command_result"] = "command_result"
     request_id: str
@@ -585,6 +685,9 @@ class CommandAppliedMsg(_WireModel):
     change_counter: int | None
     created_id: str | None = None
     rolls: list[RollSummary] | None = None
+    #: How the creation steps the Command looked at stood, before any effect
+    #: of finishing ran.
+    checks: list[CheckMsg] | None = None
 
 
 class CommandNeedsConfirmationMsg(_WireModel):
@@ -603,6 +706,7 @@ class CommandRefusedMsg(_WireModel):
     status: Literal["refused"] = "refused"
     reason: str
     words: str
+    checks: list[CheckMsg] | None = None
 
 
 ServerMessage = (
@@ -619,6 +723,8 @@ ServerMessage = (
     | PictureErrorMsg
     | BotchDiceMsg
     | BotchDiceRefusedMsg
+    | ChecklistMsg
+    | ChecklistRefusedMsg
     | CommandAppliedMsg
     | CommandNeedsConfirmationMsg
     | CommandRefusedMsg

@@ -60,7 +60,7 @@ list only grows.
 | `artwork.py` | The app's artwork by what it stands for, so no screen names an image file |
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
 | `catalog/` | Authored catalog data loader and pydantic boundary schema (`data/de/`), producing immutable entries with book and page citations |
-| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell, using an Ability, Confidence and switching a rule |
+| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell, using an Ability, Confidence, a character's creation and switching a rule |
 | `gui/` | The desktop, ported in place from 5.x |
 | `markup.py` | The app's own markup, `[b]bold[/b]` |
 | `markdown_sheet.py` | A sheet written out as Markdown |
@@ -70,7 +70,7 @@ list only grows.
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
 | `records.py` | The frozen records the store keeps: the saga, its covenants and characters, and their Secrets |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
-| `rules/` | The injected die source and the one roll function, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance, Definitive Edition totals and the list of rules a saga can switch off |
+| `rules/` | The injected die source and the one roll function, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance, Definitive Edition totals, the checks of a character's creation and the list of rules a saga can switch |
 | `saga_list.py` | What the Saga list shows of each saga in the save folder, read only |
 | `seats/` | Who may read and change each field, and the seat view: the saga as one viewer may have it |
 | `settings.py` | The app's own settings, tied to no saga |
@@ -118,7 +118,9 @@ a revoked seat's queued Command never applies.
 - **One permission rule per Command**, in `armarius/commands/permissions.py`,
   asked inside the transaction and the same for the desktop and a seat. A
   Command with no rule is refused to everyone. An edit keeps the saga's own
-  value in each field its sender couldn't see or may not change.
+  value in each field its sender couldn't see or may not change, and is
+  refused if it alters one that is `closed` (`armarius/seats/fields.py`):
+  what a Command of its own changes, such as a Characteristic.
 - **Rolls are Commands too.** The host throws the die inside the
   transaction, and once it commits the roll goes on the Command's answer.
   Each `SingleWriter.on_roll` listener, the hook an extension uses, also gets
@@ -137,7 +139,15 @@ a revoked seat's queued Command never applies.
 - **A question about a Command isn't one.** What base botch dice a roll would
   have is read on the asker's thread, outside the writer's queue, from the
   Command that would be sent and through the same checks
-  (`armarius/commands/questions.py`), so both are refused alike.
+  (`armarius/commands/questions.py`), so both are refused alike. How each
+  step of a character's creation stands is asked the same way.
+- **Creation advises** (ADR 0052). While a character is In Creation, each
+  step has a check (`armarius/rules/creation.py`) that says `✔`, `✘`, `○` or
+  `☞` with its book and page. What goes over its points is saved and marked.
+  `FinishCreation` runs an ordered list, every check and then every effect,
+  in one transaction and moves the character In Play; `run_finish`
+  (`armarius/commands/creation.py`) runs such a list over anything being
+  made. Only the saga's strict switch lets a `✘` or a `○` refuse it.
 
 ## 4. Data
 
@@ -200,12 +210,13 @@ cast or rolled.
   line, and `against`, one plain function of a total and a target line, says
   whether the total reached it and by how much. None of that is stored: a
   `Roll` is a Value Object that works it out.
-- **Rules a saga can switch off** are one list, `armarius/rules/options.py`
-  (ADR 0046). Each is on until a storyguide switches it off, and the rules
-  function that works it out asks `is_on` first, so off leaves no effect.
-  With Stress dice off, `roll` throws a simple die for a stress one and the
-  `Roll` says so. `roll` can't be called without the saga, so no Command that
-  rolls can leave the switch out.
+- **Rules a saga can switch** are one list, `armarius/rules/options.py`
+  (ADR 0046). Each printed rule is on until a storyguide switches it off, and
+  the rules function that works it out asks `is_on` first, so off leaves no
+  effect. Enforcing the creation rules strictly is off until switched on
+  (ADR 0052). With Stress dice off, `roll` throws a simple die for a stress
+  one and the `Roll` says so. `roll` can't be called without the saga, so no
+  Command that rolls can leave the switch out.
 - **Catalogs and packs are authored data** (ADR 0049): JSON files under
   `data/de/` (and homebrew or supplement packs) validated whole at the
   boundary by `armarius/catalog/` against one strict pydantic schema
