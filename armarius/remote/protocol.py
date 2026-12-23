@@ -514,7 +514,10 @@ class LineMsg(_WireModel):
 class RollSummary(_WireModel):
     total: int
     botches: int
+    #: The die thrown: a simple one, if `stress_switched_off`, for the stress
+    #: die that was asked for.
     mode: DieMode
+    stress_switched_off: bool = False
     #: What was added to the die.
     lines: list[LineMsg] = Field(default_factory=list[LineMsg])
     #: The base botch dice, before `botch_adjustment`.
@@ -534,6 +537,7 @@ class RollSummary(_WireModel):
             total=roll.total,
             botches=roll.botches,
             mode=roll.die.mode,
+            stress_switched_off=roll.stress_switched_off,
             lines=[LineMsg.of(line) for line in roll.breakdown.lines],
             botch_dice=[LineMsg.of(line) for line in base_botch_dice(roll.breakdown)],
             botch_adjustment=roll.botch_adjustment,

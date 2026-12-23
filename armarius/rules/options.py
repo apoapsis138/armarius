@@ -1,7 +1,8 @@
 """The rules a saga can switch on or off, from one list (ADR 0046).
 
-A rule here is as its option says until the saga says otherwise. Switched off, it has no
-effect anywhere: each rules function that works it out asks `is_on` first.
+A rule here is as its option says until the saga says otherwise. Switched off,
+it has no effect anywhere: each rules function that works it out asks `is_on`
+first.
 """
 
 from __future__ import annotations
@@ -13,7 +14,9 @@ from typing import Literal
 from ..catalog import DE_BOOK, Citation
 from ..records import RuleChoice, SagaInfo
 
-RuleKey = Literal["magical_focus", "realm_interaction", "strict_creation"]
+RuleKey = Literal[
+    "magical_focus", "realm_interaction", "strict_creation", "stress_dice"
+]
 
 REALM_INTERACTION_CITATION = Citation(book=DE_BOOK, page=411, verified=True)
 
@@ -24,6 +27,8 @@ class RuleOption:
     #: Where the rule is printed; None for a choice of the app's own.
     citation: Citation | None
     on_by_default: bool = True
+    #: What a storyguide should know before switching it off, if anything.
+    description: str = ""
 
 
 OPTIONS: Mapping[RuleKey, RuleOption] = {
@@ -36,6 +41,15 @@ OPTIONS: Mapping[RuleKey, RuleOption] = {
     ),
     "strict_creation": RuleOption(
         name="Enforce creation rules strictly", citation=None, on_by_default=False
+    ),
+    "stress_dice": RuleOption(
+        name="Stress dice",
+        citation=Citation(book=DE_BOOK, page=524, verified=True),
+        description=(
+            "Switched off, every stress die is thrown as a simple die, so no "
+            "roll can botch. Tell the players first: a number of Virtues and "
+            "Flaws rely on the stress die."
+        ),
     ),
 }
 

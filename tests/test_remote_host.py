@@ -643,6 +643,7 @@ LOOK: dict[str, Any] = {
 
 async def test_ability_roll_and_its_base_botch_dice_over_wire(
     host: RemoteHost,
+    writer: SingleWriter,
     identity: ident.HostIdentity,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -697,6 +698,18 @@ async def test_ability_roll_and_its_base_botch_dice_over_wire(
     assert (stale["type"], stale["reason"]) == ("botch_dice_refused", "stale")
     assert (await _recv_json(ana_ch))["type"] == "view_update"
 
+    # With stress dice switched off (DE p. 524) the answer says what was thrown.
+    assert made["stress_switched_off"] is False
+    switch = SwitchRule(actor=Desk(), key="stress_dice", on=False)
+    assert isinstance(
+        await asyncio.to_thread(writer.submit(switch).result, 10), Applied
+    )
+    assert (await _recv_json(ana_ch))["type"] == "view_update"
+    assert (await ask(question("q5")))["can_botch"] is False
+    rolled = await ask({**LOOK, "request_id": "r5", "as_role": "player"})
+    (made,) = rolled["rolls"]
+    assert (made["mode"], made["stress_switched_off"]) == ("simple", True)
+
     # Refused before the writer or the reader is asked anything.
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
     for bad in (
@@ -716,7 +729,9 @@ async def test_ability_roll_and_its_base_botch_dice_over_wire(
             assert (malformed["type"], malformed["code"]) == ("error", "malformed")
 
     events = [json.loads(line) for line in audit.read_text("utf-8").splitlines()]
-    assert [e["outcome"] for e in events if e["event"] == "roll_ability"] == ["applied"]
+    assert [e["outcome"] for e in events if e["event"] == "roll_ability"] == [
+        "applied"
+    ] * 2
     ana_pipe.close_peer()
 
 
