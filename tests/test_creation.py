@@ -359,18 +359,20 @@ def test_an_entry_that_changes_the_points_shows_as_a_line(
 
 
 @pytest.mark.parametrize(
-    ("category", "size", "mark"),
+    ("kind", "category", "size", "mark"),
     [
-        ("personality", "major", "✔"),
-        ("personality", "minor", "☞"),
-        ("story", "major", "☞"),
-        (None, None, "☞"),
+        ("flaw", "personality", "major", "✔"),
+        ("virtue", "personality", "major", "☞"),
+        ("flaw", "personality", "minor", "☞"),
+        ("flaw", "story", "major", "☞"),
+        (None, None, None, "☞"),
     ],
 )
 def test_a_trait_beyond_three_is_advice_without_a_major_personality_flaw(
     tmp_path: Path,
     path: Path,
     strict: bool,
+    kind: str | None,
     category: str | None,
     size: str | None,
     mark: Mark,
@@ -379,7 +381,7 @@ def test_a_trait_beyond_three_is_advice_without_a_major_personality_flaw(
     flaw = {
         "id": "vf_house_wrath",
         "name": "Wrath",
-        "kind": "flaw",
+        "kind": kind,
         "size": size,
         "category": category,
         "book": "House Rules",
@@ -388,7 +390,7 @@ def test_a_trait_beyond_three_is_advice_without_a_major_personality_flaw(
     }
     folder = tmp_path / "flaws"
     folder.mkdir()
-    entries = [flaw] if category else []
+    entries = [flaw] if kind else []
     (folder / "pack.json").write_text(json.dumps({"entries": entries}), "utf-8")
     now, read = held(path)
     edited = replace(
