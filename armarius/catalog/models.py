@@ -136,12 +136,23 @@ def _check_non_blank(value: object, what: str) -> str:
     return value
 
 
-def _check_trimmed(value: object, what: str) -> str:
+def check_trimmed(value: object, what: str) -> str:
+    """Require text with no leading or trailing spaces."""
     if not isinstance(value, str):
         raise ValueError(f"{what} must be text")
     if value != value.strip():
         raise ValueError(f"{what} must not start or end with spaces")
     return value
+
+
+def validate_specialties(specialties: tuple[str, ...]) -> tuple[str, ...]:
+    """Require distinct, non-empty, trimmed specialty strings."""
+    for item in specialties:
+        if not item.strip() or item != item.strip():
+            raise ValueError("each specialty must be non-empty and trimmed")
+    if len(set(specialties)) != len(specialties):
+        raise ValueError("specialties must not contain duplicates")
+    return specialties
 
 
 def check_target(total: TotalKind, target: str | None, detail: str = "") -> None:
@@ -169,7 +180,7 @@ def check_target(total: TotalKind, target: str | None, detail: str = "") -> None
     if detail:
         if not spec.allows_detail:
             raise ValueError("this total takes no detail")
-        _check_trimmed(detail, "detail")
+        check_trimmed(detail, "detail")
 
 
 def check_modifier_aim(total: TotalKind, affects: ModifierAim) -> None:
@@ -294,13 +305,8 @@ class Ability(CatalogEntry):
     note: str = ""
 
     def __post_init__(self) -> None:
-        for item in self.specialties:
-            checked = _check_trimmed(item, "specialty")
-            if not checked:
-                raise ValueError("each specialty must be non-empty and trimmed")
-        if len(set(self.specialties)) != len(self.specialties):
-            raise ValueError("specialties must not contain duplicates")
-        _check_trimmed(self.note, "note")
+        validate_specialties(self.specialties)
+        check_trimmed(self.note, "note")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

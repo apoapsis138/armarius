@@ -9,6 +9,7 @@ missing from the catalog are reported in `unknown` rather than dropped.
 from __future__ import annotations
 
 from ..catalog import (
+    TARGETS,
     Condition,
     HasState,
     Modifier,
@@ -71,7 +72,8 @@ def _matches_target(
 ) -> bool:
     if modifier.total != total_kind:
         return False
-    if total_kind == "ability":
+    spec = TARGETS.get(total_kind)
+    if spec is not None and not spec.required:
         if modifier.target is None:
             return True
         if modifier.target != target:

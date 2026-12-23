@@ -53,8 +53,10 @@ from .models import (
     check_modifier_aim,
     check_modifier_amount,
     check_target,
+    check_trimmed,
     validate_row_bounds,
     validate_row_values,
+    validate_specialties,
     validate_table,
 )
 
@@ -226,19 +228,12 @@ class _AbilityData(_EntryData):
     @field_validator("specialties")
     @classmethod
     def _valid_specialties(cls, value: tuple[str, ...]) -> tuple[str, ...]:
-        for item in value:
-            if not item.strip() or item != item.strip():
-                raise ValueError("each specialty must be non-empty and trimmed")
-        if len(set(value)) != len(value):
-            raise ValueError("specialties must not contain duplicates")
-        return value
+        return validate_specialties(value)
 
     @field_validator("note")
     @classmethod
     def _trimmed_note(cls, value: str) -> str:
-        if value != value.strip():
-            raise ValueError("must not start or end with spaces")
-        return value
+        return check_trimmed(value, "note")
 
 
 class _CharacteristicData(_EntryData):
