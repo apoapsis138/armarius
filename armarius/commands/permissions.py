@@ -17,6 +17,7 @@ from ..store import SagaReads
 from .abilities import RollAbility
 from .casting import CastSpell
 from .command import SagaCommand
+from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
 from .creation import BuyCharacteristic, CreationCommand, FinishCreation
 from .edits import Create, Put
 from .rolling import RollCommand
@@ -58,8 +59,10 @@ def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
     return viewer.plays(held) and viewer.plays(new)
 
 
-def _runs_or_plays(
-    viewer: Viewer, asked: RollCommand | CreationCommand, saga: SagaReads
+def _may_act_for(
+    viewer: Viewer,
+    asked: RollCommand | SpendConfidence | CreationCommand,
+    saga: SagaReads,
 ) -> bool:
     """Whoever runs or plays the character, reading them not being enough."""
     stored = seen(viewer, saga, asked.character_id)
@@ -68,14 +71,27 @@ def _runs_or_plays(
     return viewer.standing(stored.record) != "anyone"
 
 
+def _runs_the_character(
+    viewer: Viewer, asked: AwardConfidence | RaiseConfidenceScore, saga: SagaReads
+) -> bool:
+    """The character's own storyguide alone, whoever plays them."""
+    stored = seen(viewer, saga, asked.character_id)
+    if stored is None or not isinstance(stored.record, Character):
+        return False
+    return viewer.runs(stored.record)
+
+
 PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     Create: _may_create,
     Put: _may_put,
     AdvanceSeason: _a_storyguide,
     UndoSeason: _a_storyguide,
     SwitchRule: _a_storyguide,
-    CastSpell: _runs_or_plays,
-    RollAbility: _runs_or_plays,
-    BuyCharacteristic: _runs_or_plays,
-    FinishCreation: _runs_or_plays,
+    BuyCharacteristic: _may_act_for,
+    FinishCreation: _may_act_for,
+    CastSpell: _may_act_for,
+    RollAbility: _may_act_for,
+    SpendConfidence: _may_act_for,
+    AwardConfidence: _runs_the_character,
+    RaiseConfidenceScore: _runs_the_character,
 }

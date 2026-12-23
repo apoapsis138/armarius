@@ -32,6 +32,10 @@ BASE_BOTCH_DIE = Line(
     source_id="base", label="Base botch die", amount=1, citation=ROLL_CITATION
 )
 
+#: What each Confidence Point spent on a roll adds to its total (DE p. 29).
+CONFIDENCE_BONUS = 3
+CONFIDENCE_CITATION = Citation(book=DE_BOOK, page=29, verified=True)
+
 #: The totals a botch makes 0 whatever was added (DE p. 213).
 _BOTCHED_TO_ZERO: frozenset[TotalKind] = frozenset({"formulaic_casting"})
 
@@ -116,6 +120,23 @@ class Roll:
     cant_botch: bool = False
     #: What the total had to reach, if anything.
     target: Line | None = None
+    #: Whether it stands for a whole season's activities.
+    whole_season: bool = False
+    #: The Confidence Points spent on it since it was thrown.
+    confidence_points: int = 0
+
+    @property
+    def lines(self) -> tuple[Line, ...]:
+        """Everything added to the die, Confidence included."""
+        if not self.confidence_points:
+            return self.breakdown.lines
+        confidence = Line(
+            source_id="confidence",
+            label=f"Confidence Points spent: {self.confidence_points}",
+            amount=CONFIDENCE_BONUS * self.confidence_points,
+            citation=CONFIDENCE_CITATION,
+        )
+        return (*self.breakdown.lines, confidence)
 
     @property
     def stress_switched_off(self) -> bool:
@@ -137,7 +158,7 @@ class Roll:
         keeps a sum below it (DE p. 7), except that a botched Casting Total
         is always 0 (DE p. 213)."""
         if not self.botched:
-            return self.breakdown.total + self.die.result
+            return sum(line.amount for line in self.lines) + self.die.result
         if self.breakdown.total_kind in _BOTCHED_TO_ZERO:
             return 0
         return min(0, self.breakdown.total)
@@ -171,6 +192,7 @@ def roll(
     botch_adjustment: int = 0,
     cant_botch: bool = False,
     target: Line | None = None,
+    whole_season: bool = False,
 ) -> Roll:
     """Throw a die for `breakdown`. A stress die's first 0 throws the base
     botch dice and `botch_adjustment` more or fewer, never less than none; or
@@ -194,6 +216,7 @@ def roll(
         botch_adjustment=botch_adjustment,
         cant_botch=cant_botch,
         target=target,
+        whole_season=whole_season,
     )
 
 

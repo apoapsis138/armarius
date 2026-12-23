@@ -903,7 +903,10 @@ def _result_message(request_id: str, result: Result) -> ServerMessage:
     match result:
         case Applied():
             rolls = (
-                [RollSummary.of(roll) for roll in result.rolls]
+                [
+                    RollSummary.of(roll, roll_id)
+                    for roll, roll_id in zip(result.rolls, result.roll_ids, strict=True)
+                ]
                 if result.rolls
                 else None
             )

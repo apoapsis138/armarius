@@ -226,6 +226,12 @@ class Character(Record):
     spells: tuple[TakenEntry, ...] = ()
     #: Virtues and Flaws held by the character, by catalog id.
     virtues_and_flaws: tuple[TakenEntry, ...] = ()
+    #: Confidence Points the storyguide has awarded and those spent since the
+    #: character began, and how often their Score was raised (DE p. 29). The
+    #: Score and the Points left are worked out from these.
+    confidence_gained: int = 0
+    confidence_spent: int = 0
+    confidence_raises: int = 0
     #: Active states on the character that conditional modifiers read (plain ids).
     states: tuple[str, ...] = ()
     #: A character someone plays is known, whatever this says.
@@ -240,6 +246,9 @@ class Character(Record):
             check_int(getattr(self, name), name)
         check_int(self.armor_protection, "armor_protection", minimum=0)
         check_int(self.encumbrance, "encumbrance", minimum=0)
+        check_int(self.confidence_gained, "confidence_gained", minimum=0)
+        check_int(self.confidence_spent, "confidence_spent", minimum=0)
+        check_int(self.confidence_raises, "confidence_raises", minimum=0)
         for state in self.states:
             check_plain_id(state, "state")
         _check_distinct(self.states, "states")

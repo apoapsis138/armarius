@@ -43,6 +43,8 @@ class RollCommand(Command):
     discloses: ClassVar[bool] = True
     #: What the roll does, for the words that refuse it: "the spell was cast".
     action: ClassVar[str]
+    #: Whether the roll stands for a whole season's activities.
+    whole_season: ClassVar[bool] = False
 
     read: RecordsRead
     character_id: str
@@ -92,6 +94,7 @@ class RollCommand(Command):
             botch_adjustment=self.botch_adjustment,
             cant_botch=self.cant_botch,
             target=ready.target,
+            whole_season=self.whole_season,
         )
         change.rolls.append(RollEvent(change.viewer, character, made))
         return f"A roll was made for {character.name}."

@@ -22,6 +22,7 @@ from .command import (
     Seat,
     WholeSaga,
 )
+from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
 from .creation import BuyCharacteristic, FinishCreation, FinishEffect, FinishSteps
 from .edits import Create, Put
 from .permissions import PERMISSIONS, Rule
@@ -36,6 +37,7 @@ __all__ = [
     "Actor",
     "AdvanceSeason",
     "Applied",
+    "AwardConfidence",
     "BotchDice",
     "BuyCharacteristic",
     "CastSpell",
@@ -49,6 +51,7 @@ __all__ = [
     "FinishSteps",
     "NeedsConfirmation",
     "Put",
+    "RaiseConfidenceScore",
     "Read",
     "RecordsRead",
     "Refusal",
@@ -60,6 +63,7 @@ __all__ = [
     "SagaCommand",
     "Seat",
     "SingleWriter",
+    "SpendConfidence",
     "SwitchRule",
     "UndoSeason",
     "WholeSaga",

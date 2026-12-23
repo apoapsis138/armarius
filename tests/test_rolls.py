@@ -13,6 +13,7 @@ from fractions import Fraction
 from itertools import product
 
 import pytest
+from conftest import Falls
 
 from armarius.catalog import (
     DE_BOOK,
@@ -56,17 +57,6 @@ def _ability(entry_id: str) -> Ability:
     entry = CATALOG.get(entry_id)
     assert isinstance(entry, Ability)
     return entry
-
-
-class Falls:
-    """Dice that fall as told, by the printed face: 0 is the ten."""
-
-    def __init__(self, *faces: int) -> None:
-        self.left = list(faces)
-
-    def face(self, sides: int) -> int:
-        assert sides == 10
-        return self.left.pop(0) or 10
 
 
 def _sum(amount: int, kind: TotalKind = "ability", botch_dice: int = 0) -> Breakdown:

@@ -34,6 +34,8 @@ TotalKind = Literal[
     "characteristic",
     "size",
     "characteristic_points",
+    "confidence_score",
+    "confidence_points",
 ]
 #: What a `Modifier` may name as its target, for each kind of total that is
 #: worked out once per target. Any other kind takes none.
@@ -154,6 +156,8 @@ class VirtueOrFlaw(CatalogEntry):
     modifiers: tuple[Modifier, ...] = ()
     #: The structural rule that works out what a `Modifier` can't say.
     handler: HandlerName | None = None
+    #: Whether whoever holds it has no Confidence at all.
+    removes_confidence: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
