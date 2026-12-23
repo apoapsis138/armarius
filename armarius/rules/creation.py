@@ -17,7 +17,8 @@ from .breakdown import Breakdown, Line
 from .context import RuleContext
 from .modifiers import collect_modifiers
 
-#: A step done; a "must" broken; a "must" not begun; advice, a "should".
+#: A step done; a "must" broken; a "must" not begun; advice, for a "should"
+#: or for what only a storyguide can have set.
 Mark = Literal["✔", "✘", "○", "☞"]
 #: What keeps a character In Creation in a saga that enforces the rules.
 UNMET: Final[frozenset[Mark]] = frozenset({"✘", "○"})
@@ -98,17 +99,19 @@ def check_characteristics(context: RuleContext) -> Check:
     points = f"{abs(left)} point{'' if abs(left) == 1 else 's'}"
     mark: Mark = "✔"
     words = f"{points} left to spend." if left else "Every point is spent."
-    if left < 0 or budget.notes:
+    if left < 0:
         mark = "✘"
-        over = (f"{points} too many spent.",) if left < 0 else ()
-        words = " ".join((*over, *budget.notes))
-    elif not any(getattr(context.character, name) for name in CHARACTERISTICS):
+        words = f"{points} too many spent."
+    elif budget.notes:
+        # Nobody can buy such a score, so it is a storyguide's own ruling.
+        mark = "☞"
+    elif left and not any(getattr(context.character, n) for n in CHARACTERISTICS):
         mark = "○"
         words = f"None bought yet. {words}"
     return Check(
         step="Characteristics",
         mark=mark,
-        words=words,
+        words=" ".join((words, *budget.notes)),
         citation=CHARACTERISTIC_POINTS_CITATION,
         budget=budget,
     )

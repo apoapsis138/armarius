@@ -40,6 +40,7 @@ class RollCommand(Command):
     """It carries the roller's choices and no figure worked out before, so
     every rule is judged as the saga has it now, and it writes nothing."""
 
+    discloses: ClassVar[bool] = True
     #: What the roll does, for the words that refuse it: "the spell was cast".
     action: ClassVar[str]
 

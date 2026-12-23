@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from typing import ClassVar
 
 from ..catalog import Catalog
 from ..records import CHARACTERISTICS, Character, Characteristic
@@ -19,6 +20,7 @@ from ..rules import (
     is_on,
     is_unmet,
 )
+from ..seats import Viewer, as_seen, seen
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal
 
@@ -42,13 +44,14 @@ class FinishSteps[S]:
 
 
 def run_finish[S](
-    change: Change, steps: FinishSteps[S], subject: Callable[[], S]
+    change: Change, steps: FinishSteps[S], *, shown: S, subject: Callable[[], S]
 ) -> list[str]:
-    """Run `steps` over what `subject` reads, read again for each effect so
-    that it sees what the one before it wrote; the effects' Diary words.
-    Refusal, with the checks on its answer, if the saga enforces the rules
-    and a "must" is unmet."""
-    checks = steps.check(subject())
+    """Run the checks over `shown`, what whoever is told of them may read,
+    and the effects over what `subject` reads, read again for each so that it
+    sees what the one before it wrote; the effects' Diary words. Refusal,
+    with the checks on its answer, if the saga enforces the rules and a
+    "must" is unmet."""
+    checks = steps.check(shown)
     change.checks.extend(checks)
     if is_on(change.saga.info(), "strict_creation") and is_unmet(checks):
         raise Refusal(
@@ -66,10 +69,23 @@ def run_finish[S](
 CHARACTER_STEPS: FinishSteps[RuleContext] = FinishSteps(checks=CHARACTER_CHECKS)
 
 
+def as_player_sees(context: RuleContext, saga: SagaReads) -> RuleContext:
+    """`context` with only what whoever plays the character may read of them,
+    for a check: its words go to its player, and are the same whoever asks."""
+    player = Viewer(context.character.owner, "player")
+    character = as_seen(
+        context.character,
+        "player",
+        lambda other: bool(other) and seen(player, saga, other) is not None,
+    )
+    return replace(context, character=character)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CreationCommand(Command):
     """A step of making one character, for as long as they are In Creation."""
 
+    discloses: ClassVar[bool] = True
     read: RecordsRead
     character_id: str
 
@@ -104,7 +120,9 @@ class BuyCharacteristic(CreationCommand):
         if character != context.character:
             change.write.put(character)
         change.checks.append(
-            check_characteristics(replace(context, character=character))
+            check_characteristics(
+                as_player_sees(replace(context, character=character), change.saga)
+            )
         )
         return (
             f"{self.characteristic.capitalize()} {self.score:+d} was bought "
@@ -121,11 +139,16 @@ class FinishCreation(CreationCommand):
     def checklist(self, saga: SagaReads, catalog: Catalog) -> tuple[Check, ...]:
         """How every step stands, for a caller that has already asked
         `checks.refusal`. Refusal if there is no creation to finish."""
-        return self.steps.check(self.subject(saga, catalog))
+        return self.steps.check(as_player_sees(self.subject(saga, catalog), saga))
 
     def apply(self, change: Change) -> str:
         done = run_finish(
-            change, self.steps, lambda: self.subject(change.saga, change.catalog)
+            change,
+            self.steps,
+            shown=as_player_sees(
+                self.subject(change.saga, change.catalog), change.saga
+            ),
+            subject=lambda: self.subject(change.saga, change.catalog),
         )
         character = self.subject(change.saga, change.catalog).character
         change.write.put(replace(character, play_state="In Play"))

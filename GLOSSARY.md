@@ -420,6 +420,13 @@ The walk through the book's creation steps for one record In Creation, with
 each step's budget and checks; it edits the real record.
 _Avoid_: Wizard, character builder
 
+**Creation check**:
+How one creation step stands, with its book and page: done (✔), breaking
+something the book says must be so (✘), not begun (○), or advice (☞). Only a
+saga that enforces the creation rules strictly holds a record In Creation for
+a ✘ or a ○.
+_Avoid_: Validation, error, warning
+
 **Interest**:
 A kind of deed a character or covenant takes up; an interest that's off
 leaves its actions, and any chapter of its own, off the sheet.

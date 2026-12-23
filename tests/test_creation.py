@@ -23,6 +23,7 @@ from armarius.commands import (
     Applied,
     BuyCharacteristic,
     Change,
+    Create,
     Desk,
     FinishCreation,
     FinishSteps,
@@ -39,7 +40,9 @@ from armarius.records import (
     CHARACTERISTICS,
     Character,
     Characteristic,
+    Covenant,
     SagaInfo,
+    Secret,
     TakenEntry,
 )
 from armarius.rules import (
@@ -165,7 +168,8 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
     steps: list[tuple[str, Characteristic, int]], strict: bool
 ):
     """Buying by the player, a player's plain edit, and a storyguide's edit by
-    hand, which may set a score the table has no price for."""
+    hand, which may set a score the table has no price for: that is advice,
+    since nobody can buy one."""
     with tempfile.TemporaryDirectory() as folder:
         path = saga_at(Path(folder), strict=strict)
         writer = SingleWriter(path, dice=SeededDice(1220))
@@ -191,13 +195,15 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
 
             spent = sum(PRICE.get(score, 0) for score in expected.values())
             off_the_table = any(score not in PRICE for score in expected.values())
-            mark = "✘" if spent > 7 or off_the_table else "✔"
+            mark: Mark = "☞" if off_the_table else "✔"
             if not any(expected.values()):
                 mark = "○"
+            if spent > 7:
+                mark = "✘"
             before = held(path)
             result = finish(writer, path)
             assert (marks(result), left(result)) == ([mark], 7 - spent)
-            if strict and mark != "✔":
+            if strict and mark in "✘○":
                 assert isinstance(result, Refused)
                 assert held(path) == before
             else:
@@ -315,3 +321,43 @@ def test_effects_run_in_order_in_one_transaction_and_again_the_next_time(
             "Gained a. Gained b. The creation of Darius was finished.",
             "Reopened.",
         ]
+
+
+def test_a_check_is_told_only_what_whoever_plays_the_character_may_read(
+    path: Path, writer: SingleWriter
+):
+    """And the same whoever asks, since its words are sent; an effect, whose
+    words aren't, has the whole character."""
+    hidden = Covenant(id="", name="Unknown", storyguide_id="host")
+    made = writer.submit(Create(actor=Desk(), record=hidden, words="Made.")).result(10)
+    assert isinstance(made, Applied)
+    whole = replace(
+        MAKING,
+        covenant_id=made.created_id,
+        storyguide_id="host",
+        secrets=(Secret(id="s", title="Lineage", text="Merinita's."),),
+        private_notes="Ana's own.",
+    )
+    edited = Put(actor=Desk(), read=held(path)[1], record=whole, words="Set.")
+    assert isinstance(writer.submit(edited).result(10), Applied)
+    told: list[Character] = []
+    given: list[Character] = []
+
+    def check(context: RuleContext) -> Check:
+        told.append(context.character)
+        return _marked("✔")(context)
+
+    def effect(_: Change, context: RuleContext) -> None:
+        given.append(context.character)
+
+    steps = FinishSteps(checks=(check,), effects=(effect,))
+    for actor in (ANA, Desk()):
+        asked = FinishCreation(
+            actor=actor, read=held(path)[1], character_id="ch", steps=steps
+        )
+        with SagaReader.open(path) as saga:
+            assert isinstance(writer.creation_checklist(asked, saga), tuple)
+    assert isinstance(writer.submit(asked).result(10), Applied)
+
+    assert told == [replace(MAKING, private_notes="Ana's own.")] * 3
+    assert given == [whole]

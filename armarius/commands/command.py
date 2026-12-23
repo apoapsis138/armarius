@@ -120,6 +120,9 @@ class SagaCommand(ABC):
     """Any frozen change submitted to the single writer. Each kind has its
     rule in `permissions.py`."""
 
+    #: Whether its answer, a refusal included, says what is on a record. A
+    #: seat isn't told one asked for in a role it no longer has.
+    discloses: ClassVar[bool] = False
     actor: Actor
 
 

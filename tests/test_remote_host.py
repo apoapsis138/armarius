@@ -11,6 +11,7 @@ import os
 import threading
 from collections.abc import Iterator
 from concurrent.futures import Future
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -28,6 +29,7 @@ from armarius.commands import (
     RecordsRead,
     RollEvent,
     SingleWriter,
+    SwitchRule,
 )
 from armarius.records import Character, Covenant, SagaInfo, Secret, TakenEntry
 from armarius.remote import identity as ident
@@ -718,6 +720,114 @@ async def test_ability_roll_and_its_base_botch_dice_over_wire(
     ana_pipe.close_peer()
 
 
+async def test_buying_checking_and_finishing_creation_over_wire(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    switched = writer.submit(SwitchRule(actor=Desk(), key="strict_creation", on=True))
+    assert isinstance(switched.result(5), Applied)
+    with SagaReader.open(saga_path) as saga:
+        making = replace(saga.get(Character, "ch-ana").record, play_state="In Creation")
+    reopened = Put(
+        actor=Desk(),
+        read=RecordsRead({"ch-ana": 1}),
+        record=making,
+        words="Reopened.",
+    )
+    assert isinstance(writer.submit(reopened).result(5), Applied)
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+
+    def message(kind: str, request_id: str, **changed: Any) -> dict[str, Any]:
+        with SagaReader.open(saga_path) as saga:
+            version = saga.get(Character, "ch-ana").version
+        return {
+            "type": kind,
+            "request_id": request_id,
+            "character_id": "ch-ana",
+            "read": {"ch-ana": version},
+            "as_role": "player",
+            **changed,
+        }
+
+    async def question(request_id: str, **changed: Any) -> dict[str, Any]:
+        await _send_json(ana_ch, message("creation_checklist", request_id, **changed))
+        while (got := await _recv_json(ana_ch)).get("request_id") != request_id:
+            assert got["type"] == "view_update"
+        return got
+
+    async def command(kind: str, request_id: str, **changed: Any) -> dict[str, Any]:
+        await _send_json(ana_ch, message(kind, request_id, **changed))
+        return await _recv_result(ana_ch, request_id)
+
+    def buying(name: str, score: object) -> dict[str, Any]:
+        return {"characteristic": name, "score": score}
+
+    # The strict saga holds back a creation nobody has begun, and says why.
+    held_back = await command("finish_creation", "f1")
+    asked = await question("q1")
+    assert (held_back["status"], held_back["reason"]) == ("refused", "invalid")
+    assert asked["type"] == "creation_checks"
+    assert held_back["checks"] == asked["checks"]
+    (check,) = asked["checks"]
+    assert (check["mark"], check["page"], check["verified"]) == ("○", 48, True)
+    assert check["budget"]["total"] == 7
+
+    await command("buy_characteristic", "b1", **buying("stamina", 3))
+    over = await command("buy_characteristic", "b2", **buying("presence", 2))
+    (check,) = over["checks"]
+    assert (over["status"], check["mark"]) == ("applied", "✘")
+    assert check["words"] == "2 points too many spent."
+    assert [(line["label"], line["amount"]) for line in check["budget"]["lines"]] == [
+        ("Points to spend", 7),
+        ("Presence +2", -3),
+        ("Stamina +3", -6),
+    ]
+    # A saved id the catalog lacks could be anything, so it isn't sent.
+    assert "vf_from_elsewhere" not in json.dumps([asked, over])
+
+    # A score with no price is refused in words that don't give it back.
+    unpriced = await command("buy_characteristic", "b3", **buying("presence", 987))
+    assert (unpriced["status"], unpriced["reason"]) == ("refused", "invalid")
+    assert "987" not in unpriced["words"]
+    # One Ana can't read, and one that isn't there, alike.
+    for other in ("cov-hidden", "nobody"):
+        elsewhere = {"character_id": other, "read": {other: 1}}
+        refused = await question("q2", **elsewhere)
+        assert (refused["type"], refused["reason"], refused["words"]) == (
+            "creation_checks_refused",
+            "not permitted",
+            "A player may not make that change.",
+        )
+
+    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+    for kind, bad in (
+        ("buy_characteristic", buying("size", 1)),
+        ("buy_characteristic", buying("stamina", "1")),
+        ("buy_characteristic", buying("stamina", True)),
+        ("finish_creation", {"steps": []}),
+        ("creation_checklist", {"checks": []}),
+    ):
+        await _send_json(ana_ch, message(kind, "bad", **bad))
+        while (got := await _recv_json(ana_ch))["type"] == "view_update":
+            pass
+        assert (got["type"], got["code"]) == ("error", "malformed")
+
+    await command("buy_characteristic", "b4", **buying("presence", 1))
+    finished = await command("finish_creation", "f2")
+    assert (finished["status"], finished["checks"][0]["mark"]) == ("applied", "✔")
+    # In Play there is nothing to check, and the role is judged before that.
+    for role, reason in (("player", "invalid"), ("storyguide", "stale")):
+        refused = await question(f"q-{role}", as_role=role)
+        assert (refused["type"], refused["reason"]) == (
+            "creation_checks_refused",
+            reason,
+        )
+    ana_pipe.close_peer()
+
+
 async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before(
     host: RemoteHost,
     writer: SingleWriter,
@@ -725,7 +835,8 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A roll's lines say what is on a character its new role may not read."""
+    """A roll's lines, and how a creation stands, say what is on a character
+    its new role may not read."""
     sg_ch, sg_pipe, _ = await _join_and_sign_in(
         host, identity.pin, "sg", role="storyguide"
     )
@@ -737,10 +848,17 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
     # Made, refused and asked about, each answered just as the role changes.
     asked = {**LOOK, "as_role": "storyguide"}
     question = {"type": "base_botch_dice", "roll": LOOK, "as_role": "storyguide"}
+    creation = {
+        "character_id": "ch-ana",
+        "read": {"ch-ana": 1},
+        "as_role": "storyguide",
+    }
     for method, message in (
         ("submit", asked),
         ("submit", {**asked, "specialty": True}),
         ("base_botch_dice", question),
+        ("submit", {**creation, "type": "finish_creation"}),
+        ("creation_checklist", {**creation, "type": "creation_checklist"}),
     ):
         with monkeypatch.context() as patched:
             answer = getattr(writer, method)

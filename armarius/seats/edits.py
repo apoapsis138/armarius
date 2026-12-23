@@ -72,7 +72,18 @@ def put_back[R: Record](
     for each in fields(new):
         name = each.name
         field = FIELDS[type(new)].fields.get(name)
-        if field and reaches(standing, field.read) and reaches(standing, field.change):
+        closed = (
+            field is not None
+            and field.closed is not None
+            and standing != "storyguide"
+            and field.closed(held or new)
+        )
+        if (
+            field
+            and not closed
+            and reaches(standing, field.read)
+            and reaches(standing, field.change)
+        ):
             was, asked = getattr(held, name, None), getattr(new, name)
             if field.link:
                 kept[name] = _link(viewer, saga, read, was, asked)
@@ -85,11 +96,6 @@ def put_back[R: Record](
             kept[name] = each.default
         else:
             raise TypeError(f"{name!r} needs a default, or a rule letting them set it")
-        if (
-            field
-            and field.closed
-            and reaches(standing, field.read)
-            and getattr(new, name) != kept[name]
-        ):
+        if closed and getattr(new, name) != kept[name]:
             raise InvalidRecord(f"{name!r} can't be changed by editing the record.")
     return replace(new, **kept)

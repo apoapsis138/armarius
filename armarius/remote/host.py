@@ -38,6 +38,7 @@ from ..commands import (
     Result,
     SingleWriter,
 )
+from ..rules import Check
 from ..seats import Role, SeatView, Viewer, seat_view
 from ..store import SagaReader, StoreError
 from .identity import HostIdentity
@@ -48,14 +49,17 @@ from .protocol import (
     BaseBotchDiceMsg,
     BotchDiceMsg,
     BotchDiceRefusedMsg,
-    CastSpellMsg,
     ChallengeMsg,
+    ChecklistMsg,
+    ChecklistRefusedMsg,
+    CheckMsg,
     ClientMessage,
     CommandAppliedMsg,
     CommandMessage,
     CommandNeedsConfirmationMsg,
     CommandRefusedMsg,
     CreateRecordMsg,
+    CreationChecklistMsg,
     ErrorCode,
     ErrorServerMsg,
     GetPictureMsg,
@@ -66,10 +70,10 @@ from .protocol import (
     PictureErrorMsg,
     PictureMsg,
     ProveMsg,
+    QuestionMessage,
     RedeemInviteMsg,
     RequestResetMsg,
     ResetRequestedMsg,
-    RollAbilityMsg,
     RollSummary,
     ServerMessage,
     ViewMsg,
@@ -77,6 +81,7 @@ from .protocol import (
     WelcomeMsg,
     WireProtocolError,
     build_command,
+    build_finish,
     build_roll,
     chunk_server_message,
     decode_client_message,
@@ -645,15 +650,15 @@ class RemoteHost:
                         "stale", "That seat's role has changed since it asked."
                     )
                     answer = (
-                        _botch_dice_message(msg.request_id, refused)
-                        if isinstance(msg, BaseBotchDiceMsg)
+                        _question_message(msg, refused)
+                        if isinstance(msg, QuestionMessage)
                         else _result_message(msg.request_id, refused)
                     )
                     await self._send_safe(session, answer)
                     await self._push_role_update(session.seat_id)
                     return
-                if isinstance(msg, BaseBotchDiceMsg):
-                    await self._answer_botch_dice(session, msg)
+                if isinstance(msg, QuestionMessage):
+                    await self._answer_question(session, msg)
                     return
                 if isinstance(msg, CreateRecordMsg) and not self._create_limiter.allow(
                     session.seat_id
@@ -767,22 +772,26 @@ class RemoteHost:
             require_role=role,
         )
 
-    async def _answer_botch_dice(
-        self, session: _Session, msg: BaseBotchDiceMsg
-    ) -> None:
+    async def _answer_question(self, session: _Session, msg: QuestionMessage) -> None:
         assert session.seat_id is not None
         assert self._reader is not None
-        asked = build_roll(msg.roll, session.seat_id)
-        answer = self._writer.base_botch_dice(
-            asked,
-            self._reader,
-            expected_admission=session.admission,
-            expected_role=msg.as_role,
-        )
+        match msg:
+            case BaseBotchDiceMsg():
+                answer = self._writer.base_botch_dice(
+                    build_roll(msg.roll, session.seat_id),
+                    self._reader,
+                    expected_admission=session.admission,
+                    expected_role=msg.as_role,
+                )
+            case CreationChecklistMsg():
+                answer = self._writer.creation_checklist(
+                    build_finish(msg, session.seat_id),
+                    self._reader,
+                    expected_admission=session.admission,
+                    expected_role=msg.as_role,
+                )
         await self._send_safe(
-            session,
-            _botch_dice_message(msg.request_id, answer),
-            require_role=msg.as_role,
+            session, _question_message(msg, answer), require_role=msg.as_role
         )
 
     async def _start_command(self, session: _Session, msg: CommandMessage) -> None:
@@ -809,7 +818,9 @@ class RemoteHost:
         # waits for it and the Command may still be applied.
         future.add_done_callback(partial(self._audit_answer, session.seat_id, msg.type))
         session.in_flight += 1
-        task = self.loop.create_task(self._finish_command(session, msg, future))
+        task = self.loop.create_task(
+            self._finish_command(session, msg, command.discloses, future)
+        )
         session.command_tasks.add(task)
         task.add_done_callback(session.command_tasks.discard)
 
@@ -837,6 +848,7 @@ class RemoteHost:
         self,
         session: _Session,
         msg: CommandMessage,
+        discloses: bool,
         future: Future[Result],
     ) -> None:
         try:
@@ -851,24 +863,40 @@ class RemoteHost:
         await self._send_safe(
             session,
             _result_message(msg.request_id, result),
-            # A roll, made or refused, says what is on the character, whom the
-            # seat may not be able to read in the role it has been given since.
-            require_role=(
-                msg.as_role if isinstance(msg, CastSpellMsg | RollAbilityMsg) else None
-            ),
+            # The seat may not be able to read what the answer is about in the
+            # role it has been given since.
+            require_role=msg.as_role if discloses else None,
         )
 
 
-def _botch_dice_message(request_id: str, answer: BotchDice | Refused) -> ServerMessage:
-    if isinstance(answer, Refused):
-        return BotchDiceRefusedMsg(
-            request_id=request_id, reason=answer.reason, words=answer.words
-        )
-    return BotchDiceMsg(
-        request_id=request_id,
-        lines=[LineMsg.of(line) for line in answer.lines],
-        can_botch=answer.can_botch,
-    )
+def _question_message(
+    msg: QuestionMessage, answer: BotchDice | tuple[Check, ...] | Refused
+) -> ServerMessage:
+    match answer:
+        case Refused():
+            refused = (
+                BotchDiceRefusedMsg
+                if isinstance(msg, BaseBotchDiceMsg)
+                else ChecklistRefusedMsg
+            )
+            return refused(
+                request_id=msg.request_id, reason=answer.reason, words=answer.words
+            )
+        case BotchDice():
+            return BotchDiceMsg(
+                request_id=msg.request_id,
+                lines=[LineMsg.of(line) for line in answer.lines],
+                can_botch=answer.can_botch,
+            )
+        case _:
+            return ChecklistMsg(
+                request_id=msg.request_id,
+                checks=[CheckMsg.of(check) for check in answer],
+            )
+
+
+def _check_messages(checks: tuple[Check, ...]) -> list[CheckMsg] | None:
+    return [CheckMsg.of(check) for check in checks] or None
 
 
 def _result_message(request_id: str, result: Result) -> ServerMessage:
@@ -886,6 +914,7 @@ def _result_message(request_id: str, result: Result) -> ServerMessage:
                 ),
                 created_id=result.created_id,
                 rolls=rolls,
+                checks=_check_messages(result.checks),
             )
         case NeedsConfirmation():
             return CommandNeedsConfirmationMsg(
@@ -900,4 +929,5 @@ def _result_message(request_id: str, result: Result) -> ServerMessage:
                 request_id=request_id,
                 reason=result.reason,
                 words=result.words,
+                checks=_check_messages(result.checks),
             )

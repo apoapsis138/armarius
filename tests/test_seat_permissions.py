@@ -46,7 +46,7 @@ from armarius.records import (
 )
 from armarius.rules import Place
 from armarius.rules.dice import SeededDice
-from armarius.seats import HOST, Role
+from armarius.seats import HOST, Field, Role
 from armarius.store import SagaReader, SagaStore
 
 ANA, BEN = Seat("ana"), Seat("ben")
@@ -448,6 +448,15 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
             )
             == "not permitted"
         )
+
+
+@pytest.mark.parametrize(
+    "hides", [{"read": "player"}, {"link": True}, {"picture": True}]
+)
+def test_a_field_that_can_hide_something_cant_be_closed(hides: dict[str, Any]):
+    """Refusing an edit of one would tell its sender that there is something."""
+    with pytest.raises(ValueError, match="reads whole"):
+        Field(**{"read": "anyone", "closed": lambda _: True, **hides})
 
 
 def test_a_storyguides_edit_keeps_a_link_only_another_storyguide_may_see(

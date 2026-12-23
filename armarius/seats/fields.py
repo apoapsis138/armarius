@@ -44,10 +44,15 @@ class Field:
     #: Whether it names a kept Picture (or None), which only someone whose
     #: view already shows that Picture may choose.
     picture: bool = False
-    #: Whether an edit to it by someone who may read and not change it is
-    #: refused, instead of keeping the saga's value. For what a Command of its
-    #: own changes, and only for a field every reader reads whole.
-    closed: bool = False
+    #: Whether, for the record as the saga has it, an edit that alters this is
+    #: refused to all but its storyguide, `change` notwithstanding. For what a
+    #: Command of its own changes. The refusal says that the value differs, so
+    #: only a field every reader reads whole may have one.
+    closed: Callable[[Any], bool] | None = None
+
+    def __post_init__(self) -> None:
+        if self.closed and (self.read != "anyone" or self.link or self.picture):
+            raise ValueError("Only a field every reader reads whole may be closed.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,8 +124,8 @@ FIELDS: Table = {
             "concept": Field("anyone", change="player"),
             "type": Field("anyone", change="player"),
             "year_of_birth": Field("anyone", change="player"),
-            "play_state": Field("anyone", closed=True),
-            **{name: Field("anyone", closed=True) for name in CHARACTERISTICS},
+            "play_state": Field("anyone", closed=_always),
+            **{name: Field("anyone", closed=_always) for name in CHARACTERISTICS},
             "armor_protection": Field("anyone", change="player"),
             "encumbrance": Field("anyone", change="player"),
             "arts": Field("anyone", change="player"),
