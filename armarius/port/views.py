@@ -2,22 +2,21 @@
 is printed on and, where the rules work a total out for it, its `Breakdown`.
 
 Pattern: Read Model, as the seat view is. It is worked out afresh from the
-saga for one viewer and says nothing of how it is drawn, so each front-end
-draws every section the same way whatever it holds. The sections themselves
-are a Strategy kept as a plain dict (`SECTIONS`): a feature adds its own by
-adding a function, and the sheet works without it.
+saga for one viewer and says nothing of how it is drawn; a front-end that
+draws two sections differently tells them apart by their `key`. The sections
+themselves are a Strategy kept as a plain dict (`SECTIONS`): a feature adds
+its own `Section`, and the sheet works without it.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
-from typing import Protocol
+from dataclasses import MISSING, dataclass, fields, replace
+from typing import Any, Protocol, cast
 
 from ..catalog import Ability, Catalog, CatalogEntry, Citation, Spell, VirtueOrFlaw
-from ..records import AbilityXp, Character, TakenEntry
-from ..rules import Breakdown, Place, RuleContext, casting_score
-from ..rules.scores import score_from_xp
+from ..records import AbilityXp, Character, Kept, TakenEntry
+from ..rules import Breakdown, Place, RuleContext, ability_score, casting_score
 from ..seats import FIELDS, Viewer, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
@@ -42,6 +41,8 @@ class Entry:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SectionView:
+    #: Which section it is, as `SECTIONS` names it.
+    key: str
     title: str
     entries: tuple[Entry, ...]
 
@@ -56,9 +57,19 @@ class SheetView:
 
 
 class SectionSlot(Protocol):
-    """One section of a character's sheet, worked out from the rules."""
+    """What one section of a character's sheet lists. The character in
+    `context` holds only what the sheet's viewer may read."""
 
-    def __call__(self, context: RuleContext) -> SectionView: ...
+    def __call__(self, context: RuleContext) -> tuple[Entry, ...]: ...
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Section:
+    title: str
+    #: The `Character` fields it shows: a viewer who may not read every one
+    #: is shown no such section.
+    reads: tuple[str, ...]
+    entries: SectionSlot
 
 
 def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
@@ -68,32 +79,32 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
     shown: Callable[[E, T], Entry],
 ) -> tuple[Entry, ...]:
     """An entry for each id the character holds, as saved: one the catalog
-    has nothing of that `kind` for is kept and named by its id."""
+    has nothing of that `kind` for is kept, named by its id and whatever
+    fills its blank."""
     entries: list[Entry] = []
     for held in taken:
         found = context.catalog.get(held.id)
         if isinstance(found, kind):
             entries.append(shown(found, held))
         else:
-            entries.append(Entry(label=held.id, value=UNKNOWN))
+            label = f"{held.id} ({held.detail})" if held.detail else held.id
+            entries.append(Entry(label=label, value=UNKNOWN))
     return tuple(entries)
 
 
-def abilities(context: RuleContext) -> SectionView:
+def abilities(context: RuleContext) -> tuple[Entry, ...]:
     def shown(ability: Ability, held: AbilityXp) -> Entry:
+        score = str(ability_score(held))
         return Entry(
             label=ability.label(held.detail),
-            value=str(score_from_xp(held.xp, 5)),
+            value=f"{score} ({held.specialty})" if held.specialty else score,
             citation=ability.citation,
         )
 
-    held = context.character.abilities
-    return SectionView(
-        title="Abilities", entries=_listed(context, held, Ability, shown)
-    )
+    return _listed(context, context.character.abilities, Ability, shown)
 
 
-def virtues_and_flaws(context: RuleContext) -> SectionView:
+def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
     def shown(entry: VirtueOrFlaw, held: TakenEntry) -> Entry:
         return Entry(
             label=entry.label(held.detail),
@@ -102,13 +113,10 @@ def virtues_and_flaws(context: RuleContext) -> SectionView:
         )
 
     held = context.character.virtues_and_flaws
-    return SectionView(
-        title="Virtues and Flaws",
-        entries=_listed(context, held, VirtueOrFlaw, shown),
-    )
+    return _listed(context, held, VirtueOrFlaw, shown)
 
 
-def spells(context: RuleContext) -> SectionView:
+def spells(context: RuleContext) -> tuple[Entry, ...]:
     def shown(spell: Spell, held: TakenEntry) -> Entry:
         arts = f"{spell.technique.capitalize()} {spell.form.capitalize()}"
         return Entry(
@@ -118,17 +126,40 @@ def spells(context: RuleContext) -> SectionView:
             breakdown=casting_score(context, spell, within_focus=False),
         )
 
-    held = context.character.spells
-    return SectionView(title="Spells", entries=_listed(context, held, Spell, shown))
+    return _listed(context, context.character.spells, Spell, shown)
 
 
-#: A character sheet's sections in order, each under the `Character` field
-#: it shows: a viewer who may not read the field is shown no such section.
-SECTIONS: dict[str, SectionSlot] = {
-    "abilities": abilities,
-    "virtues_and_flaws": virtues_and_flaws,
-    "spells": spells,
+#: A character sheet's sections by key, in the order they are shown.
+SECTIONS: dict[str, Section] = {
+    "abilities": Section(title="Abilities", reads=("abilities",), entries=abilities),
+    "virtues_and_flaws": Section(
+        title="Virtues and Flaws",
+        reads=("virtues_and_flaws",),
+        entries=virtues_and_flaws,
+    ),
+    "spells": Section(title="Spells", reads=("spells",), entries=spells),
 }
+
+
+def _as_seen(viewer: Viewer, saga: SagaReads, character: Character) -> Character:
+    """`character` holding only what `viewer` may read, as the seat view
+    has it (ADR 0015): a field they may not read is at its default, a link
+    to a record they may not know of is None, and something kept within it
+    that isn't shown to them is left out."""
+    standing, table = viewer.standing(character), FIELDS[Character].fields
+    kept: dict[str, Any] = {}
+    for each in fields(character):
+        field, value = table.get(each.name), getattr(character, each.name)
+        if field is None or not reaches(standing, field.read):
+            if each.default is MISSING:
+                raise TypeError(f"{each.name!r} needs a default, or a rule to read it")
+            kept[each.name] = each.default
+        elif field.link:
+            kept[each.name] = value if value and seen(viewer, saga, value) else None
+        elif isinstance(value, tuple) and standing != "storyguide":
+            items = cast(tuple[Kept, ...], value)
+            kept[each.name] = tuple(i for i in items if FIELDS[type(i)].shown(i))
+    return replace(character, **kept)
 
 
 def character_sheet(
@@ -138,19 +169,20 @@ def character_sheet(
     if there is none they may read, which says nothing of which."""
     with saga.snapshot():
         stored, info = seen(viewer, saga, character_id), saga.info()
-    if stored is None or not isinstance(stored.record, Character):
-        return None
-    character = stored.record
+        if stored is None or not isinstance(stored.record, Character):
+            return None
+        standing = viewer.standing(stored.record)
+        character = _as_seen(viewer, saga, stored.record)
     context = RuleContext(
         saga=info, character=character, place=NO_AURA, catalog=catalog
     )
-    standing, fields = viewer.standing(character), FIELDS[Character].fields
+    may_read = FIELDS[Character].fields
     return SheetView(
         name=character.name,
         subtitle=character.concept,
         sections=tuple(
-            section(context)
-            for field, section in SECTIONS.items()
-            if field in fields and reaches(standing, fields[field].read)
+            SectionView(key=key, title=section.title, entries=section.entries(context))
+            for key, section in SECTIONS.items()
+            if all(reaches(standing, may_read[name].read) for name in section.reads)
         ),
     )

@@ -16,6 +16,11 @@ ROLL_CITATION = Citation(book=DE_BOOK, page=158, verified=True)
 UNTRAINED_BOTCH_DICE = 3
 
 
+def ability_score(held: AbilityXp) -> int:
+    """The score its experience points have bought (DE p. 49)."""
+    return score_from_xp(held.xp, 5)
+
+
 def ability_total(
     context: RuleContext,
     ability: Ability,
@@ -48,7 +53,7 @@ def ability_total(
             amount=getattr(character, characteristic),
             citation=ROLL_CITATION,
         ),
-        entry_line(ability, label, score_from_xp(held.xp, 5)),
+        entry_line(ability, label, ability_score(held)),
     ]
     if specialty:
         lines.append(_use_line("specialty", f"Specialty: {held.specialty}", 1))

@@ -28,15 +28,28 @@ class Question:
     #: The answer as the saga has it now, for the front-end to start from.
     now: Answer
 
+    def __post_init__(self) -> None:
+        if type(self.now) is not _TYPES[self.kind]:
+            raise ValueError(f"{self.label} starts from an answer of another kind.")
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class FormRequest:
-    """A change waiting on its answers. Whatever it read of the saga is in
-    the Command that `build` makes, so the writer refuses a stale one."""
+    """A change waiting on its answers. Its questions may be stale by the
+    time they are answered: a Command that names what it read is refused by
+    the writer then, and one that reads nothing, as `SwitchRule` does, is
+    applied as asked. Who is asking, and under which admission, is said when
+    the Command is submitted."""
 
     title: str
     questions: tuple[Question, ...]
+    #: The Command for answers `command` has checked.
     build: Callable[[Mapping[str, Answer]], Command]
+
+    def __post_init__(self) -> None:
+        keys = [question.key for question in self.questions]
+        if len(set(keys)) != len(keys):
+            raise ValueError(f"{self.title} asks two questions under one key.")
 
     def command(self, answers: Mapping[str, Answer]) -> Command:
         """The Command for `answers`; ValueError unless there is one for
@@ -59,5 +72,7 @@ def switch_rule(info: SagaInfo, key: RuleKey, actor: Actor) -> FormRequest:
                 key="on", label=f"Use {name}", kind="yes_no", now=is_on(info, key)
             ),
         ),
-        build=lambda answers: SwitchRule(actor=actor, key=key, on=bool(answers["on"])),
+        build=lambda answers: SwitchRule(
+            actor=actor, key=key, on=answers["on"] is True
+        ),
     )

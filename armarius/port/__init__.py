@@ -6,6 +6,7 @@ from .forms import Answer, AnswerKind, FormRequest, Question, switch_rule
 from .views import (
     SECTIONS,
     Entry,
+    Section,
     SectionSlot,
     SectionView,
     SheetView,
@@ -19,6 +20,7 @@ __all__ = [
     "Entry",
     "FormRequest",
     "Question",
+    "Section",
     "SectionSlot",
     "SectionView",
     "SheetView",
