@@ -40,6 +40,8 @@ class Breakdown:
     #: a stress die.
     botch_dice: tuple[Line, ...] = ()
     unknown: tuple[str, ...] = ()
+    #: What couldn't be counted and why, in words.
+    notes: tuple[str, ...] = ()
 
     @property
     def total(self) -> int:

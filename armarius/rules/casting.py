@@ -9,6 +9,7 @@ from ..catalog import DE_BOOK, Citation, Spell
 from ..records import TECHNIQUES, Art, Character, Form, Technique
 from .auras import aura_on_magic
 from .breakdown import Breakdown, Line
+from .characteristics import characteristic_total
 from .context import RuleContext
 from .modifiers import collect_modifiers
 from .scores import art_score
@@ -30,7 +31,8 @@ def casting_score(
         _applicable(character, spell.technique, spell.requisites),
         _applicable(character, spell.form, spell.requisites),
     )
-    lines = [*arts, _casting_line("stamina", "Stamina", character.stamina)]
+    stamina = characteristic_total(context, "stamina", CASTING_CITATION)
+    lines = [*arts, *stamina.lines]
     if character.encumbrance:
         lines.append(
             _casting_line("encumbrance", "Encumbrance", -character.encumbrance)

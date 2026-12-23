@@ -8,6 +8,7 @@ from .models import (
     AbilityType,
     Catalog,
     CatalogEntry,
+    CharacteristicEntry,
     Citation,
     Condition,
     HandlerName,
@@ -19,6 +20,7 @@ from .models import (
     VirtueKind,
     VirtueOrFlaw,
     VirtueSize,
+    check_target,
 )
 
 __all__ = [
@@ -29,6 +31,7 @@ __all__ = [
     "Catalog",
     "CatalogEntry",
     "CatalogError",
+    "CharacteristicEntry",
     "Citation",
     "Condition",
     "HandlerName",
@@ -40,6 +43,7 @@ __all__ = [
     "VirtueKind",
     "VirtueOrFlaw",
     "VirtueSize",
+    "check_target",
     "load_catalog",
     "load_definitive_edition",
 ]

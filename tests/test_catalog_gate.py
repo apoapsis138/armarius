@@ -23,14 +23,29 @@ import armarius
 from armarius.catalog import (
     DATA_DE,
     DE_BOOK,
+    Ability,
     CatalogError,
+    CharacteristicEntry,
     HandlerName,
     Spell,
     load_catalog,
     load_definitive_edition,
 )
-from armarius.records import Character, SagaInfo, TakenEntry
-from armarius.rules import Place, RuleContext, casting_score, soak_total
+from armarius.records import (
+    CHARACTERISTICS,
+    AbilityXp,
+    Character,
+    SagaInfo,
+    TakenEntry,
+)
+from armarius.rules import (
+    Place,
+    RuleContext,
+    ability_total,
+    casting_score,
+    characteristic_total,
+    soak_total,
+)
 from armarius.rules.structural import HANDLERS
 
 REPO = Path(__file__).resolve().parent.parent
@@ -66,6 +81,10 @@ def _valid_entry(**overrides: Any) -> dict[str, Any]:
     }
     entry.update(overrides)
     return entry
+
+
+def _raises(target: str, amount: int = 1) -> dict[str, Any]:
+    return {"total": "characteristic", "target": target, "amount": amount}
 
 
 def _write_entries(path: Path, entries: list[dict[str, Any]]) -> None:
@@ -116,6 +135,18 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
         ("unknown kind", {"kind": "monster"}),
         ("unknown handler", {"handler": "os.system"}),
         ("unknown extra field", {"rogue": 1}),
+        (
+            "no such Characteristic",
+            {"modifiers": [_raises("luck")]},
+        ),
+        (
+            "a Characteristic not named",
+            {"modifiers": [{"total": "characteristic", "amount": 1}]},
+        ),
+        (
+            "a target on a total that has none",
+            {"modifiers": [{"total": "soak", "target": "strength", "amount": 1}]},
+        ),
         ("path-like extra key", {"__PATH_KEY__": 1}),
         (
             "unknown condition kind",
@@ -292,6 +323,100 @@ def test_catalog_loads_homebrew_pack_with_unverified_lines_and_custom_state(
     assert casting_score(context, pilum, within_focus=False).total == -1
 
 
+def test_a_pack_entry_raises_a_characteristic_in_every_total_that_uses_it(
+    tmp_path: Path,
+) -> None:
+    """Its line stands apart from the saved score, in the Characteristic's own
+    total and in the Ability (DE p. 158), Casting (DE p. 213) and Soak (DE
+    p. 394) totals, and nowhere for a Characteristic it doesn't name."""
+    ox = _valid_entry(
+        id="vf_house_ox",
+        name="Ox Blood",
+        book="House Rules",
+        page=7,
+        verified=False,
+        modifiers=[_raises("strength", 2), _raises("stamina")],
+    )
+    _write_entries(tmp_path / "pack.json", [ox])
+    catalog = load_catalog(tmp_path, base=load_definitive_edition())
+    context = RuleContext(
+        saga=SagaInfo(name="Durenmar", year=1220, season="Spring"),
+        character=Character(
+            id="ch-ox",
+            name="Milo",
+            strength=1,
+            stamina=1,
+            abilities=(AbilityXp(id="ab_awareness", xp=5),),
+            virtues_and_flaws=(TakenEntry(id="vf_house_ox"), TakenEntry(id="vf_gone")),
+        ),
+        place=Place(realm="mundane", aura=0),
+        catalog=catalog,
+    )
+    awareness, pilum = catalog.get("ab_awareness"), catalog.get("spell_pilum_of_fire")
+    assert isinstance(awareness, Ability) and isinstance(pilum, Spell)
+    totals = (
+        characteristic_total(context, "strength"),
+        characteristic_total(context, "quickness"),
+        ability_total(context, awareness, characteristic="strength", specialty=False),
+        casting_score(context, pilum, within_focus=False),
+        soak_total(context),
+    )
+
+    assert [
+        [(line.source_id, line.amount, line.citation.page) for line in made.lines]
+        for made in totals
+    ] == [
+        [("strength", 1, 27), ("vf_house_ox", 2, 7)],
+        [("quickness", 0, 27)],
+        [("strength", 1, 158), ("vf_house_ox", 2, 7), ("ab_awareness", 1, 161)],
+        [
+            ("creo", 0, 213),
+            ("ignem", 0, 213),
+            ("stamina", 1, 213),
+            ("vf_house_ox", 1, 7),
+        ],
+        [("stamina", 1, 394), ("vf_house_ox", 1, 7)],
+    ]
+    assert {made.unknown for made in totals} == {("vf_gone",)}
+
+
+def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
+    tmp_path: Path,
+) -> None:
+    """DE p. 27, each keyed by the name the character's record uses."""
+    shipped = load_definitive_edition()
+    entries = [
+        entry
+        for entry in shipped.entries.values()
+        if isinstance(entry, CharacteristicEntry)
+    ]
+    assert {entry.id for entry in entries} == set(CHARACTERISTICS)
+    assert len(entries) == 8
+    for entry in entries:
+        assert (entry.name, entry.citation.page) == (entry.id.capitalize(), 27)
+        assert entry.description.startswith(entry.name)
+
+    ninth = {
+        "kind": "characteristic",
+        "name": "Luck",
+        "description": "How lucky they are.",
+        "book": "House Rules",
+        "page": 1,
+        "verified": False,
+    }
+    for entry_id, words in (
+        ("luck", "entries.0.characteristic.id: Value error, .*one of the eight"),
+        ("strength", "duplicate catalog entry id 'strength'"),
+    ):
+        _write_entries(tmp_path / "pack.json", [{**ninth, "id": entry_id}])
+        with pytest.raises(CatalogError, match=words):
+            load_catalog(tmp_path, base=shipped)
+    blank = {**ninth, "id": "strength", "description": "  "}
+    _write_entries(tmp_path / "pack.json", [blank])
+    with pytest.raises(CatalogError, match="characteristic.description: "):
+        load_catalog(tmp_path)
+
+
 @pytest.mark.parametrize(
     ("second", "words"),
     [
@@ -303,6 +428,12 @@ def test_catalog_loads_homebrew_pack_with_unverified_lines_and_custom_state(
             {"id": "vf_house_late", "page": 0},
             "pack.json: entries.1.virtue.page: "
             "Input should be greater than or equal to 1",
+        ),
+        (
+            {"id": "vf_house_luck", "modifiers": [_raises("luck")]},
+            "pack.json: entries.1.virtue.modifiers.0.target: Value error, "
+            "target should be one of intelligence, perception, presence, "
+            "communication, strength, stamina, dexterity, quickness",
         ),
     ],
 )

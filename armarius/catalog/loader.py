@@ -13,10 +13,17 @@ from collections.abc import Collection
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    ValidationInfo,
+    field_validator,
+)
 
 from .. import DATA_DIR
-from ..records import Art, Form, Technique, check_plain_id
+from ..records import CHARACTERISTICS, Art, Form, Technique, check_plain_id
 from .models import (
     DE_BOOK,
     NAME_BLANK,
@@ -24,6 +31,7 @@ from .models import (
     AbilityType,
     Catalog,
     CatalogEntry,
+    CharacteristicEntry,
     Citation,
     Condition,
     HandlerName,
@@ -35,6 +43,7 @@ from .models import (
     VirtueKind,
     VirtueOrFlaw,
     VirtueSize,
+    check_target,
 )
 
 DATA_DE = DATA_DIR / "de"
@@ -63,8 +72,17 @@ _ConditionData = _HasStateData
 
 class _ModifierData(_Strict):
     total: TotalKind
+    target: str | None = Field(default=None, validate_default=True)
     amount: int
     when: _ConditionData | None = None
+
+    @field_validator("target")
+    @classmethod
+    def _known_target(cls, value: str | None, info: ValidationInfo) -> str | None:
+        # A refused total isn't in `data`, and is reported by itself.
+        if "total" in info.data:
+            check_target(info.data["total"], value)
+        return value
 
 
 class _EntryData(_Strict):
@@ -79,7 +97,7 @@ class _EntryData(_Strict):
     def _plain_id(cls, value: str) -> str:
         return check_plain_id(value, "entry id")
 
-    @field_validator("name", "book")
+    @field_validator("name", "book", "description", check_fields=False)
     @classmethod
     def _non_blank(cls, value: str) -> str:
         if not value.strip():
@@ -110,6 +128,18 @@ class _AbilityData(_EntryData):
     needs_experience: bool
 
 
+class _CharacteristicData(_EntryData):
+    kind: Literal["characteristic"]
+    description: str
+
+    @field_validator("id")
+    @classmethod
+    def _one_the_record_keeps(cls, value: str) -> str:
+        if value not in CHARACTERISTICS:
+            raise ValueError("should be one of the eight Characteristics")
+        return value
+
+
 class _SpellData(_EntryData):
     kind: Literal["spell"]
     technique: Technique
@@ -119,7 +149,7 @@ class _SpellData(_EntryData):
 
 
 _AnyEntryData = Annotated[
-    _VirtueOrFlawData | _AbilityData | _SpellData,
+    _VirtueOrFlawData | _AbilityData | _CharacteristicData | _SpellData,
     Field(discriminator="kind"),
 ]
 
@@ -135,7 +165,9 @@ def _problem(error: ValidationError) -> str:
     if first["type"] == "extra_forbidden" and loc:
         loc = loc[:-1]
     if first["type"] in ("union_tag_invalid", "union_tag_not_found"):
-        words = "kind should be 'ability', 'flaw', 'spell' or 'virtue'"
+        words = (
+            "kind should be 'ability', 'characteristic', 'flaw', 'spell' or 'virtue'"
+        )
     where = ".".join(str(part) for part in loc) or "file"
     return f"{where}: {words}"
 
@@ -168,6 +200,10 @@ def _to_entry(
             type=raw.type,
             needs_experience=raw.needs_experience,
         )
+    if isinstance(raw, _CharacteristicData):
+        return CharacteristicEntry(
+            id=raw.id, name=raw.name, citation=citation, description=raw.description
+        )
     if isinstance(raw, _SpellData):
         return Spell(
             id=raw.id,
@@ -190,6 +226,7 @@ def _to_entry(
         modifiers=tuple(
             Modifier(
                 total=mod.total,
+                target=mod.target,
                 amount=mod.amount,
                 when=_to_condition(mod.when),
             )

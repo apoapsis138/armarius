@@ -51,6 +51,24 @@ def test_a_written_record_reads_back_with_its_version(saga: SagaStore):
     assert saga.change_counter == 2
 
 
+def test_a_character_saved_with_no_type_or_year_of_birth_is_a_companion(
+    saga: SagaStore, tmp_path: Path
+):
+    with saga.write() as tx:
+        tx.put(Character(id="ch-1", name="Bonisagus", type="magus", year_of_birth=690))
+    assert saga.get(Character, "ch-1").record.type == "magus"
+    raw = sqlite3.connect(tmp_path / "Durenmar.armarius")
+    with raw:
+        raw.execute(
+            "UPDATE character SET body = json_remove(body, '$.type', '$.year_of_birth')"
+        )
+    raw.close()
+
+    older = saga.get(Character, "ch-1")
+    assert (older.record.type, older.record.year_of_birth) == ("companion", None)
+    assert (older.record.name, older.version) == ("Bonisagus", 1)
+
+
 def test_a_record_put_twice_in_one_write_moves_on_one_version(saga: SagaStore):
     with saga.write() as tx:
         tx.put(Covenant(id="cov-1", name="Durenmar"))

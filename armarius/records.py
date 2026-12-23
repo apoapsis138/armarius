@@ -27,6 +27,9 @@ Characteristic = Literal[
 ]
 CHARACTERISTICS: tuple[Characteristic, ...] = get_args(Characteristic)
 
+#: The kinds of player character, as the book writes them (DE pp. 25-26).
+CharacterType = Literal["magus", "companion", "Mythic Companion", "grog"]
+
 Technique = Literal["creo", "intellego", "muto", "perdo", "rego"]
 TECHNIQUES: tuple[Technique, ...] = get_args(Technique)
 Form = Literal[
@@ -200,6 +203,9 @@ class Character(Record):
     #: The kept Picture of the character, by name.
     portrait: str | None = None
     concept: str = ""
+    type: CharacterType = "companion"
+    #: None while it isn't known. Their age is worked out from it.
+    year_of_birth: int | None = None
     #: Characteristics and combat inputs (DE p. 44, p. 394).
     intelligence: int = 0
     perception: int = 0
