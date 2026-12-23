@@ -22,7 +22,7 @@ class RollPersonality(StressRoll):
     #: One of the Ease Factors printed for such a roll.
     ease_factor: int
 
-    def judge(self, context: RuleContext) -> tuple[Breakdown, Line]:
+    def terms(self, context: RuleContext) -> tuple[Breakdown, Line]:
         return personality_roll(context, trait=self.trait, ease_factor=self.ease_factor)
 
 
@@ -42,7 +42,7 @@ class RollReputation(StressRoll):
     #: The Ease Factor of one of its type's distances.
     step: int
 
-    def judge(self, context: RuleContext) -> tuple[Breakdown, Line]:
+    def terms(self, context: RuleContext) -> tuple[Breakdown, Line]:
         return reputation_roll(
             context,
             content=self.content,

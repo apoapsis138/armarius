@@ -27,7 +27,7 @@ class RollAbility(RollCommand):
     specialty: bool
     ease_factor: int | None = None
 
-    def judge(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
+    def terms(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
         target = (
             None
             if self.ease_factor is None

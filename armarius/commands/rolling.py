@@ -56,7 +56,7 @@ class RollCommand(Command):
     cant_botch: bool = False
 
     @abstractmethod
-    def judge(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
+    def terms(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
         """What is added to the die, and what the total has to reach, if
         anything. ValueError or Refusal if there is no such roll."""
 
@@ -78,7 +78,7 @@ class RollCommand(Command):
             saga=saga.info(), character=character, place=self.place, catalog=catalog
         )
         try:
-            return WorkedOut(context, *self.judge(context))
+            return WorkedOut(context, *self.terms(context))
         except ValueError as error:
             raise Refusal(str(error)) from error
 

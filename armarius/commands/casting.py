@@ -22,7 +22,7 @@ class CastSpell(RollCommand):
     #: Whether the caster says the spell is within their Magical Focus.
     within_focus: bool
 
-    def judge(self, context: RuleContext) -> tuple[Breakdown, None]:
+    def terms(self, context: RuleContext) -> tuple[Breakdown, None]:
         if self.within_focus and not is_on(context.saga, "magical_focus"):
             name = OPTIONS["magical_focus"].name
             raise Refusal(f"{name} is switched off in this saga.")
