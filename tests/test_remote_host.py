@@ -975,6 +975,74 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     ana_pipe.close_peer()
 
 
+async def test_creation_experience_is_spent_and_taken_back_over_wire(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _edit_ana(writer, saga_path, play_state="In Creation", year_of_birth=1100)
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+    spend = {
+        "type": "spend_creation_xp",
+        "budget": "stage_childhood",
+        "target": "ab_swim",
+        "amount": 60,
+        "note": "The river",
+    }
+    refund = {"type": "refund_creation_xp", "line": 0}
+
+    async def send(message: dict[str, Any], version: int | None = None) -> int:
+        with SagaReader.open(saga_path) as saga:
+            now = saga.get(Character, "ch-ana").version
+        read = {"ch-ana": version or now}
+        of_ana = {"request_id": "x", "character_id": "ch-ana", "as_role": "player"}
+        await _send_json(ana_ch, {**of_ana, "read": read, **message})
+        return now
+
+    version = await send(spend)
+    spent = await _recv_result(ana_ch, "x")
+    checks = {check["step"]: check for check in spent["checks"]}
+    childhood, highest = checks["Early Childhood"], checks["Highest Ability"]
+    assert (childhood["mark"], childhood["budget"]["total"]) == ("✘", -15)
+    assert (highest["mark"], highest["limit"]["total"]) == ("✔", 9)
+    assert "vf_from_elsewhere" not in json.dumps(spent)
+    with SagaReader.open(saga_path) as saga:
+        assert [s.note for s in saga.get(Character, "ch-ana").record.creation_ledger][
+            -1:
+        ] == ["The river"]
+
+    # Sent twice from one view, a refund takes back one line and no more.
+    await send(refund, version)
+    assert (await _recv_result(ana_ch, "x"))["reason"] == "stale"
+    await send(refund)
+    assert (await _recv_result(ana_ch, "x"))["status"] == "applied"
+    await send(refund)
+    assert (await _recv_result(ana_ch, "x"))["reason"] == "invalid"
+    await send({**spend, "target": "ab_elsewhere"})
+    unknown = await _recv_result(ana_ch, "x")
+    assert unknown["reason"] == "invalid" and "elsewhere" not in unknown["words"]
+
+    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+    for bad in (
+        {**spend, "amount": 0},
+        {**spend, "amount": -5},
+        {**spend, "amount": 10_001},
+        {**spend, "amount": True},
+        {**spend, "budget": "Not Plain!"},
+        {**spend, "note": "x" * 201},
+        {**spend, "grants": []},
+        {**refund, "line": -1},
+        {**refund, "amount": 60},
+    ):
+        await send(bad)
+        while (got := await _recv_json(ana_ch))["type"] == "view_update":
+            pass
+        assert (got["type"], got["code"]) == ("error", "malformed")
+    ana_pipe.close_peer()
+
+
 async def test_choosing_a_house_over_wire(
     host: RemoteHost,
     writer: SingleWriter,
@@ -1115,6 +1183,15 @@ async def test_confidence_is_spent_and_awarded_over_wire(
     sg_pipe.close_peer()
 
 
+#: A creation spend from a budget there isn't.
+SPEND_NONE = {
+    "type": "spend_creation_xp",
+    "budget": "stage_none",
+    "target": "ab_swim",
+    "amount": 5,
+}
+
+
 async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before(
     host: RemoteHost,
     writer: SingleWriter,
@@ -1161,6 +1238,8 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         ("creation_checklist", {**of_ana, "type": "creation_checklist"}),
         ("submit", {**of_ana, **buying, "type": "buy_characteristic"}),
         ("submit", {**of_ana, "type": "choose_house", "house": None, "picks": []}),
+        ("submit", {**of_ana, **SPEND_NONE}),
+        ("submit", {**of_ana, "line": 0, "type": "refund_creation_xp"}),
         ("submit", {**of_ana, "type": "finish_creation"}),
         ("submit", {**of_ana, "type": "finish_creation"}),
     ):

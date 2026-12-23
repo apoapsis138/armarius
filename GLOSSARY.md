@@ -420,6 +420,16 @@ The walk through the book's creation steps for one record In Creation, with
 each step's budget and checks; it edits the real record.
 _Avoid_: Wizard, character builder
 
+**Creation stage**:
+A part of a character's life before play and the experience it gives them to
+spend, such as early childhood or each year after it. (DE pp. 48-49)
+_Avoid_: Phase, life stage
+
+**Creation ledger**:
+The list on a character's Creation Worksheet of what each creation stage's
+experience was spent on.
+_Avoid_: History, log
+
 **Creation check**:
 How one creation step stands, with its book and page: done (✔), breaking
 something the book says must be so (✘), not begun (○), or advice (☞). Only a

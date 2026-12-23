@@ -23,7 +23,9 @@ from .creation import (
 )
 from .dice import DieSource, SeededDice, SystemDice
 from .experience import (
+    check_aging_rolls,
     check_experience,
+    creation_ability_cap,
     creation_stages,
     experience_left,
     refund_xp,
@@ -100,6 +102,7 @@ __all__ = [
     "casting_score",
     "characteristic_points",
     "characteristic_total",
+    "check_aging_rolls",
     "check_characteristics",
     "check_experience",
     "check_house",
@@ -107,6 +110,7 @@ __all__ = [
     "collect_modifiers",
     "confidence_points",
     "confidence_score",
+    "creation_ability_cap",
     "creation_stages",
     "ease_factor",
     "experience_left",

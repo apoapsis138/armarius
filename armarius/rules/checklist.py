@@ -8,7 +8,7 @@ from .creation import (
     check_personality_traits,
     check_reputations,
 )
-from .experience import check_experience
+from .experience import check_aging_rolls, check_experience
 from .houses import check_house
 
 #: In the book's order.
@@ -16,6 +16,7 @@ CHARACTER_CHECKS: tuple[CreationCheck, ...] = (
     check_house,
     check_characteristics,
     check_experience,
+    check_aging_rolls,
     check_personality_traits,
     check_reputations,
 )

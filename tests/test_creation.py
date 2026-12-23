@@ -6,6 +6,7 @@ Books cited:
 - Buying Characteristics: Ars Magica Fifth Edition: Definitive Edition, p. 48
 - Joining a House, and what it gives: the same, pp. 45, 46 and 105
 - The experience a character starts with: the same, pp. 48 and 49
+- The aging rolls made before play: the same, p. 43
 """
 
 from __future__ import annotations
@@ -94,8 +95,9 @@ MAKING = Character(
 P48 = Citation(book=DE_BOOK, page=48, verified=True)
 #: The table of DE p. 48, copied here so a slip in the app's shows.
 PRICE = {-3: -6, -2: -3, -1: -1, 0: 0, 1: 1, 2: 3, 3: 6}
-#: How the three steps that give experience stand before any is spent.
-UNSPENT: list[Mark] = ["✔"] * 3
+#: How the three steps that give experience, and the highest Ability, stand
+#: before any is spent.
+UNSPENT: list[Mark] = ["✔"] * 4
 
 
 @pytest.fixture
@@ -295,6 +297,8 @@ class Worksheet:
         for budget, (gives, _) in XP.items():
             left = gives - self.paid(budget)
             found.append(("✘" if left < 0 else "✔", left))
+        # 105 experience points make a score of 6, and at 20 none is above 5.
+        found.append(("✘" if max(self.xp.values()) >= 105 else "✔", None))
         if any(self.xp[budget] != self.paid(budget) for budget in XP):
             found.append(("☞", None))
         return [*found, ("✔", None), ("✔", None)]
@@ -436,7 +440,7 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
         assert everything(path) == before
 
     bought = spend(writer, path, "stage_childhood", 30, note="Watching the road")
-    assert isinstance(bought, Applied) and marks(bought) == ["✔", "✔", "✔"]
+    assert isinstance(bought, Applied) and marks(bought) == UNSPENT
     now, _ = held(path)
     assert now.abilities == (replace(given, xp=35),)
     assert now.creation_ledger == (
@@ -463,6 +467,190 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
     for result in (spend(writer, path, "stage_childhood", 5), refund(writer, path, 0)):
         assert isinstance(result, Refused) and result.reason == "invalid"
         assert everything(path) == before
+
+
+NATIVE, CHILDHOOD, LATER = XP
+
+
+@pytest.mark.parametrize(
+    ("spent", "marked", "words"),
+    [
+        ((CHILDHOOD, "ab_living_language", "Greek"), None, ""),
+        ((CHILDHOOD, "ab_area_lore", "Provence"), None, ""),
+        # Living in the country they were born in, they go on learning it.
+        ((LATER, "ab_living_language", "Occitan"), None, ""),
+        ((CHILDHOOD, "ab_magic_theory", ""), 1, "can't be spent on Magic Theory."),
+        ((LATER, "ab_magic_theory", ""), 2, "needs a Virtue to be spent on Magic"),
+        ((NATIVE, "ab_awareness", ""), 0, "can't be spent on Awareness."),
+        ((NATIVE, "ab_living_language", "Greek"), 0, "goes into one Ability"),
+        ((CHILDHOOD, "ab_living_language", "Occitan"), 1, "is for Living Language"),
+    ],
+    ids=[
+        *("another language", "listed", "native language later", "not listed"),
+        *("not opened", "not a language", "two native ones", "native in childhood"),
+    ],
+)
+def test_experience_spent_where_the_book_doesnt_allow_is_saved_and_marked(
+    path: Path,
+    writer: SingleWriter,
+    strict: bool,
+    spent: tuple[str, str, str],
+    marked: int | None,
+    words: str,
+):
+    buy(writer, path, "stamina", 1)
+    native = {"target": "ab_living_language", "detail": "Occitan"}
+    assert isinstance(spend(writer, path, NATIVE, 60, **native), Applied)
+    budget, target, detail = spent
+    result = spend(writer, path, budget, 15, target=target, detail=detail)
+    assert isinstance(result, Applied)
+    assert marks(result) == ["✘" if at == marked else "✔" for at in range(4)]
+    if marked is not None:
+        assert result.checks[marked].words.count(words) == 1
+        assert result.checks[marked].citation.page == (49 if marked == 2 else 48)
+    assert len(held(path)[0].creation_ledger) == 2
+    finished = finish(writer, path)
+    assert isinstance(finished, Refused if strict and marked is not None else Applied)
+
+
+@pytest.fixture
+def stages(tmp_path: Path) -> Catalog:
+    """The shipped catalog, with a homebrew budget and entries that change
+    what creation gives."""
+    common = {"book": "House Rules", "page": 9, "verified": False}
+    changes: dict[str, list[dict[str, object]]] = {
+        "vf_rich": [{"total": "creation_yearly_xp", "target": LATER, "amount": 5}],
+        "vf_taught": [{"total": "creation_xp", "target": LATER, "amount": 60}],
+        "vf_gifted": [{"total": "creation_ability_cap", "amount": 2}],
+        "vf_able": [{"total": "ability", "amount": 1}],
+    }
+    entries = [
+        {**common, "id": "stage_ours", "kind": "creation_stage", "name": "Ours"}
+        | {"xp": 20},
+        {**common, "id": "ab_ours", "kind": "ability", "name": "Our Craft"}
+        | {"type": "general", "needs_experience": False},
+        *(
+            {**common, "id": key, "name": key, "kind": "virtue", "size": "minor"}
+            | {"category": "general", "modifiers": modifiers}
+            for key, modifiers in changes.items()
+        ),
+    ]
+    folder = tmp_path / "stages"
+    folder.mkdir()
+    (folder / "pack.json").write_text(json.dumps({"entries": entries}), "utf-8")
+    return load_catalog(folder, base=load_definitive_edition())
+
+
+def stands(catalog: Catalog, **changed: Any) -> dict[str, Check]:
+    """How each step stands for Darius with these changes, by its name."""
+    context = RuleContext(
+        saga=INFO, character=replace(MAKING, **changed), place=NO_AURA, catalog=catalog
+    )
+    checks = FinishSteps(checks=CHARACTER_CHECKS).check(context)
+    return {check.step: check for check in checks}
+
+
+def test_each_later_year_gives_experience_that_entries_change(stages: Catalog):
+    """DE p. 49: 15 for each year after the fifth, worked out from their age,
+    so what was spent is over once they are younger."""
+
+    def later(born: int | None, *held_ids: str, spent: int = 0) -> Check:
+        ledger = CreationSpend(budget=LATER, target="ab_swim", amount=spent or 1)
+        return stands(
+            stages,
+            year_of_birth=born,
+            virtues_and_flaws=tuple(TakenEntry(id=key) for key in held_ids),
+            creation_ledger=(ledger,) if spent else (),
+            abilities=(AbilityXp(id="ab_swim", xp=spent),) if spent else (),
+        )["Later Life"]
+
+    def left(check: Check) -> int:
+        assert check.budget is not None
+        return check.budget.total
+
+    assert [left(later(1220 - age)) for age in (0, 5, 6, 25)] == [0, 0, 15, 300]
+    changed = later(1195, "vf_rich", "vf_taught")
+    assert changed.budget is not None
+    assert [(line.source_id, line.amount) for line in changed.budget.lines] == [
+        *((LATER, 300), ("vf_rich", 100), ("vf_taught", 60))
+    ]
+    assert (later(1195, spent=300).mark, later(1196, spent=300).mark) == ("✔", "✘")
+    assert later(1195, "vf_taught", spent=360).mark == "✔"
+    unknown = later(None)
+    assert (unknown.mark, left(unknown)) == ("☞", 0)
+    assert "year of birth" in unknown.words
+    assert later(None, spent=15).mark == "✘"
+
+
+@pytest.mark.parametrize(
+    ("age", "most"),
+    [(5, 5), (29, 5), (30, 6), (35, 6), (36, 7), (40, 7), (41, 8), (45, 8), (46, 9)]
+    + [(120, 9)],
+)
+def test_an_ability_starts_no_higher_than_their_age_allows(
+    stages: Catalog, age: int, most: int
+):
+    """The table of DE p. 48, against what the Ability comes to."""
+
+    def highest(score: int, *held_ids: str) -> Check:
+        return stands(
+            stages,
+            year_of_birth=1220 - age,
+            virtues_and_flaws=tuple(TakenEntry(id=key) for key in held_ids),
+            abilities=(AbilityXp(id="ab_swim", xp=5 * score * (score + 1) // 2),),
+        )["Highest Ability"]
+
+    allowed = highest(most)
+    assert (allowed.mark, allowed.citation.page) == ("✔", 48)
+    assert highest(most + 1).mark == "✘"
+    assert highest(most + 1).words == f"An Ability may be at most {most}: Swim " + (
+        f"{most + 1}."
+    )
+    assert highest(most, "vf_able").mark == "✘"
+    raised = highest(most + 2, "vf_gifted")
+    assert raised.mark == "✔" and raised.limit is not None
+    assert [line.amount for line in raised.limit.lines] == [most, 2]
+
+
+def test_only_a_character_over_35_owes_aging_rolls(stages: Catalog):
+    """DE p. 43 says over 35, and p. 52 "from the age of 35"."""
+    assert "Aging" not in stands(stages, year_of_birth=1185)
+    assert "Aging" not in stands(stages, year_of_birth=None)
+    for born, owed in ((1184, 1), (1170, 15)):
+        check = stands(stages, year_of_birth=born)["Aging"]
+        (line,) = check.pending
+        assert (check.mark, line.amount, line.citation.page) == ("☞", owed, 43)
+    assert stands(stages, year_of_birth=None)["Highest Ability"].mark == "☞"
+
+
+def test_a_packs_budget_is_spent_like_the_books_and_told_of_once_it_is_gone(
+    path: Path, strict: bool, stages: Catalog
+):
+    writer = SingleWriter(path, dice=SeededDice(1220), catalog=stages)
+    writer.admit("ana", "player")
+    try:
+        within = spend(writer, path, "stage_ours", 20, target="ab_ours")
+        assert isinstance(within, Applied) and marks(within) == ["✔", *UNSPENT]
+        over = spend(writer, path, "stage_ours", 1)
+        assert marks(over) == [*UNSPENT[:3], "✘", "✔"]
+        spend(writer, path, CHILDHOOD, 15, target="ab_ours")
+        buy(writer, path, "stamina", 1)
+        assert isinstance(finish(writer, path), Refused if strict else Applied)
+    finally:
+        writer.close()
+    now = replace(held(path)[0], play_state="In Creation")
+    gone = stands(
+        load_definitive_edition(),
+        abilities=now.abilities,
+        creation_ledger=now.creation_ledger,
+    )
+    assert "Ours" not in gone
+    assert gone["Experience by hand"].words == (
+        "The catalog has no entry for the step that gave 21 experience points."
+    )
+    assert gone["Early Childhood"].mark == "☞"
+    # Its id could be anything, so nothing sent repeats it.
+    assert "ab_ours" not in repr([(c.words, c.budget) for c in gone.values()])
 
 
 @pytest.mark.parametrize("score", PRICE)

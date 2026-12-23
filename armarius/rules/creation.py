@@ -56,6 +56,8 @@ class Check:
     citation: Citation
     #: The step's points, its total being what is left, if it has any.
     budget: Breakdown | None = None
+    #: The most the step allows, if it is a limit and not points to spend.
+    limit: Breakdown | None = None
     #: What the step may bring with it, which is neither judged nor applied.
     pending: tuple[Line, ...] = ()
 

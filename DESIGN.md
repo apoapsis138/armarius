@@ -70,7 +70,7 @@ list only grows.
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
 | `records.py` | The frozen records the store keeps: the saga, its covenants and characters, and their Secrets |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
-| `rules/` | The injected die source and the one roll function, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance, Definitive Edition totals, joining a House, the checks of a character's creation and the list of rules a saga can switch |
+| `rules/` | The injected die source and the one roll function, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance, Definitive Edition totals, joining a House, creation experience, the checks of a character's creation and the list of rules a saga can switch |
 | `saga_list.py` | What the Saga list shows of each saga in the save folder, read only |
 | `seats/` | Who may read and change each field, and the seat view: the saga as one viewer may have it |
 | `settings.py` | The app's own settings, tied to no saga |
@@ -148,6 +148,11 @@ a revoked seat's queued Command never applies.
   in one transaction and moves the character In Play; `run_finish`
   (`armarius/commands/creation.py`) runs such a list over anything being
   made. Only the saga's strict switch lets a `✘` or a `○` refuse it.
+- **Every spend of creation experience is a saved fact, and every budget is
+  worked out from them.** `SpendCreationXp` puts experience in an Ability and
+  a line in the character's creation ledger, and `RefundCreationXp` takes both
+  back (`armarius/rules/experience.py`). Each budget is a `CreationStage`
+  entry in the catalog, so a pack adds one without a change to either Command.
 - **What an entry gives for free is data.** A House is a catalog entry whose
   `Grants` lists Virtues and Flaws, choices among them, open slots and
   Abilities at 1. `ChooseHouse` writes each onto the character with a `Grant`

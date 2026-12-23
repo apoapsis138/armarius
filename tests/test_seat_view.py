@@ -14,6 +14,7 @@ from armarius import records
 from armarius.records import (
     Character,
     Covenant,
+    CreationSpend,
     Kept,
     PersonalityTrait,
     Reputation,
@@ -45,6 +46,7 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     "CHARACTER-SECRET": (SG, OTHER_SG, DESK),
     "REVEALED-SECRET": (ANA, BEN, SG, OTHER_SG, DESK),
     "ANA-NOTES": (ANA, SG, OTHER_SG, DESK),
+    "LEDGER-NOTE": (ANA, BEN, SG, OTHER_SG, DESK),
     "BEN-NOTES": (BEN, SG),
     # Kept from a storyguide who plays the character, while they are one.
     "STORYGUIDE-NOTES": (SG,),
@@ -115,6 +117,14 @@ def path(tmp_path: Path) -> Path:
                 private_notes="BEN-NOTES",
                 type="magus",
                 year_of_birth=1190,
+                creation_ledger=(
+                    CreationSpend(
+                        budget="stage_childhood",
+                        target="ab_swim",
+                        amount=5,
+                        note="LEDGER-NOTE",
+                    ),
+                ),
             )
         )
         tx.put(

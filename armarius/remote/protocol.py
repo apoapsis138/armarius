@@ -33,22 +33,26 @@ from ..commands import (
     Put,
     RaiseConfidenceScore,
     RecordsRead,
+    RefundCreationXp,
     RollAbility,
     RollPersonality,
     RollReputation,
     Seat,
     SpendConfidence,
+    SpendCreationXp,
     SwitchRule,
     UndoSeason,
     WholeSaga,
 )
 from ..commands.confidence import MOST_NOTE
+from ..commands.experience import MOST_XP
 from ..commands.rolling import RollCommand
 from ..commands.writer import Request
 from ..records import Characteristic, Record, check_plain_id
 from ..rules import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_EASE_FACTOR,
+    Breakdown,
     Check,
     DieMode,
     Line,
@@ -313,6 +317,30 @@ class ChooseHouseMsg(_WireModel):
     as_role: Role
 
 
+class SpendCreationXpMsg(_WireModel):
+    type: Literal["spend_creation_xp"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    #: The creation budget's catalog id, and the Ability's.
+    budget: PlainId
+    target: PlainId
+    detail: str = Field(default="", max_length=200)
+    amount: int = Field(ge=1, le=MOST_XP)
+    note: str = Field(default="", max_length=200)
+    as_role: Role
+
+
+class RefundCreationXpMsg(_WireModel):
+    type: Literal["refund_creation_xp"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    #: The line's place in the creation ledger, counted from 0.
+    line: int = Field(ge=0)
+    as_role: Role
+
+
 class FinishCreationMsg(_WireModel):
     type: Literal["finish_creation"]
     request_id: PlainId
@@ -355,6 +383,8 @@ CommandMessage = (
     | RollReputationMsg
     | BuyCharacteristicMsg
     | ChooseHouseMsg
+    | SpendCreationXpMsg
+    | RefundCreationXpMsg
     | FinishCreationMsg
     | SpendConfidenceMsg
     | AwardConfidenceMsg
@@ -526,6 +556,24 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 character_id=message.character_id,
                 house=message.house,
                 picks=tuple(_pick(pick) for pick in message.picks),
+            )
+        case SpendCreationXpMsg():
+            return SpendCreationXp(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                budget=message.budget,
+                target=message.target,
+                detail=message.detail,
+                amount=message.amount,
+                note=message.note,
+            )
+        case RefundCreationXpMsg():
+            return RefundCreationXp(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                line=message.line,
             )
         case FinishCreationMsg():
             return build_finish(message, seat_id)
@@ -739,9 +787,15 @@ class BotchDiceRefusedMsg(_WireModel):
 
 
 class BudgetMsg(_WireModel):
-    #: What is left, less than 0 if too much is spent.
+    #: What is left, less than 0 if too much is spent, or the limit.
     total: int
     lines: list[LineMsg]
+
+    @classmethod
+    def of(cls, budget: Breakdown) -> BudgetMsg:
+        return cls(
+            total=budget.total, lines=[LineMsg.of(line) for line in budget.lines]
+        )
 
 
 class CheckMsg(_WireModel):
@@ -755,12 +809,13 @@ class CheckMsg(_WireModel):
     page: int
     verified: bool
     budget: BudgetMsg | None
+    #: The most the step allows, worked out as a budget is.
+    limit: BudgetMsg | None = None
     #: What the step may bring with it, which is neither judged nor applied.
     pending: list[LineMsg] = Field(default_factory=list[LineMsg])
 
     @classmethod
     def of(cls, check: Check) -> CheckMsg:
-        budget = check.budget
         return cls(
             step=check.step,
             mark=check.mark,
@@ -768,10 +823,8 @@ class CheckMsg(_WireModel):
             book=check.citation.book,
             page=check.citation.page,
             verified=check.citation.verified,
-            budget=budget
-            and BudgetMsg(
-                total=budget.total, lines=[LineMsg.of(line) for line in budget.lines]
-            ),
+            budget=check.budget and BudgetMsg.of(check.budget),
+            limit=check.limit and BudgetMsg.of(check.limit),
             pending=[LineMsg.of(line) for line in check.pending],
         )
 
