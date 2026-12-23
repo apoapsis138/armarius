@@ -63,7 +63,7 @@ class Check:
 
 
 #: One step's check of a character In Creation, or several for a step with
-#: more than one budget; None for a step that isn't theirs to take.
+#: more than one thing to say; None for a step that isn't theirs to take.
 CreationCheck = Callable[[RuleContext], Check | tuple[Check, ...] | None]
 
 

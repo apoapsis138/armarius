@@ -151,7 +151,7 @@ def _check_non_blank(value: object, what: str) -> str:
     return value
 
 
-def _folded(text: str) -> str:
+def folded(text: str) -> str:
     """`text` as it compares, whatever its spaces and case."""
     return " ".join(text.split()).casefold()
 
@@ -433,7 +433,7 @@ class CreationStage(CatalogEntry):
             _check_non_blank(detail, "refused detail")
 
     def refuses(self, detail: str) -> bool:
-        return _folded(detail) in {_folded(each) for each in self.refused_details}
+        return folded(detail) in {folded(each) for each in self.refused_details}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

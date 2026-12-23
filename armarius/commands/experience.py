@@ -12,9 +12,6 @@ from ..rules import RuleContext, check_experience, refund_xp, spend_xp
 from .command import Change, Refusal
 from .creation import CreationCommand, as_player_sees
 
-#: The book has no limit on one spend; this keeps a mistyped number out.
-MOST_XP = 10_000
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SpendCreationXp(CreationCommand):
@@ -39,6 +36,8 @@ class SpendCreationXp(CreationCommand):
             raise Refusal("The catalog has no such Ability.")
         if self.detail and not ability.has_blank:
             raise Refusal(f"{ability.name} is a single Ability, with no kinds.")
+        if ability.has_blank and not self.detail:
+            raise Refusal(f"Which one has to be said: {ability.label()}.")
         if stage.refuses(self.detail):
             raise Refusal(f"{stage.label()} can't be spent on that.")
         try:
@@ -51,12 +50,10 @@ class SpendCreationXp(CreationCommand):
             )
         except ValueError as error:
             raise Refusal(str(error)) from error
-        if spend.amount > MOST_XP:
-            raise Refusal(f"At most {MOST_XP} experience points are spent at once.")
         character = spend_xp(context.character, spend)
         _keep(change, context, character)
         return (
-            f"{_points(spend.amount)} spent on "
+            f"{_points(spend.amount)} {_were(spend.amount)} spent on "
             f"{ability.label(spend.detail)} from {stage.label()} for {character.name}."
         )
 
@@ -79,12 +76,14 @@ class RefundCreationXp(CreationCommand):
         spend = context.character.creation_ledger[self.line]
         _keep(change, context, character)
         ability = change.catalog.get(spend.target)
-        bought = (
-            f" from {ability.label(spend.detail)}"
-            if isinstance(ability, Ability)
-            else ""
+        stage = change.catalog.get(spend.budget)
+        known = isinstance(ability, Ability)
+        bought = f" spent on {ability.label(spend.detail)}" if known else ""
+        budget = stage.label() if isinstance(stage, CreationStage) else "their step"
+        return (
+            f"{_points(spend.amount)}{bought} went back to {budget} "
+            f"for {character.name}."
         )
-        return f"{_points(spend.amount)} taken back{bought} for {character.name}."
 
 
 def _keep(change: Change, context: RuleContext, character: Character) -> None:
@@ -94,6 +93,8 @@ def _keep(change: Change, context: RuleContext, character: Character) -> None:
 
 
 def _points(amount: int) -> str:
-    if amount == 1:
-        return "1 experience point was"
-    return f"{amount} experience points were"
+    return f"{amount} experience point{'' if amount == 1 else 's'}"
+
+
+def _were(amount: int) -> str:
+    return "was" if amount == 1 else "were"

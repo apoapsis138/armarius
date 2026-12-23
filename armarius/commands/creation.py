@@ -45,8 +45,8 @@ class FinishSteps[S]:
     """What finishing the creation of an `S` does, in order: every check,
     then every effect."""
 
-    #: Each says how its step stands, one Check for each budget it has, or
-    #: None if the subject hasn't got it.
+    #: Each says how its step stands, in one Check or several, or None if the
+    #: subject hasn't got it.
     checks: tuple[Callable[[S], Check | tuple[Check, ...] | None], ...]
     effects: tuple[FinishEffect[S], ...] = ()
 

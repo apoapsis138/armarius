@@ -45,7 +45,6 @@ from ..commands import (
     WholeSaga,
 )
 from ..commands.confidence import MOST_NOTE
-from ..commands.experience import MOST_XP
 from ..commands.rolling import RollCommand
 from ..commands.writer import Request
 from ..records import Characteristic, Record, check_plain_id
@@ -251,6 +250,7 @@ class RollReputationMsg(ReputationChoices):
 
 #: The book has no limit on points; this keeps a mistyped number out.
 _MOST_POINTS = 1000
+_MOST_XP = 10_000
 
 
 class _ConfidenceMsg(_WireModel):
@@ -326,7 +326,7 @@ class SpendCreationXpMsg(_WireModel):
     budget: PlainId
     target: PlainId
     detail: str = Field(default="", max_length=200)
-    amount: int = Field(ge=1, le=MOST_XP)
+    amount: int = Field(ge=1, le=_MOST_XP)
     note: str = Field(default="", max_length=200)
     as_role: Role
 

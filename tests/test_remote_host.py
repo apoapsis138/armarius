@@ -993,6 +993,11 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
     }
     refund = {"type": "refund_creation_xp", "line": 0}
 
+    def ledger() -> list[str]:
+        with SagaReader.open(saga_path) as saga:
+            now = saga.get(Character, "ch-ana").record
+        return [line.note for line in now.creation_ledger]
+
     async def send(message: dict[str, Any], version: int | None = None) -> int:
         with SagaReader.open(saga_path) as saga:
             now = saga.get(Character, "ch-ana").version
@@ -1001,21 +1006,23 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
         await _send_json(ana_ch, {**of_ana, "read": read, **message})
         return now
 
-    version = await send(spend)
+    await send(spend)
     spent = await _recv_result(ana_ch, "x")
     checks = {check["step"]: check for check in spent["checks"]}
     childhood, highest = checks["Early Childhood"], checks["Highest Ability"]
     assert (childhood["mark"], childhood["budget"]["total"]) == ("✘", -15)
     assert (highest["mark"], highest["limit"]["total"]) == ("✔", 9)
     assert "vf_from_elsewhere" not in json.dumps(spent)
-    with SagaReader.open(saga_path) as saga:
-        assert [s.note for s in saga.get(Character, "ch-ana").record.creation_ledger][
-            -1:
-        ] == ["The river"]
+    await send({**spend, "note": "The sea"})
+    assert (await _recv_result(ana_ch, "x"))["status"] == "applied"
+    assert ledger() == ["The river", "The sea"]
 
     # Sent twice from one view, a refund takes back one line and no more.
+    version = await send(refund)
+    assert (await _recv_result(ana_ch, "x"))["status"] == "applied"
     await send(refund, version)
     assert (await _recv_result(ana_ch, "x"))["reason"] == "stale"
+    assert ledger() == ["The sea"]
     await send(refund)
     assert (await _recv_result(ana_ch, "x"))["status"] == "applied"
     await send(refund)

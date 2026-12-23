@@ -423,12 +423,14 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
     for result in (
         spend(writer, path, "stage_childhood", 0),
         spend(writer, path, "stage_childhood", -5),
-        spend(writer, path, "stage_childhood", 10_001),
         spend(writer, path, "stage_elsewhere", 5),
         spend(writer, path, "ab_awareness", 5),
         spend(writer, path, "stage_childhood", 5, target="ab_elsewhere"),
         spend(writer, path, "stage_childhood", 5, target="stage_childhood"),
         spend(writer, path, "stage_childhood", 5, detail="Bears"),
+        # Which language it is says whether it is the native one.
+        spend(writer, path, "stage_native_language", 75, **language),
+        spend(writer, path, "stage_childhood", 5, **language),
         spend(writer, path, "stage_childhood", 5, note=" loose "),
         spend(writer, path, "stage_native_language", 75, detail=" latin", **language),
         spend(writer, path, "stage_native_language", 75, detail="LATIN", **language),
@@ -458,8 +460,20 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
         assert [entry.words for entry in saga.diary()][-2:] == [
             "30 experience points were spent on Awareness from Early Childhood "
             "for Darius.",
-            "30 experience points were taken back from Awareness for Darius.",
+            "30 experience points spent on Awareness went back to Early Childhood "
+            "for Darius.",
         ]
+
+    # What a storyguide has taken away since isn't taken twice, and a
+    # specialty stays with no experience left.
+    lowered = replace(given, xp=20, specialty="Alertness")
+    trained = AbilityXp(id="ab_swim", xp=5, specialty="Rivers")
+    spend(writer, path, "stage_childhood", 30)
+    spend(writer, path, "stage_childhood", 5, target="ab_swim")
+    edit(writer, path, abilities=(lowered, trained))
+    for _ in range(2):
+        assert isinstance(refund(writer, path, 0), Applied)
+    assert held(path)[0].abilities == (replace(lowered, xp=5), replace(trained, xp=0))
 
     edit(writer, path, stamina=1)
     assert isinstance(finish(writer, path), Applied)
@@ -484,10 +498,13 @@ NATIVE, CHILDHOOD, LATER = XP
         ((NATIVE, "ab_awareness", ""), 0, "can't be spent on Awareness."),
         ((NATIVE, "ab_living_language", "Greek"), 0, "goes into one Ability"),
         ((CHILDHOOD, "ab_living_language", "Occitan"), 1, "is for Living Language"),
+        ((CHILDHOOD, "ab_living_language", "occitan"), 1, "is for Living Language"),
+        ((NATIVE, "ab_living_language", "occitan"), None, ""),
     ],
     ids=[
         *("another language", "listed", "native language later", "not listed"),
         *("not opened", "not a language", "two native ones", "native in childhood"),
+        *("native in another case", "one language in two cases"),
     ],
 )
 def test_experience_spent_where_the_book_doesnt_allow_is_saved_and_marked(
@@ -578,8 +595,41 @@ def test_each_later_year_gives_experience_that_entries_change(stages: Catalog):
     assert later(1195, "vf_taught", spent=360).mark == "✔"
     unknown = later(None)
     assert (unknown.mark, left(unknown)) == ("☞", 0)
-    assert "year of birth" in unknown.words
+    assert unknown.words.endswith(
+        "Their year of birth gives it. No experience points to spend."
+    )
+    assert later(1220).words == "No experience points to spend."
+    # With no age there is no such budget for an entry to add to.
+    assert later(None, "vf_taught").words == unknown.words
     assert later(None, spent=15).mark == "✘"
+
+
+@pytest.mark.parametrize("change", ["younger", "entry given up"])
+def test_experience_spent_is_over_once_what_paid_for_it_has_gone(
+    path: Path, strict: bool, stages: Catalog, change: str
+):
+    writer = SingleWriter(path, dice=SeededDice(1220), catalog=stages)
+    writer.admit("ana", "player")
+    try:
+        edit(writer, path, virtues_and_flaws=(TakenEntry(id="vf_taught"),))
+        buy(writer, path, "stamina", 1)
+        # Of 285, in Abilities none of which is too high.
+        for target, amount in (("ab_swim", 100), ("ab_stealth", 90), ("ab_guile", 95)):
+            paid = spend(writer, path, LATER, amount, target=target)
+        assert marks(paid) == ["✔", *UNSPENT]
+        if change == "younger":
+            edit(writer, path, year_of_birth=1201)
+        else:
+            edit(writer, path, virtues_and_flaws=())
+        before = everything(path)
+        result = finish(writer, path)
+        assert isinstance(result, Refused if strict else Applied)
+        later = next(c for c in result.checks if c.step == "Later Life")
+        assert later.mark == "✘" and later.budget is not None
+        assert later.budget.total == (-15 if change == "younger" else -60)
+        assert (everything(path) == before) == strict
+    finally:
+        writer.close()
 
 
 @pytest.mark.parametrize(
@@ -610,6 +660,25 @@ def test_an_ability_starts_no_higher_than_their_age_allows(
     raised = highest(most + 2, "vf_gifted")
     assert raised.mark == "✔" and raised.limit is not None
     assert [line.amount for line in raised.limit.lines] == [most, 2]
+
+
+def test_no_limit_is_told_for_an_age_the_table_leaves_out(tmp_path: Path):
+    """Their age is known, so nothing asks for it."""
+    table = {
+        "id": "table_ours",
+        "kind": "table",
+        "name": "Ours",
+        "measures": "creation_ability_cap",
+        "columns": {"cap": "number"},
+        "rows": [{"min": 30, "values": {"cap": 6}}],
+        "book": "House Rules",
+        "page": 9,
+        "verified": False,
+    }
+    (tmp_path / "pack.json").write_text(json.dumps({"entries": [table]}), "utf-8")
+    ours = load_catalog(tmp_path)
+    assert "Highest Ability" not in stands(ours, year_of_birth=1200)
+    assert stands(ours, year_of_birth=None)["Highest Ability"].mark == "☞"
 
 
 def test_only_a_character_over_35_owes_aging_rolls(stages: Catalog):

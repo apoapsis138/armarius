@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import replace
 
-from ..catalog import DE_BOOK, Ability, Citation, CreationStage
+from ..catalog import DE_BOOK, Ability, Citation, CreationStage, folded
 from ..records import AbilityXp, Character, CreationSpend
 from .abilities import ability_modifiers, ability_score
 from .breakdown import Breakdown, Line, entry_line
@@ -97,6 +97,8 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
         reached = age(context)
         years = 0 if reached is None else max(0, reached - stage.after_age)
         if reached is None:
+            if not stage.xp:  # No budget yet, so nothing for these to add to.
+                modifiers = ()
             notes = (
                 f"Their age isn't known, so no year after {stage.after_age} is "
                 "counted. Their year of birth gives it.",
@@ -130,14 +132,14 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
 def creation_ability_cap(context: RuleContext) -> Breakdown | None:
     """The most an Ability may come to while the character is being made
     (DE p. 48), which nothing limits once they are played. None without their
-    age, or without the table."""
+    age, or where no table has a limit for it."""
     table = context.catalog.table_for("creation_ability_cap")
     reached = age(context)
     row = None if table is None or reached is None else table.lookup(reached)
     if table is None or row is None:
         return None
     modifiers, unknown = collect_modifiers(context, "creation_ability_cap")
-    by_age = entry_line(table, f"At age {reached}", int(row.values["cap"]))
+    by_age = entry_line(table, f"At age {reached}", row.number("cap"))
     return Breakdown(
         total_kind="creation_ability_cap", lines=(by_age, *modifiers), unknown=unknown
     )
@@ -179,13 +181,16 @@ def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
     budget = experience_left(context, stage)
     left = budget.total
     points = _count(abs(left), "experience point")
+    spends = tuple(_spends(context, stage.id))
     parts: list[tuple[Mark, str]] = [("☞", note) for note in budget.notes]
     if left < 0:
         parts.append(("✘", f"{points} too many spent."))
+    elif left:
+        parts.append(("✔", f"{points} left to spend."))
+    elif spends:
+        parts.append(("✔", "Every point is spent."))
     else:
-        parts.append(
-            ("✔", f"{points} left to spend." if left else "Every point is spent.")
-        )
+        parts.append(("✔", "No experience points to spend."))
     parts.extend(_misspent(context, stage))
     return Check(
         step=stage.label(),
@@ -197,34 +202,43 @@ def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
 
 
 def _misspent(context: RuleContext, stage: CreationStage) -> Iterator[tuple[Mark, str]]:
-    """What is wrong with the Abilities the stage's experience went into."""
-    bought = {(spend.target, spend.detail) for spend in _spends(context, stage.id)}
-    elsewhere = {
-        (spend.target, spend.detail)
-        for spend in _spends(context, stage.apart_from or "")
-    }
+    """The broken limits on where the stage's experience goes, with the
+    Abilities that break each. A kind of Ability is the same one in any case,
+    so "occitan" is Occitan."""
+    bought = _bought(context, stage.id)
+    elsewhere = _bought(context, stage.apart_from or "")
     unlisted: set[str] = set()
     untaught: set[str] = set()
-    for target, detail in bought:
+    for (target, _), label in bought.items():
         ability = _ability(context, target)
         if ability is None:
             continue
         if stage.abilities and target not in stage.abilities:
-            unlisted.add(ability.label(detail))
+            unlisted.add(label)
         elif ability.type not in stage.ability_types:
-            untaught.add(ability.label(detail))
+            untaught.add(label)
     if unlisted:
         yield "✘", f"This experience can't be spent on {_listed(unlisted)}."
     if untaught:
         yield "✘", f"This experience needs a Virtue to be spent on {_listed(untaught)}."
-    if apart := bought & elsewhere:
-        paid = _listed({_label(context, *key) for key in apart})
-        yield "✘", f"Another step's experience is for {paid}."
+    if apart := {label for key, label in bought.items() if key in elsewhere}:
+        yield "✘", f"Another step's experience is for {_listed(apart)}."
     if stage.one_ability and len(bought) > 1:
-        spread = _listed({_label(context, *key) for key in bought})
+        spread = _listed(set(bought.values()))
         yield "✘", f"All of it goes into one Ability, not {spread}."
     if any(_ability(context, target) is None for target, _ in bought):
         yield "☞", "The catalog has no entry for an Ability it was spent on."
+
+
+def _bought(context: RuleContext, stage_id: str) -> dict[tuple[str, str], str]:
+    """The label of each Ability the stage's experience went into, by its id
+    and its kind as kinds compare."""
+    return {
+        (spend.target, folded(spend.detail)): _label(
+            context, spend.target, spend.detail
+        )
+        for spend in _spends(context, stage_id)
+    }
 
 
 def _check_cap(context: RuleContext) -> Check | None:
@@ -233,12 +247,14 @@ def _check_cap(context: RuleContext) -> Check | None:
         return None
     cap = creation_ability_cap(context)
     mark: Mark = "✔"
-    if cap is None:
+    if age(context) is None:
         mark = "☞"
         words = (
             "Their age isn't known, and it says how high an Ability may be. "
             "Their year of birth gives it."
         )
+    elif cap is None:
+        return None
     else:
         added = sum(line.amount for line in ability_modifiers(context)[0])
         over = {
@@ -325,9 +341,9 @@ def _held(character: Character, spend: CreationSpend) -> AbilityXp | None:
 
 def _with(character: Character, ability: AbilityXp) -> Character:
     """The character with `ability` in place of what they had in it, or last;
-    one with no experience left is gone."""
+    one with no experience left is gone, unless it has a specialty to keep."""
     key = (ability.id, ability.detail)
-    kept = (ability,) if ability.xp else ()
+    kept = (ability,) if ability.xp or ability.specialty else ()
     abilities: list[AbilityXp] = []
     found = False
     for held in character.abilities:
