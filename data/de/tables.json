@@ -135,6 +135,128 @@
           }
         }
       ]
+    },
+    {
+      "id": "table_reputation_local",
+      "kind": "table",
+      "name": "Local Reputation",
+      "measures": "reputation_type",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 29,
+      "verified": true,
+      "columns": {
+        "distance": "text",
+        "comments": "text"
+      },
+      "rows": [
+        {
+          "at": 0,
+          "values": {
+            "distance": "Same village",
+            "comments": "Everyone in these groups has heard of everyone else in them."
+          }
+        },
+        {
+          "at": 6,
+          "values": {
+            "distance": "Same town",
+            "comments": "On average, people have heard of about half the people in this area, and of most people who have any sort of reputation."
+          }
+        },
+        {
+          "at": 9,
+          "values": {
+            "distance": "Same county",
+            "comments": "In general, only people with a reputation are known in this group, but everyone knows a few other people."
+          }
+        },
+        {
+          "at": 12,
+          "values": {
+            "distance": "Same country",
+            "comments": "Most people in this wider world are unknown, but those with outstanding reputations may be."
+          }
+        }
+      ]
+    },
+    {
+      "id": "table_reputation_ecclesiastical",
+      "kind": "table",
+      "name": "Ecclesiastical Reputation",
+      "measures": "reputation_type",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 29,
+      "verified": true,
+      "columns": {
+        "distance": "text",
+        "comments": "text"
+      },
+      "rows": [
+        {
+          "at": 0,
+          "values": {
+            "distance": "Same parish/monastery",
+            "comments": "Everyone in these groups has heard of everyone else in them."
+          }
+        },
+        {
+          "at": 6,
+          "values": {
+            "distance": "Same diocese",
+            "comments": "On average, people have heard of about half the people in this area, and of most people who have any sort of reputation."
+          }
+        },
+        {
+          "at": 9,
+          "values": {
+            "distance": "Same province",
+            "comments": "In general, only people with a reputation are known in this group, but everyone knows a few other people."
+          }
+        },
+        {
+          "at": 12,
+          "values": {
+            "distance": "Whole Church",
+            "comments": "Most people in this wider world are unknown, but those with outstanding reputations may be."
+          }
+        }
+      ]
+    },
+    {
+      "id": "table_reputation_hermetic",
+      "kind": "table",
+      "name": "Hermetic Reputation",
+      "measures": "reputation_type",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 29,
+      "verified": true,
+      "columns": {
+        "distance": "text",
+        "comments": "text"
+      },
+      "rows": [
+        {
+          "at": 0,
+          "values": {
+            "distance": "Same covenant",
+            "comments": "Everyone in these groups has heard of everyone else in them."
+          }
+        },
+        {
+          "at": 6,
+          "values": {
+            "distance": "Same Tribunal",
+            "comments": "On average, people have heard of about half the people in this area, and of most people who have any sort of reputation."
+          }
+        },
+        {
+          "at": 9,
+          "values": {
+            "distance": "Entire Order",
+            "comments": "In general, only people with a reputation are known in this group, but everyone knows a few other people."
+          }
+        }
+      ]
     }
   ]
 }

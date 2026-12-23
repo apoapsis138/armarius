@@ -1,0 +1,118 @@
+"""Reputations, and whether someone has heard of the character (DE pp. 28-29)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from ..catalog import DE_BOOK, Citation, CitedTable, fill_blank
+from ..records import Reputation, check_int
+from .breakdown import Breakdown, Line, entry_line
+from .context import RuleContext
+from .modifiers import held_entries
+from .scores import score_from_xp, xp_for_score
+
+REPUTATION_CITATION = Citation(book=DE_BOOK, page=28, verified=True)
+
+#: Experience points for each point of a Reputation's score: it is treated as
+#: an Ability (DE p. 386).
+REPUTATION_STEP = 5
+
+
+def reputation_score(held: Reputation) -> int:
+    """The score its experience points have bought (DE p. 386)."""
+    return score_from_xp(held.xp, REPUTATION_STEP)
+
+
+def reputation_at(score: int, *, content: str, type: str) -> Reputation:
+    """A Reputation entered as a score, kept as the experience points it
+    costs. ValueError for a score below 1, which nobody gains."""
+    check_int(score, "Reputation score", minimum=1)
+    return Reputation(
+        content=content, type=type, xp=xp_for_score(score, REPUTATION_STEP)
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HeldReputation:
+    """One of a character's Reputations and where it comes from."""
+
+    content: str
+    #: The catalog id of its type.
+    type: str
+    #: Its type's steps; None for a type the catalog doesn't have.
+    table: CitedTable | None
+    #: The catalog id of the held Virtue or Flaw that gives it; None for one
+    #: kept on the character.
+    given_by: str | None
+    #: What gives it, adding its score to a roll.
+    line: Line
+
+
+def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
+    """Every Reputation the character has: those kept on them, then those
+    their Virtues and Flaws give, which last as long as the entry does."""
+    catalog = context.catalog
+    kept = tuple(
+        HeldReputation(
+            content=held.content,
+            type=held.type,
+            table=catalog.table(held.type, measures="reputation_type"),
+            given_by=None,
+            line=Line(
+                source_id="reputation",
+                label=f"Reputation: {held.content}",
+                amount=reputation_score(held),
+                citation=REPUTATION_CITATION,
+            ),
+        )
+        for held in context.character.reputations
+    )
+    given = tuple(
+        HeldReputation(
+            content=(content := fill_blank(reputation.content, detail)),
+            type=reputation.type,
+            table=catalog.table(reputation.type, measures="reputation_type"),
+            given_by=entry.id,
+            line=entry_line(
+                entry, f"{entry.label(detail)}: {content}", reputation.score
+            ),
+        )
+        for entry, detail in held_entries(context)[0]
+        for reputation in entry.reputations
+    )
+    return kept + given
+
+
+def reputation_roll(
+    context: RuleContext,
+    *,
+    content: str,
+    type: str,
+    given_by: str | None = None,
+    step: int,
+) -> tuple[Breakdown, Line]:
+    """What is added to the die to see whether someone has heard of the
+    character, and the Ease Factor `step` of the Reputation's type that the
+    roll has to reach (DE p. 28). ValueError for a Reputation the character
+    doesn't have, a type the catalog doesn't, or a step its type doesn't."""
+    held = next(
+        (
+            h
+            for h in held_reputations(context)
+            if (h.content, h.type, h.given_by) == (content, type, given_by)
+        ),
+        None,
+    )
+    if held is None:
+        raise ValueError(f"{context.character.name} has no such Reputation.")
+    if held.table is None:
+        raise ValueError(
+            "That Reputation's type isn't one this app has, so it can't be rolled."
+        )
+    row = held.table.lookup(step)
+    if row is None:
+        raise ValueError(f"A {held.table.name} has no distance at Ease Factor {step}.")
+    return (
+        Breakdown(total_kind="reputation", lines=(held.line,)),
+        entry_line(held.table, f"Ease Factor ({row.text('distance')})", step),
+    )

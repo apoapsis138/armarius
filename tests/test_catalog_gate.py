@@ -87,6 +87,10 @@ def _valid_entry(**overrides: Any) -> dict[str, Any]:
     return entry
 
 
+def _gives(type: str, content: str = "Deeds") -> dict[str, Any]:
+    return {"type": type, "score": 2, "content": content}
+
+
 def _raises(target: str, amount: int = 1) -> dict[str, Any]:
     return {"total": "characteristic", "target": target, "amount": amount}
 
@@ -441,6 +445,27 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
             "target should be one of intelligence, perception, presence, "
             "communication, strength, stamina, dexterity, quickness",
         ),
+        (
+            {"id": "vf_house_known", "reputations": [_gives("table_soak")]},
+            "pack.json: entry 'vf_house_known' gives a Reputation of a type no "
+            "table has, 'table_soak'.",
+        ),
+        (
+            {
+                "id": "vf_house_known",
+                "reputations": [_gives("table_reputation_local")] * 2,
+            },
+            "pack.json: entries.1.virtue.reputations: Value error, "
+            "the same Reputation is given twice",
+        ),
+        (
+            {
+                "id": "vf_house_known",
+                "reputations": [_gives("table_reputation_local", content="{Deed}")],
+            },
+            "pack.json: entries.1.virtue.reputations.0: Value error, "
+            "may hold one {blank} in lower-case words",
+        ),
     ],
 )
 def test_a_pack_with_one_bad_entry_is_refused_whole(
@@ -638,11 +663,15 @@ def test_cited_table_loads_ranges_named_columns_and_measure_multiplicity(
                 "book": "House Rules",
                 "page": 4,
                 "verified": False,
-                "columns": {"cast": "text", "fatigue": "number"},
+                "columns": {"distance": "text", "fatigue": "number"},
                 "rows": [
-                    {"min": 0, "values": {"cast": "Yes", "fatigue": 0}},
-                    {"min": -10, "max": -1, "values": {"cast": "Yes", "fatigue": 1}},
-                    {"max": -11, "values": {"cast": "No", "fatigue": 1}},
+                    {"min": 0, "values": {"distance": "Near", "fatigue": 0}},
+                    {
+                        "min": -10,
+                        "max": -1,
+                        "values": {"distance": "Near", "fatigue": 1},
+                    },
+                    {"max": -11, "values": {"distance": "Far", "fatigue": 1}},
                 ],
             },
             {
@@ -687,18 +716,18 @@ def test_cited_table_loads_ranges_named_columns_and_measure_multiplicity(
     assert catalog.table("table_house_ef", measures="reputation_type") is None
     assert catalog.table("table_missing", measures="reputation_type") is None
 
-    for margin, expected_cast, expected_fatigue in (
-        (5, "Yes", 0),
-        (0, "Yes", 0),
-        (-1, "Yes", 1),
-        (-10, "Yes", 1),
-        (-11, "No", 1),
-        (-50, "No", 1),
+    for margin, expected_distance, expected_fatigue in (
+        (5, "Near", 0),
+        (0, "Near", 0),
+        (-1, "Near", 1),
+        (-10, "Near", 1),
+        (-11, "Far", 1),
+        (-50, "Far", 1),
     ):
         matched = local.lookup(margin)
         assert matched is not None
-        assert (matched.text("cast"), matched.number("fatigue")) == (
-            expected_cast,
+        assert (matched.text("distance"), matched.number("fatigue")) == (
+            expected_distance,
             expected_fatigue,
         )
 
@@ -895,7 +924,12 @@ def test_cited_table_refuses_duplicate_single_measure_and_bad_direct_build(
         bad_with_base / "pack.json",
         [
             _valid_entry(id="vf_before_bad", book="House Rules", verified=False),
-            _valid_table(id="table_bad_rows", measures="reputation_type", rows=[]),
+            _valid_table(
+                id="table_bad_rows",
+                measures="reputation_type",
+                columns={"distance": "text"},
+                rows=[],
+            ),
         ],
     )
     with pytest.raises(CatalogError, match="at least one row"):

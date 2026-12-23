@@ -29,6 +29,7 @@ from .models import (
     VirtueOrFlaw,
     VirtueSize,
     check_target,
+    fill_blank,
 )
 
 __all__ = [
@@ -60,6 +61,7 @@ __all__ = [
     "VirtueOrFlaw",
     "VirtueSize",
     "check_target",
+    "fill_blank",
     "load_catalog",
     "load_definitive_edition",
 ]

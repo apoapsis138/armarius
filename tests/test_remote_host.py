@@ -31,7 +31,14 @@ from armarius.commands import (
     SingleWriter,
     SwitchRule,
 )
-from armarius.records import Character, Covenant, SagaInfo, Secret, TakenEntry
+from armarius.records import (
+    Character,
+    Covenant,
+    Reputation,
+    SagaInfo,
+    Secret,
+    TakenEntry,
+)
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost, client_peer_key
 from armarius.remote.invites import (
@@ -120,6 +127,9 @@ def saga_path(tmp_path: Path) -> Path:
                 covenant_id="cov-1",
                 spells=(TakenEntry(id="spell_pilum_of_fire"),),
                 virtues_and_flaws=(TakenEntry(id="vf_from_elsewhere"),),
+                reputations=(
+                    Reputation(content="Dragons", type="table_reputation_local", xp=30),
+                ),
                 secrets=(Secret(id="s-1", title="Plot", text="Hidden."),),
                 private_notes="Ana's note.",
             )
@@ -736,6 +746,72 @@ async def test_ability_roll_and_its_base_botch_dice_over_wire(
     assert [e["outcome"] for e in events if e["event"] == "roll_ability"] == [
         "applied"
     ] * 2
+    ana_pipe.close_peer()
+
+
+HEARD: dict[str, Any] = {
+    "type": "roll_reputation",
+    "character_id": "ch-ana",
+    "read": {"ch-ana": 1},
+    "content": "Dragons",
+    "reputation_type": "table_reputation_local",
+    "step": 6,
+}
+
+
+async def test_reputation_roll_over_wire(
+    host: RemoteHost, identity: ident.HostIdentity, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+
+    async def ask(roll: dict[str, Any], **changed: Any) -> list[dict[str, Any]]:
+        """The answers to the roll, and to asking for its base botch dice."""
+        answers: list[dict[str, Any]] = []
+        chosen = {**roll, **changed}
+        envelope = {"request_id": "r1", "as_role": "player"}
+        for message in (
+            {**chosen, **envelope},
+            {"type": "base_botch_dice", "roll": chosen, **envelope},
+        ):
+            await _send_json(ana_ch, message)
+            answers.append(await _recv_json(ana_ch))
+        return answers
+
+    rolled, base = await ask(HEARD, cant_botch=True)
+    (made,) = rolled["rolls"]
+    assert [
+        (line["label"], line["amount"], line["page"]) for line in made["lines"]
+    ] == [("Reputation: Dragons", 3, 28)]
+    assert (made["ease_factor"]["label"], made["ease_factor"]["page"]) == (
+        "Ease Factor (Same town)",
+        29,
+    )
+    assert (made["mode"], made["met"], made["margin"]) == (
+        "stress",
+        made["total"] >= 6,
+        made["total"] - 6,
+    )
+    assert made["botch_dice"] == base["lines"]
+    assert [line["label"] for line in base["lines"]] == ["Base botch die"]
+
+    for answer in await ask(HEARD, step=3):
+        assert (answer["reason"], answer["words"]) == (
+            "invalid",
+            "A Local Reputation has no distance at Ease Factor 3.",
+        )
+    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+    # Its die and its place aren't the asker's to choose.
+    for bad in (
+        {"step": 1001},
+        {"content": ""},
+        {"content": "x" * 201},
+        {"reputation_type": "Not Plain"},
+        {"mode": "simple"},
+        {"aura": 0},
+        {"botch_adjustment": 101},
+    ):
+        for answer in await ask(HEARD, **bad):
+            assert (answer["type"], answer["code"]) == ("error", "malformed")
     ana_pipe.close_peer()
 
 

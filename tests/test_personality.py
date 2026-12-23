@@ -1,0 +1,261 @@
+"""Personality Traits and Reputations at the Command seam: how they are kept,
+and the rolls made with them.
+
+Books cited:
+- Personality Traits: Ars Magica Fifth Edition: Definitive Edition, pp. 28, 52
+- Reputations: Ars Magica Fifth Edition: Definitive Edition, pp. 28-29, 52
+- Changing Reputations: Ars Magica Fifth Edition: Definitive Edition, p. 386
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from conftest import Falls
+
+from armarius.catalog import Catalog, load_catalog, load_definitive_edition
+from armarius.commands import (
+    Applied,
+    Desk,
+    Put,
+    RecordsRead,
+    Refused,
+    Result,
+    RollReputation,
+    SingleWriter,
+)
+from armarius.records import Character, Reputation, SagaInfo, TakenEntry
+from armarius.rules import reputation_at, reputation_score
+from armarius.store import SagaReader, SagaStore
+
+INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
+LOCAL = "table_reputation_local"
+CHURCH = "table_reputation_ecclesiastical"
+ORDER = "table_reputation_hermetic"
+DRAGONS = "Killing dragons"
+DARIUS = Character(
+    id="ch",
+    name="Darius",
+    reputations=(
+        reputation_at(3, content=DRAGONS, type=LOCAL),
+        reputation_at(3, content=DRAGONS, type=CHURCH),
+        reputation_at(3, content=DRAGONS, type=ORDER),
+        reputation_at(3, content=DRAGONS, type="table_from_elsewhere"),
+    ),
+)
+READ = RecordsRead({"ch": 1})
+HEARD = RollReputation(
+    actor=Desk(),
+    read=READ,
+    character_id="ch",
+    content=DRAGONS,
+    reputation_type=LOCAL,
+    step=6,
+)
+
+
+@pytest.fixture
+def path(tmp_path: Path) -> Path:
+    path = tmp_path / "Durenmar.armarius"
+    with SagaStore.create(path, INFO) as saga, saga.write() as tx:
+        tx.put(DARIUS)
+    return path
+
+
+def ask(
+    path: Path,
+    asked: RollReputation | Put,
+    *faces: int,
+    catalog: Catalog | None = None,
+) -> Result:
+    """The answer with the dice falling so, every one of them thrown."""
+    dice = Falls(*faces)
+    writer = SingleWriter(path, dice=dice, catalog=catalog)
+    try:
+        return writer.submit(asked).result(10)
+    finally:
+        writer.close()
+        assert dice.left == []
+
+
+#: Each type's distances (DE p. 29), copied here so a slip in the app's shows.
+DISTANCES = [
+    (LOCAL, 0, "Same village"),
+    (LOCAL, 6, "Same town"),
+    (LOCAL, 9, "Same county"),
+    (LOCAL, 12, "Same country"),
+    (CHURCH, 0, "Same parish/monastery"),
+    (CHURCH, 6, "Same diocese"),
+    (CHURCH, 9, "Same province"),
+    (CHURCH, 12, "Whole Church"),
+    (ORDER, 0, "Same covenant"),
+    (ORDER, 6, "Same Tribunal"),
+    (ORDER, 9, "Entire Order"),
+]
+
+
+@pytest.mark.parametrize(("kind", "step", "distance"), DISTANCES)
+def test_a_reputation_is_heard_of_at_each_distance_of_its_type(
+    path: Path, kind: str, step: int, distance: str
+):
+    """DE pp. 28-29: a stress die + the Reputation's 3 against the distance's
+    Ease Factor. A 5 makes 8, and a 1 then a 5 makes 13."""
+    asked = replace(HEARD, reputation_type=kind, step=step)
+
+    for faces, total in (((5,), 8), ((1, 5), 13)):
+        result = ask(path, asked, *faces)
+        assert isinstance(result, Applied) and result.event is None
+        (made,) = result.rolls
+        assert (made.total, made.outcome) == (total, (total >= step, total - step))
+        assert made.target is not None
+        assert made.target.label == f"Ease Factor ({distance})"
+        assert (made.target.amount, made.target.citation.page) == (step, 29)
+        (line,) = made.breakdown.lines
+        assert (line.label, line.amount) == (f"Reputation: {DRAGONS}", 3)
+        assert (line.citation.page, made.breakdown.botch_dice) == (28, ())
+
+
+def test_a_reputation_roll_botches_as_any_stress_roll_does(path: Path):
+    """DE p. 7: a 0, then a 0 on the base botch die or one asked for."""
+    botched = ask(path, replace(HEARD, botch_adjustment=1), 0, 7, 0)
+    safe = ask(path, replace(HEARD, cant_botch=True), 0)
+
+    assert isinstance(botched, Applied) and isinstance(safe, Applied)
+    (made,), (plain,) = botched.rolls, safe.rolls
+    assert (made.botched, made.botches, made.total) == (True, 1, 0)
+    assert (plain.botched, plain.total) == (False, 3)
+
+
+@pytest.mark.parametrize(
+    ("asked", "words"),
+    [
+        (
+            replace(HEARD, reputation_type=ORDER, step=12),
+            "A Hermetic Reputation has no distance at Ease Factor 12.",
+        ),
+        (
+            replace(HEARD, step=3),
+            "A Local Reputation has no distance at Ease Factor 3.",
+        ),
+        (replace(HEARD, content="Cowardice"), "Darius has no such Reputation."),
+        (
+            replace(HEARD, reputation_type="vf_tough"),
+            "Darius has no such Reputation.",
+        ),
+        (
+            replace(HEARD, reputation_type="table_from_elsewhere"),
+            "That Reputation's type isn't one this app has, so it can't be rolled.",
+        ),
+    ],
+)
+def test_a_reputation_that_cant_be_rolled_throws_nothing(
+    path: Path, asked: RollReputation, words: str
+):
+    assert ask(path, asked) == Refused("invalid", words)
+
+
+def test_a_reputation_is_kept_as_experience_and_reopens_at_its_score(path: Path):
+    """DE p. 386: as an Ability, so ten more points take 1 to 2."""
+    assert [reputation_at(n, content="x", type=LOCAL).xp for n in (1, 2, 3)] == [
+        5,
+        15,
+        30,
+    ]
+    known = tuple(
+        reputation_at(score, content=f"Deed {score}", type=LOCAL)
+        for score in range(1, 10)
+    )
+    edited = replace(DARIUS, reputations=known)
+    saved = ask(path, Put(actor=Desk(), read=READ, record=edited, words="Known."))
+    assert isinstance(saved, Applied)
+    with SagaReader.open(path) as saga:
+        kept = saga.get(Character, "ch").record.reputations
+    assert kept == known
+    assert [reputation_score(held) for held in kept] == list(range(1, 10))
+
+    short = Reputation(content="Deed", type=LOCAL, xp=14)
+    assert reputation_score(short) == 1
+    with pytest.raises(ValueError, match="positive"):
+        reputation_at(0, content="Deed", type=LOCAL)
+    with pytest.raises(ValueError, match="empty"):
+        replace(short, content=" ")
+    with pytest.raises(ValueError, match="duplicate"):
+        replace(DARIUS, reputations=(short, replace(short, xp=5)))
+
+
+GUILD = "table_house_guild"
+
+
+@pytest.fixture
+def pack(tmp_path: Path) -> Catalog:
+    """House rules: a Reputation type of their own, and entries that give a
+    Reputation of it and of a shipped type."""
+    source = {"book": "House Rules", "page": 9, "verified": False}
+    guild = {
+        **source,
+        "id": GUILD,
+        "kind": "table",
+        "name": "Guild Reputation",
+        "measures": "reputation_type",
+        "columns": {"distance": "text"},
+        "rows": [
+            {"at": 4, "values": {"distance": "Same guild"}},
+            {"at": 15, "values": {"distance": "Every guild"}},
+        ],
+    }
+    outcast = {
+        **source,
+        "id": "vf_house_outcast",
+        "kind": "flaw",
+        "name": "Outcast",
+        "size": "minor",
+        "category": "general",
+        "reputations": [
+            {"type": GUILD, "score": 4, "content": "{deed}"},
+            {"type": LOCAL, "score": 2, "content": DRAGONS},
+        ],
+    }
+    folder = tmp_path / "pack"
+    folder.mkdir()
+    # The type is in a file read after the one that names it.
+    for name, entry in (("a.json", outcast), ("b.json", guild)):
+        (folder / name).write_text(json.dumps({"entries": [entry]}), "utf-8")
+    return load_catalog(folder, base=load_definitive_edition())
+
+
+def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: Catalog):
+    """DE p. 52: they come from the entry, so they are never saved, and one
+    stands beside the character's own of the same content and type."""
+    taken = TakenEntry(id="vf_house_outcast", detail="Theft")
+    edited = replace(DARIUS, virtues_and_flaws=(taken,))
+    held = Put(actor=Desk(), read=READ, record=edited, words="Cast out.")
+    assert isinstance(ask(path, held, catalog=pack), Applied)
+    asked = replace(HEARD, read=RecordsRead({"ch": 2}), given_by="vf_house_outcast")
+    theft = replace(asked, content="Theft", reputation_type=GUILD, step=15)
+
+    found: list[tuple[str, int, int, str]] = []
+    for roll in (theft, replace(theft, step=4), asked, replace(asked, given_by=None)):
+        result = ask(path, roll, 5, catalog=pack)
+        assert isinstance(result, Applied)
+        (made,) = result.rolls
+        (line,) = made.breakdown.lines
+        assert made.target is not None
+        found.append((line.label, made.total, line.citation.page, made.target.label))
+    assert found == [
+        ("Outcast: Theft", 9, 9, "Ease Factor (Every guild)"),
+        ("Outcast: Theft", 9, 9, "Ease Factor (Same guild)"),
+        (f"Outcast: {DRAGONS}", 7, 9, "Ease Factor (Same town)"),
+        (f"Reputation: {DRAGONS}", 8, 28, "Ease Factor (Same town)"),
+    ]
+
+    gone = replace(asked, read=RecordsRead({"ch": 3}))
+    dropped = Put(
+        actor=Desk(), read=RecordsRead({"ch": 2}), record=DARIUS, words="Forgiven."
+    )
+    assert isinstance(ask(path, dropped, catalog=pack), Applied)
+    assert ask(path, gone, catalog=pack) == Refused(
+        "invalid", "Darius has no such Reputation."
+    )

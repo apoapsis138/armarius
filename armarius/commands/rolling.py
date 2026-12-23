@@ -8,12 +8,13 @@ says only what its total is made of.
 from __future__ import annotations
 
 from abc import abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import ClassVar
 
 from ..catalog import Catalog
 from ..records import Character
 from ..rules import (
+    NO_AURA,
     Breakdown,
     DieMode,
     Line,
@@ -55,13 +56,9 @@ class RollCommand(Command):
     cant_botch: bool = False
 
     @abstractmethod
-    def breakdown(self, context: RuleContext) -> Breakdown:
-        """What is added to the die. Refusal if there is no such roll."""
-
-    def target(self, catalog: Catalog) -> Line | None:
-        """What the total has to reach, if anything. ValueError if nothing
-        could be asked to reach it."""
-        return None
+    def judge(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
+        """What is added to the die, and what the total has to reach, if
+        anything. ValueError or Refusal if there is no such roll."""
 
     def work_out(self, saga: SagaReads, catalog: Catalog) -> WorkedOut:
         """Everything about the roll but the die, for a caller that has
@@ -74,14 +71,16 @@ class RollCommand(Command):
                 botch_adjustment=self.botch_adjustment,
                 cant_botch=self.cant_botch,
             )
-            target = self.target(catalog)
         except ValueError as error:
             raise Refusal(str(error)) from error
         character = saga.get(Character, self.character_id).record
         context = RuleContext(
             saga=saga.info(), character=character, place=self.place, catalog=catalog
         )
-        return WorkedOut(context, self.breakdown(context), target)
+        try:
+            return WorkedOut(context, *self.judge(context))
+        except ValueError as error:
+            raise Refusal(str(error)) from error
 
     def apply(self, change: Change) -> str:
         ready = self.work_out(change.saga, change.catalog)
@@ -98,3 +97,11 @@ class RollCommand(Command):
         )
         change.rolls.append(RollEvent(change.viewer, character, made))
         return f"A roll was made for {character.name}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StressRoll(RollCommand):
+    """A roll the book always makes with a stress die, and no aura changes."""
+
+    place: Place = field(init=False, default=NO_AURA)
+    mode: DieMode = field(init=False, default="stress")

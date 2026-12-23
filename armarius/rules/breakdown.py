@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 from ..catalog import CatalogEntry, Citation, TotalKind
 from ..records import check_int, check_plain_id
+
+#: What a `Breakdown` can be of: a total a `Modifier` may change, or one that
+#: has nothing else added to it.
+BreakdownKind = TotalKind | Literal["reputation"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -34,7 +39,7 @@ class Breakdown:
     """A worked-out total: each term that counted, its sum, and any saved
     catalog entry ids not present in the loaded catalog."""
 
-    total_kind: TotalKind
+    total_kind: BreakdownKind
     lines: tuple[Line, ...]
     #: Botch dice a rule adds to the base one if this is rolled with a stress
     #: die.

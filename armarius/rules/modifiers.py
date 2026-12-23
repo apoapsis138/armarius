@@ -22,11 +22,11 @@ def matches(condition: Condition | None, context: RuleContext) -> bool:
             return state in context.character.states
 
 
-def held_virtues_and_flaws(
+def held_entries(
     context: RuleContext,
 ) -> tuple[list[tuple[VirtueOrFlaw, str]], tuple[str, ...]]:
-    """Each Virtue and Flaw that counts, with its label, and the ids the
-    catalog has no Virtue or Flaw for.
+    """Each Virtue and Flaw that counts, with the detail kept with it, and the
+    ids the catalog has no Virtue or Flaw for.
 
     Non-repeatable catalog entries count at most once even if repeated on the
     character record (DE p. 63); repeatable entries count per occurrence.
@@ -40,8 +40,16 @@ def held_virtues_and_flaws(
             unknown[taken.id] = None
         elif entry.repeatable or entry.id not in seen:
             seen.add(entry.id)
-            held.append((entry, entry.label(taken.detail)))
+            held.append((entry, taken.detail))
     return held, tuple(unknown)
+
+
+def held_virtues_and_flaws(
+    context: RuleContext,
+) -> tuple[list[tuple[VirtueOrFlaw, str]], tuple[str, ...]]:
+    """`held_entries`, each with its label in place of its detail."""
+    held, unknown = held_entries(context)
+    return [(entry, entry.label(detail)) for entry, detail in held], unknown
 
 
 def social_statuses(

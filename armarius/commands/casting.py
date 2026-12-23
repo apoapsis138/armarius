@@ -22,7 +22,7 @@ class CastSpell(RollCommand):
     #: Whether the caster says the spell is within their Magical Focus.
     within_focus: bool
 
-    def breakdown(self, context: RuleContext) -> Breakdown:
+    def judge(self, context: RuleContext) -> tuple[Breakdown, None]:
         if self.within_focus and not is_on(context.saga, "magical_focus"):
             name = OPTIONS["magical_focus"].name
             raise Refusal(f"{name} is switched off in this saga.")
@@ -31,4 +31,4 @@ class CastSpell(RollCommand):
         known = any(each.id == self.spell_id for each in character.spells)
         if not known or not isinstance(spell, Spell):
             raise Refusal(f"{character.name} knows no such spell.")
-        return casting_score(context, spell, within_focus=self.within_focus)
+        return casting_score(context, spell, within_focus=self.within_focus), None

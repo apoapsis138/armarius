@@ -32,6 +32,7 @@ from ..commands import (
     RaiseConfidenceScore,
     RecordsRead,
     RollAbility,
+    RollReputation,
     Seat,
     SpendConfidence,
     SwitchRule,
@@ -169,22 +170,25 @@ class _RollChoices(_WireModel):
 
     character_id: PlainId
     read: dict[PlainId, int]
-    realm: Realm
-    aura: int = Field(ge=0, le=10)
-    mode: DieMode
     botch_adjustment: int = Field(
         default=0, ge=-MOST_BOTCH_ADJUSTMENT, le=MOST_BOTCH_ADJUSTMENT
     )
     cant_botch: bool = False
 
 
-class CastChoices(_RollChoices):
+class _PlacedChoices(_RollChoices):
+    realm: Realm
+    aura: int = Field(ge=0, le=10)
+    mode: DieMode
+
+
+class CastChoices(_PlacedChoices):
     type: Literal["cast_spell"]
     spell_id: PlainId
     within_focus: bool
 
 
-class AbilityChoices(_RollChoices):
+class AbilityChoices(_PlacedChoices):
     type: Literal["roll_ability"]
     ability_id: PlainId
     detail: str = Field(default="", max_length=200)
@@ -195,12 +199,28 @@ class AbilityChoices(_RollChoices):
     )
 
 
+class ReputationChoices(_RollChoices):
+    type: Literal["roll_reputation"]
+    content: str = Field(min_length=1, max_length=200)
+    reputation_type: PlainId
+    given_by: PlainId | None = None
+    step: int = Field(ge=-MOST_EASE_FACTOR, le=MOST_EASE_FACTOR)
+
+
+AnyRollChoices = CastChoices | AbilityChoices | ReputationChoices
+
+
 class CastSpellMsg(CastChoices):
     request_id: PlainId
     as_role: Role
 
 
 class RollAbilityMsg(AbilityChoices):
+    request_id: PlainId
+    as_role: Role
+
+
+class RollReputationMsg(ReputationChoices):
     request_id: PlainId
     as_role: Role
 
@@ -240,7 +260,7 @@ class BaseBotchDiceMsg(_WireModel):
 
     type: Literal["base_botch_dice"]
     request_id: PlainId
-    roll: Annotated[CastChoices | AbilityChoices, Field(discriminator="type")]
+    roll: Annotated[AnyRollChoices, Field(discriminator="type")]
     as_role: Role
 
 
@@ -294,6 +314,7 @@ CommandMessage = (
     | SwitchRuleMsg
     | CastSpellMsg
     | RollAbilityMsg
+    | RollReputationMsg
     | BuyCharacteristicMsg
     | FinishCreationMsg
     | SpendConfidenceMsg
@@ -336,13 +357,25 @@ def _record(message: CreateRecordMsg | PutRecordMsg, record_id: str) -> Record:
         raise WireProtocolError("malformed", str(exc)) from exc
 
 
-def build_roll(choices: CastChoices | AbilityChoices, seat_id: str) -> RollCommand:
+def build_roll(choices: AnyRollChoices, seat_id: str) -> RollCommand:
     """The Command that would make the roll `seat_id` chose."""
+    actor, read = Seat(seat_id), RecordsRead(choices.read)
+    if isinstance(choices, ReputationChoices):
+        return RollReputation(
+            actor=actor,
+            read=read,
+            character_id=choices.character_id,
+            botch_adjustment=choices.botch_adjustment,
+            cant_botch=choices.cant_botch,
+            content=choices.content,
+            reputation_type=choices.reputation_type,
+            given_by=choices.given_by,
+            step=choices.step,
+        )
     try:
         place = Place(realm=choices.realm, aura=choices.aura)
     except ValueError as exc:
         raise WireProtocolError("malformed", str(exc)) from exc
-    actor, read = Seat(seat_id), RecordsRead(choices.read)
     if isinstance(choices, CastChoices):
         return CastSpell(
             actor=actor,
@@ -409,7 +442,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return SwitchRule(
                 actor=actor, key=cast(RuleKey, message.key), on=message.on
             )
-        case CastSpellMsg() | RollAbilityMsg():
+        case CastSpellMsg() | RollAbilityMsg() | RollReputationMsg():
             return build_roll(message, seat_id)
         case BuyCharacteristicMsg():
             return BuyCharacteristic(

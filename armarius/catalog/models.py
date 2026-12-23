@@ -26,6 +26,21 @@ DE_BOOK: Final[str] = "Ars Magica Fifth Edition: Definitive Edition"
 
 NAME_BLANK: Final = re.compile(r"\{([a-z]+(?: [a-z]+)*)\}")
 
+
+def check_blank(text: str) -> str:
+    """`text`, holding at most one `{blank}`. ValueError for any other brace."""
+    rest = NAME_BLANK.sub("", text, count=1)
+    if "{" in rest or "}" in rest:
+        raise ValueError("may hold one {blank} in lower-case words")
+    return text
+
+
+def fill_blank(text: str, detail: str) -> str:
+    """`text` with its blank filled by `detail`, or by the blank's own word
+    while there is none."""
+    return NAME_BLANK.sub(lambda blank: detail or blank[1], text)
+
+
 TotalKind = Literal[
     "soak",
     "attack",
@@ -95,7 +110,10 @@ TABLE_MEASURES: Final[Mapping[TableMeasure, TableMeasureSpec]] = MappingProxyTyp
         "ability_benchmark": TableMeasureSpec(
             multiplicity="one", required_columns={"label": "text"}
         ),
-        "reputation_type": TableMeasureSpec(multiplicity="several"),
+        # One table for each type of Reputation, its rows by Ease Factor.
+        "reputation_type": TableMeasureSpec(
+            multiplicity="several", required_columns={"distance": "text"}
+        ),
     }
 )
 
@@ -183,9 +201,33 @@ class CatalogEntry:
         return NAME_BLANK.search(self.name) is not None
 
     def label(self, detail: str = "") -> str:
-        """The name with its blank filled by `detail`, or by the blank's own
-        word while there is none."""
-        return NAME_BLANK.sub(lambda blank: detail or blank[1], self.name)
+        """The name with its blank filled by `detail`."""
+        return fill_blank(self.name, detail)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GivenReputation:
+    """A Reputation that whoever holds an entry has because of it, at a score
+    of its own (DE p. 52)."""
+
+    #: The catalog id of its type, a table measuring `reputation_type`.
+    type: str
+    score: int
+    #: What the character is known for. It may hold one `{blank}`, which the
+    #: detail kept with the held entry fills.
+    content: str
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.type, "Reputation type")
+        check_int(self.score, "Reputation score", minimum=1)
+        check_blank(_check_non_blank(self.content, "Reputation content"))
+
+
+def check_given(given: Iterable[GivenReputation]) -> None:
+    """ValueError if one entry gives the same Reputation twice."""
+    named = [(reputation.content, reputation.type) for reputation in given]
+    if len(set(named)) != len(named):
+        raise ValueError("the same Reputation is given twice")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -200,6 +242,10 @@ class VirtueOrFlaw(CatalogEntry):
     handler: HandlerName | None = None
     #: Whether whoever holds it has no Confidence at all.
     removes_confidence: bool = False
+    reputations: tuple[GivenReputation, ...] = ()
+
+    def __post_init__(self) -> None:
+        check_given(self.reputations)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

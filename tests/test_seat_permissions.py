@@ -34,6 +34,7 @@ from armarius.commands import (
     Result,
     RollAbility,
     RollEvent,
+    RollReputation,
     Seat,
     SingleWriter,
     SpendConfidence,
@@ -45,6 +46,7 @@ from armarius.records import (
     Character,
     Covenant,
     Record,
+    Reputation,
     SagaInfo,
     Secret,
     TakenEntry,
@@ -61,6 +63,7 @@ KNOWN = Covenant(id="known", name="Durenmar", known=True, storyguide_id="sg")
 HIDDEN = Covenant(id="hidden", name="Unknown", storyguide_id="sg")
 SECRET = Secret(id="s-1", title="Lineage", text="Merinita's.")
 PILUM = TakenEntry(id="spell_pilum_of_fire")
+KNOWN_FOR = Reputation(content="Dragons", type="table_reputation_local", xp=5)
 #: Ana's magus, run by no storyguide in particular.
 ANAS = Character(
     id="anas",
@@ -70,11 +73,17 @@ ANAS = Character(
     secrets=(SECRET,),
     private_notes="Hates Tremere.",
     spells=(PILUM,),
+    reputations=(KNOWN_FOR,),
 )
 #: The same as anyone but `sg` reads it, its link to a hidden record as none.
 SEEN = replace(ANAS, covenant_id=None)
 BENS = Character(
-    id="bens", name="Bonisagus", owner="ben", storyguide_id="sg", spells=(PILUM,)
+    id="bens",
+    name="Bonisagus",
+    owner="ben",
+    storyguide_id="sg",
+    spells=(PILUM,),
+    reputations=(KNOWN_FOR,),
 )
 OPEN = Character(id="open", name="A grog", known=True)
 #: The magus of a storyguide who also plays, run by another.
@@ -149,6 +158,13 @@ NEW = Character(id="new", name="Trianoma")
         (SG, replace(MAKING, stamina=5), 1, "applied"),
         (SG, replace(BENS, stamina=5), 1, "applied"),
         (SG, replace(BENS, play_state="In Creation"), 1, "applied"),
+        # A Reputation is the storyguide's to give, take or raise.
+        (ANA, replace(SEEN, reputations=()), 1, "invalid"),
+        (ANA, replace(SEEN, reputations=(replace(KNOWN_FOR, xp=15),)), 1, "invalid"),
+        (ANA, replace(MAKING, reputations=(KNOWN_FOR,)), 1, "invalid"),
+        (SG, replace(MAKING, reputations=(KNOWN_FOR,)), 1, "applied"),
+        (SG, replace(BENS, reputations=()), 1, "applied"),
+        (OTHER_SG, replace(BENS, reputations=()), 1, "not permitted"),
         # In Play is reached by finishing, whoever asks.
         (SG, replace(MAKING, play_state="In Play"), 1, "invalid"),
         (ANA, replace(BENS, type="grog"), 1, "not permitted"),
@@ -202,7 +218,14 @@ def test_who_may_put_which_record(
             assert after == before
         elif isinstance(record, Character):
             kept = saga.get(Character, record.id).record
-            for name in ("name", "type", "year_of_birth", "stamina", "play_state"):
+            for name in (
+                "name",
+                "type",
+                "year_of_birth",
+                "stamina",
+                "play_state",
+                "reputations",
+            ):
                 assert getattr(kept, name) == getattr(record, name)
 
 
@@ -277,13 +300,21 @@ def test_who_may_roll_for_which_character(
         characteristic="perception",
         specialty=False,
     )
+    heard_of = RollReputation(
+        actor=actor,
+        read=read,
+        character_id=character_id,
+        content=KNOWN_FOR.content,
+        reputation_type=KNOWN_FOR.type,
+        step=6,
+    )
     role: Role = "player" if actor == ANA else "storyguide"
     # The words say nothing of which character, or whether there is one.
     refused = Refused("not permitted", f"A {role} may not make that change.")
     if expected == "revoked":
         refused = Refused("revoked", "That seat has been closed.")
     with SagaReader.open(path) as saga:
-        for asked in (casting, looking):
+        for asked in (casting, looking, heard_of):
             heard.clear()
             result = writer.submit(asked).result(10)
             assert outcome(result) == expected
@@ -530,6 +561,7 @@ def test_an_edit_keeps_what_its_player_couldnt_see_or_change(
         secrets=(),
         private_notes="Trusts Tremere.",
         spells=(PILUM,),
+        reputations=(KNOWN_FOR,),
         confidence_gained=9,
     )
 
@@ -574,7 +606,11 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
             id=first.created_id, name="Trianoma", owner="ana", concept="Bold"
         )
 
-    for name, value in (("stamina", 1), ("play_state", "In Creation")):
+    for name, value in (
+        ("stamina", 1),
+        ("play_state", "In Creation"),
+        ("reputations", (KNOWN_FOR,)),
+    ):
         closed = replace(sent, **{name: value})
         asked = Create(actor=ANA, record=closed, words="Created.")
         # The words name the field and give back nothing of its value.

@@ -19,6 +19,7 @@ from ..records import (
     Covenant,
     Kept,
     Record,
+    Reputation,
     RuleChoice,
     SagaInfo,
     Secret,
@@ -113,6 +114,7 @@ FIELDS: Table = {
     TakenEntry: _open("id", "detail"),
     ArtXp: _open("art", "xp"),
     AbilityXp: _open("id", "detail", "xp", "specialty"),
+    Reputation: _open("content", "type", "xp"),
     Character: Shape(
         {
             # A player names the id and owner of a character they make; the
@@ -136,6 +138,7 @@ FIELDS: Table = {
             "confidence_gained": Field("anyone", change=None),
             "confidence_spent": Field("anyone", change=None),
             "confidence_raises": Field("anyone", change=None),
+            "reputations": Field("anyone", closed=_always),
             "states": Field("anyone", change="player"),
             "known": Field("storyguide"),
             "storyguide_id": Field("storyguide"),
