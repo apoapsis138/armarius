@@ -411,6 +411,10 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
         _write_entries(tmp_path / "pack.json", [{**ninth, "id": entry_id}])
         with pytest.raises(CatalogError, match=words):
             load_catalog(tmp_path, base=shipped)
+    blank = {**ninth, "id": "strength", "description": "  "}
+    _write_entries(tmp_path / "pack.json", [blank])
+    with pytest.raises(CatalogError, match="characteristic.description: "):
+        load_catalog(tmp_path)
 
 
 @pytest.mark.parametrize(

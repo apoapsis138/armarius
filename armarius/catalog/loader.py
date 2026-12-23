@@ -97,7 +97,7 @@ class _EntryData(_Strict):
     def _plain_id(cls, value: str) -> str:
         return check_plain_id(value, "entry id")
 
-    @field_validator("name", "book")
+    @field_validator("name", "book", "description", check_fields=False)
     @classmethod
     def _non_blank(cls, value: str) -> str:
         if not value.strip():
@@ -130,7 +130,7 @@ class _AbilityData(_EntryData):
 
 class _CharacteristicData(_EntryData):
     kind: Literal["characteristic"]
-    description: str = Field(min_length=1)
+    description: str
 
     @field_validator("id")
     @classmethod
