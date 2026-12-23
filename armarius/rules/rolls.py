@@ -121,7 +121,7 @@ class Roll:
     def stress_switched_off(self) -> bool:
         """Whether a simple die was thrown for a stress one, because the saga
         has Stress dice switched off."""
-        return self.asked_mode != self.die.mode
+        return self.asked_mode == "stress" and self.die.mode == "simple"
 
     @property
     def botches(self) -> int:
