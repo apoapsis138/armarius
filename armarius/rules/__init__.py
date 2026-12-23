@@ -3,9 +3,10 @@
 from .abilities import ability_score, ability_total, next_ability_score_xp
 from .breakdown import Breakdown, Line
 from .casting import casting_score, short_arts
+from .characteristics import age, characteristic_total, size_total
 from .context import Place, Realm, RuleContext
 from .dice import DieSource, SeededDice, SystemDice
-from .modifiers import collect_modifiers
+from .modifiers import collect_modifiers, social_statuses
 from .options import OPTIONS, RuleKey, is_on, switched
 from .rolls import (
     MOST_BOTCH_ADJUSTMENT,
@@ -44,9 +45,11 @@ __all__ = [
     "ability_score",
     "ability_total",
     "against",
+    "age",
     "base_botch_dice",
     "botch_chance",
     "casting_score",
+    "characteristic_total",
     "check_throw",
     "collect_modifiers",
     "ease_factor",
@@ -56,6 +59,8 @@ __all__ = [
     "round_down",
     "round_up",
     "short_arts",
+    "size_total",
     "soak_total",
+    "social_statuses",
     "switched",
 ]

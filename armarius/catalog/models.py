@@ -12,13 +12,33 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Final, Literal
 
-from ..records import Art, Form, Technique, check_int, check_plain_id
+from ..records import (
+    CHARACTERISTICS,
+    Art,
+    Form,
+    Technique,
+    check_int,
+    check_plain_id,
+)
 
 DE_BOOK: Final[str] = "Ars Magica Fifth Edition: Definitive Edition"
 
 NAME_BLANK: Final = re.compile(r"\{([a-z]+(?: [a-z]+)*)\}")
 
-TotalKind = Literal["soak", "attack", "defense", "formulaic_casting", "ability"]
+TotalKind = Literal[
+    "soak",
+    "attack",
+    "defense",
+    "formulaic_casting",
+    "ability",
+    "characteristic",
+    "size",
+]
+#: What a `Modifier` may name as its target, for each kind of total that is
+#: worked out once per target. Any other kind takes none.
+TARGETS: Final[Mapping[TotalKind, tuple[str, ...]]] = MappingProxyType(
+    {"characteristic": CHARACTERISTICS}
+)
 AbilityType = Literal["general", "academic", "arcane", "martial", "supernatural"]
 VirtueKind = Literal["virtue", "flaw"]
 #: The structural rules an entry may name; `rules/structural.py` holds each.
@@ -39,6 +59,17 @@ def _check_non_blank(value: object, what: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{what} must not be empty.")
     return value
+
+
+def check_target(total: TotalKind, target: str | None) -> None:
+    """Require a target `total` has, or none if it has none, without echoing
+    rejected text."""
+    allowed = TARGETS.get(total)
+    if allowed is None:
+        if target is not None:
+            raise ValueError("this total takes no target")
+    elif target not in allowed:
+        raise ValueError(f"target should be one of {', '.join(allowed)}")
 
 
 def _check_bool(value: object, what: str) -> bool:
@@ -79,10 +110,13 @@ class Modifier:
     """One data-driven numeric effect carried by a catalog entry (ADR 0002)."""
 
     total: TotalKind
+    #: Which of that kind it changes, such as the Characteristic it raises.
+    target: str | None = None
     amount: int
     when: Condition | None = None
 
     def __post_init__(self) -> None:
+        check_target(self.total, self.target)
         check_int(self.amount, "Modifier amount")
 
 
@@ -127,6 +161,14 @@ class Ability(CatalogEntry):
     #: Whether a character with no experience in it can't use it at all, as
     #: the book's asterisk says (DE p. 157).
     needs_experience: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CharacteristicEntry(CatalogEntry):
+    """One of the eight Characteristics. Its id is the name a character's
+    record keeps it under."""
+
+    description: str
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

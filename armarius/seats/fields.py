@@ -113,6 +113,8 @@ FIELDS: Table = {
             "owner": Field("anyone", change="player"),
             "portrait": Field("anyone", change="player", picture=True),
             "concept": Field("anyone", change="player"),
+            "type": Field("anyone", change="player"),
+            "year_of_birth": Field("anyone", change="player"),
             **{name: Field("anyone", change="player") for name in CHARACTERISTICS},
             "armor_protection": Field("anyone", change="player"),
             "encumbrance": Field("anyone", change="player"),

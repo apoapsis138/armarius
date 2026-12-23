@@ -8,7 +8,7 @@ missing from the catalog are reported in `unknown` rather than dropped.
 
 from __future__ import annotations
 
-from ..catalog import Condition, HasState, TotalKind, VirtueOrFlaw
+from ..catalog import Condition, HasState, TotalKind, VirtueOrFlaw, check_target
 from .breakdown import Line, entry_line
 from .context import RuleContext
 
@@ -44,16 +44,30 @@ def held_virtues_and_flaws(
     return held, tuple(unknown)
 
 
+def social_statuses(
+    context: RuleContext,
+) -> tuple[tuple[tuple[VirtueOrFlaw, str], ...], tuple[str, ...]]:
+    """The Social Status entries held, which alone give a rank (DE pp. 45,
+    47), each with its label, and the ids the catalog doesn't have, any of
+    which may be one."""
+    held, unknown = held_virtues_and_flaws(context)
+    return tuple(h for h in held if h[0].category == "social_status"), unknown
+
+
 def collect_modifiers(
     context: RuleContext,
     total_kind: TotalKind,
+    target: str | None = None,
 ) -> tuple[tuple[Line, ...], tuple[str, ...]]:
-    """Matching modifier `Line`s for `total_kind` and any unknown entry ids."""
+    """Matching modifier `Line`s for `total_kind`, or the one `target` of it,
+    and any unknown entry ids. ValueError for a target it doesn't have."""
+    check_target(total_kind, target)
     held, unknown = held_virtues_and_flaws(context)
     lines = tuple(
         entry_line(entry, label, modifier.amount)
         for entry, label in held
         for modifier in entry.modifiers
-        if modifier.total == total_kind and matches(modifier.when, context)
+        if (modifier.total, modifier.target) == (total_kind, target)
+        and matches(modifier.when, context)
     )
     return lines, unknown
