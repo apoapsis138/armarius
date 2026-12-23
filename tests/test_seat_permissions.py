@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -237,22 +238,20 @@ def test_who_may_cast_for_which_character(
 
 
 @pytest.mark.parametrize(
-    "bad",
+    ("name", "value"),
     [
-        {"type": "creature"},
-        {"type": "mythic companion"},
-        {"type": None},
-        {"year_of_birth": "1190"},
-        {"year_of_birth": True},
+        ("type", "creature"),
+        ("type", "mythic companion"),
+        ("type", None),
+        ("year_of_birth", "1190"),
+        ("year_of_birth", True),
     ],
 )
 def test_a_type_or_year_of_birth_the_saga_cant_hold_is_refused(
-    path: Path, writer: SingleWriter, bad: dict[str, object]
+    path: Path, writer: SingleWriter, name: str, value: Any
 ):
     """The book's four types and no other (DE pp. 25-26)."""
-    asked = replace(SEEN)
-    for name, value in bad.items():
-        object.__setattr__(asked, name, value)
+    asked = replace(SEEN, **{name: value})
 
     assert outcome(put(writer, ANA, asked)) == "invalid"
     with SagaReader.open(path) as saga:

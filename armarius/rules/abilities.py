@@ -5,7 +5,7 @@ from __future__ import annotations
 from ..catalog import DE_BOOK, Ability, Citation
 from ..records import AbilityXp, Characteristic
 from .breakdown import Breakdown, Line, entry_line
-from .characteristics import characteristic_lines
+from .characteristics import characteristic_total
 from .context import RuleContext
 from .modifiers import collect_modifiers
 from .scores import score_from_xp, xp_for_score
@@ -56,7 +56,7 @@ def ability_total(
     if specialty and not held.specialty:
         raise ValueError(f"{character.name} has no specialty in {label}.")
     lines = [
-        *characteristic_lines(context, characteristic, ROLL_CITATION),
+        *characteristic_total(context, characteristic, ROLL_CITATION).lines,
         entry_line(ability, label, ability_score(held)),
     ]
     if specialty:

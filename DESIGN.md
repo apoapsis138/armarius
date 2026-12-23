@@ -149,28 +149,29 @@ or a reason it is dropped when the converter lands.
 Every catalog entry that can change a number carries its effects as
 `Modifier`s: which total it applies to (`TotalKind`), an amount, and
 optionally a declarative `when` condition (`Condition`) evaluated by the
-data-driven `Modifier` Interpreter (`armarius/rules/modifiers.py`) against
-a frozen `RuleContext` holding the saga, character, place and loaded
-`Catalog` (ADR 0002, ADR 0044); multipliers and `activity` join the shape as
-rules need them. A total worked out once for each of several things, as a
+data-driven `Modifier` Interpreter (`armarius/rules/modifiers.py`) against a
+frozen `RuleContext` holding the saga, character, place and loaded `Catalog`
+(ADR 0002, ADR 0044); multipliers and `activity` join the shape as rules
+need them. A total worked out once for each of several things, as a
 Characteristic is, takes a `target` naming which; `TARGETS`
-(`armarius/catalog/models.py`) lists the names each kind of total takes, and a
-pack naming another is refused. Every rule reads a Characteristic through
-`characteristic_total` (`armarius/rules/characteristics.py`), so a child's age
-or an entry that changes it reaches every total that uses it. Flat amounts add to the base
-first, then multipliers multiply the sum; rounding is the owning rule's
-call. Nothing looks an entry up by name or id to decide what it does
-(`tests/test_catalog_gate.py` enforces this for `armarius/rules/` by
-refusing `vf_*`, `ab_*` and `spell_*` literals). A structural rule that data
-can't express, such as a Magical Focus adding the lowest applicable Art
-again, is a function with its book and page in `armarius/rules/structural.py`:
-the entry names its `handler`, a plain dict finds the function, and the same
-test holds the dict to one. Every total
+(`armarius/catalog/models.py`) lists the names each kind of total takes, and
+a pack naming another is refused. Every rule reads a Characteristic through
+`characteristic_total` (`armarius/rules/characteristics.py`), so a child's
+age or an entry that changes it reaches every total that uses it. Flat
+amounts add to the base first, then multipliers multiply the sum; rounding
+is the owning rule's call. Nothing looks an entry up by name or id to decide
+what it does (`tests/test_catalog_gate.py` enforces this for
+`armarius/rules/` by refusing `vf_*`, `ab_*` and `spell_*` literals). A
+structural rule that data can't express, such as a Magical Focus adding the
+lowest applicable Art again, is a function with its book and page in
+`armarius/rules/structural.py`: the entry names its `handler`, a plain dict
+finds the function, and the same test holds the dict to one. Every total
 returns a `Breakdown` of `Line`s citing source id, book, printed page and
 verification status (ADR 0003), and says in its `notes` what couldn't be
-counted, such as a child's modifier while their age is unknown. A saved entry id missing from the loaded
-catalog is kept on the record: a Virtue or Flaw is reported in
-`Breakdown.unknown`, and a spell or an Ability can't be cast or rolled.
+counted, such as a child's modifier while their age is unknown. A saved
+entry id missing from the loaded catalog is kept on the record: a Virtue or
+Flaw is reported in `Breakdown.unknown`, and a spell or an Ability can't be
+cast or rolled.
 
 ## 6. Rules and catalogs
 

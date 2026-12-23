@@ -3,7 +3,8 @@ being a child does to the first two (DE p. 44)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
+from typing import Literal
 
 from ..catalog import DE_BOOK, Citation
 from ..records import Characteristic
@@ -46,66 +47,59 @@ def age(context: RuleContext) -> int | None:
 
 
 def characteristic_total(
-    context: RuleContext, characteristic: Characteristic
+    context: RuleContext,
+    characteristic: Characteristic,
+    citation: Citation = CHARACTERISTIC_CITATION,
 ) -> Breakdown:
     """What the character's `characteristic` counts as: the saved score and
-    what changes it. Every rule reads a Characteristic from here."""
-    band, notes = _child_band(context)
-    child = () if band is None else (_child_line(context, band.characteristics),)
+    what changes it. Every rule reads a Characteristic from here. A larger
+    total takes its `lines`, with the score's `citation` the page that adds it
+    to that total, and leaves its `notes` here."""
     saved = Line(
         source_id=characteristic,
         label=characteristic.capitalize(),
         amount=getattr(context.character, characteristic),
-        citation=CHARACTERISTIC_CITATION,
+        citation=citation,
     )
-    modifiers, unknown = collect_modifiers(context, "characteristic", characteristic)
-    return Breakdown(
-        total_kind="characteristic",
-        lines=(saved, *child, *modifiers),
-        unknown=unknown,
-        notes=notes,
-    )
-
-
-def characteristic_lines(
-    context: RuleContext, characteristic: Characteristic, citation: Citation
-) -> tuple[Line, ...]:
-    """The Characteristic's part of a larger total: its score, cited to the
-    page that adds it to that total, then each thing that changes it. What
-    couldn't be counted is said only by `characteristic_total`."""
-    score, *changes = characteristic_total(context, characteristic).lines
-    return replace(score, citation=citation), *changes
+    return _total(context, "characteristic", saved, characteristic)
 
 
 def size_total(context: RuleContext) -> Breakdown:
     """The character's Size: 0 for an average adult, and what changes it. The
     book says how far humans range, -2 to +2, and refuses nothing past it."""
-    band, notes = _child_band(context)
-    child = () if band is None else (_child_line(context, band.size),)
     average = Line(source_id="size", label="Size", amount=0, citation=SIZE_CITATION)
-    modifiers, unknown = collect_modifiers(context, "size")
+    return _total(context, "size", average)
+
+
+def _total(
+    context: RuleContext,
+    kind: Literal["characteristic", "size"],
+    base: Line,
+    target: Characteristic | None = None,
+) -> Breakdown:
+    """`base`, what the character's age adds while a child, and the modifiers."""
+    years = age(context)
+    child: tuple[Line, ...] = ()
+    notes: tuple[str, ...] = ()
+    if years is None:
+        notes = ("Age unknown, so no child modifier is counted.",)
+    elif years < YOUNGEST:
+        notes = (f"Aged {years}, and the child modifiers start at {YOUNGEST}.",)
+    else:
+        child = tuple(
+            Line(
+                source_id="age",
+                label=f"Child aged {years}",
+                amount=band.size if kind == "size" else band.characteristics,
+                citation=CHILD_CITATION,
+            )
+            for band in CHILD_BANDS
+            if years in band.ages
+        )
+    modifiers, unknown = collect_modifiers(context, kind, target)
     return Breakdown(
-        total_kind="size",
-        lines=(average, *child, *modifiers),
+        total_kind=kind,
+        lines=(base, *child, *modifiers),
         unknown=unknown,
         notes=notes,
-    )
-
-
-def _child_band(context: RuleContext) -> tuple[ChildBand | None, tuple[str, ...]]:
-    """The row for the character's age, if any, and why one can't be told."""
-    years = age(context)
-    if years is None:
-        return None, ("Age unknown, so no child modifier is counted.",)
-    if years < YOUNGEST:
-        return None, (f"Aged {years}, and the child modifiers start at {YOUNGEST}.",)
-    return next((band for band in CHILD_BANDS if years in band.ages), None), ()
-
-
-def _child_line(context: RuleContext, amount: int) -> Line:
-    return Line(
-        source_id="age",
-        label=f"Child aged {age(context)}",
-        amount=amount,
-        citation=CHILD_CITATION,
     )
