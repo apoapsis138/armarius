@@ -319,13 +319,15 @@ class MainWindow(QMainWindow):
     def _build(self) -> QScrollArea:
         if self.saga is not None:
             reader = self.saga.reader
+            sheet = self._sheet()
             with reader.snapshot():
                 info = reader.info()
-                covenants = readable(reader, Covenant, DESKTOP)
-                characters = readable(reader, Character, DESKTOP)
+                # A sheet on show needs neither list.
+                covenants = readable(reader, Covenant, DESKTOP) if not sheet else []
+                characters = readable(reader, Character, DESKTOP) if not sheet else []
             self._trail = ["Sagas", info.name]
             self.headpiece.saga = info
-            if (sheet := self._sheet()) is not None:
+            if sheet is not None:
                 self._trail.append(sheet.name)
                 return sheet_page(sheet, self.palette_, "character")
             return saga_page(

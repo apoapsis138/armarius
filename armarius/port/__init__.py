@@ -1,4 +1,4 @@
-"""The core's port for a front-end (ADR 0036): what a sheet shows, and what
+"""The core's port for a front-end (ADR 0051): what a sheet shows, and what
 a change asks before it is one Command. It names no widget, markup or place
 on screen."""
 

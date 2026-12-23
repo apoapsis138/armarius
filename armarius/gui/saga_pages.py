@@ -84,8 +84,9 @@ def saga_page(
         card = ClickableCard(p, pad=16)
         card.setAccessibleName(character.name)
         card.clicked = partial(open_character, character.id)
-        words = (character.name, character.concept)
-        played.append(_record_card(card, *words, "character", p))
+        played.append(
+            _record_card(card, character.name, character.concept, "character", p)
+        )
     parts = [page_header(info.name, f"{info.season} {info.year}", p, "saga")]
     for heading, cards in (("Covenants", held), ("Characters", played)):
         parts.append(chapter_title(f"{heading} ({len(cards)})", p))

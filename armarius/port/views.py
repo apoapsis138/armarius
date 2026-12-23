@@ -149,10 +149,10 @@ def _as_seen(viewer: Viewer, saga: SagaReads, character: Character) -> Character
     has it (ADR 0015): a field they may not read is at its default, a link
     to a record they may not know of is None, and something kept within it
     that isn't shown to them is left out."""
-    standing, table = viewer.standing(character), FIELDS[Character].fields
+    standing, may_read = viewer.standing(character), FIELDS[Character].fields
     kept: dict[str, Any] = {}
     for each in fields(character):
-        field, value = table.get(each.name), getattr(character, each.name)
+        field, value = may_read.get(each.name), getattr(character, each.name)
         if field is None or not reaches(standing, field.read):
             if each.default is MISSING:
                 raise TypeError(f"{each.name!r} needs a default, or a rule to read it")

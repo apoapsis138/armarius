@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QHBoxLayout, QScrollArea, QVBoxLayout, QWidget
 
 from ..artwork import Concept
 from ..port import Entry, SectionView, SheetView
+from ..rules import Breakdown
 from .cards import as_written, page_header
 from .style.pieces import Card, chapter_title, scrolling_page, serif, text
 from .style.tokens import HINT, LABEL, VALUE, XS, L, M, S
@@ -34,8 +35,8 @@ def _section(section: SectionView, p: Palette) -> QWidget:
     card.column.setSpacing(S)
     for entry in section.entries:
         card.column.addLayout(_row(entry, p))
-        if entry.breakdown is not None:
-            card.column.addLayout(_worked(entry, p))
+        if (made := entry.breakdown) is not None:
+            card.column.addLayout(_worked(entry.total_name, made, p))
     if not section.entries:
         card.column.addWidget(text("None yet.", p["dim"], serif(VALUE, italic=True)))
     return card
@@ -54,14 +55,12 @@ def _row(entry: Entry, p: Palette) -> QHBoxLayout:
     return row
 
 
-def _worked(entry: Entry, p: Palette) -> QVBoxLayout:
-    """The entry's total, then each term that makes it with its page."""
-    made = entry.breakdown
-    assert made is not None
+def _worked(total_name: str, made: Breakdown, p: Palette) -> QVBoxLayout:
+    """An entry's total, then each term that makes it with its page."""
     terms = " + ".join(
         f"{line.label} {line.amount} (p. {line.citation.page})" for line in made.lines
     )
-    total = f"{entry.total_name} {made.total}".strip()
+    total = f"{total_name} {made.total}"
     inner = QVBoxLayout()
     inner.setContentsMargins(L, 0, 0, XS)
     inner.setSpacing(0)

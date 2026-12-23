@@ -491,7 +491,9 @@ def test_a_characters_card_opens_their_sheet_and_the_trail_leads_back(
         cards = window.page().findChildren(ClickableCard)
         # Only a character has a sheet to open.
         assert [card.accessibleName() for card in cards] == [
-            *("Aodhan", "Brigit", "Flamma")
+            "Aodhan",
+            "Brigit",
+            "Flamma",
         ]
         QTest.mouseClick(cards[-1], Qt.MouseButton.LeftButton)
         assert window.crumb_names() == ["Sagas", "Durenmar", "Flamma"]
