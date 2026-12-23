@@ -47,13 +47,16 @@ def held_virtues_and_flaws(
 def collect_modifiers(
     context: RuleContext,
     total_kind: TotalKind,
+    target: str | None = None,
 ) -> tuple[tuple[Line, ...], tuple[str, ...]]:
-    """Matching modifier `Line`s for `total_kind` and any unknown entry ids."""
+    """Matching modifier `Line`s for `total_kind`, or the one `target` of it,
+    and any unknown entry ids."""
     held, unknown = held_virtues_and_flaws(context)
     lines = tuple(
         entry_line(entry, label, modifier.amount)
         for entry, label in held
         for modifier in entry.modifiers
-        if modifier.total == total_kind and matches(modifier.when, context)
+        if (modifier.total, modifier.target) == (total_kind, target)
+        and matches(modifier.when, context)
     )
     return lines, unknown

@@ -11,9 +11,16 @@ from __future__ import annotations
 
 from collections.abc import Collection
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from .. import DATA_DIR
 from ..records import Art, Form, Technique, check_plain_id
@@ -35,6 +42,7 @@ from .models import (
     VirtueKind,
     VirtueOrFlaw,
     VirtueSize,
+    check_target,
 )
 
 DATA_DE = DATA_DIR / "de"
@@ -63,8 +71,14 @@ _ConditionData = _HasStateData
 
 class _ModifierData(_Strict):
     total: TotalKind
+    target: str | None = None
     amount: int
     when: _ConditionData | None = None
+
+    @model_validator(mode="after")
+    def _known_target(self) -> Self:
+        check_target(self.total, self.target)
+        return self
 
 
 class _EntryData(_Strict):
@@ -190,6 +204,7 @@ def _to_entry(
         modifiers=tuple(
             Modifier(
                 total=mod.total,
+                target=mod.target,
                 amount=mod.amount,
                 when=_to_condition(mod.when),
             )

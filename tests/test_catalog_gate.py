@@ -23,14 +23,22 @@ import armarius
 from armarius.catalog import (
     DATA_DE,
     DE_BOOK,
+    Ability,
     CatalogError,
     HandlerName,
     Spell,
     load_catalog,
     load_definitive_edition,
 )
-from armarius.records import Character, SagaInfo, TakenEntry
-from armarius.rules import Place, RuleContext, casting_score, soak_total
+from armarius.records import AbilityXp, Character, SagaInfo, TakenEntry
+from armarius.rules import (
+    Place,
+    RuleContext,
+    ability_total,
+    casting_score,
+    characteristic_total,
+    soak_total,
+)
 from armarius.rules.structural import HANDLERS
 
 REPO = Path(__file__).resolve().parent.parent
@@ -66,6 +74,10 @@ def _valid_entry(**overrides: Any) -> dict[str, Any]:
     }
     entry.update(overrides)
     return entry
+
+
+def _raises(target: str, amount: int = 1) -> dict[str, Any]:
+    return {"total": "characteristic", "target": target, "amount": amount}
 
 
 def _write_entries(path: Path, entries: list[dict[str, Any]]) -> None:
@@ -116,6 +128,18 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
         ("unknown kind", {"kind": "monster"}),
         ("unknown handler", {"handler": "os.system"}),
         ("unknown extra field", {"rogue": 1}),
+        (
+            "no such Characteristic",
+            {"modifiers": [_raises("luck")]},
+        ),
+        (
+            "a Characteristic not named",
+            {"modifiers": [{"total": "characteristic", "amount": 1}]},
+        ),
+        (
+            "a target on a total that has none",
+            {"modifiers": [{"total": "soak", "target": "strength", "amount": 1}]},
+        ),
         ("path-like extra key", {"__PATH_KEY__": 1}),
         (
             "unknown condition kind",
@@ -290,6 +314,63 @@ def test_catalog_loads_homebrew_pack_with_unverified_lines_and_custom_state(
     pilum = combined.get("spell_pilum_of_fire")
     assert isinstance(pilum, Spell)
     assert casting_score(context, pilum, within_focus=False).total == -1
+
+
+def test_a_pack_entry_raises_a_characteristic_in_every_total_that_uses_it(
+    tmp_path: Path,
+) -> None:
+    """Its line stands apart from the saved score, in the Characteristic's own
+    total and in the Ability (DE p. 158), Casting (DE p. 213) and Soak (DE
+    p. 394) totals, and nowhere for a Characteristic it doesn't name."""
+    ox = _valid_entry(
+        id="vf_house_ox",
+        name="Ox Blood",
+        book="House Rules",
+        page=7,
+        verified=False,
+        modifiers=[_raises("strength", 2), _raises("stamina")],
+    )
+    _write_entries(tmp_path / "pack.json", [ox])
+    catalog = load_catalog(tmp_path, base=load_definitive_edition())
+    context = RuleContext(
+        saga=SagaInfo(name="Durenmar", year=1220, season="Spring"),
+        character=Character(
+            id="ch-ox",
+            name="Milo",
+            strength=1,
+            stamina=1,
+            abilities=(AbilityXp(id="ab_awareness", xp=5),),
+            virtues_and_flaws=(TakenEntry(id="vf_house_ox"), TakenEntry(id="vf_gone")),
+        ),
+        place=Place(realm="mundane", aura=0),
+        catalog=catalog,
+    )
+    awareness, pilum = catalog.get("ab_awareness"), catalog.get("spell_pilum_of_fire")
+    assert isinstance(awareness, Ability) and isinstance(pilum, Spell)
+    totals = (
+        characteristic_total(context, "strength"),
+        characteristic_total(context, "quickness"),
+        ability_total(context, awareness, characteristic="strength", specialty=False),
+        casting_score(context, pilum, within_focus=False),
+        soak_total(context),
+    )
+
+    assert [
+        [(line.source_id, line.amount, line.citation.page) for line in made.lines]
+        for made in totals
+    ] == [
+        [("strength", 1, 27), ("vf_house_ox", 2, 7)],
+        [("quickness", 0, 27)],
+        [("strength", 1, 158), ("vf_house_ox", 2, 7), ("ab_awareness", 1, 161)],
+        [
+            ("creo", 0, 213),
+            ("ignem", 0, 213),
+            ("stamina", 1, 213),
+            ("vf_house_ox", 1, 7),
+        ],
+        [("stamina", 1, 394), ("vf_house_ox", 1, 7)],
+    ]
+    assert {made.unknown for made in totals} == {("vf_gone",)}
 
 
 @pytest.mark.parametrize(

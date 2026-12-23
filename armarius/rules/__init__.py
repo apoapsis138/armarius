@@ -3,6 +3,7 @@
 from .abilities import ability_score, ability_total, next_ability_score_xp
 from .breakdown import Breakdown, Line
 from .casting import casting_score, short_arts
+from .characteristics import characteristic_total
 from .context import Place, Realm, RuleContext
 from .dice import DieSource, SeededDice, SystemDice
 from .modifiers import collect_modifiers
@@ -28,6 +29,7 @@ __all__ = [
     "ability_score",
     "ability_total",
     "casting_score",
+    "characteristic_total",
     "collect_modifiers",
     "is_on",
     "next_ability_score_xp",

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from ..catalog import DE_BOOK, Citation
 from .breakdown import Breakdown, Line
+from .characteristics import characteristic_lines
 from .context import RuleContext
 from .modifiers import collect_modifiers
 
@@ -15,14 +16,7 @@ def soak_total(context: RuleContext) -> Breakdown:
     """Soak Total (DE p. 394): Stamina + Armor Protection + modifiers
     (without Form Bonus). Wound Penalties do not apply to Soak (DE p. 395)."""
     character = context.character
-    base: list[Line] = [
-        Line(
-            source_id="stamina",
-            label="Stamina",
-            amount=character.stamina,
-            citation=SOAK_CITATION,
-        ),
-    ]
+    base = [*characteristic_lines(context, "stamina", SOAK_CITATION)]
     if character.armor_protection:
         base.append(
             Line(
