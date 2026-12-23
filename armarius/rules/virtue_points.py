@@ -66,7 +66,7 @@ def check_flaws(context: RuleContext) -> Check | None:
 
 
 def check_virtues(context: RuleContext) -> Check | None:
-    """Whether their Flaws pay for their Virtues."""
+    """Whether their Flaws pay for their Virtues, and whether any could."""
     allowed, budget = _allowance(context), virtue_points(context)
     if allowed is None or budget is None:
         return None
@@ -83,7 +83,7 @@ def check_virtues(context: RuleContext) -> Check | None:
 
 
 def check_barred(context: RuleContext) -> Check | None:
-    """Whether they have nothing that their type may not take."""
+    """Every size, category and entry barred to their type, whoever gave it."""
     allowed = _allowance(context)
     if allowed is None:
         return None
@@ -108,7 +108,7 @@ def _allowance(context: RuleContext) -> VirtueFlawAllowance | None:
     return context.catalog.allowance_for(context.character.type)
 
 
-def _free(taken: TakenEntry) -> bool:
+def _house_gave(taken: TakenEntry) -> bool:
     """Whether a House gave it, so that it is outside every limit on points
     and on Minor Flaws (DE p. 63)."""
     return taken.grant is not None and taken.grant.by_house
@@ -124,7 +124,7 @@ def _held(
 def _counted(
     context: RuleContext, kind: VirtueKind
 ) -> Iterator[tuple[VirtueOrFlaw, TakenEntry]]:
-    return (each for each in _held(context, kind) if not _free(each[1]))
+    return (each for each in _held(context, kind) if not _house_gave(each[1]))
 
 
 def _paid_for(context: RuleContext, allowed: VirtueFlawAllowance) -> int:
@@ -158,8 +158,8 @@ def _left(
 
 def _line(entry: VirtueOrFlaw, taken: TakenEntry) -> Line:
     label, grant = entry.label(taken.detail), taken.grant
-    if grant and _free(taken):
-        # The mark is what was saved, so nothing here has checked its page.
+    if grant and _house_gave(taken):
+        # A saved citation is never taken as verified.
         page = Citation(book=grant.book, page=grant.page, verified=False)
         given = f"{label} (free, {grant.reason})"
         return Line(source_id=entry.id, label=given, amount=0, citation=page)
@@ -178,7 +178,7 @@ def _check(
     """How a step with points stands. What the catalog lacks counts for
     nothing, so without a limit broken that is only advice."""
     uncounted = any(
-        taken.id in budget.unknown and not _free(taken)
+        taken.id in budget.unknown and not _house_gave(taken)
         for taken in as_created(context).character.virtues_and_flaws
     )
     mark: Mark = "✘" if broken else "☞" if uncounted else "✔"

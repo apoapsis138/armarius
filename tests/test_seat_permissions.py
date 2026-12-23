@@ -648,8 +648,10 @@ def test_who_may_take_or_drop_a_virtue_or_flaw(
         before = saga.get(Character, character_id).record
         assert outcome(writer.submit(take).result(10)) == "applied"
         taken = saga.get(Character, character_id).record.virtues_and_flaws
-        # Taken since, so what was read is stale.
-        assert outcome(writer.submit(drop).result(10)) == "stale"
+        now = saga.change_counter, saga.diary()
+        for stale in (take, drop):
+            assert outcome(writer.submit(stale).result(10)) == "stale"
+        assert (saga.change_counter, saga.diary()) == now
         again = replace(drop, read=RecordsRead({character_id: SEEDED + 1}))
         assert outcome(writer.submit(again).result(10)) == "applied"
         assert saga.get(Character, character_id).record == before

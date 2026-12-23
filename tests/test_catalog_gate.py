@@ -173,7 +173,7 @@ def _house(**grants: Any) -> dict[str, Any]:
 
 
 def _allowance(**overrides: Any) -> dict[str, Any]:
-    """What makes the sample entry an allowance."""
+    """A second allowance for grogs, as a patch of the sample entry."""
     gone = dict.fromkeys(("size", "category", "modifiers"))
     limits = {
         "character_type": "grog",
