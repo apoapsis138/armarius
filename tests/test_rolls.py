@@ -111,7 +111,6 @@ def test_a_stress_die_switched_off_falls_as_a_simple_one(face: int, total: int) 
     made = roll(dice, _sum(3), saga=saga, mode="stress", botch_adjustment=2)
     assert (made.total, made.botched, made.die.mode) == (total, False, "simple")
     assert made.stress_switched_off
-    # A roll that asked for a simple die lost nothing, so it says nothing.
     plain = roll(Falls(face), _sum(3), saga=saga, mode="simple")
     assert (plain.total, plain.stress_switched_off) == (total, False)
 

@@ -174,9 +174,9 @@ def roll(
 ) -> Roll:
     """Throw a die for `breakdown`. A stress die's first 0 throws the base
     botch dice and `botch_adjustment` more or fewer, never less than none; or
-    none at all if the roll `cant_botch` (DE p. 7). `mode_thrown` says which
-    die it is in `saga`. ValueError, before anything is thrown, for what
-    `check_throw` refuses."""
+    none at all if the roll `cant_botch` (DE p. 7). With Stress dice switched
+    off in `saga`, a simple die is thrown for a stress one (DE p. 524).
+    ValueError, before anything is thrown, for what `check_throw` refuses."""
     check_throw(mode, botch_adjustment=botch_adjustment, cant_botch=cant_botch)
     thrown_mode = mode_thrown(saga, mode)
     faces = [_face(dice)]

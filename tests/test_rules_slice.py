@@ -1046,21 +1046,24 @@ def test_stress_dice_switched_off_make_every_roll_a_simple_one(
     assert rolled() == stressed
 
 
-def test_a_focus_switched_off_while_a_cast_waited_refuses_it(
+def test_a_cast_goes_by_the_rules_switched_off_while_it_waited(
     tens: SingleWriter,
 ) -> None:
     entered, release = holding(tens)
     switching = tens.submit(SwitchRule(actor=Desk(), key="magical_focus", on=False))
     assert entered.wait(10)
     casting = tens.submit(CAST)
-    unfocused = tens.submit(replace(CAST, within_focus=False))
+    tens.submit(SwitchRule(actor=Desk(), key="stress_dice", on=False))
+    unfocused = tens.submit(replace(CAST, within_focus=False, mode="stress"))
     release.set()
 
     assert isinstance(switching.result(10), Applied)
     assert casting.result(10) == Refused(
         "invalid", "Magical Focus is switched off in this saga."
     )
-    assert isinstance(unfocused.result(10), Applied)
+    made = unfocused.result(10)
+    assert isinstance(made, Applied)
+    assert made.rolls[0].stress_switched_off
 
 
 def test_entries_added_as_data_alone_change_a_cast(tens: SingleWriter) -> None:
