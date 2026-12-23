@@ -68,6 +68,7 @@ STRICT_FLOOR = frozenset(
         "armarius/markup.py",
         "armarius/paths.py",
         "armarius/pdf_outline.py",
+        "armarius/port",
         "armarius/records.py",
         "armarius/remote",
         "armarius/rules",
