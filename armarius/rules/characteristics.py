@@ -77,7 +77,6 @@ def _total(
     base: Line,
     target: Characteristic | None = None,
 ) -> Breakdown:
-    """`base`, what the character's age adds while a child, and the modifiers."""
     years = age(context)
     child: tuple[Line, ...] = ()
     notes: tuple[str, ...] = ()

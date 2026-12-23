@@ -25,6 +25,9 @@ DESK = Viewer(HOST, "storyguide")
 MARKED: dict[str, tuple[Viewer, ...]] = {
     "UNKNOWN-NAME": (SG,),
     "unknown-id": (SG,),
+    "UNKNOWN-CHARACTER": (SG,),
+    "Mythic Companion": (SG,),
+    "733": (SG,),
     "UNASSIGNED-UNKNOWN": (SG, OTHER_SG, DESK),
     "COVENANT-SECRET": (SG,),
     "CHARACTER-SECRET": (SG, OTHER_SG, DESK),
@@ -54,6 +57,15 @@ def path(tmp_path: Path) -> Path:
         )
         tx.put(Covenant(id="unknown-id", name="UNKNOWN-NAME", storyguide_id="sg"))
         tx.put(Covenant(id="cov-3", name="UNASSIGNED-UNKNOWN"))
+        tx.put(
+            Character(
+                id="ch-unknown",
+                name="UNKNOWN-CHARACTER",
+                storyguide_id="sg",
+                type="Mythic Companion",
+                year_of_birth=733,
+            )
+        )
         tx.put(
             Character(
                 id="ana-magus",

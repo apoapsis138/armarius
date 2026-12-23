@@ -123,9 +123,9 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(BENS, owner="ana"), 1, "not permitted"),
         (ANA, replace(OPEN, owner="ana"), 1, "not permitted"),
         (ANA, replace(KNOWN, name="Changed"), 1, "not permitted"),
-        # Type and year of birth, by their player and storyguide alone.
         (ANA, replace(SEEN, type="magus", year_of_birth=1190), 1, "applied"),
-        (SG, replace(BENS, type="magus", year_of_birth=1190), 1, "applied"),
+        (ANA, replace(SEEN, type="grog"), 1, "applied"),
+        (SG, replace(BENS, type="Mythic Companion", year_of_birth=1190), 1, "applied"),
         (ANA, replace(BENS, type="grog"), 1, "not permitted"),
         (ANA, replace(BENS, year_of_birth=1210), 1, "not permitted"),
         (OTHER_SG, replace(BENS, type="grog"), 1, "not permitted"),
@@ -165,9 +165,23 @@ def test_who_may_put_which_record(
     version: int,
     expected: str,
 ):
+    with SagaReader.open(path) as saga:
+        before = [*saga.find(Character), *saga.find(Covenant)]
+
     assert outcome(put(writer, actor, record, version)) == expected
     with SagaReader.open(path) as saga:
+        after = [*saga.find(Character), *saga.find(Covenant)]
         assert saga.change_counter == SEEDED + (expected == "applied")
+        assert len(saga.diary()) == (expected == "applied")
+        if expected != "applied":
+            assert after == before
+        elif isinstance(record, Character):
+            kept = saga.get(Character, record.id).record
+            assert (kept.name, kept.type, kept.year_of_birth) == (
+                record.name,
+                record.type,
+                record.year_of_birth,
+            )
 
 
 @pytest.mark.parametrize(

@@ -15,6 +15,7 @@ Books cited:
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -29,8 +30,8 @@ from armarius.catalog import (
     Citation,
     Modifier,
     Spell,
-    VirtueCategory,
     VirtueOrFlaw,
+    load_catalog,
     load_definitive_edition,
 )
 from armarius.commands import (
@@ -544,16 +545,19 @@ def test_a_childs_age_lowers_every_characteristic_and_size(
     )
 
 
-def _entry(entry_id: str, category: VirtueCategory, *modifiers: Modifier):
-    return VirtueOrFlaw(
-        id=entry_id,
-        kind="virtue",
-        name=entry_id.removeprefix("vf_").capitalize(),
-        size="minor",
-        category=category,
-        citation=Citation(book="House Rules", page=9, verified=False),
-        modifiers=modifiers,
-    )
+def _pack(folder: Path, *entries: dict[str, Any]) -> Catalog:
+    """A pack of Virtues loaded as a homebrew one is."""
+    virtue = {
+        "kind": "virtue",
+        "size": "minor",
+        "category": "general",
+        "book": "House Rules",
+        "page": 9,
+        "verified": False,
+    }
+    whole = {"entries": [{**virtue, **entry} for entry in entries]}
+    (folder / "pack.json").write_text(json.dumps(whole), encoding="utf-8")
+    return load_catalog(folder)
 
 
 @pytest.mark.parametrize(
@@ -566,14 +570,15 @@ def _entry(entry_id: str, category: VirtueCategory, *modifiers: Modifier):
     ],
 )
 def test_size_adds_a_line_for_each_entry_that_changes_it(
-    held: tuple[str, ...], total: int
+    tmp_path: Path, held: tuple[str, ...], total: int
 ) -> None:
     amounts = {"vf_tall": 1, "vf_short": -1, "vf_giant": 2}
-    catalog = Catalog(
-        {
-            key: _entry(key, "general", Modifier(total="size", amount=amount))
+    catalog = _pack(
+        tmp_path,
+        *(
+            {"id": key, "name": key, "modifiers": [{"total": "size", "amount": amount}]}
             for key, amount in amounts.items()
-        }
+        ),
     )
     who = Character(
         id="ch-size",
@@ -588,26 +593,24 @@ def test_size_adds_a_line_for_each_entry_that_changes_it(
     assert made.lines == (
         _line("size", "Size", 0, 26),
         *(
-            _line(
-                key,
-                key.removeprefix("vf_").capitalize(),
-                amounts[key],
-                9,
-                book="House Rules",
-                verified=False,
-            )
+            _line(key, key, amounts[key], 9, book="House Rules", verified=False)
             for key in held
         ),
     )
 
 
-def test_a_rank_comes_from_the_status_entry_held_and_nothing_else() -> None:
+def test_a_rank_comes_from_the_status_entry_held_and_nothing_else(
+    tmp_path: Path,
+) -> None:
     """DE pp. 45, 47: a knight needs that status, and arms, armor and the
-    Abilities for them give none."""
-    knight = _entry("vf_knight", "social_status")
-    friar = _entry("vf_friar", "social_status")
-    catalog = Catalog(
-        {e.id: e for e in (knight, friar, _entry("vf_warrior", "general"))}
+    Abilities for them give none. Nor does an entry whose id only sounds like
+    one: its category says what it is."""
+    catalog = _pack(
+        tmp_path,
+        {"id": "vf_house_rank", "name": "Knight", "category": "social_status"},
+        {"id": "vf_house_order", "name": "Friar", "category": "social_status"},
+        {"id": "vf_knight", "name": "Trained by a Knight"},
+        {"id": "vf_warrior", "name": "Warrior"},
     )
 
     def statuses(*held: str) -> tuple[list[str], tuple[str, ...]]:
@@ -624,9 +627,9 @@ def test_a_rank_comes_from_the_status_entry_held_and_nothing_else() -> None:
         )
         return [label for _, label in found], unknown
 
-    assert statuses("vf_warrior") == ([], ())
-    assert statuses("vf_warrior", "vf_knight", "vf_knight") == (["Knight"], ())
-    assert statuses("vf_knight", "vf_friar") == (["Knight", "Friar"], ())
+    assert statuses("vf_warrior", "vf_knight") == ([], ())
+    assert statuses("vf_warrior", "vf_house_rank", "vf_house_rank") == (["Knight"], ())
+    assert statuses("vf_house_rank", "vf_house_order") == (["Knight", "Friar"], ())
     assert statuses("vf_gone") == ([], ("vf_gone",))
 
 
