@@ -8,6 +8,9 @@ Books cited:
 - Major Magical Focus: Ars Magica Fifth Edition: Definitive Edition, p. 94
 - Casting Score: Ars Magica Fifth Edition: Definitive Edition, p. 213
 - Requisites: Ars Magica Fifth Edition: Definitive Edition, p. 312
+- Size: Ars Magica Fifth Edition: Definitive Edition, p. 26
+- Child Characters: Ars Magica Fifth Edition: Definitive Edition, p. 44
+- Social Status: Ars Magica Fifth Edition: Definitive Edition, pp. 45, 47
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ from armarius.catalog import (
     Citation,
     Modifier,
     Spell,
+    VirtueCategory,
     VirtueOrFlaw,
     load_definitive_edition,
 )
@@ -42,16 +46,27 @@ from armarius.commands import (
     SingleWriter,
     SwitchRule,
 )
-from armarius.records import AbilityXp, ArtXp, Character, SagaInfo, TakenEntry
+from armarius.records import (
+    CHARACTERISTICS,
+    AbilityXp,
+    ArtXp,
+    Character,
+    SagaInfo,
+    TakenEntry,
+)
 from armarius.rules import (
     Breakdown,
     Line,
     Place,
     RuleContext,
     RuleKey,
+    age,
     casting_score,
+    characteristic_total,
     collect_modifiers,
+    size_total,
     soak_total,
+    social_statuses,
 )
 from armarius.rules.dice import SeededDice
 from armarius.seats import DESKTOP
@@ -460,6 +475,159 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
     )
     assert after_calm == calm_breakdown
     assert after_calm.total == 7
+
+
+UNKNOWN_AGE = "Age unknown, so no child modifier is counted."
+
+
+@pytest.mark.parametrize(
+    ("born", "years", "characteristic", "size", "notes"),
+    [
+        (1214, 6, -4, -2, ()),
+        (1213, 7, -4, -2, ()),
+        (1212, 8, -3, -2, ()),
+        (1211, 9, -3, -2, ()),
+        (1210, 10, -2, -2, ()),
+        (1209, 11, -2, -2, ()),
+        (1208, 12, -1, -1, ()),
+        (1207, 13, -1, -1, ()),
+        (1206, 14, None, None, ()),
+        (1150, 70, None, None, ()),
+        (1215, 5, None, None, ("Aged 5, and the child modifiers start at 6.",)),
+        (1220, 0, None, None, ("Aged 0, and the child modifiers start at 6.",)),
+        (1221, None, None, None, (UNKNOWN_AGE,)),
+        (None, None, None, None, (UNKNOWN_AGE,)),
+    ],
+)
+def test_a_childs_age_lowers_every_characteristic_and_size(
+    path: Path,
+    writer: SingleWriter,
+    born: int | None,
+    years: int | None,
+    characteristic: int | None,
+    size: int | None,
+    notes: tuple[str, ...],
+) -> None:
+    """The table on DE p. 44, by the age the character reaches in 1220. A
+    larger total takes the child's line with the Characteristic."""
+    child_id = _create(writer, Character(id="", name="Pia", stamina=2), "Added Pia.")
+    pia = Character(id=child_id, name="Pia", stamina=2, year_of_birth=born)
+    if born is not None:
+        _put(writer, pia, 1, "Pia's birth was set.")
+    with SagaReader.open(path) as saga:
+        saved, info = saga.get(Character, child_id).record, saga.info()
+    context = RuleContext(
+        saga=info, character=saved, place=MUNDANE, catalog=load_definitive_edition()
+    )
+
+    def child(amount: int | None) -> tuple[Line, ...]:
+        if amount is None:
+            return ()
+        return (_line("age", f"Child aged {years}", amount, 44),)
+
+    assert (saved, age(context)) == (pia, years)
+    for name in CHARACTERISTICS:
+        score = _line(name, name.capitalize(), 2 if name == "stamina" else 0, 27)
+        assert characteristic_total(context, name) == Breakdown(
+            total_kind="characteristic",
+            lines=(score, *child(characteristic)),
+            notes=notes,
+        )
+    assert size_total(context) == Breakdown(
+        total_kind="size",
+        lines=(_line("size", "Size", 0, 26), *child(size)),
+        notes=notes,
+    )
+    assert soak_total(context).lines == (
+        _line("stamina", "Stamina", 2, 394),
+        *child(characteristic),
+    )
+
+
+def _entry(entry_id: str, category: VirtueCategory, *modifiers: Modifier):
+    return VirtueOrFlaw(
+        id=entry_id,
+        kind="virtue",
+        name=entry_id.removeprefix("vf_").capitalize(),
+        size="minor",
+        category=category,
+        citation=Citation(book="House Rules", page=9, verified=False),
+        modifiers=modifiers,
+    )
+
+
+@pytest.mark.parametrize(
+    ("held", "total"),
+    [
+        (("vf_tall",), 1),
+        (("vf_short",), -1),
+        # Past the +2 the book says humans reach, and not held back to it.
+        (("vf_tall", "vf_giant"), 3),
+    ],
+)
+def test_size_adds_a_line_for_each_entry_that_changes_it(
+    held: tuple[str, ...], total: int
+) -> None:
+    amounts = {"vf_tall": 1, "vf_short": -1, "vf_giant": 2}
+    catalog = Catalog(
+        {
+            key: _entry(key, "general", Modifier(total="size", amount=amount))
+            for key, amount in amounts.items()
+        }
+    )
+    who = Character(
+        id="ch-size",
+        name="Milo",
+        year_of_birth=1190,
+        virtues_and_flaws=tuple(TakenEntry(id=key) for key in held),
+    )
+    made = size_total(
+        RuleContext(saga=INFO, character=who, place=MUNDANE, catalog=catalog)
+    )
+    assert made.total == total
+    assert made.lines == (
+        _line("size", "Size", 0, 26),
+        *(
+            _line(
+                key,
+                key.removeprefix("vf_").capitalize(),
+                amounts[key],
+                9,
+                book="House Rules",
+                verified=False,
+            )
+            for key in held
+        ),
+    )
+
+
+def test_a_rank_comes_from_the_status_entry_held_and_nothing_else() -> None:
+    """DE pp. 45, 47: a knight needs that status, and arms, armor and the
+    Abilities for them give none."""
+    knight = _entry("vf_knight", "social_status")
+    friar = _entry("vf_friar", "social_status")
+    catalog = Catalog(
+        {e.id: e for e in (knight, friar, _entry("vf_warrior", "general"))}
+    )
+
+    def statuses(*held: str) -> tuple[list[str], tuple[str, ...]]:
+        who = Character(
+            id="ch-knight",
+            name="Knight",
+            concept="A knight",
+            armor_protection=9,
+            abilities=(AbilityXp(id="ab_single_weapon", xp=75),),
+            virtues_and_flaws=tuple(TakenEntry(id=key) for key in held),
+        )
+        found, unknown = social_statuses(
+            RuleContext(saga=INFO, character=who, place=MUNDANE, catalog=catalog)
+        )
+        return [label for _, label in found], unknown
+
+    assert statuses("vf_warrior") == ([], ())
+    assert statuses("vf_warrior", "vf_knight", "vf_knight") == (["Knight"], ())
+    assert statuses("vf_knight", "vf_friar") == (["Knight", "Friar"], ())
+    assert statuses("vf_gone") == ([], ("vf_gone",))
 
 
 def test_magical_focus_adds_the_lowest_applicable_art_again_after_reopen(

@@ -23,7 +23,7 @@ from pydantic import (
 )
 
 from .. import DATA_DIR
-from ..records import Art, Form, Technique, check_plain_id
+from ..records import CHARACTERISTICS, Art, Form, Technique, check_plain_id
 from .models import (
     DE_BOOK,
     NAME_BLANK,
@@ -31,6 +31,7 @@ from .models import (
     AbilityType,
     Catalog,
     CatalogEntry,
+    CharacteristicEntry,
     Citation,
     Condition,
     HandlerName,
@@ -127,6 +128,18 @@ class _AbilityData(_EntryData):
     needs_experience: bool
 
 
+class _CharacteristicData(_EntryData):
+    kind: Literal["characteristic"]
+    description: str = Field(min_length=1)
+
+    @field_validator("id")
+    @classmethod
+    def _one_the_record_keeps(cls, value: str) -> str:
+        if value not in CHARACTERISTICS:
+            raise ValueError("should be one of the eight Characteristics")
+        return value
+
+
 class _SpellData(_EntryData):
     kind: Literal["spell"]
     technique: Technique
@@ -136,7 +149,7 @@ class _SpellData(_EntryData):
 
 
 _AnyEntryData = Annotated[
-    _VirtueOrFlawData | _AbilityData | _SpellData,
+    _VirtueOrFlawData | _AbilityData | _CharacteristicData | _SpellData,
     Field(discriminator="kind"),
 ]
 
@@ -152,7 +165,9 @@ def _problem(error: ValidationError) -> str:
     if first["type"] == "extra_forbidden" and loc:
         loc = loc[:-1]
     if first["type"] in ("union_tag_invalid", "union_tag_not_found"):
-        words = "kind should be 'ability', 'flaw', 'spell' or 'virtue'"
+        words = (
+            "kind should be 'ability', 'characteristic', 'flaw', 'spell' or 'virtue'"
+        )
     where = ".".join(str(part) for part in loc) or "file"
     return f"{where}: {words}"
 
@@ -184,6 +199,10 @@ def _to_entry(
             citation=citation,
             type=raw.type,
             needs_experience=raw.needs_experience,
+        )
+    if isinstance(raw, _CharacteristicData):
+        return CharacteristicEntry(
+            id=raw.id, name=raw.name, citation=citation, description=raw.description
         )
     if isinstance(raw, _SpellData):
         return Spell(

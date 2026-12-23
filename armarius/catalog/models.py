@@ -32,6 +32,7 @@ TotalKind = Literal[
     "formulaic_casting",
     "ability",
     "characteristic",
+    "size",
 ]
 #: What a `Modifier` may name as its target, for each kind of total that is
 #: worked out once per target. Any other kind takes none.
@@ -160,6 +161,14 @@ class Ability(CatalogEntry):
     #: Whether a character with no experience in it can't use it at all, as
     #: the book's asterisk says (DE p. 157).
     needs_experience: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CharacteristicEntry(CatalogEntry):
+    """One of the eight Characteristics. Its id is the name a character's
+    record keeps it under."""
+
+    description: str
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

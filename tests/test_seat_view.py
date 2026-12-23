@@ -80,6 +80,8 @@ def path(tmp_path: Path) -> Path:
                 covenant_id="durenmar",
                 storyguide_id="sg",
                 private_notes="BEN-NOTES",
+                type="magus",
+                year_of_birth=1190,
             )
         )
         tx.put(
@@ -125,6 +127,9 @@ def test_a_withheld_field_leaves_no_trace_of_itself(path: Path):
         v for v in VIEWERS if "private_notes" in seen_record(views[v], "ben-magus")
     }
     assert notes == {BEN, SG}
+    for viewer in VIEWERS:
+        ben = seen_record(views[viewer], "ben-magus")
+        assert (ben["type"], ben["year_of_birth"]) == ("magus", 1190)
 
 
 def test_a_link_to_a_hidden_record_reads_as_no_link(path: Path):

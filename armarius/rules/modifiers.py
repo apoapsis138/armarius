@@ -44,6 +44,16 @@ def held_virtues_and_flaws(
     return held, tuple(unknown)
 
 
+def social_statuses(
+    context: RuleContext,
+) -> tuple[tuple[tuple[VirtueOrFlaw, str], ...], tuple[str, ...]]:
+    """The Social Status entries held, which alone give a rank (DE pp. 45,
+    47), each with its label, and the ids the catalog doesn't have, any of
+    which may be one."""
+    held, unknown = held_virtues_and_flaws(context)
+    return tuple(h for h in held if h[0].category == "social_status"), unknown
+
+
 def collect_modifiers(
     context: RuleContext,
     total_kind: TotalKind,

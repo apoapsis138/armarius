@@ -25,12 +25,19 @@ from armarius.catalog import (
     DE_BOOK,
     Ability,
     CatalogError,
+    CharacteristicEntry,
     HandlerName,
     Spell,
     load_catalog,
     load_definitive_edition,
 )
-from armarius.records import AbilityXp, Character, SagaInfo, TakenEntry
+from armarius.records import (
+    CHARACTERISTICS,
+    AbilityXp,
+    Character,
+    SagaInfo,
+    TakenEntry,
+)
 from armarius.rules import (
     Place,
     RuleContext,
@@ -371,6 +378,39 @@ def test_a_pack_entry_raises_a_characteristic_in_every_total_that_uses_it(
         [("stamina", 1, 394), ("vf_house_ox", 1, 7)],
     ]
     assert {made.unknown for made in totals} == {("vf_gone",)}
+
+
+def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
+    tmp_path: Path,
+) -> None:
+    """DE p. 27, each keyed by the name the character's record uses."""
+    shipped = load_definitive_edition()
+    entries = [
+        entry
+        for entry in shipped.entries.values()
+        if isinstance(entry, CharacteristicEntry)
+    ]
+    assert {entry.id for entry in entries} == set(CHARACTERISTICS)
+    assert len(entries) == 8
+    for entry in entries:
+        assert (entry.name, entry.citation.page) == (entry.id.capitalize(), 27)
+        assert entry.description.startswith(entry.name)
+
+    ninth = {
+        "kind": "characteristic",
+        "name": "Luck",
+        "description": "How lucky they are.",
+        "book": "House Rules",
+        "page": 1,
+        "verified": False,
+    }
+    for entry_id, words in (
+        ("luck", "entries.0.characteristic.id: Value error, .*one of the eight"),
+        ("strength", "duplicate catalog entry id 'strength'"),
+    ):
+        _write_entries(tmp_path / "pack.json", [{**ninth, "id": entry_id}])
+        with pytest.raises(CatalogError, match=words):
+            load_catalog(tmp_path, base=shipped)
 
 
 @pytest.mark.parametrize(

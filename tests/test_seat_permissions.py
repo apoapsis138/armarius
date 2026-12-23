@@ -122,6 +122,13 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(BENS, owner="ana"), 1, "not permitted"),
         (ANA, replace(OPEN, owner="ana"), 1, "not permitted"),
         (ANA, replace(KNOWN, name="Changed"), 1, "not permitted"),
+        # Type and year of birth, by their player and storyguide alone.
+        (ANA, replace(SEEN, type="magus", year_of_birth=1190), 1, "applied"),
+        (SG, replace(BENS, type="magus", year_of_birth=1190), 1, "applied"),
+        (ANA, replace(BENS, type="grog"), 1, "not permitted"),
+        (ANA, replace(BENS, year_of_birth=1210), 1, "not permitted"),
+        (OTHER_SG, replace(BENS, type="grog"), 1, "not permitted"),
+        (OTHER_SG, replace(BENS, year_of_birth=1210), 1, "not permitted"),
         # Put only changes a record the saga has; version 0 never creates.
         (ANA, replace(NEW, owner="ana"), 0, "not permitted"),
         (ANA, replace(NEW, owner="ben"), 0, "not permitted"),
@@ -227,6 +234,30 @@ def test_who_may_cast_for_which_character(
         assert result.words == f"A {role} may not make that change."
     with SagaReader.open(path) as saga:
         assert saga.change_counter == SEEDED
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"type": "creature"},
+        {"type": "mythic companion"},
+        {"type": None},
+        {"year_of_birth": "1190"},
+        {"year_of_birth": True},
+    ],
+)
+def test_a_type_or_year_of_birth_the_saga_cant_hold_is_refused(
+    path: Path, writer: SingleWriter, bad: dict[str, object]
+):
+    """The book's four types and no other (DE pp. 25-26)."""
+    asked = replace(SEEN)
+    for name, value in bad.items():
+        object.__setattr__(asked, name, value)
+
+    assert outcome(put(writer, ANA, asked)) == "invalid"
+    with SagaReader.open(path) as saga:
+        assert saga.get(Character, "anas").record == ANAS
+        assert (saga.change_counter, saga.diary()) == (SEEDED, [])
 
 
 def test_an_edit_keeps_what_its_player_couldnt_see_or_change(
