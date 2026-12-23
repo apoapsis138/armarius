@@ -174,7 +174,8 @@ age or an entry that changes it reaches every total that uses it. Flat
 amounts add to the base first, then multipliers multiply the sum; rounding
 is the owning rule's call. Nothing looks an entry up by name or id to decide
 what it does (`tests/test_catalog_gate.py` enforces this for
-`armarius/rules/` by refusing `vf_*`, `ab_*` and `spell_*` literals). A
+`armarius/rules/` by refusing `vf_*`, `ab_*`, `spell_*` and `table_*`
+literals). A
 structural rule that data can't express, such as a Magical Focus adding the
 lowest applicable Art again, is a function with its book and page in
 `armarius/rules/structural.py`: the entry names its `handler`, a plain dict
@@ -212,6 +213,15 @@ cast or rolled.
   duplicates across loaded folders or subfolders). A pack loads on top of
   the shipped catalog (`load_catalog(folder, base=...)`): one bad entry, or
   a shipped entry's id used again, refuses the whole pack.
+  - **Cited tables (`kind: "table"`):** a book's lookup table mapping
+    numbers or inclusive ranges (closed or open on one end) to named text
+    or integer columns (`CitedTable`, `TableRow`), with disjoint rows and
+    declared column types. Each table declares what it `measures` from
+    `TABLE_MEASURES`: a single-table measure (`"one"`) allows at most one
+    table across `base` and loaded packs and is resolved by measure alone
+    (`Catalog.table_for`), never by id; a multi-table measure (`"several"`)
+    holds multiple tables resolved by `(entry_id, measures=...)`
+    (`Catalog.table`).
   `tests/test_catalog_gate.py`
   holds that every shipped entry carries a listed book and `verified: true`
   and passes with no supplement loaded; supplements return a book at a time,

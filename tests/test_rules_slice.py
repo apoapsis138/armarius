@@ -1101,6 +1101,35 @@ def test_entries_added_as_data_alone_change_a_cast(tens: SingleWriter) -> None:
     assert "ab_magic_theory" in load_definitive_edition()
 
 
+def test_ability_roll_names_printed_ease_factor_and_leaves_between_steps_unnamed(
+    path: Path, tens: SingleWriter
+) -> None:
+    """DE p. 8: an Ability roll against a printed step names its Ease Factor
+    line from the catalog table, including 24+; a value between steps has no
+    name and cites DE p. 7."""
+    cases = [
+        (9, "Ease Factor (Average)", 8),
+        (24, "Ease Factor (Almost impossible)", 8),
+        (27, "Ease Factor (Almost impossible)", 8),
+        (7, "Ease Factor", 7),
+    ]
+    for ef, expected_label, expected_page in cases:
+        result = tens.submit(replace(LOOK, mode="simple", ease_factor=ef)).result(10)
+        assert isinstance(result, Applied)
+        target = result.rolls[0].target
+        assert target is not None
+        assert (target.label, target.amount, target.citation.page) == (
+            expected_label,
+            ef,
+            expected_page,
+        )
+    untargeted = tens.submit(replace(LOOK, mode="simple", ease_factor=None)).result(10)
+    assert isinstance(untargeted, Applied)
+    assert untargeted.rolls[0].target is None
+    with SagaReader.open(path) as saga:
+        assert (saga.change_counter, len(saga.diary())) == (1, 1)
+
+
 def _made(writer: SingleWriter, asked: CastSpell | RollAbility) -> tuple[Roll, str]:
     result = writer.submit(asked).result(10)
     assert isinstance(result, Applied)

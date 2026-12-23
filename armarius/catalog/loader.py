@@ -9,9 +9,9 @@ across all loaded files, subfolders and folders are refused.
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 
 from pydantic import (
     BaseModel,
@@ -20,6 +20,7 @@ from pydantic import (
     ValidationError,
     ValidationInfo,
     field_validator,
+    model_validator,
 )
 
 from .. import DATA_DIR
@@ -33,17 +34,24 @@ from .models import (
     CatalogEntry,
     CharacteristicEntry,
     Citation,
+    CitedTable,
+    ColumnType,
     Condition,
     HandlerName,
     HasState,
     Modifier,
     Spell,
+    TableMeasure,
+    TableRow,
     TotalKind,
     VirtueCategory,
     VirtueKind,
     VirtueOrFlaw,
     VirtueSize,
     check_target,
+    validate_row_bounds,
+    validate_row_values,
+    validate_table,
 )
 
 DATA_DE = DATA_DIR / "de"
@@ -149,8 +157,63 @@ class _SpellData(_EntryData):
     level: int = Field(ge=1)
 
 
+def _check_plain_dict_keys(raw: object) -> object:
+    """Reject non-plain dictionary keys before Pydantic validates values so
+    rejected text never enters error locations."""
+    if isinstance(raw, Mapping):
+        mapping = cast(Mapping[object, object], raw)
+        for key in mapping:
+            check_plain_id(key, "column name")
+        return mapping
+    return raw
+
+
+class _TableRowData(_Strict):
+    at: int | None = None
+    min: int | None = None
+    max: int | None = None
+    values: dict[str, str | int]
+
+    @field_validator("values", mode="before")
+    @classmethod
+    def _plain_columns(cls, value: object) -> object:
+        return _check_plain_dict_keys(value)
+
+    @model_validator(mode="after")
+    def _valid_bounds_and_values(self) -> _TableRowData:
+        if self.at is not None and (self.min is not None or self.max is not None):
+            raise ValueError("use 'at' alone, or 'min'/'max' for a range")
+        validate_row_bounds(*self.bounds())
+        validate_row_values(self.values)
+        return self
+
+    def bounds(self) -> tuple[int | None, int | None]:
+        return (self.at, self.at) if self.at is not None else (self.min, self.max)
+
+
+class _TableData(_EntryData):
+    kind: Literal["table"]
+    measures: TableMeasure
+    columns: dict[str, ColumnType]
+    rows: tuple[_TableRowData, ...]
+
+    @field_validator("columns", mode="before")
+    @classmethod
+    def _plain_columns(cls, value: object) -> object:
+        return _check_plain_dict_keys(value)
+
+    @model_validator(mode="after")
+    def _valid_table(self) -> _TableData:
+        validate_table(
+            self.measures,
+            self.columns,
+            ((row.bounds(), row.values) for row in self.rows),
+        )
+        return self
+
+
 _AnyEntryData = Annotated[
-    _VirtueOrFlawData | _AbilityData | _CharacteristicData | _SpellData,
+    _VirtueOrFlawData | _AbilityData | _CharacteristicData | _SpellData | _TableData,
     Field(discriminator="kind"),
 ]
 
@@ -167,7 +230,8 @@ def _problem(error: ValidationError) -> str:
         loc = loc[:-1]
     if first["type"] in ("union_tag_invalid", "union_tag_not_found"):
         words = (
-            "kind should be 'ability', 'characteristic', 'flaw', 'spell' or 'virtue'"
+            "kind should be 'ability', 'characteristic', 'flaw', "
+            "'spell', 'table' or 'virtue'"
         )
     where = ".".join(str(part) for part in loc) or "file"
     return f"{where}: {words}"
@@ -215,6 +279,19 @@ def _to_entry(
             requisites=raw.requisites,
             level=raw.level,
         )
+    if isinstance(raw, _TableData):
+        return CitedTable(
+            id=raw.id,
+            name=raw.name,
+            citation=citation,
+            measures=raw.measures,
+            columns=raw.columns,
+            rows=tuple(
+                TableRow(low=low, high=high, values=row.values)
+                for row in raw.rows
+                for low, high in (row.bounds(),)
+            ),
+        )
     return VirtueOrFlaw(
         id=raw.id,
         kind=raw.kind,
@@ -250,6 +327,11 @@ def load_catalog(
     if not directories:
         raise CatalogError("At least one catalog folder is required.")
     loaded: dict[str, CatalogEntry] = {} if base is None else dict(base.entries)
+    single_measures: set[TableMeasure] = {
+        entry.measures
+        for entry in loaded.values()
+        if isinstance(entry, CitedTable) and entry.is_only_one
+    }
     for directory in directories:
         if not directory.is_dir():
             raise CatalogError(f"Catalog folder {directory.name!r} does not exist.")
@@ -274,12 +356,19 @@ def load_catalog(
             for raw in parsed.entries:
                 if raw.id in loaded:
                     raise CatalogError(f"{rel}: duplicate catalog entry id {raw.id!r}.")
-                loaded[raw.id] = _to_entry(
+                entry = _to_entry(
                     raw,
                     rel,
                     require_verified=require_verified,
                     allowed_books=allowed_books,
                 )
+                if isinstance(entry, CitedTable) and entry.is_only_one:
+                    if entry.measures in single_measures:
+                        raise CatalogError(
+                            f"{rel}: measure {entry.measures!r} already has a table."
+                        )
+                    single_measures.add(entry.measures)
+                loaded[raw.id] = entry
     return Catalog(loaded)
 
 
