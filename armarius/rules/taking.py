@@ -32,12 +32,15 @@ def take_entry(
 ) -> Character:
     """The character with `entry` as well, and with `grant` if something gave
     it to them. One taken In Play always says how it was gained. ValueError
-    for a second copy of one that may be taken only once, or for one that is
-    no Virtue or Flaw, though a giver may name one the catalog hasn't yet."""
+    for a second copy of one that may be taken only once, for a detail on one
+    with no blank to fill, or for one that is no Virtue or Flaw, though a giver
+    the catalog has may name one it hasn't yet."""
     known = context.catalog.get(entry.id)
-    awaited = known is None and grant is not None and grant.by
+    awaited = known is None and grant and context.catalog.get(grant.by)
     if not awaited and not isinstance(known, VirtueOrFlaw):
         raise ValueError("The catalog has no such Virtue or Flaw.")
+    if entry.detail and isinstance(known, VirtueOrFlaw) and not known.has_blank:
+        raise ValueError("That Virtue or Flaw has nothing to fill in.")
     if is_a_second_copy(context, entry.id):
         raise ValueError("They have that already, and it can be taken only once.")
     character = context.character
@@ -57,14 +60,14 @@ def take_entry(
 
 
 def held_copy(character: Character, entry: EntryRef) -> TakenEntry | None:
-    """The copy of `entry` that dropping it takes: the latest, and one a House
-    gave only if they have no other."""
+    """The copy of `entry` that dropping it takes: the latest, and one that
+    another entry gave them only if they have no other."""
     copies = [
         held
         for held in reversed(character.virtues_and_flaws)
         if (held.id, held.detail) == (entry.id, entry.detail)
     ]
-    own = [held for held in copies if not (held.grant and held.grant.by_house)]
+    own = [held for held in copies if not (held.grant and held.grant.by)]
     return next(iter(own or copies), None)
 
 

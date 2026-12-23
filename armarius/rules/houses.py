@@ -269,8 +269,9 @@ def _benefit(context: RuleContext, house: House) -> Iterator[tuple[Mark, str]]:
     if bought:
         yield (
             "✘",
-            f"The House gives them {', '.join(bought)}, and they have taken that "
-            "already. Dropping theirs and choosing the House again makes it free.",
+            f"The House gives them {', '.join(bought)}, which can be taken only "
+            "once, and they have one already. Dropping theirs and choosing the "
+            "House again makes it free.",
         )
     if len(missing) > len(bought) or not abilities.issuperset(house.grants.abilities):
         yield "✘", "Something the House gives them is missing."

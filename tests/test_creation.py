@@ -76,6 +76,7 @@ from armarius.rules import (
     characteristic_points,
     check_house,
     grant_ability,
+    held_copy,
     join_house,
     remove_grants,
     soak_total,
@@ -847,7 +848,7 @@ def test_what_a_house_gives_that_they_took_already_is_marked(
     take(chooser, path, "vf_scholar")
     result = choose(chooser, path, "house_ours", OURS)
     assert isinstance(result, Applied) and marks(result) == ["✘"]
-    assert "vf_scholar, and they have taken that already" in result.checks[0].words
+    assert "vf_scholar, which can be taken only once" in result.checks[0].words
     assert "missing" not in result.checks[0].words
     own, quiet = held(path)[0].virtues_and_flaws
     assert (own, quiet.id) == (TakenEntry(id="vf_scholar"), "vf_quiet")
@@ -902,6 +903,7 @@ def test_a_take_or_drop_the_rules_dont_know_is_refused(
         take(chooser, path, "ab_awareness"),
         take(chooser, path, "house_flambeau"),
         take(chooser, path, "vf_tough"),
+        take(chooser, path, "vf_berserk", "hide"),
         drop(chooser, path, "vf_berserk"),
         drop(chooser, path, "vf_tough", "hide"),
     ):
@@ -941,6 +943,18 @@ def test_one_taken_in_play_says_how_it_was_gained(path: Path, writer: SingleWrit
     by = Grant(gained="gained in Twilight", reason="Twilight", book=DE_BOOK, page=230)
     given = take_entry(context, EntryRef(id="vf_redcap"), by)
     assert given.virtues_and_flaws[-1].grant == by
+    # A giver the catalog has may name one it hasn't yet, and no other may.
+    awaited = EntryRef(id="vf_awaited")
+    from_redcap = replace(by, by="vf_redcap")
+    given = take_entry(context, awaited, from_redcap)
+    assert given.virtues_and_flaws[-1].grant == from_redcap
+    with pytest.raises(ValueError, match="no such Virtue or Flaw"):
+        take_entry(context, awaited, replace(by, by="vf_nobody"))
+    # Dropping takes what nothing gave them first.
+    own = TakenEntry(id="vf_awaited")
+    both = replace(given, virtues_and_flaws=(own, *given.virtues_and_flaws))
+    assert held_copy(both, awaited) == own
+    assert held_copy(given, awaited) == given.virtues_and_flaws[-1]
 
 
 def test_nothing_else_writes_what_a_character_holds():
