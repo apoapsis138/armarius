@@ -24,10 +24,17 @@ from armarius.commands import (
     RecordsRead,
     Refused,
     Result,
+    RollPersonality,
     RollReputation,
     SingleWriter,
 )
-from armarius.records import Character, Reputation, SagaInfo, TakenEntry
+from armarius.records import (
+    Character,
+    PersonalityTrait,
+    Reputation,
+    SagaInfo,
+    TakenEntry,
+)
 from armarius.rules import reputation_at, reputation_score
 from armarius.store import SagaReader, SagaStore
 
@@ -39,6 +46,11 @@ DRAGONS = "Killing dragons"
 DARIUS = Character(
     id="ch",
     name="Darius",
+    stamina=3,
+    personality_traits=(
+        PersonalityTrait(name="Brave", score=3),
+        PersonalityTrait(name="Loyal", score=-2),
+    ),
     reputations=(
         reputation_at(3, content=DRAGONS, type=LOCAL),
         reputation_at(3, content=DRAGONS, type=CHURCH),
@@ -67,7 +79,7 @@ def path(tmp_path: Path) -> Path:
 
 def ask(
     path: Path,
-    asked: RollReputation | Put,
+    asked: RollPersonality | RollReputation | Put,
     *faces: int,
     catalog: Catalog | None = None,
 ) -> Result:
@@ -267,3 +279,69 @@ def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: C
     assert ask(path, gone, catalog=pack) == Refused(
         "invalid", "Darius has no such Reputation."
     )
+
+
+BRAVE = RollPersonality(
+    actor=Desk(), read=READ, character_id="ch", trait="Brave", ease_factor=6
+)
+
+
+@pytest.mark.parametrize("ease_factor", [0, 3, 6, 9, 12])
+def test_a_personality_roll_adds_the_trait_alone(path: Path, ease_factor: int):
+    """DE p. 28: a stress die + the Trait, against a printed Ease Factor. A 6
+    and Brave +3 make 9; a 0 that botches makes nothing."""
+    asked = replace(BRAVE, ease_factor=ease_factor)
+
+    for roll, faces, total, amount in (
+        (asked, (6,), 9, 3),
+        (replace(asked, trait="Loyal"), (6,), 4, -2),
+        (asked, (0, 5), 3, 3),
+    ):
+        result = ask(path, roll, *faces)
+        assert isinstance(result, Applied) and result.event is None
+        (made,) = result.rolls
+        assert (made.total, made.outcome, made.botched) == (
+            total,
+            (total >= ease_factor, total - ease_factor),
+            False,
+        )
+        assert made.target is not None and made.target.citation.page == 28
+        (line,) = made.breakdown.lines
+        assert (line.label, line.amount, line.citation.page) == (
+            f"Personality Trait: {roll.trait}",
+            amount,
+            28,
+        )
+
+    botched = ask(path, asked, 0, 0)
+    assert isinstance(botched, Applied)
+    (made,) = botched.rolls
+    assert (made.botched, made.total) == (True, 0)
+
+    for bad, words in (
+        (replace(asked, trait="Bold"), "Darius has no such Personality Trait."),
+        (
+            replace(asked, ease_factor=ease_factor + 1),
+            f"A Personality roll has no Ease Factor {ease_factor + 1}.",
+        ),
+    ):
+        assert ask(path, bad) == Refused("invalid", words)
+
+
+def test_a_trait_is_kept_from_minus_six_to_six_and_no_further(path: Path):
+    traits = tuple(
+        PersonalityTrait(name=f"Trait {score}", score=score) for score in range(-6, 7)
+    )
+    edited = replace(DARIUS, personality_traits=traits)
+    saved = ask(path, Put(actor=Desk(), read=READ, record=edited, words="Set."))
+    assert isinstance(saved, Applied)
+    with SagaReader.open(path) as saga:
+        assert saga.get(Character, "ch").record.personality_traits == traits
+
+    for score in (-7, 7):
+        with pytest.raises(ValueError, match="from -6 to \\+6"):
+            PersonalityTrait(name="Brave", score=score)
+    with pytest.raises(ValueError, match="empty"):
+        PersonalityTrait(name=" ", score=1)
+    with pytest.raises(ValueError, match="duplicate"):
+        replace(DARIUS, personality_traits=(traits[0], replace(traits[0], score=1)))

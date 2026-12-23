@@ -32,6 +32,7 @@ from ..commands import (
     RaiseConfidenceScore,
     RecordsRead,
     RollAbility,
+    RollPersonality,
     RollReputation,
     Seat,
     SpendConfidence,
@@ -199,6 +200,12 @@ class AbilityChoices(_PlacedChoices):
     )
 
 
+class PersonalityChoices(_RollChoices):
+    type: Literal["roll_personality"]
+    trait: str = Field(min_length=1)
+    ease_factor: int = Field(ge=-MOST_EASE_FACTOR, le=MOST_EASE_FACTOR)
+
+
 class _GivenBy(_WireModel):
     id: PlainId
     detail: str = ""
@@ -212,7 +219,7 @@ class ReputationChoices(_RollChoices):
     step: int = Field(ge=-MOST_EASE_FACTOR, le=MOST_EASE_FACTOR)
 
 
-AnyRollChoices = CastChoices | AbilityChoices | ReputationChoices
+AnyRollChoices = CastChoices | AbilityChoices | PersonalityChoices | ReputationChoices
 
 
 class CastSpellMsg(CastChoices):
@@ -221,6 +228,11 @@ class CastSpellMsg(CastChoices):
 
 
 class RollAbilityMsg(AbilityChoices):
+    request_id: PlainId
+    as_role: Role
+
+
+class RollPersonalityMsg(PersonalityChoices):
     request_id: PlainId
     as_role: Role
 
@@ -319,6 +331,7 @@ CommandMessage = (
     | SwitchRuleMsg
     | CastSpellMsg
     | RollAbilityMsg
+    | RollPersonalityMsg
     | RollReputationMsg
     | BuyCharacteristicMsg
     | FinishCreationMsg
@@ -365,6 +378,16 @@ def _record(message: CreateRecordMsg | PutRecordMsg, record_id: str) -> Record:
 def build_roll(choices: AnyRollChoices, seat_id: str) -> RollCommand:
     """The Command that would make the roll `seat_id` chose."""
     actor, read = Seat(seat_id), RecordsRead(choices.read)
+    if isinstance(choices, PersonalityChoices):
+        return RollPersonality(
+            actor=actor,
+            read=read,
+            character_id=choices.character_id,
+            botch_adjustment=choices.botch_adjustment,
+            cant_botch=choices.cant_botch,
+            trait=choices.trait,
+            ease_factor=choices.ease_factor,
+        )
     if isinstance(choices, ReputationChoices):
         giver = choices.given_by
         try:
@@ -452,7 +475,12 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return SwitchRule(
                 actor=actor, key=cast(RuleKey, message.key), on=message.on
             )
-        case CastSpellMsg() | RollAbilityMsg() | RollReputationMsg():
+        case (
+            CastSpellMsg()
+            | RollAbilityMsg()
+            | RollPersonalityMsg()
+            | RollReputationMsg()
+        ):
             return build_roll(message, seat_id)
         case BuyCharacteristicMsg():
             return BuyCharacteristic(

@@ -34,6 +34,7 @@ from armarius.commands import (
     Result,
     RollAbility,
     RollEvent,
+    RollPersonality,
     RollReputation,
     Seat,
     SingleWriter,
@@ -45,6 +46,7 @@ from armarius.commands import (
 from armarius.records import (
     Character,
     Covenant,
+    PersonalityTrait,
     Record,
     Reputation,
     SagaInfo,
@@ -63,6 +65,7 @@ KNOWN = Covenant(id="known", name="Durenmar", known=True, storyguide_id="sg")
 HIDDEN = Covenant(id="hidden", name="Unknown", storyguide_id="sg")
 SECRET = Secret(id="s-1", title="Lineage", text="Merinita's.")
 PILUM = TakenEntry(id="spell_pilum_of_fire")
+BRAVE = PersonalityTrait(name="Brave", score=3)
 KNOWN_FOR = Reputation(content="Dragons", type="table_reputation_local", xp=5)
 #: Ana's magus, run by no storyguide in particular.
 ANAS = Character(
@@ -73,6 +76,7 @@ ANAS = Character(
     secrets=(SECRET,),
     private_notes="Hates Tremere.",
     spells=(PILUM,),
+    personality_traits=(BRAVE,),
     reputations=(KNOWN_FOR,),
 )
 #: The same as anyone but `sg` reads it, its link to a hidden record as none.
@@ -83,6 +87,7 @@ BENS = Character(
     owner="ben",
     storyguide_id="sg",
     spells=(PILUM,),
+    personality_traits=(BRAVE,),
     reputations=(KNOWN_FOR,),
 )
 OPEN = Character(id="open", name="A grog", known=True)
@@ -158,6 +163,9 @@ NEW = Character(id="new", name="Trianoma")
         (SG, replace(MAKING, stamina=5), 1, "applied"),
         (SG, replace(BENS, stamina=5), 1, "applied"),
         (SG, replace(BENS, play_state="In Creation"), 1, "applied"),
+        # A Trait is the player's own, In Play as well.
+        (ANA, replace(SEEN, personality_traits=()), 1, "applied"),
+        (ANA, replace(BENS, personality_traits=()), 1, "not permitted"),
         # A Reputation is the storyguide's to give, take or raise.
         (ANA, replace(SEEN, reputations=()), 1, "invalid"),
         (ANA, replace(SEEN, reputations=(replace(KNOWN_FOR, xp=15),)), 1, "invalid"),
@@ -300,6 +308,13 @@ def test_who_may_roll_for_which_character(
         characteristic="perception",
         specialty=False,
     )
+    dared = RollPersonality(
+        actor=actor,
+        read=read,
+        character_id=character_id,
+        trait=BRAVE.name,
+        ease_factor=6,
+    )
     heard_of = RollReputation(
         actor=actor,
         read=read,
@@ -314,7 +329,7 @@ def test_who_may_roll_for_which_character(
     if expected == "revoked":
         refused = Refused("revoked", "That seat has been closed.")
     with SagaReader.open(path) as saga:
-        for asked in (casting, looking, heard_of):
+        for asked in (casting, looking, dared, heard_of):
             heard.clear()
             result = writer.submit(asked).result(10)
             assert outcome(result) == expected
@@ -561,6 +576,7 @@ def test_an_edit_keeps_what_its_player_couldnt_see_or_change(
         secrets=(),
         private_notes="Trusts Tremere.",
         spells=(PILUM,),
+        personality_traits=(BRAVE,),
         reputations=(KNOWN_FOR,),
         confidence_gained=9,
     )

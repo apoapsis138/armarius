@@ -34,6 +34,7 @@ from armarius.commands import (
 from armarius.records import (
     Character,
     Covenant,
+    PersonalityTrait,
     Reputation,
     SagaInfo,
     Secret,
@@ -127,6 +128,7 @@ def saga_path(tmp_path: Path) -> Path:
                 covenant_id="cov-1",
                 spells=(TakenEntry(id="spell_pilum_of_fire"),),
                 virtues_and_flaws=(TakenEntry(id="vf_from_elsewhere"),),
+                personality_traits=(PersonalityTrait(name="Brave", score=3),),
                 reputations=(
                     Reputation(content="Dragons", type="table_reputation_local", xp=30),
                 ),
@@ -748,6 +750,13 @@ async def test_ability_roll_and_its_base_botch_dice_over_wire(
     ana_pipe.close_peer()
 
 
+BRAVE: dict[str, Any] = {
+    "type": "roll_personality",
+    "character_id": "ch-ana",
+    "read": {"ch-ana": 1},
+    "trait": "Brave",
+    "ease_factor": 6,
+}
 HEARD: dict[str, Any] = {
     "type": "roll_reputation",
     "character_id": "ch-ana",
@@ -758,7 +767,7 @@ HEARD: dict[str, Any] = {
 }
 
 
-async def test_reputation_roll_over_wire(
+async def test_personality_and_reputation_rolls_over_wire(
     host: RemoteHost, identity: ident.HostIdentity, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
@@ -798,6 +807,14 @@ async def test_reputation_roll_over_wire(
             "invalid",
             "A Local Reputation has no distance at Ease Factor 3.",
         )
+    dared, _ = await ask(BRAVE)
+    (made,) = dared["rolls"]
+    assert [(line["label"], line["amount"]) for line in made["lines"]] == [
+        ("Personality Trait: Brave", 3)
+    ]
+    assert (made["ease_factor"]["amount"], made["ease_factor"]["page"]) == (6, 28)
+    for answer in await ask(BRAVE, ease_factor=7):
+        assert answer["words"] == "A Personality roll has no Ease Factor 7."
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
     # Its die and its place aren't the asker's to choose.
     for bad in (
@@ -811,20 +828,23 @@ async def test_reputation_roll_over_wire(
     ):
         for answer in await ask(HEARD, **bad):
             assert (answer["type"], answer["code"]) == ("error", "malformed")
+    for bad in ({"ease_factor": 1001}, {"trait": ""}, {"mode": "simple"}, {"aura": 0}):
+        for answer in await ask(BRAVE, **bad):
+            assert (answer["type"], answer["code"]) == ("error", "malformed")
     ana_pipe.close_peer()
 
 
-def _reopen_ana(writer: SingleWriter, saga_path: Path) -> None:
-    """Move Ana's character back In Creation, which makes them version 2."""
+def _edit_ana(writer: SingleWriter, saga_path: Path, **changed: Any) -> None:
+    """The storyguide's own edit of Ana's character."""
     with SagaReader.open(saga_path) as saga:
-        ana = saga.get(Character, "ch-ana").record
-    reopened = Put(
+        ana = saga.get(Character, "ch-ana")
+    edited = Put(
         actor=Desk(),
-        read=RecordsRead({"ch-ana": 1}),
-        record=replace(ana, play_state="In Creation"),
-        words="Reopened.",
+        read=RecordsRead({"ch-ana": ana.version}),
+        record=replace(ana.record, **changed),
+        words="Changed.",
     )
-    assert isinstance(writer.submit(reopened).result(5), Applied)
+    assert isinstance(writer.submit(edited).result(5), Applied)
 
 
 async def test_buying_checking_and_finishing_creation_over_wire(
@@ -836,7 +856,7 @@ async def test_buying_checking_and_finishing_creation_over_wire(
 ) -> None:
     switched = writer.submit(SwitchRule(actor=Desk(), key="strict_creation", on=True))
     assert isinstance(switched.result(5), Applied)
-    _reopen_ana(writer, saga_path)
+    _edit_ana(writer, saga_path, play_state="In Creation")
     ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
 
     def message(kind: str, request_id: str, **changed: Any) -> dict[str, Any]:
@@ -870,13 +890,17 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     assert (held_back["status"], held_back["reason"]) == ("refused", "invalid")
     assert asked["type"] == "creation_checks"
     assert held_back["checks"] == asked["checks"]
-    (check,) = asked["checks"]
+    check, traits, known = asked["checks"]
+    assert (traits["mark"], traits["page"], traits["budget"]) == ("✔", 28, None)
+    # One the storyguide gave holds the creation back until they take it off.
+    assert (known["mark"], known["page"]) == ("✘", 52)
+    _edit_ana(writer, saga_path, reputations=())
     assert (check["mark"], check["page"], check["verified"]) == ("○", 48, True)
     assert check["budget"]["total"] == 7
 
     await command("buy_characteristic", "b1", **buying("stamina", 3))
     over = await command("buy_characteristic", "b2", **buying("presence", 2))
-    (check,) = over["checks"]
+    check = over["checks"][0]
     assert (over["status"], check["mark"]) == ("applied", "✘")
     assert check["words"] == "2 points too many spent."
     assert [(line["label"], line["amount"]) for line in check["budget"]["lines"]] == [
@@ -1010,7 +1034,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
 ) -> None:
     """A roll's lines, why Confidence is refused and how a creation stands say
     what is on a character its new role may not read."""
-    _reopen_ana(writer, saga_path)
+    _edit_ana(writer, saga_path, play_state="In Creation")
     sg_ch, sg_pipe, _ = await _join_and_sign_in(
         host, identity.pin, "sg", role="storyguide"
     )

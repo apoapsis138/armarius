@@ -1,4 +1,4 @@
-"""Rolling a Reputation, as a Command (DE pp. 28-29)."""
+"""Rolling a Personality Trait or a Reputation, as Commands (DE pp. 28-29)."""
 
 from __future__ import annotations
 
@@ -6,8 +6,24 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 from ..records import TakenEntry
-from ..rules import Breakdown, Line, RuleContext, reputation_roll
+from ..rules import Breakdown, Line, RuleContext, personality_roll, reputation_roll
 from .rolling import StressRoll
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RollPersonality(StressRoll):
+    """Roll to see whether a Personality Trait decides what the character
+    does."""
+
+    action: ClassVar[str] = "the Personality Trait was rolled"
+
+    #: The Trait's name.
+    trait: str
+    #: One of the Ease Factors printed for such a roll.
+    ease_factor: int
+
+    def judge(self, context: RuleContext) -> tuple[Breakdown, Line]:
+        return personality_roll(context, trait=self.trait, ease_factor=self.ease_factor)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

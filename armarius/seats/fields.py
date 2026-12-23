@@ -18,6 +18,7 @@ from ..records import (
     Character,
     Covenant,
     Kept,
+    PersonalityTrait,
     Record,
     Reputation,
     RuleChoice,
@@ -114,6 +115,7 @@ FIELDS: Table = {
     TakenEntry: _open("id", "detail"),
     ArtXp: _open("art", "xp"),
     AbilityXp: _open("id", "detail", "xp", "specialty"),
+    PersonalityTrait: _open("name", "score"),
     Reputation: _open("content", "type", "xp"),
     Character: Shape(
         {
@@ -138,6 +140,7 @@ FIELDS: Table = {
             "confidence_gained": Field("anyone", change=None),
             "confidence_spent": Field("anyone", change=None),
             "confidence_raises": Field("anyone", change=None),
+            "personality_traits": Field("anyone", change="player"),
             "reputations": Field("anyone", closed=_always),
             "states": Field("anyone", change="player"),
             "known": Field("storyguide"),

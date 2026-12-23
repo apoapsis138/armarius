@@ -24,6 +24,7 @@ from .creation import (
 from .dice import DieSource, SeededDice, SystemDice
 from .modifiers import collect_modifiers, social_statuses
 from .options import OPTIONS, RuleKey, is_on, switched
+from .personality import personality_roll
 from .reputations import (
     HeldReputation,
     held_reputations,
@@ -93,6 +94,7 @@ __all__ = [
     "is_unmet",
     "mode_thrown",
     "next_ability_score_xp",
+    "personality_roll",
     "raise_confidence_score",
     "reputation_at",
     "reputation_roll",

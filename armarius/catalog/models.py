@@ -82,6 +82,7 @@ TableMeasure = Literal[
     "ease_factor",
     "characteristic_benchmark",
     "ability_benchmark",
+    "personality_ease_factor",
     "reputation_type",
 ]
 TableMultiplicity = Literal["one", "several"]
@@ -116,6 +117,9 @@ TABLE_MEASURES: Final[Mapping[TableMeasure, TableMeasureSpec]] = MappingProxyTyp
         ),
         "ability_benchmark": TableMeasureSpec(
             multiplicity="one", required_columns={"label": "text"}
+        ),
+        "personality_ease_factor": TableMeasureSpec(
+            multiplicity="one", required_columns={"general": "text"}, ease_factors=True
         ),
         # One table for each type of Reputation, its rows by Ease Factor.
         "reputation_type": TableMeasureSpec(
