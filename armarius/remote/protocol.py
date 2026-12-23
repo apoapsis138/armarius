@@ -34,7 +34,7 @@ from ..commands import (
 )
 from ..commands.writer import Request
 from ..records import Record, check_plain_id
-from ..rules import DieMode, Place, Realm
+from ..rules import MOST_BOTCH_ADJUSTMENT, DieMode, Place, Realm
 from ..rules.options import RuleKey
 from ..seats import Role, SeatView
 from ..store.boundary import problem, validate
@@ -50,6 +50,9 @@ def _no_id(fields: dict[str, Any]) -> dict[str, Any]:
 
 PlainId = Annotated[str, AfterValidator(check_plain_id)]
 RecordFields = Annotated[dict[str, Any], AfterValidator(_no_id)]
+BotchAdjustment = Annotated[
+    int, Field(ge=-MOST_BOTCH_ADJUSTMENT, le=MOST_BOTCH_ADJUSTMENT)
+]
 RecordKindName = Literal["covenant", "character"]
 ErrorCode = Literal[
     "unauthenticated",
@@ -154,8 +157,9 @@ class CastSpellMsg(_WireModel):
     realm: Realm
     aura: int = Field(ge=0, le=10)
     mode: DieMode
-    botch_dice: int = Field(ge=0, le=100)
     within_focus: bool
+    botch_adjustment: BotchAdjustment = 0
+    cant_botch: bool = False
     as_role: Role
 
 
@@ -251,8 +255,9 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 spell_id=message.spell_id,
                 place=place,
                 mode=message.mode,
-                botch_dice=message.botch_dice,
                 within_focus=message.within_focus,
+                botch_adjustment=message.botch_adjustment,
+                cant_botch=message.cant_botch,
             )
 
 

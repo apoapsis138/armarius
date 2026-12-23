@@ -29,10 +29,11 @@ class CastSpell(Command):
     spell_id: str
     place: Place
     mode: DieMode
-    #: The storyguide's for the situation; the rules add their own.
-    botch_dice: int
     #: Whether the caster says the spell is within their Magical Focus.
     within_focus: bool
+    #: Botch dice to add to the base the rules give, or to take away.
+    botch_adjustment: int = 0
+    cant_botch: bool = False
 
     def apply(self, change: Change) -> str:
         if self.character_id not in self.read.versions:
@@ -53,7 +54,13 @@ class CastSpell(Command):
         )
         score = casting_score(context, spell, within_focus=self.within_focus)
         try:
-            made = roll(change.dice, score, mode=self.mode, botch_dice=self.botch_dice)
+            made = roll(
+                change.dice,
+                score,
+                mode=self.mode,
+                botch_adjustment=self.botch_adjustment,
+                cant_botch=self.cant_botch,
+            )
         except ValueError as error:
             raise Refusal(str(error)) from error
         change.rolls.append(RollEvent(change.viewer, character, made))

@@ -29,7 +29,10 @@ from armarius.rules import (
     Realm,
     RuleContext,
     ability_total,
+    against,
+    base_botch_dice,
     casting_score,
+    ease_factor,
     roll,
     round_down,
 )
@@ -88,7 +91,7 @@ def test_a_die_adds_to_its_breakdown(
 ) -> None:
     """DE p. 7."""
     dice = Falls(*faces)
-    made = roll(dice, _sum(modifiers), mode=mode, botch_dice=1)
+    made = roll(dice, _sum(modifiers), mode=mode)
     assert (made.total, made.botches) == (total, 0)
     assert made.die.faces + made.die.botch_faces == tuple(faces)
     assert dice.left == []
@@ -102,13 +105,77 @@ def test_a_botch_counts_each_zero_and_takes_the_total(
     kind: TotalKind, modifiers: int, total: int
 ) -> None:
     """DE p. 7: a botch is never above 0, and a Casting Total's is 0 (p. 213).
-    The storyguide's two botch dice and the rule's one are thrown together."""
+    The base die, the rule's one and the one asked for are thrown together."""
     dice = Falls(0, 0, 7, 0)
-    made = roll(dice, _sum(modifiers, kind, 1), mode="stress", botch_dice=2)
+    made = roll(dice, _sum(modifiers, kind, 1), mode="stress", botch_adjustment=1)
     assert (made.botches, made.total) == (2, total)
     assert made.die.botch_faces == (0, 7, 0)
-    # With no botch dice at all, a 0 is only a 0.
-    assert roll(Falls(0), _sum(9), mode="stress", botch_dice=0).total == 9
+    assert made.botched
+
+
+@pytest.mark.parametrize(
+    ("rule_dice", "adjustment", "cant_botch", "thrown"),
+    [
+        pytest.param(0, 0, False, 1, id="the base is one die"),
+        pytest.param(3, 0, False, 4, id="a rule adds to it"),
+        pytest.param(3, 2, False, 6, id="and the asker to that"),
+        pytest.param(3, -2, False, 2, id="or takes from it"),
+        pytest.param(0, -3, False, 0, id="never below none"),
+        pytest.param(3, 2, True, 0, id="can't botch, whatever the rules add"),
+    ],
+)
+def test_botch_dice_are_a_base_and_an_adjustment(
+    rule_dice: int, adjustment: int, cant_botch: bool, thrown: int
+) -> None:
+    """DE p. 7: "The base for most situations is a single botch die", and with
+    none to throw a first 0 is "simply a roll of zero"."""
+    breakdown = _sum(-4, botch_dice=rule_dice)
+    base = base_botch_dice(breakdown)
+    assert (base[0].amount, base[0].citation) == (1, PAGE)
+    assert base[1:] == breakdown.botch_dice
+
+    made = roll(
+        Falls(0, *[5] * thrown),
+        breakdown,
+        mode="stress",
+        botch_adjustment=adjustment,
+        cant_botch=cant_botch,
+    )
+    assert len(made.die.botch_faces) == thrown
+    assert (made.botch_adjustment, made.cant_botch) == (adjustment, cant_botch)
+    # A first 0 that doesn't botch adds nothing, and keeps a sum below 0.
+    assert (made.total, made.botched) == (-4, False)
+
+
+@pytest.mark.parametrize(
+    ("faces", "modifiers", "target", "met", "margin", "botched"),
+    [
+        pytest.param((6,), 3, 9, True, 0, False, id="equal is enough"),
+        pytest.param((8,), 3, 9, True, 2, False, id="over by two"),
+        pytest.param((5,), 3, 9, False, -1, False, id="one short"),
+        pytest.param((0, 0), 9, 9, False, -9, True, id="a botch"),
+        pytest.param((0, 0), 9, 0, True, 0, True, id="botched, 0 against 0"),
+        pytest.param((0, 5), -2, -2, True, 0, False, id="a 0 with a negative sum"),
+    ],
+)
+def test_a_roll_is_judged_against_its_ease_factor(
+    faces: Sequence[int],
+    modifiers: int,
+    target: int,
+    met: bool,
+    margin: int,
+    botched: bool,
+) -> None:
+    """DE p. 7: "If the total equals or exceeds the Ease Factor, the action
+    succeeds"."""
+    line = ease_factor(target)
+    assert (line.label, line.amount, line.citation) == ("Ease Factor", target, PAGE)
+    made = roll(Falls(*faces), _sum(modifiers), mode="stress", target=line)
+    assert made.outcome == against(made.total, line)
+    assert made.outcome is not None
+    assert (made.outcome.met, made.outcome.margin) == (met, margin)
+    assert made.botched == botched
+    assert roll(Falls(5), _sum(1), mode="simple").outcome is None
 
 
 @pytest.mark.parametrize(

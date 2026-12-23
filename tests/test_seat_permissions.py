@@ -215,7 +215,6 @@ def test_who_may_cast_for_which_character(
         spell_id=PILUM.id,
         place=Place(realm="mundane", aura=0),
         mode="simple",
-        botch_dice=0,
         within_focus=False,
     )
     result = writer.submit(asked).result(10)

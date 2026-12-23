@@ -1,20 +1,34 @@
-"""Every roll: a `Breakdown` and one ten-sided die (DE p. 7)."""
+"""Every roll: a `Breakdown`, one ten-sided die and, if there is one, the
+Ease Factor it is made against (DE p. 7).
+
+Pattern: Value Object. A `Roll` holds what was asked and how the die fell;
+its total, its botches and whether it succeeded are worked out from those.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, get_args
+from typing import Literal, NamedTuple, get_args
 
-from ..catalog import TotalKind
+from ..catalog import DE_BOOK, Citation, TotalKind
 from ..records import check_int
-from .breakdown import Breakdown
+from .breakdown import Breakdown, Line
 from .dice import DieSource
 
 DieMode = Literal["simple", "stress"]
 
-#: The most botch dice a person may ask for. The book sets no limit; this one
-#: keeps a mistyped number from being thrown.
-MOST_BOTCH_DICE = 100
+ROLL_CITATION = Citation(book=DE_BOOK, page=7, verified=True)
+
+#: The most botch dice a person may add or take away, and the furthest an Ease
+#: Factor may be from 0. The book limits neither; these keep a mistyped number
+#: from being used.
+MOST_BOTCH_ADJUSTMENT = 100
+MOST_EASE_FACTOR = 1000
+
+#: "The base for most situations is a single botch die" (DE p. 7).
+BASE_BOTCH_DIE = Line(
+    source_id="base", label="Base botch die", amount=1, citation=ROLL_CITATION
+)
 
 #: The totals a botch makes 0 whatever was added (DE p. 213).
 _BOTCHED_TO_ZERO: frozenset[TotalKind] = frozenset({"formulaic_casting"})
@@ -39,46 +53,113 @@ class Die:
         return (self.faces[-1] or 10) * 2 ** (len(self.faces) - 1)
 
 
+class Outcome(NamedTuple):
+    """How a total did against what it had to reach."""
+
+    met: bool
+    #: How far the total is above it, below 0 if it fell short.
+    margin: int
+
+
+def against(total: int, target: Line) -> Outcome:
+    """An action succeeds if its total equals or exceeds its target (DE
+    p. 7)."""
+    margin = total - target.amount
+    return Outcome(met=margin >= 0, margin=margin)
+
+
+def ease_factor(amount: int) -> Line:
+    """The Ease Factor a roll is made against. ValueError for one out of
+    bounds."""
+    if abs(check_int(amount, "ease_factor")) > MOST_EASE_FACTOR:
+        raise ValueError(
+            f"An Ease Factor is from -{MOST_EASE_FACTOR} to {MOST_EASE_FACTOR}."
+        )
+    return Line(
+        source_id="ease_factor",
+        label="Ease Factor",
+        amount=amount,
+        citation=ROLL_CITATION,
+    )
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Roll:
     breakdown: Breakdown
     die: Die
+    #: The botch dice whoever rolled asked to add to the base, or take away.
+    botch_adjustment: int = 0
+    #: Whether they said the roll can't botch.
+    cant_botch: bool = False
+    #: What the total had to reach, if anything.
+    target: Line | None = None
 
     @property
     def botches(self) -> int:
         return self.die.botch_faces.count(0)
 
     @property
+    def botched(self) -> bool:
+        return self.botches > 0
+
+    @property
     def total(self) -> int:
         """The die and everything added to it. A botch is never above 0, but
         keeps a sum below it (DE p. 7), except that a botched Casting Total
         is always 0 (DE p. 213)."""
-        if not self.botches:
+        if not self.botched:
             return self.breakdown.total + self.die.result
         if self.breakdown.total_kind in _BOTCHED_TO_ZERO:
             return 0
         return min(0, self.breakdown.total)
 
+    @property
+    def outcome(self) -> Outcome | None:
+        """Whether it reached its target; None with nothing to reach. A
+        botched 0 does reach a target of 0 or less, so ask `botched` first."""
+        return None if self.target is None else against(self.total, self.target)
+
+
+def base_botch_dice(breakdown: Breakdown) -> tuple[Line, ...]:
+    """The botch dice a stress roll of `breakdown` has before anyone changes
+    them: one, and what the rules add."""
+    return (BASE_BOTCH_DIE, *breakdown.botch_dice)
+
 
 def roll(
-    dice: DieSource, breakdown: Breakdown, *, mode: DieMode, botch_dice: int
+    dice: DieSource,
+    breakdown: Breakdown,
+    *,
+    mode: DieMode,
+    botch_adjustment: int = 0,
+    cant_botch: bool = False,
+    target: Line | None = None,
 ) -> Roll:
-    """Throw a die for `breakdown`. `botch_dice` are the storyguide's for the
-    situation; the breakdown's own are added to them."""
+    """Throw a die for `breakdown`. A stress die's first 0 throws the base
+    botch dice and `botch_adjustment` more or fewer, never less than none; or
+    none at all if the roll `cant_botch` (DE p. 7). ValueError, before
+    anything is thrown, for a mode or an adjustment there can't be."""
     if mode not in get_args(DieMode):
         raise ValueError("A die is thrown as 'simple' or 'stress'.")
-    if not 0 <= check_int(botch_dice, "botch_dice") <= MOST_BOTCH_DICE:
-        raise ValueError(f"There can be from 0 to {MOST_BOTCH_DICE} botch dice.")
+    if abs(check_int(botch_adjustment, "botch_adjustment")) > MOST_BOTCH_ADJUSTMENT:
+        raise ValueError(
+            f"Botch dice can be changed by -{MOST_BOTCH_ADJUSTMENT} "
+            f"to {MOST_BOTCH_ADJUSTMENT}."
+        )
     faces = [_face(dice)]
     while mode == "stress" and faces[-1] == 1:
         faces.append(_face(dice))
     botch_faces: tuple[int, ...] = ()
-    if mode == "stress" and faces == [0]:
-        thrown = botch_dice + sum(line.amount for line in breakdown.botch_dice)
+    if mode == "stress" and faces == [0] and not cant_botch:
+        base = sum(line.amount for line in base_botch_dice(breakdown))
+        thrown = max(0, base + botch_adjustment)
         botch_faces = tuple(_face(dice) for _ in range(thrown))
     return Roll(
         breakdown=breakdown,
         die=Die(mode=mode, faces=tuple(faces), botch_faces=botch_faces),
+        botch_adjustment=botch_adjustment,
+        cant_botch=cant_botch,
+        target=target,
     )
 
 

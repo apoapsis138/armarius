@@ -615,7 +615,7 @@ CAST = CastSpell(
     spell_id="spell_pilum_of_fire",
     place=Place(realm="faerie", aura=5),
     mode="simple",
-    botch_dice=2,
+    botch_adjustment=1,
     within_focus=True,
 )
 
@@ -623,8 +623,8 @@ CAST = CastSpell(
 def test_a_cast_reports_its_roll_and_writes_nothing(
     path: Path, tens: SingleWriter
 ) -> None:
-    """DE p. 213 and p. 7: a simple 0 adds ten; a stress 0 with the storyguide's
-    two botch dice and the aura's five botches seven times, for a total of 0."""
+    """DE p. 213 and p. 7: a simple 0 adds ten; a stress 0 with the base
+    botch die, one more asked for and the aura's five botches seven times, for a total of 0."""
     heard: list[RollEvent] = []
 
     def fails(_: RollEvent) -> None:
@@ -642,11 +642,16 @@ def test_a_cast_reports_its_roll_and_writes_nothing(
     assert (*simple.rolls, *stress.rolls) == tuple(event.roll for event in heard)
     assert [(e.asked_by, e.character) for e in heard] == [(DESKTOP, FLAMMA)] * 2
     assert [(e.roll.total, e.roll.botches) for e in heard] == [(33, 0), (0, 7)]
+    # Said to be unable to botch, the same 0 is only a 0.
+    safe = tens.submit(replace(CAST, mode="stress", cant_botch=True)).result(10)
+    assert isinstance(safe, Applied)
+    assert (safe.rolls[0].total, safe.rolls[0].botches) == (23, 0)
     with SagaReader.open(path) as saga:
         assert (saga.change_counter, len(saga.diary())) == (1, 1)
 
 
 NO_SUCH_SPELL = "Flamma knows no such spell."
+BAD_ADJUSTMENT = "Botch dice can be changed by -100 to 100."
 
 
 @pytest.mark.parametrize(
@@ -655,12 +660,15 @@ NO_SUCH_SPELL = "Flamma knows no such spell."
         (replace(CAST, spell_id="spell_unknown"), NO_SUCH_SPELL),
         (replace(CAST, spell_id="spell_from_a_pack"), NO_SUCH_SPELL),
         (replace(CAST, spell_id="vf_tough"), NO_SUCH_SPELL),
-        (replace(CAST, botch_dice=-1), "There can be from 0 to 100 botch dice."),
-        (replace(CAST, botch_dice=101), "There can be from 0 to 100 botch dice."),
-        (replace(CAST, botch_dice=True), "botch_dice must be an integer."),
+        (replace(CAST, botch_adjustment=-101), BAD_ADJUSTMENT),
+        (replace(CAST, botch_adjustment=101), BAD_ADJUSTMENT),
         (
-            replace(CAST, botch_dice=cast(Any, 1.5)),
-            "botch_dice must be an integer.",
+            replace(CAST, botch_adjustment=True),
+            "botch_adjustment must be an integer.",
+        ),
+        (
+            replace(CAST, botch_adjustment=cast(Any, 1.5)),
+            "botch_adjustment must be an integer.",
         ),
         (
             replace(CAST, mode=cast(Any, "streess")),
