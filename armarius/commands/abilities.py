@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
 
-from ..catalog import Ability
+from ..catalog import Ability, Catalog
 from ..records import Characteristic
 from ..rules import Breakdown, Line, RuleContext, ability_total, ease_factor
 from .command import Refusal
@@ -27,8 +27,10 @@ class RollAbility(RollCommand):
     specialty: bool
     ease_factor: int | None = None
 
-    def target(self) -> Line | None:
-        return None if self.ease_factor is None else ease_factor(self.ease_factor)
+    def target(self, catalog: Catalog) -> Line | None:
+        return (
+            None if self.ease_factor is None else ease_factor(self.ease_factor, catalog)
+        )
 
     def breakdown(self, context: RuleContext) -> Breakdown:
         ability = context.catalog.get(self.ability_id)

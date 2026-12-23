@@ -5,8 +5,8 @@
   no supplement loaded.
 - Duplicate entry ids within a file, across files, or across folders are
   refused whole, and `CatalogError` never discloses local directory paths.
-- `armarius/rules/` holds zero catalog-id literals (`vf_*`, `ab_*`, `spell_*`),
-  and at most one structural rule an entry can name.
+- `armarius/rules/` holds zero catalog-id literals (`vf_*`, `ab_*`, `spell_*`,
+  `table_*`), and at most one structural rule an entry can name.
 """
 
 from __future__ import annotations
@@ -52,12 +52,12 @@ from armarius.rules.structural import HANDLERS
 
 REPO = Path(__file__).resolve().parent.parent
 RULES_DIR = REPO / "armarius" / "rules"
-CATALOG_ID_LITERAL = re.compile(r"\b(?:vf|ab|spell)_[a-z0-9_-]*", re.IGNORECASE)
+CATALOG_ID_LITERAL = re.compile(r"\b(?:vf|ab|spell|table)_[a-z0-9_-]*", re.IGNORECASE)
 
 
 def catalog_id_literal_violations(root: Path = RULES_DIR) -> list[str]:
     """String literals in `root` that name a catalog id prefix (`vf_`, `ab_`,
-    `spell_`), including f-string literal parts."""
+    `spell_`, `table_`), including f-string literal parts."""
     bad: list[str] = []
     for path in sorted(root.rglob("*.py")):
         rel = path.relative_to(root.parent).as_posix()
@@ -479,16 +479,68 @@ def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:
         'TOUGH = "vf_tough"\n'
         'ABILITY = "ab_latin"\n'
         'SPELL = "spell_pilum"\n'
+        'TABLE = "table_ease_factors"\n'
         "def dynamic(slug: str) -> str:\n"
-        '    return f"vf_{slug}"\n',
+        '    return f"vf_{slug}" + f"table_{slug}"\n',
         encoding="utf-8",
     )
     assert catalog_id_literal_violations(rules) == [
         "rules/leaky.py:1 names 'vf_tough'",
         "rules/leaky.py:2 names 'ab_latin'",
         "rules/leaky.py:3 names 'spell_pilum'",
-        "rules/leaky.py:5 names 'vf_'",
+        "rules/leaky.py:4 names 'table_ease_factors'",
+        "rules/leaky.py:6 names 'vf_'",
+        "rules/leaky.py:6 names 'table_'",
     ]
+
+
+def test_page_eight_tables_ship_verified_from_the_book() -> None:
+    """DE p. 8: the Ease Factor table (0..21 and 24+) and the Notes score
+    benchmarks for Characteristics (0, +3) and Abilities (3, 6, 9)."""
+    catalog = load_definitive_edition()
+
+    ease = catalog.table_for("ease_factor")
+    assert isinstance(ease, CitedTable)
+    assert (ease.citation.book, ease.citation.page, ease.verified) == (DE_BOOK, 8, True)
+    printed_ef = [
+        (0, "Trivial"),
+        (3, "Simple"),
+        (6, "Easy"),
+        (9, "Average"),
+        (12, "Hard"),
+        (15, "Very Hard"),
+        (18, "Impressive"),
+        (21, "Remarkable"),
+        (24, "Almost impossible"),
+        (30, "Almost impossible"),
+    ]
+    for amount, expected in printed_ef:
+        row = ease.lookup(amount)
+        assert row is not None, f"Ease Factor {amount} should match"
+        assert row.text("label") == expected
+        assert row.text("description")
+    for between in (-3, -1, 1, 2, 7, 14, 22, 23):
+        assert ease.lookup(between) is None
+
+    char_bench = catalog.table_for("characteristic_benchmark")
+    assert isinstance(char_bench, CitedTable)
+    assert (char_bench.citation.page, char_bench.verified) == (8, True)
+    assert [
+        (score, row.text("label"))
+        for score in (0, 3)
+        if (row := char_bench.lookup(score)) is not None
+    ] == [(0, "Average"), (3, "Highly talented")]
+    assert char_bench.lookup(1) is None
+
+    ab_bench = catalog.table_for("ability_benchmark")
+    assert isinstance(ab_bench, CitedTable)
+    assert (ab_bench.citation.page, ab_bench.verified) == (8, True)
+    assert [
+        (score, row.text("label"))
+        for score in (3, 6, 9)
+        if (row := ab_bench.lookup(score)) is not None
+    ] == [(3, "Moderate skill"), (6, "Skilled"), (9, "Very Skilled")]
+    assert ab_bench.lookup(0) is None
 
 
 def test_cited_table_loads_ranges_named_columns_and_measure_multiplicity(

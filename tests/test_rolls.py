@@ -16,8 +16,11 @@ import pytest
 from armarius.catalog import (
     DE_BOOK,
     Ability,
+    Catalog,
     Citation,
+    CitedTable,
     Spell,
+    TableRow,
     TotalKind,
     load_definitive_edition,
 )
@@ -306,3 +309,58 @@ def test_a_fraction_rounds_down_or_up_below_zero_too() -> None:
     halves = [Fraction(5, 2), Fraction(-5, 2), Fraction(-3)]
     assert [round_down(value) for value in halves] == [2, -3, -3]
     assert [round_up(value) for value in halves] == [3, -2, -3]
+
+
+@pytest.mark.parametrize(
+    ("amount", "label", "page"),
+    [
+        (0, "Ease Factor (Trivial)", 8),
+        (3, "Ease Factor (Simple)", 8),
+        (6, "Ease Factor (Easy)", 8),
+        (9, "Ease Factor (Average)", 8),
+        (12, "Ease Factor (Hard)", 8),
+        (15, "Ease Factor (Very Hard)", 8),
+        (18, "Ease Factor (Impressive)", 8),
+        (21, "Ease Factor (Remarkable)", 8),
+        (24, "Ease Factor (Almost impossible)", 8),
+        (30, "Ease Factor (Almost impossible)", 8),
+        (-3, "Ease Factor", 7),
+        (1, "Ease Factor", 7),
+        (7, "Ease Factor", 7),
+        (23, "Ease Factor", 7),
+    ],
+)
+def test_ease_factor_is_named_from_the_catalog_table(
+    amount: int, label: str, page: int
+) -> None:
+    """DE p. 8 names each printed step (24+ open-ended); values between steps
+    keep no name and cite p. 7. A pack's own table works under any entry id."""
+    line = ease_factor(amount, CATALOG)
+    assert (line.label, line.amount, line.citation.page, line.citation.verified) == (
+        label,
+        amount,
+        page,
+        True,
+    )
+
+    custom_cite = Citation(book="House Rules", page=11, verified=False)
+    custom = Catalog(
+        {
+            "custom_scale_id": CitedTable(
+                id="custom_scale_id",
+                name="House Scale",
+                citation=custom_cite,
+                measures="ease_factor",
+                columns={"label": "text"},
+                rows=(TableRow(low=10, high=10, values={"label": "Daunting"}),),
+            )
+        }
+    )
+    named = ease_factor(10, custom)
+    assert (named.source_id, named.label, named.citation) == (
+        "custom_scale_id",
+        "Ease Factor (Daunting)",
+        custom_cite,
+    )
+    assert ease_factor(9, custom).label == "Ease Factor"
+    assert ease_factor(9, Catalog({})).label == "Ease Factor"

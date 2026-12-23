@@ -675,7 +675,11 @@ async def test_ability_roll_and_its_base_botch_dice_over_wire(
     assert made["botch_dice"] == base["lines"]
     assert (made["cant_botch"], made["botches"]) == (True, 0)
     assert [line["page"] for line in made["lines"]] == [158, 161]
-    assert (made["ease_factor"]["amount"], made["ease_factor"]["page"]) == (9, 7)
+    assert (
+        made["ease_factor"]["label"],
+        made["ease_factor"]["amount"],
+        made["ease_factor"]["page"],
+    ) == ("Ease Factor (Average)", 9, 8)
     assert made["margin"] == made["total"] - 9
     assert made["met"] == (made["margin"] >= 0)
     # A saved id the catalog lacks could be anything, so it isn't sent.

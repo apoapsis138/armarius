@@ -1,0 +1,140 @@
+{
+  "entries": [
+    {
+      "id": "table_ease_factors",
+      "kind": "table",
+      "name": "Ease Factor",
+      "measures": "ease_factor",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 8,
+      "verified": true,
+      "columns": {
+        "label": "text",
+        "description": "text"
+      },
+      "rows": [
+        {
+          "at": 0,
+          "values": {
+            "label": "Trivial",
+            "description": "A character needs to be severely hindered to have any chance of failure. Almost never worth rolling for."
+          }
+        },
+        {
+          "at": 3,
+          "values": {
+            "label": "Simple",
+            "description": "An average character with no training succeeds about 70% of the time. Only roll if failure is very significant, otherwise assume success."
+          }
+        },
+        {
+          "at": 6,
+          "values": {
+            "label": "Easy",
+            "description": "An average character with some skill succeeds about 70% of the time, and talented or skilled characters almost never fail."
+          }
+        },
+        {
+          "at": 9,
+          "values": {
+            "label": "Average",
+            "description": "Talented or skilled characters succeed about 70% of the time, unskilled characters have little chance of success, and moderately skilled characters have about a 50% chance of success."
+          }
+        },
+        {
+          "at": 12,
+          "values": {
+            "label": "Hard",
+            "description": "Unskilled characters always fail, and moderately skilled characters normally do, unless they are very talented. Skilled characters fail about half the time."
+          }
+        },
+        {
+          "at": 15,
+          "values": {
+            "label": "Very Hard",
+            "description": "Even moderate skill gives almost no chance of success. Skilled and talented characters fail about half the time, but very skilled, highly talented characters succeed about 70% of the time."
+          }
+        },
+        {
+          "at": 18,
+          "values": {
+            "label": "Impressive",
+            "description": "People at the top of a skill succeed about half the time. Those with lesser abilities have next to no chance."
+          }
+        },
+        {
+          "at": 21,
+          "values": {
+            "label": "Remarkable",
+            "description": "Very skilled, highly talented characters only succeed occasionally."
+          }
+        },
+        {
+          "min": 24,
+          "values": {
+            "label": "Almost impossible",
+            "description": "The greatest masters of a skill succeed when they get lucky."
+          }
+        }
+      ]
+    },
+    {
+      "id": "table_characteristic_benchmarks",
+      "kind": "table",
+      "name": "Characteristic Score Benchmarks",
+      "measures": "characteristic_benchmark",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 8,
+      "verified": true,
+      "columns": {
+        "label": "text"
+      },
+      "rows": [
+        {
+          "at": 0,
+          "values": {
+            "label": "Average"
+          }
+        },
+        {
+          "at": 3,
+          "values": {
+            "label": "Highly talented"
+          }
+        }
+      ]
+    },
+    {
+      "id": "table_ability_benchmarks",
+      "kind": "table",
+      "name": "Ability Score Benchmarks",
+      "measures": "ability_benchmark",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 8,
+      "verified": true,
+      "columns": {
+        "label": "text"
+      },
+      "rows": [
+        {
+          "at": 3,
+          "values": {
+            "label": "Moderate skill"
+          }
+        },
+        {
+          "at": 6,
+          "values": {
+            "label": "Skilled"
+          }
+        },
+        {
+          "at": 9,
+          "values": {
+            "label": "Very Skilled"
+          }
+        }
+      ]
+    }
+  ]
+}

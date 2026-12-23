@@ -55,7 +55,7 @@ class RollCommand(Command):
     def breakdown(self, context: RuleContext) -> Breakdown:
         """What is added to the die. Refusal if there is no such roll."""
 
-    def target(self) -> Line | None:
+    def target(self, catalog: Catalog) -> Line | None:
         """What the total has to reach, if anything. ValueError if nothing
         could be asked to reach it."""
         return None
@@ -71,7 +71,7 @@ class RollCommand(Command):
                 botch_adjustment=self.botch_adjustment,
                 cant_botch=self.cant_botch,
             )
-            target = self.target()
+            target = self.target(catalog)
         except ValueError as error:
             raise Refusal(str(error)) from error
         character = saga.get(Character, self.character_id).record
