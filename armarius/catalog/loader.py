@@ -29,6 +29,7 @@ from ..records import CHARACTERISTICS, Art, Form, Technique, check_plain_id
 from .models import (
     DE_BOOK,
     NAME_BLANK,
+    TARGETS,
     Ability,
     AbilityType,
     Catalog,
@@ -83,16 +84,19 @@ ReferenceExtractor = Callable[[CatalogEntry], Iterable[EntryReference]]
 def _modifier_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     if not isinstance(entry, VirtueOrFlaw):
         return ()
-    return tuple(
-        EntryReference(
-            where=f"modifiers.{index}.target",
-            target_id=mod.target,
-            expected_kind=Ability,
-            detail=mod.detail,
-        )
-        for index, mod in enumerate(entry.modifiers)
-        if mod.total == "ability" and mod.target is not None
-    )
+    refs: list[EntryReference] = []
+    for index, mod in enumerate(entry.modifiers):
+        spec = TARGETS.get(mod.total)
+        if spec is not None and spec.entry_kind is not None and mod.target is not None:
+            refs.append(
+                EntryReference(
+                    where=f"modifiers.{index}.target",
+                    target_id=mod.target,
+                    expected_kind=spec.entry_kind,
+                    detail=mod.detail,
+                )
+            )
+    return tuple(refs)
 
 
 #: Built-in cross-reference extractors run by `load_catalog`. New entry fields
@@ -422,7 +426,7 @@ def load_catalog(
     base: Catalog | None = None,
     require_verified: bool = False,
     allowed_books: Collection[str] | None = None,
-    reference_checks: Iterable[ReferenceExtractor] = REFERENCE_CHECKS,
+    extra_reference_checks: Iterable[ReferenceExtractor] = (),
 ) -> Catalog:
     """Load and validate every `.json` catalog file under `directories`
     (including subfolders), refusing duplicate entry ids across all loaded
@@ -475,10 +479,11 @@ def load_catalog(
                     single_measures.add(entry.measures)
                 loaded[raw.id] = entry
                 new_entries.append((rel, entry))
-    checks = tuple(reference_checks)
+    extra = tuple(extra_reference_checks)
+    checks = (*REFERENCE_CHECKS, *extra)
     to_check: list[tuple[str, CatalogEntry]] = (
         new_entries
-        if reference_checks is REFERENCE_CHECKS or base is None
+        if not extra or base is None
         else [*((("<base>", e)) for e in base.entries.values()), *new_entries]
     )
     _check_references(to_check, loaded, checks)

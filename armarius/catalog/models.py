@@ -43,29 +43,6 @@ ModifierAim = Literal["total", "botch_dice"]
 #: engine to throw an unbounded number of botch dice.
 MOST_BOTCH_MODIFIER: Final[int] = 100
 
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class TargetSpec:
-    """How a `TotalKind` accepts `Modifier.target`, `detail`, and `affects`."""
-
-    #: Closed list of allowed names, or None when targets are catalog entry ids
-    #: checked by the loader's cross-reference pass.
-    allowed: tuple[str, ...] | None = None
-    required: bool = True
-    allows_detail: bool = False
-    allows_botch_dice: bool = False
-
-
-#: What a `Modifier` may name as its target, for each kind of total that takes
-#: one (required or optional). Any other kind takes none.
-TARGETS: Final[Mapping[TotalKind, TargetSpec]] = MappingProxyType(
-    {
-        "characteristic": TargetSpec(allowed=CHARACTERISTICS, required=True),
-        "ability": TargetSpec(
-            required=False, allows_detail=True, allows_botch_dice=True
-        ),
-    }
-)
 AbilityType = Literal[
     "general",
     "academic",
@@ -307,6 +284,34 @@ class Ability(CatalogEntry):
     def __post_init__(self) -> None:
         validate_specialties(self.specialties)
         check_trimmed(self.note, "note")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TargetSpec:
+    """How a `TotalKind` accepts `Modifier.target`, `detail`, and `affects`."""
+
+    #: Closed list of allowed names, or None when targets are catalog entry ids
+    #: checked against `entry_kind` by the loader's cross-reference pass.
+    allowed: tuple[str, ...] | None = None
+    entry_kind: type[CatalogEntry] | None = None
+    required: bool = True
+    allows_detail: bool = False
+    allows_botch_dice: bool = False
+
+
+#: What a `Modifier` may name as its target, for each kind of total that takes
+#: one (required or optional). Any other kind takes none.
+TARGETS: Final[Mapping[TotalKind, TargetSpec]] = MappingProxyType(
+    {
+        "characteristic": TargetSpec(allowed=CHARACTERISTICS, required=True),
+        "ability": TargetSpec(
+            entry_kind=Ability,
+            required=False,
+            allows_detail=True,
+            allows_botch_dice=True,
+        ),
+    }
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

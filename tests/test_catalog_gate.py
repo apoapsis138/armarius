@@ -24,7 +24,6 @@ from armarius.catalog import (
     DATA_DE,
     DE_BOOK,
     MOST_BOTCH_MODIFIER,
-    REFERENCE_CHECKS,
     Ability,
     Catalog,
     CatalogError,
@@ -1079,8 +1078,9 @@ def test_modifier_target_detail_and_cross_reference_pass(tmp_path: Path) -> None
         assert str(tmp_path) not in message
         assert dict(shipped.entries) == before
 
-    # Custom reference check passed to `load_catalog` sees both pack and base.
-    def custom_check(entry: Any) -> tuple[EntryReference, ...]:
+    # Extra reference checks run on both pack and base entries without
+    # disabling built-in checks.
+    def pack_check(entry: Any) -> tuple[EntryReference, ...]:
         if entry.id == "vf_pack_aware":
             return (
                 EntryReference(
@@ -1091,10 +1091,36 @@ def test_modifier_target_detail_and_cross_reference_pass(tmp_path: Path) -> None
             )
         return ()
 
-    with pytest.raises(CatalogError, match="ab_missing_hook_target"):
-        load_catalog(
-            good_dir, base=shipped, reference_checks=(*REFERENCE_CHECKS, custom_check)
-        )
+    def base_check(entry: Any) -> tuple[EntryReference, ...]:
+        if entry.id == "vf_tough":
+            return (
+                EntryReference(
+                    where="base_ref",
+                    target_id="ab_missing_base_target",
+                    expected_kind=Ability,
+                ),
+            )
+        return ()
+
+    with pytest.raises(CatalogError, match="pack.json:.*ab_missing_hook_target"):
+        load_catalog(good_dir, base=shipped, extra_reference_checks=(pack_check,))
+    with pytest.raises(CatalogError, match="<base>:.*ab_missing_base_target"):
+        load_catalog(good_dir, base=shipped, extra_reference_checks=(base_check,))
+    bad_ref_dir = tmp_path / "bad_with_extra"
+    bad_ref_dir.mkdir()
+    _write_entries(
+        bad_ref_dir / "pack.json",
+        [
+            _valid_entry(
+                id="vf_pack_missing_ab",
+                book="House Rules",
+                verified=False,
+                modifiers=[{"total": "ability", "target": "ab_no_such", "amount": 1}],
+            )
+        ],
+    )
+    with pytest.raises(CatalogError, match="unknown Ability 'ab_no_such'"):
+        load_catalog(bad_ref_dir, base=shipped, extra_reference_checks=(lambda _: (),))
     assert "vf_pack_aware" in load_catalog(good_dir, base=shipped)
 
 
@@ -1178,10 +1204,11 @@ def test_ability_six_types_specialties_and_note_schema(tmp_path: Path) -> None:
 
 
 def test_definitive_edition_abilities_match_chapter_five_printed_list() -> None:
-    """DE p. 159 prints 78 Abilities across five chapters' types (29 General,
-    12 Academic, 12 Arcane, 4 Martial, 21 Supernatural). Every printed entry
-    must be authored with its printed type, asterisk and verified citation,
-    except the explicit not-yet-authored entries listed here."""
+    """DE p. 159 prints 78 Abilities across five types within chapter 5
+    (29 General, 12 Academic, 12 Arcane, 4 Martial, 21 Supernatural). Every
+    printed entry must be authored once with its printed type, asterisk and
+    verified citation, except the explicit not-yet-authored entries listed
+    here."""
     # Printed list on DE p. 159: (catalog_name, type, needs_experience).
     printed: tuple[tuple[str, str, bool], ...] = (
         # General Abilities (29)
@@ -1301,11 +1328,11 @@ def test_definitive_edition_abilities_match_chapter_five_printed_list() -> None:
     )
 
     catalog = load_definitive_edition()
-    authored = {
-        entry.name: entry
-        for entry in catalog.entries.values()
-        if isinstance(entry, Ability)
-    }
+    ability_entries = [
+        entry for entry in catalog.entries.values() if isinstance(entry, Ability)
+    ]
+    authored = {entry.name: entry for entry in ability_entries}
+    assert len(ability_entries) == len(authored)
     expected = {
         name: (ability_type, needs_xp)
         for name, ability_type, needs_xp in printed
@@ -1321,7 +1348,7 @@ def test_definitive_edition_abilities_match_chapter_five_printed_list() -> None:
         assert entry.citation.book == DE_BOOK
         assert 159 <= entry.citation.page <= 172
 
-    # Shipped ids stay stable and gain printed specialties.
+    # Permanent ids for the three baseline Abilities carry printed specialties.
     for shipped_id in ("ab_area_lore", "ab_awareness", "ab_magic_theory"):
         entry = catalog.get(shipped_id)
         assert isinstance(entry, Ability) and entry.specialties
