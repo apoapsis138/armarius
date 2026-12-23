@@ -27,6 +27,7 @@ from armarius.commands import (
     RollPersonality,
     RollReputation,
     SingleWriter,
+    SwitchRule,
 )
 from armarius.records import (
     Character,
@@ -68,6 +69,10 @@ HEARD = RollReputation(
     step=6,
 )
 
+BRAVE = RollPersonality(
+    actor=Desk(), read=READ, character_id="ch", trait="Brave", ease_factor=6
+)
+
 
 @pytest.fixture
 def path(tmp_path: Path) -> Path:
@@ -79,7 +84,7 @@ def path(tmp_path: Path) -> Path:
 
 def ask(
     path: Path,
-    asked: RollPersonality | RollReputation | Put,
+    asked: RollPersonality | RollReputation | Put | SwitchRule,
     *faces: int,
     catalog: Catalog | None = None,
 ) -> Result:
@@ -93,7 +98,7 @@ def ask(
         assert dice.left == []
 
 
-#: Each type's distances (DE p. 29), copied here so a slip in the app's shows.
+#: Each type's distances (DE p. 29).
 DISTANCES = [
     (LOCAL, 0, "Same village"),
     (LOCAL, 6, "Same town"),
@@ -130,15 +135,24 @@ def test_a_reputation_is_heard_of_at_each_distance_of_its_type(
         assert (line.citation.page, made.breakdown.botch_dice) == (28, ())
 
 
-def test_a_reputation_roll_botches_as_any_stress_roll_does(path: Path):
-    """DE p. 7: a 0, then a 0 on the base botch die or one asked for."""
-    botched = ask(path, replace(HEARD, botch_adjustment=1), 0, 7, 0)
-    safe = ask(path, replace(HEARD, cant_botch=True), 0)
-
-    assert isinstance(botched, Applied) and isinstance(safe, Applied)
-    (made,), (plain,) = botched.rolls, safe.rolls
-    assert (made.botched, made.botches, made.total) == (True, 1, 0)
-    assert (plain.botched, plain.total) == (False, 3)
+@pytest.mark.parametrize("asked", [HEARD, BRAVE], ids=["Reputation", "Trait"])
+def test_either_roll_takes_the_choices_and_the_switch_every_stress_roll_does(
+    path: Path, asked: RollPersonality | RollReputation
+):
+    """DE p. 7: a 0, then a 0 on the base botch die or one asked for. Both are
+    3 here, and with Stress dice off a 0 is a 10."""
+    switch = SwitchRule(actor=Desk(), key="stress_dice", on=False)
+    found: list[tuple[str, bool, int]] = []
+    for roll, faces in (
+        (replace(asked, botch_adjustment=1), (0, 7, 0)),
+        (replace(asked, cant_botch=True), (0,)),
+        (switch, ()),
+        (asked, (0,)),
+    ):
+        result = ask(path, roll, *faces)
+        assert isinstance(result, Applied)
+        found += [(made.die.mode, made.botched, made.total) for made in result.rolls]
+    assert found == [("stress", True, 0), ("stress", False, 3), ("simple", False, 13)]
 
 
 @pytest.mark.parametrize(
@@ -279,11 +293,6 @@ def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: C
     assert ask(path, gone, catalog=pack) == Refused(
         "invalid", "Darius has no such Reputation."
     )
-
-
-BRAVE = RollPersonality(
-    actor=Desk(), read=READ, character_id="ch", trait="Brave", ease_factor=6
-)
 
 
 @pytest.mark.parametrize("ease_factor", [0, 3, 6, 9, 12])

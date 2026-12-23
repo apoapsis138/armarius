@@ -163,7 +163,8 @@ NEW = Character(id="new", name="Trianoma")
         (SG, replace(MAKING, stamina=5), 1, "applied"),
         (SG, replace(BENS, stamina=5), 1, "applied"),
         (SG, replace(BENS, play_state="In Creation"), 1, "applied"),
-        # A Trait is the player's own, In Play as well.
+        # A Trait is the player's own, In Creation and In Play.
+        (ANA, replace(MAKING, personality_traits=(BRAVE,)), 1, "applied"),
         (ANA, replace(SEEN, personality_traits=()), 1, "applied"),
         (ANA, replace(BENS, personality_traits=()), 1, "not permitted"),
         # A Reputation is the storyguide's to give, take or raise.
@@ -232,6 +233,7 @@ def test_who_may_put_which_record(
                 "year_of_birth",
                 "stamina",
                 "play_state",
+                "personality_traits",
                 "reputations",
             ):
                 assert getattr(kept, name) == getattr(record, name)

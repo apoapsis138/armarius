@@ -68,6 +68,7 @@ from armarius.remote.secure import (
 from armarius.rules.dice import SeededDice
 from armarius.seats import Role
 from armarius.store import SagaReader, SagaStore
+from armarius.store.boundary import adapter
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 PASSCODE = "bonisagus-founded-durenmar"
@@ -768,12 +769,14 @@ HEARD: dict[str, Any] = {
 
 
 async def test_personality_and_reputation_rolls_over_wire(
-    host: RemoteHost, identity: ident.HostIdentity, monkeypatch: pytest.MonkeyPatch
+    host: RemoteHost,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
 
     async def ask(roll: dict[str, Any], **changed: Any) -> list[dict[str, Any]]:
-        """The answers to the roll, and to asking for its base botch dice."""
         answers: list[dict[str, Any]] = []
         chosen = {**roll, **changed}
         envelope = {"request_id": "r1", "as_role": "player"}
@@ -831,6 +834,27 @@ async def test_personality_and_reputation_rolls_over_wire(
     for bad in ({"ease_factor": 1001}, {"trait": ""}, {"mode": "simple"}, {"aura": 0}):
         for answer in await ask(BRAVE, **bad):
             assert (answer["type"], answer["code"]) == ("error", "malformed")
+    # A Trait past 6 either way never reaches the writer, and one of 6 does.
+    kept = {
+        "type": "put",
+        "request_id": "p1",
+        "kind": "character",
+        "id": "ch-ana",
+        "read": {"ch-ana": 1},
+        "words": "Changed.",
+        "as_role": "player",
+    }
+    with SagaReader.open(saga_path) as saga:
+        ana = saga.get(Character, "ch-ana").record
+    fields = adapter(Character).dump_python(ana, mode="json", exclude={"id"})
+    for score, told in ((7, "malformed"), (-7, "malformed"), (6, "applied")):
+        traits = [{"name": "Brave", "score": score}]
+        await _send_json(
+            ana_ch, {**kept, "fields": {**fields, "personality_traits": traits}}
+        )
+        while (answer := await _recv_json(ana_ch))["type"] == "view_update":
+            pass
+        assert answer.get("code", answer.get("status")) == told
     ana_pipe.close_peer()
 
 
@@ -1059,6 +1083,14 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         ("submit", {**of_ana, **award}),
         ("submit", {**of_ana, **raised}),
         ("base_botch_dice", question),
+        *(
+            asking
+            for roll in ({**each, "read": look["read"]} for each in (BRAVE, HEARD))
+            for asking in (
+                ("submit", {**roll, "as_role": "storyguide"}),
+                ("base_botch_dice", {**question, "roll": roll}),
+            )
+        ),
         ("creation_checklist", {**of_ana, "type": "creation_checklist"}),
         ("submit", {**of_ana, **buying, "type": "buy_characteristic"}),
         ("submit", {**of_ana, "type": "finish_creation"}),
