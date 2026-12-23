@@ -23,6 +23,7 @@ import time
 from collections.abc import Callable, Coroutine
 from concurrent.futures import Future
 from dataclasses import dataclass, field, replace
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -47,6 +48,7 @@ from .protocol import (
     BaseBotchDiceMsg,
     BotchDiceMsg,
     BotchDiceRefusedMsg,
+    CastSpellMsg,
     ChallengeMsg,
     ClientMessage,
     CommandAppliedMsg,
@@ -67,6 +69,7 @@ from .protocol import (
     RedeemInviteMsg,
     RequestResetMsg,
     ResetRequestedMsg,
+    RollAbilityMsg,
     RollSummary,
     ServerMessage,
     ViewMsg,
@@ -802,10 +805,33 @@ class RemoteHost:
         except RuntimeError:
             future: Future[Result] = Future()
             future.set_result(Refused("revoked", "The host is closing."))
+        # On the answer itself, since closing the connection ends the task that
+        # waits for it and the Command may still be applied.
+        future.add_done_callback(partial(self._audit_answer, session.seat_id, msg.type))
         session.in_flight += 1
         task = self.loop.create_task(self._finish_command(session, msg, future))
         session.command_tasks.add(task)
         task.add_done_callback(session.command_tasks.discard)
+
+    def _audit_answer(self, seat_id: str, asked: str, future: Future[Result]) -> None:
+        """Enter a Command's answer in the audit log, on whichever thread it is
+        ready. One cancelled was never applied."""
+        if future.cancelled():
+            return
+        records: tuple[str, ...] = ()
+        if future.exception() is not None:
+            outcome = "invalid"
+        else:
+            match future.result():
+                case Applied(event=event):
+                    outcome = "applied"
+                    if event is not None:
+                        records = tuple(sorted(event.records))
+                case NeedsConfirmation():
+                    outcome = "needs_confirmation"
+                case Refused(reason=reason):
+                    outcome = reason
+        self._audit(asked, seat_id, outcome, records)
 
     async def _finish_command(
         self,
@@ -822,28 +848,14 @@ class RemoteHost:
             result = Refused("invalid", "The command could not be completed.")
         finally:
             session.in_flight -= 1
-        outcome = (
-            "applied"
-            if isinstance(result, Applied)
-            else (
-                "needs_confirmation"
-                if isinstance(result, NeedsConfirmation)
-                else result.reason
-            )
-        )
-        records = (
-            tuple(sorted(result.event.records))
-            if isinstance(result, Applied) and result.event is not None
-            else ()
-        )
-        self._audit(msg.type, session.seat_id, outcome, records)
-        rolled = isinstance(result, Applied) and bool(result.rolls)
         await self._send_safe(
             session,
             _result_message(msg.request_id, result),
-            # A roll says what is on the character, whom the seat may not be
-            # able to read in the role it has been given since.
-            require_role=msg.as_role if rolled else None,
+            # A roll, made or refused, says what is on the character, whom the
+            # seat may not be able to read in the role it has been given since.
+            require_role=(
+                msg.as_role if isinstance(msg, CastSpellMsg | RollAbilityMsg) else None
+            ),
         )
 
 
