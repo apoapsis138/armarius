@@ -27,7 +27,7 @@ def edit_button(
     words: str,
     p: Palette,
     on_click: Callable[[], None],
-    concept: str,
+    concept: artwork.Concept,
     main: bool = False,
 ) -> QPushButton:
     """A section's button (Edit, Add, Delete...), with its verb's icon; the
@@ -177,7 +177,9 @@ def card_facts(card: Card, facts: list[tuple[str, str]], p: Palette) -> None:
     card.column.addLayout(row)
 
 
-def page_header(title: str, subtitle: str, p: Palette, concept: str) -> QWidget:
+def page_header(
+    title: str, subtitle: str, p: Palette, concept: artwork.Concept
+) -> QWidget:
     """A page's title: its concept's icon, the name with a rubricated
     initial, and the line under it."""
     box = QWidget()

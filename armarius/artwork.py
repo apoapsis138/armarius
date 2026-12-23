@@ -7,6 +7,7 @@ its theme.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 #: Atlas Games's Technique, Form and House symbols (NOTICE.md).
@@ -16,14 +17,16 @@ DRAWN = ASSETS / "drawn"
 #: The Order of Hermes sigil as a picture.
 SIGIL = ASSETS / "app" / "sigil.png"
 
+#: What the app has an icon for.
+Concept = Literal["saga", "covenant", "character"]
 #: Each app concept's Phosphor icon (assets/icons/<name>.svg).
-ICON_NAMES = {
+ICON_NAMES: dict[Concept, str] = {
     "saga": "book-bookmark",
     "covenant": "castle-turret",
     "character": "person",
 }
 
 
-def icon(concept: str) -> Path:
-    """The icon for an app concept; KeyError for one the registry lacks."""
+def icon(concept: Concept) -> Path:
+    """The icon for an app concept."""
     return ASSETS / "icons" / f"{ICON_NAMES[concept]}.svg"

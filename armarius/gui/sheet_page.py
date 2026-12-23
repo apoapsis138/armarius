@@ -11,6 +11,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QScrollArea, QVBoxLayout, QWidget
 
+from ..artwork import Concept
 from ..port import Entry, SectionView, SheetView
 from .cards import as_written, page_header
 from .style.pieces import Card, chapter_title, scrolling_page, serif, text
@@ -18,7 +19,7 @@ from .style.tokens import HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
 
 
-def sheet_page(sheet: SheetView, p: Palette, concept: str) -> QScrollArea:
+def sheet_page(sheet: SheetView, p: Palette, concept: Concept) -> QScrollArea:
     """The sheet's sections one under another, each under its title and the
     number it lists; `concept` picks the icon beside the sheet's name."""
     parts = [page_header(sheet.name, sheet.subtitle, p, concept)]

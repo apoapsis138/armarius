@@ -94,7 +94,7 @@ def saga_page(
 
 
 def _record_card(
-    card: Card, name: str, subtitle: str, concept: str, p: Palette
+    card: Card, name: str, subtitle: str, concept: artwork.Concept, p: Palette
 ) -> Card:
     card_title(card, name, subtitle, p, symbol_label(artwork.icon(concept), p))
     return card
