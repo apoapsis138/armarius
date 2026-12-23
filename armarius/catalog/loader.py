@@ -234,7 +234,7 @@ def _problem(error: ValidationError) -> str:
     """Where the first problem is and what, without the rejected text."""
     first = error.errors()[0]
     loc, words = first["loc"], first["msg"]
-    if first["type"] == "extra_forbidden" and loc:
+    if first["type"] in ("extra_forbidden", "unexpected_keyword_argument") and loc:
         loc = loc[:-1]
     if first["type"] in ("union_tag_invalid", "union_tag_not_found"):
         words = (

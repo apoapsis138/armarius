@@ -477,6 +477,13 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
             "pack.json: entries.1.virtue.reputations.0: Value error, "
             "may hold one {blank} in lower-case words",
         ),
+        (  # An unknown key is the pack's own text, so it isn't repeated.
+            {
+                "id": "vf_house_known",
+                "reputations": [{**_gives("table_reputation_local"), "C:/leak": 1}],
+            },
+            "pack.json: entries.1.virtue.reputations.0: Unexpected keyword argument",
+        ),
     ],
 )
 def test_a_pack_with_one_bad_entry_is_refused_whole(
