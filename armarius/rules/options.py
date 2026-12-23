@@ -13,13 +13,15 @@ from typing import Literal
 from ..catalog import DE_BOOK, Citation
 from ..records import RuleChoice, SagaInfo
 
-RuleKey = Literal["magical_focus", "realm_interaction"]
+RuleKey = Literal["magical_focus", "realm_interaction", "stress_dice"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RuleOption:
     name: str
     citation: Citation
+    #: What a storyguide should know before switching it off, if anything.
+    description: str = ""
 
 
 OPTIONS: Mapping[RuleKey, RuleOption] = {
@@ -29,6 +31,15 @@ OPTIONS: Mapping[RuleKey, RuleOption] = {
     "realm_interaction": RuleOption(
         name="Realm Interaction",
         citation=Citation(book=DE_BOOK, page=411, verified=True),
+    ),
+    "stress_dice": RuleOption(
+        name="Stress dice",
+        citation=Citation(book=DE_BOOK, page=524, verified=True),
+        description=(
+            "Switched off, every stress die is thrown as a simple die, so no "
+            "roll can botch. Tell the players first: a number of Virtues and "
+            "Flaws rely on the stress die."
+        ),
     ),
 }
 

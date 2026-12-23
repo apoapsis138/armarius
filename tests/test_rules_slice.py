@@ -11,6 +11,7 @@ Books cited:
 - Size: Ars Magica Fifth Edition: Definitive Edition, p. 26
 - Child Characters: Ars Magica Fifth Edition: Definitive Edition, p. 44
 - Social Status: Ars Magica Fifth Edition: Definitive Edition, pp. 45, 47
+- Stress dice left out: Ars Magica Fifth Edition: Definitive Edition, p. 524
 """
 
 from __future__ import annotations
@@ -59,6 +60,7 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.rules import (
+    OPTIONS,
     Breakdown,
     Line,
     Place,
@@ -1010,6 +1012,38 @@ def test_the_base_botch_dice_are_answered_as_the_roll_would_be(
     cast_now = tens.submit(stress).result(10)
     assert isinstance(cast_now, Applied)
     assert (cast_now.rolls[0].botches, dice.thrown) == (2, 3)
+
+
+def test_stress_dice_switched_off_make_every_roll_a_simple_one(
+    path: Path, tens: SingleWriter, dice: Tens
+) -> None:
+    """DE p. 524. A simple 0 adds ten: 23 + 10 to cast, and Stamina 1 + 10 to
+    look. Switched on again, the same rolls botch as they did (p. 7)."""
+    option = OPTIONS["stress_dice"]
+    assert option.citation == Citation(book=DE_BOOK, page=524, verified=True)
+    assert "Virtues and Flaws" in option.description
+    asked = (replace(CAST, mode="stress"), LOOK)
+
+    def rolled() -> list[tuple[int, int, bool]]:
+        made: list[tuple[int, int, bool]] = []
+        with SagaReader.open(path) as saga:
+            for each in asked:
+                base = tens.base_botch_dice(each, saga)
+                result = tens.submit(each).result(10)
+                assert isinstance(base, BotchDice) and isinstance(result, Applied)
+                (one,) = result.rolls
+                assert base.can_botch != one.stress_switched_off
+                made.append((one.total, one.botches, one.stress_switched_off))
+        return made
+
+    stressed = [(0, 7, False), (0, 4, False)]
+    assert rolled() == stressed
+    assert isinstance(_switch(tens, "stress_dice", on=False), Applied)
+    dice.thrown = 0
+    assert rolled() == [(33, 0, True), (11, 0, True)]
+    assert dice.thrown == len(asked)
+    assert isinstance(_switch(tens, "stress_dice", on=True), Applied)
+    assert rolled() == stressed
 
 
 def test_a_focus_switched_off_while_a_cast_waited_refuses_it(
