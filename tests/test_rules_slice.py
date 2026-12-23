@@ -805,7 +805,7 @@ def test_an_ability_roll_that_cant_be_made_is_refused_and_throws_nothing(
     refused = Refused(reason, words)
     assert tens.submit(asked).result(10) == refused
     with SagaReader.open(path) as saga:
-        assert tens.base_botch_dice(asked, "storyguide", saga) == refused
+        assert tens.base_botch_dice(asked, saga) == refused
         assert (saga.change_counter, len(saga.diary())) == (1, 1)
     assert (heard, dice.thrown) == ([], 0)
 
@@ -819,7 +819,7 @@ def test_the_base_botch_dice_are_answered_as_the_roll_would_be(
     with SagaReader.open(path) as saga:
 
         def ask(asked: CastSpell | RollAbility) -> BotchDice | Refused:
-            return tens.base_botch_dice(asked, "storyguide", saga)
+            return tens.base_botch_dice(asked, saga)
 
         stress = replace(CAST, mode="stress")
         aura = _line("aura", "Faerie aura 5", 5, 411)
@@ -835,6 +835,10 @@ def test_the_base_botch_dice_are_answered_as_the_roll_would_be(
         assert isinstance(_switch(tens, "realm_interaction", on=False), Applied)
         assert ask(stress) == BotchDice((base,), can_botch=True)
     assert dice.thrown == 0
+    # The throw goes by the rules as they are now: the base, and one more asked.
+    cast_now = tens.submit(stress).result(10)
+    assert isinstance(cast_now, Applied)
+    assert (cast_now.rolls[0].botches, dice.thrown) == (2, 3)
 
 
 def test_a_focus_switched_off_while_a_cast_waited_refuses_it(

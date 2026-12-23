@@ -8,10 +8,10 @@ from dataclasses import dataclass
 
 from ..catalog import Catalog
 from ..rules import Line, base_botch_dice
-from ..seats import DESKTOP, Role, Viewer
+from ..seats import Viewer
 from ..store import SagaReads, StoreError
 from .checks import refusal, store_error_refusal
-from .command import Refusal, Refused, SagaCommand, Seat
+from .command import Refusal, Refused, SagaCommand
 from .permissions import Rule
 from .rolling import RollCommand
 
@@ -29,15 +29,13 @@ class BotchDice:
 
 def botch_dice_for(
     asked: RollCommand,
-    role: Role,
+    viewer: Viewer,
     saga: SagaReads,
     catalog: Catalog,
     permissions: Mapping[type[SagaCommand], Rule],
 ) -> BotchDice | Refused:
-    """The base botch dice of `asked`, whose actor holds `role`; or the
+    """The base botch dice of `asked`, which `viewer` asked for; or the
     refusal the roll itself would get, in the same words."""
-    actor = asked.actor
-    viewer = Viewer(actor.id, role) if isinstance(actor, Seat) else DESKTOP
     try:
         with saga.snapshot():
             refused = refusal(permissions.get(type(asked)), viewer, asked, saga)

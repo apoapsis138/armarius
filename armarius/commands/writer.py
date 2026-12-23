@@ -189,12 +189,21 @@ class SingleWriter:
         return future
 
     def base_botch_dice(
-        self, asked: RollCommand, role: Role, saga: SagaReads
+        self,
+        asked: RollCommand,
+        saga: SagaReads,
+        *,
+        expected_admission: int | None = None,
+        expected_role: Role | None = None,
     ) -> BotchDice | Refused:
         """The botch dice `asked` would have before its adjustment, read from
-        `saga` on the caller's own thread and by the entries and rules the
-        roll would be judged by. `role` is the one its actor holds now."""
-        return botch_dice_for(asked, role, saga, self._catalog, self._permissions)
+        `saga` on the caller's own thread, with the entries, rules and seats
+        the roll would be judged by."""
+        now = self._admission(asked)
+        viewer = _viewer(asked, now, now, expected_admission, expected_role)
+        if isinstance(viewer, Refused):
+            return viewer
+        return botch_dice_for(asked, viewer, saga, self._catalog, self._permissions)
 
     def close(self) -> None:
         """Finish the Commands already queued, then close the saga."""
@@ -246,34 +255,16 @@ class SingleWriter:
                     _tell(roll_listeners, made)
         job.future.set_result(result)
 
-    def _viewer(self, job: _Job) -> Viewer | Refused:
-        """Who asked, in their role; refused for a seat revoked since, or
-        given another role, since each role's view leaves out things the
-        other could clear without knowing."""
-        actor = job.command.actor
-        if not isinstance(actor, Seat):
-            return DESKTOP
-        now, then = self._seats.get(actor.id), job.admission
-        if (
-            now is None
-            or then is None
-            or now.number != then.number
-            or (
-                job.expected_admission is not None
-                and now.number != job.expected_admission
-            )
-        ):
-            return Refused("revoked", "That seat has been closed.")
-        if now.role != then.role or (
-            job.expected_role is not None and now.role != job.expected_role
-        ):
-            return Refused("stale", "That seat's role has changed since it asked.")
-        return Viewer(actor.id, now.role)
-
     def _execute(self, store: SagaStore, job: _Job, rolls: list[RollEvent]) -> Result:
         """The answer to `job`, with what it rolled added to `rolls`."""
         command = job.command
-        viewer = self._viewer(job)
+        viewer = _viewer(
+            command,
+            job.admission,
+            self._admission(command),
+            job.expected_admission,
+            job.expected_role,
+        )
         if isinstance(viewer, Refused):
             return viewer
         rule = self._permissions.get(type(command))
@@ -447,6 +438,33 @@ class SingleWriter:
             return store_error_refusal(error)
         _remove_snapshot_best_effort(store.path)
         return Applied(event)
+
+
+def _viewer(
+    command: Request,
+    then: _Admission | None,
+    now: _Admission | None,
+    expected_admission: int | None,
+    expected_role: Role | None,
+) -> Viewer | Refused:
+    """Who asked, in their role; refused for a seat revoked since, or given
+    another role, since each role's view leaves out things the other could
+    clear without knowing. `then` is the seat's admission when it asked."""
+    actor = command.actor
+    if not isinstance(actor, Seat):
+        return DESKTOP
+    if (
+        now is None
+        or then is None
+        or now.number != then.number
+        or (expected_admission is not None and now.number != expected_admission)
+    ):
+        return Refused("revoked", "That seat has been closed.")
+    if now.role != then.role or (
+        expected_role is not None and now.role != expected_role
+    ):
+        return Refused("stale", "That seat's role has changed since it asked.")
+    return Viewer(actor.id, now.role)
 
 
 def _tell[E](listeners: Iterable[Callable[[E], None]], event: E) -> None:

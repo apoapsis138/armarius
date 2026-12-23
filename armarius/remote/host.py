@@ -770,7 +770,12 @@ class RemoteHost:
         assert session.seat_id is not None
         assert self._reader is not None
         asked = build_roll(msg.roll, session.seat_id)
-        answer = self._writer.base_botch_dice(asked, msg.as_role, self._reader)
+        answer = self._writer.base_botch_dice(
+            asked,
+            self._reader,
+            expected_admission=session.admission,
+            expected_role=msg.as_role,
+        )
         await self._send_safe(
             session,
             _botch_dice_message(msg.request_id, answer),

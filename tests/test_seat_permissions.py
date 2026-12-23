@@ -203,6 +203,7 @@ def test_who_may_advance_the_season_or_switch_a_rule(
         (ANA, "hidden", "not permitted"),
         (ANA, "nobody", "not permitted"),
         (SG, "known", "not permitted"),
+        (Seat("stranger"), "anas", "revoked"),
     ],
 )
 def test_who_may_roll_for_which_character(
@@ -234,18 +235,24 @@ def test_who_may_roll_for_which_character(
     role: Role = "player" if actor == ANA else "storyguide"
     # The words say nothing of which character, or whether there is one.
     refused = Refused("not permitted", f"A {role} may not make that change.")
+    if expected == "revoked":
+        refused = Refused("revoked", "That seat has been closed.")
     with SagaReader.open(path) as saga:
         for asked in (casting, looking):
             heard.clear()
             result = writer.submit(asked).result(10)
             assert outcome(result) == expected
             assert len(heard) == (expected == "applied")
-            # Asking about its botch dice is held to the same rule.
-            answer = writer.base_botch_dice(asked, role, saga)
+            answer = writer.base_botch_dice(asked, saga)
             if expected == "applied":
                 assert isinstance(answer, BotchDice)
             else:
                 assert result == answer == refused
+        # A role other than the one its asker thought they had.
+        if actor == ANA:
+            assert writer.base_botch_dice(
+                looking, saga, expected_role="storyguide"
+            ) == Refused("stale", "That seat's role has changed since it asked.")
         assert saga.change_counter == SEEDED
 
 
