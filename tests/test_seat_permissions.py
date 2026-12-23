@@ -284,7 +284,7 @@ def test_who_may_roll_for_which_character(
 
 
 def look(actor: Actor, character_id: str, version: int = SEEDED) -> RollAbility:
-    """A roll that can't botch, so a Confidence Point may always follow."""
+    """A roll that can't botch."""
     return RollAbility(
         actor=actor,
         read=RecordsRead({character_id: version}),
@@ -338,6 +338,14 @@ def test_only_whoever_asked_for_a_roll_may_spend_confidence_on_it(
     writer.revoke("sg")
     writer.admit("sg", "storyguide")
     assert spend(writer, SG, "bens", again.roll_ids[0], SEEDED + 1) == NOT_HELD
+    # Nor does a seat given another role have those it made in the old one.
+    before = writer.submit(look(ANA, "anas")).result(10)
+    assert isinstance(before, Applied)
+    writer.admit("ana", "storyguide")
+    assert spend(writer, ANA, "anas", before.roll_ids[0]) == NOT_HELD
+    # Every roll an answer carries has its id.
+    with pytest.raises(ValueError, match="one id"):
+        replace(before, roll_ids=())
 
 
 def test_a_season_undone_lets_no_roll_have_a_point_it_gave_back(
@@ -393,7 +401,7 @@ def test_only_a_characters_storyguide_awards_or_raises_their_confidence(
         actor=actor,
         read=RecordsRead({character_id: version}),
         character_id=character_id,
-        note="Their Gauntlet ",
+        note=" Their\n Gauntlet ",
     )
     for asked in (award, raised):
         assert outcome(writer.submit(asked).result(10)) == expected

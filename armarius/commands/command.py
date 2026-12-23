@@ -163,6 +163,10 @@ class Applied:
     #: The fresh id assigned by `Create`; None for other Commands.
     created_id: str | None = None
 
+    def __post_init__(self) -> None:
+        if len(self.rolls) != len(self.roll_ids):
+            raise ValueError("Each roll has one id.")
+
 
 @dataclass(frozen=True, slots=True)
 class NeedsConfirmation:

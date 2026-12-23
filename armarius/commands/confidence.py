@@ -83,7 +83,7 @@ class RaiseConfidenceScore(Command):
 
     def apply(self, change: Change) -> str:
         context = _context(change, self.read, self.character_id)
-        note = self.note.strip()
+        note = " ".join(self.note.split())
         if not note:
             raise Refusal("Say which story event raised the Confidence Score.")
         if len(note) > MOST_NOTE:
