@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..catalog import DE_BOOK, Ability, AbilityType, Citation
-from ..records import CHARACTERISTICS, AbilityXp, Characteristic
+from ..records import AbilityXp, Characteristic
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
 from .context import RuleContext
@@ -15,6 +15,8 @@ from .scores import score_from_xp, xp_for_score
 USE_CITATION = Citation(book=DE_BOOK, page=157, verified=True)
 ROLL_CITATION = Citation(book=DE_BOOK, page=158, verified=True)
 
+#: What using an Ability's specialty adds to its effective score (DE p. 157).
+SPECIALTY_BONUS = 1
 #: What having no experience in an Ability adds to a stress roll (DE p. 157).
 UNTRAINED_BOTCH_DICE = 3
 #: Experience points for each point of an Ability's score (DE p. 49).
@@ -115,13 +117,17 @@ def ability_score_line(
     specialty: bool = False,
 ) -> Line:
     """An Ability's score as one cited `Line`, with its +1 specialty folded in
-    when `specialty` applies (DE p. 157), for another total to add."""
+    when `specialty` applies (DE p. 157), for another total to add. Returns only
+    the score line (0 for an untrained unasterisked Ability); callers rolling
+    an untrained Ability add `UNTRAINED_BOTCH_DICE` as `ability_total` does."""
     held, label = _resolve_held_ability(
         context, ability, detail=detail, specialty=specialty
     )
     score = ability_score(held)
     if specialty:
-        return entry_line(ability, f"{label} ({held.specialty})", score + 1)
+        return entry_line(
+            ability, f"{label} ({held.specialty})", score + SPECIALTY_BONUS
+        )
     return entry_line(ability, label, score)
 
 
@@ -138,17 +144,18 @@ def ability_total(
     blank in the name, as each Area Lore is. ValueError for an Ability that
     can't be used untrained, a specialty the character doesn't have, a
     `detail` for an Ability with no blank, or no such Characteristic."""
-    if characteristic not in CHARACTERISTICS:
-        raise ValueError(f"{characteristic!r} is not a Characteristic.")
+    char_lines = characteristic_total(context, characteristic, ROLL_CITATION).lines
     held, label = _resolve_held_ability(
         context, ability, detail=detail, specialty=specialty
     )
     lines = [
-        *characteristic_total(context, characteristic, ROLL_CITATION).lines,
+        *char_lines,
         entry_line(ability, label, ability_score(held)),
     ]
     if specialty:
-        lines.append(_use_line("specialty", f"Specialty: {held.specialty}", 1))
+        lines.append(
+            _use_line("specialty", f"Specialty: {held.specialty}", SPECIALTY_BONUS)
+        )
     untrained = (
         ()
         if held.xp

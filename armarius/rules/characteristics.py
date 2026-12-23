@@ -78,7 +78,6 @@ def characteristic_roll(
     ease_factor: int | None = None,
     botch_adjustment: int = 0,
     cant_botch: bool = False,
-    whole_season: bool = False,
 ) -> Roll:
     """Roll a bare Characteristic total plus a die against an Ease Factor
     (DE p. 7, p. 27), with no untrained botch dice and no Ability Modifiers."""
@@ -94,7 +93,6 @@ def characteristic_roll(
         botch_adjustment=botch_adjustment,
         cant_botch=cant_botch,
         target=target,
-        whole_season=whole_season,
     )
 
 

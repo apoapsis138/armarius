@@ -78,7 +78,7 @@ def _matches_target(
             return True
         if modifier.target != target:
             return False
-        return not modifier.detail or modifier.detail.casefold() == detail.casefold()
+        return modifier.detail in ("", detail)
     return modifier.target == target
 
 

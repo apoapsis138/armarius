@@ -23,7 +23,8 @@ ROLL_CITATION = Citation(book=DE_BOOK, page=7, verified=True)
 
 #: The most botch dice a person may add or take away, the most botch dice any
 #: single roll throws in all (even with stacked repeatable entries), and the
-#: furthest an Ease Factor may be from 0.
+#: furthest an Ease Factor may be from 0. The book limits none of these; they
+#: keep mistyped numbers or stacked entries from stalling a roll.
 MOST_BOTCH_ADJUSTMENT = 100
 MOST_BOTCH_DICE = 200
 MOST_EASE_FACTOR = 1000

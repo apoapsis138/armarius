@@ -66,6 +66,7 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.rules import (
+    MOST_BOTCH_DICE,
     OPTIONS,
     Breakdown,
     Line,
@@ -1540,6 +1541,7 @@ def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
         intelligence=2,
         abilities=(
             AbilityXp(id="ab_awareness", xp=5),
+            AbilityXp(id="ab_area_lore", detail="Normandy", xp=15),
             AbilityXp(id="ab_area_lore", detail="normandy", xp=15),
             AbilityXp(id="ab_area_lore", detail="Provence", xp=15),
         ),
@@ -1552,10 +1554,11 @@ def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(character)
         tx.write_diary("", "Added Flamma.")
-    # Awareness: 1 base - 2 Hawk Eyes -> floored to 0 botch dice, so 0 throws no
-    # botch dice. Normandy: 1 base + 2 Normandy Born -> 3 botch dice. Provence:
-    # 1 base only.
-    dice = Falls(0, 0, 5, 5, 5, 0, 5)
+    # Awareness (adj 0): 1 base - 2 Hawk Eyes -> floored to 0 botch dice.
+    # Awareness (adj +2): (1 - 2) + 2 = 1 botch die (floor runs after adjustment).
+    # Normandy: 1 base + 2 Normandy Born -> 3 botch dice. Lowercase normandy
+    # and Provence: 1 base only (exact detail match).
+    dice = Falls(0, 0, 5, 0, 5, 5, 5, 0, 5, 0, 5)
     writer = SingleWriter(path, dice=dice, catalog=_ability_pack(tmp_path))
     base_cmd = RollAbility(
         actor=Desk(),
@@ -1567,12 +1570,14 @@ def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
         characteristic="perception",
         specialty=False,
     )
+    adjusted_cmd = replace(base_cmd, botch_adjustment=2)
     normandy_cmd = replace(
         base_cmd,
         ability_id="ab_area_lore",
-        detail="normandy",
+        detail="Normandy",
         characteristic="intelligence",
     )
+    lower_cmd = replace(normandy_cmd, detail="normandy")
     provence_cmd = replace(normandy_cmd, detail="Provence")
 
     with SagaReader.open(path) as saga:
@@ -1581,7 +1586,9 @@ def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
         pr_botch = writer.base_botch_dice(provence_cmd, saga)
 
     aw_res = writer.submit(base_cmd).result(10)
+    adj_res = writer.submit(adjusted_cmd).result(10)
     no_res = writer.submit(normandy_cmd).result(10)
+    lo_res = writer.submit(lower_cmd).result(10)
     pr_res = writer.submit(provence_cmd).result(10)
     writer.close()
 
@@ -1597,9 +1604,11 @@ def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
     ]
     assert [(line.source_id, line.amount) for line in pr_botch.lines] == [("base", 1)]
 
-    assert isinstance(aw_res, Applied) and isinstance(no_res, Applied)
+    assert isinstance(aw_res, Applied) and isinstance(adj_res, Applied)
+    assert isinstance(no_res, Applied) and isinstance(lo_res, Applied)
     assert isinstance(pr_res, Applied)
-    aw_roll, no_roll, pr_roll = aw_res.rolls[0], no_res.rolls[0], pr_res.rolls[0]
+    aw_roll, adj_roll = aw_res.rolls[0], adj_res.rolls[0]
+    no_roll, lo_roll, pr_roll = no_res.rolls[0], lo_res.rolls[0], pr_res.rolls[0]
     assert [(line.source_id, line.amount) for line in aw_roll.breakdown.lines] == [
         ("perception", 1),
         ("ab_awareness", 1),
@@ -1612,6 +1621,11 @@ def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
         ("vf_all_abilities", 1),
         ("vf_normandy_born", 3),
     ]
+    assert [(line.source_id, line.amount) for line in lo_roll.breakdown.lines] == [
+        ("intelligence", 2),
+        ("ab_area_lore", 2),
+        ("vf_all_abilities", 1),
+    ]
     assert [(line.source_id, line.amount) for line in pr_roll.breakdown.lines] == [
         ("intelligence", 2),
         ("ab_area_lore", 2),
@@ -1619,9 +1633,11 @@ def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
     ]
     assert (
         len(aw_roll.die.botch_faces),
+        len(adj_roll.die.botch_faces),
         len(no_roll.die.botch_faces),
+        len(lo_roll.die.botch_faces),
         len(pr_roll.die.botch_faces),
-    ) == (0, 3, 1)
+    ) == (0, 1, 3, 1, 1)
     assert dice.left == []
 
     # Stacked repeatable botch-dice Modifiers stay capped at MOST_BOTCH_DICE.
@@ -1638,7 +1654,7 @@ def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
     ).result(10)
     cap_writer.close()
     assert isinstance(capped, Applied)
-    assert len(capped.rolls[0].die.botch_faces) == 200
+    assert len(capped.rolls[0].die.botch_faces) == MOST_BOTCH_DICE
 
 
 def test_supernatural_ability_with_no_experience_is_refused_by_type(
@@ -1665,6 +1681,7 @@ def test_supernatural_ability_with_no_experience_is_refused_by_type(
     refused = writer.submit(asked).result(10)
     with SagaReader.open(path) as saga:
         botch_refused = writer.base_botch_dice(asked, saga)
+        assert (saga.change_counter, len(saga.diary())) == (1, 1)
     assert isinstance(refused, Refused) and refused == botch_refused
     assert refused.reason == "invalid"
     assert "p. 157" in refused.words
@@ -1721,13 +1738,11 @@ def test_bare_characteristic_roll_command_and_refusals(
         characteristic="stamina",
         ease_factor=9,
     )
-    # Permission check: another player cannot roll for Ana's character.
     other = replace(bare, actor=Seat("other"))
     denied = Refused("not permitted", "A player may not make that change.")
     assert writer.submit(other).result(10) == denied
     with SagaReader.open(path) as saga:
         assert writer.base_botch_dice(other, saga) == denied
-        # Threat-model refusals: detail or specialty on a bare Characteristic roll.
         for bad, words in (
             (
                 replace(bare, detail="Normandy"),
@@ -1741,6 +1756,7 @@ def test_bare_characteristic_roll_command_and_refusals(
             refused = Refused("invalid", words)
             assert writer.submit(bad).result(10) == refused
             assert writer.base_botch_dice(bad, saga) == refused
+        assert (saga.change_counter, len(saga.diary())) == (1, 1)
         base_botch = writer.base_botch_dice(bare, saga)
 
     assert len(dice.left) == 3  # No die thrown on any refusal.
