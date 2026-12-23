@@ -30,7 +30,6 @@ from ..seats import FIELDS, Viewer, as_seen, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
 
-#: Where a sheet's totals are worked out: nowhere in particular, so no aura.
 #: What an entry says when the saga holds an id the catalog has nothing for.
 UNKNOWN = "Not in the catalog"
 

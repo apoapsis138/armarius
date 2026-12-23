@@ -847,11 +847,21 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
     host: RemoteHost,
     writer: SingleWriter,
     identity: ident.HostIdentity,
+    saga_path: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A roll's lines, and how a creation stands, say what is on a character
     its new role may not read."""
+    with SagaReader.open(saga_path) as saga:
+        ana = saga.get(Character, "ch-ana").record
+    reopened = Put(
+        actor=Desk(),
+        read=RecordsRead({"ch-ana": 1}),
+        record=replace(ana, play_state="In Creation"),
+        words="Reopened.",
+    )
+    assert isinstance(writer.submit(reopened).result(5), Applied)
     sg_ch, sg_pipe, _ = await _join_and_sign_in(
         host, identity.pin, "sg", role="storyguide"
     )
@@ -861,19 +871,19 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
             await asyncio.wait_for(sg_ch.receive(), timeout=0.15)
 
     # Made, refused and asked about, each answered just as the role changes.
-    asked = {**LOOK, "as_role": "storyguide"}
-    question = {"type": "base_botch_dice", "roll": LOOK, "as_role": "storyguide"}
-    creation = {
-        "character_id": "ch-ana",
-        "read": {"ch-ana": 1},
-        "as_role": "storyguide",
-    }
+    look = {**LOOK, "read": {"ch-ana": 2}}
+    asked = {**look, "as_role": "storyguide"}
+    question = {"type": "base_botch_dice", "roll": look, "as_role": "storyguide"}
+    creation = {name: asked[name] for name in ("character_id", "read", "as_role")}
+    buying = {"characteristic": "stamina", "score": 0}
     for method, message in (
         ("submit", asked),
         ("submit", {**asked, "specialty": True}),
         ("base_botch_dice", question),
-        ("submit", {**creation, "type": "finish_creation"}),
         ("creation_checklist", {**creation, "type": "creation_checklist"}),
+        ("submit", {**creation, **buying, "type": "buy_characteristic"}),
+        ("submit", {**creation, "type": "finish_creation"}),
+        ("submit", {**creation, "type": "finish_creation"}),
     ):
         with monkeypatch.context() as patched:
             answer = getattr(writer, method)
@@ -887,7 +897,9 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
 
             patched.setattr(writer, method, demoted)
             await _send_json(sg_ch, {**message, "request_id": "r1"})
-            pushed = await _recv_json(sg_ch)
+            # Finishing changes the character, which is pushed before the role is.
+            while "role" not in (pushed := await _recv_json(sg_ch)):
+                assert pushed["type"] == "view_update"
             assert (pushed["type"], pushed["role"]) == ("view_update", "player")
             await quiet()
         host.set_role("sg", "storyguide")
@@ -909,7 +921,8 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         closed.wait(5)
 
     writer.on_roll(end)
-    await _send_json(sg_ch, {**asked, "request_id": "r2"})
+    # The character finished is one version on.
+    await _send_json(sg_ch, {**asked, "read": {"ch-ana": 3}, "request_id": "r2"})
     assert (await _recv_json(sg_ch))["code"] == "revoked"
     with pytest.raises(ChannelClosed):
         await sg_ch.receive()

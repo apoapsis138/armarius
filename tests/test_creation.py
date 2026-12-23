@@ -26,6 +26,7 @@ from armarius.commands import (
     Create,
     Desk,
     FinishCreation,
+    FinishEffect,
     FinishSteps,
     Put,
     RecordsRead,
@@ -94,10 +95,11 @@ def saga_at(folder: Path, *, strict: bool) -> Path:
     path = folder / "Durenmar.armarius"
     with SagaStore.create(path, INFO) as saga, saga.write() as tx:
         tx.put(MAKING)
-    writer = SingleWriter(path, dice=SeededDice(1220))
-    switch = SwitchRule(actor=Desk(), key="strict_creation", on=strict)
-    assert isinstance(writer.submit(switch).result(10), Applied)
-    writer.close()
+    if strict:  # A new saga doesn't enforce the rules until told to.
+        writer = SingleWriter(path, dice=SeededDice(1220))
+        switch = SwitchRule(actor=Desk(), key="strict_creation", on=True)
+        assert isinstance(writer.submit(switch).result(10), Applied)
+        writer.close()
     return path
 
 
@@ -123,6 +125,18 @@ def held(path: Path) -> tuple[Character, RecordsRead]:
     with SagaReader.open(path) as saga:
         stored = saga.get(Character, "ch")
     return stored.record, RecordsRead({"ch": stored.version})
+
+
+def everything(path: Path) -> object:
+    """All a refused Command must leave as it was."""
+    with SagaReader.open(path) as saga:
+        return (
+            saga.change_counter,
+            saga.info(),
+            saga.diary(),
+            saga.find(Character),
+            saga.find(Covenant),
+        )
 
 
 def buy(
@@ -159,6 +173,17 @@ def left(result: Result) -> int:
     return check.budget.total
 
 
+def standing(scores: dict[Characteristic, int]) -> tuple[Mark, int]:
+    """The mark for `scores` with 7 points to spend, and the points left."""
+    spent = sum(PRICE.get(score, 0) for score in scores.values())
+    if spent > 7:
+        return "✘", 7 - spent
+    if not any(scores.values()):
+        return "○", 7
+    off_the_table = any(score not in PRICE for score in scores.values())
+    return "☞" if off_the_table else "✔", 7 - spent
+
+
 _WHO = st.sampled_from(("buys", "edits", "rules"))
 _STEP = st.tuples(_WHO, st.sampled_from(CHARACTERISTICS), st.integers(-5, 5))
 
@@ -177,6 +202,7 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
         expected = dict.fromkeys(CHARACTERISTICS, 0)
         try:
             for who, name, score in steps:
+                before = everything(path)
                 if who == "buys":
                     result = buy(writer, path, name, score)
                     lands = score in PRICE
@@ -190,25 +216,23 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
                 assert isinstance(result, Applied if lands else Refused)
                 if lands:
                     expected[name] = score
+                else:
+                    assert everything(path) == before
+                if lands and who == "buys":
+                    assert (*marks(result), left(result)) == standing(expected)
                 now, _ = held(path)
                 assert {n: getattr(now, n) for n in CHARACTERISTICS} == expected
 
-            spent = sum(PRICE.get(score, 0) for score in expected.values())
-            off_the_table = any(score not in PRICE for score in expected.values())
-            mark: Mark = "☞" if off_the_table else "✔"
-            if not any(expected.values()):
-                mark = "○"
-            if spent > 7:
-                mark = "✘"
-            before = held(path)
+            mark, points = standing(expected)
+            before, (now, _) = everything(path), held(path)
             result = finish(writer, path)
-            assert (marks(result), left(result)) == ([mark], 7 - spent)
+            assert (*marks(result), left(result)) == (mark, points)
             if strict and mark in "✘○":
                 assert isinstance(result, Refused)
-                assert held(path) == before
+                assert everything(path) == before
             else:
                 assert isinstance(result, Applied)
-                assert held(path)[0] == replace(before[0], play_state="In Play")
+                assert held(path)[0] == replace(now, play_state="In Play")
         finally:
             writer.close()
 
@@ -218,8 +242,74 @@ def test_a_score_costs_what_the_table_says(
     path: Path, writer: SingleWriter, score: int
 ):
     assert left(buy(writer, path, "stamina", score)) == 7 - PRICE[score]
-    # Back to 0, and what it cost or gave comes back with it.
     assert left(buy(writer, path, "stamina", 0)) == 7
+    with SagaReader.open(path) as saga:
+        said = [entry.words for entry in saga.diary() if "bought" in entry.words]
+    # Nothing changed, nothing said.
+    assert said == [
+        f"Stamina {bought} was bought for Darius."
+        for bought in ((f"{score:+d}", "0") if score else ())
+    ]
+
+
+def test_taking_away_an_entry_that_paid_for_a_score_leaves_it_over(
+    pack: Catalog, path: Path, strict: bool
+):
+    writer = SingleWriter(path, dice=SeededDice(1220), catalog=pack)
+    writer.admit("ana", "player")
+
+    def hold(*entries: TakenEntry) -> None:
+        now, read = held(path)
+        edited = replace(now, virtues_and_flaws=entries)
+        asked = Put(actor=ANA, read=read, record=edited, words="Set.")
+        assert isinstance(writer.submit(asked).result(10), Applied)
+
+    try:
+        hold(TakenEntry(id="vf_more"))
+        buy(writer, path, "stamina", 3)
+        bought = buy(writer, path, "presence", 2)
+        assert (marks(bought), left(bought)) == (["✔"], 1)
+        hold()
+        before = everything(path)
+        result = finish(writer, path)
+        assert (marks(result), left(result)) == (["✘"], -2)
+        assert isinstance(result, Refused if strict else Applied)
+        assert (everything(path) == before) == strict
+    finally:
+        writer.close()
+
+
+@pytest.mark.parametrize(
+    ("gone", "reason"),
+    [(False, "stale"), (True, "not permitted")],
+    ids=["changed", "deleted"],
+)
+def test_finishing_a_character_changed_or_deleted_since_does_nothing(
+    path: Path, gone: bool, reason: str
+):
+    ran: list[str] = []
+    effect = FinishEffect[RuleContext](
+        step="The gift", run=lambda _, context: ran.append(context.character.id)
+    )
+    asked = FinishCreation(
+        actor=Desk(),
+        read=held(path)[1],
+        character_id="ch",
+        steps=FinishSteps(checks=(), effects=(effect,)),
+    )
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        if gone:
+            tx.delete(Character, "ch")
+        else:
+            tx.put(replace(MAKING, concept="Bold"))
+    before = everything(path)
+    writer = SingleWriter(path, dice=SeededDice(1220))
+    try:
+        result = writer.submit(asked).result(10)
+    finally:
+        writer.close()
+    assert isinstance(result, Refused) and result.reason == reason
+    assert (ran, everything(path)) == ([], before)
 
 
 @pytest.mark.parametrize(
@@ -278,36 +368,45 @@ def test_only_an_unmet_must_holds_back_a_strict_saga(
     def effect(_: Change, context: RuleContext) -> None:
         ran.append(context.character.id)
 
-    steps = FinishSteps(checks=(_marked("✔"), _marked(mark)), effects=(effect,))
-    before = held(path)
+    steps = FinishSteps(
+        checks=(_marked("✔"), _marked(mark)),
+        effects=(FinishEffect(step="The gift", run=effect),),
+    )
+    before = everything(path)
     result = finish(writer, path, steps)
 
     assert marks(result) == ["✔", mark]
     held_back = strict and mark in "✘○"
     assert isinstance(result, Refused if held_back else Applied)
     assert ran == ([] if held_back else ["ch"])
-    assert (held(path) == before) == held_back
+    assert (everything(path) == before) == held_back
 
 
 def test_effects_run_in_order_in_one_transaction_and_again_the_next_time(
     path: Path, writer: SingleWriter
 ):
-    def add(word: str) -> Callable[[Change, RuleContext], str]:
-        def effect(change: Change, context: RuleContext) -> str:
+    def add(word: str) -> FinishEffect[RuleContext]:
+        def run(change: Change, context: RuleContext) -> None:
             now = context.character
             change.write.put(replace(now, concept=f"{now.concept}{word}"))
-            return f"Gained {word}."
 
-        return effect
+        return FinishEffect(step=f"Gaining {word}", run=run)
 
-    def refused(change: Change, context: RuleContext) -> str:
-        raise Refusal("Not that.")
+    def refuse(_: Change, context: RuleContext) -> None:
+        raise Refusal(f"{context.character.concept} is secret.")
+
+    def break_a_link(change: Change, context: RuleContext) -> None:
+        change.write.put(replace(context.character, covenant_id="secret"))
 
     done = FinishSteps(checks=(), effects=(add("a"), add("b")))
-    before = held(path)
-    failing = replace(done, effects=(*done.effects, refused))
-    assert finish(writer, path, failing) == Refused("invalid", "Not that.")
-    assert held(path) == before
+    before = everything(path)
+    for run in (refuse, break_a_link):
+        failing = (*done.effects, FinishEffect(step="The gift", run=run))
+        # What the effect said isn't passed on: it may have read a Secret.
+        assert finish(writer, path, replace(done, effects=failing)) == Refused(
+            "invalid", "The gift couldn't be done, so nothing was changed."
+        )
+        assert everything(path) == before
 
     for concept in ("ab", "abab"):
         assert isinstance(finish(writer, path, done), Applied)
@@ -318,7 +417,7 @@ def test_effects_run_in_order_in_one_transaction_and_again_the_next_time(
         assert isinstance(writer.submit(asked).result(10), Applied)
     with SagaReader.open(path) as saga:
         assert [entry.words for entry in saga.diary()][-2:] == [
-            "Gained a. Gained b. The creation of Darius was finished.",
+            "The creation of Darius was finished.",
             "Reopened.",
         ]
 
@@ -326,8 +425,8 @@ def test_effects_run_in_order_in_one_transaction_and_again_the_next_time(
 def test_a_check_is_told_only_what_whoever_plays_the_character_may_read(
     path: Path, writer: SingleWriter
 ):
-    """And the same whoever asks, since its words are sent; an effect, whose
-    words aren't, has the whole character."""
+    """And the same whoever asks, since its words are sent; an effect, which
+    has none to send, has the whole character."""
     hidden = Covenant(id="", name="Unknown", storyguide_id="host")
     made = writer.submit(Create(actor=Desk(), record=hidden, words="Made.")).result(10)
     assert isinstance(made, Applied)
@@ -350,7 +449,9 @@ def test_a_check_is_told_only_what_whoever_plays_the_character_may_read(
     def effect(_: Change, context: RuleContext) -> None:
         given.append(context.character)
 
-    steps = FinishSteps(checks=(check,), effects=(effect,))
+    steps = FinishSteps(
+        checks=(check,), effects=(FinishEffect(step="The gift", run=effect),)
+    )
     for actor in (ANA, Desk()):
         asked = FinishCreation(
             actor=actor, read=held(path)[1], character_id="ch", steps=steps

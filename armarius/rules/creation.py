@@ -50,7 +50,7 @@ class Check:
     budget: Breakdown | None = None
 
 
-#: One step's check of whatever is In Creation.
+#: One step's check of a character In Creation.
 CreationCheck = Callable[[RuleContext], Check]
 
 

@@ -21,14 +21,20 @@ from ..rules import (
     is_unmet,
 )
 from ..seats import Viewer, as_seen, seen
-from ..store import SagaReads
+from ..store import SagaReads, StoreError
 from .command import Change, Command, RecordsRead, Refusal
 
-#: One effect of finishing: it makes its changes with the writer's authority,
-#: whoever asked to finish, and gives its Diary words, or None if it did
-#: nothing. Finishing can come round again, so it guards itself against
-#: doubling. Its words are only about records it changes.
-type FinishEffect[S] = Callable[[Change, S], str | None]
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FinishEffect[S]:
+    """One thing finishing does. `run` makes its changes with the writer's
+    authority, whoever asked to finish, and reads the whole subject, which
+    they may not, so it says nothing: if it refuses, they are told only that
+    `step`, fixed words, couldn't be done. Finishing can come round again, so
+    it guards itself against doubling."""
+
+    step: str
+    run: Callable[[Change, S], None]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -45,23 +51,25 @@ class FinishSteps[S]:
 
 def run_finish[S](
     change: Change, steps: FinishSteps[S], *, shown: S, subject: Callable[[], S]
-) -> list[str]:
+) -> None:
     """Run the checks over `shown`, what whoever is told of them may read,
     and the effects over what `subject` reads, read again for each so that it
-    sees what the one before it wrote; the effects' Diary words. Refusal,
-    with the checks on its answer, if the saga enforces the rules and a
-    "must" is unmet."""
+    sees what the one before it wrote. Refusal, with the checks on its
+    answer, if the saga enforces the rules and a "must" is unmet, or if an
+    effect can't be done."""
     checks = steps.check(shown)
     change.checks.extend(checks)
     if is_on(change.saga.info(), "strict_creation") and is_unmet(checks):
         raise Refusal(
             "This saga enforces the creation rules, and some steps aren't done."
         )
-    return [
-        words
-        for effect in steps.effects
-        if (words := effect(change, subject())) is not None
-    ]
+    for effect in steps.effects:
+        try:
+            effect.run(change, subject())
+        except (Refusal, StoreError) as error:
+            raise Refusal(
+                f"{effect.step} couldn't be done, so nothing was changed."
+            ) from error
 
 
 #: What finishing a character's creation does. A feature adds its check or
@@ -124,8 +132,9 @@ class BuyCharacteristic(CreationCommand):
                 as_player_sees(replace(context, character=character), change.saga)
             )
         )
+        score = f"{self.score:+d}" if self.score else "0"
         return (
-            f"{self.characteristic.capitalize()} {self.score:+d} was bought "
+            f"{self.characteristic.capitalize()} {score} was bought "
             f"for {character.name}."
         )
 
@@ -142,7 +151,7 @@ class FinishCreation(CreationCommand):
         return self.steps.check(as_player_sees(self.subject(saga, catalog), saga))
 
     def apply(self, change: Change) -> str:
-        done = run_finish(
+        run_finish(
             change,
             self.steps,
             shown=as_player_sees(
@@ -152,4 +161,4 @@ class FinishCreation(CreationCommand):
         )
         character = self.subject(change.saga, change.catalog).character
         change.write.put(replace(character, play_state="In Play"))
-        return " ".join([*done, f"The creation of {character.name} was finished."])
+        return f"The creation of {character.name} was finished."

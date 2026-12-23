@@ -337,7 +337,8 @@ def build_roll(choices: CastChoices | AbilityChoices, seat_id: str) -> RollComma
 def build_finish(
     message: FinishCreationMsg | CreationChecklistMsg, seat_id: str
 ) -> FinishCreation:
-    """The Command that would finish the creation `seat_id` named."""
+    """The Command that would finish the creation `message` names, asked for
+    by `seat_id`."""
     return FinishCreation(
         actor=Seat(seat_id),
         read=RecordsRead(message.read),
@@ -617,7 +618,8 @@ class CommandAppliedMsg(_WireModel):
     change_counter: int | None
     created_id: str | None = None
     rolls: list[RollSummary] | None = None
-    #: How the creation steps the Command looked at stand.
+    #: How the creation steps the Command looked at stood, before any effect
+    #: of finishing ran.
     checks: list[CheckMsg] | None = None
 
 

@@ -337,7 +337,12 @@ def test_who_may_buy_check_and_finish_for_which_character(
             assert writer.submit(finishing).result(10) == checklist
             assert isinstance(checklist, Refused)
             assert checklist.reason == expected
-            assert saga.change_counter == SEEDED
+            if expected == "not permitted":
+                # The words say nothing of which character, or whether there is one.
+                role: Role = "player" if actor in (ANA, BEN) else "storyguide"
+                words = f"A {role} may not make that change."
+                assert bought == checklist == Refused("not permitted", words)
+            assert (saga.change_counter, saga.diary()) == (SEEDED, [])
             return
         assert isinstance(checklist, tuple)
         # Bought since, so what was read is stale to both.
@@ -428,10 +433,16 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
             id=first.created_id, name="Trianoma", owner="ana", concept="Bold"
         )
 
-    # One made with its Characteristics set, or called In Creation, isn't kept.
-    for closed in (replace(sent, stamina=1), replace(sent, play_state="In Creation")):
+    for name, value in (("stamina", 1), ("play_state", "In Creation")):
+        closed = replace(sent, **{name: value})
         asked = Create(actor=ANA, record=closed, words="Created.")
-        assert outcome(writer.submit(asked).result(10)) == "invalid"
+        # The words name the field and give back nothing of its value.
+        assert writer.submit(asked).result(10) == Refused(
+            "invalid", f"{name!r} can't be changed by editing the record."
+        )
+    with SagaReader.open(path) as saga:
+        assert (saga.change_counter, len(saga.diary())) == (SEEDED + 2, 2)
+        assert len(saga.find(Character)) == 5 + 2
 
     # A Create carrying an id is refused, and unauthorised Creates are refused.
     assert writer.submit(
