@@ -26,6 +26,7 @@ from armarius.catalog import (
     Ability,
     CatalogError,
     CharacteristicEntry,
+    CitedTable,
     HandlerName,
     Spell,
     load_catalog,
@@ -487,3 +488,100 @@ def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:
         "rules/leaky.py:3 names 'spell_pilum'",
         "rules/leaky.py:5 names 'vf_'",
     ]
+
+
+def test_cited_table_loads_ranges_named_columns_and_measure_multiplicity(
+    tmp_path: Path,
+) -> None:
+    """A cited table maps numbers or ranges (closed, open-lower, open-upper)
+    to named text or number columns. Single-table measures resolve without an
+    id; multi-table measures hold several tables found by id."""
+    pack = tmp_path / "pack"
+    pack.mkdir()
+    _write_entries(
+        pack / "tables.json",
+        [
+            {
+                "id": "table_house_ef",
+                "kind": "table",
+                "name": "House Ease Factors",
+                "measures": "ease_factor",
+                "book": "House Rules",
+                "page": 3,
+                "verified": False,
+                "columns": {"label": "text"},
+                "rows": [
+                    {"at": 0, "values": {"label": "Trivial"}},
+                    {"min": 24, "values": {"label": "Almost impossible"}},
+                ],
+            },
+            # Two-column text+number shape with open-lower, closed negative,
+            # and open-upper ranges (shaped like DE p. 213 casting margins).
+            {
+                "id": "table_rep_local",
+                "kind": "table",
+                "name": "Local Reputation",
+                "measures": "reputation_type",
+                "book": "House Rules",
+                "page": 4,
+                "verified": False,
+                "columns": {"cast": "text", "fatigue": "number"},
+                "rows": [
+                    {"min": 0, "values": {"cast": "Yes", "fatigue": 0}},
+                    {"min": -10, "max": -1, "values": {"cast": "Yes", "fatigue": 1}},
+                    {"max": -11, "values": {"cast": "No", "fatigue": 1}},
+                ],
+            },
+            {
+                "id": "table_rep_order",
+                "kind": "table",
+                "name": "Order Reputation",
+                "measures": "reputation_type",
+                "book": "House Rules",
+                "page": 5,
+                "verified": False,
+                "columns": {"distance": "text"},
+                "rows": [{"at": 9, "values": {"distance": "Tribunal"}}],
+            },
+        ],
+    )
+
+    catalog = load_catalog(pack)
+    assert isinstance(hash(catalog), int)
+
+    ef = catalog.table_for("ease_factor")
+    assert isinstance(ef, CitedTable)
+    assert ef.id == "table_house_ef"
+    row_zero = ef.lookup(0)
+    row_high = ef.lookup(30)
+    assert row_zero is not None and row_zero.text("label") == "Trivial"
+    assert row_high is not None and row_high.text("label") == "Almost impossible"
+    assert ef.lookup(3) is None
+
+    with pytest.raises(ValueError, match="several"):
+        catalog.table_for("reputation_type")
+
+    local = catalog.table("table_rep_local", measures="reputation_type")
+    order = catalog.table("table_rep_order", measures="reputation_type")
+    assert isinstance(local, CitedTable) and isinstance(order, CitedTable)
+    assert {t.id for t in catalog.tables_for("reputation_type")} == {
+        "table_rep_local",
+        "table_rep_order",
+    }
+    assert catalog.table("table_house_ef", measures="reputation_type") is None
+    assert catalog.table("table_missing", measures="reputation_type") is None
+
+    for margin, expected_cast, expected_fatigue in (
+        (5, "Yes", 0),
+        (0, "Yes", 0),
+        (-1, "Yes", 1),
+        (-10, "Yes", 1),
+        (-11, "No", 1),
+        (-50, "No", 1),
+    ):
+        matched = local.lookup(margin)
+        assert matched is not None
+        assert (matched.text("cast"), matched.number("fatigue")) == (
+            expected_cast,
+            expected_fatigue,
+        )
