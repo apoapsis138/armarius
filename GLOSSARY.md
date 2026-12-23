@@ -1368,6 +1368,17 @@ Twilight). (DE p. 228)
 
 ### Characters
 
+**Personality Trait**:
+A word for how a character tends to behave, such as Brave, with a score. A
+Personality roll is a stress die + the Trait and nothing else. (DE p. 28)
+_Avoid_: Personality score, mood
+
+**Reputation**:
+What a character is known for: its content, its type and a score. The type,
+such as Local, Ecclesiastical or Hermetic, says among whom, and how hard it is
+to have heard of them at each distance. (DE pp. 28-29)
+_Avoid_: Fame, renown
+
 **Virtue / Flaw**:
 A trait most people lack: a benefit (a Virtue), or a drawback or hook for
 stories (a Flaw). (DE p. 26)

@@ -210,11 +210,12 @@ def pack(tmp_path: Path) -> Catalog:
         **source,
         "id": "vf_house_outcast",
         "kind": "flaw",
-        "name": "Outcast",
+        "name": "Outcast from {place}",
         "size": "minor",
+        "repeatable": True,
         "category": "general",
         "reputations": [
-            {"type": GUILD, "score": 4, "content": "{deed}"},
+            {"type": GUILD, "score": 4, "content": "Exile from {place}"},
             {"type": LOCAL, "score": 2, "content": DRAGONS},
         ],
     }
@@ -229,15 +230,21 @@ def pack(tmp_path: Path) -> Catalog:
 def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: Catalog):
     """DE p. 52: they come from the entry, so they are never saved, and one
     stands beside the character's own of the same content and type."""
-    taken = TakenEntry(id="vf_house_outcast", detail="Theft")
-    edited = replace(DARIUS, virtues_and_flaws=(taken,))
+    bath, york = (TakenEntry(id="vf_house_outcast", detail=d) for d in ("Bath", "York"))
+    edited = replace(DARIUS, virtues_and_flaws=(bath, york))
     held = Put(actor=Desk(), read=READ, record=edited, words="Cast out.")
     assert isinstance(ask(path, held, catalog=pack), Applied)
-    asked = replace(HEARD, read=RecordsRead({"ch": 2}), given_by="vf_house_outcast")
-    theft = replace(asked, content="Theft", reputation_type=GUILD, step=15)
+    asked = replace(HEARD, read=RecordsRead({"ch": 2}), given_by=york)
+    exile = replace(asked, content="Exile from York", reputation_type=GUILD, step=15)
 
     found: list[tuple[str, int, int, str]] = []
-    for roll in (theft, replace(theft, step=4), asked, replace(asked, given_by=None)):
+    for roll in (
+        exile,
+        replace(exile, step=4),
+        asked,
+        replace(asked, given_by=bath),
+        replace(asked, given_by=None),
+    ):
         result = ask(path, roll, 5, catalog=pack)
         assert isinstance(result, Applied)
         (made,) = result.rolls
@@ -245,9 +252,10 @@ def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: C
         assert made.target is not None
         found.append((line.label, made.total, line.citation.page, made.target.label))
     assert found == [
-        ("Outcast: Theft", 9, 9, "Ease Factor (Every guild)"),
-        ("Outcast: Theft", 9, 9, "Ease Factor (Same guild)"),
-        (f"Outcast: {DRAGONS}", 7, 9, "Ease Factor (Same town)"),
+        ("Outcast from York: Exile from York", 9, 9, "Ease Factor (Every guild)"),
+        ("Outcast from York: Exile from York", 9, 9, "Ease Factor (Same guild)"),
+        (f"Outcast from York: {DRAGONS}", 7, 9, "Ease Factor (Same town)"),
+        (f"Outcast from Bath: {DRAGONS}", 7, 9, "Ease Factor (Same town)"),
         (f"Reputation: {DRAGONS}", 8, 28, "Ease Factor (Same town)"),
     ]
 

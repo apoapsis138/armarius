@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..catalog import DE_BOOK, Citation, CitedTable, fill_blank
-from ..records import Reputation, check_int
+from ..records import Reputation, TakenEntry, check_int
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
 from .modifiers import held_entries
@@ -41,9 +41,9 @@ class HeldReputation:
     type: str
     #: Its type's steps; None for a type the catalog doesn't have.
     table: CitedTable | None
-    #: The catalog id of the held Virtue or Flaw that gives it; None for one
-    #: kept on the character.
-    given_by: str | None
+    #: The held Virtue or Flaw that gives it; None for one kept on the
+    #: character.
+    given_by: TakenEntry | None
     #: What gives it, adding its score to a roll.
     line: Line
 
@@ -69,15 +69,15 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
     )
     given = tuple(
         HeldReputation(
-            content=(content := fill_blank(reputation.content, detail)),
+            content=(content := fill_blank(reputation.content, taken.detail)),
             type=reputation.type,
             table=catalog.table(reputation.type, measures="reputation_type"),
-            given_by=entry.id,
+            given_by=taken,
             line=entry_line(
-                entry, f"{entry.label(detail)}: {content}", reputation.score
+                entry, f"{entry.label(taken.detail)}: {content}", reputation.score
             ),
         )
-        for entry, detail in held_entries(context)[0]
+        for entry, taken in held_entries(context)[0]
         for reputation in entry.reputations
     )
     return kept + given
@@ -88,7 +88,7 @@ def reputation_roll(
     *,
     content: str,
     type: str,
-    given_by: str | None = None,
+    given_by: TakenEntry | None,
     step: int,
 ) -> tuple[Breakdown, Line]:
     """What is added to the die to see whether someone has heard of the

@@ -42,7 +42,7 @@ from ..commands import (
 from ..commands.confidence import MOST_NOTE
 from ..commands.rolling import RollCommand
 from ..commands.writer import Request
-from ..records import Characteristic, Record, check_plain_id
+from ..records import Characteristic, Record, TakenEntry, check_plain_id
 from ..rules import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_EASE_FACTOR,
@@ -191,7 +191,7 @@ class CastChoices(_PlacedChoices):
 class AbilityChoices(_PlacedChoices):
     type: Literal["roll_ability"]
     ability_id: PlainId
-    detail: str = Field(default="", max_length=200)
+    detail: str = ""
     characteristic: Characteristic
     specialty: bool
     ease_factor: int | None = Field(
@@ -199,11 +199,16 @@ class AbilityChoices(_PlacedChoices):
     )
 
 
+class _GivenBy(_WireModel):
+    id: PlainId
+    detail: str = ""
+
+
 class ReputationChoices(_RollChoices):
     type: Literal["roll_reputation"]
-    content: str = Field(min_length=1, max_length=200)
+    content: str = Field(min_length=1)
     reputation_type: PlainId
-    given_by: PlainId | None = None
+    given_by: _GivenBy | None = None
     step: int = Field(ge=-MOST_EASE_FACTOR, le=MOST_EASE_FACTOR)
 
 
@@ -361,6 +366,11 @@ def build_roll(choices: AnyRollChoices, seat_id: str) -> RollCommand:
     """The Command that would make the roll `seat_id` chose."""
     actor, read = Seat(seat_id), RecordsRead(choices.read)
     if isinstance(choices, ReputationChoices):
+        giver = choices.given_by
+        try:
+            given_by = giver and TakenEntry(id=giver.id, detail=giver.detail)
+        except ValueError as exc:
+            raise WireProtocolError("malformed", str(exc)) from exc
         return RollReputation(
             actor=actor,
             read=read,
@@ -369,7 +379,7 @@ def build_roll(choices: AnyRollChoices, seat_id: str) -> RollCommand:
             cant_botch=choices.cant_botch,
             content=choices.content,
             reputation_type=choices.reputation_type,
-            given_by=choices.given_by,
+            given_by=given_by,
             step=choices.step,
         )
     try:

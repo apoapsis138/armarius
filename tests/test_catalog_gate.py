@@ -456,7 +456,18 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
                 "reputations": [_gives("table_reputation_local")] * 2,
             },
             "pack.json: entries.1.virtue.reputations: Value error, "
-            "the same Reputation is given twice",
+            "the same Reputation could be given twice",
+        ),
+        (  # The blank could be filled with the other's words.
+            {
+                "id": "vf_house_known",
+                "reputations": [
+                    _gives("table_reputation_local"),
+                    _gives("table_reputation_local", content="{deed}"),
+                ],
+            },
+            "pack.json: entries.1.virtue.reputations: Value error, "
+            "the same Reputation could be given twice",
         ),
         (
             {
@@ -656,22 +667,22 @@ def test_cited_table_loads_ranges_named_columns_and_measure_multiplicity(
             # Two-column text+number shape with open-lower, closed negative,
             # and open-upper ranges (shaped like DE p. 213 casting margins).
             {
-                "id": "table_rep_local",
+                "id": "table_house_benchmark",
                 "kind": "table",
-                "name": "Local Reputation",
-                "measures": "reputation_type",
+                "name": "House Benchmarks",
+                "measures": "ability_benchmark",
                 "book": "House Rules",
                 "page": 4,
                 "verified": False,
-                "columns": {"distance": "text", "fatigue": "number"},
+                "columns": {"label": "text", "fatigue": "number"},
                 "rows": [
-                    {"min": 0, "values": {"distance": "Near", "fatigue": 0}},
+                    {"min": 0, "values": {"label": "Near", "fatigue": 0}},
                     {
                         "min": -10,
                         "max": -1,
-                        "values": {"distance": "Near", "fatigue": 1},
+                        "values": {"label": "Near", "fatigue": 1},
                     },
-                    {"max": -11, "values": {"distance": "Far", "fatigue": 1}},
+                    {"max": -11, "values": {"label": "Far", "fatigue": 1}},
                 ],
             },
             {
@@ -684,6 +695,17 @@ def test_cited_table_loads_ranges_named_columns_and_measure_multiplicity(
                 "verified": False,
                 "columns": {"distance": "text"},
                 "rows": [{"at": 9, "values": {"distance": "Tribunal"}}],
+            },
+            {
+                "id": "table_rep_local",
+                "kind": "table",
+                "name": "House Reputation",
+                "measures": "reputation_type",
+                "book": "House Rules",
+                "page": 5,
+                "verified": False,
+                "columns": {"distance": "text"},
+                "rows": [{"at": 4, "values": {"distance": "Street"}}],
             },
         ],
     )
@@ -710,13 +732,16 @@ def test_cited_table_loads_ranges_named_columns_and_measure_multiplicity(
     local = catalog.table("table_rep_local", measures="reputation_type")
     order = catalog.table("table_rep_order", measures="reputation_type")
     assert isinstance(local, CitedTable) and isinstance(order, CitedTable)
+    assert [row.text("distance") for row in local.rows] == ["Street"]
     assert (
         order.lookup(9) is not None and order.lookup(9).text("distance") == "Tribunal"
     )
     assert catalog.table("table_house_ef", measures="reputation_type") is None
     assert catalog.table("table_missing", measures="reputation_type") is None
 
-    for margin, expected_distance, expected_fatigue in (
+    ranged = catalog.table_for("ability_benchmark")
+    assert ranged is not None
+    for margin, expected_label, expected_fatigue in (
         (5, "Near", 0),
         (0, "Near", 0),
         (-1, "Near", 1),
@@ -724,10 +749,10 @@ def test_cited_table_loads_ranges_named_columns_and_measure_multiplicity(
         (-11, "Far", 1),
         (-50, "Far", 1),
     ):
-        matched = local.lookup(margin)
+        matched = ranged.lookup(margin)
         assert matched is not None
-        assert (matched.text("distance"), matched.number("fatigue")) == (
-            expected_distance,
+        assert (matched.text("label"), matched.number("fatigue")) == (
+            expected_label,
             expected_fatigue,
         )
 
@@ -862,6 +887,18 @@ def _valid_table(**overrides: Any) -> dict[str, Any]:
                 ]
             },
             "must not overlap",
+        ),
+        *(
+            (
+                f"a distance at {bounds}",
+                {
+                    "measures": "reputation_type",
+                    "columns": {"distance": "text"},
+                    "rows": [{**bounds, "values": {"distance": "Near"}}],
+                },
+                "each row must be one Ease Factor from -1000 to 1000",
+            )
+            for bounds in ({"min": 6}, {"min": 6, "max": 8}, {"at": 1001})
         ),
     ],
 )

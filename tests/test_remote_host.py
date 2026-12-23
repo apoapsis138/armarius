@@ -732,7 +732,6 @@ async def test_ability_roll_and_its_base_botch_dice_over_wire(
         {"ease_factor": 1001},
         {"ease_factor": -1001},
         {"cant_botch": "no"},
-        {"detail": "x" * 201},
         {"characteristic": "encumbrance"},
         {"realm": "mundane"},
         {"total": 30},
@@ -804,7 +803,7 @@ async def test_reputation_roll_over_wire(
     for bad in (
         {"step": 1001},
         {"content": ""},
-        {"content": "x" * 201},
+        {"given_by": {"id": "vf_x", "detail": " untrimmed"}},
         {"reputation_type": "Not Plain"},
         {"mode": "simple"},
         {"aura": 0},
