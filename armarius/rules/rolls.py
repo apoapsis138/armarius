@@ -11,9 +11,9 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Literal, NamedTuple, get_args
 
-from ..catalog import DE_BOOK, Citation, TotalKind
+from ..catalog import DE_BOOK, Catalog, Citation, TotalKind
 from ..records import SagaInfo, check_int
-from .breakdown import Breakdown, Line
+from .breakdown import Breakdown, Line, entry_line
 from .dice import DieSource
 from .options import is_on
 
@@ -80,13 +80,18 @@ def against(total: int, target: Line) -> Outcome:
     return Outcome(met=margin >= 0, margin=margin)
 
 
-def ease_factor(amount: int) -> Line:
-    """The Ease Factor a roll is made against. ValueError for one out of
-    bounds."""
+def ease_factor(amount: int, catalog: Catalog) -> Line:
+    """The Ease Factor a roll is made against, named from the catalog's Ease
+    Factor table when `amount` hits one of its steps (DE p. 7, p. 8).
+    ValueError for one out of bounds."""
     if abs(check_int(amount, "ease_factor")) > MOST_EASE_FACTOR:
         raise ValueError(
             f"An Ease Factor is from -{MOST_EASE_FACTOR} to {MOST_EASE_FACTOR}."
         )
+    table = catalog.table_for("ease_factor")
+    row = None if table is None else table.lookup(amount)
+    if table is not None and row is not None:
+        return entry_line(table, f"Ease Factor ({row.text('label')})", amount)
     return Line(
         source_id="ease_factor",
         label="Ease Factor",
