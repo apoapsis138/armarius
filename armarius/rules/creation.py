@@ -62,6 +62,11 @@ class Check:
 CreationCheck = Callable[[RuleContext], Check | None]
 
 
+def in_points(count: int) -> str:
+    """How many points, in words: "1 point", "3 points"."""
+    return f"{count} point{'' if count == 1 else 's'}"
+
+
 def is_unmet(checks: Iterable[Check]) -> bool:
     return any(check.mark in UNMET for check in checks)
 
@@ -104,7 +109,7 @@ def check_characteristics(context: RuleContext) -> Check:
     """Whether the Characteristics are bought within their points."""
     budget = characteristic_points(context)
     left = budget.total
-    points = f"{abs(left)} point{'' if abs(left) == 1 else 's'}"
+    points = in_points(abs(left))
     mark: Mark = "✔"
     words = f"{points} left to spend." if left else "Every point is spent."
     if left < 0:

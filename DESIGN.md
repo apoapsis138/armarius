@@ -60,7 +60,7 @@ list only grows.
 | `artwork.py` | The app's artwork by what it stands for, so no screen names an image file |
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
 | `catalog/` | Authored catalog data loader and pydantic boundary schema (`data/de/`), producing immutable entries with book and page citations |
-| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell, using an Ability, rolling a Personality Trait or a Reputation, Confidence, a character's creation and switching a rule |
+| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell, using an Ability, rolling a Personality Trait or a Reputation, Confidence, a character's creation, taking or dropping a Virtue or Flaw and switching a rule |
 | `gui/` | The desktop, ported in place from 5.x |
 | `markup.py` | The app's own markup, `[b]bold[/b]` |
 | `markdown_sheet.py` | A sheet written out as Markdown |
@@ -70,7 +70,7 @@ list only grows.
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
 | `records.py` | The frozen records the store keeps: the saga, its covenants and characters, and their Secrets |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
-| `rules/` | The injected die source and the one roll function, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance, Definitive Edition totals, joining a House, the checks of a character's creation and the list of rules a saga can switch |
+| `rules/` | The injected die source and the one roll function, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance, Definitive Edition totals, joining a House, taking and dropping a Virtue or Flaw and what each costs, the checks of a character's creation and the list of rules a saga can switch |
 | `saga_list.py` | What the Saga list shows of each saga in the save folder, read only |
 | `seats/` | Who may read and change each field, and the seat view: the saga as one viewer may have it |
 | `settings.py` | The app's own settings, tied to no saga |
@@ -154,6 +154,15 @@ a revoked seat's queued Command never applies.
   saying what gave it, why and on which page, in place of what the House
   before gave (`armarius/rules/houses.py`). A player's edit can't touch
   those marks.
+- **A Virtue or Flaw is taken and dropped one at a time.** Every Command
+  that changes what a character holds does it through
+  `armarius/rules/taking.py`, choosing a House included, and a player has no
+  other way to. A second copy of one that may be taken only once is refused.
+  A limit of creation is not: Flaw points, Minor Flaws, Virtue points the
+  Flaws don't pay for and what a character's type may not have are marked
+  (`armarius/rules/virtue_points.py`). What a House gives is free and outside
+  the points. In Play only a storyguide takes or drops one; the `Grant` then
+  says how it was gained, and nothing is checked.
 
 ## 4. Data
 
@@ -245,6 +254,10 @@ cast or rolled.
     from the held entry each time and never saved, so they go when it does
     (`armarius/rules/reputations.py`). A declared type that no loaded table
     has refuses the pack.
+  - **Allowances:** what Virtues and Flaws a character's type may start
+    with is one entry for each type (`Catalog.allowance_for`), and a pack
+    can't replace one or add a second. A Virtue or Flaw entry may name the
+    types it is `not_for`.
   `tests/test_catalog_gate.py`
   holds that every shipped entry carries a listed book and `verified: true`
   and passes with no supplement loaded; supplements return a book at a time,

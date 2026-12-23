@@ -57,6 +57,7 @@ from .rolls import (
 from .scores import round_down, round_up
 from .taking import drop_entry, held_copy, take_entry
 from .totals import soak_total
+from .virtue_points import VIRTUE_AND_FLAW_CHECKS, flaw_points, virtue_points
 
 __all__ = [
     "CHARACTERISTIC_COSTS",
@@ -65,6 +66,7 @@ __all__ = [
     "MOST_EASE_FACTOR",
     "NO_AURA",
     "OPTIONS",
+    "VIRTUE_AND_FLAW_CHECKS",
     "Breakdown",
     "Check",
     "Die",
@@ -100,6 +102,7 @@ __all__ = [
     "confidence_score",
     "drop_entry",
     "ease_factor",
+    "flaw_points",
     "grant_ability",
     "held_copy",
     "held_reputations",
@@ -124,4 +127,5 @@ __all__ = [
     "spend_confidence",
     "switched",
     "take_entry",
+    "virtue_points",
 ]

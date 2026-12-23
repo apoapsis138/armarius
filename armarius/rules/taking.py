@@ -17,6 +17,18 @@ from .context import RuleContext
 GAINED_IN_PLAY: Final = "gained In Play"
 
 
+def as_created(context: RuleContext) -> RuleContext:
+    """`context` without the Virtues and Flaws gained after creation, which
+    no limit of creation applies to."""
+    character = context.character
+    kept = tuple(
+        held
+        for held in character.virtues_and_flaws
+        if not (held.grant and held.grant.gained)
+    )
+    return replace(context, character=replace(character, virtues_and_flaws=kept))
+
+
 def is_a_second_copy(context: RuleContext, entry_id: str) -> bool:
     """Whether they hold a Virtue or Flaw already that may be taken only once."""
     known = context.catalog.get(entry_id)

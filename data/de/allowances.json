@@ -1,0 +1,62 @@
+{
+  "entries": [
+    {
+      "id": "allowance_grog",
+      "kind": "allowance",
+      "name": "Grog",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 63,
+      "verified": true,
+      "character_type": "grog",
+      "flaw_points": 3,
+      "virtue_points_per_flaw_point": 1,
+      "virtue_points": 3,
+      "barred_sizes": [
+        "major"
+      ],
+      "barred_categories": [
+        "hermetic",
+        "special"
+      ]
+    },
+    {
+      "id": "allowance_companion",
+      "kind": "allowance",
+      "name": "Companion",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 63,
+      "verified": true,
+      "character_type": "companion",
+      "flaw_points": 10,
+      "minor_flaws": 5,
+      "virtue_points_per_flaw_point": 1,
+      "virtue_points": 10
+    },
+    {
+      "id": "allowance_mythic_companion",
+      "kind": "allowance",
+      "name": "Mythic Companion",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 63,
+      "verified": true,
+      "character_type": "Mythic Companion",
+      "flaw_points": 10,
+      "minor_flaws": 5,
+      "virtue_points_per_flaw_point": 2,
+      "virtue_points": 20
+    },
+    {
+      "id": "allowance_magus",
+      "kind": "allowance",
+      "name": "Magus",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 63,
+      "verified": true,
+      "character_type": "magus",
+      "flaw_points": 10,
+      "minor_flaws": 5,
+      "virtue_points_per_flaw_point": 1,
+      "virtue_points": 10
+    }
+  ]
+}

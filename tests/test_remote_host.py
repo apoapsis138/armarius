@@ -915,7 +915,7 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     assert (held_back["status"], held_back["reason"]) == ("refused", "invalid")
     assert asked["type"] == "creation_checks"
     assert held_back["checks"] == asked["checks"]
-    check, traits, known = asked["checks"]
+    check, traits, known = asked["checks"][-3:]
     assert (traits["mark"], traits["page"], traits["budget"]) == ("✔", 28, None)
     # One the storyguide gave holds the creation back until they take it off.
     assert (known["mark"], known["page"]) == ("✘", 52)
@@ -965,7 +965,9 @@ async def test_buying_checking_and_finishing_creation_over_wire(
 
     await command("buy_characteristic", "b4", **buying("presence", 1))
     finished = await command("finish_creation", "f2")
-    assert (finished["status"], finished["checks"][0]["mark"]) == ("applied", "✔")
+    # What the catalog lacks can't be priced, which is only advice.
+    assert finished["status"] == "applied"
+    assert "".join(check["mark"] for check in finished["checks"]) == "☞☞✔✔✔✔"
     # In Play there is nothing to check, and the role is judged before that.
     for role, reason in (("player", "invalid"), ("storyguide", "stale")):
         refused = await question(f"q-{role}", as_role=role)
