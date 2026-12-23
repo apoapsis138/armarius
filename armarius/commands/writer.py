@@ -20,6 +20,10 @@ A season advance stages its sibling game-state snapshot before committing
 (so a failed SQLite commit never overwrites the previous season's snapshot)
 and publishes it after commit; a post-commit publish or cleanup failure is
 logged and never turns a committed change into a failure.
+
+Each character's latest roll is held here, in memory alone (a small Memento),
+so that Confidence can still be spent on it. It is changed only after a
+commit, on this thread.
 """
 
 from __future__ import annotations
@@ -28,10 +32,11 @@ import itertools
 import logging
 import queue
 import threading
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 
 from ..catalog import Catalog, load_definitive_edition
 from ..rules.dice import DieSource
@@ -120,6 +125,8 @@ class SingleWriter:
         self._listeners_lock = threading.Lock()
         self._queueing = threading.Lock()
         self._closed = False
+        #: By the character's id; read and changed on the writer's thread.
+        self._latest_rolls: dict[str, RollEvent] = {}
         ready: Future[None] = Future()
         self._thread = threading.Thread(
             target=self._run, args=(path, ready), name="single writer", daemon=True
@@ -282,11 +289,20 @@ class SingleWriter:
                     if command.takes_snapshot
                     else None
                 )
-                change = Change(store, tx, self._dice, viewer, self._catalog, rolls)
+                change = Change(
+                    store,
+                    tx,
+                    self._dice,
+                    viewer,
+                    self._catalog,
+                    rolls,
+                    MappingProxyType(self._latest_rolls),
+                )
                 try:
                     words = command.apply(change)
                     if tx.change_counter is None:
-                        return Applied(None, tuple(made.roll for made in rolls))
+                        self._hold_latest(rolls)
+                        return _applied(None, rolls)
                     about = tx.records | _found(command)
                     tx.write_diary(
                         actor_name(command.actor),
@@ -319,6 +335,7 @@ class SingleWriter:
                     tx.change_counter, frozenset(tx.records), tx.saga_changed
                 )
                 created_id = tx.created_id
+                removed = frozenset(tx.removed)
         except _Refuse as error:
             if staged_snapshot is not None:
                 _unlink_best_effort(staged_snapshot)
@@ -333,7 +350,17 @@ class SingleWriter:
             raise
         if staged_snapshot is not None:
             _publish_or_clear_snapshot(staged_snapshot, store.path)
-        return Applied(event, tuple(made.roll for made in rolls), created_id=created_id)
+        self._hold_latest(rolls, removed)
+        return _applied(event, rolls, created_id)
+
+    def _hold_latest(
+        self, rolls: Iterable[RollEvent], removed: Iterable[str] = ()
+    ) -> None:
+        """Hold each character's latest roll, and none for a character
+        `removed`, whose id could be put back for another."""
+        self._latest_rolls.update((made.character.id, made) for made in rolls)
+        for character_id in removed:
+            self._latest_rolls.pop(character_id, None)
 
     def _execute_undo(
         self,
@@ -437,7 +464,22 @@ class SingleWriter:
         except StoreError as error:
             return store_error_refusal(error)
         _remove_snapshot_best_effort(store.path)
+        # The points spent on them may have come back with the older saga.
+        self._latest_rolls.clear()
         return Applied(event)
+
+
+def _applied(
+    event: ChangeEvent | None,
+    rolls: Sequence[RollEvent],
+    created_id: str | None = None,
+) -> Applied:
+    return Applied(
+        event,
+        tuple(made.roll for made in rolls),
+        tuple(made.id for made in rolls),
+        created_id=created_id,
+    )
 
 
 def _viewer(

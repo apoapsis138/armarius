@@ -24,10 +24,13 @@ from armarius.commands import (
     RecordsRead,
     Refused,
     Result,
+    RollAbility,
     Seat,
     SingleWriter,
+    SpendConfidence,
 )
 from armarius.records import Character, Covenant, Record, SagaInfo
+from armarius.rules import Place
 from armarius.rules.dice import SeededDice
 from armarius.seats import Role, Viewer
 from armarius.store import DiaryEntry, SagaReader, SagaReads, SagaStore
@@ -47,7 +50,7 @@ def writer(path: Path) -> Iterator[SingleWriter]:
     def anyone(_: Viewer, __: Command, ___: SagaReads) -> bool:
         return True
 
-    ours = (Waiting, FoundTwo, Nothing, Remove)
+    ours = (Waiting, FoundTwo, Nothing, Remove, MakeAgain)
     rules = {**PERMISSIONS, **dict.fromkeys(ours, anyone)}
     single = SingleWriter(path, dice=SeededDice(1220), permissions=rules)
     yield single
@@ -434,6 +437,52 @@ def test_a_record_removed_and_made_again_refuses_a_command_that_read_the_old_one
         reopened.close()
 
     assert result == Refused("stale", f"Changed since it was read: {cov1}.")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MakeAgain(Command):
+    character: Character
+
+    def apply(self, change: Change) -> str:
+        change.write.delete(Character, self.character.id)
+        change.write.put(self.character)
+        return f"{self.character.name} was made again."
+
+
+def test_a_character_made_again_has_no_roll_to_spend_confidence_on(
+    path: Path, writer: SingleWriter
+):
+    made = writer.submit(create(Desk(), Character(id="", name="Milo"))).result(10)
+    assert isinstance(made, Applied) and made.created_id and made.event
+    who = made.created_id
+    looking = RollAbility(
+        actor=Desk(),
+        read=RecordsRead({who: made.event.change_counter}),
+        character_id=who,
+        place=Place(realm="mundane", aura=0),
+        mode="simple",
+        ability_id="ab_awareness",
+        characteristic="perception",
+        specialty=False,
+    )
+    rolled = writer.submit(looking).result(10)
+    assert isinstance(rolled, Applied)
+    again = MakeAgain(
+        actor=Desk(), read=RecordsRead({}), character=Character(id=who, name="Mila")
+    )
+    remade = writer.submit(again).result(10)
+    assert isinstance(remade, Applied) and remade.event
+
+    spending = SpendConfidence(
+        actor=Desk(),
+        read=RecordsRead({who: remade.event.change_counter}),
+        character_id=who,
+        roll_id=rolled.roll_ids[0],
+        points=1,
+    )
+    assert writer.submit(spending).result(10) == Refused(
+        "invalid", "That roll can no longer have Confidence spent on it."
+    )
 
 
 def test_a_seat_revoked_and_admitted_again_never_applies_what_it_queued_before(

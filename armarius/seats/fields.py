@@ -29,15 +29,16 @@ from .viewer import Standing, Viewer
 _RANK: Mapping[Standing, int] = {"anyone": 0, "player": 1, "storyguide": 2}
 
 
-def reaches(standing: Standing, needed: Standing) -> bool:
-    return _RANK[standing] >= _RANK[needed]
+def reaches(standing: Standing, needed: Standing | None) -> bool:
+    return needed is not None and _RANK[standing] >= _RANK[needed]
 
 
 @dataclass(frozen=True, slots=True)
 class Field:
-    #: The least a viewer must be to the record to read it, and to change it.
+    #: The least a viewer must be to the record to read it, and to change it
+    #: by an edit; None if no edit may, only a Command of its own.
     read: Standing
-    change: Standing = "storyguide"
+    change: Standing | None = "storyguide"
     #: Whether it holds another record's id (or None), read as None by who
     #: can't read that record.
     link: bool = False
@@ -122,6 +123,9 @@ FIELDS: Table = {
             "abilities": Field("anyone", change="player"),
             "spells": Field("anyone", change="player"),
             "virtues_and_flaws": Field("anyone", change="player"),
+            "confidence_gained": Field("anyone", change=None),
+            "confidence_spent": Field("anyone", change=None),
+            "confidence_raises": Field("anyone", change=None),
             "states": Field("anyone", change="player"),
             "known": Field("storyguide"),
             "storyguide_id": Field("storyguide"),
