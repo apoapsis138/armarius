@@ -343,6 +343,8 @@ class Transaction:
         self._ended = False
         #: The ids of the records this write put or removed.
         self.records: set[str] = set()
+        #: The ids of those `delete` removed, put back since or not.
+        self.removed: set[str] = set()
         #: The id assigned by `create`, if this write created one.
         self.created_id: str | None = None
         #: Whether this write changed the saga's own info.
@@ -668,6 +670,7 @@ class Transaction:
                     f"There is no {kind.name} {record_id!r} in the saga."
                 )
         self.records.add(record_id)
+        self.removed.add(record_id)
 
     def restore_game_state(
         self,

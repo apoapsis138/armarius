@@ -44,11 +44,11 @@ from .identity import HostIdentity
 from .invites import InviteError, SeatRegistry, SeatState
 from .limits import MAX_KEYS, ConnectionGate, Limits, RateLimiter
 from .protocol import (
+    SAYS_WHAT_A_CHARACTER_HAS,
     ApprovedMsg,
     BaseBotchDiceMsg,
     BotchDiceMsg,
     BotchDiceRefusedMsg,
-    CastSpellMsg,
     ChallengeMsg,
     ClientMessage,
     CommandAppliedMsg,
@@ -69,7 +69,6 @@ from .protocol import (
     RedeemInviteMsg,
     RequestResetMsg,
     ResetRequestedMsg,
-    RollAbilityMsg,
     RollSummary,
     ServerMessage,
     ViewMsg,
@@ -851,10 +850,10 @@ class RemoteHost:
         await self._send_safe(
             session,
             _result_message(msg.request_id, result),
-            # A roll, made or refused, says what is on the character, whom the
-            # seat may not be able to read in the role it has been given since.
+            # The seat may not be able to read the character in the role it has
+            # been given since.
             require_role=(
-                msg.as_role if isinstance(msg, CastSpellMsg | RollAbilityMsg) else None
+                msg.as_role if isinstance(msg, SAYS_WHAT_A_CHARACTER_HAS) else None
             ),
         )
 
@@ -875,7 +874,10 @@ def _result_message(request_id: str, result: Result) -> ServerMessage:
     match result:
         case Applied():
             rolls = (
-                [RollSummary.of(roll) for roll in result.rolls]
+                [
+                    RollSummary.of(roll, roll_id)
+                    for roll, roll_id in zip(result.rolls, result.roll_ids, strict=True)
+                ]
                 if result.rolls
                 else None
             )

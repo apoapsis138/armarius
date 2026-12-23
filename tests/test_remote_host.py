@@ -734,6 +734,79 @@ async def test_ability_roll_and_its_base_botch_dice_over_wire(
     ana_pipe.close_peer()
 
 
+async def test_confidence_is_spent_and_awarded_over_wire(
+    host: RemoteHost, writer: SingleWriter, identity: ident.HostIdentity
+) -> None:
+    """DE p. 29: a point adds 3 to a roll already made. The answer is the roll
+    again, and goes to nobody else."""
+    heard: list[RollEvent] = []
+    writer.on_roll(heard.append)
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+    sg_ch, sg_pipe, _ = await _join_and_sign_in(host, identity.pin, "sg", "storyguide")
+
+    async def ask(
+        channel: SecureChannel, version: int, message: dict[str, Any], role: Role
+    ) -> dict[str, Any]:
+        whole = {
+            "character_id": "ch-ana",
+            "read": {"ch-ana": version},
+            "request_id": f"r-{message['type']}",
+            "as_role": role,
+            **message,
+        }
+        await _send_json(channel, whole)
+        while (answer := await _recv_json(channel))["type"] == "view_update":
+            pass
+        return answer
+
+    look = {**LOOK, "cant_botch": True}
+    (rolled,) = (await ask(ana_ch, 1, look, "player"))["rolls"]
+    spend = {"type": "spend_confidence", "roll_id": rolled["id"], "points": 1}
+    award = {"type": "award_confidence", "points": 2, "difficult_task": 1, "bonus": 1}
+    raised = {"type": "raise_confidence_score", "note": "A Gauntlet passed."}
+
+    spent = await ask(ana_ch, 1, spend, "player")
+    (amended,) = spent["rolls"]
+    assert (rolled["confidence_points"], amended["confidence_points"]) == (0, 1)
+    assert amended["id"] == rolled["id"] == heard[-1].id
+    assert amended["total"] == rolled["total"] + 3
+    assert amended["margin"] == rolled["margin"] + 3
+    assert [(line["amount"], line["page"]) for line in amended["lines"][-1:]] == [
+        (3, 29)
+    ]
+    version = spent["change_counter"]
+    # Another seat hears that its view changed, and nothing of the roll.
+    pushed = await _recv_json(sg_ch)
+    assert pushed["type"] == "view_update"
+    assert rolled["id"] not in json.dumps(pushed)
+    assert "spent on" not in json.dumps(pushed)
+    with pytest.raises(TimeoutError):
+        await asyncio.wait_for(sg_ch.receive(), timeout=0.15)
+    for message in (award, raised):
+        refused = await ask(ana_ch, version, message, "player")
+        assert refused["reason"] == "not permitted"
+        given = await ask(sg_ch, version, message, "storyguide")
+        assert (given["status"], given.get("rolls")) == ("applied", None)
+        version = given["change_counter"]
+
+    bad = (
+        {**spend, "points": 0},
+        {**spend, "points": 1001},
+        {**spend, "roll_id": "../roll"},
+        {**spend, "actor": "sg"},
+        {**award, "points": 0},
+        {**award, "points": 1001},
+        {**award, "difficult_task": 2},
+        {**award, "bonus": 2},
+        {**raised, "note": ""},
+        {**raised, "note": "x" * 501},
+    )
+    for message in bad:
+        assert (await ask(ana_ch, version, message, "player"))["code"] == "malformed"
+    ana_pipe.close_peer()
+    sg_pipe.close_peer()
+
+
 async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before(
     host: RemoteHost,
     writer: SingleWriter,
@@ -741,7 +814,8 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A roll's lines say what is on a character its new role may not read."""
+    """A roll's lines, and why Confidence is refused, say what is on a
+    character its new role may not read."""
     sg_ch, sg_pipe, _ = await _join_and_sign_in(
         host, identity.pin, "sg", role="storyguide"
     )
@@ -753,9 +827,20 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
     # Made, refused and asked about, each answered just as the role changes.
     asked = {**LOOK, "as_role": "storyguide"}
     question = {"type": "base_botch_dice", "roll": LOOK, "as_role": "storyguide"}
+    confidence = {
+        "character_id": "ch-ana",
+        "read": {"ch-ana": 1},
+        "as_role": "storyguide",
+    }
+    spend = {"type": "spend_confidence", "roll_id": "none", "points": 1}
+    award = {"type": "award_confidence", "points": 1, "difficult_task": 1, "bonus": 1}
+    raised = {"type": "raise_confidence_score", "note": " "}
     for method, message in (
         ("submit", asked),
         ("submit", {**asked, "specialty": True}),
+        ("submit", {**confidence, **spend}),
+        ("submit", {**confidence, **award}),
+        ("submit", {**confidence, **raised}),
         ("base_botch_dice", question),
     ):
         with monkeypatch.context() as patched:
