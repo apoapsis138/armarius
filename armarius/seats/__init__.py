@@ -3,7 +3,7 @@ and the table of fields that it and every edit are held to."""
 
 from .edits import put_back, seen
 from .fields import FIELDS, Field, Shape, can_read
-from .seat_view import SeatView, SeenEntry, SeenRecord, readable, seat_view
+from .seat_view import SeatView, SeenEntry, SeenRecord, as_seen, readable, seat_view
 from .viewer import DESKTOP, HOST, Role, Viewer
 
 __all__ = [
@@ -17,6 +17,7 @@ __all__ = [
     "SeenRecord",
     "Shape",
     "Viewer",
+    "as_seen",
     "can_read",
     "put_back",
     "readable",

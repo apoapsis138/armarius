@@ -8,8 +8,8 @@ than hidden when it is drawn, and nothing says that something was left out.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import MISSING, dataclass, fields, replace
 from typing import Any, cast
 
 from ..records import Kept, Record, Season
@@ -56,8 +56,11 @@ _HIDDEN = object()
 @dataclass(frozen=True, slots=True)
 class _Projection:
     table: Table
-    #: The ids of the records the viewer may read.
-    readable: frozenset[str]
+    #: Whether the viewer may read the record with this id.
+    knows: Callable[[str], bool]
+    #: What something kept within a record becomes, given what of it the
+    #: viewer may read.
+    within: Callable[[Kept, dict[str, object]], object]
 
     def fields_of(self, kept: Kept, standing: Standing) -> dict[str, object]:
         shape = self.table.get(type(kept))
@@ -72,7 +75,7 @@ class _Projection:
 
     def _field(self, field: Field, value: object, standing: Standing) -> object:
         if field.link:
-            return value if value in self.readable else None
+            return value if isinstance(value, str) and self.knows(value) else None
         return self._value(value, standing)
 
     def _value(self, value: object, standing: Standing) -> object:
@@ -82,12 +85,31 @@ class _Projection:
             shape = self.table.get(type(value))
             if shape is None or not (standing == "storyguide" or shape.shown(value)):
                 return _HIDDEN
-            return self.fields_of(value, standing)
+            return self.within(value, self.fields_of(value, standing))
         if isinstance(value, tuple):
             items = cast(tuple[Any, ...], value)
             seen = [self._value(item, standing) for item in items]
             return tuple(item for item in seen if item is not _HIDDEN)
         return _HIDDEN
+
+
+def _record(kept: Kept, read: dict[str, object]) -> Kept:
+    """`kept` holding `read`, and every other field at its default."""
+    for each in fields(kept):
+        if each.name not in read:
+            if each.default is MISSING:
+                raise TypeError(f"{each.name!r} needs a default, or a rule to read it")
+            read[each.name] = each.default
+    return replace(kept, **cast(dict[str, Any], read))
+
+
+def as_seen[K: Kept](kept: K, standing: Standing, knows: Callable[[str], bool]) -> K:
+    """`kept` as a record of its own kind holding only what a viewer of that
+    `standing` to it may read, by the seat view's rules: a field they may not
+    read is at its default, and a link to a record they don't `knows` of is
+    None. For the host's own pages, which hand the rules a record."""
+    projection = _Projection(FIELDS, knows, _record)
+    return cast(K, _record(kept, projection.fields_of(kept, standing)))
 
 
 def _reads_entry(
@@ -123,7 +145,7 @@ def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatVie
     ids = frozenset(stored.record.id for _, stored in mine)
     run = frozenset(s.record.id for _, s in mine if viewer.runs(s.record))
     played = frozenset(s.record.id for _, s in mine if viewer.plays(s.record))
-    project = _Projection(table, ids)
+    project = _Projection(table, ids.__contains__, lambda _, read: read)
     records: list[SeenRecord] = []
     pictures: set[str] = set()
     for kind, stored in mine:

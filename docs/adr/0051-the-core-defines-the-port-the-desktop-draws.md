@@ -9,7 +9,7 @@ ADR 0036 kept the seam between the core and the desktop, and in 5.x the core's s
 So in Armarius 6 the core defines a small port of its own, `armarius/port/`, and the desktop is ported onto it a page at a time:
 
 - **A sheet is sections of entries.** `SheetView`, `SectionView` and `Entry` say what one viewer may read of a record: a section names its columns, and each entry gives a cell under each, the book and page it is printed on, and the rules' own `Breakdown` of `Line`s where a total is worked out for it (ADR 0003). The port has no `Line` of its own.
-- **It is worked out for a `Viewer`.** A record they may not know of gives nothing, as a missing one does. A section says which fields it shows and is left out when they may not read one of them, and every section is handed the record holding only what they may read, as the seat view has it (ADR 0015).
+- **It is worked out for a `Viewer`.** A record they may not know of gives nothing, as a missing one does. A section says which fields it shows and is left out when they may not read one of them, and every section is handed the record holding only what they may read, by the same code as the seat view (`seats.as_seen`, ADR 0015).
 - **A change is asked, then made.** A `FormRequest` names its questions; the front-end gathers every answer and the request turns them into one frozen Command. The questions can be stale by the time they are answered: a Command that names what it read is refused by the single writer then, and one that reads nothing is applied as asked.
 - **Sections are a dict.** `SECTIONS` holds one `Section` per section of a character's sheet, by key: its title, the fields it shows and the function that lists its entries. A feature such as the Chronicle adds its own entry there, and the core never imports it.
 - **The port says nothing of drawing.** No Qt, no markup, no size or position, and none of the layout hints ADR 0036's amendment allowed (`cards`, `inspector`, `anchor`): that amendment no longer applies. A front-end may still draw two sections with different widgets; it decides that by itself, from the section's key.
@@ -18,12 +18,12 @@ So in Armarius 6 the core defines a small port of its own, `armarius/port/`, and
 
 ## Slots for whole pages
 
-A feature as large as the Chronicle or a virtual tabletop brings pages of its own, not only sections of a sheet. No such slot is built yet, since there is nothing to shape it against, but the seams it needs are kept open:
+A feature as large as the Chronicle or a virtual tabletop brings pages of its own, not only sections of a sheet. The shell has a slot for them, `SHELL_PAGES` in `gui/slots.py`, which the core leaves empty:
 
-- **The shell holds it, not the port.** A page is widgets, so the slot is a dict in `gui/` of functions that each take the open saga and give a page, as `SECTIONS` is a dict in the core. The port stays free of drawing.
+- **The shell holds it, not the port.** A page is widgets, so the slot is a dict in `gui/` of a title and a function (`PageSlot`) that takes the open saga, the `Viewer` and the theme's palette. The port stays free of drawing.
 - **It reads what every page reads.** A feature's page gets records through `seats` for its `Viewer`, and changes them by Command through the single writer.
-- **It hears what every page hears.** A change reaches the shell as `OpenSaga.changed`. Events the core has no name for yet, such as a roll, are added in the core when a feature first needs one, and the core never imports the feature.
-- **What the first one changes.** The window chooses its page and trail in its own code (`gui/window.py`); that choice becomes the dict.
+- **It hears what every page hears.** The window draws it again on `OpenSaga.changed`. Events the core has no name for yet, such as a roll, are added in the core when a feature first needs one, and the core never imports the feature.
+- **The way to it comes with the first feature.** `MainWindow.open_page` shows an entry. Nothing on screen leads there yet; the button or card that does is that feature's to design. A feature that wants a side panel or a window of its own widens the slot then.
 
 ## Considered options
 

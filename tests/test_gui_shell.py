@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QScrollArea,
     QWidget,
 )
 
@@ -37,8 +38,10 @@ from armarius.commands import Applied, Desk, Put, RecordsRead, Seat
 from armarius.commands.writer import SingleWriter
 from armarius.gui import pictures
 from armarius.gui.cards import ClickableCard
+from armarius.gui.open_saga import OpenSaga
 from armarius.gui.settings_window import SettingsWindow
-from armarius.gui.themes import liveries, saved_choice
+from armarius.gui.slots import SHELL_PAGES, ShellPage
+from armarius.gui.themes import Palette, liveries, saved_choice
 from armarius.gui.window import MainWindow
 from armarius.paths import settings_file
 from armarius.records import (
@@ -51,6 +54,7 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.rules.dice import SeededDice
+from armarius.seats import Viewer, seen
 from armarius.settings import load_settings, update_settings
 from armarius.store import SagaStore
 
@@ -563,3 +567,38 @@ def test_a_sheet_is_drawn_again_when_its_character_changes(
     QApplication.processEvents()
     assert window.crumb_names() == ["Sagas", "Durenmar"]
     assert "Flamma the Bold" not in words(window.page())
+
+
+def test_a_features_page_opens_in_the_shell_and_is_drawn_again_on_a_change(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    def build(open_saga: OpenSaga, viewer: Viewer, p: Palette) -> QScrollArea:
+        page = QScrollArea()
+        found = seen(viewer, open_saga.reader, "ch-flamma")
+        assert found is not None
+        assert isinstance(found.record, Character)
+        page.setWidget(QLabel(f"{viewer.id} reads {found.record.name}"))
+        return page
+
+    monkeypatch.setitem(SHELL_PAGES, "chronicle", ShellPage("Chronicle", build))
+    window.open_saga(saga(sagas, records=(*RECORDS, FLAMMA)))
+    window.open_page("chronicle")
+    assert window.crumb_names() == ["Sagas", "Durenmar", "Chronicle"]
+    assert words(window.page()) == ["host reads Flamma"]
+
+    # A change draws the feature's page again, as it does any other.
+    assert window.saga is not None
+    change = Put(
+        actor=Desk(),
+        read=RecordsRead({"ch-flamma": 1}),
+        record=replace(FLAMMA, name="Flamma the Bold"),
+        words="Flamma is renamed.",
+    )
+    assert isinstance(window.saga.writer.submit(change).result(WAIT), Applied)
+    QApplication.processEvents()
+    assert words(window.page()) == ["host reads Flamma the Bold"]
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
+    # A page no feature has added shows the saga's own.
+    window.open_page("virtual_tabletop")
+    assert window.crumb_names() == ["Sagas", "Durenmar"]

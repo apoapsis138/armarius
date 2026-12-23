@@ -2,7 +2,8 @@
 back to the pages above it and a printer's headpiece over every page.
 
 This is the shell the ported pages go into. It opens on the Saga list; a
-saga's page is under that, and a character's sheet under the saga's.
+saga's page is under that, and a character's sheet or a feature's page
+(slots.py) under the saga's.
 """
 
 from __future__ import annotations
@@ -47,6 +48,7 @@ from .open_saga import OpenSaga
 from .saga_pages import saga_list_page, saga_page
 from .settings_window import SettingsWindow
 from .sheet_page import sheet_page
+from .slots import SHELL_PAGES
 from .style import focus_ring, gilding, snapping, tab_order
 from .style.frame import MAXIMISE, DragStrip, Grips, WindowButtons, native_frame_event
 from .style.paper import Paper
@@ -89,6 +91,9 @@ class MainWindow(QMainWindow):
         self.saga: OpenSaga | None = None
         #: The character whose sheet is on show, by id; None on any other page.
         self._character: str | None = None
+        #: The feature's page on show, by its `SHELL_PAGES` key; None on any
+        #: other page.
+        self._slot: str | None = None
         #: The rules' entries a sheet is read against: the Definitive
         #: Edition's, as the saga's writer has, once a sheet first needs them.
         self.catalog: Catalog | None = None
@@ -170,14 +175,20 @@ class MainWindow(QMainWindow):
     def _up_to(self, level: int) -> None:
         """Show the page `level` crumbs along the trail: the Saga list is 0,
         which closes the saga, and the saga's own page 1."""
-        self._character = None
+        self._character = self._slot = None
         if level == 0:
             self._close_saga()
         self._redraw_in_place(keep_place=False)
 
     def open_character(self, character_id: str) -> None:
         """Show the sheet of the open saga's character with that id."""
-        self._character = character_id
+        self._character, self._slot = character_id, None
+        self._redraw_in_place(keep_place=False)
+
+    def open_page(self, key: str) -> None:
+        """Show the page a feature added to `SHELL_PAGES` under `key`, over
+        the open saga; the saga's own page if there is none."""
+        self._character, self._slot = None, key
         self._redraw_in_place(keep_place=False)
 
     def focusNextPrevChild(self, next: bool) -> bool:
@@ -265,7 +276,7 @@ class MainWindow(QMainWindow):
             self._give_up(error, self.saga.reader.path)
 
     def _close_saga(self) -> None:
-        self._character = None
+        self._character = self._slot = None
         if self.saga is not None:
             self.saga.close()
             self.saga.deleteLater()
@@ -308,9 +319,9 @@ class MainWindow(QMainWindow):
         """Draw the trail and the page on show, from the saga as it is now:
         at the top, or as far down as it was with `keep_place`."""
         scrolled = self._page.verticalScrollBar().value() if keep_place else 0
-        shown = self._character
+        shown = self._character, self._slot
         self._show(self._build())
-        if scrolled and self._character == shown:  # still the same page
+        if scrolled and (self._character, self._slot) == shown:  # still the same page
             # Its scroll bar has no reach until the page is laid out.
             QApplication.sendPostedEvents(self._page, QEvent.Type.LayoutRequest)
             self._page.verticalScrollBar().setValue(scrolled)
@@ -321,8 +332,13 @@ class MainWindow(QMainWindow):
         if self.saga is not None:
             reader = self.saga.reader
             with reader.snapshot():
-                sheet = self._sheet()
                 info = reader.info()
+                if (added := SHELL_PAGES.get(self._slot or "")) is not None:
+                    self._trail = ["Sagas", info.name, added.title]
+                    self.headpiece.saga = info
+                    return added.build(self.saga, DESKTOP, self.palette_)
+                self._slot = None
+                sheet = self._sheet()
                 covenants = readable(reader, Covenant, DESKTOP) if not sheet else []
                 characters = readable(reader, Character, DESKTOP) if not sheet else []
             self._trail = ["Sagas", info.name]
