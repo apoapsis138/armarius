@@ -10,8 +10,7 @@ needs nothing here.
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QPixmap
-from PySide6.QtWidgets import QGridLayout, QLabel, QScrollArea, QWidget
+from PySide6.QtWidgets import QFrame, QGridLayout, QScrollArea, QWidget
 
 from ..artwork import Concept
 from ..port import SectionView, SheetView
@@ -49,11 +48,15 @@ def _section(section: SectionView, p: Palette) -> QWidget:
     grid.addWidget(text("Page", p["label"], serif(LABEL, caps=True)), 0, last, right)
     grid.setColumnStretch(last, PAGE)
     for entry in section.entries:
-        grid.addWidget(_rule(p), grid.rowCount(), 0, 1, last + 1)
+        grid.addWidget(_rule(), grid.rowCount(), 0, 1, last + 1)
         row = grid.rowCount()
         for at, cell in enumerate(entry.cells):
             words = text(cell, p["foreground"], serif(VALUE, bold=at == 0))
             grid.addWidget(as_written(words), row, at)
+        if entry.note:
+            note = as_written(text(entry.note, p["foreground"], serif(VALUE)))
+            at = len(entry.cells)
+            grid.addWidget(note, row, at, 1, last - at)
         cited = entry.citation
         page = f"{cited.book}, p. {cited.page}" if cited is not None else ""
         where = as_written(text(page, p["label"], serif(HINT, italic=True)))
@@ -66,15 +69,11 @@ def _section(section: SectionView, p: Palette) -> QWidget:
     return box
 
 
-def _rule(p: Palette) -> QLabel:
-    """A line across the section, between one entry and the next: a dot of
-    the theme's rule colour stretched over the width, since the app's style
-    sheet leaves a plain widget's own ground undrawn."""
-    dot = QPixmap(1, 1)
-    dot.fill(QColor(p["rule"]))
-    line = QLabel()
-    line.setPixmap(dot)
-    line.setScaledContents(True)
+def _rule() -> QFrame:
+    """A line across the section, between one entry and the next, in the
+    theme's rule colour (style/sheet.py)."""
+    line = QFrame()
+    line.setObjectName("rowRule")
     line.setFixedHeight(1)
     return line
 

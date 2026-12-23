@@ -65,6 +65,13 @@ class FormRequest:
 def switch_rule(info: SagaInfo, key: RuleKey, actor: Actor) -> FormRequest:
     """Ask whether the saga uses the rule (ADR 0046)."""
     name = OPTIONS[key].name
+
+    def build(answers: Mapping[str, Answer]) -> Command:
+        on = answers.get("on")
+        if not isinstance(on, bool):
+            raise ValueError(f"{name} is used or it isn't.")
+        return SwitchRule(actor=actor, key=key, on=on)
+
     return FormRequest(
         title=name,
         questions=(
@@ -72,7 +79,5 @@ def switch_rule(info: SagaInfo, key: RuleKey, actor: Actor) -> FormRequest:
                 key="on", label=f"Use {name}", kind="yes_no", now=is_on(info, key)
             ),
         ),
-        build=lambda answers: SwitchRule(
-            actor=actor, key=key, on=answers["on"] is True
-        ),
+        build=build,
     )

@@ -115,6 +115,7 @@ def style_sheet(p: Palette, serif: str) -> str:
         border-radius: 4px;
     }}
     QFrame#details QLabel {{ background: transparent; }}
+    QFrame#rowRule {{ background: {p["rule"]}; }}
     QPushButton#crumb {{
         font-family: "{serif}";
         font-size: {VALUE.size}pt;

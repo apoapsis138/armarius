@@ -28,5 +28,5 @@ ICON_NAMES: dict[Concept, str] = {
 
 
 def icon(concept: Concept) -> Path:
-    """The icon for an app concept."""
+    """The file of the icon drawn beside a record of that kind."""
     return ASSETS / "icons" / f"{ICON_NAMES[concept]}.svg"

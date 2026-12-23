@@ -173,12 +173,12 @@ class MainWindow(QMainWindow):
         self._character = None
         if level == 0:
             self._close_saga()
-        self.redraw()
+        self._redraw_in_place(keep_place=False)
 
     def open_character(self, character_id: str) -> None:
         """Show the sheet of the open saga's character with that id."""
         self._character = character_id
-        self.redraw()
+        self._redraw_in_place(keep_place=False)
 
     def focusNextPrevChild(self, next: bool) -> bool:
         """Tab and Shift+Tab go through the page before the window's own
@@ -254,11 +254,11 @@ class MainWindow(QMainWindow):
         so it keeps what is typed in it."""
         self._redraw_in_place()
 
-    def _redraw_in_place(self) -> None:
-        """Draw the page on show again as far down as it was; a saga that
-        can no longer be read is closed."""
+    def _redraw_in_place(self, *, keep_place: bool = True) -> None:
+        """Draw the page on show again, as far down as it was with
+        `keep_place`; a saga that can no longer be read is closed."""
         try:
-            self.redraw(keep_place=True)
+            self.redraw(keep_place=keep_place)
         except StoreError as error:
             if self.saga is None:
                 raise
@@ -308,8 +308,9 @@ class MainWindow(QMainWindow):
         """Draw the trail and the page on show, from the saga as it is now:
         at the top, or as far down as it was with `keep_place`."""
         scrolled = self._page.verticalScrollBar().value() if keep_place else 0
+        shown = self._character
         self._show(self._build())
-        if scrolled:
+        if scrolled and self._character == shown:  # still the same page
             # Its scroll bar has no reach until the page is laid out.
             QApplication.sendPostedEvents(self._page, QEvent.Type.LayoutRequest)
             self._page.verticalScrollBar().setValue(scrolled)
@@ -319,10 +320,9 @@ class MainWindow(QMainWindow):
     def _build(self) -> QScrollArea:
         if self.saga is not None:
             reader = self.saga.reader
-            sheet = self._sheet()
             with reader.snapshot():
+                sheet = self._sheet()
                 info = reader.info()
-                # A sheet on show needs neither list.
                 covenants = readable(reader, Covenant, DESKTOP) if not sheet else []
                 characters = readable(reader, Character, DESKTOP) if not sheet else []
             self._trail = ["Sagas", info.name]

@@ -15,6 +15,11 @@ def score_from_xp(xp: int, step: int) -> int:
     return (isqrt(8 * xp // step + 1) - 1) // 2
 
 
+def xp_for_score(score: int, step: int) -> int:
+    """What `score` costs in all, `step` x score x (score + 1) / 2."""
+    return step * score * (score + 1) // 2
+
+
 def round_down(value: Fraction) -> int:
     """Rounded down, as every fraction is unless its rule says otherwise (DE
     p. 6). Below zero that is away from it: -2.5 is -3."""

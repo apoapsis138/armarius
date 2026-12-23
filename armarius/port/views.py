@@ -27,10 +27,13 @@ from ..rules import (
 )
 from ..seats import FIELDS, Viewer, seen
 from ..seats.fields import reaches
+from ..seats.viewer import Standing
 from ..store import SagaReads
 
 #: Where a sheet's totals are worked out: nowhere in particular, so no aura.
 NO_AURA = Place(realm="mundane", aura=0)
+#: What a value the viewer may not read is put aside as.
+_HIDDEN = object()
 #: What an entry says when the saga holds an id the catalog has nothing for.
 UNKNOWN = "Not in the catalog"
 
@@ -42,6 +45,8 @@ class Entry:
     #: What it says under each of its section's columns, in their order,
     #: its name first. Columns it says nothing under are left off the end.
     cells: tuple[str, ...]
+    #: What is said of it in place of the cells it lacks.
+    note: str = ""
     #: Where it is printed; None for one the catalog lacks.
     citation: Citation | None = None
     #: A total among its cells as the rules work it out, term by term.
@@ -56,6 +61,10 @@ class SectionView:
     #: What each cell of an entry is, in order.
     columns: tuple[str, ...]
     entries: tuple[Entry, ...]
+
+    def __post_init__(self) -> None:
+        if any(len(entry.cells) > len(self.columns) for entry in self.entries):
+            raise ValueError(f"{self.title} lists more than it has columns for.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -84,6 +93,10 @@ class Section:
     reads: tuple[str, ...]
     entries: SectionSlot
 
+    def __post_init__(self) -> None:
+        if not set(self.reads) <= set(FIELDS[Character].fields):
+            raise ValueError(f"{self.title} reads what no character has.")
+
 
 def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
     context: RuleContext,
@@ -101,7 +114,7 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
             entries.append(shown(found, held))
         else:
             name = f"{held.id} ({held.detail})" if held.detail else held.id
-            entries.append(Entry(cells=(name, UNKNOWN)))
+            entries.append(Entry(cells=(name,), note=UNKNOWN))
     return tuple(entries)
 
 
@@ -172,25 +185,46 @@ SECTIONS: dict[str, Section] = {
 }
 
 
-def _as_seen(viewer: Viewer, saga: SagaReads, character: Character) -> Character:
-    """`character` holding only what `viewer` may read, as the seat view
-    has it (ADR 0015): a field they may not read is at its default, a link
-    to a record they may not know of is None, and something kept within it
-    that isn't shown to them is left out."""
-    standing, may_read = viewer.standing(character), FIELDS[Character].fields
-    kept: dict[str, Any] = {}
-    for each in fields(character):
-        field, value = may_read.get(each.name), getattr(character, each.name)
-        if field is None or not reaches(standing, field.read):
+def _as_seen[K: Kept](
+    viewer: Viewer, saga: SagaReads, kept: K, standing: Standing
+) -> K:
+    """`kept` holding only what `viewer` may read, by the seat view's rules
+    (ADR 0015): a field they may not read is at its default, a link to a
+    record they may not know of is None, and something kept within it that
+    isn't shown to them, or has no rules to read it by, is left out."""
+    shape = FIELDS[type(kept)]
+    read: dict[str, Any] = {}
+    for each in fields(kept):
+        field, value = shape.fields.get(each.name), getattr(kept, each.name)
+        if field is not None and field.link:
+            value = value if value and seen(viewer, saga, value) else None
+        elif field is None or not reaches(standing, field.read):
+            value = _HIDDEN
+        else:
+            value = _value(viewer, saga, value, standing)
+        if value is _HIDDEN:
             if each.default is MISSING:
                 raise TypeError(f"{each.name!r} needs a default, or a rule to read it")
-            kept[each.name] = each.default
-        elif field.link:
-            kept[each.name] = value if value and seen(viewer, saga, value) else None
-        elif isinstance(value, tuple) and standing != "storyguide":
-            items = cast(tuple[Kept, ...], value)
-            kept[each.name] = tuple(i for i in items if FIELDS[type(i)].shown(i))
-    return replace(character, **kept)
+            value = each.default
+        read[each.name] = value
+    return replace(kept, **read)
+
+
+def _value(viewer: Viewer, saga: SagaReads, value: object, standing: Standing) -> Any:
+    if value is None or isinstance(value, str | int | float):
+        return value
+    if isinstance(value, Kept):
+        shape = FIELDS.get(type(value))
+        if shape is None or not (standing == "storyguide" or shape.shown(value)):
+            return _HIDDEN
+        return _as_seen(viewer, saga, value, standing)
+    if isinstance(value, tuple):
+        items = (
+            _value(viewer, saga, item, standing)
+            for item in cast(tuple[object, ...], value)
+        )
+        return tuple(item for item in items if item is not _HIDDEN)
+    return _HIDDEN
 
 
 def character_sheet(
@@ -203,7 +237,7 @@ def character_sheet(
         if stored is None or not isinstance(stored.record, Character):
             return None
         standing = viewer.standing(stored.record)
-        character = _as_seen(viewer, saga, stored.record)
+        character = _as_seen(viewer, saga, stored.record, standing)
     context = RuleContext(
         saga=info, character=character, place=NO_AURA, catalog=catalog
     )

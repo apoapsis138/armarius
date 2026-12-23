@@ -204,7 +204,7 @@ def test_a_saga_that_cannot_be_opened_says_why_and_stays_closed(
     path.unlink()  # nothing still holds it
 
 
-@pytest.mark.parametrize("drawn_by", ["a change", "a theme"])
+@pytest.mark.parametrize("drawn_by", ["a change", "a theme", "a card"])
 def test_a_saga_that_can_no_longer_be_read_is_closed_and_said(
     window: MainWindow, sagas: Path, drawn_by: str
 ):
@@ -230,6 +230,9 @@ def test_a_saga_that_can_no_longer_be_read_is_closed_and_said(
         window.ask = lambda notice: told.append(words(notice)) or 0
         window.choose_theme("Flambeau", True)
         assert (saved_choice()[0].name, saved_choice()[1]) == ("Flambeau", True)
+    elif drawn_by == "a card":
+        window.ask = lambda notice: told.append(words(notice)) or 0
+        window.open_character("char-1")
     else:
         opened.writer.submit(RENAME).result(WAIT)
         again = replace(RENAME, read=RecordsRead({"char-2": 2}))
@@ -489,7 +492,6 @@ def test_a_characters_card_opens_their_sheet_and_the_trail_leads_back(
 
     def open_sheet() -> None:
         cards = window.page().findChildren(ClickableCard)
-        # Only a character has a sheet to open.
         assert [card.accessibleName() for card in cards] == [
             "Aodhan",
             "Brigit",

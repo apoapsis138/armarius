@@ -6,6 +6,7 @@ from __future__ import annotations
 import ast
 import re
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -49,8 +50,8 @@ DRAWING = re.compile(
 )
 
 #: Creo 5, Ignem 10 and Stamina 1, so Pilum of Fire is cast at 16 with no
-#: aura (DE p. 213). 30 experience points is an Ability score of 3, and a
-#: score of 4 costs 50 (DE p. 49, Advancement Table).
+#: aura (DE p. 213). 35 experience points is an Ability score of 3, which
+#: costs 30, and a score of 4 costs 50 (DE p. 49, Advancement Table).
 #: The catalog has no such spell as the second, and no such Ability as the
 #: last two, which only what fills their blank tells apart.
 FLAMMA = Character(
@@ -61,7 +62,7 @@ FLAMMA = Character(
     stamina=1,
     arts=(ArtXp(art="creo", xp=15), ArtXp(art="ignem", xp=55)),
     abilities=(
-        AbilityXp(id="ab_awareness", xp=30, specialty="searching"),
+        AbilityXp(id="ab_awareness", xp=35, specialty="searching"),
         AbilityXp(id="ab_pack_lore", detail="Rhine", xp=30),
         AbilityXp(id="ab_pack_lore", detail="Normandy", xp=15),
     ),
@@ -79,13 +80,15 @@ HIDDEN = Character(id="ch-hidden", name="Umbra", storyguide_id="seat-beta")
 LAIR = Covenant(id="cov-lair", name="Umbra's lair", storyguide_id="seat-beta")
 KNOWN = Covenant(id="cov-known", name="Durenmar", known=True)
 #: Ana's own character: notes only she and its storyguide may read, a Secret
-#: not yet revealed, and a link to a covenant neither may know of.
+#: not yet revealed, a link to a covenant neither may know of, and a state,
+#: which is a plain id and no record part with read rules of its own.
 PLAYED = Character(
     id="ch-played",
     name="Ana's maga",
     owner="ana",
     covenant_id="cov-lair",
     private_notes="Fears fire.",
+    states=("berserk",),
     secrets=(Secret(id="s-oath", title="Oath", text="Sworn to another House."),),
 )
 
@@ -144,18 +147,17 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
     assert sheet is not None
     assert (sheet.name, sheet.subtitle) == ("Flamma", "Fire maga")
     abilities, virtues, spells = sheet.sections
-    # Ones the catalog lacks are kept as they were saved, never dropped.
     assert abilities == SectionView(
         key="abilities",
         title="Abilities",
         columns=("Ability", "Specialty", "Score", "Experience"),
         entries=(
             Entry(
-                cells=("Awareness", "searching", "3", "30 / 50 xp"),
+                cells=("Awareness", "searching", "3", "35 / 50 xp"),
                 citation=_cited(161),
             ),
-            Entry(cells=("ab_pack_lore (Rhine)", "Not in the catalog")),
-            Entry(cells=("ab_pack_lore (Normandy)", "Not in the catalog")),
+            Entry(cells=("ab_pack_lore (Rhine)",), note="Not in the catalog"),
+            Entry(cells=("ab_pack_lore (Normandy)",), note="Not in the catalog"),
         ),
     )
     assert virtues == SectionView(
@@ -182,7 +184,7 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
         _line("ignem", "Ignem", 10, 213),
         _line("stamina", "Stamina", 1, 213),
     )
-    assert unknown == Entry(cells=("spell_from_a_pack", "Not in the catalog"))
+    assert unknown == Entry(cells=("spell_from_a_pack",), note="Not in the catalog")
 
 
 def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
@@ -220,6 +222,12 @@ def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
         "peek",
     ]
     assert theirs.sections[-1] == _peeked("", "", "")
+    # A section is refused as it is made if it reads a field no character
+    # has, and so is one whose entry says more than it has columns for.
+    with pytest.raises(ValueError, match="Notes"):
+        replace(NOTES, reads=("privat_notes",))
+    with pytest.raises(ValueError, match="Peek"):
+        replace(_peeked(""), entries=(Entry(cells=("a", "b")),))
 
 
 def test_a_forms_answers_become_one_command_the_writer_applies(
@@ -234,6 +242,8 @@ def test_a_forms_answers_become_one_command_the_writer_applies(
     for answers in ({}, {"on": "no"}, {"on": False, "more": 1}):
         with pytest.raises(ValueError, match="Magical Focus"):
             request.command(answers)
+    with pytest.raises(ValueError, match="Magical Focus"):
+        request.build({"on": "yes"})
     writer = SingleWriter(saga.path, dice=SeededDice(1220))
     try:
         result = writer.submit(request.command({"on": False})).result(timeout=10)

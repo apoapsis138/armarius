@@ -7,25 +7,26 @@ from ..records import AbilityXp, Characteristic
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
 from .modifiers import collect_modifiers
-from .scores import score_from_xp
+from .scores import score_from_xp, xp_for_score
 
 USE_CITATION = Citation(book=DE_BOOK, page=157, verified=True)
 ROLL_CITATION = Citation(book=DE_BOOK, page=158, verified=True)
 
 #: What having no experience in an Ability adds to a stress roll (DE p. 157).
 UNTRAINED_BOTCH_DICE = 3
+#: Experience points for each point of an Ability's score (DE p. 49).
+ABILITY_STEP = 5
 
 
 def ability_score(held: AbilityXp) -> int:
     """The score its experience points have bought (DE p. 49)."""
-    return score_from_xp(held.xp, 5)
+    return score_from_xp(held.xp, ABILITY_STEP)
 
 
 def next_ability_score_xp(held: AbilityXp) -> int:
-    """The experience points its next score costs in all: 5 for each point
-    of every score up to it (DE p. 49, Advancement Table)."""
-    score = ability_score(held) + 1
-    return 5 * score * (score + 1) // 2
+    """The experience points its next score costs in all (DE p. 49,
+    Advancement Table)."""
+    return xp_for_score(ability_score(held) + 1, ABILITY_STEP)
 
 
 def ability_total(
