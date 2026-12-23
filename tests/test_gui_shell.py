@@ -581,7 +581,10 @@ def test_a_features_page_opens_in_the_shell_and_is_drawn_again_on_a_change(
         return page
 
     monkeypatch.setitem(SHELL_PAGES, "chronicle", ShellPage("Chronicle", build))
+    # Under any key, a feature's page is never what a saga opens on.
+    monkeypatch.setitem(SHELL_PAGES, "", ShellPage("Unnamed", build))
     window.open_saga(saga(sagas, records=(*RECORDS, FLAMMA)))
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
     window.open_page("chronicle")
     assert window.crumb_names() == ["Sagas", "Durenmar", "Chronicle"]
     assert words(window.page()) == ["host reads Flamma"]

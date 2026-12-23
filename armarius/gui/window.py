@@ -333,7 +333,8 @@ class MainWindow(QMainWindow):
             reader = self.saga.reader
             with reader.snapshot():
                 info = reader.info()
-                if (added := SHELL_PAGES.get(self._slot or "")) is not None:
+                added = None if self._slot is None else SHELL_PAGES.get(self._slot)
+                if added is not None:
                     self._trail = ["Sagas", info.name, added.title]
                     self.headpiece.saga = info
                     return added.build(self.saga, DESKTOP, self.palette_)
