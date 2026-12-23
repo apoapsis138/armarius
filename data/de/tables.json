@@ -135,6 +135,184 @@
           }
         }
       ]
+    },
+    {
+      "id": "table_personality_rolls",
+      "kind": "table",
+      "name": "Personality Rolls",
+      "measures": "personality_ease_factor",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 28,
+      "verified": true,
+      "columns": {
+        "brave": "text",
+        "loyal": "text",
+        "general": "text"
+      },
+      "rows": [
+        {
+          "at": 0,
+          "values": {
+            "brave": "Not really scary. Facing down a barking dog.",
+            "loyal": "Loyalty and self-interest coincide. Warning the magi that your enemy is planning to attack the covenant.",
+            "general": "Average people would always do this."
+          }
+        },
+        {
+          "at": 3,
+          "values": {
+            "brave": "Hardly scary. Facing down an angry, but unarmed, peasant while armed and armored.",
+            "loyal": "Little loyalty required. Not denouncing the magi to the bishop passing through the local village.",
+            "general": "Average people would usually do this. People noted for a Personality Trait would always do this."
+          }
+        },
+        {
+          "at": 6,
+          "values": {
+            "brave": "Scary. Facing down an apparently equal enemy.",
+            "loyal": "Average loyalty. Standing by the covenant when it is threatened.",
+            "general": "Average people do this about half the time."
+          }
+        },
+        {
+          "at": 9,
+          "values": {
+            "brave": "Very scary. Facing down a clearly superior enemy.",
+            "loyal": "Loyal. Resisting a large bribe and offer of protection.",
+            "general": "Average people usually don't do this, and even notable people often fail."
+          }
+        },
+        {
+          "at": 12,
+          "values": {
+            "brave": "Extremely scary. Facing down a dragon.",
+            "loyal": "Very Loyal. Staying loyal to the covenant under torture.",
+            "general": "Average people almost always fail. Even people noted for the Trait do this rarely."
+          }
+        }
+      ]
+    },
+    {
+      "id": "table_reputation_local",
+      "kind": "table",
+      "name": "Local Reputation",
+      "measures": "reputation_type",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 29,
+      "verified": true,
+      "columns": {
+        "distance": "text",
+        "comments": "text"
+      },
+      "rows": [
+        {
+          "at": 0,
+          "values": {
+            "distance": "Same village",
+            "comments": "Everyone in these groups has heard of everyone else in them."
+          }
+        },
+        {
+          "at": 6,
+          "values": {
+            "distance": "Same town",
+            "comments": "On average, people have heard of about half the people in this area, and of most people who have any sort of reputation."
+          }
+        },
+        {
+          "at": 9,
+          "values": {
+            "distance": "Same county",
+            "comments": "In general, only people with a reputation are known in this group, but everyone knows a few other people."
+          }
+        },
+        {
+          "at": 12,
+          "values": {
+            "distance": "Same country",
+            "comments": "Most people in this wider world are unknown, but those with outstanding reputations may be."
+          }
+        }
+      ]
+    },
+    {
+      "id": "table_reputation_ecclesiastical",
+      "kind": "table",
+      "name": "Ecclesiastical Reputation",
+      "measures": "reputation_type",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 29,
+      "verified": true,
+      "columns": {
+        "distance": "text",
+        "comments": "text"
+      },
+      "rows": [
+        {
+          "at": 0,
+          "values": {
+            "distance": "Same parish/monastery",
+            "comments": "Everyone in these groups has heard of everyone else in them."
+          }
+        },
+        {
+          "at": 6,
+          "values": {
+            "distance": "Same diocese",
+            "comments": "On average, people have heard of about half the people in this area, and of most people who have any sort of reputation."
+          }
+        },
+        {
+          "at": 9,
+          "values": {
+            "distance": "Same province",
+            "comments": "In general, only people with a reputation are known in this group, but everyone knows a few other people."
+          }
+        },
+        {
+          "at": 12,
+          "values": {
+            "distance": "Whole Church",
+            "comments": "Most people in this wider world are unknown, but those with outstanding reputations may be."
+          }
+        }
+      ]
+    },
+    {
+      "id": "table_reputation_hermetic",
+      "kind": "table",
+      "name": "Hermetic Reputation",
+      "measures": "reputation_type",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 29,
+      "verified": true,
+      "columns": {
+        "distance": "text",
+        "comments": "text"
+      },
+      "rows": [
+        {
+          "at": 0,
+          "values": {
+            "distance": "Same covenant",
+            "comments": "Everyone in these groups has heard of everyone else in them."
+          }
+        },
+        {
+          "at": 6,
+          "values": {
+            "distance": "Same Tribunal",
+            "comments": "On average, people have heard of about half the people in this area, and of most people who have any sort of reputation."
+          }
+        },
+        {
+          "at": 9,
+          "values": {
+            "distance": "Entire Order",
+            "comments": "In general, only people with a reputation are known in this group, but everyone knows a few other people."
+          }
+        }
+      ]
     }
   ]
 }

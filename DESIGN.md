@@ -60,7 +60,7 @@ list only grows.
 | `artwork.py` | The app's artwork by what it stands for, so no screen names an image file |
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
 | `catalog/` | Authored catalog data loader and pydantic boundary schema (`data/de/`), producing immutable entries with book and page citations |
-| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell, using an Ability, Confidence, a character's creation and switching a rule |
+| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell, using an Ability, rolling a Personality Trait or a Reputation, Confidence, a character's creation and switching a rule |
 | `gui/` | The desktop, ported in place from 5.x |
 | `markup.py` | The app's own markup, `[b]bold[/b]` |
 | `markdown_sheet.py` | A sheet written out as Markdown |
@@ -232,7 +232,13 @@ cast or rolled.
     table across `base` and loaded packs and is resolved by measure alone
     (`Catalog.table_for`), never by id; a multi-table measure (`"several"`)
     holds multiple tables resolved by `(entry_id, measures=...)`
-    (`Catalog.table`).
+    (`Catalog.table`). The Reputation types are tables of a multi-table
+    measure, so a pack adds a type of its own as data.
+  - **Given Reputations:** a Virtue or Flaw entry may declare Reputations
+    (`GivenReputation`), each naming its type's table. They are worked out
+    from the held entry each time and never saved, so they go when it does
+    (`armarius/rules/reputations.py`). A declared type that no loaded table
+    has refuses the pack.
   `tests/test_catalog_gate.py`
   holds that every shipped entry carries a listed book and `verified: true`
   and passes with no supplement loaded; supplements return a book at a time,

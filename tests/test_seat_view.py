@@ -11,7 +11,15 @@ from pathlib import Path
 import pytest
 
 from armarius import records
-from armarius.records import Character, Covenant, Kept, SagaInfo, Secret
+from armarius.records import (
+    Character,
+    Covenant,
+    Kept,
+    PersonalityTrait,
+    Reputation,
+    SagaInfo,
+    Secret,
+)
 from armarius.seats import FIELDS, HOST, SeatView, Shape, Viewer, seat_view
 from armarius.store import KINDS, SagaReader, SagaStore
 
@@ -28,6 +36,10 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     "UNKNOWN-CHARACTER": (SG,),
     "Mythic Companion": (SG,),
     "733": (SG,),
+    "UNKNOWN-REPUTATION": (SG,),
+    "UNKNOWN-TRAIT": (SG,),
+    "ANA-TRAIT": (ANA, BEN, SG, OTHER_SG, DESK),
+    "ANA-REPUTATION": (ANA, BEN, SG, OTHER_SG, DESK),
     "UNASSIGNED-UNKNOWN": (SG, OTHER_SG, DESK),
     "COVENANT-SECRET": (SG,),
     "CHARACTER-SECRET": (SG, OTHER_SG, DESK),
@@ -39,6 +51,10 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     "OVERFLOW": (),
 }
 VIEWERS = (ANA, BEN, SG, OTHER_SG, DESK)
+
+
+def _known_for(content: str) -> Reputation:
+    return Reputation(content=content, type="table_reputation_local", xp=5)
 
 
 @pytest.fixture
@@ -64,6 +80,8 @@ def path(tmp_path: Path) -> Path:
                 storyguide_id="sg",
                 type="Mythic Companion",
                 year_of_birth=733,
+                personality_traits=(PersonalityTrait(name="UNKNOWN-TRAIT", score=1),),
+                reputations=(_known_for("UNKNOWN-REPUTATION"),),
             )
         )
         tx.put(
@@ -73,6 +91,8 @@ def path(tmp_path: Path) -> Path:
                 owner="ana",
                 covenant_id="unknown-id",
                 private_notes="ANA-NOTES",
+                personality_traits=(PersonalityTrait(name="ANA-TRAIT", score=1),),
+                reputations=(_known_for("ANA-REPUTATION"),),
                 secrets=(
                     Secret(id="s-1", title="Lineage", text="CHARACTER-SECRET"),
                     Secret(

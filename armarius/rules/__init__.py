@@ -24,6 +24,14 @@ from .creation import (
 from .dice import DieSource, SeededDice, SystemDice
 from .modifiers import collect_modifiers, social_statuses
 from .options import OPTIONS, RuleKey, is_on, switched
+from .personality import personality_roll
+from .reputations import (
+    HeldReputation,
+    held_reputations,
+    reputation_at,
+    reputation_roll,
+    reputation_score,
+)
 from .rolls import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_EASE_FACTOR,
@@ -54,6 +62,7 @@ __all__ = [
     "Die",
     "DieMode",
     "DieSource",
+    "HeldReputation",
     "Line",
     "Mark",
     "Outcome",
@@ -80,11 +89,16 @@ __all__ = [
     "confidence_points",
     "confidence_score",
     "ease_factor",
+    "held_reputations",
     "is_on",
     "is_unmet",
     "mode_thrown",
     "next_ability_score_xp",
+    "personality_roll",
     "raise_confidence_score",
+    "reputation_at",
+    "reputation_roll",
+    "reputation_score",
     "roll",
     "round_down",
     "round_up",

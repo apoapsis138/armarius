@@ -9,6 +9,7 @@ missing from the catalog are reported in `unknown` rather than dropped.
 from __future__ import annotations
 
 from ..catalog import Condition, HasState, TotalKind, VirtueOrFlaw, check_target
+from ..records import TakenEntry
 from .breakdown import Line, entry_line
 from .context import RuleContext
 
@@ -22,16 +23,16 @@ def matches(condition: Condition | None, context: RuleContext) -> bool:
             return state in context.character.states
 
 
-def held_virtues_and_flaws(
+def held_entries(
     context: RuleContext,
-) -> tuple[list[tuple[VirtueOrFlaw, str]], tuple[str, ...]]:
-    """Each Virtue and Flaw that counts, with its label, and the ids the
-    catalog has no Virtue or Flaw for.
+) -> tuple[list[tuple[VirtueOrFlaw, TakenEntry]], tuple[str, ...]]:
+    """Each Virtue and Flaw that counts, with what the character keeps of it,
+    and the ids the catalog has no Virtue or Flaw for.
 
     Non-repeatable catalog entries count at most once even if repeated on the
     character record (DE p. 63); repeatable entries count per occurrence.
     """
-    held: list[tuple[VirtueOrFlaw, str]] = []
+    held: list[tuple[VirtueOrFlaw, TakenEntry]] = []
     unknown: dict[str, None] = {}
     seen: set[str] = set()
     for taken in context.character.virtues_and_flaws:
@@ -40,8 +41,16 @@ def held_virtues_and_flaws(
             unknown[taken.id] = None
         elif entry.repeatable or entry.id not in seen:
             seen.add(entry.id)
-            held.append((entry, entry.label(taken.detail)))
+            held.append((entry, taken))
     return held, tuple(unknown)
+
+
+def held_virtues_and_flaws(
+    context: RuleContext,
+) -> tuple[list[tuple[VirtueOrFlaw, str]], tuple[str, ...]]:
+    """`held_entries`, each with its label in place of its detail."""
+    held, unknown = held_entries(context)
+    return [(entry, entry.label(taken.detail)) for entry, taken in held], unknown
 
 
 def social_statuses(
