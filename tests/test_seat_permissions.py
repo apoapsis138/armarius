@@ -17,13 +17,16 @@ from armarius.commands import (
     Actor,
     AdvanceSeason,
     Applied,
+    AwardConfidence,
     BotchDice,
     CastSpell,
     Change,
     Command,
     Create,
     Desk,
+    NeedsConfirmation,
     Put,
+    RaiseConfidenceScore,
     RecordsRead,
     Refused,
     Result,
@@ -31,7 +34,9 @@ from armarius.commands import (
     RollEvent,
     Seat,
     SingleWriter,
+    SpendConfidence,
     SwitchRule,
+    UndoSeason,
     WholeSaga,
 )
 from armarius.records import (
@@ -278,6 +283,140 @@ def test_who_may_roll_for_which_character(
         assert saga.change_counter == SEEDED
 
 
+def look(actor: Actor, character_id: str, version: int = SEEDED) -> RollAbility:
+    """A roll that can't botch."""
+    return RollAbility(
+        actor=actor,
+        read=RecordsRead({character_id: version}),
+        character_id=character_id,
+        place=Place(realm="mundane", aura=0),
+        mode="simple",
+        ability_id="ab_awareness",
+        characteristic="perception",
+        specialty=False,
+    )
+
+
+def spend(
+    writer: SingleWriter, actor: Actor, who: str, roll_id: str, version: int = SEEDED
+) -> Result:
+    asked = SpendConfidence(
+        actor=actor,
+        read=RecordsRead({who: version}),
+        character_id=who,
+        roll_id=roll_id,
+        points=1,
+    )
+    return writer.submit(asked).result(10)
+
+
+NOT_HELD = Refused("invalid", "That roll can no longer have Confidence spent on it.")
+
+
+def test_only_whoever_asked_for_a_roll_may_spend_confidence_on_it(
+    writer: SingleWriter,
+):
+    """A roll goes to its asker and the host alone (ADR 0018), so anyone else
+    who may act for the character is answered as if there were no such roll."""
+    rolled = writer.submit(look(SG, "bens")).result(10)
+    assert isinstance(rolled, Applied)
+    (roll_id,) = rolled.roll_ids
+
+    assert spend(writer, BEN, "bens", roll_id) == NOT_HELD
+    assert spend(writer, BEN, "bens", "no-such-roll") == NOT_HELD
+    for actor in (ANA, OTHER_SG, Desk()):
+        assert outcome(spend(writer, actor, "bens", roll_id)) == "not permitted"
+    # Someone else's character, with a roll held for this one.
+    assert spend(writer, SG, "open", roll_id) == NOT_HELD
+    # Another's roll takes nothing from this one, or its asker would learn of it.
+    assert outcome(writer.submit(look(BEN, "bens")).result(10)) == "applied"
+    spent = spend(writer, SG, "bens", roll_id)
+    assert isinstance(spent, Applied) and spent.roll_ids == (roll_id,)
+    # A seat let in again has none of the rolls it made before.
+    again = writer.submit(look(SG, "bens", SEEDED + 1)).result(10)
+    assert isinstance(again, Applied)
+    writer.revoke("sg")
+    writer.admit("sg", "storyguide")
+    assert spend(writer, SG, "bens", again.roll_ids[0], SEEDED + 1) == NOT_HELD
+    # Nor does a seat given another role have those it made in the old one.
+    before = writer.submit(look(ANA, "anas")).result(10)
+    assert isinstance(before, Applied)
+    writer.admit("ana", "storyguide")
+    assert spend(writer, ANA, "anas", before.roll_ids[0]) == NOT_HELD
+    # Every roll an answer carries has its id.
+    with pytest.raises(ValueError, match="one id"):
+        replace(before, roll_ids=())
+
+
+def test_a_season_undone_lets_no_roll_have_a_point_it_gave_back(
+    path: Path, writer: SingleWriter
+):
+    advance = AdvanceSeason(actor=Desk(), read=WholeSaga(SEEDED))
+    assert outcome(writer.submit(advance).result(10)) == "applied"
+    rolled = writer.submit(look(ANA, "anas")).result(10)
+    assert isinstance(rolled, Applied)
+    (roll_id,) = rolled.roll_ids
+    assert outcome(spend(writer, ANA, "anas", roll_id)) == "applied"
+
+    asked = writer.submit(UndoSeason(actor=Desk())).result(10)
+    assert isinstance(asked, NeedsConfirmation)
+    undo = UndoSeason(actor=Desk(), confirm_at=asked.change_counter)
+    assert outcome(writer.submit(undo).result(10)) == "applied"
+
+    with SagaReader.open(path) as saga:
+        stored = saga.get(Character, "anas")
+    assert stored.record.confidence_spent == 0
+    assert spend(writer, ANA, "anas", roll_id, stored.version) == NOT_HELD
+
+
+@pytest.mark.parametrize(
+    ("actor", "character_id", "expected"),
+    [
+        (SG, "bens", "applied"),
+        (SG, "anas", "applied"),
+        (Desk(), "anas", "applied"),
+        (BEN, "bens", "not permitted"),
+        (ANA, "bens", "not permitted"),
+        # Neither their player nor another storyguide, though they read them.
+        (OTHER_SG, "bens", "not permitted"),
+        (OTHER_SG, "theirs", "not permitted"),
+        (SG, "nobody", "not permitted"),
+        (SG, "known", "not permitted"),
+        (Seat("stranger"), "anas", "revoked"),
+    ],
+)
+def test_only_a_characters_storyguide_awards_or_raises_their_confidence(
+    path: Path, writer: SingleWriter, actor: Actor, character_id: str, expected: str
+):
+    award = AwardConfidence(
+        actor=actor,
+        read=RecordsRead({character_id: SEEDED}),
+        character_id=character_id,
+        points=3,
+        difficult_task=1,
+        bonus=1,
+    )
+    version = SEEDED + (expected == "applied")
+    raised = RaiseConfidenceScore(
+        actor=actor,
+        read=RecordsRead({character_id: version}),
+        character_id=character_id,
+        note=" Their\n Gauntlet ",
+    )
+    for asked in (award, raised):
+        assert outcome(writer.submit(asked).result(10)) == expected
+    with SagaReader.open(path) as saga:
+        if expected == "applied":
+            kept = saga.get(Character, character_id).record
+            assert (kept.confidence_gained, kept.confidence_raises) == (3, 1)
+            assert [entry.words for entry in saga.diary()][-2:] == [
+                f"{kept.name} was awarded 3 Confidence Points.",
+                f"{kept.name}'s Confidence Score rose by 1: Their Gauntlet",
+            ]
+        else:
+            assert (saga.change_counter, saga.diary()) == (SEEDED, [])
+
+
 @pytest.mark.parametrize(
     ("name", "value"),
     [
@@ -313,6 +452,7 @@ def test_an_edit_keeps_what_its_player_couldnt_see_or_change(
         secrets=(),
         private_notes="Trusts Tremere.",
         spells=(PILUM,),
+        confidence_gained=9,
     )
 
     assert outcome(put(writer, ANA, sent)) == "applied"
@@ -340,6 +480,7 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
         known=True,
         secrets=(SECRET,),
         concept="Bold",
+        confidence_raises=5,
     )
 
     first = writer.submit(Create(actor=ANA, record=sent, words="Created.")).result(10)
@@ -377,12 +518,14 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
 def test_a_storyguides_edit_keeps_a_link_only_another_storyguide_may_see(
     path: Path, writer: SingleWriter
 ):
-    sent = replace(SEEN, name="Changed", secrets=())
+    # Confidence changes by its own Commands alone, for a storyguide too.
+    sent = replace(SEEN, name="Changed", secrets=(), confidence_spent=2)
 
     assert outcome(put(writer, OTHER_SG, sent)) == "applied"
     with SagaReader.open(path) as saga:
         kept = saga.get(Character, "anas").record
         assert (kept.covenant_id, kept.name, kept.secrets) == ("hidden", "Changed", ())
+        assert kept.confidence_spent == 0
 
 
 @pytest.mark.parametrize("name", ["Tytalus", 7])

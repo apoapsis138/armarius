@@ -128,6 +128,7 @@ class _VirtueOrFlawData(_EntryData):
     repeatable: bool = False
     modifiers: tuple[_ModifierData, ...] = ()
     handler: HandlerName | None = None
+    removes_confidence: bool = False
 
 
 class _AbilityData(_EntryData):
@@ -300,6 +301,7 @@ def _to_entry(
         citation=citation,
         repeatable=raw.repeatable,
         handler=raw.handler,
+        removes_confidence=raw.removes_confidence,
         modifiers=tuple(
             Modifier(
                 total=mod.total,

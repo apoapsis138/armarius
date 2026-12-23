@@ -60,7 +60,7 @@ list only grows.
 | `artwork.py` | The app's artwork by what it stands for, so no screen names an image file |
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
 | `catalog/` | Authored catalog data loader and pydantic boundary schema (`data/de/`), producing immutable entries with book and page citations |
-| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell, using an Ability and switching a rule |
+| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell, using an Ability, Confidence and switching a rule |
 | `gui/` | The desktop, ported in place from 5.x |
 | `markup.py` | The app's own markup, `[b]bold[/b]` |
 | `markdown_sheet.py` | A sheet written out as Markdown |
@@ -128,6 +128,12 @@ a revoked seat's queued Command never applies.
   roll is a `RollCommand` (`armarius/commands/rolling.py`, a Template
   Method): the checks and the throw are shared, and each kind says only what
   its total is made of.
+- **A roll may be amended.** The writer holds the latest roll each asker made
+  for each character, in memory alone (a small Memento), so that
+  `SpendConfidence` can add to it and judge it again. The amended roll keeps
+  its id and goes where the first one went. One asker's roll never replaces
+  another's. Confidence changes only by the Commands in
+  `armarius/commands/confidence.py`; an edit can't touch it.
 - **A question about a Command isn't one.** What base botch dice a roll would
   have is read on the asker's thread, outside the writer's queue, from the
   Command that would be sent and through the same checks

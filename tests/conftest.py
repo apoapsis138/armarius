@@ -25,6 +25,17 @@ os.environ["ARMARIUS_MOTION"] = "off"
 os.environ["ARMARIUS_UPDATES"] = "off"
 
 
+class Falls:
+    """Dice that fall as told, by the printed face: 0 is the ten."""
+
+    def __init__(self, *faces: int) -> None:
+        self.left = list(faces)
+
+    def face(self, sides: int) -> int:
+        assert sides == 10
+        return self.left.pop(0) or 10
+
+
 def qt_problem(
     import_module: Callable[[str], object] = importlib.import_module,
 ) -> str | None:

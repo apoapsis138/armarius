@@ -8,9 +8,10 @@ read; the writer checks both, then runs its `apply` in one transaction.
 
 from __future__ import annotations
 
+import secrets
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import ClassVar, Final, Literal, Protocol
 
@@ -62,6 +63,10 @@ class WholeSaga:
 Read = RecordsRead | WholeSaga
 
 
+def _new_roll_id() -> str:
+    return secrets.token_hex(16)
+
+
 @dataclass(frozen=True, slots=True)
 class RollEvent:
     """A roll made on the host, for `SingleWriter.on_roll` listeners alone.
@@ -76,6 +81,10 @@ class RollEvent:
     #: to who may read them, or their id used again, changes nothing here.
     character: Character
     roll: Roll
+    #: Names the roll until its asker rolls for the character again. Random, so it never
+    #: names another, even once the app has restarted. A roll heard again
+    #: under the same id has been amended.
+    id: str = field(default_factory=_new_roll_id)
 
 
 class Writes(Protocol):
@@ -105,6 +114,9 @@ class Change:
     #: What `apply` rolled, for it to add to. The writer sends these on once
     #: the transaction has committed, and drops them if it is refused.
     rolls: list[RollEvent]
+    #: The latest roll `viewer` asked for of each character, by the
+    #: character's id, as the last Command left it.
+    latest_rolls: Mapping[str, RollEvent]
 
 
 class Refusal(Exception):
@@ -146,8 +158,14 @@ class Applied:
     #: None for a Command that changed nothing.
     event: ChangeEvent | None
     rolls: tuple[Roll, ...] = ()
+    #: The id of each of `rolls`, in the same order.
+    roll_ids: tuple[str, ...] = ()
     #: The fresh id assigned by `Create`; None for other Commands.
     created_id: str | None = None
+
+    def __post_init__(self) -> None:
+        if len(self.rolls) != len(self.roll_ids):
+            raise ValueError("Each roll has one id.")
 
 
 @dataclass(frozen=True, slots=True)
