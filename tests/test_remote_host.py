@@ -1278,8 +1278,9 @@ async def test_bare_characteristic_roll_and_older_ability_message_over_wire(
 ) -> None:
     """Omitting `ability_id` rolls a bare Characteristic over wire with no
     untrained botch dice, refuses `detail` or `specialty=True` in both
-    `roll_ability` and `base_botch_dice`, rejects empty `ability_id`, and keeps
-    older messages naming `ability_id` rolling as before."""
+    `roll_ability` and `base_botch_dice`, rejects empty `ability_id` or an
+    Ability roll omitting `specialty`, and rolls that Ability when `ability_id`
+    and `specialty` are given."""
     ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
 
     async def ask(message: dict[str, Any]) -> dict[str, Any]:
@@ -1346,13 +1347,20 @@ async def test_bare_characteristic_roll_and_older_ability_message_over_wire(
             words,
         )
 
-    # Empty string ability_id is malformed at the wire decoder.
-    malformed = await ask(
-        {**bare, "ability_id": "", "request_id": "br3", "as_role": "player"}
-    )
-    assert (malformed["type"], malformed["code"]) == ("error", "malformed")
+    # Empty string ability_id and an Ability roll omitting specialty are malformed.
+    for bad_msg in (
+        {**bare, "ability_id": "", "request_id": "br3", "as_role": "player"},
+        {
+            **bare,
+            "ability_id": "ab_awareness",
+            "request_id": "br4",
+            "as_role": "player",
+        },
+    ):
+        malformed = await ask(bad_msg)
+        assert (malformed["type"], malformed["code"]) == ("error", "malformed")
 
-    # Older wire message naming `ability_id` and `specialty` still rolls unchanged.
+    # A message naming `ability_id` and `specialty` rolls that Ability.
     older = await ask(
         {**LOOK, "request_id": "old1", "as_role": "player", "cant_botch": True}
     )

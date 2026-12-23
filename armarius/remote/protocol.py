@@ -19,6 +19,7 @@ from pydantic import (
     Field,
     TypeAdapter,
     ValidationError,
+    model_validator,
 )
 
 from ..commands import (
@@ -185,10 +186,16 @@ class AbilityChoices(_RollChoices):
     ability_id: PlainId | None = None
     detail: str = Field(default="", max_length=200)
     characteristic: Characteristic
-    specialty: bool = False
+    specialty: bool | None = None
     ease_factor: int | None = Field(
         default=None, ge=-MOST_EASE_FACTOR, le=MOST_EASE_FACTOR
     )
+
+    @model_validator(mode="after")
+    def _specialty_required_for_ability(self) -> AbilityChoices:
+        if self.ability_id is not None and self.specialty is None:
+            raise ValueError("specialty is required when ability_id is set.")
+        return self
 
 
 class CastSpellMsg(CastChoices):
@@ -336,7 +343,7 @@ def build_roll(choices: CastChoices | AbilityChoices, seat_id: str) -> RollComma
         ability_id=choices.ability_id,
         detail=choices.detail,
         characteristic=choices.characteristic,
-        specialty=choices.specialty,
+        specialty=bool(choices.specialty),
         ease_factor=choices.ease_factor,
     )
 
