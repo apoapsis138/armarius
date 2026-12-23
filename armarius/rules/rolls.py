@@ -159,7 +159,7 @@ def roll(
     """Throw a die for `breakdown`. A stress die's first 0 throws the base
     botch dice and `botch_adjustment` more or fewer, never less than none; or
     none at all if the roll `cant_botch` (DE p. 7). ValueError, before
-    anything is thrown, for a mode or an adjustment there can't be."""
+    anything is thrown, for what `check_throw` refuses."""
     check_throw(mode, botch_adjustment=botch_adjustment, cant_botch=cant_botch)
     faces = [_face(dice)]
     while mode == "stress" and faces[-1] == 1:

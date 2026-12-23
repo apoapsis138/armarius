@@ -17,7 +17,7 @@ class RollAbility(RollCommand):
     """Roll Characteristic + Ability, against an Ease Factor if there is one
     (DE p. 158)."""
 
-    done: ClassVar[str] = "the Ability was used"
+    action: ClassVar[str] = "the Ability was used"
 
     ability_id: str
     #: Which of several with a blank in the name, as each Area Lore is.

@@ -458,7 +458,7 @@ class RollSummary(_WireModel):
     mode: DieMode
     #: What was added to the die.
     lines: list[LineMsg] = Field(default_factory=list[LineMsg])
-    #: The base botch dice, then what the asker changed them by.
+    #: The base botch dice, before `botch_adjustment`.
     botch_dice: list[LineMsg] = Field(default_factory=list[LineMsg])
     botch_adjustment: int = 0
     cant_botch: bool = False

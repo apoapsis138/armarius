@@ -28,7 +28,7 @@ from .command import Change, Command, RecordsRead, Refusal, RollEvent
 
 @dataclass(frozen=True, slots=True)
 class WorkedOut:
-    """A roll that may be made, before its die is thrown."""
+    """What `RollCommand.work_out` hands to the throw."""
 
     character: Character
     breakdown: Breakdown
@@ -40,8 +40,8 @@ class RollCommand(Command):
     """It carries the roller's choices and no figure worked out before, so
     every rule is judged as the saga has it now, and it writes nothing."""
 
-    #: What was done, for the words that refuse it.
-    done: ClassVar[str]
+    #: What the roll does, for the words that refuse it: "the spell was cast".
+    action: ClassVar[str]
 
     read: RecordsRead
     character_id: str
@@ -61,10 +61,10 @@ class RollCommand(Command):
         return None
 
     def work_out(self, saga: SagaReads, catalog: Catalog) -> WorkedOut:
-        """Everything about the roll but the die, with every check it has to
-        pass. Refusal if it fails one."""
+        """Everything about the roll but the die, for a caller that has
+        already asked `checks.refusal`. Refusal if the rules don't allow it."""
         if self.character_id not in self.read.versions:
-            raise Refusal(f"{self.character_id!r} wasn't read before {self.done}.")
+            raise Refusal(f"{self.character_id!r} wasn't read before {self.action}.")
         try:
             check_throw(
                 self.mode,

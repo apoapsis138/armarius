@@ -16,7 +16,7 @@ class CastSpell(RollCommand):
     """Roll the Casting Total of a Formulaic spell the character knows (DE
     p. 213)."""
 
-    done: ClassVar[str] = "the spell was cast"
+    action: ClassVar[str] = "the spell was cast"
 
     spell_id: str
     #: Whether the caster says the spell is within their Magical Focus.
