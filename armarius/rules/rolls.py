@@ -8,6 +8,7 @@ its total, its botches and whether it succeeded are worked out from those.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Literal, NamedTuple, get_args
 
 from ..catalog import DE_BOOK, Citation, TotalKind
@@ -83,6 +84,19 @@ def ease_factor(amount: int) -> Line:
     )
 
 
+def check_throw(mode: DieMode, *, botch_adjustment: int, cant_botch: bool) -> None:
+    """ValueError for a die that can't be thrown as asked."""
+    if mode not in get_args(DieMode):
+        raise ValueError("A die is thrown as 'simple' or 'stress'.")
+    if abs(check_int(botch_adjustment, "botch_adjustment")) > MOST_BOTCH_ADJUSTMENT:
+        raise ValueError(
+            f"Botch dice can be changed by -{MOST_BOTCH_ADJUSTMENT} "
+            f"to {MOST_BOTCH_ADJUSTMENT}."
+        )
+    if type(cant_botch) is not bool:
+        raise ValueError("A roll can botch or it can't: say yes or no.")
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Roll:
     breakdown: Breakdown
@@ -126,6 +140,13 @@ def base_botch_dice(breakdown: Breakdown) -> tuple[Line, ...]:
     return (BASE_BOTCH_DIE, *breakdown.botch_dice)
 
 
+def botch_chance(botch_dice: int) -> Fraction:
+    """How likely a stress roll with so many botch dice is to botch: a first
+    0, then at least one more among them (DE p. 8). It nears 1 in 10 and
+    never reaches it (DE p. 7)."""
+    return Fraction(1, 10) * (1 - Fraction(9, 10) ** max(0, botch_dice))
+
+
 def roll(
     dice: DieSource,
     breakdown: Breakdown,
@@ -139,13 +160,7 @@ def roll(
     botch dice and `botch_adjustment` more or fewer, never less than none; or
     none at all if the roll `cant_botch` (DE p. 7). ValueError, before
     anything is thrown, for a mode or an adjustment there can't be."""
-    if mode not in get_args(DieMode):
-        raise ValueError("A die is thrown as 'simple' or 'stress'.")
-    if abs(check_int(botch_adjustment, "botch_adjustment")) > MOST_BOTCH_ADJUSTMENT:
-        raise ValueError(
-            f"Botch dice can be changed by -{MOST_BOTCH_ADJUSTMENT} "
-            f"to {MOST_BOTCH_ADJUSTMENT}."
-        )
+    check_throw(mode, botch_adjustment=botch_adjustment, cant_botch=cant_botch)
     faces = [_face(dice)]
     while mode == "stress" and faces[-1] == 1:
         faces.append(_face(dice))

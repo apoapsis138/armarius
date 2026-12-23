@@ -30,6 +30,7 @@ from aiohttp import WSMsgType, web
 
 from ..commands import (
     Applied,
+    BotchDice,
     ChangeEvent,
     NeedsConfirmation,
     Refused,
@@ -43,6 +44,9 @@ from .invites import InviteError, SeatRegistry, SeatState
 from .limits import MAX_KEYS, ConnectionGate, Limits, RateLimiter
 from .protocol import (
     ApprovedMsg,
+    BaseBotchDiceMsg,
+    BotchDiceMsg,
+    BotchDiceRefusedMsg,
     ChallengeMsg,
     ClientMessage,
     CommandAppliedMsg,
@@ -55,6 +59,7 @@ from .protocol import (
     GetPictureMsg,
     GetViewMsg,
     HelloMsg,
+    LineMsg,
     PendingApprovalMsg,
     PictureErrorMsg,
     PictureMsg,
@@ -69,6 +74,7 @@ from .protocol import (
     WelcomeMsg,
     WireProtocolError,
     build_command,
+    build_roll,
     chunk_server_message,
     decode_client_message,
     encode_server_message,
@@ -276,8 +282,10 @@ class RemoteHost:
 
     def revoke_seat(self, seat_id: str) -> None:
         """Revoke a seat on the writer and registry and close its connections."""
-        self._writer.revoke(seat_id)
+        # The registry first: the writer waits for the open transaction, and
+        # a question the reader answers must not be let in meanwhile.
         self.registry.revoke(seat_id)
+        self._writer.revoke(seat_id)
         self._audit("revoke", seat_id, "ok")
         if not self._stopping:
             self.loop.call_soon_threadsafe(self._schedule_close_seat, seat_id)
@@ -633,10 +641,16 @@ class RemoteHost:
                     refused = Refused(
                         "stale", "That seat's role has changed since it asked."
                     )
-                    await self._send_safe(
-                        session, _result_message(msg.request_id, refused)
+                    answer = (
+                        _botch_dice_message(msg.request_id, refused)
+                        if isinstance(msg, BaseBotchDiceMsg)
+                        else _result_message(msg.request_id, refused)
                     )
+                    await self._send_safe(session, answer)
                     await self._push_role_update(session.seat_id)
+                    return
+                if isinstance(msg, BaseBotchDiceMsg):
+                    await self._answer_botch_dice(session, msg)
                     return
                 if isinstance(msg, CreateRecordMsg) and not self._create_limiter.allow(
                     session.seat_id
@@ -750,6 +764,19 @@ class RemoteHost:
             require_role=role,
         )
 
+    async def _answer_botch_dice(
+        self, session: _Session, msg: BaseBotchDiceMsg
+    ) -> None:
+        assert session.seat_id is not None
+        assert self._reader is not None
+        asked = build_roll(msg.roll, session.seat_id)
+        answer = self._writer.base_botch_dice(asked, msg.as_role, self._reader)
+        await self._send_safe(
+            session,
+            _botch_dice_message(msg.request_id, answer),
+            require_role=msg.as_role,
+        )
+
     async def _start_command(self, session: _Session, msg: CommandMessage) -> None:
         assert session.seat_id is not None
         if session.in_flight >= self._max_in_flight:
@@ -771,17 +798,14 @@ class RemoteHost:
             future: Future[Result] = Future()
             future.set_result(Refused("revoked", "The host is closing."))
         session.in_flight += 1
-        task = self.loop.create_task(
-            self._finish_command(session, msg.request_id, msg.type, future)
-        )
+        task = self.loop.create_task(self._finish_command(session, msg, future))
         session.command_tasks.add(task)
         task.add_done_callback(session.command_tasks.discard)
 
     async def _finish_command(
         self,
         session: _Session,
-        request_id: str,
-        cmd_type: str,
+        msg: CommandMessage,
         future: Future[Result],
     ) -> None:
         try:
@@ -789,7 +813,7 @@ class RemoteHost:
         except asyncio.CancelledError:
             return
         except Exception:  # never leave a seat hanging without a reply
-            log.exception("Unexpected error executing seat command %s.", cmd_type)
+            log.exception("Unexpected error executing seat command %s.", msg.type)
             result = Refused("invalid", "The command could not be completed.")
         finally:
             session.in_flight -= 1
@@ -807,20 +831,34 @@ class RemoteHost:
             if isinstance(result, Applied) and result.event is not None
             else ()
         )
-        self._audit(cmd_type, session.seat_id, outcome, records)
-        await self._send_safe(session, _result_message(request_id, result))
+        self._audit(msg.type, session.seat_id, outcome, records)
+        rolled = isinstance(result, Applied) and bool(result.rolls)
+        await self._send_safe(
+            session,
+            _result_message(msg.request_id, result),
+            # A roll says what is on the character, whom the seat may not be
+            # able to read in the role it has been given since.
+            require_role=msg.as_role if rolled else None,
+        )
+
+
+def _botch_dice_message(request_id: str, answer: BotchDice | Refused) -> ServerMessage:
+    if isinstance(answer, Refused):
+        return BotchDiceRefusedMsg(
+            request_id=request_id, reason=answer.reason, words=answer.words
+        )
+    return BotchDiceMsg(
+        request_id=request_id,
+        lines=[LineMsg.of(line) for line in answer.lines],
+        can_botch=answer.can_botch,
+    )
 
 
 def _result_message(request_id: str, result: Result) -> ServerMessage:
     match result:
         case Applied():
             rolls = (
-                [
-                    RollSummary(
-                        total=roll.total, botches=roll.botches, mode=roll.die.mode
-                    )
-                    for roll in result.rolls
-                ]
+                [RollSummary.of(roll) for roll in result.rolls]
                 if result.rolls
                 else None
             )

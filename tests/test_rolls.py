@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from fractions import Fraction
+from itertools import product
 
 import pytest
 
@@ -31,10 +32,12 @@ from armarius.rules import (
     ability_total,
     against,
     base_botch_dice,
+    botch_chance,
     casting_score,
     ease_factor,
     roll,
     round_down,
+    round_up,
 )
 
 PAGE = Citation(book=DE_BOOK, page=7, verified=True)
@@ -278,7 +281,28 @@ def test_an_aura_helps_or_hinders_magic(
     )
 
 
-def test_a_fraction_rounds_down_below_zero_too() -> None:
+def test_the_botch_chance_is_the_books_and_the_dices_own() -> None:
+    """DE p. 8's table, in tenths of a percent, for 1 to 10 botch dice; and
+    p. 7: "never higher than 10%"."""
+    printed = [10, 19, 27, 34, 41, 47, 52, 57, 61, 65]
+    chances = [botch_chance(dice) for dice in range(1, 11)]
+    assert [round(chance * 1000) for chance in chances] == printed
+    assert botch_chance(0) == botch_chance(-2) == 0
+    assert botch_chance(99) < botch_chance(100) < Fraction(1, 10)
+
+    # Every way one to three botch dice can fall after a first 0.
+    for dice in (1, 2, 3):
+        botched = sum(
+            roll(
+                Falls(0, *faces), _sum(0), mode="stress", botch_adjustment=dice - 1
+            ).botched
+            for faces in product(range(10), repeat=dice)
+        )
+        assert Fraction(botched, 10 ** (dice + 1)) == botch_chance(dice)
+
+
+def test_a_fraction_rounds_down_or_up_below_zero_too() -> None:
     """DE p. 6."""
     halves = [Fraction(5, 2), Fraction(-5, 2), Fraction(-3)]
     assert [round_down(value) for value in halves] == [2, -3, -3]
+    assert [round_up(value) for value in halves] == [3, -2, -3]

@@ -16,10 +16,12 @@ from .rolls import (
     Roll,
     against,
     base_botch_dice,
+    botch_chance,
+    check_throw,
     ease_factor,
     roll,
 )
-from .scores import round_down
+from .scores import round_down, round_up
 from .totals import soak_total
 
 __all__ = [
@@ -43,13 +45,16 @@ __all__ = [
     "ability_total",
     "against",
     "base_botch_dice",
+    "botch_chance",
     "casting_score",
+    "check_throw",
     "collect_modifiers",
     "ease_factor",
     "is_on",
     "next_ability_score_xp",
     "roll",
     "round_down",
+    "round_up",
     "short_arts",
     "soak_total",
     "switched",

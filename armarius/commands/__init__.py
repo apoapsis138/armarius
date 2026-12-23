@@ -1,6 +1,7 @@
 """Commands and the single writer (ADR 0048): every change to a saga is a
 Command, applied by the one writer that owns its write connection."""
 
+from .abilities import RollAbility
 from .casting import CastSpell
 from .command import (
     LEFT_TO_HOST,
@@ -23,6 +24,7 @@ from .command import (
 )
 from .edits import Create, Put
 from .permissions import PERMISSIONS, Rule
+from .questions import BotchDice
 from .season import AdvanceSeason, UndoSeason
 from .switches import SwitchRule
 from .writer import SingleWriter
@@ -33,6 +35,7 @@ __all__ = [
     "Actor",
     "AdvanceSeason",
     "Applied",
+    "BotchDice",
     "CastSpell",
     "Change",
     "ChangeEvent",
@@ -46,6 +49,7 @@ __all__ = [
     "Refusal",
     "Refused",
     "Result",
+    "RollAbility",
     "RollEvent",
     "Rule",
     "SagaCommand",

@@ -4,7 +4,7 @@ rounding."""
 from __future__ import annotations
 
 from fractions import Fraction
-from math import floor, isqrt
+from math import ceil, floor, isqrt
 
 from ..records import Art, Character
 
@@ -24,6 +24,11 @@ def round_down(value: Fraction) -> int:
     """Rounded down, as every fraction is unless its rule says otherwise (DE
     p. 6). Below zero that is away from it: -2.5 is -3."""
     return floor(value)
+
+
+def round_up(value: Fraction) -> int:
+    """Rounded up, for a rule that says so (DE p. 6): -2.5 is -2."""
+    return ceil(value)
 
 
 def art_score(character: Character, art: Art) -> int:

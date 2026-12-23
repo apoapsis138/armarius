@@ -27,14 +27,25 @@ from ..commands import (
     Create,
     Put,
     RecordsRead,
+    RollAbility,
     Seat,
     SwitchRule,
     UndoSeason,
     WholeSaga,
 )
+from ..commands.rolling import RollCommand
 from ..commands.writer import Request
-from ..records import Record, check_plain_id
-from ..rules import MOST_BOTCH_ADJUSTMENT, DieMode, Place, Realm
+from ..records import Characteristic, Record, check_plain_id
+from ..rules import (
+    MOST_BOTCH_ADJUSTMENT,
+    MOST_EASE_FACTOR,
+    DieMode,
+    Line,
+    Place,
+    Realm,
+    Roll,
+    base_botch_dice,
+)
 from ..rules.options import RuleKey
 from ..seats import Role, SeatView
 from ..store.boundary import problem, validate
@@ -50,9 +61,6 @@ def _no_id(fields: dict[str, Any]) -> dict[str, Any]:
 
 PlainId = Annotated[str, AfterValidator(check_plain_id)]
 RecordFields = Annotated[dict[str, Any], AfterValidator(_no_id)]
-BotchAdjustment = Annotated[
-    int, Field(ge=-MOST_BOTCH_ADJUSTMENT, le=MOST_BOTCH_ADJUSTMENT)
-]
 RecordKindName = Literal["covenant", "character"]
 ErrorCode = Literal[
     "unauthenticated",
@@ -148,18 +156,53 @@ class SwitchRuleMsg(_WireModel):
     as_role: Role
 
 
-class CastSpellMsg(_WireModel):
-    type: Literal["cast_spell"]
-    request_id: PlainId
+class _RollChoices(_WireModel):
+    """What someone rolling chooses, whatever they roll."""
+
     character_id: PlainId
-    spell_id: PlainId
     read: dict[PlainId, int]
     realm: Realm
     aura: int = Field(ge=0, le=10)
     mode: DieMode
-    within_focus: bool
-    botch_adjustment: BotchAdjustment = 0
+    botch_adjustment: int = Field(
+        default=0, ge=-MOST_BOTCH_ADJUSTMENT, le=MOST_BOTCH_ADJUSTMENT
+    )
     cant_botch: bool = False
+
+
+class CastChoices(_RollChoices):
+    type: Literal["cast_spell"]
+    spell_id: PlainId
+    within_focus: bool
+
+
+class AbilityChoices(_RollChoices):
+    type: Literal["roll_ability"]
+    ability_id: PlainId
+    detail: str = Field(default="", max_length=200)
+    characteristic: Characteristic
+    specialty: bool
+    ease_factor: int | None = Field(
+        default=None, ge=-MOST_EASE_FACTOR, le=MOST_EASE_FACTOR
+    )
+
+
+class CastSpellMsg(CastChoices):
+    request_id: PlainId
+    as_role: Role
+
+
+class RollAbilityMsg(AbilityChoices):
+    request_id: PlainId
+    as_role: Role
+
+
+class BaseBotchDiceMsg(_WireModel):
+    """Asks for the botch dice a roll would have before its adjustment."""
+
+    type: Literal["base_botch_dice"]
+    request_id: PlainId
+    roll: Annotated[CastChoices | AbilityChoices, Field(discriminator="type")]
     as_role: Role
 
 
@@ -182,9 +225,10 @@ CommandMessage = (
     | UndoSeasonMsg
     | SwitchRuleMsg
     | CastSpellMsg
+    | RollAbilityMsg
 )
 ClientMessage = Annotated[
-    PreAuthMessage | CommandMessage | GetViewMsg | GetPictureMsg,
+    PreAuthMessage | CommandMessage | BaseBotchDiceMsg | GetViewMsg | GetPictureMsg,
     Field(discriminator="type"),
 ]
 
@@ -217,6 +261,41 @@ def _record(message: CreateRecordMsg | PutRecordMsg, record_id: str) -> Record:
         raise WireProtocolError("malformed", str(exc)) from exc
 
 
+def build_roll(choices: CastChoices | AbilityChoices, seat_id: str) -> RollCommand:
+    """The Command that would make the roll `seat_id` chose."""
+    try:
+        place = Place(realm=choices.realm, aura=choices.aura)
+    except ValueError as exc:
+        raise WireProtocolError("malformed", str(exc)) from exc
+    actor, read = Seat(seat_id), RecordsRead(choices.read)
+    if isinstance(choices, CastChoices):
+        return CastSpell(
+            actor=actor,
+            read=read,
+            character_id=choices.character_id,
+            place=place,
+            mode=choices.mode,
+            botch_adjustment=choices.botch_adjustment,
+            cant_botch=choices.cant_botch,
+            spell_id=choices.spell_id,
+            within_focus=choices.within_focus,
+        )
+    return RollAbility(
+        actor=actor,
+        read=read,
+        character_id=choices.character_id,
+        place=place,
+        mode=choices.mode,
+        botch_adjustment=choices.botch_adjustment,
+        cant_botch=choices.cant_botch,
+        ability_id=choices.ability_id,
+        detail=choices.detail,
+        characteristic=choices.characteristic,
+        specialty=choices.specialty,
+        ease_factor=choices.ease_factor,
+    )
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
@@ -243,22 +322,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return SwitchRule(
                 actor=actor, key=cast(RuleKey, message.key), on=message.on
             )
-        case CastSpellMsg():
-            try:
-                place = Place(realm=message.realm, aura=message.aura)
-            except ValueError as exc:
-                raise WireProtocolError("malformed", str(exc)) from exc
-            return CastSpell(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                spell_id=message.spell_id,
-                place=place,
-                mode=message.mode,
-                within_focus=message.within_focus,
-                botch_adjustment=message.botch_adjustment,
-                cant_botch=message.cant_botch,
-            )
+        case CastSpellMsg() | RollAbilityMsg():
+            return build_roll(message, seat_id)
 
 
 def _json_value(value: object) -> object:
@@ -365,10 +430,73 @@ class PictureErrorMsg(_WireModel):
     message: str
 
 
+class LineMsg(_WireModel):
+    """One term of a roll, with the book and page it comes from."""
+
+    source_id: str
+    label: str
+    amount: int
+    book: str
+    page: int
+    verified: bool
+
+    @classmethod
+    def of(cls, line: Line) -> LineMsg:
+        return cls(
+            source_id=line.source_id,
+            label=line.label,
+            amount=line.amount,
+            book=line.citation.book,
+            page=line.citation.page,
+            verified=line.citation.verified,
+        )
+
+
 class RollSummary(_WireModel):
     total: int
     botches: int
     mode: DieMode
+    #: What was added to the die.
+    lines: list[LineMsg] = Field(default_factory=list[LineMsg])
+    #: The base botch dice, then what the asker changed them by.
+    botch_dice: list[LineMsg] = Field(default_factory=list[LineMsg])
+    botch_adjustment: int = 0
+    cant_botch: bool = False
+    #: The Ease Factor, whether the total reached it and by how much. A
+    #: botched 0 reaches an Ease Factor of 0 and is still a botch.
+    ease_factor: LineMsg | None = None
+    met: bool | None = None
+    margin: int | None = None
+
+    @classmethod
+    def of(cls, roll: Roll) -> RollSummary:
+        outcome = roll.outcome
+        return cls(
+            total=roll.total,
+            botches=roll.botches,
+            mode=roll.die.mode,
+            lines=[LineMsg.of(line) for line in roll.breakdown.lines],
+            botch_dice=[LineMsg.of(line) for line in base_botch_dice(roll.breakdown)],
+            botch_adjustment=roll.botch_adjustment,
+            cant_botch=roll.cant_botch,
+            ease_factor=None if roll.target is None else LineMsg.of(roll.target),
+            met=None if outcome is None else outcome.met,
+            margin=None if outcome is None else outcome.margin,
+        )
+
+
+class BotchDiceMsg(_WireModel):
+    type: Literal["botch_dice"] = "botch_dice"
+    request_id: str
+    lines: list[LineMsg]
+    can_botch: bool
+
+
+class BotchDiceRefusedMsg(_WireModel):
+    type: Literal["botch_dice_refused"] = "botch_dice_refused"
+    request_id: str
+    reason: str
+    words: str
 
 
 class CommandAppliedMsg(_WireModel):
@@ -410,6 +538,8 @@ ServerMessage = (
     | ResetRequestedMsg
     | PictureMsg
     | PictureErrorMsg
+    | BotchDiceMsg
+    | BotchDiceRefusedMsg
     | CommandAppliedMsg
     | CommandNeedsConfirmationMsg
     | CommandRefusedMsg

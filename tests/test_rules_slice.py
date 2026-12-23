@@ -31,6 +31,7 @@ from armarius.catalog import (
 )
 from armarius.commands import (
     Applied,
+    BotchDice,
     CastSpell,
     Create,
     Desk,
@@ -38,10 +39,12 @@ from armarius.commands import (
     RecordsRead,
     Refused,
     Result,
+    RollAbility,
     RollEvent,
     SingleWriter,
     SwitchRule,
 )
+from armarius.commands.command import RefusedFor
 from armarius.records import AbilityXp, ArtXp, Character, SagaInfo, TakenEntry
 from armarius.rules import (
     Breakdown,
@@ -692,6 +695,146 @@ def test_a_cast_that_cant_be_made_is_refused_and_throws_nothing(
     assert (heard, dice.thrown) == ([], 0)
     with SagaReader.open(path) as saga:
         assert (saga.change_counter, len(saga.diary())) == (1, 1)
+
+
+#: Flamma uses Awareness, which she has no experience of, in the same aura.
+LOOK = RollAbility(
+    actor=Desk(),
+    read=RecordsRead({"ch-flamma": 1}),
+    character_id="ch-flamma",
+    place=Place(realm="faerie", aura=5),
+    mode="stress",
+    ability_id="ab_awareness",
+    characteristic="stamina",
+    specialty=False,
+    ease_factor=0,
+)
+
+
+def test_an_ability_roll_is_judged_and_writes_nothing(
+    path: Path, tens: SingleWriter
+) -> None:
+    """DE p. 157 and p. 158: Stamina 1 + no score + the die, and three more
+    botch dice for having no experience. A botch makes it 0, which an Ease
+    Factor of 0 is still met by (DE p. 7)."""
+    heard: list[RollEvent] = []
+    tens.on_roll(heard.append)
+
+    botched = tens.submit(LOOK).result(10)
+    simple = tens.submit(
+        replace(LOOK, mode="simple", ease_factor=12, characteristic="stamina")
+    ).result(10)
+
+    assert isinstance(botched, Applied) and isinstance(simple, Applied)
+    assert (botched.event, simple.event) == (None, None)
+    assert [e.roll for e in heard] == [*botched.rolls, *simple.rolls]
+    made, plain = botched.rolls[0], simple.rolls[0]
+    assert (made.total, made.botches, made.outcome) == (0, 4, (True, 0))
+    assert (plain.total, plain.botches, plain.outcome) == (11, 0, (False, -1))
+    assert made.breakdown.lines == (
+        _line("stamina", "Stamina", 1, 158),
+        _line("ab_awareness", "Awareness", 0, 161),
+    )
+    with SagaReader.open(path) as saga:
+        assert (saga.change_counter, len(saga.diary())) == (1, 1)
+
+
+NO_SUCH_ABILITY = "There is no such Ability."
+
+
+@pytest.mark.parametrize(
+    ("asked", "reason", "words"),
+    [
+        (replace(LOOK, ability_id="ab_unknown"), "invalid", NO_SUCH_ABILITY),
+        (replace(LOOK, ability_id="vf_tough"), "invalid", NO_SUCH_ABILITY),
+        (
+            replace(LOOK, detail="forest"),
+            "invalid",
+            "Awareness is a single Ability, with no kinds.",
+        ),
+        (
+            replace(LOOK, ability_id="ab_area_lore", detail="Rhine"),
+            "invalid",
+            "Flamma has no experience in Area Lore: Rhine.",
+        ),
+        (
+            replace(LOOK, specialty=True),
+            "invalid",
+            "Flamma has no specialty in Awareness.",
+        ),
+        (
+            replace(LOOK, characteristic=cast(Any, "encumbrance")),
+            "invalid",
+            "'encumbrance' is not a Characteristic.",
+        ),
+        (replace(LOOK, botch_adjustment=101), "invalid", BAD_ADJUSTMENT),
+        (
+            replace(LOOK, cant_botch=cast(Any, "no")),
+            "invalid",
+            "A roll can botch or it can't: say yes or no.",
+        ),
+        (
+            replace(LOOK, ease_factor=1001),
+            "invalid",
+            "An Ease Factor is from -1000 to 1000.",
+        ),
+        (
+            replace(LOOK, read=RecordsRead({})),
+            "invalid",
+            "'ch-flamma' wasn't read before the Ability was used.",
+        ),
+        (
+            replace(LOOK, read=RecordsRead({"ch-flamma": 2})),
+            "stale",
+            "Changed since it was read: ch-flamma.",
+        ),
+    ],
+)
+def test_an_ability_roll_that_cant_be_made_is_refused_and_throws_nothing(
+    path: Path,
+    tens: SingleWriter,
+    dice: Tens,
+    asked: RollAbility,
+    reason: RefusedFor,
+    words: str,
+) -> None:
+    """The question about its botch dice is refused in the same words."""
+    heard: list[RollEvent] = []
+    tens.on_roll(heard.append)
+
+    refused = Refused(reason, words)
+    assert tens.submit(asked).result(10) == refused
+    with SagaReader.open(path) as saga:
+        assert tens.base_botch_dice(asked, "storyguide", saga) == refused
+        assert (saga.change_counter, len(saga.diary())) == (1, 1)
+    assert (heard, dice.thrown) == ([], 0)
+
+
+def test_the_base_botch_dice_are_answered_as_the_roll_would_be(
+    path: Path, tens: SingleWriter, dice: Tens
+) -> None:
+    """DE p. 7 for the base die, p. 157 for having no experience and p. 411
+    for the aura, which is asked about again once its rule is off."""
+    base = _line("base", "Base botch die", 1, 7)
+    with SagaReader.open(path) as saga:
+
+        def ask(asked: CastSpell | RollAbility) -> BotchDice | Refused:
+            return tens.base_botch_dice(asked, "storyguide", saga)
+
+        stress = replace(CAST, mode="stress")
+        aura = _line("aura", "Faerie aura 5", 5, 411)
+        assert ask(stress) == BotchDice((base, aura), can_botch=True)
+        untrained = _line("untrained", "No Awareness", 3, 157)
+        looked = BotchDice((base, untrained), can_botch=True)
+        assert ask(LOOK) == looked
+        # The base comes before the adjustment, which it leaves out.
+        assert ask(replace(LOOK, botch_adjustment=-9)) == looked
+        for never in (replace(LOOK, mode="simple"), replace(LOOK, cant_botch=True)):
+            assert ask(never) == replace(looked, can_botch=False)
+
+        assert isinstance(_switch(tens, "realm_interaction", on=False), Applied)
+        assert ask(stress) == BotchDice((base,), can_botch=True)
+    assert dice.thrown == 0
 
 
 def test_a_focus_switched_off_while_a_cast_waited_refuses_it(

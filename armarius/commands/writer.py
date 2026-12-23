@@ -36,8 +36,9 @@ from pathlib import Path
 from ..catalog import Catalog, load_definitive_edition
 from ..rules.dice import DieSource
 from ..seats import DESKTOP, HOST, Role, Viewer, seen
-from ..store import SagaStore, StoreError, UnreadableSaga
+from ..store import SagaReads, SagaStore, StoreError
 from ..store import snapshot as season_snapshot
+from .checks import refusal, store_error_refusal
 from .command import (
     LEFT_TO_HOST,
     Applied,
@@ -52,10 +53,11 @@ from .command import (
     RollEvent,
     SagaCommand,
     Seat,
-    WholeSaga,
     actor_name,
 )
 from .permissions import PERMISSIONS, Rule
+from .questions import BotchDice, botch_dice_for
+from .rolling import RollCommand
 from .season import UndoSeason
 
 Request = Command | UndoSeason
@@ -186,6 +188,14 @@ class SingleWriter:
             )
         return future
 
+    def base_botch_dice(
+        self, asked: RollCommand, role: Role, saga: SagaReads
+    ) -> BotchDice | Refused:
+        """The botch dice `asked` would have before its adjustment, read from
+        `saga` on the caller's own thread and by the entries and rules the
+        roll would be judged by. `role` is the one its actor holds now."""
+        return botch_dice_for(asked, role, saga, self._catalog, self._permissions)
+
     def close(self) -> None:
         """Finish the Commands already queued, then close the saga."""
         with self._queueing:
@@ -272,14 +282,9 @@ class SingleWriter:
         staged_snapshot: Path | None = None
         try:
             with store.write() as tx:
-                if rule is None or not rule(viewer, command, store):
-                    raise _Refuse(
-                        Refused(
-                            "not permitted",
-                            f"A {viewer.role} may not make that change.",
-                        )
-                    )
-                _check_read(store, command, viewer)
+                refused = refusal(rule, viewer, command, store)
+                if refused is not None:
+                    raise _Refuse(refused)
                 before_counter = store.change_counter
                 captured = (
                     season_snapshot.capture_state(store)
@@ -301,7 +306,7 @@ class SingleWriter:
                 except Refusal as error:
                     raise _Refuse(Refused("invalid", str(error))) from error
                 except StoreError as error:
-                    raise _Refuse(_store_error_refusal(error)) from error
+                    raise _Refuse(store_error_refusal(error)) from error
                 if captured is not None:
                     after = store.info()
                     try:
@@ -323,14 +328,14 @@ class SingleWriter:
                     tx.change_counter, frozenset(tx.records), tx.saga_changed
                 )
                 created_id = tx.created_id
-        except _Refuse as refusal:
+        except _Refuse as error:
             if staged_snapshot is not None:
                 _unlink_best_effort(staged_snapshot)
-            return refusal.refused
+            return error.refused
         except StoreError as error:
             if staged_snapshot is not None:
                 _unlink_best_effort(staged_snapshot)
-            return _store_error_refusal(error)
+            return store_error_refusal(error)
         except BaseException:
             if staged_snapshot is not None:
                 _unlink_best_effort(staged_snapshot)
@@ -367,7 +372,7 @@ class SingleWriter:
                 loaded.advanced_to_season,
             )
         except StoreError as error:
-            return _store_error_refusal(error)
+            return store_error_refusal(error)
         if (now.year, now.season) != (
             loaded.advanced_to_year,
             loaded.advanced_to_season,
@@ -410,7 +415,7 @@ class SingleWriter:
                     or any(seen(viewer, store, i) is None for i in changed)
                 )
             except StoreError as error:
-                return _store_error_refusal(error)
+                return store_error_refusal(error)
             if blocked_for_seat:
                 return Refused(
                     LEFT_TO_HOST,
@@ -439,16 +444,9 @@ class SingleWriter:
                 )
                 event = ChangeEvent(tx.change_counter, frozenset(affected), saga=True)
         except StoreError as error:
-            return _store_error_refusal(error)
+            return store_error_refusal(error)
         _remove_snapshot_best_effort(store.path)
         return Applied(event)
-
-
-def _store_error_refusal(error: StoreError) -> Refused:
-    if isinstance(error, UnreadableSaga):
-        log.exception("Failed to access saga.")
-        return Refused("invalid", "The saga could not be accessed.")
-    return Refused("invalid", str(error))
 
 
 def _tell[E](listeners: Iterable[Callable[[E], None]], event: E) -> None:
@@ -487,30 +485,3 @@ def _found(command: Command) -> set[str]:
     if not isinstance(command.read, RecordsRead):
         return set()
     return {i for i, version in command.read.versions.items() if version}
-
-
-def _seen_version(store: SagaStore, record_id: str, viewer: Viewer) -> int:
-    """The record's version, or 0 if there is none `viewer` can read."""
-    stored = seen(viewer, store, record_id)
-    return stored.version if stored else 0
-
-
-def _check_read(store: SagaStore, command: Command, viewer: Viewer) -> None:
-    """Refuse `command` if anything it read has changed since."""
-    read = command.read
-    match read:
-        case WholeSaga(change_counter=counter):
-            if store.change_counter != counter:
-                raise _Refuse(
-                    Refused("stale", "The saga has changed since it was read.")
-                )
-        case RecordsRead(versions=versions):
-            changed = sorted(
-                i for i, v in versions.items() if _seen_version(store, i, viewer) != v
-            )
-            if changed:
-                raise _Refuse(
-                    Refused(
-                        "stale", f"Changed since it was read: {', '.join(changed)}."
-                    )
-                )

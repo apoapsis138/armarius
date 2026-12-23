@@ -1,0 +1,94 @@
+"""What every Command that rolls for a character shares: the host works the
+total out as the saga stands and throws the die (ADR 0018).
+
+Pattern: Template Method. `RollCommand` checks and throws; each kind of roll
+says only what its total is made of.
+"""
+
+from __future__ import annotations
+
+from abc import abstractmethod
+from dataclasses import dataclass
+from typing import ClassVar
+
+from ..catalog import Catalog
+from ..records import Character
+from ..rules import (
+    Breakdown,
+    DieMode,
+    Line,
+    Place,
+    RuleContext,
+    check_throw,
+    roll,
+)
+from ..store import SagaReads
+from .command import Change, Command, RecordsRead, Refusal, RollEvent
+
+
+@dataclass(frozen=True, slots=True)
+class WorkedOut:
+    """A roll that may be made, before its die is thrown."""
+
+    character: Character
+    breakdown: Breakdown
+    target: Line | None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RollCommand(Command):
+    """It carries the roller's choices and no figure worked out before, so
+    every rule is judged as the saga has it now, and it writes nothing."""
+
+    #: What was done, for the words that refuse it.
+    done: ClassVar[str]
+
+    read: RecordsRead
+    character_id: str
+    place: Place
+    mode: DieMode
+    #: Botch dice to add to the base the rules give, or to take away.
+    botch_adjustment: int = 0
+    cant_botch: bool = False
+
+    @abstractmethod
+    def breakdown(self, context: RuleContext) -> Breakdown:
+        """What is added to the die. Refusal if there is no such roll."""
+
+    def target(self) -> Line | None:
+        """What the total has to reach, if anything. ValueError if nothing
+        could be asked to reach it."""
+        return None
+
+    def work_out(self, saga: SagaReads, catalog: Catalog) -> WorkedOut:
+        """Everything about the roll but the die, with every check it has to
+        pass. Refusal if it fails one."""
+        if self.character_id not in self.read.versions:
+            raise Refusal(f"{self.character_id!r} wasn't read before {self.done}.")
+        try:
+            check_throw(
+                self.mode,
+                botch_adjustment=self.botch_adjustment,
+                cant_botch=self.cant_botch,
+            )
+            target = self.target()
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        character = saga.get(Character, self.character_id).record
+        context = RuleContext(
+            saga=saga.info(), character=character, place=self.place, catalog=catalog
+        )
+        return WorkedOut(character, self.breakdown(context), target)
+
+    def apply(self, change: Change) -> str:
+        ready = self.work_out(change.saga, change.catalog)
+        made = roll(
+            change.dice,
+            ready.breakdown,
+            mode=self.mode,
+            botch_adjustment=self.botch_adjustment,
+            cant_botch=self.cant_botch,
+            target=ready.target,
+        )
+        change.rolls.append(RollEvent(change.viewer, ready.character, made))
+        return f"A roll was made for {ready.character.name}."
