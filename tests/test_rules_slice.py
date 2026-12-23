@@ -18,13 +18,14 @@ Books cited:
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import holding
+from conftest import Falls, holding
 
 from armarius.catalog import (
     DE_BOOK,
@@ -83,7 +84,7 @@ from armarius.rules import (
 )
 from armarius.rules.dice import SeededDice
 from armarius.seats import DESKTOP
-from armarius.store import SagaReader, SagaStore
+from armarius.store import SagaReader, SagaStore, Transaction
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 MUNDANE = Place(realm="mundane", aura=0)
@@ -1129,7 +1130,6 @@ NOT_HELD = Refused("invalid", "That roll can no longer have Confidence spent on 
     ("asked", "total", "outcomes"),
     [
         (SAFE_CAST, 23, (None, None)),
-        # Failed by 2, and met once a point is spent.
         (SAFE_LOOK, 1, ((False, -2), (True, 1))),
     ],
 )
@@ -1246,21 +1246,46 @@ def _house_rules(folder: Path) -> Catalog:
     return load_catalog(pack, base=load_definitive_edition())
 
 
-def test_a_roll_takes_points_up_to_the_score_in_all(path: Path, tmp_path: Path) -> None:
-    """DE p. 29: with a Score of 2, one and then another, and no third."""
+def test_a_roll_takes_points_up_to_the_score_in_all(
+    path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DE p. 29: with a Score of 2, one and then another or both at once, and
+    no third. A 0 whose botch dice show no 0 takes them too."""
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(replace(FLAMMA, virtues_and_flaws=(TakenEntry(id="vf_brave"),)))
         tx.write_diary("", "Added Flamma.")
-    writer = SingleWriter(path, dice=Tens(), catalog=_house_rules(tmp_path))
-    made, roll_id = _made(writer, SAFE_LOOK)
+    dice = Falls(0, 5, 5, 5, 5, 0, 5, 5, 5, 5)
+    writer = SingleWriter(path, dice=dice, catalog=_house_rules(tmp_path))
+    made, roll_id = _made(writer, LOOK)
+    assert (made.die.faces, made.die.botch_faces) == ((0,), (5, 5, 5, 5))
+    real_write = SagaStore.write
 
+    @contextmanager
+    def failing_commit(self: SagaStore) -> Generator[Transaction]:
+        with real_write(self) as tx:
+            yield tx
+            raise RuntimeError("commit failed")
+
+    # Neither a refusal nor a failed save uses up any of what the roll takes.
+    assert _spend(writer, roll_id, points=3) == Refused("invalid", PAST_SCORE)
+    with monkeypatch.context() as patched:
+        patched.setattr(SagaStore, "write", failing_commit)
+        with pytest.raises(RuntimeError, match="commit failed"):
+            _spend(writer, roll_id)
     first = _spend(writer, roll_id)
     second = _spend(writer, roll_id, version=2)
-
     assert isinstance(first, Applied) and isinstance(second, Applied)
     assert [r.total - made.total for r in (*first.rolls, *second.rolls)] == [3, 6]
     assert _spend(writer, roll_id, version=3) == Refused("invalid", PAST_SCORE)
+
+    made, roll_id = _made(writer, replace(LOOK, read=RecordsRead({"ch-flamma": 3})))
+    both = _spend(writer, roll_id, points=2, version=3)
+    assert isinstance(both, Applied)
+    assert both.rolls[0].total - made.total == 6
     writer.close()
+    with SagaReader.open(path) as saga:
+        assert saga.get(Character, "ch-flamma").record.confidence_spent == 4
+        assert (saga.change_counter, len(saga.diary())) == (4, 4)
 
 
 def test_confidence_shows_each_part_of_its_score_and_points(tmp_path: Path) -> None:
@@ -1277,7 +1302,8 @@ def test_confidence_shows_each_part_of_its_score_and_points(tmp_path: Path) -> N
         return _line(key, label, amount, 9, book="House Rules", verified=False)
 
     held = (TakenEntry(id="vf_brave"),)
-    assert [made.total for made in totals()] == [1, 3]
+    for kind in ("magus", "companion", "Mythic Companion"):
+        assert [made.total for made in totals(type=kind)] == [1, 3]
     assert [made.total for made in totals(virtues_and_flaws=held)] == [2, 5]
     score, points = totals(
         virtues_and_flaws=held,
