@@ -204,10 +204,6 @@ class VirtueOrFlaw(CatalogEntry):
     #: such as the House a Redcap may join (DE p. 105).
     opens: tuple[str, ...] = ()
 
-    def __post_init__(self) -> None:
-        for opened in self.opens:
-            check_plain_id(opened, "opened id")
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Ability(CatalogEntry):
@@ -262,6 +258,8 @@ class OpenSlot:
     def __post_init__(self) -> None:
         check_plain_id(self.key, "choice key")
         _check_non_blank(self.name, "choice name")
+        if self.about != self.about.strip():
+            raise ValueError("about must not start or end with spaces.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

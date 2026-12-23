@@ -25,6 +25,7 @@ from armarius.catalog import (
     Catalog,
     Citation,
     EntryRef,
+    House,
     load_catalog,
     load_definitive_edition,
 )
@@ -66,7 +67,9 @@ from armarius.rules import (
     Pick,
     RuleContext,
     characteristic_points,
+    check_house,
     grant_ability,
+    join_house,
     remove_grants,
 )
 from armarius.rules.dice import SeededDice
@@ -482,7 +485,8 @@ def test_a_check_is_told_only_what_whoever_plays_the_character_may_read(
 
 @pytest.fixture
 def houses(tmp_path: Path) -> Catalog:
-    """The shipped catalog, with a homebrew House and what its slots may hold."""
+    """The shipped catalog, with two homebrew Houses, one of them offering an
+    Ability as a Virtue, and what their slots may hold."""
     common = {"book": "House Rules", "page": 9, "verified": False}
     slot = {"kind": "virtue", "size": "minor", "category": "hermetic"}
     entries = [
@@ -505,6 +509,21 @@ def houses(tmp_path: Path) -> Catalog:
                 "entries": [{"id": "vf_scholar"}],
                 "slots": [{"key": "gift", "name": "Gift", **slot}],
                 "abilities": [{"id": "ab_awareness"}],
+            },
+        },
+        {
+            **common,
+            "id": "house_odd",
+            "kind": "house",
+            "name": "Odd",
+            "grants": {
+                "picks": [
+                    {
+                        "key": "virtue",
+                        "name": "Free Virtue",
+                        "options": [{"id": "ab_awareness"}, {"id": "vf_quiet"}],
+                    }
+                ]
             },
         },
     ]
@@ -585,11 +604,19 @@ HOUSES: dict[
 }
 
 
-@pytest.mark.parametrize("name", HOUSES)
+#: The other of the two that some offer.
+OTHER_OPTION = {"bonisagus": "Magic Theory", "flambeau": "Perdo", "mercere": "Muto"}
+
+
+@pytest.mark.parametrize(
+    ("name", "other"), [*((name, "") for name in HOUSES), *OTHER_OPTION.items()]
+)
 def test_each_house_gives_what_the_book_says_for_free(
-    path: Path, chooser: SingleWriter, name: str
+    path: Path, chooser: SingleWriter, houses: Catalog, name: str, other: str
 ):
     picks, outright, ability, mark = HOUSES[name]
+    if other:
+        picks = tuple((key, entry, other) for key, entry, _ in picks)
     edit(chooser, path, type="magus")
     result = choose(chooser, path, f"house_{name}", *picks)
 
@@ -609,9 +636,14 @@ def test_each_house_gives_what_the_book_says_for_free(
     assert [(held.id, held.xp, held.granted_xp) for held in now.abilities] == (
         [(ability, 5, 5)] if ability else []
     )
+    (check,) = result.checks
+    named = {ability, *(entry for entry, _ in outright), *(pick[1] for pick in picks)}
+    unknown = any(key not in houses for key in named if key)
+    assert ("catalog has no entry" in check.words) == unknown
     # Merinita's Warping Point is told of, and nothing is done about it.
-    pending = [(line.amount, line.citation.page) for line in result.checks[0].pending]
-    assert pending == ([(1, 46)] if name == "merinita" else [])
+    pending = [(line.amount, line.label, line.citation.page) for line in check.pending]
+    unless = "Warping Point, unless they have a faerie-related Virtue or Flaw"
+    assert pending == ([(1, unless, 46)] if name == "merinita" else [])
 
 
 OURS = ("gift", "vf_quiet", "")
@@ -625,10 +657,30 @@ OURS = ("gift", "vf_quiet", "")
         ("house_flambeau", (("virtue", "vf_puissant_art", "Creo"),), "✘"),
         ("house_ours", (OURS,), "✔"),
         ("house_ours", (), "○"),
-        # The wrong size, and the wrong category.
-        ("house_ours", (("gift", "vf_sight", ""),), "✘"),
+        ("house_ours", (("gift", "vf_major_magical_focus", ""),), "✘"),
         ("house_ours", (("gift", "vf_scholar", ""),), "✘"),
-        ("house_ex_miscellanea", (("major_virtue", "vf_weak", ""),), "✘"),
+        (
+            "house_ex_miscellanea",
+            (
+                ("minor_virtue", "vf_quiet", ""),
+                ("major_virtue", "vf_major_magical_focus", ""),
+                ("major_flaw", "vf_weak", ""),
+            ),
+            "✘",
+        ),
+        (
+            "house_ex_miscellanea",
+            (
+                ("minor_virtue", "vf_quiet", ""),
+                ("major_virtue", "vf_sight", ""),
+                ("major_flaw", "vf_major_magical_focus", ""),
+            ),
+            "✘",
+        ),
+    ],
+    ids=[
+        *("no House", "nothing picked", "not an option", "allowed", "slot empty"),
+        *("wrong size", "wrong category", "category barred", "wrong kind"),
     ],
 )
 def test_a_house_choice_the_book_doesnt_allow_is_saved_and_marked(
@@ -666,7 +718,12 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
         (35, 5, "Alertness")
     ]
     choose(chooser, path, "house_bjornaer")
+    ours = replace(held(path)[0].abilities[1], specialty="Bears")
+    edit(chooser, path, abilities=(learnt, ours))
+    # Chosen again, it gives nothing twice and keeps what they wrote.
+    choose(chooser, path, "house_bjornaer")
     now, _ = held(path)
+    assert now.abilities == (learnt, ours)
     assert [taken.id for taken in now.virtues_and_flaws] == [
         *("vf_scholar", "vf_heartbeast")
     ]
@@ -674,7 +731,7 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
         *(("ab_awareness", 30), ("ab_heartbeast", 5))
     ]
 
-    # One whose pack has gone can't be judged, and isn't named.
+    # An entry the catalog no longer has can't be judged, and isn't named.
     choose(chooser, path, "house_ours", OURS)
     now, _ = held(path)
     *others, gift = now.virtues_and_flaws
@@ -730,6 +787,12 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     refused("house_ours", OURS, OURS)
     refused("house_ours", ("gift", "vf_elsewhere", ""))
     refused("house_ours", ("gift", "house_ours", ""))
+    refused("house_odd", ("virtue", "ab_awareness", ""))
+    # What a House gave goes with it, so it can't let them join the next.
+    choose(chooser, path, "house_ex_miscellanea", ("major_virtue", "vf_redcap", ""))
+    edit(chooser, path, type="companion")
+    refused("house_mercere")
+    edit(chooser, path, type="magus")
     choose(chooser, path, "house_flambeau", ("virtue", "vf_puissant_art", "Ignem"))
     edit(chooser, path, stamina=1)
     assert isinstance(finish(chooser, path), Applied)
@@ -756,6 +819,34 @@ def test_what_a_house_gave_a_magus_is_marked_once_it_isnt_theirs(
 
     assert marks(choose(chooser, path, "house_mercere")) == ["✔"]
     assert held(path)[0].virtues_and_flaws == (redcap,)
+
+
+def test_what_a_house_gave_is_known_once_its_pack_is_gone(houses: Catalog):
+    ours = houses.get("house_ours")
+    assert isinstance(ours, House)
+    magus = replace(MAKING, type="magus")
+
+    def of(character: Character, catalog: Catalog = houses) -> RuleContext:
+        return RuleContext(
+            saga=INFO, character=character, place=NO_AURA, catalog=catalog
+        )
+
+    def check(context: RuleContext) -> Mark:
+        found = check_house(context)
+        assert found
+        return found.mark
+
+    shipped = load_definitive_edition()
+    joined = join_house(of(magus), ours, ())
+    left = replace(joined, house=None)
+    assert check(of(left, shipped)) == "✘"
+    assert join_house(of(left, shipped), None, ()) == magus
+    # An Ability fills none of a House's choices, whatever its mark says.
+    (awareness,) = joined.abilities
+    (grant,) = awareness.grants
+    odd = replace(awareness, grants=(grant, replace(grant, choice="gift")))
+    assert check(of(joined)) == "○"
+    assert check(of(replace(joined, abilities=(odd,)))) == "✘"
 
 
 def test_an_ability_two_things_give_is_given_once_and_kept_till_both_go():

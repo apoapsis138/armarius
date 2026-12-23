@@ -1029,6 +1029,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         ("base_botch_dice", question),
         ("creation_checklist", {**of_ana, "type": "creation_checklist"}),
         ("submit", {**of_ana, **buying, "type": "buy_characteristic"}),
+        ("submit", {**of_ana, "type": "choose_house", "house": None, "picks": []}),
         ("submit", {**of_ana, "type": "finish_creation"}),
         ("submit", {**of_ana, "type": "finish_creation"}),
     ):

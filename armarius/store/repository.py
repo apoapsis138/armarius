@@ -604,11 +604,10 @@ class Transaction:
         links to something that isn't there."""
         kept: set[str] = set()
         with self._all_or_nothing(), self._linked_in_any_order(found_in=found_in):
-            stamp = self._change()
             for record in records:
                 kind = kind_of(type(record))
                 columns, body = boundary.encode(kind, record)
-                self._upsert_record(kind, columns, body, stamp)
+                self._upsert_record(kind, columns, body, self._change())
                 kept.add(columns["id"])
         self.records.update(kept)
 

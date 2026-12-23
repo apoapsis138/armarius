@@ -82,7 +82,7 @@ BENS = Character(
 OPEN = Character(id="open", name="A grog", known=True)
 #: The magus of a storyguide who also plays, run by another.
 THEIRS = Character(id="theirs", name="Merinita", owner="other", storyguide_id="sg")
-GIVEN = Grant(by="house_a", reason="House A", book="House Rules", page=9)
+GIVEN = Grant(by="house_a", by_house=True, reason="House A", book="House Rules", page=9)
 GIVEN_ENTRY = TakenEntry(id="vf_given", grant=GIVEN)
 GIVEN_XP = AbilityXp(id="ab_given", xp=5, granted_xp=5, grants=(GIVEN,))
 #: Ana's character still being made, with a score a plain edit must keep and
@@ -690,13 +690,18 @@ def test_a_storyguides_edit_keeps_a_link_only_another_storyguide_may_see(
 
 
 def test_a_sigil_holder_who_is_hidden_is_refused_as_one_who_isnt_there(
-    writer: SingleWriter,
+    path: Path, writer: SingleWriter
 ):
+    def kept() -> object:
+        with SagaReader.open(path) as saga:
+            return saga.change_counter, saga.find(Character), saga.diary()
+
     spy = Character(id="", name="A spy", storyguide_id="sg")
     made = writer.submit(Create(actor=SG, record=spy, words="Made.")).result(10)
     assert isinstance(made, Applied) and made.created_id
     # A new character has no id yet, so a link to nothing isn't one to itself.
     filius = Character(id="", name="A filius")
+    before = kept()
     answers = [
         result
         for holder in (made.created_id, "nothing")
@@ -714,6 +719,7 @@ def test_a_sigil_holder_who_is_hidden_is_refused_as_one_who_isnt_there(
 
     assert answers[:2] == answers[2:]
     assert [outcome(answer) for answer in answers[:2]] == ["invalid"] * 2
+    assert kept() == before
 
 
 @pytest.mark.parametrize("name", ["Tytalus", 7])

@@ -146,6 +146,7 @@ def test_a_refused_write_leaves_no_trace(
             case "put_all":
                 new = Character(id="ch-2", name="Bonisagus")
                 lost = Character(id="ch-3", name="Tremere", sigil_holder_id="nowhere")
+                tx.put_all((), found_in="import")
                 tx.put_all((new, lost), found_in="import")
             case "create":
                 tx.create(Character(id="", name="Orphan", covenant_id="nowhere"))

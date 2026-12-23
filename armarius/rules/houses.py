@@ -12,7 +12,7 @@ from typing import Final
 
 from ..catalog import (
     DE_BOOK,
-    Catalog,
+    Ability,
     CatalogEntry,
     Citation,
     EntryRef,
@@ -44,7 +44,7 @@ _STRAY: Final[tuple[Mark, str]] = (
 class Pick:
     """What a player answers one of an entry's choices with."""
 
-    #: The choice's key.
+    #: The choice's key in the chosen House's entry.
     choice: str
     entry: EntryRef
 
@@ -103,43 +103,57 @@ def may_join(context: RuleContext, house_id: str) -> bool:
 
 
 def join_house(
-    character: Character, house: House | None, picks: tuple[Pick, ...], catalog: Catalog
+    context: RuleContext, house: House | None, picks: tuple[Pick, ...]
 ) -> Character:
     """The character in `house`, or in none, with what it gives a magus (DE
-    p. 45) in place of what any House gave them before. ValueError for a pick
-    that answers no choice of the House's, one answered twice, or an id the
-    catalog doesn't know."""
-    choices = {choice.key: choice for choice in _offered(character, house).choices}
+    p. 45) in place of what any House gave them before. ValueError if nothing
+    they hold without that lets them join, for a pick that answers no choice
+    of the House's or one answered twice, or for one that isn't a Virtue or
+    Flaw the catalog knows or the choice names."""
+    catalog = context.catalog
+    before = {_ref(held): held.specialty for held in context.character.abilities}
+    character = remove_grants(context.character, _houses(context.character))
+    if house and not may_join(replace(context, character=character), house.id):
+        raise ValueError("Nothing this character has lets them join that House.")
+    offered = _offered(character, house)
+    choices = {choice.key: choice for choice in offered.choices}
     if len({pick.choice for pick in picks}) != len(picks):
         raise ValueError("A choice can be answered only once.")
     for pick in picks:
         if (choice := choices.get(pick.choice)) is None:
             raise ValueError("That House doesn't offer that choice.")
-        # An option named before its entry ships is known by that alone.
+        entry = catalog.get(pick.entry.id)
+        # An option the choice names is allowed before the catalog has it.
         options = choice.options if isinstance(choice, PickOne) else ()
-        if pick.entry.id not in {option.id for option in options} and not isinstance(
-            catalog.get(pick.entry.id), VirtueOrFlaw
-        ):
+        awaited = entry is None and pick.entry.id in {option.id for option in options}
+        if not awaited and not isinstance(entry, VirtueOrFlaw):
             raise ValueError("The catalog has no such Virtue or Flaw.")
-    character = remove_grants(character, _houses(character, catalog))
     character = replace(character, house=house.id if house else None)
-    if house is None or character.type != "magus":
+    if house is None:
         return character
     given = Grant(
         by=house.id,
+        by_house=True,
         reason=f"House {house.label()}",
         book=house.citation.book,
         page=house.citation.page,
     )
-    for entry in house.grants.entries:
+    for entry in offered.entries:
         character = grant_entry(character, entry, given)
     for pick in picks:
         character = grant_entry(
             character, pick.entry, replace(given, choice=pick.choice)
         )
-    for ability in house.grants.abilities:
+    for ability in offered.abilities:
         character = grant_ability(character, ability, given)
-    return character
+    # One taken back and given again keeps its specialty.
+    return replace(
+        character,
+        abilities=tuple(
+            replace(held, specialty=held.specialty or before.get(_ref(held), ""))
+            for held in character.abilities
+        ),
+    )
 
 
 def check_house(context: RuleContext) -> Check | None:
@@ -188,33 +202,32 @@ def _offered(character: Character, house: House | None) -> Grants:
     return house.grants if house and character.type == "magus" else Grants()
 
 
-def _houses(character: Character, catalog: Catalog) -> set[str]:
-    """The id of every House that may have given them something."""
-    known = {key for key, each in catalog.entries.items() if isinstance(each, House)}
-    return known | {character.house} if character.house else known
+def _houses(character: Character) -> set[str]:
+    """The id of every House that gave them something they have."""
+    entries = (taken.grant for taken in character.virtues_and_flaws if taken.grant)
+    abilities = (grant for held in character.abilities for grant in held.grants)
+    return {grant.by for grant in (*entries, *abilities) if grant.by_house}
 
 
 def _holds_a_stray(context: RuleContext, house: House | None) -> bool:
     """Whether they have for free what a House gave and theirs doesn't."""
     character = context.character
-    houses = _houses(character, context.catalog)
     offered = _offered(character, house)
     keys = {choice.key for choice in offered.choices}
 
-    def stray(grant: Grant, ref: EntryRef, outright: tuple[EntryRef, ...]) -> bool:
-        if grant.by not in houses:
-            return False
-        if house is None or grant.by != house.id:
-            return True
-        return grant.choice not in keys if grant.choice else ref not in outright
+    def theirs(grant: Grant) -> bool:
+        return house is not None and grant.by == house.id
 
     return any(
-        taken.grant and stray(taken.grant, _ref(taken), offered.entries)
+        not theirs(grant)
+        or (grant.choice not in keys if grant.choice else ref not in offered.entries)
         for taken in character.virtues_and_flaws
+        if (grant := taken.grant) and grant.by_house and (ref := _ref(taken))
     ) or any(
-        stray(grant, _ref(held), offered.abilities)
+        not theirs(grant) or grant.choice or _ref(held) not in offered.abilities
         for held in character.abilities
         for grant in held.grants
+        if grant.by_house
     )
 
 
@@ -255,8 +268,12 @@ def _benefit(context: RuleContext, house: House) -> Iterator[tuple[Mark, str]]:
     ):
         yield "✘", "Something the House gives them is missing."
     lacking = sum(
-        ref.id not in catalog
-        for ref in (*house.grants.entries, *house.grants.abilities)
+        not isinstance(catalog.get(ref.id), kind)
+        for refs, kind in (
+            (house.grants.entries, VirtueOrFlaw),
+            (house.grants.abilities, Ability),
+        )
+        for ref in refs
     )
     if lacking:
         yield "✔", f"The catalog has no entry yet for {lacking} of what it gives."
@@ -275,7 +292,8 @@ def _answer(
 ) -> tuple[Mark, str]:
     if isinstance(choice, PickOne):
         if _ref(taken) in choice.options:
-            return "✔", ""
+            unknown = "the catalog has no entry yet for what they hold."
+            return "✔", "" if entry else f"{choice.name}: {unknown}"
         return "✘", f"{choice.name}: what they hold isn't one of the options."
     if entry is None:
         return "☞", f"{choice.name}: what they hold isn't in the catalog."

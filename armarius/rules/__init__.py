@@ -28,7 +28,6 @@ from .houses import (
     grant_ability,
     grant_entry,
     join_house,
-    may_join,
     remove_grants,
 )
 from .modifiers import collect_modifiers, social_statuses
@@ -96,7 +95,6 @@ __all__ = [
     "is_on",
     "is_unmet",
     "join_house",
-    "may_join",
     "mode_thrown",
     "next_ability_score_xp",
     "raise_confidence_score",

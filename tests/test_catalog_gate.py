@@ -209,6 +209,7 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
         ("a granted id not plain", _house(entries=[{"id": "Not Plain!"}])),
         ("one entry granted twice", _house(entries=[{"id": "vf_a"}] * 2)),
         ("one Ability granted twice", _house(abilities=[{"id": "ab_a"}] * 2)),
+        ("a slot about nothing", _house(slots=[{**SLOT, "about": " "}])),
         ("two choices with one key", _house(slots=[SLOT, SLOT])),
         (
             "a choice of one",

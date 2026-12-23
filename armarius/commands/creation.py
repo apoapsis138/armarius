@@ -22,7 +22,6 @@ from ..rules import (
     is_on,
     is_unmet,
     join_house,
-    may_join,
 )
 from ..seats import Viewer, as_seen, seen
 from ..store import SagaReads, StoreError
@@ -148,10 +147,10 @@ class BuyCharacteristic(CreationCommand):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ChooseHouse(CreationCommand):
     """Put a character in a House, or in none, with what it gives them in
-    place of what the one before did. A choice of its left out, or answered
-    with what it doesn't offer, is saved and marked."""
+    place of what the one before did. A choice left unanswered, or answered
+    with a Virtue or Flaw it doesn't allow, is saved and marked."""
 
-    #: The House's catalog id.
+    #: The House's catalog id; None to be in none.
     house: str | None
     picks: tuple[Pick, ...] = ()
 
@@ -162,10 +161,8 @@ class ChooseHouse(CreationCommand):
             house = change.catalog.get(self.house)
             if not isinstance(house, House):
                 raise Refusal("The catalog has no such House.")
-            if not may_join(context, house.id):
-                raise Refusal("Nothing this character has lets them join that House.")
         try:
-            character = join_house(context.character, house, self.picks, change.catalog)
+            character = join_house(context, house, self.picks)
         except ValueError as error:
             raise Refusal(str(error)) from error
         if character != context.character:
