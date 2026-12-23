@@ -55,17 +55,30 @@ def test_a_character_saved_with_no_type_or_year_of_birth_is_a_companion(
     saga: SagaStore, tmp_path: Path
 ):
     with saga.write() as tx:
-        tx.put(Character(id="ch-1", name="Bonisagus", type="magus", year_of_birth=690))
-    assert saga.get(Character, "ch-1").record.type == "magus"
+        tx.put(
+            Character(
+                id="ch-1",
+                name="Bonisagus",
+                type="magus",
+                year_of_birth=690,
+                play_state="In Creation",
+                stamina=2,
+            )
+        )
+    made = saga.get(Character, "ch-1").record
+    assert (made.type, made.play_state) == ("magus", "In Creation")
     raw = sqlite3.connect(tmp_path / "Durenmar.armarius")
     with raw:
         raw.execute(
-            "UPDATE character SET body = json_remove(body, '$.type', '$.year_of_birth')"
+            "UPDATE character SET body = "
+            "json_remove(body, '$.type', '$.year_of_birth', '$.play_state')"
         )
     raw.close()
 
     older = saga.get(Character, "ch-1")
     assert (older.record.type, older.record.year_of_birth) == ("companion", None)
+    # A character already in the saga is In Play, with the scores they had.
+    assert (older.record.play_state, older.record.stamina) == ("In Play", 2)
     assert (older.record.name, older.version) == ("Bonisagus", 1)
 
 

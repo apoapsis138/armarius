@@ -1,0 +1,118 @@
+"""Where a character In Creation stands by the book's steps (ADR 0052).
+
+Pattern: Strategy reduced to an open, ordered tuple of plain functions, one
+check for each step. A check only says how things stand: it stops nothing,
+and what it says is worked out each time and never saved.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from typing import Final, Literal
+
+from ..catalog import DE_BOOK, Citation
+from ..records import CHARACTERISTICS
+from .breakdown import Breakdown, Line
+from .context import RuleContext
+from .modifiers import collect_modifiers
+
+#: A step done; a "must" broken; a "must" not begun; advice, a "should".
+Mark = Literal["✔", "✘", "○", "☞"]
+#: What keeps a character In Creation in a saga that enforces the rules.
+UNMET: Final[frozenset[Mark]] = frozenset({"✘", "○"})
+
+CHARACTERISTIC_POINTS_CITATION = Citation(book=DE_BOOK, page=48, verified=True)
+CHARACTERISTIC_POINTS: Final = 7
+#: What each score costs, less than 0 for one that gives points back
+#: (DE p. 48). A score not here has no price.
+CHARACTERISTIC_COSTS: Final[Mapping[int, int]] = {
+    3: 6,
+    2: 3,
+    1: 1,
+    0: 0,
+    -1: -1,
+    -2: -3,
+    -3: -6,
+}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Check:
+    """How one step of creation stands."""
+
+    step: str
+    mark: Mark
+    words: str
+    citation: Citation
+    #: The step's points, its total being what is left, if it has any.
+    budget: Breakdown | None = None
+
+
+#: One step's check of whatever is In Creation.
+CreationCheck = Callable[[RuleContext], Check]
+
+
+def is_unmet(checks: Iterable[Check]) -> bool:
+    return any(check.mark in UNMET for check in checks)
+
+
+def characteristic_points(context: RuleContext) -> Breakdown:
+    """The points left to buy Characteristics with (DE p. 48), less than 0 if
+    too many are spent. It prices the scores as they are saved, whoever set
+    them; one with no price is noted and not counted."""
+    held = {name: getattr(context.character, name) for name in CHARACTERISTICS}
+    modifiers, unknown = collect_modifiers(context, "characteristic_points")
+    start = Line(
+        source_id="characteristic_points",
+        label="Points to spend",
+        amount=CHARACTERISTIC_POINTS,
+        citation=CHARACTERISTIC_POINTS_CITATION,
+    )
+    bought = tuple(
+        Line(
+            source_id=name,
+            label=f"{name.capitalize()} {score:+d}",
+            amount=-cost,
+            citation=CHARACTERISTIC_POINTS_CITATION,
+        )
+        for name, score in held.items()
+        if (cost := CHARACTERISTIC_COSTS.get(score))
+    )
+    return Breakdown(
+        total_kind="characteristic_points",
+        lines=(start, *modifiers, *bought),
+        unknown=unknown,
+        notes=tuple(
+            f"{name.capitalize()} {score:+d} has no price, so it isn't counted."
+            for name, score in held.items()
+            if score not in CHARACTERISTIC_COSTS
+        ),
+    )
+
+
+def check_characteristics(context: RuleContext) -> Check:
+    """Whether the Characteristics are bought within their points."""
+    budget = characteristic_points(context)
+    left = budget.total
+    points = f"{abs(left)} point{'' if abs(left) == 1 else 's'}"
+    mark: Mark = "✔"
+    words = f"{points} left to spend." if left else "Every point is spent."
+    if left < 0 or budget.notes:
+        mark = "✘"
+        over = (f"{points} too many spent.",) if left < 0 else ()
+        words = " ".join((*over, *budget.notes))
+    elif not any(getattr(context.character, name) for name in CHARACTERISTICS):
+        mark = "○"
+        words = f"None bought yet. {words}"
+    return Check(
+        step="Characteristics",
+        mark=mark,
+        words=words,
+        citation=CHARACTERISTIC_POINTS_CITATION,
+        budget=budget,
+    )
+
+
+#: Every step's check for a character, in the book's order.
+CHARACTER_CHECKS: tuple[CreationCheck, ...] = (check_characteristics,)

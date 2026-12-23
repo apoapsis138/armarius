@@ -18,8 +18,8 @@ from typing import Protocol
 from ..catalog import Ability, Catalog, CatalogEntry, Citation, Spell, VirtueOrFlaw
 from ..records import AbilityXp, Character, TakenEntry
 from ..rules import (
+    NO_AURA,
     Breakdown,
-    Place,
     RuleContext,
     ability_score,
     casting_score,
@@ -31,7 +31,6 @@ from ..seats.fields import reaches
 from ..store import SagaReads
 
 #: Where a sheet's totals are worked out: nowhere in particular, so no aura.
-NO_AURA = Place(realm="mundane", aura=0)
 #: What an entry says when the saga holds an id the catalog has nothing for.
 UNKNOWN = "Not in the catalog"
 

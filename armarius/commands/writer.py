@@ -34,6 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..catalog import Catalog, load_definitive_edition
+from ..rules import Check
 from ..rules.dice import DieSource
 from ..seats import DESKTOP, HOST, Role, Viewer, seen
 from ..store import SagaReads, SagaStore, StoreError
@@ -55,8 +56,9 @@ from .command import (
     Seat,
     actor_name,
 )
+from .creation import FinishCreation
 from .permissions import PERMISSIONS, Rule
-from .questions import BotchDice, botch_dice_for
+from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
 from .season import UndoSeason
 
@@ -199,11 +201,46 @@ class SingleWriter:
         """The botch dice `asked` would have before its adjustment, read from
         `saga` on the caller's own thread, with the entries, rules and seats
         the roll would be judged by."""
+        return self._ask(
+            asked,
+            saga,
+            expected_admission,
+            expected_role,
+            lambda: botch_dice_for(asked, saga, self._catalog),
+        )
+
+    def creation_checklist(
+        self,
+        asked: FinishCreation,
+        saga: SagaReads,
+        *,
+        expected_admission: int | None = None,
+        expected_role: Role | None = None,
+    ) -> tuple[Check, ...] | Refused:
+        """How each step of creation `asked` would finish stands, read as
+        `base_botch_dice` is. It says so whether or not finishing would be
+        held back by it."""
+        return self._ask(
+            asked,
+            saga,
+            expected_admission,
+            expected_role,
+            lambda: asked.checklist(saga, self._catalog),
+        )
+
+    def _ask[A](
+        self,
+        asked: Command,
+        saga: SagaReads,
+        expected_admission: int | None,
+        expected_role: Role | None,
+        answer: Callable[[], A],
+    ) -> A | Refused:
         now = self._admission(asked)
         viewer = _viewer(asked, now, now, expected_admission, expected_role)
         if isinstance(viewer, Refused):
             return viewer
-        return botch_dice_for(asked, viewer, saga, self._catalog, self._permissions)
+        return ask(asked, viewer, saga, self._permissions, answer)
 
     def close(self) -> None:
         """Finish the Commands already queued, then close the saga."""
@@ -271,6 +308,7 @@ class SingleWriter:
         if isinstance(command, UndoSeason):
             return self._execute_undo(store, command, viewer, rule)
         staged_snapshot: Path | None = None
+        checks: list[Check] = []
         try:
             with store.write() as tx:
                 refused = refusal(rule, viewer, command, store)
@@ -282,11 +320,17 @@ class SingleWriter:
                     if command.takes_snapshot
                     else None
                 )
-                change = Change(store, tx, self._dice, viewer, self._catalog, rolls)
+                change = Change(
+                    store, tx, self._dice, viewer, self._catalog, rolls, checks
+                )
                 try:
                     words = command.apply(change)
                     if tx.change_counter is None:
-                        return Applied(None, tuple(made.roll for made in rolls))
+                        return Applied(
+                            None,
+                            tuple(made.roll for made in rolls),
+                            checks=tuple(checks),
+                        )
                     about = tx.records | _found(command)
                     tx.write_diary(
                         actor_name(command.actor),
@@ -295,7 +339,9 @@ class SingleWriter:
                         as_player=viewer.role == "player",
                     )
                 except Refusal as error:
-                    raise _Refuse(Refused("invalid", str(error))) from error
+                    raise _Refuse(
+                        Refused("invalid", str(error), tuple(checks))
+                    ) from error
                 except StoreError as error:
                     raise _Refuse(store_error_refusal(error)) from error
                 if captured is not None:
@@ -333,7 +379,12 @@ class SingleWriter:
             raise
         if staged_snapshot is not None:
             _publish_or_clear_snapshot(staged_snapshot, store.path)
-        return Applied(event, tuple(made.roll for made in rolls), created_id=created_id)
+        return Applied(
+            event,
+            tuple(made.roll for made in rolls),
+            created_id=created_id,
+            checks=tuple(checks),
+        )
 
     def _execute_undo(
         self,

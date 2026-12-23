@@ -18,11 +18,13 @@ from armarius.commands import (
     AdvanceSeason,
     Applied,
     BotchDice,
+    BuyCharacteristic,
     CastSpell,
     Change,
     Command,
     Create,
     Desk,
+    FinishCreation,
     Put,
     RecordsRead,
     Refused,
@@ -72,6 +74,10 @@ BENS = Character(
 OPEN = Character(id="open", name="A grog", known=True)
 #: The magus of a storyguide who also plays, run by another.
 THEIRS = Character(id="theirs", name="Merinita", owner="other", storyguide_id="sg")
+#: Ana's character still being made, with a score a plain edit must keep.
+MAKING = Character(
+    id="making", name="Trianoma", owner="ana", play_state="In Creation", presence=-1
+)
 #: The version every record in the fixture is at.
 SEEDED = 1
 
@@ -81,7 +87,7 @@ def path(tmp_path: Path) -> Path:
     path = tmp_path / "Durenmar.armarius"
     info = SagaInfo(name="Durenmar", year=1220, season="Spring")
     with SagaStore.create(path, info) as saga, saga.write() as tx:
-        for record in (KNOWN, HIDDEN, ANAS, BENS, OPEN, THEIRS):
+        for record in (KNOWN, HIDDEN, ANAS, BENS, OPEN, THEIRS, MAKING):
             tx.put(record)
     return path
 
@@ -128,6 +134,18 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(SEEN, type="magus", year_of_birth=1190), 1, "applied"),
         (ANA, replace(SEEN, type="grog"), 1, "applied"),
         (SG, replace(BENS, type="Mythic Companion", year_of_birth=1190), 1, "applied"),
+        # A Characteristic is bought, never edited, by a player in either
+        # state, and only a storyguide says a character is In Creation.
+        (ANA, replace(SEEN, stamina=1), 1, "invalid"),
+        (ANA, replace(SEEN, play_state="In Creation"), 1, "invalid"),
+        (ANA, replace(MAKING, stamina=1), 1, "invalid"),
+        (ANA, replace(MAKING, play_state="In Play"), 1, "invalid"),
+        (ANA, replace(MAKING, name="Changed"), 1, "applied"),
+        (SG, replace(MAKING, stamina=5), 1, "applied"),
+        (SG, replace(BENS, stamina=5), 1, "applied"),
+        (SG, replace(BENS, play_state="In Creation"), 1, "applied"),
+        # In Play is reached by finishing, whoever asks.
+        (SG, replace(MAKING, play_state="In Play"), 1, "invalid"),
         (ANA, replace(BENS, type="grog"), 1, "not permitted"),
         (ANA, replace(BENS, year_of_birth=1210), 1, "not permitted"),
         (OTHER_SG, replace(BENS, type="grog"), 1, "not permitted"),
@@ -179,11 +197,8 @@ def test_who_may_put_which_record(
             assert after == before
         elif isinstance(record, Character):
             kept = saga.get(Character, record.id).record
-            assert (kept.name, kept.type, kept.year_of_birth) == (
-                record.name,
-                record.type,
-                record.year_of_birth,
-            )
+            for name in ("name", "type", "year_of_birth", "stamina", "play_state"):
+                assert getattr(kept, name) == getattr(record, name)
 
 
 @pytest.mark.parametrize(
@@ -202,9 +217,10 @@ def test_who_may_advance_the_season_or_switch_a_rule(
     for asked in (
         AdvanceSeason(actor=actor, read=WholeSaga(SEEDED)),
         SwitchRule(actor=actor, key="magical_focus", on=False),
+        SwitchRule(actor=actor, key="strict_creation", on=True),
     ):
         assert outcome(writer.submit(asked).result(10)) == expected
-    made = 2 if expected == "applied" else 0
+    made = 3 if expected == "applied" else 0
     with SagaReader.open(path) as saga:
         assert (saga.change_counter, len(saga.diary())) == (SEEDED + made, made)
 
@@ -276,6 +292,61 @@ def test_who_may_roll_for_which_character(
                 looking, saga, expected_role="storyguide"
             ) == Refused("stale", "That seat's role has changed since it asked.")
         assert saga.change_counter == SEEDED
+
+
+@pytest.mark.parametrize(
+    ("actor", "character_id", "expected"),
+    [
+        (ANA, "making", "applied"),
+        (SG, "making", "applied"),
+        (Desk(), "making", "applied"),
+        (BEN, "making", "not permitted"),
+        # Theirs, but In Play already.
+        (ANA, "anas", "invalid"),
+        (Desk(), "anas", "invalid"),
+        # Someone else's, hidden, absent and no character, answered alike.
+        (ANA, "bens", "not permitted"),
+        (ANA, "open", "not permitted"),
+        (OTHER_SG, "theirs", "not permitted"),
+        (ANA, "hidden", "not permitted"),
+        (ANA, "nobody", "not permitted"),
+        (SG, "known", "not permitted"),
+        (Seat("stranger"), "making", "revoked"),
+    ],
+)
+def test_who_may_buy_check_and_finish_for_which_character(
+    path: Path, writer: SingleWriter, actor: Actor, character_id: str, expected: str
+):
+    read = RecordsRead({character_id: SEEDED})
+    buying = BuyCharacteristic(
+        actor=actor,
+        read=read,
+        character_id=character_id,
+        characteristic="stamina",
+        score=1,
+    )
+    finishing = FinishCreation(actor=actor, read=read, character_id=character_id)
+    with SagaReader.open(path) as saga:
+        checklist = writer.creation_checklist(finishing, saga)
+        bought = writer.submit(buying).result(10)
+        assert outcome(bought) == expected
+        if expected != "applied":
+            # The question is refused as finishing is.
+            assert writer.submit(finishing).result(10) == checklist
+            assert isinstance(checklist, Refused)
+            assert checklist.reason == expected
+            assert saga.change_counter == SEEDED
+            return
+        assert isinstance(checklist, tuple)
+        # Bought since, so what was read is stale to both.
+        stale = writer.creation_checklist(finishing, saga)
+        assert stale == writer.submit(finishing).result(10)
+        assert stale == Refused("stale", "Changed since it was read: making.")
+        again = replace(finishing, read=RecordsRead({"making": SEEDED + 1}))
+        assert outcome(writer.submit(again).result(10)) == "applied"
+        assert saga.get(Character, "making").record == replace(
+            MAKING, stamina=1, play_state="In Play"
+        )
 
 
 @pytest.mark.parametrize(
@@ -354,6 +425,11 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
         assert saga.get(Character, first.created_id).record == Character(
             id=first.created_id, name="Trianoma", owner="ana", concept="Bold"
         )
+
+    # One made with its Characteristics set, or called In Creation, isn't kept.
+    for closed in (replace(sent, stamina=1), replace(sent, play_state="In Creation")):
+        asked = Create(actor=ANA, record=closed, words="Created.")
+        assert outcome(writer.submit(asked).result(10)) == "invalid"
 
     # A Create carrying an id is refused, and unauthorised Creates are refused.
     assert writer.submit(

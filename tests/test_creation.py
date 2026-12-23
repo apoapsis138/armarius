@@ -1,0 +1,317 @@
+"""A character's creation at the Command seam (ADR 0052): what is bought is
+priced by the book, going over is marked and never refused, and only a saga
+that enforces the rules holds a character back.
+
+Books cited:
+- Buying Characteristics: Ars Magica Fifth Edition: Definitive Edition, p. 48
+"""
+
+from __future__ import annotations
+
+import json
+import tempfile
+from collections.abc import Callable, Iterator
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from armarius.catalog import DE_BOOK, Catalog, Citation, load_catalog
+from armarius.commands import (
+    Applied,
+    BuyCharacteristic,
+    Change,
+    Desk,
+    FinishCreation,
+    FinishSteps,
+    Put,
+    RecordsRead,
+    Refusal,
+    Refused,
+    Result,
+    Seat,
+    SingleWriter,
+    SwitchRule,
+)
+from armarius.records import (
+    CHARACTERISTICS,
+    Character,
+    Characteristic,
+    SagaInfo,
+    TakenEntry,
+)
+from armarius.rules import (
+    CHARACTER_CHECKS,
+    NO_AURA,
+    Check,
+    Mark,
+    RuleContext,
+    characteristic_points,
+)
+from armarius.rules.dice import SeededDice
+from armarius.store import SagaReader, SagaStore
+
+ANA = Seat("ana")
+INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
+MAKING = Character(id="ch", name="Darius", owner="ana", play_state="In Creation")
+P48 = Citation(book=DE_BOOK, page=48, verified=True)
+#: The table of DE p. 48, copied here so a slip in the app's shows.
+PRICE = {-3: -6, -2: -3, -1: -1, 0: 0, 1: 1, 2: 3, 3: 6}
+
+
+@pytest.fixture
+def pack(tmp_path: Path) -> Catalog:
+    entries = [
+        {
+            "id": key,
+            "name": name,
+            "kind": kind,
+            "size": "minor",
+            "category": "general",
+            "book": "House Rules",
+            "page": 9,
+            "verified": False,
+            "repeatable": True,
+            "modifiers": [{"total": "characteristic_points", "amount": amount}],
+        }
+        for key, name, kind, amount in (
+            ("vf_more", "More Points", "virtue", 3),
+            ("vf_fewer", "Fewer Points", "flaw", -3),
+        )
+    ]
+    folder = tmp_path / "pack"
+    folder.mkdir()
+    (folder / "pack.json").write_text(json.dumps({"entries": entries}), "utf-8")
+    return load_catalog(folder)
+
+
+def saga_at(folder: Path, *, strict: bool) -> Path:
+    path = folder / "Durenmar.armarius"
+    with SagaStore.create(path, INFO) as saga, saga.write() as tx:
+        tx.put(MAKING)
+    writer = SingleWriter(path, dice=SeededDice(1220))
+    switch = SwitchRule(actor=Desk(), key="strict_creation", on=strict)
+    assert isinstance(writer.submit(switch).result(10), Applied)
+    writer.close()
+    return path
+
+
+@pytest.fixture(params=[False, True], ids=["plain", "strict"])
+def strict(request: pytest.FixtureRequest) -> bool:
+    return request.param
+
+
+@pytest.fixture
+def path(tmp_path: Path, strict: bool) -> Path:
+    return saga_at(tmp_path, strict=strict)
+
+
+@pytest.fixture
+def writer(path: Path) -> Iterator[SingleWriter]:
+    single = SingleWriter(path, dice=SeededDice(1220))
+    single.admit("ana", "player")
+    yield single
+    single.close()
+
+
+def held(path: Path) -> tuple[Character, RecordsRead]:
+    with SagaReader.open(path) as saga:
+        stored = saga.get(Character, "ch")
+    return stored.record, RecordsRead({"ch": stored.version})
+
+
+def buy(
+    writer: SingleWriter, path: Path, characteristic: Characteristic, score: int
+) -> Result:
+    asked = BuyCharacteristic(
+        actor=ANA,
+        read=held(path)[1],
+        character_id="ch",
+        characteristic=characteristic,
+        score=score,
+    )
+    return writer.submit(asked).result(10)
+
+
+def finish(
+    writer: SingleWriter, path: Path, steps: FinishSteps[RuleContext] | None = None
+) -> Result:
+    asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
+    if steps is not None:
+        asked = replace(asked, steps=steps)
+    return writer.submit(asked).result(10)
+
+
+def marks(result: Result) -> list[Mark]:
+    assert isinstance(result, Applied | Refused)
+    return [check.mark for check in result.checks]
+
+
+def left(result: Result) -> int:
+    assert isinstance(result, Applied | Refused)
+    (check,) = result.checks
+    assert check.budget is not None and check.citation == P48
+    return check.budget.total
+
+
+_WHO = st.sampled_from(("buys", "edits", "rules"))
+_STEP = st.tuples(_WHO, st.sampled_from(CHARACTERISTICS), st.integers(-5, 5))
+
+
+@given(steps=st.lists(_STEP, max_size=12), strict=st.booleans())
+def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
+    steps: list[tuple[str, Characteristic, int]], strict: bool
+):
+    """Buying by the player, a player's plain edit, and a storyguide's edit by
+    hand, which may set a score the table has no price for."""
+    with tempfile.TemporaryDirectory() as folder:
+        path = saga_at(Path(folder), strict=strict)
+        writer = SingleWriter(path, dice=SeededDice(1220))
+        writer.admit("ana", "player")
+        expected = dict.fromkeys(CHARACTERISTICS, 0)
+        try:
+            for who, name, score in steps:
+                if who == "buys":
+                    result = buy(writer, path, name, score)
+                    lands = score in PRICE
+                else:
+                    now, read = held(path)
+                    actor = ANA if who == "edits" else Desk()
+                    edited = replace(now, **{name: score})
+                    asked = Put(actor=actor, read=read, record=edited, words="Set.")
+                    result = writer.submit(asked).result(10)
+                    lands = who == "rules" or score == expected[name]
+                assert isinstance(result, Applied if lands else Refused)
+                if lands:
+                    expected[name] = score
+                now, _ = held(path)
+                assert {n: getattr(now, n) for n in CHARACTERISTICS} == expected
+
+            spent = sum(PRICE.get(score, 0) for score in expected.values())
+            off_the_table = any(score not in PRICE for score in expected.values())
+            mark = "✘" if spent > 7 or off_the_table else "✔"
+            if not any(expected.values()):
+                mark = "○"
+            before = held(path)
+            result = finish(writer, path)
+            assert (marks(result), left(result)) == ([mark], 7 - spent)
+            if strict and mark != "✔":
+                assert isinstance(result, Refused)
+                assert held(path) == before
+            else:
+                assert isinstance(result, Applied)
+                assert held(path)[0] == replace(before[0], play_state="In Play")
+        finally:
+            writer.close()
+
+
+@pytest.mark.parametrize("score", PRICE)
+def test_a_score_costs_what_the_table_says(
+    path: Path, writer: SingleWriter, score: int
+):
+    assert left(buy(writer, path, "stamina", score)) == 7 - PRICE[score]
+    # Back to 0, and what it cost or gave comes back with it.
+    assert left(buy(writer, path, "stamina", 0)) == 7
+
+
+@pytest.mark.parametrize(
+    ("entries", "points", "mark"),
+    [
+        # Darius of Flambeau, DE p. 48: every point spent and none over.
+        ((), 0, "✔"),
+        (("vf_more",), 3, "✔"),
+        (("vf_fewer",), -3, "✘"),
+        (("vf_more", "vf_more", "vf_fewer"), 3, "✔"),
+    ],
+)
+def test_an_entry_that_changes_the_points_shows_as_a_line(
+    pack: Catalog, entries: tuple[str, ...], points: int, mark: Mark
+):
+    darius = replace(
+        MAKING,
+        intelligence=3,
+        perception=1,
+        presence=-3,
+        communication=-1,
+        quickness=2,
+        strength=2,
+        dexterity=1,
+        virtues_and_flaws=tuple(TakenEntry(id=key) for key in entries),
+    )
+    context = RuleContext(saga=INFO, character=darius, place=NO_AURA, catalog=pack)
+    budget = characteristic_points(context)
+
+    assert budget.total == points
+    assert [(line.source_id, line.amount) for line in budget.lines] == [
+        ("characteristic_points", 7),
+        *((key, 3 if key == "vf_more" else -3) for key in entries),
+        ("intelligence", -6),
+        ("perception", -1),
+        ("presence", 6),
+        ("communication", 1),
+        ("strength", -3),
+        ("dexterity", -1),
+        ("quickness", -3),
+    ]
+    assert [check(context).mark for check in CHARACTER_CHECKS] == [mark]
+
+
+def _marked(mark: Mark) -> Callable[[RuleContext], Check]:
+    return lambda _: Check(step="House", mark=mark, words="Said.", citation=P48)
+
+
+@pytest.mark.parametrize("mark", ["✔", "✘", "○", "☞"])
+def test_only_an_unmet_must_holds_back_a_strict_saga(
+    path: Path, writer: SingleWriter, strict: bool, mark: Mark
+):
+    """A check and an effect are added with no change to the Command."""
+    ran: list[str] = []
+
+    def effect(_: Change, context: RuleContext) -> None:
+        ran.append(context.character.id)
+
+    steps = FinishSteps(checks=(_marked("✔"), _marked(mark)), effects=(effect,))
+    before = held(path)
+    result = finish(writer, path, steps)
+
+    assert marks(result) == ["✔", mark]
+    held_back = strict and mark in "✘○"
+    assert isinstance(result, Refused if held_back else Applied)
+    assert ran == ([] if held_back else ["ch"])
+    assert (held(path) == before) == held_back
+
+
+def test_effects_run_in_order_in_one_transaction_and_again_the_next_time(
+    path: Path, writer: SingleWriter
+):
+    def add(word: str) -> Callable[[Change, RuleContext], str]:
+        def effect(change: Change, context: RuleContext) -> str:
+            now = context.character
+            change.write.put(replace(now, concept=f"{now.concept}{word}"))
+            return f"Gained {word}."
+
+        return effect
+
+    def refused(change: Change, context: RuleContext) -> str:
+        raise Refusal("Not that.")
+
+    done = FinishSteps(checks=(), effects=(add("a"), add("b")))
+    before = held(path)
+    failing = replace(done, effects=(*done.effects, refused))
+    assert finish(writer, path, failing) == Refused("invalid", "Not that.")
+    assert held(path) == before
+
+    for concept in ("ab", "abab"):
+        assert isinstance(finish(writer, path, done), Applied)
+        now, read = held(path)
+        assert (now.concept, now.play_state) == (concept, "In Play")
+        again = replace(now, play_state="In Creation")
+        asked = Put(actor=Desk(), read=read, record=again, words="Reopened.")
+        assert isinstance(writer.submit(asked).result(10), Applied)
+    with SagaReader.open(path) as saga:
+        assert [entry.words for entry in saga.diary()][-2:] == [
+            "Gained a. Gained b. The creation of Darius was finished.",
+            "Reopened.",
+        ]

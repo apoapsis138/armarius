@@ -29,6 +29,8 @@ CHARACTERISTICS: tuple[Characteristic, ...] = get_args(Characteristic)
 
 #: The kinds of player character, as the book writes them (DE pp. 25-26).
 CharacterType = Literal["magus", "companion", "Mythic Companion", "grog"]
+#: Whether a character is still being made by the book's steps.
+PlayState = Literal["In Creation", "In Play"]
 
 Technique = Literal["creo", "intellego", "muto", "perdo", "rego"]
 TECHNIQUES: tuple[Technique, ...] = get_args(Technique)
@@ -204,6 +206,7 @@ class Character(Record):
     portrait: str | None = None
     concept: str = ""
     type: CharacterType = "companion"
+    play_state: PlayState = "In Play"
     #: None while it isn't known. Their age is worked out from it.
     year_of_birth: int | None = None
     #: Characteristics and combat inputs (DE p. 44, p. 394).

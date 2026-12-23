@@ -17,6 +17,7 @@ from ..store import SagaReads
 from .abilities import RollAbility
 from .casting import CastSpell
 from .command import SagaCommand
+from .creation import BuyCharacteristic, CreationCommand, FinishCreation
 from .edits import Create, Put
 from .rolling import RollCommand
 from .season import AdvanceSeason, UndoSeason
@@ -57,7 +58,9 @@ def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
     return viewer.plays(held) and viewer.plays(new)
 
 
-def _may_roll(viewer: Viewer, asked: RollCommand, saga: SagaReads) -> bool:
+def _runs_or_plays(
+    viewer: Viewer, asked: RollCommand | CreationCommand, saga: SagaReads
+) -> bool:
     """Whoever runs or plays the character, reading them not being enough."""
     stored = seen(viewer, saga, asked.character_id)
     if stored is None or not isinstance(stored.record, Character):
@@ -71,6 +74,8 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     AdvanceSeason: _a_storyguide,
     UndoSeason: _a_storyguide,
     SwitchRule: _a_storyguide,
-    CastSpell: _may_roll,
-    RollAbility: _may_roll,
+    CastSpell: _runs_or_plays,
+    RollAbility: _runs_or_plays,
+    BuyCharacteristic: _runs_or_plays,
+    FinishCreation: _runs_or_plays,
 }

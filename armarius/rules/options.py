@@ -1,6 +1,6 @@
-"""The rules a saga can switch off, from one list (ADR 0046).
+"""The rules a saga can switch on or off, from one list (ADR 0046).
 
-A rule here is on until the saga says otherwise. Switched off, it has no
+A rule here is as its option says until the saga says otherwise. Switched off, it has no
 effect anywhere: each rules function that works it out asks `is_on` first.
 """
 
@@ -13,13 +13,17 @@ from typing import Literal
 from ..catalog import DE_BOOK, Citation
 from ..records import RuleChoice, SagaInfo
 
-RuleKey = Literal["magical_focus", "realm_interaction"]
+RuleKey = Literal["magical_focus", "realm_interaction", "strict_creation"]
+
+REALM_INTERACTION_CITATION = Citation(book=DE_BOOK, page=411, verified=True)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RuleOption:
     name: str
-    citation: Citation
+    #: Where the rule is printed; None for a choice of the app's own.
+    citation: Citation | None
+    on_by_default: bool = True
 
 
 OPTIONS: Mapping[RuleKey, RuleOption] = {
@@ -28,13 +32,19 @@ OPTIONS: Mapping[RuleKey, RuleOption] = {
     ),
     "realm_interaction": RuleOption(
         name="Realm Interaction",
-        citation=Citation(book=DE_BOOK, page=411, verified=True),
+        citation=REALM_INTERACTION_CITATION,
+    ),
+    "strict_creation": RuleOption(
+        name="Enforce creation rules strictly", citation=None, on_by_default=False
     ),
 }
 
 
 def is_on(saga: SagaInfo, key: RuleKey) -> bool:
-    return next((choice.on for choice in saga.rule_choices if choice.key == key), True)
+    return next(
+        (choice.on for choice in saga.rule_choices if choice.key == key),
+        OPTIONS[key].on_by_default,
+    )
 
 
 def switched(saga: SagaInfo, key: RuleKey, *, on: bool) -> SagaInfo:

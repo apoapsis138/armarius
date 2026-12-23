@@ -33,6 +33,7 @@ TotalKind = Literal[
     "ability",
     "characteristic",
     "size",
+    "characteristic_points",
 ]
 #: What a `Modifier` may name as its target, for each kind of total that is
 #: worked out once per target. Any other kind takes none.

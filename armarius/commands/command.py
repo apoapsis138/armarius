@@ -16,7 +16,7 @@ from typing import ClassVar, Final, Literal, Protocol
 
 from ..catalog import Catalog
 from ..records import Character, Record, SagaInfo
-from ..rules import DieSource, Roll
+from ..rules import Check, DieSource, Roll
 from ..seats import Viewer
 from ..store import SagaReads
 
@@ -105,6 +105,9 @@ class Change:
     #: What `apply` rolled, for it to add to. The writer sends these on once
     #: the transaction has committed, and drops them if it is refused.
     rolls: list[RollEvent]
+    #: How the creation steps `apply` looked at stand, for it to add to. Sent
+    #: with the answer, a refusal's included.
+    checks: list[Check]
 
 
 class Refusal(Exception):
@@ -148,6 +151,7 @@ class Applied:
     rolls: tuple[Roll, ...] = ()
     #: The fresh id assigned by `Create`; None for other Commands.
     created_id: str | None = None
+    checks: tuple[Check, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,6 +176,7 @@ LEFT_TO_HOST: Final[RefusedFor] = "left to host"
 class Refused:
     reason: RefusedFor
     words: str
+    checks: tuple[Check, ...] = ()
 
 
 Result = Applied | NeedsConfirmation | Refused

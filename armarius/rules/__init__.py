@@ -4,7 +4,16 @@ from .abilities import ability_score, ability_total, next_ability_score_xp
 from .breakdown import Breakdown, Line
 from .casting import casting_score, short_arts
 from .characteristics import age, characteristic_total, size_total
-from .context import Place, Realm, RuleContext
+from .context import NO_AURA, Place, Realm, RuleContext
+from .creation import (
+    CHARACTER_CHECKS,
+    CHARACTERISTIC_COSTS,
+    Check,
+    Mark,
+    characteristic_points,
+    check_characteristics,
+    is_unmet,
+)
 from .dice import DieSource, SeededDice, SystemDice
 from .modifiers import collect_modifiers, social_statuses
 from .options import OPTIONS, RuleKey, is_on, switched
@@ -26,14 +35,19 @@ from .scores import round_down, round_up
 from .totals import soak_total
 
 __all__ = [
+    "CHARACTERISTIC_COSTS",
+    "CHARACTER_CHECKS",
     "MOST_BOTCH_ADJUSTMENT",
     "MOST_EASE_FACTOR",
+    "NO_AURA",
     "OPTIONS",
     "Breakdown",
+    "Check",
     "Die",
     "DieMode",
     "DieSource",
     "Line",
+    "Mark",
     "Outcome",
     "Place",
     "Realm",
@@ -49,11 +63,14 @@ __all__ = [
     "base_botch_dice",
     "botch_chance",
     "casting_score",
+    "characteristic_points",
     "characteristic_total",
+    "check_characteristics",
     "check_throw",
     "collect_modifiers",
     "ease_factor",
     "is_on",
+    "is_unmet",
     "next_ability_score_xp",
     "roll",
     "round_down",

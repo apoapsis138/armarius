@@ -7,7 +7,7 @@ from fractions import Fraction
 
 from .breakdown import Line
 from .context import Realm, RuleContext
-from .options import OPTIONS, is_on
+from .options import REALM_INTERACTION_CITATION, is_on
 from .scores import round_down
 
 #: What each point of an aura adds to a magic power. The mundane realm has no
@@ -34,7 +34,7 @@ def aura_on_magic(context: RuleContext) -> tuple[tuple[Line, ...], tuple[Line, .
             source_id="aura",
             label=f"{place.realm.capitalize()} aura {place.aura}",
             amount=amount,
-            citation=OPTIONS["realm_interaction"].citation,
+            citation=REALM_INTERACTION_CITATION,
         )
 
     foreign = () if place.realm == "magic" else (line(place.aura),)
