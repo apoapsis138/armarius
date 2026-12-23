@@ -52,6 +52,7 @@ class SpendCreationXp(CreationCommand):
             raise Refusal(str(error)) from error
         character = spend_xp(context.character, spend)
         _keep(change, context, character)
+        spend = character.creation_ledger[-1]
         return (
             f"{_points(spend.amount)} {_were(spend.amount)} spent on "
             f"{ability.label(spend.detail)} from {stage.label()} for {character.name}."

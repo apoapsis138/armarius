@@ -29,10 +29,14 @@ LAST_YEAR_UNAGED = 35
 
 def spend_xp(character: Character, spend: CreationSpend) -> Character:
     """The character with the experience in their Ability, and the line that
-    says what paid for it last in their ledger."""
-    held = _held(character, spend) or AbilityXp(
-        id=spend.target, detail=spend.detail, xp=0
-    )
+    says what paid for it last in their ledger. One they have in another case
+    is the same Ability, and the line names it as they have it."""
+    held = _held(character, spend)
+    if held is None:
+        key = (spend.target, folded(spend.detail))
+        alike = (a for a in character.abilities if (a.id, folded(a.detail)) == key)
+        held = next(alike, AbilityXp(id=spend.target, detail=spend.detail, xp=0))
+        spend = replace(spend, detail=held.detail)
     return replace(
         _with(character, replace(held, xp=held.xp + spend.amount)),
         creation_ledger=(*character.creation_ledger, spend),

@@ -998,6 +998,10 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
             now = saga.get(Character, "ch-ana").record
         return [line.note for line in now.creation_ledger]
 
+    def everything() -> object:
+        with SagaReader.open(saga_path) as saga:
+            return saga.change_counter, saga.get(Character, "ch-ana"), saga.diary()
+
     async def send(message: dict[str, Any], version: int | None = None) -> int:
         with SagaReader.open(saga_path) as saga:
             now = saga.get(Character, "ch-ana").version
@@ -1020,9 +1024,10 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
     # Sent twice from one view, a refund takes back one line and no more.
     version = await send(refund)
     assert (await _recv_result(ana_ch, "x"))["status"] == "applied"
+    before = everything()
     await send(refund, version)
     assert (await _recv_result(ana_ch, "x"))["reason"] == "stale"
-    assert ledger() == ["The sea"]
+    assert ledger() == ["The sea"] and everything() == before
     await send(refund)
     assert (await _recv_result(ana_ch, "x"))["status"] == "applied"
     await send(refund)

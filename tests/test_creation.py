@@ -525,7 +525,11 @@ def test_experience_spent_where_the_book_doesnt_allow_is_saved_and_marked(
     if marked is not None:
         assert result.checks[marked].words.count(words) == 1
         assert result.checks[marked].citation.page == (49 if marked == 2 else 48)
-    assert len(held(path)[0].creation_ledger) == 2
+    now, _ = held(path)
+    assert len(now.creation_ledger) == 2
+    # One language is one Ability, however each spend spells it.
+    kinds = [(a.id, a.detail.casefold()) for a in now.abilities]
+    assert len(kinds) == len(set(kinds))
     finished = finish(writer, path)
     assert isinstance(finished, Refused if strict and marked is not None else Applied)
 
