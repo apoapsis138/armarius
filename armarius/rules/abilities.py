@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..catalog import DE_BOOK, Ability, Citation
-from ..records import AbilityXp, Characteristic
+from ..records import CHARACTERISTICS, AbilityXp, Characteristic
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
 from .context import RuleContext
@@ -41,8 +41,10 @@ def ability_total(
     """Characteristic + Ability (DE p. 158), and 1 more when the roller says
     the character's `specialty` applies. `detail` picks one of several with a
     blank in the name, as each Area Lore is. ValueError for an Ability that
-    can't be used untrained, a specialty the character doesn't have, or a
-    `detail` for an Ability with no blank."""
+    can't be used untrained, a specialty the character doesn't have, a
+    `detail` for an Ability with no blank, or no such Characteristic."""
+    if characteristic not in CHARACTERISTICS:
+        raise ValueError(f"{characteristic!r} is not a Characteristic.")
     if detail and not ability.has_blank:
         raise ValueError(f"{ability.name} is a single Ability, with no kinds.")
     character = context.character

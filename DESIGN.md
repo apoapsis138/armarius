@@ -60,7 +60,7 @@ list only grows.
 | `artwork.py` | The app's artwork by what it stands for, so no screen names an image file |
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
 | `catalog/` | Authored catalog data loader and pydantic boundary schema (`data/de/`), producing immutable entries with book and page citations |
-| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell and switching a rule |
+| `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell, using an Ability and switching a rule |
 | `gui/` | The desktop, ported in place from 5.x |
 | `markup.py` | The app's own markup, `[b]bold[/b]` |
 | `markdown_sheet.py` | A sheet written out as Markdown |
@@ -122,9 +122,16 @@ a revoked seat's queued Command never applies.
 - **Rolls are Commands too.** The host throws the die inside the
   transaction, and once it commits the roll goes on the Command's answer.
   Each `SingleWriter.on_roll` listener, the hook an extension uses, also gets
-  the character as they were and who asked. A Command that depends on a rule carries the person's choices, never
-  a figure worked out before, and is refused if a rule it needs has been
-  switched off while it waited.
+  the character as they were and who asked. A Command that depends on a rule
+  carries the person's choices, never a figure worked out before, and is
+  refused if a rule it needs has been switched off while it waited. Every
+  roll is a `RollCommand` (`armarius/commands/rolling.py`, a Template
+  Method): the checks and the throw are shared, and each kind says only what
+  its total is made of.
+- **A question about a Command isn't one.** What base botch dice a roll would
+  have is read on the asker's thread, outside the writer's queue, from the
+  Command that would be sent and through the same checks
+  (`armarius/commands/questions.py`), so both are refused alike.
 
 ## 4. Data
 
@@ -180,8 +187,12 @@ cast or rolled.
   and one rules function makes each kind of change to a record.
 - **Every roll is a `Breakdown` and a die** (`armarius/rules/rolls.py`). A
   rule that adds botch dice, such as a foreign aura, adds them to its
-  `Breakdown` as cited lines, and the storyguide's own are added when the
-  die is thrown.
+  `Breakdown` as cited lines. The base is one die and those lines; whoever
+  rolls may add to it or take away, or say the roll can't botch, and the
+  `Roll` keeps what they asked. It also keeps its Ease Factor as a cited
+  line, and `against`, one plain function of a total and a target line, says
+  whether the total reached it and by how much. None of that is stored: a
+  `Roll` is a Value Object that works it out.
 - **Rules a saga can switch off** are one list, `armarius/rules/options.py`
   (ADR 0046). Each is on until a storyguide switches it off, and the rules
   function that works it out asks `is_on` first, so off leaves no effect.

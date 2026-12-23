@@ -8,17 +8,33 @@ from .context import Place, Realm, RuleContext
 from .dice import DieSource, SeededDice, SystemDice
 from .modifiers import collect_modifiers, social_statuses
 from .options import OPTIONS, RuleKey, is_on, switched
-from .rolls import Die, DieMode, Roll, roll
-from .scores import round_down
+from .rolls import (
+    MOST_BOTCH_ADJUSTMENT,
+    MOST_EASE_FACTOR,
+    Die,
+    DieMode,
+    Outcome,
+    Roll,
+    against,
+    base_botch_dice,
+    botch_chance,
+    check_throw,
+    ease_factor,
+    roll,
+)
+from .scores import round_down, round_up
 from .totals import soak_total
 
 __all__ = [
+    "MOST_BOTCH_ADJUSTMENT",
+    "MOST_EASE_FACTOR",
     "OPTIONS",
     "Breakdown",
     "Die",
     "DieMode",
     "DieSource",
     "Line",
+    "Outcome",
     "Place",
     "Realm",
     "Roll",
@@ -28,14 +44,20 @@ __all__ = [
     "SystemDice",
     "ability_score",
     "ability_total",
+    "against",
     "age",
+    "base_botch_dice",
+    "botch_chance",
     "casting_score",
     "characteristic_total",
+    "check_throw",
     "collect_modifiers",
+    "ease_factor",
     "is_on",
     "next_ability_score_xp",
     "roll",
     "round_down",
+    "round_up",
     "short_arts",
     "size_total",
     "soak_total",

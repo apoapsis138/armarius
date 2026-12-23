@@ -17,6 +17,7 @@ from armarius.commands import (
     Actor,
     AdvanceSeason,
     Applied,
+    BotchDice,
     CastSpell,
     Change,
     Command,
@@ -26,6 +27,7 @@ from armarius.commands import (
     RecordsRead,
     Refused,
     Result,
+    RollAbility,
     RollEvent,
     Seat,
     SingleWriter,
@@ -42,7 +44,7 @@ from armarius.records import (
 )
 from armarius.rules import Place
 from armarius.rules.dice import SeededDice
-from armarius.seats import HOST
+from armarius.seats import HOST, Role
 from armarius.store import SagaReader, SagaStore
 
 ANA, BEN = Seat("ana"), Seat("ben")
@@ -223,31 +225,56 @@ def test_who_may_advance_the_season_or_switch_a_rule(
         (ANA, "hidden", "not permitted"),
         (ANA, "nobody", "not permitted"),
         (SG, "known", "not permitted"),
+        (Seat("stranger"), "anas", "revoked"),
     ],
 )
-def test_who_may_cast_for_which_character(
+def test_who_may_roll_for_which_character(
     path: Path, writer: SingleWriter, actor: Actor, character_id: str, expected: str
 ):
     heard: list[RollEvent] = []
     writer.on_roll(heard.append)
-    asked = CastSpell(
+    read = RecordsRead({character_id: SEEDED})
+    nowhere = Place(realm="mundane", aura=0)
+    casting = CastSpell(
         actor=actor,
-        read=RecordsRead({character_id: SEEDED}),
+        read=read,
         character_id=character_id,
-        spell_id=PILUM.id,
-        place=Place(realm="mundane", aura=0),
+        place=nowhere,
         mode="simple",
-        botch_dice=0,
+        spell_id=PILUM.id,
         within_focus=False,
     )
-    result = writer.submit(asked).result(10)
-    assert outcome(result) == expected
-    assert len(heard) == (expected == "applied")
-    if isinstance(result, Refused):
-        # The words say nothing of which character, or whether there is one.
-        role = "storyguide" if actor in (SG, OTHER_SG) else "player"
-        assert result.words == f"A {role} may not make that change."
+    looking = RollAbility(
+        actor=actor,
+        read=read,
+        character_id=character_id,
+        place=nowhere,
+        mode="simple",
+        ability_id="ab_awareness",
+        characteristic="perception",
+        specialty=False,
+    )
+    role: Role = "player" if actor == ANA else "storyguide"
+    # The words say nothing of which character, or whether there is one.
+    refused = Refused("not permitted", f"A {role} may not make that change.")
+    if expected == "revoked":
+        refused = Refused("revoked", "That seat has been closed.")
     with SagaReader.open(path) as saga:
+        for asked in (casting, looking):
+            heard.clear()
+            result = writer.submit(asked).result(10)
+            assert outcome(result) == expected
+            assert len(heard) == (expected == "applied")
+            answer = writer.base_botch_dice(asked, saga)
+            if expected == "applied":
+                assert isinstance(answer, BotchDice)
+            else:
+                assert result == answer == refused
+        # A role other than the one its asker thought they had.
+        if actor == ANA:
+            assert writer.base_botch_dice(
+                looking, saga, expected_role="storyguide"
+            ) == Refused("stale", "That seat's role has changed since it asked.")
         assert saga.change_counter == SEEDED
 
 

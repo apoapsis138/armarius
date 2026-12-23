@@ -10,8 +10,9 @@ import json
 import os
 import threading
 from collections.abc import Iterator
+from concurrent.futures import Future
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import aiohttp
 import pytest
@@ -25,6 +26,7 @@ from armarius.commands import (
     Desk,
     Put,
     RecordsRead,
+    RollEvent,
     SingleWriter,
 )
 from armarius.records import Character, Covenant, SagaInfo, Secret, TakenEntry
@@ -115,6 +117,7 @@ def saga_path(tmp_path: Path) -> Path:
                 owner="ana",
                 covenant_id="cov-1",
                 spells=(TakenEntry(id="spell_pilum_of_fire"),),
+                virtues_and_flaws=(TakenEntry(id="vf_from_elsewhere"),),
                 secrets=(Secret(id="s-1", title="Plot", text="Hidden."),),
                 private_notes="Ana's note.",
             )
@@ -574,7 +577,8 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
             "realm": "mundane",
             "aura": 0,
             "mode": "simple",
-            "botch_dice": 0,
+            "botch_adjustment": 0,
+            "cant_botch": False,
             "within_focus": False,
             "as_role": "player",
         },
@@ -618,6 +622,170 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
     assert undo_msg["status"] == "applied"
 
     ana_pipe.close_peer()
+    sg_pipe.close_peer()
+
+
+LOOK: dict[str, Any] = {
+    "type": "roll_ability",
+    "character_id": "ch-ana",
+    "read": {"ch-ana": 1},
+    "realm": "faerie",
+    "aura": 4,
+    "mode": "stress",
+    "ability_id": "ab_awareness",
+    "characteristic": "perception",
+    "specialty": False,
+    "ease_factor": 9,
+}
+
+
+async def test_ability_roll_and_its_base_botch_dice_over_wire(
+    host: RemoteHost,
+    identity: ident.HostIdentity,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    audit = tmp_path / "audit.jsonl"
+    monkeypatch.setattr(host, "_audit_path", audit)
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+
+    async def ask(message: dict[str, Any]) -> dict[str, Any]:
+        await _send_json(ana_ch, message)
+        return await _recv_json(ana_ch)
+
+    def question(request_id: str, **changed: Any) -> dict[str, Any]:
+        return {
+            "type": "base_botch_dice",
+            "request_id": request_id,
+            "roll": {**LOOK, **changed},
+            "as_role": "player",
+        }
+
+    base = await ask(question("q1"))
+    assert (base["type"], base["request_id"]) == ("botch_dice", "q1")
+    assert base["can_botch"] is True
+    lines = [(line["label"], line["amount"], line["page"]) for line in base["lines"]]
+    assert lines == [("Base botch die", 1, 7), ("No Awareness", 3, 157)]
+
+    rolled = await ask(
+        {**LOOK, "request_id": "r1", "as_role": "player", "cant_botch": True}
+    )
+    assert (rolled["request_id"], rolled["status"]) == ("r1", "applied")
+    (made,) = rolled["rolls"]
+    assert made["botch_dice"] == base["lines"]
+    assert (made["cant_botch"], made["botches"]) == (True, 0)
+    assert [line["page"] for line in made["lines"]] == [158, 161]
+    assert (made["ease_factor"]["amount"], made["ease_factor"]["page"]) == (9, 7)
+    assert made["margin"] == made["total"] - 9
+    assert made["met"] == (made["margin"] >= 0)
+    # A saved id the catalog lacks could be anything, so it isn't sent.
+    assert "vf_from_elsewhere" not in json.dumps([base, rolled])
+
+    # A character Ana can't roll for, and one that isn't there, alike.
+    for character_id in ("cov-hidden", "nobody"):
+        refused = await ask(
+            question("q2", character_id=character_id, read={character_id: 1})
+        )
+        assert (refused["type"], refused["reason"], refused["words"]) == (
+            "botch_dice_refused",
+            "not permitted",
+            "A player may not make that change.",
+        )
+    stale = await ask({**question("q3"), "as_role": "storyguide"})
+    assert (stale["type"], stale["reason"]) == ("botch_dice_refused", "stale")
+    assert (await _recv_json(ana_ch))["type"] == "view_update"
+
+    # Refused before the writer or the reader is asked anything.
+    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+    for bad in (
+        {"botch_adjustment": 101},
+        {"botch_adjustment": -101},
+        {"ease_factor": 1001},
+        {"ease_factor": -1001},
+        {"cant_botch": "no"},
+        {"detail": "x" * 201},
+        {"characteristic": "encumbrance"},
+        {"realm": "mundane"},
+        {"total": 30},
+    ):
+        roll = {**LOOK, **bad, "request_id": "r4", "as_role": "player"}
+        for message in (question("q4", **bad), roll):
+            malformed = await ask(message)
+            assert (malformed["type"], malformed["code"]) == ("error", "malformed")
+
+    events = [json.loads(line) for line in audit.read_text("utf-8").splitlines()]
+    assert [e["outcome"] for e in events if e["event"] == "roll_ability"] == ["applied"]
+    ana_pipe.close_peer()
+
+
+async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A roll's lines say what is on a character its new role may not read."""
+    sg_ch, sg_pipe, _ = await _join_and_sign_in(
+        host, identity.pin, "sg", role="storyguide"
+    )
+
+    async def quiet() -> None:
+        with pytest.raises(TimeoutError):
+            await asyncio.wait_for(sg_ch.receive(), timeout=0.15)
+
+    # Made, refused and asked about, each answered just as the role changes.
+    asked = {**LOOK, "as_role": "storyguide"}
+    question = {"type": "base_botch_dice", "roll": LOOK, "as_role": "storyguide"}
+    for method, message in (
+        ("submit", asked),
+        ("submit", {**asked, "specialty": True}),
+        ("base_botch_dice", question),
+    ):
+        with monkeypatch.context() as patched:
+            answer = getattr(writer, method)
+
+            def demoted(*args: Any, answer: Any = answer, **kwargs: Any) -> Any:
+                answered = answer(*args, **kwargs)
+                if isinstance(answered, Future):
+                    cast("Future[Any]", answered).result(5)
+                host.set_role("sg", "player")
+                return answered
+
+            patched.setattr(writer, method, demoted)
+            await _send_json(sg_ch, {**message, "request_id": "r1"})
+            pushed = await _recv_json(sg_ch)
+            assert (pushed["type"], pushed["role"]) == ("view_update", "player")
+            await quiet()
+        host.set_role("sg", "storyguide")
+        assert (await _recv_json(sg_ch))["role"] == "storyguide"
+
+    # Closed to questions before the writer's open transaction is waited for.
+    revoke, still_open = writer.revoke, list[bool]()
+
+    def waits(seat_id: str) -> None:
+        still_open.append(host.registry.current_state(seat_id) is not None)
+        revoke(seat_id)
+
+    monkeypatch.setattr(writer, "revoke", waits)
+    audit, closed = tmp_path / "audit.jsonl", threading.Event()
+    monkeypatch.setattr(host, "_audit_path", audit)
+
+    def end(_: RollEvent) -> None:
+        host.revoke_seat("sg")
+        closed.wait(5)
+
+    writer.on_roll(end)
+    await _send_json(sg_ch, {**asked, "request_id": "r2"})
+    assert (await _recv_json(sg_ch))["code"] == "revoked"
+    with pytest.raises(ChannelClosed):
+        await sg_ch.receive()
+    assert still_open == [False]
+    closed.set()
+    # The roll was made, so it is in the audit log though nobody was told.
+    writer.close()
+    events = [json.loads(line) for line in audit.read_text("utf-8").splitlines()]
+    assert [e["outcome"] for e in events if e["event"] == "roll_ability"] == ["applied"]
     sg_pipe.close_peer()
 
 
