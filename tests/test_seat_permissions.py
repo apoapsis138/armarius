@@ -84,7 +84,7 @@ OPEN = Character(id="open", name="A grog", known=True)
 THEIRS = Character(id="theirs", name="Merinita", owner="other", storyguide_id="sg")
 GIVEN = Grant(by="house_a", reason="House A", book="House Rules", page=9)
 GIVEN_ENTRY = TakenEntry(id="vf_given", grant=GIVEN)
-GIVEN_XP = AbilityXp(id="ab_given", xp=5, granted_xp=5, grant=GIVEN)
+GIVEN_XP = AbilityXp(id="ab_given", xp=5, granted_xp=5, grants=(GIVEN,))
 #: Ana's character still being made, with a score a plain edit must keep and
 #: what their House gave them.
 MAKING = Character(

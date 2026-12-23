@@ -110,6 +110,7 @@ def test_a_kept_record_put_twice_in_one_write_moves_on_one_version(
     ("method", "error"),
     [
         ("put", LinkError),
+        ("put_all", LinkError),
         ("create", LinkError),
         ("delete", LinkError),
         ("set_info", InvalidRecord),
@@ -142,6 +143,10 @@ def test_a_refused_write_leaves_no_trace(
         match method:
             case "put":
                 tx.put(Character(id="ch-1", name="Bonisagus", covenant_id="nowhere"))
+            case "put_all":
+                new = Character(id="ch-2", name="Bonisagus")
+                lost = Character(id="ch-3", name="Tremere", sigil_holder_id="nowhere")
+                tx.put_all((new, lost), found_in="import")
             case "create":
                 tx.create(Character(id="", name="Orphan", covenant_id="nowhere"))
             case "delete":

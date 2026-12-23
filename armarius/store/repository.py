@@ -460,7 +460,7 @@ class Transaction:
             self._connection.execute("RELEASE step")
 
     @contextmanager
-    def linked_in_any_order(self, *, found_in: str) -> Generator[None]:
+    def _linked_in_any_order(self, *, found_in: str) -> Generator[None]:
         """Records kept inside may link to ones kept after them, as those
         read back from a file do. LinkError, naming the record, if one still
         links to nothing at the end."""
@@ -598,6 +598,20 @@ class Transaction:
         self.records.add(columns["id"])
         return version
 
+    def put_all(self, records: Iterable[Record], *, found_in: str) -> None:
+        """Keep `records`, which may link to one another in any order, as
+        those read back from a file do. LinkError, changing nothing, if one
+        links to something that isn't there."""
+        kept: set[str] = set()
+        with self._all_or_nothing(), self._linked_in_any_order(found_in=found_in):
+            stamp = self._change()
+            for record in records:
+                kind = kind_of(type(record))
+                columns, body = boundary.encode(kind, record)
+                self._upsert_record(kind, columns, body, stamp)
+                kept.add(columns["id"])
+        self.records.update(kept)
+
     def _forget_an_older(self, record_id: str) -> None:
         """If no record has that id now, let no Diary entry about an earlier
         one that did be taken for an entry about the next. Only `about` is
@@ -709,7 +723,7 @@ class Transaction:
                     "INSERT INTO picture (kind, name) VALUES (?, ?)", (kind, name)
                 )
             after_ids: set[str] = set()
-            with self.linked_in_any_order(found_in="season snapshot"):
+            with self._linked_in_any_order(found_in="season snapshot"):
                 for record in records:
                     kind = kind_of(type(record))
                     columns, body = boundary.encode(kind, record)

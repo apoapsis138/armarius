@@ -176,6 +176,8 @@ class Grant(Kept):
         for value, what in ((self.by, "giver"), (self.choice, "choice")):
             if value:
                 check_plain_id(value, what)
+        if self.choice and not self.by:
+            raise ValueError("A choice needs the giver it is one of.")
         for value, what in ((self.reason, "reason"), (self.book, "book")):
             if not value.strip():
                 raise ValueError(f"{what} must not be empty.")
@@ -215,9 +217,10 @@ class AbilityXp(Kept):
     #: All of it, `granted_xp` included.
     xp: int
     specialty: str = ""
-    #: How much of `xp` was given for free, and what gave it.
+    #: How much of `xp` was given for free, once however many gave it, and
+    #: everything that did.
     granted_xp: int = 0
-    grant: Grant | None = None
+    grants: tuple[Grant, ...] = ()
 
     def __post_init__(self) -> None:
         check_plain_id(self.id, "Ability id")
@@ -227,7 +230,7 @@ class AbilityXp(Kept):
         check_int(self.granted_xp, "granted_xp", minimum=0)
         if self.granted_xp > self.xp:
             raise ValueError("granted_xp must not be more than xp.")
-        if (self.granted_xp > 0) != (self.grant is not None):
+        if (self.granted_xp > 0) != bool(self.grants):
             raise ValueError("granted_xp needs a grant, and a grant needs it.")
 
 

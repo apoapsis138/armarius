@@ -16,6 +16,7 @@ from ..catalog import (
     CatalogEntry,
     Citation,
     EntryRef,
+    Grants,
     House,
     OpenSlot,
     PickOne,
@@ -32,6 +33,11 @@ from .scores import xp_for_score
 HOUSE_CITATION = Citation(book=DE_BOOK, page=45, verified=True)
 #: From best to worst: a step stands as its worst part does.
 _WORST: Final[tuple[Mark, ...]] = ("✔", "☞", "○", "✘")
+_STRAY: Final[tuple[Mark, str]] = (
+    "✘",
+    "They still have what a House gave and theirs doesn't. Choosing a House "
+    "again, or none, takes it back.",
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -51,7 +57,7 @@ def grant_entry(character: Character, entry: EntryRef, grant: Grant) -> Characte
 
 def grant_ability(character: Character, ability: EntryRef, grant: Grant) -> Character:
     """The character with a score of 1 in `ability` for free, on top of what
-    they have put into it. One already given for free is left as it is."""
+    they have put into it. However many give it, the score of 1 is given once."""
     given = xp_for_score(1, ABILITY_STEP)
     rest: list[AbilityXp] = []
     held = AbilityXp(id=ability.id, detail=ability.detail, xp=0)
@@ -60,9 +66,10 @@ def grant_ability(character: Character, ability: EntryRef, grant: Grant) -> Char
             held = each
         else:
             rest.append(each)
-    if held.grant:
-        return character
-    held = replace(held, xp=held.xp + given, granted_xp=given, grant=grant)
+    if not held.grants:
+        held = replace(held, xp=held.xp + given, granted_xp=given, grants=(grant,))
+    else:
+        held = replace(held, grants=(*held.grants, grant))
     return replace(character, abilities=(*rest, held))
 
 
@@ -72,10 +79,11 @@ def remove_grants(character: Character, givers: Collection[str]) -> Character:
 
     def abilities() -> Iterator[AbilityXp]:
         for held in character.abilities:
-            if held.grant is None or held.grant.by not in givers:
-                yield held
+            left = tuple(grant for grant in held.grants if grant.by not in givers)
+            if left or not held.grants:
+                yield replace(held, grants=left)
             elif own := held.xp - held.granted_xp:
-                yield replace(held, xp=own, granted_xp=0, grant=None)
+                yield replace(held, xp=own, granted_xp=0, grants=())
 
     return replace(
         character,
@@ -99,17 +107,21 @@ def join_house(
 ) -> Character:
     """The character in `house`, or in none, with what it gives a magus (DE
     p. 45) in place of what any House gave them before. ValueError for a pick
-    that answers no choice of the House's, or one answered twice."""
-    keys = {choice.key for choice in _choices(character, house)}
-    asked = [pick.choice for pick in picks]
-    if not keys.issuperset(asked):
-        raise ValueError("That House doesn't offer that choice.")
-    if len(set(asked)) != len(asked):
+    that answers no choice of the House's, one answered twice, or an id the
+    catalog doesn't know."""
+    choices = {choice.key: choice for choice in _offered(character, house).choices}
+    if len({pick.choice for pick in picks}) != len(picks):
         raise ValueError("A choice can be answered only once.")
-    givers = {key for key, each in catalog.entries.items() if isinstance(each, House)}
-    if character.house:
-        givers.add(character.house)
-    character = remove_grants(character, givers)
+    for pick in picks:
+        if (choice := choices.get(pick.choice)) is None:
+            raise ValueError("That House doesn't offer that choice.")
+        # An option named before its entry ships is known by that alone.
+        options = choice.options if isinstance(choice, PickOne) else ()
+        if pick.entry.id not in {option.id for option in options} and not isinstance(
+            catalog.get(pick.entry.id), VirtueOrFlaw
+        ):
+            raise ValueError("The catalog has no such Virtue or Flaw.")
+    character = remove_grants(character, _houses(character, catalog))
     character = replace(character, house=house.id if house else None)
     if house is None or character.type != "magus":
         return character
@@ -131,13 +143,15 @@ def join_house(
 
 
 def check_house(context: RuleContext) -> Check | None:
-    """Whether a House is chosen, by someone who may join it, and all it gives
-    is held."""
+    """Whether a House is chosen, by someone who may join it, and what it
+    gives is held and nothing any other gave."""
     character = context.character
     if character.house is None:
+        if _holds_a_stray(context, None):
+            return _check(_STRAY)
         if character.type == "magus":
             return _check(("○", "None chosen yet."))
-        if _opened(context):
+        if any(isinstance(context.catalog.get(key), House) for key in _opened(context)):
             return _check(("☞", "They may join a House, and are in none."))
         return None
     house = context.catalog.get(character.house)
@@ -149,6 +163,8 @@ def check_house(context: RuleContext) -> Check | None:
         parts.append(("☞", "Their House isn't in the catalog, so it can't be checked."))
         return _check(*parts)
     parts.append(("✔", f"House {known.label()}."))
+    if _holds_a_stray(context, known):
+        parts.append(_STRAY)
     if character.type != "magus":
         return _check(*parts, house=known)
     parts.extend(_benefit(context, known))
@@ -167,11 +183,43 @@ def _opened(context: RuleContext) -> set[str]:
     return {opened for entry, _ in held for opened in entry.opens}
 
 
-def _choices(
-    character: Character, house: House | None
-) -> tuple[PickOne | OpenSlot, ...]:
-    """What the House asks of them: nothing unless they are a magus."""
-    return house.grants.choices if house and character.type == "magus" else ()
+def _offered(character: Character, house: House | None) -> Grants:
+    """What the House gives them: nothing unless they are a magus."""
+    return house.grants if house and character.type == "magus" else Grants()
+
+
+def _houses(character: Character, catalog: Catalog) -> set[str]:
+    """The id of every House that may have given them something."""
+    known = {key for key, each in catalog.entries.items() if isinstance(each, House)}
+    return known | {character.house} if character.house else known
+
+
+def _holds_a_stray(context: RuleContext, house: House | None) -> bool:
+    """Whether they have for free what a House gave and theirs doesn't."""
+    character = context.character
+    houses = _houses(character, context.catalog)
+    offered = _offered(character, house)
+    keys = {choice.key for choice in offered.choices}
+
+    def stray(grant: Grant, ref: EntryRef, outright: tuple[EntryRef, ...]) -> bool:
+        if grant.by not in houses:
+            return False
+        if house is None or grant.by != house.id:
+            return True
+        return grant.choice not in keys if grant.choice else ref not in outright
+
+    return any(
+        taken.grant and stray(taken.grant, _ref(taken), offered.entries)
+        for taken in character.virtues_and_flaws
+    ) or any(
+        stray(grant, _ref(held), offered.abilities)
+        for held in character.abilities
+        for grant in held.grants
+    )
+
+
+def _ref(held: TakenEntry | AbilityXp) -> EntryRef:
+    return EntryRef(id=held.id, detail=held.detail)
 
 
 def _check(
@@ -195,14 +243,12 @@ def _benefit(context: RuleContext, house: House) -> Iterator[tuple[Mark, str]]:
         if taken.grant and taken.grant.by == house.id
     ]
     outright = {
-        EntryRef(id=taken.id, detail=taken.detail)
-        for taken in given
-        if taken.grant and not taken.grant.choice
+        _ref(taken) for taken in given if taken.grant and not taken.grant.choice
     }
     abilities = {
-        EntryRef(id=held.id, detail=held.detail)
+        _ref(held)
         for held in character.abilities
-        if held.grant
+        if any(grant.by == house.id for grant in held.grants)
     }
     if not outright.issuperset(house.grants.entries) or not abilities.issuperset(
         house.grants.abilities
@@ -228,7 +274,7 @@ def _answer(
     choice: PickOne | OpenSlot, taken: TakenEntry, entry: CatalogEntry | None
 ) -> tuple[Mark, str]:
     if isinstance(choice, PickOne):
-        if EntryRef(id=taken.id, detail=taken.detail) in choice.options:
+        if _ref(taken) in choice.options:
             return "✔", ""
         return "✘", f"{choice.name}: what they hold isn't one of the options."
     if entry is None:

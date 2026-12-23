@@ -93,9 +93,9 @@ def _granted(held: tuple[TakenEntry, ...]) -> object:
 
 def _granted_xp(held: tuple[AbilityXp, ...]) -> object:
     return tuple(
-        (ability.id, ability.detail, ability.granted_xp, ability.grant)
+        (ability.id, ability.detail, ability.granted_xp, ability.grants)
         for ability in held
-        if ability.grant
+        if ability.grants
     )
 
 
@@ -130,7 +130,7 @@ FIELDS: Table = {
     Grant: _open("by", "choice", "reason", "book", "page"),
     TakenEntry: _open("id", "detail", "grant"),
     ArtXp: _open("art", "xp"),
-    AbilityXp: _open("id", "detail", "xp", "specialty", "granted_xp", "grant"),
+    AbilityXp: _open("id", "detail", "xp", "specialty", "granted_xp", "grants"),
     Character: Shape(
         {
             # A player names the id and owner of a character they make; the
