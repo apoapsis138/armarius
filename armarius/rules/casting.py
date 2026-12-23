@@ -54,7 +54,9 @@ def _casting_line(source_id: str, label: str, amount: int) -> Line:
     )
 
 
-def short_arts(technique: Technique, form: Form, requisites: Iterable[Art] = ()) -> str:
+def short_arts(
+    technique: Technique, form: Form, requisites: tuple[Art, ...] = ()
+) -> str:
     """A spell's Arts in the book's short form, as CrIg: the first two
     letters of each (DE p. 313), with requisites in brackets after their own
     kind of Art, as In(Cr)Vi(Im)."""
