@@ -29,6 +29,7 @@ from .context import RuleContext
 from .creation import Check, Mark
 from .modifiers import held_virtues_and_flaws
 from .scores import xp_for_score
+from .taking import drop_entry, is_a_second_copy, take_entry
 
 HOUSE_CITATION = Citation(book=DE_BOOK, page=45, verified=True)
 #: From best to worst: a step stands as its worst part does.
@@ -47,12 +48,6 @@ class Pick:
     #: The choice's key in the chosen House's entry.
     choice: str
     entry: EntryRef
-
-
-def grant_entry(character: Character, entry: EntryRef, grant: Grant) -> Character:
-    """The character with `entry` as well, marked as free."""
-    taken = TakenEntry(id=entry.id, detail=entry.detail, grant=grant)
-    return replace(character, virtues_and_flaws=(*character.virtues_and_flaws, taken))
 
 
 def grant_ability(character: Character, ability: EntryRef, grant: Grant) -> Character:
@@ -85,15 +80,10 @@ def remove_grants(character: Character, givers: Collection[str]) -> Character:
             elif own := held.xp - held.granted_xp:
                 yield replace(held, xp=own, granted_xp=0, grants=())
 
-    return replace(
-        character,
-        abilities=tuple(abilities()),
-        virtues_and_flaws=tuple(
-            taken
-            for taken in character.virtues_and_flaws
-            if taken.grant is None or taken.grant.by not in givers
-        ),
-    )
+    for taken in character.virtues_and_flaws:
+        if taken.grant and taken.grant.by in givers:
+            character = drop_entry(character, taken)
+    return replace(character, abilities=tuple(abilities()))
 
 
 def may_join(context: RuleContext, house_id: str) -> bool:
@@ -106,10 +96,12 @@ def join_house(
     context: RuleContext, house: House | None, picks: tuple[Pick, ...]
 ) -> Character:
     """The character in `house`, or in none, with what it gives a magus (DE
-    p. 45) in place of what any House gave them before. ValueError if nothing
-    they hold without that lets them join, for a pick that answers no choice
-    of the House's or one answered twice, or for one that isn't a Virtue or
-    Flaw the catalog knows or the choice names."""
+    p. 45) in place of what any House gave them before. What it gives
+    outright and they took already, once only, is kept as they took it.
+    ValueError if nothing they hold without that lets them join, for a pick
+    that answers no choice of the House's or one answered twice, or for one
+    that isn't a Virtue or Flaw the catalog knows or the choice names, or
+    that they have and can take only once."""
     catalog = context.catalog
     before = {_ref(held): held.specialty for held in context.character.abilities}
     character = remove_grants(context.character, _houses(context.character))
@@ -139,10 +131,14 @@ def join_house(
         page=house.citation.page,
     )
     for entry in offered.entries:
-        character = grant_entry(character, entry, given)
+        now = replace(context, character=character)
+        if not is_a_second_copy(now, entry.id):
+            character = take_entry(now, entry, given)
     for pick in picks:
-        character = grant_entry(
-            character, pick.entry, replace(given, choice=pick.choice)
+        character = take_entry(
+            replace(context, character=character),
+            pick.entry,
+            replace(given, choice=pick.choice),
         )
     for ability in offered.abilities:
         character = grant_ability(character, ability, given)
@@ -264,9 +260,20 @@ def _benefit(context: RuleContext, house: House) -> Iterator[tuple[Mark, str]]:
         for held in character.abilities
         if any(_gave(house, grant) for grant in held.grants)
     }
-    if not outright.issuperset(house.grants.entries) or not abilities.issuperset(
-        house.grants.abilities
-    ):
+    missing = [ref for ref in house.grants.entries if ref not in outright]
+    bought = [
+        entry.label(ref.detail)
+        for ref in missing
+        if is_a_second_copy(context, ref.id) and (entry := catalog.get(ref.id))
+    ]
+    if bought:
+        yield (
+            "✘",
+            f"The House gives them {', '.join(bought)}, which can be taken only "
+            "once, and they have one already. Dropping theirs and choosing the "
+            "House again makes it free.",
+        )
+    if len(missing) > len(bought) or not abilities.issuperset(house.grants.abilities):
         yield "✘", "Something the House gives them is missing."
     lacking = sum(
         not isinstance(catalog.get(ref.id), kind)

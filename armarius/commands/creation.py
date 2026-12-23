@@ -82,6 +82,21 @@ def run_finish[S](
 CHARACTER_STEPS: FinishSteps[RuleContext] = FinishSteps(checks=CHARACTER_CHECKS)
 
 
+def read_character(
+    saga: SagaReads, catalog: Catalog, read: RecordsRead, character_id: str
+) -> RuleContext:
+    """The character a Command names, for the rules. Refusal if they weren't
+    among what it read."""
+    if character_id not in read.versions:
+        raise Refusal(f"{character_id!r} wasn't read before this step.")
+    return RuleContext(
+        saga=saga.info(),
+        character=saga.get(Character, character_id).record,
+        place=NO_AURA,
+        catalog=catalog,
+    )
+
+
 def as_player_sees(context: RuleContext, saga: SagaReads) -> RuleContext:
     """`context` with only what whoever plays the character may read of them,
     for a check: its words go to its player, and are the same whoever asks."""
@@ -105,14 +120,11 @@ class CreationCommand(Command):
     def subject(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
         """The character being made, for the rules. Refusal if they weren't
         read or are In Play."""
-        if self.character_id not in self.read.versions:
-            raise Refusal(f"{self.character_id!r} wasn't read before this step.")
-        character = saga.get(Character, self.character_id).record
-        if character.play_state != "In Creation":
-            raise Refusal(f"{character.name} is In Play, so their creation is over.")
-        return RuleContext(
-            saga=saga.info(), character=character, place=NO_AURA, catalog=catalog
-        )
+        context = read_character(saga, catalog, self.read, self.character_id)
+        if context.character.play_state != "In Creation":
+            name = context.character.name
+            raise Refusal(f"{name} is In Play, so their creation is over.")
+        return context
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

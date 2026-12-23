@@ -29,6 +29,7 @@ from ..commands import (
     CastSpell,
     ChooseHouse,
     Create,
+    DropVirtueOrFlaw,
     FinishCreation,
     Put,
     RaiseConfidenceScore,
@@ -39,6 +40,7 @@ from ..commands import (
     Seat,
     SpendConfidence,
     SwitchRule,
+    TakeVirtueOrFlaw,
     UndoSeason,
     WholeSaga,
 )
@@ -313,6 +315,24 @@ class ChooseHouseMsg(_WireModel):
     as_role: Role
 
 
+class _EntryMsg(_WireModel):
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    #: The Virtue or Flaw's catalog id, and what fills its name's blank.
+    id: PlainId
+    detail: str = Field(default="", max_length=200)
+    as_role: Role
+
+
+class TakeVirtueOrFlawMsg(_EntryMsg):
+    type: Literal["take_virtue_or_flaw"]
+
+
+class DropVirtueOrFlawMsg(_EntryMsg):
+    type: Literal["drop_virtue_or_flaw"]
+
+
 class FinishCreationMsg(_WireModel):
     type: Literal["finish_creation"]
     request_id: PlainId
@@ -355,6 +375,8 @@ CommandMessage = (
     | RollReputationMsg
     | BuyCharacteristicMsg
     | ChooseHouseMsg
+    | TakeVirtueOrFlawMsg
+    | DropVirtueOrFlawMsg
     | FinishCreationMsg
     | SpendConfidenceMsg
     | AwardConfidenceMsg
@@ -470,12 +492,11 @@ def build_finish(
     )
 
 
-def _pick(message: PickMsg) -> Pick:
+def _entry(message: PickMsg | TakeVirtueOrFlawMsg | DropVirtueOrFlawMsg) -> EntryRef:
     try:
-        entry = EntryRef(id=message.id, detail=message.detail)
+        return EntryRef(id=message.id, detail=message.detail)
     except ValueError as exc:
         raise WireProtocolError("malformed", str(exc)) from exc
-    return Pick(choice=message.choice, entry=entry)
 
 
 def build_command(message: CommandMessage, seat_id: str) -> Request:
@@ -525,7 +546,24 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 read=RecordsRead(message.read),
                 character_id=message.character_id,
                 house=message.house,
-                picks=tuple(_pick(pick) for pick in message.picks),
+                picks=tuple(
+                    Pick(choice=pick.choice, entry=_entry(pick))
+                    for pick in message.picks
+                ),
+            )
+        case TakeVirtueOrFlawMsg():
+            return TakeVirtueOrFlaw(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                entry=_entry(message),
+            )
+        case DropVirtueOrFlawMsg():
+            return DropVirtueOrFlaw(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                entry=_entry(message),
             )
         case FinishCreationMsg():
             return build_finish(message, seat_id)

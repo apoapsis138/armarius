@@ -16,6 +16,7 @@ from typing import Final, Literal
 from ..records import (
     CHARACTERISTICS,
     Art,
+    CharacterType,
     Form,
     Technique,
     check_int,
@@ -56,6 +57,8 @@ TotalKind = Literal[
     "characteristic_points",
     "confidence_score",
     "confidence_points",
+    "virtue_points",
+    "flaw_points",
 ]
 #: What a `Modifier` may name as its target, for each kind of total that is
 #: worked out once per target. Any other kind takes none.
@@ -75,6 +78,7 @@ VirtueCategory = Literal[
     "personality",
     "story",
     "special",
+    "mythic_companion",
 ]
 ColumnType = Literal["text", "number"]
 TableCell = str | int
@@ -264,9 +268,34 @@ class VirtueOrFlaw(CatalogEntry):
     #: such as the House a Redcap may join (DE p. 105).
     opens: tuple[str, ...] = ()
     reputations: tuple[GivenReputation, ...] = ()
+    #: The character types that may not take it.
+    not_for: tuple[CharacterType, ...] = ()
 
     def __post_init__(self) -> None:
         check_given(self.reputations)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class VirtueFlawAllowance(CatalogEntry):
+    """What Virtues and Flaws one type of character may start with (DE p. 63)."""
+
+    character_type: CharacterType
+    #: The most points of Flaws, and the most Minor Flaws if there is a limit.
+    flaw_points: int
+    minor_flaws: int | None = None
+    #: What each point of Flaws pays for, and the most they can ever pay for.
+    virtue_points_per_flaw_point: int
+    virtue_points: int
+    barred_sizes: tuple[VirtueSize, ...] = ()
+    barred_categories: tuple[VirtueCategory, ...] = ()
+
+    def __post_init__(self) -> None:
+        check_int(self.flaw_points, "Flaw points", minimum=0)
+        if self.minor_flaws is not None:
+            check_int(self.minor_flaws, "Minor Flaws", minimum=0)
+        rate = self.virtue_points_per_flaw_point
+        check_int(rate, "Virtue points per Flaw point", minimum=0)
+        check_int(self.virtue_points, "Virtue points", minimum=0)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -584,9 +613,13 @@ class Catalog:
     _tables_by_measure: Mapping[TableMeasure, tuple[CitedTable, ...]] = field(
         init=False, repr=False, compare=False
     )
+    _allowances: Mapping[CharacterType, VirtueFlawAllowance] = field(
+        init=False, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         frozen = MappingProxyType(dict(self.entries))
+        allowances: dict[CharacterType, VirtueFlawAllowance] = {}
         by_measure: dict[TableMeasure, list[CitedTable]] = {}
         for key, entry in frozen.items():
             if key != entry.id:
@@ -600,7 +633,14 @@ class Catalog:
                         f"Measure {entry.measures!r} holds only one table."
                     )
                 group.append(entry)
+            if isinstance(entry, VirtueFlawAllowance):
+                if entry.character_type in allowances:
+                    raise ValueError(
+                        f"A {entry.character_type} has only one allowance."
+                    )
+                allowances[entry.character_type] = entry
         object.__setattr__(self, "entries", frozen)
+        object.__setattr__(self, "_allowances", MappingProxyType(allowances))
         object.__setattr__(
             self,
             "_tables_by_measure",
@@ -613,6 +653,11 @@ class Catalog:
 
     def get(self, entry_id: str) -> CatalogEntry | None:
         return self.entries.get(entry_id)
+
+    def allowance_for(self, kind: CharacterType) -> VirtueFlawAllowance | None:
+        """What Virtues and Flaws that type may start with, or None if no
+        entry says."""
+        return self._allowances.get(kind)
 
     def table_for(self, measures: TableMeasure) -> CitedTable | None:
         """The single table for a measure that holds one, or None if unloaded."""
