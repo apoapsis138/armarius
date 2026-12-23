@@ -69,7 +69,7 @@ def against(total: int, target: Line) -> Outcome:
     return Outcome(met=margin >= 0, margin=margin)
 
 
-def ease_factor(amount: int, catalog: Catalog | None = None) -> Line:
+def ease_factor(amount: int, catalog: Catalog) -> Line:
     """The Ease Factor a roll is made against, named from the catalog's Ease
     Factor table when `amount` hits one of its steps (DE p. 7, p. 8).
     ValueError for one out of bounds."""
@@ -77,7 +77,7 @@ def ease_factor(amount: int, catalog: Catalog | None = None) -> Line:
         raise ValueError(
             f"An Ease Factor is from -{MOST_EASE_FACTOR} to {MOST_EASE_FACTOR}."
         )
-    table = None if catalog is None else catalog.table_for("ease_factor")
+    table = catalog.table_for("ease_factor")
     row = None if table is None else table.lookup(amount)
     if table is not None and row is not None:
         return entry_line(table, f"Ease Factor ({row.text('label')})", amount)

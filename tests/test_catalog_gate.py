@@ -27,9 +27,11 @@ from armarius.catalog import (
     Catalog,
     CatalogError,
     CharacteristicEntry,
+    Citation,
     CitedTable,
     HandlerName,
     Spell,
+    TableRow,
     load_catalog,
     load_definitive_edition,
 )
@@ -114,6 +116,8 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
         assert entry.citation.verified is True
         assert entry.citation.book == DE_BOOK
         assert entry.citation.page >= 1
+        if isinstance(entry, CitedTable):
+            assert entry.id.startswith("table_")
 
 
 @pytest.mark.parametrize(
@@ -502,44 +506,100 @@ def test_page_eight_tables_ship_verified_from_the_book() -> None:
     ease = catalog.table_for("ease_factor")
     assert isinstance(ease, CitedTable)
     assert (ease.citation.book, ease.citation.page, ease.verified) == (DE_BOOK, 8, True)
-    printed_ef = [
-        (0, "Trivial"),
-        (3, "Simple"),
-        (6, "Easy"),
-        (9, "Average"),
-        (12, "Hard"),
-        (15, "Very Hard"),
-        (18, "Impressive"),
-        (21, "Remarkable"),
-        (24, "Almost impossible"),
-        (30, "Almost impossible"),
+    expected_ef_rows = [
+        (
+            0,
+            0,
+            "Trivial",
+            "A character needs to be severely hindered to have any chance of "
+            "failure. Almost never worth rolling for.",
+        ),
+        (
+            3,
+            3,
+            "Simple",
+            "An average character with no training succeeds about 70% of the "
+            "time. Only roll if failure is very significant, otherwise assume "
+            "success.",
+        ),
+        (
+            6,
+            6,
+            "Easy",
+            "An average character with some skill succeeds about 70% of the "
+            "time, and talented or skilled characters almost never fail.",
+        ),
+        (
+            9,
+            9,
+            "Average",
+            "Talented or skilled characters succeed about 70% of the time, "
+            "unskilled characters have little chance of success, and "
+            "moderately skilled characters have about a 50% chance of success.",
+        ),
+        (
+            12,
+            12,
+            "Hard",
+            "Unskilled characters always fail, and moderately skilled "
+            "characters normally do, unless they are very talented. Skilled "
+            "characters fail about half the time.",
+        ),
+        (
+            15,
+            15,
+            "Very Hard",
+            "Even moderate skill gives almost no chance of success. Skilled "
+            "and talented characters fail about half the time, but very "
+            "skilled, highly talented characters succeed about 70% of the "
+            "time.",
+        ),
+        (
+            18,
+            18,
+            "Impressive",
+            "People at the top of a skill succeed about half the time. Those "
+            "with lesser abilities have next to no chance.",
+        ),
+        (
+            21,
+            21,
+            "Remarkable",
+            "Very skilled, highly talented characters only succeed occasionally.",
+        ),
+        (
+            24,
+            None,
+            "Almost impossible",
+            "The greatest masters of a skill succeed when they get lucky.",
+        ),
     ]
-    for amount, expected in printed_ef:
-        row = ease.lookup(amount)
-        assert row is not None, f"Ease Factor {amount} should match"
-        assert row.text("label") == expected
-        assert row.text("description")
+    assert [
+        (row.low, row.high, row.text("label"), row.text("description"))
+        for row in ease.rows
+    ] == expected_ef_rows
+    row_30 = ease.lookup(30)
+    assert row_30 is not None and row_30.text("label") == "Almost impossible"
     for between in (-3, -1, 1, 2, 7, 14, 22, 23):
         assert ease.lookup(between) is None
 
     char_bench = catalog.table_for("characteristic_benchmark")
     assert isinstance(char_bench, CitedTable)
     assert (char_bench.citation.page, char_bench.verified) == (8, True)
-    assert [
-        (score, row.text("label"))
-        for score in (0, 3)
-        if (row := char_bench.lookup(score)) is not None
-    ] == [(0, "Average"), (3, "Highly talented")]
+    assert [(row.low, row.high, row.text("label")) for row in char_bench.rows] == [
+        (0, 0, "Average"),
+        (3, 3, "Highly talented"),
+    ]
     assert char_bench.lookup(1) is None
 
     ab_bench = catalog.table_for("ability_benchmark")
     assert isinstance(ab_bench, CitedTable)
     assert (ab_bench.citation.page, ab_bench.verified) == (8, True)
-    assert [
-        (score, row.text("label"))
-        for score in (3, 6, 9)
-        if (row := ab_bench.lookup(score)) is not None
-    ] == [(3, "Moderate skill"), (6, "Skilled"), (9, "Very Skilled")]
+    assert [(row.low, row.high, row.text("label")) for row in ab_bench.rows] == [
+        (3, 3, "Moderate skill"),
+        (6, 6, "Skilled"),
+        (9, 9, "Very Skilled"),
+    ]
     assert ab_bench.lookup(0) is None
 
 
@@ -621,10 +681,9 @@ def test_cited_table_loads_ranges_named_columns_and_measure_multiplicity(
     local = catalog.table("table_rep_local", measures="reputation_type")
     order = catalog.table("table_rep_order", measures="reputation_type")
     assert isinstance(local, CitedTable) and isinstance(order, CitedTable)
-    assert {t.id for t in catalog.tables_for("reputation_type")} == {
-        "table_rep_local",
-        "table_rep_order",
-    }
+    assert (
+        order.lookup(9) is not None and order.lookup(9).text("distance") == "Tribunal"
+    )
     assert catalog.table("table_house_ef", measures="reputation_type") is None
     assert catalog.table("table_missing", measures="reputation_type") is None
 
@@ -688,7 +747,7 @@ def _valid_table(**overrides: Any) -> dict[str, Any]:
         (
             "row without bounds",
             {"rows": [{"values": {"label": "Base", "score": 1}}]},
-            "each row needs 'at', 'min' or 'max'",
+            "each row needs at least one bound",
         ),
         (
             "row mixes at and min",
@@ -698,7 +757,7 @@ def _valid_table(**overrides: Any) -> dict[str, Any]:
         (
             "row min exceeds max",
             {"rows": [{"min": 5, "max": 2, "values": {"label": "Base", "score": 1}}]},
-            "'min' must not exceed 'max'",
+            "row low bound must not exceed high bound",
         ),
         (
             "row missing column",
@@ -718,7 +777,7 @@ def _valid_table(**overrides: Any) -> dict[str, Any]:
         (
             "blank text cell",
             {"rows": [{"at": 0, "values": {"label": "   ", "score": 1}}]},
-            "text values must not be empty",
+            "must not be empty",
         ),
         (
             "bool in number cell",
@@ -777,11 +836,11 @@ def _valid_table(**overrides: Any) -> dict[str, Any]:
         ),
     ],
 )
-def test_cited_table_refuses_malformed_tables_and_duplicate_single_measure(
+def test_cited_table_refuses_malformed_tables(
     tmp_path: Path, label: str, patch: dict[str, Any], words: str
 ) -> None:
-    """Bad tables and duplicate single-table measures refuse the whole pack
-    without leaking local paths or mutating `base`."""
+    """Every malformed table refuses the whole pack without leaking local
+    paths."""
     leak = str(tmp_path / "secret_dir" / "leak")
 
     def replace_leak(obj: Any) -> Any:
@@ -804,8 +863,13 @@ def test_cited_table_refuses_malformed_tables_and_duplicate_single_measure(
     assert str(tmp_path) not in message
     assert "secret_dir" not in message
 
-    # A second table for a single-table measure refuses the pack whole, both
-    # within one pack and against `base`, leaving `base` unchanged.
+
+def test_cited_table_refuses_duplicate_single_measure_and_bad_direct_build(
+    tmp_path: Path,
+) -> None:
+    """A malformed table or second single-measure table refuses the whole pack
+    leaving `base` untouched, and direct construction enforces the same plain-id
+    and single-measure invariants."""
     base_dir = tmp_path / "base"
     base_dir.mkdir()
     _write_entries(base_dir / "base.json", [_valid_table(id="table_one")])
@@ -825,6 +889,19 @@ def test_cited_table_refuses_malformed_tables_and_duplicate_single_measure(
         load_catalog(dup_dir, base=base)
     assert dict(base.entries) == before
 
+    bad_with_base = tmp_path / "bad_with_base"
+    bad_with_base.mkdir()
+    _write_entries(
+        bad_with_base / "pack.json",
+        [
+            _valid_entry(id="vf_before_bad", book="House Rules", verified=False),
+            _valid_table(id="table_bad_rows", measures="reputation_type", rows=[]),
+        ],
+    )
+    with pytest.raises(CatalogError, match="at least one row"):
+        load_catalog(bad_with_base, base=base)
+    assert dict(base.entries) == before
+
     same_pack = tmp_path / "same_pack"
     same_pack.mkdir()
     _write_entries(
@@ -833,3 +910,33 @@ def test_cited_table_refuses_malformed_tables_and_duplicate_single_measure(
     )
     with pytest.raises(CatalogError, match="measure 'ease_factor' already has a table"):
         load_catalog(same_pack)
+
+    cite = Citation(book="House Rules", page=1, verified=False)
+    row = TableRow(low=0, high=0, values={"label": "Zero"})
+    with pytest.raises(ValueError, match="plain id"):
+        CitedTable(
+            id="bad/id",
+            name="Bad",
+            citation=cite,
+            measures="ease_factor",
+            columns={"label": "text"},
+            rows=(row,),
+        )
+    first = CitedTable(
+        id="table_first",
+        name="First",
+        citation=cite,
+        measures="ease_factor",
+        columns={"label": "text"},
+        rows=(row,),
+    )
+    second = CitedTable(
+        id="table_second",
+        name="Second",
+        citation=cite,
+        measures="ease_factor",
+        columns={"label": "text"},
+        rows=(row,),
+    )
+    with pytest.raises(ValueError, match="holds only one table"):
+        Catalog({first.id: first, second.id: second})

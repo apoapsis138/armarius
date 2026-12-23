@@ -174,7 +174,7 @@ def test_a_roll_is_judged_against_its_ease_factor(
 ) -> None:
     """DE p. 7: "If the total equals or exceeds the Ease Factor, the action
     succeeds"."""
-    line = ease_factor(target)
+    line = ease_factor(target, Catalog({}))
     assert (line.label, line.amount, line.citation) == ("Ease Factor", target, PAGE)
     made = roll(Falls(*faces), _sum(modifiers), mode="stress", target=line)
     assert made.outcome == against(made.total, line)
@@ -311,9 +311,10 @@ def test_a_fraction_rounds_down_or_up_below_zero_too() -> None:
     assert [round_up(value) for value in halves] == [3, -2, -3]
 
 
-@pytest.mark.parametrize(
-    ("amount", "label", "page"),
-    [
+def test_ease_factor_is_named_from_the_catalog_table() -> None:
+    """DE p. 8 names each printed step (24+ open-ended); values between steps
+    keep no name and cite p. 7. A pack's own table works under any entry id."""
+    for amount, label, page in (
         (0, "Ease Factor (Trivial)", 8),
         (3, "Ease Factor (Simple)", 8),
         (6, "Ease Factor (Easy)", 8),
@@ -328,20 +329,14 @@ def test_a_fraction_rounds_down_or_up_below_zero_too() -> None:
         (1, "Ease Factor", 7),
         (7, "Ease Factor", 7),
         (23, "Ease Factor", 7),
-    ],
-)
-def test_ease_factor_is_named_from_the_catalog_table(
-    amount: int, label: str, page: int
-) -> None:
-    """DE p. 8 names each printed step (24+ open-ended); values between steps
-    keep no name and cite p. 7. A pack's own table works under any entry id."""
-    line = ease_factor(amount, CATALOG)
-    assert (line.label, line.amount, line.citation.page, line.citation.verified) == (
-        label,
-        amount,
-        page,
-        True,
-    )
+    ):
+        line = ease_factor(amount, CATALOG)
+        assert (
+            line.label,
+            line.amount,
+            line.citation.page,
+            line.citation.verified,
+        ) == (label, amount, page, True)
 
     custom_cite = Citation(book="House Rules", page=11, verified=False)
     custom = Catalog(

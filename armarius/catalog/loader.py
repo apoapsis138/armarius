@@ -28,7 +28,6 @@ from ..records import CHARACTERISTICS, Art, Form, Technique, check_plain_id
 from .models import (
     DE_BOOK,
     NAME_BLANK,
-    TABLE_MEASURES,
     Ability,
     AbilityType,
     Catalog,
@@ -50,6 +49,8 @@ from .models import (
     VirtueOrFlaw,
     VirtueSize,
     check_target,
+    validate_row_bounds,
+    validate_row_values,
     validate_table,
 )
 
@@ -181,15 +182,8 @@ class _TableRowData(_Strict):
     def _valid_bounds_and_values(self) -> _TableRowData:
         if self.at is not None and (self.min is not None or self.max is not None):
             raise ValueError("use 'at' alone, or 'min'/'max' for a range")
-        if self.at is None and self.min is None and self.max is None:
-            raise ValueError("each row needs 'at', 'min' or 'max'")
-        if self.min is not None and self.max is not None and self.min > self.max:
-            raise ValueError("'min' must not exceed 'max'")
-        if not self.values:
-            raise ValueError("each row must hold at least one value")
-        for cell in self.values.values():
-            if isinstance(cell, str) and not cell.strip():
-                raise ValueError("text values must not be empty")
+        validate_row_bounds(*self.bounds())
+        validate_row_values(self.values)
         return self
 
     def bounds(self) -> tuple[int | None, int | None]:
@@ -334,8 +328,7 @@ def load_catalog(
     single_measures: set[TableMeasure] = {
         entry.measures
         for entry in loaded.values()
-        if isinstance(entry, CitedTable)
-        and TABLE_MEASURES[entry.measures].multiplicity == "one"
+        if isinstance(entry, CitedTable) and entry.is_only_one
     }
     for directory in directories:
         if not directory.is_dir():
@@ -367,10 +360,7 @@ def load_catalog(
                     require_verified=require_verified,
                     allowed_books=allowed_books,
                 )
-                if (
-                    isinstance(entry, CitedTable)
-                    and TABLE_MEASURES[entry.measures].multiplicity == "one"
-                ):
+                if isinstance(entry, CitedTable) and entry.is_only_one:
                     if entry.measures in single_measures:
                         raise CatalogError(
                             f"{rel}: measure {entry.measures!r} already has a table."

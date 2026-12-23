@@ -230,6 +230,36 @@ def _check_table_cell(value: object, column: str) -> TableCell:
     return check_int(value, f"column {column!r}")
 
 
+def validate_row_bounds(
+    low: int | None, high: int | None
+) -> tuple[int | None, int | None]:
+    """Validate inclusive row bounds: exact integers, at least one bound, and
+    `low <= high`."""
+    if low is not None:
+        check_int(low, "row low bound")
+    if high is not None:
+        check_int(high, "row high bound")
+    if low is None and high is None:
+        raise ValueError("each row needs at least one bound")
+    if low is not None and high is not None and low > high:
+        raise ValueError("row low bound must not exceed high bound")
+    return low, high
+
+
+def validate_row_values(
+    values: Mapping[str, object],
+) -> MappingProxyType[str, TableCell]:
+    """Validate non-empty row cells with plain-id column names and non-blank
+    text or exact integer values."""
+    if not values:
+        raise ValueError("each row must hold at least one value")
+    checked: dict[str, TableCell] = {}
+    for name, cell in values.items():
+        check_plain_id(name, "column name")
+        checked[name] = _check_table_cell(cell, name)
+    return MappingProxyType(checked)
+
+
 def _measure_spec(measures: TableMeasure) -> TableMeasureSpec:
     spec = TABLE_MEASURES.get(measures)
     if spec is None:
@@ -287,21 +317,8 @@ class TableRow:
     _hash: int = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
-        if self.low is not None:
-            check_int(self.low, "TableRow low")
-        if self.high is not None:
-            check_int(self.high, "TableRow high")
-        if self.low is None and self.high is None:
-            raise ValueError("A table row must give at least one bound.")
-        if self.low is not None and self.high is not None and self.low > self.high:
-            raise ValueError("A table row's low bound must not exceed its high bound.")
-        if not self.values:
-            raise ValueError("A table row must hold at least one column value.")
-        checked: dict[str, TableCell] = {}
-        for name, cell in self.values.items():
-            check_plain_id(name, "column name")
-            checked[name] = _check_table_cell(cell, name)
-        frozen = MappingProxyType(checked)
+        validate_row_bounds(self.low, self.high)
+        frozen = validate_row_values(self.values)
         object.__setattr__(self, "values", frozen)
         object.__setattr__(
             self,
@@ -343,6 +360,8 @@ class CitedTable(CatalogEntry):
     _hash: int = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
+        check_plain_id(self.id, "entry id")
+        _check_non_blank(self.name, "CitedTable name")
         frozen = validate_table(
             self.measures,
             self.columns,
@@ -366,6 +385,11 @@ class CitedTable(CatalogEntry):
 
     def __hash__(self) -> int:
         return self._hash
+
+    @property
+    def is_only_one(self) -> bool:
+        """Whether this table's measure allows at most one table per catalog."""
+        return TABLE_MEASURES[self.measures].multiplicity == "one"
 
     def lookup(self, value: int) -> TableRow | None:
         """The unique row matching `value`, or None if none matches."""
@@ -396,7 +420,7 @@ class Catalog:
                 )
             if isinstance(entry, CitedTable):
                 group = by_measure.setdefault(entry.measures, [])
-                if TABLE_MEASURES[entry.measures].multiplicity == "one" and group:
+                if entry.is_only_one and group:
                     raise ValueError(
                         f"Measure {entry.measures!r} holds only one table."
                     )
@@ -423,11 +447,6 @@ class Catalog:
             )
         found = self._tables_by_measure.get(measures)
         return found[0] if found else None
-
-    def tables_for(self, measures: TableMeasure) -> tuple[CitedTable, ...]:
-        """Every loaded table measuring `measures`."""
-        _measure_spec(measures)
-        return self._tables_by_measure.get(measures, ())
 
     def table(self, entry_id: str, *, measures: TableMeasure) -> CitedTable | None:
         """A loaded table by id, for a measure that holds several."""
