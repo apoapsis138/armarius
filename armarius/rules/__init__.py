@@ -25,9 +25,9 @@ from .dice import DieSource, SeededDice, SystemDice
 from .experience import (
     check_experience,
     creation_stages,
+    experience_left,
     refund_xp,
     spend_xp,
-    stage_points,
     yearly_xp,
 )
 from .houses import (
@@ -109,6 +109,7 @@ __all__ = [
     "confidence_score",
     "creation_stages",
     "ease_factor",
+    "experience_left",
     "grant_ability",
     "grant_entry",
     "held_reputations",
@@ -133,7 +134,6 @@ __all__ = [
     "social_statuses",
     "spend_confidence",
     "spend_xp",
-    "stage_points",
     "switched",
     "yearly_xp",
 ]

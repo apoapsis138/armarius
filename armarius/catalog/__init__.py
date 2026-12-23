@@ -5,6 +5,7 @@ from .loader import DATA_DE, CatalogError, load_catalog, load_definitive_edition
 from .models import (
     DE_BOOK,
     MOST_EASE_FACTOR,
+    STAGE_TOTALS,
     TABLE_MEASURES,
     Ability,
     AbilityType,
@@ -44,6 +45,7 @@ __all__ = [
     "DATA_DE",
     "DE_BOOK",
     "MOST_EASE_FACTOR",
+    "STAGE_TOTALS",
     "TABLE_MEASURES",
     "Ability",
     "AbilityType",

@@ -151,6 +151,11 @@ def _check_non_blank(value: object, what: str) -> str:
     return value
 
 
+def _folded(text: str) -> str:
+    """`text` as it compares, whatever its spaces and case."""
+    return " ".join(text.split()).casefold()
+
+
 def check_target(total: TotalKind, target: str | None) -> None:
     """Require a target `total` has, or none if it has none, without echoing
     rejected text."""
@@ -422,12 +427,13 @@ class CreationStage(CatalogEntry):
             raise ValueError("a creation stage needs an Ability type")
         if self.apart_from is not None:
             check_plain_id(self.apart_from, "stage id")
+            if self.apart_from == self.id:
+                raise ValueError("a creation stage can't be apart from itself")
         for detail in self.refused_details:
             _check_non_blank(detail, "refused detail")
 
     def refuses(self, detail: str) -> bool:
-        asked = " ".join(detail.split()).casefold()
-        return asked in {refused.casefold() for refused in self.refused_details}
+        return _folded(detail) in {_folded(each) for each in self.refused_details}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

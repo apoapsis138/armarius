@@ -79,7 +79,11 @@ class RefundCreationXp(CreationCommand):
         spend = context.character.creation_ledger[self.line]
         _keep(change, context, character)
         ability = change.catalog.get(spend.target)
-        bought = f" from {ability.label(spend.detail)}" if ability else ""
+        bought = (
+            f" from {ability.label(spend.detail)}"
+            if isinstance(ability, Ability)
+            else ""
+        )
         return f"{_points(spend.amount)} taken back{bought} for {character.name}."
 
 

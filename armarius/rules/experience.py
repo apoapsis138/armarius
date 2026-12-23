@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import replace
 
-from ..catalog import DE_BOOK, Citation, CreationStage
+from ..catalog import DE_BOOK, Ability, Citation, CreationStage
 from ..records import AbilityXp, Character, CreationSpend
 from .breakdown import Breakdown, Line
 from .characteristics import age
@@ -72,7 +72,7 @@ def yearly_xp(context: RuleContext, stage: CreationStage) -> Breakdown:
     )
 
 
-def stage_points(context: RuleContext, stage: CreationStage) -> Breakdown:
+def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     """The experience points left of the stage's, less than 0 if too many are
     spent. The years it gives them for are counted from the character's age,
     and none are while that isn't known."""
@@ -109,12 +109,13 @@ def stage_points(context: RuleContext, stage: CreationStage) -> Breakdown:
     lines.extend(modifiers)
     lines.extend(
         Line(
-            source_id=spend.target,
+            source_id=ability.id if ability else stage.id,
             label=_label(context, spend.target, spend.detail),
             amount=-spend.amount,
             citation=stage.citation,
         )
         for spend in _spends(context, stage.id)
+        for ability in (_ability(context, spend.target),)
     )
     return Breakdown(
         total_kind="creation_xp", lines=tuple(lines), unknown=unknown, notes=notes
@@ -130,7 +131,7 @@ def check_experience(context: RuleContext) -> tuple[Check, ...]:
 
 
 def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
-    budget = stage_points(context, stage)
+    budget = experience_left(context, stage)
     left = budget.total
     points = _count(abs(left), "experience point")
     parts: list[tuple[Mark, str]] = [("☞", note) for note in budget.notes]
@@ -190,9 +191,14 @@ def _spends(context: RuleContext, stage_id: str) -> Iterator[CreationSpend]:
     )
 
 
-def _label(context: RuleContext, target: str, detail: str) -> str:
+def _ability(context: RuleContext, target: str) -> Ability | None:
     entry = context.catalog.get(target)
-    return entry.label(detail) if entry else "An Ability the catalog doesn't have"
+    return entry if isinstance(entry, Ability) else None
+
+
+def _label(context: RuleContext, target: str, detail: str) -> str:
+    ability = _ability(context, target)
+    return ability.label(detail) if ability else "An Ability the catalog doesn't have"
 
 
 def _count(number: int, noun: str) -> str:
