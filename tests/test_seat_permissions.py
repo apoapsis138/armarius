@@ -33,6 +33,7 @@ from armarius.commands import (
     Put,
     RaiseConfidenceScore,
     RecordsRead,
+    RefundCreationXp,
     Refused,
     Result,
     RollAbility,
@@ -42,6 +43,7 @@ from armarius.commands import (
     Seat,
     SingleWriter,
     SpendConfidence,
+    SpendCreationXp,
     SwitchRule,
     TakeVirtueOrFlaw,
     UndoSeason,
@@ -51,6 +53,7 @@ from armarius.records import (
     AbilityXp,
     Character,
     Covenant,
+    CreationSpend,
     Grant,
     PersonalityTrait,
     Record,
@@ -102,8 +105,10 @@ THEIRS = Character(id="theirs", name="Merinita", owner="other", storyguide_id="s
 GIVEN = Grant(by="house_a", by_house=True, reason="House A", book="House Rules", page=9)
 GIVEN_ENTRY = TakenEntry(id="vf_given", grant=GIVEN)
 GIVEN_XP = AbilityXp(id="ab_given", xp=5, granted_xp=5, grants=(GIVEN,))
-#: Ana's character still being made, with a score a plain edit must keep and
-#: what their House gave them.
+AWARE = AbilityXp(id="ab_awareness", xp=15)
+SPENT = CreationSpend(budget="stage_childhood", target="ab_awareness", amount=15)
+#: Ana's character still being made, with a score and experience a plain edit
+#: must keep and what their House gave them.
 MAKING = Character(
     id="making",
     name="Trianoma",
@@ -112,7 +117,8 @@ MAKING = Character(
     presence=-1,
     house="house_a",
     virtues_and_flaws=(GIVEN_ENTRY,),
-    abilities=(GIVEN_XP,),
+    abilities=(GIVEN_XP, AWARE),
+    creation_ledger=(SPENT,),
 )
 OWN_ENTRY = TakenEntry(id="vf_own")
 #: The version every record in the fixture is at.
@@ -190,7 +196,7 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(SEEN, spells=(GIVEN_ENTRY,)), 1, "invalid"),
         (
             ANA,
-            replace(MAKING, abilities=(replace(GIVEN_XP, xp=30, specialty="Shapes"),)),
+            replace(MAKING, abilities=(AWARE, replace(GIVEN_XP, specialty="Shapes"))),
             1,
             "applied",
         ),
@@ -211,6 +217,25 @@ NEW = Character(id="new", name="Trianoma")
         (SG, replace(MAKING, stamina=5), 1, "applied"),
         (SG, replace(BENS, stamina=5), 1, "applied"),
         (SG, replace(BENS, play_state="In Creation"), 1, "applied"),
+        # In Creation experience is spent by a Command, and only the words
+        # beside it are the player's to edit.
+        *(
+            (actor, replace(MAKING, abilities=abilities), 1, expected)
+            for actor, expected in ((ANA, "invalid"), (SG, "applied"))
+            for abilities in (
+                (GIVEN_XP, replace(AWARE, xp=16)),
+                (GIVEN_XP, replace(AWARE, detail="At night")),
+                (GIVEN_XP,),
+                (GIVEN_XP, AWARE, AbilityXp(id="ab_own", xp=0)),
+            )
+        ),
+        (
+            ANA,
+            replace(MAKING, abilities=(GIVEN_XP, replace(AWARE, specialty="Traps"))),
+            1,
+            "applied",
+        ),
+        (ANA, replace(SEEN, abilities=(AWARE,)), 1, "applied"),
         # A Trait is the player's own, In Creation and In Play.
         (ANA, replace(MAKING, personality_traits=(BRAVE,)), 1, "applied"),
         (ANA, replace(SEEN, personality_traits=()), 1, "applied"),
@@ -560,6 +585,17 @@ def test_who_may_buy_check_and_finish_for_which_character(
     )
     finishing = FinishCreation(actor=actor, read=read, character_id=character_id)
     joining = ChooseHouse(actor=actor, read=read, character_id=character_id, house=None)
+    spending = SpendCreationXp(
+        actor=actor,
+        read=read,
+        character_id=character_id,
+        budget="stage_childhood",
+        target="ab_awareness",
+        amount=5,
+    )
+    refunding = RefundCreationXp(
+        actor=actor, read=read, character_id=character_id, line=0
+    )
     with SagaReader.open(path) as saga:
         checklist = writer.creation_checklist(finishing, saga)
         bought = writer.submit(buying).result(10)
@@ -574,7 +610,8 @@ def test_who_may_buy_check_and_finish_for_which_character(
                 role: Role = "player" if actor in (ANA, BEN) else "storyguide"
                 words = f"A {role} may not make that change."
                 assert bought == checklist == Refused("not permitted", words)
-            assert writer.submit(joining).result(10) == bought
+            for step in (joining, spending, refunding):
+                assert writer.submit(step).result(10) == bought
             assert (saga.change_counter, saga.diary()) == (SEEDED, [])
             return
         assert isinstance(checklist, tuple)
@@ -584,7 +621,13 @@ def test_who_may_buy_check_and_finish_for_which_character(
         assert stale == Refused("stale", "Changed since it was read: making.")
         left = replace(joining, read=RecordsRead({"making": SEEDED + 1}))
         assert outcome(writer.submit(left).result(10)) == "applied"
-        again = replace(finishing, read=RecordsRead({"making": SEEDED + 2}))
+        for version, step in enumerate((spending, refunding), SEEDED + 2):
+            step = replace(step, read=RecordsRead({"making": version}))
+            if actor == ANA:  # Sent before their role changed.
+                since = writer.submit(step, expected_role="storyguide").result(10)
+                assert outcome(since) == "stale"
+            assert outcome(writer.submit(step).result(10)) == "applied"
+        again = replace(finishing, read=RecordsRead({"making": SEEDED + 4}))
         assert outcome(writer.submit(again).result(10)) == "applied"
         assert saga.get(Character, "making").record == replace(
             MAKING,
@@ -592,7 +635,8 @@ def test_who_may_buy_check_and_finish_for_which_character(
             play_state="In Play",
             house=None,
             virtues_and_flaws=(),
-            abilities=(),
+            abilities=(replace(AWARE, xp=5),),
+            creation_ledger=(replace(SPENT, amount=5),),
         )
 
 
@@ -698,6 +742,7 @@ def test_an_edit_keeps_what_its_player_couldnt_see_or_change(
         personality_traits=(BRAVE,),
         reputations=(KNOWN_FOR,),
         confidence_gained=9,
+        creation_ledger=(SPENT,),
         sigil_holder_id="open",
     )
 
@@ -727,6 +772,7 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
         secrets=(SECRET,),
         concept="Bold",
         confidence_raises=5,
+        creation_ledger=(SPENT,),
     )
 
     first = writer.submit(Create(actor=ANA, record=sent, words="Created.")).result(10)
@@ -747,6 +793,7 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
         ("play_state", "In Creation"),
         ("house", "house_a"),
         ("virtues_and_flaws", (OWN_ENTRY,)),
+        ("abilities", (GIVEN_XP,)),
         ("reputations", (KNOWN_FOR,)),
     ):
         closed = replace(sent, **{name: value})
@@ -787,15 +834,21 @@ def test_a_field_that_can_hide_something_cant_be_closed(
 ):
     """Refusing an edit of one would tell its sender that there is something."""
     with pytest.raises(ValueError, match="reads whole"):
-        Field(**{"read": "anyone", closing: lambda _: True, **hides})
+        Field(**{"read": "anyone", closing: lambda *_: True, **hides})
 
 
 def test_a_storyguides_edit_keeps_a_link_only_another_storyguide_may_see(
     path: Path, writer: SingleWriter
 ):
-    # Confidence changes by its own Commands alone, for a storyguide too.
+    # Confidence and the creation ledger change by their own Commands alone,
+    # for a storyguide too.
     sent = replace(
-        SEEN, name="Changed", secrets=(), confidence_spent=2, sigil_holder_id="open"
+        SEEN,
+        name="Changed",
+        secrets=(),
+        confidence_spent=2,
+        creation_ledger=(SPENT,),
+        sigil_holder_id="open",
     )
 
     assert outcome(put(writer, OTHER_SG, sent)) == "applied"
@@ -803,6 +856,7 @@ def test_a_storyguides_edit_keeps_a_link_only_another_storyguide_may_see(
         kept = saga.get(Character, "anas").record
         assert (kept.covenant_id, kept.name, kept.secrets) == ("hidden", "Changed", ())
         assert (kept.confidence_spent, kept.sigil_holder_id) == (0, "open")
+        assert kept.creation_ledger == ()
 
 
 def test_a_sigil_holder_who_is_hidden_is_refused_as_one_who_isnt_there(

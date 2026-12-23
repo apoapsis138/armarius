@@ -24,6 +24,9 @@ Mark = Literal["✔", "✘", "○", "☞"]
 #: What keeps a character In Creation in a saga that enforces the rules.
 UNMET: Final[frozenset[Mark]] = frozenset({"✘", "○"})
 
+#: From best to worst: a step stands as its worst part does.
+_WORST: Final[tuple[Mark, ...]] = ("✔", "☞", "○", "✘")
+
 CHARACTERISTIC_POINTS_CITATION = Citation(book=DE_BOOK, page=48, verified=True)
 CHARACTERISTIC_POINTS: Final = 7
 #: What each score costs, less than 0 for one that gives points back
@@ -53,13 +56,19 @@ class Check:
     citation: Citation
     #: The step's points, its total being what is left, if it has any.
     budget: Breakdown | None = None
+    #: The most the step allows, if it is a limit and not points to spend.
+    limit: Breakdown | None = None
     #: What the step may bring with it, which is neither judged nor applied.
     pending: tuple[Line, ...] = ()
 
 
-#: One step's check of a character In Creation; None for a step that isn't
-#: theirs to take.
-CreationCheck = Callable[[RuleContext], Check | None]
+#: One step's check of a character In Creation, or several for a step with
+#: more than one thing to say; None for a step that isn't theirs to take.
+CreationCheck = Callable[[RuleContext], Check | tuple[Check, ...] | None]
+
+
+def worst(marks: Iterable[Mark]) -> Mark:
+    return max(marks, key=_WORST.index)
 
 
 def in_points(count: int) -> str:

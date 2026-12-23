@@ -8,7 +8,7 @@ points and no checks.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Final
 
 from ..catalog import (
@@ -21,7 +21,7 @@ from ..catalog import (
 from ..records import TakenEntry
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
-from .creation import Check, CreationCheck, Mark, in_points
+from .creation import Check, Mark, in_points
 from .modifiers import collect_modifiers, held_entries
 from .taking import as_created
 
@@ -191,7 +191,7 @@ def _check(
 
 
 #: In the order the book makes a character.
-VIRTUE_AND_FLAW_CHECKS: tuple[CreationCheck, ...] = (
+VIRTUE_AND_FLAW_CHECKS: tuple[Callable[[RuleContext], Check | None], ...] = (
     check_flaws,
     check_virtues,
     check_barred,

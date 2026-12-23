@@ -26,14 +26,12 @@ from ..records import AbilityXp, Character, Grant, TakenEntry
 from .abilities import ABILITY_STEP
 from .breakdown import Line
 from .context import RuleContext
-from .creation import Check, Mark
+from .creation import Check, Mark, worst
 from .modifiers import held_virtues_and_flaws
 from .scores import xp_for_score
 from .taking import drop_entry, is_a_second_copy, take_entry
 
 HOUSE_CITATION = Citation(book=DE_BOOK, page=45, verified=True)
-#: From best to worst: a step stands as its worst part does.
-_WORST: Final[tuple[Mark, ...]] = ("✔", "☞", "○", "✘")
 _STRAY: Final[tuple[Mark, str]] = (
     "✘",
     "They still have what a House gave and theirs doesn't. Choosing a House "
@@ -237,7 +235,7 @@ def _check(
 ) -> Check:
     return Check(
         step="House",
-        mark=max((mark for mark, _ in parts), key=lambda mark: _WORST.index(mark)),
+        mark=worst(mark for mark, _ in parts),
         words=" ".join(words for _, words in parts if words),
         citation=house.citation if house else HOUSE_CITATION,
         pending=pending,

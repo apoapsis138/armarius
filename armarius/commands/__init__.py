@@ -31,6 +31,7 @@ from .creation import (
     FinishSteps,
 )
 from .edits import Create, Put
+from .experience import RefundCreationXp, SpendCreationXp
 from .permissions import PERMISSIONS, Rule
 from .personality import RollPersonality, RollReputation
 from .questions import BotchDice
@@ -64,6 +65,7 @@ __all__ = [
     "RaiseConfidenceScore",
     "Read",
     "RecordsRead",
+    "RefundCreationXp",
     "Refusal",
     "Refused",
     "Result",
@@ -76,6 +78,7 @@ __all__ = [
     "Seat",
     "SingleWriter",
     "SpendConfidence",
+    "SpendCreationXp",
     "SwitchRule",
     "TakeVirtueOrFlaw",
     "UndoSeason",

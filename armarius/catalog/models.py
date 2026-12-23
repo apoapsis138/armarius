@@ -11,7 +11,7 @@ import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Final, Literal
+from typing import Final, Literal, get_args
 
 from ..records import (
     CHARACTERISTICS,
@@ -57,6 +57,9 @@ TotalKind = Literal[
     "characteristic_points",
     "confidence_score",
     "confidence_points",
+    "creation_xp",
+    "creation_yearly_xp",
+    "creation_ability_cap",
     "virtue_points",
     "flaw_points",
 ]
@@ -65,7 +68,13 @@ TotalKind = Literal[
 TARGETS: Final[Mapping[TotalKind, tuple[str, ...]]] = MappingProxyType(
     {"characteristic": CHARACTERISTICS}
 )
+#: The kinds of total worked out once for each creation stage, whose target is
+#: the stage's catalog id.
+STAGE_TOTALS: Final[frozenset[TotalKind]] = frozenset(
+    {"creation_xp", "creation_yearly_xp"}
+)
 AbilityType = Literal["general", "academic", "arcane", "martial", "supernatural"]
+ABILITY_TYPES: Final[tuple[AbilityType, ...]] = get_args(AbilityType)
 VirtueKind = Literal["virtue", "flaw"]
 #: The structural rules an entry may name; `rules/structural.py` holds each.
 HandlerName = Literal["lowest_art_again"]
@@ -88,6 +97,7 @@ TableMeasure = Literal[
     "ability_benchmark",
     "personality_ease_factor",
     "reputation_type",
+    "creation_ability_cap",
 ]
 TableMultiplicity = Literal["one", "several"]
 
@@ -125,6 +135,10 @@ TABLE_MEASURES: Final[Mapping[TableMeasure, TableMeasureSpec]] = MappingProxyTyp
         "personality_ease_factor": TableMeasureSpec(
             multiplicity="one", required_columns={"general": "text"}, ease_factors=True
         ),
+        # Its rows are by age.
+        "creation_ability_cap": TableMeasureSpec(
+            multiplicity="one", required_columns={"cap": "number"}
+        ),
         # One table for each type of Reputation, its rows by Ease Factor.
         "reputation_type": TableMeasureSpec(
             multiplicity="several",
@@ -141,9 +155,17 @@ def _check_non_blank(value: object, what: str) -> str:
     return value
 
 
+def folded(text: str) -> str:
+    """`text` as it compares, whatever its spaces and case."""
+    return " ".join(text.split()).casefold()
+
+
 def check_target(total: TotalKind, target: str | None) -> None:
     """Require a target `total` has, or none if it has none, without echoing
     rejected text."""
+    if total in STAGE_TOTALS:
+        check_plain_id(target, "target")
+        return
     allowed = TARGETS.get(total)
     if allowed is None:
         if target is not None:
@@ -400,6 +422,47 @@ class House(CatalogEntry):
 
     grants: Grants = Grants()
     warping: PendingWarping | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CreationStage(CatalogEntry):
+    """A part of a character's life before play and the experience it gives
+    them (DE pp. 48-49), which is one creation budget."""
+
+    #: Experience whatever their age, and more for each year past `after_age`.
+    xp: int = 0
+    yearly_xp: int = 0
+    after_age: int = 0
+    #: Ids of the only Abilities it may be spent on; empty for any.
+    abilities: tuple[str, ...] = ()
+    ability_types: tuple[AbilityType, ...] = ABILITY_TYPES
+    #: Whether all of it goes into one Ability.
+    one_ability: bool = False
+    #: A stage whose Abilities this one can't be spent on.
+    apart_from: str | None = None
+    #: What can't fill the blank in the name of an Ability it buys, in any
+    #: case, as Latin is nobody's native language (DE p. 164).
+    refused_details: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        check_int(self.xp, "xp", minimum=0)
+        check_int(self.yearly_xp, "yearly xp", minimum=0)
+        check_int(self.after_age, "after_age", minimum=0)
+        if not self.xp and not self.yearly_xp:
+            raise ValueError("a creation stage needs xp or yearly_xp")
+        for ability in self.abilities:
+            check_plain_id(ability, "Ability id")
+        if not self.ability_types:
+            raise ValueError("a creation stage needs an Ability type")
+        if self.apart_from is not None:
+            check_plain_id(self.apart_from, "stage id")
+            if self.apart_from == self.id:
+                raise ValueError("a creation stage can't be apart from itself")
+        for detail in self.refused_details:
+            _check_non_blank(detail, "refused detail")
+
+    def refuses(self, detail: str) -> bool:
+        return folded(detail) in {folded(each) for each in self.refused_details}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
