@@ -168,6 +168,10 @@ class Grant(Kept):
     """Why a character has something that cost them nothing, and where the
     book says so."""
 
+    #: How it was gained after creation, such as "gained In Play"; empty for
+    #: what they started with.
+    gained: str = ""
+
     #: The plain id of what gave it, such as a House's catalog id; empty when
     #: nothing the character holds did.
     by: str = ""
@@ -187,6 +191,7 @@ class Grant(Kept):
                 check_plain_id(value, what)
         if (self.choice or self.by_house) and not self.by:
             raise ValueError("A choice or a House needs the giver's id.")
+        _check_trimmed(self.gained, "how it was gained")
         for value, what in ((self.reason, "reason"), (self.book, "book")):
             if not value.strip():
                 raise ValueError(f"{what} must not be empty.")

@@ -37,6 +37,7 @@ from .personality import RollPersonality, RollReputation
 from .questions import BotchDice
 from .season import AdvanceSeason, UndoSeason
 from .switches import SwitchRule
+from .taking import DropVirtueOrFlaw, TakeVirtueOrFlaw
 from .writer import SingleWriter
 
 __all__ = [
@@ -55,6 +56,7 @@ __all__ = [
     "Command",
     "Create",
     "Desk",
+    "DropVirtueOrFlaw",
     "FinishCreation",
     "FinishEffect",
     "FinishSteps",
@@ -78,6 +80,7 @@ __all__ = [
     "SpendConfidence",
     "SpendCreationXp",
     "SwitchRule",
+    "TakeVirtueOrFlaw",
     "UndoSeason",
     "WholeSaga",
 ]

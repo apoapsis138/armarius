@@ -25,7 +25,14 @@ from pydantic import (
 )
 
 from .. import DATA_DIR
-from ..records import CHARACTERISTICS, Art, Form, Technique, check_plain_id
+from ..records import (
+    CHARACTERISTICS,
+    Art,
+    CharacterType,
+    Form,
+    Technique,
+    check_plain_id,
+)
 from .models import (
     ABILITY_TYPES,
     DE_BOOK,
@@ -54,6 +61,7 @@ from .models import (
     TableRow,
     TotalKind,
     VirtueCategory,
+    VirtueFlawAllowance,
     VirtueKind,
     VirtueOrFlaw,
     VirtueSize,
@@ -155,6 +163,19 @@ class _VirtueOrFlawData(_EntryData):
     ) -> tuple[GivenReputation, ...]:
         check_given(value)
         return value
+
+    not_for: tuple[CharacterType, ...] = ()
+
+
+class _AllowanceData(_EntryData):
+    kind: Literal["allowance"]
+    character_type: CharacterType
+    flaw_points: int = Field(ge=0)
+    minor_flaws: int | None = Field(default=None, ge=0)
+    virtue_points_per_flaw_point: int = Field(ge=0)
+    virtue_points: int = Field(ge=0)
+    barred_sizes: tuple[VirtueSize, ...] = ()
+    barred_categories: tuple[VirtueCategory, ...] = ()
 
 
 class _AbilityData(_EntryData):
@@ -347,6 +368,7 @@ class _TableData(_EntryData):
 _AnyEntryData = Annotated[
     _VirtueOrFlawData
     | _AbilityData
+    | _AllowanceData
     | _CharacteristicData
     | _CreationStageData
     | _HouseData
@@ -368,8 +390,8 @@ def _problem(error: ValidationError) -> str:
         loc = loc[:-1]
     if first["type"] in ("union_tag_invalid", "union_tag_not_found"):
         words = (
-            "kind should be 'ability', 'characteristic', 'creation_stage', "
-            "'flaw', 'house', 'spell', 'table' or 'virtue'"
+            "kind should be 'ability', 'allowance', 'characteristic', "
+            "'creation_stage', 'flaw', 'house', 'spell', 'table' or 'virtue'"
         )
     where = ".".join(str(part) for part in loc) or "file"
     return f"{where}: {words}"
@@ -402,6 +424,19 @@ def _to_entry(
             citation=citation,
             type=raw.type,
             needs_experience=raw.needs_experience,
+        )
+    if isinstance(raw, _AllowanceData):
+        return VirtueFlawAllowance(
+            id=raw.id,
+            name=raw.name,
+            citation=citation,
+            character_type=raw.character_type,
+            flaw_points=raw.flaw_points,
+            minor_flaws=raw.minor_flaws,
+            virtue_points_per_flaw_point=raw.virtue_points_per_flaw_point,
+            virtue_points=raw.virtue_points,
+            barred_sizes=raw.barred_sizes,
+            barred_categories=raw.barred_categories,
         )
     if isinstance(raw, _CharacteristicData):
         return CharacteristicEntry(
@@ -457,6 +492,7 @@ def _to_entry(
         removes_confidence=raw.removes_confidence,
         opens=raw.opens,
         reputations=raw.reputations,
+        not_for=raw.not_for,
         modifiers=tuple(
             Modifier(
                 total=mod.total,
@@ -486,6 +522,11 @@ def load_catalog(
         entry.measures
         for entry in loaded.values()
         if isinstance(entry, CitedTable) and entry.is_only_one
+    }
+    allowed: set[CharacterType] = {
+        entry.character_type
+        for entry in loaded.values()
+        if isinstance(entry, VirtueFlawAllowance)
     }
     giving: list[tuple[str, VirtueOrFlaw]] = []
     for directory in directories:
@@ -524,6 +565,12 @@ def load_catalog(
                             f"{rel}: measure {entry.measures!r} already has a table."
                         )
                     single_measures.add(entry.measures)
+                if isinstance(entry, VirtueFlawAllowance):
+                    if entry.character_type in allowed:
+                        raise CatalogError(
+                            f"{rel}: a {entry.character_type} already has an allowance."
+                        )
+                    allowed.add(entry.character_type)
                 if isinstance(entry, VirtueOrFlaw) and entry.reputations:
                     giving.append((rel, entry))
                 loaded[raw.id] = entry

@@ -10,10 +10,12 @@ from .creation import (
 )
 from .experience import check_aging_rolls, check_experience
 from .houses import check_house
+from .virtue_points import VIRTUE_AND_FLAW_CHECKS
 
 #: In the book's order.
 CHARACTER_CHECKS: tuple[CreationCheck, ...] = (
     check_house,
+    *VIRTUE_AND_FLAW_CHECKS,
     check_characteristics,
     check_experience,
     check_aging_rolls,
