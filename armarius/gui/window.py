@@ -1,7 +1,8 @@
 """The desktop main window: one page at a time, with a trail across the top
 back to the pages above it and a printer's headpiece over every page.
 
-This is the shell the ported pages go into. It opens on the Saga list.
+This is the shell the ported pages go into. It opens on the Saga list; a
+saga's page is under that, and a character's sheet under the saga's.
 """
 
 from __future__ import annotations
@@ -31,7 +32,9 @@ from PySide6.QtWidgets import (
 )
 
 from .. import paths
+from ..catalog import Catalog, load_definitive_edition
 from ..paths import APP_NAME
+from ..port import SheetView, character_sheet
 from ..records import Character, Covenant
 from ..saga_list import SAGA_SUFFIX, listed_sagas
 from ..seats import DESKTOP, readable
@@ -43,6 +46,7 @@ from .notice import Notice
 from .open_saga import OpenSaga
 from .saga_pages import saga_list_page, saga_page
 from .settings_window import SettingsWindow
+from .sheet_page import sheet_page
 from .style import focus_ring, gilding, snapping, tab_order
 from .style.frame import MAXIMISE, DragStrip, Grips, WindowButtons, native_frame_event
 from .style.paper import Paper
@@ -83,6 +87,11 @@ class MainWindow(QMainWindow):
         self.theme, self.dark = saved_choice()
         #: The saga on show; None on the Saga list.
         self.saga: OpenSaga | None = None
+        #: The character whose sheet is on show, by id; None on any other page.
+        self._character: str | None = None
+        #: The rules' entries a sheet is read against: the Definitive
+        #: Edition's, as the saga's writer has, once a sheet first needs them.
+        self.catalog: Catalog | None = None
         #: The Settings window, once opened.
         self._settings: SettingsWindow | None = None
         #: Shows a step as a window and waits for it (a test answers it).
@@ -155,9 +164,21 @@ class MainWindow(QMainWindow):
         """Esc: cancel the step on top, else go up to the page above."""
         if steps := self._steps_open():
             steps[-1].reject()
-        elif self.saga is not None:
+        elif len(self._trail) > 1:
+            self._up_to(len(self._trail) - 2)
+
+    def _up_to(self, level: int) -> None:
+        """Show the page `level` crumbs along the trail: the Saga list is 0,
+        which closes the saga, and the saga's own page 1."""
+        self._character = None
+        if level == 0:
             self._close_saga()
-            self.redraw()
+        self.redraw()
+
+    def open_character(self, character_id: str) -> None:
+        """Show the sheet of the open saga's character with that id."""
+        self._character = character_id
+        self.redraw()
 
     def focusNextPrevChild(self, next: bool) -> bool:
         """Tab and Shift+Tab go through the page before the window's own
@@ -244,6 +265,7 @@ class MainWindow(QMainWindow):
             self._give_up(error, self.saga.reader.path)
 
     def _close_saga(self) -> None:
+        self._character = None
         if self.saga is not None:
             self.saga.close()
             self.saga.deleteLater()
@@ -303,7 +325,12 @@ class MainWindow(QMainWindow):
                 characters = readable(reader, Character, DESKTOP)
             self._trail = ["Sagas", info.name]
             self.headpiece.saga = info
-            return saga_page(info, covenants, characters, self.palette_)
+            if (sheet := self._sheet()) is not None:
+                self._trail.append(sheet.name)
+                return sheet_page(sheet, self.palette_, "character")
+            return saga_page(
+                info, covenants, characters, self.palette_, self.open_character
+            )
         self._trail = ["Sagas"]
         self.headpiece.saga = None
         folder = paths.sagas_dir()
@@ -314,6 +341,21 @@ class MainWindow(QMainWindow):
             self.open_saga,
             self.choose_file,
         )
+
+    def _sheet(self) -> SheetView | None:
+        """The sheet on show as the host may have it now. None on any other
+        page, and once its character is gone or hidden, which shows the
+        saga's page again."""
+        if self.saga is None or self._character is None:
+            return None
+        if self.catalog is None:
+            self.catalog = load_definitive_edition()
+        sheet = character_sheet(
+            self.saga.reader, DESKTOP, self._character, self.catalog
+        )
+        if sheet is None:
+            self._character = None
+        return sheet
 
     def _show(self, page: QScrollArea) -> None:
         self._clear(self.sheet_layout)
@@ -345,7 +387,7 @@ class MainWindow(QMainWindow):
             crumb.setObjectName("crumb")
             crumb.setFlat(True)
             crumb.setEnabled(at < len(names) - 1)
-            crumb.clicked.connect(self.back)
+            crumb.clicked.connect(lambda _checked=False, at=at: self._up_to(at))
             self.crumbs.addWidget(crumb)
 
     # The theme

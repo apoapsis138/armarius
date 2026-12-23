@@ -35,8 +35,10 @@ class Entry:
     value: str = ""
     #: Where it is printed; None for one the catalog lacks.
     citation: Citation | None = None
-    #: Its total as the rules work it out, term by term.
+    #: Its total as the rules work it out, term by term, and what the
+    #: book calls that total.
     breakdown: Breakdown | None = None
+    total_name: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -94,10 +96,10 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
 
 def abilities(context: RuleContext) -> tuple[Entry, ...]:
     def shown(ability: Ability, held: AbilityXp) -> Entry:
-        score = str(ability_score(held))
+        name = ability.label(held.detail)
         return Entry(
-            label=ability.label(held.detail),
-            value=f"{score} ({held.specialty})" if held.specialty else score,
+            label=f"{name} ({held.specialty})" if held.specialty else name,
+            value=f"{ability_score(held)} ({held.xp} xp)",
             citation=ability.citation,
         )
 
@@ -124,6 +126,7 @@ def spells(context: RuleContext) -> tuple[Entry, ...]:
             value=f"{arts} {spell.level}",
             citation=spell.citation,
             breakdown=casting_score(context, spell, within_focus=False),
+            total_name="Casting Score",
         )
 
     return _listed(context, context.character.spells, Spell, shown)

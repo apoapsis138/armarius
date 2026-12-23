@@ -146,7 +146,11 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
         key="abilities",
         title="Abilities",
         entries=(
-            Entry(label="Awareness", value="3 (searching)", citation=_cited(161)),
+            Entry(
+                label="Awareness (searching)",
+                value="3 (30 xp)",
+                citation=_cited(161),
+            ),
             Entry(label="ab_pack_lore (Rhine)", value="Not in the catalog"),
             Entry(label="ab_pack_lore (Normandy)", value="Not in the catalog"),
         ),
@@ -167,6 +171,7 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
     pilum, unknown = spells.entries
     assert (pilum.label, pilum.value) == ("Pilum of Fire", "Creo Ignem 20")
     assert pilum.citation == _cited(344)
+    assert pilum.total_name == "Casting Score"
     assert pilum.breakdown is not None
     assert pilum.breakdown.total == 16
     assert pilum.breakdown.lines == (

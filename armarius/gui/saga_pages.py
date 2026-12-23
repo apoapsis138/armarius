@@ -1,9 +1,10 @@
-"""The shell's two pages: the Saga list, and an open saga's covenants and
-characters. Each draws what it is given and calls back to the window."""
+"""The Saga list, and an open saga's covenants and characters. Each draws
+what it is given and calls back to the window."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from functools import partial
 from pathlib import Path
 
 from PySide6.QtWidgets import QHBoxLayout, QScrollArea, QWidget
@@ -71,21 +72,29 @@ def saga_page(
     covenants: Sequence[Covenant],
     characters: Sequence[Character],
     p: Palette,
+    open_character: Callable[[str], None],
 ) -> QScrollArea:
-    """An open saga's covenants and characters, by name."""
+    """An open saga's covenants and characters, by name; a character's card
+    opens their sheet."""
+    held: list[Card] = []
+    for covenant in sorted(covenants, key=lambda c: c.name):
+        held.append(_record_card(Card(p, pad=16), covenant.name, "", "covenant", p))
+    played: list[Card] = []
+    for character in sorted(characters, key=lambda c: (c.name, c.concept)):
+        card = ClickableCard(p, pad=16)
+        card.setAccessibleName(character.name)
+        card.clicked = partial(open_character, character.id)
+        words = (character.name, character.concept)
+        played.append(_record_card(card, *words, "character", p))
     parts = [page_header(info.name, f"{info.season} {info.year}", p, "saga")]
-    for heading, concept, named in (
-        ("Covenants", "covenant", [(c.name, "") for c in covenants]),
-        ("Characters", "character", [(c.name, c.concept) for c in characters]),
-    ):
-        parts.append(chapter_title(f"{heading} ({len(named)})", p))
-        parts.append(
-            card_grid([_record_card(*words, concept, p) for words in sorted(named)])
-        )
+    for heading, cards in (("Covenants", held), ("Characters", played)):
+        parts.append(chapter_title(f"{heading} ({len(cards)})", p))
+        parts.append(card_grid(cards))
     return scrolling_page(p, *parts)
 
 
-def _record_card(name: str, subtitle: str, concept: str, p: Palette) -> Card:
-    card = Card(p, pad=16)
+def _record_card(
+    card: Card, name: str, subtitle: str, concept: str, p: Palette
+) -> Card:
     card_title(card, name, subtitle, p, symbol_label(artwork.icon(concept), p))
     return card
