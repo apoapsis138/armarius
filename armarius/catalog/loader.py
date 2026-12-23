@@ -56,6 +56,7 @@ from .models import (
     OpenSlot,
     PendingWarping,
     PickOne,
+    Purchase,
     Spell,
     TableMeasure,
     TableRow,
@@ -280,6 +281,8 @@ class _HouseData(_EntryData):
 
 class _CreationStageData(_EntryData):
     kind: Literal["creation_stage"]
+    character_types: tuple[CharacterType, ...] = ()
+    buys: tuple[Purchase, ...] = ("abilities",)
     xp: int = 0
     yearly_xp: int = 0
     after_age: int = 0
@@ -288,6 +291,8 @@ class _CreationStageData(_EntryData):
     one_ability: bool = False
     apart_from: str | None = None
     refused_details: tuple[str, ...] = ()
+    lab_ability: str | None = None
+    lab_specialty: str = ""
 
     @model_validator(mode="after")
     def _buildable(self) -> _CreationStageData:
@@ -299,6 +304,8 @@ class _CreationStageData(_EntryData):
             id=self.id,
             name=self.name,
             citation=Citation(book=self.book, page=self.page, verified=self.verified),
+            character_types=self.character_types,
+            buys=self.buys,
             xp=self.xp,
             yearly_xp=self.yearly_xp,
             after_age=self.after_age,
@@ -307,6 +314,8 @@ class _CreationStageData(_EntryData):
             one_ability=self.one_ability,
             apart_from=self.apart_from,
             refused_details=self.refused_details,
+            lab_ability=self.lab_ability,
+            lab_specialty=self.lab_specialty,
         )
 
 

@@ -46,7 +46,9 @@ Form = Literal[
     "terram",
     "vim",
 ]
+FORMS: tuple[Form, ...] = get_args(Form)
 Art = Technique | Form
+ARTS: tuple[Art, ...] = (*TECHNIQUES, *FORMS)
 
 #: Plain id (ADR 0028).
 PLAIN_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,199}$")

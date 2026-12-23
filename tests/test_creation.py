@@ -7,6 +7,8 @@ Books cited:
 - Joining a House, and what it gives: the same, pp. 45, 46 and 105
 - The experience a character starts with: the same, pp. 48 and 49
 - The aging rolls made before play: the same, p. 43
+- The spells a magus starts with, and the highest level of one: the same,
+  pp. 44, 49 and 50
 - What Virtues and Flaws a character may start with: the same, pp. 61-63
 """
 
@@ -29,9 +31,11 @@ from armarius.catalog import (
     DE_BOOK,
     Catalog,
     Citation,
+    CreationStage,
     EntryRef,
     House,
     Modifier,
+    Spell,
     VirtueOrFlaw,
     load_catalog,
     load_definitive_edition,
@@ -58,11 +62,13 @@ from armarius.commands import (
     SingleWriter,
     SpendCreationXp,
     SwitchRule,
+    TakeStartingSpell,
     TakeVirtueOrFlaw,
 )
 from armarius.records import (
     CHARACTERISTICS,
     AbilityXp,
+    ArtXp,
     Character,
     Characteristic,
     CharacterType,
@@ -78,6 +84,7 @@ from armarius.records import (
 from armarius.rules import (
     CHARACTER_CHECKS,
     NO_AURA,
+    Breakdown,
     Check,
     Mark,
     Pick,
@@ -91,6 +98,7 @@ from armarius.rules import (
     join_house,
     remove_grants,
     soak_total,
+    starting_spell_limit,
     take_entry,
     virtue_points,
 )
@@ -210,13 +218,15 @@ def finish(
     return writer.submit(asked).result(10)
 
 
-#: The steps on Virtues and Flaws, which have tests of their own.
+#: The steps on Virtues and Flaws, and those only a magus has, which have
+#: tests of their own.
 ON_POINTS = ("Flaws", "Virtues", "Virtues and Flaws for their type")
+APART = (*ON_POINTS, "Starting Spells")
 
 
 def marks(result: Result) -> list[Mark]:
     assert isinstance(result, Applied | Refused)
-    return [check.mark for check in result.checks if check.step not in ON_POINTS]
+    return [check.mark for check in result.checks if check.step not in APART]
 
 
 def bought(result: Result) -> tuple[Mark, int]:
@@ -248,6 +258,15 @@ def refund(writer: SingleWriter, path: Path, line: int) -> Result:
         actor=ANA, read=held(path)[1], character_id="ch", line=line
     )
     return writer.submit(asked).result(10)
+
+
+def take_spell(
+    writer: SingleWriter, path: Path, spell: str, budget: str = "stage_starting_spells"
+) -> Result:
+    command = TakeStartingSpell(
+        actor=ANA, read=held(path)[1], character_id="ch", budget=budget, spell=spell
+    )
+    return writer.submit(command).result(10)
 
 
 def standing(scores: dict[str, int]) -> tuple[Mark, int]:
@@ -749,6 +768,201 @@ def test_a_packs_budget_is_spent_like_the_books_and_told_of_once_it_is_gone(
     assert "ab_ours" not in repr([(c.words, c.budget) for c in gone.values()])
 
 
+def xp_of(score: int, step: int) -> int:
+    """What a score has cost, by the tables of DE pp. 42-43."""
+    return step * score * (score + 1) // 2
+
+
+@pytest.fixture
+def spells(tmp_path: Path) -> Catalog:
+    """The shipped catalog, with spells of Perdo Corpus and what adds to a
+    score whenever it is used."""
+    common = {"book": "House Rules", "page": 9, "verified": False}
+    adds: dict[str, dict[str, object]] = {
+        "vf_theory": {"total": "ability", "target": "ab_magic_theory", "amount": 2},
+        "vf_perdo": {"total": "art", "target": "perdo", "amount": 3},
+        "vf_rego": {"total": "art", "target": "rego", "amount": 3},
+        "vf_levels": {"total": "creation_xp", "target": SPELLS, "amount": 30},
+    }
+    entries = [
+        *(
+            {**common, "id": key, "name": key, "kind": "virtue", "size": "minor"}
+            | {"category": "hermetic", "modifiers": [modifier]}
+            for key, modifier in adds.items()
+        ),
+        *(
+            {**common, "id": key, "name": key, "kind": "spell", "technique": "perdo"}
+            | {"form": "corpus", "level": level, "requisites": requisites}
+            for key, level, requisites in (
+                ("spell_limit", 26, []),
+                ("spell_over", 27, []),
+                ("spell_twice", 60, ["rego"]),
+            )
+        ),
+        {**common, "id": "vf_taught", "name": "Taught", "kind": "virtue"}
+        | {"size": "major", "category": "general", "opens": [SPELLS]},
+    ]
+    folder = tmp_path / "spells"
+    folder.mkdir()
+    (folder / "pack.json").write_text(json.dumps({"entries": entries}), "utf-8")
+    return load_catalog(folder, base=load_definitive_edition())
+
+
+SPELLS = "stage_starting_spells"
+#: The magus of DE p. 50 at the end of his apprenticeship: "+11 to his
+#: Technique and Form", for Intelligence 3, Magic Theory 4 with a specialty in
+#: inventing spells, and the 3 everyone has.
+APPRENTICED = replace(
+    MAKING,
+    type="magus",
+    intelligence=3,
+    arts=(ArtXp(art="perdo", xp=xp_of(10, 1)), ArtXp(art="corpus", xp=xp_of(2, 1))),
+    abilities=(AbilityXp(id="ab_magic_theory", xp=50, specialty="Inventing Spells"),),
+)
+
+
+def test_the_highest_starting_spell_counts_every_score_as_it_is_used(spells: Catalog):
+    stage, spell, both = (
+        spells.get(key) for key in (SPELLS, "spell_limit", "spell_twice")
+    )
+    assert isinstance(stage, CreationStage)
+    assert isinstance(spell, Spell) and isinstance(both, Spell)
+
+    def limit(of: Spell, *held_ids: str, **changed: Any) -> Breakdown:
+        virtues = tuple(TakenEntry(id=key) for key in held_ids)
+        who = replace(APPRENTICED, virtues_and_flaws=virtues, **changed)
+        context = RuleContext(saga=INFO, character=who, place=NO_AURA, catalog=spells)
+        return starting_spell_limit(context, stage, of)
+
+    # His Puissant Perdo makes 13 of 10, and his Puissant Magic Theory 6 of 4.
+    lines = limit(spell, "vf_perdo", "vf_theory").lines
+    assert [(line.label, line.amount, line.citation.page) for line in lines] == [
+        ("Perdo", 10, 44),
+        ("vf_perdo", 3, 9),
+        ("Corpus", 2, 44),
+        ("Intelligence", 3, 44),
+        ("Magic Theory", 4, 44),
+        ("Specialty: Inventing Spells", 1, 50),
+        ("vf_theory", 2, 9),
+        ("Starting spells", 3, 44),
+    ]
+    assert limit(spell).total == 2 + 10 + 11
+    # A requisite counts when it is lower, with what adds to it (DE p. 105).
+    rego = (*APPRENTICED.arts, ArtXp(art="rego", xp=xp_of(8, 1)))
+    assert limit(both).total == 2 + 0 + 11
+    assert limit(both, arts=rego).total == 2 + 8 + 11
+    assert limit(both, "vf_rego", arts=rego).total == 2 + 10 + 11
+    untrained = limit(spell, abilities=())
+    assert untrained.total == 2 + 10 + 6 and not untrained.notes
+    # Without the Ability in the catalog, it says that it isn't counted.
+    lost = Catalog({k: v for k, v in spells.entries.items() if "theory" not in k})
+    context = RuleContext(saga=INFO, character=APPRENTICED, place=NO_AURA, catalog=lost)
+    assert starting_spell_limit(context, stage, spell).notes
+
+
+@pytest.fixture
+def caster(path: Path, spells: Catalog) -> Iterator[SingleWriter]:
+    single = SingleWriter(path, dice=SeededDice(1220), catalog=spells)
+    single.admit("ana", "player")
+    yield single
+    single.close()
+
+
+def step_of(result: Result, name: str) -> Check | None:
+    assert isinstance(result, Applied | Refused)
+    return next((check for check in result.checks if check.step == name), None)
+
+
+def apprenticed(writer: SingleWriter, path: Path, *held_ids: str) -> None:
+    """Make Darius the magus of DE p. 50, who holds these too."""
+    edit(
+        writer,
+        path,
+        type="magus",
+        intelligence=3,
+        arts=APPRENTICED.arts,
+        abilities=APPRENTICED.abilities,
+        virtues_and_flaws=tuple(TakenEntry(id=key) for key in held_ids),
+    )
+
+
+def test_only_a_magus_or_whoever_it_is_opened_to_takes_starting_spells(
+    path: Path, caster: SingleWriter
+):
+    """Refused whatever the saga's switch says."""
+
+    def refused(result: Result) -> None:
+        assert isinstance(result, Refused) and result.reason == "invalid"
+        assert "elsewhere" not in result.words
+        assert everything(path) == before
+
+    before = everything(path)
+    refused(take_spell(caster, path, "spell_limit"))
+    opened = (TakenEntry(id="vf_taught"),)
+    edit(caster, path, type="companion", virtues_and_flaws=opened)
+    assert isinstance(take_spell(caster, path, "spell_limit"), Applied)
+    # What was taken before the step was closed to them can still go back.
+    edit(caster, path, virtues_and_flaws=())
+    (closed,) = (c for c in checks_of(caster, path) if c.step == "Starting Spells")
+    assert closed.mark == "✘" and "opens this step" in closed.words
+    assert isinstance(refund(caster, path, 0), Applied)
+    assert held(path)[0].spells == ()
+    assert "Starting Spells" not in {c.step for c in checks_of(caster, path)}
+
+    apprenticed(caster, path, "vf_perdo")
+    assert isinstance(take_spell(caster, path, "spell_limit"), Applied)
+    before = everything(path)
+    refused(take_spell(caster, path, "spell_limit"))
+    refused(take_spell(caster, path, "spell_elsewhere"))
+    refused(take_spell(caster, path, "ab_swim"))
+    refused(take_spell(caster, path, "spell_over", "stage_elsewhere"))
+    refused(take_spell(caster, path, "spell_over", CHILDHOOD))
+    refused(spend(caster, path, SPELLS, 5))
+
+
+def test_a_starting_spell_over_its_limit_or_its_budget_is_saved_and_marked(
+    path: Path, strict: bool, caster: SingleWriter
+):
+    apprenticed(caster, path, "vf_perdo")
+    within = take_spell(caster, path, "spell_limit")
+    budget = step_of(within, "Starting Spells")
+    assert budget and (budget.mark, budget.citation.page) == ("✔", 49)
+    assert budget.words == "94 spell levels left to spend."
+    assert step_of(within, "spell_limit") is None
+    now, _ = held(path)
+    assert now.spells == (TakenEntry(id="spell_limit"),)
+    paid = CreationSpend(budget=SPELLS, target="spell_limit", amount=26)
+    assert now.creation_ledger == (paid,)
+
+    over = step_of(take_spell(caster, path, "spell_over"), "spell_over")
+    assert over and over.limit and (over.mark, over.limit.total) == ("✘", 26)
+    assert over.words == "It is level 27, and the highest they may start with is 26."
+    assert isinstance(finish(caster, path), Refused if strict else Applied)
+    edit(caster, path, play_state="In Creation")
+    assert isinstance(refund(caster, path, 1), Applied)
+    with SagaReader.open(path) as saga:
+        words = {entry.words for entry in saga.diary()}
+    assert words >= {
+        "spell_over, level 27, was taken from Starting Spells for Darius.",
+        "27 spell levels spent on spell_over went back to Starting Spells for Darius.",
+    }
+
+    # What raised the limit goes, and the spell stays, marked.
+    edit(caster, path, virtues_and_flaws=())
+    lowered = {check.step: check.mark for check in checks_of(caster, path)}
+    assert lowered["spell_limit"] == "✘"
+    assert held(path)[0].spells == (TakenEntry(id="spell_limit"),)
+
+    # An entry gives 30 levels more, which 26, 27, 60 and 20 need.
+    for spell in ("spell_over", "spell_twice", "spell_pilum_of_fire"):
+        most = take_spell(caster, path, spell)
+    budget = step_of(most, "Starting Spells")
+    assert budget and budget.words == "13 spell levels too many spent."
+    edit(caster, path, virtues_and_flaws=(TakenEntry(id="vf_levels"),))
+    (budget,) = (c for c in checks_of(caster, path) if c.step == "Starting Spells")
+    assert (budget.mark, budget.words) == ("✔", "17 spell levels left to spend.")
+
+
 @pytest.mark.parametrize("score", PRICE)
 def test_a_score_costs_what_the_table_says(
     path: Path, writer: SingleWriter, score: int
@@ -1147,7 +1361,7 @@ def checks_of(writer: SingleWriter, path: Path) -> tuple[Check, ...]:
 
 def checklist(writer: SingleWriter, path: Path) -> list[Mark]:
     checks = checks_of(writer, path)
-    return [check.mark for check in checks if check.step not in ON_POINTS]
+    return [check.mark for check in checks if check.step not in APART]
 
 
 FOCUS = ("vf_minor_magical_focus", "certamen")

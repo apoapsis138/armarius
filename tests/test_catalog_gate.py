@@ -90,11 +90,11 @@ def ids_named(catalog: Catalog) -> set[str]:
             named.update(
                 modifier.target
                 for modifier in entry.modifiers
-                if modifier.target and modifier.total in STAGE_TOTALS
+                if modifier.target and modifier.total in (*STAGE_TOTALS, "ability")
             )
         elif isinstance(entry, CreationStage):
             named.update(entry.abilities)
-            named.update(filter(None, (entry.apart_from,)))
+            named.update(filter(None, (entry.apart_from, entry.lab_ability)))
         elif isinstance(entry, House):
             grants = entry.grants
             options = (option for pick in grants.picks for option in pick.options)
@@ -262,6 +262,10 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
         ("a stage for no type of Ability", _stage(ability_types=[])),
         ("a stage apart from itself", _stage(apart_from="stage_sample")),
         ("a blank detail refused", _stage(refused_details=[" "])),
+        ("a stage that buys nothing", _stage(buys=[])),
+        ("a stage that buys what isn't sold", _stage(buys=["virtues"])),
+        ("a stage's lab Ability not a plain id", _stage(lab_ability="Not Plain!")),
+        ("a specialty in no Ability", _stage(lab_specialty="inventing spells")),
         (
             "more experience for no stage",
             {"modifiers": [{"total": "creation_xp", "amount": 60}]},

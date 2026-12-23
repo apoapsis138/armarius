@@ -42,6 +42,7 @@ from ..commands import (
     SpendConfidence,
     SpendCreationXp,
     SwitchRule,
+    TakeStartingSpell,
     TakeVirtueOrFlaw,
     UndoSeason,
     WholeSaga,
@@ -333,6 +334,17 @@ class SpendCreationXpMsg(_WireModel):
     as_role: Role
 
 
+class TakeStartingSpellMsg(_WireModel):
+    type: Literal["take_starting_spell"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    #: The creation budget's catalog id, and the spell's.
+    budget: PlainId
+    spell: PlainId
+    as_role: Role
+
+
 class RefundCreationXpMsg(_WireModel):
     type: Literal["refund_creation_xp"]
     request_id: PlainId
@@ -404,6 +416,7 @@ CommandMessage = (
     | BuyCharacteristicMsg
     | ChooseHouseMsg
     | SpendCreationXpMsg
+    | TakeStartingSpellMsg
     | RefundCreationXpMsg
     | TakeVirtueOrFlawMsg
     | DropVirtueOrFlawMsg
@@ -605,6 +618,14 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 detail=message.detail,
                 amount=message.amount,
                 note=message.note,
+            )
+        case TakeStartingSpellMsg():
+            return TakeStartingSpell(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                budget=message.budget,
+                spell=message.spell,
             )
         case RefundCreationXpMsg():
             return RefundCreationXp(

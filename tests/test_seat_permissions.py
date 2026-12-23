@@ -45,6 +45,7 @@ from armarius.commands import (
     SpendConfidence,
     SpendCreationXp,
     SwitchRule,
+    TakeStartingSpell,
     TakeVirtueOrFlaw,
     UndoSeason,
     WholeSaga,
@@ -113,6 +114,7 @@ MAKING = Character(
     id="making",
     name="Trianoma",
     owner="ana",
+    type="magus",
     play_state="In Creation",
     presence=-1,
     house="house_a",
@@ -593,6 +595,13 @@ def test_who_may_buy_check_and_finish_for_which_character(
         target="ab_awareness",
         amount=5,
     )
+    learning = TakeStartingSpell(
+        actor=actor,
+        read=read,
+        character_id=character_id,
+        budget="stage_starting_spells",
+        spell="spell_palm_of_flame",
+    )
     refunding = RefundCreationXp(
         actor=actor, read=read, character_id=character_id, line=0
     )
@@ -610,7 +619,7 @@ def test_who_may_buy_check_and_finish_for_which_character(
                 role: Role = "player" if actor in (ANA, BEN) else "storyguide"
                 words = f"A {role} may not make that change."
                 assert bought == checklist == Refused("not permitted", words)
-            for step in (joining, spending, refunding):
+            for step in (joining, spending, learning, refunding):
                 assert writer.submit(step).result(10) == bought
             assert (saga.change_counter, saga.diary()) == (SEEDED, [])
             return
@@ -621,13 +630,13 @@ def test_who_may_buy_check_and_finish_for_which_character(
         assert stale == Refused("stale", "Changed since it was read: making.")
         left = replace(joining, read=RecordsRead({"making": SEEDED + 1}))
         assert outcome(writer.submit(left).result(10)) == "applied"
-        for version, step in enumerate((spending, refunding), SEEDED + 2):
+        for version, step in enumerate((spending, learning, refunding), SEEDED + 2):
             step = replace(step, read=RecordsRead({"making": version}))
             if actor == ANA:  # Sent before their role changed.
                 since = writer.submit(step, expected_role="storyguide").result(10)
                 assert outcome(since) == "stale"
             assert outcome(writer.submit(step).result(10)) == "applied"
-        again = replace(finishing, read=RecordsRead({"making": SEEDED + 4}))
+        again = replace(finishing, read=RecordsRead({"making": SEEDED + 5}))
         assert outcome(writer.submit(again).result(10)) == "applied"
         assert saga.get(Character, "making").record == replace(
             MAKING,
@@ -636,7 +645,15 @@ def test_who_may_buy_check_and_finish_for_which_character(
             house=None,
             virtues_and_flaws=(),
             abilities=(replace(AWARE, xp=5),),
-            creation_ledger=(replace(SPENT, amount=5),),
+            spells=(TakenEntry(id="spell_palm_of_flame"),),
+            creation_ledger=(
+                replace(SPENT, amount=5),
+                CreationSpend(
+                    budget="stage_starting_spells",
+                    target="spell_palm_of_flame",
+                    amount=5,
+                ),
+            ),
         )
 
 

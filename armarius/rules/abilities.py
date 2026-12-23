@@ -30,10 +30,21 @@ def next_ability_score_xp(held: AbilityXp) -> int:
     return xp_for_score(ability_score(held) + 1, ABILITY_STEP)
 
 
-def ability_modifiers(context: RuleContext) -> tuple[tuple[Line, ...], tuple[str, ...]]:
-    """What is added to every Ability the character uses, and any entry the
-    catalog doesn't have."""
-    return collect_modifiers(context, "ability")
+def ability_modifiers(
+    context: RuleContext, ability_id: str
+) -> tuple[tuple[Line, ...], tuple[str, ...]]:
+    """What is added to the Ability whenever the character uses it, by what
+    names it and by what adds to every Ability, and any entry the catalog
+    doesn't have."""
+    every, unknown = collect_modifiers(context, "ability")
+    named, _ = collect_modifiers(context, "ability", ability_id)
+    return (*every, *named), unknown
+
+
+def score_in_use(context: RuleContext, held: AbilityXp) -> int:
+    """Its score and what is added to it whenever it is used."""
+    added, _ = ability_modifiers(context, held.id)
+    return ability_score(held) + sum(line.amount for line in added)
 
 
 def ability_total(
@@ -70,7 +81,7 @@ def ability_total(
     if specialty:
         lines.append(_use_line("specialty", f"Specialty: {held.specialty}", 1))
     untrained = _use_line("untrained", f"No {label}", UNTRAINED_BOTCH_DICE)
-    modifiers, unknown = ability_modifiers(context)
+    modifiers, unknown = ability_modifiers(context, ability.id)
     return Breakdown(
         total_kind="ability",
         lines=(*lines, *modifiers),

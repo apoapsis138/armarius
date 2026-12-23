@@ -1,14 +1,21 @@
-"""Spending the experience a character is made with, and taking it back, as
-Commands (DE pp. 48-49). Creation advises (ADR 0052): what goes over a budget
+"""Spending what a character is made with, and taking it back, as Commands
+(DE pp. 44, 48-50). Creation advises (ADR 0052): what goes over a budget
 is saved and marked."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from ..catalog import Ability, CreationStage
+from ..catalog import Ability, CreationStage, Spell
 from ..records import Character, CreationSpend
-from ..rules import RuleContext, check_experience, refund_xp, spend_xp
+from ..rules import (
+    RuleContext,
+    check_experience,
+    is_open_to,
+    refund_xp,
+    spend_xp,
+    take_starting_spell,
+)
 from .command import Change, Refusal
 from .creation import CreationCommand, as_player_sees
 
@@ -28,9 +35,7 @@ class SpendCreationXp(CreationCommand):
 
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
-        stage = change.catalog.get(self.budget)
-        if not isinstance(stage, CreationStage):
-            raise Refusal("The catalog has no such creation budget.")
+        stage = _stage(context, self.budget)
         ability = change.catalog.get(self.target)
         if not isinstance(ability, Ability):
             raise Refusal("The catalog has no such Ability.")
@@ -38,7 +43,7 @@ class SpendCreationXp(CreationCommand):
             raise Refusal(f"{ability.name} is a single Ability, with no kinds.")
         if ability.has_blank and not self.detail:
             raise Refusal(f"Which one has to be said: {ability.label()}.")
-        if stage.refuses(self.detail):
+        if "abilities" not in stage.buys or stage.refuses(self.detail):
             raise Refusal(f"{stage.label()} can't be spent on that.")
         try:
             spend = CreationSpend(
@@ -60,6 +65,34 @@ class SpendCreationXp(CreationCommand):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class TakeStartingSpell(CreationCommand):
+    """Have a character know a spell, its level paid from a creation budget.
+    One over the highest level they may start with is saved and marked."""
+
+    #: The budget's catalog id, and the spell's.
+    budget: str
+    spell: str
+
+    def apply(self, change: Change) -> str:
+        context = self.subject(change.saga, change.catalog)
+        stage = _stage(context, self.budget)
+        spell = change.catalog.get(self.spell)
+        if not isinstance(spell, Spell):
+            raise Refusal("The catalog has no such spell.")
+        if "spells" not in stage.buys:
+            raise Refusal(f"{stage.label()} can't be spent on that.")
+        try:
+            character = take_starting_spell(context.character, stage, spell)
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        _keep(change, context, character)
+        return (
+            f"{spell.label()}, level {spell.level}, was taken from "
+            f"{stage.label()} for {character.name}."
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RefundCreationXp(CreationCommand):
     """Take back one line of a character's ledger and what it bought."""
 
@@ -76,15 +109,28 @@ class RefundCreationXp(CreationCommand):
             raise Refusal(str(error)) from error
         spend = context.character.creation_ledger[self.line]
         _keep(change, context, character)
-        ability = change.catalog.get(spend.target)
+        entry = change.catalog.get(spend.target)
         stage = change.catalog.get(spend.budget)
-        known = isinstance(ability, Ability)
-        bought = f" spent on {ability.label(spend.detail)}" if known else ""
-        budget = stage.label() if isinstance(stage, CreationStage) else "their step"
+        known = isinstance(entry, Ability | Spell)
+        bought = f" spent on {entry.label(spend.detail)}" if known else ""
+        found = isinstance(stage, CreationStage)
+        budget, unit = (stage.label(), stage.unit) if found else ("their step", "point")
         return (
-            f"{_points(spend.amount)}{bought} went back to {budget} "
+            f"{_points(spend.amount, unit)}{bought} went back to {budget} "
             f"for {character.name}."
         )
+
+
+def _stage(context: RuleContext, budget: str) -> CreationStage:
+    """The creation stage with that id. Refusal if there is none, or it isn't
+    open to the character."""
+    stage = context.catalog.get(budget)
+    if not isinstance(stage, CreationStage):
+        raise Refusal("The catalog has no such creation budget.")
+    if not is_open_to(context, stage):
+        name = context.character.name
+        raise Refusal(f"Nothing {name} is or holds opens {stage.label()} to them.")
+    return stage
 
 
 def _keep(change: Change, context: RuleContext, character: Character) -> None:
@@ -93,8 +139,8 @@ def _keep(change: Change, context: RuleContext, character: Character) -> None:
     change.checks.extend(check_experience(shown))
 
 
-def _points(amount: int) -> str:
-    return f"{amount} experience point{'' if amount == 1 else 's'}"
+def _points(amount: int, unit: str = "experience point") -> str:
+    return f"{amount} {unit}{'' if amount == 1 else 's'}"
 
 
 def _were(amount: int) -> str:

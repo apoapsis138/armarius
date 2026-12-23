@@ -1,5 +1,5 @@
-"""The experience a character is made with (DE pp. 48-49), and the ledger that
-says which creation budget paid for what.
+"""The experience a character is made with (DE pp. 44, 48-50), and the ledger
+that says which creation budget paid for what.
 
 Pattern: Strategy reduced to a catalog entry. Each budget is a
 `CreationStage`, and one function works out any of them, so a pack that adds a
@@ -11,14 +11,19 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import replace
 
-from ..catalog import DE_BOOK, Ability, Citation, CreationStage, folded
+from ..catalog import DE_BOOK, Ability, Citation, CreationStage, Spell, folded
 from ..records import AbilityXp, Character, CreationSpend
-from .abilities import ability_modifiers, ability_score
+from .abilities import score_in_use
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import age
 from .context import RuleContext
 from .creation import Check, Mark, worst
-from .modifiers import collect_modifiers
+from .modifiers import collect_modifiers, is_opened
+from .starting_spells import (
+    check_spells_by_hand,
+    check_starting_spells,
+    is_for_a_spell,
+)
 
 LATER_LIFE_CITATION = Citation(book=DE_BOOK, page=49, verified=True)
 #: P. 52 has the rolls start "from the age of 35"; p. 43, the rule itself, has
@@ -54,7 +59,8 @@ def refund_xp(character: Character, line: int) -> Character:
     character = replace(character, creation_ledger=ledger[:line] + ledger[line + 1 :])
     held = _held(character, spend)
     if held is None:
-        return character
+        known = tuple(s for s in character.spells if s.grant or s.id != spend.target)
+        return replace(character, spells=known)
     left = max(held.xp - spend.amount, held.granted_xp)
     return _with(character, replace(held, xp=left))
 
@@ -63,6 +69,13 @@ def creation_stages(context: RuleContext) -> tuple[CreationStage, ...]:
     """Every creation budget there is, in the catalog's order."""
     entries = context.catalog.entries.values()
     return tuple(entry for entry in entries if isinstance(entry, CreationStage))
+
+
+def is_open_to(context: RuleContext, stage: CreationStage) -> bool:
+    """Whether the stage is for the character's type, or something they hold
+    opens it to them."""
+    types = stage.character_types
+    return not types or context.character.type in types or is_opened(context, stage.id)
 
 
 def yearly_xp(context: RuleContext, stage: CreationStage) -> Breakdown:
@@ -82,7 +95,7 @@ def yearly_xp(context: RuleContext, stage: CreationStage) -> Breakdown:
 
 
 def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
-    """The experience points left of the stage's, less than 0 if too many are
+    """The points left of the stage's, less than 0 if too many are
     spent. The years it gives them for are counted from the character's age,
     and none are while that isn't known."""
     modifiers, unknown = collect_modifiers(context, "creation_xp", stage.id)
@@ -91,7 +104,7 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
         lines.append(
             Line(
                 source_id=stage.id,
-                label="Experience to spend",
+                label=f"{stage.unit.capitalize()}s to spend",
                 amount=stage.xp,
                 citation=stage.citation,
             )
@@ -120,13 +133,13 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     lines.extend(modifiers)
     lines.extend(
         Line(
-            source_id=ability.id if ability else stage.id,
+            source_id=entry.id if entry else stage.id,
             label=_label(context, spend.target, spend.detail),
             amount=-spend.amount,
             citation=stage.citation,
         )
         for spend in _spends(context, stage.id)
-        for ability in (_ability(context, spend.target),)
+        for entry in (_entry(context, spend.target),)
     )
     return Breakdown(
         total_kind="creation_xp", lines=tuple(lines), unknown=unknown, notes=notes
@@ -152,9 +165,14 @@ def creation_ability_cap(context: RuleContext) -> Breakdown | None:
 def check_experience(context: RuleContext) -> tuple[Check, ...]:
     """How every creation budget stands, whether an Ability is too high, and
     what no budget accounts for."""
-    checks = [_check_stage(context, stage) for stage in creation_stages(context)]
-    checks.extend(filter(None, (_check_cap(context), _check_by_hand(context))))
-    return tuple(checks)
+    checks: list[Check | None] = []
+    for stage in creation_stages(context):
+        if is_open_to(context, stage) or any(_spends(context, stage.id)):
+            checks.append(_check_stage(context, stage))
+            checks.extend(check_starting_spells(context, stage))
+    checks += _check_cap(context), _check_by_hand(context)
+    checks.append(check_spells_by_hand(context))
+    return tuple(filter(None, checks))
 
 
 def check_aging_rolls(context: RuleContext) -> Check | None:
@@ -184,7 +202,7 @@ def check_aging_rolls(context: RuleContext) -> Check | None:
 def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
     budget = experience_left(context, stage)
     left = budget.total
-    points = _count(abs(left), "experience point")
+    points = _count(abs(left), stage.unit)
     spends = tuple(_spends(context, stage.id))
     parts: list[tuple[Mark, str]] = [("☞", note) for note in budget.notes]
     if left < 0:
@@ -194,7 +212,9 @@ def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
     elif spends:
         parts.append(("✔", "Every point is spent."))
     else:
-        parts.append(("✔", "No experience points to spend."))
+        parts.append(("✔", f"No {stage.unit}s to spend."))
+    if not is_open_to(context, stage):
+        parts.append(("✘", "Nothing they are or hold opens this step to them."))
     parts.extend(_misspent(context, stage))
     return Check(
         step=stage.label(),
@@ -230,8 +250,8 @@ def _misspent(context: RuleContext, stage: CreationStage) -> Iterator[tuple[Mark
     if stage.one_ability and len(bought) > 1:
         spread = _listed(set(bought.values()))
         yield "✘", f"All of it goes into one Ability, not {spread}."
-    if any(_ability(context, target) is None for target, _ in bought):
-        yield "☞", "The catalog has no entry for an Ability it was spent on."
+    if any(target not in context.catalog for target, _ in bought):
+        yield "☞", "The catalog has no entry for something it was spent on."
 
 
 def _bought(context: RuleContext, stage_id: str) -> dict[tuple[str, str], str]:
@@ -260,11 +280,10 @@ def _check_cap(context: RuleContext) -> Check | None:
     elif cap is None:
         return None
     else:
-        added = sum(line.amount for line in ability_modifiers(context)[0])
         over = {
-            f"{_label(context, held.id, held.detail)} {ability_score(held) + added}"
+            f"{_label(context, held.id, held.detail)} {score}"
             for held in context.character.abilities
-            if ability_score(held) + added > cap.total
+            if (score := score_in_use(context, held)) > cap.total
         }
         words = f"No Ability is above {cap.total}."
         if over:
@@ -288,6 +307,8 @@ def _check_by_hand(context: RuleContext) -> Check | None:
     unpaid = {(a.id, a.detail): a.xp - a.granted_xp for a in character.abilities}
     lost = 0
     for spend in character.creation_ledger:
+        if is_for_a_spell(context, spend):
+            continue
         key = (spend.target, spend.detail)
         unpaid[key] = unpaid.get(key, 0) - spend.amount
         if not isinstance(context.catalog.get(spend.budget), CreationStage):
@@ -325,9 +346,14 @@ def _ability(context: RuleContext, target: str) -> Ability | None:
     return entry if isinstance(entry, Ability) else None
 
 
+def _entry(context: RuleContext, target: str) -> Ability | Spell | None:
+    entry = context.catalog.get(target)
+    return entry if isinstance(entry, Ability | Spell) else None
+
+
 def _label(context: RuleContext, target: str, detail: str) -> str:
-    ability = _ability(context, target)
-    return ability.label(detail) if ability else "An Ability the catalog doesn't have"
+    entry = _entry(context, target)
+    return entry.label(detail) if entry else "Something the catalog doesn't have"
 
 
 def _listed(names: set[str]) -> str:

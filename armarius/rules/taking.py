@@ -1,4 +1,5 @@
-"""Taking and dropping a Virtue or Flaw (DE p. 63).
+"""Taking and dropping a Virtue or Flaw (DE p. 63), and taking a starting
+spell (DE p. 44).
 
 Every Command that changes the Virtues and Flaws a character holds does it
 through these functions, one that gives them for free included.
@@ -9,8 +10,8 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Final
 
-from ..catalog import DE_BOOK, EntryRef, VirtueOrFlaw
-from ..records import Character, Grant, TakenEntry
+from ..catalog import DE_BOOK, CreationStage, EntryRef, Spell, VirtueOrFlaw
+from ..records import Character, CreationSpend, Grant, TakenEntry
 from .context import RuleContext
 
 #: How an entry was gained when whatever gave it doesn't say.
@@ -69,6 +70,23 @@ def take_entry(
         )
     taken = TakenEntry(id=entry.id, detail=entry.detail, grant=grant)
     return replace(character, virtues_and_flaws=(*character.virtues_and_flaws, taken))
+
+
+def take_starting_spell(
+    character: Character, stage: CreationStage, spell: Spell
+) -> Character:
+    """The character knowing `spell`, with the line that says the stage paid
+    its level for it. ValueError if they know it, or a step has paid for it."""
+    if any(known.id == spell.id for known in character.spells) or any(
+        spend.target == spell.id for spend in character.creation_ledger
+    ):
+        raise ValueError("They have that spell already.")
+    paid = CreationSpend(budget=stage.id, target=spell.id, amount=spell.level)
+    return replace(
+        character,
+        spells=(*character.spells, TakenEntry(id=spell.id)),
+        creation_ledger=(*character.creation_ledger, paid),
+    )
 
 
 def held_copy(character: Character, entry: EntryRef) -> TakenEntry | None:
