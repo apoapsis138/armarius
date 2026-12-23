@@ -41,7 +41,6 @@ from ..commands.rolling import RollCommand
 from ..commands.writer import Request
 from ..records import Characteristic, Record, check_plain_id
 from ..rules import (
-    MOST_AWARDED,
     MOST_BOTCH_ADJUSTMENT,
     MOST_EASE_FACTOR,
     DieMode,
@@ -202,6 +201,10 @@ class RollAbilityMsg(AbilityChoices):
     as_role: Role
 
 
+#: The book has no limit on points; this keeps a mistyped number out.
+_MOST_POINTS = 1000
+
+
 class _ConfidenceMsg(_WireModel):
     request_id: PlainId
     character_id: PlainId
@@ -213,12 +216,12 @@ class SpendConfidenceMsg(_ConfidenceMsg):
     type: Literal["spend_confidence"]
     #: The `id` of the roll's summary.
     roll_id: PlainId
-    points: int = Field(ge=1, le=MOST_AWARDED)
+    points: int = Field(ge=1, le=_MOST_POINTS)
 
 
 class AwardConfidenceMsg(_ConfidenceMsg):
     type: Literal["award_confidence"]
-    points: int = Field(ge=1, le=MOST_AWARDED)
+    points: int = Field(ge=1, le=_MOST_POINTS)
     difficult_task: int = Field(default=0, ge=0, le=1)
     bonus: int = Field(default=0, ge=0, le=1)
 

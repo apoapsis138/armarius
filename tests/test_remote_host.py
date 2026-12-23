@@ -779,6 +779,9 @@ async def test_confidence_is_spent_and_awarded_over_wire(
     pushed = await _recv_json(sg_ch)
     assert pushed["type"] == "view_update"
     assert rolled["id"] not in json.dumps(pushed)
+    assert "spent on" not in json.dumps(pushed)
+    with pytest.raises(TimeoutError):
+        await asyncio.wait_for(sg_ch.receive(), timeout=0.15)
     for message in (award, raised):
         refused = await ask(ana_ch, version, message, "player")
         assert refused["reason"] == "not permitted"
@@ -788,11 +791,11 @@ async def test_confidence_is_spent_and_awarded_over_wire(
 
     bad = (
         {**spend, "points": 0},
-        {**spend, "points": 101},
+        {**spend, "points": 1001},
         {**spend, "roll_id": "../roll"},
         {**spend, "actor": "sg"},
         {**award, "points": 0},
-        {**award, "points": 101},
+        {**award, "points": 1001},
         {**award, "difficult_task": 2},
         {**award, "bonus": 2},
         {**raised, "note": ""},

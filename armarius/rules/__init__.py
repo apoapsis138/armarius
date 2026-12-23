@@ -5,7 +5,6 @@ from .breakdown import Breakdown, Line
 from .casting import casting_score, short_arts
 from .characteristics import age, characteristic_total, size_total
 from .confidence import (
-    MOST_AWARDED,
     award_confidence,
     confidence_points,
     confidence_score,
@@ -35,7 +34,6 @@ from .scores import round_down, round_up
 from .totals import soak_total
 
 __all__ = [
-    "MOST_AWARDED",
     "MOST_BOTCH_ADJUSTMENT",
     "MOST_EASE_FACTOR",
     "OPTIONS",

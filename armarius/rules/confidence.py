@@ -17,9 +17,6 @@ GROG_CITATION = Citation(book=DE_BOOK, page=52, verified=True)
 #: What every character with Confidence starts with (DE p. 29).
 STARTING_SCORE = 1
 STARTING_POINTS = 3
-#: The most points one award may give. The book has no limit; this keeps a
-#: mistyped number from being used.
-MOST_AWARDED = 100
 
 
 def no_confidence(context: RuleContext) -> Line | None:
@@ -51,7 +48,7 @@ def confidence_score(context: RuleContext) -> Breakdown:
             lines=(
                 _line("starting", "Starting Confidence Score", STARTING_SCORE),
                 *lines,
-                *_unless_none("raised", "Raised by story events", raises),
+                *_if_any("raised", "Raised by story events", raises),
             ),
             unknown=unknown,
         ),
@@ -70,8 +67,8 @@ def confidence_points(context: RuleContext) -> Breakdown:
             lines=(
                 _line("starting", "Starting Confidence Points", STARTING_POINTS),
                 *lines,
-                *_unless_none("gained", "Gained", character.confidence_gained),
-                *_unless_none("spent", "Spent", -character.confidence_spent),
+                *_if_any("gained", "Gained", character.confidence_gained),
+                *_if_any("spent", "Spent", -character.confidence_spent),
             ),
             unknown=unknown,
         ),
@@ -111,8 +108,7 @@ def award_confidence(
     `difficult_task` and so many a `bonus`: one of each at most (DE p. 29).
     ValueError for more, or for `points` that don't cover them."""
     _require_confidence(context)
-    if check_int(points, "points", minimum=1) > MOST_AWARDED:
-        raise ValueError(f"One award is at most {MOST_AWARDED} Confidence Points.")
+    check_int(points, "points", minimum=1)
     if check_int(difficult_task, "difficult_task", minimum=0) > 1:
         raise ValueError("An award has at most one point for a difficult task.")
     if check_int(bonus, "bonus", minimum=0) > 1:
@@ -149,5 +145,5 @@ def _line(source_id: str, label: str, amount: int) -> Line:
     )
 
 
-def _unless_none(source_id: str, label: str, amount: int) -> tuple[Line, ...]:
+def _if_any(source_id: str, label: str, amount: int) -> tuple[Line, ...]:
     return (_line(source_id, label, amount),) if amount else ()
