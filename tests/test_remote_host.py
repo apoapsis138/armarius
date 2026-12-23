@@ -59,7 +59,7 @@ from armarius.remote.secure import (
 )
 from armarius.rules.dice import SeededDice
 from armarius.seats import Role
-from armarius.store import SagaReader, SagaStore
+from armarius.store import SagaReader, SagaStore, Stored
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 PASSCODE = "bonisagus-founded-durenmar"
@@ -849,6 +849,73 @@ async def test_buying_checking_and_finishing_creation_over_wire(
             "creation_checks_refused",
             reason,
         )
+    ana_pipe.close_peer()
+
+
+async def test_choosing_a_house_over_wire(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _reopen_ana(writer, saga_path)
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+    pick = {"choice": "virtue", "id": "vf_puissant_art", "detail": "Ignem"}
+
+    def stored() -> Stored[Character]:
+        with SagaReader.open(saga_path) as saga:
+            return saga.get(Character, "ch-ana")
+
+    async def choose(house: str | None, *picks: object, **more: object) -> None:
+        message = {
+            "type": "choose_house",
+            "request_id": "h",
+            "character_id": "ch-ana",
+            "read": {"ch-ana": stored().version},
+            "as_role": "player",
+            "house": house,
+            "picks": list(picks),
+            **more,
+        }
+        await _send_json(ana_ch, message)
+
+    for house in ("house_flambeau", "house_elsewhere"):
+        await choose(house)
+        refused = await _recv_result(ana_ch, "h")
+        assert (refused["status"], refused["reason"]) == ("refused", "invalid")
+        assert "elsewhere" not in refused["words"]
+    now = stored()
+    magus = Put(
+        actor=Desk(),
+        read=RecordsRead({"ch-ana": now.version}),
+        record=replace(now.record, type="magus"),
+        words="Set.",
+    )
+    assert isinstance(writer.submit(magus).result(5), Applied)
+    for house, picks, pending in (
+        ("house_flambeau", (pick,), []),
+        ("house_merinita", (), [(1, 46)]),
+    ):
+        await choose(house, *picks)
+        joined = await _recv_result(ana_ch, "h")
+        (check,) = joined["checks"]
+        assert (check["step"], check["mark"], check["page"]) == ("House", "✔", 46)
+        assert [(line["amount"], line["page"]) for line in check["pending"]] == pending
+        assert "vf_from_elsewhere" not in json.dumps(joined)
+
+    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+    for bad in (
+        choose("Not Plain!"),
+        choose("house_flambeau", {**pick, "grant": None}),
+        choose("house_flambeau", {**pick, "detail": " a"}),
+        choose("house_flambeau", *[pick] * 21),
+        choose(None, opens=["house_flambeau"]),
+    ):
+        await bad
+        while (got := await _recv_json(ana_ch))["type"] == "view_update":
+            pass
+        assert (got["type"], got["code"]) == ("error", "malformed")
     ana_pipe.close_peer()
 
 

@@ -56,13 +56,18 @@ def _picture(
     return _NOTHING
 
 
+def _closed(name: str) -> InvalidRecord:
+    return InvalidRecord(f"{name!r} can't be changed by editing the record.")
+
+
 def put_back[R: Record](
     viewer: Viewer, saga: SagaReads, new: R, read: Collection[str]
 ) -> R:
     """`new` with every field `viewer` may not change as the saga has it, or
     at its default in a record the saga hasn't yet. `read` is the ids of the
     records the edit was based on. InvalidRecord if a record `viewer` can't
-    read has the id of `new`, or if a field closed to them is altered."""
+    read has the id of `new`, or if a field closed to them, or the fixed part
+    of one, is altered."""
     stored = seen(viewer, saga, new.id)
     if stored is None and saga.look_up(new.id):
         raise id_taken(type(new), new.id)
@@ -89,6 +94,10 @@ def put_back[R: Record](
                 kept[name] = _link(viewer, saga, read, was, asked)
             elif field.picture:
                 kept[name] = _picture(viewer, saga, was, asked)
+            elif field.fixed and standing != "storyguide":
+                before = each.default if held is None else was
+                if field.fixed(asked) != field.fixed(before):
+                    raise _closed(name)
             continue
         if held is not None:
             kept[name] = getattr(held, name)
@@ -97,5 +106,5 @@ def put_back[R: Record](
         else:
             raise TypeError(f"{name!r} needs a default, or a rule letting them set it")
         if closed and getattr(new, name) != kept[name]:
-            raise InvalidRecord(f"{name!r} can't be changed by editing the record.")
+            raise _closed(name)
     return replace(new, **kept)

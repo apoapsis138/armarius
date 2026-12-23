@@ -459,6 +459,27 @@ class Transaction:
         finally:
             self._connection.execute("RELEASE step")
 
+    @contextmanager
+    def linked_in_any_order(self, *, found_in: str) -> Generator[None]:
+        """Records kept inside may link to ones kept after them, as those
+        read back from a file do. LinkError, naming the record, if one still
+        links to nothing at the end."""
+        self._connection.execute("PRAGMA defer_foreign_keys = ON")
+        try:
+            yield
+            broken = self._connection.execute("PRAGMA foreign_key_check").fetchone()
+        finally:
+            self._connection.execute("PRAGMA defer_foreign_keys = OFF")
+        if broken is not None:
+            table, row, *_ = broken
+            (record_id,) = self._connection.execute(
+                f"SELECT id FROM {BY_NAME[table].name} WHERE rowid = ?", (row,)
+            ).fetchone()
+            raise LinkError(
+                f"{table} {record_id!r} not saved: it links to something that "
+                f"isn't in the {found_in}."
+            )
+
     def _insert_kind_row(
         self,
         kind: Kind[Record],
@@ -518,8 +539,6 @@ class Transaction:
         columns: boundary.Columns,
         body: str,
         stamp: int,
-        *,
-        link_message: str | None = None,
     ) -> None:
         self._connection.execute(
             "INSERT INTO record (id, kind, version, changed_at) VALUES (?, ?, ?, ?)",
@@ -530,10 +549,8 @@ class Transaction:
             columns,
             body,
             conflict="",
-            link_message=link_message
-            or (
-                f"{kind.name} {columns['id']!r} in the season snapshot "
-                "links to something that isn't in the snapshot."
+            link_message=(
+                f"{kind.name} not saved: it links to something that isn't in the saga."
             ),
         )
 
@@ -565,16 +582,7 @@ class Transaction:
             record_id = self._fresh_id(kind)
             columns, body = boundary.encode(kind, replace(record, id=record_id))
             stamp = self._change()
-            self._insert_new_record(
-                kind,
-                columns,
-                body,
-                stamp,
-                link_message=(
-                    f"{kind.name} not saved: it links to "
-                    "something that isn't in the saga."
-                ),
-            )
+            self._insert_new_record(kind, columns, body, stamp)
         self.records.add(record_id)
         self.created_id = record_id
         return record_id
@@ -701,11 +709,12 @@ class Transaction:
                     "INSERT INTO picture (kind, name) VALUES (?, ?)", (kind, name)
                 )
             after_ids: set[str] = set()
-            for record in records:
-                kind = kind_of(type(record))
-                columns, body = boundary.encode(kind, record)
-                self._insert_new_record(kind, columns, body, stamp)
-                after_ids.add(columns["id"])
+            with self.linked_in_any_order(found_in="season snapshot"):
+                for record in records:
+                    kind = kind_of(type(record))
+                    columns, body = boundary.encode(kind, record)
+                    self._insert_new_record(kind, columns, body, stamp)
+                    after_ids.add(columns["id"])
             for entry in overflow:
                 text = _overflow_text(entry.book, entry.path, entry.value)
                 try:

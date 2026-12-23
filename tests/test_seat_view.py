@@ -72,6 +72,7 @@ def path(tmp_path: Path) -> Path:
                 name="Tytalus",
                 owner="ana",
                 covenant_id="unknown-id",
+                sigil_holder_id="ch-unknown",
                 private_notes="ANA-NOTES",
                 secrets=(
                     Secret(id="s-1", title="Lineage", text="CHARACTER-SECRET"),
@@ -149,6 +150,8 @@ def test_a_link_to_a_hidden_record_reads_as_no_link(path: Path):
         ana, sg = seat_view(saga, ANA), seat_view(saga, SG)
 
     assert seen_record(ana, "ana-magus")["covenant_id"] is None
+    assert seen_record(ana, "ana-magus")["sigil_holder_id"] is None
+    assert seen_record(sg, "ana-magus")["sigil_holder_id"] == "ch-unknown"
     assert seen_record(ana, "ben-magus")["covenant_id"] == "durenmar"
     assert seen_record(sg, "ana-magus")["covenant_id"] == "unknown-id"
 

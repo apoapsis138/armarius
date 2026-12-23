@@ -17,6 +17,7 @@ from ..records import (
     ArtXp,
     Character,
     Covenant,
+    Grant,
     Kept,
     Record,
     RuleChoice,
@@ -50,9 +51,13 @@ class Field:
     #: Command of its own changes. The refusal says that the value differs, so
     #: only a field every reader reads whole may have one.
     closed: Callable[[Any], bool] | None = None
+    #: The part of its value that an edit by anyone but the record's
+    #: storyguide may not alter, refused as an edit of a closed field is.
+    fixed: Callable[[Any], object] | None = None
 
     def __post_init__(self) -> None:
-        if self.closed and (self.read != "anyone" or self.link or self.picture):
+        says_it_differs = self.closed or self.fixed
+        if says_it_differs and (self.read != "anyone" or self.link or self.picture):
             raise ValueError("Only a field every reader reads whole may be closed.")
 
 
@@ -80,6 +85,18 @@ def _known_or_played(character: Character) -> bool:
 
 def _revealed(secret: Secret) -> bool:
     return secret.revealed_year is not None
+
+
+def _granted(held: tuple[TakenEntry, ...]) -> object:
+    return tuple(entry for entry in held if entry.grant)
+
+
+def _granted_xp(held: tuple[AbilityXp, ...]) -> object:
+    return tuple(
+        (ability.id, ability.detail, ability.granted_xp, ability.grant)
+        for ability in held
+        if ability.grant
+    )
 
 
 def _open(*names: str) -> Shape:
@@ -110,9 +127,10 @@ FIELDS: Table = {
         },
         shown=_known,
     ),
-    TakenEntry: _open("id", "detail"),
+    Grant: _open("by", "choice", "reason", "book", "page"),
+    TakenEntry: _open("id", "detail", "grant"),
     ArtXp: _open("art", "xp"),
-    AbilityXp: _open("id", "detail", "xp", "specialty"),
+    AbilityXp: _open("id", "detail", "xp", "specialty", "granted_xp", "grant"),
     Character: Shape(
         {
             # A player names the id and owner of a character they make; the
@@ -124,15 +142,17 @@ FIELDS: Table = {
             "portrait": Field("anyone", change="player", picture=True),
             "concept": Field("anyone", change="player"),
             "type": Field("anyone", change="player"),
+            "house": Field("anyone", closed=_always),
             "year_of_birth": Field("anyone", change="player"),
             "play_state": Field("anyone", closed=_always),
             **{name: Field("anyone", closed=_always) for name in CHARACTERISTICS},
             "armor_protection": Field("anyone", change="player"),
             "encumbrance": Field("anyone", change="player"),
             "arts": Field("anyone", change="player"),
-            "abilities": Field("anyone", change="player"),
-            "spells": Field("anyone", change="player"),
-            "virtues_and_flaws": Field("anyone", change="player"),
+            "abilities": Field("anyone", change="player", fixed=_granted_xp),
+            "spells": Field("anyone", change="player", fixed=_granted),
+            "virtues_and_flaws": Field("anyone", change="player", fixed=_granted),
+            "sigil_holder_id": Field("anyone", link=True),
             "confidence_gained": Field("anyone", change=None),
             "confidence_spent": Field("anyone", change=None),
             "confidence_raises": Field("anyone", change=None),

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import sqlite3
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from armarius.records import Covenant, SagaInfo
+from armarius.records import Character, Covenant, SagaInfo
 from armarius.store import (
+    LinkError,
     NewerSaga,
     NotASaga,
     SagaReader,
@@ -43,7 +45,7 @@ def _set_user_version(path: Path, version: int) -> None:
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 4
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 5
 
 
 def test_a_saga_from_a_newer_armarius_is_refused_untouched(tmp_path: Path):
@@ -200,3 +202,47 @@ def test_a_diary_entry_from_before_entries_kept_their_records_says_so(tmp_path: 
         assert [(e.words, e.about) for e in saga.diary()] == [
             ("Durenmar was founded.", None)
         ]
+
+
+def test_a_saga_from_before_voting_sigils_opens_with_every_holder_empty(
+    tmp_path: Path,
+):
+    path = tmp_path / "Durenmar.armarius"
+
+    def seed(connection: sqlite3.Connection) -> None:
+        connection.execute(
+            "INSERT INTO saga (id, year, season, change_counter, body) "
+            "VALUES (1, 1220, 'Spring', 1, '{\"name\": \"Durenmar\"}')"
+        )
+        for record_id in ("filius", "parens"):
+            connection.execute(
+                "INSERT INTO record (id, kind, version, changed_at) "
+                "VALUES (?, 'character', 1, 1)",
+                (record_id,),
+            )
+            connection.execute(
+                "INSERT INTO character (id, owner, body) VALUES (?, '', ?)",
+                (record_id, '{"name": "Tremere"}'),
+            )
+
+    writer.create(path, seed, MIGRATIONS[:4]).close()
+
+    filius = Character(id="filius", name="Tremere")
+    held = replace(filius, sigil_holder_id="parens")
+    with SagaStore.open(path) as saga:
+        found = [stored.record for stored in saga.find(Character)]
+        assert found == [filius, replace(filius, id="parens")]
+        with saga.write() as tx:
+            tx.put(held)
+    assert _user_version(path) == len(MIGRATIONS)
+
+    with SagaStore.open(path) as saga:
+        assert saga.get(Character, "filius").record == held
+        with pytest.raises(LinkError), saga.write() as tx:
+            tx.delete(Character, "parens")
+        with pytest.raises(ValueError, match="their own"):
+            replace(held, sigil_holder_id="filius")
+        with saga.write() as tx:
+            tx.put(filius)
+            tx.delete(Character, "parens")
+        assert [stored.record for stored in saga.find(Character)] == [filius]

@@ -6,7 +6,7 @@
 - Duplicate entry ids within a file, across files, or across folders are
   refused whole, and `CatalogError` never discloses local directory paths.
 - `armarius/rules/` holds zero catalog-id literals (`vf_*`, `ab_*`, `spell_*`,
-  `table_*`), and at most one structural rule an entry can name.
+  `table_*`, `house_*`), and at most one structural rule an entry can name.
 """
 
 from __future__ import annotations
@@ -30,8 +30,10 @@ from armarius.catalog import (
     Citation,
     CitedTable,
     HandlerName,
+    House,
     Spell,
     TableRow,
+    VirtueOrFlaw,
     load_catalog,
     load_definitive_edition,
 )
@@ -54,12 +56,46 @@ from armarius.rules.structural import HANDLERS
 
 REPO = Path(__file__).resolve().parent.parent
 RULES_DIR = REPO / "armarius" / "rules"
-CATALOG_ID_LITERAL = re.compile(r"\b(?:vf|ab|spell|table)_[a-z0-9_-]*", re.IGNORECASE)
+CATALOG_ID_LITERAL = re.compile(
+    r"\b(?:vf|ab|spell|table|house)_[a-z0-9_-]*", re.IGNORECASE
+)
+
+
+#: Ids the shipped catalog names before it has an entry for them. It may only
+#: shrink: an id leaves it when its entry ships.
+AWAITING = {
+    "ab_enigmatic_wisdom",
+    "ab_faerie_magic",
+    "ab_heartbeast",
+    "vf_faerie_magic",
+    "vf_heartbeast",
+    "vf_hermetic_prestige",
+    "vf_puissant_ability",
+    "vf_puissant_art",
+    "vf_self_confident",
+    "vf_the_enigma",
+    "vf_verditius_magic",
+}
+
+
+def ids_named(catalog: Catalog) -> set[str]:
+    """Every id one entry of the catalog names another by."""
+    named: set[str] = set()
+    for entry in catalog.entries.values():
+        if isinstance(entry, VirtueOrFlaw):
+            named.update(entry.opens)
+        elif isinstance(entry, House):
+            grants = entry.grants
+            options = (option for pick in grants.picks for option in pick.options)
+            named.update(
+                ref.id for ref in (*grants.entries, *grants.abilities, *options)
+            )
+    return named
 
 
 def catalog_id_literal_violations(root: Path = RULES_DIR) -> list[str]:
     """String literals in `root` that name a catalog id prefix (`vf_`, `ab_`,
-    `spell_`, `table_`), including f-string literal parts."""
+    `spell_`, `table_`, `house_`), including f-string literal parts."""
     bad: list[str] = []
     for path in sorted(root.rglob("*.py")):
         rel = path.relative_to(root.parent).as_posix()
@@ -120,6 +156,21 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
             assert entry.id.startswith("table_")
 
 
+def test_every_id_the_shipped_catalog_names_is_in_it_or_awaited() -> None:
+    catalog = load_definitive_edition()
+    missing = {named for named in ids_named(catalog) if named not in catalog}
+    assert missing == AWAITING
+
+
+def _house(**grants: Any) -> dict[str, Any]:
+    """What makes the sample entry a House with these grants."""
+    gone = dict.fromkeys(("size", "category", "modifiers"))
+    return {**gone, "id": "house_sample", "kind": "house", "grants": grants}
+
+
+SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
+
+
 @pytest.mark.parametrize(
     ("label", "entry_patch"),
     [
@@ -154,6 +205,19 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
             {"modifiers": [{"total": "soak", "target": "strength", "amount": 1}]},
         ),
         ("path-like extra key", {"__PATH_KEY__": 1}),
+        ("what it opens not a plain id", {"opens": ["Not Plain!"]}),
+        ("a granted id not plain", _house(entries=[{"id": "Not Plain!"}])),
+        ("one entry granted twice", _house(entries=[{"id": "vf_a"}] * 2)),
+        ("one Ability granted twice", _house(abilities=[{"id": "ab_a"}] * 2)),
+        ("two choices with one key", _house(slots=[SLOT, SLOT])),
+        (
+            "a choice of one",
+            _house(picks=[{"key": "a", "name": "A", "options": [{"id": "vf_a"}]}]),
+        ),
+        (
+            "Warping with no condition",
+            {**_house(), "warping": {"points": 1, "condition": " ", "page": 1}},
+        ),
         (
             "unknown condition kind",
             {

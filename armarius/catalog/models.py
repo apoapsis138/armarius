@@ -200,6 +200,13 @@ class VirtueOrFlaw(CatalogEntry):
     handler: HandlerName | None = None
     #: Whether whoever holds it has no Confidence at all.
     removes_confidence: bool = False
+    #: Ids of what it lets its holder choose that their type alone doesn't,
+    #: such as the House a Redcap may join (DE p. 105).
+    opens: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        for opened in self.opens:
+            check_plain_id(opened, "opened id")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -208,6 +215,100 @@ class Ability(CatalogEntry):
     #: Whether a character with no experience in it can't use it at all, as
     #: the book's asterisk says (DE p. 157).
     needs_experience: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EntryRef:
+    """A catalog entry named by another, with what fills its name's blank."""
+
+    id: str
+    detail: str = ""
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.id, "entry id")
+        if self.detail != self.detail.strip():
+            raise ValueError("detail must not start or end with spaces.")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PickOne:
+    """A free entry chosen from a few the book names."""
+
+    key: str
+    name: str
+    options: tuple[EntryRef, ...]
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.key, "choice key")
+        _check_non_blank(self.name, "choice name")
+        if len(self.options) < 2 or len(set(self.options)) != len(self.options):
+            raise ValueError("a choice needs two or more different options")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OpenSlot:
+    """A free entry of the player's own finding, of the kind described."""
+
+    key: str
+    name: str
+    kind: VirtueKind
+    size: VirtueSize
+    #: The category it must be in, or the one it must not be in.
+    category: VirtueCategory | None = None
+    outside_category: VirtueCategory | None = None
+    #: What else it must be, in words, for the troupe to judge.
+    about: str = ""
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.key, "choice key")
+        _check_non_blank(self.name, "choice name")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Grants:
+    """What an entry gives whoever chooses it, at no cost."""
+
+    entries: tuple[EntryRef, ...] = ()
+    picks: tuple[PickOne, ...] = ()
+    slots: tuple[OpenSlot, ...] = ()
+    #: Abilities given at a score of 1.
+    abilities: tuple[EntryRef, ...] = ()
+
+    def __post_init__(self) -> None:
+        keys = [choice.key for choice in self.choices]
+        for named, what in (
+            (keys, "choice keys"),
+            (self.entries, "entries"),
+            (self.abilities, "abilities"),
+        ):
+            if len(set(named)) != len(named):
+                raise ValueError(f"{what} must not repeat")
+
+    @property
+    def choices(self) -> tuple[PickOne | OpenSlot, ...]:
+        return (*self.picks, *self.slots)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PendingWarping:
+    """Warping Points a character starts with under a condition nothing here
+    judges."""
+
+    points: int
+    condition: str
+    citation: Citation
+
+    def __post_init__(self) -> None:
+        check_int(self.points, "Warping Points", minimum=1)
+        _check_non_blank(self.condition, "condition")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class House(CatalogEntry):
+    """A Hermetic House (DE pp. 45-46). Its `name` leaves out "House"."""
+
+    grants: Grants = Grants()
+    warping: PendingWarping | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

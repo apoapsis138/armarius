@@ -4,6 +4,7 @@ from .abilities import ability_score, ability_total, next_ability_score_xp
 from .breakdown import Breakdown, Line
 from .casting import casting_score, short_arts
 from .characteristics import age, characteristic_total, size_total
+from .checklist import CHARACTER_CHECKS
 from .confidence import (
     award_confidence,
     confidence_points,
@@ -13,7 +14,6 @@ from .confidence import (
 )
 from .context import NO_AURA, Place, Realm, RuleContext
 from .creation import (
-    CHARACTER_CHECKS,
     CHARACTERISTIC_COSTS,
     Check,
     Mark,
@@ -22,6 +22,15 @@ from .creation import (
     is_unmet,
 )
 from .dice import DieSource, SeededDice, SystemDice
+from .houses import (
+    Pick,
+    check_house,
+    grant_ability,
+    grant_entry,
+    join_house,
+    may_join,
+    remove_grants,
+)
 from .modifiers import collect_modifiers, social_statuses
 from .options import OPTIONS, RuleKey, is_on, switched
 from .rolls import (
@@ -57,6 +66,7 @@ __all__ = [
     "Line",
     "Mark",
     "Outcome",
+    "Pick",
     "Place",
     "Realm",
     "Roll",
@@ -75,16 +85,22 @@ __all__ = [
     "characteristic_points",
     "characteristic_total",
     "check_characteristics",
+    "check_house",
     "check_throw",
     "collect_modifiers",
     "confidence_points",
     "confidence_score",
     "ease_factor",
+    "grant_ability",
+    "grant_entry",
     "is_on",
     "is_unmet",
+    "join_house",
+    "may_join",
     "mode_thrown",
     "next_ability_score_xp",
     "raise_confidence_score",
+    "remove_grants",
     "roll",
     "round_down",
     "round_up",

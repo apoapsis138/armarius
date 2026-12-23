@@ -23,7 +23,13 @@ from .command import (
     WholeSaga,
 )
 from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
-from .creation import BuyCharacteristic, FinishCreation, FinishEffect, FinishSteps
+from .creation import (
+    BuyCharacteristic,
+    ChooseHouse,
+    FinishCreation,
+    FinishEffect,
+    FinishSteps,
+)
 from .edits import Create, Put
 from .permissions import PERMISSIONS, Rule
 from .questions import BotchDice
@@ -43,6 +49,7 @@ __all__ = [
     "CastSpell",
     "Change",
     "ChangeEvent",
+    "ChooseHouse",
     "Command",
     "Create",
     "Desk",
