@@ -63,8 +63,10 @@ class SectionView:
     entries: tuple[Entry, ...]
 
     def __post_init__(self) -> None:
-        if any(len(entry.cells) > len(self.columns) for entry in self.entries):
-            raise ValueError(f"{self.title} lists more than it has columns for.")
+        for entry in self.entries:
+            # A note is said under the columns its entry has no cell for.
+            if len(entry.cells) + bool(entry.note) > len(self.columns):
+                raise ValueError(f"{self.title} lists more than it has columns for.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -196,10 +198,10 @@ def _as_seen[K: Kept](
     read: dict[str, Any] = {}
     for each in fields(kept):
         field, value = shape.fields.get(each.name), getattr(kept, each.name)
-        if field is not None and field.link:
-            value = value if value and seen(viewer, saga, value) else None
-        elif field is None or not reaches(standing, field.read):
+        if field is None or not reaches(standing, field.read):
             value = _HIDDEN
+        elif field.link:
+            value = value if value and seen(viewer, saga, value) else None
         else:
             value = _value(viewer, saga, value, standing)
         if value is _HIDDEN:

@@ -34,7 +34,7 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.rules import Line, RuleContext, SeededDice, is_on
-from armarius.seats import DESKTOP, Viewer
+from armarius.seats import DESKTOP, FIELDS, Field, Viewer
 from armarius.store import SagaReader, SagaStore
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
@@ -59,6 +59,7 @@ FLAMMA = Character(
     name="Flamma",
     concept="Fire maga",
     known=True,
+    covenant_id="cov-known",
     stamina=1,
     arts=(ArtXp(art="creo", xp=15), ArtXp(art="ignem", xp=55)),
     abilities=(
@@ -133,7 +134,7 @@ def _line(source_id: str, label: str, amount: int, page: int) -> Line:
 def saga(tmp_path: Path) -> Iterator[SagaReader]:
     path = tmp_path / "Durenmar.armarius"
     with SagaStore.create(path, INFO) as store, store.write() as tx:
-        for record in (FLAMMA, HIDDEN, LAIR, KNOWN, PLAYED):
+        for record in (KNOWN, FLAMMA, HIDDEN, LAIR, PLAYED):
             tx.put(record)
     with SagaReader.open(path) as reader:
         yield reader
@@ -226,8 +227,15 @@ def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
     # has, and so is one whose entry says more than it has columns for.
     with pytest.raises(ValueError, match="Notes"):
         replace(NOTES, reads=("privat_notes",))
-    with pytest.raises(ValueError, match="Peek"):
-        replace(_peeked(""), entries=(Entry(cells=("a", "b")),))
+    for too_much in (Entry(cells=("a", "b")), Entry(cells=("a",), note="b")):
+        with pytest.raises(ValueError, match="Peek"):
+            replace(_peeked(""), entries=(too_much,))
+    # A link is read by its field's own rule before its record's.
+    link = Field("storyguide", link=True)
+    monkeypatch.setitem(FIELDS[Character].fields, "covenant_id", link)
+    known = character_sheet(saga, ben, "ch-flamma", CATALOG)
+    assert known is not None
+    assert known.sections[-1] == _peeked("", "", "")
 
 
 def test_a_forms_answers_become_one_command_the_writer_applies(
