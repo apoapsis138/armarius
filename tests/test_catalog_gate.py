@@ -24,6 +24,7 @@ from armarius.catalog import (
     DATA_DE,
     DE_BOOK,
     Ability,
+    Catalog,
     CatalogError,
     CharacteristicEntry,
     CitedTable,
@@ -560,6 +561,10 @@ def test_cited_table_loads_ranges_named_columns_and_measure_multiplicity(
 
     with pytest.raises(ValueError, match="several"):
         catalog.table_for("reputation_type")
+    with pytest.raises(ValueError, match="one table"):
+        catalog.table("table_house_ef", measures="ease_factor")
+    with pytest.raises(ValueError, match="does not match entry id"):
+        Catalog({"other": ef})
 
     local = catalog.table("table_rep_local", measures="reputation_type")
     order = catalog.table("table_rep_order", measures="reputation_type")
@@ -585,3 +590,194 @@ def test_cited_table_loads_ranges_named_columns_and_measure_multiplicity(
             expected_cast,
             expected_fatigue,
         )
+
+
+def _valid_table(**overrides: Any) -> dict[str, Any]:
+    table: dict[str, Any] = {
+        "id": "table_sample",
+        "kind": "table",
+        "name": "Sample Table",
+        "measures": "ease_factor",
+        "book": "House Rules",
+        "page": 2,
+        "verified": False,
+        "columns": {"label": "text", "score": "number"},
+        "rows": [{"at": 0, "values": {"label": "Base", "score": 1}}],
+    }
+    table.update(overrides)
+    return table
+
+
+@pytest.mark.parametrize(
+    ("label", "patch", "words"),
+    [
+        ("unknown measure", {"measures": "bogus"}, "measures"),
+        ("empty columns", {"columns": {}}, "at least one column"),
+        ("bad column name", {"columns": {"Bad Name!": "text"}}, "plain id"),
+        ("path-like column name", {"columns": {"__PATH_KEY__": "text"}}, "plain id"),
+        ("unknown column type", {"columns": {"label": "boolean"}}, "columns.label"),
+        (
+            "missing required column",
+            {
+                "columns": {"score": "number"},
+                "rows": [{"at": 0, "values": {"score": 1}}],
+            },
+            "need text column 'label'",
+        ),
+        (
+            "wrong required column type",
+            {
+                "columns": {"label": "number"},
+                "rows": [{"at": 0, "values": {"label": 1}}],
+            },
+            "need text column 'label'",
+        ),
+        ("empty rows", {"rows": []}, "at least one row"),
+        (
+            "row without bounds",
+            {"rows": [{"values": {"label": "Base", "score": 1}}]},
+            "each row needs 'at', 'min' or 'max'",
+        ),
+        (
+            "row mixes at and min",
+            {"rows": [{"at": 0, "min": 0, "values": {"label": "Base", "score": 1}}]},
+            "use 'at' alone",
+        ),
+        (
+            "row min exceeds max",
+            {"rows": [{"min": 5, "max": 2, "values": {"label": "Base", "score": 1}}]},
+            "'min' must not exceed 'max'",
+        ),
+        (
+            "row missing column",
+            {"rows": [{"at": 0, "values": {"label": "Base"}}]},
+            "declared columns",
+        ),
+        (
+            "row extra column",
+            {"rows": [{"at": 0, "values": {"label": "Base", "score": 1, "extra": 2}}]},
+            "declared columns",
+        ),
+        (
+            "path-like row column key",
+            {"rows": [{"at": 0, "values": {"__PATH_KEY__": "Base"}}]},
+            "plain id",
+        ),
+        (
+            "blank text cell",
+            {"rows": [{"at": 0, "values": {"label": "   ", "score": 1}}]},
+            "text values must not be empty",
+        ),
+        (
+            "bool in number cell",
+            {"rows": [{"at": 0, "values": {"label": "Base", "score": True}}]},
+            "rows.0.values.score",
+        ),
+        (
+            "text in number column",
+            {"rows": [{"at": 0, "values": {"label": "Base", "score": "one"}}]},
+            "column 'score' must hold number values",
+        ),
+        (
+            "number in text column",
+            {"rows": [{"at": 0, "values": {"label": 9, "score": 1}}]},
+            "column 'label' must hold text values",
+        ),
+        (
+            "duplicate exact row",
+            {
+                "rows": [
+                    {"at": 3, "values": {"label": "A", "score": 1}},
+                    {"at": 3, "values": {"label": "B", "score": 2}},
+                ]
+            },
+            "must not overlap",
+        ),
+        (
+            "overlapping ranges",
+            {
+                "rows": [
+                    {"min": 0, "max": 5, "values": {"label": "A", "score": 1}},
+                    {"min": 5, "max": 10, "values": {"label": "B", "score": 2}},
+                ]
+            },
+            "must not overlap",
+        ),
+        (
+            "overlapping open-upper row",
+            {
+                "rows": [
+                    {"min": 24, "values": {"label": "A", "score": 1}},
+                    {"at": 30, "values": {"label": "B", "score": 2}},
+                ]
+            },
+            "must not overlap",
+        ),
+        (
+            "overlapping open-lower rows",
+            {
+                "rows": [
+                    {"max": -5, "values": {"label": "A", "score": 1}},
+                    {"max": -10, "values": {"label": "B", "score": 2}},
+                ]
+            },
+            "must not overlap",
+        ),
+    ],
+)
+def test_cited_table_refuses_malformed_tables_and_duplicate_single_measure(
+    tmp_path: Path, label: str, patch: dict[str, Any], words: str
+) -> None:
+    """Bad tables and duplicate single-table measures refuse the whole pack
+    without leaking local paths or mutating `base`."""
+    leak = str(tmp_path / "secret_dir" / "leak")
+
+    def replace_leak(obj: Any) -> Any:
+        if isinstance(obj, dict):
+            return {
+                (leak if k == "__PATH_KEY__" else k): replace_leak(v)
+                for k, v in obj.items()
+            }
+        if isinstance(obj, list):
+            return [replace_leak(item) for item in obj]
+        return obj
+
+    folder = tmp_path / "bad_table"
+    folder.mkdir()
+    _write_entries(folder / "tables.json", [_valid_table(**replace_leak(patch))])
+    with pytest.raises(CatalogError) as raised:
+        load_catalog(folder)
+    message = str(raised.value)
+    assert "tables.json" in message and words in message, f"{label}: {message}"
+    assert str(tmp_path) not in message
+    assert "secret_dir" not in message
+
+    # A second table for a single-table measure refuses the pack whole, both
+    # within one pack and against `base`, leaving `base` unchanged.
+    base_dir = tmp_path / "base"
+    base_dir.mkdir()
+    _write_entries(base_dir / "base.json", [_valid_table(id="table_one")])
+    base = load_catalog(base_dir)
+    before = dict(base.entries)
+
+    dup_dir = tmp_path / "dup"
+    dup_dir.mkdir()
+    _write_entries(
+        dup_dir / "pack.json",
+        [
+            _valid_entry(id="vf_pack_ok", book="House Rules", verified=False),
+            _valid_table(id="table_two"),
+        ],
+    )
+    with pytest.raises(CatalogError, match="measure 'ease_factor' already has a table"):
+        load_catalog(dup_dir, base=base)
+    assert dict(base.entries) == before
+
+    same_pack = tmp_path / "same_pack"
+    same_pack.mkdir()
+    _write_entries(
+        same_pack / "tables.json",
+        [_valid_table(id="table_a"), _valid_table(id="table_b")],
+    )
+    with pytest.raises(CatalogError, match="measure 'ease_factor' already has a table"):
+        load_catalog(same_pack)

@@ -386,7 +386,11 @@ class Catalog:
     def __post_init__(self) -> None:
         frozen = MappingProxyType(dict(self.entries))
         by_measure: dict[TableMeasure, list[CitedTable]] = {}
-        for entry in frozen.values():
+        for key, entry in frozen.items():
+            if key != entry.id:
+                raise ValueError(
+                    f"Catalog key {key!r} does not match entry id {entry.id!r}."
+                )
             if isinstance(entry, CitedTable):
                 group = by_measure.setdefault(entry.measures, [])
                 if TABLE_MEASURES[entry.measures].multiplicity == "one" and group:
@@ -427,9 +431,14 @@ class Catalog:
         return self._tables_by_measure.get(measures, ())
 
     def table(self, entry_id: str, *, measures: TableMeasure) -> CitedTable | None:
-        """A loaded table by id, only when it measures `measures`."""
-        if measures not in TABLE_MEASURES:
+        """A loaded table by id, for a measure that holds several."""
+        spec = TABLE_MEASURES.get(measures)
+        if spec is None:
             raise ValueError("Unknown table measure.")
+        if spec.multiplicity != "several":
+            raise ValueError(
+                f"Measure {measures!r} holds one table; look it up with table_for."
+            )
         entry = self.entries.get(entry_id)
         if isinstance(entry, CitedTable) and entry.measures == measures:
             return entry
