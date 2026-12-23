@@ -22,7 +22,8 @@ _ANYWHERE = Place(realm="mundane", aura=0)
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SpendConfidence(Command):
-    """Add 3 to a character's latest roll for each point, and judge it again.
+    """Add 3 for each point to the latest roll its asker made for a
+    character, and judge it again.
     It names the roll, so it never lands on one made since."""
 
     read: RecordsRead
@@ -33,8 +34,8 @@ class SpendConfidence(Command):
     def apply(self, change: Change) -> str:
         context = _context(change, self.read, self.character_id)
         held = change.latest_rolls.get(self.character_id)
-        # Whoever didn't ask for the roll was never told of it, and still isn't.
-        if held is None or held.id != self.roll_id or held.asked_by != change.viewer:
+        # A roll someone else asked for is answered as one never made.
+        if held is None or held.id != self.roll_id:
             raise Refusal("That roll can no longer have Confidence spent on it.")
         try:
             after, amended = spend_confidence(context, held.roll, self.points)

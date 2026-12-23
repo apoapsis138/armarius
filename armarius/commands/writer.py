@@ -21,9 +21,10 @@ A season advance stages its sibling game-state snapshot before committing
 and publishes it after commit; a post-commit publish or cleanup failure is
 logged and never turns a committed change into a failure.
 
-Each character's latest roll is held here, in memory alone (a small Memento),
-so that Confidence can still be spent on it. It is changed only after a
-commit, on this thread.
+The latest roll each viewer asked for, of each character, is held here in
+memory alone (a small Memento), so that Confidence can still be spent on it.
+It is replaced only after a commit. One viewer's roll never replaces another's,
+who would learn from it that a roll was made (ADR 0018).
 """
 
 from __future__ import annotations
@@ -36,7 +37,6 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
-from types import MappingProxyType
 
 from ..catalog import Catalog, load_definitive_edition
 from ..rules.dice import DieSource
@@ -125,8 +125,8 @@ class SingleWriter:
         self._listeners_lock = threading.Lock()
         self._queueing = threading.Lock()
         self._closed = False
-        #: By the character's id; read and changed on the writer's thread.
-        self._latest_rolls: dict[str, RollEvent] = {}
+        #: By the character's id and who asked; read and changed under `_lock`.
+        self._latest_rolls: dict[tuple[str, Viewer], RollEvent] = {}
         ready: Future[None] = Future()
         self._thread = threading.Thread(
             target=self._run, args=(path, ready), name="single writer", daemon=True
@@ -148,9 +148,11 @@ class SingleWriter:
 
     def revoke(self, seat: str) -> None:
         """Refuse every Command from `seat` not yet applied, queued ones
-        included. Waits for the transaction open now, if any."""
+        included, and drop its rolls. Waits for the transaction open now, if
+        any."""
         with self._lock, self._seats_lock:
             self._seats.pop(seat, None)
+            self._drop_rolls(lambda _, asked_by: asked_by.id == seat)
 
     def on_change(self, listener: Listener) -> None:
         """Call `listener`, on the writer's thread, after each later change."""
@@ -247,6 +249,9 @@ class SingleWriter:
         try:
             with self._lock:
                 result = self._execute(store, job, rolls)
+                if isinstance(result, Applied):
+                    for made in rolls:
+                        self._latest_rolls[made.character.id, made.asked_by] = made
         except BaseException as error:  # noqa: BLE001 - the submitter's result() raises it, and the writer goes on to the next Command
             job.future.set_exception(error)
             return
@@ -296,12 +301,15 @@ class SingleWriter:
                     viewer,
                     self._catalog,
                     rolls,
-                    MappingProxyType(self._latest_rolls),
+                    {
+                        character_id: made
+                        for (character_id, asked_by), made in self._latest_rolls.items()
+                        if asked_by == viewer
+                    },
                 )
                 try:
                     words = command.apply(change)
                     if tx.change_counter is None:
-                        self._hold_latest(rolls)
                         return _applied(None, rolls)
                     about = tx.records | _found(command)
                     tx.write_diary(
@@ -350,17 +358,16 @@ class SingleWriter:
             raise
         if staged_snapshot is not None:
             _publish_or_clear_snapshot(staged_snapshot, store.path)
-        self._hold_latest(rolls, removed)
+        # An id could be put back for another character.
+        self._drop_rolls(lambda character_id, _: character_id in removed)
         return _applied(event, rolls, created_id)
 
-    def _hold_latest(
-        self, rolls: Iterable[RollEvent], removed: Iterable[str] = ()
-    ) -> None:
-        """Hold each character's latest roll, and none for a character
-        `removed`, whose id could be put back for another."""
-        self._latest_rolls.update((made.character.id, made) for made in rolls)
-        for character_id in removed:
-            self._latest_rolls.pop(character_id, None)
+    def _drop_rolls(self, dropped: Callable[[str, Viewer], bool]) -> None:
+        self._latest_rolls = {
+            held: made
+            for held, made in self._latest_rolls.items()
+            if not dropped(*held)
+        }
 
     def _execute_undo(
         self,

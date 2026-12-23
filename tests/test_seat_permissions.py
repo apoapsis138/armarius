@@ -328,8 +328,16 @@ def test_only_whoever_asked_for_a_roll_may_spend_confidence_on_it(
         assert outcome(spend(writer, actor, "bens", roll_id)) == "not permitted"
     # Someone else's character, with a roll held for this one.
     assert spend(writer, SG, "open", roll_id) == NOT_HELD
+    # Another's roll takes nothing from this one, or its asker would learn of it.
+    assert outcome(writer.submit(look(BEN, "bens")).result(10)) == "applied"
     spent = spend(writer, SG, "bens", roll_id)
     assert isinstance(spent, Applied) and spent.roll_ids == (roll_id,)
+    # A seat let in again has none of the rolls it made before.
+    again = writer.submit(look(SG, "bens", SEEDED + 1)).result(10)
+    assert isinstance(again, Applied)
+    writer.revoke("sg")
+    writer.admit("sg", "storyguide")
+    assert spend(writer, SG, "bens", again.roll_ids[0], SEEDED + 1) == NOT_HELD
 
 
 def test_a_season_undone_lets_no_roll_have_a_point_it_gave_back(

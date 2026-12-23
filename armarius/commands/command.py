@@ -81,7 +81,7 @@ class RollEvent:
     #: to who may read them, or their id used again, changes nothing here.
     character: Character
     roll: Roll
-    #: Names the roll until the character rolls again. Random, so it never
+    #: Names the roll until its asker rolls for the character again. Random, so it never
     #: names another, even once the app has restarted. A roll heard again
     #: under the same id has been amended.
     id: str = field(default_factory=_new_roll_id)
@@ -114,8 +114,8 @@ class Change:
     #: What `apply` rolled, for it to add to. The writer sends these on once
     #: the transaction has committed, and drops them if it is refused.
     rolls: list[RollEvent]
-    #: Each character's latest roll, by the character's id, as the last
-    #: Command left it.
+    #: The latest roll `viewer` asked for of each character, by the
+    #: character's id, as the last Command left it.
     latest_rolls: Mapping[str, RollEvent]
 
 
