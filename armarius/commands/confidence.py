@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from typing import ClassVar
 
 from ..records import Character
 from ..rules import (
-    Place,
+    NO_AURA,
     RuleContext,
     award_confidence,
     raise_confidence_score,
@@ -16,8 +17,6 @@ from .command import Change, Command, RecordsRead, Refusal
 
 #: The longest account of a story event, so the Diary entry stays a line.
 MOST_NOTE = 500
-#: Confidence doesn't depend on where the character is.
-_ANYWHERE = Place(realm="mundane", aura=0)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -26,6 +25,7 @@ class SpendConfidence(Command):
     character, and judge it again.
     It names the roll, so it never lands on one made since."""
 
+    discloses: ClassVar[bool] = True
     read: RecordsRead
     character_id: str
     roll_id: str
@@ -50,6 +50,7 @@ class SpendConfidence(Command):
 class AwardConfidence(Command):
     """Give a character Confidence Points for a session."""
 
+    discloses: ClassVar[bool] = True
     read: RecordsRead
     character_id: str
     #: All of them, the two reasons below included.
@@ -76,6 +77,7 @@ class AwardConfidence(Command):
 class RaiseConfidenceScore(Command):
     """Raise a character's Confidence Score by one."""
 
+    discloses: ClassVar[bool] = True
     read: RecordsRead
     character_id: str
     #: The story event that raised it, for the Diary.
@@ -104,7 +106,7 @@ def _context(change: Change, read: RecordsRead, character_id: str) -> RuleContex
     return RuleContext(
         saga=change.saga.info(),
         character=change.saga.get(Character, character_id).record,
-        place=_ANYWHERE,
+        place=NO_AURA,
         catalog=change.catalog,
     )
 

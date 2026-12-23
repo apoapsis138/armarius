@@ -6,7 +6,7 @@
 - Duplicate entry ids within a file, across files, or across folders are
   refused whole, and `CatalogError` never discloses local directory paths.
 - `armarius/rules/` holds zero catalog-id literals (`vf_*`, `ab_*`, `spell_*`,
-  `table_*`), and at most one structural rule an entry can name.
+  `table_*`, `house_*`), and at most one structural rule an entry can name.
 """
 
 from __future__ import annotations
@@ -32,8 +32,10 @@ from armarius.catalog import (
     CitedTable,
     EntryReference,
     HandlerName,
+    House,
     Spell,
     TableRow,
+    VirtueOrFlaw,
     load_catalog,
     load_definitive_edition,
 )
@@ -56,12 +58,45 @@ from armarius.rules.structural import HANDLERS
 
 REPO = Path(__file__).resolve().parent.parent
 RULES_DIR = REPO / "armarius" / "rules"
-CATALOG_ID_LITERAL = re.compile(r"\b(?:vf|ab|spell|table)_[a-z0-9_-]*", re.IGNORECASE)
+CATALOG_ID_LITERAL = re.compile(
+    r"\b(?:vf|ab|spell|table|house)_[a-z0-9_-]*", re.IGNORECASE
+)
+
+
+#: Ids the shipped catalog names before it has an entry for them. It may only
+#: shrink: an id leaves it when its entry ships.
+AWAITING = {
+    "ab_faerie_magic",
+    "ab_heartbeast",
+    "vf_faerie_magic",
+    "vf_heartbeast",
+    "vf_hermetic_prestige",
+    "vf_puissant_ability",
+    "vf_puissant_art",
+    "vf_self_confident",
+    "vf_the_enigma",
+    "vf_verditius_magic",
+}
+
+
+def ids_named(catalog: Catalog) -> set[str]:
+    """Every id one entry of the catalog names another by."""
+    named: set[str] = set()
+    for entry in catalog.entries.values():
+        if isinstance(entry, VirtueOrFlaw):
+            named.update(entry.opens)
+        elif isinstance(entry, House):
+            grants = entry.grants
+            options = (option for pick in grants.picks for option in pick.options)
+            named.update(
+                ref.id for ref in (*grants.entries, *grants.abilities, *options)
+            )
+    return named
 
 
 def catalog_id_literal_violations(root: Path = RULES_DIR) -> list[str]:
     """String literals in `root` that name a catalog id prefix (`vf_`, `ab_`,
-    `spell_`, `table_`), including f-string literal parts."""
+    `spell_`, `table_`, `house_`), including f-string literal parts."""
     bad: list[str] = []
     for path in sorted(root.rglob("*.py")):
         rel = path.relative_to(root.parent).as_posix()
@@ -87,6 +122,10 @@ def _valid_entry(**overrides: Any) -> dict[str, Any]:
     }
     entry.update(overrides)
     return entry
+
+
+def _gives(type: str, content: str = "Deeds") -> dict[str, Any]:
+    return {"type": type, "score": 2, "content": content}
 
 
 def _raises(target: str, amount: int = 1) -> dict[str, Any]:
@@ -120,6 +159,21 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
         assert entry.citation.page >= 1
         if isinstance(entry, CitedTable):
             assert entry.id.startswith("table_")
+
+
+def test_every_id_the_shipped_catalog_names_is_in_it_or_awaited() -> None:
+    catalog = load_definitive_edition()
+    missing = {named for named in ids_named(catalog) if named not in catalog}
+    assert missing == AWAITING
+
+
+def _house(**grants: Any) -> dict[str, Any]:
+    """What makes the sample entry a House with these grants."""
+    gone = dict.fromkeys(("size", "category", "modifiers"))
+    return {**gone, "id": "house_sample", "kind": "house", "grants": grants}
+
+
+SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
 
 
 @pytest.mark.parametrize(
@@ -156,6 +210,20 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
             {"modifiers": [{"total": "soak", "target": "strength", "amount": 1}]},
         ),
         ("path-like extra key", {"__PATH_KEY__": 1}),
+        ("what it opens not a plain id", {"opens": ["Not Plain!"]}),
+        ("a granted id not plain", _house(entries=[{"id": "Not Plain!"}])),
+        ("one entry granted twice", _house(entries=[{"id": "vf_a"}] * 2)),
+        ("one Ability granted twice", _house(abilities=[{"id": "ab_a"}] * 2)),
+        ("a slot about nothing", _house(slots=[{**SLOT, "about": " "}])),
+        ("two choices with one key", _house(slots=[SLOT, SLOT])),
+        (
+            "a choice of one",
+            _house(picks=[{"key": "a", "name": "A", "options": [{"id": "vf_a"}]}]),
+        ),
+        (
+            "Warping with no condition",
+            {**_house(), "warping": {"points": 1, "condition": " ", "page": 1}},
+        ),
         (
             "unknown condition kind",
             {
@@ -443,6 +511,45 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
             "target should be one of intelligence, perception, presence, "
             "communication, strength, stamina, dexterity, quickness",
         ),
+        (
+            {"id": "vf_house_known", "reputations": [_gives("table_soak")]},
+            "pack.json: entry 'vf_house_known' gives a Reputation of a type no "
+            "table has, 'table_soak'.",
+        ),
+        (
+            {
+                "id": "vf_house_known",
+                "reputations": [_gives("table_reputation_local")] * 2,
+            },
+            "pack.json: entries.1.virtue.reputations: Value error, "
+            "the same Reputation could be given twice",
+        ),
+        (  # The blank could be filled with the other's words.
+            {
+                "id": "vf_house_known",
+                "reputations": [
+                    _gives("table_reputation_local"),
+                    _gives("table_reputation_local", content="{deed}"),
+                ],
+            },
+            "pack.json: entries.1.virtue.reputations: Value error, "
+            "the same Reputation could be given twice",
+        ),
+        (
+            {
+                "id": "vf_house_known",
+                "reputations": [_gives("table_reputation_local", content="{Deed}")],
+            },
+            "pack.json: entries.1.virtue.reputations.0: Value error, "
+            "may hold one {blank} in lower-case words",
+        ),
+        (  # An unknown key is the pack's own text, so it isn't repeated.
+            {
+                "id": "vf_house_known",
+                "reputations": [{**_gives("table_reputation_local"), "C:/leak": 1}],
+            },
+            "pack.json: entries.1.virtue.reputations.0: Unexpected keyword argument",
+        ),
     ],
 )
 def test_a_pack_with_one_bad_entry_is_refused_whole(
@@ -633,18 +740,22 @@ def test_cited_table_loads_ranges_named_columns_and_measure_multiplicity(
             # Two-column text+number shape with open-lower, closed negative,
             # and open-upper ranges (shaped like DE p. 213 casting margins).
             {
-                "id": "table_rep_local",
+                "id": "table_house_benchmark",
                 "kind": "table",
-                "name": "Local Reputation",
-                "measures": "reputation_type",
+                "name": "House Benchmarks",
+                "measures": "ability_benchmark",
                 "book": "House Rules",
                 "page": 4,
                 "verified": False,
-                "columns": {"cast": "text", "fatigue": "number"},
+                "columns": {"label": "text", "fatigue": "number"},
                 "rows": [
-                    {"min": 0, "values": {"cast": "Yes", "fatigue": 0}},
-                    {"min": -10, "max": -1, "values": {"cast": "Yes", "fatigue": 1}},
-                    {"max": -11, "values": {"cast": "No", "fatigue": 1}},
+                    {"min": 0, "values": {"label": "Near", "fatigue": 0}},
+                    {
+                        "min": -10,
+                        "max": -1,
+                        "values": {"label": "Near", "fatigue": 1},
+                    },
+                    {"max": -11, "values": {"label": "Far", "fatigue": 1}},
                 ],
             },
             {
@@ -657,6 +768,17 @@ def test_cited_table_loads_ranges_named_columns_and_measure_multiplicity(
                 "verified": False,
                 "columns": {"distance": "text"},
                 "rows": [{"at": 9, "values": {"distance": "Tribunal"}}],
+            },
+            {
+                "id": "table_rep_local",
+                "kind": "table",
+                "name": "House Reputation",
+                "measures": "reputation_type",
+                "book": "House Rules",
+                "page": 5,
+                "verified": False,
+                "columns": {"distance": "text"},
+                "rows": [{"at": 4, "values": {"distance": "Street"}}],
             },
         ],
     )
@@ -683,24 +805,27 @@ def test_cited_table_loads_ranges_named_columns_and_measure_multiplicity(
     local = catalog.table("table_rep_local", measures="reputation_type")
     order = catalog.table("table_rep_order", measures="reputation_type")
     assert isinstance(local, CitedTable) and isinstance(order, CitedTable)
+    assert [row.text("distance") for row in local.rows] == ["Street"]
     assert (
         order.lookup(9) is not None and order.lookup(9).text("distance") == "Tribunal"
     )
     assert catalog.table("table_house_ef", measures="reputation_type") is None
     assert catalog.table("table_missing", measures="reputation_type") is None
 
-    for margin, expected_cast, expected_fatigue in (
-        (5, "Yes", 0),
-        (0, "Yes", 0),
-        (-1, "Yes", 1),
-        (-10, "Yes", 1),
-        (-11, "No", 1),
-        (-50, "No", 1),
+    ranged = catalog.table_for("ability_benchmark")
+    assert ranged is not None
+    for margin, expected_label, expected_fatigue in (
+        (5, "Near", 0),
+        (0, "Near", 0),
+        (-1, "Near", 1),
+        (-10, "Near", 1),
+        (-11, "Far", 1),
+        (-50, "Far", 1),
     ):
-        matched = local.lookup(margin)
+        matched = ranged.lookup(margin)
         assert matched is not None
-        assert (matched.text("cast"), matched.number("fatigue")) == (
-            expected_cast,
+        assert (matched.text("label"), matched.number("fatigue")) == (
+            expected_label,
             expected_fatigue,
         )
 
@@ -836,6 +961,18 @@ def _valid_table(**overrides: Any) -> dict[str, Any]:
             },
             "must not overlap",
         ),
+        *(
+            (
+                f"a distance at {bounds}",
+                {
+                    "measures": "reputation_type",
+                    "columns": {"distance": "text"},
+                    "rows": [{**bounds, "values": {"distance": "Near"}}],
+                },
+                "each row must be one Ease Factor from -1000 to 1000",
+            )
+            for bounds in ({"min": 6}, {"min": 6, "max": 8}, {"at": 1001})
+        ),
     ],
 )
 def test_cited_table_refuses_malformed_tables(
@@ -897,7 +1034,12 @@ def test_cited_table_refuses_duplicate_single_measure_and_bad_direct_build(
         bad_with_base / "pack.json",
         [
             _valid_entry(id="vf_before_bad", book="House Rules", verified=False),
-            _valid_table(id="table_bad_rows", measures="reputation_type", rows=[]),
+            _valid_table(
+                id="table_bad_rows",
+                measures="reputation_type",
+                columns={"distance": "text"},
+                rows=[],
+            ),
         ],
     )
     with pytest.raises(CatalogError, match="at least one row"):

@@ -23,10 +23,13 @@ class Kind[K: Kept]:
     columns: tuple[str, ...] = ()
 
 
-#: Every kind, in an order where a record only links to kinds before it.
+#: Every kind, in an order where a record links only to kinds before it or to
+#: its own.
 KINDS: tuple[Kind[Record], ...] = (
     Kind("covenant", Covenant),
-    Kind("character", Character, ("covenant_id", "owner", "portrait")),
+    Kind(
+        "character", Character, ("covenant_id", "owner", "portrait", "sigil_holder_id")
+    ),
 )
 
 #: The saga's own row, kept apart from the records.

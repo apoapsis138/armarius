@@ -10,7 +10,7 @@ across all loaded files, subfolders and folders are refused.
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Annotated, Final, Literal, cast
 
@@ -28,7 +28,6 @@ from .. import DATA_DIR
 from ..records import CHARACTERISTICS, Art, Form, Technique, check_plain_id
 from .models import (
     DE_BOOK,
-    NAME_BLANK,
     TARGETS,
     Ability,
     AbilityType,
@@ -39,10 +38,17 @@ from .models import (
     CitedTable,
     ColumnType,
     Condition,
+    EntryRef,
+    GivenReputation,
+    Grants,
     HandlerName,
     HasState,
+    House,
     Modifier,
     ModifierAim,
+    OpenSlot,
+    PendingWarping,
+    PickOne,
     Spell,
     TableMeasure,
     TableRow,
@@ -51,6 +57,8 @@ from .models import (
     VirtueKind,
     VirtueOrFlaw,
     VirtueSize,
+    check_blank,
+    check_given,
     check_modifier_aim,
     check_modifier_amount,
     check_target,
@@ -206,10 +214,7 @@ class _EntryData(_Strict):
     @field_validator("name")
     @classmethod
     def _one_blank(cls, value: str) -> str:
-        rest = NAME_BLANK.sub("", value, count=1)
-        if "{" in rest or "}" in rest:
-            raise ValueError("may hold one {blank} in lower-case words")
-        return value
+        return check_blank(value)
 
 
 class _VirtueOrFlawData(_EntryData):
@@ -220,6 +225,24 @@ class _VirtueOrFlawData(_EntryData):
     modifiers: tuple[_ModifierData, ...] = ()
     handler: HandlerName | None = None
     removes_confidence: bool = False
+    opens: tuple[str, ...] = ()
+
+    @field_validator("opens")
+    @classmethod
+    def _plain_opens(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        for opened in value:
+            check_plain_id(opened, "opened id")
+        return value
+
+    reputations: tuple[GivenReputation, ...] = ()
+
+    @field_validator("reputations")
+    @classmethod
+    def _each_given_once(
+        cls, value: tuple[GivenReputation, ...]
+    ) -> tuple[GivenReputation, ...]:
+        check_given(value)
+        return value
 
 
 class _AbilityData(_EntryData):
@@ -258,6 +281,80 @@ class _SpellData(_EntryData):
     form: Form
     requisites: tuple[Art, ...] = ()
     level: int = Field(ge=1)
+
+
+class _EntryRefData(_Strict):
+    id: str
+    detail: str = ""
+
+    def build(self) -> EntryRef:
+        return EntryRef(id=self.id, detail=self.detail)
+
+
+class _PickOneData(_Strict):
+    key: str
+    name: str
+    options: tuple[_EntryRefData, ...]
+
+    def build(self) -> PickOne:
+        return PickOne(
+            key=self.key,
+            name=self.name,
+            options=tuple(option.build() for option in self.options),
+        )
+
+
+class _OpenSlotData(_Strict):
+    key: str
+    name: str
+    kind: VirtueKind
+    size: VirtueSize
+    category: VirtueCategory | None = None
+    outside_category: VirtueCategory | None = None
+    about: str = ""
+
+    def build(self) -> OpenSlot:
+        return OpenSlot(
+            key=self.key,
+            name=self.name,
+            kind=self.kind,
+            size=self.size,
+            category=self.category,
+            outside_category=self.outside_category,
+            about=self.about,
+        )
+
+
+class _GrantsData(_Strict):
+    entries: tuple[_EntryRefData, ...] = ()
+    picks: tuple[_PickOneData, ...] = ()
+    slots: tuple[_OpenSlotData, ...] = ()
+    abilities: tuple[_EntryRefData, ...] = ()
+
+    @model_validator(mode="after")
+    def _buildable(self) -> _GrantsData:
+        self.build()
+        return self
+
+    def build(self) -> Grants:
+        return Grants(
+            entries=tuple(entry.build() for entry in self.entries),
+            picks=tuple(pick.build() for pick in self.picks),
+            slots=tuple(slot.build() for slot in self.slots),
+            abilities=tuple(ability.build() for ability in self.abilities),
+        )
+
+
+class _PendingWarpingData(_Strict):
+    points: int = Field(ge=1)
+    condition: str = Field(pattern=r"\S")
+    page: int = Field(ge=1)
+
+
+class _HouseData(_EntryData):
+    kind: Literal["house"]
+    grants: _GrantsData = _GrantsData()
+    warping: _PendingWarpingData | None = None
 
 
 def _check_plain_dict_keys(raw: object) -> object:
@@ -316,7 +413,12 @@ class _TableData(_EntryData):
 
 
 _AnyEntryData = Annotated[
-    _VirtueOrFlawData | _AbilityData | _CharacteristicData | _SpellData | _TableData,
+    _VirtueOrFlawData
+    | _AbilityData
+    | _CharacteristicData
+    | _HouseData
+    | _SpellData
+    | _TableData,
     Field(discriminator="kind"),
 ]
 
@@ -329,11 +431,11 @@ def _problem(error: ValidationError) -> str:
     """Where the first problem is and what, without the rejected text."""
     first = error.errors()[0]
     loc, words = first["loc"], first["msg"]
-    if first["type"] == "extra_forbidden" and loc:
+    if first["type"] in ("extra_forbidden", "unexpected_keyword_argument") and loc:
         loc = loc[:-1]
     if first["type"] in ("union_tag_invalid", "union_tag_not_found"):
         words = (
-            "kind should be 'ability', 'characteristic', 'flaw', "
+            "kind should be 'ability', 'characteristic', 'flaw', 'house', "
             "'spell', 'table' or 'virtue'"
         )
     where = ".".join(str(part) for part in loc) or "file"
@@ -374,6 +476,19 @@ def _to_entry(
         return CharacteristicEntry(
             id=raw.id, name=raw.name, citation=citation, description=raw.description
         )
+    if isinstance(raw, _HouseData):
+        return House(
+            id=raw.id,
+            name=raw.name,
+            citation=citation,
+            grants=raw.grants.build(),
+            warping=raw.warping
+            and PendingWarping(
+                points=raw.warping.points,
+                condition=raw.warping.condition,
+                citation=replace(citation, page=raw.warping.page),
+            ),
+        )
     if isinstance(raw, _SpellData):
         return Spell(
             id=raw.id,
@@ -407,6 +522,8 @@ def _to_entry(
         repeatable=raw.repeatable,
         handler=raw.handler,
         removes_confidence=raw.removes_confidence,
+        opens=raw.opens,
+        reputations=raw.reputations,
         modifiers=tuple(
             Modifier(
                 total=mod.total,
@@ -441,6 +558,7 @@ def load_catalog(
         for entry in loaded.values()
         if isinstance(entry, CitedTable) and entry.is_only_one
     }
+    giving: list[tuple[str, VirtueOrFlaw]] = []
     for directory in directories:
         if not directory.is_dir():
             raise CatalogError(f"Catalog folder {directory.name!r} does not exist.")
@@ -477,6 +595,8 @@ def load_catalog(
                             f"{rel}: measure {entry.measures!r} already has a table."
                         )
                     single_measures.add(entry.measures)
+                if isinstance(entry, VirtueOrFlaw) and entry.reputations:
+                    giving.append((rel, entry))
                 loaded[raw.id] = entry
                 new_entries.append((rel, entry))
     extra = tuple(extra_reference_checks)
@@ -487,7 +607,16 @@ def load_catalog(
         else [*((("<base>", e)) for e in base.entries.values()), *new_entries]
     )
     _check_references(to_check, loaded, checks)
-    return Catalog(loaded)
+    catalog = Catalog(loaded)
+    # A type's table may be in any file, so they are looked up after every one.
+    for rel, entry in giving:
+        for given in entry.reputations:
+            if catalog.table(given.type, measures="reputation_type") is None:
+                raise CatalogError(
+                    f"{rel}: entry {entry.id!r} gives a Reputation of a type "
+                    f"no table has, {given.type!r}."
+                )
+    return catalog
 
 
 def load_definitive_edition() -> Catalog:

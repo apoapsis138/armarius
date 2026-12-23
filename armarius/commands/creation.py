@@ -1,0 +1,201 @@
+"""Buying what a character In Creation has, and finishing their creation, as
+Commands (ADR 0052). Creation advises: what goes over its points is saved and
+marked, and only a saga that enforces the rules holds a character back."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, replace
+from typing import ClassVar
+
+from ..catalog import Catalog, House
+from ..records import CHARACTERISTICS, Character, Characteristic
+from ..rules import (
+    CHARACTER_CHECKS,
+    CHARACTERISTIC_COSTS,
+    NO_AURA,
+    Check,
+    Pick,
+    RuleContext,
+    check_characteristics,
+    check_house,
+    is_on,
+    is_unmet,
+    join_house,
+)
+from ..seats import Viewer, as_seen, seen
+from ..store import SagaReads, StoreError
+from .command import Change, Command, RecordsRead, Refusal
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FinishEffect[S]:
+    """One thing finishing does. `run` makes its changes with the writer's
+    authority, whoever asked to finish, and reads the whole subject, which
+    they may not, so it says nothing: if it refuses, they are told only that
+    `step`, fixed words, couldn't be done. Finishing can come round again, so
+    it guards itself against doubling."""
+
+    step: str
+    run: Callable[[Change, S], None]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FinishSteps[S]:
+    """What finishing the creation of an `S` does, in order: every check,
+    then every effect."""
+
+    #: Each says how its step stands, or None if the subject hasn't got it.
+    checks: tuple[Callable[[S], Check | None], ...]
+    effects: tuple[FinishEffect[S], ...] = ()
+
+    def check(self, subject: S) -> tuple[Check, ...]:
+        stands = (check(subject) for check in self.checks)
+        return tuple(check for check in stands if check)
+
+
+def run_finish[S](
+    change: Change, steps: FinishSteps[S], *, shown: S, subject: Callable[[], S]
+) -> None:
+    """Run the checks over `shown`, what whoever is told of them may read,
+    and the effects over what `subject` reads, read again for each so that it
+    sees what the one before it wrote. Refusal, with the checks on its
+    answer, if the saga enforces the rules and a "must" is unmet, or if an
+    effect can't be done."""
+    checks = steps.check(shown)
+    change.checks.extend(checks)
+    if is_on(change.saga.info(), "strict_creation") and is_unmet(checks):
+        raise Refusal(
+            "This saga enforces the creation rules, and some steps aren't done."
+        )
+    for effect in steps.effects:
+        try:
+            effect.run(change, subject())
+        except (Refusal, StoreError) as error:
+            raise Refusal(
+                f"{effect.step} couldn't be done, so nothing was changed."
+            ) from error
+
+
+#: What finishing a character's creation does. A feature adds its check or
+#: effect here, and the Command needs no change.
+CHARACTER_STEPS: FinishSteps[RuleContext] = FinishSteps(checks=CHARACTER_CHECKS)
+
+
+def as_player_sees(context: RuleContext, saga: SagaReads) -> RuleContext:
+    """`context` with only what whoever plays the character may read of them,
+    for a check: its words go to its player, and are the same whoever asks."""
+    player = Viewer(context.character.owner, "player")
+    character = as_seen(
+        context.character,
+        "player",
+        lambda other: bool(other) and seen(player, saga, other) is not None,
+    )
+    return replace(context, character=character)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CreationCommand(Command):
+    """A step of making one character, for as long as they are In Creation."""
+
+    discloses: ClassVar[bool] = True
+    read: RecordsRead
+    character_id: str
+
+    def subject(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
+        """The character being made, for the rules. Refusal if they weren't
+        read or are In Play."""
+        if self.character_id not in self.read.versions:
+            raise Refusal(f"{self.character_id!r} wasn't read before this step.")
+        character = saga.get(Character, self.character_id).record
+        if character.play_state != "In Creation":
+            raise Refusal(f"{character.name} is In Play, so their creation is over.")
+        return RuleContext(
+            saga=saga.info(), character=character, place=NO_AURA, catalog=catalog
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class BuyCharacteristic(CreationCommand):
+    """Have a Characteristic at `score`, whatever it was. A lower score gives
+    its points back, and one the points don't cover is saved and marked."""
+
+    characteristic: Characteristic
+    score: int
+
+    def apply(self, change: Change) -> str:
+        if self.characteristic not in CHARACTERISTICS:
+            raise Refusal("That isn't a Characteristic.")
+        if type(self.score) is not int or self.score not in CHARACTERISTIC_COSTS:
+            raise Refusal("A Characteristic is bought at a score from -3 to +3.")
+        context = self.subject(change.saga, change.catalog)
+        character = replace(context.character, **{self.characteristic: self.score})
+        if character != context.character:
+            change.write.put(character)
+        change.checks.append(
+            check_characteristics(
+                as_player_sees(replace(context, character=character), change.saga)
+            )
+        )
+        score = f"{self.score:+d}" if self.score else "0"
+        return (
+            f"{self.characteristic.capitalize()} {score} was bought "
+            f"for {character.name}."
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ChooseHouse(CreationCommand):
+    """Put a character in a House, or in none, with what it gives them in
+    place of what the one before did. A choice left unanswered, or answered
+    with a Virtue or Flaw it doesn't allow, is saved and marked."""
+
+    #: The House's catalog id; None to be in none.
+    house: str | None
+    picks: tuple[Pick, ...] = ()
+
+    def apply(self, change: Change) -> str:
+        context = self.subject(change.saga, change.catalog)
+        house = None
+        if self.house is not None:
+            house = change.catalog.get(self.house)
+            if not isinstance(house, House):
+                raise Refusal("The catalog has no such House.")
+        try:
+            character = join_house(context, house, self.picks)
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        if character != context.character:
+            change.write.put(character)
+        check = check_house(
+            as_player_sees(replace(context, character=character), change.saga)
+        )
+        if check:
+            change.checks.append(check)
+        chosen = f"House {house.label()}" if house else "No House"
+        return f"{chosen} was chosen for {character.name}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FinishCreation(CreationCommand):
+    """Move a character In Play. The answer carries how every step stood."""
+
+    steps: FinishSteps[RuleContext] = CHARACTER_STEPS
+
+    def checklist(self, saga: SagaReads, catalog: Catalog) -> tuple[Check, ...]:
+        """How every step stands, for a caller that has already asked
+        `checks.refusal`. Refusal if there is no creation to finish."""
+        return self.steps.check(as_player_sees(self.subject(saga, catalog), saga))
+
+    def apply(self, change: Change) -> str:
+        run_finish(
+            change,
+            self.steps,
+            shown=as_player_sees(
+                self.subject(change.saga, change.catalog), change.saga
+            ),
+            subject=lambda: self.subject(change.saga, change.catalog),
+        )
+        character = self.subject(change.saga, change.catalog).character
+        change.write.put(replace(character, play_state="In Play"))
+        return f"The creation of {character.name} was finished."

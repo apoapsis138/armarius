@@ -29,6 +29,8 @@ CHARACTERISTICS: tuple[Characteristic, ...] = get_args(Characteristic)
 
 #: The kinds of player character, as the book writes them (DE pp. 25-26).
 CharacterType = Literal["magus", "companion", "Mythic Companion", "grog"]
+#: Whether a character is still being made by the book's steps.
+PlayState = Literal["In Creation", "In Play"]
 
 Technique = Literal["creo", "intellego", "muto", "perdo", "rego"]
 TECHNIQUES: tuple[Technique, ...] = get_args(Technique)
@@ -73,6 +75,12 @@ def check_int(value: object, what: str, *, minimum: int | None = None) -> int:
 def _check_trimmed(value: str, what: str) -> None:
     if value != value.strip():
         raise ValueError(f"{what} must not start or end with spaces.")
+
+
+def _check_words(value: object, what: str) -> None:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{what} must not be empty.")
+    _check_trimmed(value, what)
 
 
 def _check_distinct(keys: Sequence[object], what: str) -> None:
@@ -156,12 +164,44 @@ class Covenant(Record):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Grant(Kept):
+    """Why a character has something that cost them nothing, and where the
+    book says so."""
+
+    #: The plain id of what gave it, such as a House's catalog id; empty when
+    #: nothing the character holds did.
+    by: str = ""
+    #: Whether `by` is a House, kept here so it is known once the catalog no
+    #: longer has that House.
+    by_house: bool = False
+    #: The choice it fills, by its key in the giver's catalog entry; empty for
+    #: what was given outright.
+    choice: str = ""
+    reason: str
+    book: str
+    page: int
+
+    def __post_init__(self) -> None:
+        for value, what in ((self.by, "giver"), (self.choice, "choice")):
+            if value:
+                check_plain_id(value, what)
+        if (self.choice or self.by_house) and not self.by:
+            raise ValueError("A choice or a House needs the giver's id.")
+        for value, what in ((self.reason, "reason"), (self.book, "book")):
+            if not value.strip():
+                raise ValueError(f"{what} must not be empty.")
+        check_int(self.page, "page", minimum=1)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class TakenEntry(Kept):
     """One catalog entry held by a character, named by its catalog id."""
 
     id: str
     #: What fills the blank in the entry's name, such as a focus's subject.
     detail: str = ""
+    #: What gave it for free; None if it was taken and counts.
+    grant: Grant | None = None
 
     def __post_init__(self) -> None:
         check_plain_id(self.id, "entry id")
@@ -183,14 +223,61 @@ class AbilityXp(Kept):
     id: str
     #: What fills the blank in its name, such as the region of an Area Lore.
     detail: str = ""
+    #: All of it, `granted_xp` included.
     xp: int
     specialty: str = ""
+    #: How much of `xp` was given for free, once however many gave it, and
+    #: everything that did.
+    granted_xp: int = 0
+    grants: tuple[Grant, ...] = ()
 
     def __post_init__(self) -> None:
         check_plain_id(self.id, "Ability id")
         _check_trimmed(self.detail, "detail")
         check_int(self.xp, "Ability xp", minimum=0)
         _check_trimmed(self.specialty, "specialty")
+        check_int(self.granted_xp, "granted_xp", minimum=0)
+        if self.granted_xp > self.xp:
+            raise ValueError("granted_xp must not be more than xp.")
+        if (self.granted_xp > 0) != bool(self.grants):
+            raise ValueError("granted_xp needs a grant, and a grant needs it.")
+
+
+#: The furthest a Personality Trait goes from 0, which only a Major Personality
+#: Flaw justifies (DE p. 28).
+MOST_TRAIT = 6
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PersonalityTrait(Kept):
+    """How the character tends to behave, such as Brave +3 (DE p. 28)."""
+
+    name: str
+    score: int
+
+    def __post_init__(self) -> None:
+        _check_words(self.name, "A Personality Trait's name")
+        if abs(check_int(self.score, "Personality Trait score")) > MOST_TRAIT:
+            raise ValueError(
+                f"A Personality Trait is from -{MOST_TRAIT} to +{MOST_TRAIT}."
+            )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Reputation(Kept):
+    """What the character is known for, and among whom (DE p. 28). One that a
+    Virtue or Flaw gives isn't kept here: it is worked out from the entry."""
+
+    content: str
+    #: The catalog id of the table that says what counts as distance for it.
+    type: str
+    #: Its score is worked out from this (DE p. 386).
+    xp: int
+
+    def __post_init__(self) -> None:
+        _check_words(self.content, "A Reputation's content")
+        check_plain_id(self.type, "Reputation type")
+        check_int(self.xp, "Reputation xp", minimum=0)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -204,6 +291,9 @@ class Character(Record):
     portrait: str | None = None
     concept: str = ""
     type: CharacterType = "companion"
+    play_state: PlayState = "In Play"
+    #: Their Hermetic House, by catalog id; None if they have none.
+    house: str | None = None
     #: None while it isn't known. Their age is worked out from it.
     year_of_birth: int | None = None
     #: Characteristics and combat inputs (DE p. 44, p. 394).
@@ -223,12 +313,16 @@ class Character(Record):
     spells: tuple[TakenEntry, ...] = ()
     #: Virtues and Flaws held by the character, by catalog id.
     virtues_and_flaws: tuple[TakenEntry, ...] = ()
+    #: The character who holds this one's voting sigil, if another does (DE p. 16).
+    sigil_holder_id: str | None = None
     #: Confidence Points the storyguide has awarded and those spent since the
     #: character began, and how often their Score was raised (DE p. 29). The
     #: Score and the Points left are worked out from these.
     confidence_gained: int = 0
     confidence_spent: int = 0
     confidence_raises: int = 0
+    personality_traits: tuple[PersonalityTrait, ...] = ()
+    reputations: tuple[Reputation, ...] = ()
     #: Active states on the character that conditional modifiers read (plain ids).
     states: tuple[str, ...] = ()
     #: A character someone plays is known, whatever this says.
@@ -246,6 +340,12 @@ class Character(Record):
         check_int(self.confidence_gained, "confidence_gained", minimum=0)
         check_int(self.confidence_spent, "confidence_spent", minimum=0)
         check_int(self.confidence_raises, "confidence_raises", minimum=0)
+        # One not yet kept has an empty id, and a link to nothing is the store's
+        # to refuse.
+        if self.id and self.sigil_holder_id == self.id:
+            raise ValueError("A character can't be their own voting sigil's holder.")
+        if self.house is not None:
+            check_plain_id(self.house, "House id")
         for state in self.states:
             check_plain_id(state, "state")
         _check_distinct(self.states, "states")
@@ -253,4 +353,10 @@ class Character(Record):
         _check_distinct([known.id for known in self.spells], "spells")
         _check_distinct(
             [(held.id, held.detail) for held in self.abilities], "abilities"
+        )
+        _check_distinct(
+            [trait.name for trait in self.personality_traits], "personality_traits"
+        )
+        _check_distinct(
+            [(held.content, held.type) for held in self.reputations], "reputations"
         )

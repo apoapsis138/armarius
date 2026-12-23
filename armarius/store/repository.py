@@ -459,6 +459,27 @@ class Transaction:
         finally:
             self._connection.execute("RELEASE step")
 
+    @contextmanager
+    def _linked_in_any_order(self, *, found_in: str) -> Generator[None]:
+        """Records kept inside may link to ones kept after them, as those
+        read back from a file do. LinkError, naming the record, if one still
+        links to nothing at the end."""
+        self._connection.execute("PRAGMA defer_foreign_keys = ON")
+        try:
+            yield
+            broken = self._connection.execute("PRAGMA foreign_key_check").fetchone()
+        finally:
+            self._connection.execute("PRAGMA defer_foreign_keys = OFF")
+        if broken is not None:
+            table, row, *_ = broken
+            (record_id,) = self._connection.execute(
+                f"SELECT id FROM {BY_NAME[table].name} WHERE rowid = ?", (row,)
+            ).fetchone()
+            raise LinkError(
+                f"{table} {record_id!r} not saved: it links to something that "
+                f"isn't in the {found_in}."
+            )
+
     def _insert_kind_row(
         self,
         kind: Kind[Record],
@@ -518,8 +539,6 @@ class Transaction:
         columns: boundary.Columns,
         body: str,
         stamp: int,
-        *,
-        link_message: str | None = None,
     ) -> None:
         self._connection.execute(
             "INSERT INTO record (id, kind, version, changed_at) VALUES (?, ?, ?, ?)",
@@ -530,10 +549,8 @@ class Transaction:
             columns,
             body,
             conflict="",
-            link_message=link_message
-            or (
-                f"{kind.name} {columns['id']!r} in the season snapshot "
-                "links to something that isn't in the snapshot."
+            link_message=(
+                f"{kind.name} not saved: it links to something that isn't in the saga."
             ),
         )
 
@@ -565,16 +582,7 @@ class Transaction:
             record_id = self._fresh_id(kind)
             columns, body = boundary.encode(kind, replace(record, id=record_id))
             stamp = self._change()
-            self._insert_new_record(
-                kind,
-                columns,
-                body,
-                stamp,
-                link_message=(
-                    f"{kind.name} not saved: it links to "
-                    "something that isn't in the saga."
-                ),
-            )
+            self._insert_new_record(kind, columns, body, stamp)
         self.records.add(record_id)
         self.created_id = record_id
         return record_id
@@ -589,6 +597,20 @@ class Transaction:
             version = self._upsert_record(kind, columns, body, stamp)
         self.records.add(columns["id"])
         return version
+
+    def put_all(self, records: Iterable[Record], *, found_in: str) -> None:
+        """Keep `records`, which may link to one another in any order, as
+        those read back from a file do. LinkError, changing nothing, if one
+        links to something that isn't there."""
+        self._check_open()
+        kept: set[str] = set()
+        with self._all_or_nothing(), self._linked_in_any_order(found_in=found_in):
+            for record in records:
+                kind = kind_of(type(record))
+                columns, body = boundary.encode(kind, record)
+                self._upsert_record(kind, columns, body, self._change())
+                kept.add(columns["id"])
+        self.records.update(kept)
 
     def _forget_an_older(self, record_id: str) -> None:
         """If no record has that id now, let no Diary entry about an earlier
@@ -701,11 +723,12 @@ class Transaction:
                     "INSERT INTO picture (kind, name) VALUES (?, ?)", (kind, name)
                 )
             after_ids: set[str] = set()
-            for record in records:
-                kind = kind_of(type(record))
-                columns, body = boundary.encode(kind, record)
-                self._insert_new_record(kind, columns, body, stamp)
-                after_ids.add(columns["id"])
+            with self._linked_in_any_order(found_in="season snapshot"):
+                for record in records:
+                    kind = kind_of(type(record))
+                    columns, body = boundary.encode(kind, record)
+                    self._insert_new_record(kind, columns, body, stamp)
+                    after_ids.add(columns["id"])
             for entry in overflow:
                 text = _overflow_text(entry.book, entry.path, entry.value)
                 try:

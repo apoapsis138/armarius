@@ -23,8 +23,16 @@ from .command import (
     WholeSaga,
 )
 from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
+from .creation import (
+    BuyCharacteristic,
+    ChooseHouse,
+    FinishCreation,
+    FinishEffect,
+    FinishSteps,
+)
 from .edits import Create, Put
 from .permissions import PERMISSIONS, Rule
+from .personality import RollPersonality, RollReputation
 from .questions import BotchDice
 from .season import AdvanceSeason, UndoSeason
 from .switches import SwitchRule
@@ -38,12 +46,17 @@ __all__ = [
     "Applied",
     "AwardConfidence",
     "BotchDice",
+    "BuyCharacteristic",
     "CastSpell",
     "Change",
     "ChangeEvent",
+    "ChooseHouse",
     "Command",
     "Create",
     "Desk",
+    "FinishCreation",
+    "FinishEffect",
+    "FinishSteps",
     "NeedsConfirmation",
     "Put",
     "RaiseConfidenceScore",
@@ -54,6 +67,8 @@ __all__ = [
     "Result",
     "RollAbility",
     "RollEvent",
+    "RollPersonality",
+    "RollReputation",
     "Rule",
     "SagaCommand",
     "Seat",

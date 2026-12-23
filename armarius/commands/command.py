@@ -17,7 +17,7 @@ from typing import ClassVar, Final, Literal, Protocol
 
 from ..catalog import Catalog
 from ..records import Character, Record, SagaInfo
-from ..rules import DieSource, Roll
+from ..rules import Check, DieSource, Roll
 from ..seats import Viewer
 from ..store import SagaReads
 
@@ -114,6 +114,9 @@ class Change:
     #: What `apply` rolled, for it to add to. The writer sends these on once
     #: the transaction has committed, and drops them if it is refused.
     rolls: list[RollEvent]
+    #: How the creation steps `apply` looked at stand, for it to add to. Sent
+    #: with the answer, a refusal's included.
+    checks: list[Check]
     #: The latest roll `viewer` asked for of each character, by the
     #: character's id, as the last Command left it.
     latest_rolls: Mapping[str, RollEvent]
@@ -129,6 +132,9 @@ class SagaCommand(ABC):
     """Any frozen change submitted to the single writer. Each kind has its
     rule in `permissions.py`."""
 
+    #: Whether its answer, a refusal included, says what is on a record. A
+    #: seat isn't told one asked for in a role it no longer has.
+    discloses: ClassVar[bool] = False
     actor: Actor
 
 
@@ -162,6 +168,7 @@ class Applied:
     roll_ids: tuple[str, ...] = ()
     #: The fresh id assigned by `Create`; None for other Commands.
     created_id: str | None = None
+    checks: tuple[Check, ...] = ()
 
     def __post_init__(self) -> None:
         if len(self.rolls) != len(self.roll_ids):
@@ -190,6 +197,7 @@ LEFT_TO_HOST: Final[RefusedFor] = "left to host"
 class Refused:
     reason: RefusedFor
     words: str
+    checks: tuple[Check, ...] = ()
 
 
 Result = Applied | NeedsConfirmation | Refused

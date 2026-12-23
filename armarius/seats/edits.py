@@ -56,13 +56,18 @@ def _picture(
     return _NOTHING
 
 
+def _closed(name: str) -> InvalidRecord:
+    return InvalidRecord(f"{name!r} can't be changed by editing the record.")
+
+
 def put_back[R: Record](
     viewer: Viewer, saga: SagaReads, new: R, read: Collection[str]
 ) -> R:
     """`new` with every field `viewer` may not change as the saga has it, or
     at its default in a record the saga hasn't yet. `read` is the ids of the
     records the edit was based on. InvalidRecord if a record `viewer` can't
-    read has the id of `new`."""
+    read has the id of `new`, or if a field closed to them, or the fixed part
+    of one, is altered."""
     stored = seen(viewer, saga, new.id)
     if stored is None and saga.look_up(new.id):
         raise id_taken(type(new), new.id)
@@ -72,16 +77,34 @@ def put_back[R: Record](
     for each in fields(new):
         name = each.name
         field = FIELDS[type(new)].fields.get(name)
-        if field and reaches(standing, field.read) and reaches(standing, field.change):
+        closed = (
+            field is not None
+            and field.closed is not None
+            and standing != "storyguide"
+            and field.closed(held or new)
+        )
+        if (
+            field
+            and not closed
+            and reaches(standing, field.read)
+            and reaches(standing, field.change)
+        ):
             was, asked = getattr(held, name, None), getattr(new, name)
             if field.link:
                 kept[name] = _link(viewer, saga, read, was, asked)
             elif field.picture:
                 kept[name] = _picture(viewer, saga, was, asked)
-        elif held is not None:
+            elif field.fixed and standing != "storyguide":
+                before = each.default if held is None else was
+                if field.fixed(asked) != field.fixed(before):
+                    raise _closed(name)
+            continue
+        if held is not None:
             kept[name] = getattr(held, name)
         elif each.default is not MISSING:
             kept[name] = each.default
         else:
             raise TypeError(f"{name!r} needs a default, or a rule letting them set it")
+        if closed and getattr(new, name) != kept[name]:
+            raise _closed(name)
     return replace(new, **kept)

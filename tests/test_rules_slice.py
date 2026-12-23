@@ -303,6 +303,7 @@ def test_invalid_entries_and_bad_place_are_refused_cleanly(
     bad_entry = object.__new__(TakenEntry)
     object.__setattr__(bad_entry, "id", "INVALID")
     object.__setattr__(bad_entry, "detail", "")
+    object.__setattr__(bad_entry, "grant", None)
     bad_char = Character(id="", name="Refused", virtues_and_flaws=(bad_entry,))
     refused = writer.submit(
         Create(actor=Desk(), record=bad_char, words="Should fail.")

@@ -420,6 +420,13 @@ The walk through the book's creation steps for one record In Creation, with
 each step's budget and checks; it edits the real record.
 _Avoid_: Wizard, character builder
 
+**Creation check**:
+How one creation step stands, with its book and page: done (✔), breaking
+something the book says must be so (✘), not begun (○), or advice (☞). Only a
+saga that enforces the creation rules strictly holds a record In Creation for
+a ✘ or a ○.
+_Avoid_: Validation, error, warning
+
 **Interest**:
 A kind of deed a character or covenant takes up; an interest that's off
 leaves its actions, and any chapter of its own, off the sheet.
@@ -1360,6 +1367,17 @@ they leave the world for a time and return changed, or never return (Final
 Twilight). (DE p. 228)
 
 ### Characters
+
+**Personality Trait**:
+A word for how a character tends to behave, such as Brave, with a score. A
+Personality roll is a stress die + the Trait and nothing else. (DE p. 28)
+_Avoid_: Personality score, mood
+
+**Reputation**:
+What a character is known for: its content, its type and a score. The type,
+such as Local, Ecclesiastical or Hermetic, says among whom, and how hard it is
+to have heard of them at each distance. (DE pp. 28-29)
+_Avoid_: Fame, renown
 
 **Virtue / Flaw**:
 A trait most people lack: a benefit (a Virtue), or a drawback or hook for

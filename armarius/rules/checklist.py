@@ -1,0 +1,19 @@
+"""Every step the checklist of a character In Creation has (ADR 0052)."""
+
+from __future__ import annotations
+
+from .creation import (
+    CreationCheck,
+    check_characteristics,
+    check_personality_traits,
+    check_reputations,
+)
+from .houses import check_house
+
+#: In the book's order.
+CHARACTER_CHECKS: tuple[CreationCheck, ...] = (
+    check_house,
+    check_characteristics,
+    check_personality_traits,
+    check_reputations,
+)

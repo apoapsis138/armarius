@@ -217,8 +217,7 @@ def _build(path: Path, document: SagaDocument) -> None:
                 tx.keep_missing_picture(entry.kind, entry.name)
             else:
                 tx.keep_picture(entry.kind, data)
-        for record in records:
-            tx.put(record)
+        tx.put_all(records, found_in="import")
         for entry in document.overflow:
             tx.keep_overflow(entry.record_id, entry.book, entry.path, entry.value)
         for line in document.diary:

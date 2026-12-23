@@ -19,11 +19,14 @@ from armarius.commands import (
     Applied,
     AwardConfidence,
     BotchDice,
+    BuyCharacteristic,
     CastSpell,
     Change,
+    ChooseHouse,
     Command,
     Create,
     Desk,
+    FinishCreation,
     NeedsConfirmation,
     Put,
     RaiseConfidenceScore,
@@ -32,6 +35,8 @@ from armarius.commands import (
     Result,
     RollAbility,
     RollEvent,
+    RollPersonality,
+    RollReputation,
     Seat,
     SingleWriter,
     SpendConfidence,
@@ -40,16 +45,20 @@ from armarius.commands import (
     WholeSaga,
 )
 from armarius.records import (
+    AbilityXp,
     Character,
     Covenant,
+    Grant,
+    PersonalityTrait,
     Record,
+    Reputation,
     SagaInfo,
     Secret,
     TakenEntry,
 )
 from armarius.rules import OPTIONS, Place
 from armarius.rules.dice import SeededDice
-from armarius.seats import HOST, Role
+from armarius.seats import HOST, Field, Role
 from armarius.store import SagaReader, SagaStore
 
 ANA, BEN = Seat("ana"), Seat("ben")
@@ -59,6 +68,8 @@ KNOWN = Covenant(id="known", name="Durenmar", known=True, storyguide_id="sg")
 HIDDEN = Covenant(id="hidden", name="Unknown", storyguide_id="sg")
 SECRET = Secret(id="s-1", title="Lineage", text="Merinita's.")
 PILUM = TakenEntry(id="spell_pilum_of_fire")
+BRAVE = PersonalityTrait(name="Brave", score=3)
+KNOWN_FOR = Reputation(content="Dragons", type="table_reputation_local", xp=5)
 #: Ana's magus, run by no storyguide in particular.
 ANAS = Character(
     id="anas",
@@ -68,15 +79,39 @@ ANAS = Character(
     secrets=(SECRET,),
     private_notes="Hates Tremere.",
     spells=(PILUM,),
+    personality_traits=(BRAVE,),
+    reputations=(KNOWN_FOR,),
 )
 #: The same as anyone but `sg` reads it, its link to a hidden record as none.
 SEEN = replace(ANAS, covenant_id=None)
 BENS = Character(
-    id="bens", name="Bonisagus", owner="ben", storyguide_id="sg", spells=(PILUM,)
+    id="bens",
+    name="Bonisagus",
+    owner="ben",
+    storyguide_id="sg",
+    spells=(PILUM,),
+    personality_traits=(BRAVE,),
+    reputations=(KNOWN_FOR,),
 )
 OPEN = Character(id="open", name="A grog", known=True)
 #: The magus of a storyguide who also plays, run by another.
 THEIRS = Character(id="theirs", name="Merinita", owner="other", storyguide_id="sg")
+GIVEN = Grant(by="house_a", by_house=True, reason="House A", book="House Rules", page=9)
+GIVEN_ENTRY = TakenEntry(id="vf_given", grant=GIVEN)
+GIVEN_XP = AbilityXp(id="ab_given", xp=5, granted_xp=5, grants=(GIVEN,))
+#: Ana's character still being made, with a score a plain edit must keep and
+#: what their House gave them.
+MAKING = Character(
+    id="making",
+    name="Trianoma",
+    owner="ana",
+    play_state="In Creation",
+    presence=-1,
+    house="house_a",
+    virtues_and_flaws=(GIVEN_ENTRY,),
+    abilities=(GIVEN_XP,),
+)
+OWN_ENTRY = TakenEntry(id="vf_own")
 #: The version every record in the fixture is at.
 SEEDED = 1
 
@@ -86,7 +121,7 @@ def path(tmp_path: Path) -> Path:
     path = tmp_path / "Durenmar.armarius"
     info = SagaInfo(name="Durenmar", year=1220, season="Spring")
     with SagaStore.create(path, info) as saga, saga.write() as tx:
-        for record in (KNOWN, HIDDEN, ANAS, BENS, OPEN, THEIRS):
+        for record in (KNOWN, HIDDEN, ANAS, BENS, OPEN, THEIRS, MAKING):
             tx.put(record)
     return path
 
@@ -133,6 +168,54 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(SEEN, type="magus", year_of_birth=1190), 1, "applied"),
         (ANA, replace(SEEN, type="grog"), 1, "applied"),
         (SG, replace(BENS, type="Mythic Companion", year_of_birth=1190), 1, "applied"),
+        # A Characteristic is bought, never edited, by a player in either
+        # state, and only a storyguide says a character is In Creation.
+        (ANA, replace(SEEN, stamina=1), 1, "invalid"),
+        (ANA, replace(SEEN, play_state="In Creation"), 1, "invalid"),
+        (ANA, replace(MAKING, stamina=1), 1, "invalid"),
+        (ANA, replace(MAKING, play_state="In Play"), 1, "invalid"),
+        (ANA, replace(MAKING, name="Changed"), 1, "applied"),
+        # So is a House chosen, and what it gave, or a claim that something
+        # was given, is no player's to edit. What they took beside it is.
+        (ANA, replace(MAKING, house=None), 1, "invalid"),
+        (ANA, replace(MAKING, house="house_b"), 1, "invalid"),
+        (ANA, replace(MAKING, virtues_and_flaws=()), 1, "invalid"),
+        (ANA, replace(MAKING, abilities=()), 1, "invalid"),
+        (ANA, replace(SEEN, virtues_and_flaws=(GIVEN_ENTRY,)), 1, "invalid"),
+        (ANA, replace(SEEN, abilities=(GIVEN_XP,)), 1, "invalid"),
+        (ANA, replace(SEEN, spells=(GIVEN_ENTRY,)), 1, "invalid"),
+        (
+            ANA,
+            replace(
+                MAKING,
+                virtues_and_flaws=(OWN_ENTRY, GIVEN_ENTRY),
+                abilities=(replace(GIVEN_XP, xp=30, specialty="Shapes"),),
+            ),
+            1,
+            "applied",
+        ),
+        (
+            SG,
+            replace(MAKING, house=None, virtues_and_flaws=(), abilities=()),
+            1,
+            "applied",
+        ),
+        (SG, replace(MAKING, stamina=5), 1, "applied"),
+        (SG, replace(BENS, stamina=5), 1, "applied"),
+        (SG, replace(BENS, play_state="In Creation"), 1, "applied"),
+        # A Trait is the player's own, In Creation and In Play.
+        (ANA, replace(MAKING, personality_traits=(BRAVE,)), 1, "applied"),
+        (ANA, replace(SEEN, personality_traits=()), 1, "applied"),
+        (ANA, replace(BENS, personality_traits=()), 1, "not permitted"),
+        # A Reputation is the storyguide's to give, take or raise.
+        (ANA, replace(SEEN, reputations=()), 1, "invalid"),
+        (ANA, replace(SEEN, reputations=(replace(KNOWN_FOR, xp=15),)), 1, "invalid"),
+        (ANA, replace(MAKING, reputations=(KNOWN_FOR,)), 1, "invalid"),
+        (SG, replace(MAKING, reputations=(KNOWN_FOR,)), 1, "applied"),
+        (SG, replace(BENS, reputations=()), 1, "applied"),
+        (OTHER_SG, replace(BENS, reputations=()), 1, "not permitted"),
+        # In Play is reached by finishing, whoever asks.
+        (SG, replace(MAKING, play_state="In Play"), 1, "invalid"),
         (ANA, replace(BENS, type="grog"), 1, "not permitted"),
         (ANA, replace(BENS, year_of_birth=1210), 1, "not permitted"),
         (OTHER_SG, replace(BENS, type="grog"), 1, "not permitted"),
@@ -184,11 +267,12 @@ def test_who_may_put_which_record(
             assert after == before
         elif isinstance(record, Character):
             kept = saga.get(Character, record.id).record
-            assert (kept.name, kept.type, kept.year_of_birth) == (
-                record.name,
-                record.type,
-                record.year_of_birth,
-            )
+            for name in (
+                *("name", "type", "year_of_birth", "stamina", "play_state"),
+                *("house", "virtues_and_flaws", "abilities"),
+                *("personality_traits", "reputations"),
+            ):
+                assert getattr(kept, name) == getattr(record, name)
 
 
 @pytest.mark.parametrize(
@@ -206,7 +290,10 @@ def test_who_may_advance_the_season_or_switch_a_rule(
 ):
     for asked in (
         AdvanceSeason(actor=actor, read=WholeSaga(SEEDED)),
-        *(SwitchRule(actor=actor, key=key, on=False) for key in OPTIONS),
+        *(
+            SwitchRule(actor=actor, key=key, on=not option.on_by_default)
+            for key, option in OPTIONS.items()
+        ),
     ):
         assert outcome(writer.submit(asked).result(10)) == expected
     made = 1 + len(OPTIONS) if expected == "applied" else 0
@@ -259,13 +346,28 @@ def test_who_may_roll_for_which_character(
         characteristic="perception",
         specialty=False,
     )
+    dared = RollPersonality(
+        actor=actor,
+        read=read,
+        character_id=character_id,
+        trait=BRAVE.name,
+        ease_factor=6,
+    )
+    heard_of = RollReputation(
+        actor=actor,
+        read=read,
+        character_id=character_id,
+        content=KNOWN_FOR.content,
+        reputation_type=KNOWN_FOR.type,
+        step=6,
+    )
     role: Role = "player" if actor == ANA else "storyguide"
     # The words say nothing of which character, or whether there is one.
     refused = Refused("not permitted", f"A {role} may not make that change.")
     if expected == "revoked":
         refused = Refused("revoked", "That seat has been closed.")
     with SagaReader.open(path) as saga:
-        for asked in (casting, looking):
+        for asked in (casting, looking, dared, heard_of):
             heard.clear()
             result = writer.submit(asked).result(10)
             assert outcome(result) == expected
@@ -418,6 +520,75 @@ def test_only_a_characters_storyguide_awards_or_raises_their_confidence(
 
 
 @pytest.mark.parametrize(
+    ("actor", "character_id", "expected"),
+    [
+        (ANA, "making", "applied"),
+        (SG, "making", "applied"),
+        (Desk(), "making", "applied"),
+        (BEN, "making", "not permitted"),
+        # Theirs, but In Play already.
+        (ANA, "anas", "invalid"),
+        (Desk(), "anas", "invalid"),
+        # Someone else's, hidden, absent and no character, answered alike.
+        (ANA, "bens", "not permitted"),
+        (ANA, "open", "not permitted"),
+        (OTHER_SG, "theirs", "not permitted"),
+        (ANA, "hidden", "not permitted"),
+        (ANA, "nobody", "not permitted"),
+        (SG, "known", "not permitted"),
+        (Seat("stranger"), "making", "revoked"),
+    ],
+)
+def test_who_may_buy_check_and_finish_for_which_character(
+    path: Path, writer: SingleWriter, actor: Actor, character_id: str, expected: str
+):
+    read = RecordsRead({character_id: SEEDED})
+    buying = BuyCharacteristic(
+        actor=actor,
+        read=read,
+        character_id=character_id,
+        characteristic="stamina",
+        score=1,
+    )
+    finishing = FinishCreation(actor=actor, read=read, character_id=character_id)
+    joining = ChooseHouse(actor=actor, read=read, character_id=character_id, house=None)
+    with SagaReader.open(path) as saga:
+        checklist = writer.creation_checklist(finishing, saga)
+        bought = writer.submit(buying).result(10)
+        assert outcome(bought) == expected
+        if expected != "applied":
+            # The question is refused as finishing is.
+            assert writer.submit(finishing).result(10) == checklist
+            assert isinstance(checklist, Refused)
+            assert checklist.reason == expected
+            if expected == "not permitted":
+                # The words say nothing of which character, or whether there is one.
+                role: Role = "player" if actor in (ANA, BEN) else "storyguide"
+                words = f"A {role} may not make that change."
+                assert bought == checklist == Refused("not permitted", words)
+            assert writer.submit(joining).result(10) == bought
+            assert (saga.change_counter, saga.diary()) == (SEEDED, [])
+            return
+        assert isinstance(checklist, tuple)
+        # Bought since, so what was read is stale to both.
+        stale = writer.creation_checklist(finishing, saga)
+        assert stale == writer.submit(finishing).result(10)
+        assert stale == Refused("stale", "Changed since it was read: making.")
+        left = replace(joining, read=RecordsRead({"making": SEEDED + 1}))
+        assert outcome(writer.submit(left).result(10)) == "applied"
+        again = replace(finishing, read=RecordsRead({"making": SEEDED + 2}))
+        assert outcome(writer.submit(again).result(10)) == "applied"
+        assert saga.get(Character, "making").record == replace(
+            MAKING,
+            stamina=1,
+            play_state="In Play",
+            house=None,
+            virtues_and_flaws=(),
+            abilities=(),
+        )
+
+
+@pytest.mark.parametrize(
     ("name", "value"),
     [
         ("type", "creature"),
@@ -452,7 +623,10 @@ def test_an_edit_keeps_what_its_player_couldnt_see_or_change(
         secrets=(),
         private_notes="Trusts Tremere.",
         spells=(PILUM,),
+        personality_traits=(BRAVE,),
+        reputations=(KNOWN_FOR,),
         confidence_gained=9,
+        sigil_holder_id="open",
     )
 
     assert outcome(put(writer, ANA, sent)) == "applied"
@@ -496,6 +670,23 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
             id=first.created_id, name="Trianoma", owner="ana", concept="Bold"
         )
 
+    for name, value in (
+        ("stamina", 1),
+        ("play_state", "In Creation"),
+        ("house", "house_a"),
+        ("virtues_and_flaws", (GIVEN_ENTRY,)),
+        ("reputations", (KNOWN_FOR,)),
+    ):
+        closed = replace(sent, **{name: value})
+        asked = Create(actor=ANA, record=closed, words="Created.")
+        # The words name the field and give back nothing of its value.
+        assert writer.submit(asked).result(10) == Refused(
+            "invalid", f"{name!r} can't be changed by editing the record."
+        )
+    with SagaReader.open(path) as saga:
+        assert (saga.change_counter, len(saga.diary())) == (SEEDED + 2, 2)
+        assert len(saga.find(Character)) == 5 + 2
+
     # A Create carrying an id is refused, and unauthorised Creates are refused.
     assert writer.submit(
         Create(actor=Desk(), record=Covenant(id="chosen", name="Bad"), words="No.")
@@ -515,17 +706,64 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
         )
 
 
+@pytest.mark.parametrize(
+    "hides", [{"read": "player"}, {"link": True}, {"picture": True}]
+)
+@pytest.mark.parametrize("closing", ["closed", "fixed"])
+def test_a_field_that_can_hide_something_cant_be_closed(
+    hides: dict[str, Any], closing: str
+):
+    """Refusing an edit of one would tell its sender that there is something."""
+    with pytest.raises(ValueError, match="reads whole"):
+        Field(**{"read": "anyone", closing: lambda _: True, **hides})
+
+
 def test_a_storyguides_edit_keeps_a_link_only_another_storyguide_may_see(
     path: Path, writer: SingleWriter
 ):
     # Confidence changes by its own Commands alone, for a storyguide too.
-    sent = replace(SEEN, name="Changed", secrets=(), confidence_spent=2)
+    sent = replace(
+        SEEN, name="Changed", secrets=(), confidence_spent=2, sigil_holder_id="open"
+    )
 
     assert outcome(put(writer, OTHER_SG, sent)) == "applied"
     with SagaReader.open(path) as saga:
         kept = saga.get(Character, "anas").record
         assert (kept.covenant_id, kept.name, kept.secrets) == ("hidden", "Changed", ())
-        assert kept.confidence_spent == 0
+        assert (kept.confidence_spent, kept.sigil_holder_id) == (0, "open")
+
+
+def test_a_sigil_holder_who_is_hidden_is_refused_as_one_who_isnt_there(
+    path: Path, writer: SingleWriter
+):
+    def kept() -> object:
+        with SagaReader.open(path) as saga:
+            return saga.change_counter, saga.find(Character), saga.diary()
+
+    spy = Character(id="", name="A spy", storyguide_id="sg")
+    made = writer.submit(Create(actor=SG, record=spy, words="Made.")).result(10)
+    assert isinstance(made, Applied) and made.created_id
+    # A new character has no id yet, so a link to nothing isn't one to itself.
+    filius = Character(id="", name="A filius")
+    before = kept()
+    answers = [
+        result
+        for holder in (made.created_id, "nothing")
+        for result in (
+            put(writer, OTHER_SG, replace(OPEN, sigil_holder_id=holder)),
+            writer.submit(
+                Create(
+                    actor=OTHER_SG,
+                    record=replace(filius, sigil_holder_id=holder),
+                    words="Made.",
+                )
+            ).result(10),
+        )
+    ]
+
+    assert answers[:2] == answers[2:]
+    assert [outcome(answer) for answer in answers[:2]] == ["invalid"] * 2
+    assert kept() == before
 
 
 @pytest.mark.parametrize("name", ["Tytalus", 7])

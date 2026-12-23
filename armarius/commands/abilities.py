@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
 
-from ..catalog import Ability, Catalog
+from ..catalog import Ability
 from ..records import Characteristic
 from ..rules import (
     Breakdown,
@@ -35,31 +35,26 @@ class RollAbility(RollCommand):
     specialty: bool = False
     ease_factor: int | None = None
 
-    def target(self, catalog: Catalog) -> Line | None:
-        return (
-            None if self.ease_factor is None else ease_factor(self.ease_factor, catalog)
+    def terms(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
+        target = (
+            None
+            if self.ease_factor is None
+            else ease_factor(self.ease_factor, context.catalog)
         )
-
-    def breakdown(self, context: RuleContext) -> Breakdown:
         if self.ability_id is None:
             if self.detail:
                 raise Refusal("A Characteristic roll takes no Ability detail.")
             if self.specialty:
                 raise Refusal("A Characteristic roll takes no specialty.")
-            try:
-                return characteristic_total(context, self.characteristic)
-            except ValueError as error:
-                raise Refusal(str(error)) from error
+            return characteristic_total(context, self.characteristic), target
         ability = context.catalog.get(self.ability_id)
         if not isinstance(ability, Ability):
             raise Refusal("There is no such Ability.")
-        try:
-            return ability_total(
-                context,
-                ability,
-                detail=self.detail,
-                characteristic=self.characteristic,
-                specialty=self.specialty,
-            )
-        except ValueError as error:
-            raise Refusal(str(error)) from error
+        total = ability_total(
+            context,
+            ability,
+            detail=self.detail,
+            characteristic=self.characteristic,
+            specialty=self.specialty,
+        )
+        return total, target

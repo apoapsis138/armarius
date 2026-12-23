@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Literal, NamedTuple, get_args
 
-from ..catalog import DE_BOOK, Catalog, Citation, TotalKind
+from ..catalog import DE_BOOK, MOST_EASE_FACTOR, Catalog, Citation, TotalKind
 from ..records import SagaInfo, check_int
 from .breakdown import Breakdown, Line, entry_line
 from .dice import DieSource
@@ -21,13 +21,12 @@ DieMode = Literal["simple", "stress"]
 
 ROLL_CITATION = Citation(book=DE_BOOK, page=7, verified=True)
 
-#: The most botch dice a person may add or take away, the most botch dice any
-#: single roll throws in all (even with stacked repeatable entries), and the
-#: furthest an Ease Factor may be from 0. The book limits none of these; they
-#: keep mistyped numbers or stacked entries from stalling a roll.
+#: The most botch dice a person may add or take away, and the most botch dice
+#: any single roll throws in all (even with stacked repeatable entries). The
+#: book limits neither; these keep mistyped numbers or stacked entries from
+#: stalling a roll.
 MOST_BOTCH_ADJUSTMENT = 100
 MOST_BOTCH_DICE = 200
-MOST_EASE_FACTOR = 1000
 
 #: "The base for most situations is a single botch die" (DE p. 7).
 BASE_BOTCH_DIE = Line(

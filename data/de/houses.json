@@ -1,0 +1,260 @@
+{
+  "entries": [
+    {
+      "id": "house_bjornaer",
+      "kind": "house",
+      "name": "Bjornaer",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 46,
+      "verified": true,
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_heartbeast"
+          }
+        ],
+        "abilities": [
+          {
+            "id": "ab_heartbeast"
+          }
+        ]
+      }
+    },
+    {
+      "id": "house_bonisagus",
+      "kind": "house",
+      "name": "Bonisagus",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 46,
+      "verified": true,
+      "grants": {
+        "picks": [
+          {
+            "key": "virtue",
+            "name": "Free Virtue",
+            "options": [
+              {
+                "id": "vf_puissant_ability",
+                "detail": "Magic Theory"
+              },
+              {
+                "id": "vf_puissant_ability",
+                "detail": "Intrigue"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "house_criamon",
+      "kind": "house",
+      "name": "Criamon",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 46,
+      "verified": true,
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_the_enigma"
+          }
+        ],
+        "abilities": [
+          {
+            "id": "ab_enigmatic_wisdom"
+          }
+        ]
+      }
+    },
+    {
+      "id": "house_ex_miscellanea",
+      "kind": "house",
+      "name": "Ex Miscellanea",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 46,
+      "verified": true,
+      "grants": {
+        "slots": [
+          {
+            "key": "minor_virtue",
+            "name": "Minor Hermetic Virtue",
+            "kind": "virtue",
+            "size": "minor",
+            "category": "hermetic"
+          },
+          {
+            "key": "major_virtue",
+            "name": "Major non-Hermetic Virtue",
+            "kind": "virtue",
+            "size": "major",
+            "outside_category": "hermetic"
+          },
+          {
+            "key": "major_flaw",
+            "name": "Major Hermetic Flaw",
+            "kind": "flaw",
+            "size": "major",
+            "category": "hermetic"
+          }
+        ]
+      }
+    },
+    {
+      "id": "house_flambeau",
+      "kind": "house",
+      "name": "Flambeau",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 46,
+      "verified": true,
+      "grants": {
+        "picks": [
+          {
+            "key": "virtue",
+            "name": "Free Virtue",
+            "options": [
+              {
+                "id": "vf_puissant_art",
+                "detail": "Perdo"
+              },
+              {
+                "id": "vf_puissant_art",
+                "detail": "Ignem"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "house_guernicus",
+      "kind": "house",
+      "name": "Guernicus",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 46,
+      "verified": true,
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_hermetic_prestige"
+          }
+        ]
+      }
+    },
+    {
+      "id": "house_jerbiton",
+      "kind": "house",
+      "name": "Jerbiton",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 46,
+      "verified": true,
+      "grants": {
+        "slots": [
+          {
+            "key": "virtue",
+            "name": "Minor Virtue",
+            "kind": "virtue",
+            "size": "minor",
+            "about": "related to scholarship, the arts or mundane interaction"
+          }
+        ]
+      }
+    },
+    {
+      "id": "house_mercere",
+      "kind": "house",
+      "name": "Mercere",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 46,
+      "verified": true,
+      "grants": {
+        "picks": [
+          {
+            "key": "virtue",
+            "name": "Free Virtue",
+            "options": [
+              {
+                "id": "vf_puissant_art",
+                "detail": "Creo"
+              },
+              {
+                "id": "vf_puissant_art",
+                "detail": "Muto"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "house_merinita",
+      "kind": "house",
+      "name": "Merinita",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 46,
+      "verified": true,
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_faerie_magic"
+          }
+        ],
+        "abilities": [
+          {
+            "id": "ab_faerie_magic"
+          }
+        ]
+      },
+      "warping": {
+        "points": 1,
+        "condition": "unless they have a faerie-related Virtue or Flaw",
+        "page": 46
+      }
+    },
+    {
+      "id": "house_tremere",
+      "kind": "house",
+      "name": "Tremere",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 46,
+      "verified": true,
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_minor_magical_focus",
+            "detail": "certamen"
+          }
+        ]
+      }
+    },
+    {
+      "id": "house_tytalus",
+      "kind": "house",
+      "name": "Tytalus",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 46,
+      "verified": true,
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_self_confident"
+          }
+        ]
+      }
+    },
+    {
+      "id": "house_verditius",
+      "kind": "house",
+      "name": "Verditius",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 46,
+      "verified": true,
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_verditius_magic"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -11,6 +11,7 @@ from .abilities import (
 from .breakdown import Breakdown, Line
 from .casting import casting_score, short_arts
 from .characteristics import age, characteristic_roll, characteristic_total, size_total
+from .checklist import CHARACTER_CHECKS
 from .confidence import (
     award_confidence,
     confidence_points,
@@ -18,10 +19,34 @@ from .confidence import (
     raise_confidence_score,
     spend_confidence,
 )
-from .context import Place, Realm, RuleContext
+from .context import NO_AURA, Place, Realm, RuleContext
+from .creation import (
+    CHARACTERISTIC_COSTS,
+    Check,
+    Mark,
+    characteristic_points,
+    check_characteristics,
+    is_unmet,
+)
 from .dice import DieSource, SeededDice, SystemDice
+from .houses import (
+    Pick,
+    check_house,
+    grant_ability,
+    grant_entry,
+    join_house,
+    remove_grants,
+)
 from .modifiers import collect_modifiers, social_statuses
 from .options import OPTIONS, RuleKey, is_on, switched
+from .personality import personality_roll
+from .reputations import (
+    HeldReputation,
+    held_reputations,
+    reputation_at,
+    reputation_roll,
+    reputation_score,
+)
 from .rolls import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_BOTCH_DICE,
@@ -42,17 +67,24 @@ from .scores import round_down, round_up
 from .totals import soak_total
 
 __all__ = [
+    "CHARACTERISTIC_COSTS",
+    "CHARACTER_CHECKS",
     "MOST_BOTCH_ADJUSTMENT",
     "MOST_BOTCH_DICE",
     "MOST_EASE_FACTOR",
+    "NO_AURA",
     "OPTIONS",
     "AbilityStanding",
     "Breakdown",
+    "Check",
     "Die",
     "DieMode",
     "DieSource",
+    "HeldReputation",
     "Line",
+    "Mark",
     "Outcome",
+    "Pick",
     "Place",
     "Realm",
     "Roll",
@@ -70,17 +102,30 @@ __all__ = [
     "base_botch_dice",
     "botch_chance",
     "casting_score",
+    "characteristic_points",
     "characteristic_roll",
     "characteristic_total",
+    "check_characteristics",
+    "check_house",
     "check_throw",
     "collect_modifiers",
     "confidence_points",
     "confidence_score",
     "ease_factor",
+    "grant_ability",
+    "grant_entry",
+    "held_reputations",
     "is_on",
+    "is_unmet",
+    "join_house",
     "mode_thrown",
     "next_ability_score_xp",
+    "personality_roll",
     "raise_confidence_score",
+    "remove_grants",
+    "reputation_at",
+    "reputation_roll",
+    "reputation_score",
     "roll",
     "round_down",
     "round_up",

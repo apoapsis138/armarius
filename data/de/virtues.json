@@ -73,6 +73,19 @@
       "page": 98,
       "verified": true,
       "handler": "lowest_art_again"
+    },
+    {
+      "id": "vf_redcap",
+      "kind": "virtue",
+      "name": "Redcap",
+      "size": "major",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 105,
+      "verified": true,
+      "opens": [
+        "house_mercere"
+      ]
     }
   ]
 }

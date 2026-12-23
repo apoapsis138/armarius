@@ -55,17 +55,29 @@ def test_a_character_saved_with_no_type_or_year_of_birth_is_a_companion(
     saga: SagaStore, tmp_path: Path
 ):
     with saga.write() as tx:
-        tx.put(Character(id="ch-1", name="Bonisagus", type="magus", year_of_birth=690))
-    assert saga.get(Character, "ch-1").record.type == "magus"
+        tx.put(
+            Character(
+                id="ch-1",
+                name="Bonisagus",
+                type="magus",
+                year_of_birth=690,
+                play_state="In Creation",
+                stamina=2,
+            )
+        )
+    made = saga.get(Character, "ch-1").record
+    assert (made.type, made.play_state) == ("magus", "In Creation")
     raw = sqlite3.connect(tmp_path / "Durenmar.armarius")
     with raw:
         raw.execute(
-            "UPDATE character SET body = json_remove(body, '$.type', '$.year_of_birth')"
+            "UPDATE character SET body = "
+            "json_remove(body, '$.type', '$.year_of_birth', '$.play_state')"
         )
     raw.close()
 
     older = saga.get(Character, "ch-1")
     assert (older.record.type, older.record.year_of_birth) == ("companion", None)
+    assert (older.record.play_state, older.record.stamina) == ("In Play", 2)
     assert (older.record.name, older.version) == ("Bonisagus", 1)
 
 
@@ -98,6 +110,7 @@ def test_a_kept_record_put_twice_in_one_write_moves_on_one_version(
     ("method", "error"),
     [
         ("put", LinkError),
+        ("put_all", LinkError),
         ("create", LinkError),
         ("delete", LinkError),
         ("set_info", InvalidRecord),
@@ -130,6 +143,11 @@ def test_a_refused_write_leaves_no_trace(
         match method:
             case "put":
                 tx.put(Character(id="ch-1", name="Bonisagus", covenant_id="nowhere"))
+            case "put_all":
+                new = Character(id="ch-2", name="Bonisagus")
+                lost = Character(id="ch-3", name="Tremere", sigil_holder_id="nowhere")
+                tx.put_all((), found_in="import")
+                tx.put_all((new, lost), found_in="import")
             case "create":
                 tx.create(Character(id="", name="Orphan", covenant_id="nowhere"))
             case "delete":
@@ -175,6 +193,8 @@ def test_a_write_that_has_ended_takes_no_more_changes(saga: SagaStore):
 
     with pytest.raises(StoreError, match="has ended"):
         tx.put(Covenant(id="cov-1", name="Durenmar"))
+    with pytest.raises(StoreError, match="has ended"):
+        tx.put_all((), found_in="import")
     with pytest.raises(StoreError, match="has ended"):
         tx.keep_picture("portraits", b"\x89PNG\r\n\x1a\n" + b"\x00" * 32)
     assert saga.find(Covenant) == []

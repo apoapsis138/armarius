@@ -11,6 +11,7 @@ import os
 import threading
 from collections.abc import Iterator
 from concurrent.futures import Future
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -30,7 +31,15 @@ from armarius.commands import (
     SingleWriter,
     SwitchRule,
 )
-from armarius.records import Character, Covenant, SagaInfo, Secret, TakenEntry
+from armarius.records import (
+    Character,
+    Covenant,
+    PersonalityTrait,
+    Reputation,
+    SagaInfo,
+    Secret,
+    TakenEntry,
+)
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost, client_peer_key
 from armarius.remote.invites import (
@@ -58,7 +67,8 @@ from armarius.remote.secure import (
 )
 from armarius.rules.dice import SeededDice
 from armarius.seats import Role
-from armarius.store import SagaReader, SagaStore
+from armarius.store import SagaReader, SagaStore, Stored
+from armarius.store.boundary import adapter
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 PASSCODE = "bonisagus-founded-durenmar"
@@ -119,6 +129,10 @@ def saga_path(tmp_path: Path) -> Path:
                 covenant_id="cov-1",
                 spells=(TakenEntry(id="spell_pilum_of_fire"),),
                 virtues_and_flaws=(TakenEntry(id="vf_from_elsewhere"),),
+                personality_traits=(PersonalityTrait(name="Brave", score=3),),
+                reputations=(
+                    Reputation(content="Dragons", type="table_reputation_local", xp=30),
+                ),
                 secrets=(Secret(id="s-1", title="Plot", text="Hidden."),),
                 private_notes="Ana's note.",
             )
@@ -721,7 +735,6 @@ async def test_ability_roll_and_its_base_botch_dice_over_wire(
         {"ease_factor": 1001},
         {"ease_factor": -1001},
         {"cant_botch": "no"},
-        {"detail": "x" * 201},
         {"characteristic": "encumbrance"},
         {"realm": "mundane"},
         {"total": 30},
@@ -735,6 +748,297 @@ async def test_ability_roll_and_its_base_botch_dice_over_wire(
     assert [e["outcome"] for e in events if e["event"] == "roll_ability"] == [
         "applied"
     ] * 2
+    ana_pipe.close_peer()
+
+
+BRAVE: dict[str, Any] = {
+    "type": "roll_personality",
+    "character_id": "ch-ana",
+    "read": {"ch-ana": 1},
+    "trait": "Brave",
+    "ease_factor": 6,
+}
+HEARD: dict[str, Any] = {
+    "type": "roll_reputation",
+    "character_id": "ch-ana",
+    "read": {"ch-ana": 1},
+    "content": "Dragons",
+    "reputation_type": "table_reputation_local",
+    "step": 6,
+}
+
+
+async def test_personality_and_reputation_rolls_over_wire(
+    host: RemoteHost,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+
+    async def ask(roll: dict[str, Any], **changed: Any) -> list[dict[str, Any]]:
+        answers: list[dict[str, Any]] = []
+        chosen = {**roll, **changed}
+        envelope = {"request_id": "r1", "as_role": "player"}
+        for message in (
+            {**chosen, **envelope},
+            {"type": "base_botch_dice", "roll": chosen, **envelope},
+        ):
+            await _send_json(ana_ch, message)
+            answers.append(await _recv_json(ana_ch))
+        return answers
+
+    rolled, base = await ask(HEARD, cant_botch=True)
+    (made,) = rolled["rolls"]
+    assert [
+        (line["label"], line["amount"], line["page"]) for line in made["lines"]
+    ] == [("Reputation: Dragons", 3, 28)]
+    assert (made["ease_factor"]["label"], made["ease_factor"]["page"]) == (
+        "Ease Factor (Same town)",
+        29,
+    )
+    assert (made["mode"], made["met"], made["margin"]) == (
+        "stress",
+        made["total"] >= 6,
+        made["total"] - 6,
+    )
+    assert made["botch_dice"] == base["lines"]
+    assert [line["label"] for line in base["lines"]] == ["Base botch die"]
+
+    for answer in await ask(HEARD, step=3):
+        assert (answer["reason"], answer["words"]) == (
+            "invalid",
+            "A Local Reputation has no distance at Ease Factor 3.",
+        )
+    dared, _ = await ask(BRAVE)
+    (made,) = dared["rolls"]
+    assert [(line["label"], line["amount"]) for line in made["lines"]] == [
+        ("Personality Trait: Brave", 3)
+    ]
+    assert (made["ease_factor"]["amount"], made["ease_factor"]["page"]) == (6, 28)
+    for answer in await ask(BRAVE, ease_factor=7):
+        assert answer["words"] == "A Personality roll has no Ease Factor 7."
+    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+    # Its die and its place aren't the asker's to choose.
+    for bad in (
+        {"step": 1001},
+        {"content": ""},
+        {"given_by": {"id": "vf_x", "detail": " untrimmed"}},
+        {"reputation_type": "Not Plain"},
+        {"mode": "simple"},
+        {"aura": 0},
+        {"botch_adjustment": 101},
+    ):
+        for answer in await ask(HEARD, **bad):
+            assert (answer["type"], answer["code"]) == ("error", "malformed")
+    for bad in ({"ease_factor": 1001}, {"trait": ""}, {"mode": "simple"}, {"aura": 0}):
+        for answer in await ask(BRAVE, **bad):
+            assert (answer["type"], answer["code"]) == ("error", "malformed")
+    # A Trait past 6 either way never reaches the writer, and one of 6 does.
+    kept = {
+        "type": "put",
+        "request_id": "p1",
+        "kind": "character",
+        "id": "ch-ana",
+        "read": {"ch-ana": 1},
+        "words": "Changed.",
+        "as_role": "player",
+    }
+    with SagaReader.open(saga_path) as saga:
+        ana = saga.get(Character, "ch-ana").record
+    fields = adapter(Character).dump_python(ana, mode="json", exclude={"id"})
+    for score, told in ((7, "malformed"), (-7, "malformed"), (6, "applied")):
+        traits = [{"name": "Brave", "score": score}]
+        await _send_json(
+            ana_ch, {**kept, "fields": {**fields, "personality_traits": traits}}
+        )
+        while (answer := await _recv_json(ana_ch))["type"] == "view_update":
+            pass
+        assert answer.get("code", answer.get("status")) == told
+    ana_pipe.close_peer()
+
+
+def _edit_ana(writer: SingleWriter, saga_path: Path, **changed: Any) -> None:
+    """The storyguide's own edit of Ana's character."""
+    with SagaReader.open(saga_path) as saga:
+        ana = saga.get(Character, "ch-ana")
+    edited = Put(
+        actor=Desk(),
+        read=RecordsRead({"ch-ana": ana.version}),
+        record=replace(ana.record, **changed),
+        words="Changed.",
+    )
+    assert isinstance(writer.submit(edited).result(5), Applied)
+
+
+async def test_buying_checking_and_finishing_creation_over_wire(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    switched = writer.submit(SwitchRule(actor=Desk(), key="strict_creation", on=True))
+    assert isinstance(switched.result(5), Applied)
+    _edit_ana(writer, saga_path, play_state="In Creation")
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+
+    def message(kind: str, request_id: str, **changed: Any) -> dict[str, Any]:
+        with SagaReader.open(saga_path) as saga:
+            version = saga.get(Character, "ch-ana").version
+        return {
+            "type": kind,
+            "request_id": request_id,
+            "character_id": "ch-ana",
+            "read": {"ch-ana": version},
+            "as_role": "player",
+            **changed,
+        }
+
+    async def question(request_id: str, **changed: Any) -> dict[str, Any]:
+        await _send_json(ana_ch, message("creation_checklist", request_id, **changed))
+        while (got := await _recv_json(ana_ch)).get("request_id") != request_id:
+            assert got["type"] == "view_update"
+        return got
+
+    async def command(kind: str, request_id: str, **changed: Any) -> dict[str, Any]:
+        await _send_json(ana_ch, message(kind, request_id, **changed))
+        return await _recv_result(ana_ch, request_id)
+
+    def buying(name: str, score: object) -> dict[str, Any]:
+        return {"characteristic": name, "score": score}
+
+    # The strict saga holds back a creation nobody has begun, and says why.
+    held_back = await command("finish_creation", "f1")
+    asked = await question("q1")
+    assert (held_back["status"], held_back["reason"]) == ("refused", "invalid")
+    assert asked["type"] == "creation_checks"
+    assert held_back["checks"] == asked["checks"]
+    check, traits, known = asked["checks"]
+    assert (traits["mark"], traits["page"], traits["budget"]) == ("✔", 28, None)
+    # One the storyguide gave holds the creation back until they take it off.
+    assert (known["mark"], known["page"]) == ("✘", 52)
+    _edit_ana(writer, saga_path, reputations=())
+    assert (check["mark"], check["page"], check["verified"]) == ("○", 48, True)
+    assert check["budget"]["total"] == 7
+
+    await command("buy_characteristic", "b1", **buying("stamina", 3))
+    over = await command("buy_characteristic", "b2", **buying("presence", 2))
+    check = over["checks"][0]
+    assert (over["status"], check["mark"]) == ("applied", "✘")
+    assert check["words"] == "2 points too many spent."
+    assert [(line["label"], line["amount"]) for line in check["budget"]["lines"]] == [
+        ("Points to spend", 7),
+        ("Presence +2", -3),
+        ("Stamina +3", -6),
+    ]
+    # A saved id the catalog lacks could be anything, so it isn't sent.
+    assert "vf_from_elsewhere" not in json.dumps([asked, over])
+
+    # A score with no price is refused in words that don't give it back.
+    unpriced = await command("buy_characteristic", "b3", **buying("presence", 987))
+    assert (unpriced["status"], unpriced["reason"]) == ("refused", "invalid")
+    assert "987" not in unpriced["words"]
+    # One Ana can't read, and one that isn't there, alike.
+    for other in ("cov-hidden", "nobody"):
+        elsewhere = {"character_id": other, "read": {other: 1}}
+        refused = await question("q2", **elsewhere)
+        assert (refused["type"], refused["reason"], refused["words"]) == (
+            "creation_checks_refused",
+            "not permitted",
+            "A player may not make that change.",
+        )
+
+    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+    for kind, bad in (
+        ("buy_characteristic", buying("size", 1)),
+        ("buy_characteristic", buying("stamina", "1")),
+        ("buy_characteristic", buying("stamina", True)),
+        ("finish_creation", {"steps": []}),
+        ("creation_checklist", {"checks": []}),
+    ):
+        await _send_json(ana_ch, message(kind, "bad", **bad))
+        while (got := await _recv_json(ana_ch))["type"] == "view_update":
+            pass
+        assert (got["type"], got["code"]) == ("error", "malformed")
+
+    await command("buy_characteristic", "b4", **buying("presence", 1))
+    finished = await command("finish_creation", "f2")
+    assert (finished["status"], finished["checks"][0]["mark"]) == ("applied", "✔")
+    # In Play there is nothing to check, and the role is judged before that.
+    for role, reason in (("player", "invalid"), ("storyguide", "stale")):
+        refused = await question(f"q-{role}", as_role=role)
+        assert (refused["type"], refused["reason"]) == (
+            "creation_checks_refused",
+            reason,
+        )
+    ana_pipe.close_peer()
+
+
+async def test_choosing_a_house_over_wire(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _edit_ana(writer, saga_path, play_state="In Creation")
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+    pick = {"choice": "virtue", "id": "vf_puissant_art", "detail": "Ignem"}
+
+    def stored() -> Stored[Character]:
+        with SagaReader.open(saga_path) as saga:
+            return saga.get(Character, "ch-ana")
+
+    async def choose(house: str | None, *picks: object, **more: object) -> None:
+        message = {
+            "type": "choose_house",
+            "request_id": "h",
+            "character_id": "ch-ana",
+            "read": {"ch-ana": stored().version},
+            "as_role": "player",
+            "house": house,
+            "picks": list(picks),
+            **more,
+        }
+        await _send_json(ana_ch, message)
+
+    for house in ("house_flambeau", "house_elsewhere"):
+        await choose(house)
+        refused = await _recv_result(ana_ch, "h")
+        assert (refused["status"], refused["reason"]) == ("refused", "invalid")
+        assert "elsewhere" not in refused["words"]
+    now = stored()
+    magus = Put(
+        actor=Desk(),
+        read=RecordsRead({"ch-ana": now.version}),
+        record=replace(now.record, type="magus"),
+        words="Set.",
+    )
+    assert isinstance(writer.submit(magus).result(5), Applied)
+    for house, picks, pending in (
+        ("house_flambeau", (pick,), []),
+        ("house_merinita", (), [(1, 46)]),
+    ):
+        await choose(house, *picks)
+        joined = await _recv_result(ana_ch, "h")
+        (check,) = joined["checks"]
+        assert (check["step"], check["mark"], check["page"]) == ("House", "✔", 46)
+        assert [(line["amount"], line["page"]) for line in check["pending"]] == pending
+        assert "vf_from_elsewhere" not in json.dumps(joined)
+
+    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+    for bad in (
+        choose("Not Plain!"),
+        choose("house_flambeau", {**pick, "grant": None}),
+        choose("house_flambeau", {**pick, "detail": " a"}),
+        choose("house_flambeau", *[pick] * 21),
+        choose(None, opens=["house_flambeau"]),
+    ):
+        await bad
+        while (got := await _recv_json(ana_ch))["type"] == "view_update":
+            pass
+        assert (got["type"], got["code"]) == ("error", "malformed")
     ana_pipe.close_peer()
 
 
@@ -815,11 +1119,13 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
     host: RemoteHost,
     writer: SingleWriter,
     identity: ident.HostIdentity,
+    saga_path: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A roll's lines, and why Confidence is refused, say what is on a
-    character its new role may not read."""
+    """A roll's lines, why Confidence is refused and how a creation stands say
+    what is on a character its new role may not read."""
+    _edit_ana(writer, saga_path, play_state="In Creation")
     sg_ch, sg_pipe, _ = await _join_and_sign_in(
         host, identity.pin, "sg", role="storyguide"
     )
@@ -829,23 +1135,34 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
             await asyncio.wait_for(sg_ch.receive(), timeout=0.15)
 
     # Made, refused and asked about, each answered just as the role changes.
-    asked = {**LOOK, "as_role": "storyguide"}
-    question = {"type": "base_botch_dice", "roll": LOOK, "as_role": "storyguide"}
-    confidence = {
-        "character_id": "ch-ana",
-        "read": {"ch-ana": 1},
-        "as_role": "storyguide",
-    }
+    look = {**LOOK, "read": {"ch-ana": 2}}
+    asked = {**look, "as_role": "storyguide"}
+    question = {"type": "base_botch_dice", "roll": look, "as_role": "storyguide"}
+    of_ana = {name: asked[name] for name in ("character_id", "read", "as_role")}
+    buying = {"characteristic": "stamina", "score": 0}
     spend = {"type": "spend_confidence", "roll_id": "none", "points": 1}
     award = {"type": "award_confidence", "points": 1, "difficult_task": 1, "bonus": 1}
     raised = {"type": "raise_confidence_score", "note": " "}
     for method, message in (
         ("submit", asked),
         ("submit", {**asked, "specialty": True}),
-        ("submit", {**confidence, **spend}),
-        ("submit", {**confidence, **award}),
-        ("submit", {**confidence, **raised}),
+        ("submit", {**of_ana, **spend}),
+        ("submit", {**of_ana, **award}),
+        ("submit", {**of_ana, **raised}),
         ("base_botch_dice", question),
+        *(
+            asking
+            for roll in ({**each, "read": look["read"]} for each in (BRAVE, HEARD))
+            for asking in (
+                ("submit", {**roll, "as_role": "storyguide"}),
+                ("base_botch_dice", {**question, "roll": roll}),
+            )
+        ),
+        ("creation_checklist", {**of_ana, "type": "creation_checklist"}),
+        ("submit", {**of_ana, **buying, "type": "buy_characteristic"}),
+        ("submit", {**of_ana, "type": "choose_house", "house": None, "picks": []}),
+        ("submit", {**of_ana, "type": "finish_creation"}),
+        ("submit", {**of_ana, "type": "finish_creation"}),
     ):
         with monkeypatch.context() as patched:
             answer = getattr(writer, method)
@@ -859,7 +1176,9 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
 
             patched.setattr(writer, method, demoted)
             await _send_json(sg_ch, {**message, "request_id": "r1"})
-            pushed = await _recv_json(sg_ch)
+            # Finishing changes the character, which is pushed before the role is.
+            while "role" not in (pushed := await _recv_json(sg_ch)):
+                assert pushed["type"] == "view_update"
             assert (pushed["type"], pushed["role"]) == ("view_update", "player")
             await quiet()
         host.set_role("sg", "storyguide")
@@ -881,7 +1200,8 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         closed.wait(5)
 
     writer.on_roll(end)
-    await _send_json(sg_ch, {**asked, "request_id": "r2"})
+    # The character finished is one version on.
+    await _send_json(sg_ch, {**asked, "read": {"ch-ana": 3}, "request_id": "r2"})
     assert (await _recv_json(sg_ch))["code"] == "revoked"
     with pytest.raises(ChannelClosed):
         await sg_ch.receive()

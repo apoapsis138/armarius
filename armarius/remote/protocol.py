@@ -22,15 +22,21 @@ from pydantic import (
     model_validator,
 )
 
+from ..catalog import EntryRef
 from ..commands import (
     AdvanceSeason,
     AwardConfidence,
+    BuyCharacteristic,
     CastSpell,
+    ChooseHouse,
     Create,
+    FinishCreation,
     Put,
     RaiseConfidenceScore,
     RecordsRead,
     RollAbility,
+    RollPersonality,
+    RollReputation,
     Seat,
     SpendConfidence,
     SwitchRule,
@@ -44,8 +50,11 @@ from ..records import Characteristic, Record, check_plain_id
 from ..rules import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_EASE_FACTOR,
+    Check,
     DieMode,
     Line,
+    Mark,
+    Pick,
     Place,
     Realm,
     Roll,
@@ -166,25 +175,28 @@ class _RollChoices(_WireModel):
 
     character_id: PlainId
     read: dict[PlainId, int]
-    realm: Realm
-    aura: int = Field(ge=0, le=10)
-    mode: DieMode
     botch_adjustment: int = Field(
         default=0, ge=-MOST_BOTCH_ADJUSTMENT, le=MOST_BOTCH_ADJUSTMENT
     )
     cant_botch: bool = False
 
 
-class CastChoices(_RollChoices):
+class _PlacedChoices(_RollChoices):
+    realm: Realm
+    aura: int = Field(ge=0, le=10)
+    mode: DieMode
+
+
+class CastChoices(_PlacedChoices):
     type: Literal["cast_spell"]
     spell_id: PlainId
     within_focus: bool
 
 
-class AbilityChoices(_RollChoices):
+class AbilityChoices(_PlacedChoices):
     type: Literal["roll_ability"]
     ability_id: PlainId | None = None
-    detail: str = Field(default="", max_length=200)
+    detail: str = ""
     characteristic: Characteristic
     specialty: bool | None = None
     ease_factor: int | None = Field(
@@ -198,12 +210,44 @@ class AbilityChoices(_RollChoices):
         return self
 
 
+class PersonalityChoices(_RollChoices):
+    type: Literal["roll_personality"]
+    trait: str = Field(min_length=1)
+    ease_factor: int = Field(ge=-MOST_EASE_FACTOR, le=MOST_EASE_FACTOR)
+
+
+class _GivenBy(_WireModel):
+    id: PlainId
+    detail: str = ""
+
+
+class ReputationChoices(_RollChoices):
+    type: Literal["roll_reputation"]
+    content: str = Field(min_length=1)
+    reputation_type: PlainId
+    given_by: _GivenBy | None = None
+    step: int = Field(ge=-MOST_EASE_FACTOR, le=MOST_EASE_FACTOR)
+
+
+AnyRollChoices = CastChoices | AbilityChoices | PersonalityChoices | ReputationChoices
+
+
 class CastSpellMsg(CastChoices):
     request_id: PlainId
     as_role: Role
 
 
 class RollAbilityMsg(AbilityChoices):
+    request_id: PlainId
+    as_role: Role
+
+
+class RollPersonalityMsg(PersonalityChoices):
+    request_id: PlainId
+    as_role: Role
+
+
+class RollReputationMsg(ReputationChoices):
     request_id: PlainId
     as_role: Role
 
@@ -243,7 +287,54 @@ class BaseBotchDiceMsg(_WireModel):
 
     type: Literal["base_botch_dice"]
     request_id: PlainId
-    roll: Annotated[CastChoices | AbilityChoices, Field(discriminator="type")]
+    roll: Annotated[AnyRollChoices, Field(discriminator="type")]
+    as_role: Role
+
+
+class BuyCharacteristicMsg(_WireModel):
+    type: Literal["buy_characteristic"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    characteristic: Characteristic
+    #: The score wanted, not a change to it. The Command refuses one that has
+    #: no price, in words.
+    score: int
+    as_role: Role
+
+
+class PickMsg(_WireModel):
+    choice: PlainId
+    id: PlainId
+    detail: str = Field(default="", max_length=200)
+
+
+class ChooseHouseMsg(_WireModel):
+    type: Literal["choose_house"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    #: The House's catalog id, or None to be in no House.
+    house: PlainId | None
+    picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
+    as_role: Role
+
+
+class FinishCreationMsg(_WireModel):
+    type: Literal["finish_creation"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    as_role: Role
+
+
+class CreationChecklistMsg(_WireModel):
+    """Asks how each step stands that finishing would check."""
+
+    type: Literal["creation_checklist"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
     as_role: Role
 
 
@@ -267,20 +358,19 @@ CommandMessage = (
     | SwitchRuleMsg
     | CastSpellMsg
     | RollAbilityMsg
+    | RollPersonalityMsg
+    | RollReputationMsg
+    | BuyCharacteristicMsg
+    | ChooseHouseMsg
+    | FinishCreationMsg
     | SpendConfidenceMsg
     | AwardConfidenceMsg
     | RaiseConfidenceScoreMsg
 )
-#: Those whose answer, a refusal included, says what is on a character.
-SAYS_WHAT_A_CHARACTER_HAS = (
-    CastSpellMsg,
-    RollAbilityMsg,
-    SpendConfidenceMsg,
-    AwardConfidenceMsg,
-    RaiseConfidenceScoreMsg,
-)
+#: Asks about a Command, and sends none.
+QuestionMessage = BaseBotchDiceMsg | CreationChecklistMsg
 ClientMessage = Annotated[
-    PreAuthMessage | CommandMessage | BaseBotchDiceMsg | GetViewMsg | GetPictureMsg,
+    PreAuthMessage | CommandMessage | QuestionMessage | GetViewMsg | GetPictureMsg,
     Field(discriminator="type"),
 ]
 
@@ -313,13 +403,40 @@ def _record(message: CreateRecordMsg | PutRecordMsg, record_id: str) -> Record:
         raise WireProtocolError("malformed", str(exc)) from exc
 
 
-def build_roll(choices: CastChoices | AbilityChoices, seat_id: str) -> RollCommand:
+def build_roll(choices: AnyRollChoices, seat_id: str) -> RollCommand:
     """The Command that would make the roll `seat_id` chose."""
+    actor, read = Seat(seat_id), RecordsRead(choices.read)
+    if isinstance(choices, PersonalityChoices):
+        return RollPersonality(
+            actor=actor,
+            read=read,
+            character_id=choices.character_id,
+            botch_adjustment=choices.botch_adjustment,
+            cant_botch=choices.cant_botch,
+            trait=choices.trait,
+            ease_factor=choices.ease_factor,
+        )
+    if isinstance(choices, ReputationChoices):
+        giver = choices.given_by
+        try:
+            given_by = giver and EntryRef(id=giver.id, detail=giver.detail)
+        except ValueError as exc:
+            raise WireProtocolError("malformed", str(exc)) from exc
+        return RollReputation(
+            actor=actor,
+            read=read,
+            character_id=choices.character_id,
+            botch_adjustment=choices.botch_adjustment,
+            cant_botch=choices.cant_botch,
+            content=choices.content,
+            reputation_type=choices.reputation_type,
+            given_by=given_by,
+            step=choices.step,
+        )
     try:
         place = Place(realm=choices.realm, aura=choices.aura)
     except ValueError as exc:
         raise WireProtocolError("malformed", str(exc)) from exc
-    actor, read = Seat(seat_id), RecordsRead(choices.read)
     if isinstance(choices, CastChoices):
         return CastSpell(
             actor=actor,
@@ -348,6 +465,26 @@ def build_roll(choices: CastChoices | AbilityChoices, seat_id: str) -> RollComma
     )
 
 
+def build_finish(
+    message: FinishCreationMsg | CreationChecklistMsg, seat_id: str
+) -> FinishCreation:
+    """The Command that would finish the creation `message` names, asked for
+    by `seat_id`."""
+    return FinishCreation(
+        actor=Seat(seat_id),
+        read=RecordsRead(message.read),
+        character_id=message.character_id,
+    )
+
+
+def _pick(message: PickMsg) -> Pick:
+    try:
+        entry = EntryRef(id=message.id, detail=message.detail)
+    except ValueError as exc:
+        raise WireProtocolError("malformed", str(exc)) from exc
+    return Pick(choice=message.choice, entry=entry)
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
@@ -374,8 +511,31 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return SwitchRule(
                 actor=actor, key=cast(RuleKey, message.key), on=message.on
             )
-        case CastSpellMsg() | RollAbilityMsg():
+        case (
+            CastSpellMsg()
+            | RollAbilityMsg()
+            | RollPersonalityMsg()
+            | RollReputationMsg()
+        ):
             return build_roll(message, seat_id)
+        case BuyCharacteristicMsg():
+            return BuyCharacteristic(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                characteristic=message.characteristic,
+                score=message.score,
+            )
+        case ChooseHouseMsg():
+            return ChooseHouse(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                house=message.house,
+                picks=tuple(_pick(pick) for pick in message.picks),
+            )
+        case FinishCreationMsg():
+            return build_finish(message, seat_id)
         case SpendConfidenceMsg():
             return SpendConfidence(
                 actor=actor,
@@ -507,7 +667,7 @@ class PictureErrorMsg(_WireModel):
 
 
 class LineMsg(_WireModel):
-    """One term of a roll, with the book and page it comes from."""
+    """One term of a roll or a budget, with the book and page it comes from."""
 
     source_id: str
     label: str
@@ -585,6 +745,57 @@ class BotchDiceRefusedMsg(_WireModel):
     words: str
 
 
+class BudgetMsg(_WireModel):
+    #: What is left, less than 0 if too much is spent.
+    total: int
+    lines: list[LineMsg]
+
+
+class CheckMsg(_WireModel):
+    """How one step of creation stands. An entry the budget couldn't count
+    could be anything, so it isn't sent."""
+
+    step: str
+    mark: Mark
+    words: str
+    book: str
+    page: int
+    verified: bool
+    budget: BudgetMsg | None
+    #: What the step may bring with it, which is neither judged nor applied.
+    pending: list[LineMsg] = Field(default_factory=list[LineMsg])
+
+    @classmethod
+    def of(cls, check: Check) -> CheckMsg:
+        budget = check.budget
+        return cls(
+            step=check.step,
+            mark=check.mark,
+            words=check.words,
+            book=check.citation.book,
+            page=check.citation.page,
+            verified=check.citation.verified,
+            budget=budget
+            and BudgetMsg(
+                total=budget.total, lines=[LineMsg.of(line) for line in budget.lines]
+            ),
+            pending=[LineMsg.of(line) for line in check.pending],
+        )
+
+
+class ChecklistMsg(_WireModel):
+    type: Literal["creation_checks"] = "creation_checks"
+    request_id: str
+    checks: list[CheckMsg]
+
+
+class ChecklistRefusedMsg(_WireModel):
+    type: Literal["creation_checks_refused"] = "creation_checks_refused"
+    request_id: str
+    reason: str
+    words: str
+
+
 class CommandAppliedMsg(_WireModel):
     type: Literal["command_result"] = "command_result"
     request_id: str
@@ -592,6 +803,9 @@ class CommandAppliedMsg(_WireModel):
     change_counter: int | None
     created_id: str | None = None
     rolls: list[RollSummary] | None = None
+    #: How the creation steps the Command looked at stood, before any effect
+    #: of finishing ran.
+    checks: list[CheckMsg] | None = None
 
 
 class CommandNeedsConfirmationMsg(_WireModel):
@@ -610,6 +824,7 @@ class CommandRefusedMsg(_WireModel):
     status: Literal["refused"] = "refused"
     reason: str
     words: str
+    checks: list[CheckMsg] | None = None
 
 
 ServerMessage = (
@@ -626,6 +841,8 @@ ServerMessage = (
     | PictureErrorMsg
     | BotchDiceMsg
     | BotchDiceRefusedMsg
+    | ChecklistMsg
+    | ChecklistRefusedMsg
     | CommandAppliedMsg
     | CommandNeedsConfirmationMsg
     | CommandRefusedMsg

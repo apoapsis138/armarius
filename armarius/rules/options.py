@@ -1,7 +1,8 @@
-"""The rules a saga can switch off, from one list (ADR 0046).
+"""The rules a saga can switch on or off, from one list (ADR 0046).
 
-A rule here is on until the saga says otherwise. Switched off, it has no
-effect anywhere: each rules function that works it out asks `is_on` first.
+A rule here is as its option says until the saga says otherwise. Switched off,
+it has no effect anywhere: each rules function that works it out asks `is_on`
+first.
 """
 
 from __future__ import annotations
@@ -13,13 +14,19 @@ from typing import Literal
 from ..catalog import DE_BOOK, Citation
 from ..records import RuleChoice, SagaInfo
 
-RuleKey = Literal["magical_focus", "realm_interaction", "stress_dice"]
+RuleKey = Literal[
+    "magical_focus", "realm_interaction", "strict_creation", "stress_dice"
+]
+
+REALM_INTERACTION_CITATION = Citation(book=DE_BOOK, page=411, verified=True)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RuleOption:
     name: str
-    citation: Citation
+    #: Where the rule is printed; None for a choice of the app's own.
+    citation: Citation | None
+    on_by_default: bool = True
     #: What a storyguide should know before switching it off, if anything.
     description: str = ""
 
@@ -30,7 +37,10 @@ OPTIONS: Mapping[RuleKey, RuleOption] = {
     ),
     "realm_interaction": RuleOption(
         name="Realm Interaction",
-        citation=Citation(book=DE_BOOK, page=411, verified=True),
+        citation=REALM_INTERACTION_CITATION,
+    ),
+    "strict_creation": RuleOption(
+        name="Enforce creation rules strictly", citation=None, on_by_default=False
     ),
     "stress_dice": RuleOption(
         name="Stress dice",
@@ -45,7 +55,10 @@ OPTIONS: Mapping[RuleKey, RuleOption] = {
 
 
 def is_on(saga: SagaInfo, key: RuleKey) -> bool:
-    return next((choice.on for choice in saga.rule_choices if choice.key == key), True)
+    return next(
+        (choice.on for choice in saga.rule_choices if choice.key == key),
+        OPTIONS[key].on_by_default,
+    )
 
 
 def switched(saga: SagaInfo, key: RuleKey, *, on: bool) -> SagaInfo:

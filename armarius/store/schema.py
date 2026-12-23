@@ -163,9 +163,15 @@ def _migrate_v4(connection: Connection) -> None:
     )
 
 
+_V5 = (
+    "ALTER TABLE character ADD COLUMN sigil_holder_id TEXT REFERENCES character (id)",
+    "CREATE INDEX character_sigil_holder ON character (sigil_holder_id)",
+)
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
     _statements(_V3),
     _migrate_v4,
+    _statements(_V5),
 )

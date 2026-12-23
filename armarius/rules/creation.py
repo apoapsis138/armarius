@@ -1,0 +1,172 @@
+"""Where a character In Creation stands by the book's steps (ADR 0052).
+
+Pattern: Strategy reduced to an open, ordered tuple of plain functions, one
+check for each step. A check only says how things stand: it stops nothing,
+and what it says is worked out each time and never saved.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from typing import Final, Literal
+
+from ..catalog import DE_BOOK, Citation
+from ..records import CHARACTERISTICS
+from .breakdown import Breakdown, Line
+from .context import RuleContext
+from .modifiers import collect_modifiers, held_entries
+from .personality import PERSONALITY_CITATION
+
+#: A step done; a "must" broken; a "must" not begun; advice, for a "should"
+#: or for what only a storyguide can have set.
+Mark = Literal["✔", "✘", "○", "☞"]
+#: What keeps a character In Creation in a saga that enforces the rules.
+UNMET: Final[frozenset[Mark]] = frozenset({"✘", "○"})
+
+CHARACTERISTIC_POINTS_CITATION = Citation(book=DE_BOOK, page=48, verified=True)
+CHARACTERISTIC_POINTS: Final = 7
+#: What each score costs, less than 0 for one that gives points back
+#: (DE p. 48). A score not here has no price.
+CHARACTERISTIC_COSTS: Final[Mapping[int, int]] = {
+    3: 6,
+    2: 3,
+    1: 1,
+    0: 0,
+    -1: -1,
+    -2: -3,
+    -3: -6,
+}
+
+#: How far a Personality Trait normally goes from 0 (DE p. 28).
+USUAL_TRAIT: Final = 3
+STARTING_REPUTATION_CITATION = Citation(book=DE_BOOK, page=52, verified=True)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Check:
+    """How one step of creation stands."""
+
+    step: str
+    mark: Mark
+    words: str
+    citation: Citation
+    #: The step's points, its total being what is left, if it has any.
+    budget: Breakdown | None = None
+    #: What the step may bring with it, which is neither judged nor applied.
+    pending: tuple[Line, ...] = ()
+
+
+#: One step's check of a character In Creation; None for a step that isn't
+#: theirs to take.
+CreationCheck = Callable[[RuleContext], Check | None]
+
+
+def is_unmet(checks: Iterable[Check]) -> bool:
+    return any(check.mark in UNMET for check in checks)
+
+
+def characteristic_points(context: RuleContext) -> Breakdown:
+    """The points left to buy Characteristics with (DE p. 48), less than 0 if
+    too many are spent. It prices the scores as they are saved, whoever set
+    them; one with no price is noted and not counted."""
+    held = {name: getattr(context.character, name) for name in CHARACTERISTICS}
+    modifiers, unknown = collect_modifiers(context, "characteristic_points")
+    start = Line(
+        source_id="characteristic_points",
+        label="Points to spend",
+        amount=CHARACTERISTIC_POINTS,
+        citation=CHARACTERISTIC_POINTS_CITATION,
+    )
+    bought = tuple(
+        Line(
+            source_id=name,
+            label=f"{name.capitalize()} {score:+d}",
+            amount=-cost,
+            citation=CHARACTERISTIC_POINTS_CITATION,
+        )
+        for name, score in held.items()
+        if (cost := CHARACTERISTIC_COSTS.get(score))
+    )
+    return Breakdown(
+        total_kind="characteristic_points",
+        lines=(start, *modifiers, *bought),
+        unknown=unknown,
+        notes=tuple(
+            f"{name.capitalize()} {score:+d} has no price, so it isn't counted."
+            for name, score in held.items()
+            if score not in CHARACTERISTIC_COSTS
+        ),
+    )
+
+
+def check_characteristics(context: RuleContext) -> Check:
+    """Whether the Characteristics are bought within their points."""
+    budget = characteristic_points(context)
+    left = budget.total
+    points = f"{abs(left)} point{'' if abs(left) == 1 else 's'}"
+    mark: Mark = "✔"
+    words = f"{points} left to spend." if left else "Every point is spent."
+    if left < 0:
+        mark = "✘"
+        words = f"{points} too many spent."
+    elif budget.notes:
+        # Nobody can buy such a score, so it is a storyguide's own ruling.
+        mark = "☞"
+    elif left and not any(getattr(context.character, n) for n in CHARACTERISTICS):
+        mark = "○"
+        words = f"None bought yet. {words}"
+    return Check(
+        step="Characteristics",
+        mark=mark,
+        words=" ".join((words, *budget.notes)),
+        citation=CHARACTERISTIC_POINTS_CITATION,
+        budget=budget,
+    )
+
+
+def check_personality_traits(context: RuleContext) -> Check:
+    """Whether each Trait is within the usual range, or a Major Personality
+    Flaw goes with one that isn't."""
+    traits = context.character.personality_traits
+    held, _ = held_entries(context)
+    beyond = ", ".join(
+        f"{trait.name} {trait.score:+d}"
+        for trait in traits
+        if abs(trait.score) > USUAL_TRAIT
+    )
+    major = any(
+        (entry.kind, entry.category, entry.size) == ("flaw", "personality", "major")
+        for entry, _ in held
+    )
+    mark: Mark = "✔"
+    words = "Every Personality Trait is chosen." if traits else "None chosen."
+    if beyond and not major:
+        mark = "☞"
+        words = (
+            f"A Personality Trait is normally from -{USUAL_TRAIT} to +{USUAL_TRAIT}, "
+            f"unless a Major Personality Flaw goes with it: {beyond}."
+        )
+    return Check(
+        step="Personality Traits",
+        mark=mark,
+        words=words,
+        citation=PERSONALITY_CITATION,
+    )
+
+
+def check_reputations(context: RuleContext) -> Check:
+    """Whether every Reputation comes from a Virtue or Flaw, as it must to
+    start with. Only a storyguide can have given one by hand."""
+    by_hand = ", ".join(held.content for held in context.character.reputations)
+    return Check(
+        step="Reputations",
+        mark="✘" if by_hand else "✔",
+        words=(
+            f"A character starts with a Reputation only from a Virtue or Flaw: "
+            f"{by_hand}."
+            if by_hand
+            else "None but what a Virtue or Flaw gives."
+        ),
+        citation=STARTING_REPUTATION_CITATION,
+    )
