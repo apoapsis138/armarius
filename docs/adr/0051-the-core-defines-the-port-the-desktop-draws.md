@@ -16,6 +16,15 @@ So in Armarius 6 the core defines a small port of its own, `armarius/port/`, and
 
 5.x's `sheets/`, `form_spec`, `actions` and `commands.drive` are not brought across.
 
+## Slots for whole pages
+
+A feature as large as the Chronicle or a virtual tabletop brings pages of its own, not only sections of a sheet. No such slot is built yet, since there is nothing to shape it against, but the seams it needs are kept open:
+
+- **The shell holds it, not the port.** A page is widgets, so the slot is a dict in `gui/` of functions that each take the open saga and give a page, as `SECTIONS` is a dict in the core. The port stays free of drawing.
+- **It reads what every page reads.** A feature's page gets records through `seats` for its `Viewer`, and changes them by Command through the single writer.
+- **It hears what every page hears.** A change reaches the shell as `OpenSaga.changed`. Events the core has no name for yet, such as a roll, are added in the core when a feature first needs one, and the core never imports the feature.
+- **What the first one changes.** The window chooses its page and trail in its own code (`gui/window.py`); that choice becomes the dict.
+
 ## Considered options
 
 - **Port and pin the 5.x description types:** the pages would come across unchanged, but a form's stateful `apply` conflicts with a frozen Command, and the types carry a decade of one desktop's layout.

@@ -509,7 +509,7 @@ def test_a_characters_card_opens_their_sheet_and_the_trail_leads_back(
         *("Awareness", "searching", "3", "30 / 50 xp", f"{DE_BOOK}, p. 161"),
         *("Virtues and Flaws (2)", "Kind", "Size", "Tough", "Ash-Born", "Minor"),
         *("Spells (2)", "Arts", "Level", "Casting Score"),
-        *("Pilum of Fire", "Creo Ignem", "20", "16"),
+        *("Pilum of Fire", "CrIg", "20", "16"),
         "Creo 5 (p. 213) + Ignem 10 (p. 213) + Stamina 1 (p. 213)",
         *("Ember of the Troupe", "10", "The Troupe's Pack, p. 7"),
     ):

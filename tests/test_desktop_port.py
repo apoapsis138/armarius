@@ -12,7 +12,13 @@ from pathlib import Path
 import pytest
 
 from armarius import ROOT
-from armarius.catalog import DE_BOOK, Citation, load_definitive_edition
+from armarius.catalog import (
+    DE_BOOK,
+    Catalog,
+    Citation,
+    Spell,
+    load_definitive_edition,
+)
 from armarius.commands import Applied, Desk, SingleWriter
 from armarius.port import (
     SECTIONS,
@@ -67,7 +73,11 @@ FLAMMA = Character(
         AbilityXp(id="ab_pack_lore", detail="Rhine", xp=30),
         AbilityXp(id="ab_pack_lore", detail="Normandy", xp=15),
     ),
-    spells=(TakenEntry(id="spell_pilum_of_fire"), TakenEntry(id="spell_from_a_pack")),
+    spells=(
+        TakenEntry(id="spell_pilum_of_fire"),
+        TakenEntry(id="spell_from_a_pack"),
+        TakenEntry(id="spell_weave"),
+    ),
     virtues_and_flaws=(
         TakenEntry(id="vf_major_magical_focus", detail="fire"),
         TakenEntry(id="vf_tough"),
@@ -75,6 +85,16 @@ FLAMMA = Character(
 )
 
 
+#: A spell with a requisite of each kind, which no DE entry has yet.
+WEAVE = Spell(
+    id="spell_weave",
+    name="Weave",
+    citation=Citation(book=DE_BOOK, page=1, verified=True),
+    technique="intellego",
+    form="vim",
+    requisites=("imaginem", "creo"),
+    level=10,
+)
 #: Another storyguide's, and not yet known to the troupe.
 HIDDEN = Character(id="ch-hidden", name="Umbra", storyguide_id="seat-beta")
 #: Seat beta's too, so the host may not know of it either.
@@ -143,7 +163,8 @@ def saga(tmp_path: Path) -> Iterator[SagaReader]:
 def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
     saga: SagaReader,
 ) -> None:
-    sheet = character_sheet(saga, DESKTOP, "ch-flamma", CATALOG)
+    catalog = Catalog({**CATALOG.entries, WEAVE.id: WEAVE})
+    sheet = character_sheet(saga, DESKTOP, "ch-flamma", catalog)
 
     assert sheet is not None
     assert (sheet.name, sheet.subtitle) == ("Flamma", "Fire maga")
@@ -175,8 +196,8 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
     )
     assert (spells.key, spells.title) == ("spells", "Spells")
     assert spells.columns == ("Spell", "Arts", "Level", "Casting Score")
-    pilum, unknown = spells.entries
-    assert pilum.cells == ("Pilum of Fire", "Creo Ignem", "20", "16")
+    pilum, unknown, weave = spells.entries
+    assert pilum.cells == ("Pilum of Fire", "CrIg", "20", "16")
     assert pilum.citation == _cited(344)
     assert pilum.breakdown is not None
     assert pilum.breakdown.total == 16
@@ -186,6 +207,8 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
         _line("stamina", "Stamina", 1, 213),
     )
     assert unknown == Entry(cells=("spell_from_a_pack",), note="Not in the catalog")
+    # A requisite follows its own kind of Art in the short form.
+    assert weave.cells == ("Weave", "In(Cr)Vi(Im)", "10", "1")
 
 
 def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(

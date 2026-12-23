@@ -24,6 +24,7 @@ from ..rules import (
     ability_score,
     casting_score,
     next_ability_score_xp,
+    short_arts,
 )
 from ..seats import FIELDS, Viewer, seen
 from ..seats.fields import reaches
@@ -153,7 +154,7 @@ def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
 
 def spells(context: RuleContext) -> tuple[Entry, ...]:
     def shown(spell: Spell, held: TakenEntry) -> Entry:
-        arts = f"{spell.technique.capitalize()} {spell.form.capitalize()}"
+        arts = short_arts(spell.technique, spell.form, spell.requisites)
         made = casting_score(context, spell, within_focus=False)
         return Entry(
             cells=(spell.label(held.detail), arts, str(spell.level), str(made.total)),
