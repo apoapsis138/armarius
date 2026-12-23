@@ -77,7 +77,6 @@ def test_a_character_saved_with_no_type_or_year_of_birth_is_a_companion(
 
     older = saga.get(Character, "ch-1")
     assert (older.record.type, older.record.year_of_birth) == ("companion", None)
-    # A character already in the saga is In Play, with the scores they had.
     assert (older.record.play_state, older.record.stamina) == ("In Play", 2)
     assert (older.record.name, older.version) == ("Bonisagus", 1)
 
