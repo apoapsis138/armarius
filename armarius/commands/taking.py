@@ -41,6 +41,9 @@ class _EntryCommand(Command):
         context = read_character(
             change.saga, change.catalog, self.read, self.character_id
         )
+        entry = change.catalog.get(self.entry.id)
+        if not isinstance(entry, VirtueOrFlaw):
+            raise Refusal("The catalog has no such Virtue or Flaw.")
         try:
             character = self.changed(context)
         except ValueError as error:
@@ -50,12 +53,7 @@ class _EntryCommand(Command):
             shown = as_player_sees(replace(context, character=character), change.saga)
             stands = (check(shown) for check in VIRTUE_AND_FLAW_CHECKS)
             change.checks.extend(check for check in stands if check)
-        known = change.catalog.get(self.entry.id)
-        label = (
-            known.label(self.entry.detail)
-            if isinstance(known, VirtueOrFlaw)
-            else "Something the catalog doesn't have"
-        )
+        label = entry.label(self.entry.detail)
         return f"{label} was {self.done} {character.name}."
 
 
@@ -72,7 +70,8 @@ class TakeVirtueOrFlaw(_EntryCommand):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DropVirtueOrFlaw(_EntryCommand):
-    """Take one copy of one away from a character."""
+    """Drop the copy `held_copy` finds. One the catalog no longer has is only
+    the storyguide's to take off, by an edit."""
 
     done: ClassVar[str] = "dropped from"
 

@@ -29,6 +29,8 @@ from armarius.catalog import (
     Citation,
     EntryRef,
     House,
+    Modifier,
+    VirtueOrFlaw,
     load_catalog,
     load_definitive_edition,
 )
@@ -664,11 +666,16 @@ def choose(
     return writer.submit(asked).result(10)
 
 
-def checklist(writer: SingleWriter, path: Path) -> list[Mark]:
+def checks_of(writer: SingleWriter, path: Path) -> tuple[Check, ...]:
     asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
     with SagaReader.open(path) as saga:
         checks = writer.creation_checklist(asked, saga)
     assert isinstance(checks, tuple)
+    return checks
+
+
+def checklist(writer: SingleWriter, path: Path) -> list[Mark]:
+    checks = checks_of(writer, path)
     return [check.mark for check in checks if check.step not in ON_POINTS]
 
 
@@ -901,7 +908,7 @@ def test_a_take_or_drop_the_rules_dont_know_is_refused(
     path: Path, chooser: SingleWriter
 ):
     """DE p. 63: most may be taken only once. One the catalog no longer has
-    can still be dropped."""
+    is kept until a storyguide's edit takes it off."""
     gone = TakenEntry(id="vf_elsewhere")
     edit(chooser, path, virtues_and_flaws=(gone,))
     assert isinstance(take(chooser, path, "vf_tough"), Applied)
@@ -912,18 +919,19 @@ def test_a_take_or_drop_the_rules_dont_know_is_refused(
         take(chooser, path, "house_flambeau"),
         take(chooser, path, "vf_tough"),
         take(chooser, path, "vf_berserk", "hide"),
+        drop(chooser, path, "vf_elsewhere"),
         drop(chooser, path, "vf_berserk"),
         drop(chooser, path, "vf_tough", "hide"),
     ):
         assert isinstance(refused, Refused) and refused.reason == "invalid"
         assert "_" not in refused.words
         assert everything(path) == before
-    assert isinstance(drop(chooser, path, "vf_elsewhere"), Applied)
-    assert held(path)[0].virtues_and_flaws == (TakenEntry(id="vf_tough"),)
+    assert isinstance(drop(chooser, path, "vf_tough"), Applied)
+    assert held(path)[0].virtues_and_flaws == (gone,)
     with SagaReader.open(path) as saga:
         assert [entry.words for entry in saga.diary()][-2:] == [
             "Tough was taken for Darius.",
-            "Something the catalog doesn't have was dropped from Darius.",
+            "Tough was dropped from Darius.",
         ]
 
 
@@ -966,7 +974,7 @@ def test_one_taken_in_play_says_how_it_was_gained(path: Path, writer: SingleWrit
 
 
 #: Homebrew entries by what each is: its kind, size, category and whether it may
-#: be taken again. A blank name part tells two of a kind apart.
+#: be taken again.
 SORTS: dict[str, tuple[str, str, str, bool]] = {
     "vf_small": ("virtue", "minor", "general", True),
     "vf_great": ("virtue", "major", "general", True),
@@ -977,6 +985,7 @@ SORTS: dict[str, tuple[str, str, str, bool]] = {
     "vf_magic": ("flaw", "minor", "hermetic", False),
     "vf_gift": ("virtue", "free", "special", False),
     "vf_noble": ("virtue", "free", "general", False),
+    "vf_seer": ("virtue", "free", "mythic_companion", False),
 }
 #: DE p. 63, copied here so a slip in the app's shows: the most points of Flaws,
 #: the most Minor Flaws, what each point pays for and the most they pay for.
@@ -1029,10 +1038,18 @@ def broken_limits(kind: CharacterType, taken: tuple[TakenEntry, ...]) -> set[str
     return broken
 
 
-def marked(result: Result) -> set[str]:
+def put_entries(
+    writer: SingleWriter, path: Path, actor: Actor, entries: tuple[TakenEntry, ...]
+) -> Result:
+    now, read = held(path)
+    edited = replace(now, virtues_and_flaws=entries)
+    asked = Put(actor=actor, read=read, record=edited, words="Set.")
+    return writer.submit(asked).result(10)
+
+
+def marked(checks: tuple[Check, ...]) -> set[str]:
     """The steps on Virtues and Flaws marked as broken, out of all of them."""
-    assert isinstance(result, Applied | Refused)
-    on_points = {c.step: c.mark for c in result.checks if c.step in ON_POINTS}
+    on_points = {c.step: c.mark for c in checks if c.step in ON_POINTS}
     assert tuple(on_points) == ON_POINTS and set(on_points.values()) <= {"✔", "✘"}
     return {step for step, mark in on_points.items() if mark == "✘"}
 
@@ -1041,24 +1058,26 @@ def marked(result: Result) -> set[str]:
     ("kind", "taken", "broken", "words"),
     [
         ("grog", "3 slight 3 small rank", "", ""),
-        ("grog", "4 slight", "Flaws", "1 point of Flaws too many."),
+        ("grog", "4 slight", "Flaws", "1 point of Flaws too many. 3 points left"),
         ("grog", "slight great", "Virtues type", "Not for their type: vf_great."),
         ("grog", "grave", "type", "Not for their type: vf_grave."),
         ("grog", "magic", "type", "Not for their type: vf_magic."),
         ("grog", "gift", "type", "Not for their type: vf_gift."),
         ("grog", "noble", "type", "Not for their type: vf_noble."),
         ("companion", "slight 3 grave 3 great small gift noble", "", ""),
-        ("companion", "2 slight 3 grave", "Flaws", "1 point of Flaws too many."),
+        ("companion", "2 slight 3 grave", "Flaws", "1 point of Flaws too many. 10"),
         ("companion", "5 slight rank", "", ""),
         ("companion", "6 slight", "Flaws", "6 Minor Flaws, and no more than 5"),
         ("companion", "slight 2 small", "Virtues", "1 point of Virtues their Flaws"),
         ("companion", "slight 3 grave 2 small 3 great", "Virtues", "1 point more than"),
-        ("Mythic Companion", "slight 3 grave 6 great 2 small", "", ""),
+        ("Mythic Companion", "slight 3 grave 6 great 2 small seer", "", ""),
         ("Mythic Companion", "grave 7 small", "Virtues", "1 point of Virtues their"),
         ("Mythic Companion", "slight 3 grave 7 great", "Virtues", "1 point more than"),
         ("Mythic Companion", "6 slight", "Flaws", "6 Minor Flaws"),
+        ("Mythic Companion", "4 grave", "Flaws", "2 points of Flaws too many. 20"),
         ("magus", "slight 3 grave 3 great small gift", "", ""),
         ("magus", "6 slight", "Flaws", "6 Minor Flaws"),
+        ("magus", "4 grave", "Flaws", "2 points of Flaws too many. 10 points left"),
         ("magus", "magic 2 small", "Virtues", "1 point of Virtues their Flaws"),
     ],
 )
@@ -1098,15 +1117,15 @@ def test_a_limit_the_book_sets_on_a_type_is_marked_where_it_is_broken(
             virtues_and_flaws=tuple(there),
         )
         result = take(writer, path, last.id)
-        assert isinstance(result, Applied) and marked(result) == expected
+        assert isinstance(result, Applied) and marked(result.checks) == expected
         assert words in " ".join(check.words for check in result.checks)
         assert {check.citation.page for check in result.checks} == {63}
         before = everything(path)
         finished = finish(writer, path)
     finally:
         writer.close()
-    assert marked(finished) == expected
     assert isinstance(finished, Refused if strict and expected else Applied)
+    assert marked(finished.checks) == expected
     assert (everything(path) == before) == (strict and bool(expected))
 
 
@@ -1142,16 +1161,15 @@ def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
             for who, entries in steps:
                 before, now = everything(path), held(path)[0].virtues_and_flaws
                 if who in ("edits", "rules"):
-                    character, read = held(path)
                     listed = tuple(entries)
-                    edited = replace(character, virtues_and_flaws=listed)
                     actor = ANA if who == "edits" else Desk()
-                    asked = Put(actor=actor, read=read, record=edited, words="Set.")
-                    result = writer.submit(asked).result(10)
+                    result = put_entries(writer, path, actor, listed)
                     lands = who == "rules" or listed == now
                     assert isinstance(result, Applied if lands else Refused)
                     if not lands:
                         assert everything(path) == before
+                    after = held(path)[0].virtues_and_flaws
+                    assert marked(checks_of(writer, path)) == broken_limits(kind, after)
                     continue
                 for each in entries:
                     before, now = everything(path), held(path)[0].virtues_and_flaws
@@ -1166,7 +1184,8 @@ def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
                     after = held(path)[0].virtues_and_flaws
                     if lands:
                         assert len(after) - len(now) == (1 if who == "takes" else -1)
-                        assert marked(result) == broken_limits(kind, after)
+                        assert isinstance(result, Applied)
+                        assert marked(result.checks) == broken_limits(kind, after)
                     else:
                         assert everything(path) == before
 
@@ -1176,7 +1195,8 @@ def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
                 everything(path),
             )
             result = finish(writer, path)
-            assert marked(result) == broken
+            assert isinstance(result, Applied | Refused)
+            assert marked(result.checks) == broken
             if strict and broken:
                 assert isinstance(result, Refused)
                 assert everything(path) == before
@@ -1237,6 +1257,13 @@ def test_what_was_free_or_gained_later_is_outside_the_points(sorts: Catalog):
         ("☞", f"Room for 7 points more. {uncounted}"),
         ("☞", f"2 points left to spend. {uncounted}"),
     ]
+    # An entry of the catalog's may change the points itself, by its data.
+    rank = sorts.entries["vf_rank"]
+    assert isinstance(rank, VirtueOrFlaw)
+    more = replace(rank, modifiers=(Modifier(total="virtue_points", amount=2),))
+    raised = replace(context, catalog=Catalog({**sorts.entries, "vf_rank": more}))
+    points = virtue_points(raised)
+    assert points and points.total == virtues.total + 2
     # A catalog that says nothing of their type has nothing to check them by.
     bare = replace(context, catalog=Catalog({"vf_grave": sorts.entries["vf_grave"]}))
     assert (flaw_points(bare), virtue_points(bare)) == (None, None)
@@ -1247,7 +1274,9 @@ def test_what_was_free_or_gained_later_is_outside_the_points(sorts: Catalog):
 def test_nothing_else_writes_what_a_character_holds():
     """Every Command takes and drops through `rules/taking.py`. A plain edit
     carries the whole record, so it names no field."""
-    writes = re.compile(r"\bTakenEntry\(|\bvirtues_and_flaws\s*=[^=]")
+    writes = re.compile(
+        r"""\bTakenEntry\(|\bvirtues_and_flaws\s*=[^=]|["']virtues_and_flaws["'](?!: F)"""
+    )
     package = Path(armarius.__file__).parent
     found = {
         path.relative_to(package).as_posix()
