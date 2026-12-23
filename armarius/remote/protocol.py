@@ -23,20 +23,25 @@ from pydantic import (
 
 from ..commands import (
     AdvanceSeason,
+    AwardConfidence,
     CastSpell,
     Create,
     Put,
+    RaiseConfidenceScore,
     RecordsRead,
     RollAbility,
     Seat,
+    SpendConfidence,
     SwitchRule,
     UndoSeason,
     WholeSaga,
 )
+from ..commands.confidence import MOST_NOTE
 from ..commands.rolling import RollCommand
 from ..commands.writer import Request
 from ..records import Characteristic, Record, check_plain_id
 from ..rules import (
+    MOST_AWARDED,
     MOST_BOTCH_ADJUSTMENT,
     MOST_EASE_FACTOR,
     DieMode,
@@ -197,6 +202,32 @@ class RollAbilityMsg(AbilityChoices):
     as_role: Role
 
 
+class _ConfidenceMsg(_WireModel):
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    as_role: Role
+
+
+class SpendConfidenceMsg(_ConfidenceMsg):
+    type: Literal["spend_confidence"]
+    #: The `id` of the roll's summary.
+    roll_id: PlainId
+    points: int = Field(ge=1, le=MOST_AWARDED)
+
+
+class AwardConfidenceMsg(_ConfidenceMsg):
+    type: Literal["award_confidence"]
+    points: int = Field(ge=1, le=MOST_AWARDED)
+    difficult_task: int = Field(default=0, ge=0, le=1)
+    bonus: int = Field(default=0, ge=0, le=1)
+
+
+class RaiseConfidenceScoreMsg(_ConfidenceMsg):
+    type: Literal["raise_confidence_score"]
+    note: str = Field(min_length=1, max_length=MOST_NOTE)
+
+
 class BaseBotchDiceMsg(_WireModel):
     """Asks for the botch dice a roll would have before its adjustment."""
 
@@ -226,6 +257,17 @@ CommandMessage = (
     | SwitchRuleMsg
     | CastSpellMsg
     | RollAbilityMsg
+    | SpendConfidenceMsg
+    | AwardConfidenceMsg
+    | RaiseConfidenceScoreMsg
+)
+#: Those whose answer, a refusal included, says what is on a character.
+SAYS_WHAT_A_CHARACTER_HAS = (
+    CastSpellMsg,
+    RollAbilityMsg,
+    SpendConfidenceMsg,
+    AwardConfidenceMsg,
+    RaiseConfidenceScoreMsg,
 )
 ClientMessage = Annotated[
     PreAuthMessage | CommandMessage | BaseBotchDiceMsg | GetViewMsg | GetPictureMsg,
@@ -324,6 +366,30 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             )
         case CastSpellMsg() | RollAbilityMsg():
             return build_roll(message, seat_id)
+        case SpendConfidenceMsg():
+            return SpendConfidence(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                roll_id=message.roll_id,
+                points=message.points,
+            )
+        case AwardConfidenceMsg():
+            return AwardConfidence(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                points=message.points,
+                difficult_task=message.difficult_task,
+                bonus=message.bonus,
+            )
+        case RaiseConfidenceScoreMsg():
+            return RaiseConfidenceScore(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                note=message.note,
+            )
 
 
 def _json_value(value: object) -> object:
@@ -453,15 +519,19 @@ class LineMsg(_WireModel):
 
 
 class RollSummary(_WireModel):
+    #: What `spend_confidence` names the roll by. A summary with the id of an
+    #: earlier one is that roll, amended.
+    id: str
     total: int
     botches: int
     mode: DieMode
-    #: What was added to the die.
+    #: What was added to the die, Confidence included.
     lines: list[LineMsg] = Field(default_factory=list[LineMsg])
     #: The base botch dice, before `botch_adjustment`.
     botch_dice: list[LineMsg] = Field(default_factory=list[LineMsg])
     botch_adjustment: int = 0
     cant_botch: bool = False
+    confidence_points: int = 0
     #: The Ease Factor, whether the total reached it and by how much. A
     #: botched 0 reaches an Ease Factor of 0 and is still a botch.
     ease_factor: LineMsg | None = None
@@ -469,16 +539,18 @@ class RollSummary(_WireModel):
     margin: int | None = None
 
     @classmethod
-    def of(cls, roll: Roll) -> RollSummary:
+    def of(cls, roll: Roll, roll_id: str) -> RollSummary:
         outcome = roll.outcome
         return cls(
+            id=roll_id,
             total=roll.total,
             botches=roll.botches,
             mode=roll.die.mode,
-            lines=[LineMsg.of(line) for line in roll.breakdown.lines],
+            lines=[LineMsg.of(line) for line in roll.lines],
             botch_dice=[LineMsg.of(line) for line in base_botch_dice(roll.breakdown)],
             botch_adjustment=roll.botch_adjustment,
             cant_botch=roll.cant_botch,
+            confidence_points=roll.confidence_points,
             ease_factor=None if roll.target is None else LineMsg.of(roll.target),
             met=None if outcome is None else outcome.met,
             margin=None if outcome is None else outcome.margin,
