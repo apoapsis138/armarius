@@ -11,6 +11,16 @@
       "verified": true
     },
     {
+      "id": "ab_athletics",
+      "kind": "ability",
+      "name": "Athletics",
+      "type": "general",
+      "needs_experience": false,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 161,
+      "verified": true
+    },
+    {
       "id": "ab_awareness",
       "kind": "ability",
       "name": "Awareness",
@@ -21,6 +31,56 @@
       "verified": true
     },
     {
+      "id": "ab_brawl",
+      "kind": "ability",
+      "name": "Brawl",
+      "type": "general",
+      "needs_experience": false,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 161,
+      "verified": true
+    },
+    {
+      "id": "ab_charm",
+      "kind": "ability",
+      "name": "Charm",
+      "type": "general",
+      "needs_experience": false,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 161,
+      "verified": true
+    },
+    {
+      "id": "ab_folk_ken",
+      "kind": "ability",
+      "name": "Folk Ken",
+      "type": "general",
+      "needs_experience": false,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 165,
+      "verified": true
+    },
+    {
+      "id": "ab_guile",
+      "kind": "ability",
+      "name": "Guile",
+      "type": "general",
+      "needs_experience": false,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 165,
+      "verified": true
+    },
+    {
+      "id": "ab_living_language",
+      "kind": "ability",
+      "name": "Living Language: {language}",
+      "type": "general",
+      "needs_experience": true,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 167,
+      "verified": true
+    },
+    {
       "id": "ab_magic_theory",
       "kind": "ability",
       "name": "Magic Theory",
@@ -28,6 +88,36 @@
       "needs_experience": true,
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 168,
+      "verified": true
+    },
+    {
+      "id": "ab_stealth",
+      "kind": "ability",
+      "name": "Stealth",
+      "type": "general",
+      "needs_experience": false,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 171,
+      "verified": true
+    },
+    {
+      "id": "ab_survival",
+      "kind": "ability",
+      "name": "Survival",
+      "type": "general",
+      "needs_experience": false,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 171,
+      "verified": true
+    },
+    {
+      "id": "ab_swim",
+      "kind": "ability",
+      "name": "Swim",
+      "type": "general",
+      "needs_experience": false,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 171,
       "verified": true
     }
   ]

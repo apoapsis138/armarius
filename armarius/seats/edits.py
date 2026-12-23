@@ -96,7 +96,8 @@ def put_back[R: Record](
                 kept[name] = _picture(viewer, saga, was, asked)
             elif field.fixed and standing != "storyguide":
                 before = each.default if held is None else was
-                if field.fixed(asked) != field.fixed(before):
+                record = held or new
+                if field.fixed(record, asked) != field.fixed(record, before):
                     raise _closed(name)
             continue
         if held is not None:

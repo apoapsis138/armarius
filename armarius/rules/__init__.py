@@ -22,6 +22,14 @@ from .creation import (
     is_unmet,
 )
 from .dice import DieSource, SeededDice, SystemDice
+from .experience import (
+    check_experience,
+    creation_stages,
+    refund_xp,
+    spend_xp,
+    stage_points,
+    yearly_xp,
+)
 from .houses import (
     Pick,
     check_house,
@@ -93,11 +101,13 @@ __all__ = [
     "characteristic_points",
     "characteristic_total",
     "check_characteristics",
+    "check_experience",
     "check_house",
     "check_throw",
     "collect_modifiers",
     "confidence_points",
     "confidence_score",
+    "creation_stages",
     "ease_factor",
     "grant_ability",
     "grant_entry",
@@ -109,6 +119,7 @@ __all__ = [
     "next_ability_score_xp",
     "personality_roll",
     "raise_confidence_score",
+    "refund_xp",
     "remove_grants",
     "reputation_at",
     "reputation_roll",
@@ -121,5 +132,8 @@ __all__ = [
     "soak_total",
     "social_statuses",
     "spend_confidence",
+    "spend_xp",
+    "stage_points",
     "switched",
+    "yearly_xp",
 ]

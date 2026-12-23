@@ -914,7 +914,7 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     assert (held_back["status"], held_back["reason"]) == ("refused", "invalid")
     assert asked["type"] == "creation_checks"
     assert held_back["checks"] == asked["checks"]
-    check, traits, known = asked["checks"]
+    check, *_, traits, known = asked["checks"]
     assert (traits["mark"], traits["page"], traits["budget"]) == ("✔", 28, None)
     # One the storyguide gave holds the creation back until they take it off.
     assert (known["mark"], known["page"]) == ("✘", 52)

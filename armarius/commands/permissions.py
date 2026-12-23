@@ -20,6 +20,7 @@ from .command import SagaCommand
 from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
 from .creation import BuyCharacteristic, ChooseHouse, CreationCommand, FinishCreation
 from .edits import Create, Put
+from .experience import RefundCreationXp, SpendCreationXp
 from .personality import RollPersonality, RollReputation
 from .rolling import RollCommand
 from .season import AdvanceSeason, UndoSeason
@@ -90,6 +91,8 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     SwitchRule: _a_storyguide,
     BuyCharacteristic: _may_act_for,
     ChooseHouse: _may_act_for,
+    SpendCreationXp: _may_act_for,
+    RefundCreationXp: _may_act_for,
     FinishCreation: _may_act_for,
     CastSpell: _may_act_for,
     RollAbility: _may_act_for,

@@ -1,0 +1,56 @@
+{
+  "entries": [
+    {
+      "id": "stage_native_language",
+      "kind": "creation_stage",
+      "name": "Native Language",
+      "xp": 75,
+      "abilities": [
+        "ab_living_language"
+      ],
+      "one_ability": true,
+      "refused_details": [
+        "Latin"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 48,
+      "verified": true
+    },
+    {
+      "id": "stage_childhood",
+      "kind": "creation_stage",
+      "name": "Early Childhood",
+      "xp": 45,
+      "abilities": [
+        "ab_area_lore",
+        "ab_athletics",
+        "ab_awareness",
+        "ab_brawl",
+        "ab_charm",
+        "ab_folk_ken",
+        "ab_guile",
+        "ab_living_language",
+        "ab_stealth",
+        "ab_survival",
+        "ab_swim"
+      ],
+      "apart_from": "stage_native_language",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 48,
+      "verified": true
+    },
+    {
+      "id": "stage_later_life",
+      "kind": "creation_stage",
+      "name": "Later Life",
+      "yearly_xp": 15,
+      "after_age": 5,
+      "ability_types": [
+        "general"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 49,
+      "verified": true
+    }
+  ]
+}

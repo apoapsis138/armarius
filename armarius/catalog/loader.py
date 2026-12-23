@@ -27,6 +27,7 @@ from pydantic import (
 from .. import DATA_DIR
 from ..records import CHARACTERISTICS, Art, Form, Technique, check_plain_id
 from .models import (
+    ABILITY_TYPES,
     DE_BOOK,
     Ability,
     AbilityType,
@@ -37,6 +38,7 @@ from .models import (
     CitedTable,
     ColumnType,
     Condition,
+    CreationStage,
     EntryRef,
     GivenReputation,
     Grants,
@@ -255,6 +257,38 @@ class _HouseData(_EntryData):
     warping: _PendingWarpingData | None = None
 
 
+class _CreationStageData(_EntryData):
+    kind: Literal["creation_stage"]
+    xp: int = 0
+    yearly_xp: int = 0
+    after_age: int = 0
+    abilities: tuple[str, ...] = ()
+    ability_types: tuple[AbilityType, ...] = ABILITY_TYPES
+    one_ability: bool = False
+    apart_from: str | None = None
+    refused_details: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def _buildable(self) -> _CreationStageData:
+        self.build()
+        return self
+
+    def build(self) -> CreationStage:
+        return CreationStage(
+            id=self.id,
+            name=self.name,
+            citation=Citation(book=self.book, page=self.page, verified=self.verified),
+            xp=self.xp,
+            yearly_xp=self.yearly_xp,
+            after_age=self.after_age,
+            abilities=self.abilities,
+            ability_types=self.ability_types,
+            one_ability=self.one_ability,
+            apart_from=self.apart_from,
+            refused_details=self.refused_details,
+        )
+
+
 def _check_plain_dict_keys(raw: object) -> object:
     """Reject non-plain dictionary keys before Pydantic validates values so
     rejected text never enters error locations."""
@@ -314,6 +348,7 @@ _AnyEntryData = Annotated[
     _VirtueOrFlawData
     | _AbilityData
     | _CharacteristicData
+    | _CreationStageData
     | _HouseData
     | _SpellData
     | _TableData,
@@ -333,8 +368,8 @@ def _problem(error: ValidationError) -> str:
         loc = loc[:-1]
     if first["type"] in ("union_tag_invalid", "union_tag_not_found"):
         words = (
-            "kind should be 'ability', 'characteristic', 'flaw', 'house', "
-            "'spell', 'table' or 'virtue'"
+            "kind should be 'ability', 'characteristic', 'creation_stage', "
+            "'flaw', 'house', 'spell', 'table' or 'virtue'"
         )
     where = ".".join(str(part) for part in loc) or "file"
     return f"{where}: {words}"
@@ -372,6 +407,8 @@ def _to_entry(
         return CharacteristicEntry(
             id=raw.id, name=raw.name, citation=citation, description=raw.description
         )
+    if isinstance(raw, _CreationStageData):
+        return raw.build()
     if isinstance(raw, _HouseData):
         return House(
             id=raw.id,

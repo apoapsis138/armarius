@@ -5,6 +5,7 @@ that enforces the rules holds a character back.
 Books cited:
 - Buying Characteristics: Ars Magica Fifth Edition: Definitive Edition, p. 48
 - Joining a House, and what it gives: the same, pp. 45, 46 and 105
+- The experience a character starts with: the same, pp. 48 and 49
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from __future__ import annotations
 import json
 import tempfile
 from collections.abc import Callable, Iterator
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -41,11 +42,13 @@ from armarius.commands import (
     FinishSteps,
     Put,
     RecordsRead,
+    RefundCreationXp,
     Refusal,
     Refused,
     Result,
     Seat,
     SingleWriter,
+    SpendCreationXp,
     SwitchRule,
 )
 from armarius.records import (
@@ -54,6 +57,7 @@ from armarius.records import (
     Character,
     Characteristic,
     Covenant,
+    CreationSpend,
     Grant,
     PersonalityTrait,
     Reputation,
@@ -68,6 +72,7 @@ from armarius.rules import (
     Mark,
     Pick,
     RuleContext,
+    ability_score,
     characteristic_points,
     check_house,
     grant_ability,
@@ -79,10 +84,18 @@ from armarius.store import SagaReader, SagaStore
 
 ANA = Seat("ana")
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
-MAKING = Character(id="ch", name="Darius", owner="ana", play_state="In Creation")
+MAKING = Character(
+    id="ch",
+    name="Darius",
+    owner="ana",
+    play_state="In Creation",
+    year_of_birth=1200,
+)
 P48 = Citation(book=DE_BOOK, page=48, verified=True)
 #: The table of DE p. 48, copied here so a slip in the app's shows.
 PRICE = {-3: -6, -2: -3, -1: -1, 0: 0, 1: 1, 2: 3, 3: 6}
+#: How the three steps that give experience stand before any is spent.
+UNSPENT: list[Mark] = ["✔"] * 3
 
 
 @pytest.fixture
@@ -187,16 +200,37 @@ def marks(result: Result) -> list[Mark]:
 
 
 def bought(result: Result) -> tuple[Mark, int]:
-    """The mark for the Characteristics and the points left for them, the
-    only step with a budget. Nothing else is amiss."""
+    """The mark for the Characteristics and the points left for them. Nothing
+    else is amiss."""
     assert isinstance(result, Applied | Refused)
     check, *others = result.checks
     assert check.budget is not None and check.citation == P48
-    assert all((o.mark, o.budget) == ("✔", None) for o in others)
+    assert all(other.mark == "✔" for other in others)
     return check.mark, check.budget.total
 
 
-def standing(scores: dict[Characteristic, int]) -> tuple[Mark, int]:
+def spend(
+    writer: SingleWriter, path: Path, budget: str, amount: int, **asked: str
+) -> Result:
+    command = SpendCreationXp(
+        actor=ANA,
+        read=held(path)[1],
+        character_id="ch",
+        budget=budget,
+        amount=amount,
+        **{"target": "ab_awareness", **asked},
+    )
+    return writer.submit(command).result(10)
+
+
+def refund(writer: SingleWriter, path: Path, line: int) -> Result:
+    asked = RefundCreationXp(
+        actor=ANA, read=held(path)[1], character_id="ch", line=line
+    )
+    return writer.submit(asked).result(10)
+
+
+def standing(scores: dict[str, int]) -> tuple[Mark, int]:
     """The mark for `scores` with 7 points to spend, and the points left."""
     spent = sum(PRICE.get(score, 0) for score in scores.values())
     if spent > 7:
@@ -207,50 +241,120 @@ def standing(scores: dict[Characteristic, int]) -> tuple[Mark, int]:
     return "☞" if off_the_table else "✔", 7 - spent
 
 
+#: What each budget gives Darius, who is 20 (DE pp. 48-49), and an Ability it
+#: may buy, copied here so a slip in the data shows.
+XP = {
+    "stage_native_language": (75, ("ab_living_language", "Occitan")),
+    "stage_childhood": (45, ("ab_awareness", "")),
+    "stage_later_life": (225, ("ab_swim", "")),
+}
 _WHO = st.sampled_from(("buys", "edits", "rules"))
-_STEP = st.tuples(_WHO, st.sampled_from(CHARACTERISTICS), st.integers(-5, 5))
+_SCORE = st.tuples(_WHO, st.sampled_from(CHARACTERISTICS), st.integers(-5, 5))
+_XP = st.tuples(_WHO, st.sampled_from(sorted(XP)), st.integers(0, 160))
+_REFUND = st.tuples(st.just("refunds"), st.just(""), st.integers(0, 3))
 
 
-@given(steps=st.lists(_STEP, max_size=12), strict=st.booleans())
+@dataclass
+class Worksheet:
+    """What a creation should have come to, worked out apart from the app."""
+
+    scores: dict[str, int] = field(
+        default_factory=lambda: dict.fromkeys(CHARACTERISTICS, 0)
+    )
+    #: The experience in each budget's own Ability, and what each spend paid.
+    xp: dict[str, int] = field(default_factory=lambda: dict.fromkeys(XP, 0))
+    spends: list[tuple[str, int]] = field(default_factory=list[tuple[str, int]])
+
+    def paid(self, budget: str) -> int:
+        return sum(amount for name, amount in self.spends if name == budget)
+
+    def take(self, who: str, name: str, value: int) -> bool:
+        """Do it, or say that it must be refused."""
+        if who == "refunds":
+            if value >= len(self.spends):
+                return False
+            budget, amount = self.spends.pop(value)
+            self.xp[budget] = max(0, self.xp[budget] - amount)
+        elif name in XP and who == "buys":
+            if not value:
+                return False
+            self.xp[name] += value
+            self.spends.append((name, value))
+        else:
+            now = self.xp if name in XP else self.scores
+            if value != now[name] and (
+                who == "edits" or (who == "buys" and value not in PRICE)
+            ):
+                return False
+            now[name] = value
+        return True
+
+    def marks(self) -> list[tuple[Mark, int | None]]:
+        """Each step's mark, and what is left of its budget if it has one."""
+        found: list[tuple[Mark, int | None]] = [standing(self.scores)]
+        for budget, (gives, _) in XP.items():
+            left = gives - self.paid(budget)
+            found.append(("✘" if left < 0 else "✔", left))
+        if any(self.xp[budget] != self.paid(budget) for budget in XP):
+            found.append(("☞", None))
+        return [*found, ("✔", None), ("✔", None)]
+
+
+@given(steps=st.lists(_SCORE | _XP | _REFUND, max_size=12), strict=st.booleans())
 def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
-    steps: list[tuple[str, Characteristic, int]], strict: bool
+    steps: list[tuple[str, str, int]], strict: bool
 ):
-    """Buying by the player, a player's plain edit, and a storyguide's edit by
-    hand, which may set a score the table has no price for: that is advice,
-    since nobody can buy one."""
+    """Buying and taking back by the player, a player's plain edit, and a
+    storyguide's edit by hand, which may set a score the table has no price
+    for or experience no budget paid for: that is advice."""
     with tempfile.TemporaryDirectory() as folder:
         path = saga_at(Path(folder), strict=strict)
         writer = SingleWriter(path, dice=SeededDice(1220))
         writer.admit("ana", "player")
-        expected = dict.fromkeys(CHARACTERISTICS, 0)
-        try:
-            for who, name, score in steps:
-                before = everything(path)
-                if who == "buys":
-                    result = buy(writer, path, name, score)
-                    lands = score in PRICE
-                else:
-                    now, read = held(path)
-                    actor = ANA if who == "edits" else Desk()
-                    edited = replace(now, **{name: score})
-                    asked = Put(actor=actor, read=read, record=edited, words="Set.")
-                    result = writer.submit(asked).result(10)
-                    lands = who == "rules" or score == expected[name]
-                assert isinstance(result, Applied if lands else Refused)
-                if lands:
-                    expected[name] = score
-                else:
-                    assert everything(path) == before
-                if lands and who == "buys":
-                    assert bought(result) == standing(expected)
-                now, _ = held(path)
-                assert {n: getattr(now, n) for n in CHARACTERISTICS} == expected
+        expected = Worksheet()
 
-            mark, points = standing(expected)
+        def ask(who: str, name: str, value: int) -> Result:
+            if who == "refunds":
+                return refund(writer, path, value)
+            if who == "buys" and name in XP:
+                target, detail = XP[name][1]
+                return spend(writer, path, name, value, target=target, detail=detail)
+            if who == "buys":
+                return buy(writer, path, _characteristic(name), value)
+            now, read = held(path)
+            edited = (
+                _with_xp(now, *XP[name][1], value)
+                if name in XP
+                else replace(now, **{name: value})
+            )
+            actor = ANA if who == "edits" else Desk()
+            asked = Put(actor=actor, read=read, record=edited, words="Set.")
+            return writer.submit(asked).result(10)
+
+        try:
+            for who, name, value in steps:
+                before = everything(path)
+                result = ask(who, name, value)
+                lands = expected.take(who, name, value)
+                assert isinstance(result, Applied if lands else Refused)
+                if not lands:
+                    assert everything(path) == before
+                now, _ = held(path)
+                assert {n: getattr(now, n) for n in CHARACTERISTICS} == expected.scores
+                has = {(a.id, a.detail): a.xp for a in now.abilities}
+                assert has == {
+                    XP[budget][1]: xp for budget, xp in expected.xp.items() if xp
+                }
+                assert [
+                    (line.budget, line.amount) for line in now.creation_ledger
+                ] == expected.spends
+
             before, (now, _) = everything(path), held(path)
             result = finish(writer, path)
-            assert bought(result) == (mark, points)
-            if strict and mark in "✘○":
+            assert isinstance(result, Applied | Refused)
+            stands = [(c.mark, c.budget and c.budget.total) for c in result.checks]
+            assert stands == expected.marks()
+            if strict and any(mark in "✘○" for mark, _ in stands):
                 assert isinstance(result, Refused)
                 assert everything(path) == before
             else:
@@ -258,6 +362,107 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
                 assert held(path)[0] == replace(now, play_state="In Play")
         finally:
             writer.close()
+
+
+def _characteristic(name: str) -> Characteristic:
+    return next(known for known in CHARACTERISTICS if known == name)
+
+
+def _with_xp(character: Character, ability: str, detail: str, xp: int) -> Character:
+    """The character as an edit by hand leaves them."""
+    key = (ability, detail)
+    if key not in {(a.id, a.detail) for a in character.abilities}:
+        put = AbilityXp(id=ability, detail=detail, xp=0)
+        character = replace(character, abilities=(*character.abilities, put))
+    return replace(
+        character,
+        abilities=tuple(
+            replace(a, xp=xp) if (a.id, a.detail) == key else a
+            for a in character.abilities
+            if xp or (a.id, a.detail) != key
+        ),
+    )
+
+
+@given(
+    start=st.integers(1, 60),
+    amounts=st.lists(st.integers(1, 200), min_size=1, max_size=5),
+)
+def test_more_experience_never_lowers_a_score(start: int, amounts: list[int]):
+    with tempfile.TemporaryDirectory() as folder:
+        path = saga_at(Path(folder), strict=False)
+        writer = SingleWriter(path, dice=SeededDice(1220))
+        writer.admit("ana", "player")
+        try:
+            edit(writer, path, abilities=(AbilityXp(id="ab_awareness", xp=start),))
+            for amount in amounts:
+                (before,) = held(path)[0].abilities
+                result = spend(writer, path, "stage_childhood", amount)
+                assert isinstance(result, Applied)
+                (after,) = held(path)[0].abilities
+                assert after.xp == before.xp + amount
+                assert ability_score(after) >= ability_score(before)
+        finally:
+            writer.close()
+
+
+def test_what_a_spend_must_name_and_what_a_refund_leaves(
+    path: Path, writer: SingleWriter
+):
+    """Refused whatever the saga's switch says; what was given for free is no
+    spend, so nothing takes it back or calls it amiss."""
+    grant = Grant(by="house_ours", reason="House Ours", book="House Rules", page=9)
+    given = AbilityXp(id="ab_awareness", xp=5, granted_xp=5, grants=(grant,))
+    edit(writer, path, abilities=(given,), type="companion")
+    language = {"target": "ab_living_language"}
+    before = everything(path)
+    for result in (
+        spend(writer, path, "stage_childhood", 0),
+        spend(writer, path, "stage_childhood", -5),
+        spend(writer, path, "stage_childhood", 10_001),
+        spend(writer, path, "stage_elsewhere", 5),
+        spend(writer, path, "ab_awareness", 5),
+        spend(writer, path, "stage_childhood", 5, target="ab_elsewhere"),
+        spend(writer, path, "stage_childhood", 5, target="stage_childhood"),
+        spend(writer, path, "stage_childhood", 5, detail="Bears"),
+        spend(writer, path, "stage_childhood", 5, note=" loose "),
+        spend(writer, path, "stage_native_language", 75, detail=" latin", **language),
+        spend(writer, path, "stage_native_language", 75, detail="LATIN", **language),
+        refund(writer, path, 0),
+        refund(writer, path, -1),
+    ):
+        assert isinstance(result, Refused) and result.reason == "invalid"
+        assert "elsewhere" not in result.words
+        assert everything(path) == before
+
+    bought = spend(writer, path, "stage_childhood", 30, note="Watching the road")
+    assert isinstance(bought, Applied) and marks(bought) == ["✔", "✔", "✔"]
+    now, _ = held(path)
+    assert now.abilities == (replace(given, xp=35),)
+    assert now.creation_ledger == (
+        CreationSpend(
+            budget="stage_childhood",
+            target="ab_awareness",
+            amount=30,
+            note="Watching the road",
+        ),
+    )
+    assert isinstance(refund(writer, path, 0), Applied)
+    now, _ = held(path)
+    assert (now.abilities, now.creation_ledger) == ((given,), ())
+    with SagaReader.open(path) as saga:
+        assert [entry.words for entry in saga.diary()][-2:] == [
+            "30 experience points were spent on Awareness from Early Childhood "
+            "for Darius.",
+            "30 experience points were taken back from Awareness for Darius.",
+        ]
+
+    edit(writer, path, stamina=1)
+    assert isinstance(finish(writer, path), Applied)
+    before = everything(path)
+    for result in (spend(writer, path, "stage_childhood", 5), refund(writer, path, 0)):
+        assert isinstance(result, Refused) and result.reason == "invalid"
+        assert everything(path) == before
 
 
 @pytest.mark.parametrize("score", PRICE)
@@ -450,10 +655,10 @@ def test_a_reputation_given_by_hand_in_creation_is_marked(
 
     result = finish(writer, path)
 
-    assert marks(result) == ["✔", "✔", "✘"]
+    assert marks(result) == ["✔", *UNSPENT, "✔", "✘"]
     assert isinstance(result, Refused if strict else Applied)
     assert (everything(path) == before) == strict
-    assert result.checks[2].citation.page == 52
+    assert result.checks[-1].citation.page == 52
     assert held(path)[0].reputations == (known,)
 
 
@@ -781,7 +986,7 @@ def test_a_house_choice_the_book_doesnt_allow_is_saved_and_marked(
     given = [taken.id for taken in held(path)[0].virtues_and_flaws if taken.grant]
     assert set(given) >= {entry for _, entry, _ in picks}
     finished = finish(chooser, path)
-    assert marks(finished) == [mark, "✔", "✔", "✔"]
+    assert marks(finished) == [mark, "✔", *UNSPENT, "✔", "✔"]
     assert isinstance(finished, Refused if strict and mark in "✘○" else Applied)
 
 
@@ -852,7 +1057,7 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     refused("vf_redcap")
     refused("house_mercere", ("virtue", "vf_puissant_art", "Creo"))
 
-    assert checklist(chooser, path) == ["☞", "○", "✔", "✔"]
+    assert checklist(chooser, path) == ["☞", "○", *UNSPENT, "✔", "✔"]
     assert marks(choose(chooser, path, "house_mercere")) == ["✔"]
     now, read = held(path)
     assert now.house == "house_mercere"
@@ -861,10 +1066,10 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     dropped = replace(now, virtues_and_flaws=())
     asked = Put(actor=ANA, read=read, record=dropped, words="Set.")
     assert isinstance(chooser.submit(asked).result(10), Applied)
-    assert checklist(chooser, path) == ["✘", "○", "✔", "✔"]
+    assert checklist(chooser, path) == ["✘", "○", *UNSPENT, "✔", "✔"]
     # They can leave a House they may no longer join.
     assert isinstance(choose(chooser, path, None), Applied)
-    assert checklist(chooser, path) == ["○", "✔", "✔"]
+    assert checklist(chooser, path) == ["○", *UNSPENT, "✔", "✔"]
 
     edit(chooser, path, type="magus")
     refused("house_flambeau", ("elsewhere", "vf_quiet", ""))
@@ -895,9 +1100,9 @@ def test_what_a_house_gave_a_magus_is_marked_once_it_isnt_theirs(
     turned = replace(now, type="companion")
     asked = Put(actor=ANA, read=read, record=turned, words="Set.")
     assert isinstance(chooser.submit(asked).result(10), Applied)
-    assert checklist(chooser, path) == ["✘", "✔", "✔", "✔"]
+    assert checklist(chooser, path) == ["✘", "✔", *UNSPENT, "✔", "✔"]
     edit(chooser, path, house=None)
-    assert checklist(chooser, path) == ["✘", "✔", "✔", "✔"]
+    assert checklist(chooser, path) == ["✘", "✔", *UNSPENT, "✔", "✔"]
     if strict:
         assert isinstance(finish(chooser, path), Refused)
 

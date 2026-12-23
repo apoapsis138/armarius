@@ -313,6 +313,53 @@
           }
         }
       ]
+    },
+    {
+      "id": "table_creation_ability_cap",
+      "kind": "table",
+      "name": "Age and Ability Cap",
+      "measures": "creation_ability_cap",
+      "columns": {
+        "cap": "number"
+      },
+      "rows": [
+        {
+          "max": 29,
+          "values": {
+            "cap": 5
+          }
+        },
+        {
+          "min": 30,
+          "max": 35,
+          "values": {
+            "cap": 6
+          }
+        },
+        {
+          "min": 36,
+          "max": 40,
+          "values": {
+            "cap": 7
+          }
+        },
+        {
+          "min": 41,
+          "max": 45,
+          "values": {
+            "cap": 8
+          }
+        },
+        {
+          "min": 46,
+          "values": {
+            "cap": 9
+          }
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 48,
+      "verified": true
     }
   ]
 }

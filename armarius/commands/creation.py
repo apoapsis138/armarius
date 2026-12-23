@@ -45,13 +45,17 @@ class FinishSteps[S]:
     """What finishing the creation of an `S` does, in order: every check,
     then every effect."""
 
-    #: Each says how its step stands, or None if the subject hasn't got it.
-    checks: tuple[Callable[[S], Check | None], ...]
+    #: Each says how its step stands, one Check for each budget it has, or
+    #: None if the subject hasn't got it.
+    checks: tuple[Callable[[S], Check | tuple[Check, ...] | None], ...]
     effects: tuple[FinishEffect[S], ...] = ()
 
     def check(self, subject: S) -> tuple[Check, ...]:
-        stands = (check(subject) for check in self.checks)
-        return tuple(check for check in stands if check)
+        found: list[Check] = []
+        for check in self.checks:
+            stands = check(subject)
+            found.extend((stands,) if isinstance(stands, Check) else stands or ())
+        return tuple(found)
 
 
 def run_finish[S](
