@@ -47,7 +47,7 @@ from armarius.records import (
     Secret,
     TakenEntry,
 )
-from armarius.rules import Place
+from armarius.rules import OPTIONS, Place
 from armarius.rules.dice import SeededDice
 from armarius.seats import HOST, Role
 from armarius.store import SagaReader, SagaStore
@@ -206,10 +206,10 @@ def test_who_may_advance_the_season_or_switch_a_rule(
 ):
     for asked in (
         AdvanceSeason(actor=actor, read=WholeSaga(SEEDED)),
-        SwitchRule(actor=actor, key="magical_focus", on=False),
+        *(SwitchRule(actor=actor, key=key, on=False) for key in OPTIONS),
     ):
         assert outcome(writer.submit(asked).result(10)) == expected
-    made = 2 if expected == "applied" else 0
+    made = 1 + len(OPTIONS) if expected == "applied" else 0
     with SagaReader.open(path) as saga:
         assert (saga.change_counter, len(saga.diary())) == (SEEDED + made, made)
 

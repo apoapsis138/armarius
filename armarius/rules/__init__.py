@@ -28,6 +28,7 @@ from .rolls import (
     botch_chance,
     check_throw,
     ease_factor,
+    mode_thrown,
     roll,
 )
 from .scores import round_down, round_up
@@ -66,6 +67,7 @@ __all__ = [
     "confidence_score",
     "ease_factor",
     "is_on",
+    "mode_thrown",
     "next_ability_score_xp",
     "raise_confidence_score",
     "roll",

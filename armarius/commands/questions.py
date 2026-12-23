@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from ..catalog import Catalog
-from ..rules import Line, base_botch_dice
+from ..rules import Line, base_botch_dice, mode_thrown
 from ..seats import Viewer
 from ..store import SagaReads, StoreError
 from .checks import refusal, store_error_refusal
@@ -22,8 +22,9 @@ class BotchDice:
     stood when it was asked. The roll works them out again."""
 
     lines: tuple[Line, ...]
-    #: False if none would be thrown whatever the adjustment: a simple die,
-    #: or a roll said to be unable to botch.
+    #: False if none would be thrown whatever the adjustment: a simple die, a
+    #: stress die while the saga has them switched off, or a roll said to be
+    #: unable to botch.
     can_botch: bool
 
 
@@ -46,7 +47,8 @@ def botch_dice_for(
         return Refused("invalid", str(error))
     except StoreError as error:
         return store_error_refusal(error)
+    mode = mode_thrown(ready.context.saga, asked.mode)
     return BotchDice(
         lines=base_botch_dice(ready.breakdown),
-        can_botch=asked.mode == "stress" and not asked.cant_botch,
+        can_botch=mode == "stress" and not asked.cant_botch,
     )
