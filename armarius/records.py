@@ -164,12 +164,44 @@ class Covenant(Record):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Grant(Kept):
+    """Why a character has something that cost them nothing, and where the
+    book says so."""
+
+    #: The plain id of what gave it, such as a House's catalog id; empty when
+    #: nothing the character holds did.
+    by: str = ""
+    #: Whether `by` is a House, kept here so it is known once the catalog no
+    #: longer has that House.
+    by_house: bool = False
+    #: The choice it fills, by its key in the giver's catalog entry; empty for
+    #: what was given outright.
+    choice: str = ""
+    reason: str
+    book: str
+    page: int
+
+    def __post_init__(self) -> None:
+        for value, what in ((self.by, "giver"), (self.choice, "choice")):
+            if value:
+                check_plain_id(value, what)
+        if (self.choice or self.by_house) and not self.by:
+            raise ValueError("A choice or a House needs the giver's id.")
+        for value, what in ((self.reason, "reason"), (self.book, "book")):
+            if not value.strip():
+                raise ValueError(f"{what} must not be empty.")
+        check_int(self.page, "page", minimum=1)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class TakenEntry(Kept):
     """One catalog entry held by a character, named by its catalog id."""
 
     id: str
     #: What fills the blank in the entry's name, such as a focus's subject.
     detail: str = ""
+    #: What gave it for free; None if it was taken and counts.
+    grant: Grant | None = None
 
     def __post_init__(self) -> None:
         check_plain_id(self.id, "entry id")
@@ -191,14 +223,24 @@ class AbilityXp(Kept):
     id: str
     #: What fills the blank in its name, such as the region of an Area Lore.
     detail: str = ""
+    #: All of it, `granted_xp` included.
     xp: int
     specialty: str = ""
+    #: How much of `xp` was given for free, once however many gave it, and
+    #: everything that did.
+    granted_xp: int = 0
+    grants: tuple[Grant, ...] = ()
 
     def __post_init__(self) -> None:
         check_plain_id(self.id, "Ability id")
         _check_trimmed(self.detail, "detail")
         check_int(self.xp, "Ability xp", minimum=0)
         _check_trimmed(self.specialty, "specialty")
+        check_int(self.granted_xp, "granted_xp", minimum=0)
+        if self.granted_xp > self.xp:
+            raise ValueError("granted_xp must not be more than xp.")
+        if (self.granted_xp > 0) != bool(self.grants):
+            raise ValueError("granted_xp needs a grant, and a grant needs it.")
 
 
 #: The furthest a Personality Trait goes from 0, which only a Major Personality
@@ -250,6 +292,8 @@ class Character(Record):
     concept: str = ""
     type: CharacterType = "companion"
     play_state: PlayState = "In Play"
+    #: Their Hermetic House, by catalog id; None if they have none.
+    house: str | None = None
     #: None while it isn't known. Their age is worked out from it.
     year_of_birth: int | None = None
     #: Characteristics and combat inputs (DE p. 44, p. 394).
@@ -269,6 +313,8 @@ class Character(Record):
     spells: tuple[TakenEntry, ...] = ()
     #: Virtues and Flaws held by the character, by catalog id.
     virtues_and_flaws: tuple[TakenEntry, ...] = ()
+    #: The character who holds this one's voting sigil, if another does (DE p. 16).
+    sigil_holder_id: str | None = None
     #: Confidence Points the storyguide has awarded and those spent since the
     #: character began, and how often their Score was raised (DE p. 29). The
     #: Score and the Points left are worked out from these.
@@ -294,6 +340,12 @@ class Character(Record):
         check_int(self.confidence_gained, "confidence_gained", minimum=0)
         check_int(self.confidence_spent, "confidence_spent", minimum=0)
         check_int(self.confidence_raises, "confidence_raises", minimum=0)
+        # One not yet kept has an empty id, and a link to nothing is the store's
+        # to refuse.
+        if self.id and self.sigil_holder_id == self.id:
+            raise ValueError("A character can't be their own voting sigil's holder.")
+        if self.house is not None:
+            check_plain_id(self.house, "House id")
         for state in self.states:
             check_plain_id(state, "state")
         _check_distinct(self.states, "states")

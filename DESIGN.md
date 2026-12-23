@@ -70,7 +70,7 @@ list only grows.
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
 | `records.py` | The frozen records the store keeps: the saga, its covenants and characters, and their Secrets |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
-| `rules/` | The injected die source and the one roll function, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance, Definitive Edition totals, the checks of a character's creation and the list of rules a saga can switch |
+| `rules/` | The injected die source and the one roll function, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance, Definitive Edition totals, joining a House, the checks of a character's creation and the list of rules a saga can switch |
 | `saga_list.py` | What the Saga list shows of each saga in the save folder, read only |
 | `seats/` | Who may read and change each field, and the seat view: the saga as one viewer may have it |
 | `settings.py` | The app's own settings, tied to no saga |
@@ -148,6 +148,12 @@ a revoked seat's queued Command never applies.
   in one transaction and moves the character In Play; `run_finish`
   (`armarius/commands/creation.py`) runs such a list over anything being
   made. Only the saga's strict switch lets a `✘` or a `○` refuse it.
+- **What an entry gives for free is data.** A House is a catalog entry whose
+  `Grants` lists Virtues and Flaws, choices among them, open slots and
+  Abilities at 1. `ChooseHouse` writes each onto the character with a `Grant`
+  saying what gave it, why and on which page, in place of what the House
+  before gave (`armarius/rules/houses.py`). A player's edit can't touch
+  those marks.
 
 ## 4. Data
 

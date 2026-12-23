@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 from conftest import Falls
 
-from armarius.catalog import Catalog, load_catalog, load_definitive_edition
+from armarius.catalog import Catalog, EntryRef, load_catalog, load_definitive_edition
 from armarius.commands import (
     Applied,
     Desk,
@@ -31,6 +31,7 @@ from armarius.commands import (
 )
 from armarius.records import (
     Character,
+    Grant,
     PersonalityTrait,
     Reputation,
     SagaInfo,
@@ -255,9 +256,15 @@ def pack(tmp_path: Path) -> Catalog:
 
 def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: Catalog):
     """DE p. 52: they come from the entry, so they are never saved, and one
-    stands beside the character's own of the same content and type."""
-    bath, york = (TakenEntry(id="vf_house_outcast", detail=d) for d in ("Bath", "York"))
-    edited = replace(DARIUS, virtues_and_flaws=(bath, york))
+    stands beside the character's own of the same content and type. A roll
+    names the entry alone, whether or not it was given for free."""
+    bath, york = (EntryRef(id="vf_house_outcast", detail=d) for d in ("Bath", "York"))
+    free = Grant(reason="A gift", book="House Rules", page=9)
+    entries = (
+        TakenEntry(id=bath.id, detail=bath.detail),
+        TakenEntry(id=york.id, detail=york.detail, grant=free),
+    )
+    edited = replace(DARIUS, virtues_and_flaws=entries)
     held = Put(actor=Desk(), read=READ, record=edited, words="Cast out.")
     assert isinstance(ask(path, held, catalog=pack), Applied)
     asked = replace(HEARD, read=RecordsRead({"ch": 2}), given_by=york)

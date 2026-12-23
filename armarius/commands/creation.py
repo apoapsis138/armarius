@@ -8,17 +8,20 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import ClassVar
 
-from ..catalog import Catalog
+from ..catalog import Catalog, House
 from ..records import CHARACTERISTICS, Character, Characteristic
 from ..rules import (
     CHARACTER_CHECKS,
     CHARACTERISTIC_COSTS,
     NO_AURA,
     Check,
+    Pick,
     RuleContext,
     check_characteristics,
+    check_house,
     is_on,
     is_unmet,
+    join_house,
 )
 from ..seats import Viewer, as_seen, seen
 from ..store import SagaReads, StoreError
@@ -42,11 +45,13 @@ class FinishSteps[S]:
     """What finishing the creation of an `S` does, in order: every check,
     then every effect."""
 
-    checks: tuple[Callable[[S], Check], ...]
+    #: Each says how its step stands, or None if the subject hasn't got it.
+    checks: tuple[Callable[[S], Check | None], ...]
     effects: tuple[FinishEffect[S], ...] = ()
 
     def check(self, subject: S) -> tuple[Check, ...]:
-        return tuple(check(subject) for check in self.checks)
+        stands = (check(subject) for check in self.checks)
+        return tuple(check for check in stands if check)
 
 
 def run_finish[S](
@@ -137,6 +142,38 @@ class BuyCharacteristic(CreationCommand):
             f"{self.characteristic.capitalize()} {score} was bought "
             f"for {character.name}."
         )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ChooseHouse(CreationCommand):
+    """Put a character in a House, or in none, with what it gives them in
+    place of what the one before did. A choice left unanswered, or answered
+    with a Virtue or Flaw it doesn't allow, is saved and marked."""
+
+    #: The House's catalog id; None to be in none.
+    house: str | None
+    picks: tuple[Pick, ...] = ()
+
+    def apply(self, change: Change) -> str:
+        context = self.subject(change.saga, change.catalog)
+        house = None
+        if self.house is not None:
+            house = change.catalog.get(self.house)
+            if not isinstance(house, House):
+                raise Refusal("The catalog has no such House.")
+        try:
+            character = join_house(context, house, self.picks)
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        if character != context.character:
+            change.write.put(character)
+        check = check_house(
+            as_player_sees(replace(context, character=character), change.saga)
+        )
+        if check:
+            change.checks.append(check)
+        chosen = f"House {house.label()}" if house else "No House"
+        return f"{chosen} was chosen for {character.name}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

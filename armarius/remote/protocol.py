@@ -21,11 +21,13 @@ from pydantic import (
     ValidationError,
 )
 
+from ..catalog import EntryRef
 from ..commands import (
     AdvanceSeason,
     AwardConfidence,
     BuyCharacteristic,
     CastSpell,
+    ChooseHouse,
     Create,
     FinishCreation,
     Put,
@@ -43,7 +45,7 @@ from ..commands import (
 from ..commands.confidence import MOST_NOTE
 from ..commands.rolling import RollCommand
 from ..commands.writer import Request
-from ..records import Characteristic, Record, TakenEntry, check_plain_id
+from ..records import Characteristic, Record, check_plain_id
 from ..rules import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_EASE_FACTOR,
@@ -51,6 +53,7 @@ from ..rules import (
     DieMode,
     Line,
     Mark,
+    Pick,
     Place,
     Realm,
     Roll,
@@ -293,6 +296,23 @@ class BuyCharacteristicMsg(_WireModel):
     as_role: Role
 
 
+class PickMsg(_WireModel):
+    choice: PlainId
+    id: PlainId
+    detail: str = Field(default="", max_length=200)
+
+
+class ChooseHouseMsg(_WireModel):
+    type: Literal["choose_house"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    #: The House's catalog id, or None to be in no House.
+    house: PlainId | None
+    picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
+    as_role: Role
+
+
 class FinishCreationMsg(_WireModel):
     type: Literal["finish_creation"]
     request_id: PlainId
@@ -334,6 +354,7 @@ CommandMessage = (
     | RollPersonalityMsg
     | RollReputationMsg
     | BuyCharacteristicMsg
+    | ChooseHouseMsg
     | FinishCreationMsg
     | SpendConfidenceMsg
     | AwardConfidenceMsg
@@ -391,7 +412,7 @@ def build_roll(choices: AnyRollChoices, seat_id: str) -> RollCommand:
     if isinstance(choices, ReputationChoices):
         giver = choices.given_by
         try:
-            given_by = giver and TakenEntry(id=giver.id, detail=giver.detail)
+            given_by = giver and EntryRef(id=giver.id, detail=giver.detail)
         except ValueError as exc:
             raise WireProtocolError("malformed", str(exc)) from exc
         return RollReputation(
@@ -449,6 +470,14 @@ def build_finish(
     )
 
 
+def _pick(message: PickMsg) -> Pick:
+    try:
+        entry = EntryRef(id=message.id, detail=message.detail)
+    except ValueError as exc:
+        raise WireProtocolError("malformed", str(exc)) from exc
+    return Pick(choice=message.choice, entry=entry)
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
@@ -489,6 +518,14 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 character_id=message.character_id,
                 characteristic=message.characteristic,
                 score=message.score,
+            )
+        case ChooseHouseMsg():
+            return ChooseHouse(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                house=message.house,
+                picks=tuple(_pick(pick) for pick in message.picks),
             )
         case FinishCreationMsg():
             return build_finish(message, seat_id)
@@ -718,6 +755,8 @@ class CheckMsg(_WireModel):
     page: int
     verified: bool
     budget: BudgetMsg | None
+    #: What the step may bring with it, which is neither judged nor applied.
+    pending: list[LineMsg] = Field(default_factory=list[LineMsg])
 
     @classmethod
     def of(cls, check: Check) -> CheckMsg:
@@ -733,6 +772,7 @@ class CheckMsg(_WireModel):
             and BudgetMsg(
                 total=budget.total, lines=[LineMsg.of(line) for line in budget.lines]
             ),
+            pending=[LineMsg.of(line) for line in check.pending],
         )
 
 

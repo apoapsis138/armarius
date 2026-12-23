@@ -10,6 +10,7 @@ across all loaded files, subfolders and folders are refused.
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import Annotated, Literal, cast
 
@@ -36,10 +37,16 @@ from .models import (
     CitedTable,
     ColumnType,
     Condition,
+    EntryRef,
     GivenReputation,
+    Grants,
     HandlerName,
     HasState,
+    House,
     Modifier,
+    OpenSlot,
+    PendingWarping,
+    PickOne,
     Spell,
     TableMeasure,
     TableRow,
@@ -128,6 +135,15 @@ class _VirtueOrFlawData(_EntryData):
     modifiers: tuple[_ModifierData, ...] = ()
     handler: HandlerName | None = None
     removes_confidence: bool = False
+    opens: tuple[str, ...] = ()
+
+    @field_validator("opens")
+    @classmethod
+    def _plain_opens(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        for opened in value:
+            check_plain_id(opened, "opened id")
+        return value
+
     reputations: tuple[GivenReputation, ...] = ()
 
     @field_validator("reputations")
@@ -163,6 +179,80 @@ class _SpellData(_EntryData):
     form: Form
     requisites: tuple[Art, ...] = ()
     level: int = Field(ge=1)
+
+
+class _EntryRefData(_Strict):
+    id: str
+    detail: str = ""
+
+    def build(self) -> EntryRef:
+        return EntryRef(id=self.id, detail=self.detail)
+
+
+class _PickOneData(_Strict):
+    key: str
+    name: str
+    options: tuple[_EntryRefData, ...]
+
+    def build(self) -> PickOne:
+        return PickOne(
+            key=self.key,
+            name=self.name,
+            options=tuple(option.build() for option in self.options),
+        )
+
+
+class _OpenSlotData(_Strict):
+    key: str
+    name: str
+    kind: VirtueKind
+    size: VirtueSize
+    category: VirtueCategory | None = None
+    outside_category: VirtueCategory | None = None
+    about: str = ""
+
+    def build(self) -> OpenSlot:
+        return OpenSlot(
+            key=self.key,
+            name=self.name,
+            kind=self.kind,
+            size=self.size,
+            category=self.category,
+            outside_category=self.outside_category,
+            about=self.about,
+        )
+
+
+class _GrantsData(_Strict):
+    entries: tuple[_EntryRefData, ...] = ()
+    picks: tuple[_PickOneData, ...] = ()
+    slots: tuple[_OpenSlotData, ...] = ()
+    abilities: tuple[_EntryRefData, ...] = ()
+
+    @model_validator(mode="after")
+    def _buildable(self) -> _GrantsData:
+        self.build()
+        return self
+
+    def build(self) -> Grants:
+        return Grants(
+            entries=tuple(entry.build() for entry in self.entries),
+            picks=tuple(pick.build() for pick in self.picks),
+            slots=tuple(slot.build() for slot in self.slots),
+            abilities=tuple(ability.build() for ability in self.abilities),
+        )
+
+
+class _PendingWarpingData(_Strict):
+    points: int = Field(ge=1)
+    condition: str = Field(pattern=r"\S")
+    page: int = Field(ge=1)
+
+
+class _HouseData(_EntryData):
+    kind: Literal["house"]
+    grants: _GrantsData = _GrantsData()
+    warping: _PendingWarpingData | None = None
 
 
 def _check_plain_dict_keys(raw: object) -> object:
@@ -221,7 +311,12 @@ class _TableData(_EntryData):
 
 
 _AnyEntryData = Annotated[
-    _VirtueOrFlawData | _AbilityData | _CharacteristicData | _SpellData | _TableData,
+    _VirtueOrFlawData
+    | _AbilityData
+    | _CharacteristicData
+    | _HouseData
+    | _SpellData
+    | _TableData,
     Field(discriminator="kind"),
 ]
 
@@ -238,7 +333,7 @@ def _problem(error: ValidationError) -> str:
         loc = loc[:-1]
     if first["type"] in ("union_tag_invalid", "union_tag_not_found"):
         words = (
-            "kind should be 'ability', 'characteristic', 'flaw', "
+            "kind should be 'ability', 'characteristic', 'flaw', 'house', "
             "'spell', 'table' or 'virtue'"
         )
     where = ".".join(str(part) for part in loc) or "file"
@@ -277,6 +372,19 @@ def _to_entry(
         return CharacteristicEntry(
             id=raw.id, name=raw.name, citation=citation, description=raw.description
         )
+    if isinstance(raw, _HouseData):
+        return House(
+            id=raw.id,
+            name=raw.name,
+            citation=citation,
+            grants=raw.grants.build(),
+            warping=raw.warping
+            and PendingWarping(
+                points=raw.warping.points,
+                condition=raw.warping.condition,
+                citation=replace(citation, page=raw.warping.page),
+            ),
+        )
     if isinstance(raw, _SpellData):
         return Spell(
             id=raw.id,
@@ -310,6 +418,7 @@ def _to_entry(
         repeatable=raw.repeatable,
         handler=raw.handler,
         removes_confidence=raw.removes_confidence,
+        opens=raw.opens,
         reputations=raw.reputations,
         modifiers=tuple(
             Modifier(

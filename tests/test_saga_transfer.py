@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +44,9 @@ def saga(tmp_path: Path):
                 concept="Founder",
             )
         )
+        # Each holds the other's voting sigil, so neither can be read in first.
+        tx.put(Character(id="ch-2", name="Tremere", sigil_holder_id="ch-1"))
+        tx.put(replace(store.get(Character, "ch-1").record, sigil_holder_id="ch-2"))
         tx.keep_overflow("ch-1", "Houses of Hermes: Societates", "lineage", ["a"])
         tx.write_diary("", "Durenmar was founded.", {"cov-1", "ch-1"})
     with store.write() as tx:
@@ -112,6 +116,10 @@ def _drop_covenant(document: dict[str, Any]) -> None:
     document["records"]["covenant"] = []
 
 
+def _drop_holder(document: dict[str, Any]) -> None:
+    del document["records"]["character"][1]
+
+
 def _bad_record(document: dict[str, Any]) -> None:
     document["records"]["character"][0]["name"] = 3
 
@@ -154,6 +162,7 @@ def _not_ascii(document: dict[str, Any]) -> None:
     ("change", "error", "why"),
     [
         (_drop_covenant, LinkError, "links to something"),
+        (_drop_holder, LinkError, "character 'ch-1' not saved: it links to something"),
         (_bad_record, InvalidRecord, "character 'ch-1' in the import is damaged"),
         (_swapped_picture, InvalidRecord, "doesn't match its bytes"),
         (_newer, NewerSaga, "newer Armarius"),

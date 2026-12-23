@@ -4,6 +4,7 @@ that enforces the rules holds a character back.
 
 Books cited:
 - Buying Characteristics: Ars Magica Fifth Edition: Definitive Edition, p. 48
+- Joining a House, and what it gives: the same, pp. 45, 46 and 105
 """
 
 from __future__ import annotations
@@ -13,16 +14,26 @@ import tempfile
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from armarius.catalog import DE_BOOK, Catalog, Citation, load_catalog
+from armarius.catalog import (
+    DE_BOOK,
+    Catalog,
+    Citation,
+    EntryRef,
+    House,
+    load_catalog,
+    load_definitive_edition,
+)
 from armarius.commands import (
     Applied,
     BuyCharacteristic,
     Change,
+    ChooseHouse,
     Create,
     Desk,
     FinishCreation,
@@ -39,9 +50,11 @@ from armarius.commands import (
 )
 from armarius.records import (
     CHARACTERISTICS,
+    AbilityXp,
     Character,
     Characteristic,
     Covenant,
+    Grant,
     PersonalityTrait,
     Reputation,
     SagaInfo,
@@ -53,8 +66,13 @@ from armarius.rules import (
     NO_AURA,
     Check,
     Mark,
+    Pick,
     RuleContext,
     characteristic_points,
+    check_house,
+    grant_ability,
+    join_house,
+    remove_grants,
 )
 from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader, SagaStore
@@ -355,7 +373,8 @@ def test_an_entry_that_changes_the_points_shows_as_a_line(
         ("dexterity", -1),
         ("quickness", -3),
     ]
-    assert [check(context).mark for check in CHARACTER_CHECKS] == [mark, "✔", "✔"]
+    checks = FinishSteps(checks=CHARACTER_CHECKS).check(context)
+    assert [check.mark for check in checks] == [mark, "✔", "✔"]
 
 
 @pytest.mark.parametrize(
@@ -546,3 +565,385 @@ def test_a_check_is_told_only_what_whoever_plays_the_character_may_read(
 
     assert told == [replace(MAKING, private_notes="Ana's own.")] * 3
     assert given == [whole]
+
+
+@pytest.fixture
+def houses(tmp_path: Path) -> Catalog:
+    """The shipped catalog, with two homebrew Houses, one of them offering an
+    Ability as a Virtue, and what their slots may hold."""
+    common = {"book": "House Rules", "page": 9, "verified": False}
+    slot = {"kind": "virtue", "size": "minor", "category": "hermetic"}
+    entries = [
+        *(
+            {**common, "id": key, "name": key, "kind": kind, "size": size}
+            | {"category": category}
+            for key, kind, size, category in (
+                ("vf_quiet", "virtue", "minor", "hermetic"),
+                ("vf_sight", "virtue", "major", "supernatural"),
+                ("vf_weak", "flaw", "major", "hermetic"),
+                ("vf_scholar", "virtue", "minor", "general"),
+            )
+        ),
+        {
+            **common,
+            "id": "house_ours",
+            "kind": "house",
+            "name": "Ours",
+            "grants": {
+                "entries": [{"id": "vf_scholar"}],
+                "slots": [{"key": "gift", "name": "Gift", **slot}],
+                "abilities": [{"id": "ab_awareness"}],
+            },
+        },
+        {
+            **common,
+            "id": "house_odd",
+            "kind": "house",
+            "name": "Odd",
+            "grants": {
+                "picks": [
+                    {
+                        "key": "virtue",
+                        "name": "Free Virtue",
+                        "options": [{"id": "ab_awareness"}, {"id": "vf_quiet"}],
+                    }
+                ]
+            },
+        },
+    ]
+    folder = tmp_path / "houses"
+    folder.mkdir()
+    (folder / "pack.json").write_text(json.dumps({"entries": entries}), "utf-8")
+    return load_catalog(folder, base=load_definitive_edition())
+
+
+@pytest.fixture
+def chooser(path: Path, houses: Catalog) -> Iterator[SingleWriter]:
+    single = SingleWriter(path, dice=SeededDice(1220), catalog=houses)
+    single.admit("ana", "player")
+    yield single
+    single.close()
+
+
+def edit(writer: SingleWriter, path: Path, **changed: Any) -> None:
+    now, read = held(path)
+    edited = replace(now, **changed)
+    asked = Put(actor=Desk(), read=read, record=edited, words="Set.")
+    assert isinstance(writer.submit(asked).result(10), Applied)
+
+
+def choose(
+    writer: SingleWriter, path: Path, house: str | None, *picks: tuple[str, str, str]
+) -> Result:
+    asked = ChooseHouse(
+        actor=ANA,
+        read=held(path)[1],
+        character_id="ch",
+        house=house,
+        picks=tuple(
+            Pick(choice=key, entry=EntryRef(id=entry, detail=detail))
+            for key, entry, detail in picks
+        ),
+    )
+    return writer.submit(asked).result(10)
+
+
+def checklist(writer: SingleWriter, path: Path) -> list[Mark]:
+    asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
+    with SagaReader.open(path) as saga:
+        checks = writer.creation_checklist(asked, saga)
+    assert isinstance(checks, tuple)
+    return [check.mark for check in checks]
+
+
+FOCUS = ("vf_minor_magical_focus", "certamen")
+#: What each House gives (DE p. 46), copied here so a slip in the data shows:
+#: what the player picks, what comes outright, an Ability at 1, and the mark.
+HOUSES: dict[
+    str,
+    tuple[tuple[tuple[str, str, str], ...], tuple[tuple[str, str], ...], str, Mark],
+] = {
+    "bjornaer": ((), (("vf_heartbeast", ""),), "ab_heartbeast", "✔"),
+    "bonisagus": ((("virtue", "vf_puissant_ability", "Intrigue"),), (), "", "✔"),
+    "criamon": ((), (("vf_the_enigma", ""),), "ab_enigmatic_wisdom", "✔"),
+    "ex_miscellanea": (
+        (
+            ("minor_virtue", "vf_quiet", ""),
+            ("major_virtue", "vf_sight", ""),
+            ("major_flaw", "vf_weak", ""),
+        ),
+        (),
+        "",
+        "✔",
+    ),
+    "flambeau": ((("virtue", "vf_puissant_art", "Ignem"),), (), "", "✔"),
+    "guernicus": ((), (("vf_hermetic_prestige", ""),), "", "✔"),
+    # Whether it relates to scholarship and the rest is the troupe's to say.
+    "jerbiton": ((("virtue", "vf_scholar", ""),), (), "", "☞"),
+    "mercere": ((("virtue", "vf_puissant_art", "Creo"),), (), "", "✔"),
+    "merinita": ((), (("vf_faerie_magic", ""),), "ab_faerie_magic", "✔"),
+    "tremere": ((), (FOCUS,), "", "✔"),
+    "tytalus": ((), (("vf_self_confident", ""),), "", "✔"),
+    "verditius": ((), (("vf_verditius_magic", ""),), "", "✔"),
+}
+
+
+#: The other of the two that some offer.
+OTHER_OPTION = {"bonisagus": "Magic Theory", "flambeau": "Perdo", "mercere": "Muto"}
+
+
+@pytest.mark.parametrize(
+    ("name", "other"), [*((name, "") for name in HOUSES), *OTHER_OPTION.items()]
+)
+def test_each_house_gives_what_the_book_says_for_free(
+    path: Path, chooser: SingleWriter, houses: Catalog, name: str, other: str
+):
+    picks, outright, ability, mark = HOUSES[name]
+    if other:
+        picks = tuple((key, entry, other) for key, entry, _ in picks)
+    edit(chooser, path, type="magus")
+    result = choose(chooser, path, f"house_{name}", *picks)
+
+    assert isinstance(result, Applied) and marks(result) == [mark]
+    now, _ = held(path)
+    assert now.house == f"house_{name}"
+    assert [
+        (taken.grant.choice, taken.id, taken.detail)
+        for taken in now.virtues_and_flaws
+        if taken.grant
+    ] == [*(("", *entry) for entry in outright), *picks]
+    grants = [taken.grant for taken in now.virtues_and_flaws]
+    grants += [grant for held_one in now.abilities for grant in held_one.grants]
+    assert {
+        (grant.by, grant.reason, grant.book, grant.page) for grant in grants if grant
+    } == {(f"house_{name}", f"House {name.replace('_', ' ').title()}", DE_BOOK, 46)}
+    assert [(held.id, held.xp, held.granted_xp) for held in now.abilities] == (
+        [(ability, 5, 5)] if ability else []
+    )
+    (check,) = result.checks
+    named = {ability, *(entry for entry, _ in outright), *(pick[1] for pick in picks)}
+    unknown = any(key not in houses for key in named if key)
+    assert ("catalog has no entry" in check.words) == unknown
+    # Merinita's Warping Point is told of, and nothing is done about it.
+    pending = [(line.amount, line.label, line.citation.page) for line in check.pending]
+    unless = "Warping Point, unless they have a faerie-related Virtue or Flaw"
+    assert pending == ([(1, unless, 46)] if name == "merinita" else [])
+
+
+OURS = ("gift", "vf_quiet", "")
+
+
+@pytest.mark.parametrize(
+    ("house", "picks", "mark"),
+    [
+        (None, (), "○"),
+        ("house_flambeau", (), "○"),
+        ("house_flambeau", (("virtue", "vf_puissant_art", "Creo"),), "✘"),
+        ("house_ours", (OURS,), "✔"),
+        ("house_ours", (), "○"),
+        ("house_ours", (("gift", "vf_major_magical_focus", ""),), "✘"),
+        ("house_ours", (("gift", "vf_scholar", ""),), "✘"),
+        (
+            "house_ex_miscellanea",
+            (
+                ("minor_virtue", "vf_quiet", ""),
+                ("major_virtue", "vf_major_magical_focus", ""),
+                ("major_flaw", "vf_weak", ""),
+            ),
+            "✘",
+        ),
+        (
+            "house_ex_miscellanea",
+            (
+                ("minor_virtue", "vf_quiet", ""),
+                ("major_virtue", "vf_sight", ""),
+                ("major_flaw", "vf_major_magical_focus", ""),
+            ),
+            "✘",
+        ),
+    ],
+    ids=[
+        *("no House", "nothing picked", "not an option", "allowed", "slot empty"),
+        *("wrong size", "wrong category", "category barred", "wrong kind"),
+    ],
+)
+def test_a_house_choice_the_book_doesnt_allow_is_saved_and_marked(
+    path: Path,
+    chooser: SingleWriter,
+    strict: bool,
+    house: str | None,
+    picks: tuple[tuple[str, str, str], ...],
+    mark: Mark,
+):
+    edit(chooser, path, type="magus", stamina=3, presence=1)
+    chosen = choose(chooser, path, house, *picks)
+    assert isinstance(chosen, Applied) and marks(chosen) == [mark]
+    given = [taken.id for taken in held(path)[0].virtues_and_flaws if taken.grant]
+    assert set(given) >= {entry for _, entry, _ in picks}
+    finished = finish(chooser, path)
+    assert marks(finished) == [mark, "✔", "✔", "✔"]
+    assert isinstance(finished, Refused if strict and mark in "✘○" else Applied)
+
+
+def test_changing_house_takes_back_only_what_the_old_one_gave(
+    path: Path, chooser: SingleWriter
+):
+    own = TakenEntry(id="vf_scholar")
+    learnt = AbilityXp(id="ab_awareness", xp=30, specialty="Alertness")
+    edit(chooser, path, type="magus", virtues_and_flaws=(own,), abilities=(learnt,))
+    before, _ = held(path)
+
+    assert isinstance(choose(chooser, path, "house_ours", OURS), Applied)
+    now, _ = held(path)
+    assert [taken.id for taken in now.virtues_and_flaws] == [
+        *("vf_scholar", "vf_scholar", "vf_quiet")
+    ]
+    assert [(a.xp, a.granted_xp, a.specialty) for a in now.abilities] == [
+        (35, 5, "Alertness")
+    ]
+    choose(chooser, path, "house_bjornaer")
+    ours = replace(held(path)[0].abilities[1], specialty="Bears")
+    edit(chooser, path, abilities=(learnt, ours))
+    # Chosen again, it gives nothing twice and keeps what they wrote.
+    choose(chooser, path, "house_bjornaer")
+    now, _ = held(path)
+    assert now.abilities == (learnt, ours)
+    assert [taken.id for taken in now.virtues_and_flaws] == [
+        *("vf_scholar", "vf_heartbeast")
+    ]
+    assert [(a.id, a.xp) for a in now.abilities] == [
+        *(("ab_awareness", 30), ("ab_heartbeast", 5))
+    ]
+
+    # An entry the catalog no longer has can't be judged, and isn't named.
+    choose(chooser, path, "house_ours", OURS)
+    now, _ = held(path)
+    *others, gift = now.virtues_and_flaws
+    gone = (*others, replace(gift, id="vf_elsewhere"))
+    edit(chooser, path, virtues_and_flaws=gone)
+    with SagaReader.open(path) as saga:
+        asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
+        checks = chooser.creation_checklist(asked, saga)
+    assert isinstance(checks, tuple) and checks[0].mark == "☞"
+    assert "elsewhere" not in checks[0].words
+
+    left_it = choose(chooser, path, None)
+    assert held(path)[0] == before
+    assert marks(left_it) == ["○"]
+
+
+def test_a_companion_joins_a_house_only_through_what_opens_it(
+    path: Path, chooser: SingleWriter
+):
+    """An unGifted Redcap is a companion of House Mercere, with none of what
+    its magi get (DE pp. 15, 45, 46, 105)."""
+
+    def refused(house: str, *picks: tuple[str, str, str]) -> None:
+        before = everything(path)
+        result = choose(chooser, path, house, *picks)
+        assert isinstance(result, Refused) and result.reason == "invalid"
+        assert "elsewhere" not in result.words
+        assert everything(path) == before
+
+    refused("house_mercere")
+    edit(chooser, path, virtues_and_flaws=(TakenEntry(id="vf_redcap"),))
+    refused("house_flambeau")
+    refused("house_elsewhere")
+    refused("vf_redcap")
+    refused("house_mercere", ("virtue", "vf_puissant_art", "Creo"))
+
+    assert checklist(chooser, path) == ["☞", "○", "✔", "✔"]
+    assert marks(choose(chooser, path, "house_mercere")) == ["✔"]
+    now, read = held(path)
+    assert now.house == "house_mercere"
+    assert now.virtues_and_flaws == (TakenEntry(id="vf_redcap"),)
+
+    dropped = replace(now, virtues_and_flaws=())
+    asked = Put(actor=ANA, read=read, record=dropped, words="Set.")
+    assert isinstance(chooser.submit(asked).result(10), Applied)
+    assert checklist(chooser, path) == ["✘", "○", "✔", "✔"]
+    # They can leave a House they may no longer join.
+    assert isinstance(choose(chooser, path, None), Applied)
+    assert checklist(chooser, path) == ["○", "✔", "✔"]
+
+    edit(chooser, path, type="magus")
+    refused("house_flambeau", ("elsewhere", "vf_quiet", ""))
+    refused("house_ours", OURS, OURS)
+    refused("house_ours", ("gift", "vf_elsewhere", ""))
+    refused("house_ours", ("gift", "house_ours", ""))
+    refused("house_odd", ("virtue", "ab_awareness", ""))
+    # What a House gave goes with it, so it can't let them join the next.
+    choose(chooser, path, "house_ex_miscellanea", ("major_virtue", "vf_redcap", ""))
+    edit(chooser, path, type="companion")
+    refused("house_mercere")
+    edit(chooser, path, type="magus")
+    choose(chooser, path, "house_flambeau", ("virtue", "vf_puissant_art", "Ignem"))
+    edit(chooser, path, stamina=1)
+    assert isinstance(finish(chooser, path), Applied)
+    refused("house_flambeau")
+
+
+def test_what_a_house_gave_a_magus_is_marked_once_it_isnt_theirs(
+    path: Path, chooser: SingleWriter, strict: bool
+):
+    """A player may change their character's type, and can't edit away what
+    was given: only choosing again takes it back."""
+    redcap = TakenEntry(id="vf_redcap")
+    edit(chooser, path, type="magus", virtues_and_flaws=(redcap,), stamina=1)
+    choose(chooser, path, "house_mercere", ("virtue", "vf_puissant_art", "Creo"))
+    now, read = held(path)
+    turned = replace(now, type="companion")
+    asked = Put(actor=ANA, read=read, record=turned, words="Set.")
+    assert isinstance(chooser.submit(asked).result(10), Applied)
+    assert checklist(chooser, path) == ["✘", "✔", "✔", "✔"]
+    edit(chooser, path, house=None)
+    assert checklist(chooser, path) == ["✘", "✔", "✔", "✔"]
+    if strict:
+        assert isinstance(finish(chooser, path), Refused)
+
+    assert marks(choose(chooser, path, "house_mercere")) == ["✔"]
+    assert held(path)[0].virtues_and_flaws == (redcap,)
+
+
+def test_what_a_house_gave_is_known_once_its_pack_is_gone(houses: Catalog):
+    ours = houses.get("house_ours")
+    assert isinstance(ours, House)
+    magus = replace(MAKING, type="magus")
+
+    def of(character: Character, catalog: Catalog = houses) -> RuleContext:
+        return RuleContext(
+            saga=INFO, character=character, place=NO_AURA, catalog=catalog
+        )
+
+    def check(context: RuleContext) -> Mark:
+        found = check_house(context)
+        assert found
+        return found.mark
+
+    shipped = load_definitive_edition()
+    joined = join_house(of(magus), ours, ())
+    left = replace(joined, house=None)
+    assert check(of(left, shipped)) == "✘"
+    assert join_house(of(left, shipped), None, ()) == magus
+    # An Ability fills none of a House's choices, whatever its mark says.
+    (awareness,) = joined.abilities
+    (grant,) = awareness.grants
+    odd = replace(awareness, grants=(grant, replace(grant, choice="gift")))
+    assert check(of(joined)) == "○"
+    assert check(of(replace(joined, abilities=(odd,)))) == "✘"
+    # Nor is it the House's, and so taken back with it, unless it says so.
+    unsaid = replace(awareness, grants=(replace(grant, by_house=False),))
+    assert check(of(replace(joined, abilities=(unsaid,)))) == "✘"
+
+
+def test_an_ability_two_things_give_is_given_once_and_kept_till_both_go():
+    awareness = EntryRef(id="ab_awareness")
+    mine = replace(MAKING, abilities=(AbilityXp(id="ab_awareness", xp=3),))
+    both = mine
+    for giver in ("house_a", "house_b"):
+        grant = Grant(by=giver, reason="Given", book="House Rules", page=9)
+        both = grant_ability(both, awareness, grant)
+    assert [(a.xp, a.granted_xp) for a in both.abilities] == [(8, 5)]
+    one = remove_grants(both, {"house_a"})
+    assert [(a.xp, a.granted_xp) for a in one.abilities] == [(8, 5)]
+    assert remove_grants(one, {"house_b"}) == mine

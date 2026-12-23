@@ -53,10 +53,13 @@ class Check:
     citation: Citation
     #: The step's points, its total being what is left, if it has any.
     budget: Breakdown | None = None
+    #: What the step may bring with it, which is neither judged nor applied.
+    pending: tuple[Line, ...] = ()
 
 
-#: One step's check of a character In Creation.
-CreationCheck = Callable[[RuleContext], Check]
+#: One step's check of a character In Creation; None for a step that isn't
+#: theirs to take.
+CreationCheck = Callable[[RuleContext], Check | None]
 
 
 def is_unmet(checks: Iterable[Check]) -> bool:
@@ -167,11 +170,3 @@ def check_reputations(context: RuleContext) -> Check:
         ),
         citation=STARTING_REPUTATION_CITATION,
     )
-
-
-#: Every step's check for a character, in the book's order.
-CHARACTER_CHECKS: tuple[CreationCheck, ...] = (
-    check_characteristics,
-    check_personality_traits,
-    check_reputations,
-)

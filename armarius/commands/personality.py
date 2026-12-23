@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
 
-from ..records import TakenEntry
+from ..catalog import EntryRef
 from ..rules import Breakdown, Line, RuleContext, personality_roll, reputation_roll
 from .rolling import StressRoll
 
@@ -38,7 +38,7 @@ class RollReputation(StressRoll):
     reputation_type: str
     #: The held Virtue or Flaw that gives it; None for one kept on the
     #: character.
-    given_by: TakenEntry | None = None
+    given_by: EntryRef | None = None
     #: The Ease Factor of one of its type's distances.
     step: int
 

@@ -52,11 +52,13 @@ def autumn(tmp_path: Path) -> Path:
     path = saga_at(tmp_path, SagaInfo(name="Durenmar", year=1220, season="Autumn"))
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(Covenant(id="cov-1", name="Durenmar"))
+        tx.put(Character(id="ch-9", name="Tremere"))
         tx.put(
             Character(
                 id="ch-1",
                 name="Bonisagus",
                 covenant_id="cov-1",
+                sigil_holder_id="ch-9",  # Read back after the one who names it.
                 owner="ana",
                 concept="founder",
                 known=True,
@@ -175,6 +177,7 @@ def test_clean_undo_restores_game_state_keeps_diary_and_bumps_versions(
     with SagaReader.open(autumn) as saga:
         assert (saga.info().season, saga.info().year) == ("Autumn", 1220)
         assert saga.get(Character, "ch-1").record.concept == "founder"
+        assert saga.get(Character, "ch-1").record.sigil_holder_id == "ch-9"
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar"
         assert [(o.book, o.path, o.value) for o in saga.overflow("ch-1")] == [
             ("ArM5", "legacy.note", "kept")
