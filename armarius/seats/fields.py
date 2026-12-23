@@ -7,6 +7,7 @@ here is read and changed by nobody.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from typing import Any
@@ -92,15 +93,15 @@ def _revealed(secret: Secret) -> bool:
 
 
 def _granted(_: Character, held: tuple[TakenEntry, ...]) -> object:
-    return tuple(entry for entry in held if entry.grant)
+    return Counter(entry for entry in held if entry.grant)
 
 
 def _counted_xp(character: Character, held: tuple[AbilityXp, ...]) -> object:
     """In Creation all but the specialties, since a Command spends the
-    experience; In Play only what was given."""
+    experience; In Play only what was given. Their order says nothing."""
     if character.play_state == "In Creation":
-        return tuple(replace(ability, specialty="") for ability in held)
-    return tuple(
+        return Counter(replace(ability, specialty="") for ability in held)
+    return Counter(
         (ability.id, ability.detail, ability.granted_xp, ability.grants)
         for ability in held
         if ability.grants
