@@ -120,20 +120,6 @@ class _EntryData(_Strict):
         return check_blank(value)
 
 
-class _GivenReputationData(_Strict):
-    type: str
-    score: int
-    content: str
-
-    @model_validator(mode="after")
-    def _valid(self) -> _GivenReputationData:
-        self.given()
-        return self
-
-    def given(self) -> GivenReputation:
-        return GivenReputation(type=self.type, score=self.score, content=self.content)
-
-
 class _VirtueOrFlawData(_EntryData):
     kind: VirtueKind
     size: VirtueSize
@@ -142,14 +128,14 @@ class _VirtueOrFlawData(_EntryData):
     modifiers: tuple[_ModifierData, ...] = ()
     handler: HandlerName | None = None
     removes_confidence: bool = False
-    reputations: tuple[_GivenReputationData, ...] = ()
+    reputations: tuple[GivenReputation, ...] = ()
 
     @field_validator("reputations")
     @classmethod
     def _each_given_once(
-        cls, value: tuple[_GivenReputationData, ...]
-    ) -> tuple[_GivenReputationData, ...]:
-        check_given(raw.given() for raw in value)
+        cls, value: tuple[GivenReputation, ...]
+    ) -> tuple[GivenReputation, ...]:
+        check_given(value)
         return value
 
 
@@ -324,7 +310,7 @@ def _to_entry(
         repeatable=raw.repeatable,
         handler=raw.handler,
         removes_confidence=raw.removes_confidence,
-        reputations=tuple(given.given() for given in raw.reputations),
+        reputations=raw.reputations,
         modifiers=tuple(
             Modifier(
                 total=mod.total,
@@ -396,7 +382,7 @@ def load_catalog(
                     giving.append((rel, entry))
                 loaded[raw.id] = entry
     catalog = Catalog(loaded)
-    # Only now, since the table of a type may be in a file read later.
+    # A type's table may be in any file, so they are looked up after every one.
     for rel, entry in giving:
         for given in entry.reputations:
             if catalog.table(given.type, measures="reputation_type") is None:
