@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated, Literal, cast
+from typing import Annotated, Final, Literal, cast
 
 from pydantic import (
     BaseModel,
@@ -50,6 +50,8 @@ from .models import (
     VirtueKind,
     VirtueOrFlaw,
     VirtueSize,
+    check_modifier_aim,
+    check_modifier_amount,
     check_target,
     validate_row_bounds,
     validate_row_values,
@@ -91,26 +93,16 @@ def _modifier_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     )
 
 
-_REFERENCE_CHECKS: list[ReferenceExtractor] = [_modifier_references]
-
-
-def register_reference_check(check: ReferenceExtractor) -> Callable[[], None]:
-    """Register a cross-reference extractor run by `load_catalog`, returning
-    a callback that unregisters it."""
-    _REFERENCE_CHECKS.append(check)
-
-    def unregister() -> None:
-        if check in _REFERENCE_CHECKS:
-            _REFERENCE_CHECKS.remove(check)
-
-    return unregister
+#: Built-in cross-reference extractors run by `load_catalog`. New entry fields
+#: that reference another catalog entry add their extractor here.
+REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (_modifier_references,)
 
 
 def _check_references(
     entries: Iterable[tuple[str, CatalogEntry]],
     loaded: Mapping[str, CatalogEntry],
+    checks: tuple[ReferenceExtractor, ...],
 ) -> None:
-    checks = tuple(_REFERENCE_CHECKS)
     for source, entry in entries:
         for check in checks:
             for ref in check(entry):
@@ -169,6 +161,20 @@ class _ModifierData(_Strict):
     def _valid_detail(cls, value: str, info: ValidationInfo) -> str:
         if value and "total" in info.data and "target" in info.data:
             check_target(info.data["total"], info.data["target"], value)
+        return value
+
+    @field_validator("affects")
+    @classmethod
+    def _valid_affects(cls, value: ModifierAim, info: ValidationInfo) -> ModifierAim:
+        if "total" in info.data:
+            check_modifier_aim(info.data["total"], value)
+        return value
+
+    @field_validator("amount")
+    @classmethod
+    def _valid_amount(cls, value: int, info: ValidationInfo) -> int:
+        if "affects" in info.data:
+            check_modifier_amount(info.data["affects"], value)
         return value
 
 
@@ -421,6 +427,7 @@ def load_catalog(
     base: Catalog | None = None,
     require_verified: bool = False,
     allowed_books: Collection[str] | None = None,
+    reference_checks: Iterable[ReferenceExtractor] = REFERENCE_CHECKS,
 ) -> Catalog:
     """Load and validate every `.json` catalog file under `directories`
     (including subfolders), refusing duplicate entry ids across all loaded
@@ -473,7 +480,13 @@ def load_catalog(
                     single_measures.add(entry.measures)
                 loaded[raw.id] = entry
                 new_entries.append((rel, entry))
-    _check_references(new_entries, loaded)
+    checks = tuple(reference_checks)
+    to_check: list[tuple[str, CatalogEntry]] = (
+        new_entries
+        if reference_checks is REFERENCE_CHECKS or base is None
+        else [*((("<base>", e)) for e in base.entries.values()), *new_entries]
+    )
+    _check_references(to_check, loaded, checks)
     return Catalog(loaded)
 
 

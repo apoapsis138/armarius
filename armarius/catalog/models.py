@@ -39,16 +39,21 @@ TotalKind = Literal[
 ]
 ModifierAim = Literal["total", "botch_dice"]
 
+#: Bounds a single `botch_dice` Modifier at load so a pack cannot ask the roll
+#: engine to throw an unbounded number of botch dice.
+MOST_BOTCH_MODIFIER: Final[int] = 100
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TargetSpec:
-    """How a `TotalKind` accepts `Modifier.target` and `Modifier.detail`."""
+    """How a `TotalKind` accepts `Modifier.target`, `detail`, and `affects`."""
 
     #: Closed list of allowed names, or None when targets are catalog entry ids
     #: checked by the loader's cross-reference pass.
     allowed: tuple[str, ...] | None = None
     required: bool = True
     allows_detail: bool = False
+    allows_botch_dice: bool = False
 
 
 #: What a `Modifier` may name as its target, for each kind of total that takes
@@ -56,7 +61,9 @@ class TargetSpec:
 TARGETS: Final[Mapping[TotalKind, TargetSpec]] = MappingProxyType(
     {
         "characteristic": TargetSpec(allowed=CHARACTERISTICS, required=True),
-        "ability": TargetSpec(required=False, allows_detail=True),
+        "ability": TargetSpec(
+            required=False, allows_detail=True, allows_botch_dice=True
+        ),
     }
 )
 AbilityType = Literal[
@@ -165,6 +172,26 @@ def check_target(total: TotalKind, target: str | None, detail: str = "") -> None
         _check_trimmed(detail, "detail")
 
 
+def check_modifier_aim(total: TotalKind, affects: ModifierAim) -> None:
+    """Require `affects` to be a valid aim supported by `total`."""
+    if affects not in get_args(ModifierAim):
+        raise ValueError("affects should be 'total' or 'botch_dice'")
+    if affects == "botch_dice":
+        spec = TARGETS.get(total)
+        if spec is None or not spec.allows_botch_dice:
+            raise ValueError("this total takes no botch_dice modifier")
+
+
+def check_modifier_amount(affects: ModifierAim, amount: int) -> None:
+    """Require an exact integer amount, bounded when aimed at botch dice."""
+    check_int(amount, "Modifier amount")
+    if affects == "botch_dice" and abs(amount) > MOST_BOTCH_MODIFIER:
+        raise ValueError(
+            f"botch_dice amount must be from -{MOST_BOTCH_MODIFIER} "
+            f"to {MOST_BOTCH_MODIFIER}"
+        )
+
+
 def _check_bool(value: object, what: str) -> bool:
     if not isinstance(value, bool):
         raise ValueError(f"{what} must be a bool.")
@@ -214,9 +241,8 @@ class Modifier:
 
     def __post_init__(self) -> None:
         check_target(self.total, self.target, self.detail)
-        if self.affects not in get_args(ModifierAim):
-            raise ValueError("affects should be 'total' or 'botch_dice'")
-        check_int(self.amount, "Modifier amount")
+        check_modifier_aim(self.total, self.affects)
+        check_modifier_amount(self.affects, self.amount)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

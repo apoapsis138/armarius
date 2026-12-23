@@ -23,6 +23,8 @@ import armarius
 from armarius.catalog import (
     DATA_DE,
     DE_BOOK,
+    MOST_BOTCH_MODIFIER,
+    REFERENCE_CHECKS,
     Ability,
     Catalog,
     CatalogError,
@@ -35,7 +37,6 @@ from armarius.catalog import (
     TableRow,
     load_catalog,
     load_definitive_edition,
-    register_reference_check,
 )
 from armarius.records import (
     CHARACTERISTICS,
@@ -1037,6 +1038,26 @@ def test_modifier_target_detail_and_cross_reference_pass(tmp_path: Path) -> None
             },
             "affects",
         ),
+        (
+            "botch_dice on non-ability total",
+            {"total": "formulaic_casting", "affects": "botch_dice", "amount": 2},
+            "takes no botch_dice modifier",
+        ),
+        (
+            "botch_dice on soak",
+            {"total": "soak", "affects": "botch_dice", "amount": 1},
+            "takes no botch_dice modifier",
+        ),
+        (
+            "botch_dice amount past bound",
+            {
+                "total": "ability",
+                "target": "ab_awareness",
+                "affects": "botch_dice",
+                "amount": MOST_BOTCH_MODIFIER + 1,
+            },
+            f"from -{MOST_BOTCH_MODIFIER} to {MOST_BOTCH_MODIFIER}",
+        ),
     ):
         bad_dir = tmp_path / f"bad_{name.replace(' ', '_')}"
         bad_dir.mkdir()
@@ -1058,23 +1079,20 @@ def test_modifier_target_detail_and_cross_reference_pass(tmp_path: Path) -> None
         assert str(tmp_path) not in message
         assert dict(shipped.entries) == before
 
-    # Custom reference check hook registered by later cards.
-    unregister = register_reference_check(
-        lambda entry: (
-            (
+    # Custom reference check passed to `load_catalog` sees both pack and base.
+    def custom_check(entry: Any) -> tuple[EntryReference, ...]:
+        if entry.id == "vf_pack_aware":
+            return (
                 EntryReference(
                     where="custom_ref",
                     target_id="ab_missing_hook_target",
                     expected_kind=Ability,
                 ),
             )
-            if entry.id == "vf_pack_aware"
-            else ()
+        return ()
+
+    with pytest.raises(CatalogError, match="ab_missing_hook_target"):
+        load_catalog(
+            good_dir, base=shipped, reference_checks=(*REFERENCE_CHECKS, custom_check)
         )
-    )
-    try:
-        with pytest.raises(CatalogError, match="ab_missing_hook_target"):
-            load_catalog(good_dir, base=shipped)
-    finally:
-        unregister()
     assert "vf_pack_aware" in load_catalog(good_dir, base=shipped)

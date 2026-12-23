@@ -3,15 +3,16 @@
 
 from .loader import (
     DATA_DE,
+    REFERENCE_CHECKS,
     CatalogError,
     EntryReference,
     ReferenceExtractor,
     load_catalog,
     load_definitive_edition,
-    register_reference_check,
 )
 from .models import (
     DE_BOOK,
+    MOST_BOTCH_MODIFIER,
     TABLE_MEASURES,
     Ability,
     AbilityType,
@@ -38,12 +39,15 @@ from .models import (
     VirtueKind,
     VirtueOrFlaw,
     VirtueSize,
+    check_modifier_aim,
     check_target,
 )
 
 __all__ = [
     "DATA_DE",
     "DE_BOOK",
+    "MOST_BOTCH_MODIFIER",
+    "REFERENCE_CHECKS",
     "TABLE_MEASURES",
     "Ability",
     "AbilityType",
@@ -73,8 +77,8 @@ __all__ = [
     "VirtueKind",
     "VirtueOrFlaw",
     "VirtueSize",
+    "check_modifier_aim",
     "check_target",
     "load_catalog",
     "load_definitive_edition",
-    "register_reference_check",
 ]

@@ -21,10 +21,11 @@ DieMode = Literal["simple", "stress"]
 
 ROLL_CITATION = Citation(book=DE_BOOK, page=7, verified=True)
 
-#: The most botch dice a person may add or take away, and the furthest an Ease
-#: Factor may be from 0. The book limits neither; these keep a mistyped number
-#: from being used.
+#: The most botch dice a person may add or take away, the most botch dice any
+#: single roll throws in all (even with stacked repeatable entries), and the
+#: furthest an Ease Factor may be from 0.
 MOST_BOTCH_ADJUSTMENT = 100
+MOST_BOTCH_DICE = 200
 MOST_EASE_FACTOR = 1000
 
 #: "The base for most situations is a single botch die" (DE p. 7).
@@ -212,7 +213,7 @@ def roll(
     botch_faces: tuple[int, ...] = ()
     if thrown_mode == "stress" and faces == [0] and not cant_botch:
         base = sum(line.amount for line in base_botch_dice(breakdown))
-        thrown = max(0, base + botch_adjustment)
+        thrown = min(MOST_BOTCH_DICE, max(0, base + botch_adjustment))
         botch_faces = tuple(_face(dice) for _ in range(thrown))
     return Roll(
         breakdown=breakdown,

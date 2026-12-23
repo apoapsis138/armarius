@@ -1494,6 +1494,25 @@ def _ability_pack(tmp_path: Path) -> Catalog:
             ],
         },
         {
+            "id": "vf_cursed_repeat",
+            "kind": "flaw",
+            "name": "Stacked Curse",
+            "size": "minor",
+            "category": "general",
+            "repeatable": True,
+            "book": "House Rules",
+            "page": 7,
+            "verified": False,
+            "modifiers": [
+                {
+                    "total": "ability",
+                    "target": "ab_awareness",
+                    "affects": "botch_dice",
+                    "amount": 100,
+                }
+            ],
+        },
+        {
             "id": "ab_house_sight",
             "kind": "ability",
             "name": "House Sight",
@@ -1520,7 +1539,7 @@ def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
         intelligence=2,
         abilities=(
             AbilityXp(id="ab_awareness", xp=5),
-            AbilityXp(id="ab_area_lore", detail="Normandy", xp=15),
+            AbilityXp(id="ab_area_lore", detail="normandy", xp=15),
             AbilityXp(id="ab_area_lore", detail="Provence", xp=15),
         ),
         virtues_and_flaws=(
@@ -1550,7 +1569,7 @@ def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
     normandy_cmd = replace(
         base_cmd,
         ability_id="ab_area_lore",
-        detail="Normandy",
+        detail="normandy",
         characteristic="intelligence",
     )
     provence_cmd = replace(normandy_cmd, detail="Provence")
@@ -1603,6 +1622,22 @@ def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
         len(pr_roll.die.botch_faces),
     ) == (0, 3, 1)
     assert dice.left == []
+
+    # Stacked repeatable botch-dice Modifiers stay capped at MOST_BOTCH_DICE.
+    cursed = replace(
+        character,
+        virtues_and_flaws=(TakenEntry(id="vf_cursed_repeat"),) * 3,
+    )
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(cursed)
+        tx.write_diary("", "Added cursed.")
+    cap_writer = SingleWriter(path, dice=Tens(), catalog=_ability_pack(tmp_path))
+    capped = cap_writer.submit(
+        replace(base_cmd, read=RecordsRead({"ch-flamma": 2}))
+    ).result(10)
+    cap_writer.close()
+    assert isinstance(capped, Applied)
+    assert len(capped.rolls[0].die.botch_faces) == 200
 
 
 def test_supernatural_ability_with_no_experience_is_refused_by_type(

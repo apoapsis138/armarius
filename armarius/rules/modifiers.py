@@ -8,8 +8,6 @@ missing from the catalog are reported in `unknown` rather than dropped.
 
 from __future__ import annotations
 
-from typing import get_args
-
 from ..catalog import (
     Condition,
     HasState,
@@ -17,6 +15,7 @@ from ..catalog import (
     ModifierAim,
     TotalKind,
     VirtueOrFlaw,
+    check_modifier_aim,
     check_target,
 )
 from .breakdown import Line, entry_line
@@ -77,7 +76,7 @@ def _matches_target(
             return True
         if modifier.target != target:
             return False
-        return modifier.detail in ("", detail)
+        return not modifier.detail or modifier.detail.casefold() == detail.casefold()
     return modifier.target == target
 
 
@@ -93,8 +92,7 @@ def collect_modifiers(
     `detail` and `affects`), and any unknown entry ids. ValueError for a
     target, detail or aim it doesn't have."""
     check_target(total_kind, target, detail)
-    if affects not in get_args(ModifierAim):
-        raise ValueError("affects should be 'total' or 'botch_dice'")
+    check_modifier_aim(total_kind, affects)
     held, unknown = held_virtues_and_flaws(context)
     lines = tuple(
         entry_line(entry, label, modifier.amount)

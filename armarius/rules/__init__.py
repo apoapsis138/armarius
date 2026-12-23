@@ -17,6 +17,7 @@ from .modifiers import collect_modifiers, social_statuses
 from .options import OPTIONS, RuleKey, is_on, switched
 from .rolls import (
     MOST_BOTCH_ADJUSTMENT,
+    MOST_BOTCH_DICE,
     MOST_EASE_FACTOR,
     Die,
     DieMode,
@@ -35,6 +36,7 @@ from .totals import soak_total
 
 __all__ = [
     "MOST_BOTCH_ADJUSTMENT",
+    "MOST_BOTCH_DICE",
     "MOST_EASE_FACTOR",
     "OPTIONS",
     "Breakdown",
