@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 import armarius
@@ -302,9 +302,9 @@ class Worksheet:
             self.spends.append((name, value))
         else:
             now = self.xp if name in XP else self.scores
-            if value != now[name] and (
-                who == "edits" or (who == "buys" and value not in PRICE)
-            ):
+            if who == "edits" and value != now[name]:
+                return False
+            if who == "buys" and value not in PRICE:
                 return False
             now[name] = value
         return True
@@ -323,6 +323,7 @@ class Worksheet:
 
 
 @given(steps=st.lists(_SCORE | _XP | _REFUND, max_size=12), strict=st.booleans())
+@example(steps=[("rules", "stamina", 4), ("buys", "stamina", 4)], strict=False)
 def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
     steps: list[tuple[str, str, int]], strict: bool
 ):
