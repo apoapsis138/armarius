@@ -230,15 +230,50 @@ def _check_table_cell(value: object, column: str) -> TableCell:
     return check_int(value, f"column {column!r}")
 
 
-def check_bounds_disjoint(
-    bounds: Iterable[tuple[int | None, int | None]],
-) -> None:
-    """Refuse any pair of inclusive intervals (open on at most one end) that
-    share an integer."""
+def _measure_spec(measures: TableMeasure) -> TableMeasureSpec:
+    spec = TABLE_MEASURES.get(measures)
+    if spec is None:
+        raise ValueError("unknown table measure")
+    return spec
+
+
+def validate_table(
+    measures: TableMeasure,
+    columns: Mapping[str, ColumnType],
+    rows: Iterable[tuple[tuple[int | None, int | None], Mapping[str, TableCell]]],
+) -> MappingProxyType[str, ColumnType]:
+    """Validate a table's measure, column schema, row cells and disjointness,
+    returning its frozen column map."""
+    spec = _measure_spec(measures)
+    if not columns:
+        raise ValueError("a table must declare at least one column")
+    checked: dict[str, ColumnType] = {}
+    for name, col_type in columns.items():
+        check_plain_id(name, "column name")
+        if col_type not in ("text", "number"):
+            raise ValueError("column type must be 'text' or 'number'")
+        checked[name] = col_type
+    for req_name, req_type in spec.required_columns.items():
+        if checked.get(req_name) != req_type:
+            raise ValueError(
+                f"tables measuring {measures!r} need {req_type} column {req_name!r}"
+            )
+    expected = checked.keys()
+    bounds: list[tuple[int | None, int | None]] = []
+    for row_bounds, values in rows:
+        if values.keys() != expected:
+            raise ValueError("every row must hold the table's declared columns")
+        for col_name, col_type in checked.items():
+            if (col_type == "text") != isinstance(values[col_name], str):
+                raise ValueError(f"column {col_name!r} must hold {col_type} values")
+        bounds.append(row_bounds)
+    if not bounds:
+        raise ValueError("a table must hold at least one row")
     ordered = sorted(bounds, key=lambda pair: (pair[0] is not None, pair[0] or 0))
     for (_, prev_high), (curr_low, _) in itertools.pairwise(ordered):
         if prev_high is None or curr_low is None or curr_low <= prev_high:
-            raise ValueError("Table rows must not overlap.")
+            raise ValueError("table rows must not overlap")
+    return MappingProxyType(checked)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -285,40 +320,16 @@ class TableRow:
         return self.high is None or value <= self.high
 
     def text(self, column: str) -> str:
-        """Return the text cell for `column`, or raise ValueError if numeric."""
         cell = self.values[column]
         if not isinstance(cell, str):
             raise ValueError(f"Column {column!r} holds a number, not text.")
         return cell
 
     def number(self, column: str) -> int:
-        """Return the integer cell for `column`, or raise ValueError if text."""
         cell = self.values[column]
-        if not isinstance(cell, int) or isinstance(cell, bool):
+        if isinstance(cell, str):
             raise ValueError(f"Column {column!r} holds text, not a number.")
         return cell
-
-
-def _check_table_columns(
-    measures: TableMeasure, columns: Mapping[str, ColumnType]
-) -> MappingProxyType[str, ColumnType]:
-    spec = TABLE_MEASURES.get(measures)
-    if spec is None:
-        raise ValueError("Unknown table measure.")
-    if not columns:
-        raise ValueError("A table must declare at least one column.")
-    checked: dict[str, ColumnType] = {}
-    for name, col_type in columns.items():
-        check_plain_id(name, "column name")
-        if col_type not in ("text", "number"):
-            raise ValueError("Column type must be 'text' or 'number'.")
-        checked[name] = col_type
-    for req_name, req_type in spec.required_columns.items():
-        if checked.get(req_name) != req_type:
-            raise ValueError(
-                f"Tables measuring {measures!r} need {req_type} column {req_name!r}."
-            )
-    return MappingProxyType(checked)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -332,19 +343,11 @@ class CitedTable(CatalogEntry):
     _hash: int = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
-        frozen = _check_table_columns(self.measures, self.columns)
-        if not self.rows:
-            raise ValueError("A table must hold at least one row.")
-        expected = frozen.keys()
-        for row in self.rows:
-            if row.values.keys() != expected:
-                raise ValueError("Every row must hold the table's declared columns.")
-            for col_name, col_type in frozen.items():
-                if (col_type == "text") != isinstance(row.values[col_name], str):
-                    raise ValueError(
-                        f"Column {col_name!r} must hold {col_type} values."
-                    )
-        check_bounds_disjoint((row.low, row.high) for row in self.rows)
+        frozen = validate_table(
+            self.measures,
+            self.columns,
+            (((row.low, row.high), row.values) for row in self.rows),
+        )
         object.__setattr__(self, "columns", frozen)
         object.__setattr__(
             self,
@@ -414,10 +417,7 @@ class Catalog:
 
     def table_for(self, measures: TableMeasure) -> CitedTable | None:
         """The single table for a measure that holds one, or None if unloaded."""
-        spec = TABLE_MEASURES.get(measures)
-        if spec is None:
-            raise ValueError("Unknown table measure.")
-        if spec.multiplicity != "one":
+        if _measure_spec(measures).multiplicity != "one":
             raise ValueError(
                 f"Measure {measures!r} holds several tables; look one up by id."
             )
@@ -426,16 +426,12 @@ class Catalog:
 
     def tables_for(self, measures: TableMeasure) -> tuple[CitedTable, ...]:
         """Every loaded table measuring `measures`."""
-        if measures not in TABLE_MEASURES:
-            raise ValueError("Unknown table measure.")
+        _measure_spec(measures)
         return self._tables_by_measure.get(measures, ())
 
     def table(self, entry_id: str, *, measures: TableMeasure) -> CitedTable | None:
         """A loaded table by id, for a measure that holds several."""
-        spec = TABLE_MEASURES.get(measures)
-        if spec is None:
-            raise ValueError("Unknown table measure.")
-        if spec.multiplicity != "several":
+        if _measure_spec(measures).multiplicity != "several":
             raise ValueError(
                 f"Measure {measures!r} holds one table; look it up with table_for."
             )

@@ -49,8 +49,8 @@ from .models import (
     VirtueKind,
     VirtueOrFlaw,
     VirtueSize,
-    check_bounds_disjoint,
     check_target,
+    validate_table,
 )
 
 DATA_DE = DATA_DIR / "de"
@@ -209,25 +209,11 @@ class _TableData(_EntryData):
 
     @model_validator(mode="after")
     def _valid_table(self) -> _TableData:
-        if not self.columns:
-            raise ValueError("a table must declare at least one column")
-        spec = TABLE_MEASURES[self.measures]
-        for req_name, req_type in spec.required_columns.items():
-            if self.columns.get(req_name) != req_type:
-                raise ValueError(
-                    f"tables measuring {self.measures!r} need {req_type} "
-                    f"column {req_name!r}"
-                )
-        if not self.rows:
-            raise ValueError("a table must hold at least one row")
-        expected = self.columns.keys()
-        for row in self.rows:
-            if row.values.keys() != expected:
-                raise ValueError("every row must hold the table's declared columns")
-            for col_name, col_type in self.columns.items():
-                if (col_type == "text") != isinstance(row.values[col_name], str):
-                    raise ValueError(f"column {col_name!r} must hold {col_type} values")
-        check_bounds_disjoint(row.bounds() for row in self.rows)
+        validate_table(
+            self.measures,
+            self.columns,
+            ((row.bounds(), row.values) for row in self.rows),
+        )
         return self
 
 
