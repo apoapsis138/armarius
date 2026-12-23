@@ -11,15 +11,15 @@ from __future__ import annotations
 
 from collections.abc import Collection
 from pathlib import Path
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
     ValidationError,
+    ValidationInfo,
     field_validator,
-    model_validator,
 )
 
 from .. import DATA_DIR
@@ -71,14 +71,17 @@ _ConditionData = _HasStateData
 
 class _ModifierData(_Strict):
     total: TotalKind
-    target: str | None = None
+    target: str | None = Field(default=None, validate_default=True)
     amount: int
     when: _ConditionData | None = None
 
-    @model_validator(mode="after")
-    def _known_target(self) -> Self:
-        check_target(self.total, self.target)
-        return self
+    @field_validator("target")
+    @classmethod
+    def _known_target(cls, value: str | None, info: ValidationInfo) -> str | None:
+        # A refused total isn't in `data`, and is reported by itself.
+        if "total" in info.data:
+            check_target(info.data["total"], value)
+        return value
 
 
 class _EntryData(_Strict):

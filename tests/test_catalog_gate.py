@@ -385,6 +385,12 @@ def test_a_pack_entry_raises_a_characteristic_in_every_total_that_uses_it(
             "pack.json: entries.1.virtue.page: "
             "Input should be greater than or equal to 1",
         ),
+        (
+            {"id": "vf_house_luck", "modifiers": [_raises("luck")]},
+            "pack.json: entries.1.virtue.modifiers.0.target: Value error, "
+            "target should be one of intelligence, perception, presence, "
+            "communication, strength, stamina, dexterity, quickness",
+        ),
     ],
 )
 def test_a_pack_with_one_bad_entry_is_refused_whole(

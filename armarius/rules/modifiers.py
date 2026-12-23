@@ -8,7 +8,7 @@ missing from the catalog are reported in `unknown` rather than dropped.
 
 from __future__ import annotations
 
-from ..catalog import Condition, HasState, TotalKind, VirtueOrFlaw
+from ..catalog import Condition, HasState, TotalKind, VirtueOrFlaw, check_target
 from .breakdown import Line, entry_line
 from .context import RuleContext
 
@@ -50,7 +50,8 @@ def collect_modifiers(
     target: str | None = None,
 ) -> tuple[tuple[Line, ...], tuple[str, ...]]:
     """Matching modifier `Line`s for `total_kind`, or the one `target` of it,
-    and any unknown entry ids."""
+    and any unknown entry ids. ValueError for a target it doesn't have."""
+    check_target(total_kind, target)
     held, unknown = held_virtues_and_flaws(context)
     lines = tuple(
         entry_line(entry, label, modifier.amount)

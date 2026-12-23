@@ -66,7 +66,7 @@ def check_target(total: TotalKind, target: str | None) -> None:
     allowed = TARGETS.get(total)
     if allowed is None:
         if target is not None:
-            raise ValueError(f"a {total} modifier takes no target")
+            raise ValueError("this total takes no target")
     elif target not in allowed:
         raise ValueError(f"target should be one of {', '.join(allowed)}")
 
