@@ -1,5 +1,6 @@
-"""What a sheet shows one viewer: sections of entries, each with the page it
-is printed on and, where the rules work a total out for it, its `Breakdown`.
+"""What a sheet shows one viewer: sections of entries under named columns,
+each with the page it is printed on and, where the rules work a total out
+for it, its `Breakdown`.
 
 Pattern: Read Model, as the seat view is. It is worked out afresh from the
 saga for one viewer and says nothing of how it is drawn; a front-end that
@@ -16,7 +17,14 @@ from typing import Any, Protocol, cast
 
 from ..catalog import Ability, Catalog, CatalogEntry, Citation, Spell, VirtueOrFlaw
 from ..records import AbilityXp, Character, Kept, TakenEntry
-from ..rules import Breakdown, Place, RuleContext, ability_score, casting_score
+from ..rules import (
+    Breakdown,
+    Place,
+    RuleContext,
+    ability_score,
+    casting_score,
+    next_ability_score_xp,
+)
 from ..seats import FIELDS, Viewer, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
@@ -31,14 +39,13 @@ UNKNOWN = "Not in the catalog"
 class Entry:
     """One thing a section lists."""
 
-    label: str
-    value: str = ""
+    #: What it says under each of its section's columns, in their order,
+    #: its name first. Columns it says nothing under are left off the end.
+    cells: tuple[str, ...]
     #: Where it is printed; None for one the catalog lacks.
     citation: Citation | None = None
-    #: Its total as the rules work it out, term by term, and what the
-    #: book calls that total.
+    #: A total among its cells as the rules work it out, term by term.
     breakdown: Breakdown | None = None
-    total_name: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -46,6 +53,8 @@ class SectionView:
     #: Which section it is, as `SECTIONS` names it.
     key: str
     title: str
+    #: What each cell of an entry is, in order.
+    columns: tuple[str, ...]
     entries: tuple[Entry, ...]
 
 
@@ -68,6 +77,8 @@ class SectionSlot(Protocol):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Section:
     title: str
+    #: What each cell of its entries is, in order.
+    columns: tuple[str, ...]
     #: The `Character` fields it shows: a viewer who may not read every one
     #: is shown no such section.
     reads: tuple[str, ...]
@@ -89,17 +100,21 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
         if isinstance(found, kind):
             entries.append(shown(found, held))
         else:
-            label = f"{held.id} ({held.detail})" if held.detail else held.id
-            entries.append(Entry(label=label, value=UNKNOWN))
+            name = f"{held.id} ({held.detail})" if held.detail else held.id
+            entries.append(Entry(cells=(name, UNKNOWN)))
     return tuple(entries)
 
 
 def abilities(context: RuleContext) -> tuple[Entry, ...]:
     def shown(ability: Ability, held: AbilityXp) -> Entry:
-        name = ability.label(held.detail)
+        experience = f"{held.xp} / {next_ability_score_xp(held)} xp"
         return Entry(
-            label=f"{name} ({held.specialty})" if held.specialty else name,
-            value=f"{ability_score(held)} ({held.xp} xp)",
+            cells=(
+                ability.label(held.detail),
+                held.specialty,
+                str(ability_score(held)),
+                experience,
+            ),
             citation=ability.citation,
         )
 
@@ -109,8 +124,11 @@ def abilities(context: RuleContext) -> tuple[Entry, ...]:
 def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
     def shown(entry: VirtueOrFlaw, held: TakenEntry) -> Entry:
         return Entry(
-            label=entry.label(held.detail),
-            value=f"{entry.size.capitalize()} {entry.kind.capitalize()}",
+            cells=(
+                entry.label(held.detail),
+                entry.kind.capitalize(),
+                entry.size.capitalize(),
+            ),
             citation=entry.citation,
         )
 
@@ -121,12 +139,11 @@ def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
 def spells(context: RuleContext) -> tuple[Entry, ...]:
     def shown(spell: Spell, held: TakenEntry) -> Entry:
         arts = f"{spell.technique.capitalize()} {spell.form.capitalize()}"
+        made = casting_score(context, spell, within_focus=False)
         return Entry(
-            label=spell.label(held.detail),
-            value=f"{arts} {spell.level}",
+            cells=(spell.label(held.detail), arts, str(spell.level), str(made.total)),
             citation=spell.citation,
-            breakdown=casting_score(context, spell, within_focus=False),
-            total_name="Casting Score",
+            breakdown=made,
         )
 
     return _listed(context, context.character.spells, Spell, shown)
@@ -134,13 +151,24 @@ def spells(context: RuleContext) -> tuple[Entry, ...]:
 
 #: A character sheet's sections by key, in the order they are shown.
 SECTIONS: dict[str, Section] = {
-    "abilities": Section(title="Abilities", reads=("abilities",), entries=abilities),
+    "abilities": Section(
+        title="Abilities",
+        columns=("Ability", "Specialty", "Score", "Experience"),
+        reads=("abilities",),
+        entries=abilities,
+    ),
     "virtues_and_flaws": Section(
         title="Virtues and Flaws",
+        columns=("Virtue or Flaw", "Kind", "Size"),
         reads=("virtues_and_flaws",),
         entries=virtues_and_flaws,
     ),
-    "spells": Section(title="Spells", reads=("spells",), entries=spells),
+    "spells": Section(
+        title="Spells",
+        columns=("Spell", "Arts", "Level", "Casting Score"),
+        reads=("spells",),
+        entries=spells,
+    ),
 }
 
 
@@ -184,7 +212,12 @@ def character_sheet(
         name=character.name,
         subtitle=character.concept,
         sections=tuple(
-            SectionView(key=key, title=section.title, entries=section.entries(context))
+            SectionView(
+                key=key,
+                title=section.title,
+                columns=section.columns,
+                entries=section.entries(context),
+            )
             for key, section in SECTIONS.items()
             if all(reaches(standing, may_read[name].read) for name in section.reads)
         ),

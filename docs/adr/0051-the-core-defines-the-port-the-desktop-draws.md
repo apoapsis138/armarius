@@ -8,7 +8,7 @@ ADR 0036 kept the seam between the core and the desktop, and in 5.x the core's s
 
 So in Armarius 6 the core defines a small port of its own, `armarius/port/`, and the desktop is ported onto it a page at a time:
 
-- **A sheet is sections of entries.** `SheetView`, `SectionView` and `Entry` say what one viewer may read of a record: a label, a value, the book and page it is printed on, and the rules' own `Breakdown` of `Line`s where a total is worked out for it (ADR 0003). The port has no `Line` of its own.
+- **A sheet is sections of entries.** `SheetView`, `SectionView` and `Entry` say what one viewer may read of a record: a section names its columns, and each entry gives a cell under each, the book and page it is printed on, and the rules' own `Breakdown` of `Line`s where a total is worked out for it (ADR 0003). The port has no `Line` of its own.
 - **It is worked out for a `Viewer`.** A record they may not know of gives nothing, as a missing one does. A section says which fields it shows and is left out when they may not read one of them, and every section is handed the record holding only what they may read, as the seat view has it (ADR 0015).
 - **A change is asked, then made.** A `FormRequest` names its questions; the front-end gathers every answer and the request turns them into one frozen Command. The questions can be stale by the time they are answered: a Command that names what it read is refused by the single writer then, and one that reads nothing is applied as asked.
 - **Sections are a dict.** `SECTIONS` holds one `Section` per section of a character's sheet, by key: its title, the fields it shows and the function that lists its entries. A feature such as the Chronicle adds its own entry there, and the core never imports it.

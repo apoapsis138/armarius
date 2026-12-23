@@ -21,6 +21,13 @@ def ability_score(held: AbilityXp) -> int:
     return score_from_xp(held.xp, 5)
 
 
+def next_ability_score_xp(held: AbilityXp) -> int:
+    """The experience points its next score costs in all: 5 for each point
+    of every score up to it (DE p. 49, Advancement Table)."""
+    score = ability_score(held) + 1
+    return 5 * score * (score + 1) // 2
+
+
 def ability_total(
     context: RuleContext,
     ability: Ability,

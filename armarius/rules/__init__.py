@@ -1,6 +1,6 @@
 """The rules: the Definitive Edition first, each citing book and page."""
 
-from .abilities import ability_score, ability_total
+from .abilities import ability_score, ability_total, next_ability_score_xp
 from .breakdown import Breakdown, Line
 from .casting import casting_score
 from .context import Place, Realm, RuleContext
@@ -30,6 +30,7 @@ __all__ = [
     "casting_score",
     "collect_modifiers",
     "is_on",
+    "next_ability_score_xp",
     "roll",
     "round_down",
     "soak_total",

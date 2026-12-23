@@ -1,23 +1,28 @@
 """A record's sheet, drawn from what the core's port says of it (ADR 0051).
 
-Every section is drawn the same way whatever it lists: a row for each entry
-with its name, its value and the page it is printed on, and under a row with
-a total, the terms that make it. So an entry added to the catalog, or a
-section a feature adds to the port, needs nothing here.
+Every section is drawn the same way whatever it lists: its columns' names,
+then a ruled line for each entry with a cell under each column and the page
+it is printed on, and under an entry with a total, the terms that make it.
+So an entry added to the catalog, or a section a feature adds to the port,
+needs nothing here.
 """
 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtGui import QColor, QPixmap
+from PySide6.QtWidgets import QGridLayout, QLabel, QScrollArea, QWidget
 
 from ..artwork import Concept
-from ..port import Entry, SectionView, SheetView
+from ..port import SectionView, SheetView
 from ..rules import Breakdown
 from .cards import as_written, page_header
-from .style.pieces import Card, chapter_title, scrolling_page, serif, text
-from .style.tokens import HINT, LABEL, VALUE, XS, L, M, S
+from .style.pieces import chapter_title, scrolling_page, serif, text
+from .style.tokens import HINT, LABEL, VALUE, L, S
 from .themes import Palette
+
+#: How much of the width the first column, each other and the page get.
+NAME, CELL, PAGE = 3, 2, 4
 
 
 def sheet_page(sheet: SheetView, p: Palette, concept: Concept) -> QScrollArea:
@@ -31,39 +36,54 @@ def sheet_page(sheet: SheetView, p: Palette, concept: Concept) -> QScrollArea:
 
 
 def _section(section: SectionView, p: Palette) -> QWidget:
-    card = Card(p, pad=M)
-    card.column.setSpacing(S)
+    box = QWidget()
+    grid = QGridLayout(box)
+    grid.setContentsMargins(0, 0, 0, 0)
+    grid.setHorizontalSpacing(L)
+    grid.setVerticalSpacing(S)
+    last = len(section.columns)
+    right = Qt.AlignmentFlag.AlignRight
+    for at, name in enumerate(section.columns):
+        grid.addWidget(text(name, p["label"], serif(LABEL, caps=True)), 0, at)
+        grid.setColumnStretch(at, CELL if at else NAME)
+    grid.addWidget(text("Page", p["label"], serif(LABEL, caps=True)), 0, last, right)
+    grid.setColumnStretch(last, PAGE)
     for entry in section.entries:
-        card.column.addLayout(_row(entry, p))
+        grid.addWidget(_rule(p), grid.rowCount(), 0, 1, last + 1)
+        row = grid.rowCount()
+        for at, cell in enumerate(entry.cells):
+            words = text(cell, p["foreground"], serif(VALUE, bold=at == 0))
+            grid.addWidget(as_written(words), row, at)
+        cited = entry.citation
+        page = f"{cited.book}, p. {cited.page}" if cited is not None else ""
+        where = as_written(text(page, p["label"], serif(HINT, italic=True)))
+        grid.addWidget(where, row, last, right)
         if (made := entry.breakdown) is not None:
-            card.column.addLayout(_worked(entry.total_name, made, p))
+            grid.addWidget(_worked(made, p), grid.rowCount(), 0, 1, last + 1)
     if not section.entries:
-        card.column.addWidget(text("None yet.", p["dim"], serif(VALUE, italic=True)))
-    return card
+        none = text("None yet.", p["dim"], serif(VALUE, italic=True))
+        grid.addWidget(none, grid.rowCount(), 0, 1, last + 1)
+    return box
 
 
-def _row(entry: Entry, p: Palette) -> QHBoxLayout:
-    row = QHBoxLayout()
-    row.setSpacing(L)
-    name = text(entry.label, p["foreground"], serif(VALUE, bold=True))
-    row.addWidget(as_written(name), 2)
-    row.addWidget(as_written(text(entry.value, p["foreground"], serif(VALUE))), 1)
-    cited = entry.citation
-    page = f"{cited.book}, p. {cited.page}" if cited is not None else ""
-    where = as_written(text(page, p["label"], serif(HINT, italic=True)))
-    row.addWidget(where, 3, Qt.AlignmentFlag.AlignRight)
-    return row
+def _rule(p: Palette) -> QLabel:
+    """A line across the section, between one entry and the next: a dot of
+    the theme's rule colour stretched over the width, since the app's style
+    sheet leaves a plain widget's own ground undrawn."""
+    dot = QPixmap(1, 1)
+    dot.fill(QColor(p["rule"]))
+    line = QLabel()
+    line.setPixmap(dot)
+    line.setScaledContents(True)
+    line.setFixedHeight(1)
+    return line
 
 
-def _worked(total_name: str, made: Breakdown, p: Palette) -> QVBoxLayout:
-    """An entry's total, then each term that makes it with its page."""
+def _worked(made: Breakdown, p: Palette) -> QWidget:
+    """Each term that makes an entry's total, with its page."""
     terms = " + ".join(
         f"{line.label} {line.amount} (p. {line.citation.page})" for line in made.lines
     )
-    total = f"{total_name} {made.total}"
-    inner = QVBoxLayout()
-    inner.setContentsMargins(L, 0, 0, XS)
-    inner.setSpacing(0)
-    inner.addWidget(as_written(text(total, p["foreground"], serif(LABEL, caps=True))))
-    inner.addWidget(as_written(text(terms, p["label"], serif(HINT), wrap=True)))
-    return inner
+    words = as_written(text(terms, p["label"], serif(HINT), wrap=True))
+    words.setIndent(L)
+    return words

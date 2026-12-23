@@ -49,7 +49,8 @@ DRAWING = re.compile(
 )
 
 #: Creo 5, Ignem 10 and Stamina 1, so Pilum of Fire is cast at 16 with no
-#: aura (DE p. 213). 30 experience points is an Ability score of 3 (DE p. 49).
+#: aura (DE p. 213). 30 experience points is an Ability score of 3, and a
+#: score of 4 costs 50 (DE p. 49, Advancement Table).
 #: The catalog has no such spell as the second, and no such Ability as the
 #: last two, which only what fills their blank tells apart.
 FLAMMA = Character(
@@ -90,7 +91,7 @@ PLAYED = Character(
 
 
 def _notes(context: RuleContext) -> tuple[Entry, ...]:
-    return (Entry(label=context.character.private_notes),)
+    return (Entry(cells=(context.character.private_notes,)),)
 
 
 def _peek(context: RuleContext) -> tuple[Entry, ...]:
@@ -98,21 +99,23 @@ def _peek(context: RuleContext) -> tuple[Entry, ...]:
     character = context.character
     secrets = ", ".join(secret.title for secret in character.secrets)
     return (
-        Entry(label=character.private_notes),
-        Entry(label=character.covenant_id or ""),
-        Entry(label=secrets),
+        Entry(cells=(character.private_notes,)),
+        Entry(cells=(character.covenant_id or "",)),
+        Entry(cells=(secrets,)),
     )
 
 
 #: Sections a feature adds: one over a field not everyone may read, and one
 #: that says it reads nothing.
-NOTES = Section(title="Notes", reads=("private_notes",), entries=_notes)
-PEEK = Section(title="Peek", reads=(), entries=_peek)
+NOTES = Section(
+    title="Notes", columns=("Note",), reads=("private_notes",), entries=_notes
+)
+PEEK = Section(title="Peek", columns=("Read",), reads=(), entries=_peek)
 
 
-def _peeked(*labels: str) -> SectionView:
-    entries = tuple(Entry(label=label) for label in labels)
-    return SectionView(key="peek", title="Peek", entries=entries)
+def _peeked(*read: str) -> SectionView:
+    entries = tuple(Entry(cells=(each,)) for each in read)
+    return SectionView(key="peek", title="Peek", columns=("Read",), entries=entries)
 
 
 def _cited(page: int) -> Citation:
@@ -145,33 +148,33 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
     assert abilities == SectionView(
         key="abilities",
         title="Abilities",
+        columns=("Ability", "Specialty", "Score", "Experience"),
         entries=(
             Entry(
-                label="Awareness (searching)",
-                value="3 (30 xp)",
+                cells=("Awareness", "searching", "3", "30 / 50 xp"),
                 citation=_cited(161),
             ),
-            Entry(label="ab_pack_lore (Rhine)", value="Not in the catalog"),
-            Entry(label="ab_pack_lore (Normandy)", value="Not in the catalog"),
+            Entry(cells=("ab_pack_lore (Rhine)", "Not in the catalog")),
+            Entry(cells=("ab_pack_lore (Normandy)", "Not in the catalog")),
         ),
     )
     assert virtues == SectionView(
         key="virtues_and_flaws",
         title="Virtues and Flaws",
+        columns=("Virtue or Flaw", "Kind", "Size"),
         entries=(
             Entry(
-                label="Major Magical Focus (fire)",
-                value="Major Virtue",
+                cells=("Major Magical Focus (fire)", "Virtue", "Major"),
                 citation=_cited(94),
             ),
-            Entry(label="Tough", value="Minor Virtue", citation=_cited(113)),
+            Entry(cells=("Tough", "Virtue", "Minor"), citation=_cited(113)),
         ),
     )
     assert (spells.key, spells.title) == ("spells", "Spells")
+    assert spells.columns == ("Spell", "Arts", "Level", "Casting Score")
     pilum, unknown = spells.entries
-    assert (pilum.label, pilum.value) == ("Pilum of Fire", "Creo Ignem 20")
+    assert pilum.cells == ("Pilum of Fire", "Creo Ignem", "20", "16")
     assert pilum.citation == _cited(344)
-    assert pilum.total_name == "Casting Score"
     assert pilum.breakdown is not None
     assert pilum.breakdown.total == 16
     assert pilum.breakdown.lines == (
@@ -179,7 +182,7 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
         _line("ignem", "Ignem", 10, 213),
         _line("stamina", "Stamina", 1, 213),
     )
-    assert unknown == Entry(label="spell_from_a_pack", value="Not in the catalog")
+    assert unknown == Entry(cells=("spell_from_a_pack", "Not in the catalog"))
 
 
 def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
@@ -201,7 +204,10 @@ def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
     assert mine is not None
     assert theirs is not None
     notes = SectionView(
-        key="notes", title="Notes", entries=(Entry(label="Fears fire."),)
+        key="notes",
+        title="Notes",
+        columns=("Note",),
+        entries=(Entry(cells=("Fears fire.",)),),
     )
     # A section is handed only what its viewer may read, whatever it says it
     # reads: the Secret is its storyguide's, the hidden covenant no one's here.
