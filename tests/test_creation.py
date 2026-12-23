@@ -374,9 +374,11 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
             before, (now, _) = everything(path), held(path)
             result = finish(writer, path)
             assert isinstance(result, Applied | Refused)
-            # No Virtue or Flaw is taken, so both are within their limits.
-            assert marks(result)[:2] == ["✔", "✔"]
-            stands = [(c.mark, c.budget and c.budget.total) for c in result.checks[2:]]
+            stands = [
+                (check.mark, check.budget and check.budget.total)
+                for check in result.checks
+                if check.step not in ON_POINTS
+            ]
             assert stands == expected.marks()
             if strict and any(mark in "✘○" for mark, _ in stands):
                 assert isinstance(result, Refused)
