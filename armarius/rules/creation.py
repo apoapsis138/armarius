@@ -15,7 +15,8 @@ from ..catalog import DE_BOOK, Citation
 from ..records import CHARACTERISTICS
 from .breakdown import Breakdown, Line
 from .context import RuleContext
-from .modifiers import collect_modifiers
+from .modifiers import collect_modifiers, held_entries
+from .personality import PERSONALITY_CITATION
 
 #: A step done; a "must" broken; a "must" not begun; advice, for a "should"
 #: or for what only a storyguide can have set.
@@ -36,6 +37,10 @@ CHARACTERISTIC_COSTS: Final[Mapping[int, int]] = {
     -2: -3,
     -3: -6,
 }
+
+#: How far a Personality Trait normally goes from 0 (DE p. 28).
+USUAL_TRAIT: Final = 3
+STARTING_REPUTATION_CITATION = Citation(book=DE_BOOK, page=52, verified=True)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -117,4 +122,51 @@ def check_characteristics(context: RuleContext) -> Check:
         words=" ".join((words, *budget.notes)),
         citation=CHARACTERISTIC_POINTS_CITATION,
         budget=budget,
+    )
+
+
+def check_personality_traits(context: RuleContext) -> Check:
+    """Whether each Trait is within the usual range, or a Major Personality
+    Flaw goes with one that isn't."""
+    traits = context.character.personality_traits
+    held, _ = held_entries(context)
+    beyond = ", ".join(
+        f"{trait.name} {trait.score:+d}"
+        for trait in traits
+        if abs(trait.score) > USUAL_TRAIT
+    )
+    major = any(
+        (entry.kind, entry.category, entry.size) == ("flaw", "personality", "major")
+        for entry, _ in held
+    )
+    mark: Mark = "✔"
+    words = "Every Personality Trait is chosen." if traits else "None chosen."
+    if beyond and not major:
+        mark = "☞"
+        words = (
+            f"A Personality Trait is normally from -{USUAL_TRAIT} to +{USUAL_TRAIT}, "
+            f"unless a Major Personality Flaw goes with it: {beyond}."
+        )
+    return Check(
+        step="Personality Traits",
+        mark=mark,
+        words=words,
+        citation=PERSONALITY_CITATION,
+    )
+
+
+def check_reputations(context: RuleContext) -> Check:
+    """Whether every Reputation comes from a Virtue or Flaw, as it must to
+    start with. Only a storyguide can have given one by hand."""
+    by_hand = ", ".join(held.content for held in context.character.reputations)
+    return Check(
+        step="Reputations",
+        mark="✘" if by_hand else "✔",
+        words=(
+            f"A character starts with a Reputation only from a Virtue or Flaw: "
+            f"{by_hand}."
+            if by_hand
+            else "None but what a Virtue or Flaw gives."
+        ),
+        citation=STARTING_REPUTATION_CITATION,
     )

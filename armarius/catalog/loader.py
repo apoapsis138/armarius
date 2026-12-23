@@ -28,7 +28,6 @@ from .. import DATA_DIR
 from ..records import CHARACTERISTICS, Art, Form, Technique, check_plain_id
 from .models import (
     DE_BOOK,
-    NAME_BLANK,
     Ability,
     AbilityType,
     Catalog,
@@ -39,6 +38,7 @@ from .models import (
     ColumnType,
     Condition,
     EntryRef,
+    GivenReputation,
     Grants,
     HandlerName,
     HasState,
@@ -55,6 +55,8 @@ from .models import (
     VirtueKind,
     VirtueOrFlaw,
     VirtueSize,
+    check_blank,
+    check_given,
     check_target,
     validate_row_bounds,
     validate_row_values,
@@ -122,10 +124,7 @@ class _EntryData(_Strict):
     @field_validator("name")
     @classmethod
     def _one_blank(cls, value: str) -> str:
-        rest = NAME_BLANK.sub("", value, count=1)
-        if "{" in rest or "}" in rest:
-            raise ValueError("may hold one {blank} in lower-case words")
-        return value
+        return check_blank(value)
 
 
 class _VirtueOrFlawData(_EntryData):
@@ -143,6 +142,16 @@ class _VirtueOrFlawData(_EntryData):
     def _plain_opens(cls, value: tuple[str, ...]) -> tuple[str, ...]:
         for opened in value:
             check_plain_id(opened, "opened id")
+        return value
+
+    reputations: tuple[GivenReputation, ...] = ()
+
+    @field_validator("reputations")
+    @classmethod
+    def _each_given_once(
+        cls, value: tuple[GivenReputation, ...]
+    ) -> tuple[GivenReputation, ...]:
+        check_given(value)
         return value
 
 
@@ -320,7 +329,7 @@ def _problem(error: ValidationError) -> str:
     """Where the first problem is and what, without the rejected text."""
     first = error.errors()[0]
     loc, words = first["loc"], first["msg"]
-    if first["type"] == "extra_forbidden" and loc:
+    if first["type"] in ("extra_forbidden", "unexpected_keyword_argument") and loc:
         loc = loc[:-1]
     if first["type"] in ("union_tag_invalid", "union_tag_not_found"):
         words = (
@@ -410,6 +419,7 @@ def _to_entry(
         handler=raw.handler,
         removes_confidence=raw.removes_confidence,
         opens=raw.opens,
+        reputations=raw.reputations,
         modifiers=tuple(
             Modifier(
                 total=mod.total,
@@ -440,6 +450,7 @@ def load_catalog(
         for entry in loaded.values()
         if isinstance(entry, CitedTable) and entry.is_only_one
     }
+    giving: list[tuple[str, VirtueOrFlaw]] = []
     for directory in directories:
         if not directory.is_dir():
             raise CatalogError(f"Catalog folder {directory.name!r} does not exist.")
@@ -476,8 +487,19 @@ def load_catalog(
                             f"{rel}: measure {entry.measures!r} already has a table."
                         )
                     single_measures.add(entry.measures)
+                if isinstance(entry, VirtueOrFlaw) and entry.reputations:
+                    giving.append((rel, entry))
                 loaded[raw.id] = entry
-    return Catalog(loaded)
+    catalog = Catalog(loaded)
+    # A type's table may be in any file, so they are looked up after every one.
+    for rel, entry in giving:
+        for given in entry.reputations:
+            if catalog.table(given.type, measures="reputation_type") is None:
+                raise CatalogError(
+                    f"{rel}: entry {entry.id!r} gives a Reputation of a type "
+                    f"no table has, {given.type!r}."
+                )
+    return catalog
 
 
 def load_definitive_edition() -> Catalog:

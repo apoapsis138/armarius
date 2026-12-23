@@ -77,6 +77,12 @@ def _check_trimmed(value: str, what: str) -> None:
         raise ValueError(f"{what} must not start or end with spaces.")
 
 
+def _check_words(value: object, what: str) -> None:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{what} must not be empty.")
+    _check_trimmed(value, what)
+
+
 def _check_distinct(keys: Sequence[object], what: str) -> None:
     if len(set(keys)) != len(keys):
         raise ValueError(f"{what} must not contain duplicate entries.")
@@ -237,6 +243,43 @@ class AbilityXp(Kept):
             raise ValueError("granted_xp needs a grant, and a grant needs it.")
 
 
+#: The furthest a Personality Trait goes from 0, which only a Major Personality
+#: Flaw justifies (DE p. 28).
+MOST_TRAIT = 6
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PersonalityTrait(Kept):
+    """How the character tends to behave, such as Brave +3 (DE p. 28)."""
+
+    name: str
+    score: int
+
+    def __post_init__(self) -> None:
+        _check_words(self.name, "A Personality Trait's name")
+        if abs(check_int(self.score, "Personality Trait score")) > MOST_TRAIT:
+            raise ValueError(
+                f"A Personality Trait is from -{MOST_TRAIT} to +{MOST_TRAIT}."
+            )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Reputation(Kept):
+    """What the character is known for, and among whom (DE p. 28). One that a
+    Virtue or Flaw gives isn't kept here: it is worked out from the entry."""
+
+    content: str
+    #: The catalog id of the table that says what counts as distance for it.
+    type: str
+    #: Its score is worked out from this (DE p. 386).
+    xp: int
+
+    def __post_init__(self) -> None:
+        _check_words(self.content, "A Reputation's content")
+        check_plain_id(self.type, "Reputation type")
+        check_int(self.xp, "Reputation xp", minimum=0)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Character(Record):
     id: str
@@ -278,6 +321,8 @@ class Character(Record):
     confidence_gained: int = 0
     confidence_spent: int = 0
     confidence_raises: int = 0
+    personality_traits: tuple[PersonalityTrait, ...] = ()
+    reputations: tuple[Reputation, ...] = ()
     #: Active states on the character that conditional modifiers read (plain ids).
     states: tuple[str, ...] = ()
     #: A character someone plays is known, whatever this says.
@@ -308,4 +353,10 @@ class Character(Record):
         _check_distinct([known.id for known in self.spells], "spells")
         _check_distinct(
             [(held.id, held.detail) for held in self.abilities], "abilities"
+        )
+        _check_distinct(
+            [trait.name for trait in self.personality_traits], "personality_traits"
+        )
+        _check_distinct(
+            [(held.content, held.type) for held in self.reputations], "reputations"
         )

@@ -32,6 +32,7 @@ from .creation import (
 )
 from .edits import Create, Put
 from .permissions import PERMISSIONS, Rule
+from .personality import RollPersonality, RollReputation
 from .questions import BotchDice
 from .season import AdvanceSeason, UndoSeason
 from .switches import SwitchRule
@@ -66,6 +67,8 @@ __all__ = [
     "Result",
     "RollAbility",
     "RollEvent",
+    "RollPersonality",
+    "RollReputation",
     "Rule",
     "SagaCommand",
     "Seat",

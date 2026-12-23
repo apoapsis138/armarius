@@ -55,6 +55,8 @@ from armarius.records import (
     Characteristic,
     Covenant,
     Grant,
+    PersonalityTrait,
+    Reputation,
     SagaInfo,
     Secret,
     TakenEntry,
@@ -184,11 +186,14 @@ def marks(result: Result) -> list[Mark]:
     return [check.mark for check in result.checks]
 
 
-def left(result: Result) -> int:
+def bought(result: Result) -> tuple[Mark, int]:
+    """The mark for the Characteristics and the points left for them, the
+    only step with a budget. Nothing else is amiss."""
     assert isinstance(result, Applied | Refused)
-    (check,) = result.checks
+    check, *others = result.checks
     assert check.budget is not None and check.citation == P48
-    return check.budget.total
+    assert all((o.mark, o.budget) == ("✔", None) for o in others)
+    return check.mark, check.budget.total
 
 
 def standing(scores: dict[Characteristic, int]) -> tuple[Mark, int]:
@@ -237,14 +242,14 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
                 else:
                     assert everything(path) == before
                 if lands and who == "buys":
-                    assert (*marks(result), left(result)) == standing(expected)
+                    assert bought(result) == standing(expected)
                 now, _ = held(path)
                 assert {n: getattr(now, n) for n in CHARACTERISTICS} == expected
 
             mark, points = standing(expected)
             before, (now, _) = everything(path), held(path)
             result = finish(writer, path)
-            assert (*marks(result), left(result)) == (mark, points)
+            assert bought(result) == (mark, points)
             if strict and mark in "✘○":
                 assert isinstance(result, Refused)
                 assert everything(path) == before
@@ -259,14 +264,14 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
 def test_a_score_costs_what_the_table_says(
     path: Path, writer: SingleWriter, score: int
 ):
-    assert left(buy(writer, path, "stamina", score)) == 7 - PRICE[score]
-    assert left(buy(writer, path, "stamina", 0)) == 7
+    assert bought(buy(writer, path, "stamina", score))[1] == 7 - PRICE[score]
+    assert bought(buy(writer, path, "stamina", 0))[1] == 7
     with SagaReader.open(path) as saga:
         said = [entry.words for entry in saga.diary() if "bought" in entry.words]
     # Nothing changed, nothing said.
     assert said == [
-        f"Stamina {bought} was bought for Darius."
-        for bought in ((f"{score:+d}", "0") if score else ())
+        f"Stamina {paid} was bought for Darius."
+        for paid in ((f"{score:+d}", "0") if score else ())
     ]
 
 
@@ -285,12 +290,11 @@ def test_taking_away_an_entry_that_paid_for_a_score_leaves_it_over(
     try:
         hold(TakenEntry(id="vf_more"))
         buy(writer, path, "stamina", 3)
-        bought = buy(writer, path, "presence", 2)
-        assert (marks(bought), left(bought)) == (["✔"], 1)
+        assert bought(buy(writer, path, "presence", 2)) == ("✔", 1)
         hold()
         before = everything(path)
         result = finish(writer, path)
-        assert (marks(result), left(result)) == (["✘"], -2)
+        assert bought(result) == ("✘", -2)
         assert isinstance(result, Refused if strict else Applied)
         assert (everything(path) == before) == strict
     finally:
@@ -370,7 +374,87 @@ def test_an_entry_that_changes_the_points_shows_as_a_line(
         ("quickness", -3),
     ]
     checks = FinishSteps(checks=CHARACTER_CHECKS).check(context)
-    assert [check.mark for check in checks] == [mark]
+    assert [check.mark for check in checks] == [mark, "✔", "✔"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "category", "size", "mark"),
+    [
+        ("flaw", "personality", "major", "✔"),
+        ("virtue", "personality", "major", "☞"),
+        ("flaw", "personality", "minor", "☞"),
+        ("flaw", "story", "major", "☞"),
+        (None, None, None, "☞"),
+    ],
+)
+def test_a_trait_beyond_three_is_advice_without_a_major_personality_flaw(
+    tmp_path: Path,
+    path: Path,
+    strict: bool,
+    kind: str | None,
+    category: str | None,
+    size: str | None,
+    mark: Mark,
+):
+    """DE p. 28 says "normally", so it holds no one back."""
+    flaw = {
+        "id": "vf_house_wrath",
+        "name": "Wrath",
+        "kind": kind,
+        "size": size,
+        "category": category,
+        "book": "House Rules",
+        "page": 9,
+        "verified": False,
+    }
+    folder = tmp_path / "flaws"
+    folder.mkdir()
+    entries = [flaw] if kind else []
+    (folder / "pack.json").write_text(json.dumps({"entries": entries}), "utf-8")
+    now, read = held(path)
+    edited = replace(
+        now,
+        stamina=1,
+        personality_traits=(
+            PersonalityTrait(name="Brave", score=3),
+            PersonalityTrait(name="Wrathful", score=4),
+            PersonalityTrait(name="Calm", score=-6),
+        ),
+        virtues_and_flaws=(TakenEntry(id="vf_house_wrath"),),
+    )
+    writer = SingleWriter(path, dice=SeededDice(1220), catalog=load_catalog(folder))
+    writer.admit("ana", "player")
+    try:
+        put = Put(actor=Desk(), read=read, record=edited, words="Set.")
+        assert isinstance(writer.submit(put).result(10), Applied)
+        result = finish(writer, path)
+    finally:
+        writer.close()
+    assert isinstance(result, Applied)
+    assert marks(result) == ["✔", mark, "✔"]
+    if mark == "☞":
+        assert result.checks[1].words.endswith("goes with it: Wrathful +4, Calm -6.")
+
+
+def test_a_reputation_given_by_hand_in_creation_is_marked(
+    path: Path, writer: SingleWriter, strict: bool
+):
+    """DE p. 52: they start only with what a Virtue or Flaw gives. It is saved
+    all the same, and holds the character back only in a strict saga."""
+    now, read = held(path)
+    known = Reputation(content="Theft", type="table_reputation_local", xp=5)
+    given = replace(now, stamina=1, reputations=(known,))
+    put = Put(actor=Desk(), read=read, record=given, words="Set.")
+    assert isinstance(writer.submit(put).result(10), Applied)
+    before = everything(path)
+
+    result = finish(writer, path)
+
+    assert marks(result) == ["✔", "✔", "✘"]
+    assert isinstance(result, Refused if strict else Applied)
+    assert (everything(path) == before) == strict
+    assert result.checks[2].citation.page == 52
+    assert held(path)[0].reputations == (known,)
 
 
 def _marked(mark: Mark) -> Callable[[RuleContext], Check]:
@@ -697,7 +781,7 @@ def test_a_house_choice_the_book_doesnt_allow_is_saved_and_marked(
     given = [taken.id for taken in held(path)[0].virtues_and_flaws if taken.grant]
     assert set(given) >= {entry for _, entry, _ in picks}
     finished = finish(chooser, path)
-    assert marks(finished) == [mark, "✔"]
+    assert marks(finished) == [mark, "✔", "✔", "✔"]
     assert isinstance(finished, Refused if strict and mark in "✘○" else Applied)
 
 
@@ -768,7 +852,7 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     refused("vf_redcap")
     refused("house_mercere", ("virtue", "vf_puissant_art", "Creo"))
 
-    assert checklist(chooser, path) == ["☞", "○"]
+    assert checklist(chooser, path) == ["☞", "○", "✔", "✔"]
     assert marks(choose(chooser, path, "house_mercere")) == ["✔"]
     now, read = held(path)
     assert now.house == "house_mercere"
@@ -777,10 +861,10 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     dropped = replace(now, virtues_and_flaws=())
     asked = Put(actor=ANA, read=read, record=dropped, words="Set.")
     assert isinstance(chooser.submit(asked).result(10), Applied)
-    assert checklist(chooser, path) == ["✘", "○"]
+    assert checklist(chooser, path) == ["✘", "○", "✔", "✔"]
     # They can leave a House they may no longer join.
     assert isinstance(choose(chooser, path, None), Applied)
-    assert checklist(chooser, path) == ["○"]
+    assert checklist(chooser, path) == ["○", "✔", "✔"]
 
     edit(chooser, path, type="magus")
     refused("house_flambeau", ("elsewhere", "vf_quiet", ""))
@@ -811,9 +895,9 @@ def test_what_a_house_gave_a_magus_is_marked_once_it_isnt_theirs(
     turned = replace(now, type="companion")
     asked = Put(actor=ANA, read=read, record=turned, words="Set.")
     assert isinstance(chooser.submit(asked).result(10), Applied)
-    assert checklist(chooser, path) == ["✘", "✔"]
+    assert checklist(chooser, path) == ["✘", "✔", "✔", "✔"]
     edit(chooser, path, house=None)
-    assert checklist(chooser, path) == ["✘", "✔"]
+    assert checklist(chooser, path) == ["✘", "✔", "✔", "✔"]
     if strict:
         assert isinstance(finish(chooser, path), Refused)
 

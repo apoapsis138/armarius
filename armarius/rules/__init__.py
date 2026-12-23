@@ -32,6 +32,14 @@ from .houses import (
 )
 from .modifiers import collect_modifiers, social_statuses
 from .options import OPTIONS, RuleKey, is_on, switched
+from .personality import personality_roll
+from .reputations import (
+    HeldReputation,
+    held_reputations,
+    reputation_at,
+    reputation_roll,
+    reputation_score,
+)
 from .rolls import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_EASE_FACTOR,
@@ -62,6 +70,7 @@ __all__ = [
     "Die",
     "DieMode",
     "DieSource",
+    "HeldReputation",
     "Line",
     "Mark",
     "Outcome",
@@ -92,13 +101,18 @@ __all__ = [
     "ease_factor",
     "grant_ability",
     "grant_entry",
+    "held_reputations",
     "is_on",
     "is_unmet",
     "join_house",
     "mode_thrown",
     "next_ability_score_xp",
+    "personality_roll",
     "raise_confidence_score",
     "remove_grants",
+    "reputation_at",
+    "reputation_roll",
+    "reputation_score",
     "roll",
     "round_down",
     "round_up",
