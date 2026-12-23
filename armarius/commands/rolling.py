@@ -30,7 +30,7 @@ from .command import Change, Command, RecordsRead, Refusal, RollEvent
 class WorkedOut:
     """What `RollCommand.work_out` hands to the throw."""
 
-    character: Character
+    context: RuleContext
     breakdown: Breakdown
     target: Line | None
 
@@ -78,17 +78,19 @@ class RollCommand(Command):
         context = RuleContext(
             saga=saga.info(), character=character, place=self.place, catalog=catalog
         )
-        return WorkedOut(character, self.breakdown(context), target)
+        return WorkedOut(context, self.breakdown(context), target)
 
     def apply(self, change: Change) -> str:
         ready = self.work_out(change.saga, change.catalog)
+        character = ready.context.character
         made = roll(
             change.dice,
             ready.breakdown,
+            saga=ready.context.saga,
             mode=self.mode,
             botch_adjustment=self.botch_adjustment,
             cant_botch=self.cant_botch,
             target=ready.target,
         )
-        change.rolls.append(RollEvent(change.viewer, ready.character, made))
-        return f"A roll was made for {ready.character.name}."
+        change.rolls.append(RollEvent(change.viewer, character, made))
+        return f"A roll was made for {character.name}."

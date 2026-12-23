@@ -2,7 +2,8 @@
 
 All *Ars Magica Fifth Edition: Definitive Edition*, printed pages: dice and
 botches p. 7, rounding p. 6, Abilities p. 157 and p. 158, the Advancement
-Table p. 49, Casting Score p. 213, Realm Interaction p. 411.
+Table p. 49, Casting Score p. 213, Realm Interaction p. 411, stress dice left
+out p. 524.
 """
 
 from __future__ import annotations
@@ -41,16 +42,17 @@ from armarius.rules import (
     roll,
     round_down,
     round_up,
+    switched,
 )
 
 PAGE = Citation(book=DE_BOOK, page=7, verified=True)
 CATALOG = load_definitive_edition()
 MUNDANE = Place(realm="mundane", aura=0)
+SAGA = SagaInfo(name="Durenmar", year=1220, season="Spring")
 
 
 def _context(character: Character, place: Place = MUNDANE) -> RuleContext:
-    saga = SagaInfo(name="Durenmar", year=1220, season="Spring")
-    return RuleContext(saga=saga, character=character, place=place, catalog=CATALOG)
+    return RuleContext(saga=SAGA, character=character, place=place, catalog=CATALOG)
 
 
 def _ability(entry_id: str) -> Ability:
@@ -97,10 +99,23 @@ def test_a_die_adds_to_its_breakdown(
 ) -> None:
     """DE p. 7."""
     dice = Falls(*faces)
-    made = roll(dice, _sum(modifiers), mode=mode)
+    made = roll(dice, _sum(modifiers), saga=SAGA, mode=mode)
     assert (made.total, made.botches) == (total, 0)
     assert made.die.faces + made.die.botch_faces == tuple(faces)
     assert dice.left == []
+
+
+@pytest.mark.parametrize(("face", "total"), [(0, 13), (1, 4)])
+def test_a_stress_die_switched_off_falls_as_a_simple_one(face: int, total: int) -> None:
+    """DE p. 524: "simply ignore stress dice, and always use a simple die". A 0
+    is ten and throws no botch dice, and a 1 isn't thrown again."""
+    dice = Falls(face)
+    saga = switched(SAGA, "stress_dice", on=False)
+    made = roll(dice, _sum(3), saga=saga, mode="stress", botch_adjustment=2)
+    assert (made.total, made.botched, made.die.mode) == (total, False, "simple")
+    assert made.stress_switched_off
+    plain = roll(Falls(face), _sum(3), saga=saga, mode="simple")
+    assert (plain.total, plain.stress_switched_off) == (total, False)
 
 
 @pytest.mark.parametrize(
@@ -113,7 +128,9 @@ def test_a_botch_counts_each_zero_and_takes_the_total(
     """DE p. 7: a botch is never above 0, and a Casting Total's is 0 (p. 213).
     The base die, the rule's one and the one asked for are thrown together."""
     dice = Falls(0, 0, 7, 0)
-    made = roll(dice, _sum(modifiers, kind, 1), mode="stress", botch_adjustment=1)
+    made = roll(
+        dice, _sum(modifiers, kind, 1), saga=SAGA, mode="stress", botch_adjustment=1
+    )
     assert (made.botches, made.total) == (2, total)
     assert made.die.botch_faces == (0, 7, 0)
     assert made.botched
@@ -143,6 +160,7 @@ def test_botch_dice_are_a_base_and_an_adjustment(
     made = roll(
         Falls(0, *[5] * thrown),
         breakdown,
+        saga=SAGA,
         mode="stress",
         botch_adjustment=adjustment,
         cant_botch=cant_botch,
@@ -176,12 +194,12 @@ def test_a_roll_is_judged_against_its_ease_factor(
     succeeds"."""
     line = ease_factor(target, Catalog({}))
     assert (line.label, line.amount, line.citation) == ("Ease Factor", target, PAGE)
-    made = roll(Falls(*faces), _sum(modifiers), mode="stress", target=line)
+    made = roll(Falls(*faces), _sum(modifiers), saga=SAGA, mode="stress", target=line)
     assert made.outcome == against(made.total, line)
     assert made.outcome is not None
     assert (made.outcome.met, made.outcome.margin) == (met, margin)
     assert made.botched == botched
-    assert roll(Falls(5), _sum(1), mode="simple").outcome is None
+    assert roll(Falls(5), _sum(1), saga=SAGA, mode="simple").outcome is None
 
 
 @pytest.mark.parametrize(
@@ -297,7 +315,11 @@ def test_the_botch_chance_is_the_books_and_the_dices_own() -> None:
     for dice in (1, 2, 3):
         botched = sum(
             roll(
-                Falls(0, *faces), _sum(0), mode="stress", botch_adjustment=dice - 1
+                Falls(0, *faces),
+                _sum(0),
+                saga=SAGA,
+                mode="stress",
+                botch_adjustment=dice - 1,
             ).botched
             for faces in product(range(10), repeat=dice)
         )

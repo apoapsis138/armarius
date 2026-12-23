@@ -197,6 +197,9 @@ cast or rolled.
 - **Rules a saga can switch off** are one list, `armarius/rules/options.py`
   (ADR 0046). Each is on until a storyguide switches it off, and the rules
   function that works it out asks `is_on` first, so off leaves no effect.
+  With Stress dice off, `roll` throws a simple die for a stress one and the
+  `Roll` says so. `roll` can't be called without the saga, so no Command that
+  rolls can leave the switch out.
 - **Catalogs and packs are authored data** (ADR 0049): JSON files under
   `data/de/` (and homebrew or supplement packs) validated whole at the
   boundary by `armarius/catalog/` against one strict pydantic schema

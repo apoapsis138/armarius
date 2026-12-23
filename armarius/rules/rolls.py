@@ -12,9 +12,10 @@ from fractions import Fraction
 from typing import Literal, NamedTuple, get_args
 
 from ..catalog import DE_BOOK, Catalog, Citation, TotalKind
-from ..records import check_int
+from ..records import SagaInfo, check_int
 from .breakdown import Breakdown, Line, entry_line
 from .dice import DieSource
+from .options import is_on
 
 DieMode = Literal["simple", "stress"]
 
@@ -52,6 +53,12 @@ class Die:
         if self.mode == "stress" and self.faces == (0,):
             return 0
         return (self.faces[-1] or 10) * 2 ** (len(self.faces) - 1)
+
+
+def mode_thrown(saga: SagaInfo, asked: DieMode) -> DieMode:
+    """The die thrown when `asked` is asked for: always a simple one while the
+    saga has Stress dice switched off (DE p. 524)."""
+    return asked if is_on(saga, "stress_dice") else "simple"
 
 
 class Outcome(NamedTuple):
@@ -106,12 +113,20 @@ def check_throw(mode: DieMode, *, botch_adjustment: int, cant_botch: bool) -> No
 class Roll:
     breakdown: Breakdown
     die: Die
+    #: The die whoever rolled asked for; `die.mode` is the one thrown.
+    asked_mode: DieMode
     #: The botch dice whoever rolled asked to add to the base, or take away.
     botch_adjustment: int = 0
     #: Whether they said the roll can't botch.
     cant_botch: bool = False
     #: What the total had to reach, if anything.
     target: Line | None = None
+
+    @property
+    def stress_switched_off(self) -> bool:
+        """Whether a simple die was thrown for a stress one, because the saga
+        has Stress dice switched off."""
+        return self.asked_mode == "stress" and self.die.mode == "simple"
 
     @property
     def botches(self) -> int:
@@ -156,6 +171,7 @@ def roll(
     dice: DieSource,
     breakdown: Breakdown,
     *,
+    saga: SagaInfo,
     mode: DieMode,
     botch_adjustment: int = 0,
     cant_botch: bool = False,
@@ -163,20 +179,23 @@ def roll(
 ) -> Roll:
     """Throw a die for `breakdown`. A stress die's first 0 throws the base
     botch dice and `botch_adjustment` more or fewer, never less than none; or
-    none at all if the roll `cant_botch` (DE p. 7). ValueError, before
-    anything is thrown, for what `check_throw` refuses."""
+    none at all if the roll `cant_botch` (DE p. 7). With Stress dice switched
+    off in `saga`, a simple die is thrown for a stress one (DE p. 524).
+    ValueError, before anything is thrown, for what `check_throw` refuses."""
     check_throw(mode, botch_adjustment=botch_adjustment, cant_botch=cant_botch)
+    thrown_mode = mode_thrown(saga, mode)
     faces = [_face(dice)]
-    while mode == "stress" and faces[-1] == 1:
+    while thrown_mode == "stress" and faces[-1] == 1:
         faces.append(_face(dice))
     botch_faces: tuple[int, ...] = ()
-    if mode == "stress" and faces == [0] and not cant_botch:
+    if thrown_mode == "stress" and faces == [0] and not cant_botch:
         base = sum(line.amount for line in base_botch_dice(breakdown))
         thrown = max(0, base + botch_adjustment)
         botch_faces = tuple(_face(dice) for _ in range(thrown))
     return Roll(
         breakdown=breakdown,
-        die=Die(mode=mode, faces=tuple(faces), botch_faces=botch_faces),
+        die=Die(mode=thrown_mode, faces=tuple(faces), botch_faces=botch_faces),
+        asked_mode=mode,
         botch_adjustment=botch_adjustment,
         cant_botch=cant_botch,
         target=target,
