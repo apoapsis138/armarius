@@ -1,7 +1,15 @@
 """Authored catalog data: schema-checked entries citing book and printed page
 (ADR 0049)."""
 
-from .loader import DATA_DE, CatalogError, load_catalog, load_definitive_edition
+from .loader import (
+    DATA_DE,
+    CatalogError,
+    EntryReference,
+    ReferenceExtractor,
+    load_catalog,
+    load_definitive_edition,
+    register_reference_check,
+)
 from .models import (
     DE_BOOK,
     TABLE_MEASURES,
@@ -17,12 +25,14 @@ from .models import (
     HandlerName,
     HasState,
     Modifier,
+    ModifierAim,
     Spell,
     TableCell,
     TableMeasure,
     TableMeasureSpec,
     TableMultiplicity,
     TableRow,
+    TargetSpec,
     TotalKind,
     VirtueCategory,
     VirtueKind,
@@ -45,15 +55,19 @@ __all__ = [
     "CitedTable",
     "ColumnType",
     "Condition",
+    "EntryReference",
     "HandlerName",
     "HasState",
     "Modifier",
+    "ModifierAim",
+    "ReferenceExtractor",
     "Spell",
     "TableCell",
     "TableMeasure",
     "TableMeasureSpec",
     "TableMultiplicity",
     "TableRow",
+    "TargetSpec",
     "TotalKind",
     "VirtueCategory",
     "VirtueKind",
@@ -62,4 +76,5 @@ __all__ = [
     "check_target",
     "load_catalog",
     "load_definitive_edition",
+    "register_reference_check",
 ]

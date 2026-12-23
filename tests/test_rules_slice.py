@@ -1432,3 +1432,221 @@ def test_an_award_or_raise_the_book_doesnt_allow_is_refused(
     assert (award, raised) == tuple(Refused("invalid", said) for said in words)
     with SagaReader.open(path) as saga:
         assert (saga.change_counter, len(saga.diary())) == (1, 1)
+
+
+def _ability_pack(tmp_path: Path) -> Catalog:
+    pack = tmp_path / "ability_pack"
+    pack.mkdir(exist_ok=True)
+    entries: list[dict[str, Any]] = [
+        {
+            "id": "vf_all_abilities",
+            "kind": "virtue",
+            "name": "Gifted Learner",
+            "size": "minor",
+            "category": "general",
+            "book": "House Rules",
+            "page": 3,
+            "verified": False,
+            "modifiers": [{"total": "ability", "amount": 1}],
+        },
+        {
+            "id": "vf_hawk_eyes",
+            "kind": "virtue",
+            "name": "Hawk Eyes",
+            "size": "minor",
+            "category": "general",
+            "book": "House Rules",
+            "page": 4,
+            "verified": False,
+            "modifiers": [
+                {"total": "ability", "target": "ab_awareness", "amount": 2},
+                {
+                    "total": "ability",
+                    "target": "ab_awareness",
+                    "affects": "botch_dice",
+                    "amount": -2,
+                },
+            ],
+        },
+        {
+            "id": "vf_normandy_born",
+            "kind": "virtue",
+            "name": "Normandy Born",
+            "size": "minor",
+            "category": "general",
+            "book": "House Rules",
+            "page": 5,
+            "verified": False,
+            "modifiers": [
+                {
+                    "total": "ability",
+                    "target": "ab_area_lore",
+                    "detail": "Normandy",
+                    "amount": 3,
+                },
+                {
+                    "total": "ability",
+                    "target": "ab_area_lore",
+                    "detail": "Normandy",
+                    "affects": "botch_dice",
+                    "amount": 2,
+                },
+            ],
+        },
+        {
+            "id": "ab_house_sight",
+            "kind": "ability",
+            "name": "House Sight",
+            "type": "supernatural",
+            "needs_experience": False,
+            "book": "House Rules",
+            "page": 6,
+            "verified": False,
+        },
+    ]
+    (pack / "pack.json").write_text(json.dumps({"entries": entries}), encoding="utf-8")
+    return load_catalog(pack, base=load_definitive_edition())
+
+
+def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
+    path: Path, tmp_path: Path
+) -> None:
+    """An Ability roll takes untargeted and matching-target Modifiers only,
+    matches `detail` on a blanked Ability, and applies botch-dice Modifiers
+    with the zero floor in both `RollAbility` and `base_botch_dice`."""
+    character = replace(
+        FLAMMA,
+        perception=1,
+        intelligence=2,
+        abilities=(
+            AbilityXp(id="ab_awareness", xp=5),
+            AbilityXp(id="ab_area_lore", detail="Normandy", xp=15),
+            AbilityXp(id="ab_area_lore", detail="Provence", xp=15),
+        ),
+        virtues_and_flaws=(
+            TakenEntry(id="vf_all_abilities"),
+            TakenEntry(id="vf_hawk_eyes"),
+            TakenEntry(id="vf_normandy_born"),
+        ),
+    )
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(character)
+        tx.write_diary("", "Added Flamma.")
+    # Awareness: 1 base - 2 Hawk Eyes -> floored to 0 botch dice, so 0 throws no
+    # botch dice. Normandy: 1 base + 2 Normandy Born -> 3 botch dice. Provence:
+    # 1 base only.
+    dice = Falls(0, 0, 5, 5, 5, 0, 5)
+    writer = SingleWriter(path, dice=dice, catalog=_ability_pack(tmp_path))
+    base_cmd = RollAbility(
+        actor=Desk(),
+        read=RecordsRead({"ch-flamma": 1}),
+        character_id="ch-flamma",
+        place=MUNDANE,
+        mode="stress",
+        ability_id="ab_awareness",
+        characteristic="perception",
+        specialty=False,
+    )
+    normandy_cmd = replace(
+        base_cmd,
+        ability_id="ab_area_lore",
+        detail="Normandy",
+        characteristic="intelligence",
+    )
+    provence_cmd = replace(normandy_cmd, detail="Provence")
+
+    with SagaReader.open(path) as saga:
+        aw_botch = writer.base_botch_dice(base_cmd, saga)
+        no_botch = writer.base_botch_dice(normandy_cmd, saga)
+        pr_botch = writer.base_botch_dice(provence_cmd, saga)
+
+    aw_res = writer.submit(base_cmd).result(10)
+    no_res = writer.submit(normandy_cmd).result(10)
+    pr_res = writer.submit(provence_cmd).result(10)
+    writer.close()
+
+    assert isinstance(aw_botch, BotchDice) and isinstance(no_botch, BotchDice)
+    assert isinstance(pr_botch, BotchDice)
+    assert [(line.source_id, line.amount) for line in aw_botch.lines] == [
+        ("base", 1),
+        ("vf_hawk_eyes", -2),
+    ]
+    assert [(line.source_id, line.amount) for line in no_botch.lines] == [
+        ("base", 1),
+        ("vf_normandy_born", 2),
+    ]
+    assert [(line.source_id, line.amount) for line in pr_botch.lines] == [("base", 1)]
+
+    assert isinstance(aw_res, Applied) and isinstance(no_res, Applied)
+    assert isinstance(pr_res, Applied)
+    aw_roll, no_roll, pr_roll = aw_res.rolls[0], no_res.rolls[0], pr_res.rolls[0]
+    assert [(line.source_id, line.amount) for line in aw_roll.breakdown.lines] == [
+        ("perception", 1),
+        ("ab_awareness", 1),
+        ("vf_all_abilities", 1),
+        ("vf_hawk_eyes", 2),
+    ]
+    assert [(line.source_id, line.amount) for line in no_roll.breakdown.lines] == [
+        ("intelligence", 2),
+        ("ab_area_lore", 2),
+        ("vf_all_abilities", 1),
+        ("vf_normandy_born", 3),
+    ]
+    assert [(line.source_id, line.amount) for line in pr_roll.breakdown.lines] == [
+        ("intelligence", 2),
+        ("ab_area_lore", 2),
+        ("vf_all_abilities", 1),
+    ]
+    assert (
+        len(aw_roll.die.botch_faces),
+        len(no_roll.die.botch_faces),
+        len(pr_roll.die.botch_faces),
+    ) == (0, 3, 1)
+    assert dice.left == []
+
+
+def test_supernatural_ability_with_no_experience_is_refused_by_type(
+    path: Path, tmp_path: Path
+) -> None:
+    """DE p. 157: a Supernatural-type Ability with no experience is refused by
+    its type regardless of `needs_experience`, throws no die, and rolls once
+    the character has at least 1 xp."""
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(FLAMMA)
+        tx.write_diary("", "Added Flamma.")
+    dice = Tens()
+    writer = SingleWriter(path, dice=dice, catalog=_ability_pack(tmp_path))
+    asked = RollAbility(
+        actor=Desk(),
+        read=RecordsRead({"ch-flamma": 1}),
+        character_id="ch-flamma",
+        place=MUNDANE,
+        mode="simple",
+        ability_id="ab_house_sight",
+        characteristic="perception",
+        specialty=False,
+    )
+    refused = writer.submit(asked).result(10)
+    with SagaReader.open(path) as saga:
+        botch_refused = writer.base_botch_dice(asked, saga)
+    assert isinstance(refused, Refused) and refused == botch_refused
+    assert refused.reason == "invalid"
+    assert "p. 157" in refused.words
+    assert dice.thrown == 0
+
+    trained = replace(FLAMMA, abilities=(AbilityXp(id="ab_house_sight", xp=1),))
+    put = writer.submit(
+        Put(
+            actor=Desk(),
+            read=RecordsRead({"ch-flamma": 1}),
+            record=trained,
+            words="Trained House Sight.",
+        )
+    ).result(10)
+    assert isinstance(put, Applied)
+    rolled = writer.submit(replace(asked, read=RecordsRead({"ch-flamma": 2}))).result(
+        10
+    )
+    writer.close()
+    assert isinstance(rolled, Applied)
+    assert dice.thrown == 1

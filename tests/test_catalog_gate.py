@@ -29,11 +29,13 @@ from armarius.catalog import (
     CharacteristicEntry,
     Citation,
     CitedTable,
+    EntryReference,
     HandlerName,
     Spell,
     TableRow,
     load_catalog,
     load_definitive_edition,
+    register_reference_check,
 )
 from armarius.records import (
     CHARACTERISTICS,
@@ -940,3 +942,139 @@ def test_cited_table_refuses_duplicate_single_measure_and_bad_direct_build(
     )
     with pytest.raises(ValueError, match="holds only one table"):
         Catalog({first.id: first, second.id: second})
+
+
+def test_modifier_target_detail_and_cross_reference_pass(tmp_path: Path) -> None:
+    """`Modifier` targets an optional Ability (and optional detail), refuses
+    unknown or wrong-kind targets and details on non-blanked Abilities at load,
+    resolves two packs against `base`, and runs registered reference hooks."""
+    shipped = load_definitive_edition()
+    before = dict(shipped.entries)
+
+    good_dir = tmp_path / "good"
+    good_dir.mkdir()
+    _write_entries(
+        good_dir / "pack.json",
+        [
+            _valid_entry(
+                id="vf_pack_aware",
+                book="House Rules",
+                verified=False,
+                modifiers=[
+                    {"total": "ability", "target": "ab_awareness", "amount": 2},
+                    {
+                        "total": "ability",
+                        "target": "ab_area_lore",
+                        "detail": "Normandy",
+                        "amount": 1,
+                    },
+                    {
+                        "total": "ability",
+                        "target": "ab_awareness",
+                        "affects": "botch_dice",
+                        "amount": -1,
+                    },
+                ],
+            )
+        ],
+    )
+    loaded = load_catalog(good_dir, base=shipped)
+    assert "vf_pack_aware" in loaded
+
+    for name, mod, words in (
+        (
+            "unknown ability",
+            {"total": "ability", "target": "ab_no_such", "amount": 1},
+            "unknown Ability 'ab_no_such'",
+        ),
+        (
+            "wrong kind target",
+            {"total": "ability", "target": "vf_tough", "amount": 1},
+            "unknown Ability 'vf_tough'",
+        ),
+        (
+            "detail on single ability",
+            {
+                "total": "ability",
+                "target": "ab_awareness",
+                "detail": "forest",
+                "amount": 1,
+            },
+            "no blank",
+        ),
+        (
+            "detail without target",
+            {"total": "ability", "detail": "Normandy", "amount": 1},
+            "detail requires a target",
+        ),
+        (
+            "untrimmed detail",
+            {
+                "total": "ability",
+                "target": "ab_area_lore",
+                "detail": " Normandy ",
+                "amount": 1,
+            },
+            "spaces",
+        ),
+        (
+            "detail on characteristic",
+            {
+                "total": "characteristic",
+                "target": "strength",
+                "detail": "arms",
+                "amount": 1,
+            },
+            "takes no detail",
+        ),
+        (
+            "bad affects value",
+            {
+                "total": "ability",
+                "target": "ab_awareness",
+                "affects": "wounds",
+                "amount": 1,
+            },
+            "affects",
+        ),
+    ):
+        bad_dir = tmp_path / f"bad_{name.replace(' ', '_')}"
+        bad_dir.mkdir()
+        _write_entries(
+            bad_dir / "pack.json",
+            [
+                _valid_entry(
+                    id="vf_pack_bad",
+                    book="House Rules",
+                    verified=False,
+                    modifiers=[mod],
+                )
+            ],
+        )
+        with pytest.raises(CatalogError) as raised:
+            load_catalog(bad_dir, base=shipped)
+        message = str(raised.value)
+        assert "pack.json" in message and words in message, f"{name}: {message}"
+        assert str(tmp_path) not in message
+        assert dict(shipped.entries) == before
+
+    # Custom reference check hook registered by later cards.
+    unregister = register_reference_check(
+        lambda entry: (
+            (
+                EntryReference(
+                    where="custom_ref",
+                    target_id="ab_missing_hook_target",
+                    expected_kind=Ability,
+                ),
+            )
+            if entry.id == "vf_pack_aware"
+            else ()
+        )
+    )
+    try:
+        with pytest.raises(CatalogError, match="ab_missing_hook_target"):
+            load_catalog(good_dir, base=shipped)
+    finally:
+        unregister()
+    assert "vf_pack_aware" in load_catalog(good_dir, base=shipped)

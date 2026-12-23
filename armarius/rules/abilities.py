@@ -53,6 +53,11 @@ def ability_total(
         AbilityXp(id=ability.id, detail=detail, xp=0),
     )
     label = ability.label(detail)
+    if ability.type == "supernatural" and not held.xp:
+        raise ValueError(
+            f"{character.name} has no experience in {label} "
+            f"(Supernatural Abilities need experience, DE p. {USE_CITATION.page})."
+        )
     if ability.needs_experience and not held.xp:
         raise ValueError(f"{character.name} has no experience in {label}.")
     if specialty and not held.specialty:
@@ -63,12 +68,21 @@ def ability_total(
     ]
     if specialty:
         lines.append(_use_line("specialty", f"Specialty: {held.specialty}", 1))
-    untrained = _use_line("untrained", f"No {label}", UNTRAINED_BOTCH_DICE)
-    modifiers, unknown = collect_modifiers(context, "ability")
+    untrained = (
+        ()
+        if held.xp
+        else (_use_line("untrained", f"No {label}", UNTRAINED_BOTCH_DICE),)
+    )
+    modifiers, unknown = collect_modifiers(
+        context, "ability", ability.id, detail=detail
+    )
+    botch_modifiers, _ = collect_modifiers(
+        context, "ability", ability.id, detail=detail, affects="botch_dice"
+    )
     return Breakdown(
         total_kind="ability",
         lines=(*lines, *modifiers),
-        botch_dice=() if held.xp else (untrained,),
+        botch_dice=(*untrained, *botch_modifiers),
         unknown=unknown,
     )
 

@@ -9,7 +9,8 @@ across all loaded files, subfolders and folders are refused.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Literal, cast
 
@@ -40,6 +41,7 @@ from .models import (
     HandlerName,
     HasState,
     Modifier,
+    ModifierAim,
     Spell,
     TableMeasure,
     TableRow,
@@ -55,6 +57,74 @@ from .models import (
 )
 
 DATA_DE = DATA_DIR / "de"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EntryReference:
+    """One cross-reference declared on a catalog entry, checked after all
+    files in a `load_catalog` call have been loaded."""
+
+    #: Where on the entry the reference sits, such as `"modifiers.0.target"`.
+    where: str
+    target_id: str
+    #: Catalog entry type the referenced entry must have.
+    expected_kind: type[CatalogEntry]
+    #: Optional detail that requires the referenced entry to have a `{blank}`.
+    detail: str = ""
+
+
+ReferenceExtractor = Callable[[CatalogEntry], Iterable[EntryReference]]
+
+
+def _modifier_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, VirtueOrFlaw):
+        return ()
+    return tuple(
+        EntryReference(
+            where=f"modifiers.{index}.target",
+            target_id=mod.target,
+            expected_kind=Ability,
+            detail=mod.detail,
+        )
+        for index, mod in enumerate(entry.modifiers)
+        if mod.total == "ability" and mod.target is not None
+    )
+
+
+_REFERENCE_CHECKS: list[ReferenceExtractor] = [_modifier_references]
+
+
+def register_reference_check(check: ReferenceExtractor) -> Callable[[], None]:
+    """Register a cross-reference extractor run by `load_catalog`, returning
+    a callback that unregisters it."""
+    _REFERENCE_CHECKS.append(check)
+
+    def unregister() -> None:
+        if check in _REFERENCE_CHECKS:
+            _REFERENCE_CHECKS.remove(check)
+
+    return unregister
+
+
+def _check_references(
+    entries: Iterable[tuple[str, CatalogEntry]],
+    loaded: Mapping[str, CatalogEntry],
+) -> None:
+    checks = tuple(_REFERENCE_CHECKS)
+    for source, entry in entries:
+        for check in checks:
+            for ref in check(entry):
+                found = loaded.get(ref.target_id)
+                if not isinstance(found, ref.expected_kind):
+                    raise CatalogError(
+                        f"{source}: entry {entry.id!r} {ref.where} names "
+                        f"unknown {ref.expected_kind.__name__} {ref.target_id!r}."
+                    )
+                if ref.detail and not found.has_blank:
+                    raise CatalogError(
+                        f"{source}: entry {entry.id!r} {ref.where} names a "
+                        f"detail for {found.id!r}, which has no blank."
+                    )
 
 
 class CatalogError(ValueError):
@@ -81,6 +151,8 @@ _ConditionData = _HasStateData
 class _ModifierData(_Strict):
     total: TotalKind
     target: str | None = Field(default=None, validate_default=True)
+    detail: str = ""
+    affects: ModifierAim = "total"
     amount: int
     when: _ConditionData | None = None
 
@@ -90,6 +162,13 @@ class _ModifierData(_Strict):
         # A refused total isn't in `data`, and is reported by itself.
         if "total" in info.data:
             check_target(info.data["total"], value)
+        return value
+
+    @field_validator("detail")
+    @classmethod
+    def _valid_detail(cls, value: str, info: ValidationInfo) -> str:
+        if value and "total" in info.data and "target" in info.data:
+            check_target(info.data["total"], info.data["target"], value)
         return value
 
 
@@ -135,6 +214,25 @@ class _AbilityData(_EntryData):
     kind: Literal["ability"]
     type: AbilityType
     needs_experience: bool
+    specialties: tuple[str, ...] = ()
+    note: str = ""
+
+    @field_validator("specialties")
+    @classmethod
+    def _valid_specialties(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        for item in value:
+            if not item.strip() or item != item.strip():
+                raise ValueError("each specialty must be non-empty and trimmed")
+        if len(set(value)) != len(value):
+            raise ValueError("specialties must not contain duplicates")
+        return value
+
+    @field_validator("note")
+    @classmethod
+    def _trimmed_note(cls, value: str) -> str:
+        if value != value.strip():
+            raise ValueError("must not start or end with spaces")
+        return value
 
 
 class _CharacteristicData(_EntryData):
@@ -264,6 +362,8 @@ def _to_entry(
             citation=citation,
             type=raw.type,
             needs_experience=raw.needs_experience,
+            specialties=raw.specialties,
+            note=raw.note,
         )
     if isinstance(raw, _CharacteristicData):
         return CharacteristicEntry(
@@ -306,6 +406,8 @@ def _to_entry(
             Modifier(
                 total=mod.total,
                 target=mod.target,
+                detail=mod.detail,
+                affects=mod.affects,
                 amount=mod.amount,
                 when=_to_condition(mod.when),
             )
@@ -327,6 +429,7 @@ def load_catalog(
     if not directories:
         raise CatalogError("At least one catalog folder is required.")
     loaded: dict[str, CatalogEntry] = {} if base is None else dict(base.entries)
+    new_entries: list[tuple[str, CatalogEntry]] = []
     single_measures: set[TableMeasure] = {
         entry.measures
         for entry in loaded.values()
@@ -369,6 +472,8 @@ def load_catalog(
                         )
                     single_measures.add(entry.measures)
                 loaded[raw.id] = entry
+                new_entries.append((rel, entry))
+    _check_references(new_entries, loaded)
     return Catalog(loaded)
 
 

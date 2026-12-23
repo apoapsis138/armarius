@@ -11,7 +11,7 @@ import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Final, Literal
+from typing import Final, Literal, get_args
 
 from ..records import (
     CHARACTERISTICS,
@@ -37,12 +37,36 @@ TotalKind = Literal[
     "confidence_score",
     "confidence_points",
 ]
-#: What a `Modifier` may name as its target, for each kind of total that is
-#: worked out once per target. Any other kind takes none.
-TARGETS: Final[Mapping[TotalKind, tuple[str, ...]]] = MappingProxyType(
-    {"characteristic": CHARACTERISTICS}
+ModifierAim = Literal["total", "botch_dice"]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TargetSpec:
+    """How a `TotalKind` accepts `Modifier.target` and `Modifier.detail`."""
+
+    #: Closed list of allowed names, or None when targets are catalog entry ids
+    #: checked by the loader's cross-reference pass.
+    allowed: tuple[str, ...] | None = None
+    required: bool = True
+    allows_detail: bool = False
+
+
+#: What a `Modifier` may name as its target, for each kind of total that takes
+#: one (required or optional). Any other kind takes none.
+TARGETS: Final[Mapping[TotalKind, TargetSpec]] = MappingProxyType(
+    {
+        "characteristic": TargetSpec(allowed=CHARACTERISTICS, required=True),
+        "ability": TargetSpec(required=False, allows_detail=True),
+    }
 )
-AbilityType = Literal["general", "academic", "arcane", "martial", "supernatural"]
+AbilityType = Literal[
+    "general",
+    "academic",
+    "arcane",
+    "martial",
+    "spell_mastery",
+    "supernatural",
+]
 VirtueKind = Literal["virtue", "flaw"]
 #: The structural rules an entry may name; `rules/structural.py` holds each.
 HandlerName = Literal["lowest_art_again"]
@@ -105,15 +129,40 @@ def _check_non_blank(value: object, what: str) -> str:
     return value
 
 
-def check_target(total: TotalKind, target: str | None) -> None:
-    """Require a target `total` has, or none if it has none, without echoing
-    rejected text."""
-    allowed = TARGETS.get(total)
-    if allowed is None:
+def _check_trimmed(value: object, what: str) -> str:
+    if not isinstance(value, str):
+        raise ValueError(f"{what} must be text")
+    if value != value.strip():
+        raise ValueError(f"{what} must not start or end with spaces")
+    return value
+
+
+def check_target(total: TotalKind, target: str | None, detail: str = "") -> None:
+    """Validate `target` and `detail` for `total`, without echoing rejected
+    text."""
+    spec = TARGETS.get(total)
+    if spec is None:
         if target is not None:
             raise ValueError("this total takes no target")
-    elif target not in allowed:
-        raise ValueError(f"target should be one of {', '.join(allowed)}")
+        if detail:
+            raise ValueError("this total takes no detail")
+        return
+    if target is None:
+        if spec.required:
+            assert spec.allowed is not None
+            raise ValueError(f"target should be one of {', '.join(spec.allowed)}")
+        if detail:
+            raise ValueError("detail requires a target")
+        return
+    if spec.allowed is not None:
+        if target not in spec.allowed:
+            raise ValueError(f"target should be one of {', '.join(spec.allowed)}")
+    else:
+        check_plain_id(target, "target")
+    if detail:
+        if not spec.allows_detail:
+            raise ValueError("this total takes no detail")
+        _check_trimmed(detail, "detail")
 
 
 def _check_bool(value: object, what: str) -> bool:
@@ -154,13 +203,19 @@ class Modifier:
     """One data-driven numeric effect carried by a catalog entry (ADR 0002)."""
 
     total: TotalKind
-    #: Which of that kind it changes, such as the Characteristic it raises.
+    #: Which of that kind it changes, such as a Characteristic or an Ability.
     target: str | None = None
+    #: Which kind of a blanked entry it matches, such as a region for Area Lore.
+    detail: str = ""
+    #: Whether it changes the total itself or its stress-roll botch dice.
+    affects: ModifierAim = "total"
     amount: int
     when: Condition | None = None
 
     def __post_init__(self) -> None:
-        check_target(self.total, self.target)
+        check_target(self.total, self.target, self.detail)
+        if self.affects not in get_args(ModifierAim):
+            raise ValueError("affects should be 'total' or 'botch_dice'")
         check_int(self.amount, "Modifier amount")
 
 
@@ -207,6 +262,19 @@ class Ability(CatalogEntry):
     #: Whether a character with no experience in it can't use it at all, as
     #: the book's asterisk says (DE p. 157).
     needs_experience: bool
+    #: Suggested specialties printed on the entry's page (DE p. 157).
+    specialties: tuple[str, ...] = ()
+    #: Optional printed scope or rule note for the entry.
+    note: str = ""
+
+    def __post_init__(self) -> None:
+        for item in self.specialties:
+            checked = _check_trimmed(item, "specialty")
+            if not checked:
+                raise ValueError("each specialty must be non-empty and trimmed")
+        if len(set(self.specialties)) != len(self.specialties):
+            raise ValueError("specialties must not contain duplicates")
+        _check_trimmed(self.note, "note")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
