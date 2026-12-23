@@ -209,22 +209,23 @@ def _houses(character: Character) -> set[str]:
     return {grant.by for grant in (*entries, *abilities) if grant.by_house}
 
 
+def _gave(house: House | None, grant: Grant) -> bool:
+    return house is not None and grant.by_house and grant.by == house.id
+
+
 def _holds_a_stray(context: RuleContext, house: House | None) -> bool:
     """Whether they have for free what a House gave and theirs doesn't."""
     character = context.character
     offered = _offered(character, house)
     keys = {choice.key for choice in offered.choices}
 
-    def theirs(grant: Grant) -> bool:
-        return house is not None and grant.by == house.id
-
     return any(
-        not theirs(grant)
+        not _gave(house, grant)
         or (grant.choice not in keys if grant.choice else ref not in offered.entries)
         for taken in character.virtues_and_flaws
         if (grant := taken.grant) and grant.by_house and (ref := _ref(taken))
     ) or any(
-        not theirs(grant) or grant.choice or _ref(held) not in offered.abilities
+        not _gave(house, grant) or grant.choice or _ref(held) not in offered.abilities
         for held in character.abilities
         for grant in held.grants
         if grant.by_house
@@ -253,7 +254,7 @@ def _benefit(context: RuleContext, house: House) -> Iterator[tuple[Mark, str]]:
     given = [
         taken
         for taken in character.virtues_and_flaws
-        if taken.grant and taken.grant.by == house.id
+        if taken.grant and _gave(house, taken.grant)
     ]
     outright = {
         _ref(taken) for taken in given if taken.grant and not taken.grant.choice
@@ -261,7 +262,7 @@ def _benefit(context: RuleContext, house: House) -> Iterator[tuple[Mark, str]]:
     abilities = {
         _ref(held)
         for held in character.abilities
-        if any(grant.by == house.id for grant in held.grants)
+        if any(_gave(house, grant) for grant in held.grants)
     }
     if not outright.issuperset(house.grants.entries) or not abilities.issuperset(
         house.grants.abilities

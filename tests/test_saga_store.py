@@ -194,6 +194,8 @@ def test_a_write_that_has_ended_takes_no_more_changes(saga: SagaStore):
     with pytest.raises(StoreError, match="has ended"):
         tx.put(Covenant(id="cov-1", name="Durenmar"))
     with pytest.raises(StoreError, match="has ended"):
+        tx.put_all((), found_in="import")
+    with pytest.raises(StoreError, match="has ended"):
         tx.keep_picture("portraits", b"\x89PNG\r\n\x1a\n" + b"\x00" * 32)
     assert saga.find(Covenant) == []
     assert not saga.path.with_name("Durenmar.pictures").exists()

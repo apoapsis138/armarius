@@ -847,6 +847,9 @@ def test_what_a_house_gave_is_known_once_its_pack_is_gone(houses: Catalog):
     odd = replace(awareness, grants=(grant, replace(grant, choice="gift")))
     assert check(of(joined)) == "○"
     assert check(of(replace(joined, abilities=(odd,)))) == "✘"
+    # Nor is it the House's, and so taken back with it, unless it says so.
+    unsaid = replace(awareness, grants=(replace(grant, by_house=False),))
+    assert check(of(replace(joined, abilities=(unsaid,)))) == "✘"
 
 
 def test_an_ability_two_things_give_is_given_once_and_kept_till_both_go():

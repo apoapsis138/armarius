@@ -602,6 +602,7 @@ class Transaction:
         """Keep `records`, which may link to one another in any order, as
         those read back from a file do. LinkError, changing nothing, if one
         links to something that isn't there."""
+        self._check_open()
         kept: set[str] = set()
         with self._all_or_nothing(), self._linked_in_any_order(found_in=found_in):
             for record in records:
