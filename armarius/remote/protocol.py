@@ -182,10 +182,10 @@ class CastChoices(_RollChoices):
 
 class AbilityChoices(_RollChoices):
     type: Literal["roll_ability"]
-    ability_id: PlainId
+    ability_id: PlainId | None = None
     detail: str = Field(default="", max_length=200)
     characteristic: Characteristic
-    specialty: bool
+    specialty: bool = False
     ease_factor: int | None = Field(
         default=None, ge=-MOST_EASE_FACTOR, le=MOST_EASE_FACTOR
     )

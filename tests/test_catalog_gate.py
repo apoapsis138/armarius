@@ -1096,3 +1096,82 @@ def test_modifier_target_detail_and_cross_reference_pass(tmp_path: Path) -> None
             good_dir, base=shipped, reference_checks=(*REFERENCE_CHECKS, custom_check)
         )
     assert "vf_pack_aware" in load_catalog(good_dir, base=shipped)
+
+
+def test_ability_six_types_specialties_and_note_schema(tmp_path: Path) -> None:
+    """DE p. 158: six Ability types including `spell_mastery`; optional
+    `specialties` list (empty allowed, including on blanked entries) and
+    optional trimmed `note`; malformed values refuse the pack whole."""
+    good_dir = tmp_path / "good_abilities"
+    good_dir.mkdir()
+    _write_entries(
+        good_dir / "abilities.json",
+        [
+            {
+                "id": "ab_mastery_sample",
+                "kind": "ability",
+                "name": "Spell Mastery: {spell}",
+                "type": "spell_mastery",
+                "needs_experience": True,
+                "book": "House Rules",
+                "page": 158,
+                "verified": False,
+            },
+            {
+                "id": "ab_noted_sample",
+                "kind": "ability",
+                "name": "Sample Craft: {craft}",
+                "type": "general",
+                "needs_experience": False,
+                "specialties": ["smithing", "weaving"],
+                "note": "Covers handiwork.",
+                "book": "House Rules",
+                "page": 162,
+                "verified": False,
+            },
+        ],
+    )
+    loaded = load_catalog(good_dir)
+    mastery = loaded.get("ab_mastery_sample")
+    noted = loaded.get("ab_noted_sample")
+    assert isinstance(mastery, Ability) and isinstance(noted, Ability)
+    assert (mastery.type, mastery.specialties, mastery.note) == (
+        "spell_mastery",
+        (),
+        "",
+    )
+    assert (noted.specialties, noted.note) == (
+        ("smithing", "weaving"),
+        "Covers handiwork.",
+    )
+
+    base_entry: dict[str, Any] = {
+        "id": "ab_bad_sample",
+        "kind": "ability",
+        "name": "Bad Sample",
+        "type": "general",
+        "needs_experience": False,
+        "book": "House Rules",
+        "page": 10,
+        "verified": False,
+    }
+    for label, patch, words in (
+        ("unknown type", {"type": "mythic"}, "type"),
+        ("specialties not a list", {"specialties": "smithing"}, "specialties"),
+        ("blank specialty", {"specialties": ["   "]}, "non-empty and trimmed"),
+        (
+            "untrimmed specialty",
+            {"specialties": [" smithing"]},
+            "non-empty and trimmed",
+        ),
+        ("duplicate specialty", {"specialties": ["a", "a"]}, "duplicates"),
+        ("untrimmed note", {"note": " leading"}, "spaces"),
+        ("whitespace-only note", {"note": "   "}, "spaces"),
+    ):
+        bad_dir = tmp_path / f"bad_{label.replace(' ', '_')}"
+        bad_dir.mkdir()
+        _write_entries(bad_dir / "abilities.json", [{**base_entry, **patch}])
+        with pytest.raises(CatalogError) as raised:
+            load_catalog(bad_dir)
+        assert words in str(raised.value), f"{label}: {raised.value}"
+        assert str(tmp_path) not in str(raised.value)

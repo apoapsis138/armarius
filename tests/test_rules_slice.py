@@ -51,6 +51,7 @@ from armarius.commands import (
     Result,
     RollAbility,
     RollEvent,
+    Seat,
     SingleWriter,
     SpendConfidence,
     SwitchRule,
@@ -1685,3 +1686,77 @@ def test_supernatural_ability_with_no_experience_is_refused_by_type(
     writer.close()
     assert isinstance(rolled, Applied)
     assert dice.thrown == 1
+
+
+def test_bare_characteristic_roll_command_and_refusals(
+    path: Path, tmp_path: Path
+) -> None:
+    """`RollAbility` with `ability_id=None` rolls the Characteristic total plus
+    a die against an Ease Factor with no untrained botch dice and no Ability
+    Modifiers, obeys `_may_act_for`, and refuses `detail` or `specialty=True`
+    in both `RollAbility` and `base_botch_dice` without throwing a die."""
+    character = replace(
+        FLAMMA,
+        owner="ana",
+        stamina=2,
+        virtues_and_flaws=(
+            TakenEntry(id="vf_all_abilities"),
+            TakenEntry(id="vf_hawk_eyes"),
+        ),
+    )
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(character)
+        tx.write_diary("", "Added Flamma.")
+    dice = Falls(7, 0, 5)
+    writer = SingleWriter(path, dice=dice, catalog=_ability_pack(tmp_path))
+    writer.admit("ana", "player")
+    writer.admit("other", "player")
+
+    bare = RollAbility(
+        actor=Seat("ana"),
+        read=RecordsRead({"ch-flamma": 1}),
+        character_id="ch-flamma",
+        place=MUNDANE,
+        mode="stress",
+        characteristic="stamina",
+        ease_factor=9,
+    )
+    # Permission check: another player cannot roll for Ana's character.
+    other = replace(bare, actor=Seat("other"))
+    denied = Refused("not permitted", "A player may not make that change.")
+    assert writer.submit(other).result(10) == denied
+    with SagaReader.open(path) as saga:
+        assert writer.base_botch_dice(other, saga) == denied
+        # Threat-model refusals: detail or specialty on a bare Characteristic roll.
+        for bad, words in (
+            (
+                replace(bare, detail="Normandy"),
+                "A Characteristic roll takes no Ability detail.",
+            ),
+            (
+                replace(bare, specialty=True),
+                "A Characteristic roll takes no specialty.",
+            ),
+        ):
+            refused = Refused("invalid", words)
+            assert writer.submit(bad).result(10) == refused
+            assert writer.base_botch_dice(bad, saga) == refused
+        base_botch = writer.base_botch_dice(bare, saga)
+
+    assert len(dice.left) == 3  # No die thrown on any refusal.
+    assert isinstance(base_botch, BotchDice)
+    assert [(line.source_id, line.amount) for line in base_botch.lines] == [("base", 1)]
+    assert base_botch.can_botch is True
+
+    first = writer.submit(bare).result(10)
+    second = writer.submit(bare).result(10)
+    writer.close()
+
+    assert isinstance(first, Applied) and isinstance(second, Applied)
+    made = first.rolls[0]
+    assert [(line.source_id, line.amount) for line in made.breakdown.lines] == [
+        ("stamina", 2)
+    ]
+    assert (made.total, made.outcome) == (9, (True, 0))
+    assert len(second.rolls[0].die.botch_faces) == 1
+    assert dice.left == []

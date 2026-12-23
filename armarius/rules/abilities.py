@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from ..catalog import DE_BOOK, Ability, Citation
+from dataclasses import dataclass
+
+from ..catalog import DE_BOOK, Ability, AbilityType, Citation
 from ..records import CHARACTERISTICS, AbilityXp, Characteristic
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
@@ -30,21 +32,61 @@ def next_ability_score_xp(held: AbilityXp) -> int:
     return xp_for_score(ability_score(held) + 1, ABILITY_STEP)
 
 
-def ability_total(
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AbilityStanding:
+    """One Ability a character holds, with its catalog type and advancement
+    figures ready for a page."""
+
+    ability_id: str
+    detail: str
+    name: str
+    #: None when no loaded pack defines `ability_id`.
+    type: AbilityType | None
+    specialty: str
+    score: int
+    xp: int
+    next_score_xp: int
+    citation: Citation | None = None
+
+
+def ability_standing(context: RuleContext) -> tuple[AbilityStanding, ...]:
+    """Each Ability `context.character` holds, with its type, saved specialty,
+    score, xp held and xp for its next score (DE p. 49). An Ability missing
+    from loaded packs is kept with `type=None`."""
+    rows: list[AbilityStanding] = []
+    for held in context.character.abilities:
+        entry = context.catalog.get(held.id)
+        if isinstance(entry, Ability):
+            name = entry.label(held.detail)
+            ability_type: AbilityType | None = entry.type
+            citation: Citation | None = entry.citation
+        else:
+            name = f"{held.id} ({held.detail})" if held.detail else held.id
+            ability_type = None
+            citation = None
+        rows.append(
+            AbilityStanding(
+                ability_id=held.id,
+                detail=held.detail,
+                name=name,
+                type=ability_type,
+                specialty=held.specialty,
+                score=ability_score(held),
+                xp=held.xp,
+                next_score_xp=next_ability_score_xp(held),
+                citation=citation,
+            )
+        )
+    return tuple(rows)
+
+
+def _resolve_held_ability(
     context: RuleContext,
     ability: Ability,
     *,
-    detail: str = "",
-    characteristic: Characteristic,
+    detail: str,
     specialty: bool,
-) -> Breakdown:
-    """Characteristic + Ability (DE p. 158), and 1 more when the roller says
-    the character's `specialty` applies. `detail` picks one of several with a
-    blank in the name, as each Area Lore is. ValueError for an Ability that
-    can't be used untrained, a specialty the character doesn't have, a
-    `detail` for an Ability with no blank, or no such Characteristic."""
-    if characteristic not in CHARACTERISTICS:
-        raise ValueError(f"{characteristic!r} is not a Characteristic.")
+) -> tuple[AbilityXp, str]:
     if detail and not ability.has_blank:
         raise ValueError(f"{ability.name} is a single Ability, with no kinds.")
     character = context.character
@@ -62,6 +104,45 @@ def ability_total(
         raise ValueError(f"{character.name} has no experience in {label}.")
     if specialty and not held.specialty:
         raise ValueError(f"{character.name} has no specialty in {label}.")
+    return held, label
+
+
+def ability_score_line(
+    context: RuleContext,
+    ability: Ability,
+    *,
+    detail: str = "",
+    specialty: bool = False,
+) -> Line:
+    """An Ability's score as one cited `Line`, with its +1 specialty folded in
+    when `specialty` applies (DE p. 157), for another total to add."""
+    held, label = _resolve_held_ability(
+        context, ability, detail=detail, specialty=specialty
+    )
+    score = ability_score(held)
+    if specialty:
+        return entry_line(ability, f"{label} ({held.specialty})", score + 1)
+    return entry_line(ability, label, score)
+
+
+def ability_total(
+    context: RuleContext,
+    ability: Ability,
+    *,
+    detail: str = "",
+    characteristic: Characteristic,
+    specialty: bool,
+) -> Breakdown:
+    """Characteristic + Ability (DE p. 158), and 1 more when the roller says
+    the character's `specialty` applies. `detail` picks one of several with a
+    blank in the name, as each Area Lore is. ValueError for an Ability that
+    can't be used untrained, a specialty the character doesn't have, a
+    `detail` for an Ability with no blank, or no such Characteristic."""
+    if characteristic not in CHARACTERISTICS:
+        raise ValueError(f"{characteristic!r} is not a Characteristic.")
+    held, label = _resolve_held_ability(
+        context, ability, detail=detail, specialty=specialty
+    )
     lines = [
         *characteristic_total(context, characteristic, ROLL_CITATION).lines,
         entry_line(ability, label, ability_score(held)),

@@ -1270,3 +1270,92 @@ async def test_connection_gate_message_rate_limit_and_open_saga_close(
         open_saga.close()
 
     assert not remote._thread.is_alive()
+
+
+async def test_bare_characteristic_roll_and_older_ability_message_over_wire(
+    host: RemoteHost,
+    identity: ident.HostIdentity,
+) -> None:
+    """Omitting `ability_id` rolls a bare Characteristic over wire with no
+    untrained botch dice, refuses `detail` or `specialty=True` in both
+    `roll_ability` and `base_botch_dice`, rejects empty `ability_id`, and keeps
+    older messages naming `ability_id` rolling as before."""
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+
+    async def ask(message: dict[str, Any]) -> dict[str, Any]:
+        await _send_json(ana_ch, message)
+        return await _recv_json(ana_ch)
+
+    bare: dict[str, Any] = {
+        "type": "roll_ability",
+        "character_id": "ch-ana",
+        "read": {"ch-ana": 1},
+        "realm": "mundane",
+        "aura": 0,
+        "mode": "stress",
+        "characteristic": "perception",
+        "ease_factor": 9,
+    }
+    base = await ask(
+        {
+            "type": "base_botch_dice",
+            "request_id": "bq1",
+            "roll": bare,
+            "as_role": "player",
+        }
+    )
+    assert (base["type"], base["can_botch"]) == ("botch_dice", True)
+    assert [(line["source_id"], line["amount"]) for line in base["lines"]] == [
+        ("base", 1)
+    ]
+
+    rolled = await ask(
+        {**bare, "request_id": "br1", "as_role": "player", "cant_botch": True}
+    )
+    assert (rolled["request_id"], rolled["status"]) == ("br1", "applied")
+    (made,) = rolled["rolls"]
+    assert [line["source_id"] for line in made["lines"]] == ["perception"]
+    assert made["botch_dice"] == base["lines"]
+    assert made["margin"] == made["total"] - 9
+    assert made["met"] == (made["margin"] >= 0)
+
+    # Refusals on bare Characteristic roll in both roll_ability and base_botch_dice.
+    for extra, words in (
+        ({"detail": "Normandy"}, "A Characteristic roll takes no Ability detail."),
+        ({"specialty": True}, "A Characteristic roll takes no specialty."),
+    ):
+        bad_roll = await ask(
+            {**bare, **extra, "request_id": "br2", "as_role": "player"}
+        )
+        assert (bad_roll["status"], bad_roll["reason"], bad_roll["words"]) == (
+            "refused",
+            "invalid",
+            words,
+        )
+        bad_q = await ask(
+            {
+                "type": "base_botch_dice",
+                "request_id": "bq2",
+                "roll": {**bare, **extra},
+                "as_role": "player",
+            }
+        )
+        assert (bad_q["type"], bad_q["reason"], bad_q["words"]) == (
+            "botch_dice_refused",
+            "invalid",
+            words,
+        )
+
+    # Empty string ability_id is malformed at the wire decoder.
+    malformed = await ask(
+        {**bare, "ability_id": "", "request_id": "br3", "as_role": "player"}
+    )
+    assert (malformed["type"], malformed["code"]) == ("error", "malformed")
+
+    # Older wire message naming `ability_id` and `specialty` still rolls unchanged.
+    older = await ask(
+        {**LOOK, "request_id": "old1", "as_role": "player", "cant_botch": True}
+    )
+    assert (older["request_id"], older["status"]) == ("old1", "applied")
+    assert [line["page"] for line in older["rolls"][0]["lines"]] == [158, 161]
+    ana_pipe.close_peer()

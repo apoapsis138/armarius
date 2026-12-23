@@ -1,9 +1,16 @@
 """The rules: the Definitive Edition first, each citing book and page."""
 
-from .abilities import ability_score, ability_total, next_ability_score_xp
+from .abilities import (
+    AbilityStanding,
+    ability_score,
+    ability_score_line,
+    ability_standing,
+    ability_total,
+    next_ability_score_xp,
+)
 from .breakdown import Breakdown, Line
 from .casting import casting_score, short_arts
-from .characteristics import age, characteristic_total, size_total
+from .characteristics import age, characteristic_roll, characteristic_total, size_total
 from .confidence import (
     award_confidence,
     confidence_points,
@@ -39,6 +46,7 @@ __all__ = [
     "MOST_BOTCH_DICE",
     "MOST_EASE_FACTOR",
     "OPTIONS",
+    "AbilityStanding",
     "Breakdown",
     "Die",
     "DieMode",
@@ -53,6 +61,8 @@ __all__ = [
     "SeededDice",
     "SystemDice",
     "ability_score",
+    "ability_score_line",
+    "ability_standing",
     "ability_total",
     "against",
     "age",
@@ -60,6 +70,7 @@ __all__ = [
     "base_botch_dice",
     "botch_chance",
     "casting_score",
+    "characteristic_roll",
     "characteristic_total",
     "check_throw",
     "collect_modifiers",
