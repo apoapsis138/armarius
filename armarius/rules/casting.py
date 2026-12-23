@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from dataclasses import replace
 
 from ..catalog import DE_BOOK, Citation, Spell
-from ..records import TECHNIQUES, Art, Character
+from ..records import TECHNIQUES, Art, Character, Form, Technique
 from .auras import aura_on_magic
 from .breakdown import Breakdown, Line
 from .context import RuleContext
@@ -52,6 +52,21 @@ def _casting_line(source_id: str, label: str, amount: int) -> Line:
     return Line(
         source_id=source_id, label=label, amount=amount, citation=CASTING_CITATION
     )
+
+
+def short_arts(
+    technique: Technique, form: Form, requisites: tuple[Art, ...] = ()
+) -> str:
+    """A spell's Arts in the book's short form, as CrIg: the first two
+    letters of each (DE p. 313), with requisites in brackets after their own
+    kind of Art, as In(Cr)Vi(Im)."""
+
+    def part(primary: Art) -> str:
+        kind = primary in TECHNIQUES
+        same = [a[:2].capitalize() for a in requisites if (a in TECHNIQUES) == kind]
+        return primary[:2].capitalize() + (f"({', '.join(same)})" if same else "")
+
+    return part(technique) + part(form)
 
 
 def _applicable(character: Character, primary: Art, requisites: Iterable[Art]) -> Line:

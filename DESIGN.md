@@ -33,7 +33,7 @@ from their own app.
        |  draws descriptions,       |  a seat's message, decoded
        |  submits Commands          |  and authenticated
        v                            v
-   core:  sheets, forms, actions --> Commands --> the one writer
+   core:  port (views, forms)    --> Commands --> the one writer
               |                                     |
            rules, catalogs (authored data)       store (SQLite)
 ```
@@ -41,9 +41,13 @@ from their own app.
 **Pattern: Ports and Adapters.** Everything outside `gui/` is the core, and
 the core imports no UI library. The desktop, the SQLite store and the
 `Wire` transport are its adapters. The desktop draws what the core
-describes: sheet rows, form fields, where each action is placed, the steps
-a change walks and its hints. Those description types are ported first and
-pinned by tests, so the pages come across without a redesign.
+describes through a port the core defines (`port/`, ADR 0051): a sheet as
+sections of entries, each with its book and page and the rules' `Breakdown`
+where it has a total, worked out for one viewer; and a `FormRequest` whose
+answers become one Command. The port names no widget, markup or place on
+screen, and `tests/test_desktop_port.py` holds it to that. A character
+sheet's sections are a plain dict by key (`port.SECTIONS`, Strategy),
+which is where a later feature adds its own.
 `tests/test_import_contracts.py` holds the boundaries: no Qt in the core,
 no `aiohttp` outside `remote/`, no `sqlite3` outside the store, the frozen
 5.x reader imported by the converter alone, and one module opening a write
@@ -62,6 +66,7 @@ list only grows.
 | `markdown_sheet.py` | A sheet written out as Markdown |
 | `paths.py` | Where the app keeps the sagas and its settings |
 | `pdf_outline.py` | Bookmarks added to a written PDF |
+| `port/` | The port a front-end draws (ADR 0051): a sheet's sections and entries for one viewer, and the form requests that become Commands |
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
 | `records.py` | The frozen records the store keeps: the saga, its covenants and characters, and their Secrets |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |

@@ -22,19 +22,39 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QScrollArea,
     QWidget,
 )
 
+from armarius.catalog import (
+    DE_BOOK,
+    Catalog,
+    Citation,
+    Spell,
+    VirtueOrFlaw,
+    load_definitive_edition,
+)
 from armarius.commands import Applied, Desk, Put, RecordsRead, Seat
 from armarius.commands.writer import SingleWriter
 from armarius.gui import pictures
 from armarius.gui.cards import ClickableCard
+from armarius.gui.open_saga import OpenSaga
 from armarius.gui.settings_window import SettingsWindow
-from armarius.gui.themes import liveries, saved_choice
+from armarius.gui.slots import SHELL_PAGES, ShellPage
+from armarius.gui.themes import Palette, liveries, saved_choice
 from armarius.gui.window import MainWindow
 from armarius.paths import settings_file
-from armarius.records import Character, Covenant, Record, SagaInfo
+from armarius.records import (
+    AbilityXp,
+    ArtXp,
+    Character,
+    Covenant,
+    Record,
+    SagaInfo,
+    TakenEntry,
+)
 from armarius.rules.dice import SeededDice
+from armarius.seats import Viewer, seen
 from armarius.settings import load_settings, update_settings
 from armarius.store import SagaStore
 
@@ -51,6 +71,41 @@ RENAME = Put(
     read=RecordsRead({"char-2": 1}),
     record=Character(id="char-2", name="Brigit the Bold"),
     words="Brigit became Brigit the Bold.",
+)
+
+#: A troupe's own spell and Virtue, added to the catalog as data alone.
+PACK = Citation(book="The Troupe's Pack", page=7, verified=False)
+TROUPE = Catalog(
+    {
+        **load_definitive_edition().entries,
+        "spell_ember": Spell(
+            id="spell_ember",
+            name="Ember of the Troupe",
+            citation=PACK,
+            technique="creo",
+            form="ignem",
+            level=10,
+        ),
+        "vf_ash_born": VirtueOrFlaw(
+            id="vf_ash_born",
+            name="Ash-Born",
+            citation=PACK,
+            kind="virtue",
+            size="minor",
+            category="general",
+        ),
+    }
+)
+#: Creo 5, Ignem 10 and Stamina 1: a Casting Score of 16 (DE p. 213).
+FLAMMA = Character(
+    id="ch-flamma",
+    name="Flamma",
+    concept="Fire maga",
+    stamina=1,
+    arts=(ArtXp(art="creo", xp=15), ArtXp(art="ignem", xp=55)),
+    abilities=(AbilityXp(id="ab_awareness", xp=30, specialty="searching"),),
+    spells=(TakenEntry(id="spell_pilum_of_fire"), TakenEntry(id="spell_ember")),
+    virtues_and_flaws=(TakenEntry(id="vf_tough"), TakenEntry(id="vf_ash_born")),
 )
 
 
@@ -153,7 +208,7 @@ def test_a_saga_that_cannot_be_opened_says_why_and_stays_closed(
     path.unlink()  # nothing still holds it
 
 
-@pytest.mark.parametrize("drawn_by", ["a change", "a theme"])
+@pytest.mark.parametrize("drawn_by", ["a change", "a theme", "a card"])
 def test_a_saga_that_can_no_longer_be_read_is_closed_and_said(
     window: MainWindow, sagas: Path, drawn_by: str
 ):
@@ -179,6 +234,9 @@ def test_a_saga_that_can_no_longer_be_read_is_closed_and_said(
         window.ask = lambda notice: told.append(words(notice)) or 0
         window.choose_theme("Flambeau", True)
         assert (saved_choice()[0].name, saved_choice()[1]) == ("Flambeau", True)
+    elif drawn_by == "a card":
+        window.ask = lambda notice: told.append(words(notice)) or 0
+        window.open_character("char-1")
     else:
         opened.writer.submit(RENAME).result(WAIT)
         again = replace(RENAME, read=RecordsRead({"char-2": 2}))
@@ -416,3 +474,134 @@ def test_a_step_open_keeps_its_words_while_a_seat_changes_the_saga(
     assert window.ask(under) == QDialog.DialogCode.Rejected
     assert answers == [(QDialog.DialogCode.Rejected, False)]
     assert window.saga is None
+
+
+def crumb(window: MainWindow, name: str) -> QPushButton:
+    QApplication.processEvents()  # a trail just drawn is shown by its layout
+    [found] = [
+        button
+        for button in window.findChildren(QPushButton)
+        if button.objectName() == "crumb"
+        and button.text() == name
+        and button.isVisible()  # the trail drawn before is on its way out
+    ]
+    return found
+
+
+def test_a_characters_card_opens_their_sheet_and_the_trail_leads_back(
+    window: MainWindow, sagas: Path
+):
+    window.catalog = TROUPE
+    window.open_saga(saga(sagas, records=(*RECORDS, FLAMMA)))
+
+    def open_sheet() -> None:
+        cards = window.page().findChildren(ClickableCard)
+        assert [card.accessibleName() for card in cards] == [
+            "Aodhan",
+            "Brigit",
+            "Flamma",
+        ]
+        QTest.mouseClick(cards[-1], Qt.MouseButton.LeftButton)
+        assert window.crumb_names() == ["Sagas", "Durenmar", "Flamma"]
+
+    open_sheet()
+    shown = words(window.page())
+    # Each entry with its page, and a spell with its total worked out. The
+    # troupe's own are drawn as the book's are, by no code of their own.
+    for said in (
+        *("Abilities (1)", "Ability", "Specialty", "Score", "Experience", "Page"),
+        *("Awareness", "searching", "3", "30 / 50 xp", f"{DE_BOOK}, p. 161"),
+        *("Virtues and Flaws (2)", "Kind", "Size", "Tough", "Ash-Born", "Minor"),
+        *("Spells (2)", "Arts", "Level", "Casting Score"),
+        *("Pilum of Fire", "CrIg", "20", "16"),
+        "Creo 5 (p. 213) + Ignem 10 (p. 213) + Stamina 1 (p. 213)",
+        *("Ember of the Troupe", "10", "The Troupe's Pack, p. 7"),
+    ):
+        assert said in shown
+
+    crumb(window, "Durenmar").click()
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
+    open_sheet()
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
+    assert window.saga is not None
+    open_sheet()
+    crumb(window, "Sagas").click()
+    assert window.crumb_names() == ["Sagas"]
+    assert window.saga is None
+
+
+def test_a_sheet_is_drawn_again_when_its_character_changes(
+    window: MainWindow, sagas: Path
+):
+    window.open_saga(saga(sagas, records=(*RECORDS, FLAMMA)))
+    opened = window.saga
+    assert opened is not None
+    window.open_character("ch-flamma")
+    assert "Tough" in words(window.page())
+
+    learnt = replace(
+        FLAMMA, name="Flamma the Bold", spells=(TakenEntry(id="spell_palm_of_flame"),)
+    )
+    change = Put(
+        actor=Desk(),
+        read=RecordsRead({"ch-flamma": 1}),
+        record=learnt,
+        words="Flamma learnt a spell.",
+    )
+    assert isinstance(opened.writer.submit(change).result(WAIT), Applied)
+    QApplication.processEvents()
+    assert window.crumb_names() == ["Sagas", "Durenmar", "Flamma the Bold"]
+    assert {"Spells (1)", "Palm of Flame"} <= set(words(window.page()))
+
+    # Once another storyguide hides them, the host is back on the saga's page.
+    opened.writer.admit("seat-beta", "storyguide")
+    hidden = replace(learnt, known=False, storyguide_id="seat-beta")
+    change = replace(
+        change,
+        actor=Seat("seat-beta"),
+        read=RecordsRead({"ch-flamma": 2}),
+        record=hidden,
+    )
+    assert isinstance(opened.writer.submit(change).result(WAIT), Applied)
+    QApplication.processEvents()
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
+    assert "Flamma the Bold" not in words(window.page())
+
+
+def test_a_features_page_opens_in_the_shell_and_is_drawn_again_on_a_change(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    def build(open_saga: OpenSaga, viewer: Viewer, p: Palette) -> QScrollArea:
+        page = QScrollArea()
+        found = seen(viewer, open_saga.reader, "ch-flamma")
+        assert found is not None
+        assert isinstance(found.record, Character)
+        page.setWidget(QLabel(f"{viewer.id} reads {found.record.name}"))
+        return page
+
+    monkeypatch.setitem(SHELL_PAGES, "chronicle", ShellPage("Chronicle", build))
+    # Under any key, a feature's page is never what a saga opens on.
+    monkeypatch.setitem(SHELL_PAGES, "", ShellPage("Unnamed", build))
+    window.open_saga(saga(sagas, records=(*RECORDS, FLAMMA)))
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
+    window.open_page("chronicle")
+    assert window.crumb_names() == ["Sagas", "Durenmar", "Chronicle"]
+    assert words(window.page()) == ["host reads Flamma"]
+
+    # A change draws the feature's page again, as it does any other.
+    assert window.saga is not None
+    change = Put(
+        actor=Desk(),
+        read=RecordsRead({"ch-flamma": 1}),
+        record=replace(FLAMMA, name="Flamma the Bold"),
+        words="Flamma is renamed.",
+    )
+    assert isinstance(window.saga.writer.submit(change).result(WAIT), Applied)
+    QApplication.processEvents()
+    assert words(window.page()) == ["host reads Flamma the Bold"]
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
+    # A page no feature has added shows the saga's own.
+    window.open_page("virtual_tabletop")
+    assert window.crumb_names() == ["Sagas", "Durenmar"]

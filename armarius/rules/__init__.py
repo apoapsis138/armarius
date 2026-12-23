@@ -1,8 +1,8 @@
 """The rules: the Definitive Edition first, each citing book and page."""
 
-from .abilities import ability_total
+from .abilities import ability_score, ability_total, next_ability_score_xp
 from .breakdown import Breakdown, Line
-from .casting import casting_score
+from .casting import casting_score, short_arts
 from .context import Place, Realm, RuleContext
 from .dice import DieSource, SeededDice, SystemDice
 from .modifiers import collect_modifiers
@@ -25,12 +25,15 @@ __all__ = [
     "RuleKey",
     "SeededDice",
     "SystemDice",
+    "ability_score",
     "ability_total",
     "casting_score",
     "collect_modifiers",
     "is_on",
+    "next_ability_score_xp",
     "roll",
     "round_down",
+    "short_arts",
     "soak_total",
     "switched",
 ]

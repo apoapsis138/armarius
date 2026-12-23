@@ -27,7 +27,7 @@ def edit_button(
     words: str,
     p: Palette,
     on_click: Callable[[], None],
-    concept: str,
+    concept: artwork.Concept,
     main: bool = False,
 ) -> QPushButton:
     """A section's button (Edit, Add, Delete...), with its verb's icon; the
@@ -129,7 +129,8 @@ def symbol_label(path: Path, p: Palette, size: int = 36) -> QLabel:
     return label
 
 
-def _as_written(label: QLabel) -> QLabel:
+def as_written(label: QLabel) -> QLabel:
+    """`label` showing its words as plain text, never read as HTML."""
     label.setTextFormat(Qt.TextFormat.PlainText)
     return label
 
@@ -149,10 +150,10 @@ def card_title(
     names = QVBoxLayout()
     names.setSpacing(0)
     name = text(title, p["foreground"], serif(HEADING, bold=True), wrap=True)
-    names.addWidget(_as_written(name))
+    names.addWidget(as_written(name))
     if subtitle:
         line = text(subtitle, p["label"], serif(HINT, italic=True), wrap=True)
-        names.addWidget(_as_written(line))
+        names.addWidget(as_written(line))
     top.addLayout(names, 1)
     if action is not None:
         top.addWidget(
@@ -176,7 +177,9 @@ def card_facts(card: Card, facts: list[tuple[str, str]], p: Palette) -> None:
     card.column.addLayout(row)
 
 
-def page_header(title: str, subtitle: str, p: Palette, concept: str) -> QWidget:
+def page_header(
+    title: str, subtitle: str, p: Palette, concept: artwork.Concept
+) -> QWidget:
     """A page's title: its concept's icon, the name with a rubricated
     initial, and the line under it."""
     box = QWidget()

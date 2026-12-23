@@ -1,0 +1,331 @@
+"""The core's port for the desktop: what a sheet shows a viewer, section by
+section, and the questions a change asks before it becomes one Command."""
+
+from __future__ import annotations
+
+import ast
+import re
+from collections.abc import Iterator
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from armarius import ROOT
+from armarius.catalog import (
+    DE_BOOK,
+    Catalog,
+    Citation,
+    Spell,
+    load_definitive_edition,
+)
+from armarius.commands import Applied, Desk, SingleWriter
+from armarius.port import (
+    SECTIONS,
+    Entry,
+    FormRequest,
+    Question,
+    Section,
+    SectionView,
+    character_sheet,
+    switch_rule,
+)
+from armarius.records import (
+    AbilityXp,
+    ArtXp,
+    Character,
+    Covenant,
+    SagaInfo,
+    Secret,
+    TakenEntry,
+)
+from armarius.rules import Line, RuleContext, SeededDice, is_on
+from armarius.seats import DESKTOP, FIELDS, Field, Viewer
+from armarius.store import SagaReader, SagaStore
+
+INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
+CATALOG = load_definitive_edition()
+PORT = ROOT / "armarius" / "port"
+_DOCUMENTED = ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef
+#: A markup tag ([b], </i>, <span class="dim">), or the markup module or a
+#: 5.x layout hint as a word of its own or one part of a name.
+DRAWING = re.compile(
+    r"\[/?[a-z]+[^\]]*\]|</?[a-z]+[^>]*>"
+    r"|(?<![a-z])(markup|cards|anchor|inspector)(?![a-z])",
+    re.IGNORECASE,
+)
+
+#: Creo 5, Ignem 10 and Stamina 1, so Pilum of Fire is cast at 16 with no
+#: aura (DE p. 213). 35 experience points is an Ability score of 3, which
+#: costs 30, and a score of 4 costs 50 (DE p. 49, Advancement Table).
+#: The catalog has no such spell as the second, and no such Ability as the
+#: last two, which only what fills their blank tells apart.
+FLAMMA = Character(
+    id="ch-flamma",
+    name="Flamma",
+    concept="Fire maga",
+    known=True,
+    covenant_id="cov-known",
+    stamina=1,
+    arts=(ArtXp(art="creo", xp=15), ArtXp(art="ignem", xp=55)),
+    abilities=(
+        AbilityXp(id="ab_awareness", xp=35, specialty="searching"),
+        AbilityXp(id="ab_pack_lore", detail="Rhine", xp=30),
+        AbilityXp(id="ab_pack_lore", detail="Normandy", xp=15),
+    ),
+    spells=(
+        TakenEntry(id="spell_pilum_of_fire"),
+        TakenEntry(id="spell_from_a_pack"),
+        TakenEntry(id="spell_weave"),
+    ),
+    virtues_and_flaws=(
+        TakenEntry(id="vf_major_magical_focus", detail="fire"),
+        TakenEntry(id="vf_tough"),
+    ),
+)
+
+
+#: A spell with a requisite of each kind, which no DE entry has yet.
+WEAVE = Spell(
+    id="spell_weave",
+    name="Weave",
+    citation=Citation(book=DE_BOOK, page=1, verified=True),
+    technique="intellego",
+    form="vim",
+    requisites=("imaginem", "creo"),
+    level=10,
+)
+#: Another storyguide's, and not yet known to the troupe.
+HIDDEN = Character(id="ch-hidden", name="Umbra", storyguide_id="seat-beta")
+#: Seat beta's too, so the host may not know of it either.
+LAIR = Covenant(id="cov-lair", name="Umbra's lair", storyguide_id="seat-beta")
+KNOWN = Covenant(id="cov-known", name="Durenmar", known=True)
+#: Ana's own character: notes only she and its storyguide may read, a Secret
+#: not yet revealed, a link to a covenant neither may know of, and a state,
+#: which is a plain id and no record part with read rules of its own.
+PLAYED = Character(
+    id="ch-played",
+    name="Ana's maga",
+    owner="ana",
+    covenant_id="cov-lair",
+    private_notes="Fears fire.",
+    states=("berserk",),
+    secrets=(Secret(id="s-oath", title="Oath", text="Sworn to another House."),),
+)
+
+
+def _notes(context: RuleContext) -> tuple[Entry, ...]:
+    return (Entry(cells=(context.character.private_notes,)),)
+
+
+def _peek(context: RuleContext) -> tuple[Entry, ...]:
+    """What a careless section could read of the character it is handed."""
+    character = context.character
+    secrets = ", ".join(secret.title for secret in character.secrets)
+    return (
+        Entry(cells=(character.private_notes,)),
+        Entry(cells=(character.covenant_id or "",)),
+        Entry(cells=(secrets,)),
+    )
+
+
+#: Sections a feature adds: one over a field not everyone may read, and one
+#: that says it reads nothing.
+NOTES = Section(
+    title="Notes", columns=("Note",), reads=("private_notes",), entries=_notes
+)
+PEEK = Section(title="Peek", columns=("Read",), reads=(), entries=_peek)
+
+
+def _peeked(*read: str) -> SectionView:
+    entries = tuple(Entry(cells=(each,)) for each in read)
+    return SectionView(key="peek", title="Peek", columns=("Read",), entries=entries)
+
+
+def _cited(page: int) -> Citation:
+    return Citation(book=DE_BOOK, page=page, verified=True)
+
+
+def _line(source_id: str, label: str, amount: int, page: int) -> Line:
+    return Line(source_id=source_id, label=label, amount=amount, citation=_cited(page))
+
+
+@pytest.fixture
+def saga(tmp_path: Path) -> Iterator[SagaReader]:
+    path = tmp_path / "Durenmar.armarius"
+    with SagaStore.create(path, INFO) as store, store.write() as tx:
+        for record in (KNOWN, FLAMMA, HIDDEN, LAIR, PLAYED):
+            tx.put(record)
+    with SagaReader.open(path) as reader:
+        yield reader
+
+
+def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
+    saga: SagaReader,
+) -> None:
+    catalog = Catalog({**CATALOG.entries, WEAVE.id: WEAVE})
+    sheet = character_sheet(saga, DESKTOP, "ch-flamma", catalog)
+
+    assert sheet is not None
+    assert (sheet.name, sheet.subtitle) == ("Flamma", "Fire maga")
+    abilities, virtues, spells = sheet.sections
+    assert abilities == SectionView(
+        key="abilities",
+        title="Abilities",
+        columns=("Ability", "Specialty", "Score", "Experience"),
+        entries=(
+            Entry(
+                cells=("Awareness", "searching", "3", "35 / 50 xp"),
+                citation=_cited(161),
+            ),
+            Entry(cells=("ab_pack_lore (Rhine)",), note="Not in the catalog"),
+            Entry(cells=("ab_pack_lore (Normandy)",), note="Not in the catalog"),
+        ),
+    )
+    assert virtues == SectionView(
+        key="virtues_and_flaws",
+        title="Virtues and Flaws",
+        columns=("Virtue or Flaw", "Kind", "Size"),
+        entries=(
+            Entry(
+                cells=("Major Magical Focus (fire)", "Virtue", "Major"),
+                citation=_cited(94),
+            ),
+            Entry(cells=("Tough", "Virtue", "Minor"), citation=_cited(113)),
+        ),
+    )
+    assert (spells.key, spells.title) == ("spells", "Spells")
+    assert spells.columns == ("Spell", "Arts", "Level", "Casting Score")
+    pilum, unknown, weave = spells.entries
+    assert pilum.cells == ("Pilum of Fire", "CrIg", "20", "16")
+    assert pilum.citation == _cited(344)
+    assert pilum.breakdown is not None
+    assert pilum.breakdown.total == 16
+    assert pilum.breakdown.lines == (
+        _line("creo", "Creo", 5, 213),
+        _line("ignem", "Ignem", 10, 213),
+        _line("stamina", "Stamina", 1, 213),
+    )
+    assert unknown == Entry(cells=("spell_from_a_pack",), note="Not in the catalog")
+    # A requisite follows its own kind of Art in the short form.
+    assert weave.cells == ("Weave", "In(Cr)Vi(Im)", "10", "1")
+
+
+def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
+    saga: SagaReader, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(SECTIONS, "notes", NOTES)
+    monkeypatch.setitem(SECTIONS, "peek", PEEK)
+    ana, ben = Viewer("ana", "player"), Viewer("ben", "player")
+
+    # The host is told no more of another storyguide's than of none at all,
+    # and a covenant has no character's sheet.
+    for no_sheet in ("ch-hidden", "ch-nobody", "cov-known"):
+        assert character_sheet(saga, DESKTOP, no_sheet, CATALOG) is None
+    hosts, mine, theirs = (
+        character_sheet(saga, viewer, "ch-played", CATALOG)
+        for viewer in (DESKTOP, ana, ben)
+    )
+    assert hosts is not None
+    assert mine is not None
+    assert theirs is not None
+    notes = SectionView(
+        key="notes",
+        title="Notes",
+        columns=("Note",),
+        entries=(Entry(cells=("Fears fire.",)),),
+    )
+    # A section is handed only what its viewer may read, whatever it says it
+    # reads: the Secret is its storyguide's, the hidden covenant no one's here.
+    assert hosts.sections[-2:] == (notes, _peeked("Fears fire.", "", "Oath"))
+    assert mine.sections[-2:] == (notes, _peeked("Fears fire.", "", ""))
+    assert [section.key for section in theirs.sections] == [
+        "abilities",
+        "virtues_and_flaws",
+        "spells",
+        "peek",
+    ]
+    assert theirs.sections[-1] == _peeked("", "", "")
+    # A section is refused as it is made if it reads a field no character
+    # has, and so is one whose entry says more than it has columns for.
+    with pytest.raises(ValueError, match="Notes"):
+        replace(NOTES, reads=("privat_notes",))
+    for too_much in (Entry(cells=("a", "b")), Entry(cells=("a",), note="b")):
+        with pytest.raises(ValueError, match="Peek"):
+            replace(_peeked(""), entries=(too_much,))
+    # A link is read by its field's own rule before its record's.
+    link = Field("storyguide", link=True)
+    monkeypatch.setitem(FIELDS[Character].fields, "covenant_id", link)
+    known = character_sheet(saga, ben, "ch-flamma", CATALOG)
+    assert known is not None
+    assert known.sections[-1] == _peeked("", "", "")
+
+
+def test_a_forms_answers_become_one_command_the_writer_applies(
+    saga: SagaReader,
+) -> None:
+    request = switch_rule(saga.info(), "magical_focus", Desk())
+    assert request.questions == (
+        Question(key="on", label="Use Magical Focus", kind="yes_no", now=True),
+    )
+
+    # Nothing is asked of the writer until every answer is in and of its kind.
+    for answers in ({}, {"on": "no"}, {"on": False, "more": 1}):
+        with pytest.raises(ValueError, match="Magical Focus"):
+            request.command(answers)
+    with pytest.raises(ValueError, match="Magical Focus"):
+        request.build({"on": "yes"})
+    writer = SingleWriter(saga.path, dice=SeededDice(1220))
+    try:
+        result = writer.submit(request.command({"on": False})).result(timeout=10)
+    finally:
+        writer.close()
+
+    assert isinstance(result, Applied)
+    assert not is_on(saga.info(), "magical_focus")
+    (asked,) = switch_rule(saga.info(), "magical_focus", Desk()).questions
+    assert asked.now is False
+    # A question starts from an answer of its own kind, and no two share a key.
+    with pytest.raises(ValueError, match="Experience"):
+        Question(key="xp", label="Experience", kind="number", now=True)
+    with pytest.raises(ValueError, match="Magical Focus"):
+        FormRequest(
+            title="Magical Focus",
+            questions=request.questions * 2,
+            build=request.build,
+        )
+
+
+def test_the_port_names_nothing_of_how_it_is_drawn() -> None:
+    """No markup, and none of the layout hints 5.x's forms carried (ADR
+    0051); `tests/test_import_contracts.py` keeps Qt out of the whole core."""
+    for hint in ("show_cards", "markup_text", '<span class="dim">', "[color=red]"):
+        assert DRAWING.search(hint)
+    found: list[str] = []
+    modules = sorted(PORT.rglob("*.py"))
+    assert modules
+    for path in modules:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        docstrings = {
+            id(node.body[0].value)
+            for node in ast.walk(tree)
+            if isinstance(node, _DOCUMENTED)
+            and node.body
+            and isinstance(node.body[0], ast.Expr)
+        }
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom | ast.Import):
+                names = [node.module or "" if isinstance(node, ast.ImportFrom) else ""]
+                names += [f"{alias.name} {alias.asname}" for alias in node.names]
+                said = " ".join(names)
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+                said = "" if id(node) in docstrings else node.value
+            else:
+                said = " ".join(
+                    str(getattr(node, name, ""))
+                    for name in ("id", "attr", "arg", "name")
+                )
+            if DRAWING.search(said):
+                found.append(f"{path.name}:{getattr(node, 'lineno', 0)}: {said!r}")
+
+    assert not found, "\n".join(found)
