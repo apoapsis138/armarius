@@ -419,12 +419,15 @@ class Ability(CatalogEntry):
     needs_experience: bool
     #: Suggested specialties printed on the entry's page (DE p. 157).
     specialties: tuple[str, ...] = ()
-    #: Optional printed scope or rule note for the entry.
-    note: str = ""
+    #: The book's whole description, word for word, as Markdown.
+    text: str = ""
+    #: A short version of a long `text`, in the app's words, to show first.
+    summary: str = ""
 
     def __post_init__(self) -> None:
         validate_specialties(self.specialties)
-        check_trimmed(self.note, "note")
+        check_trimmed(self.text, "text")
+        check_trimmed(self.summary, "summary")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

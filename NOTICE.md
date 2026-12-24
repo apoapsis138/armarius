@@ -19,10 +19,10 @@ International licence (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa
 which permits adaptations to be shared under the GNU GPL v3. Those
 adaptations are also available on their own under CC BY-SA 4.0. They are:
 
-- the catalogs in `data/*_catalog.json` (Virtues & Flaws, laboratory
-  Virtues & Flaws and Features, Abilities, Houses, covenant Boons & Hooks,
-  spells, weapons & armor, the Definitive Edition's character templates
-  and the grog templates and animal grog samples of *Grogs*, Chapter 7);
+- the catalogs in `data/de/`: the Definitive Edition's rules, tables and
+  entries as structured data. Each Ability's description in
+  `abilities.json` is the book's full text, with a summary in the program's
+  own words beside each long one;
 - rules descriptions written into the code, such as the descriptions of
   the fifteen Arts in `armarius/arts.py`;
 - the content packs in `data/packs/` and the modules that build them in
@@ -80,9 +80,13 @@ licence.
 **Changes made:** the text has been condensed, reformatted and split into
 structured data (names, costs, prerequisites, game effects) for use in the
 program; some entries are summarised rather than quoted, and examples and
-sidebars are left out. The Charter of Arae Flaviae (*Covenants*, Appendix
-pp. 125-128) is given in full as a charter template, split into clauses
-under the charter's sections, its blanks made fill-ins, and a doubled
+sidebars are left out. The Ability descriptions in `data/de/abilities.json`
+are neither condensed nor summarised: only their links, page breaks and the
+type printed after each were taken out, and the Art of Memory's table of
+Ease Factors follows its description. The Charter of Arae Flaviae
+(*Covenants*, Appendix pp. 125-128) is given in full as a charter template,
+split into clauses under the charter's sections, its blanks made fill-ins,
+and a doubled
 "may be" in its Protected Guest clause dropped.
 
 ### Artwork, icons and fonts
