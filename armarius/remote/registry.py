@@ -305,7 +305,11 @@ class SeatRegistry:
         passcode against."""
         with self._lock:
             computer = self._computers.get(computer_id)
-            if computer is None or computer.generation != generation:
+            if (
+                computer is None
+                or computer.state != "approved"
+                or computer.generation != generation
+            ):
                 raise InviteError("Passcode change refused.")
             return self._challenge(computer)
 

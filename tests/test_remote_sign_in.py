@@ -582,6 +582,8 @@ def test_a_new_passcode_clears_every_lock_and_the_request_for_one() -> None:
     # One that waits is neither let in by it nor turned away.
     assert registry.current_state(waits) is None
     assert registry.waiting(waits).seat_id == "ana"
+    with pytest.raises(InviteError, match="refused"):
+        registry.start_passcode_change(waits, 0)
 
 
 @pytest.mark.parametrize("role", ["player", None])
