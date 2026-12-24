@@ -1150,7 +1150,7 @@ def test_lab_seasons_and_yearly_points_are_refused_to_whoever_has_none(
     apprenticed(caster, path, "vf_perdo")
     edit(caster, path, year_of_birth=1190, apprenticed_at=10)
     before = everything(path)
-    for seasons in (-1, 5):
+    for seasons in (-1, 5, False):
         refused(lab_seasons(caster, path, 26, seasons))
     refused(lab_seasons(caster, path, -1, 1))
     refused(lab_seasons(caster, path, 26, 1, "stage_elsewhere"))
@@ -1279,6 +1279,25 @@ def test_a_magus_has_later_years_only_before_and_after_apprenticeship(spells: Ca
     assert checks[f"{after}: age 40"].mark == "☞"
     assert year_left(context, stage, 40).total == 0
     assert left(after, year_of_birth=born[33], creation_ledger=()) == 240
+    with pytest.raises(ValueError, match="lab seasons"):
+        replace(whole, creation_ledger=whole.creation_ledger * 2)
+    # Points from no year are over, as no year gives them.
+    paid = CreationSpend(budget=AFTER, buys="arts", target="creo", amount=4)
+    late = {"year_of_birth": born[33], "creation_ledger": (paid,)}
+    steps = stands(spells, **{"type": "magus", "apprenticed_at": 10} | late)
+    assert steps[f"{after}: no year"].mark == "✘"
+    assert "4 points too many spent." in steps[f"{after}: no year"].words
+    # A step closed to them, or opened without the one before it, gives none.
+    late["creation_ledger"] = (replace(paid, age=26),)
+    opened = replace(
+        spells.entries["vf_taught"], opens=(AFTER,), id="vf_after", name="vf_after"
+    )
+    wider = replace(spells, entries={**spells.entries, opened.id: opened})
+    for held_now in ((), (TakenEntry(id=opened.id),)):
+        steps = stands(wider, type="companion", virtues_and_flaws=held_now, **late)
+        assert steps[f"{after}: age 26"].mark == "✘"
+        assert f"{after}: vis" not in steps
+        assert (budget := steps[after].budget) and budget.total == -4
     # The pack that had the step has gone.
     lost = (LabSeasons(budget="stage_ours", age=30, seasons=1),)
     by_hand = stands(spells, creation_ledger=lost)["Experience by hand"]

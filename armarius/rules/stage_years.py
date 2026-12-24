@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 
 from ..catalog import Ability, CreationStage
-from ..records import Character, LabSeasons
+from ..records import Character, LabSeasons, check_int
 from .breakdown import Breakdown, Line
 from .characteristics import age
 from .context import RuleContext
@@ -32,6 +32,13 @@ def years_given(
     reached = age(context)
     begun = context.character.apprenticed_at
     before = _stage(context, stage.follows)
+    if stage.follows:
+        if before is None or not is_open_to(context, stage):
+            return range(0), ()
+        if not is_open_to(context, before):
+            return range(0), (
+                f"{before.label()} isn't open to them, so no year after it is counted.",
+            )
     ends = _stage(context, stage.until)
     if ends and not is_open_to(context, ends):
         ends = None
@@ -71,9 +78,12 @@ def yearly_xp(context: RuleContext, stage: CreationStage) -> Breakdown:
     )
 
 
-def year_left(context: RuleContext, stage: CreationStage, at_age: int) -> Breakdown:
+def year_left(
+    context: RuleContext, stage: CreationStage, at_age: int | None
+) -> Breakdown:
     """The points left of the year they reached `at_age` in, less than 0 if
-    too many are spent. A year the stage doesn't give them has none."""
+    too many are spent. A year the stage doesn't give them has none, and nor
+    has None, which is for what was spent from no year."""
     years, _ = years_given(context, stage)
     yearly = yearly_xp(context, stage)
     spends = [s for s in spends_from(context, stage.id) if s.age == at_age]
@@ -142,6 +152,7 @@ def declare_lab_seasons(
     a stage with no lab work."""
     if stage.lab_work is None:
         raise ValueError(f"{stage.label()} has no lab seasons.")
+    check_int(seasons, "seasons", minimum=0)
     now = LabSeasons(budget=stage.id, age=at_age, seasons=seasons or 1)
     kept = tuple(
         line
@@ -158,11 +169,9 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
     if stage.follows is None:
         return
     years, unknown = years_given(context, stage)
-    spent = {
-        spend.age for spend in spends_from(context, stage.id) if spend.age is not None
-    }
+    spent = {spend.age for spend in spends_from(context, stage.id)}
     worked = {held.age for held in lab_seasons(context, stage.id)}
-    for at_age in sorted(spent | worked):
+    for at_age in sorted(spent | worked, key=lambda at: -1 if at is None else at):
         budget = year_left(context, stage, at_age)
         left = budget.total
         points = count(abs(left), stage.unit)
@@ -176,7 +185,8 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
             over = f"{points} too many spent."
             words = over if at_age in years else f"{words} {over}"
         yield Check(
-            step=f"{stage.label()}: age {at_age}",
+            step=f"{stage.label()}: "
+            + ("no year" if at_age is None else f"age {at_age}"),
             mark=mark,
             words=words,
             citation=stage.citation,

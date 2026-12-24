@@ -429,3 +429,5 @@ class Character(Record):
         _check_distinct(
             [(held.content, held.type) for held in self.reputations], "reputations"
         )
+        worked = [x for x in self.creation_ledger if isinstance(x, LabSeasons)]
+        _check_distinct([(x.budget, x.age) for x in worked], "years of lab seasons")
