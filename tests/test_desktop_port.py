@@ -384,8 +384,8 @@ def _specialty_stays_with_its_kind(path: Path, viewer: Viewer) -> None:
     given: dict[str, Answer] = {
         "budget": "stage_later_life",
         "ability": "ab_area_lore",
-        "specialty:ab_area_lore:": "rivers",
-        "specialty:ab_area_lore:Rhine": "fords",
+        "specialty:ab_area_lore/": "rivers",
+        "specialty:ab_area_lore/Rhine": "fords",
     }
 
     def specialty(kind: str) -> Answer:
@@ -444,8 +444,8 @@ def test_an_experience_spend_is_asked_and_applied(
         "ability": "ab_area_lore",
     }
     narrowed = request.asked(given)
-    detail, specialty = "detail:ab_area_lore", "specialty:ab_area_lore:Rhine"
-    keys = ["budget", "ability", detail, "amount", "specialty:ab_area_lore:"]
+    detail, specialty = "detail:ab_area_lore", "specialty:ab_area_lore/Rhine"
+    keys = ["budget", "ability", detail, "amount", "specialty:ab_area_lore/"]
     assert [each.key for each in narrowed.questions] == keys
     offered = {choice.value for choice in narrowed.questions[1].choices}
     # Later Life buys no Academic Ability for someone nothing opens one to.
@@ -467,7 +467,7 @@ def test_an_experience_spend_is_asked_and_applied(
         "budget": "stage_later_life",
         "ability": "ab_swim",
         "amount": 10,
-        "specialty:ab_swim:": "",
+        "specialty:ab_swim/": "",
     }
     command = request.command({**answers, specialty: " rivers "})
     writer = SingleWriter(path, dice=SeededDice(1220))

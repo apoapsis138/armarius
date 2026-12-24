@@ -1,9 +1,10 @@
 """Strict pydantic wire message schemas and Command builder (ADR 0028, ADR 0048).
 
 Every incoming wire frame is checked against `max_bytes` before UTF-8 or JSON
-decoding. Every id field is checked as a plain id at the pydantic boundary
-before any Command is constructed, and the Command's `actor` is always set by
-the host from the authenticated connection, never from the message.
+decoding. Every non-catalog id field is checked as a plain id and every catalog
+entry id field as a catalog id (ADR 0049) at the pydantic boundary before any
+Command is constructed, and the Command's `actor` is always set by the host
+from the authenticated connection, never from the message.
 
 An app opens with the protocol version it was built for, and another version
 is refused before anything else the message holds is judged.
@@ -58,7 +59,7 @@ from ..commands import (
 from ..commands.confidence import MOST_NOTE
 from ..commands.rolling import RollCommand
 from ..commands.writer import Request
-from ..records import Characteristic, Record, check_plain_id
+from ..records import Characteristic, Record, check_catalog_id, check_plain_id
 from ..rules import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_EASE_FACTOR,
@@ -89,6 +90,7 @@ def _no_id(fields: dict[str, Any]) -> dict[str, Any]:
 
 
 PlainId = Annotated[str, AfterValidator(check_plain_id)]
+CatalogIdStr = Annotated[str, AfterValidator(check_catalog_id)]
 Claimed = Annotated[list[str], AfterValidator(check_claimed)]
 RecordFields = Annotated[dict[str, Any], AfterValidator(_no_id)]
 RecordKindName = Literal["covenant", "character"]
@@ -300,13 +302,13 @@ class _PlacedChoices(_RollChoices):
 
 class CastChoices(_PlacedChoices):
     type: Literal["cast_spell"]
-    spell_id: PlainId
+    spell_id: CatalogIdStr
     within_focus: bool
 
 
 class AbilityChoices(_PlacedChoices):
     type: Literal["roll_ability"]
-    ability_id: PlainId | None = None
+    ability_id: CatalogIdStr | None = None
     detail: str = ""
     characteristic: Characteristic
     specialty: bool | None = None
@@ -328,14 +330,14 @@ class PersonalityChoices(_RollChoices):
 
 
 class _GivenBy(_WireModel):
-    id: PlainId
+    id: CatalogIdStr
     detail: str = ""
 
 
 class ReputationChoices(_RollChoices):
     type: Literal["roll_reputation"]
     content: str = Field(min_length=1)
-    reputation_type: PlainId
+    reputation_type: CatalogIdStr
     given_by: _GivenBy | None = None
     step: int = Field(ge=-MOST_EASE_FACTOR, le=MOST_EASE_FACTOR)
 
@@ -430,7 +432,7 @@ class BuyCharacteristicMsg(_WireModel):
 
 class PickMsg(_WireModel):
     choice: PlainId
-    id: PlainId
+    id: CatalogIdStr
     detail: str = Field(default="", max_length=200)
 
 
@@ -440,7 +442,7 @@ class ChooseHouseMsg(_WireModel):
     character_id: PlainId
     read: dict[PlainId, int]
     #: The House's catalog id, or None to be in no House.
-    house: PlainId | None
+    house: CatalogIdStr | None
     picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
     as_role: Role
 
@@ -451,7 +453,7 @@ class ChooseMythicKindMsg(_WireModel):
     character_id: PlainId
     read: dict[PlainId, int]
     #: The kind of Mythic Companion's catalog id, or None to be of none.
-    kind: PlainId | None
+    kind: CatalogIdStr | None
     picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
     as_role: Role
 
@@ -462,8 +464,8 @@ class SpendCreationXpMsg(_WireModel):
     character_id: PlainId
     read: dict[PlainId, int]
     #: The creation budget's catalog id, and the Ability's.
-    budget: PlainId
-    target: PlainId
+    budget: CatalogIdStr
+    target: CatalogIdStr
     detail: str = Field(default="", max_length=200)
     amount: int = Field(ge=1, le=_MOST_XP)
     age: int | None = Field(default=None, ge=0, le=_MOST_AGE)
@@ -478,8 +480,8 @@ class TakeStartingSpellMsg(_WireModel):
     character_id: PlainId
     read: dict[PlainId, int]
     #: The creation budget's catalog id, and the spell's.
-    budget: PlainId
-    spell: PlainId
+    budget: CatalogIdStr
+    spell: CatalogIdStr
     age: int | None = Field(default=None, ge=0, le=_MOST_AGE)
     as_role: Role
 
@@ -490,7 +492,7 @@ class DeclareLabSeasonsMsg(_WireModel):
     character_id: PlainId
     read: dict[PlainId, int]
     #: The creation budget's catalog id, and the age reached in the year.
-    budget: PlainId
+    budget: CatalogIdStr
     age: int = Field(ge=0, le=_MOST_AGE)
     seasons: int = Field(ge=0, le=4)
     as_role: Role
@@ -512,7 +514,7 @@ class TakeVirtueOrFlawMsg(_WireModel):
     character_id: PlainId
     read: dict[PlainId, int]
     #: The Virtue or Flaw's catalog id, and what fills its name's blank.
-    id: PlainId
+    id: CatalogIdStr
     detail: str = Field(default="", max_length=200)
     #: What answers the choices the entry offers, as for a House.
     picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)

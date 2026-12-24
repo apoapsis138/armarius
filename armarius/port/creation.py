@@ -283,7 +283,7 @@ class _Spending:
             key=self._specialty_key(ability.id, detail),
             label="Specialty",
             kind="text",
-            now=held.specialty or _text(given, _about("specialty", f"{ability.id}:")),
+            now=held.specialty or _text(given, _about("specialty", f"{ability.id}/")),
             example="(optional) e.g. Swords",
         )
         problem = ""
@@ -324,7 +324,8 @@ class _Spending:
         character = self.context.character
         held = ability_held(character, ability, detail)
         kind = held.detail if held in character.abilities else ""
-        return _about("specialty", f"{ability}:{kind}")
+        # Catalog ids never hold '/', so ability and kind cannot collide.
+        return _about("specialty", f"{ability}/{kind}")
 
     def _budget(self) -> Question:
         """Which budget pays, starting from one with points left."""

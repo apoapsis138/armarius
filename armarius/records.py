@@ -55,6 +55,10 @@ Purchase = Literal["abilities", "arts", "spells"]
 
 #: Plain id (ADR 0028).
 PLAIN_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,199}$")
+#: Maximum length of any id, prefixed catalog ids included (ADR 0028).
+MAX_ID_LENGTH = 200
+#: Maximum length of a homebrew pack name/prefix, leaving room for `:name`.
+MAX_PACK_NAME_LENGTH = 64
 
 
 def check_plain_id(value: object, what: str = "id") -> str:
@@ -62,6 +66,65 @@ def check_plain_id(value: object, what: str = "id") -> str:
     if not isinstance(value, str) or not PLAIN_ID.fullmatch(value):
         raise ValueError(f"{what} must be a plain id.")
     return value
+
+
+def check_pack_name(value: object, what: str = "pack name") -> str:
+    """Require a plain id short enough to serve as a `<pack>:` prefix."""
+    if (
+        not isinstance(value, str)
+        or len(value) > MAX_PACK_NAME_LENGTH
+        or not PLAIN_ID.fullmatch(value)
+    ):
+        raise ValueError(
+            f"{what} must be a plain id of at most {MAX_PACK_NAME_LENGTH} characters."
+        )
+    return value
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogId:
+    """A catalog entry id: an optional pack prefix and an entry name (ADR 0049)."""
+
+    prefix: str | None
+    name: str
+
+    def __post_init__(self) -> None:
+        if self.prefix is not None:
+            check_pack_name(self.prefix, "pack prefix")
+        check_plain_id(self.name, "entry name")
+        if len(str(self)) > MAX_ID_LENGTH:
+            raise ValueError(
+                "catalog id must be a catalog id (a plain id or pack:name)."
+            )
+
+    def __str__(self) -> str:
+        return f"{self.prefix}:{self.name}" if self.prefix is not None else self.name
+
+
+def parse_catalog_id(value: object, what: str = "catalog id") -> CatalogId:
+    """Read a catalog entry id: a plain id, or `<pack>:<name>` where the
+    prefix is a valid pack name, the name is a plain id, and the whole is at
+    most `MAX_ID_LENGTH` characters. Raises ValueError without echoing
+    rejected text."""
+    if not isinstance(value, str) or len(value) > MAX_ID_LENGTH:
+        raise ValueError(f"{what} must be a catalog id (a plain id or pack:name).")
+    prefix, sep, name = value.partition(":")
+    if not sep:
+        if not PLAIN_ID.fullmatch(value):
+            raise ValueError(f"{what} must be a catalog id (a plain id or pack:name).")
+        return CatalogId(prefix=None, name=value)
+    if (
+        len(prefix) > MAX_PACK_NAME_LENGTH
+        or not PLAIN_ID.fullmatch(prefix)
+        or not PLAIN_ID.fullmatch(name)
+    ):
+        raise ValueError(f"{what} must be a catalog id (a plain id or pack:name).")
+    return CatalogId(prefix=prefix, name=name)
+
+
+def check_catalog_id(value: object, what: str = "catalog id") -> str:
+    """Require a catalog id without echoing rejected text."""
+    return str(parse_catalog_id(value, what))
 
 
 def check_int(value: object, what: str, *, minimum: int | None = None) -> int:
@@ -177,7 +240,7 @@ class Grant(Kept):
     #: what they started with.
     gained: str = ""
 
-    #: The plain id of what gave it, such as a House's catalog id; empty when
+    #: The catalog id of what gave it, such as a House's catalog id; empty when
     #: nothing the character holds did.
     by: str = ""
     #: Whether `by` is a House, kept here so it is known once the catalog no
@@ -196,8 +259,9 @@ class Grant(Kept):
     page: int
 
     def __post_init__(self) -> None:
+        if self.by:
+            check_catalog_id(self.by, "giver")
         for value, what in (
-            (self.by, "giver"),
             (self.choice, "choice"),
             (self.by_copy, "giving copy's id"),
         ):
@@ -231,7 +295,7 @@ class TakenEntry(Kept):
     copy_id: str = ""
 
     def __post_init__(self) -> None:
-        check_plain_id(self.id, "entry id")
+        check_catalog_id(self.id, "entry id")
         if self.copy_id:
             check_plain_id(self.copy_id, "copy id")
         _check_trimmed(self.detail, "detail")
@@ -261,7 +325,7 @@ class AbilityXp(Kept):
     grants: tuple[Grant, ...] = ()
 
     def __post_init__(self) -> None:
-        check_plain_id(self.id, "Ability id")
+        check_catalog_id(self.id, "Ability id")
         _check_trimmed(self.detail, "detail")
         check_int(self.xp, "Ability xp", minimum=0)
         _check_trimmed(self.specialty, "specialty")
@@ -295,8 +359,8 @@ class CreationSpend(Kept):
     note: str = ""
 
     def __post_init__(self) -> None:
-        check_plain_id(self.budget, "budget")
-        check_plain_id(self.target, "target")
+        check_catalog_id(self.budget, "budget")
+        check_catalog_id(self.target, "target")
         if self.buys == "arts" and self.target not in ARTS:
             raise ValueError("target must be an Art.")
         _check_trimmed(self.detail, "detail")
@@ -318,7 +382,7 @@ class LabSeasons(Kept):
     seasons: int
 
     def __post_init__(self) -> None:
-        check_plain_id(self.budget, "budget")
+        check_catalog_id(self.budget, "budget")
         check_int(self.age, "age", minimum=0)
         if not 1 <= check_int(self.seasons, "seasons") <= len(SEASONS):
             raise ValueError("A year has from 1 to 4 seasons of lab work, or none.")
@@ -359,7 +423,7 @@ class Reputation(Kept):
 
     def __post_init__(self) -> None:
         _check_words(self.content, "A Reputation's content")
-        check_plain_id(self.type, "Reputation type")
+        check_catalog_id(self.type, "Reputation type")
         check_int(self.xp, "Reputation xp", minimum=0)
 
 
@@ -440,9 +504,9 @@ class Character(Record):
         if self.id and self.sigil_holder_id == self.id:
             raise ValueError("A character can't be their own voting sigil's holder.")
         if self.house is not None:
-            check_plain_id(self.house, "House id")
+            check_catalog_id(self.house, "House id")
         if self.mythic_kind is not None:
-            check_plain_id(self.mythic_kind, "Mythic Companion kind id")
+            check_catalog_id(self.mythic_kind, "Mythic Companion kind id")
         for state in self.states:
             check_plain_id(state, "state")
         _check_distinct(self.states, "states")

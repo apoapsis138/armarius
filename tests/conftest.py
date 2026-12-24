@@ -63,8 +63,9 @@ def made_up_pack(
     base: Catalog | None = None,
     file: str = "pack.json",
 ) -> Catalog:
-    """A homebrew pack of these entries, loaded from `folder`. Each cites
-    House Rules p. 9, unverified, unless it says otherwise."""
+    """An unprefixed test catalog of these entries, loaded via `load_catalog`
+    from `folder` for rule tests. Each cites House Rules p. 9, unverified,
+    unless it says otherwise."""
     write_pack(folder, *entries, file=file)
     return load_catalog(folder, base=base)
 
@@ -72,11 +73,32 @@ def made_up_pack(
 def write_pack(
     folder: Path, *entries: Mapping[str, Any], file: str = "pack.json"
 ) -> None:
-    """One file of a made-up pack, for a pack split over several."""
+    """One file of an unprefixed test catalog, for a catalog split over several."""
     house = {"book": "House Rules", "page": 9, "verified": False}
     folder.mkdir(exist_ok=True)
     whole = {"entries": [{**house, **entry} for entry in entries]}
     (folder / file).write_text(json.dumps(whole), encoding="utf-8")
+
+
+def write_homebrew_pack(
+    folder: Path,
+    files: Mapping[str, Iterable[Mapping[str, Any]]],
+    *,
+    name: str = "mypack",
+    format_version: int = 1,
+) -> Path:
+    """A homebrew pack folder (`pack.json` + entry `.json` files) for
+    `load_pack`."""
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "pack.json").write_text(
+        json.dumps({"name": name, "format_version": format_version}),
+        encoding="utf-8",
+    )
+    for rel, entries in files.items():
+        target = folder / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps({"entries": list(entries)}), encoding="utf-8")
+    return folder
 
 
 @pytest.fixture
