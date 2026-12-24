@@ -158,7 +158,7 @@ a revoked seat's queued Command never applies.
   change to a Command. A stage that follows another, as a magus's years after
   apprenticeship do, goes one by one: a spend names the age reached in its
   year, what a year leaves goes into the next, a spell is held to the scores
-  they had by its year, and `DeclareLabSeasons` keeps the seasons of lab work
+  they had by its year (one from the apprenticeship, to those it ended with), and `DeclareLabSeasons` keeps the seasons of lab work
   that take from it in the same ledger (`armarius/rules/stage_years.py`). A saga
   may switch on spending those years as one sum, and then a spend needs no
   year.

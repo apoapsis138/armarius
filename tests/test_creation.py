@@ -1245,9 +1245,25 @@ def test_each_year_after_apprenticeship_has_points_of_its_own(
     assert words[-1] == "No lab seasons were declared for Darius at age 27."
 
 
+def paid_later(age: int, target: str, amount: int) -> CreationSpend:
+    buys = "spells" if target.startswith("spell") else "arts"
+    return CreationSpend(budget=AFTER, buys=buys, target=target, amount=amount, age=age)
+
+
+def later_steps(
+    catalog: Catalog, *ledger: CreationSpend | LabSeasons, **changed: Any
+) -> dict[str, Check]:
+    """Every check on Darius, who was apprenticed at 10 and is 33 now, so his
+    years on his own are those he reached 26 to 33 in."""
+    arts = tuple(ArtXp(art=art, xp=xp_of(25, 1)) for art in ("perdo", "corpus", "rego"))
+    who = {"type": "magus", "year_of_birth": 1187, "apprenticed_at": 10}
+    who |= {"intelligence": 3, "abilities": APPRENTICED.abilities, "arts": arts}
+    who |= {"spells": (TakenEntry(id="spell_twice"),), "creation_ledger": ledger}
+    return stands(catalog, **who | changed)
+
+
 def test_what_a_year_leaves_goes_into_the_next(spells: Catalog):
-    """DE pp. 50-51. Darius was apprenticed at 10, so his years on his own are
-    those he reached 26 to 33 in."""
+    """DE pp. 50-51."""
     once = replace(
         spells.entries["vf_taught"],
         id="vf_once",
@@ -1258,27 +1274,15 @@ def test_what_a_year_leaves_goes_into_the_next(spells: Catalog):
     catalog = replace(spells, entries={**spells.entries, once.id: once})
     after = "After Apprenticeship"
 
-    def paid(age: int, target: str, amount: int) -> CreationSpend:
-        buys = "spells" if target.startswith("spell") else "arts"
-        return CreationSpend(
-            budget=AFTER, buys=buys, target=target, amount=amount, age=age
-        )
-
     def steps(*ledger: CreationSpend | LabSeasons, **changed: Any) -> dict[str, Check]:
-        arts = tuple(
-            ArtXp(art=art, xp=xp_of(25, 1)) for art in ("perdo", "corpus", "rego")
-        )
-        who = {"type": "magus", "year_of_birth": 1187, "apprenticed_at": 10}
-        who |= {"intelligence": 3, "abilities": APPRENTICED.abilities, "arts": arts}
-        who |= {"spells": (TakenEntry(id="spell_twice"),), "creation_ledger": ledger}
-        return stands(catalog, **who | changed)
+        return later_steps(catalog, *ledger, **changed)
 
     def lines(check: Check) -> list[int]:
         assert check.budget
         return [line.amount for line in check.budget.lines]
 
     # Two years or more pay for a spell of level 60, which one can't.
-    spell = paid(28, "spell_twice", 60)
+    spell = paid_later(28, "spell_twice", 60)
     found = steps(spell)
     assert lines(found[f"{after}: age 28"]) == [60, 30, -60]
     assert found[f"{after}: age 28"].mark == "✔"
@@ -1286,7 +1290,7 @@ def test_what_a_year_leaves_goes_into_the_next(spells: Catalog):
     assert steps(replace(spell, age=26))[f"{after}: age 26"].mark == "✘"
     # Lab work takes no more than its own year gives, and nothing saved.
     worked = LabSeasons(budget=AFTER, age=27, seasons=4)
-    found = steps(paid(26, "perdo", 10), worked, spell)
+    found = steps(paid_later(26, "perdo", 10), worked, spell)
     assert lines(found[f"{after}: age 26"]) == [30, -10]
     assert found[f"{after}: age 26"].words == (
         "20 points left, which go into the next year."
@@ -1294,7 +1298,7 @@ def test_what_a_year_leaves_goes_into_the_next(spells: Catalog):
     assert lines(found[f"{after}: age 27"]) == [20, 30, -30]
     assert lines(found[f"{after}: age 28"]) == [20, 30, -60]
     assert found[f"{after}: age 28"].mark == "✘"
-    found = steps(spell, paid(26, "perdo", 40), paid(33, "perdo", 1))
+    found = steps(spell, paid_later(26, "perdo", 40), paid_later(33, "perdo", 1))
     # What one year is over by comes off the next.
     assert lines(found[f"{after}: age 26"]) == [30, -40]
     assert lines(found[f"{after}: age 28"]) == [20, 30, -60]
@@ -1307,24 +1311,42 @@ def test_what_a_year_leaves_goes_into_the_next(spells: Catalog):
         "☞",
         "139 points left to spend. Spend them all before you finish.",
     )
-    every = [paid(age, "perdo", 30) for age in range(26, 34)]
+    every = [paid_later(age, "perdo", 30) for age in range(26, 34)]
     assert steps(*every)[after].mark == "✔"
 
     # What an entry adds once is in the first year, spent from or not.
-    found = steps(paid(33, "perdo", 1), virtues_and_flaws=(TakenEntry(id="vf_once"),))
+    found = steps(
+        paid_later(33, "perdo", 1), virtues_and_flaws=(TakenEntry(id="vf_once"),)
+    )
     assert lines(found[f"{after}: age 26"]) == [30, 30]
     last, whole = found[f"{after}: age 33"], found[after]
     assert last.budget and whole.budget
     assert last.budget.total == whole.budget.total == 8 * 30 + 30 - 1
 
+
+def test_a_spell_is_held_to_the_scores_they_had_when_it_was_learnt(spells: Catalog):
+    """DE pp. 44, 50."""
+    spell = paid_later(28, "spell_twice", 60)
     # A spell is held to the scores they had by its year, 25 in each here.
-    later = [paid(29, art, 25) for art in ("perdo", "corpus")]
+    later = [paid_later(29, art, 25) for art in ("perdo", "corpus")]
     name = "spell_twice"
-    assert name not in steps(spell, later[0])
-    over = steps(spell, *later)[name]
+    assert name not in later_steps(spells, spell, later[0])
+    over = later_steps(spells, spell, *later)[name]
     assert over.mark == "✘" and over.limit and over.limit.total == 24 + 24 + 11
     assert "at age 28 is 59" in over.words
-    assert name not in steps(spell, *(replace(each, age=28) for each in later))
+    assert name not in later_steps(
+        spells, spell, *(replace(each, age=28) for each in later)
+    )
+    # One from the apprenticeship is held to the scores it ended with, whether
+    # or not what came after says its year, and one from no year to them all.
+    learnt = replace(spell, budget=SPELLS, age=None)
+    assert name not in later_steps(spells, learnt)
+    undated = [replace(each, age=None) for each in later]
+    for after_it in (later, undated):
+        over = later_steps(spells, learnt, *after_it)[name]
+        assert over.mark == "✘" and over.limit and over.limit.total == 59
+        assert "with before any later years is 59" in over.words
+    assert name not in later_steps(spells, replace(spell, age=None), *undated)
 
 
 def test_a_saga_may_spend_the_years_after_apprenticeship_as_one_sum(
@@ -1347,7 +1369,14 @@ def test_a_saga_may_spend_the_years_after_apprenticeship_as_one_sum(
     refused = spend(caster, path, AFTER, 5, target="creo")
     assert isinstance(refused, Refused) and everything(path) == before
     switch(True)
-    # Of 5 years at 30, with a season of lab work in one.
+    # Of 5 years at 30. Four seasons take 30 in one year, and 40 in four.
+    for worked, left in (({27: 4}, 120), (dict.fromkeys(range(26, 30), 1), 110)):
+        for age, seasons in worked.items():
+            assert isinstance(lab_seasons(caster, path, age, seasons), Applied)
+        budget = found()[after].budget
+        assert budget and budget.total == left
+        for age in worked:
+            lab_seasons(caster, path, age, 0)
     assert isinstance(lab_seasons(caster, path, 27, 1), Applied)
     assert isinstance(spend(caster, path, AFTER, 100, target="creo"), Applied)
     assert isinstance(spend(caster, path, AFTER, 40, target="rego", age=26), Applied)

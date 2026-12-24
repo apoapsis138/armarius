@@ -47,12 +47,24 @@ def starting_spell_limit(
     )
 
 
-def by_age(character: Character, at_age: int) -> Character:
-    """The character without the experience they put in Arts and Abilities in
-    the years after the one they reached `at_age` in."""
+def as_they_were(
+    context: RuleContext, stage: CreationStage, at_age: int | None
+) -> Character:
+    """The character without the experience they put in Arts and Abilities
+    after the year of the stage they reached `at_age` in. None is no year: all
+    they have for a stage that follows another, and for any other what they had
+    before one that does."""
+    character = context.character
     later: Counter[tuple[str, str, str]] = Counter()
     for spend in spends_of(character):
-        if spend.age is not None and spend.age > at_age:
+        if stage.follows:
+            is_later = (
+                at_age is not None and spend.age is not None and spend.age > at_age
+            )
+        else:
+            paid_by = context.catalog.get(spend.budget)
+            is_later = isinstance(paid_by, CreationStage) and bool(paid_by.follows)
+        if is_later:
             later[spend.buys, spend.target, folded(spend.detail)] += spend.amount
     return replace(
         character,
@@ -78,7 +90,8 @@ def check_starting_spells(
 ) -> Iterator[Check]:
     """One check for each spell the stage paid for that is over its limit,
     which says what the limit is made of. One from a year is held to the
-    scores they had by the end of it."""
+    scores they had by the end of it, and one from a stage with none to those
+    they had before any later years."""
     known = {held.id for held in context.character.spells}
     for spend in spends_from(context, stage.id):
         spell = context.catalog.get(spend.target)
@@ -86,10 +99,13 @@ def check_starting_spells(
             continue
         if spell.id not in known:
             continue
-        then, when = context, ""
+        character = as_they_were(context, stage, spend.age)
+        then = replace(context, character=character)
+        when = ""
         if spend.age is not None:
-            then = replace(context, character=by_age(context.character, spend.age))
             when = f" at age {spend.age}"
+        elif character != context.character:
+            when = " with before any later years"
         limit = starting_spell_limit(then, stage, spell)
         if spell.level > limit.total:
             yield Check(
