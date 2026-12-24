@@ -940,9 +940,10 @@ def _check_virtues_and_flaws(
 
 
 def _check_gifts(catalog: Catalog) -> None:
-    """Refuse a gift with a choice, which nobody could answer, and one from a
-    Virtue or Flaw that gives more in turn, so that what one take gives has an
-    end. It reads every entry, as a pack may add one the base only names."""
+    """Refuse a gift or an option with a choice, which nobody could answer, and
+    one from a Virtue or Flaw that gives more in turn, so that what one take
+    gives has an end. It reads every entry, as a pack may add one the base only
+    names."""
     for giver in catalog.entries.values():
         match giver:
             case House() | VirtueOrFlaw():
@@ -951,8 +952,12 @@ def _check_gifts(catalog: Catalog) -> None:
                 every = (giver.free, giver.required)
             case _:
                 continue
-        flaws = (flaw.entry for grants in every for flaw in grants.flaws)
-        for ref in (*(ref for grants in every for ref in grants.entries), *flaws):
+        named = [ref for grants in every for ref in grants.entries]
+        named += [flaw.entry for grants in every for flaw in grants.flaws]
+        named += [
+            ref for grants in every for pick in grants.picks for ref in pick.options
+        ]
+        for ref in named:
             given = catalog.get(ref.id)
             if not isinstance(given, VirtueOrFlaw):
                 continue

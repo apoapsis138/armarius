@@ -80,7 +80,8 @@ def check_picks(
 ) -> None:
     """ValueError for a pick that answers none of the choices, for one answered
     more often than it can be, or for a pick that isn't a Virtue or Flaw the
-    catalog knows or the choice names."""
+    catalog knows or the choice names. One with a choice of its own is refused
+    too, as nothing could answer that."""
     choices = {choice.key: choice for gift in gifts for choice in gift.grants.choices}
     answered: list[str] = []
     for pick in picks:
@@ -94,6 +95,8 @@ def check_picks(
         awaited = entry is None and pick.entry.id in {ref.id for ref in _named(choice)}
         if not awaited and not isinstance(entry, VirtueOrFlaw):
             raise ValueError("The catalog has no such Virtue or Flaw.")
+        if isinstance(entry, VirtueOrFlaw) and entry.grants.choices:
+            raise ValueError("What is picked can't have a choice of its own to make.")
 
 
 def take_with_gifts(
@@ -118,18 +121,23 @@ def take_with_gifts(
 
 def check_gifts(context: RuleContext) -> tuple[Check, ...]:
     """How what each Virtue or Flaw they hold gives them stands, for each that
-    gives something they keep."""
-    created = as_created(context)
-    created = replace(created, character=with_copy_ids(created.character))
+    gives something they keep or once did."""
+    # A copy in a damaged save may have no id to tell what it gave by.
+    context = replace(context, character=with_copy_ids(context.character))
     found: list[Check] = []
-    for entry, taken in held_entries(created)[0]:
-        given = entry.grants
-        if not (given.entries or given.choices or given.abilities):
-            continue
-        giver = entry.kind.capitalize()
-        remedy = f"Dropping both and taking the {giver} again"
+    for entry, taken in held_entries(as_created(context))[0]:
+        given, giver = entry.grants, entry.kind.capitalize()
         gifts = _gifts_of(entry, taken)
-        parts = [*how_gifts_stand(created, giver, gifts, remedy=remedy)]
+        stray = holds_a_stray(
+            context.character, gifts, lambda mark, by=taken.copy_id: mark.by_copy == by
+        )
+        if not (given.entries or given.choices or given.abilities or stray):
+            continue
+        remedy = f"Dropping both and taking the {giver} again"
+        parts = [*how_gifts_stand(context, giver, gifts, remedy=remedy)]
+        if stray:
+            words = f"They have something the {giver} doesn't give them."
+            parts.append(("✘", words))
         words = " ".join(words for _, words in parts if words)
         found.append(
             Check(

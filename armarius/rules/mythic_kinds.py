@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Final
 
-from ..catalog import DE_BOOK, Catalog, Citation, MythicCompanionKind
+from ..catalog import DE_BOOK, Citation, MythicCompanionKind
 from ..records import Character, Grant, TakenEntry
 from .context import RuleContext
 from .creation import Check, Mark, worst
@@ -93,16 +93,36 @@ def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
     return chosen, check_minimums(context, step, kind.minimums, kind.citation)
 
 
-def is_free_from_kind(catalog: Catalog, taken: TakenEntry) -> bool:
-    """Whether a kind gave it at no cost, and doesn't require it instead. One
-    from a kind the catalog no longer has is priced like any other."""
+def kind_in_force(context: RuleContext) -> MythicCompanionKind | None:
+    """The kind they chose, if the catalog has it and it is open to them. What
+    any other gave is priced as if they had taken it themselves."""
+    character = context.character
+    kind = context.catalog.get(character.mythic_kind or "")
+    without = replace(context, character=remove_grants(character, _by_kind))
+    if isinstance(kind, MythicCompanionKind) and may_be(without, kind.id):
+        return kind
+    return None
+
+
+def is_from_kind(kind: MythicCompanionKind | None, taken: TakenEntry) -> bool:
     grant = taken.grant
-    kind = catalog.get(grant.by) if grant and grant.by_kind else None
-    if grant is None or not isinstance(kind, MythicCompanionKind):
+    return bool(kind and grant and grant.by_kind and grant.by == kind.id)
+
+
+def is_free_from_kind(kind: MythicCompanionKind | None, taken: TakenEntry) -> bool:
+    """Whether `kind` gave it at no cost, and doesn't require it instead."""
+    if kind is None or taken.grant is None or not is_from_kind(kind, taken):
         return False
-    if grant.choice:
-        return grant.choice in {choice.key for choice in kind.free.choices}
+    if taken.grant.choice:
+        return taken.grant.choice in {choice.key for choice in kind.free.choices}
     return ref_of(taken) in kind.free.entries
+
+
+def pays_what_is_required(context: RuleContext, kind: MythicCompanionKind) -> bool:
+    """Whether they hold each Flaw `kind` requires, from it."""
+    held = context.character.virtues_and_flaws
+    answered = {t.grant.choice for t in held if t.grant and is_from_kind(kind, t)}
+    return answered.issuperset(flaw.key for flaw in kind.required.flaws)
 
 
 def _by_kind(grant: Grant) -> bool:

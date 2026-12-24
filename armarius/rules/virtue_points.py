@@ -28,7 +28,12 @@ from .context import RuleContext
 from .creation import Check, CreationCheck, Mark, in_points
 from .grants import check_gifts
 from .modifiers import collect_modifiers, held_entries, matches
-from .mythic_kinds import is_free_from_kind
+from .mythic_kinds import (
+    is_free_from_kind,
+    is_from_kind,
+    kind_in_force,
+    pays_what_is_required,
+)
 from .taking import as_created
 
 #: What one of each size costs, or pays for if it is a Flaw (DE p. 61).
@@ -129,8 +134,8 @@ def _terms(context: RuleContext) -> _Terms | None:
     allowed = _allowance(context)
     if allowed is None:
         return None
-    kind = context.catalog.get(context.character.mythic_kind or "")
-    if isinstance(kind, MythicCompanionKind) and kind.points:
+    kind = kind_in_force(context)
+    if kind and kind.points:
         return _kind_terms(context, allowed, kind, kind.points)
     gained = _worth(context, "flaw") * allowed.virtue_points_per_flaw_point
     return _Terms(
@@ -148,18 +153,19 @@ def _kind_terms(
     points: KindPoints,
 ) -> _Terms:
     """What the kind's own text allows. The Flaws it requires pay for the
-    Virtues it requires, whatever those come to, and the rest pay at its rate
-    (DE p. 56), unless it says how many points of any Flaws pay for them (DE
-    p. 58)."""
+    Virtues it requires, whatever those come to, while they hold both, and the
+    rest pay at its rate (DE p. 56), unless it says how many points of any Flaws
+    pay for them (DE p. 58)."""
     rate, most = points.virtue_points_per_flaw_point, points.further_flaws
+    own_flaws = required = 0
     if points.flaws_owed:
         most += points.flaws_owed
-        required, flaws = 0, _worth(context, "flaw")
-        own_flaws = 0
+        flaws = _worth(context, "flaw")
     else:
         own_flaws = sum(SIZE_POINTS[flaw.size] for flaw in kind.required.flaws)
-        required = _worth(context, "virtue", of_kind=True)
-        flaws = _worth(context, "flaw", of_kind=False)
+        flaws = _worth(context, "flaw") - _worth(context, "flaw", kind)
+        if pays_what_is_required(context, kind):
+            required = _worth(context, "virtue", kind)
     free = Line(
         source_id=kind.id,
         label="Points of Virtues at no cost",
@@ -191,7 +197,7 @@ def _is_free(context: RuleContext, taken: TakenEntry) -> bool:
     if grant is None:
         return False
     given = grant.by_house or bool(grant.by_copy)
-    return given or is_free_from_kind(context.catalog, taken)
+    return given or is_free_from_kind(kind_in_force(context), taken)
 
 
 def _held(
@@ -208,14 +214,14 @@ def _counted(
 
 
 def _worth(
-    context: RuleContext, kind: VirtueKind, *, of_kind: bool | None = None
+    context: RuleContext, kind: VirtueKind, of: MythicCompanionKind | None = None
 ) -> int:
     """The points that those of that kind which count come to: all of them, or
-    only those a Mythic Companion kind requires, or only the rest."""
+    only those that `of`, a kind of Mythic Companion, requires."""
     return sum(
         SIZE_POINTS[entry.size]
         for entry, taken in _counted(context, kind)
-        if of_kind is None or of_kind == bool(taken.grant and taken.grant.by_kind)
+        if of is None or is_from_kind(of, taken)
     )
 
 

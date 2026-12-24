@@ -14,6 +14,7 @@ from creation_kit import (  # noqa: F401
     drop,
     edit,
     everything,
+    from_copy,
     held,
     houses_fixture,
     path_fixture,
@@ -32,7 +33,7 @@ from armarius.commands import (
     SingleWriter,
     TakeVirtueOrFlaw,
 )
-from armarius.records import TakenEntry
+from armarius.records import Grant, TakenEntry
 from armarius.rules import Check
 
 TWO = [{"id": "vf_luck"}, {"id": "vf_omen"}]
@@ -93,6 +94,8 @@ def test_a_pick_the_entry_doesnt_offer_is_refused(path: Path, taker: SingleWrite
         ("vf_giving", LUCK, ("slot", "vf_luck", "")),
         # What it gives outright leaves no room for another.
         ("vf_giving", LUCK, ("slot", "vf_scholar", "")),
+        # Nothing could answer the choices of what is picked.
+        ("vf_giving", LUCK, ("slot", "vf_giving", "")),
         ("vf_tough", LUCK),
     ):
         refused = take(taker, path, entry, *picks)
@@ -145,8 +148,25 @@ def test_an_entry_gives_what_it_says_in_the_same_write(
     assert isinstance(result, Applied)
     assert "is missing" in the(result.checks, GIVES).words
 
-    # A fit the book doesn't allow is saved and marked.
+    # One gained in play still leaves no room, back in creation.
     drop(taker, path, "vf_giving")
+    later = Grant(gained="In Play", reason="Later", book="House Rules", page=9)
+    gained = TakenEntry(id="vf_scholar", grant=later)
+    edit(taker, path, virtues_and_flaws=(*slips, gained))
+    assert "can be taken only" in the(take_checks(taker, path), GIVES).words
+    edit(taker, path, virtues_and_flaws=slips)
+
+    # What an edit says it gave, and it doesn't give, is marked.
+    take(taker, path, "vf_tough")
+    now, _ = held(path)
+    stray = from_copy(now.virtues_and_flaws[-1].copy_id)
+    odd = TakenEntry(id="vf_scholar", grant=stray)
+    edit(taker, path, virtues_and_flaws=(*now.virtues_and_flaws, odd))
+    found = the(checks_of(taker, path), "What Tough gives")
+    assert found.mark == "✘" and "doesn't give them" in found.words
+    drop(taker, path, "vf_tough")
+
+    # A fit the book doesn't allow is saved and marked.
     result = take(taker, path, "vf_giving", LUCK, ("slot", "vf_sight", ""))
     assert isinstance(result, Applied) and the(result.checks, GIVES).mark == "✘"
     finished = send(taker, path, FinishCreation)
@@ -159,11 +179,18 @@ def take_checks(writer: SingleWriter, path: Path) -> tuple[Check, ...]:
     return result.checks
 
 
+def _offering(entry: str) -> dict[str, object]:
+    options = [{"id": entry}, {"id": "vf_luck"}]
+    return {"key": "pick", "name": "Pick", "options": options}
+
+
 @pytest.mark.parametrize(
     ("grants", "words"),
     [
         ({"entries": [{"id": "vf_giving"}]}, "has a choice to make"),
         ({"entries": [{"id": "vf_plain"}]}, "gives more in turn"),
+        ({"picks": [_offering("vf_giving")]}, "has a choice to make"),
+        ({"picks": [_offering("vf_plain")]}, "gives more in turn"),
     ],
 )
 def test_a_gift_is_refused_that_no_take_could_finish(
@@ -256,3 +283,37 @@ def test_a_kinds_own_points_stand_in_place_of_its_types(
         assert (
             "more than any Flaws could pay for" in the(result.checks, "Virtues").words
         )
+
+
+def test_a_kinds_points_are_for_whoever_is_of_it_and_holds_what_it_requires(
+    path: Path, tmp_path: Path, houses: Catalog
+):
+    """DE p. 56: the Flaw a Devil Child must take pays for what they must."""
+    catalog = made_up_pack(tmp_path / "kinds", *REQUIRED, base=houses)
+
+    def points() -> list[tuple[int, int]]:
+        now = checks_of(writer, path)
+        budgets = [the(now, step).budget for step in ("Flaws", "Virtues")]
+        return [(b.lines[0].amount, b.total) for b in budgets if b]
+
+    with writer_on(path, catalog=catalog) as writer:
+        writer.admit("ana", "player")
+        edit(writer, path, type="Mythic Companion")
+        might = picked(("free_virtue", "vf_demonic_might", ""))
+        of_it: dict[str, Any] = {"kind": "kind_devil_child", "picks": might}
+        send(writer, path, ChooseMythicKind, **of_it)
+        assert points() == [(10, 7), (3, 3)]
+        # Without that Flaw nothing pays for them.
+        drop(writer, path, "vf_tragic_life")
+        assert points() == [(10, 10), (3, -1)]
+        # Their own copy is one of the rest, and pays no more than they do.
+        take(writer, path, "vf_tragic_life")
+        assert points() == [(10, 7), (3, 5)]
+        drop(writer, path, "vf_tragic_life")
+        send(writer, path, ChooseMythicKind, **of_it)
+        # What it gave is free only while it is their kind, and open to them.
+        now, _ = held(path)
+        edit(writer, path, mythic_kind=None)
+        assert points() == [(10, 7), (6, 1)]
+        edit(writer, path, mythic_kind=now.mythic_kind, type="grog")
+        assert points() == [(3, 0), (3, -2)]
