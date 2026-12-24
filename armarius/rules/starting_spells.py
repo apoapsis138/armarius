@@ -3,19 +3,26 @@ pp. 44, 50)."""
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Iterator
 from dataclasses import replace
 
 from ..catalog import DE_BOOK, Ability, Citation, CreationStage, Spell, folded
-from ..records import AbilityXp, Character
+from ..records import AbilityXp
 from .abilities import ability_score
 from .arts import applicable_art
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
 from .context import RuleContext
 from .creation import Check
-from .ledger import label_of, listed, lost_step, spends_from, spends_of
+from .ledger import (
+    BEFORE_LATER,
+    as_they_were,
+    label_of,
+    listed,
+    lost_step,
+    spends_from,
+    spends_of,
+)
 from .modifiers import collect_modifiers
 from .options import is_on
 
@@ -48,44 +55,6 @@ def starting_spell_limit(
     )
 
 
-def as_they_were(
-    context: RuleContext, stage: CreationStage, at_age: int | None
-) -> Character:
-    """The character without the experience they put in Arts and Abilities
-    after the year of the stage they reached `at_age` in. None is no year: all
-    they have for a stage that follows another, and for any other what they had
-    before one that does."""
-    character = context.character
-    later: Counter[tuple[str, str, str]] = Counter()
-    for spend in spends_of(character):
-        if stage.follows:
-            is_later = (
-                at_age is not None and spend.age is not None and spend.age > at_age
-            )
-        else:
-            paid_by = context.catalog.get(spend.budget)
-            is_later = isinstance(paid_by, CreationStage) and bool(paid_by.follows)
-        if is_later:
-            later[spend.buys, spend.target, folded(spend.detail)] += spend.amount
-    return replace(
-        character,
-        arts=tuple(
-            replace(held, xp=max(0, held.xp - later["arts", held.art, ""]))
-            for held in character.arts
-        ),
-        abilities=tuple(
-            replace(
-                held,
-                xp=max(
-                    held.granted_xp,
-                    held.xp - later["abilities", held.id, folded(held.detail)],
-                ),
-            )
-            for held in character.abilities
-        ),
-    )
-
-
 def check_starting_spells(
     context: RuleContext, stage: CreationStage
 ) -> Iterator[Check]:
@@ -109,7 +78,7 @@ def check_starting_spells(
         if at_age is not None:
             when = f" at age {at_age}"
         elif character != context.character:
-            when = " before any later years"
+            when = BEFORE_LATER
         limit = starting_spell_limit(then, stage, spell)
         if spell.level > limit.total:
             yield Check(

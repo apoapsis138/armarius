@@ -4,13 +4,14 @@ pp. 49-50)."""
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 
 from ..catalog import Citation, CreationStage, ScoreOf, StageAdvice, folded
 from ..records import AbilityXp
 from .abilities import ABILITY_STEP, ability_score
 from .context import RuleContext
 from .creation import Check, Mark
-from .ledger import count, label_of, listed, spends_from
+from .ledger import BEFORE_LATER, as_they_were, count, label_of, listed, spends_from
 from .scores import score_from_xp, xp_for_score
 
 
@@ -18,32 +19,41 @@ def check_stage_abilities(
     context: RuleContext, stage: CreationStage
 ) -> Iterator[Check]:
     """Whether they have the least the stage asks for, and what it advises.
-    Nothing that adds to a score in use counts, and too much of an Ability is
-    only what the stage's own experience bought."""
+    Nothing that adds to a score in use counts, nor what the years after the
+    stage bought, and too much of an Ability is only what the stage's own
+    experience bought."""
+    character = as_they_were(context, stage, None)
+    when = BEFORE_LATER if character != context.character else ""
+    then = replace(context, character=character)
     if stage.minimums:
         step = f"{stage.label()}: least Abilities"
-        yield check_minimums(context, step, stage.minimums, stage.citation)
+        yield check_minimums(then, step, stage.minimums, stage.citation, when)
     if stage.advice:
-        yield _check_advice(context, stage, stage.advice)
+        yield _check_advice(then, stage, stage.advice, when)
 
 
 def check_minimums(
-    context: RuleContext, step: str, needs: tuple[ScoreOf, ...], citation: Citation
+    context: RuleContext,
+    step: str,
+    needs: tuple[ScoreOf, ...],
+    citation: Citation,
+    when: str = "",
 ) -> Check:
     """Whether they have at least the score of each, nothing that adds to a
-    score in use counted."""
+    score in use counted. `when` ends the words, for a check of an earlier
+    time than now."""
     missing = [need for need in needs if not _meets(context, need)]
     mark: Mark = "✔"
     words = "They have every Ability they must."
     if missing:
         begun = any(_held(context, need).xp for need in missing)
         mark = "✘" if begun else "○"
-        words = f"They must have at least {_scores(context, missing)}."
+        words = f"They must have at least {_scores(context, missing)}{when}."
     return Check(step=step, mark=mark, words=words, citation=citation)
 
 
 def _check_advice(
-    context: RuleContext, stage: CreationStage, advice: StageAdvice
+    context: RuleContext, stage: CreationStage, advice: StageAdvice, when: str
 ) -> Check:
     words: list[str] = []
     if missing := [n for n in advice.recommended if not _meets(context, n)]:
@@ -51,7 +61,7 @@ def _check_advice(
         words.append(
             f"Recommended, for {count(cost, 'experience point')} in all: "
             f"{_scores(context, advice.recommended)}. "
-            f"Not reached: {_scores(context, missing)}."
+            f"Not reached: {_scores(context, missing)}{when}."
         )
     if high := [n for n in advice.seldom_above if _bought(context, stage, n) > n.score]:
         words.append(f"Very few begin with more than {_scores(context, high)}.")

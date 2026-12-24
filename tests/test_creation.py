@@ -1709,6 +1709,19 @@ def test_a_magus_must_have_the_least_and_is_advised_of_the_rest(stages: Catalog)
         must, advice = of(more, creation_ledger=(paid,))
         assert (must.mark, advice.mark) == ("✔", mark)
     assert advice.words == "Very few begin with more than Parma Magica 1."
+    # What a later year paid for came too late for either, its year said or not.
+    for age in (28, None):
+        late = replace(paid, budget=AFTER, target=theory[0], amount=26, age=age)
+        must, advice = of(whole, creation_ledger=(late,))
+        assert (must.mark, advice.mark) == ("✘", "☞")
+        assert must.words == (
+            "They must have at least Magic Theory 1 before any later years."
+        )
+        assert advice.words.endswith(
+            "Not reached: Magic Theory 3 before any later years."
+        )
+    early = replace(late, amount=25)
+    assert of(whole, creation_ledger=(early,))[0].mark == "✔"
     assert not any("Apprenticeship" in step for step in stands(stages, type="grog"))
 
 
