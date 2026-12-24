@@ -205,7 +205,7 @@ def _valid_entry(**overrides: Any) -> dict[str, Any]:
 
 
 def _gives(type: str, content: str = "Deeds") -> dict[str, Any]:
-    return {"type": type, "score": 2, "content": content}
+    return {"type": type, "score": 2, "content": content, "bad": True}
 
 
 def _says(name: str, target: str) -> dict[str, Any]:
@@ -778,6 +778,28 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
             },
             "pack.json: entries.1.virtue.grants.reputations.0: Value error, "
             "may hold one {blank} in lower-case words",
+        ),
+        *(  # An entry says whether the Reputation is good or bad.
+            (
+                {
+                    "id": "vf_house_known",
+                    "grants": {
+                        "reputations": [
+                            {
+                                "type": "table_reputation_local",
+                                "score": 2,
+                                "content": "Deeds",
+                                **said,
+                            }
+                        ]
+                    },
+                },
+                f"pack.json: entries.1.virtue.grants.reputations.0{told}",
+            )
+            for said, told in (
+                ({}, ".bad: Field required"),
+                ({"bad": "yes"}, ".bad: Input should be a valid boolean"),
+            )
         ),
         (  # An unknown key is the pack's own text, so it isn't repeated.
             {

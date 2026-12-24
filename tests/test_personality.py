@@ -35,7 +35,13 @@ from armarius.records import (
     Reputation,
     TakenEntry,
 )
-from armarius.rules import reputation_at, reputation_score
+from armarius.rules import (
+    NO_AURA,
+    RuleContext,
+    held_reputations,
+    reputation_at,
+    reputation_score,
+)
 from armarius.store import SagaReader
 
 LOCAL = "table_reputation_local"
@@ -51,10 +57,10 @@ DARIUS = Character(
         PersonalityTrait(name="Loyal", score=-2),
     ),
     reputations=(
-        reputation_at(3, content=DRAGONS, type=LOCAL),
-        reputation_at(3, content=DRAGONS, type=CHURCH),
-        reputation_at(3, content=DRAGONS, type=ORDER),
-        reputation_at(3, content=DRAGONS, type="table_from_elsewhere"),
+        reputation_at(3, content=DRAGONS, type=LOCAL, bad=False),
+        reputation_at(3, content=DRAGONS, type=CHURCH, bad=False),
+        reputation_at(3, content=DRAGONS, type=ORDER, bad=False),
+        reputation_at(3, content=DRAGONS, type="table_from_elsewhere", bad=False),
     ),
 )
 READ = RecordsRead({"ch": 1})
@@ -180,13 +186,15 @@ def test_a_reputation_that_cant_be_rolled_throws_nothing(
 
 def test_a_reputation_is_kept_as_experience_and_reopens_at_its_score(path: Path):
     """DE p. 386: as an Ability, so ten more points take 1 to 2."""
-    assert [reputation_at(n, content="x", type=LOCAL).xp for n in (1, 2, 3)] == [
+    assert [
+        reputation_at(n, content="x", type=LOCAL, bad=False).xp for n in (1, 2, 3)
+    ] == [
         5,
         15,
         30,
     ]
     known = tuple(
-        reputation_at(score, content=f"Deed {score}", type=LOCAL)
+        reputation_at(score, content=f"Deed {score}", type=LOCAL, bad=score > 4)
         for score in range(1, 10)
     )
     edited = replace(DARIUS, reputations=known)
@@ -197,10 +205,10 @@ def test_a_reputation_is_kept_as_experience_and_reopens_at_its_score(path: Path)
     assert kept == known
     assert [reputation_score(held) for held in kept] == list(range(1, 10))
 
-    short = Reputation(content="Deed", type=LOCAL, xp=14)
+    short = Reputation(content="Deed", type=LOCAL, bad=False, xp=14)
     assert reputation_score(short) == 1
     with pytest.raises(ValueError, match="positive"):
-        reputation_at(0, content="Deed", type=LOCAL)
+        reputation_at(0, content="Deed", type=LOCAL, bad=False)
     with pytest.raises(ValueError, match="empty"):
         replace(short, content=" ")
     with pytest.raises(ValueError, match="duplicate"):
@@ -235,8 +243,13 @@ def pack(tmp_path: Path) -> Catalog:
         "category": "general",
         "grants": {
             "reputations": [
-                {"type": GUILD, "score": 4, "content": "Exile from {place}"},
-                {"type": LOCAL, "score": 2, "content": DRAGONS},
+                {
+                    "type": GUILD,
+                    "score": 4,
+                    "content": "Exile from {place}",
+                    "bad": True,
+                },
+                {"type": LOCAL, "score": 2, "content": DRAGONS, "bad": False},
             ]
         },
     }
@@ -261,6 +274,20 @@ def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: C
     assert isinstance(ask(path, held, catalog=pack), Applied)
     asked = replace(HEARD, read=RecordsRead({"ch": 2}), given_by=york)
     exile = replace(asked, content="Exile from York", reputation_type=GUILD, step=15)
+
+    with SagaReader.open(path) as saga:
+        context = RuleContext(
+            saga=saga.info(),
+            character=saga.get(Character, "ch").record,
+            place=NO_AURA,
+            catalog=pack,
+        )
+    cast_out = [
+        (known.content, known.bad)
+        for known in held_reputations(context)
+        if known.given_by == york
+    ]
+    assert cast_out == [("Exile from York", True), (DRAGONS, False)]
 
     found: list[tuple[str, int, int, str]] = []
     for roll in (

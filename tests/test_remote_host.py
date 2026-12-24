@@ -132,7 +132,12 @@ def saga_path(tmp_path: Path) -> Path:
                 virtues_and_flaws=(TakenEntry(id="vf_from_elsewhere"),),
                 personality_traits=(PersonalityTrait(name="Brave", score=3),),
                 reputations=(
-                    Reputation(content="Dragons", type="table_reputation_local", xp=30),
+                    Reputation(
+                        content="Dragons",
+                        type="table_reputation_local",
+                        bad=False,
+                        xp=30,
+                    ),
                 ),
                 secrets=(Secret(id="s-1", title="Plot", text="Hidden."),),
                 private_notes="Ana's note.",
@@ -834,7 +839,8 @@ async def test_personality_and_reputation_rolls_over_wire(
     for bad in ({"ease_factor": 1001}, {"trait": ""}, {"mode": "simple"}, {"aura": 0}):
         for answer in await ask(BRAVE, **bad):
             assert (answer["type"], answer["code"]) == ("error", "malformed")
-    # A Trait past 6 either way never reaches the writer, and one of 6 does.
+    # A Trait past 6 either way never reaches the writer, and one of 6 does. Nor
+    # does a Reputation that doesn't say plainly whether it is good or bad.
     kept = {
         "type": "put",
         "request_id": "p1",
@@ -847,11 +853,16 @@ async def test_personality_and_reputation_rolls_over_wire(
     with SagaReader.open(saga_path) as saga:
         ana = saga.get(Character, "ch-ana").record
     fields = adapter(Character).dump_python(ana, mode="json", exclude={"id"})
-    for score, told in ((7, "malformed"), (-7, "malformed"), (6, "applied")):
-        traits = [{"name": "Brave", "score": score}]
-        await _send_json(
-            ana_ch, {**kept, "fields": {**fields, "personality_traits": traits}}
-        )
+    (known,) = fields["reputations"]
+    unsaid = {name: value for name, value in known.items() if name != "bad"}
+    for changed, told in (
+        ({"personality_traits": [{"name": "Brave", "score": 7}]}, "malformed"),
+        ({"personality_traits": [{"name": "Brave", "score": -7}]}, "malformed"),
+        ({"reputations": [unsaid]}, "malformed"),
+        ({"reputations": [{**known, "bad": "no"}]}, "malformed"),
+        ({"personality_traits": [{"name": "Brave", "score": 6}]}, "applied"),
+    ):
+        await _send_json(ana_ch, {**kept, "fields": {**fields, **changed}})
         while (answer := await _recv_json(ana_ch))["type"] == "view_update":
             pass
         assert answer.get("code", answer.get("status")) == told
@@ -916,9 +927,8 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     assert held_back["checks"] == asked["checks"]
     check, *_, traits, known = asked["checks"][3:]
     assert (traits["mark"], traits["page"], traits["budget"]) == ("✔", 28, None)
-    # One the storyguide gave holds the creation back until they take it off.
-    assert (known["mark"], known["page"]) == ("✘", 52)
-    _edit_ana(writer, saga_path, reputations=())
+    # One the storyguide gave is their ruling, so it holds nobody back.
+    assert (known["mark"], known["page"]) == ("☞", 52)
     assert (check["mark"], check["page"], check["verified"]) == ("○", 48, True)
     assert check["budget"]["total"] == 7
 
@@ -966,7 +976,7 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     finished = await command("finish_creation", "f2")
     # What the catalog lacks can't be priced, which is only advice.
     assert finished["status"] == "applied"
-    assert "".join(check["mark"] for check in finished["checks"]) == ("☞☞✔✔✔✔☞☞☞✔✔")
+    assert "".join(check["mark"] for check in finished["checks"]) == ("☞☞✔✔✔✔☞☞☞✔☞")
     # In Play there is nothing to check, and the role is judged before that.
     for role, reason in (("player", "invalid"), ("storyguide", "stale")):
         refused = await question(f"q-{role}", as_role=role)

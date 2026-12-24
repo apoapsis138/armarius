@@ -56,7 +56,7 @@ VIEWERS = (ANA, BEN, SG, OTHER_SG, DESK)
 
 
 def _known_for(content: str) -> Reputation:
-    return Reputation(content=content, type="table_reputation_local", xp=5)
+    return Reputation(content=content, type="table_reputation_local", bad=True, xp=5)
 
 
 @pytest.fixture
