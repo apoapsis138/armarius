@@ -8,11 +8,14 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from typing import Final, Literal
+from typing import Final, Literal, Protocol
 
+from ..catalog import Catalog
 from ..commands import Actor, Command, SwitchRule
 from ..records import SagaInfo
 from ..rules import OPTIONS, RuleKey, is_on
+from ..seats import Viewer
+from ..store import SagaReads
 
 Answer = str | int | bool
 AnswerKind = Literal["text", "number", "yes_no", "pick"]
@@ -127,6 +130,35 @@ class FormRequest:
         if asked.problem:
             raise ValueError(asked.problem)
         return self.build(answers)
+
+
+class ActForm(Protocol):
+    """Which form an act asks: a frozen dataclass of only the ids and numbers
+    the page was made from."""
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        """The form as the saga now stands; None if `viewer` may not be asked
+        it, or there is nothing left to ask."""
+        ...
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Act:
+    """One thing a page's viewer may do there, handed to them with the view.
+    A view holds only the acts open to its viewer, so a page shows each one it
+    is given and decides nothing.
+
+    Pattern: Command, one step before the writer's own: the form it names
+    gathers the answers and builds that one.
+    """
+
+    label: str
+    form: ActForm
+    #: The label for someone who can't see what it is beside; empty if the
+    #: label says it all.
+    in_full: str = ""
 
 
 def switch_rule(info: SagaInfo, key: RuleKey, actor: Actor) -> FormRequest:

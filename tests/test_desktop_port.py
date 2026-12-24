@@ -30,11 +30,11 @@ from armarius.port import (
     FormRequest,
     LedgerLine,
     Question,
+    RefundCreationForm,
     Section,
     SectionView,
+    SpendCreationForm,
     character_sheet,
-    refund_creation_xp,
-    spend_creation_xp,
     switch_rule,
 )
 from armarius.records import (
@@ -336,18 +336,25 @@ def _take_back(path: Path, viewer: Viewer) -> None:
         sheet = character_sheet(reader, viewer, "ch-nova", CATALOG)
         assert sheet is not None and sheet.creation is not None
         made = sheet.creation
-        assert made.spends
-        assert made.ledger == (
-            LedgerLine(bought="Area Lore: Rhine", source="Later Life", amount="10 xp"),
+        (spend,), (line,) = made.acts, made.ledger
+        (take_back,) = line.acts
+        assert (spend.label, take_back.label) == ("Spend Experience", "Take Back")
+        assert spend.form == SpendCreationForm(character_id="ch-nova")
+        assert replace(line, acts=()) == LedgerLine(
+            bought="Area Lore: Rhine", source="Later Life", amount="10 xp"
         )
+        assert take_back.in_full == "Take back Area Lore: Rhine, Later Life"
         # One who only reads the character is shown none of it, and a line
-        # counted in a version since changed isn't offered to take back.
+        # counted in a version since changed isn't offered to take back. An
+        # act that wasn't handed to them asks them nothing.
         theirs = character_sheet(reader, ben, "ch-nova", CATALOG)
         assert theirs is not None and theirs.creation is None
-        stale, undo = (
-            refund_creation_xp(reader, viewer, "ch-nova", 0, version, CATALOG)
-            for version in (made.version - 1, made.version)
-        )
+        for act in (spend, take_back):
+            assert act.form.request(reader, ben, CATALOG) is None
+        assert isinstance(take_back.form, RefundCreationForm)
+        older = replace(take_back.form, version=take_back.form.version - 1)
+        stale = older.request(reader, viewer, CATALOG)
+        undo = take_back.form.request(reader, viewer, CATALOG)
     assert stale is None and undo is not None
     assert undo.asked().says == "Take back the 10 xp spent on Area Lore: Rhine?"
     writer = SingleWriter(path, dice=SeededDice(1220))
@@ -366,7 +373,9 @@ def _specialty_stays_with_its_kind(path: Path, viewer: Viewer) -> None:
     """Two kinds differing only in case are two, and what was typed before the
     character had a kind is still there once another change gives it to them."""
     with SagaReader.open(path) as reader:
-        request = spend_creation_xp(reader, viewer, "ch-twin", CATALOG)
+        request = SpendCreationForm(character_id="ch-twin").request(
+            reader, viewer, CATALOG
+        )
     assert request is not None
     given: dict[str, Answer] = {
         "budget": "stage_later_life",
@@ -406,12 +415,14 @@ def test_an_experience_spend_is_asked_and_applied(
 ) -> None:
     path = new_saga(tmp_path, KNOWN, NOVA, TWIN, FLAMMA)
     with SagaReader.open(path) as reader:
-        request = spend_creation_xp(reader, viewer, "ch-nova", CATALOG)
+        spend = SpendCreationForm(character_id="ch-nova")
+        request = spend.request(reader, viewer, CATALOG)
         # Only a character still being made has experience to spend, and
         # reading them isn't enough to be asked.
-        assert spend_creation_xp(reader, DESKTOP, "ch-flamma", CATALOG) is None
+        in_play = replace(spend, character_id="ch-flamma")
+        assert in_play.request(reader, DESKTOP, CATALOG) is None
         ben = Viewer("ben", "player")
-        assert spend_creation_xp(reader, ben, "ch-nova", CATALOG) is None
+        assert spend.request(reader, ben, CATALOG) is None
     assert request is not None
     assert (request.title, request.confirm) == ("Spend xp", "Spend")
 

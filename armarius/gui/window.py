@@ -35,13 +35,13 @@ from PySide6.QtWidgets import (
 from .. import paths
 from ..catalog import Catalog, load_definitive_edition
 from ..paths import APP_NAME
-from ..port import FormRequest, SheetView, character_sheet
+from ..port import Act, FormRequest, SheetView, character_sheet
 from ..records import Character, Covenant
 from ..saga_list import SAGA_SUFFIX, listed_sagas
 from ..seats import DESKTOP, readable
 from ..store import StoreError
-from . import choices, pictures
-from .creation_forms import creation_forms
+from . import pictures
+from .dress import dress_application
 from .form_window import FormWindow
 from .icon import app_icon
 from .medallions import SeasonHeadpiece
@@ -51,24 +51,12 @@ from .saga_pages import saga_list_page, saga_page
 from .settings_window import SettingsWindow
 from .sheet_page import sheet_page
 from .slots import SHELL_PAGES
-from .style import focus_ring, gilding, snapping, tab_order
+from .style import snapping, tab_order
 from .style.frame import MAXIMISE, DragStrip, Grips, WindowButtons, native_frame_event
 from .style.paper import Paper
-from .style.pieces import data_font, own_sheet
-from .style.tokens import DATA, XS, M, S
-from .themes import Palette, liveries, remember_theme, saved_choice, style_sheet
-
-
-def dress_application(app: QApplication, p: Palette) -> None:
-    """Give the whole app the theme `p`: its font, style sheet, gilding,
-    choice marks and focus ring (the window does it on every theme change;
-    a probe that draws a window does it too, so its pictures match the
-    app)."""
-    app.setFont(data_font(DATA))
-    app.setStyleSheet(style_sheet(p, pictures.SERIF))
-    gilding.gild_application(app, p)
-    choices.ink_choices(app, p)
-    focus_ring.ring_application(app, p)
+from .style.pieces import own_sheet
+from .style.tokens import XS, M, S
+from .themes import Palette, liveries, remember_theme, saved_choice
 
 
 def reason(error: Exception, path: Path) -> str:
@@ -307,6 +295,12 @@ class MainWindow(QMainWindow):
         for step in reversed(steps):
             step.reject()
 
+    def ask_act(self, act: Act) -> None:
+        """Show the pop-up box for an act a page was handed."""
+        if self.saga is not None:
+            saga, entries = self.saga.reader, self._entries()
+            self.ask_form(lambda: act.form.request(saga, DESKTOP, entries))
+
     def ask_form(self, make: Callable[[], FormRequest | None]) -> None:
         """Show the pop-up box for a change to the open saga. `make` asks the
         form from the saga as it is, and None shows nothing."""
@@ -364,8 +358,7 @@ class MainWindow(QMainWindow):
             self.headpiece.saga = info
             if sheet is not None:
                 self._trail.append(sheet.name)
-                acts = creation_forms(reader, self.catalog, sheet, self.ask_form)
-                return sheet_page(sheet, self.palette_, "character", *acts)
+                return sheet_page(sheet, self.palette_, "character", self.ask_act)
             return saga_page(
                 info, covenants, characters, self.palette_, self.open_character
             )
@@ -386,14 +379,17 @@ class MainWindow(QMainWindow):
         saga's page again."""
         if self.saga is None or self._character is None:
             return None
-        if self.catalog is None:
-            self.catalog = load_definitive_edition()
         sheet = character_sheet(
-            self.saga.reader, DESKTOP, self._character, self.catalog
+            self.saga.reader, DESKTOP, self._character, self._entries()
         )
         if sheet is None:
             self._character = None
         return sheet
+
+    def _entries(self) -> Catalog:
+        if self.catalog is None:
+            self.catalog = load_definitive_edition()
+        return self.catalog
 
     def _show(self, page: QScrollArea) -> None:
         self._clear(self.sheet_layout)

@@ -38,7 +38,7 @@ from ..rules import (
 )
 from ..seats import DESKTOP, Standing, Viewer, as_seen, seen
 from ..store import SagaReads
-from .forms import Answer, Asked, Choice, FormRequest, Question
+from .forms import Act, Answer, Asked, Choice, FormRequest, Question
 
 #: The experience points a spend starts from.
 _USUAL_AMOUNT = 5
@@ -51,33 +51,46 @@ class LedgerLine:
     bought: str
     source: str
     amount: str
+    #: What may be done to this line.
+    acts: tuple[Act, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CreationView:
     """How the creation of a character still being made stands."""
 
-    #: The saved version its ledger lines are counted in.
-    version: int
     steps: tuple[Check, ...]
     ledger: tuple[LedgerLine, ...]
-    #: Whether a budget takes experience on an Ability.
-    spends: bool
+    #: What may be done to the creation as a whole.
+    acts: tuple[Act, ...]
 
 
 def creation_view(context: RuleContext, version: int) -> CreationView | None:
-    """The creation of the character in `context`, who holds only what the
-    viewer may read; None once they are no longer In Creation."""
-    if context.character.play_state != "In Creation":
+    """The creation of the character in `context`, saved at `version`, with the
+    acts of whoever runs or plays them; None once they are no longer In
+    Creation."""
+    character = context.character
+    if character.play_state != "In Creation":
         return None
+    spend = Act(
+        label="Spend Experience", form=SpendCreationForm(character_id=character.id)
+    )
     return CreationView(
-        version=version,
         steps=check_experience(context),
         ledger=tuple(
-            _ledger_line(context, line) for line in context.character.creation_ledger
+            _with_take_back(
+                _ledger_line(context, line),
+                RefundCreationForm(character_id=character.id, line=at, version=version),
+            )
+            for at, line in enumerate(character.creation_ledger)
         ),
-        spends=bool(_open_stages(context)),
+        acts=(spend,) if _open_stages(context) else (),
     )
+
+
+def _with_take_back(line: LedgerLine, form: RefundCreationForm) -> LedgerLine:
+    in_full = f"Take back {line.bought}, {line.source}"
+    return replace(line, acts=(Act(label="Take Back", form=form, in_full=in_full),))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -131,65 +144,74 @@ def _subject(
     )
 
 
-def spend_creation_xp(
-    saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
-) -> FormRequest | None:
-    """Ask `viewer` what to spend creation experience on. None if they neither
-    run nor play such a character, or the character isn't In Creation, or no
-    budget open to them buys an Ability."""
-    subject = _subject(saga, viewer, character_id, catalog)
-    stages = {} if subject is None else _open_stages(subject.context)
-    if subject is None or not stages:
-        return None
-    context = subject.context
-    spending = _Spending(
-        context=context,
-        stages=stages,
-        left={key: experience_left(context, stages[key]).total for key in stages},
-        read=subject.read,
-        actor=subject.actor,
-    )
-    return FormRequest(
-        title="Spend xp", asks=spending.asks, build=spending.build, confirm="Spend"
-    )
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SpendCreationForm:
+    """What to spend a character's creation experience on."""
+
+    character_id: str
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        """None if `viewer` neither runs nor plays such a character, or the
+        character isn't In Creation, or no budget open to them buys an
+        Ability."""
+        subject = _subject(saga, viewer, self.character_id, catalog)
+        stages = {} if subject is None else _open_stages(subject.context)
+        if subject is None or not stages:
+            return None
+        context = subject.context
+        spending = _Spending(
+            context=context,
+            stages=stages,
+            left={key: experience_left(context, stages[key]).total for key in stages},
+            read=subject.read,
+            actor=subject.actor,
+        )
+        return FormRequest(
+            title="Spend xp", asks=spending.asks, build=spending.build, confirm="Spend"
+        )
 
 
-def refund_creation_xp(
-    saga: SagaReads,
-    viewer: Viewer,
-    character_id: str,
-    line: int,
-    version: int,
-    catalog: Catalog,
-) -> FormRequest | None:
-    """Ask `viewer` whether to take back that line of a character's creation
-    ledger, counted from 0 in the `version` they were shown. None if they may
-    not, or the character has changed since."""
-    subject = _subject(saga, viewer, character_id, catalog)
-    if subject is None or subject.version != version:
-        return None
-    ledger = subject.context.character.creation_ledger
-    if not 0 <= line < len(ledger):
-        return None
-    spend = ledger[line]
-    if isinstance(spend, LabSeasons):
-        words = f"Take back the lab seasons at age {spend.age}?"
-    else:
-        said = _ledger_line(subject.context, spend)
-        year = "" if spend.age is None else f" at age {spend.age}"
-        words = f"Take back the {said.amount} spent on {said.bought}{year}?"
-    command = RefundCreationXp(
-        actor=subject.actor,
-        read=subject.read,
-        character_id=character_id,
-        line=line,
-    )
-    return FormRequest(
-        title="Are you sure?",
-        asks=lambda _: Asked(questions=(), says=words),
-        build=lambda _: command,
-        confirm="Take back",
-    )
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RefundCreationForm:
+    """Whether to take back a line of a character's creation ledger."""
+
+    character_id: str
+    #: Counted from 0 in the ledger as it was at `version`.
+    line: int
+    version: int
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        """None if `viewer` may not take it back, or the character has changed
+        since `version`."""
+        subject = _subject(saga, viewer, self.character_id, catalog)
+        if subject is None or subject.version != self.version:
+            return None
+        ledger = subject.context.character.creation_ledger
+        if not 0 <= self.line < len(ledger):
+            return None
+        spend = ledger[self.line]
+        if isinstance(spend, LabSeasons):
+            words = f"Take back the lab seasons at age {spend.age}?"
+        else:
+            said = _ledger_line(subject.context, spend)
+            year = "" if spend.age is None else f" at age {spend.age}"
+            words = f"Take back the {said.amount} spent on {said.bought}{year}?"
+        command = RefundCreationXp(
+            actor=subject.actor,
+            read=subject.read,
+            character_id=self.character_id,
+            line=self.line,
+        )
+        return FormRequest(
+            title="Are you sure?",
+            asks=lambda _: Asked(questions=(), says=words),
+            build=lambda _: command,
+            confirm="Take back",
+        )
 
 
 def _open_stages(context: RuleContext) -> dict[str, CreationStage]:

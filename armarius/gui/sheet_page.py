@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 
 from ..artwork import Concept
 from ..catalog import DE_BOOK, Citation
-from ..port import CreationView, SectionView, SheetView
+from ..port import Act, CreationView, SectionView, SheetView
 from ..rules import Breakdown
 from .cards import as_written, page_header
 from .style.pieces import chapter_title, scrolling_page, serif, text
@@ -35,19 +35,15 @@ NAME, CELL, PAGE = 3, 2, 4
 
 
 def sheet_page(
-    sheet: SheetView,
-    p: Palette,
-    concept: Concept,
-    spend: Callable[[], None],
-    take_back: Callable[[int], None],
+    sheet: SheetView, p: Palette, concept: Concept, ask: Callable[[Act], None]
 ) -> QScrollArea:
     """The sheet's sections one under another, each under its title and the
     number it lists, with how its creation stands above them; `concept` picks
-    the icon beside the sheet's name. `spend` asks for a spend of creation
-    experience, `take_back` whether to undo the ledger line counted from 0."""
+    the icon beside the sheet's name. Each act the sheet holds is a button
+    that has `ask` ask its form."""
     parts = [page_header(sheet.name, sheet.subtitle, p, concept)]
     if sheet.creation is not None:
-        parts += _creation(sheet.creation, p, spend, take_back)
+        parts += _creation(sheet.creation, p, ask)
     for section in sheet.sections:
         parts.append(chapter_title(f"{section.title} ({len(section.entries)})", p))
         parts.append(_section(section, p))
@@ -55,15 +51,14 @@ def sheet_page(
 
 
 def _creation(
-    creation: CreationView,
-    p: Palette,
-    spend: Callable[[], None],
-    take_back: Callable[[int], None],
+    creation: CreationView, p: Palette, ask: Callable[[Act], None]
 ) -> list[QWidget]:
     """How each creation step stands, then the ledger of what was bought."""
     heading = chapter_title("Creation", p)
-    if creation.spends:
-        heading = _beside(heading, _verb("Spend Experience", spend, main=True))
+    if creation.acts:
+        heading = _beside(
+            heading, *(_act(each, ask, main=True) for each in creation.acts)
+        )
     steps, table = _table(p, ("Step", "How It Stands", "Page"), (3, 9, 2))
     for check in creation.steps:
         row = _next_row(table, 3)
@@ -79,14 +74,14 @@ def _creation(
         page = text(_printed(check.citation), p["label"], serif(HINT, italic=True))
         table.addWidget(page, row, 2)
     ledger, lines = _table(p, ("Bought", "From", "Experience", ""), (4, 3, 3, 3))
-    for at, line in enumerate(creation.ledger):
+    for line in creation.ledger:
         row = _next_row(lines, 4)
         lines.addWidget(_value(line.bought, p, bold=True), row, 0)
         lines.addWidget(_value(line.source, p), row, 1)
         lines.addWidget(_value(line.amount, p), row, 2)
-        back = _verb("Take Back", lambda at=at: take_back(at))
-        back.setAccessibleName(f"Take back {line.bought}, {line.source}")
-        lines.addWidget(back, row, 3, Qt.AlignmentFlag.AlignRight)
+        if line.acts:
+            buttons = _in_a_row(*(_act(each, ask) for each in line.acts))
+            lines.addWidget(buttons, row, 3, Qt.AlignmentFlag.AlignRight)
     if not creation.ledger:
         lines.addWidget(_none(p), lines.rowCount(), 0, 1, 4)
     bought = chapter_title(f"Creation Ledger ({len(creation.ledger)})", p)
@@ -99,20 +94,32 @@ def _printed(cited: Citation) -> str:
     return f"{book} p. {cited.page}"
 
 
-def _beside(heading: QWidget, button: QPushButton) -> QWidget:
+def _beside(heading: QWidget, *buttons: QPushButton) -> QWidget:
     box = QWidget()
     row = QHBoxLayout(box)
     row.setContentsMargins(0, 0, 0, 0)
     row.addWidget(heading, 1)
-    row.addWidget(button, 0, Qt.AlignmentFlag.AlignBottom)
+    for button in buttons:
+        row.addWidget(button, 0, Qt.AlignmentFlag.AlignBottom)
     return box
 
 
-def _verb(words: str, act: Callable[[], None], *, main: bool = False) -> QPushButton:
-    button = QPushButton(words)
+def _in_a_row(*buttons: QPushButton) -> QWidget:
+    box = QWidget()
+    row = QHBoxLayout(box)
+    row.setContentsMargins(0, 0, 0, 0)
+    for button in buttons:
+        row.addWidget(button)
+    return box
+
+
+def _act(act: Act, ask: Callable[[Act], None], *, main: bool = False) -> QPushButton:
+    button = QPushButton(act.label)
     button.setObjectName("edit")
     button.setProperty("main", main)
-    button.clicked.connect(lambda _checked=False: act())
+    if act.in_full:
+        button.setAccessibleName(act.in_full)
+    button.clicked.connect(lambda _checked=False: ask(act))
     return button
 
 

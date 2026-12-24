@@ -62,7 +62,7 @@ from armarius.port import (
     Choice,
     FormRequest,
     Question,
-    spend_creation_xp,
+    SpendCreationForm,
 )
 from armarius.records import (
     CHARACTERISTICS,
@@ -650,8 +650,8 @@ def answer_spend(window: MainWindow, path: Path, drive: Callable[[FormWindow], N
 
     window.ask = answer
     window.ask_form(
-        lambda: spend_creation_xp(
-            open_saga.reader, DESKTOP, "ch-nova", load_definitive_edition()
+        lambda: SpendCreationForm(character_id="ch-nova").request(
+            open_saga.reader, DESKTOP, load_definitive_edition()
         )
     )
     with SagaReader.open(path) as reader:

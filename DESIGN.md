@@ -43,11 +43,13 @@ the core imports no UI library. The desktop, the SQLite store and the
 `Wire` transport are its adapters. The desktop draws what the core
 describes through a port the core defines (`port/`, ADR 0051): a sheet as
 sections of entries, each with its book and page and the rules' `Breakdown`
-where it has a total, worked out for one viewer; and a `FormRequest` whose
-answers become one Command. The port names no widget, markup or place on
-screen, and `tests/test_desktop_port.py` holds it to that. A character
-sheet's sections are a plain dict by key (`port.SECTIONS`, Strategy),
-which is where a later feature adds its own.
+where it has a total, worked out for one viewer; a `FormRequest` whose
+answers become one Command; and the `Act`s that viewer may use, each a label
+and the form to ask, so a page decides nothing about what may be done. The
+port names no widget, markup or place on screen, and
+`tests/test_desktop_port.py` holds it to that. A character sheet's sections
+are a plain dict by key (`port.SECTIONS`, Strategy), which is where a later
+feature adds its own.
 `tests/test_import_contracts.py` holds the boundaries: no Qt in the core,
 no `aiohttp` outside `remote/`, no `sqlite3` outside the store, the frozen
 5.x reader imported by the converter alone, and one module opening a write
