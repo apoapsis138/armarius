@@ -14,6 +14,7 @@ from armarius.catalog import load_definitive_edition
 from armarius.records import Character, Covenant, SagaInfo, TakenEntry
 from armarius.rules import Place, RuleContext, soak_total
 from armarius.store import (
+    InvalidRecord,
     LinkError,
     NewerSaga,
     NotASaga,
@@ -67,6 +68,9 @@ def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(old)
         tx.put(Character(id="ch-2", name="Corvus"))
+    with SagaStore.open(path) as saga:
+        counter = saga.change_counter
+        version = saga.get(Character, "ch-1").version
     raw = sqlite3.connect(path)
     (body,) = raw.execute("SELECT body FROM character WHERE id = 'ch-1'").fetchone()
     fields = json.loads(body)
@@ -84,7 +88,7 @@ def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path
         now = stored.record
         ids = {held.copy_id for held in now.virtues_and_flaws}
         assert len(ids) == 3 and "" not in ids
-        assert stored.version == saga.change_counter  # As it was before.
+        assert (stored.version, saga.change_counter) == (version, counter)
         held = bare(now.virtues_and_flaws)
         assert replace(now, virtues_and_flaws=held) == old
         assert saga.get(Character, "ch-2").record.name == "Corvus"
@@ -103,6 +107,33 @@ def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path
     # Opened again, each keeps the id it was given.
     with SagaStore.open(path) as saga:
         assert saga.get(Character, "ch-1").record == now
+
+
+@pytest.mark.parametrize("copy_id", [None, 7, "made_up"])
+def test_an_older_saga_with_a_copy_id_it_cant_have_is_refused_untouched(
+    tmp_path: Path, copy_id: object
+):
+    path = _saga(tmp_path)
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(Character(id="ch-1", name="Darius"))
+    raw = sqlite3.connect(path)
+    damaged = json.dumps([{"id": "vf_tough"}, {"id": "vf_tough", "copy_id": copy_id}])
+    raw.execute(
+        "UPDATE character SET body = json_set(body, '$.virtues_and_flaws', json(?))",
+        (damaged,),
+    )
+    raw.commit()
+    (body,) = raw.execute("SELECT body FROM character").fetchone()
+    raw.close()
+    _set_user_version(path, 5)
+
+    with pytest.raises(InvalidRecord, match="copy id"):
+        SagaStore.open(path)
+
+    assert _user_version(path) == 5
+    raw = sqlite3.connect(path)
+    assert raw.execute("SELECT body FROM character").fetchone() == (body,)
+    raw.close()
 
 
 def test_a_saga_from_a_newer_armarius_is_refused_untouched(tmp_path: Path):

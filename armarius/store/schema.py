@@ -37,6 +37,8 @@ from collections.abc import Callable, Sequence
 from sqlite3 import Connection
 from typing import Any, cast
 
+from .errors import InvalidRecord
+
 Migration = Callable[[Connection], None]
 
 #: The file's `PRAGMA application_id`: "ARMS".
@@ -194,7 +196,17 @@ def _migrate_v6(connection: Connection) -> None:
     rows = connection.execute("SELECT id, body FROM character").fetchall()
     for record_id, body in rows:
         fields = json.loads(body)
-        if isinstance(fields, dict) and give_copy_ids(cast("dict[str, Any]", fields)):
+        if not isinstance(fields, dict):
+            continue
+        # No older Armarius wrote one, so this damage is refused before anything
+        # is changed.
+        held = cast("dict[str, Any]", fields).get("virtues_and_flaws")
+        for taken in cast("list[object]", held) if isinstance(held, list) else ():
+            if isinstance(taken, dict) and "copy_id" in taken:
+                raise InvalidRecord(
+                    "The saga is damaged: an older one holds a copy id already."
+                )
+        if give_copy_ids(cast("dict[str, Any]", fields)):
             connection.execute(
                 "UPDATE character SET body = ? WHERE id = ?",
                 (json.dumps(fields, ensure_ascii=False, sort_keys=True), record_id),
