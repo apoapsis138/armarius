@@ -108,8 +108,9 @@ def give(
     context: RuleContext, gifts: tuple[Gift, ...], picks: tuple[Pick, ...]
 ) -> Character:
     """The character with all of `gifts`. What is given outright is left out
-    where what they took themselves leaves no room for it. ValueError for a
-    pick they can't take again."""
+    where what they took themselves leaves no room for it, and so is a required
+    Flaw however it was picked. ValueError for any other pick they can't take
+    again."""
     character = context.character
 
     def take(entry: EntryRef, mark: Grant, *, outright: bool) -> None:
@@ -126,7 +127,8 @@ def give(
             mark = replace(gift.mark, choice=choice.key)
             answers = [pick.entry for pick in picks if pick.choice == choice.key]
             for entry in answers:
-                take(entry, mark, outright=False)
+                default = isinstance(choice, RequiredFlaw) and entry == choice.entry
+                take(entry, mark, outright=default)
             if isinstance(choice, RequiredFlaw) and not answers:
                 take(choice.entry, mark, outright=True)
         for ability in gift.grants.abilities:
@@ -176,14 +178,14 @@ def how_gifts_stand(
     """How each of `gifts` stands with the character. `giver` is the word for
     what gave them, such as "House"."""
     character, catalog = context.character, context.catalog
-    given = [
+    # A copy beyond what may be taken gives nothing.
+    copies = [taken for _, taken in held_entries(context)[0]]
+    copies += [
         taken
         for taken in character.virtues_and_flaws
-        if taken.grant and _from(gifts, taken.grant)
+        if not isinstance(catalog.get(taken.id), VirtueOrFlaw)
     ]
-    # A copy beyond what may be taken gives nothing, and may equal one that does.
-    counted = {id(taken) for _, taken in held_entries(context)[0]}
-    standing = [t for t in given if id(t) in counted or t.id not in catalog]
+    standing = [t for t in copies if t.grant and _from(gifts, t.grant)]
     outright = {ref_of(t) for t in standing if t.grant and not t.grant.choice}
     answers = {
         choice.key: [t for t in standing if t.grant and t.grant.choice == choice.key]
@@ -240,7 +242,6 @@ def _from(gifts: tuple[Gift, ...], grant: Grant) -> bool:
 
 
 def _named(choice: Choice) -> tuple[EntryRef, ...]:
-    """The entries the choice names."""
     match choice:
         case PickOne():
             return choice.options
@@ -262,8 +263,9 @@ def _how_answered(
         # A Flaw with none held is one of those missing.
         if not isinstance(choice, RequiredFlaw):
             yield "○", f"{name}: none chosen yet."
-    elif len(held) > _most_answers(choice):
-        yield "✘", f"{name}: more than one is held."
+    elif len(held) > (most := _most_answers(choice)):
+        many = "more than one is" if most == 1 else f"more than {most} are"
+        yield "✘", f"{name}: {many} held."
     elif isinstance(choice, OpenSlot):
         yield _slot(choice, held, catalog)
     elif ref_of(held[0]) in _named(choice):

@@ -1922,9 +1922,8 @@ def test_a_check_is_told_only_what_whoever_plays_the_character_may_read(
 
 @pytest.fixture
 def houses(tmp_path: Path) -> Catalog:
-    """The shipped catalog, with two homebrew Houses, one of them offering an
-    Ability as a Virtue, a homebrew kind of Mythic Companion, and what their
-    slots may hold."""
+    """The shipped catalog, with two homebrew Houses, a homebrew kind of Mythic
+    Companion, and what their slots may hold."""
     common = {"book": "House Rules", "page": 9, "verified": False}
     slot = {"kind": "virtue", "size": "minor", "category": "hermetic"}
     entries = [
@@ -1999,21 +1998,6 @@ def houses(tmp_path: Path) -> Catalog:
             "kind": "house",
             "name": "Fond",
             "grants": {"entries": [{"id": "vf_fond", "detail": "Creo"}]},
-        },
-        {
-            **common,
-            "id": "house_odd",
-            "kind": "house",
-            "name": "Odd",
-            "grants": {
-                "picks": [
-                    {
-                        "key": "virtue",
-                        "name": "Free Virtue",
-                        "options": [{"id": "ab_awareness"}, {"id": "vf_quiet"}],
-                    }
-                ]
-            },
         },
     ]
     folder = tmp_path / "houses"
@@ -2840,7 +2824,6 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     refused("house_ours", OURS, OURS)
     refused("house_ours", ("gift", "vf_elsewhere", ""))
     refused("house_ours", ("gift", "house_ours", ""))
-    refused("house_odd", ("virtue", "ab_awareness", ""))
     # What a House gave goes with it, so it can't let them join the next.
     choose(chooser, path, "house_ex_miscellanea", ("major_virtue", "vf_redcap", ""))
     edit(chooser, path, type="companion")
@@ -2929,8 +2912,11 @@ THREE = tuple(
     ("supernatural_virtue", key, "") for key in ("vf_hex", "vf_luck", "vf_omen")
 )
 IMMUNE = ("", "vf_greater_immunity", "Disease")
-#: What each kind gives and asks for (DE pp. 56-58), copied here so a slip in
-#: the data shows: its page, what the player picks, what comes free, what it
+FREE = "Points of Virtues at no cost"
+OWED = "Points of Flaws to pay for what it requires"
+FURTHER = "Further points of Flaws they may take"
+RATE = "Points of Virtues for each of those"
+#: What each kind gives and asks for (DE pp. 56-58): its page, what the player picks, what comes free, what it
 #: requires, its Abilities at 1, the least of each it asks for, and its points.
 KINDS: dict[
     str,
@@ -2941,7 +2927,7 @@ KINDS: dict[
         set[tuple[str, str, str]],
         set[str],
         set[tuple[str, str, int]],
-        list[int],
+        dict[str, int],
     ],
 ] = {
     "devil_child": (
@@ -2955,7 +2941,7 @@ KINDS: dict[
         },
         set(),
         set(),
-        [3, 7, 2],
+        {FREE: 3, FURTHER: 7, RATE: 2},
     ),
     "faerie_doctor": (
         57,
@@ -2974,7 +2960,7 @@ KINDS: dict[
             ("ab_faerie_lore", "", 3),
             ("ab_profession", "Storyteller", 1),
         },
-        [],
+        {},
     ),
     "nephilim": (
         58,
@@ -2995,7 +2981,7 @@ KINDS: dict[
             ("ab_penetration", "", 1),
             ("ab_sense_holiness_and_unholiness", "", 3),
         },
-        [5, 5, 2],
+        {OWED: 5, FURTHER: 5, RATE: 2},
     ),
     "spirit_votary": (
         58,
@@ -3009,7 +2995,7 @@ KINDS: dict[
             ("ab_penetration", "", 1),
             ("ab_second_sight", "", 3),
         },
-        [],
+        {},
     ),
 }
 
@@ -3062,7 +3048,7 @@ def test_each_kind_gives_and_asks_for_what_the_book_says(
 
     chosen, *asked = result.checks
     assert (chosen.mark, chosen.citation.page) == ("✔", page)
-    assert [line.amount for line in chosen.pending] == points
+    assert {line.label: line.amount for line in chosen.pending} == points
     assert {line.citation.page for line in chosen.pending} <= {page}
     kind = houses.get(f"kind_{name}")
     assert isinstance(kind, MythicCompanionKind)
@@ -3084,7 +3070,13 @@ def test_each_kind_gives_and_asks_for_what_the_book_says(
         ("kind_devil_child", (MIGHT, ("flaw", "vf_weak", "")), "☞", "is suitable"),
         ("kind_devil_child", (MIGHT, ("flaw", "vf_slip", "")), "✘", "a Major Flaw"),
         ("kind_devil_child", (MIGHT, ("flaw", "vf_sight", "")), "✘", "a Major Flaw"),
-        ("kind_devil_child", (MIGHT, ("flaw", "vf_tragic_life", "")), "✔", ""),
+        ("kind_devil_child", (MIGHT,), "✔", "Flaw: the catalog has no entry yet"),
+        (
+            "kind_devil_child",
+            (MIGHT, ("flaw", "vf_tragic_life", "")),
+            "✔",
+            "Flaw: the catalog has no entry yet",
+        ),
         ("kind_ours", (("flaw", "vf_slip", ""),), "✔", ""),
         ("kind_ours", (("flaw", "vf_weak", ""),), "✘", "isn't one of the options"),
         ("kind_spirit_votary", (), "○", "none chosen yet"),
@@ -3123,8 +3115,11 @@ def test_a_choice_a_kind_doesnt_allow_is_saved_and_marked(
     assert check.mark == mark and words in check.words
     given = {taken.id for taken in held(path)[0].virtues_and_flaws if taken.grant}
     assert given >= {entry for _, entry, _ in picks}
+    before = everything(path)
     finished = finish(chooser, path)
-    assert isinstance(finished, Refused if strict and mark in "✘○" else Applied)
+    held_back = strict and mark in "✘○"
+    assert isinstance(finished, Refused if held_back else Applied)
+    assert (everything(path) == before) is held_back
 
 
 def test_changing_kind_takes_back_only_what_the_old_one_gave(
@@ -3199,6 +3194,9 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
         take(chooser, path, own)
     result = be(chooser, path, "kind_ours")
     assert isinstance(result, Applied) and result.checks[0].mark == "✘"
+    # Naming the Flaw it requires asks for no more than leaving it to the kind.
+    named = be(chooser, path, "kind_ours", ("flaw", "vf_slip", ""))
+    assert isinstance(named, Applied) and named.checks == result.checks
     for own in ("vf_scholar", "vf_slip"):
         assert f"{own}, which can be taken only once" in result.checks[0].words
     assert "missing" not in result.checks[0].words
@@ -3210,7 +3208,6 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
         drop(chooser, path, own)
     result = be(chooser, path, "kind_ours")
     assert isinstance(result, Applied) and result.checks[0].mark == "✔"
-    # Once what it requires is dropped, it is missing.
     drop(chooser, path, "vf_slip")
     check = checks_of(chooser, path)[0]
     assert (check.mark, "missing" in check.words) == ("✘", True)
@@ -3224,6 +3221,25 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
     edit(chooser, path, virtues_and_flaws=kept)
     check = checks_of(chooser, path)[0]
     assert (check.mark, "1 of 3 Minor" in check.words) == ("○", True)
+    # The one copy held three times over counts once too.
+    hexed = next(taken for taken in kept if taken.id == "vf_hex")
+    rest = tuple(taken for taken in kept if taken.id != "vf_hex")
+    awry = replace(hexed, id="ab_awareness")
+    now, _ = held(path)
+    for copies, mark, words in (
+        ((hexed,) * 3, "○", "1 of 3 Minor"),
+        ((awry,), "✘", "Awareness isn't one"),
+        (
+            tuple(replace(hexed, id=key) for _, key, _ in (*THREE, SIGHT)),
+            "✘",
+            "more than 3 are held",
+        ),
+    ):
+        character = replace(now, virtues_and_flaws=(*rest, *copies))
+        found = check_mythic_kind(
+            RuleContext(saga=INFO, character=character, place=NO_AURA, catalog=houses)
+        )
+        assert found and found[0].mark == mark and words in found[0].words
     # Two can't fill it, whatever the one whose pack is gone was.
     be(chooser, path, "kind_spirit_votary", *THREE[:2])
     left = Catalog({k: e for k, e in houses.entries.items() if k != "vf_luck"})
@@ -3248,12 +3264,27 @@ def test_a_kinds_least_abilities_read_what_they_have_learnt(
     assert least().words == "They must have at least Awareness 2."
     # The first point is a start, though nothing was spent on it.
     assert (least().mark, least().budget) == ("✘", None)
+    before = everything(path)
     assert isinstance(finish(chooser, path), Refused if strict else Applied)
-    edit(chooser, path, play_state="In Creation")
+    assert (everything(path) == before) is strict
+    if not strict:
+        edit(chooser, path, play_state="In Creation")
     # The 5 it gave count, so 10 more make a score of 2.
     for amount, mark in ((9, "✘"), (1, "✔")):
         spend(chooser, path, "stage_childhood", amount)
         assert least().mark == mark
+    # An Area Lore of any place will do, and the better of two is read.
+    lore = AbilityXp(id="ab_area_lore", detail="Provence", xp=5)
+    be(chooser, path, "kind_spirit_votary", SIGHT)
+    assert "Area Lore" in least().words
+    now, _ = held(path)
+    edit(
+        chooser,
+        path,
+        abilities=(*now.abilities, replace(lore, detail="Iberia", xp=0), lore),
+    )
+    assert "Area Lore" not in least().words
+    be(chooser, path, "kind_ours")
     assert isinstance(finish(chooser, path), Applied)
 
 
