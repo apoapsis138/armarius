@@ -35,6 +35,11 @@ can hold yet are listed at the end with what will hold them.
   also uses `tests/creation_kit.py`, with `send` to ask a Command of its
   character. The actor, saved version or budget a test is about stays written
   in the test.
+  A new `SingleWriter(` call outside `tests/conftest.py` fails the suite
+  (`tests/test_test_hygiene.py`); the calls listed there only go down.
+- **The whole suite has a time budget.** CI stops the test step at the limit
+  set in `.github/workflows/checks.yml` and fails. Make the suite faster
+  before raising it.
 
 ## Structure
 
