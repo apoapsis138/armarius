@@ -55,6 +55,7 @@ from armarius.commands import (
     Change,
     ChooseHouse,
     ChooseMythicKind,
+    Command,
     Create,
     DeclareLabSeasons,
     Desk,
@@ -127,6 +128,7 @@ from armarius.store import SagaReader, SagaStore
 
 ANA = Seat("ana")
 AFTER = "stage_after_apprenticeship"
+SPELLS = "stage_starting_spells"
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 MAKING = Character(
     id="ch",
@@ -221,28 +223,6 @@ def everything(path: Path) -> object:
         )
 
 
-def buy(
-    writer: SingleWriter, path: Path, characteristic: Characteristic, score: int
-) -> Result:
-    asked = BuyCharacteristic(
-        actor=ANA,
-        read=held(path)[1],
-        character_id="ch",
-        characteristic=characteristic,
-        score=score,
-    )
-    return writer.submit(asked).result(10)
-
-
-def finish(
-    writer: SingleWriter, path: Path, steps: FinishSteps[RuleContext] | None = None
-) -> Result:
-    asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
-    if steps is not None:
-        asked = replace(asked, steps=steps)
-    return writer.submit(asked).result(10)
-
-
 #: The steps on Virtues and Flaws, and those only a magus has, which have
 #: tests of their own.
 ON_POINTS = ("Flaws", "Virtues", "Virtues and Flaws for their type")
@@ -282,57 +262,25 @@ def bought(result: Result) -> tuple[Mark, int]:
     return check.mark, check.budget.total
 
 
-def spend(
-    writer: SingleWriter, path: Path, budget: str, amount: int, **asked: Any
-) -> Result:
-    command = SpendCreationXp(
-        actor=ANA,
-        read=held(path)[1],
-        character_id="ch",
-        budget=budget,
-        amount=amount,
-        **{"target": "ab_awareness", **asked},
-    )
-    return writer.submit(command).result(10)
-
-
-def refund(writer: SingleWriter, path: Path, line: int) -> Result:
-    asked = RefundCreationXp(
-        actor=ANA, read=held(path)[1], character_id="ch", line=line
-    )
-    return writer.submit(asked).result(10)
-
-
-def take_spell(
+def send(
     writer: SingleWriter,
     path: Path,
-    spell: str,
-    budget: str = "stage_starting_spells",
-    age: int | None = None,
+    command: Callable[..., Command],
+    *,
+    actor: Actor = ANA,
+    **asked: Any,
 ) -> Result:
-    command = TakeStartingSpell(
-        actor=ANA,
-        read=held(path)[1],
-        character_id="ch",
-        budget=budget,
-        spell=spell,
-        age=age,
-    )
-    return writer.submit(command).result(10)
+    """Ask `command` of Darius, as the saga now keeps them."""
+    made = command(actor=actor, read=held(path)[1], character_id="ch", **asked)
+    return writer.submit(made).result(10)
 
 
-def lab_seasons(
-    writer: SingleWriter, path: Path, age: int, seasons: int, budget: str = AFTER
-) -> Result:
-    command = DeclareLabSeasons(
-        actor=ANA,
-        read=held(path)[1],
-        character_id="ch",
-        budget=budget,
-        age=age,
-        seasons=seasons,
+def picked(*picks: tuple[str, str, str]) -> tuple[Pick, ...]:
+    """Each pick as (choice, entry, detail)."""
+    return tuple(
+        Pick(choice=key, entry=EntryRef(id=entry, detail=detail))
+        for key, entry, detail in picks
     )
-    return writer.submit(command).result(10)
 
 
 def standing(scores: dict[str, int]) -> tuple[Mark, int]:
@@ -475,14 +423,28 @@ class Worksheet:
 def ask(writer: SingleWriter, path: Path, who: str, name: str, value: int) -> Result:
     """One move of the property below."""
     if who == "refunds":
-        return refund(writer, path, value)
+        return send(writer, path, RefundCreationXp, line=value)
     if who == "buys" and name in LEVELS:
-        return take_spell(writer, path, name)
+        return send(writer, path, TakeStartingSpell, spell=name, budget=SPELLS)
     if who == "buys" and name in XP:
         target, detail = XP[name][1]
-        return spend(writer, path, name, value, target=target, detail=detail)
+        return send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget=name,
+            amount=value,
+            target=target,
+            detail=detail,
+        )
     if who == "buys":
-        return buy(writer, path, _characteristic(name), value)
+        return send(
+            writer,
+            path,
+            BuyCharacteristic,
+            characteristic=_characteristic(name),
+            score=value,
+        )
     now, read = held(path)
     if name in LEVELS:
         others = tuple(each for each in now.spells if each.id != name)
@@ -548,7 +510,7 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
                 ] == expected.spends
 
             before, (now, _) = everything(path), held(path)
-            result = finish(writer, path)
+            result = send(writer, path, FinishCreation)
             assert isinstance(result, Applied | Refused)
             stands = [
                 (check.mark, check.budget and check.budget.total)
@@ -620,7 +582,14 @@ def test_more_experience_never_lowers_a_score(
             )
             for amount in amounts:
                 xp, score = standing_now()
-                result = spend(writer, path, APPRENTICE, amount, target=target)
+                result = send(
+                    writer,
+                    path,
+                    SpendCreationXp,
+                    budget=APPRENTICE,
+                    amount=amount,
+                    target=target,
+                )
                 assert isinstance(result, Applied)
                 now_xp, now_score = standing_now()
                 assert now_xp == xp + amount and now_score >= score
@@ -639,28 +608,132 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
     language = {"target": "ab_living_language"}
     before = everything(path)
     for result in (
-        spend(writer, path, "stage_childhood", 0),
-        spend(writer, path, "stage_childhood", -5),
-        spend(writer, path, "stage_elsewhere", 5),
-        spend(writer, path, "ab_awareness", 5),
-        spend(writer, path, "stage_childhood", 5, target="ab_elsewhere"),
-        spend(writer, path, "stage_childhood", 5, target="stage_childhood"),
-        spend(writer, path, "stage_childhood", 5, detail="Bears"),
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="stage_childhood",
+            amount=0,
+            target="ab_awareness",
+        ),
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="stage_childhood",
+            amount=-5,
+            target="ab_awareness",
+        ),
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="stage_elsewhere",
+            amount=5,
+            target="ab_awareness",
+        ),
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="ab_awareness",
+            amount=5,
+            target="ab_awareness",
+        ),
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="stage_childhood",
+            amount=5,
+            target="ab_elsewhere",
+        ),
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="stage_childhood",
+            amount=5,
+            target="stage_childhood",
+        ),
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="stage_childhood",
+            amount=5,
+            detail="Bears",
+            target="ab_awareness",
+        ),
         # Which language it is says whether it is the native one.
-        spend(writer, path, "stage_native_language", 75, **language),
-        spend(writer, path, "stage_childhood", 5, **language),
-        spend(writer, path, "stage_childhood", 5, note=" loose "),
-        spend(writer, path, "stage_childhood", 5, specialty=" loose "),
-        spend(writer, path, "stage_native_language", 75, detail=" latin", **language),
-        spend(writer, path, "stage_native_language", 75, detail="LATIN", **language),
-        refund(writer, path, 0),
-        refund(writer, path, -1),
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="stage_native_language",
+            amount=75,
+            **language,
+        ),
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="stage_childhood",
+            amount=5,
+            **language,
+        ),
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="stage_childhood",
+            amount=5,
+            note=" loose ",
+            target="ab_awareness",
+        ),
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="stage_childhood",
+            amount=5,
+            specialty=" loose ",
+            target="ab_awareness",
+        ),
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="stage_native_language",
+            amount=75,
+            detail=" latin",
+            **language,
+        ),
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="stage_native_language",
+            amount=75,
+            detail="LATIN",
+            **language,
+        ),
+        send(writer, path, RefundCreationXp, line=0),
+        send(writer, path, RefundCreationXp, line=-1),
     ):
         assert isinstance(result, Refused) and result.reason == "invalid"
         assert "elsewhere" not in result.words
         assert everything(path) == before
 
-    bought = spend(writer, path, "stage_childhood", 30, note="Watching the road")
+    bought = send(
+        writer,
+        path,
+        SpendCreationXp,
+        budget="stage_childhood",
+        amount=30,
+        note="Watching the road",
+        target="ab_awareness",
+    )
     assert isinstance(bought, Applied) and marks(bought) == UNSPENT
     now, _ = held(path)
     assert now.abilities == (replace(given, xp=35),)
@@ -672,7 +745,7 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
             note="Watching the road",
         ),
     )
-    assert isinstance(refund(writer, path, 0), Applied)
+    assert isinstance(send(writer, path, RefundCreationXp, line=0), Applied)
     now, _ = held(path)
     assert (now.abilities, now.creation_ledger) == ((given,), ())
     with SagaReader.open(path) as saga:
@@ -687,17 +760,41 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
     # specialty stays with no experience left.
     lowered = replace(given, xp=20, specialty="Alertness")
     trained = AbilityXp(id="ab_swim", xp=5, specialty="Rivers")
-    spend(writer, path, "stage_childhood", 30)
-    spend(writer, path, "stage_childhood", 5, target="ab_swim")
+    send(
+        writer,
+        path,
+        SpendCreationXp,
+        budget="stage_childhood",
+        amount=30,
+        target="ab_awareness",
+    )
+    send(
+        writer,
+        path,
+        SpendCreationXp,
+        budget="stage_childhood",
+        amount=5,
+        target="ab_swim",
+    )
     edit(writer, path, abilities=(lowered, trained))
     for _ in range(2):
-        assert isinstance(refund(writer, path, 0), Applied)
+        assert isinstance(send(writer, path, RefundCreationXp, line=0), Applied)
     assert held(path)[0].abilities == (replace(lowered, xp=5), replace(trained, xp=0))
 
     edit(writer, path, stamina=1)
-    assert isinstance(finish(writer, path), Applied)
+    assert isinstance(send(writer, path, FinishCreation), Applied)
     before = everything(path)
-    for result in (spend(writer, path, "stage_childhood", 5), refund(writer, path, 0)):
+    for result in (
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="stage_childhood",
+            amount=5,
+            target="ab_awareness",
+        ),
+        send(writer, path, RefundCreationXp, line=0),
+    ):
         assert isinstance(result, Refused) and result.reason == "invalid"
         assert everything(path) == before
 
@@ -738,12 +835,22 @@ def test_experience_spent_where_the_book_doesnt_allow_is_saved_and_marked(
     marked: int | None,
     words: str,
 ):
-    buy(writer, path, "stamina", 1)
+    send(writer, path, BuyCharacteristic, characteristic="stamina", score=1)
     edit(writer, path, abilities=LEAST[2:])
     native = {"target": "ab_living_language", "detail": "Occitan"}
-    assert isinstance(spend(writer, path, NATIVE, 60, **native), Applied)
+    assert isinstance(
+        send(writer, path, SpendCreationXp, budget=NATIVE, amount=60, **native), Applied
+    )
     budget, target, detail = spent
-    result = spend(writer, path, budget, 15, target=target, detail=detail)
+    result = send(
+        writer,
+        path,
+        SpendCreationXp,
+        budget=budget,
+        amount=15,
+        target=target,
+        detail=detail,
+    )
     assert isinstance(result, Applied)
     assert marks(result) == ["✘" if at == marked else "✔" for at in range(4)]
     if marked is not None:
@@ -754,7 +861,7 @@ def test_experience_spent_where_the_book_doesnt_allow_is_saved_and_marked(
     # One language is one Ability, however each spend spells it.
     kinds = [(a.id, a.detail.casefold()) for a in now.abilities]
     assert len(kinds) == len(set(kinds))
-    finished = finish(writer, path)
+    finished = send(writer, path, FinishCreation)
     assert isinstance(finished, Refused if strict and marked is not None else Applied)
 
 
@@ -836,17 +943,24 @@ def test_experience_spent_is_over_once_what_paid_for_it_has_gone(
     writer.admit("ana", "player")
     try:
         edit(writer, path, virtues_and_flaws=(TakenEntry(id="vf_taught"),))
-        buy(writer, path, "stamina", 1)
+        send(writer, path, BuyCharacteristic, characteristic="stamina", score=1)
         # Of 285, in Abilities none of which is too high.
         for target, amount in (("ab_swim", 100), ("ab_stealth", 90), ("ab_guile", 95)):
-            paid = spend(writer, path, LATER, amount, target=target)
+            paid = send(
+                writer,
+                path,
+                SpendCreationXp,
+                budget=LATER,
+                amount=amount,
+                target=target,
+            )
         assert marks(paid) == ["✔", *UNSPENT]
         if change == "younger":
             edit(writer, path, year_of_birth=1201)
         else:
             edit(writer, path, virtues_and_flaws=())
         before = everything(path)
-        result = finish(writer, path)
+        result = send(writer, path, FinishCreation)
         assert isinstance(result, Refused if strict else Applied)
         later = next(c for c in result.checks if c.step == "Later Life")
         assert later.mark == "✘" and later.budget is not None
@@ -918,13 +1032,31 @@ def test_a_packs_budget_is_spent_like_the_books_and_told_of_once_it_is_gone(
     writer = SingleWriter(path, dice=SeededDice(1220), catalog=stages)
     writer.admit("ana", "player")
     try:
-        within = spend(writer, path, "stage_ours", 20, target="ab_ours")
+        within = send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="stage_ours",
+            amount=20,
+            target="ab_ours",
+        )
         assert isinstance(within, Applied) and marks(within) == ["✔", *UNSPENT]
-        over = spend(writer, path, "stage_ours", 1)
+        over = send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="stage_ours",
+            amount=1,
+            target="ab_awareness",
+        )
         assert marks(over) == [*UNSPENT[:3], "✘", "✔"]
-        spend(writer, path, CHILDHOOD, 15, target="ab_ours")
-        buy(writer, path, "stamina", 1)
-        assert isinstance(finish(writer, path), Refused if strict else Applied)
+        send(
+            writer, path, SpendCreationXp, budget=CHILDHOOD, amount=15, target="ab_ours"
+        )
+        send(writer, path, BuyCharacteristic, characteristic="stamina", score=1)
+        assert isinstance(
+            send(writer, path, FinishCreation), Refused if strict else Applied
+        )
     finally:
         writer.close()
     now = replace(held(path)[0], play_state="In Creation")
@@ -980,7 +1112,6 @@ def spells(tmp_path: Path) -> Catalog:
     return made_up_pack(folder, *entries, base=load_definitive_edition())
 
 
-SPELLS = "stage_starting_spells"
 #: The magus of DE p. 50 at the end of his apprenticeship: "+11 to his
 #: Technique and Form", for Intelligence 3, Magic Theory 4 with a specialty in
 #: inventing spells, and the 3 everyone has.
@@ -1067,34 +1198,59 @@ def test_only_a_magus_or_whoever_it_is_opened_to_takes_starting_spells(
         assert everything(path) == before
 
     before = everything(path)
-    refused(take_spell(caster, path, "spell_limit"))
+    refused(send(caster, path, TakeStartingSpell, spell="spell_limit", budget=SPELLS))
     opened = (TakenEntry(id="vf_taught"),)
     edit(caster, path, type="companion", virtues_and_flaws=opened)
-    assert isinstance(take_spell(caster, path, "spell_limit"), Applied)
+    assert isinstance(
+        send(caster, path, TakeStartingSpell, spell="spell_limit", budget=SPELLS),
+        Applied,
+    )
     # What was taken before the step was closed to them can still go back.
     edit(caster, path, virtues_and_flaws=())
     (closed,) = (c for c in checks_of(caster, path) if c.step == "Starting Spells")
     assert closed.mark == "✘" and "opens this step" in closed.words
-    assert isinstance(refund(caster, path, 0), Applied)
+    assert isinstance(send(caster, path, RefundCreationXp, line=0), Applied)
     assert held(path)[0].spells == ()
     assert "Starting Spells" not in {c.step for c in checks_of(caster, path)}
 
     apprenticed(caster, path, "vf_perdo")
-    assert isinstance(take_spell(caster, path, "spell_limit"), Applied)
+    assert isinstance(
+        send(caster, path, TakeStartingSpell, spell="spell_limit", budget=SPELLS),
+        Applied,
+    )
     before = everything(path)
-    refused(take_spell(caster, path, "spell_limit"))
-    refused(take_spell(caster, path, "spell_elsewhere"))
-    refused(take_spell(caster, path, "ab_swim"))
-    refused(take_spell(caster, path, "spell_over", "stage_elsewhere"))
-    refused(take_spell(caster, path, "spell_over", CHILDHOOD))
-    refused(spend(caster, path, SPELLS, 5))
+    refused(send(caster, path, TakeStartingSpell, spell="spell_limit", budget=SPELLS))
+    refused(
+        send(caster, path, TakeStartingSpell, spell="spell_elsewhere", budget=SPELLS)
+    )
+    refused(send(caster, path, TakeStartingSpell, spell="ab_swim", budget=SPELLS))
+    refused(
+        send(
+            caster,
+            path,
+            TakeStartingSpell,
+            spell="spell_over",
+            budget="stage_elsewhere",
+        )
+    )
+    refused(send(caster, path, TakeStartingSpell, spell="spell_over", budget=CHILDHOOD))
+    refused(
+        send(
+            caster,
+            path,
+            SpendCreationXp,
+            budget=SPELLS,
+            amount=5,
+            target="ab_awareness",
+        )
+    )
 
 
 def test_a_starting_spell_over_its_limit_or_its_budget_is_saved_and_marked(
     path: Path, strict: bool, caster: SingleWriter
 ):
     apprenticed(caster, path, "vf_perdo")
-    within = take_spell(caster, path, "spell_limit")
+    within = send(caster, path, TakeStartingSpell, spell="spell_limit", budget=SPELLS)
     budget = step_of(within, "Starting Spells")
     assert budget and (budget.mark, budget.citation.page) == ("✔", 49)
     assert budget.words == "94 spell levels left to spend."
@@ -1104,12 +1260,17 @@ def test_a_starting_spell_over_its_limit_or_its_budget_is_saved_and_marked(
     paid = CreationSpend(budget=SPELLS, buys="spells", target="spell_limit", amount=26)
     assert now.creation_ledger == (paid,)
 
-    over = step_of(take_spell(caster, path, "spell_over"), "spell_over")
+    over = step_of(
+        send(caster, path, TakeStartingSpell, spell="spell_over", budget=SPELLS),
+        "spell_over",
+    )
     assert over and over.limit and (over.mark, over.limit.total) == ("✘", 26)
     assert over.words == "It is level 27, and the highest they may start with is 26."
-    assert isinstance(finish(caster, path), Refused if strict else Applied)
+    assert isinstance(
+        send(caster, path, FinishCreation), Refused if strict else Applied
+    )
     edit(caster, path, play_state="In Creation")
-    assert isinstance(refund(caster, path, 1), Applied)
+    assert isinstance(send(caster, path, RefundCreationXp, line=1), Applied)
     with SagaReader.open(path) as saga:
         words = {entry.words for entry in saga.diary()}
     assert words >= {
@@ -1125,7 +1286,7 @@ def test_a_starting_spell_over_its_limit_or_its_budget_is_saved_and_marked(
 
     # An entry gives 30 levels more, which 26, 27, 60 and 20 need.
     for spell in ("spell_over", "spell_twice", "spell_pilum_of_fire"):
-        most = take_spell(caster, path, spell)
+        most = send(caster, path, TakeStartingSpell, spell=spell, budget=SPELLS)
     budget = step_of(most, "Starting Spells")
     assert budget and budget.words == "13 spell levels too many spent."
     edit(caster, path, virtues_and_flaws=(TakenEntry(id="vf_levels"),))
@@ -1145,21 +1306,47 @@ def test_lab_seasons_and_yearly_points_are_refused_to_whoever_has_none(
         assert everything(path) == before
 
     before = everything(path)
-    refused(lab_seasons(caster, path, 26, 1))  # No magus yet.
-    refused(spend(caster, path, AFTER, 5, target="creo", age=26))
+    refused(
+        send(caster, path, DeclareLabSeasons, age=26, seasons=1, budget=AFTER)
+    )  # No magus yet.
+    refused(
+        send(
+            caster, path, SpendCreationXp, budget=AFTER, amount=5, target="creo", age=26
+        )
+    )
     apprenticed(caster, path, "vf_perdo")
     edit(caster, path, year_of_birth=1190, apprenticed_at=10)
     before = everything(path)
     for seasons in (-1, 5, False):
-        refused(lab_seasons(caster, path, 26, seasons))
-    refused(lab_seasons(caster, path, -1, 1))
-    refused(lab_seasons(caster, path, 26, 1, "stage_elsewhere"))
-    refused(lab_seasons(caster, path, 26, 1, APPRENTICE))
+        refused(
+            send(caster, path, DeclareLabSeasons, age=26, seasons=seasons, budget=AFTER)
+        )
+    refused(send(caster, path, DeclareLabSeasons, age=-1, seasons=1, budget=AFTER))
+    refused(
+        send(
+            caster, path, DeclareLabSeasons, age=26, seasons=1, budget="stage_elsewhere"
+        )
+    )
+    refused(send(caster, path, DeclareLabSeasons, age=26, seasons=1, budget=APPRENTICE))
     # Every spend says its year, and only from a budget given by the year.
-    refused(spend(caster, path, AFTER, 5, target="creo"))
-    refused(take_spell(caster, path, "spell_limit", AFTER))
-    refused(spend(caster, path, APPRENTICE, 5, target="creo", age=26))
-    refused(take_spell(caster, path, "spell_limit", age=26))
+    refused(send(caster, path, SpendCreationXp, budget=AFTER, amount=5, target="creo"))
+    refused(send(caster, path, TakeStartingSpell, spell="spell_limit", budget=AFTER))
+    refused(
+        send(
+            caster,
+            path,
+            SpendCreationXp,
+            budget=APPRENTICE,
+            amount=5,
+            target="creo",
+            age=26,
+        )
+    )
+    refused(
+        send(
+            caster, path, TakeStartingSpell, spell="spell_limit", budget=SPELLS, age=26
+        )
+    )
 
 
 def test_the_year_asked_about_is_the_one_spent(path: Path, caster: SingleWriter):
@@ -1175,7 +1362,9 @@ def test_the_year_asked_about_is_the_one_spent(path: Path, caster: SingleWriter)
     command = request.command(answers)
     assert isinstance(command, SpendCreationXp) and command.age == 26
     # One point is one point, in what is asked before taking it back.
-    spent = spend(caster, path, AFTER, 1, target="ab_swim", age=26)
+    spent = send(
+        caster, path, SpendCreationXp, budget=AFTER, amount=1, target="ab_swim", age=26
+    )
     assert isinstance(spent, Applied), spent
     character, read = held(path)
     line = len(character.creation_ledger) - 1
@@ -1216,38 +1405,53 @@ def test_each_year_after_apprenticeship_has_points_of_its_own(
 
     apprenticed(caster, path, "vf_perdo")
     edit(caster, path, year_of_birth=1190, apprenticed_at=10)
-    spent = spend(caster, path, AFTER, 4, target="creo", age=26)
+    spent = send(
+        caster, path, SpendCreationXp, budget=AFTER, amount=4, target="creo", age=26
+    )
     assert year(spent, 26) == ("✔", 26)
-    spent = take_spell(caster, path, "spell_limit", AFTER, 26)
+    spent = send(
+        caster, path, TakeStartingSpell, spell="spell_limit", budget=AFTER, age=26
+    )
     assert year(spent, 26) == ("✔", 0)
     assert step_of(spent, "spell_limit") is None
     # What a later year will give doesn't cover this one.
-    spent = spend(caster, path, AFTER, 1, target="ab_swim", age=26)
+    spent = send(
+        caster, path, SpendCreationXp, budget=AFTER, amount=1, target="ab_swim", age=26
+    )
     assert year(spent, 26) == ("✘", -1)
     whole = step_of(spent, "After Apprenticeship")
     assert whole and whole.budget
     assert (whole.mark, whole.citation.page) == ("☞", 50)
     assert whole.budget.total == 5 * 30 - 31
-    refund(caster, path, 2)
+    send(caster, path, RefundCreationXp, line=2)
 
     for seasons, left in ((1, 20), (2, 10), (3, 0), (4, 0), (2, 10)):
-        declared = lab_seasons(caster, path, 27, seasons)
+        declared = send(
+            caster, path, DeclareLabSeasons, age=27, seasons=seasons, budget=AFTER
+        )
         assert year(declared, 27) == ("✔", left)
     assert held(path)[0].creation_ledger[2:] == (
         LabSeasons(budget=AFTER, age=27, seasons=2),
     )
-    spent = spend(caster, path, AFTER, 10, target="ab_swim", age=27)
+    spent = send(
+        caster, path, SpendCreationXp, budget=AFTER, amount=10, target="ab_swim", age=27
+    )
     assert year(spent, 27) == ("✔", 0)
-    declared = lab_seasons(caster, path, 27, 3)
+    declared = send(caster, path, DeclareLabSeasons, age=27, seasons=3, budget=AFTER)
     assert year(declared, 27) == ("✘", -10)
     # A spell is limited as before.
-    over = step_of(take_spell(caster, path, "spell_over", AFTER, 28), "spell_over")
+    over = step_of(
+        send(caster, path, TakeStartingSpell, spell="spell_over", budget=AFTER, age=28),
+        "spell_over",
+    )
     assert over and over.mark == "✘"
-    assert isinstance(refund(caster, path, 4), Applied)
+    assert isinstance(send(caster, path, RefundCreationXp, line=4), Applied)
     # A year they haven't had gives nothing.
-    early = spend(caster, path, AFTER, 1, target="ab_swim", age=25)
+    early = send(
+        caster, path, SpendCreationXp, budget=AFTER, amount=1, target="ab_swim", age=25
+    )
     assert year(early, 25) == ("✘", -1)
-    refund(caster, path, 4)
+    send(caster, path, RefundCreationXp, line=4)
 
     checks = {check.step: check for check in checks_of(caster, path)}
     others = checks["After Apprenticeship: other years"]
@@ -1262,9 +1466,11 @@ def test_each_year_after_apprenticeship_has_points_of_its_own(
         *((30, 50), (-30, 51), (-10, 50))
     ]
     assert year_27.mark == "✘"
-    assert isinstance(finish(caster, path), Refused if strict else Applied)
+    assert isinstance(
+        send(caster, path, FinishCreation), Refused if strict else Applied
+    )
     edit(caster, path, play_state="In Creation")
-    lab_seasons(caster, path, 27, 0)
+    send(caster, path, DeclareLabSeasons, age=27, seasons=0, budget=AFTER)
     assert len(held(path)[0].creation_ledger) == 3
     with SagaReader.open(path) as saga:
         words = [entry.words for entry in saga.diary()]
@@ -1405,33 +1611,59 @@ def test_a_saga_may_spend_the_years_after_apprenticeship_as_one_sum(
     apprenticed(caster, path)
     edit(caster, path, year_of_birth=1190, apprenticed_at=10)
     before = everything(path)
-    refused = spend(caster, path, AFTER, 5, target="creo")
+    refused = send(caster, path, SpendCreationXp, budget=AFTER, amount=5, target="creo")
     assert isinstance(refused, Refused) and everything(path) == before
-    refused = take_spell(caster, path, "spell_limit", AFTER)
+    refused = send(caster, path, TakeStartingSpell, spell="spell_limit", budget=AFTER)
     assert isinstance(refused, Refused) and everything(path) == before
     switch(True)
-    taken = take_spell(caster, path, "spell_limit", AFTER)
+    taken = send(caster, path, TakeStartingSpell, spell="spell_limit", budget=AFTER)
     assert isinstance(taken, Applied)
-    refund(caster, path, 0)
+    send(caster, path, RefundCreationXp, line=0)
     # Of 5 years at 30. Four seasons take 30 in one year, and 40 in four.
     for worked, left in (({27: 4}, 120), (dict.fromkeys(range(26, 30), 1), 110)):
         for age, seasons in worked.items():
-            assert isinstance(lab_seasons(caster, path, age, seasons), Applied)
+            assert isinstance(
+                send(
+                    caster,
+                    path,
+                    DeclareLabSeasons,
+                    age=age,
+                    seasons=seasons,
+                    budget=AFTER,
+                ),
+                Applied,
+            )
         budget = found()[after].budget
         assert budget and budget.total == left
         for age in worked:
-            lab_seasons(caster, path, age, 0)
-    assert isinstance(lab_seasons(caster, path, 27, 1), Applied)
-    assert isinstance(spend(caster, path, AFTER, 100, target="creo"), Applied)
-    assert isinstance(spend(caster, path, AFTER, 40, target="rego", age=26), Applied)
+            send(caster, path, DeclareLabSeasons, age=age, seasons=0, budget=AFTER)
+    assert isinstance(
+        send(caster, path, DeclareLabSeasons, age=27, seasons=1, budget=AFTER), Applied
+    )
+    assert isinstance(
+        send(caster, path, SpendCreationXp, budget=AFTER, amount=100, target="creo"),
+        Applied,
+    )
+    assert isinstance(
+        send(
+            caster,
+            path,
+            SpendCreationXp,
+            budget=AFTER,
+            amount=40,
+            target="rego",
+            age=26,
+        ),
+        Applied,
+    )
     checks = found()
     assert set(checks) == {after, f"{after}: vis"}
     assert checks[after].mark == "✔" and checks[after].budget
     assert checks[after].budget.total == 0
     # Lab work in a year they haven't had is still wrong.
-    lab_seasons(caster, path, 40, 1)
+    send(caster, path, DeclareLabSeasons, age=40, seasons=1, budget=AFTER)
     assert found()[f"{after}: age 40"].mark == "✘"
-    lab_seasons(caster, path, 40, 0)
+    send(caster, path, DeclareLabSeasons, age=40, seasons=0, budget=AFTER)
     # Switched off again, what has no year is told of, and so is what a year
     # didn't have yet.
     switch(False)
@@ -1439,9 +1671,11 @@ def test_a_saga_may_spend_the_years_after_apprenticeship_as_one_sum(
     assert checks[f"{after}: no year"].mark == "✘"
     assert checks[f"{after}: age 26"].mark == "✘"
     switch(True)
-    spend(caster, path, AFTER, 1, target="creo")
+    send(caster, path, SpendCreationXp, budget=AFTER, amount=1, target="creo")
     assert found()[after].mark == "✘"
-    assert isinstance(finish(caster, path), Refused if strict else Applied)
+    assert isinstance(
+        send(caster, path, FinishCreation), Refused if strict else Applied
+    )
 
 
 def test_a_year_keeps_what_was_done_in_it_when_others_change(
@@ -1449,13 +1683,13 @@ def test_a_year_keeps_what_was_done_in_it_when_others_change(
 ):
     apprenticed(caster, path)
     edit(caster, path, year_of_birth=1190, apprenticed_at=10)
-    spend(caster, path, AFTER, 4, target="creo", age=26)
+    send(caster, path, SpendCreationXp, budget=AFTER, amount=4, target="creo", age=26)
     for age in (27, 29):
-        lab_seasons(caster, path, age, 1)
+        send(caster, path, DeclareLabSeasons, age=age, seasons=1, budget=AFTER)
     paid, *worked = held(path)[0].creation_ledger
     assert worked == [LabSeasons(budget=AFTER, age=at, seasons=1) for at in (27, 29)]
     # A line of lab work goes back like a spend.
-    assert isinstance(refund(caster, path, 1), Applied)
+    assert isinstance(send(caster, path, RefundCreationXp, line=1), Applied)
     assert held(path)[0].creation_ledger == (paid, worked[1])
     # What was spent stays when an edit moves the years, and is over.
     edit(caster, path, apprenticed_at=11)
@@ -1673,9 +1907,11 @@ def test_each_step_buys_only_the_types_of_ability_the_book_allows(
     edit(writer, path, type="magus", house="house_plain", stamina=1, abilities=LEAST)
     edit(writer, path, virtues_and_flaws=held_now)
     try:
-        spent = spend(writer, path, stage, 5, target="ab_ours")
+        spent = send(
+            writer, path, SpendCreationXp, budget=stage, amount=5, target="ab_ours"
+        )
         assert isinstance(spent, Applied)
-        finished = finish(writer, path)
+        finished = send(writer, path, FinishCreation)
     finally:
         writer.close()
     allowed = kind in TYPES[stage] or (opened and bool(TYPES[stage]))
@@ -1763,7 +1999,7 @@ def test_only_a_least_ability_missed_holds_a_magus_back_and_only_in_a_strict_sag
 
     def finished(mark: Mark, step: str, *abilities: AbilityXp) -> Result:
         edit(writer, path, play_state="In Creation", abilities=(*abilities, *others))
-        result = finish(writer, path)
+        result = send(writer, path, FinishCreation)
         check = step_of(result, step)
         assert check and check.mark == mark
         return result
@@ -1778,7 +2014,17 @@ def test_only_a_least_ability_missed_holds_a_magus_back_and_only_in_a_strict_sag
         # Too much Parma Magica, and less than is recommended.
         edit(writer, path, play_state="In Creation", abilities=LEAST)
         more = replace(parma, xp=20)
-        assert isinstance(spend(writer, path, APPRENTICE, 15, target=parma.id), Applied)
+        assert isinstance(
+            send(
+                writer,
+                path,
+                SpendCreationXp,
+                budget=APPRENTICE,
+                amount=15,
+                target=parma.id,
+            ),
+            Applied,
+        )
         assert held(path)[0].abilities[0] == more
         result = finished("☞", "Apprenticeship: advice", more)
         assert isinstance(result, Applied)
@@ -1786,13 +2032,13 @@ def test_only_a_least_ability_missed_holds_a_magus_back_and_only_in_a_strict_sag
         # no points, until it is taken back.
         edit(writer, path, play_state="In Creation")
         for seasons, held_back in ((1, strict), (0, False)):
-            lab_seasons(writer, path, 40, seasons)
-            result = finish(writer, path)
+            send(writer, path, DeclareLabSeasons, age=40, seasons=seasons, budget=AFTER)
+            result = send(writer, path, FinishCreation)
             assert isinstance(result, Refused if held_back else Applied)
             edit(writer, path, play_state="In Creation")
         # Nor do points left after the last year, which he is reminded of.
         edit(writer, path, year_of_birth=1190, apprenticed_at=10)
-        result = finish(writer, path)
+        result = send(writer, path, FinishCreation)
         check = step_of(result, "After Apprenticeship")
         assert isinstance(result, Applied) and check
         assert (check.mark, check.words[:15]) == ("☞", "150 points left")
@@ -1808,14 +2054,40 @@ def test_an_art_is_bought_and_taken_back_like_an_ability(
         assert everything(path) == before
 
     before = everything(path)
-    refused(spend(writer, path, APPRENTICE, 5, target="creo"))  # No magus.
+    refused(
+        send(writer, path, SpendCreationXp, budget=APPRENTICE, amount=5, target="creo")
+    )  # No magus.
     edit(writer, path, type="magus", arts=(ArtXp(art="creo", xp=3),))
     before = everything(path)
-    refused(spend(writer, path, LATER, 5, target="creo"))
-    refused(spend(writer, path, APPRENTICE, 5, target="creo", detail="Bears"))
-    refused(spend(writer, path, APPRENTICE, 5, target="Creo"))
-    refused(spend(writer, path, APPRENTICE, 5, target="creo", specialty="x"))
-    spent = spend(writer, path, APPRENTICE, 7, target="creo")
+    refused(send(writer, path, SpendCreationXp, budget=LATER, amount=5, target="creo"))
+    refused(
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget=APPRENTICE,
+            amount=5,
+            target="creo",
+            detail="Bears",
+        )
+    )
+    refused(
+        send(writer, path, SpendCreationXp, budget=APPRENTICE, amount=5, target="Creo")
+    )
+    refused(
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget=APPRENTICE,
+            amount=5,
+            target="creo",
+            specialty="x",
+        )
+    )
+    spent = send(
+        writer, path, SpendCreationXp, budget=APPRENTICE, amount=7, target="creo"
+    )
     check = step_of(spent, "Apprenticeship")
     assert check and check.budget
     assert [(line.label, line.amount) for line in check.budget.lines] == [
@@ -1825,7 +2097,7 @@ def test_an_art_is_bought_and_taken_back_like_an_ability(
     assert held(path)[0].arts == (ArtXp(art="creo", xp=10),)
     by_hand = step_of(spent, "Experience by hand")
     assert by_hand and by_hand.words == "Creo: 3 experience points from no step."
-    assert isinstance(refund(writer, path, 0), Applied)
+    assert isinstance(send(writer, path, RefundCreationXp, line=0), Applied)
     assert held(path)[0].arts == (ArtXp(art="creo", xp=3),)
     with SagaReader.open(path) as saga:
         assert [entry.words for entry in saga.diary()][-2:] == [
@@ -1838,8 +2110,18 @@ def test_an_art_is_bought_and_taken_back_like_an_ability(
 def test_a_score_costs_what_the_table_says(
     path: Path, writer: SingleWriter, score: int
 ):
-    assert bought(buy(writer, path, "stamina", score))[1] == 7 - PRICE[score]
-    assert bought(buy(writer, path, "stamina", 0))[1] == 7
+    assert (
+        bought(
+            send(writer, path, BuyCharacteristic, characteristic="stamina", score=score)
+        )[1]
+        == 7 - PRICE[score]
+    )
+    assert (
+        bought(
+            send(writer, path, BuyCharacteristic, characteristic="stamina", score=0)
+        )[1]
+        == 7
+    )
     with SagaReader.open(path) as saga:
         said = [entry.words for entry in saga.diary() if "bought" in entry.words]
     # Nothing changed, nothing said.
@@ -1863,11 +2145,13 @@ def test_taking_away_an_entry_that_paid_for_a_score_leaves_it_over(
 
     try:
         hold(TakenEntry(id="vf_more"))
-        buy(writer, path, "stamina", 3)
-        assert bought(buy(writer, path, "presence", 2)) == ("✔", 1)
+        send(writer, path, BuyCharacteristic, characteristic="stamina", score=3)
+        assert bought(
+            send(writer, path, BuyCharacteristic, characteristic="presence", score=2)
+        ) == ("✔", 1)
         hold()
         before = everything(path)
-        result = finish(writer, path)
+        result = send(writer, path, FinishCreation)
         assert bought(result) == ("✘", -2)
         assert isinstance(result, Refused if strict else Applied)
         assert (everything(path) == before) == strict
@@ -1997,7 +2281,7 @@ def test_a_trait_beyond_three_is_advice_without_a_major_personality_flaw(
     try:
         put = Put(actor=Desk(), read=read, record=edited, words="Set.")
         assert isinstance(writer.submit(put).result(10), Applied)
-        result = finish(writer, path)
+        result = send(writer, path, FinishCreation)
     finally:
         writer.close()
     assert isinstance(result, Applied)
@@ -2018,7 +2302,7 @@ def test_a_reputation_given_by_hand_in_creation_is_marked(
     assert isinstance(writer.submit(put).result(10), Applied)
     before = everything(path)
 
-    result = finish(writer, path)
+    result = send(writer, path, FinishCreation)
 
     assert marks(result) == ["✔", *UNSPENT, "✔", "✘"]
     assert isinstance(result, Refused if strict else Applied)
@@ -2046,7 +2330,7 @@ def test_only_an_unmet_must_holds_back_a_strict_saga(
         effects=(FinishEffect(step="The gift", run=effect),),
     )
     before = everything(path)
-    result = finish(writer, path, steps)
+    result = send(writer, path, FinishCreation, steps=steps)
 
     assert marks(result) == ["✔", mark]
     held_back = strict and mark in "✘○"
@@ -2076,13 +2360,13 @@ def test_effects_run_in_order_in_one_transaction_and_again_the_next_time(
     for run in (refuse, break_a_link):
         failing = (*done.effects, FinishEffect(step="The gift", run=run))
         # What the effect said isn't passed on: it may have read a Secret.
-        assert finish(writer, path, replace(done, effects=failing)) == Refused(
-            "invalid", "The gift couldn't be done, so nothing was changed."
-        )
+        assert send(
+            writer, path, FinishCreation, steps=replace(done, effects=failing)
+        ) == Refused("invalid", "The gift couldn't be done, so nothing was changed.")
         assert everything(path) == before
 
     for concept in ("ab", "abab"):
-        assert isinstance(finish(writer, path, done), Applied)
+        assert isinstance(send(writer, path, FinishCreation, steps=done), Applied)
         now, read = held(path)
         assert (now.concept, now.play_state) == (concept, "In Play")
         again = replace(now, play_state="In Creation")
@@ -2245,22 +2529,6 @@ def edit(writer: SingleWriter, path: Path, **changed: Any) -> None:
     assert isinstance(writer.submit(asked).result(10), Applied)
 
 
-def choose(
-    writer: SingleWriter, path: Path, house: str | None, *picks: tuple[str, str, str]
-) -> Result:
-    asked = ChooseHouse(
-        actor=ANA,
-        read=held(path)[1],
-        character_id="ch",
-        house=house,
-        picks=tuple(
-            Pick(choice=key, entry=EntryRef(id=entry, detail=detail))
-            for key, entry, detail in picks
-        ),
-    )
-    return writer.submit(asked).result(10)
-
-
 def checks_of(writer: SingleWriter, path: Path) -> tuple[Check, ...]:
     asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
     with SagaReader.open(path) as saga:
@@ -2320,7 +2588,9 @@ def test_each_house_gives_what_the_book_says_for_free(
     if other:
         picks = tuple((key, entry, other) for key, entry, _ in picks)
     edit(chooser, path, type="magus")
-    result = choose(chooser, path, f"house_{name}", *picks)
+    result = send(
+        chooser, path, ChooseHouse, house=f"house_{name}", picks=picked(*picks)
+    )
 
     assert isinstance(result, Applied) and marks(result) == [mark]
     now, _ = held(path)
@@ -2394,11 +2664,11 @@ def test_a_house_choice_the_book_doesnt_allow_is_saved_and_marked(
     mark: Mark,
 ):
     edit(chooser, path, type="magus", stamina=3, presence=1, abilities=LEAST)
-    chosen = choose(chooser, path, house, *picks)
+    chosen = send(chooser, path, ChooseHouse, house=house, picks=picked(*picks))
     assert isinstance(chosen, Applied) and marks(chosen) == [mark]
     given = [taken.id for taken in held(path)[0].virtues_and_flaws if taken.grant]
     assert set(given) >= {entry for _, entry, _ in picks}
-    finished = finish(chooser, path)
+    finished = send(chooser, path, FinishCreation)
     assert marks(finished) == [mark, "✔", *UNSPENT, "✔", "✔"]
     assert isinstance(finished, Refused if strict and mark in "✘○" else Applied)
 
@@ -2411,7 +2681,10 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     edit(chooser, path, type="magus", virtues_and_flaws=(own,), abilities=(learnt,))
     before, _ = held(path)
 
-    assert isinstance(choose(chooser, path, "house_ours", OURS), Applied)
+    assert isinstance(
+        send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS)),
+        Applied,
+    )
     now, _ = held(path)
     assert [taken.id for taken in now.virtues_and_flaws] == [
         *("vf_sight", "vf_scholar", "vf_quiet")
@@ -2431,28 +2704,34 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
         abilities=(*now.abilities, ride),
     )
     then, _ = held(path)
-    choose(chooser, path, "house_ours", OURS)
+    send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS))
     assert held(path)[0] == then
     # What a copy it goes on giving gave leaves no room for a pick of the same.
     before_it = everything(path)
-    again = choose(chooser, path, "house_ours", ("gift", "vf_tough", ""))
+    again = send(
+        chooser,
+        path,
+        ChooseHouse,
+        house="house_ours",
+        picks=picked(("gift", "vf_tough", "")),
+    )
     assert isinstance(again, Refused) and "only once" in again.words
     assert everything(path) == before_it
     # One of their own beside it takes nothing back.
     scholar = TakenEntry(id="vf_scholar")
     edit(chooser, path, virtues_and_flaws=(*then.virtues_and_flaws, scholar))
     beside, _ = held(path)
-    choose(chooser, path, "house_ours", OURS)
+    send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS))
     assert held(path)[0] == beside
 
     spell = TakenEntry(id="spell_pilum_of_fire", grant=now.virtues_and_flaws[1].grant)
     edit(chooser, path, virtues_and_flaws=then.virtues_and_flaws, spells=(spell,))
-    choose(chooser, path, "house_bjornaer")
+    send(chooser, path, ChooseHouse, house="house_bjornaer")
     assert held(path)[0].spells == ()
     ours = replace(held(path)[0].abilities[1], specialty="Bears")
     edit(chooser, path, abilities=(learnt, ours))
     # Chosen again, it gives nothing twice and keeps what they wrote.
-    choose(chooser, path, "house_bjornaer")
+    send(chooser, path, ChooseHouse, house="house_bjornaer")
     now, _ = held(path)
     assert now.abilities == (learnt, ours)
     assert [taken.id for taken in now.virtues_and_flaws] == [
@@ -2463,7 +2742,7 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     ]
 
     # An entry the catalog no longer has can't be judged, and isn't named.
-    choose(chooser, path, "house_ours", OURS)
+    send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS))
     now, _ = held(path)
     chooser.close()
     left = {key: entry for key, entry in houses.entries.items() if key != "vf_quiet"}
@@ -2476,7 +2755,7 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
             checks = without.creation_checklist(asked, saga)
         assert isinstance(checks, tuple) and checks[0].mark == "☞"
         assert "quiet" not in checks[0].words
-        left_it = choose(without, path, None)
+        left_it = send(without, path, ChooseHouse, house=None)
     assert held(path)[0] == before
     assert marks(left_it) == ["○"]
 
@@ -2486,8 +2765,8 @@ def test_what_a_house_gives_that_they_took_already_is_marked(
 ):
     """It is kept as they took it, with no second copy, till they drop it."""
     edit(chooser, path, type="magus")
-    take(chooser, path, "vf_scholar")
-    result = choose(chooser, path, "house_ours", OURS)
+    send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_scholar"))
+    result = send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS))
     assert isinstance(result, Applied) and marks(result) == ["✘"]
     assert "vf_scholar, which can be taken only once" in result.checks[0].words
     assert "missing" not in result.checks[0].words
@@ -2495,27 +2774,34 @@ def test_what_a_house_gives_that_they_took_already_is_marked(
     assert (own.id, own.grant, quiet.id) == ("vf_scholar", None, "vf_quiet")
 
     drop(chooser, path, "vf_scholar")
-    assert marks(choose(chooser, path, "house_ours", OURS)) == ["✔"]
+    assert marks(
+        send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS))
+    ) == ["✔"]
     before = everything(path)
-    assert isinstance(take(chooser, path, "vf_scholar"), Refused)
+    assert isinstance(
+        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_scholar")), Refused
+    )
     assert everything(path) == before
     # One they name for a choice is refused, as any second copy is.
     drop(chooser, path, "vf_quiet")
-    take(chooser, path, "vf_quiet")
+    send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_quiet"))
     before = everything(path)
-    assert isinstance(choose(chooser, path, "house_ours", OURS), Refused)
+    assert isinstance(
+        send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS)),
+        Refused,
+    )
     assert everything(path) == before
     # One they took with another detail leaves room for it, and one alike doesn't.
     own, alike = (TakenEntry(id="vf_fond", detail=each) for each in ("Vim", "creo"))
     edit(chooser, path, virtues_and_flaws=(own,))
-    assert marks(choose(chooser, path, "house_fond")) == ["✔"]
+    assert marks(send(chooser, path, ChooseHouse, house="house_fond")) == ["✔"]
     # A second copy of what it gave takes nothing from the first.
     given = held(path)[0].virtues_and_flaws[-1]
     edit(chooser, path, virtues_and_flaws=(own, given, replace(given, copy_id="")))
     (check,) = (each for each in checks_of(chooser, path) if each.step == "House")
     assert check.mark == "✔"
     edit(chooser, path, virtues_and_flaws=(own, alike))
-    result = choose(chooser, path, "house_fond")
+    result = send(chooser, path, ChooseHouse, house="house_fond")
     assert bare(held(path)[0].virtues_and_flaws) == (own, alike)
     assert isinstance(result, Applied) and marks(result) == ["✘"]
     words = "Fond of Creo, which can be taken only once for each choice"
@@ -2557,7 +2843,9 @@ def test_a_houses_gift_with_no_room_left_for_it_is_marked(
     """An edit puts what a House gave, outright or for a choice, after a copy
     of their own, so it doesn't count. A choice wrong already says why."""
     edit(chooser, path, type="magus")
-    assert marks(choose(chooser, path, house, *picks)) == [alone]
+    assert marks(
+        send(chooser, path, ChooseHouse, house=house, picks=picked(*picks))
+    ) == [alone]
     given = held(path)[0].virtues_and_flaws
     theirs = TakenEntry(id=own[0], detail=own[1])
     edit(chooser, path, virtues_and_flaws=(theirs, *given))
@@ -2585,32 +2873,13 @@ def test_a_choice_the_catalog_has_as_something_else_is_told_of(houses: Catalog):
     assert "no entry yet for what they hold" in check.words
 
 
-def take(
-    writer: SingleWriter,
-    path: Path,
-    entry: str,
-    detail: str = "",
-    actor: Actor = ANA,
-) -> Result:
-    asked = TakeVirtueOrFlaw(
-        actor=actor,
-        read=held(path)[1],
-        character_id="ch",
-        entry=EntryRef(id=entry, detail=detail),
-    )
-    return writer.submit(asked).result(10)
-
-
 def drop(
     writer: SingleWriter, path: Path, entry: str, detail: str = "", actor: Actor = ANA
 ) -> Result:
-    now, read = held(path)
+    now, _ = held(path)
     copies = (t for t in now.virtues_and_flaws if (t.id, t.detail) == (entry, detail))
     named = next(copies, TakenEntry(id=entry, copy_id="not_held"))
-    asked = DropVirtueOrFlaw(
-        actor=actor, read=read, character_id="ch", copy_id=named.copy_id
-    )
-    return writer.submit(asked).result(10)
+    return send(writer, path, DropVirtueOrFlaw, actor=actor, copy_id=named.copy_id)
 
 
 def test_a_take_or_drop_the_rules_dont_know_is_refused(
@@ -2621,14 +2890,21 @@ def test_a_take_or_drop_the_rules_dont_know_is_refused(
     gone = TakenEntry(id="vf_elsewhere", copy_id="gone")
     seed(path, replace(held(path)[0], virtues_and_flaws=(gone,)))
     chooser: SingleWriter = request.getfixturevalue("chooser")
-    assert isinstance(take(chooser, path, "vf_tough"), Applied)
+    assert isinstance(
+        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_tough")), Applied
+    )
     before = everything(path)
     for refused in (
-        take(chooser, path, "vf_elsewhere"),
-        take(chooser, path, "ab_awareness"),
-        take(chooser, path, "house_flambeau"),
-        take(chooser, path, "vf_tough"),
-        take(chooser, path, "vf_berserk", "hide"),
+        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_elsewhere")),
+        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="ab_awareness")),
+        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="house_flambeau")),
+        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_tough")),
+        send(
+            chooser,
+            path,
+            TakeVirtueOrFlaw,
+            entry=EntryRef(id="vf_berserk", detail="hide"),
+        ),
         drop(chooser, path, "vf_elsewhere"),
         drop(chooser, path, "vf_berserk"),
         drop(chooser, path, "vf_tough", "hide"),
@@ -2706,7 +2982,12 @@ def test_one_is_taken_as_often_as_its_entry_says_and_no_more(
         writer.admit("ana", "player")
         for detail, words in tries.items():
             before = everything(path)
-            result = take(writer, path, "vf_fond", detail)
+            result = send(
+                writer,
+                path,
+                TakeVirtueOrFlaw,
+                entry=EntryRef(id="vf_fond", detail=detail),
+            )
             if not words:
                 assert isinstance(result, Applied)
                 continue
@@ -2719,7 +3000,15 @@ def test_one_is_taken_as_often_as_its_entry_says_and_no_more(
         last = taken[-1]
         there = tuple(every[: list(tries).index(last)])
         edit(writer, path, virtues_and_flaws=there)
-        assert isinstance(take(writer, path, "vf_fond", last), Applied)
+        assert isinstance(
+            send(
+                writer,
+                path,
+                TakeVirtueOrFlaw,
+                entry=EntryRef(id="vf_fond", detail=last),
+            ),
+            Applied,
+        )
         assert counted() == [f"Fond of {detail}" for detail in taken]
         assert isinstance(drop(writer, path, "vf_fond", last), Applied)
         assert bare(held(path)[0].virtues_and_flaws) == there
@@ -2728,11 +3017,17 @@ def test_one_is_taken_as_often_as_its_entry_says_and_no_more(
 def test_one_taken_in_play_says_how_it_was_gained(path: Path, writer: SingleWriter):
     """DE p. 272: what is gained after creation counts at once."""
     edit(writer, path, stamina=1)
-    assert isinstance(take(writer, path, "vf_berserk"), Applied)
+    assert isinstance(
+        send(writer, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_berserk")), Applied
+    )
     unchecked = FinishSteps[RuleContext](checks=())
-    assert isinstance(finish(writer, path, unchecked), Applied)
-    assert isinstance(take(writer, path, "vf_tough"), Refused)
-    result = take(writer, path, "vf_tough", actor=Desk())
+    assert isinstance(send(writer, path, FinishCreation, steps=unchecked), Applied)
+    assert isinstance(
+        send(writer, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_tough")), Refused
+    )
+    result = send(
+        writer, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_tough"), actor=Desk()
+    )
     assert isinstance(result, Applied) and result.checks == ()
     now, _ = held(path)
     berserk, tough = now.virtues_and_flaws
@@ -2819,7 +3114,7 @@ def test_a_copy_dropped_takes_with_it_all_it_gave_and_what_that_gave(
         return writer.submit(asked).result(10)
 
     def left_house(writer: SingleWriter) -> Result:
-        return choose(writer, path, None)
+        return send(writer, path, ChooseHouse, house=None)
 
     for goes in (dropped, edited, left_house):
         seed(path, held_all)
@@ -3121,12 +3416,12 @@ def test_a_limit_the_book_sets_on_a_type_is_marked_where_it_is_broken(
             abilities=LEAST,
             virtues_and_flaws=tuple(there),
         )
-        result = take(writer, path, last.id)
+        result = send(writer, path, TakeVirtueOrFlaw, entry=EntryRef(id=last.id))
         assert isinstance(result, Applied) and marked(result.checks) == expected
         assert words in " ".join(check.words for check in result.checks)
         assert {check.citation.page for check in result.checks} == {63}
         before = everything(path)
-        finished = finish(writer, path, OF_NO_KIND)
+        finished = send(writer, path, FinishCreation, steps=OF_NO_KIND)
     finally:
         writer.close()
     assert isinstance(finished, Refused if strict and expected else Applied)
@@ -3180,7 +3475,9 @@ def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
                     before, now = everything(path), held(path)[0].virtues_and_flaws
                     has = any(one.id == each.id for one in now)
                     if who == "takes":
-                        result = take(writer, path, each.id)
+                        result = send(
+                            writer, path, TakeVirtueOrFlaw, entry=EntryRef(id=each.id)
+                        )
                         lands = SORTS[each.id][3] or not has
                     else:
                         result = drop(writer, path, each.id)
@@ -3199,7 +3496,7 @@ def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
                 broken_limits(kind, now.virtues_and_flaws),
                 everything(path),
             )
-            result = finish(writer, path, OF_NO_KIND)
+            result = send(writer, path, FinishCreation, steps=OF_NO_KIND)
             assert isinstance(result, Applied | Refused)
             assert marked(result.checks) == broken
             if strict and broken:
@@ -3301,7 +3598,7 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
 
     def refused(house: str, *picks: tuple[str, str, str]) -> None:
         before = everything(path)
-        result = choose(chooser, path, house, *picks)
+        result = send(chooser, path, ChooseHouse, house=house, picks=picked(*picks))
         assert isinstance(result, Refused) and result.reason == "invalid"
         assert "elsewhere" not in result.words
         assert everything(path) == before
@@ -3314,7 +3611,7 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     refused("house_mercere", ("virtue", "vf_puissant_art", "Creo"))
 
     assert checklist(chooser, path) == ["☞", "○", *UNSPENT, "✔", "✔"]
-    assert marks(choose(chooser, path, "house_mercere")) == ["✔"]
+    assert marks(send(chooser, path, ChooseHouse, house="house_mercere")) == ["✔"]
     now, _ = held(path)
     assert now.house == "house_mercere"
     assert bare(now.virtues_and_flaws) == (TakenEntry(id="vf_redcap"),)
@@ -3322,7 +3619,7 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     assert isinstance(drop(chooser, path, "vf_redcap"), Applied)
     assert checklist(chooser, path) == ["✘", "○", *UNSPENT, "✔", "✔"]
     # They can leave a House they may no longer join.
-    assert isinstance(choose(chooser, path, None), Applied)
+    assert isinstance(send(chooser, path, ChooseHouse, house=None), Applied)
     assert checklist(chooser, path) == ["○", *UNSPENT, "✔", "✔"]
 
     edit(chooser, path, type="magus")
@@ -3332,13 +3629,25 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     refused("house_ours", ("gift", "house_ours", ""))
     refused("house_odd", ("virtue", "ab_awareness", ""))
     # What a House gave goes with it, so it can't let them join the next.
-    choose(chooser, path, "house_ex_miscellanea", ("major_virtue", "vf_redcap", ""))
+    send(
+        chooser,
+        path,
+        ChooseHouse,
+        house="house_ex_miscellanea",
+        picks=picked(("major_virtue", "vf_redcap", "")),
+    )
     edit(chooser, path, type="companion")
     refused("house_mercere")
     edit(chooser, path, type="magus")
-    choose(chooser, path, "house_flambeau", ("virtue", "vf_puissant_art", "Ignem"))
+    send(
+        chooser,
+        path,
+        ChooseHouse,
+        house="house_flambeau",
+        picks=picked(("virtue", "vf_puissant_art", "Ignem")),
+    )
     edit(chooser, path, stamina=1, abilities=LEAST)
-    assert isinstance(finish(chooser, path), Applied)
+    assert isinstance(send(chooser, path, FinishCreation), Applied)
     refused("house_flambeau")
 
 
@@ -3349,7 +3658,13 @@ def test_what_a_house_gave_a_magus_is_marked_once_it_isnt_theirs(
     was given: only choosing again takes it back."""
     redcap = TakenEntry(id="vf_redcap")
     edit(chooser, path, type="magus", virtues_and_flaws=(redcap,), stamina=1)
-    choose(chooser, path, "house_mercere", ("virtue", "vf_puissant_art", "Creo"))
+    send(
+        chooser,
+        path,
+        ChooseHouse,
+        house="house_mercere",
+        picks=picked(("virtue", "vf_puissant_art", "Creo")),
+    )
     now, read = held(path)
     turned = replace(now, type="companion")
     asked = Put(actor=ANA, read=read, record=turned, words="Set.")
@@ -3358,9 +3673,9 @@ def test_what_a_house_gave_a_magus_is_marked_once_it_isnt_theirs(
     edit(chooser, path, house=None)
     assert checklist(chooser, path) == ["✘", "✔", *UNSPENT, "✔", "✔"]
     if strict:
-        assert isinstance(finish(chooser, path), Refused)
+        assert isinstance(send(chooser, path, FinishCreation), Refused)
 
-    assert marks(choose(chooser, path, "house_mercere")) == ["✔"]
+    assert marks(send(chooser, path, ChooseHouse, house="house_mercere")) == ["✔"]
     assert bare(held(path)[0].virtues_and_flaws) == (redcap,)
 
 
@@ -3393,22 +3708,6 @@ def test_what_a_house_gave_is_known_once_its_pack_is_gone(houses: Catalog):
     # Nor is it the House's, and so taken back with it, unless it says so.
     unsaid = replace(awareness, grants=(replace(grant, by_house=False),))
     assert check(of(replace(joined, abilities=(unsaid,)))) == "✘"
-
-
-def be(
-    writer: SingleWriter, path: Path, kind: str | None, *picks: tuple[str, str, str]
-) -> Result:
-    asked = ChooseMythicKind(
-        actor=ANA,
-        read=held(path)[1],
-        character_id="ch",
-        kind=kind,
-        picks=tuple(
-            Pick(choice=key, entry=EntryRef(id=entry, detail=detail))
-            for key, entry, detail in picks
-        ),
-    )
-    return writer.submit(asked).result(10)
 
 
 MIGHT = ("free_virtue", "vf_demonic_might", "")
@@ -3529,7 +3828,13 @@ def test_each_kind_gives_and_asks_for_what_the_book_says(
             for part in (free, required)
         )
     edit(chooser, path, type="Mythic Companion")
-    result = be(chooser, path, f"kind_{name}", *(instead or picks))
+    result = send(
+        chooser,
+        path,
+        ChooseMythicKind,
+        kind=f"kind_{name}",
+        picks=picked(*(instead or picks)),
+    )
     assert isinstance(result, Applied)
     now, _ = held(path)
     assert now.mythic_kind == f"kind_{name}"
@@ -3616,14 +3921,14 @@ def test_a_choice_a_kind_doesnt_allow_is_saved_and_marked(
         presence=1,
         abilities=(aware,),
     )
-    chosen = be(chooser, path, kind, *picks)
+    chosen = send(chooser, path, ChooseMythicKind, kind=kind, picks=picked(*picks))
     assert isinstance(chosen, Applied)
     check = chosen.checks[0]
     assert check.mark == mark and words in check.words
     given = {taken.id for taken in held(path)[0].virtues_and_flaws if taken.grant}
     assert given >= {entry for _, entry, _ in picks}
     before = everything(path)
-    finished = finish(chooser, path)
+    finished = send(chooser, path, FinishCreation)
     held_back = strict and mark in "✘○"
     assert isinstance(finished, Refused if held_back else Applied)
     assert (everything(path) == before) is held_back
@@ -3642,7 +3947,7 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
         abilities=(learnt,),
     )
     before, _ = held(path)
-    assert isinstance(be(chooser, path, "kind_ours"), Applied)
+    assert isinstance(send(chooser, path, ChooseMythicKind, kind="kind_ours"), Applied)
     now, _ = held(path)
     assert [t.id for t in now.virtues_and_flaws] == [
         "vf_quiet",
@@ -3657,9 +3962,9 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
     more = TakenEntry(id="vf_tough", grant=by_it)
     edit(chooser, path, virtues_and_flaws=(*now.virtues_and_flaws, more))
     then, _ = held(path)
-    be(chooser, path, "kind_ours")
+    send(chooser, path, ChooseMythicKind, kind="kind_ours")
     assert held(path)[0] == then
-    be(chooser, path, "kind_devil_child", MIGHT)
+    send(chooser, path, ChooseMythicKind, kind="kind_devil_child", picks=picked(MIGHT))
     now, _ = held(path)
     assert {t.grant.by for t in now.virtues_and_flaws if t.grant} == {
         "kind_devil_child"
@@ -3668,7 +3973,7 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
     assert now.abilities == (learnt,)
 
     # A kind given up by hand leaves what it gave, marked till it is chosen again.
-    be(chooser, path, "kind_ours")
+    send(chooser, path, ChooseMythicKind, kind="kind_ours")
     edit(chooser, path, mythic_kind="kind_devil_child")
     assert checks_of(chooser, path)[0].mark == "✘"
     without_it = Catalog({k: e for k, e in houses.entries.items() if k != "kind_ours"})
@@ -3684,7 +3989,7 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
     assert "still have" in checks_of(chooser, path)[0].words
 
     # What it gave is still known, and can go, once its pack is gone.
-    be(chooser, path, "kind_ours")
+    send(chooser, path, ChooseMythicKind, kind="kind_ours")
     chooser.close()
     left = {key: entry for key, entry in houses.entries.items() if key != "kind_ours"}
     with closing(
@@ -3697,7 +4002,7 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
         for other in ("kind_devil_child", None):
             edit(without, path, mythic_kind=other)
             assert "still have" in checks_of(without, path)[0].words
-        assert isinstance(be(without, path, None), Applied)
+        assert isinstance(send(without, path, ChooseMythicKind, kind=None), Applied)
     assert held(path)[0] == before
 
 
@@ -3706,11 +4011,17 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
 ):
     edit(chooser, path, type="Mythic Companion")
     for own in ("vf_scholar", "vf_slip"):
-        take(chooser, path, own)
-    result = be(chooser, path, "kind_ours")
+        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id=own))
+    result = send(chooser, path, ChooseMythicKind, kind="kind_ours")
     assert isinstance(result, Applied) and result.checks[0].mark == "✘"
     # Naming the Flaw it requires asks for no more than leaving it to the kind.
-    named = be(chooser, path, "kind_ours", ("flaw", "vf_slip", ""))
+    named = send(
+        chooser,
+        path,
+        ChooseMythicKind,
+        kind="kind_ours",
+        picks=picked(("flaw", "vf_slip", "")),
+    )
     assert isinstance(named, Applied) and named.checks == result.checks
     for own in ("vf_scholar", "vf_slip"):
         assert f"{own}, which can be taken only once" in result.checks[0].words
@@ -3721,13 +4032,15 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
     )
     for own in ("vf_scholar", "vf_slip"):
         drop(chooser, path, own)
-    result = be(chooser, path, "kind_ours")
+    result = send(chooser, path, ChooseMythicKind, kind="kind_ours")
     assert isinstance(result, Applied) and result.checks[0].mark == "✔"
     drop(chooser, path, "vf_slip")
     check = checks_of(chooser, path)[0]
     assert (check.mark, "missing" in check.words) == ("✘", True)
     # Three copies of one that counts once aren't the three Minor asked for.
-    be(chooser, path, "kind_spirit_votary", *THREE)
+    send(
+        chooser, path, ChooseMythicKind, kind="kind_spirit_votary", picks=picked(*THREE)
+    )
     now, _ = held(path)
     kept = tuple(
         replace(taken, id="vf_hex", copy_id="")
@@ -3759,7 +4072,13 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
         )
         assert found and found[0].mark == mark and words in found[0].words
     # Two can't fill it, whatever the one whose pack is gone was.
-    be(chooser, path, "kind_spirit_votary", *THREE[:2])
+    send(
+        chooser,
+        path,
+        ChooseMythicKind,
+        kind="kind_spirit_votary",
+        picks=picked(*THREE[:2]),
+    )
     left = Catalog({k: e for k, e in houses.entries.items() if k != "vf_luck"})
     context = RuleContext(
         saga=INFO, character=held(path)[0], place=NO_AURA, catalog=left
@@ -3773,7 +4092,7 @@ def test_a_kinds_least_abilities_read_what_they_have_learnt(
 ):
     """DE p. 55: they restrict how experience is spent and give none."""
     edit(chooser, path, type="Mythic Companion", stamina=3, presence=1)
-    be(chooser, path, "kind_ours")
+    send(chooser, path, ChooseMythicKind, kind="kind_ours")
 
     def least() -> Check:
         (check,) = (c for c in checks_of(chooser, path) if "least" in c.step)
@@ -3783,17 +4102,28 @@ def test_a_kinds_least_abilities_read_what_they_have_learnt(
     # The first point is a start, though nothing was spent on it.
     assert (least().mark, least().budget) == ("✘", None)
     before = everything(path)
-    assert isinstance(finish(chooser, path), Refused if strict else Applied)
+    assert isinstance(
+        send(chooser, path, FinishCreation), Refused if strict else Applied
+    )
     assert (everything(path) == before) is strict
     if not strict:
         edit(chooser, path, play_state="In Creation")
     # The 5 it gave count, so 10 more make a score of 2.
     for amount, mark in ((9, "✘"), (1, "✔")):
-        spend(chooser, path, "stage_childhood", amount)
+        send(
+            chooser,
+            path,
+            SpendCreationXp,
+            budget="stage_childhood",
+            amount=amount,
+            target="ab_awareness",
+        )
         assert least().mark == mark
     # An Area Lore of any place will do, and the better of two is read.
     lore = AbilityXp(id="ab_area_lore", detail="Provence", xp=5)
-    be(chooser, path, "kind_spirit_votary", SIGHT)
+    send(
+        chooser, path, ChooseMythicKind, kind="kind_spirit_votary", picks=picked(SIGHT)
+    )
     assert "Area Lore" in least().words
     now, _ = held(path)
     edit(
@@ -3802,8 +4132,8 @@ def test_a_kinds_least_abilities_read_what_they_have_learnt(
         abilities=(*now.abilities, replace(lore, detail="Iberia", xp=0), lore),
     )
     assert "Area Lore" not in least().words
-    be(chooser, path, "kind_ours")
-    assert isinstance(finish(chooser, path), Applied)
+    send(chooser, path, ChooseMythicKind, kind="kind_ours")
+    assert isinstance(send(chooser, path, FinishCreation), Applied)
 
 
 def test_a_kind_is_only_for_a_mythic_companion_or_whoever_it_is_opened_to(
@@ -3811,7 +4141,7 @@ def test_a_kind_is_only_for_a_mythic_companion_or_whoever_it_is_opened_to(
 ):
     def refused(kind: str | None, *picks: tuple[str, str, str]) -> None:
         before = everything(path)
-        result = be(chooser, path, kind, *picks)
+        result = send(chooser, path, ChooseMythicKind, kind=kind, picks=picked(*picks))
         assert isinstance(result, Refused) and result.reason == "invalid"
         assert "elsewhere" not in result.words
         assert everything(path) == before
@@ -3820,11 +4150,11 @@ def test_a_kind_is_only_for_a_mythic_companion_or_whoever_it_is_opened_to(
     assert not any("kind" in check.step for check in checks_of(chooser, path))
     edit(chooser, path, virtues_and_flaws=(TakenEntry(id="vf_chosen"),))
     refused("kind_devil_child", MIGHT)
-    chosen = be(chooser, path, "kind_ours")
+    chosen = send(chooser, path, ChooseMythicKind, kind="kind_ours")
     assert isinstance(chosen, Applied) and chosen.checks[0].mark == "✔"
     drop(chooser, path, "vf_chosen")
     assert checks_of(chooser, path)[0].mark == "✘"
-    assert isinstance(be(chooser, path, None), Applied)
+    assert isinstance(send(chooser, path, ChooseMythicKind, kind=None), Applied)
     assert held(path)[0].virtues_and_flaws == ()
 
     edit(chooser, path, type="Mythic Companion", stamina=3, presence=1)
@@ -3837,14 +4167,29 @@ def test_a_kind_is_only_for_a_mythic_companion_or_whoever_it_is_opened_to(
     refused("kind_spirit_votary", *THREE, SIGHT)
     refused("kind_spirit_votary", *[THREE[0]] * 3)
     # What a kind gave goes with it, so it can't open the next to them.
-    be(chooser, path, "kind_devil_child", MIGHT, ("flaw", "vf_chosen", ""))
+    send(
+        chooser,
+        path,
+        ChooseMythicKind,
+        kind="kind_devil_child",
+        picks=picked(MIGHT, ("flaw", "vf_chosen", "")),
+    )
     edit(chooser, path, type="companion")
     refused("kind_ours")
     edit(chooser, path, mythic_kind="kind_ours")
     assert "Only a Mythic Companion" in checks_of(chooser, path)[0].words
     edit(chooser, path, type="Mythic Companion")
-    assert isinstance(be(chooser, path, "kind_devil_child", MIGHT), Applied)
-    assert isinstance(finish(chooser, path), Applied)
+    assert isinstance(
+        send(
+            chooser,
+            path,
+            ChooseMythicKind,
+            kind="kind_devil_child",
+            picks=picked(MIGHT),
+        ),
+        Applied,
+    )
+    assert isinstance(send(chooser, path, FinishCreation), Applied)
     refused("kind_devil_child", MIGHT)
     refused(None)
 
