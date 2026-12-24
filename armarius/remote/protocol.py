@@ -872,8 +872,11 @@ class RollSummary(_WireModel):
     botch_adjustment: int = 0
     cant_botch: bool = False
     #: The circumstances the roller claimed. What each changed is in
-    #: `lines`, `botch_dice` or `ease_factor`.
+    #: `lines`, `botch_dice`, `ease_factor` or `passed_over`.
     claimed_circumstances: list[str] = Field(default_factory=list[str])
+    #: What was claimed on an Art the spell compared and didn't use, which is
+    #: not in the total.
+    passed_over: list[LineMsg] = Field(default_factory=list[LineMsg])
     confidence_points: int = 0
     #: The Ease Factor, whether the total reached it and by how much. A
     #: botched 0 reaches an Ease Factor of 0 and is still a botch.
@@ -895,6 +898,7 @@ class RollSummary(_WireModel):
             botch_adjustment=roll.botch_adjustment,
             cant_botch=roll.cant_botch,
             claimed_circumstances=sorted(roll.claimed_circumstances),
+            passed_over=[LineMsg.of(line) for line in roll.breakdown.passed_over],
             confidence_points=roll.confidence_points,
             ease_factor=None if roll.target is None else LineMsg.of(roll.target),
             met=None if outcome is None else outcome.met,
