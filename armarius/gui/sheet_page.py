@@ -142,21 +142,15 @@ def _none(p: Palette) -> QWidget:
 
 
 def _section(section: SectionView, p: Palette) -> QWidget:
-    box = QWidget()
-    grid = QGridLayout(box)
-    grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(L)
-    grid.setVerticalSpacing(S)
     last = len(section.columns)
     right = Qt.AlignmentFlag.AlignRight
-    for at, name in enumerate(section.columns):
-        grid.addWidget(text(name, p["label"], serif(LABEL, caps=True)), 0, at)
-        grid.setColumnStretch(at, CELL if at else NAME)
-    grid.addWidget(text("Page", p["label"], serif(LABEL, caps=True)), 0, last, right)
-    grid.setColumnStretch(last, PAGE)
+    stretches = (NAME, *(CELL,) * (last - 1), PAGE)
+    box, grid = _table(p, (*section.columns, "Page"), stretches)
+    head = grid.itemAtPosition(0, last)
+    assert head is not None
+    head.setAlignment(right)
     for entry in section.entries:
-        grid.addWidget(_rule(), grid.rowCount(), 0, 1, last + 1)
-        row = grid.rowCount()
+        row = _next_row(grid, last + 1)
         for at, cell in enumerate(entry.cells):
             words = text(cell, p["foreground"], serif(VALUE, bold=at == 0))
             grid.addWidget(as_written(words), row, at)

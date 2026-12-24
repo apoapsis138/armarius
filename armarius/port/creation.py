@@ -5,11 +5,10 @@ changed are refused as stale."""
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
-from ..catalog import Ability, Catalog, CreationStage, folded
+from ..catalog import Ability, Catalog, CreationStage
 from ..commands import (
     Actor,
     Command,
@@ -24,9 +23,11 @@ from ..rules import (
     NO_AURA,
     Check,
     RuleContext,
+    ability_held,
     ability_score,
     bought_label,
     check_experience,
+    count,
     creation_stages,
     experience_left,
     is_on,
@@ -35,7 +36,7 @@ from ..rules import (
     next_ability_score_xp,
     years_given,
 )
-from ..seats import DESKTOP, Viewer, as_seen, seen
+from ..seats import DESKTOP, Standing, Viewer, as_seen, seen
 from ..store import SagaReads
 from .forms import Answer, Asked, Choice, FormRequest, Question
 
@@ -90,31 +91,43 @@ class _Subject:
     actor: Actor
 
 
-def _subject(
+def character_read(
     saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
-) -> _Subject | None:
-    """None if `viewer` neither runs nor plays such a character, or the
-    character isn't In Creation."""
+) -> tuple[RuleContext, Standing, int] | None:
+    """The character with that id as `viewer` may read them, for the rules,
+    with where the viewer stands to them and the version saved; None if there
+    is none they may read."""
     with saga.snapshot():
         stored, info = seen(viewer, saga, character_id), saga.info()
         if stored is None or not isinstance(stored.record, Character):
             return None
         standing = viewer.standing(stored.record)
-        if standing == "anyone":
-            return None
         character = as_seen(
             stored.record,
             standing,
             lambda other: bool(other) and seen(viewer, saga, other) is not None,
         )
-    if character.play_state != "In Creation":
+    context = RuleContext(
+        saga=info, character=character, place=NO_AURA, catalog=catalog
+    )
+    return context, standing, stored.version
+
+
+def _subject(
+    saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
+) -> _Subject | None:
+    """None if `viewer` neither runs nor plays such a character, or the
+    character isn't In Creation."""
+    found = character_read(saga, viewer, character_id, catalog)
+    if found is None:
+        return None
+    context, standing, version = found
+    if standing == "anyone" or context.character.play_state != "In Creation":
         return None
     return _Subject(
-        context=RuleContext(
-            saga=info, character=character, place=NO_AURA, catalog=catalog
-        ),
-        version=stored.version,
-        read=RecordsRead({character_id: stored.version}),
+        context=context,
+        version=version,
+        read=RecordsRead({character_id: version}),
         actor=Desk() if viewer == DESKTOP else Seat(viewer.id),
     )
 
@@ -193,11 +206,10 @@ def _ledger_line(context: RuleContext, line: CreationSpend | LabSeasons) -> Ledg
     found = isinstance(stage, CreationStage)
     source = stage.label() if found else "A step the catalog doesn't have"
     if isinstance(line, LabSeasons):
-        seasons = "season" if line.seasons == 1 else "seasons"
         return LedgerLine(
             bought=f"Lab seasons at age {line.age}",
             source=source,
-            amount=f"{line.seasons} {seasons}",
+            amount=count(line.seasons, "season"),
         )
     unit = _units(stage.unit) if found else "points"
     return LedgerLine(
@@ -243,7 +255,7 @@ class _Spending:
             key = _about("detail", ability.id)
             detail = _text(given, key).strip()
             questions.append(_which_one(key))
-        held = _held(self.context.character, ability, detail)
+        held = ability_held(self.context.character, ability.id, detail)
         specialty = Question(
             key=_about("specialty", ability.id),
             label="Specialty",
@@ -253,7 +265,7 @@ class _Spending:
         )
         problem = ""
         if ability.has_blank and not detail:
-            problem = f"Say which {_blank(ability)}."
+            problem = f"Say which {ability.blank}."
         elif amount < 1:
             problem = "xp must be at least 1."
         return Asked(
@@ -320,7 +332,8 @@ def _which_ability(buyable: list[Ability], chosen: Ability | None) -> Question:
         kind="pick",
         now=chosen.id if chosen else "",
         choices=tuple(
-            Choice(value=each.id, label=_listed_as(each)) for each in buyable
+            Choice(value=each.id, label=each.label(f"({each.blank})"))
+            for each in buyable
         ),
     )
 
@@ -348,25 +361,6 @@ def _text(given: Mapping[str, Answer], key: str) -> str:
 
 def _budget_label(stage: CreationStage, left: int) -> str:
     return f"{stage.label()}: {left} {_units(stage.unit)} left"
-
-
-def _blank(ability: Ability) -> str:
-    """What the blank in an Ability's name asks for."""
-    found = re.search(r"\{(.*?)\}", ability.name)
-    return found.group(1) if found else "one"
-
-
-def _listed_as(ability: Ability) -> str:
-    return ability.name.replace("{", "(").replace("}", ")")
-
-
-def _held(character: Character, ability: Ability, detail: str) -> AbilityXp:
-    """What the character has in it, an Ability they lack included."""
-    key = (ability.id, folded(detail))
-    return next(
-        (a for a in character.abilities if (a.id, folded(a.detail)) == key),
-        AbilityXp(id=ability.id, detail=detail, xp=0),
-    )
 
 
 def _gain(ability: Ability, held: AbilityXp, amount: int) -> str:
