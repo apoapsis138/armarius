@@ -19,14 +19,7 @@ from armarius.catalog import (
     Spell,
     load_definitive_edition,
 )
-from armarius.commands import (
-    Actor,
-    Applied,
-    Desk,
-    Refused,
-    Seat,
-    SingleWriter,
-)
+from armarius.commands import Applied, Desk, Refused, SingleWriter
 from armarius.port import (
     SECTIONS,
     Answer,
@@ -314,6 +307,7 @@ NOVA = Character(
     id="ch-nova",
     name="Nova",
     owner="ana",
+    known=True,
     play_state="In Creation",
     year_of_birth=1200,
     abilities=(AbilityXp(id="ab_area_lore", detail="Rhine", xp=5, specialty="towns"),),
@@ -321,21 +315,22 @@ NOVA = Character(
 
 
 @pytest.mark.parametrize(
-    ("actor", "viewer"),
-    [(Desk(), DESKTOP), (Seat("ana"), Viewer("ana", "player"))],
-    ids=["desk", "seat"],
+    "viewer", [DESKTOP, Viewer("ana", "player")], ids=["desk", "seat"]
 )
 def test_an_experience_spend_is_asked_and_applied(
-    tmp_path: Path, actor: Actor, viewer: Viewer
+    tmp_path: Path, viewer: Viewer
 ) -> None:
     path = tmp_path / "Durenmar.armarius"
     with SagaStore.create(path, INFO) as store, store.write() as tx:
         for record in (KNOWN, NOVA, FLAMMA):
             tx.put(record)
     with SagaReader.open(path) as reader:
-        request = spend_creation_xp(reader, viewer, "ch-nova", CATALOG, actor)
-        # Only a character still being made has experience to spend.
-        assert spend_creation_xp(reader, DESKTOP, "ch-flamma", CATALOG, Desk()) is None
+        request = spend_creation_xp(reader, viewer, "ch-nova", CATALOG)
+        # Only a character still being made has experience to spend, and
+        # reading them isn't enough to be asked.
+        assert spend_creation_xp(reader, DESKTOP, "ch-flamma", CATALOG) is None
+        ben = Viewer("ben", "player")
+        assert spend_creation_xp(reader, ben, "ch-nova", CATALOG) is None
     assert request is not None
     assert (request.title, request.confirm) == ("Spend xp", "Spend")
 
@@ -353,20 +348,29 @@ def test_an_experience_spend_is_asked_and_applied(
         "ability": "ab_area_lore",
     }
     narrowed = request.asked(given)
-    keys = ["budget", "ability", "detail", "amount", "specialty"]
+    detail, specialty = "detail:ab_area_lore", "specialty:ab_area_lore"
+    keys = ["budget", "ability", detail, "amount", specialty]
     assert [each.key for each in narrowed.questions] == keys
     offered = {choice.value for choice in narrowed.questions[1].choices}
     # Later Life buys no Academic Ability for someone nothing opens one to.
     assert "ab_area_lore" in offered and "ab_dead_language" not in offered
     assert narrowed.problem == "Say which region."
 
-    filled = request.asked({**given, "detail": "Rhine", "amount": 10})
+    filled = request.asked({**given, detail: "Rhine", "amount": 10})
     assert filled.says == (
         "Area Lore: Rhine: gains 10 xp\nScore 2 · Score 3 at 30 xp (15 more pool xp)"
     )
     answers = {each.key: each.now for each in filled.questions}
-    assert answers["specialty"] == "towns"
-    command = request.command({**answers, "specialty": " rivers "})
+    assert answers[specialty] == "towns"
+    # What was said of one Ability isn't carried to another.
+    other = request.asked({**answers, specialty: "rivers", "ability": "ab_swim"})
+    assert {each.key: each.now for each in other.questions} == {
+        "budget": "stage_later_life",
+        "ability": "ab_swim",
+        "amount": 10,
+        "specialty:ab_swim": "",
+    }
+    command = request.command({**answers, specialty: " rivers "})
     writer = SingleWriter(path, dice=SeededDice(1220))
     try:
         writer.admit("ana", "player")

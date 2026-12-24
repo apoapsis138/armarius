@@ -6,10 +6,10 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from ..catalog import Ability, Catalog, CreationStage, folded
-from ..commands import Actor, Command, RecordsRead, SpendCreationXp
+from ..commands import Actor, Command, Desk, RecordsRead, Seat, SpendCreationXp
 from ..records import AbilityXp, Character
 from ..rules import (
     NO_AURA,
@@ -23,7 +23,7 @@ from ..rules import (
     next_ability_score_xp,
     years_given,
 )
-from ..seats import Viewer, as_seen, seen
+from ..seats import DESKTOP, Viewer, as_seen, seen
 from ..store import SagaReads
 from .forms import Answer, Asked, Choice, FormRequest, Question
 
@@ -32,22 +32,21 @@ _USUAL_AMOUNT = 5
 
 
 def spend_creation_xp(
-    saga: SagaReads,
-    viewer: Viewer,
-    character_id: str,
-    catalog: Catalog,
-    actor: Actor,
+    saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
 ) -> FormRequest | None:
-    """Ask what to spend creation experience on. None if `viewer` may read no
-    such character, or they aren't In Creation, or no budget open to them buys
-    an Ability."""
+    """Ask `viewer` what to spend creation experience on. None if they neither
+    run nor play such a character, or the character isn't In Creation, or no
+    budget open to them buys an Ability."""
     with saga.snapshot():
         stored, info = seen(viewer, saga, character_id), saga.info()
         if stored is None or not isinstance(stored.record, Character):
             return None
+        standing = viewer.standing(stored.record)
+        if standing == "anyone":
+            return None
         character = as_seen(
             stored.record,
-            viewer.standing(stored.record),
+            standing,
             lambda other: bool(other) and seen(viewer, saga, other) is not None,
         )
     context = RuleContext(
@@ -60,78 +59,57 @@ def spend_creation_xp(
     }
     if character.play_state != "In Creation" or not stages:
         return None
-    left = {each: experience_left(context, stages[each]).total for each in stages}
-    budgets = tuple(
-        Choice(value=each, label=_budget_label(stages[each], left[each]))
-        for each in stages
+    spending = _Spending(
+        context=context,
+        stages=stages,
+        left={key: experience_left(context, stages[key]).total for key in stages},
+        read=RecordsRead({character_id: stored.version}),
+        actor=Desk() if viewer == DESKTOP else Seat(viewer.id),
     )
-    start = next((each for each in stages if left[each] > 0), next(iter(stages)))
-    read = RecordsRead({character_id: stored.version})
+    return FormRequest(
+        title="Spend xp", asks=spending.asks, build=spending.build, confirm="Spend"
+    )
 
-    def asks(given: Mapping[str, Answer]) -> Asked:
-        budget = Question(
-            key="budget", label="From", kind="pick", now=start, choices=budgets
-        )
-        chosen = _text(given, "budget")
-        stage = stages.get(chosen, stages[start])
-        questions = [budget]
-        if stage.follows and not is_on(info, "lump_sum_years"):
-            years, _ = years_given(context, stage)
-            first = years[0] if years else stage.after_age + 1
-            questions.append(
-                Question(key="age", label="Age in That Year", kind="number", now=first)
-            )
-        buyable = sorted(
-            (
-                entry
-                for entry in catalog.entries.values()
-                if isinstance(entry, Ability) and may_buy(context, stage, entry)
-            ),
-            key=lambda entry: entry.name,
-        )
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Spending:
+    """What is asked about spending one character's experience, as they were
+    read."""
+
+    context: RuleContext
+    #: The budgets open to them that buy an Ability, and what each has left.
+    stages: Mapping[str, CreationStage]
+    left: Mapping[str, int]
+    read: RecordsRead
+    actor: Actor
+
+    def asks(self, given: Mapping[str, Answer]) -> Asked:
+        budget = self._budget()
+        stage = self.stages.get(_text(given, "budget"), self.stages[str(budget.now)])
+        buyable = self._buyable(stage)
         ability = next(
             (each for each in buyable if each.id == _text(given, "ability")), None
         )
-        questions.append(
-            Question(
-                key="ability",
-                label="Ability",
-                kind="pick",
-                now=ability.id if ability else "",
-                choices=tuple(
-                    Choice(value=each.id, label=_listed_as(each)) for each in buyable
-                ),
-            )
-        )
-        detail = _text(given, "detail").strip() if ability else ""
-        if ability and ability.has_blank:
-            questions.append(
-                Question(
-                    key="detail",
-                    label="Which one",
-                    kind="text",
-                    now="",
-                    example="e.g. the region, language or craft",
-                )
-            )
         amount = given.get("amount", _USUAL_AMOUNT)
         if type(amount) is not int:
             amount = _USUAL_AMOUNT
-        questions.append(
-            Question(key="amount", label="Pool xp", kind="number", now=amount)
-        )
+        questions = [budget, *self._year(stage), _which_ability(buyable, ability)]
+        pool = Question(key="amount", label="Pool xp", kind="number", now=amount)
         if ability is None:
             words = "Choose an Ability."
-            return Asked(questions=tuple(questions), says=words, problem=words)
-        held = _held(character, ability, detail)
-        questions.append(
-            Question(
-                key="specialty",
-                label="Specialty",
-                kind="text",
-                now=held.specialty,
-                example="(optional) e.g. Swords",
-            )
+            return Asked(questions=(*questions, pool), says=words, problem=words)
+        detail = ""
+        if ability.has_blank:
+            key = _about("detail", ability.id)
+            detail = _text(given, key).strip()
+            questions.append(_which_one(key))
+        held = _held(self.context.character, ability, detail)
+        specialty = Question(
+            key=_about("specialty", ability.id),
+            label="Specialty",
+            kind="text",
+            now=held.specialty,
+            example="(optional) e.g. Swords",
         )
         problem = ""
         if ability.has_blank and not detail:
@@ -139,28 +117,88 @@ def spend_creation_xp(
         elif amount < 1:
             problem = "xp must be at least 1."
         return Asked(
-            questions=tuple(questions),
+            questions=(*questions, pool, specialty),
             says=problem or _gain(ability, held, amount),
             problem=problem,
         )
 
-    def build(answers: Mapping[str, Answer]) -> Command:
+    def build(self, answers: Mapping[str, Answer]) -> Command:
+        ability = _text(answers, "ability")
         age, amount = answers.get("age"), answers["amount"]
         assert isinstance(amount, int)
         assert age is None or isinstance(age, int)
         return SpendCreationXp(
-            actor=actor,
-            read=read,
-            character_id=character_id,
+            actor=self.actor,
+            read=self.read,
+            character_id=self.context.character.id,
             budget=_text(answers, "budget"),
-            target=_text(answers, "ability"),
-            detail=_text(answers, "detail").strip(),
+            target=ability,
+            detail=_text(answers, _about("detail", ability)).strip(),
             amount=amount,
             age=age,
-            specialty=_text(answers, "specialty").strip(),
+            specialty=_text(answers, _about("specialty", ability)).strip(),
         )
 
-    return FormRequest(title="Spend xp", asks=asks, build=build, confirm="Spend")
+    def _budget(self) -> Question:
+        """Which budget pays, starting from one with points left."""
+        start = next(
+            (key for key in self.stages if self.left[key] > 0), next(iter(self.stages))
+        )
+        choices = tuple(
+            Choice(value=key, label=_budget_label(stage, self.left[key]))
+            for key, stage in self.stages.items()
+        )
+        return Question(
+            key="budget", label="From", kind="pick", now=start, choices=choices
+        )
+
+    def _year(self, stage: CreationStage) -> tuple[Question, ...]:
+        """Which year pays, for a budget that gives each year's apart."""
+        if not stage.follows or is_on(self.context.saga, "lump_sum_years"):
+            return ()
+        years, _ = years_given(self.context, stage)
+        first = years[0] if years else stage.after_age + 1
+        return (
+            Question(key="age", label="Age in That Year", kind="number", now=first),
+        )
+
+    def _buyable(self, stage: CreationStage) -> list[Ability]:
+        return sorted(
+            (
+                entry
+                for entry in self.context.catalog.entries.values()
+                if isinstance(entry, Ability) and may_buy(self.context, stage, entry)
+            ),
+            key=lambda entry: entry.name,
+        )
+
+
+def _which_ability(buyable: list[Ability], chosen: Ability | None) -> Question:
+    return Question(
+        key="ability",
+        label="Ability",
+        kind="pick",
+        now=chosen.id if chosen else "",
+        choices=tuple(
+            Choice(value=each.id, label=_listed_as(each)) for each in buyable
+        ),
+    )
+
+
+def _which_one(key: str) -> Question:
+    return Question(
+        key=key,
+        label="Which one",
+        kind="text",
+        now="",
+        example="e.g. the region, language or craft",
+    )
+
+
+def _about(question: str, ability_id: str) -> str:
+    """The key of a question asked about one Ability, so that an answer to it
+    is never taken for another's."""
+    return f"{question}:{ability_id}"
 
 
 def _text(given: Mapping[str, Answer], key: str) -> str:
