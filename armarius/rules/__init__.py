@@ -42,7 +42,7 @@ from .experience import (
     spend_xp,
 )
 from .grants import Pick, grant_ability
-from .houses import check_house, join_house
+from .houses import check_house, is_of_the_order, join_house
 from .ledger import as_art, bought_label, count, is_lost, spends_of
 from .modifiers import (
     collect_modifiers,
@@ -167,6 +167,7 @@ __all__ = [
     "held_copy",
     "held_reputations",
     "is_lost",
+    "is_of_the_order",
     "is_on",
     "is_open_to",
     "is_unmet",

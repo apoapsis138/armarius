@@ -28,7 +28,10 @@ from .creation import Mark
 from .modifiers import held_entries
 from .scores import xp_for_score
 from .taking import (
+    drop_entry,
+    free_copy,
     limit_reached,
+    paid_copies,
     remove_grants,
     take_entry,
     with_copy_ids,
@@ -101,16 +104,20 @@ def give(
     """The character with all of `gifts` in place of what the givers `among`
     picks out gave them before. What they are given once more stays just as it
     was, with its copy id or specialty and all it gave in turn, and the rest
-    goes, with all that gave. Of what is new, what is given outright is left out
-    where what they hold leaves no room for it, and so is a required Flaw
-    however it was picked. ValueError for any other pick they can't take again."""
+    goes, with all that gave. Where what they hold leaves no room for what a
+    House gives, a copy of it they paid for becomes the House's, or goes if they
+    have the House's already. Of the rest that is new, what is given outright is
+    left out where there is no room for it, and so is a required Flaw however it
+    was picked. ValueError for any other pick they can't take again."""
     before = with_copy_ids(context.character)
     new: list[_Given] = []
+    stays: list[_Given] = []
     goes = [t for t in before.virtues_and_flaws if t.grant and among(t.grant)]
     for given in _all_given(gifts, picks):
         if (again := next(filter(given.is_held_as, goes), None)) is None:
             new.append(given)
         else:
+            stays.append(given)
             goes.remove(again)
     character = remove_grants(
         replace(
@@ -120,10 +127,21 @@ def give(
         ),
         copy_ids={taken.copy_id for taken in goes},
     )
+    for given in stays:
+        character = _without_spare_copies(context, character, given)
+    # Those they paid for come last, as one of those needs no room of its own.
+    new.sort(key=lambda given: bool(_paid_copies(before, given)))
     for given in new:
         now = replace(context, character=character)
-        if not (given.outright and limit_reached(now, given.entry)):
+        if _paid_copies(character, given) and limit_reached(now, given.entry):
+            character = free_copy(now, given.entry, given.mark)
+        else:
+            roomy = _with_room(context, character, given, (*stays, *new))
+            now = replace(context, character=roomy)
+            if given.outright and limit_reached(now, given.entry):
+                continue
             character = take_entry(now, given.entry, given.mark)
+        character = _without_spare_copies(context, character, given)
     return character
 
 
@@ -143,6 +161,45 @@ class _Given:
             and ref_of(held) == self.entry
             and (grant.by, grant.choice) == (self.mark.by, self.mark.choice)
         )
+
+
+def _paid_copies(character: Character, given: _Given) -> tuple[TakenEntry, ...]:
+    """Each copy of what a House gives that they took themselves. Only a
+    House's gift makes a copy they paid for free."""
+    return paid_copies(character, given.entry) if given.mark.by_house else ()
+
+
+def _with_room(
+    context: RuleContext,
+    character: Character,
+    given: _Given,
+    gifts: tuple[_Given, ...],
+) -> Character:
+    """The character without a copy they paid for of another of `gifts`, if
+    `given` has no room and that makes some. One the House has yet to give them
+    keeps a copy for it to make free."""
+    if not limit_reached(replace(context, character=character), given.entry):
+        return character
+    for other in (each for each in gifts if each.entry.id == given.entry.id):
+        has = any(map(other.is_held_as, character.virtues_and_flaws))
+        if spare := _paid_copies(character, other)[0 if has else 1 :]:
+            without = drop_entry(character, spare[0].copy_id)
+            if not limit_reached(replace(context, character=without), given.entry):
+                return without
+    return character
+
+
+def _without_spare_copies(
+    context: RuleContext, character: Character, given: _Given
+) -> Character:
+    """The character without each copy they paid for of what they have from a
+    House that there is no room for beside it."""
+    while paid := _paid_copies(character, given):
+        without = drop_entry(character, paid[0].copy_id)
+        if not limit_reached(replace(context, character=without), given.entry):
+            return character
+        character = without
+    return character
 
 
 def _all_given(gifts: tuple[Gift, ...], picks: tuple[Pick, ...]) -> Iterator[_Given]:
