@@ -1252,9 +1252,15 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
         }
         await _send_json(ana_ch, message)
 
+    def saved() -> object:
+        with SagaReader.open(saga_path) as saga:
+            return saga.get(Character, "ch-ana"), saga.diary()
+
+    before = saved()
     for kind in ("kind_devil_child", "kind_elsewhere"):
         await choose(kind)
         refused = await _recv_result(ana_ch, "k")
+        assert saved() == before
         assert (refused["status"], refused["reason"]) == ("refused", "invalid")
         assert "elsewhere" not in refused["words"]
     _edit_ana(writer, saga_path, type="Mythic Companion")
@@ -1262,6 +1268,7 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
     (check,) = (await _recv_result(ana_ch, "k"))["checks"]
     assert (check["mark"], check["page"]) == ("✔", 56)
     assert [line["amount"] for line in check["pending"]] == [3, 7, 2]
+    before = saved()
 
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
     for bad in (
@@ -1274,6 +1281,7 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
         while (got := await _recv_json(ana_ch))["type"] == "view_update":
             pass
         assert (got["type"], got["code"]) == ("error", "malformed")
+    assert saved() == before
     ana_pipe.close_peer()
 
 

@@ -200,7 +200,7 @@ NEW = Character(id="new", name="Trianoma")
         # taken and dropped by its own Command.
         (ANA, replace(MAKING, house=None), 1, "invalid"),
         (ANA, replace(MAKING, house="house_b"), 1, "invalid"),
-        (ANA, replace(MAKING, mythic_kind="kind_a"), 1, "invalid"),
+        (ANA, replace(MAKING, mythic_kind="kind_devil_child"), 1, "invalid"),
         (SG, replace(MAKING, mythic_kind="kind_devil_child"), 1, "applied"),
         (ANA, replace(MAKING, virtues_and_flaws=()), 1, "invalid"),
         (ANA, replace(MAKING, abilities=()), 1, "invalid"),
