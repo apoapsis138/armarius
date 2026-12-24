@@ -14,6 +14,7 @@ from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
 from armarius.remote.invites import (
     INVITE_PREFIX,
+    Passcode,
     decode_invite,
     hash_credential,
     hash_passcode,
@@ -157,6 +158,29 @@ class Computer:
         assert challenge["type"] == "challenge", challenge
         await send_json(
             channel, {"type": "prove", "proof": self.proof(challenge, passcode)}
+        )
+        return await recv_json(channel)
+
+    async def change_passcode(
+        self, channel: SecureChannel, new: Passcode, old: str = PASSCODE
+    ) -> dict[str, Any]:
+        """The host's answer to a change to `new`, proved with `old`."""
+        await send_json(
+            channel, {"type": "start_passcode_change", "request_id": "start"}
+        )
+        challenge = await recv_json(channel)
+        if challenge["type"] != "challenge":
+            return challenge
+        assert challenge["request_id"] == "start"
+        await send_json(
+            channel,
+            {
+                "type": "change_passcode",
+                "request_id": "change",
+                "proof": self.proof(challenge, old),
+                "salt": new.salt,
+                "digest": new.digest,
+            },
         )
         return await recv_json(channel)
 

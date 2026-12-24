@@ -20,6 +20,7 @@ from seat_kit import (
     only_request,
     recv_json,
     recv_result,
+    seat_player,
     send_json,
 )
 
@@ -74,7 +75,7 @@ def host(
         writer=writer,
         saga_path=path,
         identity=identity,
-        limits=Limits(max_strikes=8, max_per_address=8),
+        limits=Limits(max_strikes=12, max_per_address=8),
         audit_path=audit,
     )
     yield remote
@@ -327,7 +328,7 @@ async def test_sign_in_refusals_over_the_wire(
     assert (wrong["code"], wrong["wait_seconds"]) == ("locked", 2)
     # Locked still, unless the test ran slower than the lock lasts. The lock is
     # penalty enough: asking again doesn't end the connection.
-    for _ in range(10):
+    for _ in range(14):
         again = await ana.hello(channel)
         assert again.get("code") == "locked" or again["type"] == "challenge"
     pipe.close_peer()
@@ -374,6 +375,139 @@ def test_a_suggested_passcode_is_long_enough_and_drawn_afresh() -> None:
     for passcode in drawn:
         assert len(passcode.split("-")) == 4
         Passcode.of(passcode)
+
+
+NEW_PASSCODE = "criamon-walks-the-enigma"
+
+
+async def test_a_changed_passcode_signs_the_players_other_computers_out(
+    host: RemoteHost, identity: HostIdentity, audit: Path
+) -> None:
+    laptop, laptop_pipe, ana, _ = await seat_player(host, identity.pin, "ana")
+    desktop, desktop_pipe = await connect(host, identity.pin)
+    other = await join(host, identity.pin, "ana", desktop)
+    assert (await other.sign_in(desktop))["type"] == "welcome"
+    ben, ben_pipe, _, _ = await seat_player(host, identity.pin, "ben")
+
+    new = Passcode.of(NEW_PASSCODE)
+    changed = await ana.change_passcode(laptop, new)
+    assert changed == {"type": "passcode_changed", "request_id": "change"}
+    ended = await recv_json(desktop)
+    assert (ended["type"], ended["code"]) == ("error", "signed_out")
+    for channel in (laptop, ben):
+        await send_json(channel, {"type": "get_view", "request_id": "still"})
+        assert (await recv_json(channel))["type"] == "view"
+
+    again, again_pipe = await connect(host, identity.pin)
+    assert (await other.sign_in(again, NEW_PASSCODE))["type"] == "welcome"
+    late, late_pipe = await connect(host, identity.pin)
+    assert (await ana.sign_in(late))["code"] == "locked"
+
+    entries = audit.read_text("utf-8")
+    asked = [entry for line in entries.splitlines() if (entry := json.loads(line))]
+    (kept,) = [entry for entry in asked if entry["event"] == "change_passcode"]
+    first_in = next(entry for entry in asked if entry["event"] == "sign_in")
+    assert (kept["seat_id"], kept["outcome"]) == ("ana", "ok")
+    assert kept["computer_id"] == first_in["computer_id"] != ""
+    for secret in (PASSCODE, NEW_PASSCODE, new.salt, new.digest):
+        assert secret not in entries
+
+    # The storyguide's own choice signs every one of them out.
+    host.set_passcode("ana", PASSCODE)
+    for channel in (laptop, again):
+        assert (await recv_json(channel))["code"] == "signed_out"
+    back, back_pipe = await connect(host, identity.pin)
+    assert (await ana.sign_in(back))["type"] == "welcome"
+    pipes = (laptop_pipe, desktop_pipe, ben_pipe, again_pipe, late_pipe, back_pipe)
+    for pipe in pipes:
+        pipe.close_peer()
+
+
+async def test_a_passcode_changes_only_for_a_seat_that_proves_the_old_one(
+    host: RemoteHost, identity: HostIdentity
+) -> None:
+    host.add_player("ana", "player", PASSCODE)
+    channel, pipe = await connect(host, identity.pin)
+    ana = await join(host, identity.pin, "ana", channel)
+    new = Passcode.of(NEW_PASSCODE)
+    change: dict[str, Any] = {
+        "type": "change_passcode",
+        "request_id": "c1",
+        "proof": "0" * 64,
+        "salt": new.salt,
+        "digest": new.digest,
+    }
+    for early in ({"type": "start_passcode_change", "request_id": "c0"}, change):
+        await send_json(channel, early)
+        assert (await recv_json(channel))["code"] == "unauthenticated"
+    assert (await ana.sign_in(channel))["type"] == "welcome"
+
+    # With no nonce to answer, there is nothing to prove it against.
+    await send_json(channel, change)
+    refused = await recv_json(channel)
+    assert (refused["code"], refused["request_id"]) == ("unauthenticated", "c1")
+    for part in ("proof", "salt", "digest"):
+        await send_json(channel, {**change, part: change[part][:-1]})
+        assert (await recv_json(channel))["code"] == "malformed"
+        await send_json(channel, {**change, part: "Z" * len(change[part])})
+        assert (await recv_json(channel))["code"] == "malformed"
+
+    wrong = await ana.change_passcode(channel, new, old=NEW_PASSCODE)
+    assert (wrong["code"], wrong["wait_seconds"]) == ("locked", 2)
+    assert wrong["request_id"] == "change"
+    # The seat plays on, and the old passcode holds.
+    await send_json(channel, {"type": "get_view", "request_id": "still"})
+    assert (await recv_json(channel))["type"] == "view"
+    second, second_pipe = await connect(host, identity.pin)
+    other = await join(host, identity.pin, "ana", second)
+    assert (await other.sign_in(second))["type"] == "welcome"
+    for each in (pipe, second_pipe):
+        each.close_peer()
+
+
+def test_a_new_passcode_clears_every_lock_and_the_request_for_one() -> None:
+    held = _Clocks()
+    registry = held.registry
+    laptop, desktop = held.redeem("laptop"), held.redeem("desktop")
+    waits = held.redeem("tablet")
+    for computer_id in (laptop, desktop):
+        registry.approve(computer_id, admission=1)
+    before = {each: registry.current_state(each) for each in (laptop, desktop)}
+
+    def lock_and_ask() -> Challenge:
+        early = registry.start_sign_in(SAGA, "ana", "desktop")
+        with pytest.raises(LockedOut):
+            held.prove("desktop", digest="00" * 32)
+        registry.request_reset(SAGA, "ana", "desktop")
+        return early
+
+    def begun_before(early: Challenge) -> None:
+        """Refused, and no guess at the passcode it never met."""
+        assert registry.pending_resets() == ()
+        with pytest.raises(InviteError, match="refused") as caught:
+            registry.finish_sign_in(early, "0" * 64)
+        assert not isinstance(caught.value, LockedOut)
+        held.prove("desktop")
+
+    early = lock_and_ask()
+    nonce = registry.start_passcode_change(laptop)
+    proof = passcode_proof(held.passcode.digest, nonce.nonce, held.pin)
+    held.passcode = Passcode.of(NEW_PASSCODE)
+    registry.change_passcode(nonce, proof, held.passcode)
+    begun_before(early)
+    assert registry.current_state(laptop) == before[laptop]
+    assert registry.current_state(desktop) != before[desktop]
+    with pytest.raises(InviteError, match="refused"):
+        registry.change_passcode(nonce, proof, held.passcode)
+
+    early = lock_and_ask()
+    held.passcode = Passcode.of(PASSCODE)
+    registry.set_passcode("ana", held.passcode)
+    begun_before(early)
+    assert registry.current_state(laptop) != before[laptop]
+    # One that waits is neither let in by it nor turned away.
+    assert registry.current_state(waits) is None
+    assert registry.waiting(waits).seat_id == "ana"
 
 
 @pytest.mark.parametrize("role", ["player", None])

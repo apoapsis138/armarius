@@ -303,6 +303,29 @@ class SeatRegistry:
         with self._lock:
             return tuple(sorted(self._resets))
 
+    def set_passcode(self, seat_id: str, passcode: Passcode) -> None:
+        """Give a Player another passcode, which signs out all their computers."""
+        with self._lock:
+            self._new_passcode(seat_id, passcode)
+
+    def start_passcode_change(self, computer_id: str) -> Challenge:
+        """What a signed-in computer proves the old passcode against."""
+        with self._lock:
+            computer = self._computers.get(computer_id)
+            if computer is None or computer.state != "approved":
+                raise InviteError("Passcode change refused.")
+            return self._challenge(computer)
+
+    def change_passcode(
+        self, challenge: Challenge, proof: str, passcode: Passcode
+    ) -> None:
+        """Take a Player's own new passcode if `proof` shows the old one,
+        which signs out their other computers. A wrong proof counts as one at
+        sign-in does."""
+        with self._lock:
+            computer = self._prove(challenge, proof)
+            self._new_passcode(computer.seat_id, passcode, changed_at=computer.id)
+
     def set_role(self, seat_id: str, role: Role) -> None:
         with self._lock:
             self._players[seat_id] = replace(self._player(seat_id), role=role)
@@ -421,6 +444,27 @@ class SeatRegistry:
         if not right:
             raise LockedOut("Wrong passcode", delay)
         return computer
+
+    def _new_passcode(
+        self, seat_id: str, passcode: Passcode, *, changed_at: str = ""
+    ) -> None:
+        """End what was signed in, locked or asked with the old passcode, but
+        for the sign-in of the computer it was `changed_at`."""
+        self._players[seat_id] = replace(self._player(seat_id), passcode=passcode)
+        self._resets.discard(seat_id)
+        for computer in tuple(self._computers.values()):
+            if computer.seat_id != seat_id or computer.state != "approved":
+                continue
+            self._computers[computer.id] = replace(
+                computer,
+                failures=0,
+                locked_until=0.0,
+                generation=(
+                    computer.generation
+                    if computer.id == changed_at
+                    else next(self._generations)
+                ),
+            )
 
     def _state(self, computer: _Computer) -> SeatState:
         player = self._player(computer.seat_id)

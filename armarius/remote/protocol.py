@@ -132,6 +132,8 @@ ComputerName = Annotated[
 ]
 #: A SHA-256 hash, HMAC or scrypt digest, written in one way only.
 Hex32 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+#: A passcode's salt, likewise.
+Hex16 = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
 Credential = Annotated[str, Field(min_length=1, max_length=256)]
 
 _STRICT = ConfigDict(extra="forbid", strict=True)
@@ -210,6 +212,25 @@ class RequestResetMsg(_CredentialMsg):
 
     type: Literal["request_reset"]
     seat_id: PlainId
+
+
+class StartPasscodeChangeMsg(_WireModel):
+    """Asks a signed-in seat's host for a nonce to prove the old passcode
+    against, as signing in does."""
+
+    type: Literal["start_passcode_change"]
+    request_id: PlainId
+
+
+class ChangePasscodeMsg(_WireModel):
+    """The new passcode in its scrambled form alone (ADR 0013), so whether it
+    is long enough is for the player's own app to say."""
+
+    type: Literal["change_passcode"]
+    request_id: PlainId
+    proof: Hex32
+    salt: Hex16
+    digest: Hex32
 
 
 class CreateRecordMsg(_WireModel):
@@ -525,6 +546,7 @@ class GetPictureMsg(_WireModel):
 PreAuthMessage = (
     RedeemInviteMsg | GetJoinStatusMsg | HelloMsg | ProveMsg | RequestResetMsg
 )
+PasscodeMessage = StartPasscodeChangeMsg | ChangePasscodeMsg
 CommandMessage = (
     CreateRecordMsg
     | PutRecordMsg
@@ -552,7 +574,12 @@ CommandMessage = (
 #: Asks about a Command, and sends none.
 QuestionMessage = BaseBotchDiceMsg | CreationChecklistMsg
 ClientMessage = Annotated[
-    PreAuthMessage | CommandMessage | QuestionMessage | GetViewMsg | GetPictureMsg,
+    PreAuthMessage
+    | PasscodeMessage
+    | CommandMessage
+    | QuestionMessage
+    | GetViewMsg
+    | GetPictureMsg,
     Field(discriminator="type"),
 ]
 
@@ -942,12 +969,19 @@ class ChunkMsg(_WireModel):
 
 class ChallengeMsg(_WireModel):
     type: Literal["challenge"] = "challenge"
+    #: Of the passcode change it was asked for, or None at sign-in.
+    request_id: str | None = None
     salt: str
     nonce: str
 
     @classmethod
-    def of(cls, challenge: Challenge) -> ChallengeMsg:
-        return cls(salt=challenge.salt, nonce=challenge.nonce)
+    def of(cls, challenge: Challenge, request_id: str | None = None) -> ChallengeMsg:
+        return cls(request_id=request_id, salt=challenge.salt, nonce=challenge.nonce)
+
+
+class PasscodeChangedMsg(_WireModel):
+    type: Literal["passcode_changed"] = "passcode_changed"
+    request_id: str
 
 
 class WelcomeMsg(_WireModel):
@@ -1169,6 +1203,7 @@ ServerMessage = (
     | ViewMsg
     | ViewUpdateMsg
     | ResetRequestedMsg
+    | PasscodeChangedMsg
     | PictureMsg
     | PictureErrorMsg
     | BotchDiceMsg

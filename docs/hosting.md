@@ -64,3 +64,6 @@ the same passcode.
 - **Forgotten passcode:** there is no automatic reset. Verify the player by
   voice and set another passcode from the host. Only a computer you have
   already let in can send you the request.
+- **Changing a passcode:** a player who knows theirs can change it themselves,
+  without you. A new passcode, theirs or yours, holds for all of that player's
+  computers at once and signs the others out.

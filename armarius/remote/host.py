@@ -49,6 +49,7 @@ from .protocol import (
     BotchDiceMsg,
     BotchDiceRefusedMsg,
     ChallengeMsg,
+    ChangePasscodeMsg,
     ChecklistMsg,
     ChecklistRefusedMsg,
     CheckMsg,
@@ -67,6 +68,8 @@ from .protocol import (
     HelloMsg,
     JoinStatusMsg,
     LineMsg,
+    PasscodeChangedMsg,
+    PasscodeMessage,
     PictureErrorMsg,
     PictureMsg,
     ProveMsg,
@@ -76,6 +79,7 @@ from .protocol import (
     ResetRequestedMsg,
     RollSummary,
     ServerMessage,
+    StartPasscodeChangeMsg,
     ViewMsg,
     ViewUpdateMsg,
     WelcomeMsg,
@@ -255,6 +259,14 @@ class RemoteHost:
     def issue_invite(self, seat_id: str, address: str) -> str:
         """An Invite for one more computer of a Player's."""
         return self.registry.issue_invite(seat_id, address)
+
+    def set_passcode(self, seat_id: str, passcode: str) -> None:
+        """Give a Player another passcode, asked for or not. All their
+        computers sign in again with it."""
+        self.registry.set_passcode(seat_id, Passcode.of(passcode))
+        self._audit("set_passcode", seat_id, "ok")
+        if not self._stopping:
+            self.loop.call_soon_threadsafe(self._schedule_end_sessions)
 
     def _audit(
         self,
@@ -645,6 +657,8 @@ class RemoteHost:
                     session.last_view = view
             case GetPictureMsg():
                 await self._serve_picture(session, msg, live_role)
+            case StartPasscodeChangeMsg() | ChangePasscodeMsg():
+                await self._handle_passcode_change(session, msg)
             case (
                 RedeemInviteMsg()
                 | GetJoinStatusMsg()
@@ -775,6 +789,33 @@ class RemoteHost:
             if session.closed:
                 return
         await self._end_session(session)
+
+    async def _handle_passcode_change(
+        self, session: _Session, msg: PasscodeMessage
+    ) -> None:
+        """A refusal leaves the seat signed in, and is no strike against it."""
+        seat_id, computer_id = session.seat_id, session.computer_id
+        challenge, session.challenge = session.challenge, None
+        try:
+            if isinstance(msg, StartPasscodeChangeMsg):
+                session.challenge = self.registry.start_passcode_change(computer_id)
+                await self._send_safe(
+                    session, ChallengeMsg.of(session.challenge, msg.request_id)
+                )
+                return
+            if challenge is None:
+                raise InviteError("The passcode change has not started.")
+            self.registry.change_passcode(
+                challenge, msg.proof, Passcode(msg.salt, msg.digest)
+            )
+        except InviteError as exc:
+            self._audit("change_passcode", seat_id, "refused", computer_id=computer_id)
+            refused = _refusal(exc, "unauthenticated")
+            await self._send_safe(session, ErrorServerMsg.of(refused, msg.request_id))
+            return
+        self._audit("change_passcode", seat_id, "ok", computer_id=computer_id)
+        self._schedule_end_sessions()
+        await self._send_safe(session, PasscodeChangedMsg(request_id=msg.request_id))
 
     async def _serve_picture(
         self, session: _Session, msg: GetPictureMsg, role: Role
