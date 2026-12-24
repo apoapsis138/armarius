@@ -1,5 +1,5 @@
 """The years a creation stage gives points for (DE pp. 44, 49-51), and a
-magus's years after apprenticeship, each of which is a budget of its own."""
+magus's years after apprenticeship, which are gone through one by one."""
 
 from __future__ import annotations
 
@@ -87,13 +87,18 @@ def yearly_xp(context: RuleContext, stage: CreationStage) -> Breakdown:
 def year_left(
     context: RuleContext, stage: CreationStage, at_age: int | None
 ) -> Breakdown:
-    """The points left of the year they reached `at_age` in, less than 0 if
-    too many are spent. A year the stage doesn't give them has none, and nor
-    has None, which is for what was spent from no year."""
+    """The points left at the end of the year they reached `at_age` in, less
+    than 0 if too many are spent by then. What a year leaves goes into the
+    next, and what an entry adds once is in the first. A year the stage
+    doesn't give them has none, and nor has None, which is for what was spent
+    from no year."""
     years, _ = years_given(context, stage)
     yearly = yearly_xp(context, stage)
     spends = [s for s in spends_from(context, stage.id) if s.age == at_age]
-    lines = yearly.lines if _is_one(years, at_age) else ()
+    lines: tuple[Line, ...] = ()
+    if at_age is not None and at_age in years:
+        once = given_once(context, stage) if at_age == years[0] else ()
+        lines = (*_from_before(context, stage, at_age), *yearly.lines, *once)
     return Breakdown(
         total_kind="creation_yearly_xp",
         lines=(
@@ -103,6 +108,41 @@ def year_left(
         ),
         unknown=yearly.unknown,
     )
+
+
+def given_once(context: RuleContext, stage: CreationStage) -> tuple[Line, ...]:
+    """What the entries they hold add to the stage's points, however many
+    years it gives them for."""
+    lines, _ = collect_modifiers(context, "creation_xp", stage.id)
+    return lines
+
+
+def _from_before(
+    context: RuleContext, stage: CreationStage, at_age: int
+) -> Iterator[Line]:
+    """What the stage's years before that one left, or are over by. Added up
+    and not gone through, as nothing limits how many there are."""
+    years, _ = years_given(context, stage)
+    before = range(years.start, at_age)
+    if not before:
+        return
+    left = how_many(before) * yearly_xp(context, stage).total
+    left += sum(line.amount for line in given_once(context, stage))
+    left += sum(
+        line.amount for at, line in lab_work_lines(context, stage) if at in before
+    )
+    left -= sum(
+        spend.amount
+        for spend in spends_from(context, stage.id)
+        if _is_one(before, spend.age)
+    )
+    if left:
+        yield Line(
+            source_id=stage.id,
+            label="Left from earlier years" if left > 0 else "Over in earlier years",
+            amount=left,
+            citation=stage.citation,
+        )
 
 
 def lab_work_lines(
@@ -172,12 +212,14 @@ def declare_lab_seasons(
 def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
     """How each year they have spent from or done lab work in stands, what each
     of the others gives, and the vis a year may use, for a stage whose years
-    are apart."""
+    go one by one."""
     if stage.follows is None:
         return
     years, unknown = years_given(context, stage)
     spent = {spend.age for spend in spends_from(context, stage.id)}
     used = spent | {held.age for held in lab_seasons(context, stage.id)}
+    if years and given_once(context, stage):
+        used.add(years[0])
     before = _stage(context, stage.follows)
     is_theirs = before and is_open_to(context, stage) and is_open_to(context, before)
     dates = age(context), context.character.apprenticed_at
@@ -186,7 +228,11 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
         left = budget.total
         points = count(abs(left), stage.unit)
         mark: Mark = "✔"
-        words = f"{points} left to spend." if left else "Every point is spent."
+        words = "Every point is spent."
+        if left and years and at_age == years[-1]:
+            words = f"{points} left to spend, and lost if they aren't."
+        elif left:
+            words = f"{points} left, which go into the next year."
         if not _is_one(years, at_age):
             mark = "☞" if is_theirs and None in dates else "✘"
             words = " ".join(unknown) or "The step doesn't give them this year."
@@ -210,7 +256,8 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
             mark="✔",
             words=f"{count(others, 'year')} from age {years[0]} to {years[-1]} with "
             "nothing spent or declared: "
-            f"{count(max(0, yearly.total), stage.unit)} in each.",
+            f"{count(max(0, yearly.total), stage.unit)} in each. What a year "
+            "leaves goes into the next.",
             citation=stage.citation,
             budget=yearly,
         )

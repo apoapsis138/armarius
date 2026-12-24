@@ -3,11 +3,12 @@ pp. 44, 50)."""
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterator
 from dataclasses import replace
 
 from ..catalog import DE_BOOK, Ability, Citation, CreationStage, Spell, folded
-from ..records import AbilityXp
+from ..records import AbilityXp, Character
 from .abilities import ability_score
 from .arts import applicable_art
 from .breakdown import Breakdown, Line, entry_line
@@ -46,11 +47,38 @@ def starting_spell_limit(
     )
 
 
+def by_age(character: Character, at_age: int) -> Character:
+    """The character without the experience they put in Arts and Abilities in
+    the years after the one they reached `at_age` in."""
+    later: Counter[tuple[str, str, str]] = Counter()
+    for spend in spends_of(character):
+        if spend.age is not None and spend.age > at_age:
+            later[spend.buys, spend.target, folded(spend.detail)] += spend.amount
+    return replace(
+        character,
+        arts=tuple(
+            replace(held, xp=max(0, held.xp - later["arts", held.art, ""]))
+            for held in character.arts
+        ),
+        abilities=tuple(
+            replace(
+                held,
+                xp=max(
+                    held.granted_xp,
+                    held.xp - later["abilities", held.id, folded(held.detail)],
+                ),
+            )
+            for held in character.abilities
+        ),
+    )
+
+
 def check_starting_spells(
     context: RuleContext, stage: CreationStage
 ) -> Iterator[Check]:
     """One check for each spell the stage paid for that is over its limit,
-    which says what the limit is made of."""
+    which says what the limit is made of. One from a year is held to the
+    scores they had by the end of it."""
     known = {held.id for held in context.character.spells}
     for spend in spends_from(context, stage.id):
         spell = context.catalog.get(spend.target)
@@ -58,13 +86,17 @@ def check_starting_spells(
             continue
         if spell.id not in known:
             continue
-        limit = starting_spell_limit(context, stage, spell)
+        then, when = context, ""
+        if spend.age is not None:
+            then = replace(context, character=by_age(context.character, spend.age))
+            when = f" at age {spend.age}"
+        limit = starting_spell_limit(then, stage, spell)
         if spell.level > limit.total:
             yield Check(
                 step=spell.label(),
                 mark="✘",
                 words=f"It is level {spell.level}, and the highest they may start "
-                f"with is {limit.total}.",
+                f"with{when} is {limit.total}.",
                 citation=LIMIT_CITATION,
                 limit=limit,
             )
