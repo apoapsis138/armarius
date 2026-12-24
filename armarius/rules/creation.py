@@ -170,15 +170,15 @@ def check_personality_traits(context: RuleContext) -> Check:
 
 
 def check_reputations(context: RuleContext) -> Check:
-    """Whether every Reputation comes from a Virtue or Flaw, as it must to
-    start with. Only a storyguide can have given one by hand."""
+    """Whether every Reputation comes from a Virtue or Flaw, as the book has
+    it. Only a storyguide can have added one by hand, so one is their ruling."""
     by_hand = ", ".join(held.content for held in context.character.reputations)
     return Check(
         step="Reputations",
-        mark="✘" if by_hand else "✔",
+        mark="☞" if by_hand else "✔",
         words=(
-            f"A character starts with a Reputation only from a Virtue or Flaw: "
-            f"{by_hand}."
+            f"A character normally starts with a Reputation only from a Virtue or "
+            f"Flaw: {by_hand}."
             if by_hand
             else "None but what a Virtue or Flaw gives."
         ),

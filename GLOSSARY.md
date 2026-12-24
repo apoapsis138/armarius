@@ -1408,9 +1408,10 @@ Personality roll is a stress die + the Trait and nothing else. (DE p. 28)
 _Avoid_: Personality score, mood
 
 **Reputation**:
-What a character is known for: its content, its type and a score. The type,
-such as Local, Ecclesiastical or Hermetic, says among whom, and how hard it is
-to have heard of them at each distance. (DE pp. 28-29)
+What a character is known for: its content, its type, a score, and whether it
+is good or bad. The type, such as Local, Ecclesiastical or Hermetic, says among
+whom, and how hard it is to have heard of them at each distance. Good or bad
+changes no roll. (DE pp. 28-29, 386)
 _Avoid_: Fame, renown
 
 **Virtue / Flaw**:

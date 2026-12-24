@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import fields, is_dataclass
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -56,7 +57,7 @@ VIEWERS = (ANA, BEN, SG, OTHER_SG, DESK)
 
 
 def _known_for(content: str) -> Reputation:
-    return Reputation(content=content, type="table_reputation_local", xp=5)
+    return Reputation(content=content, type="table_reputation_local", bad=True, xp=5)
 
 
 @pytest.fixture
@@ -173,6 +174,9 @@ def test_a_withheld_field_leaves_no_trace_of_itself(path: Path):
     for viewer in VIEWERS:
         ben = seen_record(views[viewer], "ben-magus")
         assert (ben["type"], ben["year_of_birth"]) == ("magus", 1190)
+        ana = seen_record(views[viewer], "ana-magus")
+        (known,) = cast("list[Mapping[str, object]]", ana["reputations"])
+        assert (known["content"], known["bad"]) == ("ANA-REPUTATION", True)
 
 
 def test_a_link_to_a_hidden_record_reads_as_no_link(path: Path):

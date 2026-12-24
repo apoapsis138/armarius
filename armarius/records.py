@@ -352,6 +352,8 @@ class Reputation(Kept):
     content: str
     #: The catalog id of the table that says what counts as distance for it.
     type: str
+    #: Whether it is a bad one, which changes no roll.
+    bad: bool
     #: Its score is worked out from this (DE p. 386).
     xp: int
 

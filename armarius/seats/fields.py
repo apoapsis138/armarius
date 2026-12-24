@@ -162,7 +162,7 @@ FIELDS: Table = {
     CreationSpend: _open("budget", "buys", "target", "detail", "amount", "age", "note"),
     LabSeasons: _open("budget", "age", "seasons"),
     PersonalityTrait: _open("name", "score"),
-    Reputation: _open("content", "type", "xp"),
+    Reputation: _open("content", "type", "bad", "xp"),
     Character: Shape(
         {
             # A player names the id and owner of a character they make; the
