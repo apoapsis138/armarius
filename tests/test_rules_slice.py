@@ -67,6 +67,7 @@ from armarius.records import (
     SagaInfo,
     TakenEntry,
 )
+from armarius.remote.protocol import RollSummary
 from armarius.rules import (
     MOST_BOTCH_DICE,
     OPTIONS,
@@ -1964,6 +1965,22 @@ def _circumstance_pack(tmp_path: Path) -> Catalog:
             when("in_armor", total="soak", amount=1),
         ),
         entry("vf_not_held", "Not Held", when("night", total="ability", amount=1)),
+        *(
+            entry(f"vf_{at}", at.title(), when(at, total="art", target=art, amount=3))
+            for at, art in (("dawn", "creo"), ("dusk", "creo"), ("fog", "rego"))
+        ),
+        {
+            "id": "spell_steered_fire",
+            "kind": "spell",
+            "name": "Steered Fire",
+            "technique": "creo",
+            "form": "ignem",
+            "requisites": ["rego"],
+            "level": 5,
+            "book": "House Rules",
+            "page": 9,
+            "verified": False,
+        },
     ]
     (pack / "pack.json").write_text(json.dumps({"entries": entries}), encoding="utf-8")
     return load_catalog(pack, base=load_definitive_edition())
@@ -1976,9 +1993,15 @@ BARE = replace(LOOK, ability_id=None)
 def _sighted(path: Path, tmp_path: Path, dice: Any) -> Generator[SingleWriter]:
     """A writer for a saga whose pack declares `night` on an entry Flamma
     doesn't hold, and every other circumstance on ones Flamma does."""
-    held = ("vf_eagle_eyes", "vf_dazzled", "vf_local")
+    held = "eagle_eyes", "dazzled", "local", "dawn", "dusk", "fog"
+    flamma = replace(
+        FLAMMA,
+        arts=(*FLAMMA.arts, ArtXp(art="rego", xp=21)),
+        spells=(*FLAMMA.spells, TakenEntry(id="spell_steered_fire")),
+        virtues_and_flaws=tuple(TakenEntry(id=f"vf_{each}") for each in held),
+    )
     with SagaStore.open(path) as saga, saga.write() as tx:
-        tx.put(replace(FLAMMA, virtues_and_flaws=tuple(TakenEntry(id=i) for i in held)))
+        tx.put(flamma)
         tx.write_diary("", "Added Flamma.")
     single = SingleWriter(path, dice=dice, catalog=_circumstance_pack(tmp_path))
     try:
@@ -2139,3 +2162,56 @@ def test_a_kind_of_roll_adds_circumstances_of_its_own(
         made, _ = _made(writer, asked)
     assert (made.total, made.outcome) == outcome
     assert made.claimed_circumstances == set(claims)
+
+
+@pytest.mark.parametrize(
+    ("claims", "technique", "passed_over"),
+    [
+        ((), [("Creo", 5)], []),
+        # Creo is 8 or 11, so the spell uses Rego 6 whichever is claimed.
+        (("dawn",), [("Rego (requisite)", 6)], ["dawn"]),
+        (("dusk",), [("Rego (requisite)", 6)], ["dusk"]),
+        (("dawn", "dusk"), [("Rego (requisite)", 6)], ["dawn", "dusk"]),
+        # Rego was already the higher, and is still read.
+        (("fog",), [("Creo", 5)], ["fog"]),
+        # Creo 11, and Rego 9 with the fog.
+        (
+            ("dawn", "dusk", "fog"),
+            [("Rego (requisite)", 6), ("Fog", 3)],
+            ["dawn", "dusk"],
+        ),
+    ],
+)
+def test_a_claim_on_an_art_a_spell_compares_is_shown_though_another_is_used(
+    path: Path,
+    tmp_path: Path,
+    claims: tuple[str, ...],
+    technique: list[tuple[str, int]],
+    passed_over: list[str],
+) -> None:
+    """DE p. 312 uses the lowest of an Art and its requisites. A claim on one
+    not used isn't idle, however many others are claimed on it."""
+    house = {"book": "House Rules", "verified": False}
+    asked = replace(
+        CAST,
+        spell_id="spell_steered_fire",
+        place=MUNDANE,
+        within_focus=False,
+        claimed_circumstances=claims,
+    )
+    with _sighted(path, tmp_path, Falls(5)) as writer:
+        made, _ = _made(writer, asked)
+    assert [(line.label, line.amount) for line in made.lines] == [
+        *technique,
+        ("Ignem", 10),
+        ("Stamina", 1),
+    ]
+    # The die is 5.
+    assert made.total == sum(amount for _, amount in technique) + 16
+    assert made.breakdown.passed_over == tuple(
+        replace(_line(f"vf_{at}", at.title(), 3, 8, **house), circumstance=at)
+        for at in passed_over
+    )
+    assert [line.label for line in RollSummary.of(made, "r1").passed_over] == [
+        at.title() for at in passed_over
+    ]
