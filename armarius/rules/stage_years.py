@@ -93,7 +93,7 @@ def year_left(
     years, _ = years_given(context, stage)
     yearly = yearly_xp(context, stage)
     spends = [s for s in spends_from(context, stage.id) if s.age == at_age]
-    lines = yearly.lines if at_age in years else ()
+    lines = yearly.lines if _is_one(years, at_age) else ()
     return Breakdown(
         total_kind="creation_yearly_xp",
         lines=(
@@ -178,20 +178,22 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
     years, unknown = years_given(context, stage)
     spent = {spend.age for spend in spends_from(context, stage.id)}
     used = spent | {held.age for held in lab_seasons(context, stage.id)}
-    dated = age(context) is not None and context.character.apprenticed_at is not None
+    before = _stage(context, stage.follows)
+    is_theirs = before and is_open_to(context, stage) and is_open_to(context, before)
+    dates = age(context), context.character.apprenticed_at
     for at_age in sorted(used, key=lambda at: -1 if at is None else at):
         budget = year_left(context, stage, at_age)
         left = budget.total
         points = count(abs(left), stage.unit)
         mark: Mark = "✔"
         words = f"{points} left to spend." if left else "Every point is spent."
-        if at_age not in years:
-            mark = "✘" if dated else "☞"
+        if not _is_one(years, at_age):
+            mark = "☞" if is_theirs and None in dates else "✘"
             words = " ".join(unknown) or "The step doesn't give them this year."
         if left < 0:
             mark = "✘"
             over = f"{points} too many spent."
-            words = over if at_age in years else f"{words} {over}"
+            words = over if _is_one(years, at_age) else f"{words} {over}"
         yield Check(
             step=f"{stage.label()}: "
             + ("no year" if at_age is None else f"age {at_age}"),
@@ -201,7 +203,7 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
             budget=budget,
         )
     # Told of together, since how many there are is up to whoever set the ages.
-    if others := how_many(years) - sum(at_age in years for at_age in used):
+    if others := how_many(years) - sum(_is_one(years, at) for at in used):
         yearly = yearly_xp(context, stage)
         yield Check(
             step=f"{stage.label()}: other years",
@@ -222,6 +224,12 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
             citation=stage.lab_work.citation,
             limit=vis,
         )
+
+
+def _is_one(years: range, at_age: int | None) -> bool:
+    """Whether it is one of the years. A range is searched from end to end for
+    anything but a number, and nothing limits how long one is."""
+    return at_age is not None and at_age in years
 
 
 def _stage(context: RuleContext, stage_id: str | None) -> CreationStage | None:

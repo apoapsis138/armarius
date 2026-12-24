@@ -1315,7 +1315,7 @@ def test_a_magus_has_later_years_only_before_and_after_apprenticeship(spells: Ca
         replace(whole, creation_ledger=whole.creation_ledger * 2)
     # Points from no year are over, as no year gives them.
     paid = CreationSpend(budget=AFTER, buys="arts", target="creo", amount=4)
-    late = {"year_of_birth": born[33], "creation_ledger": (paid,)}
+    late = {"year_of_birth": -(10**30), "creation_ledger": (paid,)}
     steps = stands(spells, **{"type": "magus", "apprenticed_at": 10} | late)
     assert steps[f"{after}: no year"].mark == "✘"
     assert "4 points too many spent." in steps[f"{after}: no year"].words
@@ -1334,6 +1334,15 @@ def test_a_magus_has_later_years_only_before_and_after_apprenticeship(spells: Ca
         assert steps[f"{after}: age 26"].mark == "✘"
         assert f"{after}: vis" not in steps
         assert (budget := steps[after].budget) and budget.total == -4
+        # Lab work in one is no less wrong while their ages aren't known.
+        steps = stands(
+            wider,
+            type="companion",
+            virtues_and_flaws=held_now,
+            apprenticed_at=None,
+            creation_ledger=(LabSeasons(budget=AFTER, age=26, seasons=1),),
+        )
+        assert steps[f"{after}: age 26"].mark == "✘"
     # The pack that had the step has gone.
     lost = (LabSeasons(budget="stage_ours", age=30, seasons=1),)
     by_hand = stands(spells, creation_ledger=lost)["Experience by hand"]
