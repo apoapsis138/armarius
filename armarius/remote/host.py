@@ -264,9 +264,8 @@ class RemoteHost:
         """Give a Player another passcode, asked for or not. All their
         computers sign in again with it."""
         self.registry.set_passcode(seat_id, Passcode.of(passcode))
+        self._soon(self._schedule_end_sessions)
         self._audit("set_passcode", seat_id, "ok")
-        if not self._stopping:
-            self.loop.call_soon_threadsafe(self._schedule_end_sessions)
 
     def _audit(
         self,
@@ -307,18 +306,20 @@ class RemoteHost:
 
     def reject_computer(self, computer_id: str) -> None:
         """Turn a waiting computer away. It is told when it next asks."""
-        seat_id = self.registry.reject(computer_id)
+        with self._seats_lock:
+            seat_id = self.registry.reject(computer_id)
         self._audit("reject", seat_id, "ok", computer_id=computer_id)
 
     def set_role(self, seat_id: str, role: Role) -> None:
         """Change a seat's role and push its new view to active connections."""
         with self._seats_lock:
+            # The registry first, as in `revoke_seat`. A Command sent in the new
+            # role before the writer has it is refused as stale.
             self.registry.set_role(seat_id, role)
             admission = self._writer.admit(seat_id, role)
             self.registry.bind_admission(seat_id, admission)
+        self._soon(partial(self._schedule_role_update, seat_id))
         self._audit("set_role", seat_id, role)
-        if not self._stopping:
-            self.loop.call_soon_threadsafe(self._schedule_role_update, seat_id)
 
     def revoke_seat(self, seat_id: str) -> None:
         """Revoke a seat on the writer and registry and close its connections."""
@@ -327,9 +328,14 @@ class RemoteHost:
             # and a question the reader answers must not be let in meanwhile.
             self.registry.revoke(seat_id)
             self._writer.revoke(seat_id)
+        self._soon(self._schedule_end_sessions)
         self._audit("revoke", seat_id, "ok")
+
+    def _soon(self, step: Callable[[], None]) -> None:
+        """Have the listener's thread do `step`. Asked before the audit log is
+        written, which can fail."""
         if not self._stopping:
-            self.loop.call_soon_threadsafe(self._schedule_end_sessions)
+            self.loop.call_soon_threadsafe(step)
 
     def accept_wire(self, wire: Wire, peer: str = "127.0.0.1") -> Future[None]:
         """Accept one connection over any `Wire` implementation on the host loop."""
@@ -813,8 +819,8 @@ class RemoteHost:
             refused = _refusal(exc, "unauthenticated")
             await self._send_safe(session, ErrorServerMsg.of(refused, msg.request_id))
             return
-        self._audit("change_passcode", seat_id, "ok", computer_id=computer_id)
         self._schedule_end_sessions()
+        self._audit("change_passcode", seat_id, "ok", computer_id=computer_id)
         await self._send_safe(session, PasscodeChangedMsg(request_id=msg.request_id))
 
     async def _serve_picture(
