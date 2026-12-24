@@ -151,7 +151,6 @@ def check_gifts(context: RuleContext) -> tuple[Check, ...]:
 
 
 def _gifts_of(entry: VirtueOrFlaw, held: TakenEntry) -> tuple[Gift, ...]:
-    """What `held`, a copy of `entry`, gives."""
     mark = Grant(
         by=entry.id,
         by_copy=held.copy_id,
@@ -462,6 +461,12 @@ def _how_answered(
         yield "✘", f"{name}: what they hold isn't one of the options."
     else:
         yield _substitute(choice, held[0], catalog)
+
+
+def is_answered(choice: Choice, held: list[TakenEntry], catalog: Catalog) -> bool:
+    """Whether `held` answers `choice` as the book allows."""
+    marks = [mark for mark, _ in _how_answered(choice, held, catalog)]
+    return bool(held) and "✘" not in marks
 
 
 def _slot(slot: OpenSlot, held: list[TakenEntry], catalog: Catalog) -> tuple[Mark, str]:

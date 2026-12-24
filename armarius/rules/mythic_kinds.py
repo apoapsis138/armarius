@@ -17,11 +17,12 @@ from .grants import (
     give,
     holds_a_stray,
     how_gifts_stand,
+    is_answered,
     ref_of,
 )
-from .modifiers import is_opened
+from .modifiers import held_entries, is_opened
 from .stage_abilities import check_minimums
-from .taking import remove_grants
+from .taking import as_created, remove_grants
 
 STEP: Final = "Mythic Companion kind"
 KIND_CITATION = Citation(book=DE_BOOK, page=55, verified=True)
@@ -119,10 +120,17 @@ def is_free_from_kind(kind: MythicCompanionKind | None, taken: TakenEntry) -> bo
 
 
 def pays_what_is_required(context: RuleContext, kind: MythicCompanionKind) -> bool:
-    """Whether they hold each Flaw `kind` requires, from it."""
-    held = context.character.virtues_and_flaws
-    answered = {t.grant.choice for t in held if t.grant and is_from_kind(kind, t)}
-    return answered.issuperset(flaw.key for flaw in kind.required.flaws)
+    """Whether they have had from it, since creation, each Flaw `kind` requires
+    or one that may stand in its place."""
+    created = as_created(context)
+    held, unknown = held_entries(created)
+    counted = [taken for _, taken in held]
+    counted += [t for t in created.character.virtues_and_flaws if t.id in unknown]
+    given = [(t.grant.choice, t) for t in counted if t.grant and is_from_kind(kind, t)]
+    return all(
+        is_answered(flaw, [t for key, t in given if key == flaw.key], context.catalog)
+        for flaw in kind.required.flaws
+    )
 
 
 def _by_kind(grant: Grant) -> bool:

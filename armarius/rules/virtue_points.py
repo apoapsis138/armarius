@@ -155,26 +155,27 @@ def _kind_terms(
     points: KindPoints,
 ) -> _Terms:
     """What the kind's own text allows. The Flaws it requires pay for the
-    Virtues it requires, whatever those come to, while they hold both, and the
-    rest pay at its rate (DE p. 56), unless it says how many points of any Flaws
-    pay for them (DE p. 58)."""
+    Virtues it requires, whatever those come to, and for those at no cost, which
+    balance them; the rest pay at its rate (DE p. 56). A kind may instead say
+    how many points of any Flaws pay for what it requires (DE p. 58)."""
     rate, most = points.virtue_points_per_flaw_point, points.further_flaws
     own_flaws = required = 0
+    flaws = _worth(context, "flaw")
+    balanced = True
     if points.flaws_owed:
         most += points.flaws_owed
-        flaws = _worth(context, "flaw")
     else:
         own_flaws = sum(SIZE_POINTS[flaw.size] for flaw in kind.required.flaws)
-        flaws = _worth(context, "flaw") - _worth(context, "flaw", kind)
-        if pays_what_is_required(context, kind):
-            required = _worth(context, "virtue", kind)
+        required = _worth(context, "virtue", kind)
+        balanced = pays_what_is_required(context, kind)
+        flaws -= _worth(context, "flaw", kind) if balanced else 0
     free = Line(
         source_id=kind.id,
         label="Points of Virtues at no cost",
-        amount=points.free_virtue_points,
+        amount=points.free_virtue_points if balanced else 0,
         citation=kind.citation,
     )
-    paid = _paid(kind, required + min(flaws, most) * rate)
+    paid = _paid(kind, (required if balanced else 0) + min(flaws, most) * rate)
     return _Terms(
         flaws=_most_flaws(kind, own_flaws + most),
         minor_flaws=allowed.minor_flaws,

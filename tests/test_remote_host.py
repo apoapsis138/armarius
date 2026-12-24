@@ -1378,6 +1378,7 @@ async def test_taking_and_dropping_over_wire(
         {"gained": "in Twilight"},
         {"copy_id": "made_up"},
         {"by_copy": "made_up"},
+        {"giver": "vf_redcap"},
         {"picks": [{**pick, "id": "Not Plain!"}]},
         {"picks": [{**pick, "grant": None}]},
         {"picks": [pick] * 21},

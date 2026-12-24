@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from conftest import INFO, made_up_pack, writer_on
 from creation_kit import (  # noqa: F401
+    RANKED,
     checks_of,
     chooser_fixture,
     drop,
@@ -21,6 +22,7 @@ from creation_kit import (  # noqa: F401
     path_fixture,
     picked,
     send,
+    stands,
     step_of,
     strict_fixture,
 )
@@ -148,7 +150,7 @@ def test_an_entry_gives_what_it_says_in_the_same_write(
     ]
     assert the(result.checks, GIVES).mark == "✔"
 
-    # Dropped, it takes all of that with it. With no answer it is only begun.
+    # Dropped, it takes all of that with it.
     assert isinstance(drop(taker, path, "vf_giving"), Applied)
     now, _ = held(path)
     assert ([t.id for t in now.virtues_and_flaws], now.abilities) == (
@@ -183,11 +185,15 @@ def test_an_entry_gives_what_it_says_in_the_same_write(
     assert found.mark == "✘" and "doesn't give them" in found.words
     drop(taker, path, "vf_tough")
 
-    # A fit the book doesn't allow is saved and marked.
+    # A fit the book doesn't allow is saved and marked, and alone holds them
+    # back.
+    ranked = (*slips, *RANKED)
+    edit(taker, path, virtues_and_flaws=ranked)
+    assert isinstance(finish(taker, path), Applied)
+    edit(taker, path, play_state="In Creation")
     result = take(taker, path, "vf_giving", LUCK, ("slot", "vf_sight", ""))
     assert isinstance(result, Applied) and the(result.checks, GIVES).mark == "✘"
-    finished = send(taker, path, FinishCreation)
-    assert isinstance(finished, Refused if strict else Applied)
+    assert isinstance(finish(taker, path), Refused if strict else Applied)
 
 
 def take_checks(writer: SingleWriter, path: Path) -> tuple[Check, ...]:
@@ -292,7 +298,11 @@ def test_a_kinds_own_points_stand_in_place_of_its_types(
             assert virtues.mark == ("✘" if found[-1][1] < 0 else "✔")
             result = take(writer, path, f"vf_bane_{n}")
         assert found == steps
-        free = {li.source_id for li in lines if "(free, " in li.label}
+        free_lines = [li for li in lines if "(free, " in li.label]
+        assert {(li.amount, li.citation.page) for li in free_lines} == {(0, page)}
+        kind_name = name.replace("_", " ").title()
+        assert all(kind_name in li.label.partition("(free, ")[2] for li in free_lines)
+        free = {li.source_id for li in free_lines}
         assert free >= {f"vf_{name}", *(pick[1] for pick in picks)}
         assert flaws.mark == "✘"
         for n in range(8):
@@ -321,16 +331,50 @@ def test_a_kinds_points_are_for_whoever_is_of_it_and_holds_what_it_requires(
         of_it: dict[str, Any] = {"kind": "kind_devil_child", "picks": might}
         send(writer, path, ChooseMythicKind, **of_it)
         assert points() == [(10, 7), (3, 3)]
-        # Without that Flaw nothing pays for them.
+        # The three at no cost are there to balance that Flaw, so without it
+        # nothing pays for the four that the kind requires.
         drop(writer, path, "vf_tragic_life")
-        assert points() == [(10, 10), (3, -1)]
-        # Their own copy is one of the rest, and pays no more than they do.
+        assert points() == [(10, 10), (0, -4)]
+        # Their own copy pays as any other Flaw does, two for each point.
         take(writer, path, "vf_tragic_life")
-        assert points() == [(10, 7), (3, 5)]
-        drop(writer, path, "vf_tragic_life")
+        assert points() == [(10, 7), (6, 2)]
+        # Nor does one that may not stand in its place balance anything: a
+        # Minor Flaw, a Virtue, and one gained since creation.
+        for instead, expected in (
+            ("vf_slip", [(10, 9), (2, -2)]),
+            ("vf_boon_0", [(10, 10), (0, -7)]),
+            ("vf_bane_0", [(10, 7), (3, 3)]),
+        ):
+            edit(writer, path, virtues_and_flaws=())
+            pick = picked(
+                ("free_virtue", "vf_demonic_might", ""), ("flaw", instead, "")
+            )
+            send(writer, path, ChooseMythicKind, kind="kind_devil_child", picks=pick)
+            assert points() == expected
+        now, _ = held(path)
+        later = tuple(
+            replace(t, grant=replace(t.grant, gained="gained In Play"))
+            if t.grant and t.grant.choice == "flaw"
+            else t
+            for t in now.virtues_and_flaws
+        )
+        edit(writer, path, virtues_and_flaws=later)
+        assert points() == [(10, 10), (0, -4)]
+        # Flaws could still pay for 21 points of Virtues, whatever is held.
+        boons = tuple(TakenEntry(id=f"vf_boon_{n}") for n in range(5))
+        edit(writer, path, virtues_and_flaws=(*later, *boons, TakenEntry(id="vf_hex")))
+        assert "than any Flaws" not in the(checks_of(writer, path), "Virtues").words
+        edit(writer, path, virtues_and_flaws=())
         send(writer, path, ChooseMythicKind, **of_it)
         # What it gave is free only while it is their kind, and open to them.
         now, _ = held(path)
+        # The Flaw itself pays before the catalog says what it is.
+        known = [entry for entry in REQUIRED if entry["id"] != "vf_tragic_life"]
+        without = made_up_pack(tmp_path / "without", *known, base=houses)
+        of_kind = {"type": now.type, "mythic_kind": now.mythic_kind}
+        listed = {"virtues_and_flaws": now.virtues_and_flaws}
+        budget = stands(without, **of_kind, **listed)["Virtues"].budget
+        assert budget and budget.total == 3
         edit(writer, path, mythic_kind=None)
         assert points() == [(10, 7), (6, 1)]
         edit(writer, path, mythic_kind=now.mythic_kind, type="grog")
@@ -338,6 +382,7 @@ def test_a_kinds_points_are_for_whoever_is_of_it_and_holds_what_it_requires(
 
 
 GREEDY = {"kind": "holds", "entry": "vf_greedy", "least": 1}
+HERMETIC = {"kind": "holds", "category": "hermetic", "least": 1}
 MAGI_ONLY = {"kind": "character_type", "type": "magus"}
 #: A Virtue that must have a Flaw which counts, as Blood of the Nephilim does
 #: (DE p. 72), one only for the trained, and Flaws to have too many of.
@@ -366,6 +411,13 @@ HELD_TO: tuple[dict[str, object], ...] = (
 #: What finishing asks of their Virtues and Flaws alone.
 HOLDING = FinishSteps(checks=VIRTUE_AND_FLAW_CHECKS)
 MAGUS = ("vf_the_gift", "vf_hermetic_magus")
+#: What each type must hold.
+ENOUGH: dict[CharacterType, tuple[str, ...]] = {
+    "grog": ("vf_rank",),
+    "companion": ("vf_rank",),
+    "Mythic Companion": ("vf_rank", "vf_scholar"),
+    "magus": MAGUS,
+}
 #: One that was given counts, and one gained in play doesn't.
 TWO_PROUD = ("free vf_proud", "later vf_vain")
 NOT_THEIRS = "Virtues and Flaws for their type"
@@ -387,6 +439,8 @@ def holding(writer: SingleWriter, path: Path, kind: CharacterType, *ids: str) ->
     split = (key.rpartition(" ") for key in ids)
     taken = tuple(TakenEntry(id=key, grant=how[given]) for given, _, key in split)
     edit(writer, path, play_state="In Creation", type=kind, virtues_and_flaws=taken)
+    ours = "kind_ours" if kind == "Mythic Companion" else None
+    edit(writer, path, mythic_kind=ours)
 
 
 def finish(writer: SingleWriter, path: Path) -> Applied | Refused:
@@ -420,15 +474,9 @@ def test_what_they_must_hold_is_begun_until_they_do(
     missing: str,
 ):
     """DE pp. 62, 63, 72 and 85."""
-    all_of_it = {
-        "Mythic Companion": ("vf_rank", "vf_scholar", "vf_slip"),
-        "companion": ("vf_rank", "vf_blood", "vf_greedy"),
-        "grog": ("vf_rank",),
-        "magus": MAGUS,
-    }[kind]
+    more = {"Mythic Companion": ("vf_slip",), "companion": ("vf_blood", "vf_greedy")}
+    all_of_it = (*ENOUGH[kind], *more.get(kind, ()))
     holding(asked, path, kind, *(key for key in all_of_it if key != missing))
-    ours = "kind_ours" if kind == "Mythic Companion" else None
-    edit(asked, path, mythic_kind=ours)
     before = the(checks_of(asked, path), step)
     assert (before.mark, before.citation.page) == ("○", page)
     assert isinstance(finish(asked, path), Refused if strict else Applied)
@@ -446,13 +494,11 @@ def test_what_they_must_hold_is_begun_until_they_do(
 @pytest.mark.parametrize(
     ("kind", "there", "last", "step", "page"),
     [
-        ("companion", ("vf_rank",), "vf_hermetic_magus", NOT_THEIRS, 63),
+        ("companion", (), "vf_hermetic_magus", NOT_THEIRS, 63),
         ("companion", ("vf_the_gift",), "vf_trained", NOT_THEIRS, 63),
         ("companion", (), "vf_quiet", "Hermetic Virtues and Flaws", 64),
         ("Mythic Companion", (), "vf_weak", "Hermetic Virtues and Flaws", 64),
-        ("magus", MAGUS[1:], "vf_quiet", "Hermetic Virtues and Flaws", 64),
-        # One that was given counts against the most they may have.
-        ("magus", (*MAGUS, "free vf_flexible"), "vf_major_magical_focus")
+        ("magus", ("free vf_flexible",), "vf_major_magical_focus")
         + ("Major Hermetic Virtues", 63),
         *(
             (kind, TWO_PROUD, "vf_cruel", "Major Personality Flaws", 63)
@@ -471,20 +517,27 @@ def test_what_they_may_not_hold_together_is_saved_and_marked(
     page: int,
 ):
     """DE pp. 63, 64 and 85."""
-    holding(asked, path, kind, *there)
+    # Nothing else holds them back, but that no grog may have a Major Flaw.
+    paying = () if kind == "grog" else ("vf_fault",)
+    holding(asked, path, kind, *ENOUGH[kind], *paying, *there)
     now = next((c for c in checks_of(asked, path) if c.step == step), None)
     assert now is None or now.mark == "✔"
+    ready = kind != "grog" or not strict
+    assert isinstance(finish(asked, path), Applied if ready else Refused)
+    edit(asked, path, play_state="In Creation")
     detail = "candles" if last == "vf_major_magical_focus" else ""
     entry = EntryRef(id=last, detail=detail)
     result = send(asked, path, TakeVirtueOrFlaw, entry=entry)
     assert isinstance(result, Applied)
     found = the(result.checks, step)
     assert (found.mark, found.citation.page) == ("✘", page)
+    before = everything(path)
     assert isinstance(finish(asked, path), Refused if strict else Applied)
+    assert (everything(path) == before) is strict
 
 
 def test_the_gift_is_what_their_virtues_say_and_is_missed_once_dropped(
-    path: Path, asked: SingleWriter
+    path: Path, asked: SingleWriter, strict: bool
 ):
     """DE pp. 64 and 83."""
     hermetic = "Hermetic Virtues and Flaws"
@@ -497,12 +550,18 @@ def test_the_gift_is_what_their_virtues_say_and_is_missed_once_dropped(
             )
         )
 
-    holding(asked, path, "magus", *MAGUS, "vf_quiet", "vf_redcap")
+    paid = ("vf_redcap", "vf_fault", "vf_slip")
+    holding(asked, path, "magus", *MAGUS, "vf_quiet", *paid)
+    assert isinstance(finish(asked, path), Applied)
+    edit(asked, path, play_state="In Creation")
     assert gifted() and the(checks_of(asked, path), hermetic).mark == "✔"
     result = drop(asked, path, "vf_the_gift")
     assert isinstance(result, Applied) and not gifted()
     marks = {step: the(result.checks, step).mark for step in ("The Gift", hermetic)}
     assert marks == {"The Gift": "○", hermetic: "✘"}
+    before = everything(path)
+    assert isinstance(finish(asked, path), Refused if strict else Applied)
+    assert (everything(path) == before) is strict
 
 
 @pytest.mark.parametrize(
@@ -531,12 +590,9 @@ def test_what_the_book_only_advises_holds_no_one_back(
     page: int,
 ):
     """DE pp. 63 and 64."""
-    of_type = MAGUS if kind == "magus" else ("vf_rank",)
-    of_kind = ("vf_scholar",) if kind == "Mythic Companion" else ()
     within = ("vf_weak",) if step == "Hermetic Flaws" else ids[1:]
     for held_now, advised in ((ids, True), (within, False)):
-        holding(asked, path, kind, *of_type, *of_kind, *held_now, "vf_slip")
-        edit(asked, path, mythic_kind="kind_ours" if of_kind else None)
+        holding(asked, path, kind, *ENOUGH[kind], *held_now, "vf_slip")
         result = finish(asked, path)
         assert isinstance(result, Applied)
         found = {c.step: (c.mark, c.citation.page) for c in result.checks}
@@ -546,8 +602,10 @@ def test_what_the_book_only_advises_holds_no_one_back(
 def test_a_held_entry_says_whether_they_began_play_with_it(
     path: Path, taker: SingleWriter
 ):
-    """DE p. 211: a disability acquired later is no part of who they are."""
-    edit(taker, path, type="magus")
+    """DE p. 211: only what they began with is in their Essential Nature."""
+    chosen = (TakenEntry(id="vf_chosen"),)
+    edit(taker, path, type="magus", virtues_and_flaws=chosen)
+    send(taker, path, ChooseMythicKind, kind="kind_ours")
     ours = picked(("gift", "vf_hex", ""))
     send(taker, path, ChooseHouse, house="house_ours", picks=ours)
     take(taker, path, "vf_giving", LUCK, QUIET)
@@ -559,4 +617,7 @@ def test_a_held_entry_says_whether_they_began_play_with_it(
     now = held(path)[0].virtues_and_flaws
     begun_with = {taken.id for taken in now if is_from_creation(taken)}
     assert {taken.id for taken in now} - begun_with == {"vf_sight"}
+    # From the kind, the House, their own choice and what that gave.
+    marks = [taken.grant for taken in now if is_from_creation(taken)]
+    assert any(mark and mark.by_kind for mark in marks)
     assert begun_with >= {"vf_scholar", "vf_hex", "vf_giving", "vf_luck", "vf_quiet"}

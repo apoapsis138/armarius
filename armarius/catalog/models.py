@@ -568,7 +568,8 @@ class Grants:
 
 #: What a Virtue or Flaw may say is so of its holder, each read by a rule: that
 #: they have no Confidence, that they may choose the entry it names though their
-#: type alone couldn't, and that they may be in the state it names.
+#: type alone couldn't, that they may be in the state it names, and that they
+#: have The Gift.
 FactName = Literal["removes_confidence", "opens", "may_enter", "has_the_gift"]
 #: Whether each names a target, which is a plain id.
 FACTS: Final[Mapping[FactName, bool]] = MappingProxyType(

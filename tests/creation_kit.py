@@ -158,7 +158,7 @@ def everything(path: Path) -> object:
 ON_POINTS = ("Flaws", "Virtues", "Virtues and Flaws for their type")
 
 
-#: What the book asks each type to hold (DE pp. 62-64), which has tests too.
+#: What the book asks each type to hold (DE pp. 62-64).
 ASKED = tuple(
     dict.fromkeys(
         need.name
