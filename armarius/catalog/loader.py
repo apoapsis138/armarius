@@ -9,6 +9,7 @@ across all loaded files, subfolders and folders are refused.
 
 from __future__ import annotations
 
+import json
 import os
 import stat
 from collections.abc import Callable, Collection, Iterable, Mapping
@@ -304,11 +305,6 @@ class NewerPack(CatalogError):
 
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
-
-
-class _PackVersionProbe(BaseModel):
-    model_config = ConfigDict(extra="ignore", strict=True, frozen=True)
-    format_version: int
 
 
 class _PackManifestData(_Strict):
@@ -1052,19 +1048,35 @@ class _PackReader:
         return raw
 
 
+def _parse_version_int(digits: str) -> int:
+    # Avoid Python's int_max_str_digits limit when probing an untrusted version.
+    if len(digits) > 18:
+        return -1 if digits.startswith("-") else PACK_FORMAT_VERSION + 1
+    return int(digits)
+
+
 def _check_manifest_version(text: str, label: str) -> None:
-    """Check `format_version` before v1 fields so a parseable newer manifest
-    with added or renamed keys raises `NewerPack` (ADR 0043)."""
+    """Check `format_version` before v1 fields so a newer manifest with added,
+    renamed, nested or arbitrarily large version values raises `NewerPack`
+    (ADR 0043)."""
     try:
-        probed = _PackVersionProbe.model_validate_json(text)
-    except ValidationError:
+        parsed: object = json.loads(text, parse_int=_parse_version_int)
+    except ValueError, RecursionError:
         return
-    if probed.format_version > PACK_FORMAT_VERSION:
+    if not isinstance(parsed, dict):
+        return
+    mapping = cast(dict[str, object], parsed)
+    if "format_version" not in mapping:
+        return
+    version = mapping["format_version"]
+    if isinstance(version, bool) or not isinstance(version, int):
+        return
+    if version > PACK_FORMAT_VERSION:
         raise NewerPack(
             f"{label}: this pack uses a newer format version than this "
             "Armarius supports; update Armarius to load it."
         )
-    if probed.format_version < 1:
+    if version < 1:
         raise CatalogError(
             f"{label}: format_version must be a whole number starting at 1."
         )
@@ -1118,35 +1130,63 @@ def _classify_pack_file(
     return "other"
 
 
-def _find_root_manifest(directory: Path, root: Path) -> tuple[Path, str]:
-    """Locate the root `pack.json` before scanning the pack tree so a newer
-    `format_version` is refused with an update message before v1 layout checks."""
-    manifest_path: Path | None = None
-    manifest_label = f"{directory.name}/{PACK_MANIFEST}"
+def _find_root_manifest(
+    directory: Path, root: Path, limits: PackLimits
+) -> tuple[Path, str]:
+    """Locate the root `pack.json` in O(1) before scanning the pack tree so a
+    newer `format_version` is refused with an update message without an
+    unbounded directory scan."""
+    candidate = directory / PACK_MANIFEST
+    label = f"{directory.name}/{PACK_MANIFEST}"
+    try:
+        if candidate.is_symlink() or candidate.is_junction():
+            _check_contained(candidate, root, label)
+        info = candidate.stat(follow_symlinks=False)
+    except FileNotFoundError:
+        return _find_wrong_case_manifest(directory, root, limits)
+    except OSError as error:
+        raise _os_error(label, error) from None
+    _check_contained(candidate, root, label)
+    if stat.S_ISDIR(info.st_mode):
+        raise CatalogError(f"Pack folder {directory.name!r} has no {PACK_MANIFEST}.")
+    if not stat.S_ISREG(info.st_mode):
+        raise CatalogError(f"{label}: not a regular file.")
+    actual_name = candidate.resolve().name
+    _classify_pack_file(actual_name, f"{directory.name}/{actual_name}", in_root=True)
+    return candidate, label
+
+
+def _find_wrong_case_manifest(
+    directory: Path, root: Path, limits: PackLimits
+) -> tuple[Path, str]:
+    """Bounded root scan when exact `pack.json` is absent (case-sensitive OS)
+    to report a wrong-case manifest file if present."""
+    seen = 0
     try:
         with os.scandir(directory) as scanned:
             for item in scanned:
+                seen += 1
+                if seen > limits.max_files:
+                    raise CatalogError(
+                        f"Pack folder {directory.name!r} holds too many files "
+                        "or folders."
+                    )
                 if item.name.casefold() != PACK_MANIFEST:
                     continue
-                label = f"{directory.name}/{item.name}"
+                item_label = f"{directory.name}/{item.name}"
                 path = Path(item.path)
-                _check_contained(path, root, label)
-                try:
-                    mode = item.stat(follow_symlinks=False).st_mode
-                except OSError as error:
-                    raise _os_error(label, error) from None
+                _check_contained(path, root, item_label)
+                mode = item.stat(follow_symlinks=False).st_mode
+                if stat.S_ISDIR(mode):
+                    continue
                 if not stat.S_ISREG(mode):
-                    raise CatalogError(f"{label}: not a regular file.")
-                _classify_pack_file(item.name, label, in_root=True)
-                manifest_path = path
-                manifest_label = label
+                    raise CatalogError(f"{item_label}: not a regular file.")
+                _classify_pack_file(item.name, item_label, in_root=True)
     except CatalogError:
         raise
     except OSError as error:
         raise _os_error(directory.name, error) from None
-    if manifest_path is None:
-        raise CatalogError(f"Pack folder {directory.name!r} has no {PACK_MANIFEST}.")
-    return manifest_path, manifest_label
+    raise CatalogError(f"Pack folder {directory.name!r} has no {PACK_MANIFEST}.")
 
 
 def _scan_pack_entries(directory: Path, root: Path, limits: PackLimits) -> list[Path]:
@@ -1374,7 +1414,7 @@ def load_pack(
             raise CatalogError(f"Pack folder {directory.name!r} does not exist.")
         root = directory.resolve()
         reader = _PackReader(limits)
-        manifest_path, manifest_label = _find_root_manifest(directory, root)
+        manifest_path, manifest_label = _find_root_manifest(directory, root, limits)
         manifest = _parse_pack_manifest(manifest_path, manifest_label, reader)
         if manifest.name in seen_prefixes:
             raise CatalogError(

@@ -8,7 +8,7 @@ import os
 import stat
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 import pytest
 from conftest import new_saga, write_homebrew_pack, writer_on
@@ -504,16 +504,19 @@ def test_pack_manifest_reads_name_and_version_and_refuses_newer_or_malformed(
     loaded = load_pack(good, base=load_definitive_edition())
     assert loaded.packs == {"mypack": PackInfo(name="mypack", format_version=1)}
 
-    for idx, manifest in enumerate(
+    for idx, manifest_text in enumerate(
         (
-            {"name": "mypack", "format_version": PACK_FORMAT_VERSION + 1},
-            {"format_version": PACK_FORMAT_VERSION + 1, "title": "Future Pack"},
-            {"name": "mypack", "format_version": 10**400},
+            json.dumps({"name": "mypack", "format_version": PACK_FORMAT_VERSION + 1}),
+            json.dumps(
+                {"format_version": PACK_FORMAT_VERSION + 1, "title": "Future Pack"}
+            ),
+            '{"name":"mypack","format_version":' + "9" * 4305 + "}",
+            '{"format_version":2,"extra":' + "[" * 250 + "]" * 250 + "}",
         )
     ):
         future = tmp_path / f"future_{idx}"
         future.mkdir()
-        (future / "pack.json").write_text(json.dumps(manifest), encoding="utf-8")
+        (future / "pack.json").write_text(manifest_text, encoding="utf-8")
         (future / "entries.yaml").write_text("entries: []\n", encoding="utf-8")
         (future / "sub").mkdir()
         (future / "sub" / "pack.json").write_text("{}", encoding="utf-8")
@@ -521,7 +524,7 @@ def test_pack_manifest_reads_name_and_version_and_refuses_newer_or_malformed(
             load_pack(future, limits=PackLimits(max_files=1))
         msg = str(raised.value)
         assert "pack.json" in msg and "update" in msg.lower()
-        assert str(tmp_path) not in msg and "000000" not in msg
+        assert str(tmp_path) not in msg and "999999" not in msg
 
     deep_json = _write_raw_pack(tmp_path / "deep_json", "pack.json", "[" * 50_000)
     with pytest.raises(CatalogError, match="pack.json"):
@@ -1447,12 +1450,41 @@ def test_pack_loader_enforces_size_file_count_and_depth_limits(
     with pytest.raises(CatalogError, match="too many files or folders"):
         load_pack(pack, limits=PackLimits(max_files=2))
 
-    # Empty subdirectories count toward the entry limit (directory bomb).
+    # Empty subdirectories count toward the entry limit (directory bomb) and
+    # `_find_root_manifest` never scans the full root before `max_files` runs.
     dir_bomb = _write_homebrew_pack(tmp_path / "dir_bomb")
-    for idx in range(5):
+    for idx in range(20):
         (dir_bomb / f"empty_{idx}").mkdir()
+    visited = 0
+    real_scandir = os.scandir
+
+    def counting_scandir(path: Any) -> Any:
+        scanner = real_scandir(path)
+
+        class _BoundedIter:
+            def __enter__(self) -> Self:
+                scanner.__enter__()
+                return self
+
+            def __exit__(self, *args: object) -> None:
+                scanner.__exit__(*args)
+
+            def __iter__(self) -> _BoundedIter:
+                return self
+
+            def __next__(self) -> os.DirEntry[str]:
+                nonlocal visited
+                entry = next(scanner)
+                visited += 1
+                return entry
+
+        return _BoundedIter()
+
+    monkeypatch.setattr(os, "scandir", counting_scandir)
     with pytest.raises(CatalogError, match="too many files or folders"):
         load_pack(dir_bomb, limits=PackLimits(max_files=4))
+    assert visited == 5
+    monkeypatch.undo()
 
     deep = _write_homebrew_pack(
         tmp_path / "deep",

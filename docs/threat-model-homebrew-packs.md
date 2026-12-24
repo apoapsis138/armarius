@@ -47,7 +47,7 @@ flowchart LR
 
 1. **B1**: a pack folder on disk to `load_pack` (`armarius/catalog/loader.py`). Untrusted input lands here; all containment, size, naming, manifest, prefix and schema checks run here before any entry enters `Catalog`.
 2. **B2**: the validated immutable `Catalog` to the core rules, Commands and port.
-3. **B3**: a Remote seat's wire message to `armarius/remote/protocol.py` (`CatalogId` vs `PlainId`).
+3. **B3**: a Remote seat's wire message to `armarius/remote/protocol.py` (`CatalogIdStr` vs `PlainId`).
 4. **B4**: saved `.armarius` records and JSON exports to `armarius/store/boundary.py` and `armarius/records.py`, including when a previously used pack is no longer loaded.
 
 ## 4. Decisions made while modelling
@@ -77,7 +77,7 @@ S spoofing, T tampering, R repudiation, I information disclosure, D denial of se
 | | T | Wrong-case `Pack.json` or `.JSON` behaves differently on Windows vs Linux (A) | Low | On-disk names from `os.scandir` enforce lowercase `pack.json` and `.json` identically on all platforms (built: `armarius/catalog/loader.py`, `test_pack_manifest_reads_name_and_version_and_refuses_newer_or_malformed`) |
 | B2 catalog to core | T | Partial pack left loaded after a later file or entry fails (A) | Medium | `load_pack` accumulates into local dicts and returns a new frozen `Catalog` only after all checks pass; `base` is immutable (built: `armarius/catalog/loader.py`, `test_pack_entries_run_through_the_full_catalog_schema_and_checks`) |
 | | T | Pack named after a shipped Ability collides with form question keys (A) | Low | `_specialty_key` separates Ability id and detail with `/`, which catalog ids cannot contain (built: `armarius/port/creation.py`, `test_pack_entries_may_reference_shipped_and_other_pack_entries`) |
-| B3 seat wire to core | E, T | Seat sends a prefixed id as a record, seat, request, copy, choice or rule id, or sends malformed `a:b:c` / path chars (B) | Medium | Wire models keep non-catalog ids as `PlainId` (refusing `:`) and validate catalog ids with `CatalogId`; Commands still require the id to exist in the loaded `Catalog` (built: `armarius/remote/protocol.py`, `test_prefixed_catalog_ids_cross_the_wire_while_record_ids_refuse_colons`) |
+| B3 seat wire to core | E, T | Seat sends a prefixed id as a record, seat, request, copy, choice or rule id, or sends malformed `a:b:c` / path chars (B) | Medium | Wire models keep non-catalog ids as `PlainId` (refusing `:`) and validate catalog ids with `CatalogIdStr`; Commands still require the id to exist in the loaded `Catalog` (built: `armarius/remote/protocol.py`, `test_prefixed_catalog_ids_cross_the_wire_while_record_ids_refuse_colons`) |
 | B4 saga to core | D | Removing a pack breaks reopening or editing a saga that saved its entries (A) | Medium | Catalog ids live in record JSON bodies validated by `check_catalog_id`; missing Abilities, Virtues, Flaws and Spells stay saved and render on sheets by prefixed id as `"Not in the catalog"`, missing Virtues/Flaws appear in `Breakdown.unknown`, creation checks report missing Houses/kinds/budgets without echoing unknown ids over the wire, and edits keep already-saved missing ids while refusing new ones (built: `armarius/records.py`, `armarius/port/views.py`, `armarius/commands/edits.py`, `test_saga_whose_pack_is_gone_reopens_with_entries_listed_as_not_in_catalog`) |
 
 ## 6. Residual risks
