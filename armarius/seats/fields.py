@@ -145,7 +145,9 @@ FIELDS: Table = {
         },
         shown=_known,
     ),
-    Grant: _open("by", "by_house", "choice", "gained", "reason", "book", "page"),
+    Grant: _open(
+        "by", "by_house", "by_kind", "choice", "gained", "reason", "book", "page"
+    ),
     TakenEntry: _open("id", "detail", "grant"),
     ArtXp: _open("art", "xp"),
     AbilityXp: _open("id", "detail", "xp", "specialty", "granted_xp", "grants"),

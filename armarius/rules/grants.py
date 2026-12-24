@@ -7,7 +7,7 @@ Pattern: Strategy reduced to a catalog entry. Each giver is data in the one
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 
 from ..catalog import (
@@ -65,30 +65,22 @@ def grant_ability(character: Character, ability: EntryRef, grant: Grant) -> Char
     return replace(character, abilities=(*rest, held))
 
 
-def remove_grants(character: Character, givers: Collection[str]) -> Character:
-    """The character without what any of `givers` gave, keeping the experience
-    they put into an Ability themselves."""
+def remove_grants(character: Character, among: Callable[[Grant], bool]) -> Character:
+    """The character without what was given with a mark that `among` picks out,
+    keeping the experience they put into an Ability themselves."""
 
     def abilities() -> Iterator[AbilityXp]:
         for held in character.abilities:
-            left = tuple(grant for grant in held.grants if grant.by not in givers)
+            left = tuple(grant for grant in held.grants if not among(grant))
             if left or not held.grants:
                 yield replace(held, grants=left)
             elif own := held.xp - held.granted_xp:
                 yield replace(held, xp=own, granted_xp=0, grants=())
 
     for taken in character.virtues_and_flaws:
-        if taken.grant and taken.grant.by in givers:
+        if taken.grant and among(taken.grant):
             character = drop_entry(character, taken)
     return replace(character, abilities=tuple(abilities()))
-
-
-def givers_of(character: Character, among: Callable[[Grant], bool]) -> set[str]:
-    """The id of every giver, of the sort `among` picks out, that gave them
-    something they have."""
-    entries = (taken.grant for taken in character.virtues_and_flaws if taken.grant)
-    abilities = (grant for held in character.abilities for grant in held.grants)
-    return {grant.by for grant in (*entries, *abilities) if among(grant)}
 
 
 def check_picks(
@@ -241,7 +233,8 @@ def how_gifts_stand(
 def _from(gifts: tuple[Gift, ...], grant: Grant) -> bool:
     """Whether whoever gives `gifts` gave it."""
     return any(
-        (grant.by, grant.by_house) == (gift.mark.by, gift.mark.by_house)
+        (grant.by, grant.by_house, grant.by_kind)
+        == (gift.mark.by, gift.mark.by_house, gift.mark.by_kind)
         for gift in gifts
     )
 
@@ -300,7 +293,8 @@ def _slot(slot: OpenSlot, held: list[TakenEntry], catalog: Catalog) -> tuple[Mar
     )
     if whole and len(held) > 1:
         return "✘", f"{slot.name}: more than one is held."
-    if len(known) < len(held):
+    # One the catalog lacks may be the Major one, but not beside another.
+    if len(known) < len(held) and not 1 < len(held) < slot.or_minors:
         return "☞", f"{slot.name}: what they hold isn't in the catalog."
     if not whole and len(held) < slot.or_minors:
         return "○", f"{slot.name}: {len(held)} of {slot.or_minors} Minor ones chosen."

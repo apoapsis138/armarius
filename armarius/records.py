@@ -183,6 +183,8 @@ class Grant(Kept):
     #: Whether `by` is a House, kept here so it is known once the catalog no
     #: longer has that House.
     by_house: bool = False
+    #: Whether `by` is a kind of Mythic Companion, kept for the same reason.
+    by_kind: bool = False
     #: The choice it fills, by its key in the giver's catalog entry; empty for
     #: what was given outright.
     choice: str = ""
@@ -194,8 +196,10 @@ class Grant(Kept):
         for value, what in ((self.by, "giver"), (self.choice, "choice")):
             if value:
                 check_plain_id(value, what)
-        if (self.choice or self.by_house) and not self.by:
-            raise ValueError("A choice or a House needs the giver's id.")
+        if (self.choice or self.by_house or self.by_kind) and not self.by:
+            raise ValueError("A choice, a House or a kind needs the giver's id.")
+        if self.by_house and self.by_kind:
+            raise ValueError("What gave it can't be both a House and a kind.")
         _check_trimmed(self.gained, "how it was gained")
         for value, what in ((self.reason, "reason"), (self.book, "book")):
             if not value.strip():

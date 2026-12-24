@@ -105,6 +105,8 @@ class EntryReference:
     expected_kind: type[CatalogEntry]
     #: Optional detail that requires the referenced entry to have a `{blank}`.
     detail: str = ""
+    #: Whether an id no file has an entry for yet is allowed.
+    may_await: bool = False
 
 
 ReferenceExtractor = Callable[[CatalogEntry], Iterable[EntryReference]]
@@ -155,11 +157,35 @@ def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     return refs
 
 
+def _kind_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, MythicCompanionKind):
+        return ()
+    return (
+        EntryReference(
+            where="type_virtue",
+            target_id=entry.type_virtue,
+            expected_kind=VirtueOrFlaw,
+            may_await=True,
+        ),
+        *(
+            EntryReference(
+                where="minimums",
+                target_id=need.id,
+                expected_kind=Ability,
+                detail=need.detail,
+                may_await=True,
+            )
+            for need in entry.minimums
+        ),
+    )
+
+
 #: Built-in cross-reference extractors run by `load_catalog`. New entry fields
 #: that reference another catalog entry add their extractor here.
 REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _modifier_references,
     _stage_references,
+    _kind_references,
 )
 
 
@@ -172,6 +198,8 @@ def _check_references(
         for check in checks:
             for ref in check(entry):
                 found = loaded.get(ref.target_id)
+                if found is None and ref.may_await:
+                    continue
                 if not isinstance(found, ref.expected_kind):
                     raise CatalogError(
                         f"{source}: entry {entry.id!r} {ref.where} names "

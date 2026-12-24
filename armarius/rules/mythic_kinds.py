@@ -16,7 +16,6 @@ from .grants import (
     Pick,
     check_picks,
     give,
-    givers_of,
     holds_a_stray,
     how_gifts_stand,
     remove_grants,
@@ -49,7 +48,7 @@ def choose_kind(
     without that opens it to them, and for a pick `check_picks` or `give`
     refuses."""
     before = context.character
-    character = remove_grants(before, _kinds(context))
+    character = remove_grants(before, _by_kind)
     if kind and not may_be(replace(context, character=character), kind.id):
         raise ValueError("Only a Mythic Companion can be of that kind.")
     gifts = _gifts(kind)
@@ -64,23 +63,30 @@ def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
     and requires is held and nothing any other gave, and they have the least
     Abilities it asks for. Its own points are told of and not counted."""
     character = context.character
-    givers = _kinds(context)
     if character.mythic_kind is None:
-        if givers:
+        if holds_a_stray(character, (), _by_kind):
             return (_check(_STRAY),)
         if character.type == "Mythic Companion":
             return (_check(("○", "None chosen yet.")),)
         return None
     kind = context.catalog.get(character.mythic_kind)
     parts: list[tuple[Mark, str]] = []
-    if not may_be(context, character.mythic_kind):
+    # What a kind gave can't be what opens it to them.
+    without = replace(context, character=remove_grants(character, _by_kind))
+    if not may_be(without, character.mythic_kind):
         parts.append(("✘", "Only a Mythic Companion can be of a kind."))
     if not isinstance(kind, MythicCompanionKind):
         parts.append(("☞", "Their kind isn't in the catalog, so it can't be checked."))
+        if holds_a_stray(
+            character,
+            (),
+            lambda grant: grant.by_kind and grant.by != character.mythic_kind,
+        ):
+            parts.append(_STRAY)
         return (_check(*parts),)
     parts.append(("✔", f"{kind.label()}."))
     gifts = _gifts(kind)
-    if holds_a_stray(character, gifts, lambda grant: grant.by in givers):
+    if holds_a_stray(character, gifts, _by_kind):
         parts.append(_STRAY)
     parts.extend(how_gifts_stand(context, "kind", gifts))
     chosen = _check(*parts, kind=kind)
@@ -90,21 +96,8 @@ def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
     return chosen, check_minimums(context, step, kind.minimums, kind.citation)
 
 
-def _kinds(context: RuleContext) -> set[str]:
-    """The id of every kind that gave them something they have. Their own is
-    known by their record once the catalog no longer has it."""
-    character, catalog = context.character, context.catalog
-    return givers_of(
-        character,
-        lambda grant: (
-            not grant.by_house
-            and bool(grant.by)
-            and (
-                grant.by == character.mythic_kind
-                or isinstance(catalog.get(grant.by), MythicCompanionKind)
-            )
-        ),
-    )
+def _by_kind(grant: Grant) -> bool:
+    return grant.by_kind
 
 
 def _gifts(kind: MythicCompanionKind | None) -> tuple[Gift, ...]:
@@ -113,6 +106,7 @@ def _gifts(kind: MythicCompanionKind | None) -> tuple[Gift, ...]:
         return ()
     free = Grant(
         by=kind.id,
+        by_kind=True,
         reason=f"granted by {kind.label()}",
         book=kind.citation.book,
         page=kind.citation.page,

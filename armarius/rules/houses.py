@@ -15,7 +15,6 @@ from .grants import (
     Pick,
     check_picks,
     give,
-    givers_of,
     holds_a_stray,
     how_gifts_stand,
     remove_grants,
@@ -45,7 +44,7 @@ def join_house(
     they hold without that lets them join, and for a pick `check_picks` or
     `give` refuses."""
     before = context.character
-    character = remove_grants(before, givers_of(before, _by_house))
+    character = remove_grants(before, _by_house)
     if house and not may_join(replace(context, character=character), house.id):
         raise ValueError("Nothing this character has lets them join that House.")
     gifts = _gifts(character, house)
@@ -72,10 +71,16 @@ def check_house(context: RuleContext) -> Check | None:
     house = context.catalog.get(character.house)
     known = house if isinstance(house, House) else None
     parts: list[tuple[Mark, str]] = []
-    if not may_join(context, character.house):
+    # What a House gave can't be what lets them join it.
+    without = replace(context, character=remove_grants(character, _by_house))
+    if not may_join(without, character.house):
         parts.append(("✘", "Nothing they hold lets them join a House."))
     if known is None:
         parts.append(("☞", "Their House isn't in the catalog, so it can't be checked."))
+        if holds_a_stray(
+            character, (), lambda grant: grant.by_house and grant.by != character.house
+        ):
+            parts.append(_STRAY)
         return _check(*parts)
     parts.append(("✔", f"House {known.label()}."))
     gifts = _gifts(character, known)

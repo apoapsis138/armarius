@@ -361,6 +361,14 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
         ("a kind's points less than none", _kind(points={"flaws_owed": -1})),
         ("a kind's summary of spaces", _kind(summary=" ")),
         ("a kind's Ability of no score", _kind(minimums=[{"id": "ab_a", "score": 0}])),
+        (
+            "a kind's least of no Ability",
+            _kind(minimums=[{"id": "kind_sample", "score": 1}]),
+        ),
+        (
+            "a kind that is its own Virtue",
+            _kind(type_virtue="kind_sample", free={"entries": [{"id": "kind_sample"}]}),
+        ),
         ("a stage that gives nothing", _stage(xp=0)),
         ("a stage that takes away", _stage(xp=-1)),
         ("a stage's Ability not a plain id", _stage(abilities=["Not Plain!"])),

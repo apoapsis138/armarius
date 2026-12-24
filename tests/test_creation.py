@@ -3053,8 +3053,8 @@ def test_each_kind_gives_and_asks_for_what_the_book_says(
     grants = [grant for _, grant in entries]
     grants += [grant for held_one in now.abilities for grant in held_one.grants]
     assert {
-        (grant.by, grant.by_house, grant.book, grant.page) for grant in grants if grant
-    } == {(f"kind_{name}", False, DE_BOOK, page)}
+        (grant.by, grant.by_kind, grant.book, grant.page) for grant in grants if grant
+    } == {(f"kind_{name}", True, DE_BOOK, page)}
     assert {held.id for held in now.abilities} == abilities
     # A first point costs no experience, so no line in the ledger pays for it.
     assert {(a.xp, a.granted_xp) for a in now.abilities} <= {(5, 5)}
@@ -3161,6 +3161,15 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
     be(chooser, path, "kind_ours")
     edit(chooser, path, mythic_kind="kind_devil_child")
     assert checks_of(chooser, path)[0].mark == "✘"
+    without_it = Catalog({k: e for k, e in houses.entries.items() if k != "kind_ours"})
+    now, _ = held(path)
+    of_a_lost_kind = replace(now, mythic_kind="kind_lost")
+    lost = check_mythic_kind(
+        RuleContext(
+            saga=INFO, character=of_a_lost_kind, place=NO_AURA, catalog=without_it
+        )
+    )
+    assert lost and lost[0].mark == "✘"
     edit(chooser, path, mythic_kind=None)
     assert "still have" in checks_of(chooser, path)[0].words
 
@@ -3174,12 +3183,16 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
         without.admit("ana", "player")
         check = checks_of(without, path)[0]
         assert (check.mark, "ours" in check.words) == ("☞", False)
+        # Known still once another, or one gone too, is put in its place by hand.
+        for other in ("kind_devil_child", None):
+            edit(without, path, mythic_kind=other)
+            assert "still have" in checks_of(without, path)[0].words
         assert isinstance(be(without, path, None), Applied)
     assert held(path)[0] == before
 
 
 def test_what_a_kind_gives_that_they_took_already_is_marked(
-    path: Path, chooser: SingleWriter
+    path: Path, chooser: SingleWriter, houses: Catalog
 ):
     edit(chooser, path, type="Mythic Companion")
     for own in ("vf_scholar", "vf_slip"):
@@ -3211,6 +3224,14 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
     edit(chooser, path, virtues_and_flaws=kept)
     check = checks_of(chooser, path)[0]
     assert (check.mark, "1 of 3 Minor" in check.words) == ("○", True)
+    # Two can't fill it, whatever the one whose pack is gone was.
+    be(chooser, path, "kind_spirit_votary", *THREE[:2])
+    left = Catalog({k: e for k, e in houses.entries.items() if k != "vf_luck"})
+    context = RuleContext(
+        saga=INFO, character=held(path)[0], place=NO_AURA, catalog=left
+    )
+    found = check_mythic_kind(context)
+    assert found and found[0].mark == "○"
 
 
 def test_a_kinds_least_abilities_read_what_they_have_learnt(
@@ -3270,6 +3291,8 @@ def test_a_kind_is_only_for_a_mythic_companion_or_whoever_it_is_opened_to(
     be(chooser, path, "kind_devil_child", MIGHT, ("flaw", "vf_chosen", ""))
     edit(chooser, path, type="companion")
     refused("kind_ours")
+    edit(chooser, path, mythic_kind="kind_ours")
+    assert "Only a Mythic Companion" in checks_of(chooser, path)[0].words
     edit(chooser, path, type="Mythic Companion")
     assert isinstance(be(chooser, path, "kind_devil_child", MIGHT), Applied)
     assert isinstance(finish(chooser, path), Applied)
@@ -3285,6 +3308,6 @@ def test_an_ability_two_things_give_is_given_once_and_kept_till_both_go():
         grant = Grant(by=giver, reason="Given", book="House Rules", page=9)
         both = grant_ability(both, awareness, grant)
     assert [(a.xp, a.granted_xp) for a in both.abilities] == [(8, 5)]
-    one = remove_grants(both, {"house_a"})
+    one = remove_grants(both, lambda grant: grant.by == "house_a")
     assert [(a.xp, a.granted_xp) for a in one.abilities] == [(8, 5)]
-    assert remove_grants(one, {"house_b"}) == mine
+    assert remove_grants(one, lambda grant: grant.by == "house_b") == mine
