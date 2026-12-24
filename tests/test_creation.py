@@ -2272,6 +2272,11 @@ def test_what_a_house_gives_that_they_took_already_is_marked(
     own, alike = (TakenEntry(id="vf_fond", detail=each) for each in ("Vim", "creo"))
     edit(chooser, path, virtues_and_flaws=(own,))
     assert marks(choose(chooser, path, "house_fond")) == ["✔"]
+    # A second copy of what it gave takes nothing from the first.
+    given = held(path)[0].virtues_and_flaws[-1]
+    edit(chooser, path, virtues_and_flaws=(own, given, given))
+    (check,) = (each for each in checks_of(chooser, path) if each.step == "House")
+    assert check.mark == "✔"
     edit(chooser, path, virtues_and_flaws=(own, alike))
     result = choose(chooser, path, "house_fond")
     assert held(path)[0].virtues_and_flaws == (own, alike)

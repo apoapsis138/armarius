@@ -184,15 +184,16 @@ def how_gifts_stand(
         if taken.grant and _from(gifts, taken.grant)
     ]
     held, unknown = held_entries(context)
-    past_limit = [taken for taken in given if taken.id not in unknown]
-    for _, taken in held:
-        if taken in past_limit:  # Copies that are alike count one by one.
-            past_limit.remove(taken)
-    outright = {
-        ref_of(taken)
-        for taken in given
-        if taken.grant and not taken.grant.choice and taken not in past_limit
-    }
+    counted = [taken for _, taken in held]
+    standing: list[TakenEntry] = []
+    past_limit: list[TakenEntry] = []
+    for taken in given:
+        if taken in counted:  # Copies that are alike count one by one.
+            counted.remove(taken)
+            standing.append(taken)
+        else:
+            (standing if taken.id in unknown else past_limit).append(taken)
+    outright = {ref_of(t) for t in standing if t.grant and not t.grant.choice}
     answers = {
         choice.key: [t for t in given if t.grant and t.grant.choice == choice.key]
         for gift in gifts
