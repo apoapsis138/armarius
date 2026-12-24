@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import stat
+import tracemalloc
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Self
@@ -106,6 +107,22 @@ def _write_homebrew_pack(
     return write_homebrew_pack(
         folder, entries_by_file, name=name, format_version=format_version
     )
+
+
+def _assert_wide_v2_manifest_skips_unknown_fields(folder: Path) -> None:
+    wide_v2 = _write_raw_pack(
+        folder,
+        "pack.json",
+        '{"format_version":2,"extra":[' + ",".join("[]" for _ in range(100_000)) + "]}",
+    )
+    tracemalloc.start()
+    try:
+        with pytest.raises(NewerPack):
+            load_pack(wide_v2)
+        _, peak_bytes = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert peak_bytes < 2 * 1024 * 1024
 
 
 def test_catalog_id_parses_unprefixed_and_prefixed_and_refuses_bad_shapes() -> None:
@@ -530,6 +547,8 @@ def test_pack_manifest_reads_name_and_version_and_refuses_newer_or_malformed(
     with pytest.raises(CatalogError, match="pack.json"):
         load_pack(deep_json)
 
+    _assert_wide_v2_manifest_skips_unknown_fields(tmp_path / "wide_v2")
+
     for idx, raw_manifest in enumerate(
         (
             json.dumps({"name": "mypack", "format_version": 0}),
@@ -545,6 +564,8 @@ def test_pack_manifest_reads_name_and_version_and_refuses_newer_or_malformed(
             json.dumps({"name": "../evil", "format_version": 1}),
             json.dumps({"name": "", "format_version": 1}),
             json.dumps({"name": "a" * (MAX_PACK_NAME_LENGTH + 1), "format_version": 1}),
+            '{"format_version": 2, "extra": "\\ud800"}',
+            '{"format_version": ' + "9" * 4305 + ', "extra": "\\ud800"}',
             "{not valid json",
             "[]",
         )

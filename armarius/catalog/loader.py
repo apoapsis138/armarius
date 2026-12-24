@@ -307,6 +307,11 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
 
+class _PackVersionProbe(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True, frozen=True)
+    format_version: int
+
+
 class _PackManifestData(_Strict):
     name: str
     format_version: int
@@ -1038,7 +1043,15 @@ class _PackReader:
             if info.st_size > limit:
                 raise CatalogError(f"{label}: {limit_words}.")
             with path.open("rb") as handle:
-                raw = handle.read(limit + 1)
+                chunks: list[bytes] = []
+                read_total = 0
+                while read_total <= limit:
+                    chunk = handle.read(min(65_536, limit + 1 - read_total))
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                    read_total += len(chunk)
+                raw = b"".join(chunks)
         except CatalogError:
             raise
         except OSError as error:
@@ -1048,6 +1061,13 @@ class _PackReader:
         return raw
 
 
+_STDLIB_PROBE_MAX_BYTES = 64 * 1024
+_PROBE_FALLBACK_PREFIXES = (
+    "Invalid JSON: number out of range",
+    "Invalid JSON: recursion limit exceeded",
+)
+
+
 def _parse_version_int(digits: str) -> int:
     # Avoid Python's int_max_str_digits limit when probing an untrusted version.
     if len(digits) > 18:
@@ -1055,21 +1075,53 @@ def _parse_version_int(digits: str) -> int:
     return int(digits)
 
 
+def _has_lone_surrogate(root: object) -> bool:
+    stack: list[object] = [root]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            try:
+                item.encode("utf-8")
+            except UnicodeEncodeError:
+                return True
+        elif isinstance(item, list):
+            stack.extend(cast(list[object], item))
+        elif isinstance(item, dict):
+            mapping = cast(dict[object, object], item)
+            stack.extend(mapping.keys())
+            stack.extend(mapping.values())
+    return False
+
+
+def _probe_manifest_version(text: str) -> int | None:
+    try:
+        return _PackVersionProbe.model_validate_json(text).format_version
+    except ValidationError as error:
+        if len(text) > _STDLIB_PROBE_MAX_BYTES or not any(
+            err["msg"].startswith(_PROBE_FALLBACK_PREFIXES) for err in error.errors()
+        ):
+            return None
+    try:
+        parsed: object = json.loads(text, parse_int=_parse_version_int)
+    except ValueError, RecursionError:
+        return None
+    if not isinstance(parsed, dict):
+        return None
+    mapping = cast(dict[str, object], parsed)
+    if _has_lone_surrogate(mapping):
+        return None
+    version = mapping.get("format_version")
+    if isinstance(version, bool) or not isinstance(version, int):
+        return None
+    return version
+
+
 def _check_manifest_version(text: str, label: str) -> None:
     """Check `format_version` before v1 fields so a newer manifest with added,
     renamed, nested or arbitrarily large version values raises `NewerPack`
     (ADR 0043)."""
-    try:
-        parsed: object = json.loads(text, parse_int=_parse_version_int)
-    except ValueError, RecursionError:
-        return
-    if not isinstance(parsed, dict):
-        return
-    mapping = cast(dict[str, object], parsed)
-    if "format_version" not in mapping:
-        return
-    version = mapping["format_version"]
-    if isinstance(version, bool) or not isinstance(version, int):
+    version = _probe_manifest_version(text)
+    if version is None:
         return
     if version > PACK_FORMAT_VERSION:
         raise NewerPack(
