@@ -751,7 +751,12 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
         (
             {
                 "id": "vf_house_known",
-                "grants": {"reputations": [_gives("table_reputation_local")] * 2},
+                "grants": {
+                    "reputations": [
+                        _gives("table_reputation_local"),
+                        {**_gives("table_reputation_local"), "bad": False},
+                    ]
+                },
             },
             "pack.json: entries.1.virtue.grants.reputations: Value error, "
             "the same Reputation could be given twice",
@@ -779,7 +784,7 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
             "pack.json: entries.1.virtue.grants.reputations.0: Value error, "
             "may hold one {blank} in lower-case words",
         ),
-        *(  # An entry says whether the Reputation is good or bad.
+        *(
             (
                 {
                     "id": "vf_house_known",

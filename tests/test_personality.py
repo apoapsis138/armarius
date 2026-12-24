@@ -58,7 +58,7 @@ DARIUS = Character(
     ),
     reputations=(
         reputation_at(3, content=DRAGONS, type=LOCAL, bad=False),
-        reputation_at(3, content=DRAGONS, type=CHURCH, bad=False),
+        reputation_at(3, content=DRAGONS, type=CHURCH, bad=True),
         reputation_at(3, content=DRAGONS, type=ORDER, bad=False),
         reputation_at(3, content=DRAGONS, type="table_from_elsewhere", bad=False),
     ),
@@ -212,7 +212,7 @@ def test_a_reputation_is_kept_as_experience_and_reopens_at_its_score(path: Path)
     with pytest.raises(ValueError, match="empty"):
         replace(short, content=" ")
     with pytest.raises(ValueError, match="duplicate"):
-        replace(DARIUS, reputations=(short, replace(short, xp=5)))
+        replace(DARIUS, reputations=(short, replace(short, bad=True, xp=5)))
 
 
 GUILD = "table_house_guild"
@@ -282,12 +282,12 @@ def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: C
             place=NO_AURA,
             catalog=pack,
         )
-    cast_out = [
-        (known.content, known.bad)
-        for known in held_reputations(context)
-        if known.given_by == york
+    known = held_reputations(context)
+    assert [(k.content, k.bad) for k in known if k.given_by == york] == [
+        ("Exile from York", True),
+        (DRAGONS, False),
     ]
-    assert cast_out == [("Exile from York", True), (DRAGONS, False)]
+    assert {k.type for k in known if k.given_by is None and k.bad} == {CHURCH}
 
     found: list[tuple[str, int, int, str]] = []
     for roll in (

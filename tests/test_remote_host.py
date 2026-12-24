@@ -135,7 +135,7 @@ def saga_path(tmp_path: Path) -> Path:
                     Reputation(
                         content="Dragons",
                         type="table_reputation_local",
-                        bad=False,
+                        bad=True,
                         xp=30,
                     ),
                 ),
@@ -839,8 +839,7 @@ async def test_personality_and_reputation_rolls_over_wire(
     for bad in ({"ease_factor": 1001}, {"trait": ""}, {"mode": "simple"}, {"aura": 0}):
         for answer in await ask(BRAVE, **bad):
             assert (answer["type"], answer["code"]) == ("error", "malformed")
-    # A Trait past 6 either way never reaches the writer, and one of 6 does. Nor
-    # does a Reputation that doesn't say plainly whether it is good or bad.
+    # A Trait past 6 either way never reaches the writer, and one of 6 does.
     kept = {
         "type": "put",
         "request_id": "p1",
@@ -850,8 +849,14 @@ async def test_personality_and_reputation_rolls_over_wire(
         "words": "Changed.",
         "as_role": "player",
     }
+
+    def saved() -> tuple[object, ...]:
+        with SagaReader.open(saga_path) as saga:
+            return saga.change_counter, saga.get(Character, "ch-ana"), saga.diary()
+
     with SagaReader.open(saga_path) as saga:
         ana = saga.get(Character, "ch-ana").record
+    before = saved()
     fields = adapter(Character).dump_python(ana, mode="json", exclude={"id"})
     (known,) = fields["reputations"]
     unsaid = {name: value for name, value in known.items() if name != "bad"}
@@ -866,6 +871,7 @@ async def test_personality_and_reputation_rolls_over_wire(
         while (answer := await _recv_json(ana_ch))["type"] == "view_update":
             pass
         assert answer.get("code", answer.get("status")) == told
+        assert (saved() == before) == (told == "malformed")
     ana_pipe.close_peer()
 
 
@@ -927,7 +933,6 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     assert held_back["checks"] == asked["checks"]
     check, *_, traits, known = asked["checks"][3:]
     assert (traits["mark"], traits["page"], traits["budget"]) == ("✔", 28, None)
-    # One the storyguide gave is their ruling, so it holds nobody back.
     assert (known["mark"], known["page"]) == ("☞", 52)
     assert (check["mark"], check["page"], check["verified"]) == ("○", 48, True)
     assert check["budget"]["total"] == 7
