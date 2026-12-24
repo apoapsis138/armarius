@@ -18,6 +18,7 @@ from ..catalog import (
     VirtueOrFlaw,
 )
 from ..records import Character, Grant, Record
+from ..rules import remove_grants, with_copy_ids
 from ..seats import put_back
 from .command import Change, Command, RecordsRead, Refusal
 
@@ -80,6 +81,34 @@ def _refuse_unknown_ids(
             raise Refusal(f"The catalog has no such {what}.")
 
 
+def _copies(character: Character | None) -> dict[str, str]:
+    """The entry each held copy of a Virtue or Flaw is of, by its copy id."""
+    held = character.virtues_and_flaws if character else ()
+    return {taken.copy_id: taken.id for taken in held if taken.copy_id}
+
+
+def _givers(character: Character | None) -> set[str]:
+    """The copy ids that what a character was given says gave it."""
+    if character is None:
+        return set()
+    taken = (*character.virtues_and_flaws, *character.spells)
+    grants = [held.grant for held in taken if held.grant]
+    grants += [grant for ability in character.abilities for grant in ability.grants]
+    return {grant.by_copy for grant in grants if grant.by_copy}
+
+
+def _settle_copies(new: Character, saved: Character | None) -> Character:
+    """An edited character, what a copy it drops had given going too, and each
+    copy it adds with an id of its own. Refuses an id the edit made up or moved
+    to another entry, and a mark it adds that names no copy they hold."""
+    had, has = _copies(saved), _copies(new)
+    if has.items() - had.items():
+        raise Refusal("An edit can't choose a Virtue or Flaw's copy id.")
+    if _givers(new) - _givers(saved) - has.keys():
+        raise Refusal("They hold no copy of a Virtue or Flaw that gave that.")
+    return with_copy_ids(remove_grants(new, copy_ids=had.keys() - has.keys()))
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Create(Command):
     """Keep a new record whose id is empty; the writer gives it a fresh
@@ -95,6 +124,7 @@ class Create(Command):
         kept = put_back(change.viewer, change.saga, self.record, self.read.versions)
         if isinstance(kept, Character):
             _refuse_unknown_ids(kept, None, change.catalog)
+            kept = _settle_copies(kept, None)
         change.write.create(kept)
         return self.words
 
@@ -121,5 +151,6 @@ class Put(Command):
             if (saved.play_state, kept.play_state) == ("In Creation", "In Play"):
                 raise Refusal("A character goes In Play by finishing their creation.")
             _refuse_unknown_ids(kept, saved, change.catalog)
+            kept = _settle_copies(kept, saved)
         change.write.put(kept)
         return self.words

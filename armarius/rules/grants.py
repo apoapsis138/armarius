@@ -27,7 +27,7 @@ from .context import RuleContext
 from .creation import Mark
 from .modifiers import held_entries
 from .scores import xp_for_score
-from .taking import drop_entry, limit_reached, take_entry
+from .taking import limit_reached, same_but_for_copy_ids, take_entry
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -63,24 +63,6 @@ def grant_ability(character: Character, ability: EntryRef, grant: Grant) -> Char
     else:
         held = replace(held, grants=(*held.grants, grant))
     return replace(character, abilities=(*rest, held))
-
-
-def remove_grants(character: Character, among: Callable[[Grant], bool]) -> Character:
-    """The character without what was given with a mark that `among` picks out,
-    keeping the experience they put into an Ability themselves."""
-
-    def abilities() -> Iterator[AbilityXp]:
-        for held in character.abilities:
-            left = tuple(grant for grant in held.grants if not among(grant))
-            if left or not held.grants:
-                yield replace(held, grants=left)
-            elif own := held.xp - held.granted_xp:
-                yield replace(held, xp=own, granted_xp=0, grants=())
-
-    for taken in character.virtues_and_flaws:
-        if taken.grant and among(taken.grant):
-            character = drop_entry(character, taken)
-    return replace(character, abilities=tuple(abilities()))
 
 
 def check_picks(
@@ -136,15 +118,17 @@ def give(
     return character
 
 
-def with_specialties_of(character: Character, before: Character) -> Character:
-    """The character, each Ability with no specialty having the one it had
-    `before`: one taken back and given again keeps it."""
+def given_again(character: Character, before: Character) -> Character:
+    """The character, who had what a giver gave taken back since `before` and
+    given again: an Ability keeps its specialty, and if they hold just what
+    they did, each copy keeps its id."""
     kept = {ref_of(held): held.specialty for held in before.abilities}
     abilities = tuple(
         replace(held, specialty=held.specialty or kept.get(ref_of(held), ""))
         for held in character.abilities
     )
-    return replace(character, abilities=abilities)
+    character = replace(character, abilities=abilities)
+    return before if same_but_for_copy_ids(character, before) else character
 
 
 def holds_a_stray(
@@ -184,16 +168,17 @@ def how_gifts_stand(
         if taken.grant and _from(gifts, taken.grant)
     ]
     held, unknown = held_entries(context)
-    counted = [taken for _, taken in held]
-    standing: list[TakenEntry] = []
-    past_limit: list[TakenEntry] = []
-    for taken in given:
-        if taken in counted:  # Copies that are alike count one by one.
-            counted.remove(taken)
-            standing.append(taken)
-        else:
-            (standing if taken.id in unknown else past_limit).append(taken)
-    outright = {ref_of(t) for t in standing if t.grant and not t.grant.choice}
+    counted = {taken.copy_id for _, taken in held}
+    past_limit = {
+        taken.copy_id
+        for taken in given
+        if taken.copy_id not in counted and taken.id not in unknown
+    }
+    outright = {
+        ref_of(taken)
+        for taken in given
+        if taken.copy_id not in past_limit and taken.grant and not taken.grant.choice
+    }
     answers = {
         choice.key: [t for t in given if t.grant and t.grant.choice == choice.key]
         for gift in gifts
@@ -228,7 +213,7 @@ def how_gifts_stand(
     for gift in gifts:
         for choice in gift.grants.choices:
             of_it = answers[choice.key]
-            beyond = [taken for taken in of_it if taken in past_limit]
+            beyond = [taken for taken in of_it if taken.copy_id in past_limit]
             for mark, words in _how_answered(choice, of_it, catalog):
                 if mark != "✘" and beyond:
                     mark, words = "✘", _no_room(context, giver, ref_of(beyond[0]))

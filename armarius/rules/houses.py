@@ -15,12 +15,12 @@ from .grants import (
     Pick,
     check_picks,
     give,
+    given_again,
     holds_a_stray,
     how_gifts_stand,
-    remove_grants,
-    with_specialties_of,
 )
 from .modifiers import held_virtues_and_flaws, is_opened
+from .taking import remove_grants
 
 HOUSE_CITATION = Citation(book=DE_BOOK, page=45, verified=True)
 _STRAY: Final[tuple[Mark, str]] = (
@@ -53,7 +53,7 @@ def join_house(
     if house is None:
         return character
     given = give(replace(context, character=character), gifts, picks)
-    return with_specialties_of(given, before)
+    return given_again(given, before)
 
 
 def check_house(context: RuleContext) -> Check | None:

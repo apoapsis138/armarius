@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import bare
 
 from armarius import commands
 from armarius.catalog import EntryRef
@@ -108,7 +109,8 @@ OPEN = Character(id="open", name="A grog", known=True)
 #: The magus of a storyguide who also plays, run by another.
 THEIRS = Character(id="theirs", name="Merinita", owner="other", storyguide_id="sg")
 GIVEN = Grant(by="house_a", by_house=True, reason="House A", book="House Rules", page=9)
-GIVEN_ENTRY = TakenEntry(id="vf_given", grant=GIVEN)
+GIVEN_ENTRY = TakenEntry(id="vf_given", grant=GIVEN, copy_id="given")
+GIVEN_SPELL = TakenEntry(id="vf_given", grant=GIVEN)
 GIVEN_XP = AbilityXp(id="ab_given", xp=5, granted_xp=5, grants=(GIVEN,))
 AWARE = AbilityXp(id="ab_awareness", xp=15)
 SPENT = CreationSpend(budget="stage_childhood", target="ab_awareness", amount=15)
@@ -206,7 +208,7 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(MAKING, abilities=()), 1, "invalid"),
         (ANA, replace(SEEN, virtues_and_flaws=(GIVEN_ENTRY,)), 1, "invalid"),
         (ANA, replace(SEEN, abilities=(GIVEN_XP,)), 1, "invalid"),
-        (ANA, replace(SEEN, spells=(GIVEN_ENTRY,)), 1, "invalid"),
+        (ANA, replace(SEEN, spells=(GIVEN_SPELL,)), 1, "invalid"),
         (
             ANA,
             replace(MAKING, abilities=(AWARE, replace(GIVEN_XP, specialty="Shapes"))),
@@ -335,7 +337,10 @@ def test_who_may_put_which_record(
                 "mythic_kind",
                 *("personality_traits", "reputations"),
             ):
-                assert getattr(kept, name) == getattr(record, name)
+                now, sent = getattr(kept, name), getattr(record, name)
+                if name == "virtues_and_flaws":
+                    now, sent = bare(now), bare(sent)
+                assert now == sent
 
 
 @pytest.mark.parametrize(
@@ -738,7 +743,7 @@ def test_who_may_take_or_drop_a_virtue_or_flaw(
         entry=tough,
     )
     drop = DropVirtueOrFlaw(
-        actor=actor, read=take.read, character_id=character_id, entry=tough
+        actor=actor, read=take.read, character_id=character_id, copy_id="given"
     )
     if expected != "applied":
         refused = writer.submit(take).result(10)
@@ -759,7 +764,11 @@ def test_who_may_take_or_drop_a_virtue_or_flaw(
         for stale in (take, drop):
             assert outcome(writer.submit(stale).result(10)) == "stale"
         assert (saga.change_counter, saga.diary()) == now
-        again = replace(drop, read=RecordsRead({character_id: SEEDED + 1}))
+        again = replace(
+            drop,
+            read=RecordsRead({character_id: SEEDED + 1}),
+            copy_id=taken[-1].copy_id,
+        )
         assert outcome(writer.submit(again).result(10)) == "applied"
         assert saga.get(Character, character_id).record == before
     assert [entry.id for entry in taken[len(before.virtues_and_flaws) :]] == [

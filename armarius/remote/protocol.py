@@ -395,7 +395,8 @@ class RefundCreationXpMsg(_WireModel):
     as_role: Role
 
 
-class _EntryMsg(_WireModel):
+class TakeVirtueOrFlawMsg(_WireModel):
+    type: Literal["take_virtue_or_flaw"]
     request_id: PlainId
     character_id: PlainId
     read: dict[PlainId, int]
@@ -405,12 +406,14 @@ class _EntryMsg(_WireModel):
     as_role: Role
 
 
-class TakeVirtueOrFlawMsg(_EntryMsg):
-    type: Literal["take_virtue_or_flaw"]
-
-
-class DropVirtueOrFlawMsg(_EntryMsg):
+class DropVirtueOrFlawMsg(_WireModel):
     type: Literal["drop_virtue_or_flaw"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    #: Which of the copies they hold, by its own id.
+    copy_id: PlainId
+    as_role: Role
 
 
 class FinishCreationMsg(_WireModel):
@@ -585,7 +588,7 @@ def build_finish(
     )
 
 
-def _entry(message: PickMsg | TakeVirtueOrFlawMsg | DropVirtueOrFlawMsg) -> EntryRef:
+def _entry(message: PickMsg | TakeVirtueOrFlawMsg) -> EntryRef:
     try:
         return EntryRef(id=message.id, detail=message.detail)
     except ValueError as exc:
@@ -714,7 +717,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 actor=actor,
                 read=RecordsRead(message.read),
                 character_id=message.character_id,
-                entry=_entry(message),
+                copy_id=message.copy_id,
             )
         case (
             SpendCreationXpMsg()

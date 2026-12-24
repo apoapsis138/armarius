@@ -17,6 +17,7 @@ from typing import Any, cast
 
 import aiohttp
 import pytest
+from conftest import bare
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -1300,16 +1301,13 @@ async def test_taking_and_dropping_over_wire(
         with SagaReader.open(saga_path) as saga:
             return saga.get(Character, "ch-ana")
 
-    async def ask(
-        verb: str, entry: str, role: Role = "player", **more: object
-    ) -> dict[str, Any]:
+    async def ask(verb: str, role: Role = "player", **more: object) -> dict[str, Any]:
         message = {
             "type": f"{verb}_virtue_or_flaw",
             "request_id": "v",
             "character_id": "ch-ana",
             "read": {"ch-ana": stored().version},
             "as_role": role,
-            "id": entry,
             **more,
         }
         channel = ana_ch if role == "player" else sg_ch
@@ -1318,12 +1316,14 @@ async def test_taking_and_dropping_over_wire(
             pass
         return got
 
-    focus = {"detail": "candles"}
-    assert (await ask("take", "vf_minor_magical_focus", **focus))["status"] == "applied"
-    assert stored().record.virtues_and_flaws == (
-        TakenEntry(id="vf_minor_magical_focus", detail="candles"),
-    )
-    assert (await ask("drop", "vf_minor_magical_focus", **focus))["status"] == "applied"
+    focus = {"id": "vf_minor_magical_focus", "detail": "candles"}
+    assert (await ask("take", **focus))["status"] == "applied"
+    (taken,) = stored().record.virtues_and_flaws
+    assert taken.copy_id and bare([taken]) == (TakenEntry(**focus),)
+    refused = await ask("drop", copy_id="not_held")
+    assert (refused["status"], refused["reason"]) == ("refused", "invalid")
+    assert "not_held" not in refused["words"]
+    assert (await ask("drop", copy_id=taken.copy_id))["status"] == "applied"
     assert stored().record.virtues_and_flaws == ()
 
     _edit_ana(writer, saga_path, stamina=1)
@@ -1333,10 +1333,10 @@ async def test_taking_and_dropping_over_wire(
         character_id="ch-ana",
     )
     assert isinstance(writer.submit(finishing).result(5), Applied)
-    refused = await ask("take", "vf_tough")
+    refused = await ask("take", id="vf_tough")
     assert (refused["status"], refused["reason"]) == ("refused", "not permitted")
     assert stored().record.virtues_and_flaws == ()
-    assert (await ask("take", "vf_tough", "storyguide"))["status"] == "applied"
+    assert (await ask("take", "storyguide", id="vf_tough"))["status"] == "applied"
     (taken,) = stored().record.virtues_and_flaws
     assert taken.grant and taken.grant.gained == "gained In Play"
 
@@ -1347,8 +1347,13 @@ async def test_taking_and_dropping_over_wire(
         {"detail": "a" * 201},
         {"grant": None},
         {"gained": "in Twilight"},
+        {"copy_id": "made_up"},
     ):
-        got = await ask("take", "vf_tough", **more)
+        got = await ask("take", **{"id": "vf_tough", **more})
+        assert (got["type"], got["code"]) == ("error", "malformed")
+    # A drop names the copy, so an entry's id is no part of it.
+    for more in ({}, {"copy_id": ""}, {"copy_id": "held", "id": "vf_tough"}):
+        got = await ask("drop", **more)
         assert (got["type"], got["code"]) == ("error", "malformed")
     ana_pipe.close_peer()
     sg_pipe.close_peer()
@@ -1504,10 +1509,8 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         ("submit", {**of_ana, **LEARN_NONE}),
         ("submit", {**of_ana, **WORK_NONE}),
         ("submit", {**of_ana, "line": 0, "type": "refund_creation_xp"}),
-        *(
-            ("submit", {**of_ana, "type": f"{verb}_virtue_or_flaw", "id": "vf_none"})
-            for verb in ("take", "drop")
-        ),
+        ("submit", {**of_ana, "type": "take_virtue_or_flaw", "id": "vf_none"}),
+        ("submit", {**of_ana, "type": "drop_virtue_or_flaw", "copy_id": "none"}),
         ("submit", {**of_ana, "type": "finish_creation"}),
         ("submit", {**of_ana, "type": "finish_creation"}),
     ):

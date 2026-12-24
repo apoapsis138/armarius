@@ -185,15 +185,20 @@ def test_an_invalid_import_is_refused_whole(
     assert list(target.parent.iterdir()) == []
 
 
-def test_an_export_made_before_the_diary_imports_with_none(
+def test_an_older_export_imports_with_no_diary_and_an_id_for_each_copy(
     saga: SagaStore, tmp_path: Path
 ):
     def no_diary(document: dict[str, Any]) -> None:
         del document["diary"]
+        held = [{"id": "vf_tough"}, {"id": "vf_tough"}]
+        document["records"]["character"][0]["virtues_and_flaws"] = held
 
     with import_saga(_broken(export_saga(saga), no_diary), _target(tmp_path)) as copy:
         assert copy.diary() == []
-        assert copy.get(Character, "ch-1").record.name == "Bonisagus"
+        record = copy.get(Character, "ch-1").record
+        assert record.name == "Bonisagus"
+        ids = {held.copy_id for held in record.virtues_and_flaws}
+        assert len(ids) == 2 and "" not in ids
 
 
 def test_text_that_isnt_an_export_is_refused(tmp_path: Path):

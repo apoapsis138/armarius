@@ -16,13 +16,13 @@ from .grants import (
     Pick,
     check_picks,
     give,
+    given_again,
     holds_a_stray,
     how_gifts_stand,
-    remove_grants,
-    with_specialties_of,
 )
 from .modifiers import is_opened
 from .stage_abilities import check_minimums
+from .taking import remove_grants
 
 STEP: Final = "Mythic Companion kind"
 KIND_CITATION = Citation(book=DE_BOOK, page=55, verified=True)
@@ -55,7 +55,7 @@ def choose_kind(
     check_picks(context.catalog, "kind", gifts, picks)
     character = replace(character, mythic_kind=kind.id if kind else None)
     given = give(replace(context, character=character), gifts, picks)
-    return with_specialties_of(given, before)
+    return given_again(given, before)
 
 
 def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:

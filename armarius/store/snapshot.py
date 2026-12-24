@@ -22,6 +22,7 @@ from . import boundary, pictures
 from .errors import InvalidRecord, MissingSnapshot
 from .kinds import BY_NAME, KINDS, SAGA
 from .repository import Overflow, SagaReads
+from .schema import give_copy_ids
 
 FORMAT = "armarius-season-undo"
 FORMAT_VERSION = 1
@@ -210,6 +211,9 @@ def load_snapshot(saga_path: Path) -> LoadedSnapshot:
             f"The season snapshot holds records of unknown kinds: {', '.join(unknown)}."
         )
     info = boundary.validate(SAGA, dict(document.info), found_in="season snapshot")
+    # A snapshot from before copies had ids gets them as an older save does.
+    for character in document.records.get("character", []):
+        give_copy_ids(character)
     records = tuple(
         boundary.validate(kind, dict(fields), found_in="season snapshot")
         for kind in KINDS
