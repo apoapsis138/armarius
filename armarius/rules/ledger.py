@@ -25,9 +25,12 @@ def spends_from(context: RuleContext, stage_id: str) -> Iterator[CreationSpend]:
 def is_for_a_spell(context: RuleContext, spend: CreationSpend) -> bool:
     """Whether a line paid for a spell. One the catalog has lost is known by
     their still having it, or by a step that buys nothing else."""
+    entry = context.catalog.get(spend.target)
+    if as_art(spend.target) or isinstance(entry, Ability):
+        return False
     stage = context.catalog.get(spend.budget)
     return (
-        isinstance(context.catalog.get(spend.target), Spell)
+        isinstance(entry, Spell)
         or any(known.id == spend.target for known in context.character.spells)
         or (isinstance(stage, CreationStage) and stage.buys == ("spells",))
     )

@@ -985,7 +985,7 @@ async def _send_of_ana(
     version: int | None = None,
 ) -> int:
     """Ask for a change to Ana's character as their player, who read it at
-    `version`, or as it is now. Which that is."""
+    `version`, or as it is now. Returns the version it is at now."""
     with SagaReader.open(saga_path) as saga:
         now = saga.get(Character, "ch-ana").version
     read = {"ch-ana": version or now}

@@ -15,7 +15,6 @@ from .context import RuleContext
 from .modifiers import held_virtues_and_flaws
 from .options import is_on
 
-#: What the handler adds, given the Arts that apply.
 Handler = Callable[[Sequence[Breakdown]], int]
 
 

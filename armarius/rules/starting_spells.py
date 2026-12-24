@@ -19,7 +19,6 @@ from .modifiers import collect_modifiers
 
 LIMIT_CITATION = Citation(book=DE_BOOK, page=44, verified=True)
 SPECIALTY_CITATION = Citation(book=DE_BOOK, page=50, verified=True)
-#: What the limit adds to the scores.
 LIMIT_BONUS = 3
 
 
@@ -116,8 +115,10 @@ def _lab_ability(
     )
     score = entry_line(ability, ability.label(), ability_score(held))
     yield replace(score, citation=LIMIT_CITATION)
+    if not held.xp:  # Never learnt, so nothing adds to it.
+        return
     named = folded(stage.lab_specialty)
-    if held.xp and named and folded(held.specialty) == named:
+    if named and folded(held.specialty) == named:
         yield replace(
             _line("specialty", f"Specialty: {held.specialty}", 1),
             citation=SPECIALTY_CITATION,

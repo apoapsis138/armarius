@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from ..catalog import CreationStage, ScoreOf, folded
+from ..catalog import CreationStage, ScoreOf, StageAdvice, folded
 from ..records import AbilityXp
 from .abilities import ABILITY_STEP, score_in_use
 from .context import RuleContext
@@ -17,12 +17,13 @@ from .scores import score_from_xp, xp_for_score
 def check_stage_abilities(
     context: RuleContext, stage: CreationStage
 ) -> Iterator[Check]:
-    """Whether they have the least the stage asks for, and what it advises, by
-    each Ability as it is used."""
+    """Whether they have the least the stage asks for, and what it advises.
+    A score counts as it is used, but too much of an Ability is only what the
+    stage's own experience bought."""
     if stage.minimums:
         yield _check_minimums(context, stage)
     if stage.advice:
-        yield _check_advice(context, stage)
+        yield _check_advice(context, stage, stage.advice)
 
 
 def _check_minimums(context: RuleContext, stage: CreationStage) -> Check:
@@ -41,9 +42,9 @@ def _check_minimums(context: RuleContext, stage: CreationStage) -> Check:
     )
 
 
-def _check_advice(context: RuleContext, stage: CreationStage) -> Check:
-    advice = stage.advice
-    assert advice is not None
+def _check_advice(
+    context: RuleContext, stage: CreationStage, advice: StageAdvice
+) -> Check:
     words: list[str] = []
     if missing := [n for n in advice.recommended if not _meets(context, n)]:
         cost = sum(xp_for_score(n.score, ABILITY_STEP) for n in advice.recommended)
@@ -71,10 +72,7 @@ def _held(context: RuleContext, need: ScoreOf) -> AbilityXp:
 
 
 def _meets(context: RuleContext, need: ScoreOf) -> bool:
-    """What adds to an Ability in use gives no score in one they have never
-    learnt."""
-    held = _held(context, need)
-    return held.xp > 0 and score_in_use(context, held) >= need.score
+    return score_in_use(context, _held(context, need)) >= need.score
 
 
 def _bought(context: RuleContext, stage: CreationStage, of: ScoreOf) -> int:

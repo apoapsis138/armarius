@@ -42,7 +42,10 @@ def ability_modifiers(
 
 
 def score_in_use(context: RuleContext, held: AbilityXp) -> int:
-    """Its score and what is added to it whenever it is used."""
+    """Its score and what is added to it whenever it is used. Nothing is added
+    to one they have never learnt, which has no score."""
+    if not held.xp:
+        return 0
     added, _ = ability_modifiers(context, held.id)
     return ability_score(held) + sum(line.amount for line in added)
 

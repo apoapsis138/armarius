@@ -673,11 +673,15 @@ NATIVE, CHILDHOOD, LATER, APPRENTICE = XP
         ((CHILDHOOD, "ab_living_language", "Occitan"), 1, "is for Living Language"),
         ((CHILDHOOD, "ab_living_language", "occitan"), 1, "is for Living Language"),
         ((NATIVE, "ab_living_language", "occitan"), None, ""),
+        # They were given Latin, which opens no other dead language.
+        ((LATER, "ab_dead_language", "latin"), None, ""),
+        ((LATER, "ab_dead_language", "Greek"), 2, "needs a Virtue to be spent on"),
     ],
     ids=[
         *("another language", "listed", "native language later", "not listed"),
         *("not opened", "not a language", "two native ones", "native in childhood"),
         *("native in another case", "one language in two cases"),
+        *("the kind they were given", "a kind they weren't given"),
     ],
 )
 def test_experience_spent_where_the_book_doesnt_allow_is_saved_and_marked(
@@ -689,6 +693,7 @@ def test_experience_spent_where_the_book_doesnt_allow_is_saved_and_marked(
     words: str,
 ):
     buy(writer, path, "stamina", 1)
+    edit(writer, path, abilities=LEAST[2:])
     native = {"target": "ab_living_language", "detail": "Occitan"}
     assert isinstance(spend(writer, path, NATIVE, 60, **native), Applied)
     budget, target, detail = spent
@@ -985,6 +990,8 @@ def test_the_highest_starting_spell_counts_every_score_as_it_is_used(spells: Cat
     assert limit(both, "vf_rego", arts=rego).total == 2 + 10 + 11
     untrained = limit(spell, abilities=())
     assert untrained.total == 2 + 10 + 6 and not untrained.notes
+    # What adds to an Ability gives no score in one never learnt.
+    assert limit(spell, "vf_theory", abilities=()).total == untrained.total
     # Without the Ability in the catalog, it says that it isn't counted.
     lost = Catalog({k: v for k, v in spells.entries.items() if "theory" not in k})
     context = RuleContext(saga=INFO, character=APPRENTICED, place=NO_AURA, catalog=lost)
@@ -1115,6 +1122,19 @@ def test_a_spell_line_is_still_one_once_the_catalog_has_lost_what_it_names():
         "The catalog has no entry for the step that gave 20 spell levels.",
     )
 
+    # They know a spell by an Art's name, or by an Ability's id, and what was
+    # paid for is still the Art or the Ability.
+    bought: tuple[tuple[str, dict[str, Any]], ...] = (
+        ("creo", {"arts": (ArtXp(art="creo", xp=20),)}),
+        ("ab_swim", {"abilities": (AbilityXp(id="ab_swim", xp=20),)}),
+    )
+    for target, has in bought:
+        paid = CreationSpend(budget=APPRENTICE, target=target, amount=20)
+        has |= {"spells": (TakenEntry(id=target),), "creation_ledger": (paid,)}
+        steps = stands(shipped, type="magus", **has)
+        assert "Experience by hand" not in steps
+        assert steps["Spells by hand"].words.startswith("From no step: ")
+
     # The id is now something no step buys.
     line = replace(line, budget=SPELLS, target="vf_tough")
     known = (TakenEntry(id="vf_tough"),)
@@ -1174,7 +1194,7 @@ def test_each_step_buys_only_the_types_of_ability_the_book_allows(
 
 
 def test_a_magus_must_have_the_least_and_is_advised_of_the_rest(stages: Catalog):
-    """DE p. 49's musts and p. 50's advice, by each Ability as it is used."""
+    """DE p. 49's musts and p. 50's advice."""
     latin = ("ab_dead_language", "Latin")
 
     def of(scores: dict[tuple[str, str], int], **changed: Any) -> tuple[Check, Check]:
@@ -1223,6 +1243,37 @@ def test_a_magus_must_have_the_least_and_is_advised_of_the_rest(stages: Catalog)
         assert (must.mark, advice.mark) == ("✔", mark)
     assert advice.words == "Very few begin with more than Parma Magica 1."
     assert not any("Apprenticeship" in step for step in stands(stages, type="grog"))
+
+
+def test_only_a_least_ability_missed_holds_a_magus_back_and_only_in_a_strict_saga(
+    path: Path, strict: bool
+):
+    parma, *others = LEAST
+    writer = SingleWriter(path, dice=SeededDice(1220), catalog=drawn())
+    writer.admit("ana", "player")
+
+    def finished(mark: Mark, step: str, *abilities: AbilityXp) -> Result:
+        edit(writer, path, play_state="In Creation", abilities=(*abilities, *others))
+        result = finish(writer, path)
+        check = step_of(result, step)
+        assert check and check.mark == mark
+        return result
+
+    try:
+        edit(writer, path, type="magus", house="house_plain", stamina=1)
+        least = "Apprenticeship: least Abilities"
+        begun = replace(parma, xp=4, granted_xp=4)
+        for mark, held_now in (("○", ()), ("✘", (begun,))):
+            result = finished(mark, least, *held_now)
+            assert isinstance(result, Refused if strict else Applied)
+        # Too much Parma Magica, and less than is recommended.
+        paid = CreationSpend(budget=APPRENTICE, target=parma.id, amount=15)
+        edit(writer, path, creation_ledger=(paid,))
+        more = replace(parma, xp=20)
+        result = finished("☞", "Apprenticeship: advice", more)
+        assert isinstance(result, Applied)
+    finally:
+        writer.close()
 
 
 def test_an_art_is_bought_and_taken_back_like_an_ability(

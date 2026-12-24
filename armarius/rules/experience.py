@@ -250,14 +250,14 @@ def _misspent(context: RuleContext, stage: CreationStage) -> Iterator[tuple[Mark
     elsewhere = _bought(context, stage.apart_from or "")
     unlisted: set[str] = set()
     untaught: set[str] = set()
-    for (target, _), label in bought.items():
+    for (target, kind), label in bought.items():
         ability = _ability(context, target)
         if ability is None:
             continue
         if stage.abilities and target not in stage.abilities:
             unlisted.add(label)
         elif ability.type not in stage.ability_types and not _is_opened(
-            context, target
+            context, target, kind
         ):
             untaught.add(label)
     if unlisted:
@@ -348,11 +348,12 @@ def _check_by_hand(context: RuleContext) -> Check | None:
     )
 
 
-def _is_opened(context: RuleContext, ability_id: str) -> bool:
-    """Whether something they hold lets them learn the Ability, or gave it to
-    them."""
+def _is_opened(context: RuleContext, ability_id: str, kind: str) -> bool:
+    """Whether something they hold lets them learn the Ability, or gave them
+    this kind of it."""
     return is_opened(context, ability_id) or any(
-        held.id == ability_id and held.grants for held in context.character.abilities
+        (held.id, folded(held.detail)) == (ability_id, kind) and held.grants
+        for held in context.character.abilities
     )
 
 
