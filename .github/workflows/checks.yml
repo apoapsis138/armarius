@@ -68,7 +68,7 @@ jobs:
       # The whole suite's time budget: about twice what this step took on
       # Windows, the slower of the two, when it was set.
       - name: Tests, within the suite's time budget
-        timeout-minutes: 6
+        timeout-minutes: 1
         run: uv run pytest -q
 
   # A pull request's description follows the template and describes the
