@@ -28,25 +28,28 @@ def styled(widget: QWidget, p: Palette, name: str) -> None:
     widget.setProperty("draft", p.ruled)
 
 
-def _page_rules(p: Palette, on: str = "") -> str:
+def _page_rules(p: Palette, page: str = "") -> str:
     """The rules of what a page is made of (styled), whose colours a draft
-    changes: `on` narrows them to one kind of page."""
+    changes. `page`, added to each selector, narrows them to one kind of page."""
     return f"""
-    QFrame#rowRule{on} {{ background: {p["rule"]}; }}
-    QLabel#fieldLabel{on} {{ color: {p["label"]}; }}
-    QFrame#newCard{on} {{
+    /* Named twice, as the Inspector's words are drawn clear below. */
+    QFrame#rowRule{page}, QFrame#inspector QFrame#rowRule{page} {{
+        background: {p["rule"]};
+    }}
+    QLabel#fieldLabel{page} {{ color: {p["label"]}; }}
+    QFrame#newCard{page} {{
         border: 1.5px dashed {p["accent"]};
         border-radius: 6px;
     }}
-    QFrame#newCard{on}:hover {{ background: {translucent(p["surface"], 160)}; }}
-    QListWidget#rail{on} {{ background: transparent; border: none; }}
-    QListWidget#rail{on}::item {{
+    QFrame#newCard{page}:hover {{ background: {translucent(p["surface"], 160)}; }}
+    QListWidget#rail{page} {{ background: transparent; border: none; }}
+    QListWidget#rail{page}::item {{
         padding: {RAIL_ROW}px 6px;
         color: {p["label"]};
         border: none;
     }}
-    QListWidget#rail[short="true"]{on}::item {{ padding: {SHORT_RAIL_ROW}px 6px; }}
-    QListWidget#rail{on}::item:selected {{
+    QListWidget#rail[short="true"]{page}::item {{ padding: {SHORT_RAIL_ROW}px 6px; }}
+    QListWidget#rail{page}::item:selected {{
         background: transparent;
         color: {p["heading"]};
         border-left: 3px solid {p["heading"]};
