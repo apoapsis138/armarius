@@ -1130,7 +1130,8 @@ def _scan_pack_files(directory: Path, limits: PackLimits) -> tuple[Path, list[Pa
     def walk(folder: Path, prefix: str, depth: int) -> None:
         nonlocal manifest_path, file_count
         try:
-            items = sorted(os.scandir(folder), key=lambda item: item.name)
+            with os.scandir(folder) as scanned:
+                items = sorted(scanned, key=lambda item: item.name)
         except OSError as error:
             reason = error.strerror or type(error).__name__
             where = prefix or directory.name
@@ -1190,96 +1191,100 @@ def _check_entry_prefix(raw_id: str, rel: str, expected_prefix: str | None) -> N
         )
 
 
-def _load_entry_files(
-    directory: Path,
-    files: Iterable[Path],
-    loaded: dict[str, CatalogEntry],
-    new_entries: list[tuple[str, CatalogEntry]],
-    single_measures: set[TableMeasure],
-    allowed: set[CharacterType],
-    *,
-    expected_prefix: str | None,
-    require_verified: bool,
-    allowed_books: Collection[str] | None,
-    limits: PackLimits | None = None,
-    budget: list[int] | None = None,
-) -> None:
-    for path in files:
-        rel = path.relative_to(directory).as_posix()
-        text = _read_text(path, rel, limits=limits, budget=budget)
-        try:
-            parsed = _CatalogFileData.model_validate_json(text)
-        except ValidationError as error:
-            raise CatalogError(f"{rel}: {_problem(error)}") from None
-        for raw in parsed.entries:
-            _check_entry_prefix(raw.id, rel, expected_prefix)
-            if raw.id in loaded:
-                raise CatalogError(f"{rel}: duplicate catalog entry id {raw.id!r}.")
-            entry = _to_entry(
-                raw,
-                rel,
-                require_verified=require_verified,
-                allowed_books=allowed_books,
-            )
-            if isinstance(entry, CitedTable) and entry.is_only_one:
-                if entry.measures in single_measures:
-                    raise CatalogError(
-                        f"{rel}: measure {entry.measures!r} already has a table."
-                    )
-                single_measures.add(entry.measures)
-            if isinstance(entry, VirtueFlawAllowance):
-                if entry.character_type in allowed:
-                    raise CatalogError(
-                        f"{rel}: a {entry.character_type} already has an allowance."
-                    )
-                allowed.add(entry.character_type)
-            loaded[raw.id] = entry
-            new_entries.append((rel, entry))
+@dataclass(slots=True)
+class _CatalogBuild:
+    """Mutable working state for one `load_catalog` or `load_pack` call,
+    discarded whole if any file or check fails."""
 
+    loaded: dict[str, CatalogEntry]
+    packs: dict[str, PackInfo]
+    single_measures: set[TableMeasure]
+    allowed: set[CharacterType]
+    new_entries: list[tuple[str, CatalogEntry]]
 
-def _finish_catalog(
-    loaded: dict[str, CatalogEntry],
-    packs: dict[str, PackInfo],
-    new_entries: list[tuple[str, CatalogEntry]],
-    base: Catalog | None,
-    extra_reference_checks: Iterable[ReferenceExtractor],
-) -> Catalog:
-    checks = (*REFERENCE_CHECKS, *extra_reference_checks)
-    # Re-check base entries too so a newly loaded pack entry satisfying a base
-    # awaited reference with the wrong kind or missing blank is caught in any
-    # load order.
-    to_check: list[tuple[str, CatalogEntry]] = (
-        new_entries
-        if base is None
-        else [*((("<base>", e)) for e in base.entries.values()), *new_entries]
-    )
-    _check_references(to_check, loaded, checks)
-    catalog = Catalog(loaded, packs)
-    _check_virtues_and_flaws(new_entries, catalog)
-    return catalog
+    @classmethod
+    def from_base(cls, base: Catalog | None) -> _CatalogBuild:
+        loaded: dict[str, CatalogEntry] = {} if base is None else dict(base.entries)
+        packs: dict[str, PackInfo] = {} if base is None else dict(base.packs)
+        single_measures: set[TableMeasure] = {
+            entry.measures
+            for entry in loaded.values()
+            if isinstance(entry, CitedTable) and entry.is_only_one
+        }
+        allowed: set[CharacterType] = {
+            entry.character_type
+            for entry in loaded.values()
+            if isinstance(entry, VirtueFlawAllowance)
+        }
+        return cls(
+            loaded=loaded,
+            packs=packs,
+            single_measures=single_measures,
+            allowed=allowed,
+            new_entries=[],
+        )
 
+    def add_files(
+        self,
+        directory: Path,
+        files: Iterable[Path],
+        *,
+        expected_prefix: str | None,
+        require_verified: bool,
+        allowed_books: Collection[str] | None,
+        limits: PackLimits | None = None,
+        budget: list[int] | None = None,
+    ) -> None:
+        for path in files:
+            rel = path.relative_to(directory).as_posix()
+            text = _read_text(path, rel, limits=limits, budget=budget)
+            try:
+                parsed = _CatalogFileData.model_validate_json(text)
+            except ValidationError as error:
+                raise CatalogError(f"{rel}: {_problem(error)}") from None
+            for raw in parsed.entries:
+                _check_entry_prefix(raw.id, rel, expected_prefix)
+                if raw.id in self.loaded:
+                    raise CatalogError(f"{rel}: duplicate catalog entry id {raw.id!r}.")
+                entry = _to_entry(
+                    raw,
+                    rel,
+                    require_verified=require_verified,
+                    allowed_books=allowed_books,
+                )
+                if isinstance(entry, CitedTable) and entry.is_only_one:
+                    if entry.measures in self.single_measures:
+                        raise CatalogError(
+                            f"{rel}: measure {entry.measures!r} already has a table."
+                        )
+                    self.single_measures.add(entry.measures)
+                if isinstance(entry, VirtueFlawAllowance):
+                    if entry.character_type in self.allowed:
+                        raise CatalogError(
+                            f"{rel}: a {entry.character_type} already has an allowance."
+                        )
+                    self.allowed.add(entry.character_type)
+                self.loaded[raw.id] = entry
+                self.new_entries.append((rel, entry))
 
-def _seed_state(
-    base: Catalog | None,
-) -> tuple[
-    dict[str, CatalogEntry],
-    dict[str, PackInfo],
-    set[TableMeasure],
-    set[CharacterType],
-]:
-    loaded: dict[str, CatalogEntry] = {} if base is None else dict(base.entries)
-    packs: dict[str, PackInfo] = {} if base is None else dict(base.packs)
-    single_measures: set[TableMeasure] = {
-        entry.measures
-        for entry in loaded.values()
-        if isinstance(entry, CitedTable) and entry.is_only_one
-    }
-    allowed: set[CharacterType] = {
-        entry.character_type
-        for entry in loaded.values()
-        if isinstance(entry, VirtueFlawAllowance)
-    }
-    return loaded, packs, single_measures, allowed
+    def finish(
+        self,
+        base: Catalog | None,
+        extra_reference_checks: Iterable[ReferenceExtractor],
+    ) -> Catalog:
+        checks = (*REFERENCE_CHECKS, *extra_reference_checks)
+        # Re-check base entries too so a newly loaded pack entry satisfying a
+        # base awaited reference with the wrong kind or missing blank is caught
+        # in any load order.
+        to_check: list[tuple[str, CatalogEntry]] = (
+            self.new_entries
+            if base is None
+            else [*((("<base>", e)) for e in base.entries.values()), *self.new_entries]
+        )
+        _check_references(to_check, self.loaded, checks)
+        catalog = Catalog(self.loaded, self.packs)
+        _check_virtues_and_flaws(self.new_entries, catalog)
+        return catalog
 
 
 def load_catalog(
@@ -1295,8 +1300,7 @@ def load_catalog(
     load through `load_pack`."""
     if not directories:
         raise CatalogError("At least one catalog folder is required.")
-    loaded, packs, single_measures, allowed = _seed_state(base)
-    new_entries: list[tuple[str, CatalogEntry]] = []
+    build = _CatalogBuild.from_base(base)
     for directory in directories:
         if not directory.is_dir():
             raise CatalogError(f"Catalog folder {directory.name!r} does not exist.")
@@ -1305,18 +1309,14 @@ def load_catalog(
             raise CatalogError(
                 f"Catalog folder {directory.name!r} holds no .json files."
             )
-        _load_entry_files(
+        build.add_files(
             directory,
             files,
-            loaded,
-            new_entries,
-            single_measures,
-            allowed,
             expected_prefix=None,
             require_verified=require_verified,
             allowed_books=allowed_books,
         )
-    return _finish_catalog(loaded, packs, new_entries, base, extra_reference_checks)
+    return build.finish(base, extra_reference_checks)
 
 
 def load_pack(
@@ -1331,13 +1331,12 @@ def load_pack(
     `<pack>:` as prefix."""
     if not directories:
         raise CatalogError("At least one pack folder is required.")
-    loaded, packs, single_measures, allowed = _seed_state(base)
-    seen_prefixes: set[str] = set(packs) | {
+    build = _CatalogBuild.from_base(base)
+    seen_prefixes: set[str] = set(build.packs) | {
         prefix
-        for entry_id in loaded
+        for entry_id in build.loaded
         if (prefix := parse_catalog_id(entry_id, "entry id").prefix) is not None
     }
-    new_entries: list[tuple[str, CatalogEntry]] = []
     for directory in directories:
         if not directory.is_dir():
             raise CatalogError(f"Pack folder {directory.name!r} does not exist.")
@@ -1349,21 +1348,17 @@ def load_pack(
                 f"{PACK_MANIFEST}: pack {manifest.name!r} is already loaded."
             )
         seen_prefixes.add(manifest.name)
-        packs[manifest.name] = manifest
-        _load_entry_files(
+        build.packs[manifest.name] = manifest
+        build.add_files(
             directory,
             entry_files,
-            loaded,
-            new_entries,
-            single_measures,
-            allowed,
             expected_prefix=manifest.name,
             require_verified=False,
             allowed_books=None,
             limits=limits,
             budget=budget,
         )
-    return _finish_catalog(loaded, packs, new_entries, base, extra_reference_checks)
+    return build.finish(base, extra_reference_checks)
 
 
 def load_definitive_edition() -> Catalog:
