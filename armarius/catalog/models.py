@@ -91,6 +91,8 @@ VirtueKind = Literal["virtue", "flaw"]
 #: The structural rules an entry may name; `rules/structural.py` holds each.
 HandlerName = Literal["lowest_art_again"]
 VirtueSize = Literal["free", "minor", "major"]
+#: Whether the book says "must" or "should" (ADR 0052).
+Strength = Literal["must", "should"]
 VirtueCategory = Literal[
     "general",
     "hermetic",
@@ -285,20 +287,6 @@ class InCircumstance:
         check_plain_id(self.circumstance, "circumstance")
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class IsOfType:
-    """True of a character of `type`."""
-
-    type: CharacterType
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Not:
-    """True while `condition` is not."""
-
-    condition: IsOfType
-
-
 #: When a `Modifier` counts.
 Condition = HasState | InCircumstance
 
@@ -413,8 +401,11 @@ class VirtueFlawAllowance(CatalogEntry):
     virtue_points: int
     barred_sizes: tuple[VirtueSize, ...] = ()
     barred_categories: tuple[VirtueCategory, ...] = ()
+    #: What every character of the type must and should hold.
+    requires: tuple[Requirement, ...] = ()
 
     def __post_init__(self) -> None:
+        check_steps([need.name for need in self.requires])
         check_int(self.flaw_points, "Flaw points", minimum=0)
         if self.minor_flaws is not None:
             check_int(self.minor_flaws, "Minor Flaws", minimum=0)
@@ -577,11 +568,17 @@ class Grants:
 
 #: What a Virtue or Flaw may say is so of its holder, each read by a rule: that
 #: they have no Confidence, that they may choose the entry it names though their
-#: type alone couldn't, and that they may be in the state it names.
-FactName = Literal["removes_confidence", "opens", "may_enter"]
+#: type alone couldn't, that they may be in the state it names, and that they
+#: have The Gift.
+FactName = Literal["removes_confidence", "opens", "may_enter", "has_the_gift"]
 #: Whether each names a target, which is a plain id.
 FACTS: Final[Mapping[FactName, bool]] = MappingProxyType(
-    {"removes_confidence": False, "opens": True, "may_enter": True}
+    {
+        "removes_confidence": False,
+        "opens": True,
+        "may_enter": True,
+        "has_the_gift": False,
+    }
 )
 
 
@@ -600,17 +597,122 @@ class Fact:
             check_plain_id(self.target, "target")
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class IsOfType:
+    """True of a character of `type`."""
+
+    type: CharacterType
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HasFact:
+    """True of whoever holds a Virtue or Flaw that makes `fact` so."""
+
+    fact: Fact
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Holds:
+    """True of whoever holds from `least` to `most` Virtues and Flaws of one
+    sort, those they were given for free included. The sort is one entry, or
+    all of a kind, size and category, each of which may be left out."""
+
+    entry: str | None = None
+    of_kind: VirtueKind | None = None
+    size: VirtueSize | None = None
+    category: VirtueCategory | None = None
+    least: int = 0
+    most: int | None = None
+
+    def __post_init__(self) -> None:
+        sort = (self.of_kind, self.size, self.category)
+        if self.entry is not None:
+            check_plain_id(self.entry, "entry")
+        if (self.entry is None) == (sort == (None, None, None)):
+            raise ValueError("holding needs an entry or a sort, and not both")
+        check_int(self.least, "least", minimum=0)
+        if self.most is not None:
+            check_int(self.most, "most", minimum=self.least)
+        elif not self.least:
+            raise ValueError("holding needs a least or a most")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HoldsKindVirtue:
+    """True of whoever holds the Virtue that names the kind of Mythic Companion
+    they chose (DE p. 63)."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Not:
+    """True while `condition` is not."""
+
+    condition: IsOfType | HasFact | Holds | HoldsKindVirtue
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AnyOf:
+    """True while any of `conditions` is."""
+
+    conditions: tuple[IsOfType | HasFact | Holds | HoldsKindVirtue | Not, ...]
+
+    def __post_init__(self) -> None:
+        if len(self.conditions) < 2:
+            raise ValueError("any of needs at least two conditions")
+
+
+#: What a `Requirement` may ask.
+Required = IsOfType | HasFact | Holds | HoldsKindVirtue | Not | AnyOf
+
+
 def check_facts(facts: Collection[Fact]) -> None:
     """ValueError if one entry says the same thing twice."""
     if len(set(facts)) != len(facts):
         raise ValueError("the same fact is given twice")
 
 
+def check_steps(names: Collection[str]) -> None:
+    """ValueError unless each step an allowance asks has a name of its own."""
+    if not all(names) or len(set(names)) != len(names):
+        raise ValueError("each requirement needs a name of its own")
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Requirement:
-    """What must be so of whoever takes an entry."""
+    """What must or should be so of whoever holds an entry, or of a character
+    of one type."""
 
-    condition: IsOfType | Not
+    condition: Required
+    strength: Strength = "must"
+    #: What to say of it while it isn't so. Only a type an entry is barred to
+    #: needs no words.
+    words: str = ""
+    #: The step of creation it is, for one that an allowance asks.
+    name: str = ""
+    citation: Citation
+
+    def __post_init__(self) -> None:
+        check_trimmed(self.words, "words")
+        check_trimmed(self.name, "name")
+        if not self.words and not self.bars_a_type:
+            raise ValueError("a requirement needs words")
+
+    @property
+    def bars_a_type(self) -> bool:
+        """Whether it says only which types an entry is for."""
+        asks = self.condition
+        asks = asks.condition if isinstance(asks, Not) else asks
+        return self.strength == "must" and isinstance(asks, IsOfType)
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        """The id of each entry it names."""
+        asks = self.condition
+        parts = asks.conditions if isinstance(asks, AnyOf) else (asks,)
+        leaves = (part.condition if isinstance(part, Not) else part for part in parts)
+        return tuple(
+            leaf.entry for leaf in leaves if isinstance(leaf, Holds) and leaf.entry
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -625,11 +727,11 @@ class VirtueOrFlaw(CatalogEntry):
     modifiers: tuple[Modifier, ...] = ()
     #: The structural rule that works out what a `Modifier` can't say.
     handler: HandlerName | None = None
-    #: What it gives its holder, which can only be Reputations.
+    #: What it gives its holder for free, for as long as they hold it.
     grants: Grants = Grants()
     #: What is so of its holder that is no number.
     facts: tuple[Fact, ...] = ()
-    #: What must be so of whoever takes it, all of it.
+    #: What must or should be so of whoever holds it, all of it.
     requires: tuple[Requirement, ...] = ()
 
     def __post_init__(self) -> None:
@@ -685,11 +787,12 @@ class ScoreOf(EntryRef):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class KindPoints:
     """The points a Mythic Companion kind's own text gives, as it prints
-    them. They are declared here and totalled elsewhere."""
+    them, in place of what its holder's type allows."""
 
     #: Points of Virtues that no Flaw pays for.
     free_virtue_points: int = 0
-    #: Points of Flaws that pay for the Virtues the kind requires.
+    #: Points of Flaws that pay for the Virtues the kind requires. With none,
+    #: the Flaws it requires pay for just those.
     flaws_owed: int = 0
     #: Points of Flaws they may take as well, and the points of Virtues each
     #: of those is worth.

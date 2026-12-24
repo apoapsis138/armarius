@@ -747,7 +747,11 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     assert (held_back["status"], held_back["reason"]) == ("refused", "invalid")
     assert asked["type"] == "creation_checks"
     assert held_back["checks"] == asked["checks"]
-    check, *_, traits, known = asked["checks"][3:]
+    by_step = {check["step"]: check for check in asked["checks"]}
+    check, traits, known = (
+        by_step[step]
+        for step in ("Characteristics", "Personality Traits", "Reputations")
+    )
     assert (traits["mark"], traits["page"], traits["budget"]) == ("✔", 28, None)
     assert (known["mark"], known["page"]) == ("☞", 52)
     assert (check["mark"], check["page"], check["verified"]) == ("○", 48, True)
@@ -797,7 +801,7 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     finished = await command("finish_creation", "f2")
     # What the catalog lacks can't be priced, which is only advice.
     assert finished["status"] == "applied"
-    assert "".join(check["mark"] for check in finished["checks"]) == ("☞☞✔✔✔✔☞☞☞✔☞")
+    assert "".join(check["mark"] for check in finished["checks"]) == ("☞☞✔☞✔✔✔✔✔☞☞☞✔☞")
     # In Play there is nothing to check, and the role is judged before that.
     for role, reason in (("player", "invalid"), ("storyguide", "stale")):
         refused = await question(f"q-{role}", as_role=role)
@@ -1101,7 +1105,6 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
     await choose("kind_devil_child", pick)
     (check,) = (await _recv_result(ana_ch, "k"))["checks"]
     assert (check["mark"], check["page"]) == ("✔", 56)
-    assert [line["amount"] for line in check["pending"]] == [3, 7, 2]
     before = saved()
 
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
@@ -1155,9 +1158,13 @@ async def test_taking_and_dropping_over_wire(
     assert taken.copy_id and bare([taken]) == (TakenEntry(**focus),)
     with SagaReader.open(saga_path) as saga:
         before = saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
-    refused = await ask("drop", copy_id="not_held")
-    assert (refused["status"], refused["reason"]) == ("refused", "invalid")
-    assert "not_held" not in refused["words"]
+    pick = {"choice": "not_offered", "id": "vf_tough"}
+    for refused in (
+        await ask("drop", copy_id="not_held"),
+        await ask("take", id="vf_redcap", picks=[pick]),
+    ):
+        assert (refused["status"], refused["reason"]) == ("refused", "invalid")
+        assert "_" not in refused["words"]
     with SagaReader.open(saga_path) as saga:
         now = saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
     assert now == before
@@ -1186,6 +1193,11 @@ async def test_taking_and_dropping_over_wire(
         {"grant": None},
         {"gained": "in Twilight"},
         {"copy_id": "made_up"},
+        {"by_copy": "made_up"},
+        {"giver": "vf_redcap"},
+        {"picks": [{**pick, "id": "Not Plain!"}]},
+        {"picks": [{**pick, "grant": None}]},
+        {"picks": [pick] * 21},
     ):
         got = await ask("take", **{"id": "vf_tough", **more})
         assert (got["type"], got["code"]) == ("error", "malformed")

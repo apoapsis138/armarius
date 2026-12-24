@@ -13,6 +13,7 @@ from creation_kit import (  # noqa: F401
     ANA,
     MAKING,
     P48,
+    RANKED,
     UNSPENT,
     bought,
     everything,
@@ -250,7 +251,7 @@ def test_a_reputation_given_by_hand_in_creation_is_advice(
     storyguide adds is their ruling, so it holds no one back."""
     now, read = held(path)
     known = Reputation(content="Theft", type="table_reputation_local", bad=True, xp=5)
-    given = replace(now, stamina=1, reputations=(known,))
+    given = replace(now, stamina=1, reputations=(known,), virtues_and_flaws=RANKED)
     put = Put(actor=Desk(), read=read, record=given, words="Set.")
     assert isinstance(writer.submit(put).result(10), Applied)
 

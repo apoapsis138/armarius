@@ -43,6 +43,7 @@ from .models import (
     TARGETS,
     Ability,
     AbilityType,
+    AnyOf,
     Catalog,
     CatalogEntry,
     CharacteristicEntry,
@@ -56,7 +57,10 @@ from .models import (
     GivenReputation,
     Grants,
     HandlerName,
+    HasFact,
     HasState,
+    Holds,
+    HoldsKindVirtue,
     House,
     InCircumstance,
     IsOfType,
@@ -74,6 +78,7 @@ from .models import (
     ScoreOf,
     Spell,
     StageAdvice,
+    Strength,
     TableMeasure,
     TableRow,
     TotalKind,
@@ -88,6 +93,7 @@ from .models import (
     check_given,
     check_modifier_aim,
     check_modifier_amount,
+    check_steps,
     check_target,
     check_trimmed,
     validate_row_bounds,
@@ -168,7 +174,7 @@ def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
 def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     """What is given outright. An option is judged when it is picked."""
     match entry:
-        case House():
+        case House() | VirtueOrFlaw():
             given = {"grants": entry.grants}
         case MythicCompanionKind():
             given = {"free": entry.free, "required": entry.required}
@@ -216,6 +222,18 @@ def _kind_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     )
 
 
+def _requirement_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance):
+        for index, need in enumerate(entry.requires):
+            for named in need.names:
+                yield EntryReference(
+                    where=f"requires.{index}",
+                    target_id=named,
+                    expected_kind=VirtueOrFlaw,
+                    may_await=True,
+                )
+
+
 #: Built-in cross-reference extractors run by `load_catalog`. New entry fields
 #: that reference another catalog entry add their extractor here.
 REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
@@ -223,6 +241,7 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _stage_references,
     _grant_references,
     _kind_references,
+    _requirement_references,
 )
 
 
@@ -299,19 +318,74 @@ class _IsOfTypeData(_Strict):
         return IsOfType(type=self.type)
 
 
+class _HasFactData(_Strict):
+    kind: Literal["fact"]
+    fact: Fact
+
+    def build(self) -> HasFact:
+        return HasFact(fact=self.fact)
+
+
+class _HoldsData(_Strict):
+    kind: Literal["holds"]
+    entry: str | None = None
+    of_kind: VirtueKind | None = None
+    size: VirtueSize | None = None
+    category: VirtueCategory | None = None
+    least: int = 0
+    most: int | None = None
+
+    def build(self) -> Holds:
+        return Holds(**self.model_dump(exclude={"kind"}))
+
+
+class _HoldsKindVirtueData(_Strict):
+    kind: Literal["kind_virtue"]
+
+    def build(self) -> HoldsKindVirtue:
+        return HoldsKindVirtue()
+
+
+_LeafData = _IsOfTypeData | _HasFactData | _HoldsData | _HoldsKindVirtueData
+
+
 class _NotData(_Strict):
     kind: Literal["not"]
-    condition: _IsOfTypeData
+    condition: Annotated[_LeafData, Field(discriminator="kind")]
 
     def build(self) -> Not:
         return Not(condition=self.condition.build())
 
 
-class _RequirementData(_Strict):
-    condition: Annotated[_IsOfTypeData | _NotData, Field(discriminator="kind")]
+class _AnyOfData(_Strict):
+    kind: Literal["any_of"]
+    conditions: tuple[Annotated[_LeafData | _NotData, Field(discriminator="kind")], ...]
 
-    def build(self) -> Requirement:
-        return Requirement(condition=self.condition.build())
+    def build(self) -> AnyOf:
+        return AnyOf(conditions=tuple(each.build() for each in self.conditions))
+
+
+class _RequirementData(_Strict):
+    condition: Annotated[_LeafData | _NotData | _AnyOfData, Field(discriminator="kind")]
+    strength: Strength = "must"
+    words: str = ""
+    name: str = ""
+    #: The entry's own, unless it says.
+    page: int | None = Field(default=None, ge=1)
+
+    @model_validator(mode="after")
+    def _can_be_built(self) -> _RequirementData:
+        self.build(Citation(book="Any", page=1, verified=False))
+        return self
+
+    def build(self, citation: Citation) -> Requirement:
+        return Requirement(
+            condition=self.condition.build(),
+            strength=self.strength,
+            words=self.words,
+            name=self.name,
+            citation=replace(citation, page=self.page or citation.page),
+        )
 
 
 class _ModifierData(_Strict):
@@ -388,6 +462,15 @@ class _AllowanceData(_EntryData):
     virtue_points: int = Field(ge=0)
     barred_sizes: tuple[VirtueSize, ...] = ()
     barred_categories: tuple[VirtueCategory, ...] = ()
+    requires: tuple[_RequirementData, ...] = ()
+
+    @field_validator("requires")
+    @classmethod
+    def _steps_are_named(
+        cls, value: tuple[_RequirementData, ...]
+    ) -> tuple[_RequirementData, ...]:
+        check_steps([need.name for need in value])
+        return value
 
 
 class _AbilityData(_EntryData):
@@ -546,9 +629,9 @@ class _VirtueOrFlawData(_EntryData):
 
     @field_validator("grants")
     @classmethod
-    def _only_reputations(cls, value: _GrantsData) -> _GrantsData:
-        if value != _GrantsData(reputations=value.reputations):
-            raise ValueError("a Virtue or Flaw may give only Reputations")
+    def _no_flaw_that_counts(cls, value: _GrantsData) -> _GrantsData:
+        if value.flaws:
+            raise ValueError("a Flaw that comes with it and counts goes in requires")
         return value
 
     @field_validator("facts")
@@ -782,7 +865,8 @@ def _problem(error: ValidationError) -> str:
     if first["type"] in ("union_tag_invalid", "union_tag_not_found"):
         words = {
             "when": "kind should be 'character_state' or 'circumstance'",
-            "condition": "kind should be 'character_type' or 'not'",
+            "condition": "kind should be 'any_of', 'character_type', 'fact', "
+            "'holds', 'kind_virtue' or 'not'",
         }.get(
             str(loc[-1]) if loc else "",
             "kind should be 'ability', 'allowance', 'characteristic', "
@@ -840,6 +924,7 @@ def _to_entry(
             virtue_points=raw.virtue_points,
             barred_sizes=raw.barred_sizes,
             barred_categories=raw.barred_categories,
+            requires=tuple(each.build(citation) for each in raw.requires),
         )
     if isinstance(raw, _CharacteristicData):
         return CharacteristicEntry(
@@ -895,7 +980,7 @@ def _to_entry(
         handler=raw.handler,
         grants=raw.grants.build(),
         facts=raw.facts,
-        requires=tuple(each.build() for each in raw.requires),
+        requires=tuple(each.build(citation) for each in raw.requires),
         modifiers=tuple(
             Modifier(
                 total=mod.total,
@@ -936,6 +1021,38 @@ def _check_virtues_and_flaws(
                 raise CatalogError(
                     f"{rel}: entry {entry.id!r} modifiers.{index}.when names a "
                     "state nothing offers."
+                )
+
+
+def _check_gifts(catalog: Catalog) -> None:
+    """Refuse a gift or an option with a choice, which nobody could answer, and
+    one from a Virtue or Flaw that gives more in turn, so that what one take
+    gives has an end. It reads every entry, as a pack may add one the base only
+    names."""
+    for giver in catalog.entries.values():
+        match giver:
+            case House() | VirtueOrFlaw():
+                every = (giver.grants,)
+            case MythicCompanionKind():
+                every = (giver.free, giver.required)
+            case _:
+                continue
+        named = [ref for grants in every for ref in grants.entries]
+        named += [flaw.entry for grants in every for flaw in grants.flaws]
+        named += [
+            ref for grants in every for pick in grants.picks for ref in pick.options
+        ]
+        for ref in named:
+            given = catalog.get(ref.id)
+            if not isinstance(given, VirtueOrFlaw):
+                continue
+            if given.grants.choices:
+                raise CatalogError(
+                    f"{giver.id!r} gives {ref.id!r}, which has a choice to make."
+                )
+            if isinstance(giver, VirtueOrFlaw) and given.grants.entries:
+                raise CatalogError(
+                    f"{giver.id!r} gives {ref.id!r}, which gives more in turn."
                 )
 
 
@@ -1018,6 +1135,7 @@ def load_catalog(
     _check_references(to_check, loaded, checks)
     catalog = Catalog(loaded)
     _check_virtues_and_flaws(new_entries, catalog)
+    _check_gifts(catalog)
     return catalog
 
 
