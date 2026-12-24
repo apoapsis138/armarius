@@ -112,7 +112,12 @@ def ids_named(catalog: Catalog) -> set[str]:
 
 
 #: The totals a roll Command adds a claimed circumstance to.
-CLAIMABLE: set[TotalKind] = {"ability", "characteristic", "formulaic_casting"}
+CLAIMABLE: set[TotalKind] = {
+    "ability",
+    "art",
+    "characteristic",
+    "formulaic_casting",
+}
 #: Totals with a circumstance in the shipped catalog whose roll Command isn't
 #: built. It may only shrink: a kind leaves it when its roll can claim one.
 AWAITING_A_ROLL: set[TotalKind] = set()
@@ -314,7 +319,7 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
                     {
                         "total": "soak",
                         "amount": 2,
-                        "when": {"kind": "bogus", "state": "berserk"},
+                        "when": {"kind": "__secret_dir/bogus", "state": "berserk"},
                     }
                 ]
             },
@@ -678,7 +683,11 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
     shipped = load_definitive_edition()
     assert circumstances_no_roll_can_claim(shipped) == []
 
-    targets = {"characteristic": "stamina", **dict.fromkeys(STAGE_TOTALS, "stage_x")}
+    targets = {
+        "art": "creo",
+        "characteristic": "stamina",
+        **dict.fromkeys(STAGE_TOTALS, "stage_x"),
+    }
     modifiers = [
         {
             "total": total,
@@ -720,7 +729,7 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
     assert circumstances_no_roll_can_claim(pack) == [
         f"vf_everywhere: {total!r} on {total}"
         for total in get_args(TotalKind)
-        if total not in CLAIMABLE
+        if total not in CLAIMABLE | AWAITING_A_ROLL
     ]
 
 

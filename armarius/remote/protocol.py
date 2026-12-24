@@ -824,7 +824,8 @@ class RollSummary(_WireModel):
     botch_dice: list[LineMsg] = Field(default_factory=list[LineMsg])
     botch_adjustment: int = 0
     cant_botch: bool = False
-    #: The circumstances the roller claimed; `lines` holds what each changed.
+    #: The circumstances the roller claimed. What each changed is in
+    #: `lines`, `botch_dice` or `ease_factor`.
     claimed_circumstances: list[str] = Field(default_factory=list[str])
     confidence_points: int = 0
     #: The Ease Factor, whether the total reached it and by how much. A
