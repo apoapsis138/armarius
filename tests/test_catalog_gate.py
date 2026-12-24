@@ -38,10 +38,12 @@ from armarius.catalog import (
     House,
     Spell,
     TableRow,
+    TotalKind,
     VirtueOrFlaw,
     load_catalog,
     load_definitive_edition,
 )
+from armarius.commands import CastSpell, Desk, RecordsRead, RollAbility
 from armarius.records import (
     CHARACTERISTICS,
     AbilityXp,
@@ -103,6 +105,23 @@ def ids_named(catalog: Catalog) -> set[str]:
                 ref.id for ref in (*grants.entries, *grants.abilities, *options)
             )
     return named
+
+
+#: The totals a roll Command adds a claimed circumstance to.
+CLAIMABLE: set[TotalKind] = {"ability", "characteristic", "formulaic_casting"}
+#: Totals with a circumstance in the shipped catalog whose roll Command isn't
+#: built. It may only shrink: a kind leaves it when its roll can claim one.
+AWAITING_A_ROLL: set[TotalKind] = set()
+
+
+def circumstances_no_roll_can_claim(catalog: Catalog) -> list[str]:
+    return [
+        f"{entry.id}: {modifier.circumstance!r} on {modifier.total}"
+        for entry in catalog.entries.values()
+        if isinstance(entry, VirtueOrFlaw)
+        for modifier in entry.modifiers
+        if modifier.circumstance and modifier.total not in CLAIMABLE | AWAITING_A_ROLL
+    ]
 
 
 def catalog_id_literal_violations(root: Path = RULES_DIR) -> list[str]:
@@ -203,6 +222,10 @@ def _allowance(**overrides: Any) -> dict[str, Any]:
     return {**gone, "id": "allowance_ours", "kind": "allowance", **limits, **overrides}
 
 
+def _when(condition: dict[str, Any]) -> dict[str, Any]:
+    return {"modifiers": [{"total": "soak", "amount": 1, "when": condition}]}
+
+
 SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
 
 
@@ -290,6 +313,15 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
                     }
                 ]
             },
+        ),
+        ("a condition of no kind", _when({"circumstance": "sight"})),
+        (
+            "non-plain circumstance",
+            _when({"kind": "circumstance", "circumstance": "__secret_dir/x"}),
+        ),
+        (
+            "a state for a circumstance",
+            _when({"kind": "circumstance", "state": "sight"}),
         ),
     ],
 )
@@ -620,6 +652,59 @@ def test_a_pack_with_one_bad_entry_is_refused_whole(
 
     assert str(raised.value) == words
     assert dict(shipped.entries) == before
+
+
+def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) -> None:
+    """The shipped catalog has none that could never count. `CLAIMABLE` is what
+    the roll Commands do claim, asked of one entry with a circumstance on every
+    kind of total."""
+    shipped = load_definitive_edition()
+    assert circumstances_no_roll_can_claim(shipped) == []
+
+    targets = {"characteristic": "stamina", **dict.fromkeys(STAGE_TOTALS, "stage_x")}
+    modifiers = [
+        {
+            "total": total,
+            "amount": 1,
+            "when": {"kind": "circumstance", "circumstance": total},
+            **({"target": targets[total]} if total in targets else {}),
+        }
+        for total in get_args(TotalKind)
+    ]
+    _write_entries(
+        tmp_path / "pack.json",
+        [_valid_entry(id="vf_everywhere", modifiers=modifiers)],
+    )
+    pack = load_catalog(tmp_path, base=shipped)
+    held = Character(
+        id="ch-1",
+        name="Aldric",
+        spells=(TakenEntry(id="spell_pilum_of_fire"),),
+        virtues_and_flaws=(TakenEntry(id="vf_everywhere"),),
+    )
+    place = Place(realm="mundane", aura=0)
+    context = RuleContext(
+        saga=SagaInfo(name="Durenmar", year=1220, season="Spring"),
+        character=held,
+        place=place,
+        catalog=pack,
+    )
+    asker: dict[str, Any] = {
+        "actor": Desk(),
+        "read": RecordsRead({"ch-1": 1}),
+        "character_id": "ch-1",
+        "place": place,
+        "mode": "simple",
+    }
+    look = RollAbility(**asker, ability_id="ab_awareness", characteristic="stamina")
+    cast = CastSpell(**asker, spell_id="spell_pilum_of_fire", within_focus=False)
+    assert look.claimable(context) | cast.claimable(context) == CLAIMABLE
+    assert not CLAIMABLE & AWAITING_A_ROLL
+    assert circumstances_no_roll_can_claim(pack) == [
+        f"vf_everywhere: {total!r} on {total}"
+        for total in get_args(TotalKind)
+        if total not in CLAIMABLE
+    ]
 
 
 def test_rules_package_contains_no_catalog_id_literals() -> None:

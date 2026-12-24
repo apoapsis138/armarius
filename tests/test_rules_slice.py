@@ -1936,12 +1936,29 @@ def test_a_circumstance_nothing_declares_is_refused_and_throws_nothing(
 def test_a_kind_of_roll_adds_circumstances_of_its_own(
     path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def quiet(self: RollAbility, context: RuleContext) -> frozenset[str]:
-        return frozenset({"quiet"})
+    """One that changes the total and one that changes the target can each be
+    claimed beside a held entry's. One the roll makes no line for can't."""
+    printed = RollAbility.terms
 
-    monkeypatch.setattr(RollAbility, "own_circumstances", quiet)
-    catalog = _circumstance_pack(tmp_path)
-    held = replace(FLAMMA, virtues_and_flaws=(TakenEntry(id="vf_eagle_eyes"),))
-    context = RuleContext(saga=INFO, character=held, place=MUNDANE, catalog=catalog)
-    assert LOOK.claimable(context) == {"sight", "quiet"}
-    assert CAST.claimable(replace(context, character=FLAMMA)) == set()
+    def own(self: RollAbility, context: RuleContext) -> frozenset[str]:
+        return frozenset({"quiet", "crowded", "forgotten"})
+
+    def terms(self: RollAbility, context: RuleContext) -> tuple[Breakdown, Line | None]:
+        breakdown, target = printed(self, context)
+        if "quiet" in context.claimed_circumstances:
+            line = replace(_line("quiet", "Quiet", 1, 1), circumstance="quiet")
+            breakdown = replace(breakdown, lines=(*breakdown.lines, line))
+        if target and "crowded" in context.claimed_circumstances:
+            target = replace(target, amount=3, circumstance="crowded")
+        return breakdown, target
+
+    monkeypatch.setattr(RollAbility, "own_circumstances", own)
+    monkeypatch.setattr(RollAbility, "terms", terms)
+    claims = ("sight", "quiet", "crowded")
+    with _sighted(path, tmp_path, Falls(5)) as writer:
+        made, _ = _made(writer, replace(LOOK, claimed_circumstances=claims))
+        forgotten = replace(LOOK, claimed_circumstances=("forgotten",))
+        assert writer.submit(forgotten).result(10) == Refused("invalid", UNDECLARED)
+    # Stamina 1, 3 and -1 for sight, 1 for quiet, and the die.
+    assert (made.total, made.outcome) == (9, (True, 6))
+    assert made.claimed_circumstances == set(claims)

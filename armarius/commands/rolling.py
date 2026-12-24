@@ -66,18 +66,18 @@ class RollCommand(Command):
 
     def own_circumstances(self, context: RuleContext) -> frozenset[str]:
         """The circumstances this kind of roll declares by itself, beside
-        those of the held Virtues and Flaws."""
+        those of the held Virtues and Flaws. Each names the line `terms` adds
+        for it, or the target it changes, in `Line.circumstance`."""
         return frozenset()
 
     def claimable(self, context: RuleContext) -> frozenset[str]:
-        """Every circumstance that may be claimed on the roll: its own, and
-        each a held entry names that adds a line to it. What the terms are
-        made of says which those are, so no kind of roll lists them."""
-        everything = replace(
-            context, claimed_circumstances=declared_circumstances(context)
-        )
-        breakdown, _ = self.terms(everything)
-        return self.own_circumstances(context) | breakdown.circumstances
+        """Every circumstance that may be claimed on the roll: each a held
+        entry or the roll itself declares that changes its terms. The lines of
+        those terms say which, so no kind of roll lists them again."""
+        declared = declared_circumstances(context) | self.own_circumstances(context)
+        breakdown, target = self.terms(replace(context, claimed_circumstances=declared))
+        aimed = {target.circumstance} - {""} if target else frozenset[str]()
+        return breakdown.circumstances | aimed
 
     def work_out(self, saga: SagaReads, catalog: Catalog) -> WorkedOut:
         """Everything about the roll but the die, for a caller that has

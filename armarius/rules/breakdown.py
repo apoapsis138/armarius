@@ -27,6 +27,8 @@ class Line:
     def __post_init__(self) -> None:
         check_plain_id(self.source_id, "source id")
         check_int(self.amount, "Line amount")
+        if self.circumstance:
+            check_plain_id(self.circumstance, "circumstance")
         if not self.label.strip():
             raise ValueError("Line label must not be empty.")
 

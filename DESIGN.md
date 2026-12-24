@@ -195,7 +195,9 @@ changes the total itself or its stress-roll `botch_dice` (`affects`, where
 the total accepts it), and optionally a declarative `when` condition
 (`Condition`) evaluated by the data-driven `Modifier` Interpreter
 (`armarius/rules/modifiers.py`) against a frozen `RuleContext` holding the
-saga, character, place and loaded `Catalog` (ADR 0002, ADR 0044); multipliers
+saga, character, place, loaded `Catalog` and the circumstances a roller
+claims (ADR 0002, ADR 0044). A condition is a state the character holds or a
+circumstance, such as a roll that involves sight; multipliers
 and `activity` join the shape as rules need them. `TARGETS`
 (`armarius/catalog/models.py`) declares which `TotalKind`s take a required
 `target` from a closed list (such as `"characteristic"`), which take an
@@ -233,6 +235,14 @@ cast or rolled.
   line, and `against`, one plain function of a total and a target line, says
   whether the total reached it and by how much. None of that is stored: a
   `Roll` is a Value Object that works it out.
+- **A roller may claim circumstances on any roll.** `RollCommand`
+  (`armarius/commands/rolling.py`) carries the claims into the `RuleContext`,
+  and a `Line` a claim added names its circumstance. What may be claimed is
+  read from the lines the roll's terms have with everything declared, so a new
+  kind of roll offers what its totals read with no list of its own;
+  `own_circumstances` adds any the roll itself declares. A claim that would
+  change nothing is refused before a die is thrown. A bonus to every roll goes
+  on the Characteristics, which each roll adds once.
 - **Rules a saga can switch** are one list, `armarius/rules/options.py`
   (ADR 0046). Each printed rule is on until a storyguide switches it off, and
   the rules function that works it out asks `is_on` first, so off leaves no

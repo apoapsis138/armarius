@@ -7,7 +7,6 @@ circumstances, so those default to none.
 
 from __future__ import annotations
 
-from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Literal, get_args
 
@@ -45,7 +44,7 @@ NO_AURA = Place(realm="mundane", aura=0)
 MOST_CLAIMED = 50
 
 
-def check_claimed[C: Collection[str]](claimed: C) -> C:
+def check_claimed[C: (tuple[str, ...], list[str])](claimed: C) -> C:
     """`claimed`, holding distinct plain ids. ValueError, repeating none of
     them, otherwise."""
     if len(claimed) > MOST_CLAIMED:

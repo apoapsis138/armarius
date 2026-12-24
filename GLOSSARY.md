@@ -488,6 +488,12 @@ written as data on the entry; every figure is worked out from the modifiers
 that reach it.
 _Avoid_: Bonus, effect (alone), adjustment
 
+**Circumstance**:
+Something the roller says is so of one roll, such as that it involves sight,
+which a Modifier may need before it counts. Whether it is so is the troupe's
+call.
+_Avoid_: Condition, situation, tag
+
 ### Seasons and time
 
 **Season plan**:
