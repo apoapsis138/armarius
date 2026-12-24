@@ -8,7 +8,17 @@ missing from the catalog are reported in `unknown` rather than dropped.
 
 from __future__ import annotations
 
-from ..catalog import Condition, HasState, TotalKind, VirtueOrFlaw, check_target
+from ..catalog import (
+    TARGETS,
+    Condition,
+    HasState,
+    Modifier,
+    ModifierAim,
+    TotalKind,
+    VirtueOrFlaw,
+    check_modifier_aim,
+    check_target,
+)
 from ..records import TakenEntry
 from .breakdown import Line, entry_line
 from .context import RuleContext
@@ -63,20 +73,44 @@ def social_statuses(
     return tuple(h for h in held if h[0].category == "social_status"), unknown
 
 
+def _matches_target(
+    modifier: Modifier,
+    total_kind: TotalKind,
+    target: str | None,
+    detail: str,
+) -> bool:
+    if modifier.total != total_kind:
+        return False
+    spec = TARGETS.get(total_kind)
+    if spec is not None and not spec.required:
+        if modifier.target is None:
+            return True
+        if modifier.target != target:
+            return False
+        return modifier.detail in ("", detail)
+    return modifier.target == target
+
+
 def collect_modifiers(
     context: RuleContext,
     total_kind: TotalKind,
     target: str | None = None,
+    *,
+    detail: str = "",
+    affects: ModifierAim = "total",
 ) -> tuple[tuple[Line, ...], tuple[str, ...]]:
-    """Matching modifier `Line`s for `total_kind`, or the one `target` of it,
-    and any unknown entry ids. ValueError for a target it doesn't have."""
-    check_target(total_kind, target)
+    """Matching modifier `Line`s for `total_kind` (and optional `target`,
+    `detail` and `affects`), and any unknown entry ids. ValueError for a
+    target, detail or aim it doesn't have."""
+    check_target(total_kind, target, detail)
+    check_modifier_aim(total_kind, affects)
     held, unknown = held_virtues_and_flaws(context)
     lines = tuple(
         entry_line(entry, label, modifier.amount)
         for entry, label in held
         for modifier in entry.modifiers
-        if (modifier.total, modifier.target) == (total_kind, target)
+        if modifier.affects == affects
+        and _matches_target(modifier, total_kind, target, detail)
         and matches(modifier.when, context)
     )
     return lines, unknown
