@@ -1409,7 +1409,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
     creation stands say what is on a character its new role may not read."""
     _edit_ana(writer, saga_path, play_state="In Creation")
     sg_ch, sg_pipe, computer, _ = await seat_player(
-        host, identity.pin, "sg", "storyguide"
+        host, identity.pin, "sg2", "storyguide"
     )
 
     async def quiet() -> None:
@@ -1463,7 +1463,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
                 answered = answer(*args, **kwargs)
                 if isinstance(answered, Future):
                     cast("Future[Any]", answered).result(5)
-                host.set_role("sg", "player")
+                host.set_role("sg2", "player")
                 return answered
 
             patched.setattr(writer, method, demoted)
@@ -1473,7 +1473,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
                 assert pushed["type"] == "view_update"
             assert (pushed["type"], pushed["role"]) == ("view_update", "player")
             await quiet()
-        host.set_role("sg", "storyguide")
+        host.set_role("sg2", "storyguide")
         assert (await _recv_json(sg_ch))["role"] == "storyguide"
 
     # Closed to questions before the writer's open transaction is waited for.
@@ -1491,7 +1491,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
     monkeypatch.setattr(host, "_audit_path", audit)
 
     def end(_: RollEvent) -> None:
-        host.revoke_seat("sg")
+        host.revoke_seat("sg2")
         closed.wait(5)
 
     writer.on_roll(end)
@@ -1644,9 +1644,7 @@ async def test_picture_serving_and_read_only_saga_never_leak_secrets_or_paths(
         writer=writer, saga_path=path, identity=identity, audit_path=audit_path
     )
     try:
-        ch, pipe, _ = await _join_and_sign_in(
-            remote, identity.pin, "ana", role="player"
-        )
+        ch, pipe, ana, _ = await seat_player(remote, identity.pin, "ana", role="player")
         await _send_json(
             ch, {"type": "get_picture", "request_id": "pic1", "name": shown}
         )
@@ -1681,9 +1679,8 @@ async def test_picture_serving_and_read_only_saga_never_leak_secrets_or_paths(
         ro_writer = SingleWriter(path, dice=SeededDice(1220))
         ro_remote = RemoteHost(writer=ro_writer, saga_path=path, identity=identity)
         try:
-            ro_ch, ro_pipe, _ = await _join_and_sign_in(
-                ro_remote, identity.pin, "ana", role="player"
-            )
+            ro_ch, ro_pipe = await _connect(ro_remote, identity.pin)
+            assert (await ana.sign_in(ro_ch))["type"] == "welcome"
             await _send_json(
                 ro_ch,
                 {

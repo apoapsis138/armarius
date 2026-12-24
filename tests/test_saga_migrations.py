@@ -45,7 +45,7 @@ def _set_user_version(path: Path, version: int) -> None:
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 6
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 7
 
 
 def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path):
@@ -75,6 +75,15 @@ def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path
     raw.execute(
         "UPDATE character SET body = ? WHERE id = 'ch-1'", (json.dumps(fields),)
     )
+    for table in (
+        "passcode_request",
+        "join_request",
+        "invite",
+        "device",
+        "player",
+        "retired_player",
+    ):
+        raw.execute(f"DROP TABLE {table}")
     raw.commit()
     raw.close()
     _set_user_version(path, 5)

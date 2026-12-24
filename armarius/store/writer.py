@@ -41,8 +41,10 @@ def release(held: Path) -> None:
         _writing.discard(held)
 
 
-def _connect(path: Path) -> sqlite3.Connection:
-    connection = sqlite3.connect(path, autocommit=True)
+def _connect(path: Path, *, check_same_thread: bool = True) -> sqlite3.Connection:
+    connection = sqlite3.connect(
+        path, autocommit=True, check_same_thread=check_same_thread
+    )
     connection.execute("PRAGMA foreign_keys = ON")
     connection.execute("PRAGMA journal_mode = WAL")
     connection.execute("PRAGMA synchronous = FULL")
@@ -94,13 +96,16 @@ def remove_files(path: Path) -> None:
 
 
 def open_existing(
-    path: Path, migrations: Sequence[Migration] = MIGRATIONS
+    path: Path,
+    migrations: Sequence[Migration] = MIGRATIONS,
+    *,
+    check_same_thread: bool = True,
 ) -> sqlite3.Connection:
     """The saga at `path`, migrated to the tables `migrations` build.
     NotASaga or NewerSaga, leaving the file untouched, if it isn't a saga or
     a newer Armarius saved it."""
     user_version = saga_version(path, len(migrations))
-    connection = _connect(path)
+    connection = _connect(path, check_same_thread=check_same_thread)
     if user_version < len(migrations):
         try:
             _migrate(connection, migrations, user_version)

@@ -1,0 +1,710 @@
+"""Saved Remote seats Repository in the `.armarius` SQLite saga file.
+
+Pattern: Repository. Reads and writes Players, Device credential hashes,
+unused Invite code hashes, join requests and passcode requests through the
+single writer's connection without bumping `saga.change_counter` or writing
+Diary entries, so Season Undo never rolls them back or warns over them.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+import secrets
+import sqlite3
+from collections.abc import Generator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+from sqlite3 import Connection
+from typing import Literal, cast
+
+from ..records import check_plain_id
+from .errors import InvalidRecord, LinkError, MissingRecord, UnreadableSaga
+from .reader import readable
+
+PlayerRole = Literal["player", "storyguide"]
+JoinRequestState = Literal["waiting", "rejected"]
+
+_HOST = "host"
+_HEX32 = re.compile(r"^[0-9a-f]{32}$")
+_HEX64 = re.compile(r"^[0-9a-f]{64}$")
+_MAX_NAME_LENGTH = 120
+
+
+def _check_player_id(value: str) -> str:
+    if value in ("", _HOST):
+        raise InvalidRecord(f"A Player id can't be {value!r}.")
+    try:
+        return check_plain_id(value, "player id")
+    except ValueError as error:
+        raise InvalidRecord(str(error)) from None
+
+
+def _check_name(value: str, what: str) -> str:
+    if (
+        not value
+        or value != value.strip()
+        or len(value) > _MAX_NAME_LENGTH
+        or any(ord(ch) < 32 or ord(ch) == 127 for ch in value)
+    ):
+        raise InvalidRecord(f"{what} must be one short line of plain text.")
+    return value
+
+
+def _check_role(value: str) -> PlayerRole:
+    if value == "player":
+        return "player"
+    if value == "storyguide":
+        return "storyguide"
+    raise InvalidRecord("Player role must be 'player' or 'storyguide'.")
+
+
+def _check_hex(value: str, pattern: re.Pattern[str], what: str) -> str:
+    if not pattern.fullmatch(value):
+        raise InvalidRecord(f"{what} has an invalid format.")
+    return value
+
+
+def _check_words(words: tuple[str, ...]) -> tuple[str, ...]:
+    if len(words) != 3 or not all(w and w == w.strip() for w in words):
+        raise InvalidRecord("Verification words must be three non-empty words.")
+    return words
+
+
+def _check_timestamp(value: float, what: str) -> float:
+    if isinstance(value, bool) or not math.isfinite(value):
+        raise InvalidRecord(f"{what} must be a finite timestamp.")
+    return float(value)
+
+
+def _parse_words(raw: str, path: Path) -> tuple[str, ...]:
+    try:
+        parsed: object = json.loads(raw)
+    except ValueError:
+        raise UnreadableSaga(f"Saved seat words in {path.name} are damaged.") from None
+    if not isinstance(parsed, list):
+        raise UnreadableSaga(f"Saved seat words in {path.name} are damaged.")
+    items = cast(list[object], parsed)
+    if len(items) != 3 or not all(isinstance(item, str) and item for item in items):
+        raise UnreadableSaga(f"Saved seat words in {path.name} are damaged.")
+    return tuple(cast(list[str], items))
+
+
+@dataclass(frozen=True, slots=True)
+class SavedPlayer:
+    """A saved Player row in the saga file."""
+
+    id: str
+    name: str
+    role: PlayerRole
+    passcode_salt: str | None = None
+    passcode_digest: str | None = field(default=None, repr=False)
+
+    def __post_init__(self) -> None:
+        _check_player_id(self.id)
+        _check_name(self.name, "Player name")
+        _check_role(self.role)
+        if (self.passcode_salt is None) != (self.passcode_digest is None):
+            raise InvalidRecord("Passcode salt and digest must both be set or absent.")
+        if self.passcode_salt is not None:
+            _check_hex(self.passcode_salt, _HEX32, "Passcode salt")
+        if self.passcode_digest is not None:
+            _check_hex(self.passcode_digest, _HEX64, "Passcode digest")
+
+
+@dataclass(frozen=True, slots=True)
+class SavedDevice:
+    """An approved (or revoked) computer's Device credential hash in the saga."""
+
+    id: str
+    player_id: str
+    credential_hash: str = field(repr=False)
+    name: str
+    words: tuple[str, ...]
+    host_pin: str
+    last_seen: float | None = None
+    revoked: bool = False
+
+    def __post_init__(self) -> None:
+        try:
+            check_plain_id(self.id, "device id")
+        except ValueError as error:
+            raise InvalidRecord(str(error)) from None
+        _check_player_id(self.player_id)
+        _check_hex(self.credential_hash, _HEX64, "Device credential hash")
+        _check_name(self.name, "Computer name")
+        _check_words(self.words)
+        _check_hex(self.host_pin, _HEX64, "Host pin")
+        if self.last_seen is not None:
+            _check_timestamp(self.last_seen, "last_seen")
+
+
+@dataclass(frozen=True, slots=True)
+class SavedInvite:
+    """An unused Invite stored by the SHA-256 of its code."""
+
+    code_hash: str = field(repr=False)
+    player_id: str
+    host_pin: str
+    expires_at: float
+
+    def __post_init__(self) -> None:
+        _check_hex(self.code_hash, _HEX64, "Invite code hash")
+        _check_player_id(self.player_id)
+        _check_hex(self.host_pin, _HEX64, "Host pin")
+        _check_timestamp(self.expires_at, "expires_at")
+
+
+@dataclass(frozen=True, slots=True)
+class SavedJoinRequest:
+    """A waiting or rejected computer asking to join under an Invite."""
+
+    id: str
+    player_id: str
+    credential_hash: str = field(repr=False)
+    name: str
+    words: tuple[str, ...]
+    host_pin: str
+    state: JoinRequestState
+    expires_at: float
+
+    def __post_init__(self) -> None:
+        try:
+            check_plain_id(self.id, "join request id")
+        except ValueError as error:
+            raise InvalidRecord(str(error)) from None
+        _check_player_id(self.player_id)
+        _check_hex(self.credential_hash, _HEX64, "Device credential hash")
+        _check_name(self.name, "Computer name")
+        _check_words(self.words)
+        _check_hex(self.host_pin, _HEX64, "Host pin")
+        if self.state not in ("waiting", "rejected"):
+            raise InvalidRecord("Join request state must be 'waiting' or 'rejected'.")
+        _check_timestamp(self.expires_at, "expires_at")
+
+
+@dataclass(frozen=True, slots=True)
+class SavedPasscodeRequest:
+    """A forgotten-passcode request awaiting the storyguide."""
+
+    player_id: str
+    host_pin: str
+    requested_at: float
+
+    def __post_init__(self) -> None:
+        _check_player_id(self.player_id)
+        _check_hex(self.host_pin, _HEX64, "Host pin")
+        _check_timestamp(self.requested_at, "requested_at")
+
+
+@dataclass(frozen=True, slots=True)
+class SavedSeatsState:
+    """Snapshot of every saved Remote-seat table in the saga."""
+
+    players: tuple[SavedPlayer, ...]
+    devices: tuple[SavedDevice, ...]
+    invites: tuple[SavedInvite, ...]
+    join_requests: tuple[SavedJoinRequest, ...]
+    passcode_requests: tuple[SavedPasscodeRequest, ...]
+
+
+def load_players(connection: Connection, path: Path) -> tuple[SavedPlayer, ...]:
+    """Read every saved Player row from `connection`, ordered by id."""
+    with readable(path):
+        rows = connection.execute(
+            "SELECT id, name, role, passcode_salt, passcode_digest "
+            "FROM player ORDER BY id"
+        ).fetchall()
+    return tuple(
+        SavedPlayer(
+            id=row[0],
+            name=row[1],
+            role=_check_role(row[2]),
+            passcode_salt=row[3],
+            passcode_digest=row[4],
+        )
+        for row in rows
+    )
+
+
+def load_seats(connection: Connection, path: Path) -> SavedSeatsState:
+    """Read all five saved-seat tables from `connection`."""
+    players = load_players(connection, path)
+    with readable(path):
+        device_rows = connection.execute(
+            "SELECT id, player_id, credential_hash, name, words, host_pin, "
+            "last_seen, revoked FROM device ORDER BY rowid"
+        ).fetchall()
+        invite_rows = connection.execute(
+            "SELECT code_hash, player_id, host_pin, expires_at "
+            "FROM invite ORDER BY rowid"
+        ).fetchall()
+        request_rows = connection.execute(
+            "SELECT id, player_id, credential_hash, name, words, host_pin, "
+            "state, expires_at FROM join_request ORDER BY rowid"
+        ).fetchall()
+        reset_rows = connection.execute(
+            "SELECT player_id, host_pin, requested_at "
+            "FROM passcode_request ORDER BY player_id"
+        ).fetchall()
+    return SavedSeatsState(
+        players=players,
+        devices=tuple(
+            SavedDevice(
+                id=row[0],
+                player_id=row[1],
+                credential_hash=row[2],
+                name=row[3],
+                words=_parse_words(row[4], path),
+                host_pin=row[5],
+                last_seen=row[6],
+                revoked=bool(row[7]),
+            )
+            for row in device_rows
+        ),
+        invites=tuple(
+            SavedInvite(
+                code_hash=row[0],
+                player_id=row[1],
+                host_pin=row[2],
+                expires_at=row[3],
+            )
+            for row in invite_rows
+        ),
+        join_requests=tuple(
+            SavedJoinRequest(
+                id=row[0],
+                player_id=row[1],
+                credential_hash=row[2],
+                name=row[3],
+                words=_parse_words(row[4], path),
+                host_pin=row[5],
+                state=cast(JoinRequestState, row[6]),
+                expires_at=row[7],
+            )
+            for row in request_rows
+        ),
+        passcode_requests=tuple(
+            SavedPasscodeRequest(
+                player_id=row[0],
+                host_pin=row[1],
+                requested_at=row[2],
+            )
+            for row in reset_rows
+        ),
+    )
+
+
+class SeatRepository:
+    """Writes saved-seat tables inside one writer's connection without moving
+    `saga.change_counter` or touching game-state tables."""
+
+    def __init__(self, connection: Connection, path: Path) -> None:
+        self._connection = connection
+        self._path = path
+
+    def load(self) -> SavedSeatsState:
+        return load_seats(self._connection, self._path)
+
+    @contextmanager
+    def _write(self) -> Generator[Connection]:
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            try:
+                yield self._connection
+                self._connection.execute("COMMIT")
+            except BaseException:
+                if self._connection.in_transaction:
+                    self._connection.execute("ROLLBACK")
+                raise
+        except sqlite3.DatabaseError as error:
+            raise UnreadableSaga(
+                f"{self._path.name} can't be written: {error}."
+            ) from error
+
+    def _player_id_used(self, conn: Connection, candidate: str) -> bool:
+        row = conn.execute(
+            "SELECT 1 FROM player WHERE id = ? "
+            "UNION ALL SELECT 1 FROM retired_player WHERE id = ? "
+            "UNION ALL SELECT 1 FROM diary WHERE actor = ? "
+            "UNION ALL SELECT 1 FROM character WHERE owner = ? "
+            "OR json_extract(body, '$.storyguide_id') = ? "
+            "UNION ALL SELECT 1 FROM covenant "
+            "WHERE json_extract(body, '$.storyguide_id') = ? "
+            "LIMIT 1",
+            (candidate,) * 6,
+        ).fetchone()
+        return row is not None
+
+    def _mint_player_id(self, conn: Connection) -> str:
+        while True:
+            candidate = f"player-{secrets.token_hex(12)}"
+            if not self._player_id_used(conn, candidate):
+                return candidate
+
+    def _is_referenced_as_storyguide(self, conn: Connection, player_id: str) -> bool:
+        row = conn.execute(
+            "SELECT 1 FROM character WHERE json_extract(body, '$.storyguide_id') = ? "
+            "UNION ALL "
+            "SELECT 1 FROM covenant WHERE json_extract(body, '$.storyguide_id') = ? "
+            "LIMIT 1",
+            (player_id, player_id),
+        ).fetchone()
+        return row is not None
+
+    def _is_referenced_by_record(self, conn: Connection, player_id: str) -> bool:
+        if self._is_referenced_as_storyguide(conn, player_id):
+            return True
+        row = conn.execute(
+            "SELECT 1 FROM character WHERE owner = ? LIMIT 1",
+            (player_id,),
+        ).fetchone()
+        return row is not None
+
+    def _sweep_expired(self, conn: Connection, host_pin: str, now: float) -> None:
+        conn.execute(
+            "DELETE FROM invite WHERE host_pin = ? AND expires_at <= ?",
+            (host_pin, now),
+        )
+        conn.execute(
+            "DELETE FROM join_request WHERE host_pin = ? AND expires_at <= ?",
+            (host_pin, now),
+        )
+
+    def create_player(
+        self,
+        name: str,
+        role: PlayerRole,
+        passcode_salt: str | None = None,
+        passcode_digest: str | None = None,
+    ) -> SavedPlayer:
+        """Create a Player with a fresh writer-minted never-reused id."""
+        _check_name(name, "Player name")
+        _check_role(role)
+        with self._write() as conn:
+            player_id = self._mint_player_id(conn)
+            player = SavedPlayer(
+                id=player_id,
+                name=name,
+                role=role,
+                passcode_salt=passcode_salt,
+                passcode_digest=passcode_digest,
+            )
+            conn.execute(
+                "INSERT INTO player (id, name, role, passcode_salt, passcode_digest) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (
+                    player.id,
+                    player.name,
+                    player.role,
+                    player.passcode_salt,
+                    player.passcode_digest,
+                ),
+            )
+            return player
+
+    def add_player(self, player: SavedPlayer) -> SavedPlayer:
+        """Store a Player with a known id (for imports or seeded sagas),
+        refusing any live or previously deleted id."""
+        with self._write() as conn:
+            retired = conn.execute(
+                "SELECT 1 FROM retired_player WHERE id = ?", (player.id,)
+            ).fetchone()
+            if retired is not None:
+                raise InvalidRecord("That Player id was removed and cannot be reused.")
+            existing = conn.execute(
+                "SELECT 1 FROM player WHERE id = ?", (player.id,)
+            ).fetchone()
+            if existing is not None:
+                raise InvalidRecord(f"There is already a seat {player.id!r}.")
+            conn.execute(
+                "INSERT INTO player (id, name, role, passcode_salt, passcode_digest) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (
+                    player.id,
+                    player.name,
+                    player.role,
+                    player.passcode_salt,
+                    player.passcode_digest,
+                ),
+            )
+            return player
+
+    def rename_player(self, player_id: str, name: str) -> None:
+        _check_name(name, "Player name")
+        with self._write() as conn:
+            changed = conn.execute(
+                "UPDATE player SET name = ? WHERE id = ?", (name, player_id)
+            ).rowcount
+            if not changed:
+                raise MissingRecord(f"Unknown seat {player_id!r}.")
+
+    def set_role(self, player_id: str, role: PlayerRole) -> None:
+        """Update a Player's role, refusing storyguide demotion while any
+        record names them as `storyguide_id`."""
+        _check_role(role)
+        with self._write() as conn:
+            row = conn.execute(
+                "SELECT role FROM player WHERE id = ?", (player_id,)
+            ).fetchone()
+            if row is None:
+                raise MissingRecord(f"Unknown seat {player_id!r}.")
+            if (
+                row[0] == "storyguide"
+                and role == "player"
+                and self._is_referenced_as_storyguide(conn, player_id)
+            ):
+                raise LinkError(
+                    "Cannot change that storyguide to a player while "
+                    "records in the saga are assigned to them."
+                )
+            conn.execute("UPDATE player SET role = ? WHERE id = ?", (role, player_id))
+
+    def remove_player(self, player_id: str) -> None:
+        """Remove a Player and retire their id so it is never reused. Refused
+        while any record names them as `owner` or `storyguide_id`."""
+        with self._write() as conn:
+            row = conn.execute(
+                "SELECT 1 FROM player WHERE id = ?", (player_id,)
+            ).fetchone()
+            if row is None:
+                raise MissingRecord(f"Unknown seat {player_id!r}.")
+            if self._is_referenced_by_record(conn, player_id):
+                raise LinkError(
+                    "Cannot remove that Player while records in the saga name them."
+                )
+            conn.execute("INSERT INTO retired_player (id) VALUES (?)", (player_id,))
+            conn.execute("DELETE FROM player WHERE id = ?", (player_id,))
+
+    def set_passcode(self, player_id: str, salt: str, digest: str) -> None:
+        """Replace a Player's passcode hash and drop any forgotten-passcode
+        request in one transaction."""
+        _check_hex(salt, _HEX32, "Passcode salt")
+        _check_hex(digest, _HEX64, "Passcode digest")
+        with self._write() as conn:
+            changed = conn.execute(
+                "UPDATE player SET passcode_salt = ?, passcode_digest = ? WHERE id = ?",
+                (salt, digest, player_id),
+            ).rowcount
+            if not changed:
+                raise MissingRecord(f"Unknown seat {player_id!r}.")
+            conn.execute(
+                "DELETE FROM passcode_request WHERE player_id = ?", (player_id,)
+            )
+
+    def save_invite(self, invite: SavedInvite, *, now: float) -> None:
+        """Persist an unused Invite by its code hash, sweeping expired Invites
+        for this host key."""
+        with self._write() as conn:
+            self._sweep_expired(conn, invite.host_pin, now)
+            row = conn.execute(
+                "SELECT passcode_salt FROM player WHERE id = ?", (invite.player_id,)
+            ).fetchone()
+            if row is None:
+                raise MissingRecord(f"Unknown seat {invite.player_id!r}.")
+            if row[0] is None:
+                raise InvalidRecord(
+                    "Set a passcode for this Player before issuing an Invite."
+                )
+            conn.execute(
+                "INSERT INTO invite (code_hash, player_id, host_pin, expires_at) "
+                "VALUES (?, ?, ?, ?)",
+                (
+                    invite.code_hash,
+                    invite.player_id,
+                    invite.host_pin,
+                    invite.expires_at,
+                ),
+            )
+
+    def redeem_invite(
+        self, code_hash: str, request: SavedJoinRequest, *, now: float
+    ) -> None:
+        """Consume an unused Invite and store the waiting join request in one
+        transaction, refusing reused credentials or expired Invites."""
+        _check_hex(code_hash, _HEX64, "Invite code hash")
+        with self._write() as conn:
+            self._sweep_expired(conn, request.host_pin, now)
+            found = conn.execute(
+                "SELECT player_id, host_pin FROM invite WHERE code_hash = ?",
+                (code_hash,),
+            ).fetchone()
+            if (
+                found is None
+                or found[0] != request.player_id
+                or found[1] != request.host_pin
+            ):
+                raise InvalidRecord("That Invite is unknown or has already been used.")
+            taken_device = conn.execute(
+                "SELECT 1 FROM device WHERE credential_hash = ?",
+                (request.credential_hash,),
+            ).fetchone()
+            if taken_device is not None:
+                raise InvalidRecord(
+                    "Each computer needs a Device credential of its own."
+                )
+            taken_request = conn.execute(
+                "SELECT id, state FROM join_request WHERE credential_hash = ?",
+                (request.credential_hash,),
+            ).fetchone()
+            if taken_request is not None:
+                if taken_request[1] != "rejected":
+                    raise InvalidRecord(
+                        "Each computer needs a Device credential of its own."
+                    )
+                conn.execute(
+                    "DELETE FROM join_request WHERE id = ?", (taken_request[0],)
+                )
+            conn.execute("DELETE FROM invite WHERE code_hash = ?", (code_hash,))
+            conn.execute(
+                "INSERT INTO join_request "
+                "(id, player_id, credential_hash, name, words, host_pin, state, expires_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    request.id,
+                    request.player_id,
+                    request.credential_hash,
+                    request.name,
+                    json.dumps(list(request.words), ensure_ascii=False),
+                    request.host_pin,
+                    request.state,
+                    request.expires_at,
+                ),
+            )
+
+    def approve_device(
+        self, computer_id: str, *, host_pin: str, now: float
+    ) -> SavedDevice:
+        """Promote a waiting join request to an approved device in one
+        transaction."""
+        with self._write() as conn:
+            self._sweep_expired(conn, host_pin, now)
+            row = conn.execute(
+                "SELECT id, player_id, credential_hash, name, words, host_pin, state "
+                "FROM join_request WHERE id = ? AND host_pin = ?",
+                (computer_id, host_pin),
+            ).fetchone()
+            if row is None or row[6] != "waiting":
+                raise InvalidRecord("That computer is no longer waiting.")
+            device = SavedDevice(
+                id=row[0],
+                player_id=row[1],
+                credential_hash=row[2],
+                name=row[3],
+                words=_parse_words(row[4], self._path),
+                host_pin=row[5],
+                last_seen=None,
+                revoked=False,
+            )
+            conn.execute("DELETE FROM join_request WHERE id = ?", (computer_id,))
+            conn.execute(
+                "INSERT INTO device "
+                "(id, player_id, credential_hash, name, words, host_pin, last_seen, revoked) "
+                "VALUES (?, ?, ?, ?, ?, ?, NULL, 0)",
+                (
+                    device.id,
+                    device.player_id,
+                    device.credential_hash,
+                    device.name,
+                    row[4],
+                    device.host_pin,
+                ),
+            )
+            return device
+
+    def reject_device(self, computer_id: str, *, host_pin: str, now: float) -> str:
+        """Mark a waiting join request rejected and return its Player id."""
+        with self._write() as conn:
+            self._sweep_expired(conn, host_pin, now)
+            row = conn.execute(
+                "SELECT player_id, state FROM join_request "
+                "WHERE id = ? AND host_pin = ?",
+                (computer_id, host_pin),
+            ).fetchone()
+            if row is None or row[1] != "waiting":
+                raise InvalidRecord("That computer is no longer waiting.")
+            conn.execute(
+                "UPDATE join_request SET state = 'rejected' WHERE id = ?",
+                (computer_id,),
+            )
+            return cast(str, row[0])
+
+    def record_sign_in(
+        self, computer_id: str, player_id: str, *, seen_at: float
+    ) -> None:
+        """Update `last_seen` for a live device and drop any forgotten-passcode
+        request for that Player in one transaction."""
+        _check_timestamp(seen_at, "seen_at")
+        with self._write() as conn:
+            conn.execute(
+                "UPDATE device SET last_seen = ? WHERE id = ? AND revoked = 0",
+                (seen_at, computer_id),
+            )
+            conn.execute(
+                "DELETE FROM passcode_request WHERE player_id = ?", (player_id,)
+            )
+
+    def save_passcode_request(self, request: SavedPasscodeRequest) -> None:
+        with self._write() as conn:
+            conn.execute(
+                "INSERT INTO passcode_request (player_id, host_pin, requested_at) "
+                "VALUES (?, ?, ?) "
+                "ON CONFLICT (player_id) DO UPDATE SET "
+                "host_pin = excluded.host_pin, requested_at = excluded.requested_at",
+                (request.player_id, request.host_pin, request.requested_at),
+            )
+
+    def clear_passcode_request(self, player_id: str) -> None:
+        with self._write() as conn:
+            conn.execute(
+                "DELETE FROM passcode_request WHERE player_id = ?", (player_id,)
+            )
+
+    def revoke_device(
+        self, computer_id: str, *, host_pin: str
+    ) -> tuple[str, PlayerRole, bool]:
+        """Mark one live computer revoked and report its Player id, role, and
+        whether that Player still has any remaining live computer for
+        `host_pin`."""
+        with self._write() as conn:
+            row = conn.execute(
+                "SELECT d.player_id, p.role FROM device AS d "
+                "JOIN player AS p ON p.id = d.player_id "
+                "WHERE d.id = ? AND d.host_pin = ? AND d.revoked = 0",
+                (computer_id, host_pin),
+            ).fetchone()
+            if row is None:
+                raise MissingRecord("That computer is not an active seat.")
+            player_id = cast(str, row[0])
+            role = _check_role(row[1])
+            conn.execute("UPDATE device SET revoked = 1 WHERE id = ?", (computer_id,))
+            remaining = conn.execute(
+                "SELECT 1 FROM device "
+                "WHERE player_id = ? AND host_pin = ? AND revoked = 0 LIMIT 1",
+                (player_id, host_pin),
+            ).fetchone()
+            return player_id, role, remaining is not None
+
+    def revoke_seat(self, player_id: str) -> None:
+        """Mark all devices of `player_id` revoked and clear their Invites,
+        join requests and passcode requests in one transaction."""
+        with self._write() as conn:
+            conn.execute(
+                "UPDATE device SET revoked = 1 WHERE player_id = ?", (player_id,)
+            )
+            conn.execute("DELETE FROM invite WHERE player_id = ?", (player_id,))
+            conn.execute("DELETE FROM join_request WHERE player_id = ?", (player_id,))
+            conn.execute(
+                "DELETE FROM passcode_request WHERE player_id = ?", (player_id,)
+            )
+
+    def rotate_host_pin(self) -> None:
+        """Mark every saved device revoked and clear every unused Invite, join
+        request and passcode request in one transaction."""
+        with self._write() as conn:
+            conn.execute("UPDATE device SET revoked = 1")
+            conn.execute("DELETE FROM invite")
+            conn.execute("DELETE FROM join_request")
+            conn.execute("DELETE FROM passcode_request")
