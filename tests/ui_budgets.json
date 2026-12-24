@@ -33,6 +33,7 @@
     "atlas.py": 1,
     "cards.py": 1,
     "character_sheet.py": 1,
+    "dress.py": 1,
     "figures.py": 2,
     "finder.py": 2,
     "form_tiles.py": 3,
@@ -52,7 +53,7 @@
     "title.py": 1,
     "updates.py": 3,
     "widgets.py": 7,
-    "window.py": 2
+    "window.py": 1
   },
   "file_lines": {
     "atlas.py": 1046,

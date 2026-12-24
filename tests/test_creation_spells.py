@@ -50,7 +50,7 @@ from armarius.commands import (
     SwitchRule,
     TakeStartingSpell,
 )
-from armarius.port import character_sheet, refund_creation_xp, spend_creation_xp
+from armarius.port import RefundCreationForm, SpendCreationForm, character_sheet
 from armarius.records import (
     AbilityXp,
     ArtXp,
@@ -310,8 +310,9 @@ def test_the_year_asked_about_is_the_one_spent(path: Path, caster: SingleWriter)
     """A budget that gives each year's points apart asks which year."""
     apprenticed(caster, path, "vf_perdo")
     edit(caster, path, year_of_birth=1190, apprenticed_at=10)
+    spending = SpendCreationForm(character_id="ch")
     with SagaReader.open(path) as saga:
-        request = spend_creation_xp(saga, DESKTOP, "ch", load_definitive_edition())
+        request = spending.request(saga, DESKTOP, load_definitive_edition())
     assert request is not None
     asked = request.asked({"budget": AFTER, "ability": "ab_swim"})
     answers = {question.key: question.now for question in asked.questions}
@@ -327,10 +328,11 @@ def test_the_year_asked_about_is_the_one_spent(path: Path, caster: SingleWriter)
     line = len(character.creation_ledger) - 1
     catalog = load_definitive_edition()
     switch = SwitchRule(actor=Desk(), key="lump_sum_years", on=True)
+    taking = RefundCreationForm(
+        character_id="ch", line=line, version=read.versions["ch"]
+    )
     with SagaReader.open(path) as saga:
-        back = refund_creation_xp(
-            saga, DESKTOP, "ch", line, read.versions["ch"], catalog
-        )
+        back = taking.request(saga, DESKTOP, catalog)
     assert back is not None
     assert back.asked().says == "Take back the 1 point spent on Swim at age 26?"
     # The ledger says which year paid, which is all that parts two such lines.
@@ -341,7 +343,7 @@ def test_the_year_asked_about_is_the_one_spent(path: Path, caster: SingleWriter)
     # A saga that lumps the years together asks for none.
     assert isinstance(caster.submit(switch).result(10), Applied)
     with SagaReader.open(path) as saga:
-        request = spend_creation_xp(saga, DESKTOP, "ch", catalog)
+        request = spending.request(saga, DESKTOP, catalog)
     assert request is not None
     asked = request.asked({"budget": AFTER, "ability": "ab_swim"})
     assert f"age:{AFTER}" not in {question.key for question in asked.questions}

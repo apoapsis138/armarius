@@ -199,7 +199,7 @@ def character_sheet(
     may_read = FIELDS[Character].fields
     return SheetView(
         id=character.id,
-        creation=(creation_view(context, version) if standing != "anyone" else None),
+        creation=creation_view(context, standing, version),
         name=character.name,
         subtitle=character.concept,
         sections=tuple(

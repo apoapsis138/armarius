@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
 
+import fixture_saga
 import pytest
 from conftest import INFO, new_saga
 
@@ -57,12 +58,13 @@ from armarius.gui.themes import Palette, liveries, saved_choice
 from armarius.gui.window import MainWindow
 from armarius.paths import settings_file
 from armarius.port import (
+    Act,
     Answer,
     Asked,
     Choice,
     FormRequest,
     Question,
-    spend_creation_xp,
+    SpendCreationForm,
 )
 from armarius.records import (
     CHARACTERISTICS,
@@ -75,9 +77,9 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.rules.dice import SeededDice
-from armarius.seats import DESKTOP, Viewer, seen
+from armarius.seats import DESKTOP, Viewer, readable, seen
 from armarius.settings import load_settings, update_settings
-from armarius.store import SagaReader
+from armarius.store import SagaReader, export_saga
 
 RECORDS = (
     Covenant(id="cov-1", name="Durenmar"),
@@ -650,8 +652,8 @@ def answer_spend(window: MainWindow, path: Path, drive: Callable[[FormWindow], N
 
     window.ask = answer
     window.ask_form(
-        lambda: spend_creation_xp(
-            open_saga.reader, DESKTOP, "ch-nova", load_definitive_edition()
+        lambda: SpendCreationForm(character_id="ch-nova").request(
+            open_saga.reader, DESKTOP, load_definitive_edition()
         )
     )
     with SagaReader.open(path) as reader:
@@ -716,6 +718,47 @@ def test_the_box_asks_as_it_is_answered_and_spends_on_confirm(
     assert nova.abilities == (
         AbilityXp(id="ab_area_lore", detail="Rhine", xp=15, specialty="towns"),
     )
+
+
+@pytest.mark.parametrize("asked", ["before its box", "under its box"])
+def test_a_saga_that_cannot_be_read_when_an_act_is_asked_is_closed_and_said(
+    window: MainWindow, sagas: Path, asked: str
+):
+    path = saga(sagas, records=(NOVA,))
+    window.open_saga(path)
+    told: list[list[str]] = []
+    present = window.ask
+
+    def harm() -> None:
+        damage(path, "UPDATE character SET body = '{broken' WHERE id = 'ch-nova'")
+
+    def answer(box: QDialog) -> int:
+        if not isinstance(box, FormWindow):
+            told.append(words(box))
+            return box.result()
+
+        def spend() -> None:
+            spend_on_area_lore(box)
+            harm()
+            press(box, "Spend")
+            assert not box.isVisible()
+
+        QTimer.singleShot(0, spend)
+        QTimer.singleShot(1000, box.accept)  # or a box left open hangs here
+        agreed = present(box)
+        assert agreed == QDialog.DialogCode.Rejected
+        return agreed
+
+    window.ask = answer
+    if asked == "before its box":
+        harm()
+    form = SpendCreationForm(character_id="ch-nova")
+    window.ask_act(Act(label="Spend Experience", form=form))
+
+    [said] = told
+    assert said[0] == "This Saga Can't Be Opened"
+    assert "is damaged" in said[-1]
+    assert window.crumb_names() == ["Sagas"]
 
 
 def test_cancelling_the_box_changes_nothing(window: MainWindow, sagas: Path):
@@ -841,7 +884,9 @@ def test_experience_is_spent_and_taken_back_on_the_characters_page(
             words="Nova was renamed.",
         )
         assert isinstance(window.saga.writer.submit(renamed).result(WAIT), Applied)
+        before = export_saga(window.saga.reader)
         press(box, "Take back")
+        assert export_saga(window.saga.reader) == before
         assert box.error.isVisible() and not box.confirm.isEnabled()
         press(box, "Cancel")
 
@@ -878,6 +923,39 @@ def test_experience_is_spent_and_taken_back_on_the_characters_page(
 
     assert "Take back the 500 xp spent on Area Lore: Rhine?" in asked[-1]
     assert "Creation Ledger (0)" in undone and "0 / 5 xp" in undone
+
+
+def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
+    window: MainWindow, sagas: Path
+):
+    path = sagas / "Matrix.armarius"
+    assert fixture_saga.main([str(sagas / "nowhere" / path.name)]) == 1
+    assert fixture_saga.main([str(path)]) == 0
+    written = path.read_bytes()
+    assert fixture_saga.main([str(path)]) == 1 and path.read_bytes() == written
+    window.redraw()
+    assert "Matrix" in words(window.page())
+    window.open_saga(path)
+    names = [c.accessibleName() for c in window.page().findChildren(ClickableCard)]
+    assert window.saga is not None
+    people = readable(window.saga.reader, Character, DESKTOP)
+    assert sorted(names) == sorted(person.name for person in people)
+    asked: list[tuple[str, str]] = []
+
+    def answer(box: QDialog) -> int:
+        asked.append((window.crumb_names()[-1], box.windowTitle()))
+        return box.result()
+
+    window.ask = answer
+    for person in people:
+        window.open_character(person.id)
+        assert window.crumb_names() == ["Sagas", "Matrix", person.name]
+        assert "Not in the catalog" not in words(window.page())
+        for button in window.page().findChildren(QPushButton):
+            button.click()
+
+    # The one still being made is the only one handed anything to do.
+    assert asked == [("Jocosa", "Spend xp"), ("Jocosa", "Are you sure?")]
 
 
 def buy_characteristic(character_id: str) -> FormRequest:

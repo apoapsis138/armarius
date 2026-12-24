@@ -754,8 +754,9 @@ class SagaStore(SagaReads):
     @classmethod
     def create(cls, path: Path, info: SagaInfo) -> SagaStore:
         """A new, empty saga at `path`, at change counter 0. FileExistsError
-        if something is already there; InvalidRecord if `info` isn't valid.
-        Nothing is left behind if it fails."""
+        if something is already there; InvalidRecord if `info` isn't valid;
+        UnreadableSaga if SQLite can't use it. Nothing is left behind if it
+        fails."""
         columns, body = boundary.encode(SAGA, info)
 
         def seed(connection: Connection) -> None:
@@ -765,7 +766,8 @@ class SagaStore(SagaReads):
                 {**columns, "body": body, "saga_id": uuid.uuid4().hex},
             )
 
-        return cls._claimed(path, lambda: writer.create(path, seed))
+        with readable(path):
+            return cls._claimed(path, lambda: writer.create(path, seed))
 
     @classmethod
     def open(cls, path: Path) -> SagaStore:
