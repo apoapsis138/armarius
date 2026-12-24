@@ -1195,7 +1195,7 @@ def test_each_year_after_apprenticeship_has_points_of_its_own(
     assert year(spent, 26) == ("✘", -1)
     whole = step_of(spent, "After Apprenticeship")
     assert whole and whole.budget
-    assert (whole.mark, whole.citation.page) == ("✔", 50)
+    assert (whole.mark, whole.citation.page) == ("☞", 50)
     assert whole.budget.total == 5 * 30 - 31
     refund(caster, path, 2)
 
@@ -1297,7 +1297,14 @@ def test_what_a_year_leaves_goes_into_the_next(spells: Catalog):
     last, whole = found[f"{after}: age 33"], found[after]
     assert last.budget and whole.budget
     assert last.budget.total == whole.budget.total == 8 * 30 - 101
-    assert last.words == "139 points left to spend, and lost if they aren't."
+    assert (last.mark, last.words) == ("✔", "139 points left to spend.")
+    # What the last year leaves is kept, and they are reminded of it.
+    assert (whole.mark, whole.words) == (
+        "☞",
+        "139 points left to spend. Spend them all before you finish.",
+    )
+    every = [paid(age, "perdo", 30) for age in range(26, 34)]
+    assert steps(*every)[after].mark == "✔"
 
     # What an entry adds once is in the first year, spent from or not.
     found = steps(paid(33, "perdo", 1), virtues_and_flaws=(TakenEntry(id="vf_once"),))
