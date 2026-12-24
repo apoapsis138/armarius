@@ -96,7 +96,10 @@ LEANDRO = Character(
     ),
     reputations=(
         Reputation(
-            content="Wise", type="table_reputation_hermetic", xp=xp_for_score(1, 5)
+            content="Wise",
+            type="table_reputation_hermetic",
+            bad=False,
+            xp=xp_for_score(1, 5),
         ),
     ),
 )
