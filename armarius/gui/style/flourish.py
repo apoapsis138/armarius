@@ -2,7 +2,7 @@
 rule fading out, a heading's rule, the headpiece band, a tailpiece and a
 card's corner flourishes.
 
-They are the steps Scriptorum's own look (families.Look) paints a page
+They are the steps Scriptorum's own look (look.Look) paints a page
 with; the House families draw their own in their place. The widgets that
 show them are in ornaments.py. The leaves are EB Garamond's own fleurons
 (❦ ❧ ☙), so nothing new is bundled.

@@ -19,6 +19,7 @@ from ..forms import player_handouts
 from ..models import Saga
 from ..sections import PLAYERS_SECTION
 from ..sheets import saga_content as scs
+from .cards import edit_button
 from .editing import (
     Chooser,
     RowVerb,
@@ -29,7 +30,7 @@ from .editing import (
     verb_buttons,
 )
 from .themes import Palette
-from .widgets import cells_table, edit_button
+from .widgets.tables import cells_table
 
 Inspect = Callable[[str, str, str], None]
 

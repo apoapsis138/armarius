@@ -26,7 +26,7 @@ from ..models import Player, Saga
 from ..picture_files import PictureNotKept
 from ..remote.picture_up import NOT_SENDABLE, SENDABLE
 from ..saga_store import LocalStore, Refreshed, RemoteStore, Saved
-from .forms import ConfirmDialog
+from .forms.window import ConfirmDialog
 
 if TYPE_CHECKING:
     from ..remote.seat_session import SeatSession

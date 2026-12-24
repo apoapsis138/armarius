@@ -77,7 +77,7 @@ from ..sheets import stories as stories_sheet
 from ..sheets import tribunal as tribunal_sheet
 from . import pictures
 from .atlas import AtlasChapter
-from .cards import card_title, symbol_label
+from .cards import ClickableCard, card_title, edit_button, symbol_label
 from .editing import empty_line, empty_list, section
 from .figures import card_facts, compact_figures, fact_grid
 from .filter_bar import FilterBar, page_list_bar
@@ -86,27 +86,24 @@ from .menus import ICONS as menu_icons
 from .menus import Placer
 from .saga_settings import SettingsChapter
 from .style.ornaments import FleuronButton, ShortRule
-from .style.pieces import COMPACT_PICTURE, NameTitle
+from .style.pieces import (
+    CARDS_ACROSS,
+    COMPACT_PICTURE,
+    Card,
+    NameTitle,
+    card_grid,
+    chapter_title,
+    scrolling_page,
+    serif,
+    text,
+)
 from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
 from .troupe_print import print_troupe
-from .widgets import (
-    CARDS_ACROSS,
-    Card,
-    CardDeck,
-    ClickableCard,
-    Codex,
-    card_grid,
-    chapter_title,
-    chip_row,
-    clear_layout,
-    edit_button,
-    relight_chips,
-    scrolling_page,
-    serif,
-    set_anchor,
-    text,
-)
+from .widgets.buttons import set_anchor
+from .widgets.codex import Codex
+from .widgets.decks import CardDeck
+from .widgets.layouts import chip_row, clear_layout, relight_chips
 
 Open = Callable[[str], None]
 #: Draws a section of the saga page, given the inspector.

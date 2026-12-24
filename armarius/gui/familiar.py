@@ -27,6 +27,7 @@ from ..markup import plural
 from ..models import Familiar, Saga
 from ..rules import characteristics as characteristic_rules
 from ..sheets import familiar as fs
+from .cards import ClickableCard, edit_button
 from .character_sheet import (
     ability_mark,
     ability_view,
@@ -55,23 +56,13 @@ from .sheet_header import (
     characteristics_side,
     saved_on,
 )
-from .style.pieces import NameTitle
+from .style.pieces import Card, NameTitle, badge, mix, scrolling_page, serif, text
 from .style.tokens import HEADING, LABEL, VALUE, L, M, S
 from .themes import Palette
-from .widgets import (
-    Card,
-    ClickableCard,
-    Codex,
-    Symbol,
-    badge,
-    cells_table,
-    changing_button,
-    edit_button,
-    mix,
-    scrolling_page,
-    serif,
-    text,
-)
+from .widgets.buttons import changing_button
+from .widgets.codex import Codex
+from .widgets.inspector import Symbol
+from .widgets.tables import cells_table
 
 CHAPTERS = (
     ("Identity & Cords", "familiar"),

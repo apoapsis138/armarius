@@ -33,7 +33,7 @@ WIDTH, ROUNDING = 2, 4
 #: chosen card's outline (drawn just inside its edge) shows with it.
 OUTSET = 3
 #: The property a widget sets True to wear its ring outside its edge: a
-#: card (widgets.ClickableCard, NewCard).
+#: card (cards.ClickableCard, widgets.decks.NewCard).
 OUTSIDE = "ringOutside"
 
 #: Fields typed into, which show focus with their own border.

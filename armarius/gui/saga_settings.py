@@ -30,22 +30,24 @@ from ..models import Saga
 from ..sheets import saga_settings as sss
 from ..sheets import saved_settings as saved_sheet
 from ..sheets.saga_settings import SettingCard
+from .cards import ClickableCard, edit_button
 from .editing import Run
 from .figures import fact_grid
 from .medallions import Medallion
-from .style.pieces import card_grid, chapter_title, scrolling_page, text
-from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, S
-from .themes import Palette
-from .widgets import (
+from .style.pieces import (
     SETTING,
     STATUS,
-    ClickableCard,
-    Codex,
-    ToggleSwitch,
-    edit_button,
+    card_grid,
+    chapter_title,
     pill,
+    scrolling_page,
     serif,
+    text,
 )
+from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, S
+from .themes import Palette
+from .widgets.buttons import ToggleSwitch
+from .widgets.codex import Codex
 
 #: Cards across a section, as on Books in Play.
 ACROSS = 3

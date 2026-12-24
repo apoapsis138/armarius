@@ -11,8 +11,7 @@ players don't know of, and pins can't be moved there.
 
 Which pins show, and where, is the core's (atlas.py); opening a pin's
 record goes through the window's own opener for a link (a Go step), as
-Connections and Linked From do.
-"""
+Connections and Linked From do."""
 
 from __future__ import annotations
 
@@ -63,10 +62,11 @@ from ..markup import escape
 from ..models import AtlasMap, Covenant, Neighbour, Saga
 from ..picture_files import PictureSource
 from . import pictures, shields
+from .cards import edit_button
 from .markup_html import plain
+from .style.pieces import chapter_title, serif, text
 from .style.tokens import HINT, VALUE, XS, M, S
 from .themes import Palette
-from .widgets import chapter_title, edit_button, serif, text
 
 #: Runs a command and, once its last step is answered and the saga
 #: saved, calls back with what it ended with instead of drawing the page

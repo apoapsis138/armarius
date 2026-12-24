@@ -14,9 +14,9 @@ from ..models import Covenant, Neighbour, Saga
 from .character_sheet import TextBlock, section
 from .editing import Run
 from .shields import pixmap
+from .style.pieces import serif, text
 from .style.tokens import HEADING, HINT, VALUE, XL, XS, L, S
 from .themes import Palette
-from .widgets import serif, text
 
 
 def shield_label(

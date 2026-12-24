@@ -25,9 +25,10 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QApplication, QScrollBar, QStyle, QStyleOptionSlider
 
 from ...style.palettes import BURNISH, PIGMENTS, WASH, Palette, metal
-from . import families, liveries
+from . import liveries
 from .flourish import HEDERA_RIGHT
 from .flourish import leaf as _leaf
+from .look import Look
 from .ornaments import corner_flourishes
 from .paper import paper, shade
 
@@ -242,14 +243,14 @@ def gilt_letter(
     painter: QPainter, letter: str, font: QFont, baseline: QPointF, p: Palette
 ) -> None:
     """Draw the initial `letter` in `font` with its baseline starting at
-    `baseline`, as the theme's look paints one (families.Look.
+    `baseline`, as the theme's look paints one (look.Look.
     paint_initial): the rubric's colour with a gold hairline on its
     outline, bright on its left, unless a House paints its own."""
     liveries.look(p).paint_initial(painter, letter, font, baseline, p)
 
 
 #: Scriptorum's own look, for letters gilded whatever the House.
-_SCRIPTORUM = families.Look()
+_SCRIPTORUM = Look()
 
 
 def rubric_letter(

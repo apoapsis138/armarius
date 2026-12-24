@@ -56,10 +56,10 @@ from .markup_html import to_html
 from .medallions import figure_medallion, paint_season
 from .style.flourish import alpha
 from .style.paper import lift, shade
-from .style.pieces import initial_letter, own_sheet
+from .style.pieces import initial_letter, mix, own_sheet, serif, text
 from .style.tokens import HEADING, HINT, LABEL, VALUE, XL, XS, L, M, S
 from .themes import Palette
-from .widgets import FlowLayout, mix, serif, text
+from .widgets.layouts import FlowLayout
 
 #: How long a dial takes to wind up to its points, in milliseconds.
 WIND_MS = 1100

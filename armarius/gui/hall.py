@@ -1,12 +1,11 @@
-"""The grand hall on the desktop: the meeting's seats, each a small
-shield with its magus's House, gold For, crimson Against and a dashed
-outline while undecided, in one block for each covenant; the Praeco and
-the case's two speakers on the floor; and the tally bar under it. The
-Hall draws, hit-tests and turns its shields over from the placed seats
-the layout its Tribunal's Hall names returns (hall.layout), with that
-Hall's details under them. Calling the vote fills the hall bloc
-by bloc. The opening card plays once over the page as a meeting opens: a
-one-shot presentation, keeping nothing."""
+"""The grand hall on the desktop: the meeting's seats, each a small shield with
+its magus's House, gold For, crimson Against and a dashed outline while
+undecided, in one block for each covenant; the Praeco and the case's two
+speakers on the floor; and the tally bar under it. The Hall draws, hit-tests
+and turns its shields over from the placed seats the layout its Tribunal's Hall
+names returns (hall.layout), with that Hall's details under them. Calling the
+vote fills the hall bloc by bloc. The opening card plays once over the page as
+a meeting opens: a one-shot presentation, keeping nothing."""
 
 from __future__ import annotations
 
@@ -54,9 +53,10 @@ from ..markup import plural
 from ..models import Case, Covenant, Saga, Tribunal
 from ..style.palettes import words_on
 from . import motion, pictures, shields
+from .cards import edit_button
+from .style.pieces import serif, text
 from .style.tokens import HINT, LABEL, VALUE, XS, S
 from .themes import Palette, opening_card
-from .widgets import edit_button, serif, text
 
 #: How long the Praeco takes over each covenant when calling the vote,
 #: and how long each arms takes to be hung on the opening card (ms).

@@ -61,6 +61,7 @@ from ..sections import LAB_ITEMS_SECTION, LAB_TRAITS_SECTION
 from ..sheets import laboratory as ls
 from . import pictures
 from .bookmark import with_bookmark
+from .cards import ClickableCard, edit_button
 from .character_sheet import (
     TextBlock,
     columns_text,
@@ -88,28 +89,24 @@ from .markup_html import plain
 from .menus import Placer
 from .pages import HeaderSymbol, RecordHeader, action_rows, card_grid, record_header
 from .research import research_chapter
-from .style.pieces import heading as heading_font
-from .style.pieces import own_sheet
-from .style.tokens import HEADING, HINT, LABEL, PAGE_TITLE, VALUE, L, M, S
-from .themes import Palette
-from .timeline import Calendar, legend, season_text
-from .widgets import (
+from .style.pieces import (
     Card,
-    ClickableCard,
-    Codex,
-    Symbol,
-    arts_heat_grid,
-    changing_button,
     chapter_title,
-    clear_layout,
-    edit_button,
-    offer_rows,
+    own_sheet,
     scrolling_page,
     serif,
-    table_view,
     text,
     tier_badge,
 )
+from .style.pieces import heading as heading_font
+from .style.tokens import HEADING, HINT, LABEL, PAGE_TITLE, VALUE, L, M, S
+from .themes import Palette
+from .timeline import Calendar, legend, season_text
+from .widgets.buttons import changing_button
+from .widgets.codex import Codex
+from .widgets.inspector import Symbol
+from .widgets.layouts import clear_layout
+from .widgets.tables import arts_heat_grid, offer_rows, table_view
 
 #: The chapters, in order, with each one's icon (artwork.ICON_NAMES).
 CHAPTERS = (

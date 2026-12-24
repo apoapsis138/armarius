@@ -31,9 +31,9 @@ from .figures import fact_grid
 from .pages import page_header
 from .scenes_section import session_scenes_section
 from .sessions_section import PRINT, print_cast
+from .style.pieces import scrolling_page, serif, text
 from .style.tokens import VALUE, XS, L, M, S
 from .themes import Palette
-from .widgets import scrolling_page, serif, text
 
 Run = Callable[[Command], None]
 

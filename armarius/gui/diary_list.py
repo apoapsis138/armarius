@@ -12,9 +12,10 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 from ..commands import Choice
 from ..page_lists import PageList
 from .filter_bar import FilterBar, page_list_bar
+from .style.pieces import serif, text
 from .style.tokens import VALUE
 from .themes import Palette
-from .widgets import clear_layout, serif, text
+from .widgets.layouts import clear_layout
 
 
 def diary_list(

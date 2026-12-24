@@ -16,9 +16,9 @@ from ..tribunal_packages import LedgerCard
 from .character_sheet import TextBlock
 from .editing import Chooser
 from .ruled_entry import RuledEntry
+from .style.pieces import badge, serif, text
 from .style.tokens import HEADING, HINT, VALUE, XS, S
 from .themes import Palette
-from .widgets import badge, serif, text
 
 
 class LedgerRow(RuledEntry):

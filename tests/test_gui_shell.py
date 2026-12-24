@@ -16,16 +16,20 @@ from conftest import INFO, new_saga
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QEvent, Qt, QThread, QTimer
+from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QDialog,
     QFileDialog,
+    QFrame,
     QLabel,
     QLineEdit,
+    QListWidget,
     QPushButton,
     QScrollArea,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -54,7 +58,9 @@ from armarius.gui.form_window import FormWindow
 from armarius.gui.open_saga import OpenSaga
 from armarius.gui.settings_window import SettingsWindow
 from armarius.gui.slots import SHELL_PAGES, ShellPage
-from armarius.gui.themes import Palette, liveries, saved_choice
+from armarius.gui.style.sheet import style_sheet, styled
+from armarius.gui.style.tokens import RAIL_ROW, SHORT_RAIL_ROW
+from armarius.gui.themes import Palette, for_mode, liveries, saved_choice
 from armarius.gui.window import MainWindow
 from armarius.paths import settings_file
 from armarius.port import (
@@ -1010,3 +1016,44 @@ def test_a_second_form_needs_no_screen_code(window: MainWindow, sagas: Path):
     window.ask_form(lambda: buy_characteristic("ch-nova"))
     with SagaReader.open(path) as reader:
         assert reader.get(Character, "ch-nova").record.stamina == -2
+
+
+def test_the_style_sheet_draws_a_rule_in_its_pages_colours_and_a_rail_short(
+    app: QApplication,
+):
+    """A draft's page is ruled in its own colours, and a rule shows in the
+    Inspector, whose scrolled part is otherwise clear. A rail's rows are
+    lower in a short window."""
+    theirs = liveries.THEMES[0].palette_for(False)
+    page = QWidget()
+    page.setStyleSheet(style_sheet(theirs, "Serif"))
+    column = QVBoxLayout(page)
+    inspector, scrolled, within = QFrame(), QScrollArea(), QWidget()
+    inspector.setObjectName("inspector")
+    QVBoxLayout(inspector).addWidget(scrolled)
+    scrolled.setWidgetResizable(True)
+    scrolled.setWidget(within)
+    column.addWidget(inspector)
+    places = (column, QVBoxLayout(within))
+    rules: list[tuple[QLabel, Palette]] = []
+    for place in places:
+        for p in (theirs, for_mode(theirs, True)):
+            line = QLabel()
+            line.setFixedHeight(4)
+            styled(line, p, "rowRule")
+            place.addWidget(line)
+            rules.append((line, p))
+    rail = QListWidget()
+    styled(rail, theirs, "rail")
+    rail.addItem("Abilities")
+    column.addWidget(rail)
+    page.show()
+    app.processEvents()
+    tall = rail.sizeHintForRow(0)
+    rail.setProperty("short", True)
+    rail.style().polish(rail)
+    assert tall - rail.sizeHintForRow(0) == 2 * (RAIL_ROW - SHORT_RAIL_ROW)
+    assert theirs["rule"] != for_mode(theirs, True)["rule"]
+    for line, p in rules:
+        drawn = line.grab().toImage().pixelColor(2, 2)
+        assert drawn.name() == QColor(p["rule"]).name()

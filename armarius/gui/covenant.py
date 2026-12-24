@@ -99,6 +99,7 @@ from ..sheets import familiar as fs
 from ..tables import Table
 from .ahead import ahead_section, undertakings_section
 from .bookmark import with_bookmark
+from .cards import ClickableCard, edit_button
 from .character_sheet import (
     TextBlock,
     columns_text,
@@ -155,28 +156,24 @@ from .pages import (
 from .polemic import charter_strength_verbs
 from .region import KindChapters
 from .ships import ships_section
+from .style.pieces import (
+    Card,
+    badge,
+    chapter_title,
+    scrolling_page,
+    serif,
+    text,
+    tier_badge,
+)
 from .style.pieces import heading as heading_font
 from .style.tokens import HEADING, HINT, LABEL, PAGE_TITLE, VALUE, XS, L, M, S
 from .themes import Palette
 from .timeline import SeasonTimeline, legend, season_text
-from .widgets import (
-    Card,
-    ClickableCard,
-    Codex,
-    Symbol,
-    badge,
-    changing_button,
-    chapter_title,
-    chip_row,
-    clear_layout,
-    edit_button,
-    offer_rows,
-    scrolling_page,
-    serif,
-    table_view,
-    text,
-    tier_badge,
-)
+from .widgets.buttons import changing_button
+from .widgets.codex import Codex
+from .widgets.inspector import Symbol
+from .widgets.layouts import chip_row, clear_layout
+from .widgets.tables import offer_rows, table_view
 
 #: The Treasury section's id, its help topic.
 PURCHASES_SECTION = "section-eco-purchases"

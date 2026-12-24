@@ -22,9 +22,11 @@ from ..forms import menu as menu_forms
 from ..forms import menu_refresh, more
 from ..forms.page import Page, row_in
 from . import pictures
+from .cards import edit_button
 from .markup_html import plain
 from .themes import Palette
-from .widgets import NewCard, edit_button, set_anchor
+from .widgets.buttons import set_anchor
+from .widgets.decks import NewCard
 
 #: Runs a command, then (once its last step is answered) `then` instead
 #: of drawing the page again.

@@ -34,6 +34,7 @@ from ..sections import (
     CREATURE_VIS_SECTION,
 )
 from ..sheets import creature as crs
+from .cards import edit_button
 from .character_sheet import (
     ability_mark,
     ability_view,
@@ -62,16 +63,11 @@ from .sheet_header import (
     characteristics_side,
     saved_on,
 )
+from .style.pieces import scrolling_page, serif, text
 from .style.tokens import LABEL, VALUE, L, M, S
 from .themes import Palette
-from .widgets import (
-    Codex,
-    edit_button,
-    scrolling_page,
-    serif,
-    table_view,
-    text,
-)
+from .widgets.codex import Codex
+from .widgets.tables import table_view
 
 CHAPTERS = (
     ("Traits", "character"),
