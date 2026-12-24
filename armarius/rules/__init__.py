@@ -31,17 +31,19 @@ from .creation import (
 )
 from .dice import DieSource, SeededDice, SystemDice
 from .experience import (
+    ability_held,
     check_aging_rolls,
     check_experience,
     creation_ability_cap,
     creation_stages,
     experience_left,
+    may_buy,
     refund_xp,
     spend_xp,
 )
 from .grants import Pick, grant_ability
 from .houses import check_house, join_house
-from .ledger import as_art, bought_label, is_lost, spends_of
+from .ledger import as_art, bought_label, count, is_lost, spends_of
 from .modifiers import (
     collect_modifiers,
     declared_circumstances,
@@ -81,6 +83,7 @@ from .stage_years import (
     year_left,
     yearly_vis,
     yearly_xp,
+    years_given,
 )
 from .starting_spells import starting_spell_limit
 from .taking import (
@@ -122,6 +125,7 @@ __all__ = [
     "RuleKey",
     "SeededDice",
     "SystemDice",
+    "ability_held",
     "ability_score",
     "ability_score_total",
     "ability_standing",
@@ -149,6 +153,7 @@ __all__ = [
     "collect_modifiers",
     "confidence_points",
     "confidence_score",
+    "count",
     "creation_ability_cap",
     "creation_stages",
     "declare_lab_seasons",
@@ -166,6 +171,7 @@ __all__ = [
     "is_open_to",
     "is_unmet",
     "join_house",
+    "may_buy",
     "mode_thrown",
     "next_ability_score_xp",
     "personality_roll",
@@ -194,4 +200,5 @@ __all__ = [
     "year_left",
     "yearly_vis",
     "yearly_xp",
+    "years_given",
 ]

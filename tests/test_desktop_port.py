@@ -19,15 +19,21 @@ from armarius.catalog import (
     Spell,
     load_definitive_edition,
 )
-from armarius.commands import Applied, Desk, SingleWriter
+from armarius.commands import Applied, Desk, Refused, SingleWriter
 from armarius.port import (
     SECTIONS,
+    Answer,
+    Asked,
+    Choice,
     Entry,
     FormRequest,
+    LedgerLine,
     Question,
     Section,
     SectionView,
     character_sheet,
+    refund_creation_xp,
+    spend_creation_xp,
     switch_rule,
 )
 from armarius.records import (
@@ -35,6 +41,7 @@ from armarius.records import (
     ArtXp,
     Character,
     Covenant,
+    CreationSpend,
     SagaInfo,
     Secret,
     TakenEntry,
@@ -265,7 +272,7 @@ def test_a_forms_answers_become_one_command_the_writer_applies(
     saga: SagaReader,
 ) -> None:
     request = switch_rule(saga.info(), "magical_focus", Desk())
-    assert request.questions == (
+    assert request.asked().questions == (
         Question(key="on", label="Use Magical Focus", kind="yes_no", now=True),
     )
 
@@ -283,17 +290,205 @@ def test_a_forms_answers_become_one_command_the_writer_applies(
 
     assert isinstance(result, Applied)
     assert not is_on(saga.info(), "magical_focus")
-    (asked,) = switch_rule(saga.info(), "magical_focus", Desk()).questions
+    (asked,) = switch_rule(saga.info(), "magical_focus", Desk()).asked().questions
     assert asked.now is False
+    # A pick not yet made is a problem, though the form says nothing of it.
+    unmade = Question(
+        key="who",
+        label="Who",
+        kind="pick",
+        now="",
+        choices=(Choice(value="a", label="A"),),
+    )
+    picking = FormRequest(
+        title="Who", asks=lambda _: Asked(questions=(unmade,)), build=request.build
+    )
+    assert picking.asked().problem == "Who: choose one."
+    with pytest.raises(ValueError, match="Who"):
+        picking.command({"who": ""})
+    # An empty value would read as none picked.
+    with pytest.raises(ValueError, match="Nobody"):
+        Choice(value="", label="Nobody")
     # A question starts from an answer of its own kind, and no two share a key.
     with pytest.raises(ValueError, match="Experience"):
         Question(key="xp", label="Experience", kind="number", now=True)
     with pytest.raises(ValueError, match="Magical Focus"):
         FormRequest(
             title="Magical Focus",
-            questions=request.questions * 2,
+            asks=lambda _: Asked(questions=request.asked().questions * 2),
             build=request.build,
+        ).asked()
+
+
+#: Twenty in 1220, so Later Life gives 15 years of 15 points, 225 (DE p. 49).
+#: 5 experience points are an Ability score of 1, 15 are a 2 and 30 a 3.
+NOVA = Character(
+    id="ch-nova",
+    name="Nova",
+    owner="ana",
+    known=True,
+    play_state="In Creation",
+    year_of_birth=1200,
+    abilities=(AbilityXp(id="ab_area_lore", detail="Rhine", xp=5, specialty="towns"),),
+)
+
+
+def _take_back(path: Path, viewer: Viewer) -> None:
+    """The spend is shown on the sheet to whoever made it, and undone there."""
+    ben = Viewer("ben", "player")
+    with SagaReader.open(path) as reader:
+        sheet = character_sheet(reader, viewer, "ch-nova", CATALOG)
+        assert sheet is not None and sheet.creation is not None
+        made = sheet.creation
+        assert made.spends
+        assert made.ledger == (
+            LedgerLine(bought="Area Lore: Rhine", source="Later Life", amount="10 xp"),
         )
+        # One who only reads the character is shown none of it, and a line
+        # counted in a version since changed isn't offered to take back.
+        theirs = character_sheet(reader, ben, "ch-nova", CATALOG)
+        assert theirs is not None and theirs.creation is None
+        stale, undo = (
+            refund_creation_xp(reader, viewer, "ch-nova", 0, version, CATALOG)
+            for version in (made.version - 1, made.version)
+        )
+    assert stale is None and undo is not None
+    assert undo.asked().says == "Take back the 10 xp spent on Area Lore: Rhine?"
+    writer = SingleWriter(path, dice=SeededDice(1220))
+    try:
+        writer.admit("ana", "player")
+        undone = writer.submit(undo.command({})).result(timeout=10)
+    finally:
+        writer.close()
+    assert isinstance(undone, Applied), undone
+    with SagaReader.open(path) as reader:
+        nova = reader.get(Character, "ch-nova").record
+    assert nova.creation_ledger == () and nova.abilities[0].xp == 5
+
+
+def _specialty_stays_with_its_kind(path: Path, viewer: Viewer) -> None:
+    """Two kinds differing only in case are two, and what was typed before the
+    character had a kind is still there once another change gives it to them."""
+    with SagaReader.open(path) as reader:
+        request = spend_creation_xp(reader, viewer, "ch-twin", CATALOG)
+    assert request is not None
+    given: dict[str, Answer] = {
+        "budget": "stage_later_life",
+        "ability": "ab_area_lore",
+        "specialty:ab_area_lore:": "rivers",
+        "specialty:ab_area_lore:Rhine": "fords",
+    }
+
+    def specialty(kind: str) -> Answer:
+        asked = request.asked({**given, "detail:ab_area_lore": kind})
+        return asked.questions[-1].now
+
+    assert [specialty(kind) for kind in ("Rhine", "rhine", "Alps")] == [
+        "fords",
+        "rivers",
+        "rivers",
+    ]
+
+
+#: Holds two kinds of Area Lore apart only by their case, and one more.
+TWIN = replace(
+    NOVA,
+    id="ch-twin",
+    abilities=(
+        *NOVA.abilities,
+        AbilityXp(id="ab_area_lore", detail="rhine", xp=5),
+        AbilityXp(id="ab_area_lore", detail="Alps", xp=5),
+    ),
+)
+
+
+@pytest.mark.parametrize(
+    "viewer", [DESKTOP, Viewer("ana", "player")], ids=["desk", "seat"]
+)
+def test_an_experience_spend_is_asked_and_applied(
+    tmp_path: Path, viewer: Viewer
+) -> None:
+    path = tmp_path / "Durenmar.armarius"
+    with SagaStore.create(path, INFO) as store, store.write() as tx:
+        for record in (KNOWN, NOVA, TWIN, FLAMMA):
+            tx.put(record)
+    with SagaReader.open(path) as reader:
+        request = spend_creation_xp(reader, viewer, "ch-nova", CATALOG)
+        # Only a character still being made has experience to spend, and
+        # reading them isn't enough to be asked.
+        assert spend_creation_xp(reader, DESKTOP, "ch-flamma", CATALOG) is None
+        ben = Viewer("ben", "player")
+        assert spend_creation_xp(reader, ben, "ch-nova", CATALOG) is None
+    assert request is not None
+    assert (request.title, request.confirm) == ("Spend xp", "Spend")
+
+    first = request.asked()
+    assert [each.key for each in first.questions] == ["budget", "ability", "amount"]
+    budget = first.questions[0]
+    assert budget.now == "stage_native_language"
+    assert Choice(value="stage_later_life", label="Later Life: 225 xp left") in (
+        budget.choices
+    )
+    assert first.problem == first.says == "Choose an Ability."
+
+    given: dict[str, Answer] = {
+        "budget": "stage_later_life",
+        "ability": "ab_area_lore",
+    }
+    narrowed = request.asked(given)
+    detail, specialty = "detail:ab_area_lore", "specialty:ab_area_lore:Rhine"
+    keys = ["budget", "ability", detail, "amount", "specialty:ab_area_lore:"]
+    assert [each.key for each in narrowed.questions] == keys
+    offered = {choice.value for choice in narrowed.questions[1].choices}
+    # Later Life buys no Academic Ability for someone nothing opens one to.
+    assert "ab_area_lore" in offered and "ab_dead_language" not in offered
+    assert narrowed.problem == "Say which region."
+
+    filled = request.asked({**given, detail: "Rhine", "amount": 10})
+    assert filled.says == (
+        "Area Lore: Rhine: gains 10 xp\nScore 2 · Score 3 at 30 xp (15 more pool xp)"
+    )
+    answers = {each.key: each.now for each in filled.questions}
+    assert answers[specialty] == "towns"
+    # Nor is what was said of one kind of an Ability carried to another.
+    alps = request.asked({**answers, specialty: "rivers", detail: "Alps"})
+    assert alps.questions[-1].now == ""
+    # What was said of one Ability isn't carried to another.
+    other = request.asked({**answers, specialty: "rivers", "ability": "ab_swim"})
+    assert {each.key: each.now for each in other.questions} == {
+        "budget": "stage_later_life",
+        "ability": "ab_swim",
+        "amount": 10,
+        "specialty:ab_swim:": "",
+    }
+    command = request.command({**answers, specialty: " rivers "})
+    writer = SingleWriter(path, dice=SeededDice(1220))
+    try:
+        writer.admit("ana", "player")
+        result = writer.submit(command).result(timeout=10)
+        again = writer.submit(command).result(timeout=10)
+    finally:
+        writer.close()
+
+    assert isinstance(result, Applied), result
+    with SagaReader.open(path) as reader:
+        nova = reader.get(Character, "ch-nova").record
+    assert nova.abilities == (
+        AbilityXp(id="ab_area_lore", detail="Rhine", xp=15, specialty="rivers"),
+    )
+    assert nova.creation_ledger == (
+        CreationSpend(
+            budget="stage_later_life",
+            target="ab_area_lore",
+            detail="Rhine",
+            amount=10,
+        ),
+    )
+    # It names what was read, which the first spend has since changed.
+    assert isinstance(again, Refused) and again.reason == "stale"
+
+    _take_back(path, viewer)
+    _specialty_stays_with_its_kind(path, viewer)
 
 
 def test_the_port_names_nothing_of_how_it_is_drawn() -> None:

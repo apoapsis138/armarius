@@ -18,7 +18,6 @@ from typing import Protocol
 from ..catalog import Ability, Catalog, CatalogEntry, Citation, Spell, VirtueOrFlaw
 from ..records import AbilityXp, Character, TakenEntry
 from ..rules import (
-    NO_AURA,
     Breakdown,
     RuleContext,
     ability_score,
@@ -26,9 +25,10 @@ from ..rules import (
     next_ability_score_xp,
     short_arts,
 )
-from ..seats import FIELDS, Viewer, as_seen, seen
+from ..seats import FIELDS, Viewer
 from ..seats.fields import reaches
 from ..store import SagaReads
+from .creation import CreationView, character_read, creation_view
 
 #: What an entry says when the saga holds an id the catalog has nothing for.
 UNKNOWN = "Not in the catalog"
@@ -69,9 +69,12 @@ class SectionView:
 class SheetView:
     """A record's sheet as one viewer may have it."""
 
+    id: str
     name: str
     subtitle: str
     sections: tuple[SectionView, ...]
+    #: For a character still being made, to one who runs or plays them.
+    creation: CreationView | None = None
 
 
 class SectionSlot(Protocol):
@@ -188,21 +191,15 @@ def character_sheet(
 ) -> SheetView | None:
     """The sheet of the character with that id as `viewer` may have it; None
     if there is none they may read, which says nothing of which."""
-    with saga.snapshot():
-        stored, info = seen(viewer, saga, character_id), saga.info()
-        if stored is None or not isinstance(stored.record, Character):
-            return None
-        standing = viewer.standing(stored.record)
-        character = as_seen(
-            stored.record,
-            standing,
-            lambda other: bool(other) and seen(viewer, saga, other) is not None,
-        )
-    context = RuleContext(
-        saga=info, character=character, place=NO_AURA, catalog=catalog
-    )
+    found = character_read(saga, viewer, character_id, catalog)
+    if found is None:
+        return None
+    context, standing, version = found
+    character = context.character
     may_read = FIELDS[Character].fields
     return SheetView(
+        id=character.id,
+        creation=(creation_view(context, version) if standing != "anyone" else None),
         name=character.name,
         subtitle=character.concept,
         sections=tuple(

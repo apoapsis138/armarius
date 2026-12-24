@@ -358,6 +358,7 @@ class SpendCreationXpMsg(_WireModel):
     amount: int = Field(ge=1, le=_MOST_XP)
     age: int | None = Field(default=None, ge=0, le=_MOST_AGE)
     note: str = Field(default="", max_length=200)
+    specialty: str = Field(default="", max_length=200)
     as_role: Role
 
 
@@ -620,6 +621,7 @@ def _ledger_command(
                 amount=message.amount,
                 age=message.age,
                 note=message.note,
+                specialty=message.specialty,
             )
         case TakeStartingSpellMsg():
             return TakeStartingSpell(

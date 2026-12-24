@@ -345,6 +345,12 @@ class CatalogEntry:
     def has_blank(self) -> bool:
         return NAME_BLANK.search(self.name) is not None
 
+    @property
+    def blank(self) -> str:
+        """The word in the name's blank; empty if it has none."""
+        found = NAME_BLANK.search(self.name)
+        return found[1] if found else ""
+
     def label(self, detail: str = "") -> str:
         """The name with its blank filled by `detail`."""
         return fill_blank(self.name, detail)

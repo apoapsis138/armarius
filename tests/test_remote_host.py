@@ -1011,6 +1011,7 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
         "target": "ab_swim",
         "amount": 60,
         "note": "The river",
+        "specialty": "rivers",
     }
     refund = {"type": "refund_creation_xp", "line": 0}
 
@@ -1036,6 +1037,9 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
     await send({**spend, "note": "The sea"})
     assert (await _recv_result(ana_ch, "x"))["status"] == "applied"
     assert ledger() == ["The river", "The sea"]
+    with SagaReader.open(saga_path) as saga:
+        ana = saga.get(Character, "ch-ana").record
+    assert [a.specialty for a in ana.abilities if a.id == "ab_swim"] == ["rivers"]
 
     # Sent twice from one view, a refund takes back one line and no more.
     version = await send(refund)
@@ -1060,6 +1064,7 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
         {**spend, "amount": True},
         {**spend, "budget": "Not Plain!"},
         {**spend, "note": "x" * 201},
+        {**spend, "specialty": "x" * 201},
         {**spend, "grants": []},
         {**refund, "line": -1},
         {**refund, "amount": 60},

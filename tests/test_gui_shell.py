@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
 
@@ -17,6 +17,7 @@ from PySide6.QtCore import QEvent, Qt, QThread, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QDialog,
     QFileDialog,
     QLabel,
@@ -34,17 +35,36 @@ from armarius.catalog import (
     VirtueOrFlaw,
     load_definitive_edition,
 )
-from armarius.commands import Applied, Desk, Put, RecordsRead, Seat
+from armarius.commands import (
+    Applied,
+    BuyCharacteristic,
+    Command,
+    Desk,
+    FinishCreation,
+    Put,
+    RecordsRead,
+    Seat,
+)
 from armarius.commands.writer import SingleWriter
 from armarius.gui import pictures
 from armarius.gui.cards import ClickableCard
+from armarius.gui.form_window import FormWindow
 from armarius.gui.open_saga import OpenSaga
 from armarius.gui.settings_window import SettingsWindow
 from armarius.gui.slots import SHELL_PAGES, ShellPage
 from armarius.gui.themes import Palette, liveries, saved_choice
 from armarius.gui.window import MainWindow
 from armarius.paths import settings_file
+from armarius.port import (
+    Answer,
+    Asked,
+    Choice,
+    FormRequest,
+    Question,
+    spend_creation_xp,
+)
 from armarius.records import (
+    CHARACTERISTICS,
     AbilityXp,
     ArtXp,
     Character,
@@ -54,9 +74,9 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.rules.dice import SeededDice
-from armarius.seats import Viewer, seen
+from armarius.seats import DESKTOP, Viewer, seen
 from armarius.settings import load_settings, update_settings
-from armarius.store import SagaStore
+from armarius.store import SagaReader, SagaStore
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 RECORDS = (
@@ -518,6 +538,8 @@ def test_a_characters_card_opens_their_sheet_and_the_trail_leads_back(
         *("Ember of the Troupe", "10", "The Troupe's Pack, p. 7"),
     ):
         assert said in shown
+    # Flamma is in play, so nothing of their creation is shown.
+    assert not any(said.startswith("Creation") for said in shown)
 
     crumb(window, "Durenmar").click()
     assert window.crumb_names() == ["Sagas", "Durenmar"]
@@ -605,3 +627,312 @@ def test_a_features_page_opens_in_the_shell_and_is_drawn_again_on_a_change(
     # A page no feature has added shows the saga's own.
     window.open_page("virtual_tabletop")
     assert window.crumb_names() == ["Sagas", "Durenmar"]
+
+
+#: Still being made, at 20 in 1220.
+NOVA = Character(
+    id="ch-nova", name="Nova", play_state="In Creation", year_of_birth=1200
+)
+
+
+def answer_spend(window: MainWindow, path: Path, drive: Callable[[FormWindow], None]):
+    """Ask what Nova spends creation experience on in the saga at `path`,
+    let `drive` use the box, and close it: whether it was agreed to, and Nova
+    as then saved."""
+    window.open_saga(path)
+    open_saga = window.saga
+    assert open_saga is not None
+    agreed: list[int] = []
+
+    def answer(box: QDialog) -> int:
+        assert isinstance(box, FormWindow)
+        box.show()
+        drive(box)
+        agreed.append(box.result())
+        box.close()
+        return box.result()
+
+    window.ask = answer
+    window.ask_form(
+        lambda: spend_creation_xp(
+            open_saga.reader, DESKTOP, "ch-nova", load_definitive_edition()
+        )
+    )
+    with SagaReader.open(path) as reader:
+        nova = reader.get(Character, "ch-nova").record
+    return agreed == [QDialog.DialogCode.Accepted], nova
+
+
+def rows(box: FormWindow) -> dict[str, QWidget]:
+    """The box's fields, by what their labels say."""
+    found: dict[str, QWidget] = {}
+    for at in range(box.grid.rowCount()):
+        item = box.grid.itemAtPosition(at, 0)
+        label = None if item is None else item.widget()
+        if isinstance(label, QLabel):
+            found[label.text().replace("&", "")] = label.buddy()
+    return found
+
+
+def pick(box: FormWindow, label: str, value: str) -> None:
+    field = rows(box)[label]
+    assert isinstance(field, QComboBox)
+    at = field.findData(value)
+    assert at >= 0, value
+    field.setCurrentIndex(at)
+
+
+def typed(box: FormWindow, label: str, words: str) -> None:
+    field = rows(box)[label]
+    assert isinstance(field, QLineEdit)
+    field.selectAll()
+    QTest.keyClicks(field, words)
+
+
+def press(box: FormWindow, button: str) -> None:
+    found = [b for b in box.findChildren(QPushButton) if b.text() == button]
+    QTest.mouseClick(found[0], Qt.MouseButton.LeftButton)
+
+
+def spend_on_area_lore(box: FormWindow) -> None:
+    pick(box, "From", "stage_later_life")
+    pick(box, "Ability", "ab_area_lore")
+    typed(box, "Which one", "Rhine")
+    typed(box, "Pool xp", "15")
+    typed(box, "Specialty", "towns")
+
+
+def test_the_box_asks_as_it_is_answered_and_spends_on_confirm(
+    window: MainWindow, sagas: Path
+):
+    def drive(box: FormWindow) -> None:
+        assert list(rows(box)) == ["From", "Ability", "Pool xp"]
+        assert "Choose an Ability." in words(box)
+        spend_on_area_lore(box)
+        asked = ["From", "Ability", "Which one", "Pool xp", "Specialty"]
+        assert list(rows(box)) == asked
+        assert any("Area Lore: Rhine: gains 15 xp" in line for line in words(box))
+        press(box, "Spend")
+
+    agreed, nova = answer_spend(window, saga(sagas, records=(NOVA,)), drive)
+
+    assert agreed
+    assert nova.abilities == (
+        AbilityXp(id="ab_area_lore", detail="Rhine", xp=15, specialty="towns"),
+    )
+
+
+def test_cancelling_the_box_changes_nothing(window: MainWindow, sagas: Path):
+    def drive(box: FormWindow) -> None:
+        spend_on_area_lore(box)
+        press(box, "Cancel")
+
+    agreed, nova = answer_spend(window, saga(sagas, records=(NOVA,)), drive)
+
+    assert not agreed and nova == NOVA
+
+
+def test_a_refusal_is_shown_and_the_box_keeps_what_was_typed(
+    window: MainWindow, sagas: Path
+):
+    def drive(box: FormWindow) -> None:
+        pick(box, "Ability", "ab_living_language")
+        typed(box, "Which one", "Latin")
+        press(box, "Spend")
+        assert box.isVisible() and box.result() == QDialog.DialogCode.Rejected
+        assert box.error.isVisible() and "Native Language" in box.error.text()
+        language = rows(box)["Which one"]
+        assert isinstance(language, QLineEdit) and language.text() == "Latin"
+
+    path = saga(sagas, records=(NOVA,))
+    agreed, nova = answer_spend(window, path, drive)
+
+    assert not agreed and nova == NOVA
+    with SagaReader.open(path) as reader:
+        assert reader.change_counter == 1 and not reader.diary()
+
+
+def test_a_box_gone_stale_asks_again_and_then_spends(window: MainWindow, sagas: Path):
+    def drive(box: FormWindow) -> None:
+        spend_on_area_lore(box)
+        assert window.saga is not None
+        renamed = Put(
+            actor=Desk(),
+            read=RecordsRead({"ch-nova": 1}),
+            record=replace(NOVA, name="Nova the Elder"),
+            words="Nova was renamed.",
+        )
+        assert isinstance(window.saga.writer.submit(renamed).result(WAIT), Applied)
+        press(box, "Spend")
+        assert box.isVisible() and box.error.isVisible()
+        press(box, "Spend")
+        assert box.result() == QDialog.DialogCode.Accepted
+
+    agreed, nova = answer_spend(window, saga(sagas, records=(NOVA,)), drive)
+
+    assert agreed and nova.name == "Nova the Elder"
+    assert [held.xp for held in nova.abilities] == [15]
+
+    def now_in_play(box: FormWindow) -> None:
+        """With nothing left to ask, the box stays refused."""
+        spend_on_area_lore(box)
+        assert window.saga is not None
+        done = FinishCreation(
+            actor=Desk(),
+            read=RecordsRead({"ch-nova": 1}),
+            character_id="ch-nova",
+        )
+        assert isinstance(window.saga.writer.submit(done).result(WAIT), Applied)
+        press(box, "Spend")
+        typed(box, "Pool xp", "5")
+        assert box.error.isVisible() and not box.confirm.isEnabled()
+
+    other = saga(sagas, replace(INFO, name="Semita"), records=(NOVA,))
+    agreed, nova = answer_spend(window, other, now_in_play)
+
+    assert not agreed and nova.abilities == ()
+
+
+def test_typing_in_a_drop_down_narrows_it(window: MainWindow, sagas: Path):
+    def drive(box: FormWindow) -> None:
+        pick(box, "From", "stage_later_life")
+        field = rows(box)["Ability"]
+        assert isinstance(field, QComboBox) and not field.isEditable()
+        field.setFocus()
+        QTest.keyClicks(field, "wim")
+        assert field.isEditable()
+        completer = field.completer()
+        assert completer.completionCount() == 1
+        QTest.keyClick(field.lineEdit(), Qt.Key.Key_Return)
+        QApplication.processEvents()
+        assert not field.isEditable() and field.currentData() == "ab_swim"
+        assert box.isVisible() and "Specialty" in rows(box)
+
+    agreed, nova = answer_spend(window, saga(sagas, records=(NOVA,)), drive)
+
+    assert not agreed and nova == NOVA
+
+
+def test_experience_is_spent_and_taken_back_on_the_characters_page(
+    window: MainWindow, sagas: Path
+):
+    path = saga(sagas, records=(NOVA,))
+    # A troupe's own step cites the troupe's book, not the core one.
+    step = TROUPE.entries["stage_later_life"]
+    window.catalog = Catalog({**TROUPE.entries, step.id: replace(step, citation=PACK)})
+    window.open_saga(path)
+    window.open_character("ch-nova")
+    asked: list[list[str]] = []
+
+    def overspend(box: FormWindow) -> None:
+        spend_on_area_lore(box)
+        typed(box, "Pool xp", "500")  # more than Later Life gives
+        press(box, "Spend")
+
+    def stray_enter(box: FormWindow) -> None:
+        QTest.keyClick(box, Qt.Key.Key_Return)
+        assert not box.isVisible()
+
+    def too_late(box: FormWindow) -> None:
+        """The character changes under the box, which can then only be left."""
+        assert window.saga is not None
+        renamed = Put(
+            actor=Desk(),
+            read=RecordsRead({"ch-nova": 2}),
+            record=replace(
+                seen(DESKTOP, window.saga.reader, "ch-nova").record, name="Nova II"
+            ),
+            words="Nova was renamed.",
+        )
+        assert isinstance(window.saga.writer.submit(renamed).result(WAIT), Applied)
+        press(box, "Take back")
+        assert box.error.isVisible() and not box.confirm.isEnabled()
+        press(box, "Cancel")
+
+    drives = [
+        overspend,
+        stray_enter,
+        too_late,
+        lambda box: press(box, "Take back"),
+    ]
+
+    def answer(box: QDialog) -> int:
+        assert isinstance(box, FormWindow)
+        box.show()
+        asked.append(words(box))
+        drives.pop(0)(box)
+        return box.result()
+
+    window.ask = answer
+
+    def click(button: str) -> list[str]:
+        found = window.page().findChildren(QPushButton)
+        next(b for b in found if b.text() == button).click()
+        QApplication.processEvents()  # the change is heard on Qt's thread
+        return words(window.page())
+
+    spent = click("Spend Experience")
+    assert "Creation Ledger (1)" in spent and "Area Lore: Rhine" in spent
+    # It is saved, and its step is marked and says why.
+    assert "✘ 275 experience points too many spent." in spent
+    assert "The Troupe's Pack, p. 7" in spent and "DE p. 49" not in spent
+    for _ in range(2):
+        assert "Creation Ledger (1)" in click("Take Back")
+    undone = click("Take Back")
+
+    assert "Take back the 500 xp spent on Area Lore: Rhine?" in asked[-1]
+    assert "Creation Ledger (0)" in undone and "0 / 5 xp" in undone
+
+
+def buy_characteristic(character_id: str) -> FormRequest:
+    """A second form, to show one needs no screen code of its own."""
+
+    def asks(given: Mapping[str, Answer]) -> Asked:
+        which = Question(
+            key="characteristic",
+            label="Characteristic",
+            kind="pick",
+            now="",
+            choices=tuple(
+                Choice(value=name, label=name.capitalize()) for name in CHARACTERISTICS
+            ),
+        )
+        score = Question(key="score", label="Score", kind="number", now=0)
+        return Asked(questions=(which, score), says="What it costs.")
+
+    def build(answers: Mapping[str, Answer]) -> Command:
+        name, score = answers["characteristic"], answers["score"]
+        assert name == "stamina" and isinstance(score, int)
+        return BuyCharacteristic(
+            actor=Desk(),
+            read=RecordsRead({character_id: 1}),
+            character_id=character_id,
+            characteristic=name,
+            score=score,
+        )
+
+    return FormRequest(title="Characteristic", asks=asks, build=build, confirm="Buy")
+
+
+def test_a_second_form_needs_no_screen_code(window: MainWindow, sagas: Path):
+    path = saga(sagas, records=(NOVA,))
+    window.open_saga(path)
+
+    def answer(box: QDialog) -> int:
+        assert isinstance(box, FormWindow)
+        box.show()
+        press(box, "Buy")
+        assert box.isVisible() and "Characteristic: choose one." in words(box)
+        pick(box, "Characteristic", "stamina")
+        # A number below zero is typed, rubbed out to its sign and typed again.
+        typed(box, "Score", "-1")
+        score = rows(box)["Score"]
+        QTest.keyClick(score, Qt.Key.Key_Backspace)
+        QTest.keyClicks(score, "2")
+        press(box, "Buy")
+        return box.result()
+
+    window.ask = answer
+    window.ask_form(lambda: buy_characteristic("ch-nova"))
+    with SagaReader.open(path) as reader:
+        assert reader.get(Character, "ch-nova").record.stamina == -2

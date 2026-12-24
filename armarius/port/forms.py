@@ -7,7 +7,7 @@ submit"). Nothing here mutates a saga, and no question says how it is drawn.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Final, Literal
 
 from ..commands import Actor, Command, SwitchRule
@@ -15,8 +15,25 @@ from ..records import SagaInfo
 from ..rules import OPTIONS, RuleKey, is_on
 
 Answer = str | int | bool
-AnswerKind = Literal["text", "number", "yes_no"]
-_TYPES: Final[Mapping[AnswerKind, type]] = {"text": str, "number": int, "yes_no": bool}
+AnswerKind = Literal["text", "number", "yes_no", "pick"]
+_TYPES: Final[Mapping[AnswerKind, type]] = {
+    "text": str,
+    "number": int,
+    "yes_no": bool,
+    "pick": str,
+}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Choice:
+    """One answer a pick may be given."""
+
+    value: str
+    label: str
+
+    def __post_init__(self) -> None:
+        if not self.value:
+            raise ValueError(f"{self.label} has no value to give.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -25,12 +42,34 @@ class Question:
     key: str
     label: str
     kind: AnswerKind
-    #: The answer as the saga has it now, for the front-end to start from.
+    #: The answer as it stands: the one given, or else the one to start from.
     now: Answer
+    #: What a pick is made from. None is picked while `now` is empty.
+    choices: tuple[Choice, ...] = ()
+    #: An example of an answer, for one not given yet.
+    example: str = ""
 
     def __post_init__(self) -> None:
-        if type(self.now) is not _TYPES[self.kind]:
+        if not self.fits(self.now) and not (self.kind == "pick" and self.now == ""):
             raise ValueError(f"{self.label} starts from an answer of another kind.")
+
+    def fits(self, answer: Answer) -> bool:
+        """Whether `answer` is of the question's kind and, for a pick, one of
+        its choices."""
+        if type(answer) is not _TYPES[self.kind]:
+            return False
+        return self.kind != "pick" or any(each.value == answer for each in self.choices)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Asked:
+    """What a form asks, given the answers so far."""
+
+    questions: tuple[Question, ...]
+    #: What these answers would do.
+    says: str = ""
+    #: Why they can't be submitted yet; empty once they can.
+    problem: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -42,23 +81,51 @@ class FormRequest:
     the Command is submitted."""
 
     title: str
-    questions: tuple[Question, ...]
+    #: Which questions there are and what each is picked from, which may
+    #: hang on the answers given to earlier ones.
+    asks: Callable[[Mapping[str, Answer]], Asked]
     #: The Command for answers `command` has checked.
     build: Callable[[Mapping[str, Answer]], Command]
+    #: What agreeing to it is called.
+    confirm: str = "OK"
 
-    def __post_init__(self) -> None:
-        keys = [question.key for question in self.questions]
+    def asked(self, given: Mapping[str, Answer] | None = None) -> Asked:
+        """What the form asks of someone who has answered `given`, each
+        question holding its answer there if that still fits it. A pick not
+        yet made is a problem even if the form names none."""
+        given = given or {}
+        asked = self.asks(given)
+        keys = [question.key for question in asked.questions]
         if len(set(keys)) != len(keys):
             raise ValueError(f"{self.title} asks two questions under one key.")
+        questions = tuple(
+            replace(question, now=given[question.key])
+            if question.key in given and question.fits(given[question.key])
+            else question
+            for question in asked.questions
+        )
+        unmade = next(
+            (
+                f"{each.label}: choose one."
+                for each in questions
+                if each.kind == "pick" and each.now == ""
+            ),
+            "",
+        )
+        return replace(asked, questions=questions, problem=asked.problem or unmade)
 
     def command(self, answers: Mapping[str, Answer]) -> Command:
         """The Command for `answers`; ValueError unless there is one for
-        each question and no other, each of its question's kind."""
-        kinds = {question.key: _TYPES[question.kind] for question in self.questions}
-        if answers.keys() != kinds.keys() or any(
-            type(answer) is not kinds[key] for key, answer in answers.items()
+        each question and no other, each fits its question, and nothing is
+        wrong with them together."""
+        asked = self.asked(answers)
+        keys = {question.key for question in asked.questions}
+        if set(answers) != keys or not all(
+            question.fits(answers[question.key]) for question in asked.questions
         ):
             raise ValueError(f"{self.title} wasn't given an answer to each question.")
+        if asked.problem:
+            raise ValueError(asked.problem)
         return self.build(answers)
 
 
@@ -72,12 +139,9 @@ def switch_rule(info: SagaInfo, key: RuleKey, actor: Actor) -> FormRequest:
             raise ValueError(f"{name} is used or it isn't.")
         return SwitchRule(actor=actor, key=key, on=on)
 
+    question = Question(
+        key="on", label=f"Use {name}", kind="yes_no", now=is_on(info, key)
+    )
     return FormRequest(
-        title=name,
-        questions=(
-            Question(
-                key="on", label=f"Use {name}", kind="yes_no", now=is_on(info, key)
-            ),
-        ),
-        build=build,
+        title=name, asks=lambda _: Asked(questions=(question,)), build=build
     )

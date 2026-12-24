@@ -35,12 +35,14 @@ from PySide6.QtWidgets import (
 from .. import paths
 from ..catalog import Catalog, load_definitive_edition
 from ..paths import APP_NAME
-from ..port import SheetView, character_sheet
+from ..port import FormRequest, SheetView, character_sheet
 from ..records import Character, Covenant
 from ..saga_list import SAGA_SUFFIX, listed_sagas
 from ..seats import DESKTOP, readable
 from ..store import StoreError
 from . import choices, pictures
+from .creation_forms import creation_forms
+from .form_window import FormWindow
 from .icon import app_icon
 from .medallions import SeasonHeadpiece
 from .notice import Notice
@@ -305,6 +307,22 @@ class MainWindow(QMainWindow):
         for step in reversed(steps):
             step.reject()
 
+    def ask_form(self, make: Callable[[], FormRequest | None]) -> None:
+        """Show the pop-up box for a change to the open saga. `make` asks the
+        form from the saga as it is, and None shows nothing."""
+        if self.saga is None or (request := make()) is None:
+            return
+        writer = self.saga.writer
+        self.ask(
+            FormWindow(
+                request,
+                make,
+                lambda command: writer.submit(command).result(),
+                self.palette_,
+                self,
+            )
+        )
+
     def tell(self, title: str, words: str) -> None:
         """Show a notice and wait for its OK."""
         self.ask(Notice(title, words, self.palette_, self))
@@ -346,7 +364,8 @@ class MainWindow(QMainWindow):
             self.headpiece.saga = info
             if sheet is not None:
                 self._trail.append(sheet.name)
-                return sheet_page(sheet, self.palette_, "character")
+                acts = creation_forms(reader, self.catalog, sheet, self.ask_form)
+                return sheet_page(sheet, self.palette_, "character", *acts)
             return saga_page(
                 info, covenants, characters, self.palette_, self.open_character
             )
