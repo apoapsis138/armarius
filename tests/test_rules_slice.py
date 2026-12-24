@@ -17,7 +17,6 @@ Books cited:
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable, Generator, Iterator
 from contextlib import closing, contextmanager
 from dataclasses import replace
@@ -25,7 +24,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import INFO, Falls, bare, holding, writer_on
+from conftest import INFO, Falls, bare, holding, made_up_pack, writer_on
 
 from armarius.catalog import (
     DE_BOOK,
@@ -707,13 +706,8 @@ def _pack(folder: Path, *entries: dict[str, Any]) -> Catalog:
         "kind": "virtue",
         "size": "minor",
         "category": "general",
-        "book": "House Rules",
-        "page": 9,
-        "verified": False,
     }
-    whole = {"entries": [{**virtue, **entry} for entry in entries]}
-    (folder / "pack.json").write_text(json.dumps(whole), encoding="utf-8")
-    return load_catalog(folder)
+    return made_up_pack(folder, *({**virtue, **entry} for entry in entries))
 
 
 @pytest.mark.parametrize(
@@ -1413,7 +1407,6 @@ def test_confidence_that_cant_be_spent_is_refused_and_kept(
 
 def _house_rules(folder: Path) -> Catalog:
     pack = folder / "house"
-    pack.mkdir()
     _pack(pack, BRAVE, MEEK)
     return load_catalog(pack, base=load_definitive_edition())
 
@@ -1579,7 +1572,6 @@ def test_an_award_or_raise_the_book_doesnt_allow_is_refused(
 
 def _ability_pack(tmp_path: Path) -> Catalog:
     pack = tmp_path / "ability_pack"
-    pack.mkdir(exist_ok=True)
     entries: list[dict[str, Any]] = [
         {
             "id": "vf_all_abilities",
@@ -1587,9 +1579,7 @@ def _ability_pack(tmp_path: Path) -> Catalog:
             "name": "Gifted Learner",
             "size": "minor",
             "category": "general",
-            "book": "House Rules",
             "page": 3,
-            "verified": False,
             "modifiers": [{"total": "ability", "amount": 1}],
         },
         {
@@ -1598,9 +1588,7 @@ def _ability_pack(tmp_path: Path) -> Catalog:
             "name": "Hawk Eyes",
             "size": "minor",
             "category": "general",
-            "book": "House Rules",
             "page": 4,
-            "verified": False,
             "modifiers": [
                 {"total": "ability", "target": "ab_awareness", "amount": 2},
                 {
@@ -1617,9 +1605,7 @@ def _ability_pack(tmp_path: Path) -> Catalog:
             "name": "Normandy Born",
             "size": "minor",
             "category": "general",
-            "book": "House Rules",
             "page": 5,
-            "verified": False,
             "modifiers": [
                 {
                     "total": "ability",
@@ -1644,9 +1630,7 @@ def _ability_pack(tmp_path: Path) -> Catalog:
             "category": "general",
             "most_copies": None,
             "most_alike": None,
-            "book": "House Rules",
             "page": 7,
-            "verified": False,
             "modifiers": [
                 {
                     "total": "ability",
@@ -1662,13 +1646,10 @@ def _ability_pack(tmp_path: Path) -> Catalog:
             "name": "House Sight",
             "type": "supernatural",
             "needs_experience": False,
-            "book": "House Rules",
             "page": 6,
-            "verified": False,
         },
     ]
-    (pack / "pack.json").write_text(json.dumps({"entries": entries}), encoding="utf-8")
-    return load_catalog(pack, base=load_definitive_edition())
+    return made_up_pack(pack, *entries, base=load_definitive_edition())
 
 
 def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
@@ -1933,9 +1914,7 @@ def _circumstance_pack(tmp_path: Path) -> Catalog:
             "name": name,
             "size": "minor",
             "category": "general",
-            "book": "House Rules",
             "page": 8,
-            "verified": False,
             "modifiers": modifiers,
         }
 
@@ -1950,7 +1929,6 @@ def _circumstance_pack(tmp_path: Path) -> Catalog:
         return {**modifier, "when": named}
 
     pack = tmp_path / "circumstance_pack"
-    pack.mkdir()
     entries = [
         entry("vf_eagle_eyes", "Eagle Eyes", *everywhere(3)),
         entry(
@@ -1984,13 +1962,9 @@ def _circumstance_pack(tmp_path: Path) -> Catalog:
             "form": "ignem",
             "requisites": ["rego"],
             "level": 5,
-            "book": "House Rules",
-            "page": 9,
-            "verified": False,
         },
     ]
-    (pack / "pack.json").write_text(json.dumps({"entries": entries}), encoding="utf-8")
-    return load_catalog(pack, base=load_definitive_edition())
+    return made_up_pack(pack, *entries, base=load_definitive_edition())
 
 
 BARE = replace(LOOK, ability_id=None)

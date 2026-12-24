@@ -17,7 +17,6 @@ Books cited:
 from __future__ import annotations
 
 import functools
-import json
 import re
 import tempfile
 from collections.abc import Callable, Iterator
@@ -27,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import bare
+from conftest import bare, made_up_pack
 from hypothesis import example, given
 from hypothesis import strategies as st
 
@@ -47,7 +46,6 @@ from armarius.catalog import (
     MythicCompanionKind,
     Spell,
     VirtueOrFlaw,
-    load_catalog,
     load_definitive_edition,
 )
 from armarius.commands import (
@@ -156,9 +154,6 @@ def pack(tmp_path: Path) -> Catalog:
             "kind": kind,
             "size": "minor",
             "category": "general",
-            "book": "House Rules",
-            "page": 9,
-            "verified": False,
             "most_copies": None,
             "most_alike": None,
             "modifiers": [{"total": "characteristic_points", "amount": amount}],
@@ -169,9 +164,7 @@ def pack(tmp_path: Path) -> Catalog:
         )
     ]
     folder = tmp_path / "pack"
-    folder.mkdir()
-    (folder / "pack.json").write_text(json.dumps({"entries": entries}), "utf-8")
-    return load_catalog(folder)
+    return made_up_pack(folder, *entries)
 
 
 def saga_at(folder: Path, *, strict: bool) -> Path:
@@ -769,7 +762,6 @@ def test_experience_spent_where_the_book_doesnt_allow_is_saved_and_marked(
 def stages(tmp_path: Path) -> Catalog:
     """The shipped catalog, with a homebrew budget and entries that change
     what creation gives."""
-    common = {"book": "House Rules", "page": 9, "verified": False}
     changes: dict[str, list[dict[str, object]]] = {
         "vf_rich": [{"total": "creation_yearly_xp", "target": LATER, "amount": 5}],
         "vf_taught": [{"total": "creation_xp", "target": LATER, "amount": 60}],
@@ -777,20 +769,17 @@ def stages(tmp_path: Path) -> Catalog:
         "vf_able": [{"total": "ability", "amount": 1}],
     }
     entries = [
-        {**common, "id": "stage_ours", "kind": "creation_stage", "name": "Ours"}
-        | {"xp": 20},
-        {**common, "id": "ab_ours", "kind": "ability", "name": "Our Craft"}
+        {"id": "stage_ours", "kind": "creation_stage", "name": "Ours"} | {"xp": 20},
+        {"id": "ab_ours", "kind": "ability", "name": "Our Craft"}
         | {"type": "general", "needs_experience": False},
         *(
-            {**common, "id": key, "name": key, "kind": "virtue", "size": "minor"}
+            {"id": key, "name": key, "kind": "virtue", "size": "minor"}
             | {"category": "general", "modifiers": modifiers}
             for key, modifiers in changes.items()
         ),
     ]
     folder = tmp_path / "stages"
-    folder.mkdir()
-    (folder / "pack.json").write_text(json.dumps({"entries": entries}), "utf-8")
-    return load_catalog(folder, base=load_definitive_edition())
+    return made_up_pack(folder, *entries, base=load_definitive_edition())
 
 
 def stands(catalog: Catalog, saga: SagaInfo = INFO, **changed: Any) -> dict[str, Check]:
@@ -906,12 +895,8 @@ def test_no_limit_is_told_for_an_age_the_table_leaves_out(tmp_path: Path):
         "measures": "creation_ability_cap",
         "columns": {"cap": "number"},
         "rows": [{"min": 30, "values": {"cap": 6}}],
-        "book": "House Rules",
-        "page": 9,
-        "verified": False,
     }
-    (tmp_path / "pack.json").write_text(json.dumps({"entries": [table]}), "utf-8")
-    ours = load_catalog(tmp_path)
+    ours = made_up_pack(tmp_path, table)
     assert "Highest Ability" not in stands(ours, year_of_birth=1200)
     assert stands(ours, year_of_birth=None)["Highest Ability"].mark == "☞"
 
@@ -966,7 +951,6 @@ def xp_of(score: int, step: int) -> int:
 def spells(tmp_path: Path) -> Catalog:
     """The shipped catalog, with spells of Perdo Corpus and what adds to a
     score whenever it is used."""
-    common = {"book": "House Rules", "page": 9, "verified": False}
     adds: dict[str, dict[str, object]] = {
         "vf_theory": {"total": "ability", "target": "ab_magic_theory", "amount": 2},
         "vf_perdo": {"total": "art", "target": "perdo", "amount": 3},
@@ -975,12 +959,12 @@ def spells(tmp_path: Path) -> Catalog:
     }
     entries = [
         *(
-            {**common, "id": key, "name": key, "kind": "virtue", "size": "minor"}
+            {"id": key, "name": key, "kind": "virtue", "size": "minor"}
             | {"category": "hermetic", "modifiers": [modifier]}
             for key, modifier in adds.items()
         ),
         *(
-            {**common, "id": key, "name": key, "kind": "spell", "technique": "perdo"}
+            {"id": key, "name": key, "kind": "spell", "technique": "perdo"}
             | {"form": "corpus", "level": level, "requisites": requisites}
             for key, level, requisites in (
                 ("spell_limit", 26, []),
@@ -988,14 +972,12 @@ def spells(tmp_path: Path) -> Catalog:
                 ("spell_twice", 60, ["rego"]),
             )
         ),
-        {**common, "id": "vf_taught", "name": "Taught", "kind": "virtue"}
+        {"id": "vf_taught", "name": "Taught", "kind": "virtue"}
         | {"size": "major", "category": "general"}
         | {"facts": [{"name": "opens", "target": SPELLS}]},
     ]
     folder = tmp_path / "spells"
-    folder.mkdir()
-    (folder / "pack.json").write_text(json.dumps({"entries": entries}), "utf-8")
-    return load_catalog(folder, base=load_definitive_edition())
+    return made_up_pack(folder, *entries, base=load_definitive_edition())
 
 
 SPELLS = "stage_starting_spells"
@@ -1995,14 +1977,8 @@ def test_a_trait_beyond_three_is_advice_without_a_major_personality_flaw(
         "kind": kind,
         "size": size,
         "category": category,
-        "book": "House Rules",
-        "page": 9,
-        "verified": False,
     }
-    folder = tmp_path / "flaws"
-    folder.mkdir()
-    entries = [flaw] if kind else []
-    (folder / "pack.json").write_text(json.dumps({"entries": entries}), "utf-8")
+    pack = made_up_pack(tmp_path / "flaws", *([flaw] if kind else []))
     now, _ = held(path)
     # Held already, so a pack that has lost it is no bar to the edit.
     seed(path, replace(now, virtues_and_flaws=(TakenEntry(id="vf_house_wrath"),)))
@@ -2016,7 +1992,7 @@ def test_a_trait_beyond_three_is_advice_without_a_major_personality_flaw(
             PersonalityTrait(name="Calm", score=-6),
         ),
     )
-    writer = SingleWriter(path, dice=SeededDice(1220), catalog=load_catalog(folder))
+    writer = SingleWriter(path, dice=SeededDice(1220), catalog=pack)
     writer.admit("ana", "player")
     try:
         put = Put(actor=Desk(), read=read, record=edited, words="Set.")
@@ -2166,11 +2142,10 @@ def houses(tmp_path: Path) -> Catalog:
     """The shipped catalog, with homebrew Houses, one of them offering an Ability
     as a Virtue, a homebrew kind of Mythic Companion, and what their slots may
     hold."""
-    common = {"book": "House Rules", "page": 9, "verified": False}
     slot = {"kind": "virtue", "size": "minor", "category": "hermetic"}
     entries = [
         *(
-            {**common, "id": key, "name": key, "kind": kind, "size": size}
+            {"id": key, "name": key, "kind": kind, "size": size}
             | {"category": category}
             for key, kind, size, category in (
                 ("vf_quiet", "virtue", "minor", "hermetic"),
@@ -2184,7 +2159,6 @@ def houses(tmp_path: Path) -> Catalog:
             )
         ),
         {
-            **common,
             "id": "vf_chosen",
             "kind": "virtue",
             "name": "Chosen",
@@ -2193,7 +2167,6 @@ def houses(tmp_path: Path) -> Catalog:
             "facts": [{"name": "opens", "target": "kind_ours"}],
         },
         {
-            **common,
             "id": "kind_ours",
             "kind": "mythic_companion_kind",
             "name": "Ours",
@@ -2215,7 +2188,6 @@ def houses(tmp_path: Path) -> Catalog:
             "minimums": [{"id": "ab_awareness", "score": 2}],
         },
         {
-            **common,
             "id": "house_ours",
             "kind": "house",
             "name": "Ours",
@@ -2226,7 +2198,6 @@ def houses(tmp_path: Path) -> Catalog:
             },
         },
         {
-            **common,
             "id": "vf_fond",
             "name": "Fond of {thing}",
             "kind": "virtue",
@@ -2235,14 +2206,12 @@ def houses(tmp_path: Path) -> Catalog:
             "most_copies": None,
         },
         {
-            **common,
             "id": "house_fond",
             "kind": "house",
             "name": "Fond",
             "grants": {"entries": [{"id": "vf_fond", "detail": "Creo"}]},
         },
         {
-            **common,
             "id": "house_odd",
             "kind": "house",
             "name": "Odd",
@@ -2258,9 +2227,7 @@ def houses(tmp_path: Path) -> Catalog:
         },
     ]
     folder = tmp_path / "houses"
-    folder.mkdir()
-    (folder / "pack.json").write_text(json.dumps({"entries": entries}), "utf-8")
-    return load_catalog(folder, base=load_definitive_edition())
+    return made_up_pack(folder, *entries, base=load_definitive_edition())
 
 
 @pytest.fixture
@@ -2715,21 +2682,16 @@ def test_one_is_taken_as_often_as_its_entry_says_and_no_more(
     do. A copy past that, put there by an edit, neither counts nor takes the
     room of one that would."""
     folder = tmp_path / "fond"
-    folder.mkdir()
     fond: dict[str, object] = {
         "id": "vf_fond",
         "name": "Fond of {thing}",
         "kind": "virtue",
         "size": "minor",
         "category": "general",
-        "book": "House Rules",
-        "page": 9,
-        "verified": False,
         "modifiers": [{"total": "soak", "amount": 1}],
         **limits,
     }
-    (folder / "pack.json").write_text(json.dumps({"entries": [fond]}), "utf-8")
-    catalog = load_catalog(folder)
+    catalog = made_up_pack(folder, fond)
     every = [TakenEntry(id="vf_fond", detail=detail) for detail in tries]
     taken = [detail for detail, words in tries.items() if not words]
 
@@ -3044,18 +3006,16 @@ NO_GROGS = {
 
 @pytest.fixture(scope="module")
 def sorts(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
-    common = {"book": "House Rules", "page": 9, "verified": False}
     entries: list[dict[str, object]] = [
-        {**common, "id": key, "name": key, "kind": kind, "size": size}
+        {"id": key, "name": key, "kind": kind, "size": size}
         | {"category": category}
         | ({"most_copies": None, "most_alike": None} if again else {})
         | ({"requires": [NO_GROGS]} if key == "vf_noble" else {})
         for key, (kind, size, category, again) in SORTS.items()
     ]
-    entries.append({**common, "id": "house_plain", "kind": "house", "name": "Plain"})
+    entries.append({"id": "house_plain", "kind": "house", "name": "Plain"})
     folder = tmp_path_factory.mktemp("sorts")
-    (folder / "pack.json").write_text(json.dumps({"entries": entries}), "utf-8")
-    return load_catalog(folder, base=load_definitive_edition())
+    return made_up_pack(folder, *entries, base=load_definitive_edition())
 
 
 def broken_limits(kind: CharacterType, taken: tuple[TakenEntry, ...]) -> set[str]:

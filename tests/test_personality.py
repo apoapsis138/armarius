@@ -9,14 +9,13 @@ Books cited:
 
 from __future__ import annotations
 
-import json
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import Falls, new_saga
+from conftest import Falls, made_up_pack, new_saga, write_pack
 
-from armarius.catalog import Catalog, EntryRef, load_catalog, load_definitive_edition
+from armarius.catalog import Catalog, EntryRef, load_definitive_edition
 from armarius.commands import (
     Applied,
     Desk,
@@ -215,9 +214,7 @@ GUILD = "table_house_guild"
 def pack(tmp_path: Path) -> Catalog:
     """House rules: a Reputation type of their own, and entries that give a
     Reputation of it and of a shipped type."""
-    source = {"book": "House Rules", "page": 9, "verified": False}
     guild = {
-        **source,
         "id": GUILD,
         "kind": "table",
         "name": "Guild Reputation",
@@ -229,7 +226,6 @@ def pack(tmp_path: Path) -> Catalog:
         ],
     }
     outcast = {
-        **source,
         "id": "vf_house_outcast",
         "kind": "flaw",
         "name": "Outcast from {place}",
@@ -245,11 +241,9 @@ def pack(tmp_path: Path) -> Catalog:
         },
     }
     folder = tmp_path / "pack"
-    folder.mkdir()
     # The type is in a file read after the one that names it.
-    for name, entry in (("a.json", outcast), ("b.json", guild)):
-        (folder / name).write_text(json.dumps({"entries": [entry]}), "utf-8")
-    return load_catalog(folder, base=load_definitive_edition())
+    write_pack(folder, outcast, file="a.json")
+    return made_up_pack(folder, guild, file="b.json", base=load_definitive_edition())
 
 
 def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: Catalog):
