@@ -250,8 +250,9 @@ def _benefit(context: RuleContext, house: House) -> Iterator[tuple[Mark, str]]:
         for taken in character.virtues_and_flaws
         if taken.grant and _gave(house, taken.grant)
     ]
-    counted = [taken for _, taken in held_entries(context)[0]]
-    past_limit = [t for t in given if t.id in catalog and t not in counted]
+    held, unknown = held_entries(context)
+    counted = [taken for _, taken in held]
+    past_limit = [t for t in given if t.id not in unknown and t not in counted]
     outright = {
         _ref(taken)
         for taken in given
@@ -312,7 +313,8 @@ def _answer(
     if isinstance(choice, PickOne):
         if _ref(taken) in choice.options:
             unknown = "the catalog has no entry yet for what they hold."
-            return "✔", "" if entry else f"{choice.name}: {unknown}"
+            known = isinstance(entry, VirtueOrFlaw)
+            return "✔", "" if known else f"{choice.name}: {unknown}"
         return "✘", f"{choice.name}: what they hold isn't one of the options."
     if entry is None:
         return "☞", f"{choice.name}: what they hold isn't in the catalog."
