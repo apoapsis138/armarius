@@ -57,12 +57,15 @@ from .models import (
     HasState,
     House,
     InCircumstance,
+    KindPoints,
     LabWork,
     Modifier,
     ModifierAim,
+    MythicCompanionKind,
     OpenSlot,
     PendingWarping,
     PickOne,
+    RequiredFlaw,
     ScoreOf,
     Spell,
     StageAdvice,
@@ -102,6 +105,10 @@ class EntryReference:
     expected_kind: type[CatalogEntry]
     #: Optional detail that requires the referenced entry to have a `{blank}`.
     detail: str = ""
+    #: Whether an id no file has an entry for yet is allowed.
+    may_await: bool = False
+    #: Which of the two a Virtue or Flaw must be, if only one will do.
+    virtue_kind: VirtueKind | None = None
 
 
 ReferenceExtractor = Callable[[CatalogEntry], Iterable[EntryReference]]
@@ -152,11 +159,64 @@ def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     return refs
 
 
+def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    """What is given outright. An option is judged when it is picked."""
+    match entry:
+        case House():
+            given = {"grants": entry.grants}
+        case MythicCompanionKind():
+            given = {"free": entry.free, "required": entry.required}
+        case _:
+            return
+    for where, grants in given.items():
+        flaws = [flaw.entry for flaw in grants.flaws]
+        for name, refs, expected in (
+            ("entries", grants.entries, VirtueOrFlaw),
+            ("flaws", flaws, VirtueOrFlaw),
+            ("abilities", grants.abilities, Ability),
+        ):
+            for ref in refs:
+                yield EntryReference(
+                    where=f"{where}.{name}",
+                    target_id=ref.id,
+                    expected_kind=expected,
+                    detail=ref.detail,
+                    may_await=True,
+                    virtue_kind="flaw" if name == "flaws" else None,
+                )
+
+
+def _kind_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, MythicCompanionKind):
+        return ()
+    return (
+        EntryReference(
+            where="type_virtue",
+            target_id=entry.type_virtue,
+            expected_kind=VirtueOrFlaw,
+            may_await=True,
+            virtue_kind="virtue",
+        ),
+        *(
+            EntryReference(
+                where="minimums",
+                target_id=need.id,
+                expected_kind=Ability,
+                detail=need.detail,
+                may_await=True,
+            )
+            for need in entry.minimums
+        ),
+    )
+
+
 #: Built-in cross-reference extractors run by `load_catalog`. New entry fields
 #: that reference another catalog entry add their extractor here.
 REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _modifier_references,
     _stage_references,
+    _grant_references,
+    _kind_references,
 )
 
 
@@ -169,10 +229,21 @@ def _check_references(
         for check in checks:
             for ref in check(entry):
                 found = loaded.get(ref.target_id)
+                if found is None and ref.may_await:
+                    continue
                 if not isinstance(found, ref.expected_kind):
                     raise CatalogError(
                         f"{source}: entry {entry.id!r} {ref.where} names "
                         f"unknown {ref.expected_kind.__name__} {ref.target_id!r}."
+                    )
+                if (
+                    ref.virtue_kind
+                    and isinstance(found, VirtueOrFlaw)
+                    and found.kind != ref.virtue_kind
+                ):
+                    raise CatalogError(
+                        f"{source}: entry {entry.id!r} {ref.where} names "
+                        f"{found.id!r}, which is no {ref.virtue_kind.capitalize()}."
                     )
                 if ref.detail and not found.has_blank:
                     raise CatalogError(
@@ -394,6 +465,7 @@ class _OpenSlotData(_Strict):
     size: VirtueSize
     category: VirtueCategory | None = None
     outside_category: VirtueCategory | None = None
+    or_minors: int = 0
     about: str = ""
 
     def build(self) -> OpenSlot:
@@ -404,7 +476,25 @@ class _OpenSlotData(_Strict):
             size=self.size,
             category=self.category,
             outside_category=self.outside_category,
+            or_minors=self.or_minors,
             about=self.about,
+        )
+
+
+class _RequiredFlawData(_Strict):
+    key: str
+    name: str
+    entry: _EntryRefData
+    size: VirtueSize
+    substitute: bool = False
+
+    def build(self) -> RequiredFlaw:
+        return RequiredFlaw(
+            key=self.key,
+            name=self.name,
+            entry=self.entry.build(),
+            size=self.size,
+            substitute=self.substitute,
         )
 
 
@@ -412,6 +502,7 @@ class _GrantsData(_Strict):
     entries: tuple[_EntryRefData, ...] = ()
     picks: tuple[_PickOneData, ...] = ()
     slots: tuple[_OpenSlotData, ...] = ()
+    flaws: tuple[_RequiredFlawData, ...] = ()
     abilities: tuple[_EntryRefData, ...] = ()
 
     @model_validator(mode="after")
@@ -424,6 +515,7 @@ class _GrantsData(_Strict):
             entries=tuple(entry.build() for entry in self.entries),
             picks=tuple(pick.build() for pick in self.picks),
             slots=tuple(slot.build() for slot in self.slots),
+            flaws=tuple(flaw.build() for flaw in self.flaws),
             abilities=tuple(ability.build() for ability in self.abilities),
         )
 
@@ -447,6 +539,43 @@ class _ScoreOfData(_Strict):
 
     def build(self) -> ScoreOf:
         return ScoreOf(id=self.id, detail=self.detail, score=self.score)
+
+
+class _KindPointsData(_Strict):
+    free_virtue_points: int = 0
+    flaws_owed: int = 0
+    further_flaws: int = 0
+    virtue_points_per_flaw_point: int = 2
+
+
+class _MythicCompanionKindData(_EntryData):
+    kind: Literal["mythic_companion_kind"]
+    type_virtue: str
+    free: _GrantsData
+    required: _GrantsData = _GrantsData()
+    minimums: tuple[_ScoreOfData, ...] = ()
+    points: _KindPointsData | None = None
+    text: str = ""
+    summary: str = ""
+
+    @model_validator(mode="after")
+    def _buildable(self) -> _MythicCompanionKindData:
+        self.build()
+        return self
+
+    def build(self) -> MythicCompanionKind:
+        return MythicCompanionKind(
+            id=self.id,
+            name=self.name,
+            citation=Citation(book=self.book, page=self.page, verified=self.verified),
+            type_virtue=self.type_virtue,
+            free=self.free.build(),
+            required=self.required.build(),
+            minimums=tuple(each.build() for each in self.minimums),
+            points=self.points and KindPoints(**self.points.model_dump()),
+            text=self.text,
+            summary=self.summary,
+        )
 
 
 class _StageAdviceData(_Strict):
@@ -589,6 +718,7 @@ _AnyEntryData = Annotated[
     | _CharacteristicData
     | _CreationStageData
     | _HouseData
+    | _MythicCompanionKindData
     | _SpellData
     | _TableData,
     Field(discriminator="kind"),
@@ -610,7 +740,8 @@ def _problem(error: ValidationError) -> str:
             "kind should be 'character_state' or 'circumstance'"
             if loc[-1:] == ("when",)
             else "kind should be 'ability', 'allowance', 'characteristic', "
-            "'creation_stage', 'flaw', 'house', 'spell', 'table' or 'virtue'"
+            "'creation_stage', 'flaw', 'house', 'mythic_companion_kind', "
+            "'spell', 'table' or 'virtue'"
         )
     where = ".".join(str(part) for part in loc) or "file"
     return f"{where}: {words}"
@@ -668,7 +799,7 @@ def _to_entry(
         return CharacteristicEntry(
             id=raw.id, name=raw.name, citation=citation, description=raw.description
         )
-    if isinstance(raw, _CreationStageData):
+    if isinstance(raw, _CreationStageData | _MythicCompanionKindData):
         return raw.build()
     if isinstance(raw, _HouseData):
         return House(

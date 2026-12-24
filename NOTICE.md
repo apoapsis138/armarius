@@ -83,11 +83,13 @@ program; some entries are summarised rather than quoted, and examples and
 sidebars are left out. The Ability descriptions in `data/de/abilities.json`
 are neither condensed nor summarised: only their links, page breaks and the
 type printed after each were taken out, and the Art of Memory's table of
-Ease Factors follows its description. The Charter of Arae Flaviae
-(*Covenants*, Appendix pp. 125-128) is given in full as a charter template,
-split into clauses under the charter's sections, its blanks made fill-ins,
-and a doubled
-"may be" in its Protected Guest clause dropped.
+Ease Factors follows its description. The descriptions of the kinds of Mythic
+Companion in `data/de/mythic_companion_kinds.json` are the book's in full,
+without its page breaks and the sidebar on Sin-Eating, each with a summary in
+the program's own words. The Charter of Arae Flaviae (*Covenants*, Appendix
+pp. 125-128) is given in full as a charter template, split into clauses under
+the charter's sections, its blanks made fill-ins, and a doubled "may be" in
+its Protected Guest clause dropped.
 
 ### Artwork, icons and fonts
 

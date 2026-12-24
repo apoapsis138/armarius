@@ -9,7 +9,7 @@ from __future__ import annotations
 import itertools
 import re
 from collections.abc import Collection, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from types import MappingProxyType
 from typing import Final, Literal, get_args
 
@@ -521,6 +521,8 @@ class OpenSlot:
     #: The category it must be in, or the one it must not be in.
     category: VirtueCategory | None = None
     outside_category: VirtueCategory | None = None
+    #: How many Minor ones fill it in place of one Major; 0 if none do.
+    or_minors: int = 0
     #: What else it must be, in words, for the troupe to judge.
     about: str = ""
 
@@ -529,15 +531,40 @@ class OpenSlot:
         _check_non_blank(self.name, "choice name")
         if self.about != self.about.strip():
             raise ValueError("about must not start or end with spaces.")
+        check_int(self.or_minors, "or_minors", minimum=0)
+        if self.or_minors and self.size != "major":
+            raise ValueError("only a Major slot can take Minor ones instead")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RequiredFlaw:
+    """A Flaw that comes with what gives it, unless the troupe agrees on
+    another in its place."""
+
+    key: str
+    name: str
+    entry: EntryRef
+    #: Its size, which a substitute must have too.
+    size: VirtueSize
+    #: Whether the book lets another take its place.
+    substitute: bool = False
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.key, "choice key")
+        _check_non_blank(self.name, "choice name")
+
+
+Choice = PickOne | OpenSlot | RequiredFlaw
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Grants:
-    """What an entry gives whoever chooses it, at no cost."""
+    """What an entry gives whoever chooses it."""
 
     entries: tuple[EntryRef, ...] = ()
     picks: tuple[PickOne, ...] = ()
     slots: tuple[OpenSlot, ...] = ()
+    flaws: tuple[RequiredFlaw, ...] = ()
     #: Abilities given at a score of 1.
     abilities: tuple[EntryRef, ...] = ()
 
@@ -552,8 +579,8 @@ class Grants:
                 raise ValueError(f"{what} must not repeat")
 
     @property
-    def choices(self) -> tuple[PickOne | OpenSlot, ...]:
-        return (*self.picks, *self.slots)
+    def choices(self) -> tuple[Choice, ...]:
+        return (*self.picks, *self.slots, *self.flaws)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -587,6 +614,64 @@ class ScoreOf(EntryRef):
     def __post_init__(self) -> None:
         EntryRef.__post_init__(self)
         check_int(self.score, "score", minimum=1)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class KindPoints:
+    """The points a Mythic Companion kind's own text gives, as it prints
+    them. They are declared here and totalled elsewhere."""
+
+    #: Points of Virtues that no Flaw pays for.
+    free_virtue_points: int = 0
+    #: Points of Flaws that pay for the Virtues the kind requires.
+    flaws_owed: int = 0
+    #: Points of Flaws they may take as well, and the points of Virtues each
+    #: of those is worth.
+    further_flaws: int = 0
+    virtue_points_per_flaw_point: int = 2
+
+    def __post_init__(self) -> None:
+        check_int(self.free_virtue_points, "free_virtue_points", minimum=0)
+        check_int(self.flaws_owed, "flaws_owed", minimum=0)
+        check_int(self.further_flaws, "further_flaws", minimum=0)
+        rate = self.virtue_points_per_flaw_point
+        check_int(rate, "virtue_points_per_flaw_point", minimum=1)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MythicCompanionKind(CatalogEntry):
+    """A kind of Mythic Companion (DE pp. 55-58)."""
+
+    #: The Free Virtue that says they are of this kind, one of `free.entries`.
+    type_virtue: str
+    #: What it gives at no cost.
+    free: Grants
+    #: What whoever is of the kind must have, counted at its size.
+    required: Grants = Grants()
+    #: The least they have of each Ability by the end of creation.
+    minimums: tuple[ScoreOf, ...] = ()
+    #: None if its text gives no points of its own.
+    points: KindPoints | None = None
+    #: The book's whole description, word for word, as Markdown.
+    text: str = ""
+    #: A short version of a long `text`, in the app's words, to show first.
+    summary: str = ""
+
+    def __post_init__(self) -> None:
+        check_trimmed(self.text, "text")
+        check_trimmed(self.summary, "summary")
+        if self.type_virtue not in {entry.id for entry in self.free.entries}:
+            raise ValueError("type_virtue must be one of the free entries")
+        # The two share one set of entries, Abilities and choice keys.
+        Grants(
+            **{
+                part.name: (
+                    *getattr(self.free, part.name),
+                    *getattr(self.required, part.name),
+                )
+                for part in fields(Grants)
+            }
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

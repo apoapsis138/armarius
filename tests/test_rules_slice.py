@@ -260,6 +260,7 @@ def _given(by: str) -> Grant:
     ("field", "holding_id", "wrong_kind", "what"),
     [
         ("house", lambda id: id, "vf_tough", "House"),
+        ("mythic_kind", lambda id: id, "house_tremere", "Mythic Companion kind"),
         (
             "virtues_and_flaws",
             lambda id: (TakenEntry(id=id),),
@@ -312,6 +313,7 @@ def test_an_edit_adds_no_id_the_catalog_lacks_and_keeps_one_already_there(
         id="plain",
         name="Corvus",
         house="gone_one",
+        mythic_kind="gone_one",
         virtues_and_flaws=(TakenEntry(id="gone_one", grant=_given("gone_one")),),
         abilities=(
             AbilityXp(id="gone_one", xp=5, granted_xp=5, grants=(_given("gone_one"),)),

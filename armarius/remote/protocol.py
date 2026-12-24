@@ -30,6 +30,7 @@ from ..commands import (
     BuyCharacteristic,
     CastSpell,
     ChooseHouse,
+    ChooseMythicKind,
     Create,
     DeclareLabSeasons,
     DropVirtueOrFlaw,
@@ -334,6 +335,17 @@ class ChooseHouseMsg(_WireModel):
     as_role: Role
 
 
+class ChooseMythicKindMsg(_WireModel):
+    type: Literal["choose_mythic_kind"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    #: The kind of Mythic Companion's catalog id, or None to be of none.
+    kind: PlainId | None
+    picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
+    as_role: Role
+
+
 class SpendCreationXpMsg(_WireModel):
     type: Literal["spend_creation_xp"]
     request_id: PlainId
@@ -443,6 +455,7 @@ CommandMessage = (
     | RollReputationMsg
     | BuyCharacteristicMsg
     | ChooseHouseMsg
+    | ChooseMythicKindMsg
     | SpendCreationXpMsg
     | TakeStartingSpellMsg
     | DeclareLabSeasonsMsg
@@ -579,6 +592,10 @@ def _entry(message: PickMsg | TakeVirtueOrFlawMsg | DropVirtueOrFlawMsg) -> Entr
         raise WireProtocolError("malformed", str(exc)) from exc
 
 
+def _picks(message: ChooseHouseMsg | ChooseMythicKindMsg) -> tuple[Pick, ...]:
+    return tuple(Pick(choice=pick.choice, entry=_entry(pick)) for pick in message.picks)
+
+
 def _ledger_command(
     message: SpendCreationXpMsg
     | TakeStartingSpellMsg
@@ -675,10 +692,15 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 read=RecordsRead(message.read),
                 character_id=message.character_id,
                 house=message.house,
-                picks=tuple(
-                    Pick(choice=pick.choice, entry=_entry(pick))
-                    for pick in message.picks
-                ),
+                picks=_picks(message),
+            )
+        case ChooseMythicKindMsg():
+            return ChooseMythicKind(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                kind=message.kind,
+                picks=_picks(message),
             )
         case TakeVirtueOrFlawMsg():
             return TakeVirtueOrFlaw(
