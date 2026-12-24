@@ -172,7 +172,11 @@ class LatestRoll(Command):
     def apply(self, change: Change) -> str:
         held = change.latest_rolls.get(self.character_id)
         # A roll someone else asked for is answered as one never made.
-        if held is None or held.request_id != self.roll_request_id:
+        if (
+            not self.roll_request_id
+            or held is None
+            or held.request_id != self.roll_request_id
+        ):
             raise Refusal("There is no such roll to read again.")
         change.rolls.append(held)
         return f"A roll was read again for {held.character.name}."

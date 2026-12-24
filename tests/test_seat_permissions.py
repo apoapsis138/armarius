@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import bare, made_up_pack, new_saga, writer_on
+from conftest import bare, holding, made_up_pack, new_saga, writer_on
 
 from armarius import commands
 from armarius.catalog import EntryRef, load_definitive_edition
@@ -537,10 +537,17 @@ def test_a_roll_is_read_back_by_its_asker_alone_and_only_while_the_latest(
         return writer.submit(asked, expected_role=role).result(10)
 
     none = Refused("invalid", "There is no such roll to read again.")
-    first = replace(look(SG, "bens"), request_id="r1")
     # Queued behind the roll it asks for, as when a seat reconnects at once.
-    made = writer.submit(first)
-    assert back(SG, "bens", "r1") == made.result(10)
+    held, release = holding(writer)
+    key, option = next(iter(OPTIONS.items()))
+    writer.submit(SwitchRule(actor=Desk(), key=key, on=not option.on_by_default))
+    assert held.wait(10)
+    made = writer.submit(replace(look(SG, "bens"), request_id="r1"))
+    asked = LatestRoll(actor=SG, character_id="bens", roll_request_id="r1")
+    read = writer.submit(asked)
+    assert not made.done() and not read.done()
+    release.set()
+    assert read.result(10) == made.result(10)
     for actor, character_id, request_id in (
         (SG, "bens", "r2"),
         (SG, "open", "r1"),
@@ -553,13 +560,14 @@ def test_a_roll_is_read_back_by_its_asker_alone_and_only_while_the_latest(
 
     # A point spent on it is kept, though that answer was lost too.
     spent = spend(writer, SG, "bens", heard[0].id)
-    assert isinstance(spent, Applied)
+    assert isinstance(spent, Applied) and spent.event is not None
+    version = spent.event.change_counter
     amended = back(SG, "bens", "r1")
     assert isinstance(amended, Applied) and amended.event is None
     assert (amended.rolls, amended.roll_ids) == (spent.rolls, spent.roll_ids)
 
     # An older roll is never offered for a later one.
-    later = replace(look(SG, "bens", SEEDED + 1), request_id="r2")
+    later = replace(look(SG, "bens", version), request_id="r2")
     assert outcome(writer.submit(later).result(10)) == "applied"
     assert back(SG, "bens", "r1") == none
     writer.revoke("sg")
@@ -572,6 +580,10 @@ def test_a_roll_is_read_back_by_its_asker_alone_and_only_while_the_latest(
     writer.admit("ana", "storyguide")
     assert outcome(back(ANA, "anas", "r3", "player")) == "stale"
     assert back(ANA, "anas", "r3") == none
+    # One made with no request id has no name to ask for it by.
+    unnamed = writer.submit(look(SG, "bens", version)).result(10)
+    assert outcome(unnamed) == "applied"
+    assert back(SG, "bens", "") == none
 
 
 def test_a_season_undone_lets_no_roll_have_a_point_it_gave_back(
@@ -579,7 +591,7 @@ def test_a_season_undone_lets_no_roll_have_a_point_it_gave_back(
 ):
     advance = AdvanceSeason(actor=Desk(), read=WholeSaga(SEEDED))
     assert outcome(writer.submit(advance).result(10)) == "applied"
-    rolled = writer.submit(look(ANA, "anas")).result(10)
+    rolled = writer.submit(replace(look(ANA, "anas"), request_id="r1")).result(10)
     assert isinstance(rolled, Applied)
     (roll_id,) = rolled.roll_ids
     assert outcome(spend(writer, ANA, "anas", roll_id)) == "applied"
@@ -593,6 +605,8 @@ def test_a_season_undone_lets_no_roll_have_a_point_it_gave_back(
         stored = saga.get(Character, "anas")
     assert stored.record.confidence_spent == 0
     assert spend(writer, ANA, "anas", roll_id, stored.version) == NOT_HELD
+    again = LatestRoll(actor=ANA, character_id="anas", roll_request_id="r1")
+    assert outcome(writer.submit(again).result(10)) == "invalid"
 
 
 @pytest.mark.parametrize(

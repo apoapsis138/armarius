@@ -288,7 +288,7 @@ class SingleWriter:
             with self._lock:
                 result = self._execute(store, job, rolls)
                 if isinstance(result, Applied):
-                    # One held already was only read again.
+                    # Listeners hear of a roll made or amended, not one read again.
                     held = self._latest_rolls.values()
                     rolls = [made for made in rolls if made not in held]
                     for made in rolls:
