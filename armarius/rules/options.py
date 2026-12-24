@@ -15,7 +15,11 @@ from ..catalog import DE_BOOK, Citation
 from ..records import RuleChoice, SagaInfo
 
 RuleKey = Literal[
-    "magical_focus", "realm_interaction", "strict_creation", "stress_dice"
+    "lump_sum_years",
+    "magical_focus",
+    "realm_interaction",
+    "strict_creation",
+    "stress_dice",
 ]
 
 REALM_INTERACTION_CITATION = Citation(book=DE_BOOK, page=411, verified=True)
@@ -27,11 +31,24 @@ class RuleOption:
     #: Where the rule is printed; None for a choice of the app's own.
     citation: Citation | None
     on_by_default: bool = True
-    #: What a storyguide should know before switching it off, if anything.
+    #: What a storyguide should know before switching it, if anything.
     description: str = ""
 
 
 OPTIONS: Mapping[RuleKey, RuleOption] = {
+    "lump_sum_years": RuleOption(
+        name="Lump-sum years after apprenticeship",
+        citation=Citation(book=DE_BOOK, page=51, verified=True),
+        on_by_default=False,
+        description=(
+            "Switched on, a magus spends the points from all their years after "
+            "apprenticeship together, without saying which year each is from. "
+            "Lab seasons still take from their own year. With it on, a spell from "
+            "those years is held to the scores they end with, and if it is "
+            "switched off again, whatever has no year is marked until it is given "
+            "one."
+        ),
+    ),
     "magical_focus": RuleOption(
         name="Magical Focus", citation=Citation(book=DE_BOOK, page=94, verified=True)
     ),

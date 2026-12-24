@@ -156,9 +156,13 @@ a revoked seat's queued Command never applies.
   budget is a `CreationStage` entry in the catalog, which says who it is for,
   what it buys and which Abilities it asks for, so a pack adds one without a
   change to a Command. A stage that follows another, as a magus's years after
-  apprenticeship do, gives each year apart: a spend names the age reached in
-  it, and `DeclareLabSeasons` keeps the seasons of lab work that take from it
-  in the same ledger (`armarius/rules/stage_years.py`).
+  apprenticeship do, goes one by one: a spend names the age reached in its
+  year, what a year leaves goes into the next, a spell is held to the scores
+  they had by its year (one from the apprenticeship, to those it ended with, as
+  its least Abilities are), and `DeclareLabSeasons` keeps the seasons of lab
+  work that take from it in the same ledger (`armarius/rules/stage_years.py`).
+  A saga may switch on spending those years as one sum, and then a spend needs no
+  year, and a spell from any of them is held to the scores they end with.
 - **What an entry gives for free is data.** A House is a catalog entry whose
   `Grants` lists Virtues and Flaws, choices among them, open slots and
   Abilities at 1. `ChooseHouse` writes each onto the character with a `Grant`

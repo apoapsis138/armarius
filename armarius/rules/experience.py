@@ -217,6 +217,10 @@ def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
     parts: list[tuple[Mark, str]] = [("☞", note) for note in budget.notes]
     if left < 0:
         parts.append(("✘", f"{points} too many spent."))
+    elif left and stage.follows:
+        # Advice only: points left after the last year are kept.
+        remind = f"{points} left to spend. Spend them all before you finish."
+        parts.append(("☞", remind))
     elif left:
         parts.append(("✔", f"{points} left to spend."))
     elif spends:

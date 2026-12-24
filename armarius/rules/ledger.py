@@ -3,12 +3,17 @@ check names it."""
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable, Iterator
+from dataclasses import replace
 
-from ..catalog import Ability, CreationStage, Spell
+from ..catalog import Ability, CreationStage, Spell, folded
 from ..records import ARTS, Art, Character, CreationSpend, LabSeasons, Purchase
 from .breakdown import Line
 from .context import RuleContext
+
+#: Said of what they had before a stage whose years follow another.
+BEFORE_LATER = " before any later years"
 
 
 def as_art(target: str) -> Art | None:
@@ -32,6 +37,44 @@ def lab_seasons(context: RuleContext, stage_id: str) -> Iterator[LabSeasons]:
         line
         for line in ledger
         if isinstance(line, LabSeasons) and line.budget == stage_id
+    )
+
+
+def as_they_were(
+    context: RuleContext, stage: CreationStage, at_age: int | None
+) -> Character:
+    """The character without the experience they put in Arts and Abilities
+    after the year of the stage they reached `at_age` in. None is no year: all
+    they have for a stage that follows another, and for any other what they had
+    before one that does."""
+    character = context.character
+    later: Counter[tuple[str, str, str]] = Counter()
+    for spend in spends_of(character):
+        if stage.follows:
+            is_later = (
+                at_age is not None and spend.age is not None and spend.age > at_age
+            )
+        else:
+            paid_by = context.catalog.get(spend.budget)
+            is_later = isinstance(paid_by, CreationStage) and bool(paid_by.follows)
+        if is_later:
+            later[spend.buys, spend.target, folded(spend.detail)] += spend.amount
+    return replace(
+        character,
+        arts=tuple(
+            replace(held, xp=max(0, held.xp - later["arts", held.art, ""]))
+            for held in character.arts
+        ),
+        abilities=tuple(
+            replace(
+                held,
+                xp=max(
+                    held.granted_xp,
+                    held.xp - later["abilities", held.id, folded(held.detail)],
+                ),
+            )
+            for held in character.abilities
+        ),
     )
 
 
