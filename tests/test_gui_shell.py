@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
 
@@ -35,7 +35,15 @@ from armarius.catalog import (
     VirtueOrFlaw,
     load_definitive_edition,
 )
-from armarius.commands import Applied, Desk, Put, RecordsRead, Seat
+from armarius.commands import (
+    Applied,
+    BuyCharacteristic,
+    Command,
+    Desk,
+    Put,
+    RecordsRead,
+    Seat,
+)
 from armarius.commands.writer import SingleWriter
 from armarius.gui import pictures
 from armarius.gui.cards import ClickableCard
@@ -46,8 +54,16 @@ from armarius.gui.slots import SHELL_PAGES, ShellPage
 from armarius.gui.themes import Palette, liveries, saved_choice
 from armarius.gui.window import MainWindow
 from armarius.paths import settings_file
-from armarius.port import spend_creation_xp
+from armarius.port import (
+    Answer,
+    Asked,
+    Choice,
+    FormRequest,
+    Question,
+    spend_creation_xp,
+)
 from armarius.records import (
+    CHARACTERISTICS,
     AbilityXp,
     ArtXp,
     Character,
@@ -770,3 +786,85 @@ def test_typing_in_a_drop_down_narrows_it(window: MainWindow, sagas: Path):
     agreed, nova = answer_spend(window, saga(sagas, records=(NOVA,)), drive)
 
     assert not agreed and nova == NOVA
+
+
+def test_experience_is_spent_and_taken_back_on_the_characters_page(
+    window: MainWindow, sagas: Path
+):
+    path = saga(sagas, records=(NOVA,))
+    window.open_saga(path)
+    window.open_character("ch-nova")
+    asked: list[list[str]] = []
+
+    def answer(box: QDialog) -> int:
+        assert isinstance(box, FormWindow)
+        box.show()
+        asked.append(words(box))
+        if box.confirm.text() == "Spend":
+            spend_on_area_lore(box)
+        press(box, box.confirm.text())
+        return box.result()
+
+    window.ask = answer
+
+    def click(button: str) -> list[str]:
+        found = window.page().findChildren(QPushButton)
+        next(b for b in found if b.text() == button).click()
+        QApplication.processEvents()  # the change is heard on Qt's thread
+        return words(window.page())
+
+    spent = click("Spend Experience")
+    assert "Creation Ledger (1)" in spent and "Area Lore: Rhine" in spent
+    undone = click("Take Back")
+
+    assert "Take back the 15 xp spent on Area Lore: Rhine?" in asked[-1]
+    assert "Creation Ledger (0)" in undone and "0 / 5 xp" in undone
+
+
+def buy_characteristic(character_id: str) -> FormRequest:
+    """A second form, to show one needs no screen code of its own."""
+
+    def asks(given: Mapping[str, Answer]) -> Asked:
+        which = Question(
+            key="characteristic",
+            label="Characteristic",
+            kind="pick",
+            now="",
+            choices=tuple(
+                Choice(value=name, label=name.capitalize()) for name in CHARACTERISTICS
+            ),
+        )
+        score = Question(key="score", label="Score", kind="number", now=0)
+        problem = "" if given.get(which.key) else "Choose a Characteristic."
+        return Asked(questions=(which, score), problem=problem)
+
+    def build(answers: Mapping[str, Answer]) -> Command:
+        name, score = answers["characteristic"], answers["score"]
+        assert name == "stamina" and isinstance(score, int)
+        return BuyCharacteristic(
+            actor=Desk(),
+            read=RecordsRead({character_id: 1}),
+            character_id=character_id,
+            characteristic=name,
+            score=score,
+        )
+
+    return FormRequest(title="Characteristic", asks=asks, build=build, confirm="Buy")
+
+
+def test_a_second_form_needs_no_screen_code(window: MainWindow, sagas: Path):
+    path = saga(sagas, records=(NOVA,))
+    window.open_saga(path)
+
+    def answer(box: QDialog) -> int:
+        assert isinstance(box, FormWindow)
+        box.show()
+        pick(box, "Characteristic", "stamina")
+        typed(box, "Score", "2")
+        press(box, "Buy")
+        return box.result()
+
+    window.ask = answer
+    window.ask_form(lambda: buy_characteristic("ch-nova"))
+    with SagaReader.open(path) as reader:
+        assert reader.get(Character, "ch-nova").record.stamina == 2

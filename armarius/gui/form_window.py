@@ -10,6 +10,7 @@ question its field).
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -37,7 +38,7 @@ from PySide6.QtWidgets import (
 from ..commands import Applied, Command, Result
 from ..port import Answer, FormRequest, Question
 from .style.pieces import data_font, serif, text
-from .style.tokens import DATA, LABEL, VALUE, WIDE, M, S
+from .style.tokens import DATA, LABEL, NARROW, VALUE, WIDE, M, S
 from .style.window_frame import Window
 from .themes import Palette
 
@@ -248,8 +249,12 @@ class FormWindow(Window):
         self.grid.setVerticalSpacing(S)
         self.grid.setColumnStretch(1, 1)
         self.column.addLayout(self.grid)
-        self.column.addSpacing(M)
-        self.says = text("", p["foreground"], data_font(DATA), wrap=True)
+        # A form that asks nothing is a yes or no, its words in the book face.
+        confirming = not request.asked().questions
+        if not confirming:
+            self.column.addSpacing(M)
+        face = serif(VALUE) if confirming else data_font(DATA)
+        self.says = text("", p["foreground"], face, wrap=True)
         self.error = text("", p["text-error"], serif(VALUE, italic=True), wrap=True)
         for line in (self.says, self.error):
             line.setTextFormat(Qt.TextFormat.PlainText)
@@ -266,7 +271,8 @@ class FormWindow(Window):
         buttons.addWidget(self.confirm)
         self.column.addLayout(buttons)
         self._draw()
-        self.resize(WIDE, self.sizeHint().height())
+        width = NARROW if confirming else WIDE
+        self.resize(width, self.sizeHint().height())
 
     def _answered(self, key: str, answer: Answer) -> None:
         self.given[key] = answer
@@ -297,9 +303,8 @@ class FormWindow(Window):
                 # A layout shows a new widget only at the next event.
                 widget.show()
         order = [self._rows[key][1].widget for key in keys]
-        for first, then in zip(
-            (*order, self.cancel), (*order[1:], self.cancel, self.confirm), strict=True
-        ):
+        order += [self.cancel, self.confirm]
+        for first, then in itertools.pairwise(order):
             QWidget.setTabOrder(first, then)
         self.says.setText(asked.says)
         if self.isVisible() and not self.isMaximized():

@@ -9,11 +9,20 @@ needs nothing here.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
+
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QGridLayout, QScrollArea, QWidget
+from PySide6.QtWidgets import (
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QPushButton,
+    QScrollArea,
+    QWidget,
+)
 
 from ..artwork import Concept
-from ..port import SectionView, SheetView
+from ..port import CreationView, SectionView, SheetView
 from ..rules import Breakdown
 from .cards import as_written, page_header
 from .style.pieces import chapter_title, scrolling_page, serif, text
@@ -24,14 +33,111 @@ from .themes import Palette
 NAME, CELL, PAGE = 3, 2, 4
 
 
-def sheet_page(sheet: SheetView, p: Palette, concept: Concept) -> QScrollArea:
+def sheet_page(
+    sheet: SheetView,
+    p: Palette,
+    concept: Concept,
+    spend: Callable[[], None],
+    take_back: Callable[[int], None],
+) -> QScrollArea:
     """The sheet's sections one under another, each under its title and the
-    number it lists; `concept` picks the icon beside the sheet's name."""
+    number it lists, with how its creation stands above them; `concept` picks
+    the icon beside the sheet's name. `spend` asks for a spend of creation
+    experience, `take_back` whether to undo the ledger line counted from 0."""
     parts = [page_header(sheet.name, sheet.subtitle, p, concept)]
+    if sheet.creation is not None:
+        parts += _creation(sheet.creation, p, spend, take_back)
     for section in sheet.sections:
         parts.append(chapter_title(f"{section.title} ({len(section.entries)})", p))
         parts.append(_section(section, p))
     return scrolling_page(p, *parts)
+
+
+def _creation(
+    creation: CreationView,
+    p: Palette,
+    spend: Callable[[], None],
+    take_back: Callable[[int], None],
+) -> list[QWidget]:
+    """How each creation step stands, then the ledger of what was bought."""
+    heading = chapter_title("Creation", p)
+    if creation.spends:
+        heading = _beside(heading, _verb("Spend Experience", spend, main=True))
+    steps, table = _table(p, ("Step", "How It Stands", "Page"), (3, 9, 2))
+    for check in creation.steps:
+        row = _next_row(table, 3)
+        ink = p["text-error"] if check.mark == "✘" else p["foreground"]
+        stands = text(
+            f"{check.mark} {check.words}",
+            ink,
+            serif(VALUE, symbols=True),
+            wrap=True,
+        )
+        table.addWidget(_value(check.step, p, bold=True), row, 0)
+        table.addWidget(as_written(stands), row, 1)
+        page = text(
+            f"DE p. {check.citation.page}", p["label"], serif(HINT, italic=True)
+        )
+        table.addWidget(page, row, 2)
+    ledger, lines = _table(p, ("Bought", "From", "Experience", ""), (4, 3, 3, 3))
+    for at, line in enumerate(creation.ledger):
+        row = _next_row(lines, 4)
+        lines.addWidget(_value(line.bought, p, bold=True), row, 0)
+        lines.addWidget(_value(line.source, p), row, 1)
+        lines.addWidget(_value(line.amount, p), row, 2)
+        back = _verb("Take Back", lambda at=at: take_back(at))
+        lines.addWidget(back, row, 3, Qt.AlignmentFlag.AlignRight)
+    if not creation.ledger:
+        lines.addWidget(_none(p), lines.rowCount(), 0, 1, 4)
+    bought = chapter_title(f"Creation Ledger ({len(creation.ledger)})", p)
+    return [heading, steps, bought, ledger]
+
+
+def _beside(heading: QWidget, button: QPushButton) -> QWidget:
+    box = QWidget()
+    row = QHBoxLayout(box)
+    row.setContentsMargins(0, 0, 0, 0)
+    row.addWidget(heading, 1)
+    row.addWidget(button, 0, Qt.AlignmentFlag.AlignBottom)
+    return box
+
+
+def _verb(words: str, act: Callable[[], None], *, main: bool = False) -> QPushButton:
+    button = QPushButton(words)
+    button.setObjectName("edit")
+    button.setProperty("main", main)
+    button.clicked.connect(lambda _checked=False: act())
+    return button
+
+
+def _table(
+    p: Palette, columns: Sequence[str], stretches: Sequence[int]
+) -> tuple[QWidget, QGridLayout]:
+    """A table with its columns' names, its rows yet to come."""
+    box = QWidget()
+    grid = QGridLayout(box)
+    grid.setContentsMargins(0, 0, 0, 0)
+    grid.setHorizontalSpacing(L)
+    grid.setVerticalSpacing(S)
+    for at, (name, stretch) in enumerate(zip(columns, stretches, strict=True)):
+        grid.addWidget(text(name, p["label"], serif(LABEL, caps=True)), 0, at)
+        grid.setColumnStretch(at, stretch)
+    return box, grid
+
+
+def _next_row(grid: QGridLayout, across: int) -> int:
+    """Rule a line under what is there; the row after it."""
+    grid.addWidget(_rule(), grid.rowCount(), 0, 1, across)
+    return grid.rowCount()
+
+
+def _value(words: str, p: Palette, *, bold: bool = False) -> QWidget:
+    label = text(words, p["foreground"], serif(VALUE, bold=bold), wrap=True)
+    return as_written(label)
+
+
+def _none(p: Palette) -> QWidget:
+    return text("None yet.", p["dim"], serif(VALUE, italic=True))
 
 
 def _section(section: SectionView, p: Palette) -> QWidget:
@@ -64,8 +170,7 @@ def _section(section: SectionView, p: Palette) -> QWidget:
         if (made := entry.breakdown) is not None:
             grid.addWidget(_worked(made, p), grid.rowCount(), 0, 1, last + 1)
     if not section.entries:
-        none = text("None yet.", p["dim"], serif(VALUE, italic=True))
-        grid.addWidget(none, grid.rowCount(), 0, 1, last + 1)
+        grid.addWidget(_none(p), grid.rowCount(), 0, 1, last + 1)
     return box
 
 

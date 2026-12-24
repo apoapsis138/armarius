@@ -27,10 +27,12 @@ from armarius.port import (
     Choice,
     Entry,
     FormRequest,
+    LedgerLine,
     Question,
     Section,
     SectionView,
     character_sheet,
+    refund_creation_xp,
     spend_creation_xp,
     switch_rule,
 )
@@ -314,6 +316,39 @@ NOVA = Character(
 )
 
 
+def _take_back(path: Path, viewer: Viewer) -> None:
+    """The spend is shown on the sheet to whoever made it, and undone there."""
+    ben = Viewer("ben", "player")
+    with SagaReader.open(path) as reader:
+        sheet = character_sheet(reader, viewer, "ch-nova", CATALOG)
+        assert sheet is not None and sheet.creation is not None
+        made = sheet.creation
+        assert made.spends
+        assert made.ledger == (
+            LedgerLine(bought="Area Lore: Rhine", source="Later Life", amount="10 xp"),
+        )
+        # One who only reads the character is shown none of it, and a line
+        # counted in a version since changed isn't offered to take back.
+        theirs = character_sheet(reader, ben, "ch-nova", CATALOG)
+        assert theirs is not None and theirs.creation is None
+        stale, undo = (
+            refund_creation_xp(reader, viewer, "ch-nova", 0, version, CATALOG)
+            for version in (made.version - 1, made.version)
+        )
+    assert stale is None and undo is not None
+    assert undo.asked().says == "Take back the 10 xp spent on Area Lore: Rhine?"
+    writer = SingleWriter(path, dice=SeededDice(1220))
+    try:
+        writer.admit("ana", "player")
+        undone = writer.submit(undo.command({})).result(timeout=10)
+    finally:
+        writer.close()
+    assert isinstance(undone, Applied), undone
+    with SagaReader.open(path) as reader:
+        nova = reader.get(Character, "ch-nova").record
+    assert nova.creation_ledger == () and nova.abilities[0].xp == 5
+
+
 @pytest.mark.parametrize(
     "viewer", [DESKTOP, Viewer("ana", "player")], ids=["desk", "seat"]
 )
@@ -395,6 +430,8 @@ def test_an_experience_spend_is_asked_and_applied(
     )
     # It names what was read, which the first spend has since changed.
     assert isinstance(again, Refused) and again.reason == "stale"
+
+    _take_back(path, viewer)
 
 
 def test_the_port_names_nothing_of_how_it_is_drawn() -> None:

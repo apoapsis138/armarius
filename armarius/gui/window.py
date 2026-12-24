@@ -41,6 +41,7 @@ from ..saga_list import SAGA_SUFFIX, listed_sagas
 from ..seats import DESKTOP, readable
 from ..store import StoreError
 from . import choices, pictures
+from .creation_forms import creation_forms
 from .form_window import FormWindow
 from .icon import app_icon
 from .medallions import SeasonHeadpiece
@@ -309,8 +310,7 @@ class MainWindow(QMainWindow):
     def ask_form(self, make: Callable[[], FormRequest | None]) -> None:
         """Show the pop-up box for a change to the open saga. `make` asks the
         form from the saga as it is, and None shows nothing."""
-        request = make() if self.saga is not None else None
-        if self.saga is None or request is None:
+        if self.saga is None or (request := make()) is None:
             return
         writer = self.saga.writer
         self.ask(
@@ -364,7 +364,8 @@ class MainWindow(QMainWindow):
             self.headpiece.saga = info
             if sheet is not None:
                 self._trail.append(sheet.name)
-                return sheet_page(sheet, self.palette_, "character")
+                acts = creation_forms(reader, self.catalog, sheet, self.ask_form)
+                return sheet_page(sheet, self.palette_, "character", *acts)
             return saga_page(
                 info, covenants, characters, self.palette_, self.open_character
             )

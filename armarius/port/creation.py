@@ -1,6 +1,7 @@
-"""The forms of character creation. Each works out from the saga, for one
-viewer, what there is to pick, and builds one Command that names what it
-read, so answers to a character since changed are refused as stale."""
+"""Character creation at the port: what the sheet shows of it, and its forms.
+Each form works out from the saga, for one viewer, what there is to pick, and
+builds one Command that names what it read, so answers to a character since
+changed are refused as stale."""
 
 from __future__ import annotations
 
@@ -9,12 +10,23 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
 from ..catalog import Ability, Catalog, CreationStage, folded
-from ..commands import Actor, Command, Desk, RecordsRead, Seat, SpendCreationXp
-from ..records import AbilityXp, Character
+from ..commands import (
+    Actor,
+    Command,
+    Desk,
+    RecordsRead,
+    RefundCreationXp,
+    Seat,
+    SpendCreationXp,
+)
+from ..records import AbilityXp, Character, CreationSpend, LabSeasons
 from ..rules import (
     NO_AURA,
+    Check,
     RuleContext,
     ability_score,
+    bought_label,
+    check_experience,
     creation_stages,
     experience_left,
     is_on,
@@ -31,12 +43,58 @@ from .forms import Answer, Asked, Choice, FormRequest, Question
 _USUAL_AMOUNT = 5
 
 
-def spend_creation_xp(
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LedgerLine:
+    """One line of a character's creation ledger, in words."""
+
+    bought: str
+    #: The step it was paid from.
+    source: str
+    amount: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CreationView:
+    """How the creation of a character still being made stands."""
+
+    #: The saved version its ledger lines are counted in.
+    version: int
+    steps: tuple[Check, ...]
+    ledger: tuple[LedgerLine, ...]
+    #: Whether a budget takes experience on an Ability.
+    spends: bool
+
+
+def creation_view(context: RuleContext, version: int) -> CreationView | None:
+    """The creation of the character in `context`, who holds only what the
+    viewer may read; None once they are no longer In Creation."""
+    if context.character.play_state != "In Creation":
+        return None
+    return CreationView(
+        version=version,
+        steps=check_experience(context),
+        ledger=tuple(
+            _ledger_line(context, line) for line in context.character.creation_ledger
+        ),
+        spends=bool(_open_stages(context)),
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Subject:
+    """A character still being made, as one who runs or plays them read them."""
+
+    context: RuleContext
+    version: int
+    read: RecordsRead
+    actor: Actor
+
+
+def _subject(
     saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
-) -> FormRequest | None:
-    """Ask `viewer` what to spend creation experience on. None if they neither
-    run nor play such a character, or the character isn't In Creation, or no
-    budget open to them buys an Ability."""
+) -> _Subject | None:
+    """None if `viewer` neither runs nor plays such a character, or the
+    character isn't In Creation."""
     with saga.snapshot():
         stored, info = seen(viewer, saga, character_id), saga.info()
         if stored is None or not isinstance(stored.record, Character):
@@ -49,26 +107,108 @@ def spend_creation_xp(
             standing,
             lambda other: bool(other) and seen(viewer, saga, other) is not None,
         )
-    context = RuleContext(
-        saga=info, character=character, place=NO_AURA, catalog=catalog
-    )
-    stages = {
-        stage.id: stage
-        for stage in creation_stages(context)
-        if "abilities" in stage.buys and is_open_to(context, stage)
-    }
-    if character.play_state != "In Creation" or not stages:
+    if character.play_state != "In Creation":
         return None
+    return _Subject(
+        context=RuleContext(
+            saga=info, character=character, place=NO_AURA, catalog=catalog
+        ),
+        version=stored.version,
+        read=RecordsRead({character_id: stored.version}),
+        actor=Desk() if viewer == DESKTOP else Seat(viewer.id),
+    )
+
+
+def spend_creation_xp(
+    saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
+) -> FormRequest | None:
+    """Ask `viewer` what to spend creation experience on. None if they neither
+    run nor play such a character, or the character isn't In Creation, or no
+    budget open to them buys an Ability."""
+    subject = _subject(saga, viewer, character_id, catalog)
+    stages = {} if subject is None else _open_stages(subject.context)
+    if subject is None or not stages:
+        return None
+    context = subject.context
     spending = _Spending(
         context=context,
         stages=stages,
         left={key: experience_left(context, stages[key]).total for key in stages},
-        read=RecordsRead({character_id: stored.version}),
-        actor=Desk() if viewer == DESKTOP else Seat(viewer.id),
+        read=subject.read,
+        actor=subject.actor,
     )
     return FormRequest(
         title="Spend xp", asks=spending.asks, build=spending.build, confirm="Spend"
     )
+
+
+def refund_creation_xp(
+    saga: SagaReads,
+    viewer: Viewer,
+    character_id: str,
+    line: int,
+    version: int,
+    catalog: Catalog,
+) -> FormRequest | None:
+    """Ask `viewer` whether to take back that line of a character's creation
+    ledger, counted from 0 in the `version` they were shown. None if they may
+    not, or the character has changed since."""
+    subject = _subject(saga, viewer, character_id, catalog)
+    if subject is None or subject.version != version:
+        return None
+    ledger = subject.context.character.creation_ledger
+    if not 0 <= line < len(ledger):
+        return None
+    spend = ledger[line]
+    if isinstance(spend, LabSeasons):
+        words = f"Take back the lab seasons at age {spend.age}?"
+    else:
+        said = _ledger_line(subject.context, spend)
+        words = f"Take back the {said.amount} spent on {said.bought}?"
+    command = RefundCreationXp(
+        actor=subject.actor,
+        read=subject.read,
+        character_id=character_id,
+        line=line,
+    )
+    return FormRequest(
+        title="Are you sure?",
+        asks=lambda _: Asked(questions=(), says=words),
+        build=lambda _: command,
+        confirm="Take back",
+    )
+
+
+def _open_stages(context: RuleContext) -> dict[str, CreationStage]:
+    """The budgets open to the character that buy an Ability, by id."""
+    return {
+        stage.id: stage
+        for stage in creation_stages(context)
+        if "abilities" in stage.buys and is_open_to(context, stage)
+    }
+
+
+def _ledger_line(context: RuleContext, line: CreationSpend | LabSeasons) -> LedgerLine:
+    stage = context.catalog.get(line.budget)
+    found = isinstance(stage, CreationStage)
+    source = stage.label() if found else "A step the catalog doesn't have"
+    if isinstance(line, LabSeasons):
+        seasons = "season" if line.seasons == 1 else "seasons"
+        return LedgerLine(
+            bought=f"Lab seasons at age {line.age}",
+            source=source,
+            amount=f"{line.seasons} {seasons}",
+        )
+    unit = _units(stage.unit) if found else "points"
+    return LedgerLine(
+        bought=bought_label(context, line),
+        source=source,
+        amount=f"{line.amount} {unit}",
+    )
+
+
+def _units(unit: str) -> str:
+    return "xp" if unit == "experience point" else f"{unit}s"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -207,8 +347,7 @@ def _text(given: Mapping[str, Answer], key: str) -> str:
 
 
 def _budget_label(stage: CreationStage, left: int) -> str:
-    unit = "xp" if stage.unit == "experience point" else f"{stage.unit}s"
-    return f"{stage.label()}: {left} {unit} left"
+    return f"{stage.label()}: {left} {_units(stage.unit)} left"
 
 
 def _blank(ability: Ability) -> str:
