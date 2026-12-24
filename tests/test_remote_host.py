@@ -20,6 +20,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from armarius.catalog import load_catalog, load_definitive_edition
 from armarius.commands import (
     Applied,
     ChangeEvent,
@@ -1915,3 +1916,103 @@ async def test_bare_characteristic_roll_and_older_ability_message_over_wire(
     assert (older["request_id"], older["status"]) == ("old1", "applied")
     assert [line["page"] for line in older["rolls"][0]["lines"]] == [158, 161]
     ana_pipe.close_peer()
+
+
+async def test_claimed_circumstances_over_wire(
+    saga_path: Path,
+    identity: ident.HostIdentity,
+    tmp_path: Path,
+) -> None:
+    """A claim changes every message that rolls or asks about a roll; one
+    nothing declares is refused without naming it, and a bad list is malformed.
+    A message without the field rolls with none (`LOOK` has none)."""
+    pack = tmp_path / "pack"
+    pack.mkdir()
+    sight = {"kind": "circumstance", "circumstance": "sight"}
+    ability = {"total": "ability", "when": sight}
+    entry = {
+        "id": "vf_from_elsewhere",
+        "kind": "virtue",
+        "name": "Eagle Eyes",
+        "size": "minor",
+        "category": "general",
+        "book": "House Rules",
+        "page": 8,
+        "verified": False,
+        "modifiers": [
+            {**ability, "amount": 3},
+            {**ability, "amount": 1, "affects": "botch_dice"},
+            {"total": "formulaic_casting", "amount": 3, "when": sight},
+        ],
+    }
+    (pack / "pack.json").write_text(json.dumps({"entries": [entry]}), encoding="utf-8")
+    catalog = load_catalog(pack, base=load_definitive_edition())
+    writer = SingleWriter(saga_path, dice=SeededDice(1220), catalog=catalog)
+    host = RemoteHost(
+        writer=writer,
+        saga_path=saga_path,
+        identity=identity,
+        limits=Limits(max_message=4096, max_strikes=99),
+    )
+    cast: dict[str, Any] = {
+        "type": "cast_spell",
+        "character_id": "ch-ana",
+        "read": {"ch-ana": 1},
+        "realm": "mundane",
+        "aura": 0,
+        "mode": "simple",
+        "spell_id": "spell_pilum_of_fire",
+        "within_focus": False,
+    }
+    try:
+        ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+
+        async def ask(roll: dict[str, Any], *claimed: Any) -> list[dict[str, Any]]:
+            chosen = {**roll, "claimed_circumstances": claimed} if claimed else roll
+            envelope = {"request_id": "r1", "as_role": "player"}
+            answers: list[dict[str, Any]] = []
+            for message in (
+                {**chosen, **envelope},
+                {"type": "base_botch_dice", "roll": chosen, **envelope},
+            ):
+                await _send_json(ana_ch, message)
+                answers.append(await _recv_json(ana_ch))
+            return answers
+
+        def added(lines: list[dict[str, Any]]) -> list[tuple[str, int, int]]:
+            return [
+                (line["label"], line["amount"], line["page"])
+                for line in lines
+                if line["book"] == "House Rules"
+            ]
+
+        for roll, more_botch_dice in ((LOOK, [("Eagle Eyes", 1, 8)]), (cast, [])):
+            rolled, base = await ask(roll, "sight")
+            (made,) = rolled["rolls"]
+            assert made["claimed_circumstances"] == ["sight"]
+            assert added(made["lines"]) == [("Eagle Eyes", 3, 8)]
+            assert added(base["lines"]) == more_botch_dice
+            rolled, base = await ask(roll)
+            (made,) = rolled["rolls"]
+            assert made["claimed_circumstances"] == []
+            assert added([*made["lines"], *base["lines"]]) == []
+
+        for roll in (LOOK, cast, BRAVE, HEARD):
+            for answer in await ask(roll, "moonlight"):
+                assert (answer["reason"], answer["words"]) == (
+                    "invalid",
+                    "A circumstance claimed on this roll changes nothing on it.",
+                )
+            for bad in (
+                ["sight", "sight"],
+                ["Not Plain!"],
+                [1],
+                [f"c{n}" for n in range(51)],
+            ):
+                for answer in await ask(roll, *bad):
+                    assert (answer["type"], answer["code"]) == ("error", "malformed")
+                    assert "Not Plain!" not in answer["message"]
+        ana_pipe.close_peer()
+    finally:
+        host.stop()
+        writer.close()

@@ -8,7 +8,7 @@ says only what its total is made of.
 from __future__ import annotations
 
 from abc import abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import ClassVar
 
 from ..catalog import Catalog
@@ -20,7 +20,9 @@ from ..rules import (
     Line,
     Place,
     RuleContext,
+    check_claimed,
     check_throw,
+    declared_circumstances,
     roll,
 )
 from ..store import SagaReads
@@ -54,11 +56,42 @@ class RollCommand(Command):
     #: Botch dice to add to the base the rules give, or to take away.
     botch_adjustment: int = 0
     cant_botch: bool = False
+    #: The circumstances the roller says the roll is made in.
+    claimed_circumstances: tuple[str, ...] = ()
 
     @abstractmethod
     def terms(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
         """What is added to the die, and what the total has to reach, if
         anything. ValueError or Refusal if there is no such roll."""
+
+    def own_circumstances(self, context: RuleContext) -> frozenset[str]:
+        """The circumstances this kind of roll declares by itself, beside
+        those of the held Virtues and Flaws. Each names the line `terms` adds
+        for it, or the target it changes, in `Line.circumstance`."""
+        return frozenset()
+
+    def claimable(self, context: RuleContext) -> frozenset[str]:
+        """Every circumstance that counts on the roll, beside those `context`
+        already claims: each a held entry or the roll itself declares that
+        changes its terms. The terms say which, so no kind of roll lists them
+        again."""
+        declared = declared_circumstances(context) | self.own_circumstances(context)
+        return frozenset(each for each in declared if self._counts(each, context))
+
+    def _counts(self, circumstance: str, context: RuleContext) -> bool:
+        """Whether the roll can be made with that circumstance claimed, and
+        would be another roll without it."""
+        others = context.claimed_circumstances - {circumstance}
+        claimed = self._terms_if_any(context, others | {circumstance})
+        return claimed is not None and claimed != self._terms_if_any(context, others)
+
+    def _terms_if_any(
+        self, context: RuleContext, claimed: frozenset[str]
+    ) -> tuple[Breakdown, Line | None] | None:
+        try:
+            return self.terms(replace(context, claimed_circumstances=claimed))
+        except Refusal, ValueError:
+            return None
 
     def work_out(self, saga: SagaReads, catalog: Catalog) -> WorkedOut:
         """Everything about the roll but the die, for a caller that has
@@ -71,14 +104,25 @@ class RollCommand(Command):
                 botch_adjustment=self.botch_adjustment,
                 cant_botch=self.cant_botch,
             )
+            claimed = frozenset(check_claimed(self.claimed_circumstances))
         except ValueError as error:
             raise Refusal(str(error)) from error
         character = saga.get(Character, self.character_id).record
         context = RuleContext(
-            saga=saga.info(), character=character, place=self.place, catalog=catalog
+            saga=saga.info(),
+            character=character,
+            place=self.place,
+            catalog=catalog,
+            claimed_circumstances=claimed,
         )
         try:
-            return WorkedOut(context, *self.terms(context))
+            # First, so a roll the rules don't allow is refused in their words.
+            breakdown, target = self.terms(context)
+            if claimed and not claimed <= self.claimable(context):
+                raise Refusal(
+                    "A circumstance claimed on this roll changes nothing on it."
+                )
+            return WorkedOut(context, breakdown, target)
         except ValueError as error:
             raise Refusal(str(error)) from error
 
@@ -94,6 +138,7 @@ class RollCommand(Command):
             cant_botch=self.cant_botch,
             target=ready.target,
             whole_season=self.whole_season,
+            claimed_circumstances=ready.context.claimed_circumstances,
         )
         change.rolls.append(RollEvent(change.viewer, character, made))
         return f"A roll was made for {character.name}."

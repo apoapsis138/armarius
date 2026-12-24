@@ -20,7 +20,7 @@ from .confidence import (
     raise_confidence_score,
     spend_confidence,
 )
-from .context import NO_AURA, Place, Realm, RuleContext
+from .context import MOST_CLAIMED, NO_AURA, Place, Realm, RuleContext, check_claimed
 from .creation import (
     CHARACTERISTIC_COSTS,
     Check,
@@ -49,7 +49,7 @@ from .houses import (
     remove_grants,
 )
 from .ledger import as_art, bought_label, is_lost
-from .modifiers import collect_modifiers, social_statuses
+from .modifiers import collect_modifiers, declared_circumstances, social_statuses
 from .options import OPTIONS, RuleKey, is_on, switched
 from .personality import personality_roll
 from .reputations import (
@@ -86,6 +86,7 @@ __all__ = [
     "CHARACTER_CHECKS",
     "MOST_BOTCH_ADJUSTMENT",
     "MOST_BOTCH_DICE",
+    "MOST_CLAIMED",
     "MOST_EASE_FACTOR",
     "NO_AURA",
     "OPTIONS",
@@ -126,6 +127,7 @@ __all__ = [
     "characteristic_total",
     "check_aging_rolls",
     "check_characteristics",
+    "check_claimed",
     "check_experience",
     "check_house",
     "check_throw",
@@ -134,6 +136,7 @@ __all__ = [
     "confidence_score",
     "creation_ability_cap",
     "creation_stages",
+    "declared_circumstances",
     "drop_entry",
     "ease_factor",
     "experience_left",

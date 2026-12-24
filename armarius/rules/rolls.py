@@ -128,6 +128,8 @@ class Roll:
     target: Line | None = None
     #: Whether it stands for a whole season's activities.
     whole_season: bool = False
+    #: The circumstances whoever rolled said it was made in.
+    claimed_circumstances: frozenset[str] = frozenset()
     #: The Confidence Points spent on it since it was thrown.
     confidence_points: int = 0
 
@@ -199,6 +201,7 @@ def roll(
     cant_botch: bool = False,
     target: Line | None = None,
     whole_season: bool = False,
+    claimed_circumstances: frozenset[str] = frozenset(),
 ) -> Roll:
     """Throw a die for `breakdown`. A stress die's first 0 throws the base
     botch dice and `botch_adjustment` more or fewer, never less than none; or
@@ -223,6 +226,7 @@ def roll(
         cant_botch=cant_botch,
         target=target,
         whole_season=whole_season,
+        claimed_circumstances=claimed_circumstances,
     )
 
 

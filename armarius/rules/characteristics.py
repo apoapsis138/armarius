@@ -93,6 +93,7 @@ def characteristic_roll(
         botch_adjustment=botch_adjustment,
         cant_botch=cant_botch,
         target=target,
+        claimed_circumstances=context.claimed_circumstances,
     )
 
 

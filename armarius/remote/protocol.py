@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import json
+from dataclasses import replace
 from typing import Annotated, Any, Literal, cast
 
 from pydantic import (
@@ -65,6 +66,7 @@ from ..rules import (
     Realm,
     Roll,
     base_botch_dice,
+    check_claimed,
 )
 from ..rules.options import RuleKey
 from ..seats import Role, SeatView
@@ -80,6 +82,7 @@ def _no_id(fields: dict[str, Any]) -> dict[str, Any]:
 
 
 PlainId = Annotated[str, AfterValidator(check_plain_id)]
+Claimed = Annotated[list[str], AfterValidator(check_claimed)]
 RecordFields = Annotated[dict[str, Any], AfterValidator(_no_id)]
 RecordKindName = Literal["covenant", "character"]
 ErrorCode = Literal[
@@ -185,6 +188,8 @@ class _RollChoices(_WireModel):
         default=0, ge=-MOST_BOTCH_ADJUSTMENT, le=MOST_BOTCH_ADJUSTMENT
     )
     cant_botch: bool = False
+    #: The circumstances the roller says the roll is made in.
+    claimed_circumstances: Claimed = Field(default_factory=list[str])
 
 
 class _PlacedChoices(_RollChoices):
@@ -469,7 +474,15 @@ def _record(message: CreateRecordMsg | PutRecordMsg, record_id: str) -> Record:
 
 
 def build_roll(choices: AnyRollChoices, seat_id: str) -> RollCommand:
-    """The Command that would make the roll `seat_id` chose."""
+    """The Command that would make the roll `seat_id` chose, with what every
+    kind of roll claims alike."""
+    return replace(
+        _build_kind(choices, seat_id),
+        claimed_circumstances=tuple(choices.claimed_circumstances),
+    )
+
+
+def _build_kind(choices: AnyRollChoices, seat_id: str) -> RollCommand:
     actor, read = Seat(seat_id), RecordsRead(choices.read)
     if isinstance(choices, PersonalityChoices):
         return RollPersonality(
@@ -811,6 +824,9 @@ class RollSummary(_WireModel):
     botch_dice: list[LineMsg] = Field(default_factory=list[LineMsg])
     botch_adjustment: int = 0
     cant_botch: bool = False
+    #: The circumstances the roller claimed. What each changed is in
+    #: `lines`, `botch_dice` or `ease_factor`.
+    claimed_circumstances: list[str] = Field(default_factory=list[str])
     confidence_points: int = 0
     #: The Ease Factor, whether the total reached it and by how much. A
     #: botched 0 reaches an Ease Factor of 0 and is still a botch.
@@ -831,6 +847,7 @@ class RollSummary(_WireModel):
             botch_dice=[LineMsg.of(line) for line in base_botch_dice(roll.breakdown)],
             botch_adjustment=roll.botch_adjustment,
             cant_botch=roll.cant_botch,
+            claimed_circumstances=sorted(roll.claimed_circumstances),
             confidence_points=roll.confidence_points,
             ease_factor=None if roll.target is None else LineMsg.of(roll.target),
             met=None if outcome is None else outcome.met,
