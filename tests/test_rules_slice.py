@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import Falls, holding
+from conftest import Falls, bare, holding
 
 from armarius.catalog import (
     DE_BOOK,
@@ -235,8 +235,10 @@ def test_unknown_catalog_entry_is_kept_across_save_and_shown_as_unknown(
         info = saga.info()
         reopened = saga.get(Character, "ch-unknown").record
 
-    assert reopened == replace(character, concept="A crow")
-    assert reopened.virtues_and_flaws == character.virtues_and_flaws
+    kept = bare(reopened.virtues_and_flaws)
+    assert replace(reopened, virtues_and_flaws=kept) == replace(
+        character, concept="A crow"
+    )
     assert reopened.states == ("from_unloaded_pack",)
     breakdown = soak_total(
         RuleContext(saga=info, character=reopened, place=MUNDANE, catalog=catalog)
@@ -437,9 +439,9 @@ def test_invalid_entries_and_bad_place_are_refused_cleanly(
     # A damaged instance bypassing __init__ is still refused at the store door,
     # leaving change_counter, records and diary untouched.
     bad_entry = object.__new__(TakenEntry)
-    object.__setattr__(bad_entry, "id", "INVALID")
-    object.__setattr__(bad_entry, "detail", "")
-    object.__setattr__(bad_entry, "grant", None)
+    fields = {"id": "INVALID", "detail": "", "grant": None, "copy_id": "held"}
+    for name, value in fields.items():
+        object.__setattr__(bad_entry, name, value)
     bad_char = Character(id="", name="Refused", virtues_and_flaws=(bad_entry,))
     refused = writer.submit(
         Create(actor=Desk(), record=bad_char, words="Should fail.")
@@ -466,7 +468,8 @@ def test_repeatability_follows_catalog_entry(path: Path, writer: SingleWriter) -
     with SagaReader.open(path) as saga:
         info = saga.info()
         reopened = saga.get(Character, doubled_id).record
-    assert reopened.virtues_and_flaws == doubled_non_repeatable.virtues_and_flaws
+    assert bare(reopened.virtues_and_flaws) == doubled_non_repeatable.virtues_and_flaws
+    assert len({held.copy_id for held in reopened.virtues_and_flaws} - {""}) == 2
     once_breakdown = soak_total(
         RuleContext(saga=info, character=reopened, place=MUNDANE, catalog=catalog)
     )
@@ -539,7 +542,11 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
     )
 
     warrior_id = _create(writer, warrior, "Added Ulf.")
-    bystander_id = _create(writer, calm_bystander, "Added Hilda.")
+    # Nothing she holds lets her go berserk, so nobody can say she has.
+    refused = Refused("invalid", "Nothing they hold lets them be in that state.")
+    raging = Create(actor=Desk(), record=replace(calm_bystander, id=""), words="No.")
+    assert writer.submit(raging).result(timeout=10) == refused
+    bystander_id = _create(writer, replace(calm_bystander, states=()), "Added Hilda.")
 
     with SagaReader.open(path) as saga:
         info = saga.info()
@@ -564,10 +571,22 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
 
     bystander_breakdown = soak_total(
         RuleContext(
-            saga=info, character=bystander_saved.record, place=MUNDANE, catalog=catalog
+            saga=info,
+            character=replace(bystander_saved.record, states=("berserk",)),
+            place=MUNDANE,
+            catalog=catalog,
         )
     )
     assert bystander_breakdown == calm_breakdown
+
+    # Its lines wait on a state something offers, though the state is saved.
+    berserk = catalog.get("vf_berserk")
+    assert isinstance(berserk, VirtueOrFlaw)
+    unoffered = Catalog({**catalog.entries, berserk.id: replace(berserk, facts=())})
+    saved = replace(warrior_saved.record, states=("berserk",))
+    said = replace(calm_ctx, character=saved)
+    assert soak_total(said).total == calm_breakdown.total + 2
+    assert soak_total(replace(said, catalog=unoffered)) == calm_breakdown
 
     enraged = Character(
         id=warrior_id,
@@ -822,7 +841,8 @@ def test_magical_focus_adds_the_lowest_applicable_art_again_after_reopen(
     with SagaReader.open(path) as saga:
         info = saga.info()
         reopened = saga.get(Character, avis_id).record
-    assert reopened == replace(focused, id=avis_id)
+    kept = bare(reopened.virtues_and_flaws)
+    assert replace(reopened, virtues_and_flaws=kept) == replace(focused, id=avis_id)
 
     def score(who: Character, spell: Spell, *, within_focus: bool) -> Breakdown:
         context = RuleContext(saga=info, character=who, place=MUNDANE, catalog=catalog)
@@ -1351,7 +1371,7 @@ BRAVE = {
         {"total": "confidence_points", "amount": 2},
     ],
 }
-MEEK = {"id": "vf_meek", "name": "Meek", "removes_confidence": True}
+MEEK = {"id": "vf_meek", "name": "Meek", "facts": [{"name": "removes_confidence"}]}
 PAST_SCORE = "A roll takes no more Confidence Points than the Confidence Score."
 
 

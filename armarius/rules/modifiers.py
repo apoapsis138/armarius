@@ -13,10 +13,13 @@ from dataclasses import replace
 from ..catalog import (
     TARGETS,
     Condition,
+    FactName,
     HasState,
     InCircumstance,
+    IsOfType,
     Modifier,
     ModifierAim,
+    Not,
     TotalKind,
     VirtueOrFlaw,
     check_modifier_aim,
@@ -27,15 +30,21 @@ from .breakdown import Line, entry_line
 from .context import RuleContext
 
 
-def matches(condition: Condition | None, context: RuleContext) -> bool:
-    """Evaluate a data-driven modifier `condition` against `context`."""
+def matches(condition: Condition | IsOfType | Not | None, context: RuleContext) -> bool:
+    """Whether a catalog entry's `condition` is met. A state counts only while
+    something they hold lets them be in it."""
     if condition is None:
         return True
     match condition:
         case HasState(state=state):
-            return state in context.character.states
+            entered = state in context.character.states
+            return entered and state in fact_targets(context, "may_enter")
         case InCircumstance(circumstance=circumstance):
             return circumstance in context.claimed_circumstances
+        case IsOfType(type=type):
+            return context.character.type == type
+        case Not(condition=negated):
+            return not matches(negated, context)
 
 
 def held_entries(
@@ -88,11 +97,20 @@ def declared_circumstances(context: RuleContext) -> frozenset[str]:
     )
 
 
+def fact_targets(context: RuleContext, name: FactName) -> frozenset[str]:
+    """What the facts called `name` of the Virtues and Flaws they hold name."""
+    return frozenset(
+        fact.target
+        for entry, _ in held_entries(context)[0]
+        for fact in entry.facts_named(name)
+        if fact.target is not None
+    )
+
+
 def is_opened(context: RuleContext, entry_id: str) -> bool:
     """Whether a Virtue or Flaw they hold opens that entry to them, as Redcap
     does House Mercere (DE p. 105)."""
-    held, _ = held_entries(context)
-    return any(entry_id in entry.opens for entry, _ in held)
+    return entry_id in fact_targets(context, "opens")
 
 
 def _matches_target(

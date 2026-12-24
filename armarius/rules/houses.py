@@ -17,10 +17,9 @@ from .grants import (
     give,
     holds_a_stray,
     how_gifts_stand,
-    remove_grants,
-    with_specialties_of,
 )
-from .modifiers import held_virtues_and_flaws, is_opened
+from .modifiers import fact_targets, is_opened
+from .taking import remove_grants
 
 HOUSE_CITATION = Citation(book=DE_BOOK, page=45, verified=True)
 _STRAY: Final[tuple[Mark, str]] = (
@@ -43,17 +42,13 @@ def join_house(
     p. 45) in place of what any House gave them before. ValueError if nothing
     they hold without that lets them join, and for a pick `check_picks` or
     `give` refuses."""
-    before = context.character
-    character = remove_grants(before, _by_house)
-    if house and not may_join(replace(context, character=character), house.id):
+    without = replace(context, character=remove_grants(context.character, _by_house))
+    if house and not may_join(without, house.id):
         raise ValueError("Nothing this character has lets them join that House.")
-    gifts = _gifts(character, house)
+    gifts = _gifts(context.character, house)
     check_picks(context.catalog, "House", gifts, picks)
-    character = replace(character, house=house.id if house else None)
-    if house is None:
-        return character
-    given = give(replace(context, character=character), gifts, picks)
-    return with_specialties_of(given, before)
+    character = replace(context.character, house=house.id if house else None)
+    return give(replace(context, character=character), gifts, picks, _by_house)
 
 
 def check_house(context: RuleContext) -> Check | None:
@@ -65,7 +60,8 @@ def check_house(context: RuleContext) -> Check | None:
             return _check(_STRAY)
         if character.type == "magus":
             return _check(("○", "None chosen yet."))
-        if any(isinstance(context.catalog.get(key), House) for key in _opened(context)):
+        opened = fact_targets(context, "opens")
+        if any(isinstance(context.catalog.get(key), House) for key in opened):
             return _check(("☞", "They may join a House, and are in none."))
         return None
     house = context.catalog.get(character.house)
@@ -97,11 +93,6 @@ def check_house(context: RuleContext) -> Check | None:
         citation=warping.citation,
     )
     return _check(*parts, house=known, pending=(pending,) if pending else ())
-
-
-def _opened(context: RuleContext) -> set[str]:
-    held, _ = held_virtues_and_flaws(context)
-    return {opened for entry, _ in held for opened in entry.opens}
 
 
 def _by_house(grant: Grant) -> bool:

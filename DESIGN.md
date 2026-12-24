@@ -285,15 +285,21 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     holds multiple tables resolved by `(entry_id, measures=...)`
     (`Catalog.table`). The Reputation types are tables of a multi-table
     measure, so a pack adds a type of its own as data.
-  - **Given Reputations:** a Virtue or Flaw entry may declare Reputations
+  - **What a Virtue or Flaw does** is four lists on its entry. `modifiers`
+    change a number. `grants` are what it gives. `facts` are what is so of its
+    holder that is no number, from a closed list in code (`FACTS`): they have no
+    Confidence, they may choose something their type alone couldn't, or they may
+    be in a state. `requires` is what must be so of whoever takes it. A state a
+    modifier waits on counts only while something they hold offers it, and a
+    pack that names one nothing offers is refused.
+  - **Given Reputations:** a Virtue or Flaw entry may give Reputations
     (`GivenReputation`), each naming its type's table. They are worked out
     from the held entry each time and never saved, so they go when it does
     (`armarius/rules/reputations.py`). A declared type that no loaded table
     has refuses the pack.
   - **Allowances:** what Virtues and Flaws a character's type may start
     with is one entry for each type (`Catalog.allowance_for`), and a pack
-    can't replace one or add a second. A Virtue or Flaw entry may name the
-    types it is `not_for`.
+    can't replace one or add a second.
   `tests/test_catalog_gate.py`
   holds that every shipped entry carries a listed book and `verified: true`
   and passes with no supplement loaded; supplements return a book at a time,

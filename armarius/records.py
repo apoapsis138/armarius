@@ -185,6 +185,9 @@ class Grant(Kept):
     by_house: bool = False
     #: Whether `by` is a kind of Mythic Companion, kept for the same reason.
     by_kind: bool = False
+    #: The `copy_id` of the held Virtue or Flaw that gave it, which it goes
+    #: with; empty when a House, a kind or nothing they hold did.
+    by_copy: str = ""
     #: The choice it fills, by its key in the giver's catalog entry; empty for
     #: what was given outright.
     choice: str = ""
@@ -193,13 +196,20 @@ class Grant(Kept):
     page: int
 
     def __post_init__(self) -> None:
-        for value, what in ((self.by, "giver"), (self.choice, "choice")):
+        for value, what in (
+            (self.by, "giver"),
+            (self.choice, "choice"),
+            (self.by_copy, "giving copy's id"),
+        ):
             if value:
                 check_plain_id(value, what)
-        if (self.choice or self.by_house or self.by_kind) and not self.by:
-            raise ValueError("A choice, a House or a kind needs the giver's id.")
-        if self.by_house and self.by_kind:
-            raise ValueError("What gave it can't be both a House and a kind.")
+        givers = (self.by_house, self.by_kind, bool(self.by_copy))
+        if (self.choice or any(givers)) and not self.by:
+            raise ValueError(
+                "A choice, a House, a kind or a copy needs the giver's id."
+            )
+        if sum(givers) > 1:
+            raise ValueError("What gave it is a House, a kind or a held copy, not two.")
         _check_trimmed(self.gained, "how it was gained")
         for value, what in ((self.reason, "reason"), (self.book, "book")):
             if not value.strip():
@@ -216,9 +226,14 @@ class TakenEntry(Kept):
     detail: str = ""
     #: What gave it, if something did; None if they took it themselves.
     grant: Grant | None = None
+    #: Which held copy of a Virtue or Flaw this is, by a random id the writer
+    #: gives it; empty until then, and always empty on a spell.
+    copy_id: str = ""
 
     def __post_init__(self) -> None:
         check_plain_id(self.id, "entry id")
+        if self.copy_id:
+            check_plain_id(self.copy_id, "copy id")
         _check_trimmed(self.detail, "detail")
 
 
@@ -429,6 +444,10 @@ class Character(Record):
         _check_distinct(self.states, "states")
         _check_distinct([held.art for held in self.arts], "arts")
         _check_distinct([known.id for known in self.spells], "spells")
+        if any(known.copy_id for known in self.spells):
+            raise ValueError("A spell has no copy id.")
+        copies = [held.copy_id for held in self.virtues_and_flaws if held.copy_id]
+        _check_distinct(copies, "copy ids")
         _check_distinct(
             [(held.id, held.detail) for held in self.abilities], "abilities"
         )

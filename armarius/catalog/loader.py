@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Annotated, Final, Literal, cast
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -51,21 +52,25 @@ from .models import (
     Condition,
     CreationStage,
     EntryRef,
+    Fact,
     GivenReputation,
     Grants,
     HandlerName,
     HasState,
     House,
     InCircumstance,
+    IsOfType,
     KindPoints,
     LabWork,
     Modifier,
     ModifierAim,
     MythicCompanionKind,
+    Not,
     OpenSlot,
     PendingWarping,
     PickOne,
     RequiredFlaw,
+    Requirement,
     ScoreOf,
     Spell,
     StageAdvice,
@@ -79,6 +84,7 @@ from .models import (
     VirtueSize,
     check_blank,
     check_copies,
+    check_facts,
     check_given,
     check_modifier_aim,
     check_modifier_amount,
@@ -285,6 +291,29 @@ _ConditionData = Annotated[
 ]
 
 
+class _IsOfTypeData(_Strict):
+    kind: Literal["character_type"]
+    type: CharacterType
+
+    def build(self) -> IsOfType:
+        return IsOfType(type=self.type)
+
+
+class _NotData(_Strict):
+    kind: Literal["not"]
+    condition: _IsOfTypeData
+
+    def build(self) -> Not:
+        return Not(condition=self.condition.build())
+
+
+class _RequirementData(_Strict):
+    condition: Annotated[_IsOfTypeData | _NotData, Field(discriminator="kind")]
+
+    def build(self) -> Requirement:
+        return Requirement(condition=self.condition.build())
+
+
 class _ModifierData(_Strict):
     total: TotalKind
     target: str | None = Field(default=None, validate_default=True)
@@ -348,43 +377,6 @@ class _EntryData(_Strict):
     @classmethod
     def _one_blank(cls, value: str) -> str:
         return check_blank(value)
-
-
-class _VirtueOrFlawData(_EntryData):
-    kind: VirtueKind
-    size: VirtueSize
-    category: VirtueCategory
-    most_copies: int | None = 1
-    most_alike: int | None = 1
-    modifiers: tuple[_ModifierData, ...] = ()
-    handler: HandlerName | None = None
-    removes_confidence: bool = False
-    opens: tuple[str, ...] = ()
-
-    @field_validator("opens")
-    @classmethod
-    def _plain_opens(cls, value: tuple[str, ...]) -> tuple[str, ...]:
-        for opened in value:
-            check_plain_id(opened, "opened id")
-        return value
-
-    reputations: tuple[GivenReputation, ...] = ()
-
-    @field_validator("reputations")
-    @classmethod
-    def _each_given_once(
-        cls, value: tuple[GivenReputation, ...]
-    ) -> tuple[GivenReputation, ...]:
-        check_given(value)
-        return value
-
-    not_for: tuple[CharacterType, ...] = ()
-
-    @model_validator(mode="after")
-    def _possible_copies(self) -> _VirtueOrFlawData:
-        blank = NAME_BLANK.search(self.name) is not None
-        check_copies(self.most_copies, self.most_alike, blank=blank)
-        return self
 
 
 class _AllowanceData(_EntryData):
@@ -504,6 +496,15 @@ class _GrantsData(_Strict):
     slots: tuple[_OpenSlotData, ...] = ()
     flaws: tuple[_RequiredFlawData, ...] = ()
     abilities: tuple[_EntryRefData, ...] = ()
+    reputations: tuple[GivenReputation, ...] = ()
+
+    @field_validator("reputations")
+    @classmethod
+    def _each_given_once(
+        cls, value: tuple[GivenReputation, ...]
+    ) -> tuple[GivenReputation, ...]:
+        check_given(value)
+        return value
 
     @model_validator(mode="after")
     def _buildable(self) -> _GrantsData:
@@ -517,7 +518,50 @@ class _GrantsData(_Strict):
             slots=tuple(slot.build() for slot in self.slots),
             flaws=tuple(flaw.build() for flaw in self.flaws),
             abilities=tuple(ability.build() for ability in self.abilities),
+            reputations=self.reputations,
         )
+
+
+def _without_reputations(value: _GrantsData) -> _GrantsData:
+    if value.reputations:
+        raise ValueError("only a Virtue or Flaw may give Reputations")
+    return value
+
+
+#: What a House or a kind of Mythic Companion gives.
+_ChosenGrantsData = Annotated[_GrantsData, AfterValidator(_without_reputations)]
+
+
+class _VirtueOrFlawData(_EntryData):
+    kind: VirtueKind
+    size: VirtueSize
+    category: VirtueCategory
+    most_copies: int | None = 1
+    most_alike: int | None = 1
+    modifiers: tuple[_ModifierData, ...] = ()
+    grants: _GrantsData = _GrantsData()
+    facts: tuple[Fact, ...] = ()
+    requires: tuple[_RequirementData, ...] = ()
+    handler: HandlerName | None = None
+
+    @field_validator("grants")
+    @classmethod
+    def _only_reputations(cls, value: _GrantsData) -> _GrantsData:
+        if value != _GrantsData(reputations=value.reputations):
+            raise ValueError("a Virtue or Flaw may give only Reputations")
+        return value
+
+    @field_validator("facts")
+    @classmethod
+    def _each_fact_once(cls, value: tuple[Fact, ...]) -> tuple[Fact, ...]:
+        check_facts(value)
+        return value
+
+    @model_validator(mode="after")
+    def _possible_copies(self) -> _VirtueOrFlawData:
+        blank = NAME_BLANK.search(self.name) is not None
+        check_copies(self.most_copies, self.most_alike, blank=blank)
+        return self
 
 
 class _PendingWarpingData(_Strict):
@@ -528,7 +572,7 @@ class _PendingWarpingData(_Strict):
 
 class _HouseData(_EntryData):
     kind: Literal["house"]
-    grants: _GrantsData = _GrantsData()
+    grants: _ChosenGrantsData = _GrantsData()
     warping: _PendingWarpingData | None = None
 
 
@@ -551,8 +595,8 @@ class _KindPointsData(_Strict):
 class _MythicCompanionKindData(_EntryData):
     kind: Literal["mythic_companion_kind"]
     type_virtue: str
-    free: _GrantsData
-    required: _GrantsData = _GrantsData()
+    free: _ChosenGrantsData
+    required: _ChosenGrantsData = _GrantsData()
     minimums: tuple[_ScoreOfData, ...] = ()
     points: _KindPointsData | None = None
     text: str = ""
@@ -736,12 +780,14 @@ def _problem(error: ValidationError) -> str:
     if first["type"] in ("extra_forbidden", "unexpected_keyword_argument") and loc:
         loc = loc[:-1]
     if first["type"] in ("union_tag_invalid", "union_tag_not_found"):
-        words = (
-            "kind should be 'character_state' or 'circumstance'"
-            if loc[-1:] == ("when",)
-            else "kind should be 'ability', 'allowance', 'characteristic', "
+        words = {
+            "when": "kind should be 'character_state' or 'circumstance'",
+            "condition": "kind should be 'character_type' or 'not'",
+        }.get(
+            str(loc[-1]) if loc else "",
+            "kind should be 'ability', 'allowance', 'characteristic', "
             "'creation_stage', 'flaw', 'house', 'mythic_companion_kind', "
-            "'spell', 'table' or 'virtue'"
+            "'spell', 'table' or 'virtue'",
         )
     where = ".".join(str(part) for part in loc) or "file"
     return f"{where}: {words}"
@@ -847,10 +893,9 @@ def _to_entry(
         most_copies=raw.most_copies,
         most_alike=raw.most_alike,
         handler=raw.handler,
-        removes_confidence=raw.removes_confidence,
-        opens=raw.opens,
-        reputations=raw.reputations,
-        not_for=raw.not_for,
+        grants=raw.grants.build(),
+        facts=raw.facts,
+        requires=tuple(each.build() for each in raw.requires),
         modifiers=tuple(
             Modifier(
                 total=mod.total,
@@ -863,6 +908,35 @@ def _to_entry(
             for mod in raw.modifiers
         ),
     )
+
+
+def _check_virtues_and_flaws(
+    entries: Iterable[tuple[str, CatalogEntry]], catalog: Catalog
+) -> None:
+    """Refuse a Reputation of a type no table has, and a state nothing lets a
+    character be in. What each needs may be in any file, so every one is loaded."""
+    offered = {
+        fact.target
+        for entry in catalog.entries.values()
+        if isinstance(entry, VirtueOrFlaw)
+        for fact in entry.facts_named("may_enter")
+    }
+    for rel, entry in entries:
+        if not isinstance(entry, VirtueOrFlaw):
+            continue
+        for given in entry.grants.reputations:
+            if catalog.table(given.type, measures="reputation_type") is None:
+                raise CatalogError(
+                    f"{rel}: entry {entry.id!r} gives a Reputation of a type "
+                    f"no table has, {given.type!r}."
+                )
+        for index, modifier in enumerate(entry.modifiers):
+            when = modifier.when
+            if isinstance(when, HasState) and when.state not in offered:
+                raise CatalogError(
+                    f"{rel}: entry {entry.id!r} modifiers.{index}.when names a "
+                    "state nothing offers."
+                )
 
 
 def load_catalog(
@@ -890,7 +964,6 @@ def load_catalog(
         for entry in loaded.values()
         if isinstance(entry, VirtueFlawAllowance)
     }
-    giving: list[tuple[str, VirtueOrFlaw]] = []
     for directory in directories:
         if not directory.is_dir():
             raise CatalogError(f"Catalog folder {directory.name!r} does not exist.")
@@ -933,8 +1006,6 @@ def load_catalog(
                             f"{rel}: a {entry.character_type} already has an allowance."
                         )
                     allowed.add(entry.character_type)
-                if isinstance(entry, VirtueOrFlaw) and entry.reputations:
-                    giving.append((rel, entry))
                 loaded[raw.id] = entry
                 new_entries.append((rel, entry))
     extra = tuple(extra_reference_checks)
@@ -946,14 +1017,7 @@ def load_catalog(
     )
     _check_references(to_check, loaded, checks)
     catalog = Catalog(loaded)
-    # A type's table may be in any file, so they are looked up after every one.
-    for rel, entry in giving:
-        for given in entry.reputations:
-            if catalog.table(given.type, measures="reputation_type") is None:
-                raise CatalogError(
-                    f"{rel}: entry {entry.id!r} gives a Reputation of a type "
-                    f"no table has, {given.type!r}."
-                )
+    _check_virtues_and_flaws(new_entries, catalog)
     return catalog
 
 

@@ -5,6 +5,7 @@ seat-revocation preservation, and corrupt/missing snapshot handling."""
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -167,6 +168,12 @@ def test_clean_undo_restores_game_state_keeps_diary_and_bumps_versions(
         assert saga.get(Character, "ch-1").record.concept == "advanced"
         after_advance_counter = saga.change_counter
         after_advance_diary = saga.diary()
+    # One written before copies of a Virtue or Flaw had ids.
+    kept = snapshot.snapshot_path(autumn)
+    document = json.loads(kept.read_text("utf-8"))
+    for fields in document["records"]["character"]:
+        fields["virtues_and_flaws"] = [{"id": "vf_tough"}]
+    kept.write_text(json.dumps(document), "utf-8")
 
     undone = writer.submit(UndoSeason(actor=Desk())).result(10)
 
@@ -178,6 +185,8 @@ def test_clean_undo_restores_game_state_keeps_diary_and_bumps_versions(
         assert (saga.info().season, saga.info().year) == ("Autumn", 1220)
         assert saga.get(Character, "ch-1").record.concept == "founder"
         assert saga.get(Character, "ch-1").record.sigil_holder_id == "ch-9"
+        (tough,) = saga.get(Character, "ch-1").record.virtues_and_flaws
+        assert tough.copy_id
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar"
         assert [(o.book, o.path, o.value) for o in saga.overflow("ch-1")] == [
             ("ArM5", "legacy.note", "kept")

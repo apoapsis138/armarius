@@ -39,10 +39,15 @@ from .experience import (
     refund_xp,
     spend_xp,
 )
-from .grants import Pick, grant_ability, remove_grants
+from .grants import Pick, grant_ability
 from .houses import check_house, join_house
 from .ledger import as_art, bought_label, is_lost, spends_of
-from .modifiers import collect_modifiers, declared_circumstances, social_statuses
+from .modifiers import (
+    collect_modifiers,
+    declared_circumstances,
+    fact_targets,
+    social_statuses,
+)
 from .mythic_kinds import check_mythic_kind, choose_kind
 from .options import OPTIONS, RuleKey, is_on, switched
 from .personality import personality_roll
@@ -78,7 +83,14 @@ from .stage_years import (
     yearly_xp,
 )
 from .starting_spells import starting_spell_limit
-from .taking import drop_entry, held_copy, take_entry, take_starting_spell
+from .taking import (
+    drop_entry,
+    held_copy,
+    remove_grants,
+    take_entry,
+    take_starting_spell,
+    with_copy_ids,
+)
 from .totals import soak_total
 from .virtue_points import VIRTUE_AND_FLAW_CHECKS, flaw_points, virtue_points
 
@@ -144,6 +156,7 @@ __all__ = [
     "drop_entry",
     "ease_factor",
     "experience_left",
+    "fact_targets",
     "flaw_points",
     "grant_ability",
     "held_copy",
@@ -177,6 +190,7 @@ __all__ = [
     "take_entry",
     "take_starting_spell",
     "virtue_points",
+    "with_copy_ids",
     "year_left",
     "yearly_vis",
     "yearly_xp",
