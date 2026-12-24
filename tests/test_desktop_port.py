@@ -366,6 +366,42 @@ def _take_back(path: Path, viewer: Viewer) -> None:
     assert nova.creation_ledger == () and nova.abilities[0].xp == 5
 
 
+def _specialty_stays_with_its_kind(path: Path, viewer: Viewer) -> None:
+    """Two kinds differing only in case are two, and what was typed before the
+    character had a kind is still there once another change gives it to them."""
+    with SagaReader.open(path) as reader:
+        request = spend_creation_xp(reader, viewer, "ch-twin", CATALOG)
+    assert request is not None
+    given: dict[str, Answer] = {
+        "budget": "stage_later_life",
+        "ability": "ab_area_lore",
+        "specialty:ab_area_lore:": "rivers",
+        "specialty:ab_area_lore:Rhine": "fords",
+    }
+
+    def specialty(kind: str) -> Answer:
+        asked = request.asked({**given, "detail:ab_area_lore": kind})
+        return asked.questions[-1].now
+
+    assert [specialty(kind) for kind in ("Rhine", "rhine", "Alps")] == [
+        "fords",
+        "rivers",
+        "rivers",
+    ]
+
+
+#: Holds two kinds of Area Lore apart only by their case, and one more.
+TWIN = replace(
+    NOVA,
+    id="ch-twin",
+    abilities=(
+        *NOVA.abilities,
+        AbilityXp(id="ab_area_lore", detail="rhine", xp=5),
+        AbilityXp(id="ab_area_lore", detail="Alps", xp=5),
+    ),
+)
+
+
 @pytest.mark.parametrize(
     "viewer", [DESKTOP, Viewer("ana", "player")], ids=["desk", "seat"]
 )
@@ -374,7 +410,7 @@ def test_an_experience_spend_is_asked_and_applied(
 ) -> None:
     path = tmp_path / "Durenmar.armarius"
     with SagaStore.create(path, INFO) as store, store.write() as tx:
-        for record in (KNOWN, NOVA, FLAMMA):
+        for record in (KNOWN, NOVA, TWIN, FLAMMA):
             tx.put(record)
     with SagaReader.open(path) as reader:
         request = spend_creation_xp(reader, viewer, "ch-nova", CATALOG)
@@ -400,7 +436,7 @@ def test_an_experience_spend_is_asked_and_applied(
         "ability": "ab_area_lore",
     }
     narrowed = request.asked(given)
-    detail, specialty = "detail:ab_area_lore", "specialty:ab_area_lore:rhine"
+    detail, specialty = "detail:ab_area_lore", "specialty:ab_area_lore:Rhine"
     keys = ["budget", "ability", detail, "amount", "specialty:ab_area_lore:"]
     assert [each.key for each in narrowed.questions] == keys
     offered = {choice.value for choice in narrowed.questions[1].choices}
@@ -452,6 +488,7 @@ def test_an_experience_spend_is_asked_and_applied(
     assert isinstance(again, Refused) and again.reason == "stale"
 
     _take_back(path, viewer)
+    _specialty_stays_with_its_kind(path, viewer)
 
 
 def test_the_port_names_nothing_of_how_it_is_drawn() -> None:

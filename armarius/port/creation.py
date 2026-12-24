@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
-from ..catalog import Ability, Catalog, CreationStage, folded
+from ..catalog import Ability, Catalog, CreationStage
 from ..commands import (
     Actor,
     Command,
@@ -258,7 +258,7 @@ class _Spending:
             key=self._specialty_key(ability.id, detail),
             label="Specialty",
             kind="text",
-            now=held.specialty,
+            now=held.specialty or _text(given, _about("specialty", f"{ability.id}:")),
             example="(optional) e.g. Swords",
         )
         problem = ""
@@ -294,10 +294,11 @@ class _Spending:
     def _specialty_key(self, ability: str, detail: str) -> str:
         """Each kind of the Ability the character has is asked about apart, so
         a specialty never passes from one to another. Kinds they don't have yet
-        share one, so it stays while the kind is being typed."""
+        share one, so it stays while the kind is being typed; a kind with no
+        specialty saved starts from that one."""
         character = self.context.character
         held = ability_held(character, ability, detail)
-        kind = folded(held.detail) if held in character.abilities else ""
+        kind = held.detail if held in character.abilities else ""
         return _about("specialty", f"{ability}:{kind}")
 
     def _budget(self) -> Question:
