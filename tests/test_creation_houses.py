@@ -244,12 +244,11 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     )
     assert isinstance(again, Refused) and "only once" in again.words
     assert everything(path) == before_it
-    # One of their own beside it takes nothing back.
+    # One of their own beside it, which there is no room for, goes.
     scholar = TakenEntry(id="vf_scholar")
     edit(chooser, path, virtues_and_flaws=(*then.virtues_and_flaws, scholar))
-    beside, _ = held(path)
     send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS))
-    assert held(path)[0] == beside
+    assert held(path)[0] == then
 
     spell = TakenEntry(id="spell_pilum_of_fire", grant=now.virtues_and_flaws[1].grant)
     edit(chooser, path, virtues_and_flaws=then.virtues_and_flaws, spells=(spell,))
@@ -287,52 +286,105 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     assert marks(left_it) == ["○"]
 
 
-def test_what_a_house_gives_that_they_took_already_is_marked(
+def virtues_left(writer: SingleWriter, path: Path) -> int:
+    """The points of Virtues their Flaws pay for and they have yet to spend."""
+    (check,) = (each for each in checks_of(writer, path) if each.step == "Virtues")
+    assert check.budget is not None
+    return check.budget.total
+
+
+def test_what_a_house_gives_that_they_paid_for_becomes_the_free_one(
     path: Path, chooser: SingleWriter
 ):
-    """It is kept as they took it, with no second copy, till they drop it."""
+    """What a House gives is outside the points (DE p. 63), so what they paid
+    comes back, whether it is given outright or for a choice."""
     edit(chooser, path, type="magus")
-    send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_scholar"))
-    result = send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS))
-    assert isinstance(result, Applied) and marks(result) == ["✘"]
-    assert "vf_scholar, which can be taken only once" in result.checks[0].words
-    assert "missing" not in result.checks[0].words
-    own, quiet = held(path)[0].virtues_and_flaws
-    assert (own.id, own.grant, quiet.id) == ("vf_scholar", None, "vf_quiet")
+    for own in ("vf_scholar", "vf_quiet"):
+        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id=own))
+    paid = held(path)[0].virtues_and_flaws
+    more = TakenEntry(id="vf_tough", grant=from_copy(paid[0].copy_id, "vf_scholar"))
+    edit(chooser, path, virtues_and_flaws=(*paid, more))
+    before, left = held(path)[0].virtues_and_flaws, virtues_left(chooser, path)
 
-    drop(chooser, path, "vf_scholar")
-    assert marks(
-        send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS))
-    ) == ["✔"]
-    before = everything(path)
+    result = send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS))
+    assert marks(result) == ["✔"]
+    now = held(path)[0].virtues_and_flaws
+    assert [replace(taken, grant=None) for taken in now[:2]] == list(paid)
+    assert [taken.grant and taken.grant.choice for taken in now[:2]] == ["", "gift"]
+    assert all(taken.grant and taken.grant.by_house for taken in now[:2])
+    assert now[2] == before[2]
+    assert virtues_left(chooser, path) == left + 2
+    unchanged = everything(path)
     assert isinstance(
         send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_scholar")), Refused
     )
-    assert everything(path) == before
-    # One they name for a choice is refused, as any second copy is.
-    drop(chooser, path, "vf_quiet")
-    send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_quiet"))
-    before = everything(path)
-    assert isinstance(
-        send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS)),
-        Refused,
-    )
-    assert everything(path) == before
-    # One they took with another detail leaves room for it, and one alike doesn't.
+    send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS))
+    assert everything(path) == unchanged
+    # They are the House's, so they go with it.
+    send(chooser, path, ChooseHouse, house=None)
+    assert held(path)[0].virtues_and_flaws == ()
+
+    # One alike but for its letters' case is the same, and one with another
+    # detail leaves room for the House's.
     own, alike = (TakenEntry(id="vf_fond", detail=each) for each in ("Vim", "creo"))
-    edit(chooser, path, virtues_and_flaws=(own,))
+    edit(chooser, path, virtues_and_flaws=(own, alike))
     assert marks(send(chooser, path, ChooseHouse, house="house_fond")) == ["✔"]
+    vim, given = held(path)[0].virtues_and_flaws
+    assert (vim.detail, vim.grant, given.detail) == ("Vim", None, "Creo")
+    assert given.grant and given.grant.by == "house_fond"
     # A second copy of what it gave takes nothing from the first.
-    given = held(path)[0].virtues_and_flaws[-1]
     edit(chooser, path, virtues_and_flaws=(own, given, replace(given, copy_id="")))
     (check,) = (each for each in checks_of(chooser, path) if each.step == "House")
     assert check.mark == "✔"
-    edit(chooser, path, virtues_and_flaws=(own, alike))
-    result = send(chooser, path, ChooseHouse, house="house_fond")
-    assert bare(held(path)[0].virtues_and_flaws) == (own, alike)
+    # One that can be taken only once in all, with a detail the House's hasn't,
+    # is no copy of it, so what they chose stays and is marked.
+    focus = TakenEntry(id="vf_minor_magical_focus", detail="ignem")
+    edit(chooser, path, virtues_and_flaws=(focus,))
+    result = send(chooser, path, ChooseHouse, house="house_tremere")
+    assert bare(held(path)[0].virtues_and_flaws) == (focus,)
     assert isinstance(result, Applied) and marks(result) == ["✘"]
-    words = "Fond of Creo, which can be taken only once for each choice"
-    assert words in result.checks[0].words
+    assert "(certamen), which can be taken only once" in result.checks[0].words
+
+
+@pytest.mark.parametrize("theirs_first", [True, False])
+def test_a_paid_copy_an_edit_left_beside_the_houses_goes_when_it_is_chosen_again(
+    path: Path, chooser: SingleWriter, theirs_first: bool
+):
+    edit(chooser, path, type="magus")
+    send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS))
+    chosen, left = held(path)[0], virtues_left(chooser, path)
+    given = chosen.virtues_and_flaws
+    paid = tuple(TakenEntry(id=key) for key in ("vf_scholar", "vf_quiet", "vf_quiet"))
+    both = (*paid, *given) if theirs_first else (*given, *paid)
+    edit(chooser, path, virtues_and_flaws=both)
+
+    result = send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS))
+    assert marks(result) == ["✔"]
+    assert held(path)[0] == chosen
+    assert virtues_left(chooser, path) == left
+
+
+def test_an_entry_that_can_be_held_twice_is_kept_beside_the_houses(
+    path: Path, chooser: SingleWriter
+):
+    double = picked(("gift", "vf_double", ""))
+    edit(chooser, path, type="magus")
+    send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_double"))
+    (own,) = held(path)[0].virtues_and_flaws
+    # Chosen again, both stay too.
+    for _ in range(2):
+        chosen = send(chooser, path, ChooseHouse, house="house_ours", picks=double)
+        assert marks(chosen) == ["✔"]
+        kept = [t for t in held(path)[0].virtues_and_flaws if t.id == "vf_double"]
+        assert (len(kept), kept[0]) == (2, own)
+    # With both of them paid for, one becomes the House's.
+    send(chooser, path, ChooseHouse, house=None)
+    send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_double"))
+    left = virtues_left(chooser, path)
+    send(chooser, path, ChooseHouse, house="house_ours", picks=double)
+    kept = [t for t in held(path)[0].virtues_and_flaws if t.id == "vf_double"]
+    assert sorted(taken.grant is None for taken in kept) == [False, True]
+    assert virtues_left(chooser, path) == left + 1
 
 
 @pytest.mark.parametrize(

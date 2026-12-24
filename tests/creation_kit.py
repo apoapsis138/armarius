@@ -399,6 +399,15 @@ def houses_fixture(tmp_path: Path) -> Catalog:
             "most_copies": None,
         },
         {
+            "id": "vf_double",
+            "name": "Double",
+            "kind": "virtue",
+            "size": "minor",
+            "category": "hermetic",
+            "most_copies": 2,
+            "most_alike": 2,
+        },
+        {
             "id": "house_fond",
             "kind": "house",
             "name": "Fond",

@@ -132,6 +132,20 @@ def drop_entry(character: Character, copy_id: str) -> Character:
     return remove_grants(character, copy_ids={copy_id})
 
 
+def free_copy(
+    character: Character, copy_id: str, entry: EntryRef, grant: Grant
+) -> Character:
+    """The character with that copy, which they took themselves, given to them
+    with `grant` as `entry` spells it. It keeps its id and all it gave them."""
+    held = tuple(
+        replace(taken, detail=entry.detail, grant=grant)
+        if taken.copy_id == copy_id
+        else taken
+        for taken in character.virtues_and_flaws
+    )
+    return replace(character, virtues_and_flaws=held)
+
+
 def without_grants(held: AbilityXp, goes: Callable[[Grant], bool]) -> AbilityXp | None:
     """The Ability without the marks `goes` picks out, and without the score
     given for free once none is left. None if nothing of it is their own."""

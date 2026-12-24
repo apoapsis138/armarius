@@ -20,6 +20,7 @@ from ..catalog import (
     PickOne,
     RequiredFlaw,
     VirtueOrFlaw,
+    folded,
 )
 from ..records import AbilityXp, Character, Grant, TakenEntry
 from .abilities import ABILITY_STEP
@@ -28,6 +29,8 @@ from .creation import Mark
 from .modifiers import held_entries
 from .scores import xp_for_score
 from .taking import (
+    drop_entry,
+    free_copy,
     limit_reached,
     remove_grants,
     take_entry,
@@ -101,16 +104,20 @@ def give(
     """The character with all of `gifts` in place of what the givers `among`
     picks out gave them before. What they are given once more stays just as it
     was, with its copy id or specialty and all it gave in turn, and the rest
-    goes, with all that gave. Of what is new, what is given outright is left out
-    where what they hold leaves no room for it, and so is a required Flaw
-    however it was picked. ValueError for any other pick they can't take again."""
+    goes, with all that gave. Where what they hold leaves no room for what a
+    House gives, a copy of it they paid for becomes the House's, or goes if they
+    have the House's already. Of the rest that is new, what is given outright is
+    left out where there is no room for it, and so is a required Flaw however it
+    was picked. ValueError for any other pick they can't take again."""
     before = with_copy_ids(context.character)
     new: list[_Given] = []
+    stays: list[_Given] = []
     goes = [t for t in before.virtues_and_flaws if t.grant and among(t.grant)]
     for given in _all_given(gifts, picks):
         if (again := next(filter(given.is_held_as, goes), None)) is None:
             new.append(given)
         else:
+            stays.append(given)
             goes.remove(again)
     character = remove_grants(
         replace(
@@ -120,10 +127,16 @@ def give(
         ),
         copy_ids={taken.copy_id for taken in goes},
     )
+    for given in stays:
+        character = _without_spare_copies(context, character, given)
     for given in new:
         now = replace(context, character=character)
-        if not (given.outright and limit_reached(now, given.entry)):
+        no_room = bool(limit_reached(now, given.entry))
+        if no_room and (paid := _paid_copy(character, given)):
+            character = free_copy(character, paid.copy_id, given.entry, given.mark)
+        elif not (given.outright and no_room):
             character = take_entry(now, given.entry, given.mark)
+        character = _without_spare_copies(context, character, given)
     return character
 
 
@@ -143,6 +156,36 @@ class _Given:
             and ref_of(held) == self.entry
             and (grant.by, grant.choice) == (self.mark.by, self.mark.choice)
         )
+
+
+def _paid_copy(character: Character, given: _Given) -> TakenEntry | None:
+    """A copy of what a House gives that they took themselves, if they hold
+    one. What any other giver gives is counted like what they took, so it has
+    none."""
+    if not given.mark.by_house:
+        return None
+    wanted = (given.entry.id, folded(given.entry.detail))
+    return next(
+        (
+            held
+            for held in character.virtues_and_flaws
+            if held.grant is None and (held.id, folded(held.detail)) == wanted
+        ),
+        None,
+    )
+
+
+def _without_spare_copies(
+    context: RuleContext, character: Character, given: _Given
+) -> Character:
+    """The character without each copy they paid for of what they have from a
+    House that there is no room for beside it."""
+    while paid := _paid_copy(character, given):
+        without = drop_entry(character, paid.copy_id)
+        if not limit_reached(replace(context, character=without), given.entry):
+            return character
+        character = without
+    return character
 
 
 def _all_given(gifts: tuple[Gift, ...], picks: tuple[Pick, ...]) -> Iterator[_Given]:
