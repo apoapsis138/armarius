@@ -55,9 +55,3 @@ class Breakdown:
     @property
     def total(self) -> int:
         return sum(line.amount for line in self.lines)
-
-    @property
-    def circumstances(self) -> frozenset[str]:
-        """The claimed circumstances that changed it or its botch dice."""
-        every = (line.circumstance for line in (*self.lines, *self.botch_dice))
-        return frozenset(filter(None, every))

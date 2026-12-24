@@ -1781,7 +1781,8 @@ def test_bare_characteristic_roll_command_and_refusals(
 
 def _circumstance_pack(tmp_path: Path) -> Catalog:
     """Keen Vision's shape (DE p. 88: +3 to all rolls involving sight) as a
-    homebrew entry. It changes the Characteristic, which every roll adds once."""
+    homebrew entry. It changes the Characteristic, which each roll that adds one
+    adds once."""
     sight = {"kind": "circumstance", "circumstance": "sight"}
 
     def entry(id: str, name: str, *modifiers: dict[str, Any]) -> dict[str, Any]:
@@ -1840,7 +1841,8 @@ BARE = replace(LOOK, ability_id=None)
 
 @contextmanager
 def _sighted(path: Path, tmp_path: Path, dice: Any) -> Generator[SingleWriter]:
-    """A writer for a saga whose Flamma holds the entries above but one."""
+    """A writer for a saga whose pack declares `night` on an entry Flamma
+    doesn't hold, and every other circumstance on ones Flamma does."""
     held = ("vf_eagle_eyes", "vf_dazzled", "vf_local")
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(replace(FLAMMA, virtues_and_flaws=tuple(TakenEntry(id=i) for i in held)))
@@ -1880,14 +1882,21 @@ def test_a_claimed_circumstance_counts_once_on_every_roll(
 
     assert claimed.total == plain.total + 2
     added = [line for line in claimed.lines if line not in plain.lines]
-    assert [replace(line, circumstance="") for line in added] == [
-        _line("vf_eagle_eyes", "Eagle Eyes", 3, 8, **house),
-        _line("vf_dazzled", "Dazzled", -1, 8, **house),
+    assert added == [
+        replace(line, circumstance="sight")
+        for line in (
+            _line("vf_eagle_eyes", "Eagle Eyes", 3, 8, **house),
+            _line("vf_dazzled", "Dazzled", -1, 8, **house),
+        )
     ]
     assert len(claimed.lines) == len(plain.lines) + 2
     assert isinstance(base, BotchDice)
     assert [(line.source_id, line.amount) for line in base.lines] == botch_dice
-    assert [event.roll.claimed_circumstances for event in heard] == [set(), {"sight"}]
+    assert [event.roll for event in heard] == [plain, claimed]
+    assert (plain.claimed_circumstances, claimed.claimed_circumstances) == (
+        set(),
+        {"sight"},
+    )
 
 
 UNDECLARED = "A circumstance claimed on this roll changes nothing on it."
@@ -1906,6 +1915,9 @@ UNDECLARED = "A circumstance claimed on this roll changes nothing on it."
         (CAST, ("at_home",), UNDECLARED),
         (LOOK, ("sight", "sight"), "Each circumstance can be claimed once."),
         (LOOK, ("Not Plain!",), "circumstance must be a plain id."),
+        # One word where a list belongs is not a claim of each letter.
+        (LOOK, "sight", "Circumstances must be a list."),
+        (LOOK, 5, "Circumstances must be a list."),
         (
             LOOK,
             tuple(f"c{n}" for n in range(51)),
@@ -1917,7 +1929,7 @@ def test_a_circumstance_nothing_declares_is_refused_and_throws_nothing(
     path: Path,
     tmp_path: Path,
     asked: CastSpell | RollAbility,
-    claimed: tuple[str, ...],
+    claimed: Any,
     words: str,
 ) -> None:
     dice = Falls(5)
@@ -1933,32 +1945,64 @@ def test_a_circumstance_nothing_declares_is_refused_and_throws_nothing(
     assert (heard, dice.left) == ([], [5])
 
 
+@pytest.mark.parametrize(
+    ("claims", "outcome"),
+    [
+        # Stamina 1, 3 and -1 for sight, 1 for quiet, and the die.
+        (("sight", "quiet", "crowded"), (9, (True, 8))),
+        # Each changes the one target, and counts alone or with the other.
+        (("crowded",), (6, (True, 5))),
+        (("hurried",), (6, (True, 4))),
+        (("crowded", "hurried"), (6, (True, 3))),
+        # Darkness hides the crowd, so the two together claim one that is idle.
+        (("dark",), (6, (True, 1))),
+        (("dark", "crowded"), UNDECLARED),
+        (("forgotten",), UNDECLARED),
+        # The roll's own words for a claim it doesn't allow.
+        (("impossible",), "It can't be done."),
+    ],
+)
 def test_a_kind_of_roll_adds_circumstances_of_its_own(
-    path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    path: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    claims: tuple[str, ...],
+    outcome: tuple[int, tuple[bool, int]] | str,
 ) -> None:
-    """One that changes the total and one that changes the target can each be
-    claimed beside a held entry's. One the roll makes no line for can't."""
+    """Whether each claim counts is judged beside the others claimed, not all
+    that could be, so none hides another and one that is idle is refused."""
     printed = RollAbility.terms
 
     def own(self: RollAbility, context: RuleContext) -> frozenset[str]:
-        return frozenset({"quiet", "crowded", "forgotten"})
+        return frozenset(
+            {"quiet", "crowded", "hurried", "dark", "forgotten", "impossible"}
+        )
 
     def terms(self: RollAbility, context: RuleContext) -> tuple[Breakdown, Line | None]:
         breakdown, target = printed(self, context)
-        if "quiet" in context.claimed_circumstances:
+        assert target is not None
+        claimed = context.claimed_circumstances
+        if "impossible" in claimed:
+            raise ValueError("It can't be done.")
+        if "quiet" in claimed:
             line = replace(_line("quiet", "Quiet", 1, 1), circumstance="quiet")
             breakdown = replace(breakdown, lines=(*breakdown.lines, line))
-        if target and "crowded" in context.claimed_circumstances:
-            target = replace(target, amount=3, circumstance="crowded")
+        if "dark" in claimed:
+            return breakdown, replace(target, amount=5, circumstance="dark")
+        for each, harder in (("crowded", 1), ("hurried", 2)):
+            if each in claimed:
+                target = replace(
+                    target, amount=target.amount + harder, circumstance=each
+                )
         return breakdown, target
 
     monkeypatch.setattr(RollAbility, "own_circumstances", own)
     monkeypatch.setattr(RollAbility, "terms", terms)
-    claims = ("sight", "quiet", "crowded")
     with _sighted(path, tmp_path, Falls(5)) as writer:
-        made, _ = _made(writer, replace(LOOK, claimed_circumstances=claims))
-        forgotten = replace(LOOK, claimed_circumstances=("forgotten",))
-        assert writer.submit(forgotten).result(10) == Refused("invalid", UNDECLARED)
-    # Stamina 1, 3 and -1 for sight, 1 for quiet, and the die.
-    assert (made.total, made.outcome) == (9, (True, 6))
+        asked = replace(LOOK, claimed_circumstances=claims)
+        if isinstance(outcome, str):
+            assert writer.submit(asked).result(10) == Refused("invalid", outcome)
+            return
+        made, _ = _made(writer, asked)
+    assert (made.total, made.outcome) == outcome
     assert made.claimed_circumstances == set(claims)

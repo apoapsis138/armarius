@@ -240,12 +240,12 @@ cast or rolled.
   `Roll` is a Value Object that works it out.
 - **A roller may claim circumstances on any roll.** `RollCommand`
   (`armarius/commands/rolling.py`) carries the claims into the `RuleContext`,
-  and a `Line` a claim added names its circumstance. What may be claimed is
-  read from the lines the roll's terms have with everything declared, so a new
-  kind of roll offers what its totals read with no list of its own;
+  and a `Line` a claim added names its circumstance. A circumstance
+  may be claimed if the roll's terms differ with and without it, so a new kind
+  of roll offers what its totals read with no list of its own;
   `own_circumstances` adds any the roll itself declares. A claim that would
-  change nothing is refused before a die is thrown. A bonus to every roll goes
-  on the Characteristics, which each roll adds once.
+  change nothing is refused before a die is thrown. A bonus to every roll
+  that adds a Characteristic goes on the Characteristics, each added once.
 - **Rules a saga can switch** are one list, `armarius/rules/options.py`
   (ADR 0046). Each printed rule is on until a storyguide switches it off, and
   the rules function that works it out asks `is_on` first, so off leaves no

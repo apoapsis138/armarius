@@ -47,6 +47,9 @@ MOST_CLAIMED = 50
 def check_claimed[C: (tuple[str, ...], list[str])](claimed: C) -> C:
     """`claimed`, holding distinct plain ids. ValueError, repeating none of
     them, otherwise."""
+    # A bare word would otherwise pass as a claim of each of its letters.
+    if not isinstance(claimed, (tuple, list)):  # pyright: ignore[reportUnnecessaryIsInstance]
+        raise ValueError("Circumstances must be a list.")
     if len(claimed) > MOST_CLAIMED:
         raise ValueError(
             f"At most {MOST_CLAIMED} circumstances can be claimed on a roll."

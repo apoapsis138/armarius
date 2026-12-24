@@ -71,13 +71,27 @@ class RollCommand(Command):
         return frozenset()
 
     def claimable(self, context: RuleContext) -> frozenset[str]:
-        """Every circumstance that may be claimed on the roll: each a held
-        entry or the roll itself declares that changes its terms. The lines of
-        those terms say which, so no kind of roll lists them again."""
+        """Every circumstance that counts on the roll, beside those `context`
+        already claims: each a held entry or the roll itself declares that
+        changes its terms. The terms say which, so no kind of roll lists them
+        again."""
         declared = declared_circumstances(context) | self.own_circumstances(context)
-        breakdown, target = self.terms(replace(context, claimed_circumstances=declared))
-        aimed = {target.circumstance} - {""} if target else frozenset[str]()
-        return breakdown.circumstances | aimed
+        return frozenset(each for each in declared if self._counts(each, context))
+
+    def _counts(self, circumstance: str, context: RuleContext) -> bool:
+        """Whether the roll can be made with that circumstance claimed, and
+        would be another roll without it."""
+        others = context.claimed_circumstances - {circumstance}
+        claimed = self._terms_if_any(context, others | {circumstance})
+        return claimed is not None and claimed != self._terms_if_any(context, others)
+
+    def _terms_if_any(
+        self, context: RuleContext, claimed: frozenset[str]
+    ) -> tuple[Breakdown, Line | None] | None:
+        try:
+            return self.terms(replace(context, claimed_circumstances=claimed))
+        except Refusal, ValueError:
+            return None
 
     def work_out(self, saga: SagaReads, catalog: Catalog) -> WorkedOut:
         """Everything about the roll but the die, for a caller that has
@@ -102,11 +116,13 @@ class RollCommand(Command):
             claimed_circumstances=claimed,
         )
         try:
+            # First, so a roll the rules don't allow is refused in their words.
+            breakdown, target = self.terms(context)
             if claimed and not claimed <= self.claimable(context):
                 raise Refusal(
                     "A circumstance claimed on this roll changes nothing on it."
                 )
-            return WorkedOut(context, *self.terms(context))
+            return WorkedOut(context, breakdown, target)
         except ValueError as error:
             raise Refusal(str(error)) from error
 
