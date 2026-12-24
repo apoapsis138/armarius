@@ -1,0 +1,290 @@
+{
+  "entries": [
+    {
+      "id": "kind_devil_child",
+      "kind": "mythic_companion_kind",
+      "name": "Devil Child",
+      "type_virtue": "vf_devil_child",
+      "free": {
+        "entries": [
+          {
+            "id": "vf_devil_child"
+          }
+        ],
+        "picks": [
+          {
+            "key": "free_virtue",
+            "name": "Free Virtue",
+            "options": [
+              {
+                "id": "vf_demonic_might"
+              },
+              {
+                "id": "vf_demonic_powers"
+              }
+            ]
+          }
+        ]
+      },
+      "required": {
+        "entries": [
+          {
+            "id": "vf_demonic_blood"
+          },
+          {
+            "id": "vf_puissant_ability",
+            "detail": "Guile"
+          }
+        ],
+        "flaws": [
+          {
+            "key": "flaw",
+            "name": "Flaw",
+            "entry": {
+              "id": "vf_tragic_life"
+            },
+            "size": "major",
+            "substitute": true
+          }
+        ]
+      },
+      "points": {
+        "free_virtue_points": 3,
+        "further_flaws": 7,
+        "virtue_points_per_flaw_point": 2
+      },
+      "text": "Devil Children are the creations of particularly powerful demons, who create them for a specific task. They are tragic figures; potent with Hellish powers but doomed to live a short life being manipulated by their demonic parent. However, their souls do not belong to Hell despite their ancestry, and they have the free will to choose for good or evil. Created as weapons in the conflict between Heaven and Hell for the souls of mankind, Devil Children can be a powerful tool of evil, and a firm hand is kept on them by their demonic creator. However, they also have the potential to be a great tool of good if they seek redemption, and should they come to the attention of Heaven's forces, they may well be targeted for either salvation or destruction. This often results in the Plagued by an Angel or Supernatural Nuisance Story Flaws.\n\n*Note:* Devil Children are very powerful and are recommended for high-powered sagas or sagas with elder magi.\n\n**Required Virtues:**\nAll Devil Children must take the following Virtues:\n\n- Devil Child (Free — Mythic Companion virtue)\n- Demonic Blood (Major, Supernatural)\n- Demonic Might or Demonic Powers (Minor, Supernatural — free with Devil Child)\n- Puissant Guile (Minor, General)\n\n**Required Flaws:**\nAll Devil Children must take the following Flaw, or a suitable substitute agreed with the troupe:\n\n- Tragic Life (Major, Supernatural)\n\nDevil Children may take three more points of Virtues at no cost (to balance the compulsory Major Flaw with six Virtue points), and may take an additional seven points of Flaws, each point granting two Virtue points.\n\nDevil Children do not have any common required Abilities, because their involvement in their demonic heritage varies from one individual to another. Their Abilities should reflect the task for which they were created.",
+      "summary": "A child made by a powerful demon for one task, strong in Hellish powers and bound for a short, tragic life. Their soul is still their own: they may serve their maker or seek redemption, and both Heaven and Hell take notice.",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 56,
+      "verified": true
+    },
+    {
+      "id": "kind_faerie_doctor",
+      "kind": "mythic_companion_kind",
+      "name": "Faerie Doctor",
+      "type_virtue": "vf_faerie_doctor",
+      "free": {
+        "entries": [
+          {
+            "id": "vf_faerie_doctor"
+          },
+          {
+            "id": "vf_dowsing"
+          }
+        ],
+        "abilities": [
+          {
+            "id": "ab_dowsing"
+          }
+        ]
+      },
+      "required": {
+        "entries": [
+          {
+            "id": "vf_wise_one"
+          },
+          {
+            "id": "vf_curse_throwing"
+          }
+        ],
+        "flaws": [
+          {
+            "key": "story_flaw",
+            "name": "Story Flaw",
+            "entry": {
+              "id": "vf_faerie_friend"
+            },
+            "size": "minor",
+            "substitute": true
+          },
+          {
+            "key": "personality_flaw",
+            "name": "Personality Flaw, to obey the oaths of a faerie doctor",
+            "entry": {
+              "id": "vf_dutybound"
+            },
+            "size": "minor",
+            "substitute": true
+          }
+        ],
+        "abilities": [
+          {
+            "id": "ab_curse_throwing"
+          }
+        ]
+      },
+      "minimums": [
+        {
+          "id": "ab_curse_throwing",
+          "score": 4
+        },
+        {
+          "id": "ab_dowsing",
+          "score": 1
+        },
+        {
+          "id": "ab_faerie_lore",
+          "score": 3
+        },
+        {
+          "id": "ab_profession",
+          "detail": "Storyteller",
+          "score": 1
+        }
+      ],
+      "text": "If humans are to dwell in regions haunted by the fae — such as the rural areas which provide the food of nations — then they must learn to come to an amicable relationship with their good neighbors. In lands historically connected to Saxon cultures (principally England, Frisia, and Saxony) a faerie doctor may act as an intermediary between the humans and the fae, leaving the region blessed indeed. Also called a lybman (who practices lybcraeft, magical healing and surgery), the faerie doctor is a human who speaks to the faeries on behalf of the peasants, explaining their concerns and wishes. Likewise, the local faeries know that the faerie doctor supports their flow of vitality by reinforcing the tales and lore of their kind within his region of influence. The faerie doctor takes it upon himself to keep the memory of the local fae alive through stories, and to ensure that their homes are not violated. Should a dispute between humans and faeries arise, the faerie doctor attempts to mediate, ensuring that there are no misunderstandings on either side; but he must attempt to remain a neutral party. In addition to his job as mediator and storyteller, the faerie doctor also administers directly to his human charges through use of faerie-granted supernatural powers, such as the removal of blights, banes, and diseases through his Curse-Throwing power. Faerie doctors are also adept at locating water and lost things through dowsing.\n\nThe faerie doctor is trained from birth by a relative, often an uncle, for the calling tends to run in families. Faerie doctors are almost exclusively male, although women can be taught the art if no other relative can be found. The apprentice is taught the lore of the faeries, and has direct and personal contact with all the Good Folk in the local region. As the boy enters puberty, he acquires a companion from amongst the fae, a friend who provides him with unique insights into faerie-kind and warns him if he is about to make a social faux pas. These faeries usually have a high Cognizance, and this proves useful in explaining the actions of other fae. Apart from this, the faerie friend can take any form — it may be a willowy nymph, a talking animal, a wizened dwarf, or any number of other types of faerie. Upon acquiring his companion, the faerie doctor's apprenticeship is complete. He either takes over his mentor's practice, goes into partnership with him, or moves to a new area to strike out on his own.\n\nFaerie doctors often accompany their oath to not take sides in conflicts between humans and faeries with other oaths that reflect their status as having a foot in both realms. The most common oaths are to never cut one's hair, to never grow a beard, to wear women's clothes, and to remain celibate. Such oaths represent the distance the faerie doctor must keep from the rest of humanity to maintain his close connection with the fae. Unsurprisingly, a faerie doctor may clash with the priesthood who see his 'clients' as demons or evil spirits; however, the faerie doctor is rarely pagan himself. He simply realizes the true place of the fae in the daily lives of those under his care.\n\n**Faerie Doctors as Mythic Companions**\n\nPlayers wishing to play a magus-level faerie doctor should take the following Virtues and Flaws:\n\n**Required Virtues:**\nAll Faerie Doctors must have the following Virtues:\n\n- Faerie Doctor (Free, Mythic Companion)\n- Dowsing (Minor, Supernatural — Free with Faerie Doctor)\n- Wise One (Minor, Social Status)\n- Curse-Throwing (Major, Supernatural)\n\n**Required Flaws:**\nAll Faerie Doctors must have the following Flaws, or suitable substitutes agreed with the troupe:\n\n- Faerie Friend (Minor, Story)\n- Dutybound — obey the oaths of a faerie doctor (Minor, Personality)\n\n**Minimum Ability Scores:**\nFaerie Doctors should begin play with the following minimum Ability scores:\n\n- Curse-Throwing 4\n- Dowsing 1\n- Faerie Lore 3\n- Profession: Storyteller 1\n\nThe Student of Faerie Virtue and the Faerie Upbringing Flaw are very common amongst Faerie Doctors, and a high number are Gender Non-Conforming. Many of them possess enhanced abilities to resist many curses and diseases (such as a Greater or Lesser Immunity, or Rapid Convalescence Virtues). Other useful Virtues include Free Expression, Purifying Touch, and Second Sight.\n\nA character can be a faerie doctor without being a Mythic Companion, but they are understandably less powerful. They still take the compulsory Virtues and Flaws listed above, but must balance Virtues and Flaws in the normal manner.",
+      "summary": "A go-between for peasants and the local faeries, sworn to take neither side. They keep the faeries' tales alive, lift curses, banes and diseases, and find water and lost things by dowsing. They learn the craft from a relative, and have a faerie for a friend.",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 57,
+      "verified": true
+    },
+    {
+      "id": "kind_nephilim",
+      "kind": "mythic_companion_kind",
+      "name": "Nephilim",
+      "type_virtue": "vf_nephilim",
+      "free": {
+        "entries": [
+          {
+            "id": "vf_nephilim"
+          },
+          {
+            "id": "vf_strong_angelic_heritage"
+          }
+        ]
+      },
+      "required": {
+        "entries": [
+          {
+            "id": "vf_blood_of_the_nephilim"
+          },
+          {
+            "id": "vf_greater_immunity",
+            "detail": "Disease"
+          },
+          {
+            "id": "vf_great_characteristic",
+            "detail": "Stamina"
+          },
+          {
+            "id": "vf_great_characteristic",
+            "detail": "Strength"
+          },
+          {
+            "id": "vf_improved_characteristics"
+          },
+          {
+            "id": "vf_sense_holiness_and_unholiness"
+          }
+        ],
+        "abilities": [
+          {
+            "id": "ab_sense_holiness_and_unholiness"
+          }
+        ]
+      },
+      "minimums": [
+        {
+          "id": "ab_dominion_lore",
+          "score": 4
+        },
+        {
+          "id": "ab_dead_language",
+          "detail": "Hebrew",
+          "score": 1
+        },
+        {
+          "id": "ab_penetration",
+          "score": 1
+        },
+        {
+          "id": "ab_sense_holiness_and_unholiness",
+          "score": 3
+        }
+      ],
+      "points": {
+        "flaws_owed": 5,
+        "further_flaws": 5,
+        "virtue_points_per_flaw_point": 2
+      },
+      "text": "Nephilim are the divine giants and heroes of ancient myth. While older nephilim rarely venture from their divine regiones, a few younger nephilim occasionally leave their homes to wander the earth and experience new things. Most \"young\" nephilim are about eighty years old, which is the start of their adulthood.\n\n*Note:* Nephilim are very powerful and are recommended for high-powered sagas, or sagas with elder magi. If your troupe is worried about game balance, ensure that age levels for characters are roughly parallel.\n\n**Required Virtues:**\nAll Nephilim must take the following Virtues:\n\n- Nephilim (Free - Mythic Companion Virtue)\n- Blood of the Nephilim (Major, Supernatural)\n- Greater Immunity: Disease (Major, Supernatural)\n- Great Stamina (Minor, General)\n- Great Strength (Minor, General)\n- Improved Characteristics (Minor, General)\n- Sense Holiness and Unholiness (Minor, Supernatural)\n- Strong Angelic Heritage (Minor, Supernatural — free with Nephilim)\n- Nephilim must take five points of Flaws to pay for these virtues and may take an additional five points of Flaws, which grants a further ten points of Virtues.\n\n**Minimum Ability Scores:**\nNephilim should begin play with the following minimum Ability scores:\n\n- Dominion Lore 4\n- Hebrew 1\n- Penetration 1\n- Sense Holiness and Unholiness 3",
+      "summary": "One of the divine giants and heroes of ancient myth. Most who leave their divine regiones to see the world are young for their kind, at about eighty years old.",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 58,
+      "verified": true
+    },
+    {
+      "id": "kind_spirit_votary",
+      "kind": "mythic_companion_kind",
+      "name": "Spirit Votary",
+      "type_virtue": "vf_spirit_votary",
+      "free": {
+        "entries": [
+          {
+            "id": "vf_spirit_votary"
+          },
+          {
+            "id": "vf_second_sight"
+          }
+        ],
+        "abilities": [
+          {
+            "id": "ab_second_sight"
+          }
+        ]
+      },
+      "required": {
+        "entries": [
+          {
+            "id": "vf_spiritual_pact"
+          }
+        ],
+        "slots": [
+          {
+            "key": "supernatural_virtue",
+            "name": "One more Major Supernatural Virtue or three Minor",
+            "kind": "virtue",
+            "size": "major",
+            "category": "supernatural",
+            "or_minors": 3
+          }
+        ],
+        "flaws": [
+          {
+            "key": "flaw",
+            "name": "Flaw",
+            "entry": {
+              "id": "vf_pagan"
+            },
+            "size": "major",
+            "substitute": true
+          }
+        ]
+      },
+      "minimums": [
+        {
+          "id": "ab_area_lore",
+          "score": 1
+        },
+        {
+          "id": "ab_magic_lore",
+          "score": 4
+        },
+        {
+          "id": "ab_penetration",
+          "score": 1
+        },
+        {
+          "id": "ab_second_sight",
+          "score": 3
+        }
+      ],
+      "text": "A spirit votary is a devoted worshiper of a magical spirit. In pre-Christian days, these individuals would be high priests and priestesses, and form a cult to venerate their spirits; similar powers could be found among a number of different cultures. Today, a spirit votary tends to be a solitary figure railing against the overt superiority of the Dominion of God.\n\n**Required Virtues:**\nAll Spirit Votaries must take the following Virtues:\n\n- Spirit Votary (Free — Mythic Companion Virtue)\n- Second Sight (Minor, Supernatural — free with Spirit Votary)\n- Spiritual Pact (Major, Supernatural)\n- Either one more Major Supernatural Virtue or three Minor Supernatural Virtues\n\n**Required Flaws:**\nAll Spirit Votaries must take the following Flaw, or a suitable substitute agreed by the troupe:\n\n- Pagan (Major, Personality)\n\n**Minimum Ability Scores:**\nSpirit Votaries should begin play with the following minimum Ability scores:\n\n- Local Area Lore 1\n- Magic Lore 4\n- Penetration 1\n- Second Sight 3",
+      "summary": "A devoted worshiper of a magical spirit, once a high priest or priestess with a cult around them. Today they are mostly alone, holding out against the Dominion of God.",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 58,
+      "verified": true
+    }
+  ]
+}

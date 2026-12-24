@@ -1226,6 +1226,57 @@ async def test_choosing_a_house_over_wire(
     ana_pipe.close_peer()
 
 
+async def test_choosing_a_mythic_companion_kind_over_wire(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _edit_ana(writer, saga_path, play_state="In Creation")
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+    pick = {"choice": "free_virtue", "id": "vf_demonic_might", "detail": ""}
+
+    async def choose(kind: str | None, *picks: object, **more: object) -> None:
+        with SagaReader.open(saga_path) as saga:
+            version = saga.get(Character, "ch-ana").version
+        message = {
+            "type": "choose_mythic_kind",
+            "request_id": "k",
+            "character_id": "ch-ana",
+            "read": {"ch-ana": version},
+            "as_role": "player",
+            "kind": kind,
+            "picks": list(picks),
+            **more,
+        }
+        await _send_json(ana_ch, message)
+
+    for kind in ("kind_devil_child", "kind_elsewhere"):
+        await choose(kind)
+        refused = await _recv_result(ana_ch, "k")
+        assert (refused["status"], refused["reason"]) == ("refused", "invalid")
+        assert "elsewhere" not in refused["words"]
+    _edit_ana(writer, saga_path, type="Mythic Companion")
+    await choose("kind_devil_child", pick)
+    (check,) = (await _recv_result(ana_ch, "k"))["checks"]
+    assert (check["mark"], check["page"]) == ("✔", 56)
+    assert [line["amount"] for line in check["pending"]] == [3, 7, 2]
+
+    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+    for bad in (
+        choose("Not Plain!"),
+        choose("kind_devil_child", {**pick, "grant": None}),
+        choose("kind_devil_child", *[pick] * 21),
+        choose(None, opens=["kind_devil_child"]),
+    ):
+        await bad
+        while (got := await _recv_json(ana_ch))["type"] == "view_update":
+            pass
+        assert (got["type"], got["code"]) == ("error", "malformed")
+    ana_pipe.close_peer()
+
+
 async def test_taking_and_dropping_over_wire(
     host: RemoteHost,
     writer: SingleWriter,
@@ -1440,6 +1491,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         ("creation_checklist", {**of_ana, "type": "creation_checklist"}),
         ("submit", {**of_ana, **buying, "type": "buy_characteristic"}),
         ("submit", {**of_ana, "type": "choose_house", "house": None, "picks": []}),
+        ("submit", {**of_ana, "type": "choose_mythic_kind", "kind": None}),
         ("submit", {**of_ana, **SPEND_NONE}),
         ("submit", {**of_ana, **LEARN_NONE}),
         ("submit", {**of_ana, **WORK_NONE}),

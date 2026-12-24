@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from ..catalog import CreationStage, ScoreOf, StageAdvice, folded
+from ..catalog import Citation, CreationStage, ScoreOf, StageAdvice, folded
 from ..records import AbilityXp
 from .abilities import ABILITY_STEP, ability_score
 from .context import RuleContext
@@ -21,25 +21,25 @@ def check_stage_abilities(
     Nothing that adds to a score in use counts, and too much of an Ability is
     only what the stage's own experience bought."""
     if stage.minimums:
-        yield _check_minimums(context, stage)
+        step = f"{stage.label()}: least Abilities"
+        yield check_minimums(context, step, stage.minimums, stage.citation)
     if stage.advice:
         yield _check_advice(context, stage, stage.advice)
 
 
-def _check_minimums(context: RuleContext, stage: CreationStage) -> Check:
-    missing = [need for need in stage.minimums if not _meets(context, need)]
+def check_minimums(
+    context: RuleContext, step: str, needs: tuple[ScoreOf, ...], citation: Citation
+) -> Check:
+    """Whether they have at least the score of each, nothing that adds to a
+    score in use counted."""
+    missing = [need for need in needs if not _meets(context, need)]
     mark: Mark = "✔"
     words = "They have every Ability they must."
     if missing:
         begun = any(_held(context, need).xp for need in missing)
         mark = "✘" if begun else "○"
         words = f"They must have at least {_scores(context, missing)}."
-    return Check(
-        step=f"{stage.label()}: least Abilities",
-        mark=mark,
-        words=words,
-        citation=stage.citation,
-    )
+    return Check(step=step, mark=mark, words=words, citation=citation)
 
 
 def _check_advice(
@@ -64,9 +64,14 @@ def _check_advice(
 
 
 def _held(context: RuleContext, need: ScoreOf) -> AbilityXp:
-    """What they have in it, the kind of it compared in any case."""
-    key = (need.id, folded(need.detail))
-    alike = (a for a in context.character.abilities if (a.id, folded(a.detail)) == key)
+    """What they have in it, the kind of it compared in any case. Where the
+    need names no kind, as a Local Area Lore doesn't, their best of any."""
+    alike = (
+        held
+        for held in context.character.abilities
+        if held.id == need.id
+        and (not need.detail or folded(held.detail) == folded(need.detail))
+    )
     none = AbilityXp(id=need.id, detail=need.detail, xp=0)
     return max(alike, key=lambda held: held.xp, default=none)
 

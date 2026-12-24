@@ -165,6 +165,7 @@ FIELDS: Table = {
             "concept": Field("anyone", change="player"),
             "type": Field("anyone", change="player"),
             "house": Field("anyone", closed=_always),
+            "mythic_kind": Field("anyone", closed=_always),
             "year_of_birth": Field("anyone", change="player"),
             "apprenticed_at": Field("anyone", change="player"),
             "play_state": Field("anyone", closed=_always),

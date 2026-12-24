@@ -13,6 +13,7 @@ from ..catalog import (
     CatalogEntry,
     CitedTable,
     House,
+    MythicCompanionKind,
     Spell,
     VirtueOrFlaw,
 )
@@ -24,6 +25,7 @@ from .command import Change, Command, RecordsRead, Refusal
 #: something may be an entry of any kind.
 _NAMED: Final[dict[str, type[CatalogEntry]]] = {
     "House": House,
+    "Mythic Companion kind": MythicCompanionKind,
     "Virtue or Flaw": VirtueOrFlaw,
     "Ability": Ability,
     "Spell": Spell,
@@ -41,6 +43,8 @@ def _catalog_ids(character: Character) -> Iterator[tuple[str, str]]:
 
     if character.house is not None:
         yield "House", character.house
+    if character.mythic_kind is not None:
+        yield "Mythic Companion kind", character.mythic_kind
     for what, held in (
         ("Virtue or Flaw", character.virtues_and_flaws),
         ("Spell", character.spells),

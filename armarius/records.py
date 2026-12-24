@@ -170,8 +170,8 @@ class Covenant(Record):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Grant(Kept):
-    """Why a character has something that cost them nothing, and where the
-    book says so."""
+    """Why a character has something they didn't take themselves, and where
+    the book says so."""
 
     #: How it was gained after creation, such as "gained In Play"; empty for
     #: what they started with.
@@ -210,7 +210,7 @@ class TakenEntry(Kept):
     id: str
     #: What fills the blank in the entry's name, such as a focus's subject.
     detail: str = ""
-    #: What gave it for free; None if it was taken and counts.
+    #: What gave it, if something did; None if they took it themselves.
     grant: Grant | None = None
 
     def __post_init__(self) -> None:
@@ -356,6 +356,9 @@ class Character(Record):
     play_state: PlayState = "In Play"
     #: Their Hermetic House, by catalog id; None if they have none.
     house: str | None = None
+    #: The kind of Mythic Companion they are, by catalog id; None if they are
+    #: none.
+    mythic_kind: str | None = None
     #: None while it isn't known. Their age is worked out from it.
     year_of_birth: int | None = None
     #: The age a magus was apprenticed at; None while it isn't known.
@@ -415,6 +418,8 @@ class Character(Record):
             raise ValueError("A character can't be their own voting sigil's holder.")
         if self.house is not None:
             check_plain_id(self.house, "House id")
+        if self.mythic_kind is not None:
+            check_plain_id(self.mythic_kind, "Mythic Companion kind id")
         for state in self.states:
             check_plain_id(state, "state")
         _check_distinct(self.states, "states")
