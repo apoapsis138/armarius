@@ -79,7 +79,7 @@ from armarius.records import (
 from armarius.rules.dice import SeededDice
 from armarius.seats import DESKTOP, Viewer, readable, seen
 from armarius.settings import load_settings, update_settings
-from armarius.store import SagaReader
+from armarius.store import SagaReader, export_saga
 
 RECORDS = (
     Covenant(id="cov-1", name="Durenmar"),
@@ -727,18 +727,27 @@ def test_a_saga_that_cannot_be_read_when_an_act_is_asked_is_closed_and_said(
     path = saga(sagas, records=(NOVA,))
     window.open_saga(path)
     told: list[list[str]] = []
+    present = window.ask
 
     def harm() -> None:
         damage(path, "UPDATE character SET body = '{broken' WHERE id = 'ch-nova'")
 
     def answer(box: QDialog) -> int:
-        if isinstance(box, FormWindow):
+        if not isinstance(box, FormWindow):
+            told.append(words(box))
+            return box.result()
+
+        def spend() -> None:
             spend_on_area_lore(box)
             harm()
             press(box, "Spend")
-        else:
-            told.append(words(box))
-        return box.result()
+            assert not box.isVisible()
+
+        QTimer.singleShot(0, spend)
+        QTimer.singleShot(1000, box.accept)  # or a box left open hangs here
+        agreed = present(box)
+        assert agreed == QDialog.DialogCode.Rejected
+        return agreed
 
     window.ask = answer
     if asked == "before its box":
@@ -875,7 +884,9 @@ def test_experience_is_spent_and_taken_back_on_the_characters_page(
             words="Nova was renamed.",
         )
         assert isinstance(window.saga.writer.submit(renamed).result(WAIT), Applied)
+        before = export_saga(window.saga.reader)
         press(box, "Take back")
+        assert export_saga(window.saga.reader) == before
         assert box.error.isVisible() and not box.confirm.isEnabled()
         press(box, "Cancel")
 
@@ -918,7 +929,10 @@ def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
     window: MainWindow, sagas: Path
 ):
     path = sagas / "Matrix.armarius"
+    assert fixture_saga.main([str(sagas / "nowhere" / path.name)]) == 1
     assert fixture_saga.main([str(path)]) == 0
+    written = path.read_bytes()
+    assert fixture_saga.main([str(path)]) == 1 and path.read_bytes() == written
     window.redraw()
     assert "Matrix" in words(window.page())
     window.open_saga(path)
@@ -926,10 +940,10 @@ def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
     assert window.saga is not None
     people = readable(window.saga.reader, Character, DESKTOP)
     assert sorted(names) == sorted(person.name for person in people)
-    asked: list[str] = []
+    asked: list[tuple[str, str]] = []
 
     def answer(box: QDialog) -> int:
-        asked.append(box.windowTitle())
+        asked.append((window.crumb_names()[-1], box.windowTitle()))
         return box.result()
 
     window.ask = answer
@@ -941,7 +955,7 @@ def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
             button.click()
 
     # The one still being made is the only one handed anything to do.
-    assert asked == ["Spend xp", "Are you sure?"]
+    assert asked == [("Jocosa", "Spend xp"), ("Jocosa", "Are you sure?")]
 
 
 def buy_characteristic(character_id: str) -> FormRequest:

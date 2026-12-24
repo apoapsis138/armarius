@@ -101,7 +101,7 @@ LEANDRO = Character(
     ),
 )
 
-#: Still being made, with experience spent and more to spend.
+#: The one a page has acts for: some experience to spend, and some to take back.
 JOCOSA = Character(
     id="creating",
     name="Jocosa",
@@ -162,10 +162,15 @@ RECORDS: tuple[Record, ...] = (*COVENANTS, *PEOPLE)
 
 
 def build(path: Path) -> None:
-    """Write the fixture saga to a new file at `path`."""
-    with SagaStore.create(path, INFO) as saga, saga.write() as tx:
-        for record in RECORDS:
-            tx.put(record)
+    """Write the fixture saga to a new file at `path`, or leave none there."""
+    created = SagaStore.create(path, INFO)
+    try:
+        with created as saga, saga.write() as tx:
+            for record in RECORDS:
+                tx.put(record)
+    except BaseException:
+        path.unlink()
+        raise
 
 
 def main(argv: Sequence[str] | None = None) -> int:
