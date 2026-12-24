@@ -129,14 +129,22 @@ def give(
     )
     for given in stays:
         character = _without_spare_copies(context, character, given)
+    # Those they paid for come first, so that a copy which makes room for
+    # another gift is one the House has given them already.
+    new.sort(key=lambda given: _paid_copy(before, given) is None)
+    has = stays
     for given in new:
         now = replace(context, character=character)
-        no_room = bool(limit_reached(now, given.entry))
-        if no_room and (paid := _paid_copy(character, given)):
-            character = free_copy(character, paid.copy_id, given.entry, given.mark)
-        elif not (given.outright and no_room):
+        paid = _paid_copy(character, given)
+        if paid and limit_reached(now, given.entry):
+            character = free_copy(now, paid.copy_id, given.entry, given.mark)
+        else:
+            now = replace(context, character=_with_room(context, character, given, has))
+            if given.outright and limit_reached(now, given.entry):
+                continue
             character = take_entry(now, given.entry, given.mark)
         character = _without_spare_copies(context, character, given)
+        has.append(given)
     return character
 
 
@@ -160,8 +168,7 @@ class _Given:
 
 def _paid_copy(character: Character, given: _Given) -> TakenEntry | None:
     """A copy of what a House gives that they took themselves, if they hold
-    one. What any other giver gives is counted like what they took, so it has
-    none."""
+    one. Only a House's gift makes a copy they paid for free."""
     if not given.mark.by_house:
         return None
     wanted = (given.entry.id, folded(given.entry.detail))
@@ -173,6 +180,21 @@ def _paid_copy(character: Character, given: _Given) -> TakenEntry | None:
         ),
         None,
     )
+
+
+def _with_room(
+    context: RuleContext, character: Character, given: _Given, has: list[_Given]
+) -> Character:
+    """The character without a copy they paid for of something in `has`, which
+    a House has given them, if `given` has no room and that makes some."""
+    if not limit_reached(replace(context, character=character), given.entry):
+        return character
+    for other in (each for each in has if each.entry.id == given.entry.id):
+        if paid := _paid_copy(character, other):
+            without = drop_entry(character, paid.copy_id)
+            if not limit_reached(replace(context, character=without), given.entry):
+                return without
+    return character
 
 
 def _without_spare_copies(

@@ -368,15 +368,19 @@ def test_an_entry_that_can_be_held_twice_is_kept_beside_the_houses(
     path: Path, chooser: SingleWriter
 ):
     double = picked(("gift", "vf_double", ""))
+    """What a House gives is outside the points, and an entry may say it can be
+    taken more than once (DE p. 63)."""
     edit(chooser, path, type="magus")
     send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_double"))
     (own,) = held(path)[0].virtues_and_flaws
-    # Chosen again, both stay too.
-    for _ in range(2):
-        chosen = send(chooser, path, ChooseHouse, house="house_ours", picks=double)
-        assert marks(chosen) == ["✔"]
-        kept = [t for t in held(path)[0].virtues_and_flaws if t.id == "vf_double"]
-        assert (len(kept), kept[0]) == (2, own)
+    chosen = send(chooser, path, ChooseHouse, house="house_ours", picks=double)
+    assert marks(chosen) == ["✔"]
+    kept = [t for t in held(path)[0].virtues_and_flaws if t.id == "vf_double"]
+    assert (len(kept), kept[0]) == (2, own)
+    # Chosen again, both stay as they were.
+    now = held(path)[0]
+    send(chooser, path, ChooseHouse, house="house_ours", picks=double)
+    assert held(path)[0] == now
     # With both of them paid for, one becomes the House's.
     send(chooser, path, ChooseHouse, house=None)
     send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_double"))
@@ -385,6 +389,37 @@ def test_an_entry_that_can_be_held_twice_is_kept_beside_the_houses(
     kept = [t for t in held(path)[0].virtues_and_flaws if t.id == "vf_double"]
     assert sorted(taken.grant is None for taken in kept) == [False, True]
     assert virtues_left(chooser, path) == left + 1
+
+
+@pytest.mark.parametrize("own", ["Creo", "Ignem"])
+def test_a_paid_copy_makes_room_for_all_a_house_gives(
+    path: Path, chooser: SingleWriter, own: str
+):
+    """What a House gives is outside the points (DE p. 63), however many of one
+    entry it gives."""
+    edit(chooser, path, type="magus")
+    left = virtues_left(chooser, path)
+    paid = EntryRef(id="vf_paired", detail=own)
+    send(chooser, path, TakeVirtueOrFlaw, entry=paid)
+
+    chosen = send(chooser, path, ChooseHouse, house="house_paired")
+    assert marks(chosen) == ["✔"]
+    kept = held(path)[0].virtues_and_flaws
+    assert sorted(t.detail for t in kept if t.grant) == ["Creo", "Ignem"]
+    assert (len(kept), virtues_left(chooser, path)) == (2, left)
+
+
+def test_a_paid_copy_with_a_detail_its_entry_cant_have_isnt_made_the_houses(
+    path: Path, chooser: SingleWriter
+):
+    odd = TakenEntry(id="vf_quiet", detail="odd")
+    edit(chooser, path, type="magus", virtues_and_flaws=(odd,))
+    before = everything(path)
+    picks = picked(("gift", "vf_quiet", "odd"))
+    result = send(chooser, path, ChooseHouse, house="house_ours", picks=picks)
+    assert isinstance(result, Refused)
+    assert "nothing to fill in" in result.words
+    assert everything(path) == before
 
 
 @pytest.mark.parametrize(

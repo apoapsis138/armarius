@@ -77,8 +77,7 @@ def take_entry(
     awaited = known is None and grant and context.catalog.get(grant.by)
     if not awaited and not isinstance(known, VirtueOrFlaw):
         raise ValueError("The catalog has no such Virtue or Flaw.")
-    if entry.detail and isinstance(known, VirtueOrFlaw) and not known.has_blank:
-        raise ValueError("That Virtue or Flaw has nothing to fill in.")
+    _check_detail(context, entry)
     if limit := limit_reached(context, entry):
         raise ValueError(f"They can't take that again. It can be taken {limit}.")
     character = context.character
@@ -96,6 +95,13 @@ def take_entry(
     taken = TakenEntry(id=entry.id, detail=entry.detail, grant=grant)
     held = (*character.virtues_and_flaws, taken)
     return with_copy_ids(replace(character, virtues_and_flaws=held))
+
+
+def _check_detail(context: RuleContext, entry: EntryRef) -> None:
+    """ValueError for a detail on an entry with no blank to fill."""
+    known = context.catalog.get(entry.id)
+    if entry.detail and isinstance(known, VirtueOrFlaw) and not known.has_blank:
+        raise ValueError("That Virtue or Flaw has nothing to fill in.")
 
 
 def take_starting_spell(
@@ -133,10 +139,17 @@ def drop_entry(character: Character, copy_id: str) -> Character:
 
 
 def free_copy(
-    character: Character, copy_id: str, entry: EntryRef, grant: Grant
+    context: RuleContext, copy_id: str, entry: EntryRef, grant: Grant
 ) -> Character:
     """The character with that copy, which they took themselves, given to them
-    with `grant` as `entry` spells it. It keeps its id and all it gave them."""
+    with `grant` as `entry` spells it. It keeps its id and all it gave them.
+    ValueError if they took no such copy, and for a detail on an entry with no
+    blank to fill."""
+    character = context.character
+    paid = held_copy(character, copy_id)
+    if paid is None or paid.grant or paid.id != entry.id:
+        raise ValueError("They don't have that Virtue or Flaw.")
+    _check_detail(context, entry)
     held = tuple(
         replace(taken, detail=entry.detail, grant=grant)
         if taken.copy_id == copy_id
