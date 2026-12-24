@@ -2232,21 +2232,69 @@ def test_what_a_house_gives_that_they_took_already_is_marked(
     own, alike = (TakenEntry(id="vf_fond", detail=each) for each in ("Vim", "creo"))
     edit(chooser, path, virtues_and_flaws=(own,))
     assert marks(choose(chooser, path, "house_fond")) == ["✔"]
-    given = held(path)[0].virtues_and_flaws[-1]
     edit(chooser, path, virtues_and_flaws=(own, alike))
     result = choose(chooser, path, "house_fond")
     assert held(path)[0].virtues_and_flaws == (own, alike)
     assert isinstance(result, Applied) and marks(result) == ["✘"]
     words = "Fond of Creo, which can be taken only once for each choice"
     assert words in result.checks[0].words
-    # Nor does the House's own count when an edit puts it after theirs.
-    edit(chooser, path, virtues_and_flaws=(own, alike, given))
-    with SagaReader.open(path) as saga:
-        asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
-        checks = chooser.creation_checklist(asked, saga)
-    assert isinstance(checks, tuple)
-    (house,) = (check for check in checks if check.step == "House")
-    assert house.mark == "✘" and words in house.words
+
+
+@pytest.mark.parametrize(
+    ("house", "picks", "own", "alone", "words"),
+    [
+        ("house_fond", (), ("vf_fond", "creo"), "✔", "Fond of Creo, which can be"),
+        ("house_ours", (OURS,), ("vf_quiet", ""), "✔", "vf_quiet, which can be"),
+        (
+            "house_jerbiton",
+            (("virtue", "vf_scholar", ""),),
+            ("vf_scholar", ""),
+            "☞",
+            "vf_scholar, which can be",
+        ),
+        (
+            "house_ours",
+            (("gift", "vf_tough", ""),),
+            ("vf_tough", ""),
+            "✘",
+            "Gift: Tough isn't one.",
+        ),
+    ],
+    ids=["outright", "chosen", "for the troupe to judge", "wrong already"],
+)
+def test_a_houses_gift_with_no_room_left_for_it_is_marked(
+    path: Path,
+    chooser: SingleWriter,
+    house: str,
+    picks: tuple[tuple[str, str, str], ...],
+    own: tuple[str, str],
+    alone: Mark,
+    words: str,
+):
+    """An edit puts what a House gave, outright or for a choice, after a copy
+    of their own, so it doesn't count. A choice wrong already says why."""
+    edit(chooser, path, type="magus")
+    assert marks(choose(chooser, path, house, *picks)) == [alone]
+    given = held(path)[0].virtues_and_flaws
+    theirs = TakenEntry(id=own[0], detail=own[1])
+    edit(chooser, path, virtues_and_flaws=(theirs, *given))
+    (check,) = (each for each in checks_of(chooser, path) if each.step == "House")
+    assert check.mark == "✘" and words in check.words
+    assert ("no room" in check.words) == (alone != "✘")
+
+
+def test_a_choice_the_catalog_has_as_something_else_is_told_of(houses: Catalog):
+    """An option may be chosen before a pack has it, and the pack may then add
+    it as an Ability."""
+    gave = Grant(reason="House Odd", book="House Rules", page=9)
+    gave = replace(gave, by="house_odd", by_house=True, choice="virtue")
+    odd = TakenEntry(id="ab_awareness", grant=gave)
+    magus = replace(MAKING, type="magus", house="house_odd", virtues_and_flaws=(odd,))
+    check = check_house(
+        RuleContext(saga=INFO, character=magus, place=NO_AURA, catalog=houses)
+    )
+    assert check and check.mark == "✔"
+    assert "no entry yet for what they hold" in check.words
 
 
 def take(

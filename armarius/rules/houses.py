@@ -250,13 +250,13 @@ def _benefit(context: RuleContext, house: House) -> Iterator[tuple[Mark, str]]:
         for taken in character.virtues_and_flaws
         if taken.grant and _gave(house, taken.grant)
     ]
-    counted = [taken for _, taken in held_entries(context)[0]]
+    held, unknown = held_entries(context)
+    counted = [taken for _, taken in held]
+    past_limit = [t for t in given if t.id not in unknown and t not in counted]
     outright = {
         _ref(taken)
         for taken in given
-        if taken.grant
-        and not taken.grant.choice
-        and (taken in counted or taken.id not in catalog)
+        if taken.grant and not taken.grant.choice and taken not in past_limit
     }
     abilities = {
         _ref(held)
@@ -264,19 +264,10 @@ def _benefit(context: RuleContext, house: House) -> Iterator[tuple[Mark, str]]:
         if any(_gave(house, grant) for grant in held.grants)
     }
     missing = [ref for ref in house.grants.entries if ref not in outright]
-    bought = [
-        (entry.label(ref.detail), limit)
-        for ref in missing
-        if (limit := limit_reached(context, ref)) and (entry := catalog.get(ref.id))
-    ]
-    for label, limit in bought:
-        yield (
-            "✘",
-            f"The House gives them {label}, which can be taken {limit}, and what "
-            "they have leaves no room for it. Dropping theirs and choosing the "
-            "House again makes it free.",
-        )
-    if len(missing) > len(bought) or not abilities.issuperset(house.grants.abilities):
+    no_room = [words for ref in missing if (words := _no_room(context, ref))]
+    for words in no_room:
+        yield "✘", words
+    if len(missing) > len(no_room) or not abilities.issuperset(house.grants.abilities):
         yield "✘", "Something the House gives them is missing."
     lacking = sum(
         not isinstance(catalog.get(ref.id), kind)
@@ -295,7 +286,25 @@ def _benefit(context: RuleContext, house: House) -> Iterator[tuple[Mark, str]]:
         elif len(answers) > 1:
             yield "✘", f"{choice.name}: more than one is held."
         else:
-            yield _answer(choice, answers[0], catalog.get(answers[0].id))
+            (taken,) = answers
+            mark, words = _answer(choice, taken, catalog.get(taken.id))
+            if mark != "✘" and taken in past_limit:
+                mark, words = "✘", _no_room(context, _ref(taken))
+            yield mark, words
+
+
+def _no_room(context: RuleContext, ref: EntryRef) -> str:
+    """That what they hold leaves no room for `ref`, which the House gives
+    them, in words. Empty if it leaves room."""
+    entry = context.catalog.get(ref.id)
+    limit = limit_reached(context, ref)
+    if entry is None or not limit:
+        return ""
+    return (
+        f"The House gives them {entry.label(ref.detail)}, which can be taken {limit}, "
+        "and what they have leaves no room for it. Dropping theirs and choosing the "
+        "House again makes it free."
+    )
 
 
 def _answer(
@@ -304,7 +313,8 @@ def _answer(
     if isinstance(choice, PickOne):
         if _ref(taken) in choice.options:
             unknown = "the catalog has no entry yet for what they hold."
-            return "✔", "" if entry else f"{choice.name}: {unknown}"
+            known = isinstance(entry, VirtueOrFlaw)
+            return "✔", "" if known else f"{choice.name}: {unknown}"
         return "✘", f"{choice.name}: what they hold isn't one of the options."
     if entry is None:
         return "☞", f"{choice.name}: what they hold isn't in the catalog."
