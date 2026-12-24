@@ -218,7 +218,8 @@ verification status (ADR 0003), and says in its `notes` what couldn't be
 counted, such as a child's modifier while their age is unknown. A saved
 entry id missing from the loaded catalog is kept on the record: a Virtue or
 Flaw is reported in `Breakdown.unknown`, and a spell or an Ability can't be
-cast or rolled.
+cast or rolled. An edit keeps such an id where it is saved, and one that
+adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
 
 ## 6. Rules and catalogs
 
