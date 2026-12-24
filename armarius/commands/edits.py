@@ -101,12 +101,18 @@ def _copy_marks(
     marks: Counter[tuple[tuple[str, ...], Grant]] = Counter()
     if character is None:
         return marks
-    for held in (*character.virtues_and_flaws, *character.spells):
-        if held.grant:
-            on = (held.copy_id,) if held.copy_id else (held.id, held.detail)
-            marks[on, held.grant] += 1
+    for what, entries in (
+        ("Virtue or Flaw", character.virtues_and_flaws),
+        ("Spell", character.spells),
+    ):
+        for held in entries:
+            named = (held.copy_id,) if held.copy_id else (held.id, held.detail)
+            if held.grant:
+                marks[(what, *named), held.grant] += 1
     for held in character.abilities:
-        marks.update(((held.id, held.detail), grant) for grant in held.grants)
+        marks.update(
+            (("Ability", held.id, held.detail), grant) for grant in held.grants
+        )
     return Counter({mark: n for mark, n in marks.items() if mark[1].by_copy})
 
 

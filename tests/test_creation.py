@@ -2877,9 +2877,16 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
     lore = AbilityXp(
         id="ab_area_lore", detail="Normandy", xp=5, granted_xp=5, grants=(stray,)
     )
+    # One id may be both a spell and an Ability only where the save is damaged.
+    spell = TakenEntry(id="ab_area_lore", detail="Provence", grant=stray)
     seed(
         path,
-        replace(now, virtues_and_flaws=(first, second, lost), abilities=(lore,)),
+        replace(
+            now,
+            virtues_and_flaws=(first, second, lost),
+            abilities=(lore,),
+            spells=(spell,),
+        ),
     )
     before = everything(path)
     now, read = held(path)
@@ -2894,7 +2901,8 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
                     TakenEntry(id="vf_slip", grant=of_second),
                 )
             },
-            {"abilities": (replace(lore, detail="Provence"),)},
+            {"abilities": (replace(lore, detail="Rhine"),)},
+            {"abilities": (lore, replace(lore, detail="Provence")), "spells": ()},
         ):
             asked = Put(
                 actor=Desk(), read=read, record=replace(now, **changed), words="Set."

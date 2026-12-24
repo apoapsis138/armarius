@@ -76,6 +76,7 @@ def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path
     fields = json.loads(body)
     for held in (*fields["virtues_and_flaws"], *fields["spells"]):
         del held["copy_id"]
+    fields["virtues_and_flaws"][1]["copy_id"] = ""
     raw.execute(
         "UPDATE character SET body = ? WHERE id = 'ch-1'", (json.dumps(fields),)
     )

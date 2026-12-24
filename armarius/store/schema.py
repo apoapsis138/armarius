@@ -202,7 +202,10 @@ def _migrate_v6(connection: Connection) -> None:
         # is changed.
         held = cast("dict[str, Any]", fields).get("virtues_and_flaws")
         for taken in cast("list[object]", held) if isinstance(held, list) else ():
-            if isinstance(taken, dict) and "copy_id" in taken:
+            if (
+                isinstance(taken, dict)
+                and cast("dict[str, Any]", taken).get("copy_id", "") != ""
+            ):
                 raise InvalidRecord(
                     "The saga is damaged: an older one holds a copy id already."
                 )
