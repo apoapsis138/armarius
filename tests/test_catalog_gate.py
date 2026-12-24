@@ -6,8 +6,8 @@
 - Duplicate entry ids within a file, across files, or across folders are
   refused whole, and `CatalogError` never discloses local directory paths.
 - `armarius/rules/` holds zero catalog-id literals (`vf_*`, `ab_*`, `spell_*`,
-  `table_*`, `house_*`, `stage_*`, `allowance_*`), and at most one structural rule
-  an entry can name.
+  `table_*`, `house_*`, `kind_*`, `stage_*`, `allowance_*`), and at most one
+  structural rule an entry can name.
 """
 
 from __future__ import annotations
@@ -34,8 +34,10 @@ from armarius.catalog import (
     CitedTable,
     CreationStage,
     EntryReference,
+    Grants,
     HandlerName,
     House,
+    MythicCompanionKind,
     Spell,
     TableRow,
     TotalKind,
@@ -64,29 +66,62 @@ from armarius.rules.structural import HANDLERS
 REPO = Path(__file__).resolve().parent.parent
 RULES_DIR = REPO / "armarius" / "rules"
 CATALOG_ID_LITERAL = re.compile(
-    r"\b(?:vf|ab|spell|table|house|stage|allowance)_[a-z0-9_-]*", re.IGNORECASE
+    r"\b(?:vf|ab|spell|table|house|kind|stage|allowance)_[a-z0-9_-]*", re.IGNORECASE
 )
 
 
 #: Ids the shipped catalog names before it has an entry for them. It may only
 #: shrink: an id leaves it when its entry ships.
 AWAITING = {
+    "ab_curse_throwing",
+    "ab_dowsing",
     "ab_faerie_magic",
     "ab_heartbeast",
+    "ab_second_sight",
+    "ab_sense_holiness_and_unholiness",
+    "vf_blood_of_the_nephilim",
+    "vf_curse_throwing",
+    "vf_demonic_blood",
+    "vf_demonic_might",
+    "vf_demonic_powers",
+    "vf_devil_child",
+    "vf_dowsing",
+    "vf_dutybound",
+    "vf_faerie_doctor",
+    "vf_faerie_friend",
     "vf_faerie_magic",
+    "vf_great_characteristic",
+    "vf_greater_immunity",
     "vf_heartbeast",
     "vf_hermetic_prestige",
+    "vf_improved_characteristics",
+    "vf_nephilim",
+    "vf_pagan",
     "vf_puissant_ability",
     "vf_puissant_art",
+    "vf_second_sight",
     "vf_self_confident",
+    "vf_sense_holiness_and_unholiness",
+    "vf_spirit_votary",
+    "vf_spiritual_pact",
+    "vf_strong_angelic_heritage",
     "vf_the_enigma",
+    "vf_tragic_life",
     "vf_verditius_magic",
+    "vf_wise_one",
 }
 
 
 def ids_named(catalog: Catalog) -> set[str]:
     """Every id one entry of the catalog names another by."""
     named: set[str] = set()
+
+    def give(grants: Grants) -> None:
+        options = (option for pick in grants.picks for option in pick.options)
+        flaws = (flaw.entry for flaw in grants.flaws)
+        given = (*grants.entries, *grants.abilities, *options, *flaws)
+        named.update(ref.id for ref in given)
+
     for entry in catalog.entries.values():
         if isinstance(entry, VirtueOrFlaw):
             named.update(entry.opens)
@@ -104,11 +139,11 @@ def ids_named(catalog: Catalog) -> set[str]:
                 needs = (*advice.recommended, *advice.seldom_above)
                 named.update(need.id for need in needs)
         elif isinstance(entry, House):
-            grants = entry.grants
-            options = (option for pick in grants.picks for option in pick.options)
-            named.update(
-                ref.id for ref in (*grants.entries, *grants.abilities, *options)
-            )
+            give(entry.grants)
+        elif isinstance(entry, MythicCompanionKind):
+            give(entry.free)
+            give(entry.required)
+            named.update(need.id for need in entry.minimums)
     return named
 
 
@@ -136,7 +171,7 @@ def circumstances_no_roll_can_claim(catalog: Catalog) -> list[str]:
 
 def catalog_id_literal_violations(root: Path = RULES_DIR) -> list[str]:
     """String literals in `root` that name a catalog id prefix (`vf_`, `ab_`,
-    `spell_`, `table_`, `house_`, `stage_`, `allowance_`), including f-string
+    `spell_`, `table_`, `house_`, `kind_`, `stage_`, `allowance_`), including f-string
     literal parts."""
     bad: list[str] = []
     for path in sorted(root.rglob("*.py")):
@@ -200,6 +235,10 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
         assert entry.citation.page >= 1
         if isinstance(entry, CitedTable):
             assert entry.id.startswith("table_")
+        if isinstance(entry, MythicCompanionKind):
+            # The book's words and nothing of the copy they were taken from.
+            assert entry.text and not re.search(r"<|\]\(", entry.text)
+            assert bool(entry.summary) == (len(entry.text) > 750)
 
 
 def test_every_id_the_shipped_catalog_names_is_in_it_or_awaited() -> None:
@@ -212,6 +251,14 @@ def _house(**grants: Any) -> dict[str, Any]:
     """What makes the sample entry a House with these grants."""
     gone = dict.fromkeys(("size", "category", "modifiers"))
     return {**gone, "id": "house_sample", "kind": "house", "grants": grants}
+
+
+def _kind(**fields: Any) -> dict[str, Any]:
+    """What makes the sample entry a kind of Mythic Companion."""
+    gone = dict.fromkeys(("size", "category", "modifiers"))
+    given = {"type_virtue": "vf_a", "free": {"entries": [{"id": "vf_a"}]}}
+    kind = {"id": "kind_sample", "kind": "mythic_companion_kind"}
+    return {**gone, **kind, **given, **fields}
 
 
 def _stage(**fields: Any) -> dict[str, Any]:
@@ -241,6 +288,7 @@ def _when(condition: dict[str, Any]) -> dict[str, Any]:
 
 
 SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
+FLAW = {"key": "flaw", "name": "Flaw", "size": "major"}
 
 
 @pytest.mark.parametrize(
@@ -306,6 +354,30 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
         (
             "Warping with no condition",
             {**_house(), "warping": {"points": 1, "condition": " ", "page": 1}},
+        ),
+        ("a slot for none of the Minor", _house(slots=[{**SLOT, "or_minors": -1}])),
+        ("a Minor slot for Minor ones", _house(slots=[{**SLOT, "or_minors": 3}])),
+        ("a kind whose own Virtue isn't free", _kind(type_virtue="vf_b")),
+        ("a kind giving one twice", _kind(required={"entries": [{"id": "vf_a"}]})),
+        ("a kind's points less than none", _kind(points={"flaws_owed": -1})),
+        ("a kind's summary of spaces", _kind(summary=" ")),
+        ("a kind's Ability of no score", _kind(minimums=[{"id": "ab_a", "score": 0}])),
+        (
+            "a kind's least of no Ability",
+            _kind(minimums=[{"id": "kind_sample", "score": 1}]),
+        ),
+        (
+            "a kind that is its own Virtue",
+            _kind(type_virtue="kind_sample", free={"entries": [{"id": "kind_sample"}]}),
+        ),
+        ("a House giving itself", _house(entries=[{"id": "house_sample"}])),
+        (
+            "a House with itself for an Ability",
+            _house(abilities=[{"id": "house_sample"}]),
+        ),
+        (
+            "a kind requiring itself as a Flaw",
+            _kind(required={"flaws": [{**FLAW, "entry": {"id": "kind_sample"}}]}),
         ),
         ("a stage that gives nothing", _stage(xp=0)),
         ("a stage that takes away", _stage(xp=-1)),
@@ -1408,6 +1480,32 @@ def test_modifier_target_detail_and_cross_reference_pass(tmp_path: Path) -> None
         assert "pack.json" in message and words in message, f"{name}: {message}"
         assert str(tmp_path) not in message
         assert dict(shipped.entries) == before
+
+    # A kind's own Virtue is a Virtue, and what it requires as a Flaw is one.
+    flaw = _valid_entry(id="vf_pack_flaw", kind="flaw", book="House Rules")
+    for name, fields, words in (
+        (
+            "virtue",
+            _kind(type_virtue=flaw["id"], free={"entries": [{"id": flaw["id"]}]}),
+            "'vf_pack_flaw', which is no Virtue",
+        ),
+        (
+            "flaw",
+            _kind(
+                type_virtue="vf_ours",
+                free={"entries": [{"id": "vf_ours"}]},
+                required={"flaws": [{**FLAW, "entry": {"id": "vf_tough"}}]},
+            ),
+            "'vf_tough', which is no Flaw",
+        ),
+    ):
+        bad_dir = tmp_path / f"bad_kind_{name}"
+        bad_dir.mkdir()
+        kind = _valid_entry(**fields, book="House Rules")
+        kind = {key: value for key, value in kind.items() if value is not None}
+        _write_entries(bad_dir / "pack.json", [flaw, kind])
+        with pytest.raises(CatalogError, match=words):
+            load_catalog(bad_dir, base=shipped)
 
     # Extra reference checks run on both pack and base entries without
     # disabling built-in checks.

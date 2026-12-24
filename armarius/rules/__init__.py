@@ -39,15 +39,11 @@ from .experience import (
     refund_xp,
     spend_xp,
 )
-from .houses import (
-    Pick,
-    check_house,
-    grant_ability,
-    join_house,
-    remove_grants,
-)
+from .grants import Pick, grant_ability, remove_grants
+from .houses import check_house, join_house
 from .ledger import as_art, bought_label, is_lost, spends_of
 from .modifiers import collect_modifiers, declared_circumstances, social_statuses
+from .mythic_kinds import check_mythic_kind, choose_kind
 from .options import OPTIONS, RuleKey, is_on, switched
 from .personality import personality_roll
 from .reputations import (
@@ -135,7 +131,9 @@ __all__ = [
     "check_claimed",
     "check_experience",
     "check_house",
+    "check_mythic_kind",
     "check_throw",
+    "choose_kind",
     "collect_modifiers",
     "confidence_points",
     "confidence_score",

@@ -145,7 +145,9 @@ FIELDS: Table = {
         },
         shown=_known,
     ),
-    Grant: _open("by", "by_house", "choice", "gained", "reason", "book", "page"),
+    Grant: _open(
+        "by", "by_house", "by_kind", "choice", "gained", "reason", "book", "page"
+    ),
     TakenEntry: _open("id", "detail", "grant"),
     ArtXp: _open("art", "xp"),
     AbilityXp: _open("id", "detail", "xp", "specialty", "granted_xp", "grants"),
@@ -165,6 +167,7 @@ FIELDS: Table = {
             "concept": Field("anyone", change="player"),
             "type": Field("anyone", change="player"),
             "house": Field("anyone", closed=_always),
+            "mythic_kind": Field("anyone", closed=_always),
             "year_of_birth": Field("anyone", change="player"),
             "apprenticed_at": Field("anyone", change="player"),
             "play_state": Field("anyone", closed=_always),

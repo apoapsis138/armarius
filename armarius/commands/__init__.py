@@ -26,6 +26,7 @@ from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
 from .creation import (
     BuyCharacteristic,
     ChooseHouse,
+    ChooseMythicKind,
     FinishCreation,
     FinishEffect,
     FinishSteps,
@@ -58,6 +59,7 @@ __all__ = [
     "Change",
     "ChangeEvent",
     "ChooseHouse",
+    "ChooseMythicKind",
     "Command",
     "Create",
     "DeclareLabSeasons",

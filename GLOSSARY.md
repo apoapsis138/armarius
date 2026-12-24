@@ -967,6 +967,11 @@ A companion whose supernatural powers bring them near a magus in strength,
 though outside the Order; they take a Free Virtue naming their kind and are
 usually played instead of a magus. (DE pp. 25-26, 55)
 
+**Mythic Companion kind**:
+What sort of Mythic Companion a character is, such as a Devil Child or a
+Nephilim. It gives a Free Virtue naming it and a free Minor one, requires
+others, and may ask for a least score in some Abilities. (DE pp. 55-58)
+
 **Grog**:
 A minor, supporting character, often shared among the players; at the
 covenant the word also means its full-time soldiers. A grog never has The

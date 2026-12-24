@@ -70,7 +70,7 @@ list only grows.
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
 | `records.py` | The frozen records the store keeps: the saga, its covenants and characters, and their Secrets |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
-| `rules/` | The injected die source and the one roll function, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance, Definitive Edition totals, joining a House, taking and dropping a Virtue or Flaw and what each costs, creation experience, the checks of a character's creation and the list of rules a saga can switch |
+| `rules/` | The injected die source and the one roll function, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance, Definitive Edition totals, joining a House, choosing a kind of Mythic Companion, taking and dropping a Virtue or Flaw and what each costs, creation experience, the checks of a character's creation and the list of rules a saga can switch |
 | `saga_list.py` | What the Saga list shows of each saga in the save folder, read only |
 | `seats/` | Who may read and change each field, and the seat view: the saga as one viewer may have it |
 | `settings.py` | The app's own settings, tied to no saga |
@@ -163,7 +163,11 @@ a revoked seat's queued Command never applies.
   `Grants` lists Virtues and Flaws, choices among them, open slots and
   Abilities at 1. `ChooseHouse` writes each onto the character with a `Grant`
   saying what gave it, why and on which page, in place of what the House
-  before gave (`armarius/rules/houses.py`). A player's edit can't touch
+  before gave (`armarius/rules/houses.py`). A kind of Mythic Companion is one
+  too, with a second `Grants` for what it requires, the least Abilities it
+  asks for and the points its text gives, which are declared and not yet
+  totalled; `ChooseMythicKind` writes it (`armarius/rules/mythic_kinds.py`).
+  Both read `Grants` through `armarius/rules/grants.py`. A player's edit can't touch
   those marks.
 - **A Virtue or Flaw is taken and dropped one at a time.** Every Command
   that changes what a character holds does it through

@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import ClassVar
 
-from ..catalog import Catalog, House
+from ..catalog import Catalog, House, MythicCompanionKind
 from ..records import CHARACTERISTICS, Character, Characteristic
 from ..rules import (
     CHARACTER_CHECKS,
@@ -19,6 +19,8 @@ from ..rules import (
     RuleContext,
     check_characteristics,
     check_house,
+    check_mythic_kind,
+    choose_kind,
     is_on,
     is_unmet,
     join_house,
@@ -189,6 +191,37 @@ class ChooseHouse(CreationCommand):
         if check:
             change.checks.append(check)
         chosen = f"House {house.label()}" if house else "No House"
+        return f"{chosen} was chosen for {character.name}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ChooseMythicKind(CreationCommand):
+    """Make a character one kind of Mythic Companion, or none, with what it
+    gives and requires in place of what the one before did. A choice left
+    unanswered, or answered with a Virtue or Flaw it doesn't allow, is saved
+    and marked."""
+
+    #: The kind's catalog id; None to be of none.
+    kind: str | None
+    picks: tuple[Pick, ...] = ()
+
+    def apply(self, change: Change) -> str:
+        context = self.subject(change.saga, change.catalog)
+        kind = None
+        if self.kind is not None:
+            kind = change.catalog.get(self.kind)
+            if not isinstance(kind, MythicCompanionKind):
+                raise Refusal("The catalog has no such kind of Mythic Companion.")
+        try:
+            character = choose_kind(context, kind, self.picks)
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        if character != context.character:
+            change.write.put(character)
+        now = replace(context, character=character)
+        checks = check_mythic_kind(as_player_sees(now, change.saga))
+        change.checks.extend(checks or ())
+        chosen = kind.label() if kind else "No kind of Mythic Companion"
         return f"{chosen} was chosen for {character.name}."
 
 
