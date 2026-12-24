@@ -654,6 +654,7 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
         spend(writer, path, "stage_native_language", 75, **language),
         spend(writer, path, "stage_childhood", 5, **language),
         spend(writer, path, "stage_childhood", 5, note=" loose "),
+        spend(writer, path, "stage_childhood", 5, specialty=" loose "),
         spend(writer, path, "stage_native_language", 75, detail=" latin", **language),
         spend(writer, path, "stage_native_language", 75, detail="LATIN", **language),
         refund(writer, path, 0),
@@ -1785,6 +1786,7 @@ def test_an_art_is_bought_and_taken_back_like_an_ability(
     refused(spend(writer, path, LATER, 5, target="creo"))
     refused(spend(writer, path, APPRENTICE, 5, target="creo", detail="Bears"))
     refused(spend(writer, path, APPRENTICE, 5, target="Creo"))
+    refused(spend(writer, path, APPRENTICE, 5, target="creo", specialty="x"))
     spent = spend(writer, path, APPRENTICE, 7, target="creo")
     check = step_of(spent, "Apprenticeship")
     assert check and check.budget

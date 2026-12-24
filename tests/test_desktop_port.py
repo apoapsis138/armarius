@@ -19,15 +19,26 @@ from armarius.catalog import (
     Spell,
     load_definitive_edition,
 )
-from armarius.commands import Applied, Desk, SingleWriter
+from armarius.commands import (
+    Actor,
+    Applied,
+    Desk,
+    Refused,
+    Seat,
+    SingleWriter,
+)
 from armarius.port import (
     SECTIONS,
+    Answer,
+    Asked,
+    Choice,
     Entry,
     FormRequest,
     Question,
     Section,
     SectionView,
     character_sheet,
+    spend_creation_xp,
     switch_rule,
 )
 from armarius.records import (
@@ -35,6 +46,7 @@ from armarius.records import (
     ArtXp,
     Character,
     Covenant,
+    CreationSpend,
     SagaInfo,
     Secret,
     TakenEntry,
@@ -265,7 +277,7 @@ def test_a_forms_answers_become_one_command_the_writer_applies(
     saga: SagaReader,
 ) -> None:
     request = switch_rule(saga.info(), "magical_focus", Desk())
-    assert request.questions == (
+    assert request.asked().questions == (
         Question(key="on", label="Use Magical Focus", kind="yes_no", now=True),
     )
 
@@ -283,7 +295,7 @@ def test_a_forms_answers_become_one_command_the_writer_applies(
 
     assert isinstance(result, Applied)
     assert not is_on(saga.info(), "magical_focus")
-    (asked,) = switch_rule(saga.info(), "magical_focus", Desk()).questions
+    (asked,) = switch_rule(saga.info(), "magical_focus", Desk()).asked().questions
     assert asked.now is False
     # A question starts from an answer of its own kind, and no two share a key.
     with pytest.raises(ValueError, match="Experience"):
@@ -291,9 +303,94 @@ def test_a_forms_answers_become_one_command_the_writer_applies(
     with pytest.raises(ValueError, match="Magical Focus"):
         FormRequest(
             title="Magical Focus",
-            questions=request.questions * 2,
+            asks=lambda _: Asked(questions=request.asked().questions * 2),
             build=request.build,
-        )
+        ).asked()
+
+
+#: Twenty in 1220, so Later Life gives 15 years of 15 points, 225 (DE p. 49).
+#: 5 experience points are an Ability score of 1, 15 are a 2 and 30 a 3.
+NOVA = Character(
+    id="ch-nova",
+    name="Nova",
+    owner="ana",
+    play_state="In Creation",
+    year_of_birth=1200,
+    abilities=(AbilityXp(id="ab_area_lore", detail="Rhine", xp=5, specialty="towns"),),
+)
+
+
+@pytest.mark.parametrize(
+    ("actor", "viewer"),
+    [(Desk(), DESKTOP), (Seat("ana"), Viewer("ana", "player"))],
+    ids=["desk", "seat"],
+)
+def test_an_experience_spend_is_asked_and_applied(
+    tmp_path: Path, actor: Actor, viewer: Viewer
+) -> None:
+    path = tmp_path / "Durenmar.armarius"
+    with SagaStore.create(path, INFO) as store, store.write() as tx:
+        for record in (KNOWN, NOVA, FLAMMA):
+            tx.put(record)
+    with SagaReader.open(path) as reader:
+        request = spend_creation_xp(reader, viewer, "ch-nova", CATALOG, actor)
+        # Only a character still being made has experience to spend.
+        assert spend_creation_xp(reader, DESKTOP, "ch-flamma", CATALOG, Desk()) is None
+    assert request is not None
+    assert (request.title, request.confirm) == ("Spend xp", "Spend")
+
+    first = request.asked()
+    assert [each.key for each in first.questions] == ["budget", "ability", "amount"]
+    budget = first.questions[0]
+    assert budget.now == "stage_native_language"
+    assert Choice(value="stage_later_life", label="Later Life: 225 xp left") in (
+        budget.choices
+    )
+    assert first.problem == first.says == "Choose an Ability."
+
+    given: dict[str, Answer] = {
+        "budget": "stage_later_life",
+        "ability": "ab_area_lore",
+    }
+    narrowed = request.asked(given)
+    keys = ["budget", "ability", "detail", "amount", "specialty"]
+    assert [each.key for each in narrowed.questions] == keys
+    offered = {choice.value for choice in narrowed.questions[1].choices}
+    # Later Life buys no Academic Ability for someone nothing opens one to.
+    assert "ab_area_lore" in offered and "ab_dead_language" not in offered
+    assert narrowed.problem == "Say which region."
+
+    filled = request.asked({**given, "detail": "Rhine", "amount": 10})
+    assert filled.says == (
+        "Area Lore: Rhine: gains 10 xp\nScore 2 · Score 3 at 30 xp (15 more pool xp)"
+    )
+    answers = {each.key: each.now for each in filled.questions}
+    assert answers["specialty"] == "towns"
+    command = request.command({**answers, "specialty": " rivers "})
+    writer = SingleWriter(path, dice=SeededDice(1220))
+    try:
+        writer.admit("ana", "player")
+        result = writer.submit(command).result(timeout=10)
+        again = writer.submit(command).result(timeout=10)
+    finally:
+        writer.close()
+
+    assert isinstance(result, Applied), result
+    with SagaReader.open(path) as reader:
+        nova = reader.get(Character, "ch-nova").record
+    assert nova.abilities == (
+        AbilityXp(id="ab_area_lore", detail="Rhine", xp=15, specialty="rivers"),
+    )
+    assert nova.creation_ledger == (
+        CreationSpend(
+            budget="stage_later_life",
+            target="ab_area_lore",
+            detail="Rhine",
+            amount=10,
+        ),
+    )
+    # It names what was read, which the first spend has since changed.
+    assert isinstance(again, Refused) and again.reason == "stale"
 
 
 def test_the_port_names_nothing_of_how_it_is_drawn() -> None:

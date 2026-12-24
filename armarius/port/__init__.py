@@ -2,7 +2,16 @@
 a change asks before it is one Command. It names no widget, markup or place
 on screen."""
 
-from .forms import Answer, AnswerKind, FormRequest, Question, switch_rule
+from .creation import spend_creation_xp
+from .forms import (
+    Answer,
+    AnswerKind,
+    Asked,
+    Choice,
+    FormRequest,
+    Question,
+    switch_rule,
+)
 from .views import (
     SECTIONS,
     Entry,
@@ -17,6 +26,8 @@ __all__ = [
     "SECTIONS",
     "Answer",
     "AnswerKind",
+    "Asked",
+    "Choice",
     "Entry",
     "FormRequest",
     "Question",
@@ -25,5 +36,6 @@ __all__ = [
     "SectionView",
     "SheetView",
     "character_sheet",
+    "spend_creation_xp",
     "switch_rule",
 ]

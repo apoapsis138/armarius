@@ -36,6 +36,7 @@ from .experience import (
     creation_ability_cap,
     creation_stages,
     experience_left,
+    may_buy,
     refund_xp,
     spend_xp,
 )
@@ -76,6 +77,7 @@ from .stage_years import (
     year_left,
     yearly_vis,
     yearly_xp,
+    years_given,
 )
 from .starting_spells import starting_spell_limit
 from .taking import drop_entry, held_copy, take_entry, take_starting_spell
@@ -153,6 +155,7 @@ __all__ = [
     "is_open_to",
     "is_unmet",
     "join_house",
+    "may_buy",
     "mode_thrown",
     "next_ability_score_xp",
     "personality_roll",
@@ -180,4 +183,5 @@ __all__ = [
     "year_left",
     "yearly_vis",
     "yearly_xp",
+    "years_given",
 ]

@@ -61,15 +61,21 @@ AGING_ROLLS_CITATION = Citation(book=DE_BOOK, page=43, verified=True)
 LAST_YEAR_UNAGED = 35
 
 
-def spend_xp(character: Character, spend: CreationSpend) -> Character:
+def spend_xp(
+    character: Character, spend: CreationSpend, specialty: str = ""
+) -> Character:
     """The character with the experience in their Art or Ability, and the line
     that says what paid for it last in their ledger. An Ability they have in
-    another case is the same one, and the line names it as they have it. ValueError for a
-    spell, which has no experience."""
+    another case is the same one, and the line names it as they have it. A
+    `specialty` takes the place of the Ability's, and an empty one changes
+    nothing. ValueError for a spell, which has no experience, and for an Art
+    given a specialty."""
     if spend.buys == "spells":
         raise ValueError("A spell has no experience to add to.")
     ledger = character.creation_ledger
     if spend.buys == "arts" and (art := as_art(spend.target)):
+        if specialty:
+            raise ValueError("An Art has no specialty.")
         paid = _with_art(character, art, spend.amount)
         return replace(paid, creation_ledger=(*ledger, spend))
     held = _held(character, spend)
@@ -78,10 +84,10 @@ def spend_xp(character: Character, spend: CreationSpend) -> Character:
         alike = (a for a in character.abilities if (a.id, folded(a.detail)) == key)
         held = next(alike, AbilityXp(id=spend.target, detail=spend.detail, xp=0))
         spend = replace(spend, detail=held.detail)
-    return replace(
-        _with(character, replace(held, xp=held.xp + spend.amount)),
-        creation_ledger=(*ledger, spend),
+    paid = replace(
+        held, xp=held.xp + spend.amount, specialty=specialty or held.specialty
     )
+    return replace(_with(character, paid), creation_ledger=(*ledger, spend))
 
 
 def refund_xp(character: Character, line: int) -> Character:
@@ -111,6 +117,19 @@ def creation_stages(context: RuleContext) -> tuple[CreationStage, ...]:
     """Every creation budget there is, in the catalog's order."""
     entries = context.catalog.entries.values()
     return tuple(entry for entry in entries if isinstance(entry, CreationStage))
+
+
+def may_buy(context: RuleContext, stage: CreationStage, ability: Ability) -> bool:
+    """Whether the stage's experience may go into the Ability unmarked: it is
+    one the stage lists, if it lists any, and of a type the stage teaches or
+    one something the character holds opens to them."""
+    if stage.abilities and ability.id not in stage.abilities:
+        return False
+    return (
+        ability.type in stage.ability_types
+        or is_opened(context, ability.id)
+        or any(a.id == ability.id and a.grants for a in context.character.abilities)
+    )
 
 
 def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:

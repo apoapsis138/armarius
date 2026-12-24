@@ -41,6 +41,8 @@ class SpendCreationXp(CreationCommand):
     #: each year's apart.
     age: int | None = None
     note: str = ""
+    #: The Ability's specialty from now on; empty to leave it as it is.
+    specialty: str = ""
 
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
@@ -61,9 +63,9 @@ class SpendCreationXp(CreationCommand):
                 age=self.age,
                 note=self.note,
             )
+            character = spend_xp(context.character, spend, self.specialty)
         except ValueError as error:
             raise Refusal(str(error)) from error
-        character = spend_xp(context.character, spend)
         _keep(change, context, character)
         *_, spend = spends_of(character)
         return (
