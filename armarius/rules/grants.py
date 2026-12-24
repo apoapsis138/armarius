@@ -27,7 +27,13 @@ from .context import RuleContext
 from .creation import Mark
 from .modifiers import held_entries
 from .scores import xp_for_score
-from .taking import drop_entry, limit_reached, take_entry
+from .taking import (
+    limit_reached,
+    remove_grants,
+    take_entry,
+    with_copy_ids,
+    without_grants,
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -65,24 +71,6 @@ def grant_ability(character: Character, ability: EntryRef, grant: Grant) -> Char
     return replace(character, abilities=(*rest, held))
 
 
-def remove_grants(character: Character, among: Callable[[Grant], bool]) -> Character:
-    """The character without what was given with a mark that `among` picks out,
-    keeping the experience they put into an Ability themselves."""
-
-    def abilities() -> Iterator[AbilityXp]:
-        for held in character.abilities:
-            left = tuple(grant for grant in held.grants if not among(grant))
-            if left or not held.grants:
-                yield replace(held, grants=left)
-            elif own := held.xp - held.granted_xp:
-                yield replace(held, xp=own, granted_xp=0, grants=())
-
-    for taken in character.virtues_and_flaws:
-        if taken.grant and among(taken.grant):
-            character = drop_entry(character, taken)
-    return replace(character, abilities=tuple(abilities()))
-
-
 def check_picks(
     catalog: Catalog, giver: str, gifts: tuple[Gift, ...], picks: tuple[Pick, ...]
 ) -> None:
@@ -105,46 +93,92 @@ def check_picks(
 
 
 def give(
-    context: RuleContext, gifts: tuple[Gift, ...], picks: tuple[Pick, ...]
+    context: RuleContext,
+    gifts: tuple[Gift, ...],
+    picks: tuple[Pick, ...],
+    among: Callable[[Grant], bool],
 ) -> Character:
-    """The character with all of `gifts`. What is given outright is left out
-    where what they took themselves leaves no room for it, and so is a required
-    Flaw however it was picked. ValueError for any other pick they can't take
-    again."""
-    character = context.character
-
-    def take(entry: EntryRef, mark: Grant, *, outright: bool) -> None:
-        nonlocal character
+    """The character with all of `gifts` in place of what the givers `among`
+    picks out gave them before. What they are given once more stays just as it
+    was, with its copy id or specialty and all it gave in turn, and the rest
+    goes, with all that gave. Of what is new, what is given outright is left out
+    where what they hold leaves no room for it, and so is a required Flaw
+    however it was picked. ValueError for any other pick they can't take again."""
+    before = with_copy_ids(context.character)
+    new: list[_Given] = []
+    goes = [t for t in before.virtues_and_flaws if t.grant and among(t.grant)]
+    for given in _all_given(gifts, picks):
+        if (again := next(filter(given.is_held_as, goes), None)) is None:
+            new.append(given)
+        else:
+            goes.remove(again)
+    character = remove_grants(
+        replace(
+            before,
+            abilities=_abilities_given(before, gifts, among),
+            spells=tuple(s for s in before.spells if not (s.grant and among(s.grant))),
+        ),
+        copy_ids={taken.copy_id for taken in goes},
+    )
+    for given in new:
         now = replace(context, character=character)
-        if not (outright and limit_reached(now, entry)):
-            character = take_entry(now, entry, mark)
-
-    for gift in gifts:
-        for entry in gift.grants.entries:
-            take(entry, gift.mark, outright=True)
-    for gift in gifts:
-        for choice in gift.grants.choices:
-            mark = replace(gift.mark, choice=choice.key)
-            answers = [pick.entry for pick in picks if pick.choice == choice.key]
-            for entry in answers:
-                default = isinstance(choice, RequiredFlaw) and entry == choice.entry
-                take(entry, mark, outright=default)
-            if isinstance(choice, RequiredFlaw) and not answers:
-                take(choice.entry, mark, outright=True)
-        for ability in gift.grants.abilities:
-            character = grant_ability(character, ability, gift.mark)
+        if not (given.outright and limit_reached(now, given.entry)):
+            character = take_entry(now, given.entry, given.mark)
     return character
 
 
-def with_specialties_of(character: Character, before: Character) -> Character:
-    """The character, each Ability with no specialty having the one it had
-    `before`: one taken back and given again keeps it."""
-    kept = {ref_of(held): held.specialty for held in before.abilities}
-    abilities = tuple(
-        replace(held, specialty=held.specialty or kept.get(ref_of(held), ""))
-        for held in character.abilities
-    )
-    return replace(character, abilities=abilities)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Given:
+    """One Virtue or Flaw a giver gives."""
+
+    entry: EntryRef
+    mark: Grant
+    #: Whether it is left out, not refused, where there is no room for it.
+    outright: bool
+
+    def is_held_as(self, held: TakenEntry) -> bool:
+        grant = held.grant
+        return (
+            grant is not None
+            and ref_of(held) == self.entry
+            and (grant.by, grant.choice) == (self.mark.by, self.mark.choice)
+        )
+
+
+def _all_given(gifts: tuple[Gift, ...], picks: tuple[Pick, ...]) -> Iterator[_Given]:
+    """Each Virtue and Flaw given with `picks`, those with no choice first."""
+    for gift in gifts:
+        for entry in gift.grants.entries:
+            yield _Given(entry=entry, mark=gift.mark, outright=True)
+    for gift in gifts:
+        for choice in gift.grants.choices:
+            mark = replace(gift.mark, choice=choice.key)
+            required = choice.entry if isinstance(choice, RequiredFlaw) else None
+            answers = [pick.entry for pick in picks if pick.choice == choice.key]
+            if required and not answers:
+                answers = [required]
+            for entry in answers:
+                yield _Given(entry=entry, mark=mark, outright=entry == required)
+
+
+def _abilities_given(
+    before: Character, gifts: tuple[Gift, ...], among: Callable[[Grant], bool]
+) -> tuple[AbilityXp, ...]:
+    """Their Abilities, with the marks of `gifts` in place of those `among`
+    picks out."""
+    marks = [(ref, gift.mark) for gift in gifts for ref in gift.grants.abilities]
+    had = {(ref_of(held), grant) for held in before.abilities for grant in held.grants}
+    character = before
+    # New marks come first, so an Ability given both times keeps its specialty.
+    for ability, mark in marks:
+        if (ability, mark) not in had:
+            character = grant_ability(character, ability, mark)
+
+    def still_given(held: AbilityXp) -> AbilityXp | None:
+        ref = ref_of(held)
+        return without_grants(held, lambda g: among(g) and (ref, g) not in marks)
+
+    return tuple(filter(None, map(still_given, character.abilities)))
 
 
 def holds_a_stray(
@@ -177,6 +211,8 @@ def how_gifts_stand(
 ) -> Iterator[tuple[Mark, str]]:
     """How each of `gifts` stands with the character. `giver` is the word for
     what gave them, such as "House"."""
+    # A copy in a damaged save may have no id to tell it from another by.
+    context = replace(context, character=with_copy_ids(context.character))
     character, catalog = context.character, context.catalog
     given = [
         taken
@@ -184,16 +220,17 @@ def how_gifts_stand(
         if taken.grant and _from(gifts, taken.grant)
     ]
     held, unknown = held_entries(context)
-    counted = [taken for _, taken in held]
-    standing: list[TakenEntry] = []
-    past_limit: list[TakenEntry] = []
-    for taken in given:
-        if taken in counted:  # Copies that are alike count one by one.
-            counted.remove(taken)
-            standing.append(taken)
-        else:
-            (standing if taken.id in unknown else past_limit).append(taken)
-    outright = {ref_of(t) for t in standing if t.grant and not t.grant.choice}
+    counted = {taken.copy_id for _, taken in held}
+    past_limit = {
+        taken.copy_id
+        for taken in given
+        if taken.copy_id not in counted and taken.id not in unknown
+    }
+    outright = {
+        ref_of(taken)
+        for taken in given
+        if taken.copy_id not in past_limit and taken.grant and not taken.grant.choice
+    }
     answers = {
         choice.key: [t for t in given if t.grant and t.grant.choice == choice.key]
         for gift in gifts
@@ -228,7 +265,7 @@ def how_gifts_stand(
     for gift in gifts:
         for choice in gift.grants.choices:
             of_it = answers[choice.key]
-            beyond = [taken for taken in of_it if taken in past_limit]
+            beyond = [taken for taken in of_it if taken.copy_id in past_limit]
             for mark, words in _how_answered(choice, of_it, catalog):
                 if mark != "✘" and beyond:
                     mark, words = "✘", _no_room(context, giver, ref_of(beyond[0]))

@@ -25,6 +25,12 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 72,
       "verified": true,
+      "facts": [
+        {
+          "name": "may_enter",
+          "target": "berserk"
+        }
+      ],
       "modifiers": [
         {
           "total": "attack",
@@ -83,8 +89,11 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 105,
       "verified": true,
-      "opens": [
-        "house_mercere"
+      "facts": [
+        {
+          "name": "opens",
+          "target": "house_mercere"
+        }
       ]
     }
   ]

@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from conftest import bare
 
-from armarius.records import Character, Covenant, SagaInfo
+from armarius.catalog import load_definitive_edition
+from armarius.records import Character, Covenant, SagaInfo, TakenEntry
+from armarius.rules import Place, RuleContext, soak_total
 from armarius.store import (
+    InvalidRecord,
     LinkError,
     NewerSaga,
     NotASaga,
@@ -45,7 +50,91 @@ def _set_user_version(path: Path, version: int) -> None:
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 5
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 6
+
+
+def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path):
+    """Nothing else about the character changes, a spell included."""
+    tough = TakenEntry(id="vf_tough")
+    unknown = TakenEntry(id="vf_from_a_pack", detail="Über")
+    old = Character(
+        id="ch-1",
+        name="Darius",
+        stamina=1,
+        virtues_and_flaws=(tough, tough, unknown),
+        spells=(TakenEntry(id="spell_pilum_of_fire"),),
+    )
+    path = _saga(tmp_path)
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(old)
+        tx.put(Character(id="ch-2", name="Corvus"))
+    with SagaStore.open(path) as saga:
+        counter = saga.change_counter
+        version = saga.get(Character, "ch-1").version
+    raw = sqlite3.connect(path)
+    (body,) = raw.execute("SELECT body FROM character WHERE id = 'ch-1'").fetchone()
+    fields = json.loads(body)
+    for held in (*fields["virtues_and_flaws"], *fields["spells"]):
+        del held["copy_id"]
+    fields["virtues_and_flaws"][1]["copy_id"] = ""
+    raw.execute(
+        "UPDATE character SET body = ? WHERE id = 'ch-1'", (json.dumps(fields),)
+    )
+    raw.commit()
+    raw.close()
+    _set_user_version(path, 5)
+
+    with SagaStore.open(path) as saga:
+        stored = saga.get(Character, "ch-1")
+        now = stored.record
+        ids = {held.copy_id for held in now.virtues_and_flaws}
+        assert len(ids) == 3 and "" not in ids
+        assert (stored.version, saga.change_counter) == (version, counter)
+        held = bare(now.virtues_and_flaws)
+        assert replace(now, virtues_and_flaws=held) == old
+        assert saga.get(Character, "ch-2").record.name == "Corvus"
+        totals = [
+            soak_total(
+                RuleContext(
+                    saga=saga.info(),
+                    character=each,
+                    place=Place(realm="mundane", aura=0),
+                    catalog=load_definitive_edition(),
+                )
+            )
+            for each in (old, now)
+        ]
+        assert totals[0] == totals[1] and totals[0].total == 1 + 3
+    # Opened again, each keeps the id it was given.
+    with SagaStore.open(path) as saga:
+        assert saga.get(Character, "ch-1").record == now
+
+
+@pytest.mark.parametrize("copy_id", [None, 7, "made_up"])
+def test_an_older_saga_with_a_copy_id_it_cant_have_is_refused_untouched(
+    tmp_path: Path, copy_id: object
+):
+    path = _saga(tmp_path)
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(Character(id="ch-1", name="Darius"))
+    raw = sqlite3.connect(path)
+    damaged = json.dumps([{"id": "vf_tough"}, {"id": "vf_tough", "copy_id": copy_id}])
+    raw.execute(
+        "UPDATE character SET body = json_set(body, '$.virtues_and_flaws', json(?))",
+        (damaged,),
+    )
+    raw.commit()
+    (body,) = raw.execute("SELECT body FROM character").fetchone()
+    raw.close()
+    _set_user_version(path, 5)
+
+    with pytest.raises(InvalidRecord, match="copy id"):
+        SagaStore.open(path)
+
+    assert _user_version(path) == 5
+    raw = sqlite3.connect(path)
+    assert raw.execute("SELECT body FROM character").fetchone() == (body,)
+    raw.close()
 
 
 def test_a_saga_from_a_newer_armarius_is_refused_untouched(tmp_path: Path):

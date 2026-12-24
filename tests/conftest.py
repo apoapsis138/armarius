@@ -2,7 +2,8 @@ import importlib
 import os
 import sys
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import keyring
@@ -13,6 +14,7 @@ from hypothesis import settings as hypothesis_settings
 
 if TYPE_CHECKING:
     from armarius.commands import ChangeEvent, SingleWriter
+    from armarius.records import TakenEntry
 
 hypothesis_settings.register_profile("armarius", max_examples=25, deadline=None)
 hypothesis_settings.load_profile("armarius")
@@ -34,6 +36,11 @@ class Falls:
     def face(self, sides: int) -> int:
         assert sides == 10
         return self.left.pop(0) or 10
+
+
+def bare(held: Iterable[TakenEntry]) -> tuple[TakenEntry, ...]:
+    """What is held, without the random ids that tell copies apart."""
+    return tuple(replace(taken, copy_id="") for taken in held)
 
 
 def qt_problem(

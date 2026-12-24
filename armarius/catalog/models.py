@@ -285,6 +285,21 @@ class InCircumstance:
         check_plain_id(self.circumstance, "circumstance")
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class IsOfType:
+    """True of a character of `type`."""
+
+    type: CharacterType
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Not:
+    """True while `condition` is not."""
+
+    condition: IsOfType
+
+
+#: When a `Modifier` counts.
 Condition = HasState | InCircumstance
 
 
@@ -381,40 +396,6 @@ def check_copies(most: int | None, alike: int | None, *, blank: bool) -> None:
         raise ValueError("most_alike can't be more than most_copies")
     if most != alike and not blank:
         raise ValueError("most_copies and most_alike differ and the name has no blank")
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class VirtueOrFlaw(CatalogEntry):
-    kind: VirtueKind
-    size: VirtueSize
-    category: VirtueCategory
-    #: How many times it may be taken in all, and with the same detail. None is
-    #: no limit. DE p. 63: only once, unless the entry says otherwise.
-    most_copies: int | None = 1
-    most_alike: int | None = 1
-    modifiers: tuple[Modifier, ...] = ()
-    #: The structural rule that works out what a `Modifier` can't say.
-    handler: HandlerName | None = None
-    #: Whether whoever holds it has no Confidence at all.
-    removes_confidence: bool = False
-    #: Ids of what it lets its holder choose that their type alone doesn't,
-    #: such as the House a Redcap may join (DE p. 105).
-    opens: tuple[str, ...] = ()
-    reputations: tuple[GivenReputation, ...] = ()
-    #: The character types that may not take it.
-    not_for: tuple[CharacterType, ...] = ()
-
-    def __post_init__(self) -> None:
-        check_given(self.reputations)
-        check_copies(self.most_copies, self.most_alike, blank=self.has_blank)
-
-    def has_room(self, detail: str, held: Collection[str]) -> bool:
-        """Whether one more may be taken with `detail`, beside copies with the
-        details in `held`."""
-        alike = sum(folded(each) == folded(detail) for each in held)
-        return (self.most_copies is None or len(held) < self.most_copies) and (
-            self.most_alike is None or alike < self.most_alike
-        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -573,8 +554,11 @@ class Grants:
     flaws: tuple[RequiredFlaw, ...] = ()
     #: Abilities given at a score of 1.
     abilities: tuple[EntryRef, ...] = ()
+    #: Reputations its holder has while they hold it.
+    reputations: tuple[GivenReputation, ...] = ()
 
     def __post_init__(self) -> None:
+        check_given(self.reputations)
         keys = [choice.key for choice in self.choices]
         for named, what in (
             (keys, "choice keys"),
@@ -587,6 +571,80 @@ class Grants:
     @property
     def choices(self) -> tuple[Choice, ...]:
         return (*self.picks, *self.slots, *self.flaws)
+
+
+#: What a Virtue or Flaw may say is so of its holder, each read by a rule: that
+#: they have no Confidence, that they may choose the entry it names though their
+#: type alone couldn't, and that they may be in the state it names.
+FactName = Literal["removes_confidence", "opens", "may_enter"]
+#: Whether each names a target, which is a plain id.
+FACTS: Final[Mapping[FactName, bool]] = MappingProxyType(
+    {"removes_confidence": False, "opens": True, "may_enter": True}
+)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Fact:
+    """Something a held entry makes so, which is no number."""
+
+    name: FactName
+    target: str | None = None
+
+    def __post_init__(self) -> None:
+        if FACTS[self.name] != (self.target is not None):
+            needs = "needs a" if FACTS[self.name] else "takes no"
+            raise ValueError(f"{self.name} {needs} target")
+        if self.target is not None:
+            check_plain_id(self.target, "target")
+
+
+def check_facts(facts: Collection[Fact]) -> None:
+    """ValueError if one entry says the same thing twice."""
+    if len(set(facts)) != len(facts):
+        raise ValueError("the same fact is given twice")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Requirement:
+    """What must be so of whoever takes an entry."""
+
+    condition: IsOfType | Not
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class VirtueOrFlaw(CatalogEntry):
+    kind: VirtueKind
+    size: VirtueSize
+    category: VirtueCategory
+    #: How many times it may be taken in all, and with the same detail. None is
+    #: no limit. DE p. 63: only once, unless the entry says otherwise.
+    most_copies: int | None = 1
+    most_alike: int | None = 1
+    modifiers: tuple[Modifier, ...] = ()
+    #: The structural rule that works out what a `Modifier` can't say.
+    handler: HandlerName | None = None
+    #: What it gives its holder, which can only be Reputations.
+    grants: Grants = Grants()
+    #: What is so of its holder that is no number.
+    facts: tuple[Fact, ...] = ()
+    #: What must be so of whoever takes it, all of it.
+    requires: tuple[Requirement, ...] = ()
+
+    def __post_init__(self) -> None:
+        check_facts(self.facts)
+        check_copies(self.most_copies, self.most_alike, blank=self.has_blank)
+
+    def has_room(self, detail: str, held: Collection[str]) -> bool:
+        """Whether one more may be taken with `detail`, beside copies with the
+        details in `held`."""
+        alike = sum(folded(each) == folded(detail) for each in held)
+        return (self.most_copies is None or len(held) < self.most_copies) and (
+            self.most_alike is None or alike < self.most_alike
+        )
+
+    def facts_named(self, name: FactName) -> tuple[Fact, ...]:
+        """Its facts called `name`, in the order the entry gives them."""
+        return tuple(fact for fact in self.facts if fact.name == name)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -2,11 +2,15 @@
 spell (DE p. 44).
 
 Every Command that changes the Virtues and Flaws a character holds does it
-through these functions, one that gives them for free included.
+through these functions, one that gives them for free included. Each held copy
+has a random id of its own, minted here, and what it gives says so, so that
+the two go together.
 """
 
 from __future__ import annotations
 
+import secrets
+from collections.abc import Callable, Collection
 from dataclasses import replace
 from typing import Final
 
@@ -16,9 +20,8 @@ from ..catalog import (
     EntryRef,
     Spell,
     VirtueOrFlaw,
-    folded,
 )
-from ..records import Character, CreationSpend, Grant, TakenEntry
+from ..records import AbilityXp, Character, CreationSpend, Grant, TakenEntry
 from .context import RuleContext
 from .ledger import spends_of
 from .modifiers import held_entries
@@ -37,6 +40,15 @@ def as_created(context: RuleContext) -> RuleContext:
         if not (held.grant and held.grant.gained)
     )
     return replace(context, character=replace(character, virtues_and_flaws=kept))
+
+
+def with_copy_ids(character: Character) -> Character:
+    """The character, each Virtue and Flaw without a copy id given one."""
+    held = tuple(
+        taken if taken.copy_id else replace(taken, copy_id=secrets.token_hex(16))
+        for taken in character.virtues_and_flaws
+    )
+    return replace(character, virtues_and_flaws=held)
 
 
 def limit_reached(context: RuleContext, entry: EntryRef) -> str:
@@ -82,7 +94,8 @@ def take_entry(
             )
         )
     taken = TakenEntry(id=entry.id, detail=entry.detail, grant=grant)
-    return replace(character, virtues_and_flaws=(*character.virtues_and_flaws, taken))
+    held = (*character.virtues_and_flaws, taken)
+    return with_copy_ids(replace(character, virtues_and_flaws=held))
 
 
 def take_starting_spell(
@@ -105,30 +118,67 @@ def take_starting_spell(
     )
 
 
-def held_copy(character: Character, entry: EntryRef) -> TakenEntry | None:
-    """The copy of `entry` that dropping it takes. In Creation, one gained In
-    Play goes only if they have no other. Then one that something gave them
-    goes after one of their own, and of two alike in that the latest goes."""
-    creating = character.play_state == "In Creation"
+def held_copy(character: Character, copy_id: str) -> TakenEntry | None:
+    """The Virtue or Flaw they hold with that copy id, if they do."""
+    copies = (held for held in character.virtues_and_flaws if held.copy_id == copy_id)
+    return next(copies, None) if copy_id else None
 
-    def drop_order(held: TakenEntry) -> tuple[bool, bool]:
-        grant = held.grant
-        return bool(creating and grant and grant.gained), bool(grant and grant.by)
 
-    copies = (
-        held
-        for held in reversed(character.virtues_and_flaws)
-        if held.id == entry.id and folded(held.detail) == folded(entry.detail)
+def drop_entry(character: Character, copy_id: str) -> Character:
+    """The character without that copy and all it gave them. ValueError if
+    they don't hold it."""
+    if held_copy(character, copy_id) is None:
+        raise ValueError("They don't have that Virtue or Flaw.")
+    return remove_grants(character, copy_ids={copy_id})
+
+
+def without_grants(held: AbilityXp, goes: Callable[[Grant], bool]) -> AbilityXp | None:
+    """The Ability without the marks `goes` picks out, and without the score
+    given for free once none is left. None if nothing of it is their own."""
+    left = tuple(grant for grant in held.grants if not goes(grant))
+    if left or not held.grants:
+        return replace(held, grants=left)
+    own = held.xp - held.granted_xp
+    return replace(held, xp=own, granted_xp=0, grants=()) if own else None
+
+
+def remove_grants(
+    character: Character,
+    among: Callable[[Grant], bool] = lambda grant: False,
+    *,
+    copy_ids: Collection[str] = (),
+) -> Character:
+    """The character without the copies with `copy_ids`, what was given with a
+    mark that `among` picks out, and all that any of those gave in turn,
+    keeping the experience they put into an Ability themselves."""
+    gone = set(copy_ids) - {""}
+
+    def goes(grant: Grant) -> bool:
+        return grant.by_copy in gone or among(grant)
+
+    def also_go() -> set[str]:
+        ids = {
+            held.copy_id
+            for held in character.virtues_and_flaws
+            if held.grant and goes(held.grant)
+        }
+        return ids - gone - {""}
+
+    while found := also_go():  # Each round adds one, so a loop of marks ends.
+        gone |= found
+
+    def kept(entries: tuple[TakenEntry, ...]) -> tuple[TakenEntry, ...]:
+        return tuple(
+            held
+            for held in entries
+            if held.copy_id not in gone and not (held.grant and goes(held.grant))
+        )
+
+    return replace(
+        character,
+        virtues_and_flaws=kept(character.virtues_and_flaws),
+        abilities=tuple(
+            left for held in character.abilities if (left := without_grants(held, goes))
+        ),
+        spells=kept(character.spells),
     )
-    return min(copies, key=drop_order, default=None)
-
-
-def drop_entry(character: Character, taken: TakenEntry) -> Character:
-    """The character without the latest copy of `taken`. ValueError if they
-    don't hold it."""
-    kept = list(reversed(character.virtues_and_flaws))
-    try:
-        kept.remove(taken)
-    except ValueError:
-        raise ValueError("They don't have that Virtue or Flaw.") from None
-    return replace(character, virtues_and_flaws=tuple(reversed(kept)))

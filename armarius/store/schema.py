@@ -30,9 +30,14 @@ and neither is a link: an entry outlives the records it names.
 
 from __future__ import annotations
 
+import json
+import secrets
 import uuid
 from collections.abc import Callable, Sequence
 from sqlite3 import Connection
+from typing import Any, cast
+
+from .errors import InvalidRecord
 
 Migration = Callable[[Connection], None]
 
@@ -168,10 +173,54 @@ _V5 = (
     "CREATE INDEX character_sigil_holder ON character (sigil_holder_id)",
 )
 
+
+def give_copy_ids(character: dict[str, Any]) -> bool:
+    """Give each Virtue or Flaw in a character's JSON fields a copy id if it
+    has none, and say whether any needed one. What isn't shaped as they are is
+    left for the store's door to refuse."""
+    held = character.get("virtues_and_flaws")
+    if not isinstance(held, list):
+        return False
+    lacking = [
+        cast("dict[str, Any]", taken)
+        for taken in cast("list[object]", held)
+        if isinstance(taken, dict)
+        and cast("dict[str, Any]", taken).get("copy_id", "") == ""
+    ]
+    for taken in lacking:
+        taken["copy_id"] = secrets.token_hex(16)
+    return bool(lacking)
+
+
+def _migrate_v6(connection: Connection) -> None:
+    rows = connection.execute("SELECT id, body FROM character").fetchall()
+    for record_id, body in rows:
+        fields = json.loads(body)
+        if not isinstance(fields, dict):
+            continue
+        # No older Armarius wrote one, so this damage is refused before anything
+        # is changed.
+        held = cast("dict[str, Any]", fields).get("virtues_and_flaws")
+        for taken in cast("list[object]", held) if isinstance(held, list) else ():
+            if (
+                isinstance(taken, dict)
+                and cast("dict[str, Any]", taken).get("copy_id", "") != ""
+            ):
+                raise InvalidRecord(
+                    "The saga is damaged: an older one holds a copy id already."
+                )
+        if give_copy_ids(cast("dict[str, Any]", fields)):
+            connection.execute(
+                "UPDATE character SET body = ? WHERE id = ?",
+                (json.dumps(fields, ensure_ascii=False, sort_keys=True), record_id),
+            )
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
     _statements(_V3),
     _migrate_v4,
     _statements(_V5),
+    _migrate_v6,
 )

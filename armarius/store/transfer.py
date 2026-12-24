@@ -34,6 +34,7 @@ from . import boundary, pictures
 from .errors import InvalidRecord, NewerSaga
 from .kinds import BY_NAME, KINDS, SAGA
 from .repository import SagaReads, SagaStore
+from .schema import give_copy_ids
 
 FORMAT = "armarius-saga"
 #: Raised only when an older Armarius would misread an export (GLOSSARY,
@@ -187,6 +188,9 @@ def _checked(
     document: SagaDocument,
 ) -> tuple[SagaInfo, list[Record], list[tuple[PictureEntry, bytes | None]]]:
     info = boundary.validate(SAGA, dict(document.info), found_in="import")
+    # An export from before copies had ids gets them as an older save does.
+    for character in document.records.get("character", []):
+        give_copy_ids(character)
     records = [
         boundary.validate(kind, dict(fields), found_in="import")
         for kind in KINDS

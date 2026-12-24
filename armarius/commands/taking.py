@@ -31,7 +31,10 @@ class _EntryCommand(Command):
     done: ClassVar[str]
     read: RecordsRead
     character_id: str
-    entry: EntryRef
+
+    @abstractmethod
+    def named(self, character: Character) -> EntryRef:
+        """The entry it is about. ValueError if they have none it can be."""
 
     @abstractmethod
     def changed(self, context: RuleContext) -> Character:
@@ -41,10 +44,11 @@ class _EntryCommand(Command):
         context = read_character(
             change.saga, change.catalog, self.read, self.character_id
         )
-        entry = change.catalog.get(self.entry.id)
-        if not isinstance(entry, VirtueOrFlaw):
-            raise Refusal("The catalog has no such Virtue or Flaw.")
         try:
+            named = self.named(context.character)
+            entry = change.catalog.get(named.id)
+            if not isinstance(entry, VirtueOrFlaw):
+                raise Refusal("The catalog has no such Virtue or Flaw.")
             character = self.changed(context)
         except ValueError as error:
             raise Refusal(str(error)) from error
@@ -53,7 +57,7 @@ class _EntryCommand(Command):
             shown = as_player_sees(replace(context, character=character), change.saga)
             stands = (check(shown) for check in VIRTUE_AND_FLAW_CHECKS)
             change.checks.extend(check for check in stands if check)
-        label = entry.label(self.entry.detail)
+        label = entry.label(named.detail)
         return f"{label} was {self.done} {character.name}."
 
 
@@ -63,6 +67,10 @@ class TakeVirtueOrFlaw(_EntryCommand):
     marked; one more than the entry says may be taken is refused."""
 
     done: ClassVar[str] = "taken for"
+    entry: EntryRef
+
+    def named(self, character: Character) -> EntryRef:
+        return self.entry
 
     def changed(self, context: RuleContext) -> Character:
         return take_entry(context, self.entry)
@@ -70,13 +78,17 @@ class TakeVirtueOrFlaw(_EntryCommand):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DropVirtueOrFlaw(_EntryCommand):
-    """Drop the copy `held_copy` finds. One the catalog no longer has is only
-    the storyguide's to take off, by an edit."""
+    """Drop the copy they hold with that id, and all it gave them. One the
+    catalog no longer has is only the storyguide's to take off, by an edit."""
 
     done: ClassVar[str] = "dropped from"
+    copy_id: str
+
+    def named(self, character: Character) -> EntryRef:
+        held = held_copy(character, self.copy_id)
+        if held is None:
+            raise ValueError("They don't have that Virtue or Flaw.")
+        return EntryRef(id=held.id, detail=held.detail)
 
     def changed(self, context: RuleContext) -> Character:
-        taken = held_copy(context.character, self.entry)
-        if taken is None:
-            raise ValueError("They don't have that Virtue or Flaw.")
-        return drop_entry(context.character, taken)
+        return drop_entry(context.character, self.copy_id)
