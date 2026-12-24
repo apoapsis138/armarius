@@ -257,7 +257,6 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(MAKING, arts=(CREO, IGNEM), spells=(PACKED, PALM)), 1, "applied"),
         (ANA, replace(SEEN, arts=(CREO,), spells=(PALM,)), 1, "applied"),
         (ANA, replace(SEEN, abilities=(AWARE,)), 1, "applied"),
-        # No one adds an id the catalog lacks, in a field open to them.
         (ANA, replace(SEEN, abilities=(AbilityXp(id="ab_gone", xp=5),)), 1, "invalid"),
         (ANA, replace(SEEN, spells=(PILUM, OWN_ENTRY)), 1, "invalid"),
         (SG, replace(BENS, house="house_gone"), 1, "invalid"),

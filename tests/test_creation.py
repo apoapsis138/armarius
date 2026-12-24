@@ -19,6 +19,7 @@ import json
 import re
 import tempfile
 from collections.abc import Callable, Iterator
+from contextlib import closing
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -186,7 +187,7 @@ def writer(path: Path) -> Iterator[SingleWriter]:
 
 
 def seed(path: Path, record: Character) -> None:
-    """Keep what no Command could, before a writer opens the saga."""
+    """Keep what no edit could add, before a writer opens the saga."""
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(record)
 
@@ -1912,14 +1913,18 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     # An entry the catalog no longer has can't be judged, and isn't named.
     choose(chooser, path, "house_ours", OURS)
     now, _ = held(path)
+    chooser.close()
     left = {key: entry for key, entry in houses.entries.items() if key != "vf_quiet"}
-    check = check_house(
-        RuleContext(saga=INFO, character=now, place=NO_AURA, catalog=Catalog(left))
-    )
-    assert check and check.mark == "☞"
-    assert "quiet" not in check.words
-
-    left_it = choose(chooser, path, None)
+    with closing(
+        SingleWriter(path, dice=SeededDice(1220), catalog=Catalog(left))
+    ) as without:
+        without.admit("ana", "player")
+        with SagaReader.open(path) as saga:
+            asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
+            checks = without.creation_checklist(asked, saga)
+        assert isinstance(checks, tuple) and checks[0].mark == "☞"
+        assert "quiet" not in checks[0].words
+        left_it = choose(without, path, None)
     assert held(path)[0] == before
     assert marks(left_it) == ["○"]
 

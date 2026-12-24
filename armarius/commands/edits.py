@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Final
@@ -19,62 +20,59 @@ from ..records import Character, Grant, Record
 from ..seats import put_back
 from .command import Change, Command, RecordsRead, Refusal
 
-#: What a catalog id on a character must name, in a refusal's words.
+#: What a catalog id on a character must name, in a refusal's words. What gave
+#: something may be an entry of any kind.
 _NAMED: Final[dict[str, type[CatalogEntry]]] = {
     "House": House,
     "Virtue or Flaw": VirtueOrFlaw,
     "Ability": Ability,
     "Spell": Spell,
     "Reputation type": CitedTable,
-    "giver": CatalogEntry,
 }
 
 
-def _catalog_ids(character: Character) -> Iterator[tuple[str, str, str]]:
-    """Each catalog id an edit can put on a character: what it is saved on,
-    what it must name and the id. The creation ledger is left out, since no
-    edit changes it."""
+def _catalog_ids(character: Character) -> Iterator[tuple[str, str]]:
+    """Each catalog id an edit can put on a character, after what it is there
+    as. The creation ledger is left out, since no edit changes it."""
 
-    def given(on: str, grant: Grant) -> Iterator[tuple[str, str, str]]:
+    def given(what: str, grant: Grant) -> Iterator[tuple[str, str]]:
         if grant.by:
-            yield on, "House" if grant.by_house else "giver", grant.by
+            yield f"giver for this {what}", grant.by
 
     if character.house is not None:
-        yield "House", "House", character.house
-    for on, held in (
+        yield "House", character.house
+    for what, held in (
         ("Virtue or Flaw", character.virtues_and_flaws),
         ("Spell", character.spells),
     ):
         for taken in held:
-            yield on, on, taken.id
+            yield what, taken.id
             if taken.grant:
-                yield from given(on, taken.grant)
+                yield from given(what, taken.grant)
     for ability in character.abilities:
-        yield "Ability", "Ability", ability.id
+        yield "Ability", ability.id
         for grant in ability.grants:
             yield from given("Ability", grant)
     for reputation in character.reputations:
-        yield "Reputation type", "Reputation type", reputation.type
+        yield "Reputation type", reputation.type
 
 
-def _refuse_unknown_ids(new: Record, saved: Record | None, catalog: Catalog) -> None:
-    """Refuse an edit that adds a catalog id naming nothing loaded. One saved in
-    the same place stays, so a character can still be edited once a pack is
-    gone. The refusal doesn't repeat the id."""
-    if not isinstance(new, Character):
-        return
-    kept: set[tuple[str, str, str]] = set()
-    if isinstance(saved, Character):
-        kept.update(_catalog_ids(saved))
-    for on, what, entry_id in _catalog_ids(new):
-        if (on, what, entry_id) in kept:
-            continue
+def _refuse_unknown_ids(
+    new: Character, saved: Character | None, catalog: Catalog
+) -> None:
+    """Refuse an edit that adds a catalog id naming nothing loaded. As many as
+    are saved in the same place may stay, so a character can still be edited
+    once a pack is gone. The refusal doesn't repeat the id."""
+    added = Counter(_catalog_ids(new))
+    if saved:
+        added -= Counter(_catalog_ids(saved))
+    for what, entry_id in added:
         entry = (
             catalog.table(entry_id, measures="reputation_type")
             if what == "Reputation type"
             else catalog.get(entry_id)
         )
-        if not isinstance(entry, _NAMED[what]):
+        if not isinstance(entry, _NAMED.get(what, CatalogEntry)):
             raise Refusal(f"The catalog has no such {what}.")
 
 
@@ -91,7 +89,8 @@ class Create(Command):
         if self.record.id != "":
             raise Refusal("A new record must not carry an id.")
         kept = put_back(change.viewer, change.saga, self.record, self.read.versions)
-        _refuse_unknown_ids(kept, None, change.catalog)
+        if isinstance(kept, Character):
+            _refuse_unknown_ids(kept, None, change.catalog)
         change.write.create(kept)
         return self.words
 
@@ -113,13 +112,10 @@ class Put(Command):
             raise Refusal(f"{self.record.id!r} wasn't read before it was changed.")
         read = self.read.versions
         kept = put_back(change.viewer, change.saga, self.record, read)
-        if (
-            isinstance(kept, Character)
-            and kept.play_state == "In Play"
-            and change.saga.get(Character, kept.id).record.play_state == "In Creation"
-        ):
-            raise Refusal("A character goes In Play by finishing their creation.")
-        saved = change.saga.look_up(kept.id)
-        _refuse_unknown_ids(kept, saved.record if saved else None, change.catalog)
+        if isinstance(kept, Character):
+            saved = change.saga.get(Character, kept.id).record
+            if (saved.play_state, kept.play_state) == ("In Creation", "In Play"):
+                raise Refusal("A character goes In Play by finishing their creation.")
+            _refuse_unknown_ids(kept, saved, change.catalog)
         change.write.put(kept)
         return self.words

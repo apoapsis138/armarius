@@ -102,7 +102,7 @@ def path(tmp_path: Path) -> Path:
 
 
 def _seed(path: Path, *records: Character) -> None:
-    """Keep records no Command could make, before the writer opens the saga."""
+    """Keep records no edit could make, before the writer opens the saga."""
     with SagaStore.open(path) as saga, saga.write() as tx:
         for record in records:
             tx.put(record)
@@ -251,8 +251,8 @@ def test_unknown_catalog_entry_is_kept_across_save_and_shown_as_unknown(
     assert breakdown.total == 4
 
 
-def _given(by: str, *, by_house: bool = False) -> Grant:
-    return Grant(by=by, by_house=by_house, reason="A gift", book=DE_BOOK, page=9)
+def _given(by: str) -> Grant:
+    return Grant(by=by, reason="A gift", book=DE_BOOK, page=9)
 
 
 @pytest.mark.parametrize(
@@ -267,15 +267,9 @@ def _given(by: str, *, by_house: bool = False) -> Grant:
         ),
         (
             "virtues_and_flaws",
-            lambda id: (TakenEntry(id="vf_tough", grant=_given(id, by_house=True)),),
-            "vf_tough",
-            "House",
-        ),
-        (
-            "virtues_and_flaws",
             lambda id: (TakenEntry(id="vf_tough", grant=_given(id)),),
             None,
-            "giver",
+            "giver for this Virtue or Flaw",
         ),
         ("abilities", lambda id: (AbilityXp(id=id, xp=5),), "vf_tough", "Ability"),
         (
@@ -284,14 +278,14 @@ def _given(by: str, *, by_house: bool = False) -> Grant:
                 AbilityXp(id="ab_swim", xp=5, granted_xp=5, grants=(_given(id),)),
             ),
             None,
-            "giver",
+            "giver for this Ability",
         ),
         ("spells", lambda id: (TakenEntry(id=id),), "vf_tough", "Spell"),
         (
             "spells",
             lambda id: (TakenEntry(id="spell_pilum_of_fire", grant=_given(id)),),
             None,
-            "giver",
+            "giver for this Spell",
         ),
         (
             "reputations",
@@ -312,39 +306,70 @@ def test_an_edit_adds_no_id_the_catalog_lacks_and_keeps_one_already_there(
     def having(record: Character, id: str) -> Character:
         return replace(record, **cast(Any, {field: holding_id(id)}))
 
-    def submit(asked: Create | Put) -> Result:
-        return writer.submit(asked).result(timeout=10)
-
-    # "gone_one" was there when its pack was taken away. The same id on another
-    # character, or in another field, lets no edit add it here.
-    plain = Character(id="plain", name="Corvus", states=("gone_one",))
+    # Everywhere but the field, "gone_one" was there when its pack was taken away.
+    everywhere = Character(
+        id="plain",
+        name="Corvus",
+        house="gone_one",
+        virtues_and_flaws=(TakenEntry(id="gone_one", grant=_given("gone_one")),),
+        abilities=(
+            AbilityXp(id="gone_one", xp=5, granted_xp=5, grants=(_given("gone_one"),)),
+        ),
+        spells=(TakenEntry(id="gone_one", grant=_given("gone_one")),),
+        reputations=(Reputation(content="Theft", type="gone_one", xp=5),),
+    )
+    bare = Character(id="plain", name="Corvus")
+    plain = replace(everywhere, **cast(Any, {field: getattr(bare, field)}))
     holder = having(Character(id="holder", name="Darius"), "gone_one")
     _seed(path, plain, holder)
     writer: SingleWriter = request.getfixturevalue("writer")
-    refused = Refused("invalid", f"The catalog has no such {what}.")
-    read = RecordsRead({"plain": 1, "holder": 1})
-    desk = Desk()
+
+    def refuses(record: Character, version: int = 1) -> None:
+        asked = (
+            Put(
+                actor=Desk(),
+                read=RecordsRead({record.id: version}),
+                record=record,
+                words="Changed.",
+            )
+            if record.id
+            else Create(actor=Desk(), record=record, words="Added.")
+        )
+        with SagaReader.open(path) as saga:
+            before = (saga.change_counter, saga.diary(), saga.find(Character))
+        assert writer.submit(asked).result(timeout=10) == Refused(
+            "invalid", f"The catalog has no such {what}."
+        )
+        with SagaReader.open(path) as saga:
+            assert (saga.change_counter, saga.diary(), saga.find(Character)) == before
 
     for wrong in ("gone_one", *([wrong_kind] if wrong_kind else [])):
-        new = having(Character(id="", name="New"), wrong)
-        assert submit(Create(actor=desk, record=new, words="Added.")) == refused
-        edited = having(plain, wrong)
-        put = Put(actor=desk, read=read, record=edited, words="Changed.")
-        assert submit(put) == refused
-    other = having(holder, "gone_two")
-    assert submit(Put(actor=desk, read=read, record=other, words="Set.")) == refused
-    with SagaReader.open(path) as saga:
-        assert saga.get(Character, "plain").record == plain
-        assert len(saga.find(Character)) == 2
+        refuses(having(Character(id="", name="New"), wrong))
+        refuses(having(plain, wrong))
+    refuses(having(holder, "gone_two"))
 
     _put(writer, replace(holder, name="Darius the Elder"), 1, "Renamed.")
-    # Once it is taken off, it can't be put back.
-    without = Character(id="holder", name="Darius")
-    _put(writer, without, 2, "Cleared.")
-    again = Put(
-        actor=desk, read=RecordsRead({"holder": 3}), record=holder, words="Again."
-    )
-    assert submit(again) == refused
+    _put(writer, Character(id="holder", name="Darius"), 2, "Cleared.")
+    refuses(holder, 3)
+
+
+def test_an_edit_adds_no_second_copy_of_an_id_the_catalog_lost(path: Path) -> None:
+    """One already there may be rewritten, as long as there are no more of it."""
+    paris = AbilityXp(id="ab_gone", detail="Paris", xp=5)
+    held = Character(id="ch", name="Darius", abilities=(paris,))
+    _seed(path, held)
+    with closing(SingleWriter(path, dice=SeededDice(1220))) as writer:
+        rome = replace(paris, detail="Rome", xp=15)
+        _put(writer, replace(held, abilities=(rome,)), 1, "Corrected.")
+        both = Put(
+            actor=Desk(),
+            read=RecordsRead({"ch": 2}),
+            record=replace(held, abilities=(rome, paris)),
+            words="Added.",
+        )
+        assert writer.submit(both).result(timeout=10) == Refused(
+            "invalid", "The catalog has no such Ability."
+        )
 
 
 def test_invalid_entries_and_bad_place_are_refused_cleanly(
