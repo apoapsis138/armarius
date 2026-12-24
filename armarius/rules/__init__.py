@@ -1,10 +1,17 @@
 """The rules: the Definitive Edition first, each citing book and page."""
 
-from .abilities import ability_score, ability_total, next_ability_score_xp
+from .abilities import (
+    AbilityStanding,
+    ability_score,
+    ability_score_line,
+    ability_standing,
+    ability_total,
+    next_ability_score_xp,
+)
 from .arts import art_total
 from .breakdown import Breakdown, Line
 from .casting import casting_score, short_arts
-from .characteristics import age, characteristic_total, size_total
+from .characteristics import age, characteristic_roll, characteristic_total, size_total
 from .checklist import CHARACTER_CHECKS
 from .confidence import (
     award_confidence,
@@ -54,6 +61,7 @@ from .reputations import (
 )
 from .rolls import (
     MOST_BOTCH_ADJUSTMENT,
+    MOST_BOTCH_DICE,
     MOST_EASE_FACTOR,
     Die,
     DieMode,
@@ -77,10 +85,12 @@ __all__ = [
     "CHARACTERISTIC_COSTS",
     "CHARACTER_CHECKS",
     "MOST_BOTCH_ADJUSTMENT",
+    "MOST_BOTCH_DICE",
     "MOST_EASE_FACTOR",
     "NO_AURA",
     "OPTIONS",
     "VIRTUE_AND_FLAW_CHECKS",
+    "AbilityStanding",
     "Breakdown",
     "Check",
     "Die",
@@ -99,6 +109,8 @@ __all__ = [
     "SeededDice",
     "SystemDice",
     "ability_score",
+    "ability_score_line",
+    "ability_standing",
     "ability_total",
     "against",
     "age",
@@ -110,6 +122,7 @@ __all__ = [
     "bought_label",
     "casting_score",
     "characteristic_points",
+    "characteristic_roll",
     "characteristic_total",
     "check_aging_rolls",
     "check_characteristics",

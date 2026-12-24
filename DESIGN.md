@@ -193,15 +193,18 @@ or a reason it is dropped when the converter lands.
 ## 5. Effects: one modifier model
 
 Every catalog entry that can change a number carries its effects as
-`Modifier`s: which total it applies to (`TotalKind`), an amount, and
-optionally a declarative `when` condition (`Condition`) evaluated by the
-data-driven `Modifier` Interpreter (`armarius/rules/modifiers.py`) against a
-frozen `RuleContext` holding the saga, character, place and loaded `Catalog`
-(ADR 0002, ADR 0044); multipliers and `activity` join the shape as rules
-need them. A total worked out once for each of several things, as a
-Characteristic is, takes a `target` naming which; `TARGETS`
-(`armarius/catalog/models.py`) lists the names each kind of total takes, and
-a pack naming another is refused. Every rule reads a Characteristic through
+`Modifier`s: which total it applies to (`TotalKind`), an amount, whether it
+changes the total itself or its stress-roll `botch_dice` (`affects`, where
+the total accepts it), and optionally a declarative `when` condition
+(`Condition`) evaluated by the data-driven `Modifier` Interpreter
+(`armarius/rules/modifiers.py`) against a frozen `RuleContext` holding the
+saga, character, place and loaded `Catalog` (ADR 0002, ADR 0044); multipliers
+and `activity` join the shape as rules need them. `TARGETS`
+(`armarius/catalog/models.py`) declares which `TotalKind`s take a required
+`target` from a closed list (such as `"characteristic"`), which take an
+optional catalog entry `target` and `detail` (such as `"ability"`, checked
+by `REFERENCE_CHECKS` in `armarius/catalog/loader.py`), and which accept
+`botch_dice` modifiers; a pack naming anything else is refused. Every rule reads a Characteristic through
 `characteristic_total` (`armarius/rules/characteristics.py`), so a child's
 age or an entry that changes it reaches every total that uses it. Flat
 amounts add to the base first, then multipliers multiply the sum; rounding

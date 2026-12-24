@@ -1,11 +1,45 @@
 {
   "entries": [
     {
+      "id": "ab_animal_handling",
+      "kind": "ability",
+      "name": "Animal Handling",
+      "type": "general",
+      "needs_experience": false,
+      "specialties": [
+        "falconry",
+        "specific animals"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 159,
+      "verified": true
+    },
+    {
       "id": "ab_area_lore",
       "kind": "ability",
       "name": "Area Lore: {region}",
       "type": "general",
       "needs_experience": true,
+      "specialties": [
+        "geography",
+        "history",
+        "legends",
+        "politics",
+        "personalities"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 159,
+      "verified": true
+    },
+    {
+      "id": "ab_art_of_memory",
+      "kind": "ability",
+      "name": "Art of Memory",
+      "type": "academic",
+      "needs_experience": true,
+      "specialties": [
+        "an area of knowledge"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 159,
       "verified": true
@@ -16,6 +50,18 @@
       "name": "Artes Liberales",
       "type": "academic",
       "needs_experience": true,
+      "specialties": [
+        "grammar",
+        "logic",
+        "rhetoric",
+        "arithmetic",
+        "geometry",
+        "astronomy",
+        "music",
+        "Ritual magic",
+        "Ceremonial magic"
+      ],
+      "note": "Music is purely theoretical, the study of proportions and musical theory, not the ability to sing or play an instrument.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 160,
       "verified": true
@@ -26,6 +72,13 @@
       "name": "Athletics",
       "type": "general",
       "needs_experience": false,
+      "specialties": [
+        "acrobatics",
+        "contortions",
+        "grace",
+        "jumping",
+        "running"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 161,
       "verified": true
@@ -36,6 +89,39 @@
       "name": "Awareness",
       "type": "general",
       "needs_experience": false,
+      "specialties": [
+        "bodyguarding",
+        "keeping watch",
+        "alertness",
+        "searching"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 161,
+      "verified": true
+    },
+    {
+      "id": "ab_bargain",
+      "kind": "ability",
+      "name": "Bargain",
+      "type": "general",
+      "needs_experience": false,
+      "specialties": [
+        "specific types of products",
+        "hard sell"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 161,
+      "verified": true
+    },
+    {
+      "id": "ab_bows",
+      "kind": "ability",
+      "name": "Bows",
+      "type": "martial",
+      "needs_experience": false,
+      "specialties": [
+        "any one weapon"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 161,
       "verified": true
@@ -46,6 +132,28 @@
       "name": "Brawl",
       "type": "general",
       "needs_experience": false,
+      "specialties": [
+        "punches",
+        "grapples",
+        "knives",
+        "dodging"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 161,
+      "verified": true
+    },
+    {
+      "id": "ab_carouse",
+      "kind": "ability",
+      "name": "Carouse",
+      "type": "general",
+      "needs_experience": false,
+      "specialties": [
+        "power drinking",
+        "drinking songs",
+        "games of chance",
+        "staying sober"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 161,
       "verified": true
@@ -56,8 +164,100 @@
       "name": "Charm",
       "type": "general",
       "needs_experience": false,
+      "specialties": [
+        "courtly love",
+        "first impressions",
+        "being witty"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 161,
+      "verified": true
+    },
+    {
+      "id": "ab_chirurgy",
+      "kind": "ability",
+      "name": "Chirurgy",
+      "type": "general",
+      "needs_experience": true,
+      "specialties": [
+        "cauterization",
+        "diagnosis",
+        "binding wounds",
+        "setting bones"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 161,
+      "verified": true
+    },
+    {
+      "id": "ab_civil_and_canon_law",
+      "kind": "ability",
+      "name": "Civil and Canon Law",
+      "type": "academic",
+      "needs_experience": true,
+      "specialties": [
+        "laws and customs of a specific area",
+        "papal laws"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 161,
+      "verified": true
+    },
+    {
+      "id": "ab_code_of_hermes",
+      "kind": "ability",
+      "name": "Code of Hermes",
+      "type": "arcane",
+      "needs_experience": true,
+      "specialties": [
+        "Wizards' Marches",
+        "apprentices",
+        "mundane relations",
+        "Tribunal procedures",
+        "political intrigue"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 161,
+      "verified": true
+    },
+    {
+      "id": "ab_common_law",
+      "kind": "ability",
+      "name": "Common Law",
+      "type": "academic",
+      "needs_experience": true,
+      "specialties": [
+        "local laws",
+        "exchequer laws"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 162,
+      "verified": true
+    },
+    {
+      "id": "ab_concentration",
+      "kind": "ability",
+      "name": "Concentration",
+      "type": "general",
+      "needs_experience": false,
+      "specialties": [
+        "spell concentration",
+        "reading",
+        "lab work"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 162,
+      "verified": true
+    },
+    {
+      "id": "ab_craft",
+      "kind": "ability",
+      "name": "Craft: {type}",
+      "type": "general",
+      "needs_experience": false,
+      "note": "Specialties as appropriate to the craft.",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 162,
       "verified": true
     },
     {
@@ -66,8 +266,85 @@
       "name": "Dead Language: {language}",
       "type": "academic",
       "needs_experience": true,
+      "specialties": [
+        "academic usage",
+        "Church ceremonies",
+        "Hermetic usage"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 164,
+      "verified": true
+    },
+    {
+      "id": "ab_dominion_lore",
+      "kind": "ability",
+      "name": "Dominion Lore",
+      "type": "arcane",
+      "needs_experience": true,
+      "specialties": [
+        "angels",
+        "saints",
+        "Divine creatures"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 164,
+      "verified": true
+    },
+    {
+      "id": "ab_enigmatic_wisdom",
+      "kind": "ability",
+      "name": "Enigmatic Wisdom",
+      "type": "arcane",
+      "needs_experience": true,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 164,
+      "verified": true
+    },
+    {
+      "id": "ab_etiquette",
+      "kind": "ability",
+      "name": "Etiquette",
+      "type": "general",
+      "needs_experience": false,
+      "specialties": [
+        "nobility",
+        "court",
+        "peasants",
+        "faeries",
+        "the Church"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 165,
+      "verified": true
+    },
+    {
+      "id": "ab_faerie_lore",
+      "kind": "ability",
+      "name": "Faerie Lore",
+      "type": "arcane",
+      "needs_experience": true,
+      "specialties": [
+        "faerie forests",
+        "faerie mounds",
+        "specific types of faeries"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 165,
+      "verified": true
+    },
+    {
+      "id": "ab_finesse",
+      "kind": "ability",
+      "name": "Finesse",
+      "type": "arcane",
+      "needs_experience": false,
+      "specialties": [
+        "grace",
+        "precision",
+        "any one Form"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 165,
       "verified": true
     },
     {
@@ -76,6 +353,27 @@
       "name": "Folk Ken",
       "type": "general",
       "needs_experience": false,
+      "specialties": [
+        "peasants",
+        "townsfolk",
+        "nobles",
+        "clergy",
+        "magi",
+        "the opposite sex"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 165,
+      "verified": true
+    },
+    {
+      "id": "ab_great_weapon",
+      "kind": "ability",
+      "name": "Great Weapon",
+      "type": "martial",
+      "needs_experience": false,
+      "specialties": [
+        "any one weapon"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 165,
       "verified": true
@@ -86,8 +384,121 @@
       "name": "Guile",
       "type": "general",
       "needs_experience": false,
+      "specialties": [
+        "particular sorts of deception",
+        "lying to authority",
+        "fast talk",
+        "elaborate lies"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 165,
+      "verified": true
+    },
+    {
+      "id": "ab_hunt",
+      "kind": "ability",
+      "name": "Hunt",
+      "type": "general",
+      "needs_experience": false,
+      "specialties": [
+        "tracking",
+        "covering tracks",
+        "hunting a specific animal"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 166,
+      "verified": true
+    },
+    {
+      "id": "ab_infernal_lore",
+      "kind": "ability",
+      "name": "Infernal Lore",
+      "type": "arcane",
+      "needs_experience": true,
+      "specialties": [
+        "demons",
+        "undead",
+        "curses"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 167,
+      "verified": true
+    },
+    {
+      "id": "ab_intrigue",
+      "kind": "ability",
+      "name": "Intrigue",
+      "type": "general",
+      "needs_experience": false,
+      "specialties": [
+        "gossip",
+        "plotting",
+        "rumormongering",
+        "alliances"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 167,
+      "verified": true
+    },
+    {
+      "id": "ab_islamic_law",
+      "kind": "ability",
+      "name": "Islamic Law",
+      "type": "academic",
+      "needs_experience": true,
+      "specialties": [
+        "any one of the sources of Islamic Law",
+        "particular topics",
+        "customs of a particular area"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 167,
+      "verified": true
+    },
+    {
+      "id": "ab_judaic_lore",
+      "kind": "ability",
+      "name": "Judaic Lore",
+      "type": "general",
+      "needs_experience": true,
+      "specialties": [
+        "folklore",
+        "music",
+        "poetry",
+        "songs"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 167,
+      "verified": true
+    },
+    {
+      "id": "ab_leadership",
+      "kind": "ability",
+      "name": "Leadership",
+      "type": "general",
+      "needs_experience": false,
+      "specialties": [
+        "intimidation",
+        "in combat",
+        "inspiration"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 167,
+      "verified": true
+    },
+    {
+      "id": "ab_legerdemain",
+      "kind": "ability",
+      "name": "Legerdemain",
+      "type": "general",
+      "needs_experience": true,
+      "specialties": [
+        "filching",
+        "picking pockets",
+        "\"magic\" tricks"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 167,
       "verified": true
     },
     {
@@ -96,8 +507,33 @@
       "name": "Living Language: {language}",
       "type": "general",
       "needs_experience": true,
+      "specialties": [
+        "poetry",
+        "prose",
+        "specific dialects",
+        "expansive vocabulary",
+        "specific technical vocabulary",
+        "slang",
+        "storytelling"
+      ],
+      "note": "This Ability also covers artistic compositions in the language, and telling existing tales with verve and passion. Knowledge of stories is covered by the appropriate Lore Abilities.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 167,
+      "verified": true
+    },
+    {
+      "id": "ab_magic_lore",
+      "kind": "ability",
+      "name": "Magic Lore",
+      "type": "arcane",
+      "needs_experience": true,
+      "specialties": [
+        "creatures",
+        "magical traditions",
+        "regiones"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 168,
       "verified": true
     },
     {
@@ -106,8 +542,58 @@
       "name": "Magic Theory",
       "type": "arcane",
       "needs_experience": true,
+      "specialties": [
+        "inventing spells",
+        "enchanting items",
+        "a single Art"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 168,
+      "verified": true
+    },
+    {
+      "id": "ab_medicine",
+      "kind": "ability",
+      "name": "Medicine",
+      "type": "academic",
+      "needs_experience": true,
+      "specialties": [
+        "anatomy",
+        "apothecary",
+        "physician"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 168,
+      "verified": true
+    },
+    {
+      "id": "ab_music",
+      "kind": "ability",
+      "name": "Music",
+      "type": "general",
+      "needs_experience": false,
+      "specialties": [
+        "sing",
+        "compose",
+        "any one instrument"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 168,
+      "verified": true
+    },
+    {
+      "id": "ab_organization_lore",
+      "kind": "ability",
+      "name": "Organization Lore: {organization}",
+      "type": "general",
+      "needs_experience": true,
+      "specialties": [
+        "personalities",
+        "history",
+        "politics"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 169,
       "verified": true
     },
     {
@@ -121,11 +607,104 @@
       "verified": true
     },
     {
+      "id": "ab_penetration",
+      "kind": "ability",
+      "name": "Penetration",
+      "type": "arcane",
+      "needs_experience": false,
+      "specialties": [
+        "any one Art"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 169,
+      "verified": true
+    },
+    {
+      "id": "ab_philosophiae",
+      "kind": "ability",
+      "name": "Philosophiae",
+      "type": "academic",
+      "needs_experience": true,
+      "specialties": [
+        "natural philosophy",
+        "moral philosophy",
+        "metaphysics",
+        "Ritual magic",
+        "Ceremonial magic"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 169,
+      "verified": true
+    },
+    {
+      "id": "ab_profession",
+      "kind": "ability",
+      "name": "Profession: {type}",
+      "type": "general",
+      "needs_experience": false,
+      "note": "Specialties depend on the profession.",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 170,
+      "verified": true
+    },
+    {
+      "id": "ab_rabbinic_law",
+      "kind": "ability",
+      "name": "Rabbinic Law",
+      "type": "academic",
+      "needs_experience": true,
+      "specialties": [
+        "any one of the sources of Rabbinic Law",
+        "dietary laws",
+        "particular topics",
+        "precedents of a given area"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 170,
+      "verified": true
+    },
+    {
+      "id": "ab_ride",
+      "kind": "ability",
+      "name": "Ride",
+      "type": "general",
+      "needs_experience": false,
+      "specialties": [
+        "battle",
+        "speed",
+        "tricks"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 170,
+      "verified": true
+    },
+    {
+      "id": "ab_single_weapon",
+      "kind": "ability",
+      "name": "Single Weapon",
+      "type": "martial",
+      "needs_experience": false,
+      "specialties": [
+        "any one weapon or shield"
+      ],
+      "note": "Any one weapon or shield, which covers using that weapon with any shield or none, and that shield with any weapon.",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 171,
+      "verified": true
+    },
+    {
       "id": "ab_stealth",
       "kind": "ability",
       "name": "Stealth",
       "type": "general",
       "needs_experience": false,
+      "specialties": [
+        "hide",
+        "sneak",
+        "shadowing",
+        "urban areas",
+        "natural areas"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 171,
       "verified": true
@@ -136,6 +715,9 @@
       "name": "Survival",
       "type": "general",
       "needs_experience": false,
+      "specialties": [
+        "specific locales"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 171,
       "verified": true
@@ -146,8 +728,87 @@
       "name": "Swim",
       "type": "general",
       "needs_experience": false,
+      "specialties": [
+        "long distances",
+        "diving",
+        "underwater maneuvering"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 171,
+      "verified": true
+    },
+    {
+      "id": "ab_teaching",
+      "kind": "ability",
+      "name": "Teaching",
+      "type": "general",
+      "needs_experience": false,
+      "specialties": [
+        "a particular Ability",
+        "particular kinds of student"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 171,
+      "verified": true
+    },
+    {
+      "id": "ab_theology_christian",
+      "kind": "ability",
+      "name": "Theology: Christian",
+      "type": "academic",
+      "needs_experience": true,
+      "specialties": [
+        "biblical knowledge",
+        "heresy",
+        "history"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 171,
+      "verified": true
+    },
+    {
+      "id": "ab_theology_islam",
+      "kind": "ability",
+      "name": "Theology: Islam",
+      "type": "academic",
+      "needs_experience": true,
+      "specialties": [
+        "the Qur'an",
+        "debates",
+        "history",
+        "prophets"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 172,
+      "verified": true
+    },
+    {
+      "id": "ab_theology_judaism",
+      "kind": "ability",
+      "name": "Theology: Judaism",
+      "type": "academic",
+      "needs_experience": true,
+      "specialties": [
+        "the Torah",
+        "creation",
+        "history",
+        "prophecies"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 172,
+      "verified": true
+    },
+    {
+      "id": "ab_thrown_weapon",
+      "kind": "ability",
+      "name": "Thrown Weapon",
+      "type": "martial",
+      "needs_experience": false,
+      "specialties": [
+        "any one weapon"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 172,
       "verified": true
     }
   ]

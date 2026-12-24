@@ -8,7 +8,7 @@ from dataclasses import replace
 
 from ..catalog import DE_BOOK, Ability, Citation, CreationStage, Spell, folded
 from ..records import AbilityXp
-from .abilities import ability_modifiers, ability_score
+from .abilities import ability_score
 from .arts import applicable_art
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
@@ -125,7 +125,7 @@ def _lab_ability(
             _line("specialty", f"Specialty: {held.specialty}", 1),
             citation=SPECIALTY_CITATION,
         )
-    yield from ability_modifiers(context, ability.id)[0]
+    yield from collect_modifiers(context, "ability", ability.id)[0]
 
 
 def _line(source_id: str, label: str, amount: int) -> Line:

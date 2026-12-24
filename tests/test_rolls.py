@@ -8,9 +8,12 @@ out p. 524.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from fractions import Fraction
 from itertools import product
+from pathlib import Path
+from typing import Any, cast
 
 import pytest
 from conftest import Falls
@@ -24,21 +27,26 @@ from armarius.catalog import (
     Spell,
     TableRow,
     TotalKind,
+    load_catalog,
     load_definitive_edition,
 )
-from armarius.records import AbilityXp, Character, SagaInfo
+from armarius.records import AbilityXp, Character, SagaInfo, TakenEntry
 from armarius.rules import (
+    AbilityStanding,
     Breakdown,
     DieMode,
     Line,
     Place,
     Realm,
     RuleContext,
+    ability_score_line,
+    ability_standing,
     ability_total,
     against,
     base_botch_dice,
     botch_chance,
     casting_score,
+    characteristic_roll,
     ease_factor,
     roll,
     round_down,
@@ -371,3 +379,163 @@ def test_ease_factor_is_named_from_the_catalog_table() -> None:
     )
     assert ease_factor(9, custom).label == "Ease Factor"
     assert ease_factor(9, Catalog({})).label == "Ease Factor"
+
+
+def test_ability_score_line_and_standing_reuse_next_score_xp() -> None:
+    """DE p. 49 (Advancement Table), p. 157 (specialty +1, untrained refusal):
+    `ability_score_line` returns one cited Line with specialty folded in, and
+    `ability_standing` lists every held Ability with type, specialty, score, xp
+    and next_score_xp while keeping entries absent from loaded packs."""
+    character = Character(
+        id="ch-stand",
+        name="Aldric",
+        abilities=(
+            AbilityXp(id="ab_awareness", xp=0),
+            AbilityXp(id="ab_area_lore", detail="Normandy", xp=14, specialty="legends"),
+            AbilityXp(id="ab_magic_theory", xp=15, specialty="inventing spells"),
+            AbilityXp(
+                id="ab_from_unloaded_pack", detail="Thule", xp=75, specialty="ice"
+            ),
+        ),
+    )
+    context = _context(character)
+    awareness = _ability("ab_awareness")
+    area_lore = _ability("ab_area_lore")
+    magic_theory = _ability("ab_magic_theory")
+
+    plain = ability_score_line(context, magic_theory)
+    assert (plain.source_id, plain.label, plain.amount, plain.citation.page) == (
+        "ab_magic_theory",
+        "Magic Theory",
+        2,
+        168,
+    )
+    with_spec = ability_score_line(context, magic_theory, specialty=True)
+    assert (
+        with_spec.source_id,
+        with_spec.label,
+        with_spec.amount,
+        with_spec.citation.page,
+    ) == ("ab_magic_theory", "Magic Theory (inventing spells)", 3, 168)
+    blanked = ability_score_line(context, area_lore, detail="Normandy", specialty=True)
+    assert (blanked.label, blanked.amount) == ("Area Lore: Normandy (legends)", 2)
+
+    with pytest.raises(ValueError, match="no specialty"):
+        ability_score_line(context, awareness, specialty=True)
+    with pytest.raises(ValueError, match="no experience"):
+        ability_score_line(context, area_lore, detail="Provence")
+
+    standing = ability_standing(context)
+    assert standing == (
+        AbilityStanding(
+            ability_id="ab_awareness",
+            detail="",
+            name="Awareness",
+            type="general",
+            specialty="",
+            score=0,
+            xp=0,
+            next_score_xp=5,
+            citation=awareness.citation,
+        ),
+        AbilityStanding(
+            ability_id="ab_area_lore",
+            detail="Normandy",
+            name="Area Lore: Normandy",
+            type="general",
+            specialty="legends",
+            score=1,
+            xp=14,
+            next_score_xp=15,
+            citation=area_lore.citation,
+        ),
+        AbilityStanding(
+            ability_id="ab_magic_theory",
+            detail="",
+            name="Magic Theory",
+            type="arcane",
+            specialty="inventing spells",
+            score=2,
+            xp=15,
+            next_score_xp=30,
+            citation=magic_theory.citation,
+        ),
+        AbilityStanding(
+            ability_id="ab_from_unloaded_pack",
+            detail="Thule",
+            name="ab_from_unloaded_pack (Thule)",
+            type=None,
+            specialty="ice",
+            score=5,
+            xp=75,
+            next_score_xp=105,
+            citation=None,
+        ),
+    )
+
+
+def test_bare_characteristic_roll_rules_function(tmp_path: Path) -> None:
+    """DE p. 7, p. 27, p. 44: a bare Characteristic roll adds Characteristic
+    (with child age and Characteristic Modifiers, never Ability Modifiers) plus
+    a die against an Ease Factor, with no untrained botch dice."""
+    pack_dir = tmp_path / "char_roll"
+    pack_dir.mkdir()
+    (pack_dir / "pack.json").write_text(
+        json.dumps(
+            {
+                "entries": [
+                    {
+                        "id": "vf_iron_will",
+                        "kind": "virtue",
+                        "name": "Iron Will",
+                        "size": "minor",
+                        "category": "general",
+                        "book": "House Rules",
+                        "page": 2,
+                        "verified": False,
+                        "modifiers": [
+                            {
+                                "total": "characteristic",
+                                "target": "stamina",
+                                "amount": 2,
+                            },
+                            {"total": "ability", "amount": 5},
+                        ],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    catalog = load_catalog(pack_dir, base=CATALOG)
+    # Born 1210 in 1220 -> age 10 -> child modifier -2 (DE p. 44).
+    child = Character(
+        id="ch-child",
+        name="Pip",
+        year_of_birth=1210,
+        stamina=1,
+        virtues_and_flaws=(TakenEntry(id="vf_iron_will"),),
+    )
+    context = RuleContext(saga=SAGA, character=child, place=MUNDANE, catalog=catalog)
+    # Stamina 1 - 2 (child aged 10) + 2 (Iron Will) = 1; die 8 -> total 9 vs EF 9.
+    made = characteristic_roll(
+        Falls(8), context, "stamina", mode="stress", ease_factor=9
+    )
+    assert made.breakdown.total_kind == "characteristic"
+    assert [(line.source_id, line.amount) for line in made.breakdown.lines] == [
+        ("stamina", 1),
+        ("age", -2),
+        ("vf_iron_will", 2),
+    ]
+    assert made.breakdown.botch_dice == ()
+    assert (made.total, made.outcome) == (9, (True, 0))
+    assert made.target is not None and made.target.label == "Ease Factor (Average)"
+
+    # Stress 0 throws only the 1 base botch die (no untrained 3).
+    botch_check = characteristic_roll(
+        Falls(0, 5), context, "stamina", mode="stress", ease_factor=9
+    )
+    assert (len(botch_check.die.botch_faces), botch_check.botched) == (1, False)
+
+    with pytest.raises(ValueError, match="not a Characteristic"):
+        characteristic_roll(Falls(5), context, cast(Any, "encumbrance"), mode="simple")

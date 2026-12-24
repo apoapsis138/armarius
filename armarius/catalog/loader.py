@@ -9,10 +9,10 @@ across all loaded files, subfolders and folders are refused.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
-from dataclasses import replace
+from collections.abc import Callable, Collection, Iterable, Mapping
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Annotated, Literal, cast
+from typing import Annotated, Final, Literal, cast
 
 from pydantic import (
     BaseModel,
@@ -38,6 +38,7 @@ from ..records import (
 from .models import (
     ABILITY_TYPES,
     DE_BOOK,
+    TARGETS,
     Ability,
     AbilityType,
     Catalog,
@@ -55,6 +56,7 @@ from .models import (
     HasState,
     House,
     Modifier,
+    ModifierAim,
     OpenSlot,
     PendingWarping,
     PickOne,
@@ -71,13 +73,103 @@ from .models import (
     VirtueSize,
     check_blank,
     check_given,
+    check_modifier_aim,
+    check_modifier_amount,
     check_target,
+    check_trimmed,
     validate_row_bounds,
     validate_row_values,
+    validate_specialties,
     validate_table,
 )
 
 DATA_DE = DATA_DIR / "de"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EntryReference:
+    """One cross-reference declared on a catalog entry, checked after all
+    files in a `load_catalog` call have been loaded."""
+
+    #: Where on the entry the reference sits, such as `"modifiers.0.target"`.
+    where: str
+    target_id: str
+    #: Catalog entry type the referenced entry must have.
+    expected_kind: type[CatalogEntry]
+    #: Optional detail that requires the referenced entry to have a `{blank}`.
+    detail: str = ""
+
+
+ReferenceExtractor = Callable[[CatalogEntry], Iterable[EntryReference]]
+
+
+def _modifier_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, VirtueOrFlaw):
+        return ()
+    refs: list[EntryReference] = []
+    for index, mod in enumerate(entry.modifiers):
+        spec = TARGETS.get(mod.total)
+        if spec is not None and spec.entry_kind is not None and mod.target is not None:
+            refs.append(
+                EntryReference(
+                    where=f"modifiers.{index}.target",
+                    target_id=mod.target,
+                    expected_kind=spec.entry_kind,
+                    detail=mod.detail,
+                )
+            )
+    return tuple(refs)
+
+
+def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, CreationStage):
+        return ()
+    named = [("minimums", need) for need in entry.minimums]
+    if entry.advice:
+        named += [("advice.recommended", need) for need in entry.advice.recommended]
+        named += [("advice.seldom_above", need) for need in entry.advice.seldom_above]
+    refs = [
+        EntryReference(
+            where=where, target_id=need.id, expected_kind=Ability, detail=need.detail
+        )
+        for where, need in named
+    ]
+    if entry.lab_ability:
+        refs.append(
+            EntryReference(
+                where="lab_ability", target_id=entry.lab_ability, expected_kind=Ability
+            )
+        )
+    return refs
+
+
+#: Built-in cross-reference extractors run by `load_catalog`. New entry fields
+#: that reference another catalog entry add their extractor here.
+REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
+    _modifier_references,
+    _stage_references,
+)
+
+
+def _check_references(
+    entries: Iterable[tuple[str, CatalogEntry]],
+    loaded: Mapping[str, CatalogEntry],
+    checks: tuple[ReferenceExtractor, ...],
+) -> None:
+    for source, entry in entries:
+        for check in checks:
+            for ref in check(entry):
+                found = loaded.get(ref.target_id)
+                if not isinstance(found, ref.expected_kind):
+                    raise CatalogError(
+                        f"{source}: entry {entry.id!r} {ref.where} names "
+                        f"unknown {ref.expected_kind.__name__} {ref.target_id!r}."
+                    )
+                if ref.detail and not found.has_blank:
+                    raise CatalogError(
+                        f"{source}: entry {entry.id!r} {ref.where} names a "
+                        f"detail for {found.id!r}, which has no blank."
+                    )
 
 
 class CatalogError(ValueError):
@@ -104,6 +196,8 @@ _ConditionData = _HasStateData
 class _ModifierData(_Strict):
     total: TotalKind
     target: str | None = Field(default=None, validate_default=True)
+    detail: str = ""
+    affects: ModifierAim = "total"
     amount: int
     when: _ConditionData | None = None
 
@@ -113,6 +207,27 @@ class _ModifierData(_Strict):
         # A refused total isn't in `data`, and is reported by itself.
         if "total" in info.data:
             check_target(info.data["total"], value)
+        return value
+
+    @field_validator("detail")
+    @classmethod
+    def _valid_detail(cls, value: str, info: ValidationInfo) -> str:
+        if value and "total" in info.data and "target" in info.data:
+            check_target(info.data["total"], info.data["target"], value)
+        return value
+
+    @field_validator("affects")
+    @classmethod
+    def _valid_affects(cls, value: ModifierAim, info: ValidationInfo) -> ModifierAim:
+        if "total" in info.data:
+            check_modifier_aim(info.data["total"], value)
+        return value
+
+    @field_validator("amount")
+    @classmethod
+    def _valid_amount(cls, value: int, info: ValidationInfo) -> int:
+        if "affects" in info.data:
+            check_modifier_amount(info.data["affects"], value)
         return value
 
 
@@ -188,6 +303,18 @@ class _AbilityData(_EntryData):
     kind: Literal["ability"]
     type: AbilityType
     needs_experience: bool
+    specialties: tuple[str, ...] = ()
+    note: str = ""
+
+    @field_validator("specialties")
+    @classmethod
+    def _valid_specialties(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        return validate_specialties(value)
+
+    @field_validator("note")
+    @classmethod
+    def _trimmed_note(cls, value: str) -> str:
+        return check_trimmed(value, "note")
 
 
 class _CharacteristicData(_EntryData):
@@ -464,6 +591,8 @@ def _to_entry(
             citation=citation,
             type=raw.type,
             needs_experience=raw.needs_experience,
+            specialties=raw.specialties,
+            note=raw.note,
         )
     if isinstance(raw, _AllowanceData):
         return VirtueFlawAllowance(
@@ -537,6 +666,8 @@ def _to_entry(
             Modifier(
                 total=mod.total,
                 target=mod.target,
+                detail=mod.detail,
+                affects=mod.affects,
                 amount=mod.amount,
                 when=_to_condition(mod.when),
             )
@@ -550,6 +681,7 @@ def load_catalog(
     base: Catalog | None = None,
     require_verified: bool = False,
     allowed_books: Collection[str] | None = None,
+    extra_reference_checks: Iterable[ReferenceExtractor] = (),
 ) -> Catalog:
     """Load and validate every `.json` catalog file under `directories`
     (including subfolders), refusing duplicate entry ids across all loaded
@@ -558,6 +690,7 @@ def load_catalog(
     if not directories:
         raise CatalogError("At least one catalog folder is required.")
     loaded: dict[str, CatalogEntry] = {} if base is None else dict(base.entries)
+    new_entries: list[tuple[str, CatalogEntry]] = []
     single_measures: set[TableMeasure] = {
         entry.measures
         for entry in loaded.values()
@@ -614,6 +747,15 @@ def load_catalog(
                 if isinstance(entry, VirtueOrFlaw) and entry.reputations:
                     giving.append((rel, entry))
                 loaded[raw.id] = entry
+                new_entries.append((rel, entry))
+    extra = tuple(extra_reference_checks)
+    checks = (*REFERENCE_CHECKS, *extra)
+    to_check: list[tuple[str, CatalogEntry]] = (
+        new_entries
+        if not extra or base is None
+        else [*((("<base>", e)) for e in base.entries.values()), *new_entries]
+    )
+    _check_references(to_check, loaded, checks)
     catalog = Catalog(loaded)
     # A type's table may be in any file, so they are looked up after every one.
     for rel, entry in giving:
