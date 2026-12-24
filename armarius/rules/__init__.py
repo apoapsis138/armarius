@@ -8,6 +8,7 @@ from .abilities import (
     ability_total,
     next_ability_score_xp,
 )
+from .arts import art_total
 from .breakdown import Breakdown, Line
 from .casting import casting_score, short_arts
 from .characteristics import age, characteristic_roll, characteristic_total, size_total
@@ -35,6 +36,7 @@ from .experience import (
     creation_ability_cap,
     creation_stages,
     experience_left,
+    is_open_to,
     refund_xp,
     spend_xp,
     yearly_xp,
@@ -46,6 +48,7 @@ from .houses import (
     join_house,
     remove_grants,
 )
+from .ledger import as_art, bought_label, is_lost
 from .modifiers import collect_modifiers, declared_circumstances, social_statuses
 from .options import OPTIONS, RuleKey, is_on, switched
 from .personality import personality_roll
@@ -73,7 +76,8 @@ from .rolls import (
     roll,
 )
 from .scores import round_down, round_up
-from .taking import drop_entry, held_copy, take_entry
+from .starting_spells import starting_spell_limit
+from .taking import drop_entry, held_copy, take_entry, take_starting_spell
 from .totals import soak_total
 from .virtue_points import VIRTUE_AND_FLAW_CHECKS, flaw_points, virtue_points
 
@@ -111,9 +115,12 @@ __all__ = [
     "ability_total",
     "against",
     "age",
+    "art_total",
+    "as_art",
     "award_confidence",
     "base_botch_dice",
     "botch_chance",
+    "bought_label",
     "casting_score",
     "characteristic_points",
     "characteristic_roll",
@@ -137,7 +144,9 @@ __all__ = [
     "grant_ability",
     "held_copy",
     "held_reputations",
+    "is_lost",
     "is_on",
+    "is_open_to",
     "is_unmet",
     "join_house",
     "mode_thrown",
@@ -158,8 +167,10 @@ __all__ = [
     "social_statuses",
     "spend_confidence",
     "spend_xp",
+    "starting_spell_limit",
     "switched",
     "take_entry",
+    "take_starting_spell",
     "virtue_points",
     "yearly_xp",
 ]

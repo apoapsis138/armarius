@@ -46,7 +46,12 @@ Form = Literal[
     "terram",
     "vim",
 ]
+FORMS: tuple[Form, ...] = get_args(Form)
 Art = Technique | Form
+ARTS: tuple[Art, ...] = (*TECHNIQUES, *FORMS)
+
+#: What a creation budget can buy.
+Purchase = Literal["abilities", "arts", "spells"]
 
 #: Plain id (ADR 0028).
 PLAIN_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,199}$")
@@ -256,17 +261,22 @@ class CreationSpend(Kept):
 
     #: The catalog id of the budget, such as a creation stage's.
     budget: str
-    #: What was bought: an Ability's catalog id.
+    #: What kind of thing was bought, kept here so it is known once the catalog
+    #: no longer has it.
+    buys: Purchase = "abilities"
+    #: What was bought: an Ability's or a spell's catalog id, or an Art's name.
     target: str
     #: What fills the blank in the target's name.
     detail: str = ""
-    #: The experience points spent.
+    #: The experience points spent, or the spell's levels.
     amount: int
     note: str = ""
 
     def __post_init__(self) -> None:
         check_plain_id(self.budget, "budget")
         check_plain_id(self.target, "target")
+        if self.buys == "arts" and self.target not in ARTS:
+            raise ValueError("target must be an Art.")
         _check_trimmed(self.detail, "detail")
         check_int(self.amount, "amount", minimum=1)
         _check_trimmed(self.note, "note")

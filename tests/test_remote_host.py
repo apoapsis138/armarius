@@ -968,7 +968,7 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     finished = await command("finish_creation", "f2")
     # What the catalog lacks can't be priced, which is only advice.
     assert finished["status"] == "applied"
-    assert "".join(check["mark"] for check in finished["checks"]) == ("☞☞✔✔✔✔☞☞✔✔")
+    assert "".join(check["mark"] for check in finished["checks"]) == ("☞☞✔✔✔✔☞☞☞✔✔")
     # In Play there is nothing to check, and the role is judged before that.
     for role, reason in (("player", "invalid"), ("storyguide", "stale")):
         refused = await question(f"q-{role}", as_role=role)
@@ -977,6 +977,22 @@ async def test_buying_checking_and_finishing_creation_over_wire(
             reason,
         )
     ana_pipe.close_peer()
+
+
+async def _send_of_ana(
+    channel: SecureChannel,
+    saga_path: Path,
+    message: dict[str, Any],
+    version: int | None = None,
+) -> int:
+    """Ask for a change to Ana's character as their player, who read it at
+    `version`, or as it is now. Returns the version it is at now."""
+    with SagaReader.open(saga_path) as saga:
+        now = saga.get(Character, "ch-ana").version
+    read = {"ch-ana": version or now}
+    of_ana = {"request_id": "x", "character_id": "ch-ana", "as_role": "player"}
+    await _send_json(channel, {**of_ana, "read": read, **message})
+    return now
 
 
 async def test_creation_experience_is_spent_and_taken_back_over_wire(
@@ -1007,12 +1023,7 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
             return saga.change_counter, saga.get(Character, "ch-ana"), saga.diary()
 
     async def send(message: dict[str, Any], version: int | None = None) -> int:
-        with SagaReader.open(saga_path) as saga:
-            now = saga.get(Character, "ch-ana").version
-        read = {"ch-ana": version or now}
-        of_ana = {"request_id": "x", "character_id": "ch-ana", "as_role": "player"}
-        await _send_json(ana_ch, {**of_ana, "read": read, **message})
-        return now
+        return await _send_of_ana(ana_ch, saga_path, message, version)
 
     await send(spend)
     spent = await _recv_result(ana_ch, "x")
@@ -1053,6 +1064,47 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
         {**refund, "amount": 60},
     ):
         await send(bad)
+        while (got := await _recv_json(ana_ch))["type"] == "view_update":
+            pass
+        assert (got["type"], got["code"]) == ("error", "malformed")
+    ana_pipe.close_peer()
+
+
+async def test_a_starting_spell_is_taken_over_wire(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _edit_ana(writer, saga_path, play_state="In Creation", spells=())
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+    take = {
+        "type": "take_starting_spell",
+        "budget": "stage_starting_spells",
+        "spell": "spell_pilum_of_fire",
+    }
+
+    async def ask(message: dict[str, Any]) -> dict[str, Any]:
+        await _send_of_ana(ana_ch, saga_path, message)
+        return await _recv_result(ana_ch, "x")
+
+    assert (await ask(take))["reason"] == "invalid"  # Ana's isn't a magus yet.
+    _edit_ana(writer, saga_path, type="magus")
+    unknown = await ask({**take, "spell": "spell_elsewhere"})
+    assert unknown["reason"] == "invalid" and "elsewhere" not in unknown["words"]
+    taken = await ask(take)
+    checks = {check["step"]: check for check in taken["checks"]}
+    assert checks["Starting Spells"]["budget"]["total"] == 100
+    pilum = checks["Pilum of Fire"]
+    assert (taken["status"], pilum["mark"], pilum["page"]) == ("applied", "✘", 44)
+    assert pilum["limit"]["total"] < 20 and pilum["limit"]["lines"]
+    assert "vf_from_elsewhere" not in json.dumps(taken)
+
+    # Its level is the catalog's, so no message says one.
+    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+    for bad in ({**take, "spell": "Not Plain!"}, {**take, "level": 5}):
+        await _send_of_ana(ana_ch, saga_path, bad)
         while (got := await _recv_json(ana_ch))["type"] == "view_update":
             pass
         assert (got["type"], got["code"]) == ("error", "malformed")
@@ -1277,6 +1329,14 @@ SPEND_NONE = {
 }
 
 
+#: A spell there isn't, from no budget.
+LEARN_NONE = {
+    "type": "take_starting_spell",
+    "budget": "stage_none",
+    "spell": "spell_none",
+}
+
+
 async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before(
     host: RemoteHost,
     writer: SingleWriter,
@@ -1324,6 +1384,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         ("submit", {**of_ana, **buying, "type": "buy_characteristic"}),
         ("submit", {**of_ana, "type": "choose_house", "house": None, "picks": []}),
         ("submit", {**of_ana, **SPEND_NONE}),
+        ("submit", {**of_ana, **LEARN_NONE}),
         ("submit", {**of_ana, "line": 0, "type": "refund_creation_xp"}),
         *(
             ("submit", {**of_ana, "type": f"{verb}_virtue_or_flaw", "id": "vf_none"})
