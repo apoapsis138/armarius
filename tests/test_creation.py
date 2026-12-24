@@ -2232,21 +2232,36 @@ def test_what_a_house_gives_that_they_took_already_is_marked(
     own, alike = (TakenEntry(id="vf_fond", detail=each) for each in ("Vim", "creo"))
     edit(chooser, path, virtues_and_flaws=(own,))
     assert marks(choose(chooser, path, "house_fond")) == ["✔"]
-    given = held(path)[0].virtues_and_flaws[-1]
     edit(chooser, path, virtues_and_flaws=(own, alike))
     result = choose(chooser, path, "house_fond")
     assert held(path)[0].virtues_and_flaws == (own, alike)
     assert isinstance(result, Applied) and marks(result) == ["✘"]
     words = "Fond of Creo, which can be taken only once for each choice"
     assert words in result.checks[0].words
-    # Nor does the House's own count when an edit puts it after theirs.
-    edit(chooser, path, virtues_and_flaws=(own, alike, given))
-    with SagaReader.open(path) as saga:
-        asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
-        checks = chooser.creation_checklist(asked, saga)
-    assert isinstance(checks, tuple)
-    (house,) = (check for check in checks if check.step == "House")
-    assert house.mark == "✘" and words in house.words
+
+
+def test_a_houses_gift_with_no_room_left_for_it_is_marked(
+    path: Path, chooser: SingleWriter
+):
+    """An edit puts what a House gave, outright or for a choice, after a copy
+    of their own, so it doesn't count till they drop theirs."""
+    edit(chooser, path, type="magus")
+    for house, picks, own, words in (
+        ("house_fond", (), TakenEntry(id="vf_fond", detail="creo"), "Fond of Creo"),
+        ("house_ours", (OURS,), TakenEntry(id="vf_quiet"), "vf_quiet"),
+    ):
+        edit(chooser, path, virtues_and_flaws=())
+        assert marks(choose(chooser, path, house, *picks)) == ["✔"]
+        given = held(path)[0].virtues_and_flaws
+        for there, mark in (((own, *given), "✘"), (given, "✔")):
+            edit(chooser, path, virtues_and_flaws=there)
+            with SagaReader.open(path) as saga:
+                asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
+                checks = chooser.creation_checklist(asked, saga)
+            assert isinstance(checks, tuple)
+            (check,) = (check for check in checks if check.step == "House")
+            said = f"The House gives them {words}, which can be taken only once"
+            assert (check.mark, said in check.words) == (mark, mark == "✘")
 
 
 def take(
