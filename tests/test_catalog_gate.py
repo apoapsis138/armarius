@@ -1455,10 +1455,10 @@ def test_modifier_target_detail_and_cross_reference_pass(tmp_path: Path) -> None
     assert "vf_pack_aware" in load_catalog(good_dir, base=shipped)
 
 
-def test_ability_six_types_specialties_and_note_schema(tmp_path: Path) -> None:
+def test_ability_six_types_specialties_text_and_summary_schema(tmp_path: Path) -> None:
     """DE p. 158: six Ability types including `spell_mastery`; optional
     `specialties` list (empty allowed, including on blanked entries) and
-    optional trimmed `note`; malformed values refuse the pack whole."""
+    optional trimmed `text` and `summary`; malformed values refuse the pack whole."""
     good_dir = tmp_path / "good_abilities"
     good_dir.mkdir()
     _write_entries(
@@ -1481,7 +1481,8 @@ def test_ability_six_types_specialties_and_note_schema(tmp_path: Path) -> None:
                 "type": "general",
                 "needs_experience": False,
                 "specialties": ["smithing", "weaving"],
-                "note": "Covers handiwork.",
+                "text": "Covers handiwork.",
+                "summary": "Handiwork.",
                 "book": "House Rules",
                 "page": 162,
                 "verified": False,
@@ -1492,14 +1493,21 @@ def test_ability_six_types_specialties_and_note_schema(tmp_path: Path) -> None:
     mastery = loaded.get("ab_mastery_sample")
     noted = loaded.get("ab_noted_sample")
     assert isinstance(mastery, Ability) and isinstance(noted, Ability)
-    assert (mastery.type, mastery.specialties, mastery.note) == (
+    assert (
+        mastery.type,
+        mastery.specialties,
+        mastery.text,
+        mastery.summary,
+    ) == (
         "spell_mastery",
         (),
         "",
+        "",
     )
-    assert (noted.specialties, noted.note) == (
+    assert (noted.specialties, noted.text, noted.summary) == (
         ("smithing", "weaving"),
         "Covers handiwork.",
+        "Handiwork.",
     )
 
     base_entry: dict[str, Any] = {
@@ -1522,8 +1530,8 @@ def test_ability_six_types_specialties_and_note_schema(tmp_path: Path) -> None:
             "non-empty and trimmed",
         ),
         ("duplicate specialty", {"specialties": ["a", "a"]}, "duplicates"),
-        ("untrimmed note", {"note": " leading"}, "spaces"),
-        ("whitespace-only note", {"note": "   "}, "spaces"),
+        ("untrimmed text", {"text": " leading"}, "text must not"),
+        ("whitespace-only summary", {"summary": "   "}, "summary must not"),
     ):
         bad_dir = tmp_path / f"bad_{label.replace(' ', '_')}"
         bad_dir.mkdir()
@@ -1678,6 +1686,13 @@ def test_definitive_edition_abilities_match_chapter_five_printed_list() -> None:
         assert entry.verified is True
         assert entry.citation.book == DE_BOOK
         assert 159 <= entry.citation.page <= 172
+        # The description runs on to its printed specialties, with no link or
+        # HTML in it, and has a summary only if it is long.
+        assert not re.search(r"<|\]\(", entry.text), name
+        described, line, printed_specialties = entry.text.partition("*Specialties")
+        assert described and (line or name == "Enigmatic Wisdom"), name
+        assert all(s in printed_specialties for s in entry.specialties), name
+        assert bool(entry.summary) == (len(entry.text) > 750), name
 
     # Permanent ids for the three baseline Abilities carry printed specialties.
     for shipped_id in ("ab_area_lore", "ab_awareness", "ab_magic_theory"):
@@ -1693,8 +1708,7 @@ def test_definitive_edition_abilities_match_chapter_five_printed_list() -> None:
         parma.needs_experience,
         parma.citation.page,
         parma.specialties,
-        parma.note,
-    ) == ("Parma Magica", "arcane", True, 169, (), "")
+    ) == ("Parma Magica", "arcane", True, 169, ())
 
     enigmatic = catalog.get("ab_enigmatic_wisdom")
     assert isinstance(enigmatic, Ability)
@@ -1722,7 +1736,7 @@ def test_definitive_edition_abilities_match_chapter_five_printed_list() -> None:
         "Ritual magic" in philosophiae.specialties
         and "Ceremonial magic" in philosophiae.specialties
     )
-    assert "theoretical" in artes.note
-    assert "artistic compositions" in living.note
-    assert "shield" in single.note and "weapon" in single.note
+    assert "Music is purely theoretical" in artes.text
+    assert "| 5   | **Fluent.**" in living.text
+    assert "which covers using that weapon with any shield or none" in single.text
     assert craft.specialties == () and profession.specialties == ()
