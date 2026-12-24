@@ -537,6 +537,8 @@ def test_a_characters_card_opens_their_sheet_and_the_trail_leads_back(
         *("Ember of the Troupe", "10", "The Troupe's Pack, p. 7"),
     ):
         assert said in shown
+    # Flamma is in play, so nothing of their creation is shown.
+    assert not any(said.startswith("Creation") for said in shown)
 
     crumb(window, "Durenmar").click()
     assert window.crumb_names() == ["Sagas", "Durenmar"]
@@ -741,9 +743,12 @@ def test_a_refusal_is_shown_and_the_box_keeps_what_was_typed(
         language = rows(box)["Which one"]
         assert isinstance(language, QLineEdit) and language.text() == "Latin"
 
-    agreed, nova = answer_spend(window, saga(sagas, records=(NOVA,)), drive)
+    path = saga(sagas, records=(NOVA,))
+    agreed, nova = answer_spend(window, path, drive)
 
     assert not agreed and nova == NOVA
+    with SagaReader.open(path) as reader:
+        assert reader.change_counter == 1 and not reader.diary()
 
 
 def test_a_box_gone_stale_asks_again_and_then_spends(window: MainWindow, sagas: Path):
@@ -792,6 +797,9 @@ def test_experience_is_spent_and_taken_back_on_the_characters_page(
     window: MainWindow, sagas: Path
 ):
     path = saga(sagas, records=(NOVA,))
+    # A troupe's own step cites the troupe's book, not the core one.
+    step = TROUPE.entries["stage_later_life"]
+    window.catalog = Catalog({**TROUPE.entries, step.id: replace(step, citation=PACK)})
     window.open_saga(path)
     window.open_character("ch-nova")
     asked: list[list[str]] = []
@@ -802,6 +810,7 @@ def test_experience_is_spent_and_taken_back_on_the_characters_page(
         asked.append(words(box))
         if box.confirm.text() == "Spend":
             spend_on_area_lore(box)
+            typed(box, "Pool xp", "500")  # more than Later Life gives
         press(box, box.confirm.text())
         return box.result()
 
@@ -815,9 +824,12 @@ def test_experience_is_spent_and_taken_back_on_the_characters_page(
 
     spent = click("Spend Experience")
     assert "Creation Ledger (1)" in spent and "Area Lore: Rhine" in spent
+    # It is saved, and its step is marked and says why.
+    assert "✘ 275 experience points too many spent." in spent
+    assert "The Troupe's Pack, p. 7" in spent and "DE p. 49" not in spent
     undone = click("Take Back")
 
-    assert "Take back the 15 xp spent on Area Lore: Rhine?" in asked[-1]
+    assert "Take back the 500 xp spent on Area Lore: Rhine?" in asked[-1]
     assert "Creation Ledger (0)" in undone and "0 / 5 xp" in undone
 
 

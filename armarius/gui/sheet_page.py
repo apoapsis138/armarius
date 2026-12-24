@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..artwork import Concept
+from ..catalog import DE_BOOK, Citation
 from ..port import CreationView, SectionView, SheetView
 from ..rules import Breakdown
 from .cards import as_written, page_header
@@ -75,9 +76,7 @@ def _creation(
         )
         table.addWidget(_value(check.step, p, bold=True), row, 0)
         table.addWidget(as_written(stands), row, 1)
-        page = text(
-            f"DE p. {check.citation.page}", p["label"], serif(HINT, italic=True)
-        )
+        page = text(_printed(check.citation), p["label"], serif(HINT, italic=True))
         table.addWidget(page, row, 2)
     ledger, lines = _table(p, ("Bought", "From", "Experience", ""), (4, 3, 3, 3))
     for at, line in enumerate(creation.ledger):
@@ -92,6 +91,12 @@ def _creation(
         lines.addWidget(_none(p), lines.rowCount(), 0, 1, 4)
     bought = chapter_title(f"Creation Ledger ({len(creation.ledger)})", p)
     return [heading, steps, bought, ledger]
+
+
+def _printed(cited: Citation) -> str:
+    """Where a step is printed, the core book's by its short name."""
+    book = "DE" if cited.book == DE_BOOK else f"{cited.book},"
+    return f"{book} p. {cited.page}"
 
 
 def _beside(heading: QWidget, button: QPushButton) -> QWidget:
