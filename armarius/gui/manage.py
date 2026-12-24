@@ -33,19 +33,13 @@ from ..models import FULL, Character, Covenant, Laboratory
 from ..picture_files import PictureSource
 from . import pictures
 from .bookmark import Ribbon, Seal, with_seal
+from .cards import edit_button
 from .markup_html import plain
-from .style.pieces import own_sheet
+from .style.pieces import chapter_title, own_sheet, scrolling_page, serif, text
 from .style.tokens import HEADING, VALUE, XS, L, M
 from .themes import Palette
-from .widgets import (
-    chapter_title,
-    edit_button,
-    rule,
-    scrolling_page,
-    serif,
-    set_anchor,
-    text,
-)
+from .widgets.buttons import set_anchor
+from .widgets.layouts import rule
 
 #: Runs a command, then (once its last step is answered) `then` instead
 #: of drawing the page again.

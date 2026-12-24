@@ -77,22 +77,23 @@ from ..sheets import creature as creature_sheet
 from ..style.fonts import SERIF as SERIF_FONT
 from ..style.fonts import SYMBOL as SYMBOL_FONT
 from . import pictures
+from .cards import ClickableCard
 from .editing import Chooser, RunRedrawn, choose_cards
 from .figures import compact_figures
-from .style.pieces import COMPACT_PICTURE, PAGE_MARGIN, NameTitle, own_sheet
-from .style.tokens import HEADING, LABEL, S
-from .themes import Palette
-from .widgets import (
-    FOOT_GAP,
-    ClickableCard,
-    Codex,
-    chip_row,
-    clear_layout,
-    discard,
-    roll_die,
+from .style.pieces import (
+    COMPACT_PICTURE,
+    PAGE_MARGIN,
+    NameTitle,
+    own_sheet,
     serif,
     text,
 )
+from .style.tokens import HEADING, LABEL, S
+from .themes import Palette
+from .widgets.buttons import roll_die
+from .widgets.codex import Codex
+from .widgets.layouts import chip_row, clear_layout, discard
+from .widgets.rail import FOOT_GAP
 
 #: The Characteristics in the order the cards show them.
 CHARACTERISTIC_NAMES = (
@@ -585,8 +586,7 @@ LAYOUTS: dict[str, tuple[str, int]] = {
 
 
 def characteristics_layout() -> str:
-    """How the cards sit, as last chosen: TWO_ROWS (the default) or
-    ONE_ROW."""
+    """How the cards sit, as last chosen: TWO_ROWS (the default) or ONE_ROW."""
     chosen = settings.load_settings().get(CHARACTERISTICS_LAYOUT)
     return chosen if isinstance(chosen, str) and chosen in LAYOUTS else TWO_ROWS
 

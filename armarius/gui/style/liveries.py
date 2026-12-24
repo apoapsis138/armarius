@@ -4,7 +4,7 @@ House that has one, each light or dark.
 A theme is its light and its dark palette (shared data, the pairing in
 `style.palettes.LIGHT_AND_DARK`), each with its drafting twin; the group
 the Settings window lists it under (the House family, or Scriptorum's
-own); and its look (families.py), which paints its pages in either
+own); and its look (look.py), which paints its pages in either
 brightness and carries its House's mark. The registry is a plain tuple
 read in order: the Settings window lists it, and a page asks which theme a
 palette belongs to (`of_palette`), so a new House theme appears everywhere
@@ -38,8 +38,8 @@ from ...style.palettes import (
     theme_named,
     theme_of,
 )
-from . import families
-from .families import Look
+from . import diedne, mystery_cults, societates, true_lineages
+from .look import Look
 
 #: The groups the themes are listed under, in order: Scriptorum's own,
 #: then the three House families (DE p. 12), then the House the Order
@@ -60,7 +60,7 @@ class Theme:
     name: str
     #: The group it is listed under (GROUPS).
     group: str
-    #: How it paints a page (families.py): Scriptorum's own look, or a
+    #: How it paints a page (look.py): Scriptorum's own look, or a
     #: House family's form with the House's texture and mark. The same in
     #: either brightness.
     look: Look
@@ -116,79 +116,79 @@ THEMES: tuple[Theme, ...] = (
     Theme(
         BONISAGUS.name,
         TRUE_LINEAGES,
-        families.Bonisagus(house_mark("bonisagus")),
+        true_lineages.Bonisagus(house_mark("bonisagus")),
         "Clean vellum or Durenmar's library by night, the crossed keys",
     ),
     Theme(
         GUERNICUS.name,
         TRUE_LINEAGES,
-        families.Guernicus(house_mark("guernicus")),
+        true_lineages.Guernicus(house_mark("guernicus")),
         "Veined marble or a court by lamplight, indigo and bronze scales",
     ),
     Theme(
         MERCERE.name,
         TRUE_LINEAGES,
-        families.Mercere(house_mark("mercere")),
+        true_lineages.Mercere(house_mark("mercere")),
         "Folded letters by day or a waystation by night, cap and coin",
     ),
     Theme(
         TREMERE.name,
         TRUE_LINEAGES,
-        families.Tremere(house_mark("tremere")),
+        true_lineages.Tremere(house_mark("tremere")),
         "Iron and Roman flagstones, by night or by day",
     ),
     Theme(
         BJORNAER.name,
         MYSTERY_CULTS,
-        families.Bjornaer(house_mark("bjornaer")),
+        mystery_cults.Bjornaer(house_mark("bjornaer")),
         "A stitched hide or a bear's pelt by night, pine and the cone",
     ),
     Theme(
         CRIAMON.name,
         MYSTERY_CULTS,
-        families.Criamon(house_mark("criamon")),
+        mystery_cults.Criamon(house_mark("criamon")),
         "A cave's dark or its sunlit mouth, and the Eye of Time",
     ),
     Theme(
         MERINITA.name,
         MYSTERY_CULTS,
-        families.Merinita(house_mark("merinita")),
+        mystery_cults.Merinita(house_mark("merinita")),
         "Oak leaves at twilight or midday, green and heather",
     ),
     Theme(
         VERDITIUS.name,
         MYSTERY_CULTS,
-        families.Verditius(house_mark("verditius")),
+        mystery_cults.Verditius(house_mark("verditius")),
         "A forge by night or day, the five rings, gems and tools",
     ),
     Theme(
         EX_MISCELLANEA.name,
         SOCIETATES,
-        families.ExMiscellanea(house_mark("ex_miscellanea")),
+        societates.ExMiscellanea(house_mark("ex_miscellanea")),
         "Patchwork pages in the lake's mist or its dusk, the crooked staff",
     ),
     Theme(
         FLAMBEAU.name,
         SOCIETATES,
-        families.Flambeau(house_mark("flambeau")),
+        societates.Flambeau(house_mark("flambeau")),
         "Embers by night, scorched parchment by day, the hourglass",
     ),
     Theme(
         JERBITON.name,
         SOCIETATES,
-        families.Jerbiton(house_mark("jerbiton")),
+        societates.Jerbiton(house_mark("jerbiton")),
         "Cream vellum or porphyry by candle, a tapestry, purple and teal",
     ),
     Theme(
         TYTALUS.name,
         SOCIETATES,
-        families.Tytalus(house_mark("tytalus")),
+        societates.Tytalus(house_mark("tytalus")),
         "Storm or its clearing, the spira, violet set against green",
     ),
     Theme(
         DIEDNE.name,
         RENOUNCED,
-        families.Diedne(DRAWN / "diedne.svg"),
+        diedne.Diedne(DRAWN / "diedne.svg"),
         "A palimpsest by a covered lamp or daylight, ash and oak-gall",
     ),
 )

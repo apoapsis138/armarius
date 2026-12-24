@@ -34,15 +34,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from .. import arms as heraldic
-from .. import (
-    conflicts,
-    fights,
-    medallions,
-    seat,
-    section_verbs,
-    siege_actions,
-    sieges,
-)
+from .. import conflicts, fights, medallions, seat, section_verbs, siege_actions, sieges
 from ..commands import Command
 from ..models import FATIGUE_LEVELS, WALLS, Fight, Saga, Season, Siege
 from ..rules import body
@@ -52,13 +44,15 @@ from ..rules import siege as siege_rules
 from ..sections import FIGHTS_SECTION, SIEGES_SECTION
 from . import medallions as drawn
 from . import pictures, shields
+from .cards import edit_button
 from .style import gilding, illumination
 from .style.illumination import gold
 from .style.ornaments import gloss_box, ledger_entry
 from .style.paper import shade
+from .style.pieces import scrolling_page
 from .style.tokens import HEADING, HINT, LABEL, VALUE, L, M, Role, S
 from .themes import DRAWN, PIGMENTS, Palette
-from .widgets import edit_button, scrolling_page, set_anchor
+from .widgets.buttons import set_anchor
 
 Run = Callable[[Command], None]
 
@@ -216,7 +210,7 @@ def _arms_of(saga: Saga, covenant_id: str, fallback: heraldic.Arms) -> heraldic.
 
 
 #: A button's words, concept and act, and for one a menu drops from, its
-#: anchor (widgets.set_anchor).
+#: anchor (widgets.buttons.set_anchor).
 ButtonRows = Sequence[
     tuple[str, str, Callable[[], None]] | tuple[str, str, Callable[[], None], str]
 ]

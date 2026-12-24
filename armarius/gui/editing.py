@@ -35,11 +35,12 @@ from ..commands import Act, Command, Go, SectionOps
 from ..forms import go_to
 from ..models import Saga
 from ..references import Ref
+from .cards import ClickableCard, edit_button
 from .style.ornaments import FleuronRule
-from .style.pieces import serif, text
+from .style.pieces import chapter_title, serif, text
 from .style.tokens import HINT, XS, S
 from .themes import Palette
-from .widgets import ClickableCard, chapter_title, edit_button, set_anchor
+from .widgets.buttons import set_anchor
 
 Run = Callable[[Command], None]
 
@@ -389,8 +390,7 @@ def choose_rows(
 
 
 class Section(QWidget):
-    """A titled part of a chapter (section): its title row, then its
-    body."""
+    """A titled part of a chapter (section): its title row, then its body."""
 
     def __init__(self, title: str = "") -> None:
         super().__init__()

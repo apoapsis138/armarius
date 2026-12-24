@@ -5,8 +5,7 @@ it, its Docket of cases, the Meeting being held, its Peripheral Code,
 its Treasury, its Diary, and Manage.
 
 What it says comes from the shared core (sheets/tribunal.py), and its
-buttons run the core's forms
-(forms/tribunal.py)."""
+buttons run the core's forms (forms/tribunal.py)."""
 
 from __future__ import annotations
 
@@ -69,6 +68,7 @@ from ..tribunal_packages.rhine import gild_tree
 from . import hall as gui_hall
 from . import marks, motion, print_sheet
 from .bookmark import with_bookmark
+from .cards import edit_button
 from .character_sheet import TextBlock, secrets_chapter, section
 from .diary_list import diary_list
 from .editing import (
@@ -87,20 +87,20 @@ from .manage import RecordControls
 from .markup_html import to_html
 from .pages import HeaderSymbol, RecordHeader, record_header
 from .polemic import ArgumentsChapter
-from .style.pieces import FILTER, PAGE_MARGIN, light_chip, pill
-from .style.tokens import LABEL, VALUE, XS, L, M, S
-from .themes import Palette
-from .widgets import (
-    Codex,
-    ToggleSwitch,
-    changing_button,
-    edit_button,
+from .style.pieces import (
+    FILTER,
+    PAGE_MARGIN,
+    light_chip,
+    pill,
     scrolling_page,
     serif,
-    set_anchor,
-    table_view,
     text,
 )
+from .style.tokens import LABEL, VALUE, XS, L, M, S
+from .themes import Palette
+from .widgets.buttons import ToggleSwitch, changing_button, set_anchor
+from .widgets.codex import Codex
+from .widgets.tables import table_view
 
 
 def _none(words: str, p: Palette) -> QLabel:

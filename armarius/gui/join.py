@@ -46,10 +46,10 @@ from ..remote.identity import NoKeychainError
 from ..remote.invites import decode_invite
 from ..remote.seat_session import InviteRefused, SeatEnded, SeatSession
 from ..remote.secure import ChannelError
-from .forms import FormWindow
+from .forms.window import FormWindow
+from .style.pieces import serif, text
 from .style.tokens import HEADING, VALUE
 from .themes import Palette
-from .widgets import serif, text
 
 #: What signing in can end with, each told in words (sign_in_problem).
 SIGN_IN_ERRORS = (

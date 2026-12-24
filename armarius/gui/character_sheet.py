@@ -155,6 +155,7 @@ from ..sheets import familiar as fs
 from ..sheets import laboratory as labs_sheet
 from ..tables import Table
 from . import marks, motion, pictures
+from .cards import ClickableCard, edit_button
 from .church import ledger as church_ledger
 from .diary_list import diary_list
 from .direct_edits import fatigue_ladder, wound_track
@@ -195,43 +196,30 @@ from .sheet_header import (
     saved_on,
 )
 from .state_banner import Filling, StateBanner, TakeShapeBanner
-from .style.pieces import NameTitle, data_font, own_sheet
+from .style.pieces import (
+    STATUS,
+    NameTitle,
+    chapter_title,
+    data_font,
+    own_sheet,
+    pill,
+    scrolling_page,
+    serif,
+    text,
+    tier_badge,
+)
 from .style.pieces import heading as heading_font
 from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
 from .timeline import Calendar, legend, season_text
-from .widgets import (
-    ROW_HEIGHT,
-    STATUS,
-    XP_BAR,
-    XP_FROM,
-    ClickableCard,
-    Codex,
-    FlowBlock,
-    NewCard,
-    Pips,
-    Symbol,
-    TallRows,
-    WrapBeforeCut,
-    XpBarDelegate,
-    arts_heat_grid,
-    changing_button,
-    chapter_title,
-    choose_key,
-    edit_button,
-    offer_rows,
-    pill,
-    roll_die,
-    scrolling_page,
-    serif,
-    set_anchor,
-    table_view,
-    text,
-    tier_badge,
-)
-from .widgets import (
-    table_style as _table_style,
-)
+from .widgets.buttons import changing_button, roll_die, set_anchor
+from .widgets.codex import Codex
+from .widgets.decks import NewCard, Pips
+from .widgets.inspector import Symbol
+from .widgets.layouts import FlowBlock, WrapBeforeCut
+from .widgets.rows import ROW_HEIGHT, XP_BAR, XP_FROM, TallRows, XpBarDelegate
+from .widgets.tables import arts_heat_grid, choose_key, offer_rows, table_view
+from .widgets.tables import table_style as _table_style
 
 #: An Art's symbol in a table, in pixels.
 ART_SYMBOL = 20

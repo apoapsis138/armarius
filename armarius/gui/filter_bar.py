@@ -36,18 +36,11 @@ from ..catalog_filters import Facet, Filter, LevelRange, Option, Tick
 from ..commands import Choice, search_prompt
 from ..filter_state import Waiting, blank, facet_options
 from ..page_lists import PageList
+from .style.pieces import serif, text
 from .style.tokens import HINT, LABEL, XS, S
 from .themes import Palette
-from .widgets import (
-    FlowLayout,
-    chip_row,
-    clear_layout,
-    filter_choice,
-    level_box,
-    relight_chips,
-    serif,
-    text,
-)
+from .widgets.combos import filter_choice, level_box
+from .widgets.layouts import FlowLayout, chip_row, clear_layout, relight_chips
 
 #: How narrow the search box may be squeezed (pixels).
 SHRINK_TO = 48

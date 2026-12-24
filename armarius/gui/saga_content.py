@@ -58,6 +58,7 @@ from ..sections import (
 )
 from ..sheets import saga_content as scs
 from . import pictures
+from .cards import ClickableCard, edit_button
 from .character_sheet import TextBlock, section
 from .editing import (
     Chooser,
@@ -72,29 +73,15 @@ from .filter_bar import page_list_bar
 from .handouts_section import handouts_section
 from .mystery_cults import CultsChapter
 from .pages import card_grid, page_header
+from .style.pieces import STATUS, badge, pill, scrolling_page, serif, text, tier_badge
 from .style.pieces import heading as heading_font
 from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
-from .widgets import (
-    READ_ONLY_SWITCH,
-    ROW_HEIGHT,
-    STATUS,
-    ClickableCard,
-    Codex,
-    StateSwitch,
-    Symbol,
-    ToggleSwitch,
-    badge,
-    cells_table,
-    edit_button,
-    pill,
-    scrolling_page,
-    serif,
-    table_style,
-    table_view,
-    text,
-    tier_badge,
-)
+from .widgets.buttons import READ_ONLY_SWITCH, StateSwitch, ToggleSwitch
+from .widgets.codex import Codex
+from .widgets.inspector import Symbol
+from .widgets.rows import ROW_HEIGHT
+from .widgets.tables import cells_table, table_style, table_view
 
 BOOKS_CHAPTER = "Books"
 

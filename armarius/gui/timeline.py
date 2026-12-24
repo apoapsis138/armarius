@@ -49,10 +49,9 @@ from ..models import SEASONS, Saga
 from ..models.common import Season
 from . import pictures
 from .medallions import paint_season
-from .style.pieces import data_font, own_sheet
+from .style.pieces import data_font, own_sheet, serif, text
 from .style.tokens import DATA, HINT, LABEL, VALUE, XS, M, S
 from .themes import Palette
-from .widgets import serif, text
 
 #: The item-data role holding a cell's ov.Season.
 SEASON = Qt.ItemDataRole.UserRole + 2

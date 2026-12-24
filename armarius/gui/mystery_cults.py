@@ -24,9 +24,10 @@ from .editing import Chooser, Run, verb_buttons
 from .figures import fact_grid, prose
 from .markup_html import plain
 from .ruled_entry import RuledEntry
+from .style.pieces import badge, scrolling_page, serif, text
 from .style.tokens import HEADING, HINT, VALUE, XS, S
 from .themes import Palette
-from .widgets import Symbol, badge, scrolling_page, serif, text
+from .widgets.inspector import Symbol
 
 Inspect = Callable[[str, str, str, Symbol], None]
 

@@ -34,9 +34,11 @@ from .character_sheet import TextBlock, table_section
 from .editing import Run
 from .medallions import Medallion, beside
 from .pages import page_header
+from .style.pieces import scrolling_page, serif, text
 from .style.tokens import HEADING, VALUE, L, M, S
 from .themes import Palette
-from .widgets import Codex, scrolling_page, serif, table_view, text
+from .widgets.codex import Codex
+from .widgets.tables import table_view
 
 #: The chapter of the season just played out.
 RESULTS = "Just played"

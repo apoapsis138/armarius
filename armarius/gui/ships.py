@@ -20,12 +20,13 @@ from ..forms import ships as ship_forms
 from ..models import Covenant, Possession, Saga
 from ..possessions import KIND_TITLES
 from ..rules import ships as rules
+from .cards import edit_button
 from .character_sheet import TextBlock, section
 from .editing import Chooser, RowVerb, Run, empty_line, verb_buttons
 from .ruled_entry import RuledEntry
+from .style.pieces import badge, serif, text
 from .style.tokens import HEADING, HINT, VALUE, XS, S
 from .themes import Palette
-from .widgets import badge, edit_button, serif, text
 
 #: Inspect: the inspector's title, the line under it, and its markup.
 Inspect = Callable[[str, str, str], None]

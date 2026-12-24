@@ -7,10 +7,9 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QLabel, QWidget
 
-from .style.pieces import own_sheet
+from .style.pieces import own_sheet, serif
 from .style.tokens import VALUE
 from .themes import Palette
-from .widgets import serif
 
 #: How long a note stays (ms).
 NOTE_FOR = 5000

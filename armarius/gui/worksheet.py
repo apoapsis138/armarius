@@ -43,22 +43,19 @@ from ..models.holdings import HolderKind
 from ..references import Fact
 from ..rules import creation as rules
 from ..tables import Table
+from .cards import edit_button
 from .character_sheet import TextBlock, aligned_parts, is_aligned
 from .editing import Chooser, Run, hint_line, section, verb_buttons
 from .figures import fact_grid
 from .markup_html import plain, to_html
 from .pages import page_header
 from .step_abilities import AbilitiesTable, Drafts, Pick
+from .style.pieces import scrolling_page, serif
 from .style.tokens import LABEL, VALUE, XS, L, M, S
 from .themes import Palette
-from .widgets import (
-    Codex,
-    edit_button,
-    scrolling_page,
-    serif,
-    set_anchor,
-    table_view,
-)
+from .widgets.buttons import set_anchor
+from .widgets.codex import Codex
+from .widgets.tables import table_view
 
 #: The record kinds' icons (artwork.ICON_NAMES).
 _ICONS: dict[HolderKind, str] = {
