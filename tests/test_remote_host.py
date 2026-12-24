@@ -1285,7 +1285,6 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
     await choose("kind_devil_child", pick)
     (check,) = (await _recv_result(ana_ch, "k"))["checks"]
     assert (check["mark"], check["page"]) == ("✔", 56)
-    assert [line["amount"] for line in check["pending"]] == [3, 7, 2]
     before = saved()
 
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
@@ -1339,9 +1338,13 @@ async def test_taking_and_dropping_over_wire(
     assert taken.copy_id and bare([taken]) == (TakenEntry(**focus),)
     with SagaReader.open(saga_path) as saga:
         before = saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
-    refused = await ask("drop", copy_id="not_held")
-    assert (refused["status"], refused["reason"]) == ("refused", "invalid")
-    assert "not_held" not in refused["words"]
+    pick = {"choice": "not_offered", "id": "vf_tough"}
+    for refused in (
+        await ask("drop", copy_id="not_held"),
+        await ask("take", id="vf_redcap", picks=[pick]),
+    ):
+        assert (refused["status"], refused["reason"]) == ("refused", "invalid")
+        assert "_" not in refused["words"]
     with SagaReader.open(saga_path) as saga:
         now = saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
     assert now == before
@@ -1370,6 +1373,10 @@ async def test_taking_and_dropping_over_wire(
         {"grant": None},
         {"gained": "in Twilight"},
         {"copy_id": "made_up"},
+        {"by_copy": "made_up"},
+        {"picks": [{**pick, "id": "Not Plain!"}]},
+        {"picks": [{**pick, "grant": None}]},
+        {"picks": [pick] * 21},
     ):
         got = await ask("take", **{"id": "vf_tough", **more})
         assert (got["type"], got["code"]) == ("error", "malformed")

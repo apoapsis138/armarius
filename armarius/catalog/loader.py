@@ -168,7 +168,7 @@ def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
 def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     """What is given outright. An option is judged when it is picked."""
     match entry:
-        case House():
+        case House() | VirtueOrFlaw():
             given = {"grants": entry.grants}
         case MythicCompanionKind():
             given = {"free": entry.free, "required": entry.required}
@@ -546,9 +546,9 @@ class _VirtueOrFlawData(_EntryData):
 
     @field_validator("grants")
     @classmethod
-    def _only_reputations(cls, value: _GrantsData) -> _GrantsData:
-        if value != _GrantsData(reputations=value.reputations):
-            raise ValueError("a Virtue or Flaw may give only Reputations")
+    def _no_flaw_that_counts(cls, value: _GrantsData) -> _GrantsData:
+        if value.flaws:
+            raise ValueError("a Flaw that comes with it and counts goes in requires")
         return value
 
     @field_validator("facts")
@@ -939,6 +939,33 @@ def _check_virtues_and_flaws(
                 )
 
 
+def _check_gifts(catalog: Catalog) -> None:
+    """Refuse a gift with a choice, which nobody could answer, and one from a
+    Virtue or Flaw that gives more in turn, so that what one take gives has an
+    end. It reads every entry, as a pack may add one the base only names."""
+    for giver in catalog.entries.values():
+        match giver:
+            case House() | VirtueOrFlaw():
+                every = (giver.grants,)
+            case MythicCompanionKind():
+                every = (giver.free, giver.required)
+            case _:
+                continue
+        flaws = (flaw.entry for grants in every for flaw in grants.flaws)
+        for ref in (*(ref for grants in every for ref in grants.entries), *flaws):
+            given = catalog.get(ref.id)
+            if not isinstance(given, VirtueOrFlaw):
+                continue
+            if given.grants.choices:
+                raise CatalogError(
+                    f"{giver.id!r} gives {ref.id!r}, which has a choice to make."
+                )
+            if isinstance(giver, VirtueOrFlaw) and given.grants.entries:
+                raise CatalogError(
+                    f"{giver.id!r} gives {ref.id!r}, which gives more in turn."
+                )
+
+
 def load_catalog(
     *directories: Path,
     base: Catalog | None = None,
@@ -1018,6 +1045,7 @@ def load_catalog(
     _check_references(to_check, loaded, checks)
     catalog = Catalog(loaded)
     _check_virtues_and_flaws(new_entries, catalog)
+    _check_gifts(catalog)
     return catalog
 
 

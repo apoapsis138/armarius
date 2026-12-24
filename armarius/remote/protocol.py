@@ -404,6 +404,8 @@ class TakeVirtueOrFlawMsg(_WireModel):
     #: The Virtue or Flaw's catalog id, and what fills its name's blank.
     id: PlainId
     detail: str = Field(default="", max_length=200)
+    #: What answers the choices the entry offers, as for a House.
+    picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
     as_role: Role
 
 
@@ -596,7 +598,9 @@ def _entry(message: PickMsg | TakeVirtueOrFlawMsg) -> EntryRef:
         raise WireProtocolError("malformed", str(exc)) from exc
 
 
-def _picks(message: ChooseHouseMsg | ChooseMythicKindMsg) -> tuple[Pick, ...]:
+def _picks(
+    message: ChooseHouseMsg | ChooseMythicKindMsg | TakeVirtueOrFlawMsg,
+) -> tuple[Pick, ...]:
     return tuple(Pick(choice=pick.choice, entry=_entry(pick)) for pick in message.picks)
 
 
@@ -713,6 +717,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 read=RecordsRead(message.read),
                 character_id=message.character_id,
                 entry=_entry(message),
+                picks=_picks(message),
             )
         case DropVirtueOrFlawMsg():
             return DropVirtueOrFlaw(

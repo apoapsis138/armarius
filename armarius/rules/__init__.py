@@ -41,7 +41,7 @@ from .experience import (
     refund_xp,
     spend_xp,
 )
-from .grants import Pick, grant_ability
+from .grants import Pick, grant_ability, take_with_gifts
 from .houses import check_house, is_of_the_order, join_house
 from .ledger import as_art, bought_label, count, is_lost, spends_of
 from .modifiers import (
@@ -196,6 +196,7 @@ __all__ = [
     "switched",
     "take_entry",
     "take_starting_spell",
+    "take_with_gifts",
     "virtue_points",
     "with_copy_ids",
     "year_left",

@@ -6,9 +6,8 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Final
 
-from ..catalog import DE_BOOK, Citation, MythicCompanionKind
-from ..records import Character, Grant
-from .breakdown import Line
+from ..catalog import DE_BOOK, Catalog, Citation, MythicCompanionKind
+from ..records import Character, Grant, TakenEntry
 from .context import RuleContext
 from .creation import Check, Mark, worst
 from .grants import (
@@ -18,6 +17,7 @@ from .grants import (
     give,
     holds_a_stray,
     how_gifts_stand,
+    ref_of,
 )
 from .modifiers import is_opened
 from .stage_abilities import check_minimums
@@ -58,7 +58,7 @@ def choose_kind(
 def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
     """Whether a kind is chosen, by someone who may be of it, what it gives
     and requires is held and nothing any other gave, and they have the least
-    Abilities it asks for. Its own points are told of and not counted."""
+    Abilities it asks for."""
     character = context.character
     if character.mythic_kind is None:
         if holds_a_stray(character, (), _by_kind):
@@ -93,6 +93,18 @@ def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
     return chosen, check_minimums(context, step, kind.minimums, kind.citation)
 
 
+def is_free_from_kind(catalog: Catalog, taken: TakenEntry) -> bool:
+    """Whether a kind gave it at no cost, and doesn't require it instead. One
+    from a kind the catalog no longer has is priced like any other."""
+    grant = taken.grant
+    kind = catalog.get(grant.by) if grant and grant.by_kind else None
+    if grant is None or not isinstance(kind, MythicCompanionKind):
+        return False
+    if grant.choice:
+        return grant.choice in {choice.key for choice in kind.free.choices}
+    return ref_of(taken) in kind.free.entries
+
+
 def _by_kind(grant: Grant) -> bool:
     return grant.by_kind
 
@@ -115,29 +127,10 @@ def _gifts(kind: MythicCompanionKind | None) -> tuple[Gift, ...]:
     )
 
 
-def _points(kind: MythicCompanionKind) -> tuple[Line, ...]:
-    """The points the kind's own text gives, as it prints them."""
-    points = kind.points
-    if points is None:
-        return ()
-    rate = points.virtue_points_per_flaw_point if points.further_flaws else 0
-    return tuple(
-        Line(source_id=kind.id, label=label, amount=amount, citation=kind.citation)
-        for label, amount in (
-            ("Points of Virtues at no cost", points.free_virtue_points),
-            ("Points of Flaws to pay for what it requires", points.flaws_owed),
-            ("Further points of Flaws they may take", points.further_flaws),
-            ("Points of Virtues for each of those", rate),
-        )
-        if amount
-    )
-
-
 def _check(*parts: tuple[Mark, str], kind: MythicCompanionKind | None = None) -> Check:
     return Check(
         step=STEP,
         mark=worst(mark for mark, _ in parts),
         words=" ".join(words for _, words in parts if words),
         citation=kind.citation if kind else KIND_CITATION,
-        pending=_points(kind) if kind else (),
     )

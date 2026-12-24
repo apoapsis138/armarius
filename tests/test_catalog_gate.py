@@ -127,6 +127,7 @@ def ids_named(catalog: Catalog) -> set[str]:
 
     for entry in catalog.entries.values():
         if isinstance(entry, VirtueOrFlaw):
+            give(entry.grants)
             opened = entry.facts_named("opens")
             named.update(fact.target for fact in opened if fact.target)
             named.update(
@@ -360,7 +361,7 @@ FLAW = {"key": "flaw", "name": "Flaw", "size": "major"}
         ("a target on a fact that has none", _says("removes_confidence", "sky")),
         ("one fact twice", {"facts": [{"name": "opens", "target": "ab_a"}] * 2}),
         ("a requirement of no kind", {"requires": [{"condition": {}}]}),
-        ("a Virtue giving an entry", {"grants": {"entries": [{"id": "vf_a"}]}}),
+        ("a Virtue giving a Flaw that counts", {"grants": {"flaws": [FLAW]}}),
         ("a House giving a Reputation", _house(reputations=[_gives("table_a")])),
         *(
             (f"the retired {name}", {name: value})

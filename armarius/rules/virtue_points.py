@@ -3,16 +3,20 @@ keep to what their type may start with (DE pp. 61-63).
 
 Pattern: Specification reduced to plain functions. Each type's limits are a
 catalog entry, so no type is named here. A type with no such entry has no
-points and no checks.
+points and no checks. A kind of Mythic Companion whose own text gives points
+has those in place of its type's (DE pp. 56, 58).
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
+from dataclasses import dataclass
 from typing import Final
 
 from ..catalog import (
     Citation,
+    KindPoints,
+    MythicCompanionKind,
     VirtueFlawAllowance,
     VirtueKind,
     VirtueOrFlaw,
@@ -21,8 +25,10 @@ from ..catalog import (
 from ..records import TakenEntry
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
-from .creation import Check, Mark, in_points
+from .creation import Check, CreationCheck, Mark, in_points
+from .grants import check_gifts
 from .modifiers import collect_modifiers, held_entries, matches
+from .mythic_kinds import is_free_from_kind
 from .taking import as_created
 
 #: What one of each size costs, or pays for if it is a Flaw (DE p. 61).
@@ -32,54 +38,50 @@ SIZE_POINTS: Final[dict[VirtueSize, int]] = {"free": 0, "minor": 1, "major": 3}
 def flaw_points(context: RuleContext) -> Breakdown | None:
     """The points of Flaws they may still take, less than 0 if they have too
     many. None if nothing says how many their type may have."""
-    allowed = _allowance(context)
-    if allowed is None:
-        return None
-    return _left(context, "flaw", allowed.flaw_points, allowed)
+    terms = _terms(context)
+    return terms and _left(context, "flaw", (terms.flaws,))
 
 
 def virtue_points(context: RuleContext) -> Breakdown | None:
     """The points of Virtues their Flaws pay for and they have yet to spend,
     less than 0 if they have spent too many. None as `flaw_points`."""
-    allowed = _allowance(context)
-    if allowed is None:
-        return None
-    return _left(context, "virtue", _paid_for(context, allowed), allowed)
+    terms = _terms(context)
+    return terms and _left(context, "virtue", terms.virtues)
 
 
 def check_flaws(context: RuleContext) -> Check | None:
     """Whether they have no more Flaws than their type may start with."""
-    allowed, budget = _allowance(context), flaw_points(context)
-    if allowed is None or budget is None:
+    terms, budget = _terms(context), flaw_points(context)
+    if terms is None or budget is None:
         return None
     left = budget.total
     minor = sum(entry.size == "minor" for entry, _ in _counted(context, "flaw"))
     broken: list[str] = []
     if left < 0:
         broken.append(f"{in_points(-left)} of Flaws too many.")
-    if allowed.minor_flaws is not None and minor > allowed.minor_flaws:
+    if terms.minor_flaws is not None and minor > terms.minor_flaws:
         broken.append(
-            f"{minor} Minor Flaws, and no more than {allowed.minor_flaws} may be taken."
+            f"{minor} Minor Flaws, and no more than {terms.minor_flaws} may be taken."
         )
     room = f"Room for {in_points(left)} more." if left else "No room for more."
-    return _check(context, "Flaws", broken, room, allowed.citation, budget)
+    return _check(context, "Flaws", broken, room, terms.flaws.citation, budget)
 
 
 def check_virtues(context: RuleContext) -> Check | None:
     """Whether their Flaws pay for their Virtues, and whether any could."""
-    allowed, budget = _allowance(context), virtue_points(context)
-    if allowed is None or budget is None:
+    terms, budget = _terms(context), virtue_points(context)
+    if terms is None or budget is None:
         return None
     left = budget.total
-    spent = _paid_for(context, allowed) - left
-    beyond = spent - allowed.virtue_points
+    spent = sum(line.amount for line in terms.virtues) - left
+    beyond = spent - terms.most_virtues
     broken: list[str] = []
     if left < 0:
         broken.append(f"{in_points(-left)} of Virtues their Flaws don't pay for.")
     if beyond > 0:
         broken.append(f"{in_points(beyond)} more than any Flaws could pay for.")
     room = f"{in_points(left)} left to spend." if left else "Every point is spent."
-    return _check(context, "Virtues", broken, room, allowed.citation, budget)
+    return _check(context, "Virtues", broken, room, terms.flaws.citation, budget)
 
 
 def check_barred(context: RuleContext) -> Check | None:
@@ -108,10 +110,88 @@ def _allowance(context: RuleContext) -> VirtueFlawAllowance | None:
     return context.catalog.allowance_for(context.character.type)
 
 
-def _house_gave(taken: TakenEntry) -> bool:
-    """Whether a House gave it, so that it is outside every limit on points
-    and on Minor Flaws (DE p. 63)."""
-    return taken.grant is not None and taken.grant.by_house
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Terms:
+    """The points someone may have, before what they hold is counted."""
+
+    #: The points of Flaws they may take.
+    flaws: Line
+    minor_flaws: int | None
+    #: The points of Virtues they have, given the Flaws they hold.
+    virtues: tuple[Line, ...]
+    #: The most points of Virtues any Flaws could give them.
+    most_virtues: int
+
+
+def _terms(context: RuleContext) -> _Terms | None:
+    """What their type allows, or their kind if its own text says. None if
+    nothing says anything of their type."""
+    allowed = _allowance(context)
+    if allowed is None:
+        return None
+    kind = context.catalog.get(context.character.mythic_kind or "")
+    if isinstance(kind, MythicCompanionKind) and kind.points:
+        return _kind_terms(context, allowed, kind, kind.points)
+    gained = _worth(context, "flaw") * allowed.virtue_points_per_flaw_point
+    return _Terms(
+        flaws=_most_flaws(allowed, allowed.flaw_points),
+        minor_flaws=allowed.minor_flaws,
+        virtues=(_paid(allowed, min(gained, allowed.virtue_points)),),
+        most_virtues=allowed.virtue_points,
+    )
+
+
+def _kind_terms(
+    context: RuleContext,
+    allowed: VirtueFlawAllowance,
+    kind: MythicCompanionKind,
+    points: KindPoints,
+) -> _Terms:
+    """What the kind's own text allows. The Flaws it requires pay for the
+    Virtues it requires, whatever those come to, and the rest pay at its rate
+    (DE p. 56), unless it says how many points of any Flaws pay for them (DE
+    p. 58)."""
+    rate, most = points.virtue_points_per_flaw_point, points.further_flaws
+    if points.flaws_owed:
+        most += points.flaws_owed
+        required, flaws = 0, _worth(context, "flaw")
+        own_flaws = 0
+    else:
+        own_flaws = sum(SIZE_POINTS[flaw.size] for flaw in kind.required.flaws)
+        required = _worth(context, "virtue", of_kind=True)
+        flaws = _worth(context, "flaw", of_kind=False)
+    free = Line(
+        source_id=kind.id,
+        label="Points of Virtues at no cost",
+        amount=points.free_virtue_points,
+        citation=kind.citation,
+    )
+    paid = _paid(kind, required + min(flaws, most) * rate)
+    return _Terms(
+        flaws=_most_flaws(kind, own_flaws + most),
+        minor_flaws=allowed.minor_flaws,
+        virtues=(free, paid) if free.amount else (paid,),
+        most_virtues=points.free_virtue_points + required + most * rate,
+    )
+
+
+def _most_flaws(giver: VirtueFlawAllowance | MythicCompanionKind, most: int) -> Line:
+    label = f"Points of Flaws a {giver.label()} may take"
+    return entry_line(giver, label, most)
+
+
+def _paid(giver: VirtueFlawAllowance | MythicCompanionKind, points: int) -> Line:
+    return entry_line(giver, "Points of Virtues their Flaws pay for", points)
+
+
+def _is_free(context: RuleContext, taken: TakenEntry) -> bool:
+    """Whether a House, a kind or another Virtue or Flaw gave it at no cost, so
+    that it is outside every limit on points and on Minor Flaws (DE p. 63)."""
+    grant = taken.grant
+    if grant is None:
+        return False
+    given = grant.by_house or bool(grant.by_copy)
+    return given or is_free_from_kind(context.catalog, taken)
 
 
 def _held(
@@ -124,41 +204,35 @@ def _held(
 def _counted(
     context: RuleContext, kind: VirtueKind
 ) -> Iterator[tuple[VirtueOrFlaw, TakenEntry]]:
-    return (each for each in _held(context, kind) if not _house_gave(each[1]))
+    return (each for each in _held(context, kind) if not _is_free(context, each[1]))
 
 
-def _paid_for(context: RuleContext, allowed: VirtueFlawAllowance) -> int:
-    """The points of Virtues that their Flaws pay for."""
-    gained = sum(SIZE_POINTS[entry.size] for entry, _ in _counted(context, "flaw"))
-    return min(gained * allowed.virtue_points_per_flaw_point, allowed.virtue_points)
+def _worth(
+    context: RuleContext, kind: VirtueKind, *, of_kind: bool | None = None
+) -> int:
+    """The points that those of that kind which count come to: all of them, or
+    only those a Mythic Companion kind requires, or only the rest."""
+    return sum(
+        SIZE_POINTS[entry.size]
+        for entry, taken in _counted(context, kind)
+        if of_kind is None or of_kind == bool(taken.grant and taken.grant.by_kind)
+    )
 
 
-def _left(
-    context: RuleContext, kind: VirtueKind, start: int, allowed: VirtueFlawAllowance
-) -> Breakdown:
-    """`start` points, less what each Virtue or Flaw of that kind takes."""
+def _left(context: RuleContext, kind: VirtueKind, start: tuple[Line, ...]) -> Breakdown:
+    """The points `start` gives, less what each Virtue or Flaw of that kind
+    takes."""
     total_kind = "virtue_points" if kind == "virtue" else "flaw_points"
     modifiers, unknown = collect_modifiers(as_created(context), total_kind)
-    first = Line(
-        source_id=allowed.id,
-        label=(
-            "Points of Virtues their Flaws pay for"
-            if kind == "virtue"
-            else f"Points of Flaws a {allowed.label()} may take"
-        ),
-        amount=start,
-        citation=allowed.citation,
-    )
+    held = (_line(context, *each) for each in _held(context, kind))
     return Breakdown(
-        total_kind=total_kind,
-        lines=(first, *modifiers, *(_line(*each) for each in _held(context, kind))),
-        unknown=unknown,
+        total_kind=total_kind, lines=(*start, *modifiers, *held), unknown=unknown
     )
 
 
-def _line(entry: VirtueOrFlaw, taken: TakenEntry) -> Line:
+def _line(context: RuleContext, entry: VirtueOrFlaw, taken: TakenEntry) -> Line:
     label, grant = entry.label(taken.detail), taken.grant
-    if grant and _house_gave(taken):
+    if grant and _is_free(context, taken):
         # A saved citation is never taken as verified.
         page = Citation(book=grant.book, page=grant.page, verified=False)
         given = f"{label} (free, {grant.reason})"
@@ -178,7 +252,7 @@ def _check(
     """How a step with points stands. What the catalog lacks counts for
     nothing, so without a limit broken that is only advice."""
     uncounted = any(
-        taken.id in budget.unknown and not _house_gave(taken)
+        taken.id in budget.unknown and not _is_free(context, taken)
         for taken in as_created(context).character.virtues_and_flaws
     )
     mark: Mark = "✘" if broken else "☞" if uncounted else "✔"
@@ -191,8 +265,9 @@ def _check(
 
 
 #: In the order the book makes a character.
-VIRTUE_AND_FLAW_CHECKS: tuple[Callable[[RuleContext], Check | None], ...] = (
+VIRTUE_AND_FLAW_CHECKS: tuple[CreationCheck, ...] = (
     check_flaws,
     check_virtues,
     check_barred,
+    check_gifts,
 )

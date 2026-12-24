@@ -1,5 +1,5 @@
-"""What a House or a Mythic Companion kind gives, and how it stands with the
-character who chose it.
+"""What a House, a Mythic Companion kind or a Virtue or Flaw gives, and how it
+stands with the character who has it.
 
 Pattern: Strategy reduced to a catalog entry. Each giver is data in the one
 `Grants` shape, which the functions here read, so none is named in code.
@@ -24,10 +24,11 @@ from ..catalog import (
 from ..records import AbilityXp, Character, Grant, TakenEntry
 from .abilities import ABILITY_STEP
 from .context import RuleContext
-from .creation import Mark
+from .creation import Check, Mark, worst
 from .modifiers import held_entries
 from .scores import xp_for_score
 from .taking import (
+    as_created,
     drop_entry,
     free_copy,
     limit_reached,
@@ -95,6 +96,65 @@ def check_picks(
             raise ValueError("The catalog has no such Virtue or Flaw.")
 
 
+def take_with_gifts(
+    context: RuleContext,
+    entry: EntryRef,
+    picks: tuple[Pick, ...] = (),
+    grant: Grant | None = None,
+) -> Character:
+    """The character with `entry` as `take_entry` has it, and with what it gives
+    them for free, `picks` answering its choices. What they hold no room for of
+    what it gives outright is left out. ValueError where `take_entry`,
+    `check_picks` or `give` has one."""
+    character = take_entry(context, entry, grant)
+    copy, known = character.virtues_and_flaws[-1], context.catalog.get(entry.id)
+    if not isinstance(known, VirtueOrFlaw):
+        return character
+    gifts = _gifts_of(known, copy)
+    check_picks(context.catalog, known.kind.capitalize(), gifts, picks)
+    now = replace(context, character=character)
+    return give(now, gifts, picks, lambda mark: mark.by_copy == copy.copy_id)
+
+
+def check_gifts(context: RuleContext) -> tuple[Check, ...]:
+    """How what each Virtue or Flaw they hold gives them stands, for each that
+    gives something they keep."""
+    created = as_created(context)
+    created = replace(created, character=with_copy_ids(created.character))
+    found: list[Check] = []
+    for entry, taken in held_entries(created)[0]:
+        given = entry.grants
+        if not (given.entries or given.choices or given.abilities):
+            continue
+        giver = entry.kind.capitalize()
+        remedy = f"Dropping both and taking the {giver} again"
+        gifts = _gifts_of(entry, taken)
+        parts = [*how_gifts_stand(created, giver, gifts, remedy=remedy)]
+        words = " ".join(words for _, words in parts if words)
+        found.append(
+            Check(
+                step=f"What {entry.label(taken.detail)} gives",
+                mark=worst(("✔", *(mark for mark, _ in parts))),
+                words=words or "All of it is held.",
+                citation=entry.citation,
+            )
+        )
+    return tuple(found)
+
+
+def _gifts_of(entry: VirtueOrFlaw, held: TakenEntry) -> tuple[Gift, ...]:
+    """What `held`, a copy of `entry`, gives."""
+    mark = Grant(
+        by=entry.id,
+        by_copy=held.copy_id,
+        gained=held.grant.gained if held.grant else "",
+        reason=f"given by {entry.label(held.detail)}",
+        book=entry.citation.book,
+        page=entry.citation.page,
+    )
+    return (Gift(grants=entry.grants, mark=mark),)
+
+
 def give(
     context: RuleContext,
     gifts: tuple[Gift, ...],
@@ -140,7 +200,7 @@ def give(
             now = replace(context, character=roomy)
             if given.outright and limit_reached(now, given.entry):
                 continue
-            character = take_entry(now, given.entry, given.mark)
+            character = take_with_gifts(now, given.entry, grant=given.mark)
         character = _without_spare_copies(context, character, given)
     return character
 
@@ -159,7 +219,8 @@ class _Given:
         return (
             grant is not None
             and ref_of(held) == self.entry
-            and (grant.by, grant.choice) == (self.mark.by, self.mark.choice)
+            and _giver(grant) == _giver(self.mark)
+            and grant.choice == self.mark.choice
         )
 
 
@@ -264,10 +325,12 @@ def ref_of(held: TakenEntry | AbilityXp) -> EntryRef:
 
 
 def how_gifts_stand(
-    context: RuleContext, giver: str, gifts: tuple[Gift, ...]
+    context: RuleContext, giver: str, gifts: tuple[Gift, ...], *, remedy: str = ""
 ) -> Iterator[tuple[Mark, str]]:
     """How each of `gifts` stands with the character. `giver` is the word for
-    what gave them, such as "House"."""
+    what gave them, such as "House", and `remedy` what makes room for one there
+    is none for, which is choosing the giver again unless it says."""
+    remedy = remedy or f"Dropping theirs and choosing the {giver} again"
     # A copy in a damaged save may have no id to tell it from another by.
     context = replace(context, character=with_copy_ids(context.character))
     character, catalog = context.character, context.catalog
@@ -307,7 +370,9 @@ def how_gifts_stand(
         for flaw in gift.grants.flaws
         if not answers[flaw.key]
     ]
-    no_room = [words for ref in missing if (words := _no_room(context, giver, ref))]
+    no_room = [
+        words for ref in missing if (words := _no_room(context, giver, ref, remedy))
+    ]
     for words in no_room:
         yield "✘", words
     if len(missing) > len(no_room) or not abilities.issuperset(all_abilities):
@@ -325,11 +390,12 @@ def how_gifts_stand(
             beyond = [taken for taken in of_it if taken.copy_id in past_limit]
             for mark, words in _how_answered(choice, of_it, catalog):
                 if mark != "✘" and beyond:
-                    mark, words = "✘", _no_room(context, giver, ref_of(beyond[0]))
+                    ref = ref_of(beyond[0])
+                    mark, words = "✘", _no_room(context, giver, ref, remedy)
                 yield mark, words
 
 
-def _no_room(context: RuleContext, giver: str, ref: EntryRef) -> str:
+def _no_room(context: RuleContext, giver: str, ref: EntryRef, remedy: str) -> str:
     """That what they hold leaves no room for `ref`, which the giver gives
     them, in words. Empty if it leaves room."""
     entry = context.catalog.get(ref.id)
@@ -338,18 +404,19 @@ def _no_room(context: RuleContext, giver: str, ref: EntryRef) -> str:
         return ""
     return (
         f"The {giver} gives them {entry.label(ref.detail)}, which can be taken "
-        f"{limit}, and what they have leaves no room for it. Dropping theirs and "
-        f"choosing the {giver} again gives them this one instead."
+        f"{limit}, and what they have leaves no room for it. "
+        f"{remedy} gives them this one instead."
     )
 
 
 def _from(gifts: tuple[Gift, ...], grant: Grant) -> bool:
     """Whether whoever gives `gifts` gave it."""
-    return any(
-        (grant.by, grant.by_house, grant.by_kind)
-        == (gift.mark.by, gift.mark.by_house, gift.mark.by_kind)
-        for gift in gifts
-    )
+    return any(_giver(grant) == _giver(gift.mark) for gift in gifts)
+
+
+def _giver(grant: Grant) -> tuple[object, ...]:
+    """What gave it, told apart from every other giver."""
+    return grant.by, grant.by_house, grant.by_kind, grant.by_copy
 
 
 def _named(choice: Choice) -> tuple[EntryRef, ...]:

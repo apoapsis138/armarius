@@ -625,7 +625,7 @@ class VirtueOrFlaw(CatalogEntry):
     modifiers: tuple[Modifier, ...] = ()
     #: The structural rule that works out what a `Modifier` can't say.
     handler: HandlerName | None = None
-    #: What it gives its holder, which can only be Reputations.
+    #: What it gives its holder for free, for as long as they hold it.
     grants: Grants = Grants()
     #: What is so of its holder that is no number.
     facts: tuple[Fact, ...] = ()
@@ -685,11 +685,12 @@ class ScoreOf(EntryRef):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class KindPoints:
     """The points a Mythic Companion kind's own text gives, as it prints
-    them. They are declared here and totalled elsewhere."""
+    them, in place of what its holder's type allows."""
 
     #: Points of Virtues that no Flaw pays for.
     free_virtue_points: int = 0
-    #: Points of Flaws that pay for the Virtues the kind requires.
+    #: Points of Flaws that pay for the Virtues the kind requires. With none,
+    #: the Flaws it requires pay for just those.
     flaws_owed: int = 0
     #: Points of Flaws they may take as well, and the points of Virtues each
     #: of those is worth.
