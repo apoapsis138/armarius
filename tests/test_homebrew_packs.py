@@ -14,10 +14,14 @@ from armarius.catalog import (
     MAX_PACK_NAME_LENGTH,
     PACK_FORMAT_VERSION,
     Ability,
+    Catalog,
     CatalogError,
     CatalogId,
+    Citation,
+    NewerPack,
     PackInfo,
     Spell,
+    VirtueOrFlaw,
     check_catalog_id,
     load_catalog,
     load_definitive_edition,
@@ -33,7 +37,7 @@ from armarius.commands import (
     SpendCreationXp,
     TakeStartingSpell,
 )
-from armarius.port import character_sheet
+from armarius.port import SpendCreationForm, character_sheet
 from armarius.records import (
     Character,
     Grant,
@@ -459,3 +463,523 @@ def test_shipped_load_catalog_refuses_prefixed_entry_ids(tmp_path: Path) -> None
     )
     with pytest.raises(CatalogError, match="entries.json:.*mypack:vf_iron_hide"):
         load_catalog(book)
+
+
+def test_pack_manifest_reads_name_and_version_and_refuses_newer_or_malformed(
+    tmp_path: Path,
+) -> None:
+    """`pack.json` carries pack name and `format_version` >= 1; newer versions
+    raise `NewerPack` with an update message even with unknown/renamed keys and
+    without echoing giant numbers; bad names, versions, JSON and wrong-case
+    filenames fail whole without leaking local paths."""
+    good = _write_homebrew_pack(tmp_path / "good")
+    loaded = load_pack(good, base=load_definitive_edition())
+    assert loaded.packs == {"mypack": PackInfo(name="mypack", format_version=1)}
+
+    # Newer format versions always raise NewerPack telling the user to update,
+    # even when v2 adds or renames manifest fields or uses a huge integer.
+    for idx, manifest in enumerate(
+        (
+            {"name": "mypack", "format_version": PACK_FORMAT_VERSION + 1},
+            {"format_version": PACK_FORMAT_VERSION + 1, "title": "Future Pack"},
+            {"name": "mypack", "format_version": 10**400},
+        )
+    ):
+        future = tmp_path / f"future_{idx}"
+        future.mkdir()
+        (future / "pack.json").write_text(json.dumps(manifest), encoding="utf-8")
+        (future / "entries.json").write_text(
+            json.dumps({"entries": [_pack_entry()]}), encoding="utf-8"
+        )
+        with pytest.raises(NewerPack) as raised:
+            load_pack(future)
+        msg = str(raised.value)
+        assert "pack.json" in msg and "update" in msg.lower()
+        assert str(tmp_path) not in msg
+        assert "000000" not in msg
+
+    # Bad format_version, extra keys, missing/malformed pack.json, bad pack names.
+    for idx, raw_manifest in enumerate(
+        (
+            json.dumps({"name": "mypack", "format_version": 0}),
+            json.dumps({"name": "mypack", "format_version": -1}),
+            json.dumps({"name": "mypack", "format_version": True}),
+            json.dumps({"name": "mypack", "format_version": "1"}),
+            json.dumps({"name": "mypack", "format_version": 1.5}),
+            json.dumps({"name": "mypack"}),
+            json.dumps({"name": "mypack", "format_version": 1, "entries": []}),
+            json.dumps({"name": "MyPack", "format_version": 1}),
+            json.dumps({"name": "my pack", "format_version": 1}),
+            json.dumps({"name": "my:pack", "format_version": 1}),
+            json.dumps({"name": "../evil", "format_version": 1}),
+            json.dumps({"name": "", "format_version": 1}),
+            json.dumps({"name": "a" * (MAX_PACK_NAME_LENGTH + 1), "format_version": 1}),
+            "{not valid json",
+            "[]",
+        )
+    ):
+        bad = tmp_path / f"bad_manifest_{idx}"
+        bad.mkdir()
+        (bad / "pack.json").write_text(raw_manifest, encoding="utf-8")
+        (bad / "entries.json").write_text(
+            json.dumps({"entries": [_pack_entry()]}), encoding="utf-8"
+        )
+        with pytest.raises(CatalogError) as raised:
+            load_pack(bad)
+        assert not isinstance(raised.value, NewerPack)
+        assert "pack.json" in str(raised.value)
+        assert str(tmp_path) not in str(raised.value)
+        assert "../evil" not in str(raised.value)
+        assert "MyPack" not in str(raised.value)
+
+    bad_utf8 = tmp_path / "bad_utf8"
+    bad_utf8.mkdir()
+    (bad_utf8 / "pack.json").write_bytes(b"\xff")
+    (bad_utf8 / "entries.json").write_text(
+        json.dumps({"entries": [_pack_entry()]}), encoding="utf-8"
+    )
+    with pytest.raises(CatalogError, match="pack.json:.*UTF-8"):
+        load_pack(bad_utf8)
+
+    missing_manifest = tmp_path / "no_manifest"
+    missing_manifest.mkdir()
+    (missing_manifest / "entries.json").write_text(
+        json.dumps({"entries": [_pack_entry()]}), encoding="utf-8"
+    )
+    with pytest.raises(CatalogError, match="no pack.json"):
+        load_pack(missing_manifest)
+
+    # Wrong-case filenames are refused consistently on Windows and Linux.
+    wrong_manifest_case = tmp_path / "wrong_manifest_case"
+    wrong_manifest_case.mkdir()
+    (wrong_manifest_case / "Pack.json").write_text(
+        json.dumps({"name": "mypack", "format_version": 1}), encoding="utf-8"
+    )
+    (wrong_manifest_case / "entries.json").write_text(
+        json.dumps({"entries": [_pack_entry()]}), encoding="utf-8"
+    )
+    with pytest.raises(CatalogError, match="Pack.json:.*lower case"):
+        load_pack(wrong_manifest_case)
+
+    wrong_ext_case = tmp_path / "wrong_ext_case"
+    wrong_ext_case.mkdir()
+    (wrong_ext_case / "pack.json").write_text(
+        json.dumps({"name": "mypack", "format_version": 1}), encoding="utf-8"
+    )
+    (wrong_ext_case / "MORE.JSON").write_text(
+        json.dumps({"entries": [_pack_entry()]}), encoding="utf-8"
+    )
+    with pytest.raises(CatalogError, match="MORE.JSON:.*lower case"):
+        load_pack(wrong_ext_case)
+
+
+def test_pack_refuses_unprefixed_and_other_pack_entry_ids_naming_the_entry(
+    tmp_path: Path,
+) -> None:
+    """Every entry in a pack must carry its own `<pack>:` prefix; unprefixed
+    ids, another pack's prefix, nested `pack.json`, missing entry files and
+    missing folders refuse the whole pack without touching `base`."""
+    shipped = load_definitive_edition()
+    before = dict(shipped.entries)
+
+    for label, bad_id in (
+        ("unprefixed", "strength"),
+        ("shipped_collision", "vf_tough"),
+        ("other_pack", "other:strength"),
+    ):
+        folder = _write_homebrew_pack(
+            tmp_path / label,
+            name="mypack",
+            files={"sub/entries.json": [_pack_entry(), _pack_entry(id=bad_id)]},
+        )
+        with pytest.raises(CatalogError) as raised:
+            load_pack(folder, base=shipped)
+        msg = str(raised.value)
+        assert "sub/entries.json" in msg
+        assert bad_id in msg
+        assert "mypack:" in msg
+        assert str(tmp_path) not in msg
+        assert dict(shipped.entries) == before
+
+    nested = _write_homebrew_pack(tmp_path / "nested_manifest")
+    (nested / "sub").mkdir()
+    (nested / "sub" / "Pack.json").write_text(
+        json.dumps({"name": "sub", "format_version": 1}), encoding="utf-8"
+    )
+    with pytest.raises(CatalogError, match="sub/Pack.json:.*only one pack.json"):
+        load_pack(nested, base=shipped)
+
+    no_entries = tmp_path / "no_entries"
+    no_entries.mkdir()
+    (no_entries / "pack.json").write_text(
+        json.dumps({"name": "mypack", "format_version": 1}), encoding="utf-8"
+    )
+    with pytest.raises(CatalogError, match="holds no entry .json files"):
+        load_pack(no_entries, base=shipped)
+
+    with pytest.raises(CatalogError, match="does not exist"):
+        load_pack(tmp_path / "missing_pack", base=shipped)
+    with pytest.raises(CatalogError, match="At least one pack folder"):
+        load_pack(base=shipped)
+
+
+def test_pack_entries_run_through_the_full_catalog_schema_and_checks(
+    tmp_path: Path,
+) -> None:
+    """Homebrew packs run through the exact same schema, reference, state,
+    reputation, single-measure table, allowance and Characteristic checks as
+    the Definitive Edition, failing whole without altering `base`."""
+    shipped = load_definitive_edition()
+    before = dict(shipped.entries)
+
+    bad_cases: list[tuple[str, list[dict[str, Any]], str]] = [
+        ("bad_page", [_pack_entry(page=0)], "page"),
+        (
+            "unknown_ability_target",
+            [
+                _pack_entry(
+                    modifiers=[
+                        {"total": "ability", "target": "mypack:ab_missing", "amount": 1}
+                    ]
+                )
+            ],
+            "unknown Ability 'mypack:ab_missing'",
+        ),
+        (
+            "unoffered_state",
+            [
+                _pack_entry(
+                    modifiers=[
+                        {
+                            "total": "soak",
+                            "amount": 1,
+                            "when": {"kind": "character_state", "state": "unoffered"},
+                        }
+                    ]
+                )
+            ],
+            "state nothing offers",
+        ),
+        (
+            "unknown_reputation_type",
+            [
+                _pack_entry(
+                    grants={
+                        "reputations": [
+                            {
+                                "type": "mypack:table_none",
+                                "score": 1,
+                                "content": "Fame",
+                                "bad": False,
+                            }
+                        ]
+                    }
+                )
+            ],
+            "no table has, 'mypack:table_none'",
+        ),
+        (
+            "duplicate_single_measure",
+            [
+                {
+                    "id": "mypack:table_ef",
+                    "kind": "table",
+                    "name": "House EF",
+                    "measures": "ease_factor",
+                    "book": "House Rules",
+                    "page": 1,
+                    "verified": False,
+                    "columns": {"label": "text"},
+                    "rows": [{"at": 0, "values": {"label": "Zero"}}],
+                }
+            ],
+            "already has a table",
+        ),
+        (
+            "duplicate_allowance",
+            [
+                {
+                    "id": "mypack:allowance_grog",
+                    "kind": "allowance",
+                    "name": "Grog",
+                    "character_type": "grog",
+                    "flaw_points": 3,
+                    "virtue_points_per_flaw_point": 1,
+                    "virtue_points": 3,
+                    "book": "House Rules",
+                    "page": 1,
+                    "verified": False,
+                }
+            ],
+            "already has an allowance",
+        ),
+        (
+            "ninth_characteristic",
+            [
+                {
+                    "id": "mypack:luck",
+                    "kind": "characteristic",
+                    "name": "Luck",
+                    "description": "Lucky.",
+                    "book": "House Rules",
+                    "page": 1,
+                    "verified": False,
+                }
+            ],
+            "one of the eight",
+        ),
+        (
+            "duplicate_id_in_pack",
+            [_pack_entry(), _pack_entry()],
+            "duplicate catalog entry id 'mypack:vf_iron_hide'",
+        ),
+    ]
+    for label, entries, expected in bad_cases:
+        folder = _write_homebrew_pack(tmp_path / label, files={"entries.json": entries})
+        with pytest.raises(CatalogError) as raised:
+            load_pack(folder, base=shipped)
+        assert expected in str(raised.value), f"{label}: {raised.value}"
+        assert str(tmp_path) not in str(raised.value)
+        assert dict(shipped.entries) == before
+
+
+def test_duplicate_pack_names_and_case_variants_are_refused(tmp_path: Path) -> None:
+    """Two packs with the same name (in one call, layered, or colliding with a
+    prefixed entry already in `base`) and different-case pack names are refused."""
+    shipped = load_definitive_edition()
+    pack_a = _write_homebrew_pack(
+        tmp_path / "pack_a",
+        name="mypack",
+        files={"a.json": [_pack_entry(id="mypack:vf_a")]},
+    )
+    pack_b = _write_homebrew_pack(
+        tmp_path / "pack_b",
+        name="mypack",
+        files={"b.json": [_pack_entry(id="mypack:vf_b")]},
+    )
+    with pytest.raises(CatalogError, match="pack 'mypack' is already loaded"):
+        load_pack(pack_a, pack_b, base=shipped)
+
+    first = load_pack(pack_a, base=shipped)
+    with pytest.raises(CatalogError, match="pack 'mypack' is already loaded"):
+        load_pack(pack_b, base=first)
+
+    # Even a base Catalog carrying a prefixed entry without `packs` blocks reuse.
+    pre_seeded = Catalog(
+        {
+            "mypack:vf_a": VirtueOrFlaw(
+                id="mypack:vf_a",
+                kind="virtue",
+                name="A",
+                size="minor",
+                category="general",
+                citation=Citation(book="House Rules", page=1, verified=False),
+            )
+        }
+    )
+    with pytest.raises(CatalogError, match="pack 'mypack' is already loaded"):
+        load_pack(pack_b, base=pre_seeded)
+
+    upper = _write_homebrew_pack(
+        tmp_path / "pack_upper",
+        name="MyPack",
+        files={"u.json": [_pack_entry(id="mypack:vf_u")]},
+    )
+    with pytest.raises(CatalogError, match="pack name"):
+        load_pack(upper, base=first)
+
+
+def test_pack_entries_may_reference_shipped_and_other_pack_entries(
+    tmp_path: Path,
+) -> None:
+    """A pack entry may point at a shipped entry or another loaded pack's entry
+    in any load order, wrong-kind awaited references are caught even when
+    layered, and a pack named after a shipped Ability does not collide on form
+    question keys."""
+    shipped = load_definitive_edition()
+    alpha = _write_homebrew_pack(
+        tmp_path / "alpha",
+        name="alpha",
+        files={
+            "alpha.json": [
+                _pack_entry(
+                    id="alpha:vf_keen",
+                    modifiers=[
+                        {"total": "ability", "target": "ab_awareness", "amount": 1},
+                        {
+                            "total": "ability",
+                            "target": "beta:ab_wild_lore",
+                            "amount": 2,
+                        },
+                        {
+                            "total": "soak",
+                            "amount": 1,
+                            "when": {
+                                "kind": "character_state",
+                                "state": "wild_heart",
+                            },
+                        },
+                    ],
+                    grants={
+                        "reputations": [
+                            {
+                                "type": "beta:table_rep_guild",
+                                "score": 2,
+                                "content": "Scout",
+                                "bad": False,
+                            }
+                        ]
+                    },
+                ),
+                {
+                    "id": "alpha:house_oak",
+                    "kind": "house",
+                    "name": "Oak",
+                    "book": "Alpha Rules",
+                    "page": 2,
+                    "verified": False,
+                    "grants": {"entries": [{"id": "beta:vf_gift"}]},
+                },
+            ]
+        },
+    )
+    beta = _write_homebrew_pack(
+        tmp_path / "beta",
+        name="beta",
+        files={
+            "beta.json": [
+                {
+                    "id": "beta:ab_wild_lore",
+                    "kind": "ability",
+                    "name": "Wild Lore",
+                    "type": "general",
+                    "needs_experience": False,
+                    "book": "Beta Rules",
+                    "page": 3,
+                    "verified": False,
+                },
+                _pack_entry(
+                    id="beta:vf_gift",
+                    facts=[{"name": "may_enter", "target": "wild_heart"}],
+                ),
+                {
+                    "id": "beta:table_rep_guild",
+                    "kind": "table",
+                    "name": "Guild Reputation",
+                    "measures": "reputation_type",
+                    "book": "Beta Rules",
+                    "page": 4,
+                    "verified": False,
+                    "columns": {"distance": "text"},
+                    "rows": [{"at": 6, "values": {"distance": "Hall"}}],
+                },
+            ]
+        },
+    )
+
+    # Both load orders and layered loading succeed.
+    both_ab = load_pack(alpha, beta, base=shipped)
+    both_ba = load_pack(beta, alpha, base=shipped)
+    layered = load_pack(alpha, base=load_pack(beta, base=shipped))
+    for combined in (both_ab, both_ba, layered):
+        assert "alpha:vf_keen" in combined and "beta:ab_wild_lore" in combined
+        assert set(combined.packs) == {"alpha", "beta"}
+
+    # Missing cross-pack target fails whole.
+    with pytest.raises(CatalogError, match="unknown Ability 'beta:ab_wild_lore'"):
+        load_pack(alpha, base=shipped)
+
+    # Layered wrong-kind awaited reference is caught in either order.
+    house_only = _write_homebrew_pack(
+        tmp_path / "house_only",
+        name="gamma",
+        files={
+            "g.json": [
+                {
+                    "id": "gamma:house_test",
+                    "kind": "house",
+                    "name": "Test",
+                    "book": "Gamma",
+                    "page": 1,
+                    "verified": False,
+                    "grants": {"entries": [{"id": "delta:wrong_kind"}]},
+                }
+            ]
+        },
+    )
+    wrong_kind = _write_homebrew_pack(
+        tmp_path / "wrong_kind",
+        name="delta",
+        files={
+            "d.json": [
+                {
+                    "id": "delta:wrong_kind",
+                    "kind": "ability",
+                    "name": "Not a Virtue",
+                    "type": "general",
+                    "needs_experience": False,
+                    "book": "Delta",
+                    "page": 1,
+                    "verified": False,
+                }
+            ]
+        },
+    )
+    first_gamma = load_pack(house_only, base=shipped)
+    with pytest.raises(CatalogError, match="unknown VirtueOrFlaw 'delta:wrong_kind'"):
+        load_pack(wrong_kind, base=first_gamma)
+
+    # A pack named after a shipped Ability gets distinct specialty keys in forms.
+    craft_pack = _write_homebrew_pack(
+        tmp_path / "ab_craft",
+        name="ab_craft",
+        files={
+            "c.json": [
+                {
+                    "id": "ab_craft:smith",
+                    "kind": "ability",
+                    "name": "Smithing: {metal}",
+                    "type": "general",
+                    "needs_experience": False,
+                    "book": "Craft Rules",
+                    "page": 1,
+                    "verified": False,
+                }
+            ]
+        },
+    )
+    with_craft = load_pack(craft_pack, base=shipped)
+    saga_path = new_saga(
+        tmp_path,
+        Character(
+            id="ch-craft",
+            name="Bram",
+            play_state="In Creation",
+            year_of_birth=1195,
+        ),
+    )
+    with SagaReader.open(saga_path) as reader:
+        req = SpendCreationForm(character_id="ch-craft").request(
+            reader, DESKTOP, with_craft
+        )
+    assert req is not None
+    shipped_q = req.asked(
+        {
+            "budget": "stage_later_life",
+            "ability": "ab_craft",
+            "detail:ab_craft": "smith:Iron",
+            "specialty:ab_craft/": "tongs",
+        }
+    )
+    pack_q = req.asked(
+        {
+            "budget": "stage_later_life",
+            "ability": "ab_craft:smith",
+            "detail:ab_craft:smith": "Iron",
+            "specialty:ab_craft/": "tongs",
+            "specialty:ab_craft:smith/": "anvil",
+        }
+    )
+    assert shipped_q.questions[-1].key != pack_q.questions[-1].key
+    assert shipped_q.questions[-1].now == "tongs"
+    assert pack_q.questions[-1].now == "anvil"
