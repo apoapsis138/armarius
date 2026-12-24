@@ -17,6 +17,9 @@ from typing import NotRequired, TypedDict
 
 REGISTRY = Path(__file__).resolve().parent.parent / "tests" / "screen_registry.json"
 
+#: Every moment a place can wait for, in build order.
+MOMENTS = (*(str(n) for n in range(1, 10)), "hosting")
+
 
 class Screen(TypedDict):
     #: 5.x's kind and key, such as "tab/covenant/Library".
@@ -34,9 +37,9 @@ def load(path: Path = REGISTRY) -> list[Screen]:
 
 
 def waiting_by_moment(screens: list[Screen]) -> dict[str, int]:
-    """Each moment's waiting count, the moments in order and hosting last."""
+    """Each moment's waiting count, a drained moment as zero."""
     counts = Counter(str(s["moment"]) for s in screens if "moment" in s)
-    return {moment: counts[moment] for moment in sorted(counts)}
+    return {moment: counts[moment] for moment in MOMENTS}
 
 
 def main() -> int:
