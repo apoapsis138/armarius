@@ -173,8 +173,7 @@ from .widgets.buttons import changing_button
 from .widgets.codex import Codex
 from .widgets.inspector import Symbol
 from .widgets.layouts import chip_row, clear_layout
-from .widgets.rail import offer_rows
-from .widgets.tables import table_view
+from .widgets.tables import offer_rows, table_view
 
 #: The Treasury section's id, its help topic.
 PURCHASES_SECTION = "section-eco-purchases"

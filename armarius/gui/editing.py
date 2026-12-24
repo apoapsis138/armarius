@@ -390,8 +390,7 @@ def choose_rows(
 
 
 class Section(QWidget):
-    """A titled part of a chapter (section): its title row, then its
-    body."""
+    """A titled part of a chapter (section): its title row, then its body."""
 
     def __init__(self, title: str = "") -> None:
         super().__init__()

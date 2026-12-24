@@ -106,8 +106,7 @@ from .widgets.buttons import changing_button
 from .widgets.codex import Codex
 from .widgets.inspector import Symbol
 from .widgets.layouts import clear_layout
-from .widgets.rail import offer_rows
-from .widgets.tables import arts_heat_grid, table_view
+from .widgets.tables import arts_heat_grid, offer_rows, table_view
 
 #: The chapters, in order, with each one's icon (artwork.ICON_NAMES).
 CHAPTERS = (

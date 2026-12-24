@@ -31,8 +31,7 @@ from .style.pieces import scrolling_page, serif, text
 from .style.tokens import VALUE, L, M, S
 from .themes import Palette
 from .widgets.codex import Codex
-from .widgets.rail import offer_rows
-from .widgets.tables import table_view
+from .widgets.tables import offer_rows, table_view
 
 #: The list Find's Spot names on each store's page.
 SPOT_LISTS = {stores.ARMARIUM: saga_index.BOOKS, stores.CUSTODIA: saga_index.DEVICES}

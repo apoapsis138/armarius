@@ -1,5 +1,5 @@
 """The buttons with something of their own: one that asks a menu, one that
-changes its words, a die, and the two switches.
+changes the page's record, a die, and the two switches.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ def roll_die(p: Palette, on_click: Callable[[], None], parent: QWidget) -> QTool
 
 
 #: The property a button that asks a menu carries: the menu's anchor
-#: (commands.Choose.anchor), which forms.anchor_button finds it by.
+#: (commands.Choose.anchor), which forms.menu_drop.anchor_button finds it by.
 ANCHOR = "menu-anchor"
 
 

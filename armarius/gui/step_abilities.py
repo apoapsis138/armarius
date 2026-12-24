@@ -1,10 +1,8 @@
-"""The Abilities table on a desktop worksheet xp step (step_abilities):
-each Ability's xp from the stages so far, this step's xp in a box, the
-score as it was and as it would be, and its Specialty. The step's meters
-and the points line under the table move as you type; Save keeps every
-row at once (one command, run through the window), Undo changes drops
-what was typed, and Add an Ability… adds a row.
-"""
+"""The Abilities table on a desktop worksheet xp step (step_abilities): each Ability's
+xp from the stages so far, this step's xp in a box, the score as it was and as it
+would be, and its Specialty. The step's meters and the points line under the table
+move as you type; Save keeps every row at once (one command, run through the window),
+Undo changes drops what was typed, and Add an Ability… adds a row."""
 
 from __future__ import annotations
 

@@ -1,9 +1,10 @@
-"""The sheet's tables: a core Table drawn as one, the arts' heat grid and the
-ledger's rows.
+"""The sheet's tables: a core Table drawn as one, the arts' heat grid, the
+ledger's rows, and choosing the row a Find Spot names.
 """
 
 from __future__ import annotations
 
+import weakref
 from collections.abc import Callable, Mapping
 
 from PySide6.QtCore import QModelIndex, QSize, Qt
@@ -16,6 +17,7 @@ from PySide6.QtWidgets import (
     QTableView,
     QTableWidget,
     QTableWidgetItem,
+    QWidget,
 )
 
 from ... import artwork
@@ -345,3 +347,34 @@ def ledger_choice(table: QTableWidget) -> str | None:
     row = table.currentRow()
     item = table.item(row, 0) if row >= 0 else None
     return None if item is None else str(item.data(Qt.ItemDataRole.UserRole))
+
+
+#: A widget that shows a list a Find Spot names, and how to choose a
+#: record's row in it (offer_rows).
+ROW_CHOOSERS: weakref.WeakKeyDictionary[
+    QWidget, tuple[str, Callable[[str], QWidget | None]]
+] = weakref.WeakKeyDictionary()
+
+
+def offer_rows[W: QWidget](
+    widget: W, listed: str, choose: Callable[[str], QWidget | None]
+) -> W:
+    """Let Codex.choose_row choose a row of `widget`, which shows the
+    `listed` list (saga_index.BOOKS, DEVICES, SPELLS): `choose` takes a
+    record's id, chooses its row as a click would, and returns what to
+    bring into view, or None when the record isn't there."""
+    ROW_CHOOSERS[widget] = (listed, choose)
+    return widget
+
+
+def choose_key(view: QTableView, table: Table, key: int | None) -> QWidget | None:
+    """Choose the row of a table_view whose key is `key`; the view, or
+    None when no row has it."""
+    row = next(
+        (r for r in range(len(table.rows)) if key is not None and table.key(r) == key),
+        None,
+    )
+    if row is None:
+        return None
+    view.selectRow(row)
+    return view

@@ -586,8 +586,7 @@ LAYOUTS: dict[str, tuple[str, int]] = {
 
 
 def characteristics_layout() -> str:
-    """How the cards sit, as last chosen: TWO_ROWS (the default) or
-    ONE_ROW."""
+    """How the cards sit, as last chosen: TWO_ROWS (the default) or ONE_ROW."""
     chosen = settings.load_settings().get(CHARACTERISTICS_LAYOUT)
     return chosen if isinstance(chosen, str) and chosen in LAYOUTS else TWO_ROWS
 

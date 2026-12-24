@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import weakref
-from collections.abc import Callable
-
 from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QRectF, QSize, Qt
 from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import (
@@ -13,11 +10,8 @@ from PySide6.QtWidgets import (
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
-    QTableView,
-    QWidget,
 )
 
-from ...tables import Table
 from ..style import gilding
 from ..style.pieces import serif
 from ..style.sheet import styled
@@ -52,37 +46,6 @@ class RailRows(QStyledItemDelegate):
                 washed, gilding.wash(self.p, rect.left(), rect.right(), WASH)
             )
         super().paint(painter, option, index)
-
-
-#: A widget that shows a list a Find Spot names, and how to choose a
-#: record's row in it (offer_rows).
-ROW_CHOOSERS: weakref.WeakKeyDictionary[
-    QWidget, tuple[str, Callable[[str], QWidget | None]]
-] = weakref.WeakKeyDictionary()
-
-
-def offer_rows[W: QWidget](
-    widget: W, listed: str, choose: Callable[[str], QWidget | None]
-) -> W:
-    """Let Codex.choose_row choose a row of `widget`, which shows the
-    `listed` list (saga_index.BOOKS, DEVICES, SPELLS): `choose` takes a
-    record's id, chooses its row as a click would, and returns what to
-    bring into view, or None when the record isn't there."""
-    ROW_CHOOSERS[widget] = (listed, choose)
-    return widget
-
-
-def choose_key(view: QTableView, table: Table, key: int | None) -> QWidget | None:
-    """Choose the row of a table_view whose key is `key`; the view, or
-    None when no row has it."""
-    row = next(
-        (r for r in range(len(table.rows)) if key is not None and table.key(r) == key),
-        None,
-    )
-    if row is None:
-        return None
-    view.selectRow(row)
-    return view
 
 
 #: The room between the rail's foot (the season's panel) and the rule

@@ -1,20 +1,19 @@
-"""How a theme paints a page: Scriptorum's look, and the three House
-families' forms that the House themes are built on.
+"""How a theme paints a page: Scriptorum's look, and the base the
+House families' are built on.
 
 `Look.paint_page` is a Template Method: it lays down the steps every page
 is painted in (the paper with its texture, the margins, the shading
 toward the edges, the frame and its corners) and each step is a method a
 family or a House fills in; `Look.tailpiece` is another, closing each
 chapter on the House's sign between the family's rules (`tail_flank`).
-Scriptorum's own look is the base class and paints as the app always
-has. A House family (True Lineage, Mystery Cult, Societas) gives its
-Houses one form: the frame, its corners, the rules under headings, the
-headpiece, the rules flanking the sign, the heading type and the
-initials. A House theme is a family's subclass that adds only its texture,
-and is given its colours (a Palette, data in style.palettes) and its mark.
+Scriptorum's own look is the base class. A House family (True Lineage,
+Mystery Cult, Societas) gives its Houses one form: the frame, its corners,
+the rules under headings, the headpiece, the rules flanking the sign, the
+heading type and the initials. A House theme is a family's subclass that
+adds only its texture, and is given its colours (a Palette, data in
+style.palettes) and its mark.
 
-Everything is drawn here in code: rules, squares, rings and chevrons, and
-a texture from a seeded random, so it is the same every time.
+A texture is drawn from a seeded random, so it is the same every time.
 
 Text keeps its contrast on a House's texture: the texture is drawn
 fainter behind the text, as faint as it must be for every text colour to

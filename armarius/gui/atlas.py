@@ -11,8 +11,7 @@ players don't know of, and pins can't be moved there.
 
 Which pins show, and where, is the core's (atlas.py); opening a pin's
 record goes through the window's own opener for a link (a Go step), as
-Connections and Linked From do.
-"""
+Connections and Linked From do."""
 
 from __future__ import annotations
 

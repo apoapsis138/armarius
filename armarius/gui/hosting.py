@@ -64,7 +64,7 @@ NARROWEST = 680
 
 class RailPages(QWidget):
     """Pages beside a slim rail of their names, drawn as a record page's
-    chapters are (widgets.Codex): the chosen one in the heading colour with
+    chapters are (widgets.codex.Codex): the chosen one in the heading colour with
     a bar at its edge, so it is marked by place as well as colour. Answers
     as a tab widget does (setCurrentIndex, setTabText), so the window's
     callers read alike."""

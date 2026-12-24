@@ -464,7 +464,7 @@ class FieldsDialog(FormWindow):
             if spec.choose is not None:
                 return PickerField(spec, self)
             shown = spec.display(spec.value) if spec.display else spec.value
-            return Held(spec.value, plain(shown_text(shown)), self.p)
+            return Held(spec.value, plain(shown_text(shown)))
         if spec.kind == "roster":
             return Roster(spec, self.p, self.try_save)
         if spec.kind == "info":

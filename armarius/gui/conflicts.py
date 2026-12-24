@@ -34,15 +34,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from .. import arms as heraldic
-from .. import (
-    conflicts,
-    fights,
-    medallions,
-    seat,
-    section_verbs,
-    siege_actions,
-    sieges,
-)
+from .. import conflicts, fights, medallions, seat, section_verbs, siege_actions, sieges
 from ..commands import Command
 from ..models import FATIGUE_LEVELS, WALLS, Fight, Saga, Season, Siege
 from ..rules import body
@@ -218,7 +210,7 @@ def _arms_of(saga: Saga, covenant_id: str, fallback: heraldic.Arms) -> heraldic.
 
 
 #: A button's words, concept and act, and for one a menu drops from, its
-#: anchor (widgets.set_anchor).
+#: anchor (widgets.buttons.set_anchor).
 ButtonRows = Sequence[
     tuple[str, str, Callable[[], None]] | tuple[str, str, Callable[[], None], str]
 ]

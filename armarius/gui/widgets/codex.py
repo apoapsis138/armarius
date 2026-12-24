@@ -26,7 +26,8 @@ from ..style.tokens import XS, M, S
 from ..themes import Palette
 from .inspector import INSPECTOR_FOLDED, Inspector, Symbol
 from .layouts import rule
-from .rail import FOOT_GAP, ROW_CHOOSERS, rail_list, row_padding, shorten_rows
+from .rail import FOOT_GAP, rail_list, row_padding, shorten_rows
+from .tables import ROW_CHOOSERS
 
 
 class Codex(QSplitter):

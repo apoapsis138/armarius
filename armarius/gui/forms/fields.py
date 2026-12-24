@@ -7,11 +7,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from ...form_spec import DialogField
-from ..style.pieces import FILTER
-
-if TYPE_CHECKING:
-    from .fields_dialog import FieldsDialog
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
@@ -28,16 +23,19 @@ from PySide6.QtWidgets import (
 
 from ... import form_spec
 from ...commands import Picked
-from ...form_spec import ListEditor
+from ...form_spec import DialogField, ListEditor
 from ...markup import PROBLEM_GLYPH
 from ..choices import PickerButton
 from ..markup_html import plain, to_html
+from ..style.pieces import FILTER, light_chip, pill, serif, text
 from ..style.pieces import heading as heading_font
-from ..style.pieces import light_chip, pill, serif, text
 from ..style.tokens import HINT, LABEL, VALUE, XS, M, S
 from ..themes import Palette
 from ..widgets.rows import TitledRows
 from ..widgets.tables import table_style
+
+if TYPE_CHECKING:
+    from .fields_dialog import FieldsDialog
 
 
 def shown_text(value: object) -> str:
@@ -90,7 +88,7 @@ class Grid(QWidget):
 class Held(QLabel):
     """A value the desktop shows but can't change (a picker field)."""
 
-    def __init__(self, value: Any, shown: str, p: Palette) -> None:
+    def __init__(self, value: Any, shown: str) -> None:
         super().__init__(shown or "—")
         self.value = value
         self.setToolTip("This can't be changed here.")
@@ -147,11 +145,11 @@ class Roster(QWidget):
             else:
                 grid.addWidget(said, at, 2, 1, 2)
             if row.show:
-                grid.addWidget(self._show(row, p), at, 4)
+                grid.addWidget(self._show(row), at, 4)
         grid.setColumnStretch(3, 1)
         return holder
 
-    def _show(self, row: form_spec.RosterRow, p: Palette) -> QPushButton:
+    def _show(self, row: form_spec.RosterRow) -> QPushButton:
         link = QPushButton("Show")
         link.setObjectName("roster-show")
         link.setAccessibleName(f"Show {row.name}")

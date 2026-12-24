@@ -83,7 +83,7 @@ class MenuDrop(QDialog):
 
 def anchor_button(parent: QWidget | None, anchor: str) -> QAbstractButton | None:
     """The button in `parent`'s window marked with a menu's `anchor`
-    (widgets.set_anchor), never one that only has the same words: of
+    (widgets.buttons.set_anchor), never one that only has the same words: of
     several (Open Handouts and Manage's Handouts), the one with the focus,
     which a click or a key on it gives, else the one under the pointer,
     else the first on show, else the first; None when there is none."""

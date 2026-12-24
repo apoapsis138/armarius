@@ -5,8 +5,7 @@ it, its Docket of cases, the Meeting being held, its Peripheral Code,
 its Treasury, its Diary, and Manage.
 
 What it says comes from the shared core (sheets/tribunal.py), and its
-buttons run the core's forms
-(forms/tribunal.py)."""
+buttons run the core's forms (forms/tribunal.py)."""
 
 from __future__ import annotations
 

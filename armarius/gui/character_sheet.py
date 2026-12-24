@@ -217,9 +217,8 @@ from .widgets.codex import Codex
 from .widgets.decks import NewCard, Pips
 from .widgets.inspector import Symbol
 from .widgets.layouts import FlowBlock, WrapBeforeCut
-from .widgets.rail import choose_key, offer_rows
 from .widgets.rows import ROW_HEIGHT, XP_BAR, XP_FROM, TallRows, XpBarDelegate
-from .widgets.tables import arts_heat_grid, table_view
+from .widgets.tables import arts_heat_grid, choose_key, offer_rows, table_view
 from .widgets.tables import table_style as _table_style
 
 #: An Art's symbol in a table, in pixels.
