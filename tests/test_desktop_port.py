@@ -292,6 +292,23 @@ def test_a_forms_answers_become_one_command_the_writer_applies(
     assert not is_on(saga.info(), "magical_focus")
     (asked,) = switch_rule(saga.info(), "magical_focus", Desk()).asked().questions
     assert asked.now is False
+    # A pick not yet made is a problem, though the form says nothing of it.
+    unmade = Question(
+        key="who",
+        label="Who",
+        kind="pick",
+        now="",
+        choices=(Choice(value="a", label="A"),),
+    )
+    picking = FormRequest(
+        title="Who", asks=lambda _: Asked(questions=(unmade,)), build=request.build
+    )
+    assert picking.asked().problem == "Who: choose one."
+    with pytest.raises(ValueError, match="Who"):
+        picking.command({"who": ""})
+    # An empty value would read as none picked.
+    with pytest.raises(ValueError, match="Nobody"):
+        Choice(value="", label="Nobody")
     # A question starts from an answer of its own kind, and no two share a key.
     with pytest.raises(ValueError, match="Experience"):
         Question(key="xp", label="Experience", kind="number", now=True)

@@ -166,16 +166,21 @@ def _text_field(question: Question, said: _Said) -> _Field:
 
 def _number_field(question: Question, said: _Said) -> _Field:
     line = QLineEdit()
-    digits = QRegularExpression(r"\d{0,6}")
+    digits = QRegularExpression(r"-?\d{0,6}")
     line.setValidator(QRegularExpressionValidator(digits, line))
 
-    def edited(words: str) -> None:
-        said(int(words or 0))
+    def number() -> int:
+        """What the line says; nothing, or a sign alone, is zero."""
+        words = line.text()
+        return int(words) if words.strip("-") else 0
+
+    def edited(_words: str) -> None:
+        said(number())
 
     line.textEdited.connect(edited)
 
     def show(now: Question) -> None:
-        if int(line.text() or 0) != now.now:
+        if number() != now.now:
             line.setText(str(now.now))
 
     return _Field(line, show)
@@ -306,7 +311,7 @@ class FormWindow(Window):
         order += [self.cancel, self.confirm]
         for first, then in itertools.pairwise(order):
             QWidget.setTabOrder(first, then)
-        self.says.setText(asked.says)
+        self.says.setText(asked.problem or asked.says)
         if self.isVisible() and not self.isMaximized():
             self.page.updateGeometry()
             QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)

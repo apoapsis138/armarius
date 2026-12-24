@@ -835,8 +835,7 @@ def buy_characteristic(character_id: str) -> FormRequest:
             ),
         )
         score = Question(key="score", label="Score", kind="number", now=0)
-        problem = "" if given.get(which.key) else "Choose a Characteristic."
-        return Asked(questions=(which, score), problem=problem)
+        return Asked(questions=(which, score), says="What it costs.")
 
     def build(answers: Mapping[str, Answer]) -> Command:
         name, score = answers["characteristic"], answers["score"]
@@ -859,12 +858,18 @@ def test_a_second_form_needs_no_screen_code(window: MainWindow, sagas: Path):
     def answer(box: QDialog) -> int:
         assert isinstance(box, FormWindow)
         box.show()
+        press(box, "Buy")
+        assert box.isVisible() and "Characteristic: choose one." in words(box)
         pick(box, "Characteristic", "stamina")
-        typed(box, "Score", "2")
+        # A number below zero is typed, rubbed out to its sign and typed again.
+        typed(box, "Score", "-1")
+        score = rows(box)["Score"]
+        QTest.keyClick(score, Qt.Key.Key_Backspace)
+        QTest.keyClicks(score, "2")
         press(box, "Buy")
         return box.result()
 
     window.ask = answer
     window.ask_form(lambda: buy_characteristic("ch-nova"))
     with SagaReader.open(path) as reader:
-        assert reader.get(Character, "ch-nova").record.stamina == 2
+        assert reader.get(Character, "ch-nova").record.stamina == -2

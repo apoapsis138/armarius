@@ -31,6 +31,10 @@ class Choice:
     value: str
     label: str
 
+    def __post_init__(self) -> None:
+        if not self.value:
+            raise ValueError(f"{self.label} has no value to give.")
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Question:
@@ -87,21 +91,28 @@ class FormRequest:
 
     def asked(self, given: Mapping[str, Answer] | None = None) -> Asked:
         """What the form asks of someone who has answered `given`, each
-        question holding its answer there if that still fits it."""
+        question holding its answer there if that still fits it. A pick not
+        yet made is a problem even if the form names none."""
         given = given or {}
         asked = self.asks(given)
         keys = [question.key for question in asked.questions]
         if len(set(keys)) != len(keys):
             raise ValueError(f"{self.title} asks two questions under one key.")
-        return replace(
-            asked,
-            questions=tuple(
-                replace(question, now=given[question.key])
-                if question.key in given and question.fits(given[question.key])
-                else question
-                for question in asked.questions
-            ),
+        questions = tuple(
+            replace(question, now=given[question.key])
+            if question.key in given and question.fits(given[question.key])
+            else question
+            for question in asked.questions
         )
+        unmade = next(
+            (
+                f"{each.label}: choose one."
+                for each in questions
+                if each.kind == "pick" and each.now == ""
+            ),
+            "",
+        )
+        return replace(asked, questions=questions, problem=asked.problem or unmade)
 
     def command(self, answers: Mapping[str, Answer]) -> Command:
         """The Command for `answers`; ValueError unless there is one for
