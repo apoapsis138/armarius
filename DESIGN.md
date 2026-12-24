@@ -243,7 +243,9 @@ cast or rolled.
   and a `Line` a claim added names its circumstance. A circumstance
   may be claimed if the roll's terms differ with and without it, so a new kind
   of roll offers what its totals read with no list of its own;
-  `own_circumstances` adds any the roll itself declares. A claim that would
+  `own_circumstances` adds any the roll itself declares. A claim on an Art
+  a spell compares and doesn't use is kept in `Breakdown.passed_over`, so it
+  counts and is shown though the total doesn't add it. A claim that would
   change nothing is refused before a die is thrown. A bonus to every roll
   that adds a Characteristic goes on the Characteristics, each added once.
 - **Rules a saga can switch** are one list, `armarius/rules/options.py`

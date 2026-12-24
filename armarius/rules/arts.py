@@ -34,16 +34,25 @@ def applicable_art(
 ) -> Breakdown:
     """The Art a spell uses: the lowest of the primary and the requisites of
     its kind, Technique or Form (DE p. 312), the primary on a tie. What adds
-    to an Art counts when they are compared (DE p. 105)."""
+    to an Art counts when they are compared (DE p. 105), so what was claimed
+    on the others is kept as `passed_over`."""
     same: list[Art] = [
         a for a in requisites if (a in TECHNIQUES) == (primary in TECHNIQUES)
     ]
     totals = {art: art_total(context, art, citation) for art in (primary, *same)}
     art = min(totals, key=lambda a: totals[a].total)
+    passed_over = tuple(
+        line
+        for other, total in totals.items()
+        if other != art
+        for line in total.lines
+        if line.circumstance
+    )
+    used = replace(totals[art], passed_over=passed_over)
     if art == primary:
-        return totals[art]
-    score, *added = totals[art].lines
+        return used
+    score, *added = used.lines
     named = replace(
         score, label=f"{score.label} (requisite)", citation=REQUISITE_CITATION
     )
-    return replace(totals[art], lines=(named, *added))
+    return replace(used, lines=(named, *added))

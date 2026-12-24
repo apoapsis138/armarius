@@ -51,6 +51,9 @@ class Breakdown:
     unknown: tuple[str, ...] = ()
     #: What couldn't be counted and why, in words.
     notes: tuple[str, ...] = ()
+    #: Claimed lines on an Art a spell compared and didn't use (DE p. 312).
+    #: They aren't in the total, but each claim is still shown and counts.
+    passed_over: tuple[Line, ...] = ()
 
     @property
     def total(self) -> int:

@@ -43,6 +43,7 @@ def casting_score(
         lines=(*lines, *modifiers),
         botch_dice=botch_dice,
         unknown=unknown,
+        passed_over=tuple(line for art in arts for line in art.passed_over),
     )
 
 
