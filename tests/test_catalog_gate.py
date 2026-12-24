@@ -1671,9 +1671,12 @@ def test_definitive_edition_abilities_match_chapter_five_printed_list() -> None:
         assert entry.verified is True
         assert entry.citation.book == DE_BOOK
         assert 159 <= entry.citation.page <= 172
-        # The book's words and nothing of the copy they were taken from, with
-        # a summary for the ones too long to read at a glance.
-        assert entry.text and not re.search(r"<|\]\(", entry.text), name
+        # The description runs on to its printed specialties, with no link or
+        # HTML in it, and has a summary only if it is long.
+        assert not re.search(r"<|\]\(", entry.text), name
+        described, line, printed_specialties = entry.text.partition("*Specialties")
+        assert described and (line or name == "Enigmatic Wisdom"), name
+        assert all(s in printed_specialties for s in entry.specialties), name
         assert bool(entry.summary) == (len(entry.text) > 750), name
 
     # Permanent ids for the three baseline Abilities carry printed specialties.
