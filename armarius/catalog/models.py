@@ -363,6 +363,8 @@ class GivenReputation:
 
     #: The catalog id of its type, a table measuring `reputation_type`.
     type: str
+    #: Whether it is a bad one. No default, as the book doesn't always print it.
+    bad: bool
     score: int
     #: What the character is known for. It may hold one `{blank}`, which the
     #: detail kept with the held entry fills.

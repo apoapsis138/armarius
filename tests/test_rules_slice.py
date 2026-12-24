@@ -276,7 +276,7 @@ def _given(by: str) -> Grant:
         ),
         (
             "reputations",
-            lambda id: (Reputation(content="Theft", type=id, xp=5),),
+            lambda id: (Reputation(content="Theft", type=id, bad=True, xp=5),),
             "table_personality_rolls",
             "Reputation type",
         ),
@@ -304,7 +304,7 @@ def test_an_edit_adds_no_id_the_catalog_lacks_and_keeps_one_already_there(
             AbilityXp(id="gone_one", xp=5, granted_xp=5, grants=(_given("gone_one"),)),
         ),
         spells=(TakenEntry(id="gone_one", grant=_given("gone_one")),),
-        reputations=(Reputation(content="Theft", type="gone_one", xp=5),),
+        reputations=(Reputation(content="Theft", type="gone_one", bad=True, xp=5),),
     )
     bare = Character(id="plain", name="Corvus")
     plain = replace(everywhere, **cast(Any, {field: getattr(bare, field)}))

@@ -243,25 +243,27 @@ def test_a_trait_beyond_three_is_advice_without_a_major_personality_flaw(
         assert result.checks[1].words.endswith("goes with it: Wrathful +4, Calm -6.")
 
 
-def test_a_reputation_given_by_hand_in_creation_is_marked(
-    path: Path, writer: SingleWriter, strict: bool
+def test_a_reputation_given_by_hand_in_creation_is_advice(
+    path: Path, writer: SingleWriter
 ):
-    """DE p. 52: they start only with what a Virtue or Flaw gives. It is saved
-    all the same, and holds the character back only in a strict saga."""
+    """DE p. 52: they start only with what a Virtue or Flaw gives. One the
+    storyguide adds is their ruling, so it holds no one back."""
     now, read = held(path)
-    known = Reputation(content="Theft", type="table_reputation_local", xp=5)
+    known = Reputation(content="Theft", type="table_reputation_local", bad=True, xp=5)
     given = replace(now, stamina=1, reputations=(known,))
     put = Put(actor=Desk(), read=read, record=given, words="Set.")
     assert isinstance(writer.submit(put).result(10), Applied)
-    before = everything(path)
 
     result = send(writer, path, FinishCreation)
 
-    assert marks(result) == ["✔", *UNSPENT, "✔", "✘"]
-    assert isinstance(result, Refused if strict else Applied)
-    assert (everything(path) == before) == strict
-    assert result.checks[-1].citation.page == 52
-    assert held(path)[0].reputations == (known,)
+    assert marks(result) == ["✔", *UNSPENT, "✔", "☞"]
+    assert isinstance(result, Applied)
+    assert (result.checks[-1].step, result.checks[-1].citation.page) == (
+        "Reputations",
+        52,
+    )
+    finished = held(path)[0]
+    assert (finished.play_state, finished.reputations) == ("In Play", (known,))
 
 
 def _marked(mark: Mark) -> Callable[[RuleContext], Check]:
