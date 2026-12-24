@@ -15,9 +15,9 @@ from .grants import (
     Pick,
     check_picks,
     give,
+    has_required,
     holds_a_stray,
     how_gifts_stand,
-    is_answered,
     ref_of,
 )
 from .modifiers import held_entries, is_opened
@@ -128,7 +128,7 @@ def pays_what_is_required(context: RuleContext, kind: MythicCompanionKind) -> bo
     counted += [t for t in created.character.virtues_and_flaws if t.id in unknown]
     given = [(t.grant.choice, t) for t in counted if t.grant and is_from_kind(kind, t)]
     return all(
-        is_answered(flaw, [t for key, t in given if key == flaw.key], context.catalog)
+        has_required(flaw, [t for key, t in given if key == flaw.key], context.catalog)
         for flaw in kind.required.flaws
     )
 

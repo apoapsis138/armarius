@@ -463,10 +463,13 @@ def _how_answered(
         yield _substitute(choice, held[0], catalog)
 
 
-def is_answered(choice: Choice, held: list[TakenEntry], catalog: Catalog) -> bool:
-    """Whether `held` answers `choice` as the book allows."""
-    marks = [mark for mark, _ in _how_answered(choice, held, catalog)]
-    return bool(held) and "✘" not in marks
+def has_required(flaw: RequiredFlaw, held: list[TakenEntry], catalog: Catalog) -> bool:
+    """Whether `held` is that Flaw, or one known to be able to stand in its
+    place."""
+    marks = {mark for mark, _ in _how_answered(flaw, held, catalog)}
+    return any(
+        ref_of(taken) in _named(flaw) or catalog.get(taken.id) for taken in held
+    ) and marks.isdisjoint("✘")
 
 
 def _slot(slot: OpenSlot, held: list[TakenEntry], catalog: Catalog) -> tuple[Mark, str]:

@@ -166,7 +166,9 @@ def _kind_terms(
         most += points.flaws_owed
     else:
         own_flaws = sum(SIZE_POINTS[flaw.size] for flaw in kind.required.flaws)
-        required = _worth(context, "virtue", kind)
+        named = (context.catalog.get(each.id) for each in kind.required.entries)
+        virtues = (entry for entry in named if isinstance(entry, VirtueOrFlaw))
+        required = sum(SIZE_POINTS[e.size] for e in virtues if e.kind == "virtue")
         balanced = pays_what_is_required(context, kind)
         flaws -= _worth(context, "flaw", kind) if balanced else 0
     free = Line(

@@ -360,21 +360,34 @@ def test_a_kinds_points_are_for_whoever_is_of_it_and_holds_what_it_requires(
         )
         edit(writer, path, virtues_and_flaws=later)
         assert points() == [(10, 10), (0, -4)]
-        # Flaws could still pay for 21 points of Virtues, whatever is held.
-        boons = tuple(TakenEntry(id=f"vf_boon_{n}") for n in range(5))
-        edit(writer, path, virtues_and_flaws=(*later, *boons, TakenEntry(id="vf_hex")))
-        assert "than any Flaws" not in the(checks_of(writer, path), "Virtues").words
+        # Flaws could still pay for 21 points of Virtues and no more, whatever
+        # they hold: with what the kind requires, and with none of it.
+        boons = tuple(TakenEntry(id=f"vf_boon_{n}") for n in range(7))
+        minor = tuple(TakenEntry(id=key) for key in ("vf_hex", "vf_luck", "vf_omen"))
+        for most in ((*later, *boons[:5], *minor[:2]), boons):
+            edit(writer, path, virtues_and_flaws=most)
+            assert "than any Flaws" not in the(checks_of(writer, path), "Virtues").words
+            edit(writer, path, virtues_and_flaws=(*most, minor[2]))
+            assert (
+                "more than any Flaws" in the(checks_of(writer, path), "Virtues").words
+            )
         edit(writer, path, virtues_and_flaws=())
         send(writer, path, ChooseMythicKind, **of_it)
         # What it gave is free only while it is their kind, and open to them.
         now, _ = held(path)
-        # The Flaw itself pays before the catalog says what it is.
+        # Before the catalog says what it is, the Flaw itself pays, and another
+        # it knows nothing of doesn't.
         known = [entry for entry in REQUIRED if entry["id"] != "vf_tragic_life"]
         without = made_up_pack(tmp_path / "without", *known, base=houses)
         of_kind = {"type": now.type, "mythic_kind": now.mythic_kind}
-        listed = {"virtues_and_flaws": now.virtues_and_flaws}
-        budget = stands(without, **of_kind, **listed)["Virtues"].budget
-        assert budget and budget.total == 3
+        for key, left in (("vf_tragic_life", 3), ("vf_unheard_of", -4)):
+            listed = tuple(
+                replace(t, id=key) if t.id == "vf_tragic_life" else t
+                for t in now.virtues_and_flaws
+            )
+            found = stands(without, **of_kind, virtues_and_flaws=listed)
+            budget = found["Virtues"].budget
+            assert budget and budget.total == left
         edit(writer, path, mythic_kind=None)
         assert points() == [(10, 7), (6, 1)]
         edit(writer, path, mythic_kind=now.mythic_kind, type="grog")
