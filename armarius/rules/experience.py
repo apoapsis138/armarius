@@ -134,7 +134,7 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
 
 
 def creation_ability_cap(context: RuleContext) -> Breakdown | None:
-    """The most an Ability may come to while the character is being made
+    """The highest score an Ability may have while the character is being made
     (DE p. 48), which nothing limits once they are played. None without their
     age, or where no table has a limit for it."""
     table = context.catalog.table_for("creation_ability_cap")
