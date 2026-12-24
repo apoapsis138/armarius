@@ -19,6 +19,7 @@ import json
 import re
 import tempfile
 from collections.abc import Callable, Iterator
+from contextlib import closing
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -185,6 +186,12 @@ def writer(path: Path) -> Iterator[SingleWriter]:
     single.close()
 
 
+def seed(path: Path, record: Character) -> None:
+    """Keep what no edit could add, before a writer opens the saga."""
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(record)
+
+
 def held(path: Path) -> tuple[Character, RecordsRead]:
     with SagaReader.open(path) as saga:
         stored = saga.get(Character, "ch")
@@ -237,7 +244,7 @@ APART = (
 )
 #: What every magus must know (DE p. 49), given to them for free here so that
 #: it comes from no budget.
-TAUGHT = Grant(by="house_rules", reason="Ours", book="House Rules", page=9)
+TAUGHT = Grant(reason="Ours", book="House Rules", page=9)
 LEAST = tuple(
     AbilityXp(id=key, detail=detail, xp=5, granted_xp=5, grants=(TAUGHT,))
     for key, detail in (
@@ -590,7 +597,7 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
 ):
     """Refused whatever the saga's switch says; what was given for free is no
     spend, so nothing takes it back or calls it amiss."""
-    grant = Grant(by="house_ours", reason="House Ours", book="House Rules", page=9)
+    grant = Grant(reason="House Ours", book="House Rules", page=9)
     given = AbilityXp(id="ab_awareness", xp=5, granted_xp=5, grants=(grant,))
     edit(writer, path, abilities=(given,), type="companion")
     language = {"target": "ab_living_language"}
@@ -1492,6 +1499,9 @@ def test_a_trait_beyond_three_is_advice_without_a_major_personality_flaw(
     folder.mkdir()
     entries = [flaw] if kind else []
     (folder / "pack.json").write_text(json.dumps({"entries": entries}), "utf-8")
+    now, _ = held(path)
+    # Held already, so a pack that has lost it is no bar to the edit.
+    seed(path, replace(now, virtues_and_flaws=(TakenEntry(id="vf_house_wrath"),)))
     now, read = held(path)
     edited = replace(
         now,
@@ -1501,7 +1511,6 @@ def test_a_trait_beyond_three_is_advice_without_a_major_personality_flaw(
             PersonalityTrait(name="Wrathful", score=4),
             PersonalityTrait(name="Calm", score=-6),
         ),
-        virtues_and_flaws=(TakenEntry(id="vf_house_wrath"),),
     )
     writer = SingleWriter(path, dice=SeededDice(1220), catalog=load_catalog(folder))
     writer.admit("ana", "player")
@@ -1872,7 +1881,7 @@ def test_a_house_choice_the_book_doesnt_allow_is_saved_and_marked(
 
 
 def test_changing_house_takes_back_only_what_the_old_one_gave(
-    path: Path, chooser: SingleWriter
+    path: Path, chooser: SingleWriter, houses: Catalog
 ):
     own = TakenEntry(id="vf_sight")
     learnt = AbilityXp(id="ab_awareness", xp=30, specialty="Alertness")
@@ -1904,16 +1913,18 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     # An entry the catalog no longer has can't be judged, and isn't named.
     choose(chooser, path, "house_ours", OURS)
     now, _ = held(path)
-    *others, gift = now.virtues_and_flaws
-    gone = (*others, replace(gift, id="vf_elsewhere"))
-    edit(chooser, path, virtues_and_flaws=gone)
-    with SagaReader.open(path) as saga:
-        asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
-        checks = chooser.creation_checklist(asked, saga)
-    assert isinstance(checks, tuple) and checks[0].mark == "☞"
-    assert "elsewhere" not in checks[0].words
-
-    left_it = choose(chooser, path, None)
+    chooser.close()
+    left = {key: entry for key, entry in houses.entries.items() if key != "vf_quiet"}
+    with closing(
+        SingleWriter(path, dice=SeededDice(1220), catalog=Catalog(left))
+    ) as without:
+        without.admit("ana", "player")
+        with SagaReader.open(path) as saga:
+            asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
+            checks = without.creation_checklist(asked, saga)
+        assert isinstance(checks, tuple) and checks[0].mark == "☞"
+        assert "quiet" not in checks[0].words
+        left_it = choose(without, path, None)
     assert held(path)[0] == before
     assert marks(left_it) == ["○"]
 
@@ -1968,12 +1979,13 @@ def drop(
 
 
 def test_a_take_or_drop_the_rules_dont_know_is_refused(
-    path: Path, chooser: SingleWriter
+    path: Path, request: pytest.FixtureRequest
 ):
     """DE p. 63: most may be taken only once. One the catalog no longer has
     is kept until a storyguide's edit takes it off."""
     gone = TakenEntry(id="vf_elsewhere")
-    edit(chooser, path, virtues_and_flaws=(gone,))
+    seed(path, replace(held(path)[0], virtues_and_flaws=(gone,)))
+    chooser: SingleWriter = request.getfixturevalue("chooser")
     assert isinstance(take(chooser, path, "vf_tough"), Applied)
     before = everything(path)
     for refused in (

@@ -18,8 +18,8 @@ Books cited:
 from __future__ import annotations
 
 import json
-from collections.abc import Generator, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Generator, Iterator
+from contextlib import closing, contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
@@ -62,6 +62,8 @@ from armarius.records import (
     AbilityXp,
     ArtXp,
     Character,
+    Grant,
+    Reputation,
     SagaInfo,
     TakenEntry,
 )
@@ -98,6 +100,13 @@ def path(tmp_path: Path) -> Path:
     saga = tmp_path / "Durenmar.armarius"
     SagaStore.create(saga, INFO).close()
     return saga
+
+
+def _seed(path: Path, *records: Character) -> None:
+    """Keep records no edit could make, before the writer opens the saga."""
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        for record in records:
+            tx.put(record)
 
 
 @pytest.fixture
@@ -201,7 +210,7 @@ def test_flat_virtue_changes_soak_breakdown_and_survives_save_reopen(
 
 
 def test_unknown_catalog_entry_is_kept_across_save_and_shown_as_unknown(
-    path: Path, writer: SingleWriter
+    path: Path,
 ) -> None:
     """A saved entry id missing from the catalog is kept on the record and
     surfaced in `Breakdown.unknown`, while known entries beside it still count."""
@@ -218,12 +227,15 @@ def test_unknown_catalog_entry_is_kept_across_save_and_shown_as_unknown(
         states=("from_unloaded_pack",),
     )
 
-    corvus_id = _create(writer, character, "Added Corvus.")
+    _seed(path, character)
+    with closing(SingleWriter(path, dice=SeededDice(1220))) as writer:
+        _put(writer, replace(character, concept="A crow"), 1, "Described Corvus.")
 
     with SagaReader.open(path) as saga:
         info = saga.info()
-        reopened = saga.get(Character, corvus_id).record
+        reopened = saga.get(Character, "ch-unknown").record
 
+    assert reopened == replace(character, concept="A crow")
     assert reopened.virtues_and_flaws == character.virtues_and_flaws
     assert reopened.states == ("from_unloaded_pack",)
     breakdown = soak_total(
@@ -238,6 +250,127 @@ def test_unknown_catalog_entry_is_kept_across_save_and_shown_as_unknown(
         unknown=("vf_from_unloaded_book",),
     )
     assert breakdown.total == 4
+
+
+def _given(by: str) -> Grant:
+    return Grant(by=by, reason="A gift", book=DE_BOOK, page=9)
+
+
+@pytest.mark.parametrize(
+    ("field", "holding_id", "wrong_kind", "what"),
+    [
+        ("house", lambda id: id, "vf_tough", "House"),
+        (
+            "virtues_and_flaws",
+            lambda id: (TakenEntry(id=id),),
+            "ab_swim",
+            "Virtue or Flaw",
+        ),
+        (
+            "virtues_and_flaws",
+            lambda id: (TakenEntry(id="vf_tough", grant=_given(id)),),
+            None,
+            "giver for this Virtue or Flaw",
+        ),
+        ("abilities", lambda id: (AbilityXp(id=id, xp=5),), "vf_tough", "Ability"),
+        (
+            "abilities",
+            lambda id: (
+                AbilityXp(id="ab_swim", xp=5, granted_xp=5, grants=(_given(id),)),
+            ),
+            None,
+            "giver for this Ability",
+        ),
+        ("spells", lambda id: (TakenEntry(id=id),), "vf_tough", "Spell"),
+        (
+            "spells",
+            lambda id: (TakenEntry(id="spell_pilum_of_fire", grant=_given(id)),),
+            None,
+            "giver for this Spell",
+        ),
+        (
+            "reputations",
+            lambda id: (Reputation(content="Theft", type=id, xp=5),),
+            "table_personality_rolls",
+            "Reputation type",
+        ),
+    ],
+)
+def test_an_edit_adds_no_id_the_catalog_lacks_and_keeps_one_already_there(
+    path: Path,
+    request: pytest.FixtureRequest,
+    field: str,
+    holding_id: Callable[[str], object],
+    wrong_kind: str | None,
+    what: str,
+) -> None:
+    def having(record: Character, id: str) -> Character:
+        return replace(record, **cast(Any, {field: holding_id(id)}))
+
+    # Everywhere but the field, "gone_one" was there when its pack was taken away.
+    everywhere = Character(
+        id="plain",
+        name="Corvus",
+        house="gone_one",
+        virtues_and_flaws=(TakenEntry(id="gone_one", grant=_given("gone_one")),),
+        abilities=(
+            AbilityXp(id="gone_one", xp=5, granted_xp=5, grants=(_given("gone_one"),)),
+        ),
+        spells=(TakenEntry(id="gone_one", grant=_given("gone_one")),),
+        reputations=(Reputation(content="Theft", type="gone_one", xp=5),),
+    )
+    bare = Character(id="plain", name="Corvus")
+    plain = replace(everywhere, **cast(Any, {field: getattr(bare, field)}))
+    holder = having(Character(id="holder", name="Darius"), "gone_one")
+    _seed(path, plain, holder)
+    writer: SingleWriter = request.getfixturevalue("writer")
+
+    def refuses(record: Character, version: int = 1) -> None:
+        asked = (
+            Put(
+                actor=Desk(),
+                read=RecordsRead({record.id: version}),
+                record=record,
+                words="Changed.",
+            )
+            if record.id
+            else Create(actor=Desk(), record=record, words="Added.")
+        )
+        with SagaReader.open(path) as saga:
+            before = (saga.change_counter, saga.diary(), saga.find(Character))
+        assert writer.submit(asked).result(timeout=10) == Refused(
+            "invalid", f"The catalog has no such {what}."
+        )
+        with SagaReader.open(path) as saga:
+            assert (saga.change_counter, saga.diary(), saga.find(Character)) == before
+
+    for wrong in ("gone_one", *([wrong_kind] if wrong_kind else [])):
+        refuses(having(Character(id="", name="New"), wrong))
+        refuses(having(plain, wrong))
+    refuses(having(holder, "gone_two"))
+
+    _put(writer, replace(holder, name="Darius the Elder"), 1, "Renamed.")
+    _put(writer, Character(id="holder", name="Darius"), 2, "Cleared.")
+    refuses(holder, 3)
+
+
+def test_an_edit_adds_no_second_copy_of_an_id_the_catalog_lost(path: Path) -> None:
+    """One already there may be rewritten, as long as there are no more of it."""
+    paris = AbilityXp(id="ab_gone", detail="Paris", xp=5)
+    held = Character(id="ch", name="Darius", abilities=(paris,))
+    _seed(path, held)
+    with closing(SingleWriter(path, dice=SeededDice(1220))) as writer:
+        rome = replace(paris, detail="Rome", xp=15)
+        _put(writer, replace(held, abilities=(rome,)), 1, "Corrected.")
+        both = Put(
+            actor=Desk(),
+            read=RecordsRead({"ch": 2}),
+            record=replace(held, abilities=(rome, paris)),
+            words="Added.",
+        )
+        assert writer.submit(both).result(timeout=10) == Refused(
+            "invalid", "The catalog has no such Ability."
+        )
 
 
 def test_invalid_entries_and_bad_place_are_refused_cleanly(
