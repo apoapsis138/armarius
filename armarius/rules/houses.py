@@ -53,7 +53,7 @@ def join_house(
     if house is None:
         return character
     given = give(replace(context, character=character), gifts, picks)
-    return given_again(given, before)
+    return given_again(given, before, _by_house)
 
 
 def check_house(context: RuleContext) -> Check | None:

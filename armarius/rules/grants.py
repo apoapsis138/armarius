@@ -27,7 +27,7 @@ from .context import RuleContext
 from .creation import Mark
 from .modifiers import held_entries
 from .scores import xp_for_score
-from .taking import limit_reached, same_but_for_copy_ids, take_entry
+from .taking import hold_again, limit_reached, take_entry, without_grants
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -118,17 +118,36 @@ def give(
     return character
 
 
-def given_again(character: Character, before: Character) -> Character:
-    """The character, who had what a giver gave taken back since `before` and
-    given again: an Ability keeps its specialty, and if they hold just what
-    they did, each copy keeps its id."""
-    kept = {ref_of(held): held.specialty for held in before.abilities}
-    abilities = tuple(
-        replace(held, specialty=held.specialty or kept.get(ref_of(held), ""))
+def given_again(
+    given: Character, before: Character, among: Callable[[Grant], bool]
+) -> Character:
+    """`given`, who holds what a giver gives in place of what the givers
+    `among` picks out gave them `before`. What it gives once more stays just as
+    it was, with its copy id or specialty and all it gave in turn."""
+    character = replace(given, abilities=before.abilities)
+    marks, had = _ability_marks(given, among), _ability_marks(before, among)
+    for ability, grant in marks:
+        if (ability, grant) not in had:
+            character = grant_ability(character, ability, grant)
+
+    def still_given(held: AbilityXp) -> AbilityXp | None:
+        ref = ref_of(held)
+        return without_grants(held, lambda g: among(g) and (ref, g) not in marks)
+
+    abilities = tuple(filter(None, map(still_given, character.abilities)))
+    return hold_again(replace(character, abilities=abilities), before, among)
+
+
+def _ability_marks(
+    character: Character, among: Callable[[Grant], bool]
+) -> list[tuple[EntryRef, Grant]]:
+    """Each Ability with a mark that `among` picks out, and the mark."""
+    return [
+        (ref_of(held), grant)
         for held in character.abilities
-    )
-    character = replace(character, abilities=abilities)
-    return before if same_but_for_copy_ids(character, before) else character
+        for grant in held.grants
+        if among(grant)
+    ]
 
 
 def holds_a_stray(

@@ -2404,15 +2404,27 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     assert [(a.xp, a.granted_xp, a.specialty) for a in now.abilities] == [
         (35, 5, "Alertness")
     ]
+    # Chosen again, each copy it gives is the one it was, though others came
+    # after it, and what that copy gave stays.
+    by_it = _from_copy(now.virtues_and_flaws[1].copy_id, "vf_scholar")
+    more = TakenEntry(id="vf_tough", grant=by_it)
+    ride = AbilityXp(id="ab_ride", xp=5, granted_xp=5, grants=(by_it,))
+    edit(
+        chooser,
+        path,
+        virtues_and_flaws=(*now.virtues_and_flaws, more),
+        abilities=(*now.abilities, ride),
+    )
+    then, _ = held(path)
+    choose(chooser, path, "house_ours", OURS)
+    assert held(path)[0] == then
+
     choose(chooser, path, "house_bjornaer")
     ours = replace(held(path)[0].abilities[1], specialty="Bears")
     edit(chooser, path, abilities=(learnt, ours))
-    # Chosen again, it gives nothing twice and keeps what they wrote, each copy's
-    # id included.
-    then, _ = held(path)
+    # Chosen again, it gives nothing twice and keeps what they wrote.
     choose(chooser, path, "house_bjornaer")
     now, _ = held(path)
-    assert now.virtues_and_flaws == then.virtues_and_flaws
     assert now.abilities == (learnt, ours)
     assert [taken.id for taken in now.virtues_and_flaws] == [
         *("vf_sight", "vf_heartbeast")
@@ -2807,6 +2819,8 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
         (replace(tough, id="vf_sight"),),
         (tough, TakenEntry(id="vf_sight", grant=_from_copy("made_up"))),
         (TakenEntry(id="vf_sight", grant=_from_copy(tough.copy_id)),),
+        # The copy named is of another entry.
+        (tough, TakenEntry(id="vf_sight", grant=_from_copy(tough.copy_id, "vf_quiet"))),
     ):
         record = replace(now, virtues_and_flaws=entries)
         asked = Put(actor=Desk(), read=read, record=record, words="Set.")
@@ -2824,6 +2838,33 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
     assert first == marked
     assert second == replace(given, copy_id=second.copy_id)
     assert second.copy_id not in ("", tough.copy_id)
+
+    # A mark saved with no such copy lets no other be added, nor does one that
+    # goes in the same edit.
+    lost = TakenEntry(id="vf_quiet", grant=_from_copy("lost"))
+    now, read = held(path)
+    for entries in (
+        (first, second, TakenEntry(id="vf_slip", grant=_from_copy("lost"))),
+        (
+            second,
+            TakenEntry(id="vf_slip", grant=_from_copy(second.copy_id, "vf_sight")),
+        ),
+    ):
+        chooser.close()
+        seed(path, replace(now, virtues_and_flaws=(first, second, lost)))
+        chooser = SingleWriter(path, dice=SeededDice(1220))
+        now, read = held(path)
+        asked = Put(
+            actor=Desk(),
+            read=read,
+            record=replace(
+                now, virtues_and_flaws=(*entries, *now.virtues_and_flaws[2:])
+            ),
+            words="Set.",
+        )
+        result = chooser.submit(asked).result(10)
+        assert isinstance(result, Refused) and result.reason == "invalid"
+    chooser.close()
 
 
 #: Homebrew entries by what each is: its kind, size, category and whether it may

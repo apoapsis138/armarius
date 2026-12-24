@@ -200,6 +200,14 @@ def test_an_older_export_imports_with_no_diary_and_an_id_for_each_copy(
         ids = {held.copy_id for held in record.virtues_and_flaws}
         assert len(ids) == 2 and "" not in ids
 
+    def no_id_at_all(document: dict[str, Any]) -> None:
+        held = [{"id": "vf_tough", "copy_id": None}]
+        document["records"]["character"][0]["virtues_and_flaws"] = held
+
+    target = _target(tmp_path).with_name("Second.armarius")
+    with pytest.raises(InvalidRecord):
+        import_saga(_broken(export_saga(saga), no_id_at_all), target)
+
 
 def test_text_that_isnt_an_export_is_refused(tmp_path: Path):
     target = _target(tmp_path)

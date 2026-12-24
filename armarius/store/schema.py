@@ -182,7 +182,8 @@ def give_copy_ids(character: dict[str, Any]) -> bool:
     lacking = [
         cast("dict[str, Any]", taken)
         for taken in cast("list[object]", held)
-        if isinstance(taken, dict) and not cast("dict[str, Any]", taken).get("copy_id")
+        if isinstance(taken, dict)
+        and cast("dict[str, Any]", taken).get("copy_id", "") == ""
     ]
     for taken in lacking:
         taken["copy_id"] = secrets.token_hex(16)

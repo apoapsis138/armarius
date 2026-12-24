@@ -10,7 +10,7 @@ the two go together.
 from __future__ import annotations
 
 import secrets
-from collections.abc import Callable, Collection, Iterator
+from collections.abc import Callable, Collection
 from dataclasses import replace
 from typing import Final
 
@@ -49,16 +49,6 @@ def with_copy_ids(character: Character) -> Character:
         for taken in character.virtues_and_flaws
     )
     return replace(character, virtues_and_flaws=held)
-
-
-def same_but_for_copy_ids(one: Character, other: Character) -> bool:
-    """Whether the two differ in nothing but their copies' ids."""
-
-    def bare(character: Character) -> Character:
-        held = tuple(replace(t, copy_id="") for t in character.virtues_and_flaws)
-        return replace(character, virtues_and_flaws=held)
-
-    return bare(one) == bare(other)
 
 
 def limit_reached(context: RuleContext, entry: EntryRef) -> str:
@@ -142,6 +132,16 @@ def drop_entry(character: Character, copy_id: str) -> Character:
     return remove_grants(character, copy_ids={copy_id})
 
 
+def without_grants(held: AbilityXp, goes: Callable[[Grant], bool]) -> AbilityXp | None:
+    """The Ability without the marks `goes` picks out, and without the score
+    given for free once none is left. None if nothing of it is their own."""
+    left = tuple(grant for grant in held.grants if not goes(grant))
+    if left or not held.grants:
+        return replace(held, grants=left)
+    own = held.xp - held.granted_xp
+    return replace(held, xp=own, granted_xp=0, grants=()) if own else None
+
+
 def remove_grants(
     character: Character,
     among: Callable[[Grant], bool] = lambda grant: False,
@@ -167,14 +167,6 @@ def remove_grants(
     while found := also_go():  # Each round adds one, so a loop of marks ends.
         gone |= found
 
-    def abilities() -> Iterator[AbilityXp]:
-        for held in character.abilities:
-            left = tuple(grant for grant in held.grants if not goes(grant))
-            if left or not held.grants:
-                yield replace(held, grants=left)
-            elif own := held.xp - held.granted_xp:
-                yield replace(held, xp=own, granted_xp=0, grants=())
-
     def kept(entries: tuple[TakenEntry, ...]) -> tuple[TakenEntry, ...]:
         return tuple(
             held
@@ -185,6 +177,29 @@ def remove_grants(
     return replace(
         character,
         virtues_and_flaws=kept(character.virtues_and_flaws),
-        abilities=tuple(abilities()),
+        abilities=tuple(
+            left for held in character.abilities if (left := without_grants(held, goes))
+        ),
         spells=kept(character.spells),
     )
+
+
+def hold_again(
+    given: Character, before: Character, among: Callable[[Grant], bool]
+) -> Character:
+    """`given`, each Virtue and Flaw that `among` picks out by its mark being
+    the copy held `before` if there was one alike, with all that copy gave. A
+    copy with none alike in `given` goes, and all it gave."""
+    new = [held for held in given.virtues_and_flaws if held.grant and among(held.grant)]
+    kept: list[TakenEntry] = []
+    gone: set[str] = set()
+    for held in before.virtues_and_flaws:
+        if held.grant and among(held.grant):
+            alike = (n for n in new if replace(n, copy_id=held.copy_id) == held)
+            if (again := next(alike, None)) is None:
+                gone.add(held.copy_id)
+                continue
+            new.remove(again)
+        kept.append(held)
+    character = replace(given, virtues_and_flaws=(*kept, *new), spells=before.spells)
+    return remove_grants(character, copy_ids=gone)

@@ -87,26 +87,35 @@ def _copies(character: Character | None) -> dict[str, str]:
     return {taken.copy_id: taken.id for taken in held if taken.copy_id}
 
 
-def _givers(character: Character | None) -> set[str]:
-    """The copy ids that what a character was given says gave it."""
+def _copy_marks(character: Character | None) -> Counter[tuple[str, str, Grant]]:
+    """Each mark that says a held copy gave something, after what it is on."""
+    marks: Counter[tuple[str, str, Grant]] = Counter()
     if character is None:
-        return set()
-    taken = (*character.virtues_and_flaws, *character.spells)
-    grants = [held.grant for held in taken if held.grant]
-    grants += [grant for ability in character.abilities for grant in ability.grants]
-    return {grant.by_copy for grant in grants if grant.by_copy}
+        return marks
+    for what, entries in (
+        ("Virtue or Flaw", character.virtues_and_flaws),
+        ("Spell", character.spells),
+    ):
+        marks.update((what, held.id, held.grant) for held in entries if held.grant)
+    for held in character.abilities:
+        marks.update(("Ability", held.id, grant) for grant in held.grants)
+    return Counter({mark: n for mark, n in marks.items() if mark[2].by_copy})
 
 
 def _settle_copies(new: Character, saved: Character | None) -> Character:
     """An edited character, what a copy it drops had given going too, and each
     copy it adds with an id of its own. Refuses an id the edit made up or moved
-    to another entry, and a mark it adds that names no copy they hold."""
+    to another entry, and a mark it adds unless they go on holding the copy it
+    names, of the entry it names."""
     had, has = _copies(saved), _copies(new)
     if has.items() - had.items():
         raise Refusal("An edit can't choose a Virtue or Flaw's copy id.")
-    if _givers(new) - _givers(saved) - has.keys():
-        raise Refusal("They hold no copy of a Virtue or Flaw that gave that.")
-    return with_copy_ids(remove_grants(new, copy_ids=had.keys() - has.keys()))
+    settled = remove_grants(new, copy_ids=had.keys() - has.keys())
+    stay = _copies(settled)
+    for _, _, grant in _copy_marks(new) - _copy_marks(saved):
+        if stay.get(grant.by_copy) != grant.by:
+            raise Refusal("They hold no copy of a Virtue or Flaw that gave that.")
+    return with_copy_ids(settled)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -55,7 +55,7 @@ def choose_kind(
     check_picks(context.catalog, "kind", gifts, picks)
     character = replace(character, mythic_kind=kind.id if kind else None)
     given = give(replace(context, character=character), gifts, picks)
-    return given_again(given, before)
+    return given_again(given, before, _by_kind)
 
 
 def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
