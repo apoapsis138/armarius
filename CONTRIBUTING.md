@@ -29,6 +29,12 @@ can hold yet are listed at the end with what will hold them.
 - **Tests are isolated**: each gets a temporary saga folder and settings,
   and `tests/conftest.py` closes every window a test leaves open, so
   parallel runs are safe.
+- **A new test uses the shared helpers.** `tests/conftest.py` has the saga
+  and writer setup (`new_saga`, `writer_on`, and the `path` and `writer`
+  fixtures) and `made_up_pack`, which builds a homebrew pack. A creation test
+  also uses `tests/creation_kit.py`, with `send` to ask a Command of its
+  character. The actor, saved version or budget a test is about stays written
+  in the test.
 
 ## Structure
 

@@ -1,0 +1,467 @@
+"""What the creation tests share: Darius, the Commands asked of him and the
+fixtures more than one file uses. A file imports a fixture by its `_fixture`
+name, with every fixture it takes: conftest has a `path` and a `writer` of its
+own, which would answer in place of a fixture left out.
+
+Books cited across the creation tests:
+- Buying Characteristics: Ars Magica Fifth Edition: Definitive Edition, p. 48
+- Joining a House, and what it gives: the same, pp. 45, 46 and 105
+- The experience a character starts with: the same, pp. 48 and 49
+- The aging rolls made before play: the same, p. 43
+- The spells a magus starts with, and the highest level of one: the same,
+  pp. 44, 49 and 50
+- The years a magus has had since apprenticeship: the same, pp. 49-51
+- What Virtues and Flaws a character may start with: the same, pp. 61-63
+- The kinds of Mythic Companion: the same, pp. 55-58
+"""
+
+from __future__ import annotations
+
+import functools
+from collections.abc import Callable, Iterator
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import made_up_pack
+
+from armarius.catalog import (
+    DE_BOOK,
+    Catalog,
+    Citation,
+    EntryRef,
+    House,
+    Spell,
+    load_definitive_edition,
+)
+from armarius.commands import (
+    Actor,
+    Applied,
+    Command,
+    Desk,
+    DropVirtueOrFlaw,
+    FinishCreation,
+    FinishSteps,
+    Put,
+    RecordsRead,
+    Refused,
+    Result,
+    Seat,
+    SingleWriter,
+    SwitchRule,
+)
+from armarius.records import (
+    AbilityXp,
+    Character,
+    Covenant,
+    Grant,
+    SagaInfo,
+    TakenEntry,
+)
+from armarius.rules import (
+    CHARACTER_CHECKS,
+    NO_AURA,
+    Check,
+    Mark,
+    Pick,
+    RuleContext,
+)
+from armarius.rules.dice import SeededDice
+from armarius.store import SagaReader, SagaStore
+
+ANA = Seat("ana")
+
+
+AFTER = "stage_after_apprenticeship"
+
+
+SPELLS = "stage_starting_spells"
+
+
+INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
+
+
+MAKING = Character(
+    id="ch",
+    name="Darius",
+    owner="ana",
+    play_state="In Creation",
+    year_of_birth=1200,
+    # Which counts only where apprenticeship is open to him.
+    apprenticed_at=20,
+)
+
+
+P48 = Citation(book=DE_BOOK, page=48, verified=True)
+
+
+#: The table of DE p. 48, copied here so a slip in the app's shows.
+PRICE = {-3: -6, -2: -3, -1: -1, 0: 0, 1: 1, 2: 3, 3: 6}
+
+
+#: How the three steps that give experience, and the highest Ability, stand
+#: before any is spent.
+UNSPENT: list[Mark] = ["✔"] * 4
+
+
+def saga_at(folder: Path, *, strict: bool) -> Path:
+    path = folder / "Durenmar.armarius"
+    with SagaStore.create(path, INFO) as saga, saga.write() as tx:
+        tx.put(MAKING)
+    if strict:  # A new saga doesn't enforce the rules until told to.
+        writer = SingleWriter(path, dice=SeededDice(1220))
+        switch = SwitchRule(actor=Desk(), key="strict_creation", on=True)
+        assert isinstance(writer.submit(switch).result(10), Applied)
+        writer.close()
+    return path
+
+
+@pytest.fixture(name="strict", params=[False, True], ids=["plain", "strict"])
+def strict_fixture(request: pytest.FixtureRequest) -> bool:
+    return request.param
+
+
+@pytest.fixture(name="path")
+def path_fixture(tmp_path: Path, strict: bool) -> Path:
+    return saga_at(tmp_path, strict=strict)
+
+
+@pytest.fixture(name="writer")
+def writer_fixture(path: Path) -> Iterator[SingleWriter]:
+    single = SingleWriter(path, dice=SeededDice(1220))
+    single.admit("ana", "player")
+    yield single
+    single.close()
+
+
+def seed(path: Path, record: Character) -> None:
+    """Keep what no edit could add, before a writer opens the saga."""
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(record)
+
+
+def held(path: Path) -> tuple[Character, RecordsRead]:
+    with SagaReader.open(path) as saga:
+        stored = saga.get(Character, "ch")
+    return stored.record, RecordsRead({"ch": stored.version})
+
+
+def everything(path: Path) -> object:
+    """All a refused Command must leave as it was."""
+    with SagaReader.open(path) as saga:
+        return (
+            saga.change_counter,
+            saga.info(),
+            saga.diary(),
+            saga.find(Character),
+            saga.find(Covenant),
+        )
+
+
+#: The steps on Virtues and Flaws, and those only a magus has, which have
+#: tests of their own.
+ON_POINTS = ("Flaws", "Virtues", "Virtues and Flaws for their type")
+
+
+APART = (
+    *ON_POINTS,
+    "Apprenticeship",
+    "Apprenticeship: least Abilities",
+    "Apprenticeship: advice",
+    "Starting Spells",
+    "After Apprenticeship",
+)
+
+
+#: What every magus must know (DE p. 49), given to them for free here so that
+#: it comes from no budget.
+TAUGHT = Grant(reason="Ours", book="House Rules", page=9)
+
+
+LEAST = tuple(
+    AbilityXp(id=key, detail=detail, xp=5, granted_xp=5, grants=(TAUGHT,))
+    for key, detail in (
+        ("ab_parma_magica", ""),
+        ("ab_magic_theory", ""),
+        ("ab_dead_language", "Latin"),
+    )
+)
+
+
+def marks(result: Result) -> list[Mark]:
+    assert isinstance(result, Applied | Refused)
+    return [check.mark for check in result.checks if check.step not in APART]
+
+
+def bought(result: Result) -> tuple[Mark, int]:
+    """The mark for the Characteristics and the points left for them. Nothing
+    else is amiss."""
+    assert isinstance(result, Applied | Refused)
+    (check,) = (each for each in result.checks if each.step == "Characteristics")
+    assert check.budget is not None and check.citation == P48
+    assert all(o.mark == "✔" for o in result.checks if o is not check)
+    return check.mark, check.budget.total
+
+
+def send(
+    writer: SingleWriter,
+    path: Path,
+    command: Callable[..., Command],
+    *,
+    actor: Actor = ANA,
+    **asked: Any,
+) -> Result:
+    """Ask `command` of Darius, as the saga now keeps them."""
+    made = command(actor=actor, read=held(path)[1], character_id="ch", **asked)
+    return writer.submit(made).result(10)
+
+
+def picked(*picks: tuple[str, str, str]) -> tuple[Pick, ...]:
+    """Each pick as (choice, entry, detail)."""
+    return tuple(
+        Pick(choice=key, entry=EntryRef(id=entry, detail=detail))
+        for key, entry, detail in picks
+    )
+
+
+#: What each budget gives Darius, who is 20 (DE pp. 48-49), and an Ability it
+#: may buy, copied here so a slip in the data shows.
+XP = {
+    "stage_native_language": (75, ("ab_living_language", "Occitan")),
+    "stage_childhood": (45, ("ab_awareness", "")),
+    "stage_later_life": (225, ("ab_swim", "")),
+    "stage_apprenticeship": (240, ("ignem", "")),
+}
+
+
+#: Spells of Creo Ignem to draw from, by level, and the levels a magus is given.
+LEVELS = {"spell_5": 5, "spell_15": 15, "spell_50": 50, "spell_60": 60}
+
+
+@functools.cache
+def drawn() -> Catalog:
+    """The shipped catalog, with those spells and a House that gives nothing."""
+    ours = Citation(book="House Rules", page=9, verified=False)
+    spells = {
+        key: Spell(
+            id=key,
+            name=key,
+            citation=ours,
+            technique="creo",
+            form="ignem",
+            level=level,
+        )
+        for key, level in LEVELS.items()
+    }
+    plain = House(id="house_plain", name="Plain", citation=ours)
+    shipped = load_definitive_edition().entries
+    return Catalog({**shipped, **spells, plain.id: plain})
+
+
+NATIVE, CHILDHOOD, LATER, APPRENTICE = XP
+
+
+@pytest.fixture(name="stages")
+def stages_fixture(tmp_path: Path) -> Catalog:
+    """The shipped catalog, with a homebrew budget and entries that change
+    what creation gives."""
+    changes: dict[str, list[dict[str, object]]] = {
+        "vf_rich": [{"total": "creation_yearly_xp", "target": LATER, "amount": 5}],
+        "vf_taught": [{"total": "creation_xp", "target": LATER, "amount": 60}],
+        "vf_gifted": [{"total": "creation_ability_cap", "amount": 2}],
+        "vf_able": [{"total": "ability", "amount": 1}],
+    }
+    entries = [
+        {"id": "stage_ours", "kind": "creation_stage", "name": "Ours"} | {"xp": 20},
+        {"id": "ab_ours", "kind": "ability", "name": "Our Craft"}
+        | {"type": "general", "needs_experience": False},
+        *(
+            {"id": key, "name": key, "kind": "virtue", "size": "minor"}
+            | {"category": "general", "modifiers": modifiers}
+            for key, modifiers in changes.items()
+        ),
+    ]
+    folder = tmp_path / "stages"
+    return made_up_pack(folder, *entries, base=load_definitive_edition())
+
+
+def stands(catalog: Catalog, saga: SagaInfo = INFO, **changed: Any) -> dict[str, Check]:
+    """How each step stands for Darius with these changes, by its name."""
+    context = RuleContext(
+        saga=saga, character=replace(MAKING, **changed), place=NO_AURA, catalog=catalog
+    )
+    checks = FinishSteps(checks=CHARACTER_CHECKS).check(context)
+    return {check.step: check for check in checks}
+
+
+def xp_of(score: int, step: int) -> int:
+    """What a score has cost, by the tables of DE pp. 42-43."""
+    return step * score * (score + 1) // 2
+
+
+@pytest.fixture(name="spells")
+def spells_fixture(tmp_path: Path) -> Catalog:
+    """The shipped catalog, with spells of Perdo Corpus and what adds to a
+    score whenever it is used."""
+    adds: dict[str, dict[str, object]] = {
+        "vf_theory": {"total": "ability", "target": "ab_magic_theory", "amount": 2},
+        "vf_perdo": {"total": "art", "target": "perdo", "amount": 3},
+        "vf_rego": {"total": "art", "target": "rego", "amount": 3},
+        "vf_levels": {"total": "creation_xp", "target": SPELLS, "amount": 30},
+    }
+    entries = [
+        *(
+            {"id": key, "name": key, "kind": "virtue", "size": "minor"}
+            | {"category": "hermetic", "modifiers": [modifier]}
+            for key, modifier in adds.items()
+        ),
+        *(
+            {"id": key, "name": key, "kind": "spell", "technique": "perdo"}
+            | {"form": "corpus", "level": level, "requisites": requisites}
+            for key, level, requisites in (
+                ("spell_limit", 26, []),
+                ("spell_over", 27, []),
+                ("spell_twice", 60, ["rego"]),
+            )
+        ),
+        {"id": "vf_taught", "name": "Taught", "kind": "virtue"}
+        | {"size": "major", "category": "general"}
+        | {"facts": [{"name": "opens", "target": SPELLS}]},
+    ]
+    folder = tmp_path / "spells"
+    return made_up_pack(folder, *entries, base=load_definitive_edition())
+
+
+def step_of(result: Result, name: str) -> Check | None:
+    assert isinstance(result, Applied | Refused)
+    return next((check for check in result.checks if check.step == name), None)
+
+
+@pytest.fixture(name="houses")
+def houses_fixture(tmp_path: Path) -> Catalog:
+    """The shipped catalog, with homebrew Houses, one of them offering an Ability
+    as a Virtue, a homebrew kind of Mythic Companion, and what their slots may
+    hold."""
+    slot = {"kind": "virtue", "size": "minor", "category": "hermetic"}
+    entries = [
+        *(
+            {"id": key, "name": key, "kind": kind, "size": size}
+            | {"category": category}
+            for key, kind, size, category in (
+                ("vf_quiet", "virtue", "minor", "hermetic"),
+                ("vf_sight", "virtue", "major", "supernatural"),
+                ("vf_weak", "flaw", "major", "hermetic"),
+                ("vf_scholar", "virtue", "minor", "general"),
+                ("vf_hex", "virtue", "minor", "supernatural"),
+                ("vf_luck", "virtue", "minor", "supernatural"),
+                ("vf_omen", "virtue", "minor", "supernatural"),
+                ("vf_slip", "flaw", "minor", "general"),
+            )
+        ),
+        {
+            "id": "vf_chosen",
+            "kind": "virtue",
+            "name": "Chosen",
+            "size": "free",
+            "category": "special",
+            "facts": [{"name": "opens", "target": "kind_ours"}],
+        },
+        {
+            "id": "kind_ours",
+            "kind": "mythic_companion_kind",
+            "name": "Ours",
+            "type_virtue": "vf_scholar",
+            "free": {
+                "entries": [{"id": "vf_scholar"}],
+                "abilities": [{"id": "ab_awareness"}],
+            },
+            "required": {
+                "flaws": [
+                    {
+                        "key": "flaw",
+                        "name": "Flaw",
+                        "entry": {"id": "vf_slip"},
+                        "size": "minor",
+                    }
+                ]
+            },
+            "minimums": [{"id": "ab_awareness", "score": 2}],
+        },
+        {
+            "id": "house_ours",
+            "kind": "house",
+            "name": "Ours",
+            "grants": {
+                "entries": [{"id": "vf_scholar"}],
+                "slots": [{"key": "gift", "name": "Gift", **slot}],
+                "abilities": [{"id": "ab_awareness"}],
+            },
+        },
+        {
+            "id": "vf_fond",
+            "name": "Fond of {thing}",
+            "kind": "virtue",
+            "size": "minor",
+            "category": "general",
+            "most_copies": None,
+        },
+        {
+            "id": "house_fond",
+            "kind": "house",
+            "name": "Fond",
+            "grants": {"entries": [{"id": "vf_fond", "detail": "Creo"}]},
+        },
+        {
+            "id": "house_odd",
+            "kind": "house",
+            "name": "Odd",
+            "grants": {
+                "picks": [
+                    {
+                        "key": "virtue",
+                        "name": "Free Virtue",
+                        "options": [{"id": "ab_awareness"}, {"id": "vf_quiet"}],
+                    }
+                ]
+            },
+        },
+    ]
+    folder = tmp_path / "houses"
+    return made_up_pack(folder, *entries, base=load_definitive_edition())
+
+
+@pytest.fixture(name="chooser")
+def chooser_fixture(path: Path, houses: Catalog) -> Iterator[SingleWriter]:
+    single = SingleWriter(path, dice=SeededDice(1220), catalog=houses)
+    single.admit("ana", "player")
+    yield single
+    single.close()
+
+
+def edit(writer: SingleWriter, path: Path, **changed: Any) -> None:
+    now, read = held(path)
+    edited = replace(now, **changed)
+    asked = Put(actor=Desk(), read=read, record=edited, words="Set.")
+    assert isinstance(writer.submit(asked).result(10), Applied)
+
+
+def checks_of(writer: SingleWriter, path: Path) -> tuple[Check, ...]:
+    asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
+    with SagaReader.open(path) as saga:
+        checks = writer.creation_checklist(asked, saga)
+    assert isinstance(checks, tuple)
+    return checks
+
+
+def drop(
+    writer: SingleWriter, path: Path, entry: str, detail: str = "", actor: Actor = ANA
+) -> Result:
+    now, _ = held(path)
+    copies = (t for t in now.virtues_and_flaws if (t.id, t.detail) == (entry, detail))
+    named = next(copies, TakenEntry(id=entry, copy_id="not_held"))
+    return send(writer, path, DropVirtueOrFlaw, actor=actor, copy_id=named.copy_id)
+
+
+def _from_copy(copy_id: str, by: str = "vf_tough") -> Grant:
+    return Grant(by=by, by_copy=copy_id, reason="Given", book="House Rules", page=9)

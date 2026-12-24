@@ -33,4 +33,4 @@ The checks, and then the effects, are an open, ordered list of plain functions o
 - A check is given only what whoever plays the character may read, whoever asks, since its words are sent to them.
 - A character can be In Play and break the book's rules, and nothing afterwards may take for granted that they don't.
 - Finishing runs its effects again after a character is moved back, so each effect guards itself against doubling.
-- `tests/test_creation.py` holds that every overspend is marked and that a strict saga holds back whoever has one. A step that adds a budget widens that test.
+- `tests/test_creation_experience.py` holds that every overspend is marked and that a strict saga holds back whoever has one. A step that adds a budget widens that test.
