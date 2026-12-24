@@ -86,6 +86,7 @@ are open to invited collaborators only. To report a security problem, see
 ```bash
 uv run python tools/story_check.py          # tests for what changed, ruff and pyright
 uv run python tools/story_check.py --full   # the whole suite
+uv run python -m tools.fixture_saga Matrix.armarius   # a small saga to look at pages with
 uv run --group build pyinstaller armarius.spec --noconfirm   # a Build, in dist/Armarius
 ```
 

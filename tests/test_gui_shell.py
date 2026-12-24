@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
 
+import fixture_saga
 import pytest
 from conftest import INFO, new_saga
 
@@ -75,7 +76,7 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.rules.dice import SeededDice
-from armarius.seats import DESKTOP, Viewer, seen
+from armarius.seats import DESKTOP, Viewer, readable, seen
 from armarius.settings import load_settings, update_settings
 from armarius.store import SagaReader
 
@@ -878,6 +879,36 @@ def test_experience_is_spent_and_taken_back_on_the_characters_page(
 
     assert "Take back the 500 xp spent on Area Lore: Rhine?" in asked[-1]
     assert "Creation Ledger (0)" in undone and "0 / 5 xp" in undone
+
+
+def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
+    window: MainWindow, sagas: Path
+):
+    path = sagas / "Matrix.armarius"
+    assert fixture_saga.main([str(path)]) == 0
+    window.redraw()
+    assert "Matrix" in words(window.page())
+    window.open_saga(path)
+    names = [c.accessibleName() for c in window.page().findChildren(ClickableCard)]
+    assert window.saga is not None
+    people = readable(window.saga.reader, Character, DESKTOP)
+    assert sorted(names) == sorted(person.name for person in people)
+    asked: list[str] = []
+
+    def answer(box: QDialog) -> int:
+        asked.append(box.windowTitle())
+        return box.result()
+
+    window.ask = answer
+    for person in people:
+        window.open_character(person.id)
+        assert window.crumb_names() == ["Sagas", "Matrix", person.name]
+        assert "Not in the catalog" not in words(window.page())
+        for button in window.page().findChildren(QPushButton):
+            button.click()
+
+    # The one still being made is the only one handed anything to do.
+    assert asked == ["Spend xp", "Are you sure?"]
 
 
 def buy_characteristic(character_id: str) -> FormRequest:
