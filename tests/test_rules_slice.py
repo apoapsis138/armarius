@@ -51,6 +51,7 @@ from armarius.commands import (
     Result,
     RollAbility,
     RollEvent,
+    Seat,
     SingleWriter,
     SpendConfidence,
     SwitchRule,
@@ -65,6 +66,7 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.rules import (
+    MOST_BOTCH_DICE,
     OPTIONS,
     Breakdown,
     Line,
@@ -1433,3 +1435,345 @@ def test_an_award_or_raise_the_book_doesnt_allow_is_refused(
     assert (award, raised) == tuple(Refused("invalid", said) for said in words)
     with SagaReader.open(path) as saga:
         assert (saga.change_counter, len(saga.diary())) == (1, 1)
+
+
+def _ability_pack(tmp_path: Path) -> Catalog:
+    pack = tmp_path / "ability_pack"
+    pack.mkdir(exist_ok=True)
+    entries: list[dict[str, Any]] = [
+        {
+            "id": "vf_all_abilities",
+            "kind": "virtue",
+            "name": "Gifted Learner",
+            "size": "minor",
+            "category": "general",
+            "book": "House Rules",
+            "page": 3,
+            "verified": False,
+            "modifiers": [{"total": "ability", "amount": 1}],
+        },
+        {
+            "id": "vf_hawk_eyes",
+            "kind": "virtue",
+            "name": "Hawk Eyes",
+            "size": "minor",
+            "category": "general",
+            "book": "House Rules",
+            "page": 4,
+            "verified": False,
+            "modifiers": [
+                {"total": "ability", "target": "ab_awareness", "amount": 2},
+                {
+                    "total": "ability",
+                    "target": "ab_awareness",
+                    "affects": "botch_dice",
+                    "amount": -2,
+                },
+            ],
+        },
+        {
+            "id": "vf_normandy_born",
+            "kind": "virtue",
+            "name": "Normandy Born",
+            "size": "minor",
+            "category": "general",
+            "book": "House Rules",
+            "page": 5,
+            "verified": False,
+            "modifiers": [
+                {
+                    "total": "ability",
+                    "target": "ab_area_lore",
+                    "detail": "Normandy",
+                    "amount": 3,
+                },
+                {
+                    "total": "ability",
+                    "target": "ab_area_lore",
+                    "detail": "Normandy",
+                    "affects": "botch_dice",
+                    "amount": 2,
+                },
+            ],
+        },
+        {
+            "id": "vf_cursed_repeat",
+            "kind": "flaw",
+            "name": "Stacked Curse",
+            "size": "minor",
+            "category": "general",
+            "repeatable": True,
+            "book": "House Rules",
+            "page": 7,
+            "verified": False,
+            "modifiers": [
+                {
+                    "total": "ability",
+                    "target": "ab_awareness",
+                    "affects": "botch_dice",
+                    "amount": 100,
+                }
+            ],
+        },
+        {
+            "id": "ab_house_sight",
+            "kind": "ability",
+            "name": "House Sight",
+            "type": "supernatural",
+            "needs_experience": False,
+            "book": "House Rules",
+            "page": 6,
+            "verified": False,
+        },
+    ]
+    (pack / "pack.json").write_text(json.dumps({"entries": entries}), encoding="utf-8")
+    return load_catalog(pack, base=load_definitive_edition())
+
+
+def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
+    path: Path, tmp_path: Path
+) -> None:
+    """An Ability roll takes untargeted and matching-target Modifiers only,
+    matches `detail` on a blanked Ability, and applies botch-dice Modifiers
+    with the zero floor in both `RollAbility` and `base_botch_dice`."""
+    character = replace(
+        FLAMMA,
+        perception=1,
+        intelligence=2,
+        abilities=(
+            AbilityXp(id="ab_awareness", xp=5),
+            AbilityXp(id="ab_area_lore", detail="Normandy", xp=15),
+            AbilityXp(id="ab_area_lore", detail="normandy", xp=15),
+            AbilityXp(id="ab_area_lore", detail="Provence", xp=15),
+        ),
+        virtues_and_flaws=(
+            TakenEntry(id="vf_all_abilities"),
+            TakenEntry(id="vf_hawk_eyes"),
+            TakenEntry(id="vf_normandy_born"),
+        ),
+    )
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(character)
+        tx.write_diary("", "Added Flamma.")
+    # Awareness (adj 0): 1 base - 2 Hawk Eyes -> floored to 0 botch dice.
+    # Awareness (adj +2): (1 - 2) + 2 = 1 botch die (floor runs after adjustment).
+    # Normandy: 1 base + 2 Normandy Born -> 3 botch dice. Lowercase normandy
+    # and Provence: 1 base only (exact detail match).
+    dice = Falls(0, 0, 5, 0, 5, 5, 5, 0, 5, 0, 5)
+    writer = SingleWriter(path, dice=dice, catalog=_ability_pack(tmp_path))
+    base_cmd = RollAbility(
+        actor=Desk(),
+        read=RecordsRead({"ch-flamma": 1}),
+        character_id="ch-flamma",
+        place=MUNDANE,
+        mode="stress",
+        ability_id="ab_awareness",
+        characteristic="perception",
+        specialty=False,
+    )
+    adjusted_cmd = replace(base_cmd, botch_adjustment=2)
+    normandy_cmd = replace(
+        base_cmd,
+        ability_id="ab_area_lore",
+        detail="Normandy",
+        characteristic="intelligence",
+    )
+    lower_cmd = replace(normandy_cmd, detail="normandy")
+    provence_cmd = replace(normandy_cmd, detail="Provence")
+
+    with SagaReader.open(path) as saga:
+        aw_botch = writer.base_botch_dice(base_cmd, saga)
+        no_botch = writer.base_botch_dice(normandy_cmd, saga)
+        pr_botch = writer.base_botch_dice(provence_cmd, saga)
+
+    aw_res = writer.submit(base_cmd).result(10)
+    adj_res = writer.submit(adjusted_cmd).result(10)
+    no_res = writer.submit(normandy_cmd).result(10)
+    lo_res = writer.submit(lower_cmd).result(10)
+    pr_res = writer.submit(provence_cmd).result(10)
+    writer.close()
+
+    assert isinstance(aw_botch, BotchDice) and isinstance(no_botch, BotchDice)
+    assert isinstance(pr_botch, BotchDice)
+    assert [(line.source_id, line.amount) for line in aw_botch.lines] == [
+        ("base", 1),
+        ("vf_hawk_eyes", -2),
+    ]
+    assert [(line.source_id, line.amount) for line in no_botch.lines] == [
+        ("base", 1),
+        ("vf_normandy_born", 2),
+    ]
+    assert [(line.source_id, line.amount) for line in pr_botch.lines] == [("base", 1)]
+
+    assert isinstance(aw_res, Applied) and isinstance(adj_res, Applied)
+    assert isinstance(no_res, Applied) and isinstance(lo_res, Applied)
+    assert isinstance(pr_res, Applied)
+    aw_roll, adj_roll = aw_res.rolls[0], adj_res.rolls[0]
+    no_roll, lo_roll, pr_roll = no_res.rolls[0], lo_res.rolls[0], pr_res.rolls[0]
+    assert [(line.source_id, line.amount) for line in aw_roll.breakdown.lines] == [
+        ("perception", 1),
+        ("ab_awareness", 1),
+        ("vf_all_abilities", 1),
+        ("vf_hawk_eyes", 2),
+    ]
+    assert [(line.source_id, line.amount) for line in no_roll.breakdown.lines] == [
+        ("intelligence", 2),
+        ("ab_area_lore", 2),
+        ("vf_all_abilities", 1),
+        ("vf_normandy_born", 3),
+    ]
+    assert [(line.source_id, line.amount) for line in lo_roll.breakdown.lines] == [
+        ("intelligence", 2),
+        ("ab_area_lore", 2),
+        ("vf_all_abilities", 1),
+    ]
+    assert [(line.source_id, line.amount) for line in pr_roll.breakdown.lines] == [
+        ("intelligence", 2),
+        ("ab_area_lore", 2),
+        ("vf_all_abilities", 1),
+    ]
+    assert (
+        len(aw_roll.die.botch_faces),
+        len(adj_roll.die.botch_faces),
+        len(no_roll.die.botch_faces),
+        len(lo_roll.die.botch_faces),
+        len(pr_roll.die.botch_faces),
+    ) == (0, 1, 3, 1, 1)
+    assert dice.left == []
+
+    # Stacked repeatable botch-dice Modifiers stay capped at MOST_BOTCH_DICE.
+    cursed = replace(
+        character,
+        virtues_and_flaws=(TakenEntry(id="vf_cursed_repeat"),) * 3,
+    )
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(cursed)
+        tx.write_diary("", "Added cursed.")
+    cap_writer = SingleWriter(path, dice=Tens(), catalog=_ability_pack(tmp_path))
+    capped = cap_writer.submit(
+        replace(base_cmd, read=RecordsRead({"ch-flamma": 2}))
+    ).result(10)
+    cap_writer.close()
+    assert isinstance(capped, Applied)
+    assert len(capped.rolls[0].die.botch_faces) == MOST_BOTCH_DICE
+
+
+def test_supernatural_ability_with_no_experience_is_refused_by_type(
+    path: Path, tmp_path: Path
+) -> None:
+    """DE p. 157: a Supernatural-type Ability with no experience is refused by
+    its type regardless of `needs_experience`, throws no die, and rolls once
+    the character has at least 1 xp."""
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(FLAMMA)
+        tx.write_diary("", "Added Flamma.")
+    dice = Tens()
+    writer = SingleWriter(path, dice=dice, catalog=_ability_pack(tmp_path))
+    asked = RollAbility(
+        actor=Desk(),
+        read=RecordsRead({"ch-flamma": 1}),
+        character_id="ch-flamma",
+        place=MUNDANE,
+        mode="simple",
+        ability_id="ab_house_sight",
+        characteristic="perception",
+        specialty=False,
+    )
+    refused = writer.submit(asked).result(10)
+    with SagaReader.open(path) as saga:
+        botch_refused = writer.base_botch_dice(asked, saga)
+        assert (saga.change_counter, len(saga.diary())) == (1, 1)
+    assert isinstance(refused, Refused) and refused == botch_refused
+    assert refused.reason == "invalid"
+    assert "p. 157" in refused.words
+    assert dice.thrown == 0
+
+    trained = replace(FLAMMA, abilities=(AbilityXp(id="ab_house_sight", xp=1),))
+    put = writer.submit(
+        Put(
+            actor=Desk(),
+            read=RecordsRead({"ch-flamma": 1}),
+            record=trained,
+            words="Trained House Sight.",
+        )
+    ).result(10)
+    assert isinstance(put, Applied)
+    rolled = writer.submit(replace(asked, read=RecordsRead({"ch-flamma": 2}))).result(
+        10
+    )
+    writer.close()
+    assert isinstance(rolled, Applied)
+    assert dice.thrown == 1
+
+
+def test_bare_characteristic_roll_command_and_refusals(
+    path: Path, tmp_path: Path
+) -> None:
+    """`RollAbility` with `ability_id=None` rolls the Characteristic total plus
+    a die against an Ease Factor with no untrained botch dice and no Ability
+    Modifiers, obeys `_may_act_for`, and refuses `detail` or `specialty=True`
+    in both `RollAbility` and `base_botch_dice` without throwing a die."""
+    character = replace(
+        FLAMMA,
+        owner="ana",
+        stamina=2,
+        virtues_and_flaws=(
+            TakenEntry(id="vf_all_abilities"),
+            TakenEntry(id="vf_hawk_eyes"),
+        ),
+    )
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(character)
+        tx.write_diary("", "Added Flamma.")
+    dice = Falls(7, 0, 5)
+    writer = SingleWriter(path, dice=dice, catalog=_ability_pack(tmp_path))
+    writer.admit("ana", "player")
+    writer.admit("other", "player")
+
+    bare = RollAbility(
+        actor=Seat("ana"),
+        read=RecordsRead({"ch-flamma": 1}),
+        character_id="ch-flamma",
+        place=MUNDANE,
+        mode="stress",
+        characteristic="stamina",
+        ease_factor=9,
+    )
+    other = replace(bare, actor=Seat("other"))
+    denied = Refused("not permitted", "A player may not make that change.")
+    assert writer.submit(other).result(10) == denied
+    with SagaReader.open(path) as saga:
+        assert writer.base_botch_dice(other, saga) == denied
+        for bad, words in (
+            (
+                replace(bare, detail="Normandy"),
+                "A Characteristic roll takes no Ability detail.",
+            ),
+            (
+                replace(bare, specialty=True),
+                "A Characteristic roll takes no specialty.",
+            ),
+        ):
+            refused = Refused("invalid", words)
+            assert writer.submit(bad).result(10) == refused
+            assert writer.base_botch_dice(bad, saga) == refused
+        assert (saga.change_counter, len(saga.diary())) == (1, 1)
+        base_botch = writer.base_botch_dice(bare, saga)
+
+    assert len(dice.left) == 3  # No die thrown on any refusal.
+    assert isinstance(base_botch, BotchDice)
+    assert [(line.source_id, line.amount) for line in base_botch.lines] == [("base", 1)]
+    assert base_botch.can_botch is True
+
+    first = writer.submit(bare).result(10)
+    second = writer.submit(bare).result(10)
+    writer.close()
+
+    assert isinstance(first, Applied) and isinstance(second, Applied)
+    made = first.rolls[0]
+    assert [(line.source_id, line.amount) for line in made.breakdown.lines] == [
+        ("stamina", 2)
+    ]
+    assert (made.total, made.outcome) == (9, (True, 0))
+    assert len(second.rolls[0].die.botch_faces) == 1
+    assert dice.left == []

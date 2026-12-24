@@ -19,6 +19,7 @@ from pydantic import (
     Field,
     TypeAdapter,
     ValidationError,
+    model_validator,
 )
 
 from ..catalog import EntryRef
@@ -199,13 +200,19 @@ class CastChoices(_PlacedChoices):
 
 class AbilityChoices(_PlacedChoices):
     type: Literal["roll_ability"]
-    ability_id: PlainId
+    ability_id: PlainId | None = None
     detail: str = ""
     characteristic: Characteristic
-    specialty: bool
+    specialty: bool | None = None
     ease_factor: int | None = Field(
         default=None, ge=-MOST_EASE_FACTOR, le=MOST_EASE_FACTOR
     )
+
+    @model_validator(mode="after")
+    def _specialty_required_for_ability(self) -> AbilityChoices:
+        if self.ability_id is not None and self.specialty is None:
+            raise ValueError("specialty is required when ability_id is set.")
+        return self
 
 
 class PersonalityChoices(_RollChoices):
@@ -505,7 +512,7 @@ def build_roll(choices: AnyRollChoices, seat_id: str) -> RollCommand:
         ability_id=choices.ability_id,
         detail=choices.detail,
         characteristic=choices.characteristic,
-        specialty=choices.specialty,
+        specialty=bool(choices.specialty),
         ease_factor=choices.ease_factor,
     )
 

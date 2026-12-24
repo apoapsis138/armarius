@@ -7,10 +7,13 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ..catalog import DE_BOOK, Citation
-from ..records import Characteristic
+from ..records import CHARACTERISTICS, Characteristic
 from .breakdown import Breakdown, Line
 from .context import RuleContext
+from .dice import DieSource
 from .modifiers import collect_modifiers
+from .rolls import DieMode, Roll, roll
+from .rolls import ease_factor as roll_ease_factor
 
 SIZE_CITATION = Citation(book=DE_BOOK, page=26, verified=True)
 CHARACTERISTIC_CITATION = Citation(book=DE_BOOK, page=27, verified=True)
@@ -55,6 +58,8 @@ def characteristic_total(
     what changes it. Every rule reads a Characteristic from here. A larger
     total takes its `lines`, with the score's `citation` the page that adds it
     to that total, and leaves its `notes` here."""
+    if characteristic not in CHARACTERISTICS:
+        raise ValueError(f"{characteristic!r} is not a Characteristic.")
     saved = Line(
         source_id=characteristic,
         label=characteristic.capitalize(),
@@ -62,6 +67,33 @@ def characteristic_total(
         citation=citation,
     )
     return _total(context, "characteristic", saved, characteristic)
+
+
+def characteristic_roll(
+    dice: DieSource,
+    context: RuleContext,
+    characteristic: Characteristic,
+    *,
+    mode: DieMode,
+    ease_factor: int | None = None,
+    botch_adjustment: int = 0,
+    cant_botch: bool = False,
+) -> Roll:
+    """Roll a bare Characteristic total plus a die against an Ease Factor
+    (DE p. 7, p. 27), with no untrained botch dice and no Ability Modifiers."""
+    breakdown = characteristic_total(context, characteristic)
+    target = (
+        None if ease_factor is None else roll_ease_factor(ease_factor, context.catalog)
+    )
+    return roll(
+        dice,
+        breakdown,
+        saga=context.saga,
+        mode=mode,
+        botch_adjustment=botch_adjustment,
+        cant_botch=cant_botch,
+        target=target,
+    )
 
 
 def size_total(context: RuleContext) -> Breakdown:
