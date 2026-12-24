@@ -10,10 +10,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import bare, new_saga, writer_on
+from conftest import bare, made_up_pack, new_saga, writer_on
 
 from armarius import commands
-from armarius.catalog import EntryRef
+from armarius.catalog import EntryRef, load_definitive_edition
 from armarius.commands import (
     PERMISSIONS,
     Actor,
@@ -106,7 +106,9 @@ BENS = Character(
 )
 OPEN = Character(id="open", name="A grog", known=True)
 #: The magus of a storyguide who also plays, run by another.
-THEIRS = Character(id="theirs", name="Merinita", owner="other", storyguide_id="sg")
+THEIRS = Character(
+    id="theirs", name="Merinita", type="magus", owner="other", storyguide_id="sg"
+)
 GIVEN = Grant(by="house_a", by_house=True, reason="House A", book="House Rules", page=9)
 GIVEN_ENTRY = TakenEntry(id="vf_given", grant=GIVEN, copy_id="given")
 GIVEN_SPELL = TakenEntry(id="vf_given", grant=GIVEN)
@@ -911,18 +913,99 @@ def test_a_storyguides_edit_keeps_a_link_only_another_storyguide_may_see(
     sent = replace(
         SEEN,
         name="Changed",
+        type="magus",
         secrets=(),
         confidence_spent=2,
         creation_ledger=(SPENT,),
-        sigil_holder_id="open",
+        sigil_holder_id="theirs",
     )
 
     assert outcome(put(writer, OTHER_SG, sent)) == "applied"
     with SagaReader.open(path) as saga:
         kept = saga.get(Character, "anas").record
         assert (kept.covenant_id, kept.name, kept.secrets) == ("hidden", "Changed", ())
-        assert (kept.confidence_spent, kept.sigil_holder_id) == (0, "open")
+        assert (kept.confidence_spent, kept.sigil_holder_id) == (0, "theirs")
         assert kept.creation_ledger == ()
+
+
+def test_only_members_of_the_order_have_a_voting_sigil_or_hold_one(tmp_path: Path):
+    """Magi and Redcaps are its members (DE pp. 15, 16, 22 and 224). What an
+    entry opens says who is a Redcap, so a homebrew one can too."""
+    virtue = {"kind": "virtue", "size": "minor", "category": "general"}
+    ours = made_up_pack(
+        tmp_path / "ours",
+        *(
+            {"id": key, "name": key, **virtue}
+            | {"facts": [{"name": "opens", "target": target}]}
+            for key, target in (
+                ("vf_courier", "house_mercere"),
+                ("vf_chosen", "kind_devil_child"),
+            )
+        ),
+        base=load_definitive_edition(),
+    )
+
+    def made(name: str, **has: Any) -> Character:
+        return Character(id=name, name=name, storyguide_id="sg", **has)
+
+    def holding(name: str, entry: str) -> Character:
+        return made(name, virtues_and_flaws=(TakenEntry(id=entry, copy_id=name),))
+
+    magus, other = made("magus", type="magus"), made("other", type="magus")
+    redcap, courier = holding("redcap", "vf_redcap"), holding("courier", "vf_courier")
+    grog, chosen = made("grog", type="grog"), holding("chosen", "vf_chosen")
+    # Saved with links an edit may no longer make.
+    lent = made("lent", type="magus", sigil_holder_id="grog")
+    lender = made("lender", type="grog", sigil_holder_id="magus")
+    everyone = (magus, other, redcap, courier, grog, chosen, lent, lender)
+    path = new_saga(tmp_path, *everyone)
+
+    def asks(record: Character, holder: str | None) -> tuple[Command, Command]:
+        with SagaReader.open(path) as saga:
+            kept = {each.record.id: each.version for each in saga.find(Character)}
+        named = replace(record, sigil_holder_id=holder)
+        read = RecordsRead(kept)
+        # A new character's copies have no ids yet.
+        new = replace(named, id="", virtues_and_flaws=bare(named.virtues_and_flaws))
+        return (
+            Put(actor=SG, read=read, record=named, words="Set."),
+            Create(actor=SG, record=new, words="Made."),
+        )
+
+    with writer_on(path, catalog=ours) as writer:
+        writer.admit("sg", "storyguide")
+        for record, holder in (
+            *((magus, holder) for holder in ("grog", "chosen")),
+            *((record, "other") for record in (grog, chosen)),
+            (lent, "chosen"),
+            (lender, "other"),
+        ):
+            for ask in asks(record, holder):
+                with SagaReader.open(path) as saga:
+                    before = saga.change_counter, saga.find(Character), saga.diary()
+                    refused = writer.submit(ask).result(10)
+                    assert isinstance(refused, Refused)
+                    assert "member of the Order" in refused.words
+                    now = saga.change_counter, saga.find(Character), saga.diary()
+                    assert now == before
+        for record, holder in (
+            *((magus, holder) for holder in ("redcap", "courier", "other", None)),
+            *((record, "magus") for record in (redcap, courier)),
+            # What was saved stays through another edit, and can be cleared.
+            *(
+                (replace(record, name="Changed"), record.sigil_holder_id)
+                for record in (lent, lender)
+            ),
+            *((record, None) for record in (lent, lender)),
+        ):
+            assert outcome(writer.submit(asks(record, holder)[0]).result(10)) == (
+                "applied"
+            )
+            with SagaReader.open(path) as saga:
+                kept = saga.get(Character, record.id).record
+            assert kept == replace(record, sigil_holder_id=holder)
+        # Once cleared, it can't be named again.
+        assert outcome(writer.submit(asks(lent, "grog")[0]).result(10)) == "invalid"
 
 
 def test_a_sigil_holder_who_is_hidden_is_refused_as_one_who_isnt_there(
