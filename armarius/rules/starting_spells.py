@@ -7,13 +7,14 @@ from collections.abc import Iterator
 from dataclasses import replace
 
 from ..catalog import DE_BOOK, Ability, Citation, CreationStage, Spell, folded
-from ..records import AbilityXp, CreationSpend
+from ..records import AbilityXp
 from .abilities import ability_modifiers, ability_score
 from .arts import applicable_art
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
 from .context import RuleContext
 from .creation import Check
+from .ledger import is_for_a_spell, label_of, listed, spends_from
 from .modifiers import collect_modifiers
 
 LIMIT_CITATION = Citation(book=DE_BOOK, page=44, verified=True)
@@ -49,25 +50,15 @@ def starting_spell_limit(
     )
 
 
-def is_for_a_spell(context: RuleContext, spend: CreationSpend) -> bool:
-    """Whether a ledger line paid for a spell, one the catalog has lost
-    included."""
-    return isinstance(context.catalog.get(spend.target), Spell) or any(
-        known.id == spend.target for known in context.character.spells
-    )
-
-
 def check_starting_spells(
     context: RuleContext, stage: CreationStage
 ) -> Iterator[Check]:
     """One check for each spell the stage paid for that is over its limit,
     which says what the limit is made of."""
     known = {held.id for held in context.character.spells}
-    for spend in context.character.creation_ledger:
+    for spend in spends_from(context, stage.id):
         spell = context.catalog.get(spend.target)
-        if spend.budget != stage.id or spend.target not in known:
-            continue
-        if not isinstance(spell, Spell):
+        if not isinstance(spell, Spell) or spell.id not in known:
             continue
         limit = starting_spell_limit(context, stage, spell)
         if spell.level > limit.total:
@@ -92,7 +83,7 @@ def check_spells_by_hand(context: RuleContext) -> Check | None:
     known = {held.id for held in character.spells}
     unpaid = {held.id for held in character.spells if not held.grant} - paid
     words = [
-        f"{what}: {_listed(context, ids)}."
+        f"{what}: {listed(label_of(context, each) for each in ids)}."
         for what, ids in (
             ("From no step", unpaid),
             ("Paid for and not known", paid - known),
@@ -134,13 +125,4 @@ def _lab_ability(
 def _line(source_id: str, label: str, amount: int) -> Line:
     return Line(
         source_id=source_id, label=label, amount=amount, citation=LIMIT_CITATION
-    )
-
-
-def _listed(context: RuleContext, ids: set[str]) -> str:
-    entries = (context.catalog.get(each) for each in ids)
-    return ", ".join(
-        sorted(
-            {e.label() if e else "a spell the catalog doesn't have" for e in entries}
-        )
     )

@@ -258,11 +258,11 @@ class CreationSpend(Kept):
 
     #: The catalog id of the budget, such as a creation stage's.
     budget: str
-    #: What was bought: an Ability's catalog id.
+    #: What was bought: an Ability's or a spell's catalog id, or an Art's name.
     target: str
     #: What fills the blank in the target's name.
     detail: str = ""
-    #: The experience points spent.
+    #: The experience points spent, or the spell's levels.
     amount: int
     note: str = ""
 

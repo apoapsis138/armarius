@@ -1,0 +1,92 @@
+"""The Abilities a creation stage asks for and those its book advises (DE
+pp. 49-50)."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+
+from ..catalog import CreationStage, ScoreOf, folded
+from ..records import AbilityXp
+from .abilities import ABILITY_STEP, score_in_use
+from .context import RuleContext
+from .creation import Check, Mark
+from .ledger import count, label_of, listed, spends_from
+from .scores import score_from_xp, xp_for_score
+
+
+def check_stage_abilities(
+    context: RuleContext, stage: CreationStage
+) -> Iterator[Check]:
+    """Whether they have the least the stage asks for, and what it advises, by
+    each Ability as it is used."""
+    if stage.minimums:
+        yield _check_minimums(context, stage)
+    if stage.advice:
+        yield _check_advice(context, stage)
+
+
+def _check_minimums(context: RuleContext, stage: CreationStage) -> Check:
+    missing = [need for need in stage.minimums if not _meets(context, need)]
+    mark: Mark = "✔"
+    words = "They have every Ability they must."
+    if missing:
+        begun = any(_held(context, need).xp for need in missing)
+        mark = "✘" if begun else "○"
+        words = f"They must have at least {_scores(context, missing)}."
+    return Check(
+        step=f"{stage.label()}: least Abilities",
+        mark=mark,
+        words=words,
+        citation=stage.citation,
+    )
+
+
+def _check_advice(context: RuleContext, stage: CreationStage) -> Check:
+    advice = stage.advice
+    assert advice is not None
+    words: list[str] = []
+    if missing := [n for n in advice.recommended if not _meets(context, n)]:
+        cost = sum(xp_for_score(n.score, ABILITY_STEP) for n in advice.recommended)
+        words.append(
+            f"Recommended, for {count(cost, 'experience point')} in all: "
+            f"{_scores(context, advice.recommended)}. "
+            f"Not reached: {_scores(context, missing)}."
+        )
+    if high := [n for n in advice.seldom_above if _bought(context, stage, n) > n.score]:
+        words.append(f"Very few begin with more than {_scores(context, high)}.")
+    return Check(
+        step=f"{stage.label()}: advice",
+        mark="☞" if words else "✔",
+        words=" ".join(words) or "They have every Ability the book recommends.",
+        citation=advice.citation,
+    )
+
+
+def _held(context: RuleContext, need: ScoreOf) -> AbilityXp:
+    """What they have in it, the kind of it compared in any case."""
+    key = (need.id, folded(need.detail))
+    alike = (a for a in context.character.abilities if (a.id, folded(a.detail)) == key)
+    none = AbilityXp(id=need.id, detail=need.detail, xp=0)
+    return max(alike, key=lambda held: held.xp, default=none)
+
+
+def _meets(context: RuleContext, need: ScoreOf) -> bool:
+    """What adds to an Ability in use gives no score in one they have never
+    learnt."""
+    held = _held(context, need)
+    return held.xp > 0 and score_in_use(context, held) >= need.score
+
+
+def _bought(context: RuleContext, stage: CreationStage, of: ScoreOf) -> int:
+    """The score the stage's own experience comes to in it."""
+    key = (of.id, folded(of.detail))
+    spent = sum(
+        spend.amount
+        for spend in spends_from(context, stage.id)
+        if (spend.target, folded(spend.detail)) == key
+    )
+    return score_from_xp(spent, ABILITY_STEP)
+
+
+def _scores(context: RuleContext, needs: list[ScoreOf] | tuple[ScoreOf, ...]) -> str:
+    return listed(f"{label_of(context, n.id, n.detail)} {n.score}" for n in needs)

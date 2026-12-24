@@ -1,6 +1,7 @@
 """The rules: the Definitive Edition first, each citing book and page."""
 
 from .abilities import ability_score, ability_total, next_ability_score_xp
+from .arts import art_total
 from .breakdown import Breakdown, Line
 from .casting import casting_score, short_arts
 from .characteristics import age, characteristic_total, size_total
@@ -40,6 +41,7 @@ from .houses import (
     join_house,
     remove_grants,
 )
+from .ledger import as_art, is_lost, label_of
 from .modifiers import collect_modifiers, social_statuses
 from .options import OPTIONS, RuleKey, is_on, switched
 from .personality import personality_roll
@@ -100,6 +102,8 @@ __all__ = [
     "ability_total",
     "against",
     "age",
+    "art_total",
+    "as_art",
     "award_confidence",
     "base_botch_dice",
     "botch_chance",
@@ -123,10 +127,12 @@ __all__ = [
     "grant_ability",
     "held_copy",
     "held_reputations",
+    "is_lost",
     "is_on",
     "is_open_to",
     "is_unmet",
     "join_house",
+    "label_of",
     "mode_thrown",
     "next_ability_score_xp",
     "personality_roll",

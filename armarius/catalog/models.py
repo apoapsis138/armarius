@@ -435,6 +435,28 @@ class House(CatalogEntry):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class ScoreOf(EntryRef):
+    """A score in an Ability, named by its catalog id."""
+
+    score: int
+
+    def __post_init__(self) -> None:
+        EntryRef.__post_init__(self)
+        check_int(self.score, "score", minimum=1)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StageAdvice:
+    """What the book advises on a creation stage's Abilities and doesn't ask
+    for, with its own page."""
+
+    citation: Citation
+    recommended: tuple[ScoreOf, ...] = ()
+    #: The most that all but a few buy with the stage's experience.
+    seldom_above: tuple[ScoreOf, ...] = ()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class CreationStage(CatalogEntry):
     """A part of a character's life before play and the points it gives them
     (DE pp. 48-49), which is one creation budget. A point is one experience
@@ -463,6 +485,9 @@ class CreationStage(CatalogEntry):
     #: adds 1 (DE p. 50).
     lab_ability: str | None = None
     lab_specialty: str = ""
+    #: The Abilities whoever goes through the stage must have.
+    minimums: tuple[ScoreOf, ...] = ()
+    advice: StageAdvice | None = None
 
     def __post_init__(self) -> None:
         check_int(self.xp, "xp", minimum=0)

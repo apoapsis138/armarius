@@ -26,6 +26,7 @@ from pydantic import (
 
 from .. import DATA_DIR
 from ..records import (
+    ARTS,
     CHARACTERISTICS,
     Art,
     CharacterType,
@@ -57,7 +58,9 @@ from .models import (
     PendingWarping,
     PickOne,
     Purchase,
+    ScoreOf,
     Spell,
+    StageAdvice,
     TableMeasure,
     TableRow,
     TotalKind,
@@ -123,6 +126,8 @@ class _EntryData(_Strict):
     @field_validator("id")
     @classmethod
     def _plain_id(cls, value: str) -> str:
+        if value in ARTS:  # A creation ledger names an Art by that.
+            raise ValueError("an entry's id can't be the name of an Art")
         return check_plain_id(value, "entry id")
 
     @field_validator("name", "book", "description", check_fields=False)
@@ -279,6 +284,21 @@ class _HouseData(_EntryData):
     warping: _PendingWarpingData | None = None
 
 
+class _ScoreOfData(_Strict):
+    id: str
+    detail: str = ""
+    score: int
+
+    def build(self) -> ScoreOf:
+        return ScoreOf(id=self.id, detail=self.detail, score=self.score)
+
+
+class _StageAdviceData(_Strict):
+    page: int = Field(ge=1)
+    recommended: tuple[_ScoreOfData, ...] = ()
+    seldom_above: tuple[_ScoreOfData, ...] = ()
+
+
 class _CreationStageData(_EntryData):
     kind: Literal["creation_stage"]
     character_types: tuple[CharacterType, ...] = ()
@@ -293,6 +313,8 @@ class _CreationStageData(_EntryData):
     refused_details: tuple[str, ...] = ()
     lab_ability: str | None = None
     lab_specialty: str = ""
+    minimums: tuple[_ScoreOfData, ...] = ()
+    advice: _StageAdviceData | None = None
 
     @model_validator(mode="after")
     def _buildable(self) -> _CreationStageData:
@@ -300,6 +322,13 @@ class _CreationStageData(_EntryData):
         return self
 
     def build(self) -> CreationStage:
+        advice = self.advice and StageAdvice(
+            citation=Citation(
+                book=self.book, page=self.advice.page, verified=self.verified
+            ),
+            recommended=tuple(each.build() for each in self.advice.recommended),
+            seldom_above=tuple(each.build() for each in self.advice.seldom_above),
+        )
         return CreationStage(
             id=self.id,
             name=self.name,
@@ -316,6 +345,8 @@ class _CreationStageData(_EntryData):
             refused_details=self.refused_details,
             lab_ability=self.lab_ability,
             lab_specialty=self.lab_specialty,
+            minimums=tuple(each.build() for each in self.minimums),
+            advice=advice,
         )
 
 

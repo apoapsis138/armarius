@@ -52,6 +52,7 @@ from armarius.commands import (
 )
 from armarius.records import (
     AbilityXp,
+    ArtXp,
     Character,
     Covenant,
     CreationSpend,
@@ -108,6 +109,9 @@ GIVEN_ENTRY = TakenEntry(id="vf_given", grant=GIVEN)
 GIVEN_XP = AbilityXp(id="ab_given", xp=5, granted_xp=5, grants=(GIVEN,))
 AWARE = AbilityXp(id="ab_awareness", xp=15)
 SPENT = CreationSpend(budget="stage_childhood", target="ab_awareness", amount=15)
+IGNEM, CREO = ArtXp(art="ignem", xp=5), ArtXp(art="creo", xp=1)
+PALM = TakenEntry(id="spell_palm_of_flame")
+PACKED = TakenEntry(id="spell_from_a_pack")
 #: Ana's character still being made, with a score and experience a plain edit
 #: must keep and what their House gave them.
 MAKING = Character(
@@ -119,7 +123,9 @@ MAKING = Character(
     presence=-1,
     house="house_a",
     virtues_and_flaws=(GIVEN_ENTRY,),
+    arts=(IGNEM, CREO),
     abilities=(GIVEN_XP, AWARE),
+    spells=(PALM, PACKED),
     creation_ledger=(SPENT,),
 )
 OWN_ENTRY = TakenEntry(id="vf_own")
@@ -237,6 +243,19 @@ NEW = Character(id="new", name="Trianoma")
             1,
             "applied",
         ),
+        # So are its Arts and spells, in any order.
+        *(
+            (actor, replace(MAKING, **changed), 1, expected)
+            for actor, expected in ((ANA, "invalid"), (SG, "applied"))
+            for changed in (
+                {"arts": (IGNEM, replace(CREO, xp=2))},
+                {"arts": (IGNEM,)},
+                {"spells": (PALM,)},
+                {"spells": (PALM, PACKED, TakenEntry(id="spell_own"))},
+            )
+        ),
+        (ANA, replace(MAKING, arts=(CREO, IGNEM), spells=(PACKED, PALM)), 1, "applied"),
+        (ANA, replace(SEEN, arts=(CREO,), spells=(PALM,)), 1, "applied"),
         (ANA, replace(SEEN, abilities=(AWARE,)), 1, "applied"),
         # A Trait is the player's own, In Creation and In Play.
         (ANA, replace(MAKING, personality_traits=(BRAVE,)), 1, "applied"),
@@ -304,7 +323,7 @@ def test_who_may_put_which_record(
             kept = saga.get(Character, record.id).record
             for name in (
                 *("name", "type", "year_of_birth", "stamina", "play_state"),
-                *("house", "virtues_and_flaws", "abilities"),
+                *("house", "virtues_and_flaws", "abilities", "arts", "spells"),
                 *("personality_traits", "reputations"),
             ):
                 assert getattr(kept, name) == getattr(record, name)
@@ -600,7 +619,7 @@ def test_who_may_buy_check_and_finish_for_which_character(
         read=read,
         character_id=character_id,
         budget="stage_starting_spells",
-        spell="spell_palm_of_flame",
+        spell="spell_pilum_of_fire",
     )
     refunding = RefundCreationXp(
         actor=actor, read=read, character_id=character_id, line=0
@@ -645,13 +664,13 @@ def test_who_may_buy_check_and_finish_for_which_character(
             house=None,
             virtues_and_flaws=(),
             abilities=(replace(AWARE, xp=5),),
-            spells=(TakenEntry(id="spell_palm_of_flame"),),
+            spells=(PALM, PACKED, TakenEntry(id="spell_pilum_of_fire")),
             creation_ledger=(
                 replace(SPENT, amount=5),
                 CreationSpend(
                     budget="stage_starting_spells",
-                    target="spell_palm_of_flame",
-                    amount=5,
+                    target="spell_pilum_of_fire",
+                    amount=20,
                 ),
             ),
         )

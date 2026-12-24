@@ -3,6 +3,7 @@
 
 from .loader import DATA_DE, CatalogError, load_catalog, load_definitive_edition
 from .models import (
+    ABILITY_TYPES,
     DE_BOOK,
     MOST_EASE_FACTOR,
     STAGE_TOTALS,
@@ -26,7 +27,10 @@ from .models import (
     OpenSlot,
     PendingWarping,
     PickOne,
+    Purchase,
+    ScoreOf,
     Spell,
+    StageAdvice,
     TableCell,
     TableMeasure,
     TableMeasureSpec,
@@ -44,6 +48,7 @@ from .models import (
 )
 
 __all__ = [
+    "ABILITY_TYPES",
     "DATA_DE",
     "DE_BOOK",
     "MOST_EASE_FACTOR",
@@ -69,7 +74,10 @@ __all__ = [
     "OpenSlot",
     "PendingWarping",
     "PickOne",
+    "Purchase",
+    "ScoreOf",
     "Spell",
+    "StageAdvice",
     "TableCell",
     "TableMeasure",
     "TableMeasureSpec",

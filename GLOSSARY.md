@@ -421,14 +421,21 @@ each step's budget and checks; it edits the real record.
 _Avoid_: Wizard, character builder
 
 **Creation stage**:
-A part of a character's life before play and the experience it gives them to
-spend, such as early childhood or each year after it. (DE pp. 48-49)
+A part of a character's life before play and the points it gives them to
+spend, such as early childhood, each year after it, or a magus's
+apprenticeship and starting spells. A point is an experience point, or one
+level of a spell. (DE pp. 48-49)
 _Avoid_: Phase, life stage
 
 **Creation ledger**:
 The list on a character's Creation Worksheet of what each creation stage's
-experience was spent on.
+points were spent on.
 _Avoid_: History, log
+
+**Starting spell limit**:
+The highest level of a spell a magus may begin with: Technique + Form +
+Intelligence + Magic Theory + 3, each as it counts in use. (DE p. 44)
+_Avoid_: Spell cap, maximum spell level
 
 **Creation check**:
 How one creation step stands, with its book and page: done (✔), breaking
