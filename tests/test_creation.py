@@ -75,7 +75,7 @@ from armarius.commands import (
     TakeStartingSpell,
     TakeVirtueOrFlaw,
 )
-from armarius.port import spend_creation_xp
+from armarius.port import refund_creation_xp, spend_creation_xp
 from armarius.records import (
     CHARACTERISTICS,
     AbilityXp,
@@ -1190,6 +1190,26 @@ def test_the_year_asked_about_is_the_one_spent(path: Path, caster: SingleWriter)
     assert answers[f"age:{AFTER}"] == 26
     command = request.command(answers)
     assert isinstance(command, SpendCreationXp) and command.age == 26
+    # One point is one point, in what is asked before taking it back.
+    spent = spend(caster, path, AFTER, 1, target="ab_swim", age=26)
+    assert isinstance(spent, Applied), spent
+    character, read = held(path)
+    line = len(character.creation_ledger) - 1
+    catalog = load_definitive_edition()
+    switch = SwitchRule(actor=Desk(), key="lump_sum_years", on=True)
+    with SagaReader.open(path) as saga:
+        back = refund_creation_xp(
+            saga, DESKTOP, "ch", line, read.versions["ch"], catalog
+        )
+    assert back is not None
+    assert back.asked().says == "Take back the 1 point spent on Swim?"
+    # A saga that lumps the years together asks for none.
+    assert isinstance(caster.submit(switch).result(10), Applied)
+    with SagaReader.open(path) as saga:
+        request = spend_creation_xp(saga, DESKTOP, "ch", catalog)
+    assert request is not None
+    asked = request.asked({"budget": AFTER, "ability": "ab_swim"})
+    assert f"age:{AFTER}" not in {question.key for question in asked.questions}
 
 
 def test_each_year_after_apprenticeship_has_points_of_its_own(

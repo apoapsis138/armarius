@@ -211,16 +211,15 @@ def _ledger_line(context: RuleContext, line: CreationSpend | LabSeasons) -> Ledg
             source=source,
             amount=count(line.seasons, "season"),
         )
-    unit = _units(stage.unit) if found else "points"
     return LedgerLine(
         bought=bought_label(context, line),
         source=source,
-        amount=f"{line.amount} {unit}",
+        amount=_amount(line.amount, stage.unit if found else "point"),
     )
 
 
-def _units(unit: str) -> str:
-    return "xp" if unit == "experience point" else f"{unit}s"
+def _amount(number: int, unit: str) -> str:
+    return f"{number} xp" if unit == "experience point" else count(number, unit)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -370,7 +369,7 @@ def _text(given: Mapping[str, Answer], key: str) -> str:
 
 
 def _budget_label(stage: CreationStage, left: int) -> str:
-    return f"{stage.label()}: {left} {_units(stage.unit)} left"
+    return f"{stage.label()}: {_amount(left, stage.unit)} left"
 
 
 def _gain(ability: Ability, held: AbilityXp, amount: int) -> str:
