@@ -9,6 +9,8 @@ across all loaded files, subfolders and folders are refused.
 
 from __future__ import annotations
 
+import json
+import os
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -35,6 +37,7 @@ from ..records import (
     Purchase,
     Technique,
     check_catalog_id,
+    check_pack_name,
     check_plain_id,
     parse_catalog_id,
 )
@@ -286,7 +289,7 @@ class _PackManifestData(_Strict):
     @field_validator("name")
     @classmethod
     def _pack_name(cls, value: str) -> str:
-        return check_plain_id(value, "pack name")
+        return check_pack_name(value, "pack name")
 
 
 class _HasStateData(_Strict):
@@ -972,25 +975,92 @@ def _read_text(path: Path, rel: str) -> str:
         raise CatalogError(f"{rel}: could not be read ({reason}).") from None
 
 
-def _parse_pack_manifest(directory: Path) -> PackInfo:
-    manifest_path = directory / PACK_MANIFEST
-    if not manifest_path.is_file():
-        raise CatalogError(f"Pack folder {directory.name!r} has no {PACK_MANIFEST}.")
+def _check_manifest_version(text: str) -> None:
+    """Check `format_version` before validating v1 fields so a newer format
+    with added or renamed keys is always told to update Armarius (ADR 0043)."""
+    try:
+        parsed: object = json.loads(text)
+    except ValueError:
+        return
+    if not isinstance(parsed, dict):
+        return
+    mapping = cast(dict[str, object], parsed)
+    if "format_version" not in mapping:
+        return
+    version = mapping["format_version"]
+    if isinstance(version, bool) or not isinstance(version, int):
+        return
+    if version > PACK_FORMAT_VERSION:
+        raise NewerPack(
+            f"{PACK_MANIFEST}: this pack uses a newer format version than this "
+            "Armarius supports; update Armarius to load it."
+        )
+    if version < 1:
+        raise CatalogError(
+            f"{PACK_MANIFEST}: format_version must be a whole number starting at 1."
+        )
+
+
+def _parse_pack_manifest(manifest_path: Path) -> PackInfo:
     text = _read_text(manifest_path, PACK_MANIFEST)
+    _check_manifest_version(text)
     try:
         raw = _PackManifestData.model_validate_json(text)
     except ValidationError as error:
         raise CatalogError(f"{PACK_MANIFEST}: {_problem(error)}") from None
-    if raw.format_version > PACK_FORMAT_VERSION:
-        raise NewerPack(
-            f"{PACK_MANIFEST}: pack format version {raw.format_version} needs a "
-            "newer Armarius; update Armarius to load it."
-        )
-    if raw.format_version < 1:
-        raise CatalogError(
-            f"{PACK_MANIFEST}: format_version must be a whole number starting at 1."
-        )
     return PackInfo(name=raw.name, format_version=raw.format_version)
+
+
+def _scan_pack_files(directory: Path) -> tuple[Path, list[Path]]:
+    """Find the root `pack.json` and entry `.json` files using actual on-disk
+    names so Windows and Linux enforce identical lowercase file naming."""
+    manifest_path: Path | None = None
+    entry_files: list[Path] = []
+
+    def walk(folder: Path, prefix: str) -> None:
+        nonlocal manifest_path
+        try:
+            items = sorted(os.scandir(folder), key=lambda item: item.name)
+        except OSError as error:
+            reason = error.strerror or type(error).__name__
+            where = prefix or directory.name
+            raise CatalogError(f"{where}: could not be read ({reason}).") from None
+        for item in items:
+            rel = f"{prefix}/{item.name}" if prefix else item.name
+            path = Path(item.path)
+            if item.is_dir(follow_symlinks=True):
+                walk(path, rel)
+                continue
+            if not item.is_file(follow_symlinks=True):
+                continue
+            folded_name = item.name.casefold()
+            if folded_name == PACK_MANIFEST:
+                if prefix:
+                    raise CatalogError(
+                        f"{rel}: only one {PACK_MANIFEST} is allowed, at the pack "
+                        "folder's root."
+                    )
+                if item.name != PACK_MANIFEST:
+                    raise CatalogError(
+                        f"{rel}: manifest must be named '{PACK_MANIFEST}' in lower case."
+                    )
+                manifest_path = path
+                continue
+            if folded_name.endswith(".json"):
+                if not item.name.endswith(".json"):
+                    raise CatalogError(
+                        f"{rel}: entry file extension must be '.json' in lower case."
+                    )
+                entry_files.append(path)
+
+    walk(directory, "")
+    if manifest_path is None:
+        raise CatalogError(f"Pack folder {directory.name!r} has no {PACK_MANIFEST}.")
+    if not entry_files:
+        raise CatalogError(
+            f"Pack folder {directory.name!r} holds no entry .json files."
+        )
+    return manifest_path, entry_files
 
 
 def _check_entry_prefix(raw_id: str, rel: str, expected_prefix: str | None) -> None:
@@ -1058,11 +1128,13 @@ def _finish_catalog(
     base: Catalog | None,
     extra_reference_checks: Iterable[ReferenceExtractor],
 ) -> Catalog:
-    extra = tuple(extra_reference_checks)
-    checks = (*REFERENCE_CHECKS, *extra)
+    checks = (*REFERENCE_CHECKS, *extra_reference_checks)
+    # Re-check base entries too so a newly loaded pack entry satisfying a base
+    # awaited reference with the wrong kind or missing blank is caught in any
+    # load order.
     to_check: list[tuple[str, CatalogEntry]] = (
         new_entries
-        if not extra or base is None
+        if base is None
         else [*((("<base>", e)) for e in base.entries.values()), *new_entries]
     )
     _check_references(to_check, loaded, checks)
@@ -1152,29 +1224,14 @@ def load_pack(
     for directory in directories:
         if not directory.is_dir():
             raise CatalogError(f"Pack folder {directory.name!r} does not exist.")
-        manifest = _parse_pack_manifest(directory)
+        manifest_path, entry_files = _scan_pack_files(directory)
+        manifest = _parse_pack_manifest(manifest_path)
         if manifest.name in seen_prefixes:
             raise CatalogError(
                 f"{PACK_MANIFEST}: pack {manifest.name!r} is already loaded."
             )
         seen_prefixes.add(manifest.name)
         packs[manifest.name] = manifest
-        all_json = sorted(path for path in directory.rglob("*.json") if path.is_file())
-        entry_files: list[Path] = []
-        for path in all_json:
-            rel = path.relative_to(directory).as_posix()
-            if rel == PACK_MANIFEST:
-                continue
-            if path.name == PACK_MANIFEST:
-                raise CatalogError(
-                    f"{rel}: only one {PACK_MANIFEST} is allowed, at the pack "
-                    "folder's root."
-                )
-            entry_files.append(path)
-        if not entry_files:
-            raise CatalogError(
-                f"Pack folder {directory.name!r} holds no entry .json files."
-            )
         _load_entry_files(
             directory,
             entry_files,

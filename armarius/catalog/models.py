@@ -23,6 +23,7 @@ from ..records import (
     Technique,
     check_catalog_id,
     check_int,
+    check_pack_name,
     check_plain_id,
 )
 
@@ -1066,7 +1067,7 @@ class PackInfo:
     format_version: int
 
     def __post_init__(self) -> None:
-        check_plain_id(self.name, "pack name")
+        check_pack_name(self.name, "pack name")
         check_int(self.format_version, "format_version", minimum=1)
 
 

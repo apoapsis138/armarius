@@ -1,7 +1,13 @@
 """Authored catalog data: schema-checked entries citing book and printed page
 (ADR 0049)."""
 
-from ..records import CatalogId, check_catalog_id, parse_catalog_id
+from ..records import (
+    MAX_PACK_NAME_LENGTH,
+    CatalogId,
+    check_catalog_id,
+    check_pack_name,
+    parse_catalog_id,
+)
 from .loader import (
     DATA_DE,
     PACK_FORMAT_VERSION,
@@ -82,6 +88,7 @@ __all__ = [
     "DATA_DE",
     "DE_BOOK",
     "FACTS",
+    "MAX_PACK_NAME_LENGTH",
     "MOST_BOTCH_MODIFIER",
     "MOST_EASE_FACTOR",
     "PACK_FORMAT_VERSION",
@@ -144,6 +151,7 @@ __all__ = [
     "VirtueSize",
     "check_catalog_id",
     "check_modifier_aim",
+    "check_pack_name",
     "check_target",
     "fill_blank",
     "folded",

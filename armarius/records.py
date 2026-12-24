@@ -57,12 +57,27 @@ Purchase = Literal["abilities", "arts", "spells"]
 PLAIN_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,199}$")
 #: Maximum length of any id, prefixed catalog ids included (ADR 0028).
 MAX_ID_LENGTH = 200
+#: Maximum length of a homebrew pack name/prefix, leaving room for `:name`.
+MAX_PACK_NAME_LENGTH = 64
 
 
 def check_plain_id(value: object, what: str = "id") -> str:
     """Require a plain id (ADR 0028) without echoing rejected text."""
     if not isinstance(value, str) or not PLAIN_ID.fullmatch(value):
         raise ValueError(f"{what} must be a plain id.")
+    return value
+
+
+def check_pack_name(value: object, what: str = "pack name") -> str:
+    """Require a plain id short enough to serve as a `<pack>:` prefix."""
+    if (
+        not isinstance(value, str)
+        or len(value) > MAX_PACK_NAME_LENGTH
+        or not PLAIN_ID.fullmatch(value)
+    ):
+        raise ValueError(
+            f"{what} must be a plain id of at most {MAX_PACK_NAME_LENGTH} characters."
+        )
     return value
 
 
@@ -78,9 +93,10 @@ class CatalogId:
 
 
 def parse_catalog_id(value: object, what: str = "catalog id") -> CatalogId:
-    """Read a catalog entry id: a plain id, or `<pack>:<name>` where both
-    parts are plain ids and the whole is at most `MAX_ID_LENGTH` characters.
-    Raises ValueError without echoing rejected text."""
+    """Read a catalog entry id: a plain id, or `<pack>:<name>` where the
+    prefix is a valid pack name, the name is a plain id, and the whole is at
+    most `MAX_ID_LENGTH` characters. Raises ValueError without echoing
+    rejected text."""
     if not isinstance(value, str) or len(value) > MAX_ID_LENGTH:
         raise ValueError(f"{what} must be a catalog id (a plain id or pack:name).")
     prefix, sep, name = value.partition(":")
@@ -88,7 +104,11 @@ def parse_catalog_id(value: object, what: str = "catalog id") -> CatalogId:
         if not PLAIN_ID.fullmatch(value):
             raise ValueError(f"{what} must be a catalog id (a plain id or pack:name).")
         return CatalogId(prefix=None, name=value)
-    if not PLAIN_ID.fullmatch(prefix) or not PLAIN_ID.fullmatch(name):
+    if (
+        len(prefix) > MAX_PACK_NAME_LENGTH
+        or not PLAIN_ID.fullmatch(prefix)
+        or not PLAIN_ID.fullmatch(name)
+    ):
         raise ValueError(f"{what} must be a catalog id (a plain id or pack:name).")
     return CatalogId(prefix=prefix, name=name)
 

@@ -11,6 +11,7 @@ import pytest
 from conftest import new_saga, writer_on
 
 from armarius.catalog import (
+    MAX_PACK_NAME_LENGTH,
     PACK_FORMAT_VERSION,
     Ability,
     CatalogError,
@@ -103,8 +104,8 @@ def test_catalog_id_parses_unprefixed_and_prefixed_and_refuses_bad_shapes() -> N
     assert parsed == CatalogId(prefix="mypack", name="strength")
     assert str(parsed) == "mypack:strength"
     assert check_catalog_id("pack_2:vf-1") == "pack_2:vf-1"
-    # Exactly 200 characters passes.
-    max_id = f"{'a' * 99}:{'b' * 100}"
+    # Exactly 200 characters with a max-length pack prefix passes.
+    max_id = f"{'a' * MAX_PACK_NAME_LENGTH}:{'b' * (200 - MAX_PACK_NAME_LENGTH - 1)}"
     assert len(max_id) == 200
     assert check_catalog_id(max_id) == max_id
 
@@ -120,7 +121,8 @@ def test_catalog_id_parses_unprefixed_and_prefixed_and_refuses_bad_shapes() -> N
         "mypack:../evil",
         "_pack:strength",
         "mypack:_strength",
-        f"{'a' * 100}:{'b' * 100}",  # 201 characters
+        f"{'a' * (MAX_PACK_NAME_LENGTH + 1)}:b",
+        f"{'a' * MAX_PACK_NAME_LENGTH}:{'b' * (200 - MAX_PACK_NAME_LENGTH)}",
         123,
     ):
         with pytest.raises(ValueError) as raised:
