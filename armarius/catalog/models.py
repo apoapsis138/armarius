@@ -647,6 +647,8 @@ class CreationStage(CatalogEntry):
             check_plain_id(self.lab_ability, "Ability id")
         elif self.lab_specialty:
             raise ValueError("a specialty needs its Ability")
+        elif "spells" in self.buys:
+            raise ValueError("a stage that buys spells needs the Ability they count")
         if not self.ability_types:
             raise ValueError("a creation stage needs an Ability type")
         for other in (self.apart_from, self.until, self.follows):
