@@ -27,9 +27,9 @@ BUDGETS_FILE = Path(__file__).resolve().parent / "ui_budgets.json"
 MAX_GUI_FILE_LINES = 500
 #: Upper ceilings pinned in code: raising ui_budgets.json above these fails.
 PINNED_PAINT_EVENTS = 59
-PINNED_STYLESHEETS = 52
+PINNED_STYLESHEETS = 41
 PINNED_LARGE_GUI_FILES = 28
-PINNED_LARGE_GUI_LINES = 30611
+PINNED_LARGE_GUI_LINES = 30609
 PINNED_UNBOUNDED_IMAGE_CACHES = 0
 
 
