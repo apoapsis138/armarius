@@ -20,7 +20,6 @@ from ..catalog import (
     PickOne,
     RequiredFlaw,
     VirtueOrFlaw,
-    folded,
 )
 from ..records import AbilityXp, Character, Grant, TakenEntry
 from .abilities import ABILITY_STEP
@@ -32,6 +31,7 @@ from .taking import (
     drop_entry,
     free_copy,
     limit_reached,
+    paid_copies,
     remove_grants,
     take_entry,
     with_copy_ids,
@@ -129,22 +129,19 @@ def give(
     )
     for given in stays:
         character = _without_spare_copies(context, character, given)
-    # Those they paid for come first, so that a copy which makes room for
-    # another gift is one the House has given them already.
-    new.sort(key=lambda given: _paid_copy(before, given) is None)
-    has = stays
+    # Those they paid for come last, as one of those needs no room of its own.
+    new.sort(key=lambda given: bool(_paid_copies(before, given)))
     for given in new:
         now = replace(context, character=character)
-        paid = _paid_copy(character, given)
-        if paid and limit_reached(now, given.entry):
-            character = free_copy(now, paid.copy_id, given.entry, given.mark)
+        if _paid_copies(character, given) and limit_reached(now, given.entry):
+            character = free_copy(now, given.entry, given.mark)
         else:
-            now = replace(context, character=_with_room(context, character, given, has))
+            roomy = _with_room(context, character, given, (*stays, *new))
+            now = replace(context, character=roomy)
             if given.outright and limit_reached(now, given.entry):
                 continue
             character = take_entry(now, given.entry, given.mark)
         character = _without_spare_copies(context, character, given)
-        has.append(given)
     return character
 
 
@@ -166,32 +163,27 @@ class _Given:
         )
 
 
-def _paid_copy(character: Character, given: _Given) -> TakenEntry | None:
-    """A copy of what a House gives that they took themselves, if they hold
-    one. Only a House's gift makes a copy they paid for free."""
-    if not given.mark.by_house:
-        return None
-    wanted = (given.entry.id, folded(given.entry.detail))
-    return next(
-        (
-            held
-            for held in character.virtues_and_flaws
-            if held.grant is None and (held.id, folded(held.detail)) == wanted
-        ),
-        None,
-    )
+def _paid_copies(character: Character, given: _Given) -> tuple[TakenEntry, ...]:
+    """Each copy of what a House gives that they took themselves. Only a
+    House's gift makes a copy they paid for free."""
+    return paid_copies(character, given.entry) if given.mark.by_house else ()
 
 
 def _with_room(
-    context: RuleContext, character: Character, given: _Given, has: list[_Given]
+    context: RuleContext,
+    character: Character,
+    given: _Given,
+    gifts: tuple[_Given, ...],
 ) -> Character:
-    """The character without a copy they paid for of something in `has`, which
-    a House has given them, if `given` has no room and that makes some."""
+    """The character without a copy they paid for of another of `gifts`, if
+    `given` has no room and that makes some. One the House has yet to give them
+    keeps a copy for it to make free."""
     if not limit_reached(replace(context, character=character), given.entry):
         return character
-    for other in (each for each in has if each.entry.id == given.entry.id):
-        if paid := _paid_copy(character, other):
-            without = drop_entry(character, paid.copy_id)
+    for other in (each for each in gifts if each.entry.id == given.entry.id):
+        has = any(map(other.is_held_as, character.virtues_and_flaws))
+        if spare := _paid_copies(character, other)[0 if has else 1 :]:
+            without = drop_entry(character, spare[0].copy_id)
             if not limit_reached(replace(context, character=without), given.entry):
                 return without
     return character
@@ -202,8 +194,8 @@ def _without_spare_copies(
 ) -> Character:
     """The character without each copy they paid for of what they have from a
     House that there is no room for beside it."""
-    while paid := _paid_copy(character, given):
-        without = drop_entry(character, paid.copy_id)
+    while paid := _paid_copies(character, given):
+        without = drop_entry(character, paid[0].copy_id)
         if not limit_reached(replace(context, character=without), given.entry):
             return character
         character = without

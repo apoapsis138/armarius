@@ -391,22 +391,25 @@ def test_an_entry_that_can_be_held_twice_is_kept_beside_the_houses(
     assert virtues_left(chooser, path) == left + 1
 
 
-@pytest.mark.parametrize("own", ["Creo", "Ignem"])
+@pytest.mark.parametrize("own", [("Creo",), ("Ignem",), ("Creo", "Creo")])
 def test_a_paid_copy_makes_room_for_all_a_house_gives(
-    path: Path, chooser: SingleWriter, own: str
+    path: Path, chooser: SingleWriter, own: tuple[str, ...]
 ):
     """What a House gives is outside the points (DE p. 63), however many of one
-    entry it gives."""
+    entry it gives. One of theirs is kept as the House's, with its id."""
     edit(chooser, path, type="magus")
     left = virtues_left(chooser, path)
-    paid = EntryRef(id="vf_paired", detail=own)
-    send(chooser, path, TakeVirtueOrFlaw, entry=paid)
+    for detail in own:
+        paid = EntryRef(id="vf_paired", detail=detail)
+        send(chooser, path, TakeVirtueOrFlaw, entry=paid)
+    theirs = {taken.copy_id for taken in held(path)[0].virtues_and_flaws}
 
     chosen = send(chooser, path, ChooseHouse, house="house_paired")
     assert marks(chosen) == ["✔"]
     kept = held(path)[0].virtues_and_flaws
     assert sorted(t.detail for t in kept if t.grant) == ["Creo", "Ignem"]
     assert (len(kept), virtues_left(chooser, path)) == (2, left)
+    assert len(theirs & {taken.copy_id for taken in kept}) == 1
 
 
 def test_a_paid_copy_with_a_detail_its_entry_cant_have_isnt_made_the_houses(
