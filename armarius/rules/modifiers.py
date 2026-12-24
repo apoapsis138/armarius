@@ -44,18 +44,18 @@ def held_entries(
     """Each Virtue and Flaw that counts, with what the character keeps of it,
     and the ids the catalog has no Virtue or Flaw for.
 
-    Non-repeatable catalog entries count at most once even if repeated on the
-    character record (DE p. 63); repeatable entries count per occurrence.
+    A copy past what the entry may be taken, in all or with one detail, doesn't
+    count even if the character record has it (DE p. 63).
     """
     held: list[tuple[VirtueOrFlaw, TakenEntry]] = []
     unknown: dict[str, None] = {}
-    seen: set[str] = set()
+    counted: dict[str, list[str]] = {}
     for taken in context.character.virtues_and_flaws:
         entry = context.catalog.get(taken.id)
         if not isinstance(entry, VirtueOrFlaw):
             unknown[taken.id] = None
-        elif entry.repeatable or entry.id not in seen:
-            seen.add(entry.id)
+        elif entry.has_room(taken.detail, counted.setdefault(entry.id, [])):
+            counted[entry.id].append(taken.detail)
             held.append((entry, taken))
     return held, tuple(unknown)
 

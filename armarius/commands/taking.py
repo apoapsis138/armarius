@@ -60,7 +60,7 @@ class _EntryCommand(Command):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TakeVirtueOrFlaw(_EntryCommand):
     """Take one for a character. What breaks a limit of creation is saved and
-    marked; a second copy of one that may be taken only once is refused."""
+    marked; one more than the entry says may be taken is refused."""
 
     done: ClassVar[str] = "taken for"
 
