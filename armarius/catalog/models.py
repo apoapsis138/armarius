@@ -662,7 +662,7 @@ class MythicCompanionKind(CatalogEntry):
         check_trimmed(self.summary, "summary")
         if self.type_virtue not in {entry.id for entry in self.free.entries}:
             raise ValueError("type_virtue must be one of the free entries")
-        # Building one of both refuses what the two would give twice.
+        # The two share one set of entries, Abilities and choice keys.
         Grants(
             **{
                 part.name: (

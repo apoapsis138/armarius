@@ -107,6 +107,8 @@ class EntryReference:
     detail: str = ""
     #: Whether an id no file has an entry for yet is allowed.
     may_await: bool = False
+    #: Which of the two a Virtue or Flaw must be, if only one will do.
+    virtue_kind: VirtueKind | None = None
 
 
 ReferenceExtractor = Callable[[CatalogEntry], Iterable[EntryReference]]
@@ -157,6 +159,34 @@ def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     return refs
 
 
+def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    match entry:
+        case House():
+            given = {"grants": entry.grants}
+        case MythicCompanionKind():
+            given = {"free": entry.free, "required": entry.required}
+        case _:
+            return
+    for where, grants in given.items():
+        options = [option for pick in grants.picks for option in pick.options]
+        flaws = [flaw.entry for flaw in grants.flaws]
+        for name, refs, expected in (
+            ("entries", grants.entries, VirtueOrFlaw),
+            ("picks", options, VirtueOrFlaw),
+            ("flaws", flaws, VirtueOrFlaw),
+            ("abilities", grants.abilities, Ability),
+        ):
+            for ref in refs:
+                yield EntryReference(
+                    where=f"{where}.{name}",
+                    target_id=ref.id,
+                    expected_kind=expected,
+                    detail=ref.detail,
+                    may_await=True,
+                    virtue_kind="flaw" if name == "flaws" else None,
+                )
+
+
 def _kind_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     if not isinstance(entry, MythicCompanionKind):
         return ()
@@ -166,6 +196,7 @@ def _kind_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             target_id=entry.type_virtue,
             expected_kind=VirtueOrFlaw,
             may_await=True,
+            virtue_kind="virtue",
         ),
         *(
             EntryReference(
@@ -185,6 +216,7 @@ def _kind_references(entry: CatalogEntry) -> Iterable[EntryReference]:
 REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _modifier_references,
     _stage_references,
+    _grant_references,
     _kind_references,
 )
 
@@ -204,6 +236,15 @@ def _check_references(
                     raise CatalogError(
                         f"{source}: entry {entry.id!r} {ref.where} names "
                         f"unknown {ref.expected_kind.__name__} {ref.target_id!r}."
+                    )
+                if (
+                    ref.virtue_kind
+                    and isinstance(found, VirtueOrFlaw)
+                    and found.kind != ref.virtue_kind
+                ):
+                    raise CatalogError(
+                        f"{source}: entry {entry.id!r} {ref.where} names "
+                        f"{found.id!r}, which is no {ref.virtue_kind.capitalize()}."
                     )
                 if ref.detail and not found.has_blank:
                     raise CatalogError(

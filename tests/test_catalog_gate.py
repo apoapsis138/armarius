@@ -288,6 +288,7 @@ def _when(condition: dict[str, Any]) -> dict[str, Any]:
 
 
 SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
+FLAW = {"key": "flaw", "name": "Flaw", "size": "major"}
 
 
 @pytest.mark.parametrize(
@@ -368,6 +369,27 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
         (
             "a kind that is its own Virtue",
             _kind(type_virtue="kind_sample", free={"entries": [{"id": "kind_sample"}]}),
+        ),
+        ("a House giving itself", _house(entries=[{"id": "house_sample"}])),
+        (
+            "a House with itself for an Ability",
+            _house(abilities=[{"id": "house_sample"}]),
+        ),
+        (
+            "a House offering itself",
+            _house(
+                picks=[
+                    {
+                        "key": "a",
+                        "name": "A",
+                        "options": [{"id": "house_sample"}, {"id": "vf_a"}],
+                    }
+                ]
+            ),
+        ),
+        (
+            "a kind requiring itself as a Flaw",
+            _kind(required={"flaws": [{**FLAW, "entry": {"id": "kind_sample"}}]}),
         ),
         ("a stage that gives nothing", _stage(xp=0)),
         ("a stage that takes away", _stage(xp=-1)),
@@ -1470,6 +1492,32 @@ def test_modifier_target_detail_and_cross_reference_pass(tmp_path: Path) -> None
         assert "pack.json" in message and words in message, f"{name}: {message}"
         assert str(tmp_path) not in message
         assert dict(shipped.entries) == before
+
+    # A kind's own Virtue is a Virtue, and what it requires as a Flaw is one.
+    flaw = _valid_entry(id="vf_pack_flaw", kind="flaw", book="House Rules")
+    for name, fields, words in (
+        (
+            "virtue",
+            _kind(type_virtue=flaw["id"], free={"entries": [{"id": flaw["id"]}]}),
+            "'vf_pack_flaw', which is no Virtue",
+        ),
+        (
+            "flaw",
+            _kind(
+                type_virtue="vf_ours",
+                free={"entries": [{"id": "vf_ours"}]},
+                required={"flaws": [{**FLAW, "entry": {"id": "vf_tough"}}]},
+            ),
+            "'vf_tough', which is no Flaw",
+        ),
+    ):
+        bad_dir = tmp_path / f"bad_kind_{name}"
+        bad_dir.mkdir()
+        kind = _valid_entry(**fields, book="House Rules")
+        kind = {key: value for key, value in kind.items() if value is not None}
+        _write_entries(bad_dir / "pack.json", [flaw, kind])
+        with pytest.raises(CatalogError, match=words):
+            load_catalog(bad_dir, base=shipped)
 
     # Extra reference checks run on both pack and base entries without
     # disabling built-in checks.
