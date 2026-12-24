@@ -180,8 +180,8 @@ def _stage(context: RuleContext, budget: str) -> CreationStage:
 
 
 def _check_year(context: RuleContext, stage: CreationStage, age: int | None) -> None:
-    """Refusal unless a year is said just when the stage's go one by one. A
-    saga that spends them as one sum needs none said."""
+    """Refusal if a stage whose years go one by one is given no year, unless
+    the saga spends them as one sum, or if any other stage is given one."""
     as_one = is_on(context.saga, "lump_sum_years")
     if stage.follows and age is None and not as_one:
         raise Refusal(f"Which year of {stage.label()} has to be said.")

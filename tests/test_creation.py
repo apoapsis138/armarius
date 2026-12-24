@@ -115,6 +115,7 @@ from armarius.rules import (
     spend_xp,
     spends_of,
     starting_spell_limit,
+    switched,
     take_entry,
     virtue_points,
     year_left,
@@ -788,10 +789,10 @@ def stages(tmp_path: Path) -> Catalog:
     return load_catalog(folder, base=load_definitive_edition())
 
 
-def stands(catalog: Catalog, **changed: Any) -> dict[str, Check]:
+def stands(catalog: Catalog, saga: SagaInfo = INFO, **changed: Any) -> dict[str, Check]:
     """How each step stands for Darius with these changes, by its name."""
     context = RuleContext(
-        saga=INFO, character=replace(MAKING, **changed), place=NO_AURA, catalog=catalog
+        saga=saga, character=replace(MAKING, **changed), place=NO_AURA, catalog=catalog
     )
     checks = FinishSteps(checks=CHARACTER_CHECKS).check(context)
     return {check.step: check for check in checks}
@@ -1345,8 +1346,20 @@ def test_a_spell_is_held_to_the_scores_they_had_when_it_was_learnt(spells: Catal
     for after_it in (later, undated):
         over = later_steps(spells, learnt, *after_it)[name]
         assert over.mark == "✘" and over.limit and over.limit.total == 59
-        assert "with before any later years is 59" in over.words
+        assert over.words == (
+            "It is level 60, and the highest they may start with before any later "
+            "years is 59."
+        )
     assert name not in later_steps(spells, replace(spell, age=None), *undated)
+    # Magic Theory learnt later doesn't count either: 2 of its 4 here.
+    theory = replace(later[0], buys="abilities", target="ab_magic_theory", amount=35)
+    over = later_steps(spells, spell, theory)[name]
+    assert over.limit and over.limit.total == 25 + 25 + 11 - 2
+    # A saga that spends the years as one sum holds a spell from any of them to
+    # the scores they end with, and still not one from the apprenticeship.
+    as_one = switched(INFO, "lump_sum_years", on=True)
+    assert name not in later_steps(spells, spell, *later, saga=as_one)
+    assert name in later_steps(spells, learnt, *later, saga=as_one)
 
 
 def test_a_saga_may_spend_the_years_after_apprenticeship_as_one_sum(
@@ -1368,7 +1381,12 @@ def test_a_saga_may_spend_the_years_after_apprenticeship_as_one_sum(
     before = everything(path)
     refused = spend(caster, path, AFTER, 5, target="creo")
     assert isinstance(refused, Refused) and everything(path) == before
+    refused = take_spell(caster, path, "spell_limit", AFTER)
+    assert isinstance(refused, Refused) and everything(path) == before
     switch(True)
+    taken = take_spell(caster, path, "spell_limit", AFTER)
+    assert isinstance(taken, Applied)
+    refund(caster, path, 0)
     # Of 5 years at 30. Four seasons take 30 in one year, and 40 in four.
     for worked, left in (({27: 4}, 120), (dict.fromkeys(range(26, 30), 1), 110)):
         for age, seasons in worked.items():
@@ -1730,6 +1748,12 @@ def test_only_a_least_ability_missed_holds_a_magus_back_and_only_in_a_strict_sag
             result = finish(writer, path)
             assert isinstance(result, Refused if held_back else Applied)
             edit(writer, path, play_state="In Creation")
+        # Nor do points left after the last year, which he is reminded of.
+        edit(writer, path, year_of_birth=1190, apprenticed_at=10)
+        result = finish(writer, path)
+        check = step_of(result, "After Apprenticeship")
+        assert isinstance(result, Applied) and check
+        assert (check.mark, check.words[:15]) == ("☞", "150 points left")
     finally:
         writer.close()
 

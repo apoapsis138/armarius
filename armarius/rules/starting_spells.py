@@ -17,6 +17,7 @@ from .context import RuleContext
 from .creation import Check
 from .ledger import label_of, listed, lost_step, spends_from, spends_of
 from .modifiers import collect_modifiers
+from .options import is_on
 
 LIMIT_CITATION = Citation(book=DE_BOOK, page=44, verified=True)
 SPECIALTY_CITATION = Citation(book=DE_BOOK, page=50, verified=True)
@@ -90,8 +91,10 @@ def check_starting_spells(
 ) -> Iterator[Check]:
     """One check for each spell the stage paid for that is over its limit,
     which says what the limit is made of. One from a year is held to the
-    scores they had by the end of it, and one from a stage with none to those
-    they had before any later years."""
+    scores they had by the end of it, or to those they end with in a saga that
+    spends the years as one sum, and one from a stage with no years to those
+    they had before any later ones."""
+    as_one = is_on(context.saga, "lump_sum_years")
     known = {held.id for held in context.character.spells}
     for spend in spends_from(context, stage.id):
         spell = context.catalog.get(spend.target)
@@ -99,13 +102,14 @@ def check_starting_spells(
             continue
         if spell.id not in known:
             continue
-        character = as_they_were(context, stage, spend.age)
+        at_age = None if as_one else spend.age
+        character = as_they_were(context, stage, at_age)
         then = replace(context, character=character)
         when = ""
-        if spend.age is not None:
-            when = f" at age {spend.age}"
+        if at_age is not None:
+            when = f" at age {at_age}"
         elif character != context.character:
-            when = " with before any later years"
+            when = " before any later years"
         limit = starting_spell_limit(then, stage, spell)
         if spell.level > limit.total:
             yield Check(

@@ -218,7 +218,7 @@ def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
     if left < 0:
         parts.append(("✘", f"{points} too many spent."))
     elif left and stage.follows:
-        # The last points they get, and nothing else says to use them.
+        # Advice only: points left after the last year are kept.
         remind = f"{points} left to spend. Spend them all before you finish."
         parts.append(("☞", remind))
     elif left:

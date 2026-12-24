@@ -161,7 +161,7 @@ a revoked seat's queued Command never applies.
   they had by its year (one from the apprenticeship, to those it ended with), and `DeclareLabSeasons` keeps the seasons of lab work
   that take from it in the same ledger (`armarius/rules/stage_years.py`). A saga
   may switch on spending those years as one sum, and then a spend needs no
-  year.
+  year, and a spell from any of them is held to the scores they end with.
 - **What an entry gives for free is data.** A House is a catalog entry whose
   `Grants` lists Virtues and Flaws, choices among them, open slots and
   Abilities at 1. `ChooseHouse` writes each onto the character with a `Grant`

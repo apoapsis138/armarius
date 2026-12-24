@@ -43,7 +43,10 @@ OPTIONS: Mapping[RuleKey, RuleOption] = {
         description=(
             "Switched on, a magus spends the points from all their years after "
             "apprenticeship together, without saying which year each is from. "
-            "Lab seasons still take from their own year."
+            "Lab seasons still take from their own year. With it on, a spell from "
+            "those years is held to the scores they end with, and if it is "
+            "switched off again, whatever has no year is marked until it is given "
+            "one."
         ),
     ),
     "magical_focus": RuleOption(
