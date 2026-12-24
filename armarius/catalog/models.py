@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import itertools
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field, fields
 from types import MappingProxyType
 from typing import Final, Literal, get_args
@@ -365,13 +365,27 @@ def check_given(given: Iterable[GivenReputation]) -> None:
             raise ValueError("the same Reputation could be given twice")
 
 
+def check_copies(most: int | None, alike: int | None, *, blank: bool) -> None:
+    """ValueError unless an entry could be taken `most` times in all and
+    `alike` times with one detail. With no `blank`, every copy is alike."""
+    for limit in (most, alike):
+        if limit is not None:
+            check_int(limit, "Times it may be taken", minimum=1)
+    if most is not None and (alike is None or alike > most):
+        raise ValueError("most_alike can't be more than most_copies")
+    if most != alike and not blank:
+        raise ValueError("most_copies and most_alike differ and the name has no blank")
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class VirtueOrFlaw(CatalogEntry):
     kind: VirtueKind
     size: VirtueSize
     category: VirtueCategory
-    #: DE p. 63: most Virtues and Flaws may be taken only once.
-    repeatable: bool = False
+    #: How many times it may be taken in all, and with the same detail. None is
+    #: no limit. DE p. 63: only once, unless the entry says otherwise.
+    most_copies: int | None = 1
+    most_alike: int | None = 1
     modifiers: tuple[Modifier, ...] = ()
     #: The structural rule that works out what a `Modifier` can't say.
     handler: HandlerName | None = None
@@ -386,6 +400,15 @@ class VirtueOrFlaw(CatalogEntry):
 
     def __post_init__(self) -> None:
         check_given(self.reputations)
+        check_copies(self.most_copies, self.most_alike, blank=self.has_blank)
+
+    def has_room(self, detail: str, held: Collection[str]) -> bool:
+        """Whether one more may be taken with `detail`, beside copies with the
+        details in `held`."""
+        alike = sum(folded(each) == folded(detail) for each in held)
+        return (self.most_copies is None or len(held) < self.most_copies) and (
+            self.most_alike is None or alike < self.most_alike
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

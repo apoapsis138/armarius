@@ -155,7 +155,8 @@ def pack(tmp_path: Path) -> Catalog:
             "book": "House Rules",
             "page": 9,
             "verified": False,
-            "repeatable": True,
+            "most_copies": None,
+            "most_alike": None,
             "modifiers": [{"total": "characteristic_points", "amount": amount}],
         }
         for key, name, kind, amount in (
@@ -1985,6 +1986,22 @@ def houses(tmp_path: Path) -> Catalog:
         },
         {
             **common,
+            "id": "vf_fond",
+            "name": "Fond of {thing}",
+            "kind": "virtue",
+            "size": "minor",
+            "category": "general",
+            "most_copies": None,
+        },
+        {
+            **common,
+            "id": "house_fond",
+            "kind": "house",
+            "name": "Fond",
+            "grants": {"entries": [{"id": "vf_fond", "detail": "Creo"}]},
+        },
+        {
+            **common,
             "id": "house_odd",
             "kind": "house",
             "name": "Odd",
@@ -2251,6 +2268,25 @@ def test_what_a_house_gives_that_they_took_already_is_marked(
     before = everything(path)
     assert isinstance(choose(chooser, path, "house_ours", OURS), Refused)
     assert everything(path) == before
+    # One they took with another detail leaves room for it, and one alike doesn't.
+    own, alike = (TakenEntry(id="vf_fond", detail=each) for each in ("Vim", "creo"))
+    edit(chooser, path, virtues_and_flaws=(own,))
+    assert marks(choose(chooser, path, "house_fond")) == ["✔"]
+    given = held(path)[0].virtues_and_flaws[-1]
+    edit(chooser, path, virtues_and_flaws=(own, alike))
+    result = choose(chooser, path, "house_fond")
+    assert held(path)[0].virtues_and_flaws == (own, alike)
+    assert isinstance(result, Applied) and marks(result) == ["✘"]
+    words = "Fond of Creo, which can be taken only once for each choice"
+    assert words in result.checks[0].words
+    # Nor does the House's own count when an edit puts it after theirs.
+    edit(chooser, path, virtues_and_flaws=(own, alike, given))
+    with SagaReader.open(path) as saga:
+        asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
+        checks = chooser.creation_checklist(asked, saga)
+    assert isinstance(checks, tuple)
+    (house,) = (check for check in checks if check.step == "House")
+    assert house.mark == "✘" and words in house.words
 
 
 def take(
@@ -2306,6 +2342,92 @@ def test_a_take_or_drop_the_rules_dont_know_is_refused(
             "Tough was taken for Darius.",
             "Tough was dropped from Darius.",
         ]
+
+
+ONCE_EACH = "only once for each choice."
+
+
+@pytest.mark.parametrize(
+    ("limits", "tries"),
+    [
+        ({}, {"Creo": "", "Vim": "only once."}),
+        (
+            {"most_copies": 2},
+            {"Creo": "", "creo": ONCE_EACH, "Vim": "", "Ignem": "only 2 times."},
+        ),
+        (
+            {"most_copies": 2, "most_alike": 2},
+            {"Creo": "", "creo": "", "Vim": "only 2 times."},
+        ),
+        (
+            {"most_copies": None},
+            {"Magic Theory": "", "magic  theory": ONCE_EACH, "Vim": "", "Ignem": ""},
+        ),
+        (
+            {"most_copies": None, "most_alike": 2},
+            {"Creo": "", "creo": "", "CREO": "only 2 times for each choice."}
+            | {"Vim": ""},
+        ),
+        (
+            {"most_copies": None, "most_alike": None},
+            {"Creo": "", "creo": "", "CREO": "", "Vim": ""},
+        ),
+    ],
+)
+def test_one_is_taken_as_often_as_its_entry_says_and_no_more(
+    path: Path, tmp_path: Path, limits: dict[str, int | None], tries: dict[str, str]
+):
+    """DE p. 63: once unless it says otherwise, as pp. 69, 83, 86, 105 and 152
+    do. A copy past that, put there by an edit, neither counts nor takes the
+    room of one that would."""
+    folder = tmp_path / "fond"
+    folder.mkdir()
+    fond: dict[str, object] = {
+        "id": "vf_fond",
+        "name": "Fond of {thing}",
+        "kind": "virtue",
+        "size": "minor",
+        "category": "general",
+        "book": "House Rules",
+        "page": 9,
+        "verified": False,
+        "modifiers": [{"total": "soak", "amount": 1}],
+        **limits,
+    }
+    (folder / "pack.json").write_text(json.dumps({"entries": [fond]}), "utf-8")
+    catalog = load_catalog(folder)
+    every = [TakenEntry(id="vf_fond", detail=detail) for detail in tries]
+    taken = [detail for detail, words in tries.items() if not words]
+
+    def counted() -> list[str]:
+        context = RuleContext(
+            saga=INFO, character=held(path)[0], place=NO_AURA, catalog=catalog
+        )
+        lines = soak_total(context).lines
+        return [line.label for line in lines if line.source_id == "vf_fond"]
+
+    with closing(SingleWriter(path, dice=SeededDice(1220), catalog=catalog)) as writer:
+        writer.admit("ana", "player")
+        for detail, words in tries.items():
+            before = everything(path)
+            result = take(writer, path, "vf_fond", detail)
+            if not words:
+                assert isinstance(result, Applied)
+                continue
+            assert isinstance(result, Refused) and result.reason == "invalid"
+            assert result.words.endswith(f" {words}") and "_" not in result.words
+            assert everything(path) == before
+        edit(writer, path, virtues_and_flaws=tuple(every), stamina=0)
+        assert counted() == [f"Fond of {detail}" for detail in taken]
+
+        last = taken[-1]
+        there = tuple(every[: list(tries).index(last)])
+        edit(writer, path, virtues_and_flaws=there)
+        assert isinstance(take(writer, path, "vf_fond", last), Applied)
+        assert counted() == [f"Fond of {detail}" for detail in taken]
+        again = last.upper().replace(" ", "  ")
+        assert isinstance(drop(writer, path, "vf_fond", again), Applied)
+        assert held(path)[0].virtues_and_flaws == there
 
 
 def test_one_taken_in_play_says_how_it_was_gained(path: Path, writer: SingleWriter):
@@ -2396,7 +2518,8 @@ def sorts(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
     common = {"book": "House Rules", "page": 9, "verified": False}
     entries: list[dict[str, object]] = [
         {**common, "id": key, "name": key, "kind": kind, "size": size}
-        | {"category": category, "repeatable": again}
+        | {"category": category}
+        | ({"most_copies": None, "most_alike": None} if again else {})
         | ({"not_for": ["grog"]} if key == "vf_noble" else {})
         for key, (kind, size, category, again) in SORTS.items()
     ]
@@ -3063,7 +3186,8 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
         take(chooser, path, own)
     result = be(chooser, path, "kind_ours")
     assert isinstance(result, Applied) and result.checks[0].mark == "✘"
-    assert "vf_scholar, vf_slip, which can be taken only once" in result.checks[0].words
+    for own in ("vf_scholar", "vf_slip"):
+        assert f"{own}, which can be taken only once" in result.checks[0].words
     assert "missing" not in result.checks[0].words
     assert held(path)[0].virtues_and_flaws == (
         TakenEntry(id="vf_scholar"),
@@ -3077,6 +3201,16 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
     drop(chooser, path, "vf_slip")
     check = checks_of(chooser, path)[0]
     assert (check.mark, "missing" in check.words) == ("✘", True)
+    # Three copies of one that counts once are one of the three Minor asked for.
+    be(chooser, path, "kind_spirit_votary", *THREE)
+    now, _ = held(path)
+    kept = tuple(
+        replace(taken, id="vf_hex") if taken.id in ("vf_luck", "vf_omen") else taken
+        for taken in now.virtues_and_flaws
+    )
+    edit(chooser, path, virtues_and_flaws=kept)
+    check = checks_of(chooser, path)[0]
+    assert (check.mark, "1 of 3 Minor" in check.words) == ("○", True)
 
 
 def test_a_kinds_least_abilities_read_what_they_have_learnt(

@@ -172,8 +172,9 @@ a revoked seat's queued Command never applies.
 - **A Virtue or Flaw is taken and dropped one at a time.** Every Command
   that changes what a character holds does it through
   `armarius/rules/taking.py`, choosing a House included, and a player has no
-  other way to. A second copy of one that may be taken only once is refused.
-  A limit of creation is not: Flaw points, Minor Flaws, Virtue points the
+  other way to. An entry says how many times it may be taken, in all and with the
+  same detail, or it may be taken once, and a take past that is refused. A
+  limit of creation is not: Flaw points, Minor Flaws, Virtue points the
   Flaws don't pay for and what a character's type may not have are marked
   (`armarius/rules/virtue_points.py`). What a House gives is free and outside
   the points. In Play only a storyguide takes or drops one; the `Grant` then

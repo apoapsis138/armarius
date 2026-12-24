@@ -239,7 +239,8 @@ def pack(tmp_path: Path) -> Catalog:
         "kind": "flaw",
         "name": "Outcast from {place}",
         "size": "minor",
-        "repeatable": True,
+        "most_copies": None,
+        "most_alike": None,
         "category": "general",
         "reputations": [
             {"type": GUILD, "score": 4, "content": "Exile from {place}"},

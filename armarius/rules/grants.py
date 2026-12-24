@@ -25,8 +25,9 @@ from ..records import AbilityXp, Character, Grant, TakenEntry
 from .abilities import ABILITY_STEP
 from .context import RuleContext
 from .creation import Mark
+from .modifiers import held_entries
 from .scores import xp_for_score
-from .taking import drop_entry, is_a_second_copy, take_entry
+from .taking import drop_entry, limit_reached, take_entry
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -114,15 +115,15 @@ def check_picks(
 def give(
     context: RuleContext, gifts: tuple[Gift, ...], picks: tuple[Pick, ...]
 ) -> Character:
-    """The character with all of `gifts`. What is given outright and they took
-    already, once only, is kept as they took it. ValueError for a pick they
-    have and can take only once."""
+    """The character with all of `gifts`. What is given outright is left out
+    where what they took themselves leaves no room for it. ValueError for a
+    pick they can't take again."""
     character = context.character
 
     def take(entry: EntryRef, mark: Grant, *, outright: bool) -> None:
         nonlocal character
         now = replace(context, character=character)
-        if not (outright and is_a_second_copy(now, entry.id)):
+        if not (outright and limit_reached(now, entry)):
             character = take_entry(now, entry, mark)
 
     for gift in gifts:
@@ -188,11 +189,12 @@ def how_gifts_stand(
         for taken in character.virtues_and_flaws
         if taken.grant and _from(gifts, taken.grant)
     ]
-    outright = {
-        ref_of(taken) for taken in given if taken.grant and not taken.grant.choice
-    }
+    # A copy beyond what may be taken gives nothing, and may equal one that does.
+    counted = {id(taken) for _, taken in held_entries(context)[0]}
+    standing = [t for t in given if id(t) in counted or t.id not in catalog]
+    outright = {ref_of(t) for t in standing if t.grant and not t.grant.choice}
     answers = {
-        choice.key: [t for t in given if t.grant and t.grant.choice == choice.key]
+        choice.key: [t for t in standing if t.grant and t.grant.choice == choice.key]
         for gift in gifts
         for choice in gift.grants.choices
     }
@@ -211,15 +213,15 @@ def how_gifts_stand(
         if not answers[flaw.key]
     ]
     bought = [
-        entry.label(ref.detail)
+        (entry.label(ref.detail), limit)
         for ref in missing
-        if is_a_second_copy(context, ref.id) and (entry := catalog.get(ref.id))
+        if (limit := limit_reached(context, ref)) and (entry := catalog.get(ref.id))
     ]
-    if bought:
+    for label, limit in bought:
         yield (
             "✘",
-            f"The {giver} gives them {', '.join(bought)}, which can be taken only "
-            "once, and they have one already. Dropping theirs and choosing the "
+            f"The {giver} gives them {label}, which can be taken {limit}, and what "
+            "they have leaves no room for it. Dropping theirs and choosing the "
             f"{giver} again gives them this one instead.",
         )
     if len(missing) > len(bought) or not abilities.issuperset(all_abilities):

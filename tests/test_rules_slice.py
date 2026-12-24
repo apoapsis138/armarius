@@ -453,8 +453,8 @@ def test_invalid_entries_and_bad_place_are_refused_cleanly(
 
 
 def test_repeatability_follows_catalog_entry(path: Path, writer: SingleWriter) -> None:
-    """DE p. 63: non-repeatable entries count at most once even if repeated on
-    the saved record, while repeatable entries count per occurrence."""
+    """DE p. 63: one that may be taken only once counts once even if repeated on
+    the saved record, while one with no limit counts per occurrence."""
     catalog = load_definitive_edition()
     doubled_non_repeatable = Character(
         id="ch-dup-vf",
@@ -486,7 +486,8 @@ def test_repeatability_follows_catalog_entry(path: Path, writer: SingleWriter) -
                 size="minor",
                 category="general",
                 citation=Citation(book=DE_BOOK, page=63, verified=True),
-                repeatable=True,
+                most_copies=None,
+                most_alike=None,
                 modifiers=(Modifier(total="soak", amount=1),),
             )
         }
@@ -1638,7 +1639,8 @@ def _ability_pack(tmp_path: Path) -> Catalog:
             "name": "Stacked Curse",
             "size": "minor",
             "category": "general",
-            "repeatable": True,
+            "most_copies": None,
+            "most_alike": None,
             "book": "House Rules",
             "page": 7,
             "verified": False,
