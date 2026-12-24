@@ -4,6 +4,7 @@ boundary checks (ADR 0049)."""
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,7 @@ import pytest
 from conftest import new_saga, writer_on
 
 from armarius.catalog import (
+    DEFAULT_PACK_LIMITS,
     MAX_PACK_NAME_LENGTH,
     PACK_FORMAT_VERSION,
     Ability,
@@ -18,8 +20,10 @@ from armarius.catalog import (
     CatalogError,
     CatalogId,
     Citation,
+    EntryRef,
     NewerPack,
     PackInfo,
+    PackLimits,
     Spell,
     VirtueOrFlaw,
     check_catalog_id,
@@ -30,12 +34,17 @@ from armarius.catalog import (
 )
 from armarius.commands import (
     Applied,
+    CastSpell,
     ChooseHouse,
+    ChooseMythicKind,
     Create,
     Desk,
+    Put,
     RecordsRead,
+    Refused,
     SpendCreationXp,
     TakeStartingSpell,
+    TakeVirtueOrFlaw,
 )
 from armarius.port import SpendCreationForm, character_sheet
 from armarius.records import (
@@ -56,9 +65,13 @@ from armarius.rules import (
     RuleContext,
     ability_total,
     casting_score,
+    check_experience,
+    check_house,
+    check_mythic_kind,
     reputation_roll,
     soak_total,
 )
+from armarius.rules.virtue_points import check_virtues
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader, SagaStore, export_saga, import_saga
 
@@ -983,3 +996,406 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
     assert shipped_q.questions[-1].key != pack_q.questions[-1].key
     assert shipped_q.questions[-1].now == "tongs"
     assert pack_q.questions[-1].now == "anvil"
+
+
+def _seed_saga_with_gone_pack(tmp_path: Path) -> tuple[Path, str, str]:
+    """Create a saga populated with prefixed entries from `gonepack`, returning
+    `(saga_path, magus_id, mythic_companion_id)`."""
+    pack_dir = _write_homebrew_pack(
+        tmp_path / "gonepack",
+        name="gonepack",
+        files={
+            "entries.json": [
+                _pack_entry(id="gonepack:vf_iron_hide"),
+                {
+                    "id": "gonepack:ab_forest_craft",
+                    "kind": "ability",
+                    "name": "Forest Craft: {wood}",
+                    "type": "general",
+                    "needs_experience": False,
+                    "book": "Gone Rules",
+                    "page": 2,
+                    "verified": False,
+                },
+                {
+                    "id": "gonepack:spell_spark",
+                    "kind": "spell",
+                    "name": "Spark of Hearth",
+                    "technique": "creo",
+                    "form": "ignem",
+                    "level": 5,
+                    "book": "Gone Rules",
+                    "page": 3,
+                    "verified": False,
+                },
+                {
+                    "id": "gonepack:house_oak",
+                    "kind": "house",
+                    "name": "Oak",
+                    "book": "Gone Rules",
+                    "page": 4,
+                    "verified": False,
+                },
+                {
+                    "id": "gonepack:kind_warden",
+                    "kind": "mythic_companion_kind",
+                    "name": "Warden",
+                    "type_virtue": "gonepack:vf_iron_hide",
+                    "free": {"entries": [{"id": "gonepack:vf_iron_hide"}]},
+                    "book": "Gone Rules",
+                    "page": 5,
+                    "verified": False,
+                },
+                {
+                    "id": "gonepack:stage_wander",
+                    "kind": "creation_stage",
+                    "name": "Wandering",
+                    "book": "Gone Rules",
+                    "page": 6,
+                    "verified": False,
+                    "buys": ["abilities", "spells"],
+                    "xp": 30,
+                    "lab_ability": "ab_magic_theory",
+                },
+                {
+                    "id": "gonepack:table_rep_guild",
+                    "kind": "table",
+                    "name": "Guild Reputation",
+                    "measures": "reputation_type",
+                    "book": "Gone Rules",
+                    "page": 7,
+                    "verified": False,
+                    "columns": {"distance": "text"},
+                    "rows": [{"at": 6, "values": {"distance": "Hall"}}],
+                },
+            ]
+        },
+    )
+    with_pack = load_pack(pack_dir, base=load_definitive_edition())
+    saga_path = new_saga(tmp_path)
+
+    with writer_on(saga_path, catalog=with_pack) as writer:
+        created = writer.submit(
+            Create(
+                actor=Desk(),
+                record=Character(
+                    id="",
+                    name="Talia",
+                    type="magus",
+                    play_state="In Creation",
+                    stamina=1,
+                    reputations=(
+                        Reputation(
+                            content="Woodwise",
+                            type="gonepack:table_rep_guild",
+                            bad=False,
+                            xp=5,
+                        ),
+                    ),
+                ),
+                words="Created Talia.",
+            )
+        ).result(timeout=10)
+        assert isinstance(created, Applied) and created.created_id is not None
+        char_id = created.created_id
+
+        mc = writer.submit(
+            Create(
+                actor=Desk(),
+                record=Character(
+                    id="",
+                    name="Rowan",
+                    type="Mythic Companion",
+                    play_state="In Creation",
+                ),
+                words="Created Rowan.",
+            )
+        ).result(timeout=10)
+        assert isinstance(mc, Applied) and mc.created_id is not None
+        mc_id = mc.created_id
+
+        def submit(record_id: str, build: Any) -> None:
+            with SagaReader.open(saga_path) as reader:
+                ver = RecordsRead({record_id: reader.get(Character, record_id).version})
+            res = writer.submit(build(ver)).result(timeout=10)
+            assert isinstance(res, Applied), res
+
+        submit(
+            char_id,
+            lambda ver: ChooseHouse(
+                actor=Desk(), read=ver, character_id=char_id, house="gonepack:house_oak"
+            ),
+        )
+        submit(
+            char_id,
+            lambda ver: TakeVirtueOrFlaw(
+                actor=Desk(),
+                read=ver,
+                character_id=char_id,
+                entry=EntryRef(id="gonepack:vf_iron_hide"),
+            ),
+        )
+        submit(
+            char_id,
+            lambda ver: SpendCreationXp(
+                actor=Desk(),
+                read=ver,
+                character_id=char_id,
+                budget="gonepack:stage_wander",
+                target="gonepack:ab_forest_craft",
+                detail="Black Forest",
+                amount=5,
+            ),
+        )
+        submit(
+            char_id,
+            lambda ver: TakeStartingSpell(
+                actor=Desk(),
+                read=ver,
+                character_id=char_id,
+                budget="gonepack:stage_wander",
+                spell="gonepack:spell_spark",
+            ),
+        )
+        submit(
+            mc_id,
+            lambda ver: ChooseMythicKind(
+                actor=Desk(),
+                read=ver,
+                character_id=mc_id,
+                kind="gonepack:kind_warden",
+            ),
+        )
+    return saga_path, char_id, mc_id
+
+
+def test_saga_whose_pack_is_gone_reopens_with_entries_listed_as_not_in_catalog(
+    tmp_path: Path,
+) -> None:
+    """When a pack is removed after a saga saved its prefixed entries, the saga
+    still opens, the sheet lists missing entries by prefixed id as not in the
+    catalog, Breakdowns report them in `unknown`, creation checks handle them,
+    and edits keep already-saved missing ids while refusing new ones."""
+    saga_path, char_id, mc_id = _seed_saga_with_gone_pack(tmp_path)
+    de = load_definitive_edition()
+
+    # Now reopen with ONLY the Definitive Edition catalog (pack is gone).
+    with SagaStore.open(saga_path) as reopened:
+        talia = reopened.get(Character, char_id).record
+        rowan = reopened.get(Character, mc_id).record
+        sheet = character_sheet(reopened, DESKTOP, char_id, de)
+        assert sheet is not None
+        by_key = {sec.key: sec for sec in sheet.sections}
+        assert by_key["virtues_and_flaws"].entries[0].cells == (
+            "gonepack:vf_iron_hide",
+        )
+        assert by_key["virtues_and_flaws"].entries[0].note == "Not in the catalog"
+        assert by_key["abilities"].entries[0].cells == (
+            "gonepack:ab_forest_craft (Black Forest)",
+        )
+        assert by_key["abilities"].entries[0].note == "Not in the catalog"
+        assert by_key["spells"].entries[0].cells == ("gonepack:spell_spark",)
+        assert by_key["spells"].entries[0].note == "Not in the catalog"
+
+        ctx = RuleContext(
+            saga=reopened.info(), character=talia, place=NO_AURA, catalog=de
+        )
+        soak = soak_total(ctx)
+        assert soak.total == 1
+        assert soak.unknown == ("gonepack:vf_iron_hide",)
+        house_check = check_house(ctx)
+        assert house_check is not None and "catalog" in house_check.words
+        virtue_check = check_virtues(ctx)
+        assert virtue_check is not None and "catalog" in virtue_check.words
+        exp_checks = check_experience(ctx)
+        assert any("catalog" in chk.words for chk in exp_checks)
+        mc_ctx = RuleContext(
+            saga=reopened.info(), character=rowan, place=NO_AURA, catalog=de
+        )
+        kind_checks = check_mythic_kind(mc_ctx)
+        assert kind_checks is not None and "catalog" in kind_checks[0].words
+
+    # Edits preserve already-saved missing ids, while adding a new missing id or
+    # rolling/casting/taking a missing id is refused cleanly.
+    with writer_on(saga_path, catalog=de) as writer:
+        with SagaReader.open(saga_path) as reader:
+            stored = reader.get(Character, char_id)
+        renamed = replace(stored.record, concept="Wanderer")
+        ok = writer.submit(
+            Put(
+                actor=Desk(),
+                read=RecordsRead({char_id: stored.version}),
+                record=renamed,
+                words="Updated concept.",
+            )
+        ).result(timeout=10)
+        assert isinstance(ok, Applied)
+
+        with SagaReader.open(saga_path) as reader:
+            stored = reader.get(Character, char_id)
+        added = replace(
+            stored.record,
+            virtues_and_flaws=(
+                *stored.record.virtues_and_flaws,
+                TakenEntry(id="gonepack:vf_new_missing"),
+            ),
+        )
+        refused_put = writer.submit(
+            Put(
+                actor=Desk(),
+                read=RecordsRead({char_id: stored.version}),
+                record=added,
+                words="Added missing.",
+            )
+        ).result(timeout=10)
+        assert refused_put == Refused(
+            "invalid", "The catalog has no such Virtue or Flaw."
+        )
+
+        refused_cast = writer.submit(
+            CastSpell(
+                actor=Desk(),
+                read=RecordsRead({char_id: stored.version}),
+                character_id=char_id,
+                place=NO_AURA,
+                mode="simple",
+                spell_id="gonepack:spell_spark",
+                within_focus=False,
+            )
+        ).result(timeout=10)
+        assert isinstance(refused_cast, Refused)
+
+        refused_take = writer.submit(
+            TakeVirtueOrFlaw(
+                actor=Desk(),
+                read=RecordsRead({char_id: stored.version}),
+                character_id=char_id,
+                entry=EntryRef(id="gonepack:vf_iron_hide"),
+            )
+        ).result(timeout=10)
+        assert refused_take == Refused(
+            "invalid", "The catalog has no such Virtue or Flaw."
+        )
+
+
+def test_pack_loader_refuses_symlinks_junctions_and_paths_outside_pack_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A pack cannot follow symlinks, junctions or paths resolving outside its
+    folder, and refusals never leak local paths or targets."""
+    outside = tmp_path / "secret_outside"
+    outside.mkdir()
+    secret_file = outside / "entries.json"
+    secret_file.write_text(json.dumps({"entries": [_pack_entry()]}), encoding="utf-8")
+
+    # First exercise real OS symlinks when the platform grants privilege.
+    real_pack = tmp_path / "real_symlink_pack"
+    real_pack.mkdir()
+    (real_pack / "pack.json").write_text(
+        json.dumps({"name": "mypack", "format_version": 1}), encoding="utf-8"
+    )
+    try:
+        (real_pack / "entries.json").symlink_to(secret_file)
+    except OSError:
+        pass
+    else:
+        with pytest.raises(CatalogError) as raised:
+            load_pack(real_pack)
+        msg = str(raised.value)
+        assert "entries.json" in msg and "link" in msg.lower()
+        assert str(tmp_path) not in msg and "secret_outside" not in msg
+
+    # Always exercise the symlink, junction and path-escape guards directly
+    # through load_pack so every platform tests every branch with no skip.
+    pack = _write_homebrew_pack(tmp_path / "guarded_pack")
+    target_entry = pack / "entries.json"
+    real_is_symlink = Path.is_symlink
+    monkeypatch.setattr(
+        Path,
+        "is_symlink",
+        lambda self: True if self == target_entry else real_is_symlink(self),
+    )
+    with pytest.raises(CatalogError) as sym_err:
+        load_pack(pack)
+    assert "entries.json" in str(sym_err.value)
+    assert str(tmp_path) not in str(sym_err.value)
+    monkeypatch.undo()
+
+    sub = pack / "sub"
+    sub.mkdir()
+    (sub / "more.json").write_text(
+        json.dumps({"entries": [_pack_entry(id="mypack:vf_two")]}), encoding="utf-8"
+    )
+    real_is_junction = Path.is_junction
+    monkeypatch.setattr(
+        Path,
+        "is_junction",
+        lambda self: True if self == sub else real_is_junction(self),
+    )
+    with pytest.raises(CatalogError) as junc_err:
+        load_pack(pack)
+    assert "sub" in str(junc_err.value)
+    assert str(tmp_path) not in str(junc_err.value)
+    monkeypatch.undo()
+
+    real_resolve = Path.resolve
+    monkeypatch.setattr(
+        Path,
+        "resolve",
+        lambda self, strict=False: (
+            secret_file if self == target_entry else real_resolve(self, strict=strict)
+        ),
+    )
+    with pytest.raises(CatalogError) as esc_err:
+        load_pack(pack)
+    assert "entries.json" in str(esc_err.value)
+    assert "secret_outside" not in str(esc_err.value)
+    assert str(tmp_path) not in str(esc_err.value)
+
+
+def test_pack_loader_enforces_size_file_count_and_depth_limits(
+    tmp_path: Path,
+) -> None:
+    """Packs are bounded by per-file bytes, total bytes, file count and folder
+    depth so a hostile pack cannot exhaust memory or disk traversal."""
+    assert DEFAULT_PACK_LIMITS.max_file_bytes == 10 * 1024 * 1024
+    assert DEFAULT_PACK_LIMITS.max_total_bytes == 50 * 1024 * 1024
+    assert DEFAULT_PACK_LIMITS.max_files == 500
+    assert DEFAULT_PACK_LIMITS.max_depth == 10
+
+    pack = _write_homebrew_pack(
+        tmp_path / "sized",
+        files={
+            "a.json": [_pack_entry(id="mypack:vf_a")],
+            "b.json": [_pack_entry(id="mypack:vf_b")],
+        },
+    )
+    # Per-file size limit.
+    with pytest.raises(CatalogError, match="a.json:.*size limit"):
+        load_pack(pack, limits=PackLimits(max_file_bytes=60))
+
+    # Total pack size limit (each individual file fits, combined exceeds limit).
+    file_size = (pack / "a.json").stat().st_size
+    manifest_size = (pack / "pack.json").stat().st_size
+    with pytest.raises(CatalogError, match="size limit"):
+        load_pack(
+            pack,
+            limits=PackLimits(
+                max_file_bytes=file_size + 50,
+                max_total_bytes=manifest_size + file_size + 10,
+            ),
+        )
+
+    # File count limit (manifest + 2 entry files = 3 > 2).
+    with pytest.raises(CatalogError, match="too many files"):
+        load_pack(pack, limits=PackLimits(max_files=2))
+
+    # Folder depth limit.
+    deep = _write_homebrew_pack(
+        tmp_path / "deep",
+        files={"a/b/c/entries.json": [_pack_entry()]},
+    )
+    with pytest.raises(CatalogError, match="too deeply nested"):
+        load_pack(deep, limits=PackLimits(max_depth=2))
+    # Depth 3 succeeds for a/b/c/entries.json.
+    assert "mypack:vf_iron_hide" in load_pack(deep, limits=PackLimits(max_depth=3))

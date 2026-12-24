@@ -74,7 +74,13 @@ can hold yet are listed at the end with what will hold them.
   (`tests/test_source_hygiene.py`).
 - **Data coming in is checked at the boundary**, a network message, an
   imported saga or a pack, and refused whole with the field named; inside
-  the core, records and Commands are frozen dataclasses.
+  the core, records and Commands are frozen dataclasses. A homebrew pack
+  folder holds one root `pack.json` (`name`, a plain id up to 64 characters,
+  and `format_version`, a whole number starting at 1; newer versions are
+  refused with a message to update) plus lowercase `.json` entry files whose
+  entry ids all carry `<pack>:` as prefix (`load_pack`; threat model in
+  `docs/threat-model-homebrew-packs.md`). Shipped catalogs (`data/de/`) stay
+  unprefixed (`load_catalog`).
 - **A saved field is never renamed or dropped without a converter entry.**
 - **No generative-AI art.** Every image, icon, symbol, texture or font is
   drawn in code or taken from a source under a free licence, with its

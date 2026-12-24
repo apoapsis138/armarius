@@ -271,12 +271,23 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   one and the `Roll` says so. `roll` can't be called without the saga, so no
   Command that rolls can leave the switch out.
 - **Catalogs and packs are authored data** (ADR 0049): JSON files under
-  `data/de/` (and homebrew or supplement packs) validated whole at the
+  `data/de/` (shipped books, loaded unprefixed via `load_catalog`) and
+  homebrew pack folders (loaded via `load_pack`) are validated whole at the
   boundary by `armarius/catalog/` against one strict pydantic schema
-  (non-blank `book`, printed `page >= 1`, boolean `verified`, plain ids, no
-  duplicates across loaded folders or subfolders). A pack loads on top of
-  the shipped catalog (`load_catalog(folder, base=...)`): one bad entry, or
-  a shipped entry's id used again, refuses the whole pack.
+  (non-blank `book`, printed `page >= 1`, boolean `verified`, no duplicates
+  across loaded folders or subfolders). A homebrew pack folder carries one
+  root `pack.json` (`name`, a plain id up to 64 characters, and
+  `format_version`, a whole number starting at 1; newer versions are refused
+  with `NewerPack` and a message to update) plus lowercase `.json` entry
+  files whose entry ids all carry `<pack>:` as prefix (`parse_catalog_id`,
+  up to 200 characters total), while non-catalog ids (records, seats, copies,
+  choices, states, rules) stay plain ids without `:`. One bad entry, an
+  unprefixed or wrong-prefix id, a duplicate pack name, a symlink/escaping
+  path or a size/count/depth breach refuses the whole pack
+  (`docs/threat-model-homebrew-packs.md`). A pack loads on top of the shipped
+  catalog (`load_pack(folder, base=...)`) and may reference shipped entries
+  or other loaded packs; if a pack is later gone, a saga that used it still
+  opens with those entries listed by prefixed id as not in the catalog.
   - **Cited tables (`kind: "table"`):** a book's lookup table mapping
     numbers or inclusive ranges (closed or open on one end) to named text
     or integer columns (`CitedTable`, `TableRow`), with disjoint rows and

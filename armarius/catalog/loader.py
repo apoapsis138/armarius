@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import stat
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -37,6 +38,7 @@ from ..records import (
     Purchase,
     Technique,
     check_catalog_id,
+    check_int,
     check_pack_name,
     check_plain_id,
     parse_catalog_id,
@@ -108,6 +110,25 @@ DATA_DE = DATA_DIR / "de"
 PACK_FORMAT_VERSION: Final[int] = 1
 #: Required manifest file name at a homebrew pack folder's root.
 PACK_MANIFEST: Final[str] = "pack.json"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PackLimits:
+    """Resource bounds enforced when loading an untrusted homebrew pack."""
+
+    max_file_bytes: int = 10 * 1024 * 1024
+    max_total_bytes: int = 50 * 1024 * 1024
+    max_files: int = 500
+    max_depth: int = 10
+
+    def __post_init__(self) -> None:
+        check_int(self.max_file_bytes, "max_file_bytes", minimum=1)
+        check_int(self.max_total_bytes, "max_total_bytes", minimum=1)
+        check_int(self.max_files, "max_files", minimum=1)
+        check_int(self.max_depth, "max_depth", minimum=0)
+
+
+DEFAULT_PACK_LIMITS: Final[PackLimits] = PackLimits()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -965,7 +986,48 @@ def _check_virtues_and_flaws(
                 )
 
 
-def _read_text(path: Path, rel: str) -> str:
+def _read_bounded_bytes(path: Path, rel: str, limit: int, limit_words: str) -> bytes:
+    try:
+        info = path.stat(follow_symlinks=False)
+        if not stat.S_ISREG(info.st_mode):
+            raise CatalogError(f"{rel}: not a regular file.")
+        if info.st_size > limit:
+            raise CatalogError(f"{rel}: {limit_words}.")
+        with path.open("rb") as handle:
+            raw = handle.read(limit + 1)
+    except CatalogError:
+        raise
+    except OSError as error:
+        reason = error.strerror or type(error).__name__
+        raise CatalogError(f"{rel}: could not be read ({reason}).") from None
+    if len(raw) > limit:
+        raise CatalogError(f"{rel}: {limit_words}.")
+    return raw
+
+
+def _read_text(
+    path: Path,
+    rel: str,
+    *,
+    limits: PackLimits | None = None,
+    budget: list[int] | None = None,
+) -> str:
+    if limits is not None and budget is not None:
+        remaining = limits.max_total_bytes - budget[0]
+        if remaining <= 0:
+            raise CatalogError(f"{rel}: pack exceeds the total size limit.")
+        cap = min(limits.max_file_bytes, remaining)
+        words = (
+            "exceeds the file size limit"
+            if limits.max_file_bytes <= remaining
+            else "pack exceeds the total size limit"
+        )
+        raw = _read_bounded_bytes(path, rel, cap, words)
+        budget[0] += len(raw)
+        try:
+            return raw.decode("utf-8")
+        except UnicodeDecodeError:
+            raise CatalogError(f"{rel}: could not be read as UTF-8.") from None
     try:
         return path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
@@ -1001,8 +1063,10 @@ def _check_manifest_version(text: str) -> None:
         )
 
 
-def _parse_pack_manifest(manifest_path: Path) -> PackInfo:
-    text = _read_text(manifest_path, PACK_MANIFEST)
+def _parse_pack_manifest(
+    manifest_path: Path, limits: PackLimits, budget: list[int]
+) -> PackInfo:
+    text = _read_text(manifest_path, PACK_MANIFEST, limits=limits, budget=budget)
     _check_manifest_version(text)
     try:
         raw = _PackManifestData.model_validate_json(text)
@@ -1011,14 +1075,60 @@ def _parse_pack_manifest(manifest_path: Path) -> PackInfo:
     return PackInfo(name=raw.name, format_version=raw.format_version)
 
 
-def _scan_pack_files(directory: Path) -> tuple[Path, list[Path]]:
-    """Find the root `pack.json` and entry `.json` files using actual on-disk
-    names so Windows and Linux enforce identical lowercase file naming."""
+def _check_contained(path: Path, root: Path, rel: str) -> None:
+    """Refuse symlinks, junctions and any path resolving outside `root`."""
+    if path.is_symlink() or path.is_junction():
+        raise CatalogError(f"{rel}: links are not allowed in a pack.")
+    try:
+        resolved = path.resolve()
+    except OSError as error:
+        reason = error.strerror or type(error).__name__
+        raise CatalogError(f"{rel}: could not be read ({reason}).") from None
+    if not resolved.is_relative_to(root):
+        raise CatalogError(f"{rel}: points outside the pack folder.")
+
+
+def _classify_pack_file(
+    item: os.DirEntry[str],
+    path: Path,
+    rel: str,
+    *,
+    in_root: bool,
+    manifest_path: Path | None,
+    entry_files: list[Path],
+) -> Path | None:
+    folded_name = item.name.casefold()
+    if folded_name == PACK_MANIFEST:
+        if not in_root:
+            raise CatalogError(
+                f"{rel}: only one {PACK_MANIFEST} is allowed, at the pack "
+                "folder's root."
+            )
+        if item.name != PACK_MANIFEST:
+            raise CatalogError(
+                f"{rel}: manifest must be named '{PACK_MANIFEST}' in lower case."
+            )
+        return path
+    if folded_name.endswith(".json"):
+        if not item.name.endswith(".json"):
+            raise CatalogError(
+                f"{rel}: entry file extension must be '.json' in lower case."
+            )
+        entry_files.append(path)
+    return manifest_path
+
+
+def _scan_pack_files(directory: Path, limits: PackLimits) -> tuple[Path, list[Path]]:
+    """Find the root `pack.json` and entry `.json` files while enforcing
+    containment (no symlinks, junctions or escaping paths), lowercase naming,
+    file count and folder depth bounds."""
+    root = directory.resolve()
     manifest_path: Path | None = None
     entry_files: list[Path] = []
+    file_count = 0
 
-    def walk(folder: Path, prefix: str) -> None:
-        nonlocal manifest_path
+    def walk(folder: Path, prefix: str, depth: int) -> None:
+        nonlocal manifest_path, file_count
         try:
             items = sorted(os.scandir(folder), key=lambda item: item.name)
         except OSError as error:
@@ -1028,32 +1138,36 @@ def _scan_pack_files(directory: Path) -> tuple[Path, list[Path]]:
         for item in items:
             rel = f"{prefix}/{item.name}" if prefix else item.name
             path = Path(item.path)
-            if item.is_dir(follow_symlinks=True):
-                walk(path, rel)
+            _check_contained(path, root, rel)
+            try:
+                mode = item.stat(follow_symlinks=False).st_mode
+            except OSError as error:
+                reason = error.strerror or type(error).__name__
+                raise CatalogError(f"{rel}: could not be read ({reason}).") from None
+            if stat.S_ISDIR(mode):
+                if depth + 1 > limits.max_depth:
+                    raise CatalogError(f"{rel}: pack folder is too deeply nested.")
+                walk(path, rel, depth + 1)
                 continue
-            if not item.is_file(follow_symlinks=True):
+            if not stat.S_ISREG(mode):
+                if item.name.casefold().endswith(".json"):
+                    raise CatalogError(f"{rel}: not a regular file.")
                 continue
-            folded_name = item.name.casefold()
-            if folded_name == PACK_MANIFEST:
-                if prefix:
-                    raise CatalogError(
-                        f"{rel}: only one {PACK_MANIFEST} is allowed, at the pack "
-                        "folder's root."
-                    )
-                if item.name != PACK_MANIFEST:
-                    raise CatalogError(
-                        f"{rel}: manifest must be named '{PACK_MANIFEST}' in lower case."
-                    )
-                manifest_path = path
-                continue
-            if folded_name.endswith(".json"):
-                if not item.name.endswith(".json"):
-                    raise CatalogError(
-                        f"{rel}: entry file extension must be '.json' in lower case."
-                    )
-                entry_files.append(path)
+            file_count += 1
+            if file_count > limits.max_files:
+                raise CatalogError(
+                    f"Pack folder {directory.name!r} holds too many files."
+                )
+            manifest_path = _classify_pack_file(
+                item,
+                path,
+                rel,
+                in_root=not prefix,
+                manifest_path=manifest_path,
+                entry_files=entry_files,
+            )
 
-    walk(directory, "")
+    walk(directory, "", 0)
     if manifest_path is None:
         raise CatalogError(f"Pack folder {directory.name!r} has no {PACK_MANIFEST}.")
     if not entry_files:
@@ -1087,10 +1201,12 @@ def _load_entry_files(
     expected_prefix: str | None,
     require_verified: bool,
     allowed_books: Collection[str] | None,
+    limits: PackLimits | None = None,
+    budget: list[int] | None = None,
 ) -> None:
     for path in files:
         rel = path.relative_to(directory).as_posix()
-        text = _read_text(path, rel)
+        text = _read_text(path, rel, limits=limits, budget=budget)
         try:
             parsed = _CatalogFileData.model_validate_json(text)
         except ValidationError as error:
@@ -1207,6 +1323,7 @@ def load_pack(
     *directories: Path,
     base: Catalog | None = None,
     extra_reference_checks: Iterable[ReferenceExtractor] = (),
+    limits: PackLimits = DEFAULT_PACK_LIMITS,
 ) -> Catalog:
     """Load and validate one or more homebrew pack folders on top of `base`
     (ADR 0049). Each pack folder holds one `pack.json` manifest naming the pack
@@ -1224,8 +1341,9 @@ def load_pack(
     for directory in directories:
         if not directory.is_dir():
             raise CatalogError(f"Pack folder {directory.name!r} does not exist.")
-        manifest_path, entry_files = _scan_pack_files(directory)
-        manifest = _parse_pack_manifest(manifest_path)
+        manifest_path, entry_files = _scan_pack_files(directory, limits)
+        budget = [0]
+        manifest = _parse_pack_manifest(manifest_path, limits, budget)
         if manifest.name in seen_prefixes:
             raise CatalogError(
                 f"{PACK_MANIFEST}: pack {manifest.name!r} is already loaded."
@@ -1242,6 +1360,8 @@ def load_pack(
             expected_prefix=manifest.name,
             require_verified=False,
             allowed_books=None,
+            limits=limits,
+            budget=budget,
         )
     return _finish_catalog(loaded, packs, new_entries, base, extra_reference_checks)
 

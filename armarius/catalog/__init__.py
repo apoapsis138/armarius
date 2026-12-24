@@ -10,12 +10,14 @@ from ..records import (
 )
 from .loader import (
     DATA_DE,
+    DEFAULT_PACK_LIMITS,
     PACK_FORMAT_VERSION,
     PACK_MANIFEST,
     REFERENCE_CHECKS,
     CatalogError,
     EntryReference,
     NewerPack,
+    PackLimits,
     ReferenceExtractor,
     load_catalog,
     load_definitive_edition,
@@ -86,6 +88,7 @@ from .models import (
 __all__ = [
     "ABILITY_TYPES",
     "DATA_DE",
+    "DEFAULT_PACK_LIMITS",
     "DE_BOOK",
     "FACTS",
     "MAX_PACK_NAME_LENGTH",
@@ -129,6 +132,7 @@ __all__ = [
     "Not",
     "OpenSlot",
     "PackInfo",
+    "PackLimits",
     "PendingWarping",
     "PickOne",
     "ReferenceExtractor",
