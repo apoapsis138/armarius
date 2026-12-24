@@ -20,7 +20,12 @@ from .command import SagaCommand
 from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
 from .creation import BuyCharacteristic, ChooseHouse, CreationCommand, FinishCreation
 from .edits import Create, Put
-from .experience import RefundCreationXp, SpendCreationXp, TakeStartingSpell
+from .experience import (
+    DeclareLabSeasons,
+    RefundCreationXp,
+    SpendCreationXp,
+    TakeStartingSpell,
+)
 from .personality import RollPersonality, RollReputation
 from .rolling import RollCommand
 from .season import AdvanceSeason, UndoSeason
@@ -108,6 +113,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     SpendCreationXp: _may_act_for,
     RefundCreationXp: _may_act_for,
     TakeStartingSpell: _may_act_for,
+    DeclareLabSeasons: _may_act_for,
     FinishCreation: _may_act_for,
     TakeVirtueOrFlaw: _may_take,
     DropVirtueOrFlaw: _may_take,

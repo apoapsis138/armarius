@@ -1,0 +1,199 @@
+"""The years a creation stage gives points for (DE pp. 44, 49-51), and a
+magus's years after apprenticeship, each of which is a budget of its own."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import replace
+
+from ..catalog import Ability, CreationStage
+from ..records import Character, LabSeasons
+from .breakdown import Breakdown, Line
+from .characteristics import age
+from .context import RuleContext
+from .creation import Check, Mark
+from .ledger import count, lab_seasons, spend_lines, spends_from
+from .modifiers import collect_modifiers, is_opened
+from .starting_spells import score_in_use
+
+
+def is_open_to(context: RuleContext, stage: CreationStage) -> bool:
+    """Whether the stage is for the character's type, or something they hold
+    opens it to them."""
+    types = stage.character_types
+    return not types or context.character.type in types or is_opened(context, stage.id)
+
+
+def years_given(
+    context: RuleContext, stage: CreationStage
+) -> tuple[range, tuple[str, ...]]:
+    """The ages they reached in the years the stage gives points for, and why
+    none is counted if that isn't known."""
+    reached = age(context)
+    begun = context.character.apprenticed_at
+    before = _stage(context, stage.follows)
+    ends = _stage(context, stage.until)
+    if ends and not is_open_to(context, ends):
+        ends = None
+    first = stage.after_age + 1
+    since = f"after {before.label() if before else stage.after_age}"
+    if reached is None:
+        return range(0), (
+            f"Their age isn't known, so no year {since} is counted. "
+            "Their year of birth gives it.",
+        )
+    if named := before or ends:
+        if begun is None:
+            return range(0), (
+                f"The age they began {named.label()} at isn't known, so no year "
+                f"{since} is counted.",
+            )
+        if before:
+            first = begun + before.years + 1
+        else:
+            reached = min(reached, begun)
+    return range(first, reached + 1), ()
+
+
+def yearly_xp(context: RuleContext, stage: CreationStage) -> Breakdown:
+    """The points the stage gives for each year it counts (DE pp. 49-50)."""
+    modifiers, unknown = collect_modifiers(context, "creation_yearly_xp", stage.id)
+    each_year = Line(
+        source_id=stage.id,
+        label=stage.label(),
+        amount=stage.yearly_xp,
+        citation=stage.citation,
+    )
+    return Breakdown(
+        total_kind="creation_yearly_xp",
+        lines=((each_year,) if stage.yearly_xp else ()) + modifiers,
+        unknown=unknown,
+    )
+
+
+def year_left(context: RuleContext, stage: CreationStage, at_age: int) -> Breakdown:
+    """The points left of the year they reached `at_age` in, less than 0 if
+    too many are spent. A year the stage doesn't give them has none."""
+    years, _ = years_given(context, stage)
+    yearly = yearly_xp(context, stage)
+    spends = [s for s in spends_from(context, stage.id) if s.age == at_age]
+    lines = yearly.lines if at_age in years else ()
+    return Breakdown(
+        total_kind="creation_yearly_xp",
+        lines=(
+            *lines,
+            *(line for at, line in lab_work_lines(context, stage) if at == at_age),
+            *spend_lines(context, stage, spends),
+        ),
+        unknown=yearly.unknown,
+    )
+
+
+def lab_work_lines(
+    context: RuleContext, stage: CreationStage
+) -> Iterator[tuple[int, Line]]:
+    """What lab work takes from each year with any, by the age reached in it,
+    and never more than the year gives (DE p. 51)."""
+    if stage.lab_work is None:
+        return
+    years, _ = years_given(context, stage)
+    gives = max(0, yearly_xp(context, stage).total)
+    for held in lab_seasons(context, stage.id):
+        if held.age in years:
+            taken = min(gives, held.seasons * stage.lab_work.season_points)
+            yield (
+                held.age,
+                Line(
+                    source_id=stage.id,
+                    label=f"{count(held.seasons, 'lab season')} at age {held.age}",
+                    amount=-taken,
+                    citation=stage.lab_work.citation,
+                ),
+            )
+
+
+def yearly_vis(context: RuleContext, stage: CreationStage) -> Breakdown | None:
+    """The most pawns of vis a year's lab work may use: Magic Theory x 5, as
+    it counts in use (DE p. 51). None for a stage with no lab work."""
+    ability = context.catalog.get(stage.lab_ability or "")
+    if stage.lab_work is None or not isinstance(ability, Ability):
+        return None
+    pawns = stage.lab_work.vis_per_score
+    score = score_in_use(context, ability, stage.lab_work.citation)
+    return replace(
+        score,
+        total_kind="yearly_vis",
+        lines=tuple(
+            replace(
+                line,
+                label=f"{line.label}, {pawns} for each point",
+                amount=line.amount * pawns,
+            )
+            for line in score.lines
+        ),
+    )
+
+
+def declare_lab_seasons(
+    character: Character, stage: CreationStage, at_age: int, seasons: int
+) -> Character:
+    """The character with that many seasons of lab work in that year in place
+    of what they had, 0 for none. ValueError for more than a year has, or for
+    a stage with no lab work."""
+    if stage.lab_work is None:
+        raise ValueError(f"{stage.label()} has no lab seasons.")
+    now = LabSeasons(budget=stage.id, age=at_age, seasons=seasons or 1)
+    kept = tuple(
+        line
+        for line in character.creation_ledger
+        if not isinstance(line, LabSeasons)
+        or (line.budget, line.age) != (now.budget, now.age)
+    )
+    return replace(character, creation_ledger=(*kept, now) if seasons else kept)
+
+
+def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
+    """How each year they have spent from or done lab work in stands, and the
+    vis a year may use, for a stage whose years are apart."""
+    if stage.follows is None:
+        return
+    years, unknown = years_given(context, stage)
+    spent = {
+        spend.age for spend in spends_from(context, stage.id) if spend.age is not None
+    }
+    worked = {held.age for held in lab_seasons(context, stage.id)}
+    for at_age in sorted(spent | worked):
+        budget = year_left(context, stage, at_age)
+        left = budget.total
+        points = count(abs(left), stage.unit)
+        mark: Mark = "✔"
+        words = f"{points} left to spend." if left else "Every point is spent."
+        if at_age not in years:
+            mark = "☞"
+            words = " ".join(unknown) or "The step doesn't give them this year."
+        if left < 0:
+            mark = "✘"
+            over = f"{points} too many spent."
+            words = over if at_age in years else f"{words} {over}"
+        yield Check(
+            step=f"{stage.label()}: age {at_age}",
+            mark=mark,
+            words=words,
+            citation=stage.citation,
+            budget=budget,
+        )
+    vis = yearly_vis(context, stage) if years else None
+    if vis and stage.lab_work:
+        yield Check(
+            step=f"{stage.label()}: vis",
+            mark="✔",
+            words=f"Lab work may use up to {count(vis.total, 'pawn')} of vis in "
+            "each year, and none is kept for the next.",
+            citation=stage.lab_work.citation,
+            limit=vis,
+        )
+
+
+def _stage(context: RuleContext, stage_id: str | None) -> CreationStage | None:
+    stage = context.catalog.get(stage_id or "")
+    return stage if isinstance(stage, CreationStage) else None

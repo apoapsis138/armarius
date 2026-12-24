@@ -14,7 +14,7 @@ from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
 from .context import RuleContext
 from .creation import Check
-from .ledger import label_of, listed, lost_step, spends_from
+from .ledger import label_of, listed, lost_step, spends_from, spends_of
 from .modifiers import collect_modifiers
 
 LIMIT_CITATION = Citation(book=DE_BOOK, page=44, verified=True)
@@ -35,7 +35,8 @@ def starting_spell_limit(
     lines += characteristic_total(context, "intelligence", LIMIT_CITATION).lines
     ability = context.catalog.get(stage.lab_ability or "")
     if isinstance(ability, Ability):
-        lines += _lab_ability(context, stage, ability)
+        score, *added = score_in_use(context, ability, LIMIT_CITATION).lines
+        lines += (score, *_specialty(context, stage, ability), *added)
     lines.append(_line("starting_spells", "Starting spells", LIMIT_BONUS))
     modifiers, unknown = collect_modifiers(context, "starting_spell_limit")
     return Breakdown(
@@ -74,7 +75,7 @@ def check_spells_by_hand(context: RuleContext) -> Check | None:
     they don't know, as a storyguide's edit leaves them, and about what a
     step the catalog has lost paid for. None if there is nothing to say."""
     character = context.character
-    spends = [s for s in character.creation_ledger if s.buys == "spells"]
+    spends = [s for s in spends_of(character) if s.buys == "spells"]
     paid = {spend.target for spend in spends}
     known = {held.id for held in character.spells}
     unpaid = {held.id for held in character.spells if not held.grant} - paid
@@ -98,28 +99,40 @@ def check_spells_by_hand(context: RuleContext) -> Check | None:
     )
 
 
-def _lab_ability(
+def score_in_use(
+    context: RuleContext, ability: Ability, citation: Citation
+) -> Breakdown:
+    """The score they have in an Ability with no blank and what adds to it,
+    which is nothing in one never learnt. `citation` is the page that reads
+    it."""
+    held = _held(context, ability)
+    score = entry_line(ability, ability.label(), ability_score(held))
+    added, unknown = (
+        collect_modifiers(context, "ability", ability.id) if held.xp else ((), ())
+    )
+    return Breakdown(
+        total_kind="ability",
+        lines=(replace(score, citation=citation), *added),
+        unknown=unknown,
+    )
+
+
+def _specialty(
     context: RuleContext, stage: CreationStage, ability: Ability
 ) -> Iterator[Line]:
-    held = next(
-        (
-            a
-            for a in context.character.abilities
-            if (a.id, a.detail) == (ability.id, "")
-        ),
-        AbilityXp(id=ability.id, xp=0),
-    )
-    score = entry_line(ability, ability.label(), ability_score(held))
-    yield replace(score, citation=LIMIT_CITATION)
-    if not held.xp:  # Never learnt, so nothing adds to it.
-        return
+    held = _held(context, ability)
     named = folded(stage.lab_specialty)
-    if named and folded(held.specialty) == named:
+    if held.xp and named and folded(held.specialty) == named:
         yield replace(
             _line("specialty", f"Specialty: {held.specialty}", 1),
             citation=SPECIALTY_CITATION,
         )
-    yield from collect_modifiers(context, "ability", ability.id)[0]
+
+
+def _held(context: RuleContext, ability: Ability) -> AbilityXp:
+    key = (ability.id, "")
+    held = (a for a in context.character.abilities if (a.id, a.detail) == key)
+    return next(held, AbilityXp(id=ability.id, xp=0))
 
 
 def _line(source_id: str, label: str, amount: int) -> Line:

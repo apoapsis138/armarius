@@ -270,6 +270,9 @@ class CreationSpend(Kept):
     detail: str = ""
     #: The experience points spent, or the spell's levels.
     amount: int
+    #: The age they reached in the year the points are from, for a budget
+    #: that gives each year's apart.
+    age: int | None = None
     note: str = ""
 
     def __post_init__(self) -> None:
@@ -279,7 +282,27 @@ class CreationSpend(Kept):
             raise ValueError("target must be an Art.")
         _check_trimmed(self.detail, "detail")
         check_int(self.amount, "amount", minimum=1)
+        if self.age is not None:
+            check_int(self.age, "age", minimum=0)
         _check_trimmed(self.note, "note")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LabSeasons(Kept):
+    """A line of a character's creation ledger that spends nothing: how many
+    seasons of one year before play went on lab work (DE p. 51)."""
+
+    #: The catalog id of the budget the year's points are from.
+    budget: str
+    #: The age they reached in that year.
+    age: int
+    seasons: int
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.budget, "budget")
+        check_int(self.age, "age", minimum=0)
+        if not 1 <= check_int(self.seasons, "seasons") <= len(SEASONS):
+            raise ValueError("A year has from 1 to 4 seasons of lab work, or none.")
 
 
 #: The furthest a Personality Trait goes from 0, which only a Major Personality
@@ -335,6 +358,8 @@ class Character(Record):
     house: str | None = None
     #: None while it isn't known. Their age is worked out from it.
     year_of_birth: int | None = None
+    #: The age a magus was apprenticed at; None while it isn't known.
+    apprenticed_at: int | None = None
     #: Characteristics and combat inputs (DE p. 44, p. 394).
     intelligence: int = 0
     perception: int = 0
@@ -348,8 +373,9 @@ class Character(Record):
     encumbrance: int = 0
     arts: tuple[ArtXp, ...] = ()
     abilities: tuple[AbilityXp, ...] = ()
-    #: What each creation budget was spent on, in the order it was.
-    creation_ledger: tuple[CreationSpend, ...] = ()
+    #: What each creation budget was spent on, in the order it was, and the
+    #: lab seasons of each year, once a year.
+    creation_ledger: tuple[CreationSpend | LabSeasons, ...] = ()
     #: The Formulaic spells the character knows, by catalog id.
     spells: tuple[TakenEntry, ...] = ()
     #: Virtues and Flaws held by the character, by catalog id.
@@ -376,6 +402,8 @@ class Character(Record):
     def __post_init__(self) -> None:
         for name in CHARACTERISTICS:
             check_int(getattr(self, name), name)
+        if self.apprenticed_at is not None:
+            check_int(self.apprenticed_at, "apprenticed_at", minimum=0)
         check_int(self.armor_protection, "armor_protection", minimum=0)
         check_int(self.encumbrance, "encumbrance", minimum=0)
         check_int(self.confidence_gained, "confidence_gained", minimum=0)

@@ -55,6 +55,7 @@ from .models import (
     HandlerName,
     HasState,
     House,
+    LabWork,
     Modifier,
     ModifierAim,
     OpenSlot,
@@ -140,6 +141,11 @@ def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                 where="lab_ability", target_id=entry.lab_ability, expected_kind=Ability
             )
         )
+    refs += [
+        EntryReference(where=where, target_id=stage, expected_kind=CreationStage)
+        for where, stage in (("until", entry.until), ("follows", entry.follows))
+        if stage
+    ]
     return refs
 
 
@@ -426,6 +432,12 @@ class _StageAdviceData(_Strict):
     seldom_above: tuple[_ScoreOfData, ...] = ()
 
 
+class _LabWorkData(_Strict):
+    page: int = Field(ge=1)
+    season_points: int
+    vis_per_score: int
+
+
 class _CreationStageData(_EntryData):
     kind: Literal["creation_stage"]
     character_types: tuple[CharacterType, ...] = ()
@@ -433,6 +445,10 @@ class _CreationStageData(_EntryData):
     xp: int = 0
     yearly_xp: int = 0
     after_age: int = 0
+    years: int = 0
+    until: str | None = None
+    follows: str | None = None
+    lab_work: _LabWorkData | None = None
     abilities: tuple[str, ...] = ()
     ability_types: tuple[AbilityType, ...] = ABILITY_TYPES
     one_ability: bool = False
@@ -456,6 +472,13 @@ class _CreationStageData(_EntryData):
             recommended=tuple(each.build() for each in self.advice.recommended),
             seldom_above=tuple(each.build() for each in self.advice.seldom_above),
         )
+        lab_work = self.lab_work and LabWork(
+            citation=Citation(
+                book=self.book, page=self.lab_work.page, verified=self.verified
+            ),
+            season_points=self.lab_work.season_points,
+            vis_per_score=self.lab_work.vis_per_score,
+        )
         return CreationStage(
             id=self.id,
             name=self.name,
@@ -465,6 +488,10 @@ class _CreationStageData(_EntryData):
             xp=self.xp,
             yearly_xp=self.yearly_xp,
             after_age=self.after_age,
+            years=self.years,
+            until=self.until,
+            follows=self.follows,
+            lab_work=lab_work,
             abilities=self.abilities,
             ability_types=self.ability_types,
             one_ability=self.one_ability,

@@ -9,6 +9,7 @@ Books cited:
 - The aging rolls made before play: the same, p. 43
 - The spells a magus starts with, and the highest level of one: the same,
   pp. 44, 49 and 50
+- The years a magus has had since apprenticeship: the same, pp. 49-51
 - What Virtues and Flaws a character may start with: the same, pp. 61-63
 """
 
@@ -51,6 +52,7 @@ from armarius.commands import (
     Change,
     ChooseHouse,
     Create,
+    DeclareLabSeasons,
     Desk,
     DropVirtueOrFlaw,
     FinishCreation,
@@ -79,6 +81,7 @@ from armarius.records import (
     Covenant,
     CreationSpend,
     Grant,
+    LabSeasons,
     PersonalityTrait,
     Reputation,
     SagaInfo,
@@ -105,14 +108,18 @@ from armarius.rules import (
     remove_grants,
     soak_total,
     spend_xp,
+    spends_of,
     starting_spell_limit,
     take_entry,
     virtue_points,
+    year_left,
+    yearly_vis,
 )
 from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader, SagaStore
 
 ANA = Seat("ana")
+AFTER = "stage_after_apprenticeship"
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 MAKING = Character(
     id="ch",
@@ -120,6 +127,8 @@ MAKING = Character(
     owner="ana",
     play_state="In Creation",
     year_of_birth=1200,
+    # Which counts only for a magus.
+    apprenticed_at=20,
 )
 P48 = Citation(book=DE_BOOK, page=48, verified=True)
 #: The table of DE p. 48, copied here so a slip in the app's shows.
@@ -234,6 +243,7 @@ APART = (
     "Apprenticeship: least Abilities",
     "Apprenticeship: advice",
     "Starting Spells",
+    "After Apprenticeship",
 )
 #: What every magus must know (DE p. 49), given to them for free here so that
 #: it comes from no budget.
@@ -264,7 +274,7 @@ def bought(result: Result) -> tuple[Mark, int]:
 
 
 def spend(
-    writer: SingleWriter, path: Path, budget: str, amount: int, **asked: str
+    writer: SingleWriter, path: Path, budget: str, amount: int, **asked: Any
 ) -> Result:
     command = SpendCreationXp(
         actor=ANA,
@@ -285,10 +295,33 @@ def refund(writer: SingleWriter, path: Path, line: int) -> Result:
 
 
 def take_spell(
-    writer: SingleWriter, path: Path, spell: str, budget: str = "stage_starting_spells"
+    writer: SingleWriter,
+    path: Path,
+    spell: str,
+    budget: str = "stage_starting_spells",
+    age: int | None = None,
 ) -> Result:
     command = TakeStartingSpell(
-        actor=ANA, read=held(path)[1], character_id="ch", budget=budget, spell=spell
+        actor=ANA,
+        read=held(path)[1],
+        character_id="ch",
+        budget=budget,
+        spell=spell,
+        age=age,
+    )
+    return writer.submit(command).result(10)
+
+
+def lab_seasons(
+    writer: SingleWriter, path: Path, age: int, seasons: int, budget: str = AFTER
+) -> Result:
+    command = DeclareLabSeasons(
+        actor=ANA,
+        read=held(path)[1],
+        character_id="ch",
+        budget=budget,
+        age=age,
+        seasons=seasons,
     )
     return writer.submit(command).result(10)
 
@@ -419,6 +452,7 @@ class Worksheet:
             for spell in paid_for
             if spell in self.spells and LEVELS[spell] > limit
         ]
+        found.append(("✔", 0))  # No year since apprenticeship.
         # 105 experience points make a score of 6, and at 20 none is above 5.
         most = max(xp for budget, xp in self.xp.items() if budget != APPRENTICE)
         found.append(("✘" if most >= 105 else "✔", None))
@@ -501,7 +535,7 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
                 assert {each.id for each in now.spells} == set(expected.spells)
                 assert [
                     (line.target if line.budget == SPELLS else line.budget, line.amount)
-                    for line in now.creation_ledger
+                    for line in spends_of(now)
                 ] == expected.spends
 
             before, (now, _) = everything(path), held(path)
@@ -1097,6 +1131,158 @@ def test_a_starting_spell_over_its_limit_or_its_budget_is_saved_and_marked(
     edit(caster, path, virtues_and_flaws=(TakenEntry(id="vf_levels"),))
     (budget,) = (c for c in checks_of(caster, path) if c.step == "Starting Spells")
     assert (budget.mark, budget.words) == ("✔", "17 spell levels left to spend.")
+
+
+def test_lab_seasons_and_yearly_points_are_refused_to_whoever_has_none(
+    path: Path, caster: SingleWriter
+):
+    """Refused whatever the saga's switch says, as is a spend that doesn't say
+    its year or says one its budget has no use for."""
+
+    def refused(result: Result) -> None:
+        assert isinstance(result, Refused) and result.reason == "invalid"
+        assert "elsewhere" not in result.words
+        assert everything(path) == before
+
+    before = everything(path)
+    refused(lab_seasons(caster, path, 26, 1))  # No magus yet.
+    refused(spend(caster, path, AFTER, 5, target="creo", age=26))
+    apprenticed(caster, path, "vf_perdo")
+    edit(caster, path, year_of_birth=1190, apprenticed_at=10)
+    before = everything(path)
+    for seasons in (-1, 5):
+        refused(lab_seasons(caster, path, 26, seasons))
+    refused(lab_seasons(caster, path, -1, 1))
+    refused(lab_seasons(caster, path, 26, 1, "stage_elsewhere"))
+    refused(lab_seasons(caster, path, 26, 1, APPRENTICE))
+    # Every spend says its year, and only from a budget given by the year.
+    refused(spend(caster, path, AFTER, 5, target="creo"))
+    refused(take_spell(caster, path, "spell_limit", AFTER))
+    refused(spend(caster, path, APPRENTICE, 5, target="creo", age=26))
+    refused(take_spell(caster, path, "spell_limit", age=26))
+
+
+def test_each_year_after_apprenticeship_is_a_budget_of_its_own(
+    path: Path, strict: bool, caster: SingleWriter
+):
+    """DE pp. 50-51: 30 points a year, 10 fewer for each season of lab work.
+    Darius was apprenticed at 10, so his first year on his own is his 26th."""
+
+    def year(result: Result, age: int) -> tuple[Mark, int] | None:
+        check = step_of(result, f"After Apprenticeship: age {age}")
+        if check is None:
+            return None
+        assert check.budget
+        return check.mark, check.budget.total
+
+    apprenticed(caster, path, "vf_perdo")
+    edit(caster, path, year_of_birth=1190, apprenticed_at=10)
+    spent = spend(caster, path, AFTER, 4, target="creo", age=26)
+    assert year(spent, 26) == ("✔", 26)
+    spent = take_spell(caster, path, "spell_limit", AFTER, 26)
+    assert year(spent, 26) == ("✔", 0)
+    assert step_of(spent, "spell_limit") is None
+    # What another year has left doesn't cover this one.
+    spent = spend(caster, path, AFTER, 1, target="ab_swim", age=26)
+    assert year(spent, 26) == ("✘", -1)
+    whole = step_of(spent, "After Apprenticeship")
+    assert whole and whole.budget
+    assert (whole.mark, whole.citation.page) == ("✔", 50)
+    assert whole.budget.total == 5 * 30 - 31
+    refund(caster, path, 2)
+
+    for seasons, left in ((1, 20), (2, 10), (3, 0), (4, 0), (2, 10)):
+        declared = lab_seasons(caster, path, 27, seasons)
+        assert year(declared, 27) == ("✔", left)
+    assert held(path)[0].creation_ledger[2:] == (
+        LabSeasons(budget=AFTER, age=27, seasons=2),
+    )
+    spent = spend(caster, path, AFTER, 10, target="ab_swim", age=27)
+    assert year(spent, 27) == ("✔", 0)
+    declared = lab_seasons(caster, path, 27, 3)
+    assert year(declared, 27) == ("✘", -10)
+    # A spell is limited as before.
+    over = step_of(take_spell(caster, path, "spell_over", AFTER, 28), "spell_over")
+    assert over and over.mark == "✘"
+    assert isinstance(refund(caster, path, 4), Applied)
+    # A year they haven't had gives nothing.
+    early = spend(caster, path, AFTER, 1, target="ab_swim", age=25)
+    assert year(early, 25) == ("✘", -1)
+    refund(caster, path, 4)
+
+    checks = {check.step: check for check in checks_of(caster, path)}
+    year_27 = checks["After Apprenticeship: age 27"]
+    assert year_27.budget
+    assert [(line.amount, line.citation.page) for line in year_27.budget.lines] == [
+        *((30, 50), (-30, 51), (-10, 50))
+    ]
+    assert year_27.mark == "✘"
+    assert isinstance(finish(caster, path), Refused if strict else Applied)
+    edit(caster, path, play_state="In Creation")
+    lab_seasons(caster, path, 27, 0)
+    assert len(held(path)[0].creation_ledger) == 3
+    with SagaReader.open(path) as saga:
+        words = [entry.words for entry in saga.diary()]
+    assert "3 lab seasons were declared for Darius at age 27." in words
+    assert words[-1] == "No lab seasons were declared for Darius at age 27."
+
+
+def test_a_magus_has_later_years_only_before_and_after_apprenticeship(spells: Catalog):
+    """DE pp. 44, 49-51. Darius was apprenticed at 10, with 75 experience points
+    for the five years since 5, and was on his own from 26 to 33."""
+
+    def left(step: str, **changed: Any) -> int:
+        check = stands(spells, **{"type": "magus", "apprenticed_at": 10} | changed)[
+            step
+        ]
+        assert check.budget
+        return check.budget.total
+
+    born = {age: 1220 - age for age in (8, 25, 26, 33)}
+    assert left("Later Life", year_of_birth=born[33]) == 75
+    assert left("Later Life", year_of_birth=born[8]) == 45
+    assert left("Later Life", year_of_birth=born[33], type="companion") == 28 * 15
+    after = "After Apprenticeship"
+    assert [left(after, year_of_birth=born[age]) for age in (25, 26, 33)] == [
+        0,
+        30,
+        240,
+    ]
+    for unknown in ({"apprenticed_at": None}, {"year_of_birth": None}):
+        steps = stands(spells, **{"type": "magus", "apprenticed_at": 10} | unknown)
+        for step in ("Later Life", after):
+            assert steps[step].mark == "☞" and "isn't known" in steps[step].words
+            assert left(step, **unknown) == 0
+
+    # What adds to Magic Theory counts, and its specialty is no use here.
+    whole = replace(
+        APPRENTICED,
+        year_of_birth=born[33],
+        apprenticed_at=10,
+        virtues_and_flaws=(TakenEntry(id="vf_theory"),),
+        creation_ledger=(LabSeasons(budget=AFTER, age=40, seasons=1),),
+    )
+    context = RuleContext(saga=INFO, character=whole, place=NO_AURA, catalog=spells)
+    stage = spells.get(AFTER)
+    assert isinstance(stage, CreationStage)
+    vis = yearly_vis(context, stage)
+    assert vis is not None
+    assert [(line.amount, line.citation.page) for line in vis.lines] == [
+        *((20, 51), (10, 9))
+    ]
+    checks = {
+        check.step: check
+        for check in FinishSteps(checks=CHARACTER_CHECKS).check(context)
+    }
+    assert checks[f"{after}: vis"].limit == vis
+    # Lab work in a year they haven't had takes nothing from any.
+    assert checks[f"{after}: age 40"].mark == "☞"
+    assert year_left(context, stage, 40).total == 0
+    assert left(after, year_of_birth=born[33], creation_ledger=()) == 240
+    # The pack that had the step has gone.
+    lost = (LabSeasons(budget="stage_ours", age=30, seasons=1),)
+    by_hand = stands(spells, creation_ledger=lost)["Experience by hand"]
+    assert by_hand.words == "The catalog has no entry for a step with lab seasons."
 
 
 def test_a_spell_line_is_still_one_once_the_catalog_has_lost_what_it_names():

@@ -1110,6 +1110,54 @@ async def test_a_starting_spell_is_taken_over_wire(
     ana_pipe.close_peer()
 
 
+async def test_a_year_after_apprenticeship_is_spent_over_wire(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _edit_ana(
+        writer,
+        saga_path,
+        play_state="In Creation",
+        type="magus",
+        spells=(),
+        year_of_birth=1100,
+        apprenticed_at=10,
+    )
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+    year = {"budget": "stage_after_apprenticeship", "age": 26}
+    work = {**year, "type": "declare_lab_seasons", "seasons": 1}
+    take = {**year, "type": "take_starting_spell", "spell": "spell_pilum_of_fire"}
+    spend = {**year, "type": "spend_creation_xp", "target": "creo", "amount": 1}
+    for message, left in ((work, 20), (take, 0), (spend, -1)):
+        await _send_of_ana(ana_ch, saga_path, message)
+        done = await _recv_result(ana_ch, "x")
+        checks = {check["step"]: check for check in done["checks"]}
+        in_year = checks["After Apprenticeship: age 26"]
+        assert (done["status"], in_year["budget"]["total"]) == ("applied", left)
+    assert checks["After Apprenticeship: vis"]["limit"]["lines"]
+    assert "vf_from_elsewhere" not in json.dumps(done)
+
+    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+    for bad in (
+        {**work, "seasons": 5},
+        {**work, "seasons": -1},
+        {**work, "seasons": True},
+        {**work, "age": -1},
+        {**work, "age": 1001},
+        {**work, "points": 30},
+        {**spend, "age": -1},
+        {**take, "age": 1001},
+    ):
+        await _send_of_ana(ana_ch, saga_path, bad)
+        while (got := await _recv_json(ana_ch))["type"] == "view_update":
+            pass
+        assert (got["type"], got["code"]) == ("error", "malformed")
+    ana_pipe.close_peer()
+
+
 async def test_choosing_a_house_over_wire(
     host: RemoteHost,
     writer: SingleWriter,
@@ -1328,6 +1376,15 @@ SPEND_NONE = {
 }
 
 
+#: Lab seasons in a year of no budget.
+WORK_NONE = {
+    "type": "declare_lab_seasons",
+    "budget": "stage_none",
+    "age": 26,
+    "seasons": 1,
+}
+
+
 #: A spell there isn't, from no budget.
 LEARN_NONE = {
     "type": "take_starting_spell",
@@ -1384,6 +1441,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         ("submit", {**of_ana, "type": "choose_house", "house": None, "picks": []}),
         ("submit", {**of_ana, **SPEND_NONE}),
         ("submit", {**of_ana, **LEARN_NONE}),
+        ("submit", {**of_ana, **WORK_NONE}),
         ("submit", {**of_ana, "line": 0, "type": "refund_creation_xp"}),
         *(
             ("submit", {**of_ana, "type": f"{verb}_virtue_or_flaw", "id": "vf_none"})

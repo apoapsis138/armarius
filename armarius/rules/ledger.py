@@ -6,7 +6,8 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator
 
 from ..catalog import Ability, CreationStage, Spell
-from ..records import ARTS, Art, CreationSpend, Purchase
+from ..records import ARTS, Art, Character, CreationSpend, LabSeasons, Purchase
+from .breakdown import Line
 from .context import RuleContext
 
 
@@ -16,10 +17,35 @@ def as_art(target: str) -> Art | None:
     return next((art for art in ARTS if art == target), None)
 
 
+def spends_of(character: Character) -> Iterator[CreationSpend]:
+    ledger = character.creation_ledger
+    return (line for line in ledger if isinstance(line, CreationSpend))
+
+
 def spends_from(context: RuleContext, stage_id: str) -> Iterator[CreationSpend]:
+    return (each for each in spends_of(context.character) if each.budget == stage_id)
+
+
+def lab_seasons(context: RuleContext, stage_id: str) -> Iterator[LabSeasons]:
+    ledger = context.character.creation_ledger
     return (
-        spend for spend in context.character.creation_ledger if spend.budget == stage_id
+        line
+        for line in ledger
+        if isinstance(line, LabSeasons) and line.budget == stage_id
     )
+
+
+def spend_lines(
+    context: RuleContext, stage: CreationStage, spends: Iterable[CreationSpend]
+) -> Iterator[Line]:
+    """What each spend takes from the stage's points."""
+    for spend in spends:
+        yield Line(
+            source_id=stage.id if is_lost(context, spend) else spend.target,
+            label=bought_label(context, spend),
+            amount=-spend.amount,
+            citation=stage.citation,
+        )
 
 
 def is_lost(context: RuleContext, spend: CreationSpend) -> bool:

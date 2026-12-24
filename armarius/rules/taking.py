@@ -13,6 +13,7 @@ from typing import Final
 from ..catalog import DE_BOOK, CreationStage, EntryRef, Spell, VirtueOrFlaw
 from ..records import Character, CreationSpend, Grant, TakenEntry
 from .context import RuleContext
+from .ledger import spends_of
 
 #: How an entry was gained when whatever gave it doesn't say.
 GAINED_IN_PLAY: Final = "gained In Play"
@@ -73,17 +74,17 @@ def take_entry(
 
 
 def take_starting_spell(
-    character: Character, stage: CreationStage, spell: Spell
+    character: Character, stage: CreationStage, spell: Spell, age: int | None = None
 ) -> Character:
     """The character knowing `spell`, with the line that says the stage paid
-    its level for it. ValueError if they know it, or a step has paid for it."""
+    its level for it, in the year they reached `age` if it says. ValueError if they know it, or a step has paid for it."""
     if any(known.id == spell.id for known in character.spells) or any(
         (spend.buys, spend.target) == ("spells", spell.id)
-        for spend in character.creation_ledger
+        for spend in spends_of(character)
     ):
         raise ValueError("They have that spell already.")
     paid = CreationSpend(
-        budget=stage.id, buys="spells", target=spell.id, amount=spell.level
+        budget=stage.id, buys="spells", target=spell.id, amount=spell.level, age=age
     )
     return replace(
         character,
