@@ -404,7 +404,9 @@ class Character(Record):
     spells: tuple[TakenEntry, ...] = ()
     #: Virtues and Flaws held by the character, by catalog id.
     virtues_and_flaws: tuple[TakenEntry, ...] = ()
-    #: The character who holds this one's voting sigil, if another does (DE p. 16).
+    #: The character who holds this one's voting sigil (DE p. 16). None while a
+    #: member of the Order holds their own, as each does at first, and for
+    #: anyone else, who has none.
     sigil_holder_id: str | None = None
     #: Confidence Points the storyguide has awarded and those spent since the
     #: character began, and how often their Score was raised (DE p. 29). The

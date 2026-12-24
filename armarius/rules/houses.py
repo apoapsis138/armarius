@@ -35,6 +35,20 @@ def may_join(context: RuleContext, house_id: str) -> bool:
     return context.character.type == "magus" or is_opened(context, house_id)
 
 
+def is_of_the_order(context: RuleContext) -> bool:
+    """Whether they are a member of the Order of Hermes: a magus, or someone
+    who may join a House without being one, as a Redcap may (DE pp. 15, 105)."""
+    return context.character.type == "magus" or _is_let_into_a_house(context)
+
+
+def _is_let_into_a_house(context: RuleContext) -> bool:
+    """Whether a Virtue or Flaw they hold opens any House to them. What a House
+    gave them can't."""
+    character = remove_grants(context.character, _by_house)
+    opened = fact_targets(replace(context, character=character), "opens")
+    return any(isinstance(context.catalog.get(key), House) for key in opened)
+
+
 def join_house(
     context: RuleContext, house: House | None, picks: tuple[Pick, ...]
 ) -> Character:
@@ -60,8 +74,7 @@ def check_house(context: RuleContext) -> Check | None:
             return _check(_STRAY)
         if character.type == "magus":
             return _check(("○", "None chosen yet."))
-        opened = fact_targets(context, "opens")
-        if any(isinstance(context.catalog.get(key), House) for key in opened):
+        if _is_let_into_a_house(context):
             return _check(("☞", "They may join a House, and are in none."))
         return None
     house = context.catalog.get(character.house)

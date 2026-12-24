@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from typing import Final
+from typing import ClassVar, Final
 
 from ..catalog import (
     Ability,
@@ -22,6 +22,7 @@ from ..rules import (
     NO_AURA,
     RuleContext,
     fact_targets,
+    is_of_the_order,
     remove_grants,
     with_copy_ids,
 )
@@ -116,17 +117,44 @@ def _copy_marks(
     return Counter({mark: n for mark, n in marks.items() if mark[1].by_copy})
 
 
+def _for_rules(character: Character, change: Change) -> RuleContext:
+    return RuleContext(
+        saga=change.saga.info(),
+        character=character,
+        place=NO_AURA,
+        catalog=change.catalog,
+    )
+
+
 def _refuse_unoffered_states(
     new: Character, saved: Character | None, change: Change
 ) -> None:
     """Refuse an edit that puts a character in a state nothing they hold lets
     them be in. One saved already may stay, and does nothing."""
     entered = set(new.states) - set(saved.states if saved else ())
-    context = RuleContext(
-        saga=change.saga.info(), character=new, place=NO_AURA, catalog=change.catalog
-    )
-    if entered - fact_targets(context, "may_enter"):
+    if entered - fact_targets(_for_rules(new, change), "may_enter"):
         raise Refusal("Nothing they hold lets them be in that state.")
+
+
+def _refuse_a_sigil_outside_the_order(
+    new: Character, saved: Character | None, change: Change
+) -> None:
+    """Refuse an edit that names who holds a character's voting sigil unless
+    both are of the Order. A link saved already may stay. One to nothing, or to
+    what the actor can't read, is left for the store to refuse."""
+    named = new.sigil_holder_id
+    if named is None or (saved and saved.sigil_holder_id == named):
+        return
+    stored = change.saga.look_up(named)
+    if stored is None or not isinstance(stored.record, Character):
+        return
+    if not all(
+        is_of_the_order(_for_rules(each, change)) for each in (new, stored.record)
+    ):
+        raise Refusal(
+            "Only a member of the Order, a magus or a Redcap, has a voting sigil "
+            "or can hold one."
+        )
 
 
 def _settle_copies(new: Character, saved: Character | None) -> Character:
@@ -150,6 +178,8 @@ class Create(Command):
     """Keep a new record whose id is empty; the writer gives it a fresh
     random id inside the transaction and returns it on `Applied.created_id`."""
 
+    #: A refusal can say what the record named as a sigil's holder is.
+    discloses: ClassVar[bool] = True
     record: Record
     words: str
     read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
@@ -162,6 +192,7 @@ class Create(Command):
             _refuse_unknown_ids(kept, None, change.catalog)
             kept = _settle_copies(kept, None)
             _refuse_unoffered_states(kept, None, change)
+            _refuse_a_sigil_outside_the_order(kept, None, change)
         change.write.create(kept)
         return self.words
 
@@ -174,6 +205,8 @@ class Put(Command):
     back In Creation, and only `FinishCreation` moves one on. Like `Create`, it
     adds no catalog id that names nothing loaded."""
 
+    #: As `Create`'s.
+    discloses: ClassVar[bool] = True
     read: RecordsRead
     record: Record
     words: str
@@ -190,5 +223,6 @@ class Put(Command):
             _refuse_unknown_ids(kept, saved, change.catalog)
             kept = _settle_copies(kept, saved)
             _refuse_unoffered_states(kept, saved, change)
+            _refuse_a_sigil_outside_the_order(kept, saved, change)
         change.write.put(kept)
         return self.words

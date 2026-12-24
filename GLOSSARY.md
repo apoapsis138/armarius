@@ -1079,10 +1079,11 @@ p. 32). A motion carries by a simple majority of the votes cast. (DE p. 22;
 Houses of Hermes: True Lineages p. 58)
 
 **Voting sigil**:
-A magus's token of their vote at Tribunal. Its owner casts it, or another
-magus who holds it: as a proxy for one meeting, or for good (a Tremere's
+The token of a member of the Order, a magus or a Redcap, for their vote at
+Tribunal. No one else has one or can hold one. Its owner casts it, or another
+member who holds it: as a proxy for one meeting, or for good (a Tremere's
 parens or exarch, a Rhine master holding a retired magus's). The holder
-casts it with their own covenant. (DE pp. 16, 22; Guardians of the
+casts it with their own covenant. (DE pp. 15, 16, 22, 224; Guardians of the
 Forests p. 16)
 _Avoid_: vote (a sigil casts one vote, but a vote is also its side)
 
@@ -1094,13 +1095,13 @@ worked out from the meeting, never stored. A covenant's seats, or those
 of envoys the customs seat together, make one bench.
 
 **Proxy**:
-A voting sigil given to another magus for one meeting. Its owner may
+A voting sigil given to another member for one meeting. Its owner may
 direct it, For or Against on each case (in the Rhine, with their gild),
 or leave it free for the holder to cast as they see fit. A holder who
 casts against a direction commits a high crime; an owner may disown a
 free proxy's vote, taking its legal responsibility back and insulting
 the holder. (Houses of Hermes: True Lineages p. 48)
-_Avoid_: proxy for the magus who carries it (that is its holder)
+_Avoid_: proxy for the member who carries it (that is its holder)
 
 **Secret ballot**:
 A vote whose seats' sides are known to no one but the storyguide: the

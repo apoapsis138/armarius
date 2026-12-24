@@ -399,10 +399,39 @@ def houses_fixture(tmp_path: Path) -> Catalog:
             "most_copies": None,
         },
         {
+            "id": "vf_double",
+            "name": "Double",
+            "kind": "virtue",
+            "size": "minor",
+            "category": "hermetic",
+            "most_copies": 2,
+            "most_alike": 2,
+        },
+        {
             "id": "house_fond",
             "kind": "house",
             "name": "Fond",
             "grants": {"entries": [{"id": "vf_fond", "detail": "Creo"}]},
+        },
+        {
+            "id": "vf_paired",
+            "name": "Paired with {thing}",
+            "kind": "virtue",
+            "size": "minor",
+            "category": "hermetic",
+            "most_copies": 2,
+            "most_alike": 2,
+        },
+        {
+            "id": "house_paired",
+            "kind": "house",
+            "name": "Paired",
+            "grants": {
+                "entries": [
+                    {"id": "vf_paired", "detail": "Creo"},
+                    {"id": "vf_paired", "detail": "Ignem"},
+                ]
+            },
         },
         {
             "id": "house_odd",
