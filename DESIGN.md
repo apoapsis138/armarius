@@ -68,7 +68,7 @@ list only grows.
 | `markdown_sheet.py` | A sheet written out as Markdown |
 | `paths.py` | Where the app keeps the sagas and its settings |
 | `pdf_outline.py` | Bookmarks added to a written PDF |
-| `port/` | The port a front-end draws (ADR 0051): a sheet's sections and entries for one viewer, and the form requests that become Commands |
+| `port/` | The port a front-end draws (ADR 0051): a sheet's sections, entries and acts for one viewer, and the form requests that become Commands |
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
 | `records.py` | The frozen records the store keeps: the saga, its covenants and characters, and their Secrets |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
@@ -94,8 +94,16 @@ core. A module leaves the list when it is rewired. An open saga
 commits reaches the page as one Qt signal, `changed`, on Qt's own thread
 (Observer); nothing watches the save file. The desktop shows what the host
 may read as a storyguide (`seats.readable` with `seats.DESKTOP`), so another
-storyguide's hidden records are neither named nor counted (ADR 0015). While they are ported, the
-largest files are split and inline styling moves into the theme:
+storyguide's hidden records are neither named nor counted (ADR 0015).
+
+A record's sheet is drawn by the package `gui/sheet/`: `page` puts the parts
+one under another, `sections` draws every section the port lists the same
+way, and a part drawn its own way is a module of its own, as `creation` is.
+The parts share `table` and `acts`, and none imports another, so a control
+moves with its part.
+
+While they are ported, the largest files are split and inline styling moves
+into the theme:
 `tests/test_ui_budgets.py` holds the `paintEvent`, `setStyleSheet` and
 file-size ceilings in `tests/ui_budgets.json`. Every picture kept once drawn
 goes through one cache, `gui/image_cache.py`, which drops the picture used
