@@ -901,13 +901,17 @@ ON_ONE_ENTRY: set[FactName] = {"opens", "may_enter"}
 
 def test_every_fact_has_a_rule_that_reads_it_and_more_than_one_entry() -> None:
     read = {
-        node.value
+        named.value
         for path in RULES_DIR.rglob("*.py")
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
-        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+        if isinstance(node, ast.Call)
+        and ast.unparse(node.func).split(".")[-1] in ("facts_named", "fact_targets")
+        for named in node.args
+        if isinstance(named, ast.Constant)
     }
     assert set(FACTS) == set(get_args(FactName))
     assert set(FACTS) - read == set(AWAITING_A_RULE)
+    assert all(area.strip() for area in AWAITING_A_RULE.values())
 
     uses = Counter(
         name
@@ -915,7 +919,7 @@ def test_every_fact_has_a_rule_that_reads_it_and_more_than_one_entry() -> None:
         if isinstance(entry, VirtueOrFlaw)
         for name in {fact.name for fact in entry.facts}
     )
-    assert {name for name, count in uses.items() if count == 1} <= ON_ONE_ENTRY
+    assert {name for name, count in uses.items() if count == 1} == ON_ONE_ENTRY
 
 
 def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:

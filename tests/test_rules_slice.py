@@ -579,6 +579,15 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
     )
     assert bystander_breakdown == calm_breakdown
 
+    # Its lines wait on a state something offers, though the state is saved.
+    berserk = catalog.get("vf_berserk")
+    assert isinstance(berserk, VirtueOrFlaw)
+    unoffered = Catalog({**catalog.entries, berserk.id: replace(berserk, facts=())})
+    saved = replace(warrior_saved.record, states=("berserk",))
+    said = replace(calm_ctx, character=saved)
+    assert soak_total(said).total == calm_breakdown.total + 2
+    assert soak_total(replace(said, catalog=unoffered)) == calm_breakdown
+
     enraged = Character(
         id=warrior_id,
         name="Ulf",

@@ -411,7 +411,7 @@ class DropVirtueOrFlawMsg(_WireModel):
     request_id: PlainId
     character_id: PlainId
     read: dict[PlainId, int]
-    #: Which of the copies they hold, by its own id.
+    #: Which of the copies that character holds, by its own id.
     copy_id: PlainId
     as_role: Role
 

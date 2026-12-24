@@ -1320,9 +1320,14 @@ async def test_taking_and_dropping_over_wire(
     assert (await ask("take", **focus))["status"] == "applied"
     (taken,) = stored().record.virtues_and_flaws
     assert taken.copy_id and bare([taken]) == (TakenEntry(**focus),)
+    with SagaReader.open(saga_path) as saga:
+        before = saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
     refused = await ask("drop", copy_id="not_held")
     assert (refused["status"], refused["reason"]) == ("refused", "invalid")
     assert "not_held" not in refused["words"]
+    with SagaReader.open(saga_path) as saga:
+        now = saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
+    assert now == before
     assert (await ask("drop", copy_id=taken.copy_id))["status"] == "applied"
     assert stored().record.virtues_and_flaws == ()
 

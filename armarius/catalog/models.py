@@ -617,7 +617,7 @@ class VirtueOrFlaw(CatalogEntry):
     modifiers: tuple[Modifier, ...] = ()
     #: The structural rule that works out what a `Modifier` can't say.
     handler: HandlerName | None = None
-    #: What it gives its holder.
+    #: What it gives its holder, which can only be Reputations.
     grants: Grants = Grants()
     #: What is so of its holder that is no number.
     facts: tuple[Fact, ...] = ()
@@ -637,7 +637,7 @@ class VirtueOrFlaw(CatalogEntry):
         )
 
     def facts_named(self, name: FactName) -> tuple[Fact, ...]:
-        """Each of its facts called `name`."""
+        """Its facts called `name`, in the order the entry gives them."""
         return tuple(fact for fact in self.facts if fact.name == name)
 
 
