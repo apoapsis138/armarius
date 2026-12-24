@@ -58,6 +58,9 @@ class RollCommand(Command):
     cant_botch: bool = False
     #: The circumstances the roller says the roll is made in.
     claimed_circumstances: tuple[str, ...] = ()
+    #: What the asker's app calls this request, to find the roll by if the
+    #: answer is lost.
+    request_id: str = ""
 
     @abstractmethod
     def terms(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
@@ -140,7 +143,9 @@ class RollCommand(Command):
             whole_season=self.whole_season,
             claimed_circumstances=ready.context.claimed_circumstances,
         )
-        change.rolls.append(RollEvent(change.viewer, character, made))
+        change.rolls.append(
+            RollEvent(change.viewer, character, made, request_id=self.request_id)
+        )
         return f"A roll was made for {character.name}."
 
 
@@ -150,3 +155,28 @@ class StressRoll(RollCommand):
 
     place: Place = field(init=False, default=NO_AURA)
     mode: DieMode = field(init=False, default="stress")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LatestRoll(Command):
+    """Reads again the latest roll its asker made for a character, if
+    `roll_request_id` made it. Queued as a Command, so it is answered after
+    any roll its asker sent before it, and it changes nothing."""
+
+    discloses: ClassVar[bool] = True
+
+    read: RecordsRead = field(init=False, default=RecordsRead({}))
+    character_id: str
+    roll_request_id: str
+
+    def apply(self, change: Change) -> str:
+        held = change.latest_rolls.get(self.character_id)
+        # A roll someone else asked for is answered as one never made.
+        if (
+            not self.roll_request_id
+            or held is None
+            or held.request_id != self.roll_request_id
+        ):
+            raise Refusal("There is no such roll to read again.")
+        change.rolls.append(held)
+        return f"A roll was read again for {held.character.name}."

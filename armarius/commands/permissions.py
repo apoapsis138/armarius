@@ -33,7 +33,7 @@ from .experience import (
     TakeStartingSpell,
 )
 from .personality import RollPersonality, RollReputation
-from .rolling import RollCommand
+from .rolling import LatestRoll, RollCommand
 from .season import AdvanceSeason, UndoSeason
 from .switches import SwitchRule
 from .taking import DropVirtueOrFlaw, TakeVirtueOrFlaw
@@ -75,7 +75,7 @@ def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
 
 def _may_act_for(
     viewer: Viewer,
-    asked: RollCommand | SpendConfidence | CreationCommand,
+    asked: RollCommand | LatestRoll | SpendConfidence | CreationCommand,
     saga: SagaReads,
 ) -> bool:
     """Whoever runs or plays the character, reading them not being enough."""
@@ -128,6 +128,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     RollAbility: _may_act_for,
     RollPersonality: _may_act_for,
     RollReputation: _may_act_for,
+    LatestRoll: _may_act_for,
     SpendConfidence: _may_act_for,
     AwardConfidence: _runs_the_character,
     RaiseConfidenceScore: _runs_the_character,

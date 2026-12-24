@@ -85,8 +85,9 @@ request before the seat opens.
 _Avoid_: Link, token, password
 
 **Device credential**:
-The key a redeemed Invite becomes, kept on that Player's computer and
-revocable by the storyguide without touching any other Player's.
+The key a Player's desktop app makes for one computer when it redeems an
+Invite, kept on that computer and good once the storyguide approves; the
+storyguide can revoke it without touching any other Player's.
 _Avoid_: Session key, login
 
 **Seat view**:
