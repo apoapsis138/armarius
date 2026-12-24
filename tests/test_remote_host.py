@@ -1439,6 +1439,24 @@ async def test_confidence_is_spent_and_awarded_over_wire(
     sg_pipe.close_peer()
 
 
+#: A magus whose voting sigil a companion is said to hold.
+SIGIL_LENT = {
+    "kind": "character",
+    "fields": {"name": "A magus", "type": "magus", "sigil_holder_id": "ch-ana"},
+    "read": {"ch-ana": 2},
+    "words": "Set.",
+    "as_role": "storyguide",
+}
+
+
+#: Said of a character still In Creation, which no edit can do.
+PUT_IN_PLAY = {
+    "type": "put",
+    "id": "ch-ana",
+    "fields": {"name": "Ana", "play_state": "In Play"},
+}
+
+
 #: A creation spend from a budget there isn't.
 SPEND_NONE = {
     "type": "spend_creation_xp",
@@ -1473,8 +1491,8 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A roll's lines, why Confidence is refused and how a creation stands say
-    what is on a character its new role may not read."""
+    """A roll's lines, why Confidence or a sigil's holder is refused and how a
+    creation stands say what is on a character its new role may not read."""
     _edit_ana(writer, saga_path, play_state="In Creation")
     sg_ch, sg_pipe, _ = await _join_and_sign_in(
         host, identity.pin, "sg", role="storyguide"
@@ -1518,6 +1536,8 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         ("submit", {**of_ana, "line": 0, "type": "refund_creation_xp"}),
         ("submit", {**of_ana, "type": "take_virtue_or_flaw", "id": "vf_none"}),
         ("submit", {**of_ana, "type": "drop_virtue_or_flaw", "copy_id": "none"}),
+        ("submit", {**SIGIL_LENT, "type": "create"}),
+        ("submit", {**SIGIL_LENT, **PUT_IN_PLAY}),
         ("submit", {**of_ana, "type": "finish_creation"}),
         ("submit", {**of_ana, "type": "finish_creation"}),
     ):

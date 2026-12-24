@@ -1101,7 +1101,7 @@ or leave it free for the holder to cast as they see fit. A holder who
 casts against a direction commits a high crime; an owner may disown a
 free proxy's vote, taking its legal responsibility back and insulting
 the holder. (Houses of Hermes: True Lineages p. 48)
-_Avoid_: proxy for the magus who carries it (that is its holder)
+_Avoid_: proxy for the member who carries it (that is its holder)
 
 **Secret ballot**:
 A vote whose seats' sides are known to no one but the storyguide: the

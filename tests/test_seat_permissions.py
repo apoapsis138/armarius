@@ -954,10 +954,14 @@ def test_only_members_of_the_order_have_a_voting_sigil_or_hold_one(tmp_path: Pat
     magus, other = made("magus", type="magus"), made("other", type="magus")
     redcap, courier = holding("redcap", "vf_redcap"), holding("courier", "vf_courier")
     grog, chosen = made("grog", type="grog"), holding("chosen", "vf_chosen")
-    # Saved with links an edit may no longer make.
+    # What a House gave doesn't make them a member once they are no magus.
+    by_house = replace(GIVEN, by="house_ex_miscellanea")
+    freed = TakenEntry(id="vf_redcap", grant=by_house, copy_id="given")
+    given = made("given", virtues_and_flaws=(freed,))
+    # A saga may hold links that an edit may not make.
     lent = made("lent", type="magus", sigil_holder_id="grog")
     lender = made("lender", type="grog", sigil_holder_id="magus")
-    everyone = (magus, other, redcap, courier, grog, chosen, lent, lender)
+    everyone = (magus, other, redcap, courier, grog, chosen, given, lent, lender)
     path = new_saga(tmp_path, *everyone)
 
     def asks(record: Character, holder: str | None) -> tuple[Command, Command]:
@@ -975,8 +979,8 @@ def test_only_members_of_the_order_have_a_voting_sigil_or_hold_one(tmp_path: Pat
     with writer_on(path, catalog=ours) as writer:
         writer.admit("sg", "storyguide")
         for record, holder in (
-            *((magus, holder) for holder in ("grog", "chosen")),
-            *((record, "other") for record in (grog, chosen)),
+            *((magus, holder) for holder in ("grog", "chosen", "given")),
+            *((record, "other") for record in (grog, chosen, given)),
             (lent, "chosen"),
             (lender, "other"),
         ):
@@ -1004,7 +1008,6 @@ def test_only_members_of_the_order_have_a_voting_sigil_or_hold_one(tmp_path: Pat
             with SagaReader.open(path) as saga:
                 kept = saga.get(Character, record.id).record
             assert kept == replace(record, sigil_holder_id=holder)
-        # Once cleared, it can't be named again.
         assert outcome(writer.submit(asks(lent, "grog")[0]).result(10)) == "invalid"
 
 
@@ -1019,13 +1022,15 @@ def test_a_sigil_holder_who_is_hidden_is_refused_as_one_who_isnt_there(
     made = writer.submit(Create(actor=SG, record=spy, words="Made.")).result(10)
     assert isinstance(made, Applied) and made.created_id
     # A new character has no id yet, so a link to nothing isn't one to itself.
-    filius = Character(id="", name="A filius")
+    # Magi, so that only the holder can be what is refused.
+    filius = Character(id="", name="A filius", type="magus")
+    magus = replace(OPEN, type="magus")
     before = kept()
     answers = [
         result
         for holder in (made.created_id, "nothing")
         for result in (
-            put(writer, OTHER_SG, replace(OPEN, sigil_holder_id=holder)),
+            put(writer, OTHER_SG, replace(magus, sigil_holder_id=holder)),
             writer.submit(
                 Create(
                     actor=OTHER_SG,
@@ -1038,6 +1043,7 @@ def test_a_sigil_holder_who_is_hidden_is_refused_as_one_who_isnt_there(
 
     assert answers[:2] == answers[2:]
     assert [outcome(answer) for answer in answers[:2]] == ["invalid"] * 2
+    assert not any("the Order" in str(answer) for answer in answers)
     assert kept() == before
 
 

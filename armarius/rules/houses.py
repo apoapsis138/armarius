@@ -42,8 +42,10 @@ def is_of_the_order(context: RuleContext) -> bool:
 
 
 def _is_let_into_a_house(context: RuleContext) -> bool:
-    """Whether a Virtue or Flaw they hold opens any House to them."""
-    opened = fact_targets(context, "opens")
+    """Whether a Virtue or Flaw they hold opens any House to them. What a House
+    gave them can't."""
+    character = remove_grants(context.character, _by_house)
+    opened = fact_targets(replace(context, character=character), "opens")
     return any(isinstance(context.catalog.get(key), House) for key in opened)
 
 

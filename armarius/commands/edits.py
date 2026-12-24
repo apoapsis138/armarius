@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from typing import Final
+from typing import ClassVar, Final
 
 from ..catalog import (
     Ability,
@@ -178,6 +178,8 @@ class Create(Command):
     """Keep a new record whose id is empty; the writer gives it a fresh
     random id inside the transaction and returns it on `Applied.created_id`."""
 
+    #: A refusal can say what the record named as a sigil's holder is.
+    discloses: ClassVar[bool] = True
     record: Record
     words: str
     read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
@@ -203,6 +205,8 @@ class Put(Command):
     back In Creation, and only `FinishCreation` moves one on. Like `Create`, it
     adds no catalog id that names nothing loaded."""
 
+    #: As `Create`'s.
+    discloses: ClassVar[bool] = True
     read: RecordsRead
     record: Record
     words: str
