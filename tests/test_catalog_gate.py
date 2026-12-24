@@ -277,7 +277,14 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
             {"modifiers": [{"total": "soak", "target": "strength", "amount": 1}]},
         ),
         ("taken no times", {"most_copies": 0, "most_alike": 0}),
+        ("alike no times", {"name": "Fond of {thing}", "most_alike": 0}),
         ("limits that differ with no blank", {"most_copies": 2}),
+        ("no limit in all with no blank", {"most_copies": "__NULL__"}),
+        (
+            "no limit alike and one in all",
+            {"name": "Fond of {thing}", "most_copies": 2, "most_alike": "__NULL__"},
+        ),
+        ("a yes or no for a limit", {"repeatable": True}),
         (
             "more alike than in all",
             {"name": "Fond of {thing}", "most_copies": 2, "most_alike": 3},
@@ -376,6 +383,8 @@ def test_catalog_gate_refuses_missing_book_page_or_unverified_entry(
             entry[str(tmp_path / "secret_dir" / "leak.json")] = value
         elif value is None:
             entry.pop(key, None)
+        elif value == "__NULL__":
+            entry[key] = None
         elif value == "__PATH_LEAK__":
             entry[key] = str(tmp_path / "secret_dir" / "leak")
         else:

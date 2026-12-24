@@ -27,7 +27,7 @@ from .abilities import ABILITY_STEP
 from .breakdown import Line
 from .context import RuleContext
 from .creation import Check, Mark, worst
-from .modifiers import held_virtues_and_flaws, is_opened
+from .modifiers import held_entries, held_virtues_and_flaws, is_opened
 from .scores import xp_for_score
 from .taking import drop_entry, limit_reached, take_entry
 
@@ -250,8 +250,13 @@ def _benefit(context: RuleContext, house: House) -> Iterator[tuple[Mark, str]]:
         for taken in character.virtues_and_flaws
         if taken.grant and _gave(house, taken.grant)
     ]
+    counted = [taken for _, taken in held_entries(context)[0]]
     outright = {
-        _ref(taken) for taken in given if taken.grant and not taken.grant.choice
+        _ref(taken)
+        for taken in given
+        if taken.grant
+        and not taken.grant.choice
+        and (taken in counted or taken.id not in catalog)
     }
     abilities = {
         _ref(held)
@@ -268,7 +273,7 @@ def _benefit(context: RuleContext, house: House) -> Iterator[tuple[Mark, str]]:
         yield (
             "✘",
             f"The House gives them {label}, which can be taken {limit}, and what "
-            "they took leaves no room for it. Dropping theirs and choosing the "
+            "they have leaves no room for it. Dropping theirs and choosing the "
             "House again makes it free.",
         )
     if len(missing) > len(bought) or not abilities.issuperset(house.grants.abilities):

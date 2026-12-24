@@ -10,10 +10,18 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Final
 
-from ..catalog import DE_BOOK, CreationStage, EntryRef, Spell, VirtueOrFlaw
+from ..catalog import (
+    DE_BOOK,
+    CreationStage,
+    EntryRef,
+    Spell,
+    VirtueOrFlaw,
+    folded,
+)
 from ..records import Character, CreationSpend, Grant, TakenEntry
 from .context import RuleContext
 from .ledger import spends_of
+from .modifiers import held_entries
 
 #: How an entry was gained when whatever gave it doesn't say.
 GAINED_IN_PLAY: Final = "gained In Play"
@@ -32,14 +40,11 @@ def as_created(context: RuleContext) -> RuleContext:
 
 
 def limit_reached(context: RuleContext, entry: EntryRef) -> str:
-    """How often `entry` may be taken, in words, if they hold as many as that
+    """How often `entry` may be taken, in words, if as many as that count
     already. Empty while they may take one more."""
     known = context.catalog.get(entry.id)
-    held = [
-        taken.detail
-        for taken in context.character.virtues_and_flaws
-        if taken.id == entry.id
-    ]
+    counted, _ = held_entries(context)
+    held = [taken.detail for _, taken in counted if taken.id == entry.id]
     if not isinstance(known, VirtueOrFlaw) or known.has_room(entry.detail, held):
         return ""
     in_all = known.most_copies is not None and len(held) >= known.most_copies
@@ -113,7 +118,7 @@ def held_copy(character: Character, entry: EntryRef) -> TakenEntry | None:
     copies = (
         held
         for held in reversed(character.virtues_and_flaws)
-        if (held.id, held.detail) == (entry.id, entry.detail)
+        if held.id == entry.id and folded(held.detail) == folded(entry.detail)
     )
     return min(copies, key=drop_order, default=None)
 
