@@ -17,11 +17,11 @@ from typing import Any, cast
 
 import aiohttp
 import pytest
-from conftest import bare
+from conftest import INFO, bare, made_up_pack, writer_on
 from hypothesis import given
 from hypothesis import strategies as st
 
-from armarius.catalog import load_catalog, load_definitive_edition
+from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Applied,
     ChangeEvent,
@@ -39,7 +39,6 @@ from armarius.records import (
     Covenant,
     PersonalityTrait,
     Reputation,
-    SagaInfo,
     Secret,
     TakenEntry,
 )
@@ -73,7 +72,6 @@ from armarius.seats import Role
 from armarius.store import SagaReader, SagaStore, Stored
 from armarius.store.boundary import adapter
 
-INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 PASSCODE = "bonisagus-founded-durenmar"
 
 
@@ -146,9 +144,8 @@ def saga_path(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def writer(saga_path: Path) -> Iterator[SingleWriter]:
-    single = SingleWriter(saga_path, dice=SeededDice(1220))
-    yield single
-    single.close()
+    with writer_on(saga_path) as single:
+        yield single
 
 
 @pytest.fixture
@@ -2058,7 +2055,6 @@ async def test_claimed_circumstances_over_wire(
     nothing declares is refused without naming it, and a bad list is malformed.
     A message without the field rolls with none (`LOOK` has none)."""
     pack = tmp_path / "pack"
-    pack.mkdir()
     sight = {"kind": "circumstance", "circumstance": "sight"}
     ability = {"total": "ability", "when": sight}
     entry = {
@@ -2067,17 +2063,14 @@ async def test_claimed_circumstances_over_wire(
         "name": "Eagle Eyes",
         "size": "minor",
         "category": "general",
-        "book": "House Rules",
         "page": 8,
-        "verified": False,
         "modifiers": [
             {**ability, "amount": 3},
             {**ability, "amount": 1, "affects": "botch_dice"},
             {"total": "formulaic_casting", "amount": 3, "when": sight},
         ],
     }
-    (pack / "pack.json").write_text(json.dumps({"entries": [entry]}), encoding="utf-8")
-    catalog = load_catalog(pack, base=load_definitive_edition())
+    catalog = made_up_pack(pack, entry, base=load_definitive_edition())
     writer = SingleWriter(saga_path, dice=SeededDice(1220), catalog=catalog)
     host = RemoteHost(
         writer=writer,

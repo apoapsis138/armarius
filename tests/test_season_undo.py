@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
+from conftest import new_saga, writer_on
 
 from armarius.commands import (
     LEFT_TO_HOST,
@@ -42,15 +43,11 @@ from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader, SagaStore, snapshot
 
 
-def saga_at(tmp_path: Path, info: SagaInfo) -> Path:
-    path = tmp_path / "Durenmar.armarius"
-    SagaStore.create(path, info).close()
-    return path
-
-
 @pytest.fixture
 def autumn(tmp_path: Path) -> Path:
-    path = saga_at(tmp_path, SagaInfo(name="Durenmar", year=1220, season="Autumn"))
+    path = new_saga(
+        tmp_path, info=SagaInfo(name="Durenmar", year=1220, season="Autumn")
+    )
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(Covenant(id="cov-1", name="Durenmar"))
         tx.put(Character(id="ch-9", name="Tremere"))
@@ -72,9 +69,8 @@ def autumn(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def writer(autumn: Path) -> Iterator[SingleWriter]:
-    single = SingleWriter(autumn, dice=SeededDice(1220), permissions=_TEST_PERMISSIONS)
-    yield single
-    single.close()
+    with writer_on(autumn, permissions=_TEST_PERMISSIONS) as single:
+        yield single
 
 
 def advance(
@@ -642,8 +638,8 @@ def test_undo_refused_for_snapshot_from_another_saga(tmp_path: Path):
     first_dir.mkdir()
     second_dir.mkdir()
     info = SagaInfo(name="Durenmar", year=1220, season="Autumn")
-    first_path = saga_at(first_dir, info)
-    second_path = saga_at(second_dir, info)
+    first_path = new_saga(first_dir, info=info)
+    second_path = new_saga(second_dir, info=info)
 
     first_writer = SingleWriter(first_path, dice=SeededDice(1))
     second_writer = SingleWriter(second_path, dice=SeededDice(2))

@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
-from conftest import holding
+from conftest import holding, writer_on
 
 from armarius.commands import (
     PERMISSIONS,
@@ -29,20 +29,11 @@ from armarius.commands import (
     SingleWriter,
     SpendConfidence,
 )
-from armarius.records import Character, Covenant, Record, SagaInfo
+from armarius.records import Character, Covenant, Record
 from armarius.rules import Place
 from armarius.rules.dice import SeededDice
 from armarius.seats import Role, Viewer
 from armarius.store import DiaryEntry, SagaReader, SagaReads, SagaStore
-
-INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
-
-
-@pytest.fixture
-def path(tmp_path: Path) -> Path:
-    saga = tmp_path / "Durenmar.armarius"
-    SagaStore.create(saga, INFO).close()
-    return saga
 
 
 @pytest.fixture
@@ -52,9 +43,8 @@ def writer(path: Path) -> Iterator[SingleWriter]:
 
     ours = (Waiting, FoundTwo, Nothing, Remove, MakeAgain)
     rules = {**PERMISSIONS, **dict.fromkeys(ours, anyone)}
-    single = SingleWriter(path, dice=SeededDice(1220), permissions=rules)
-    yield single
-    single.close()
+    with writer_on(path, permissions=rules) as single:
+        yield single
 
 
 def read(path: Path) -> SagaReader:

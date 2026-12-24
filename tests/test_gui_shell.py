@@ -10,6 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from conftest import INFO, new_saga
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -76,9 +77,8 @@ from armarius.records import (
 from armarius.rules.dice import SeededDice
 from armarius.seats import DESKTOP, Viewer, seen
 from armarius.settings import load_settings, update_settings
-from armarius.store import SagaReader, SagaStore
+from armarius.store import SagaReader
 
-INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 RECORDS = (
     Covenant(id="cov-1", name="Durenmar"),
     Character(id="char-1", name="Aodhan", concept="Theorist"),
@@ -158,11 +158,7 @@ def window(app: QApplication, sagas: Path) -> Iterator[MainWindow]:
 def saga(
     folder: Path, info: SagaInfo = INFO, records: tuple[Record, ...] = RECORDS
 ) -> Path:
-    path = folder / f"{info.name}.armarius"
-    with SagaStore.create(path, info) as store, store.write() as tx:
-        for record in records:
-            tx.put(record)
-    return path
+    return new_saga(folder, *records, info=info)
 
 
 def words(widget: QWidget | None) -> list[str]:

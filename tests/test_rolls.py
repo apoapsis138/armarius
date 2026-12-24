@@ -8,7 +8,6 @@ out p. 524.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Sequence
 from dataclasses import replace
 from fractions import Fraction
@@ -17,7 +16,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import Falls
+from conftest import Falls, made_up_pack
 
 from armarius.catalog import (
     DE_BOOK,
@@ -30,7 +29,6 @@ from armarius.catalog import (
     TableRow,
     TotalKind,
     VirtueOrFlaw,
-    load_catalog,
     load_definitive_edition,
 )
 from armarius.records import AbilityXp, Character, SagaInfo, TakenEntry
@@ -497,36 +495,26 @@ def test_bare_characteristic_roll_rules_function(tmp_path: Path) -> None:
     """DE p. 7, p. 27, p. 44: a bare Characteristic roll adds Characteristic
     (with child age and Characteristic Modifiers, never Ability Modifiers) plus
     a die against an Ease Factor, with no untrained botch dice."""
-    pack_dir = tmp_path / "char_roll"
-    pack_dir.mkdir()
-    (pack_dir / "pack.json").write_text(
-        json.dumps(
-            {
-                "entries": [
-                    {
-                        "id": "vf_iron_will",
-                        "kind": "virtue",
-                        "name": "Iron Will",
-                        "size": "minor",
-                        "category": "general",
-                        "book": "House Rules",
-                        "page": 2,
-                        "verified": False,
-                        "modifiers": [
-                            {
-                                "total": "characteristic",
-                                "target": "stamina",
-                                "amount": 2,
-                            },
-                            {"total": "ability", "amount": 5},
-                        ],
-                    }
-                ]
-            }
-        ),
-        encoding="utf-8",
+    catalog = made_up_pack(
+        tmp_path / "char_roll",
+        {
+            "id": "vf_iron_will",
+            "kind": "virtue",
+            "name": "Iron Will",
+            "size": "minor",
+            "category": "general",
+            "page": 2,
+            "modifiers": [
+                {
+                    "total": "characteristic",
+                    "target": "stamina",
+                    "amount": 2,
+                },
+                {"total": "ability", "amount": 5},
+            ],
+        },
+        base=CATALOG,
     )
-    catalog = load_catalog(pack_dir, base=CATALOG)
     # Born 1210 in 1220 -> age 10 -> child modifier -2 (DE p. 44).
     child = Character(
         id="ch-child",

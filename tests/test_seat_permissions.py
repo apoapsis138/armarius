@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import bare
+from conftest import bare, new_saga, writer_on
 
 from armarius import commands
 from armarius.catalog import EntryRef
@@ -64,7 +64,6 @@ from armarius.records import (
     PersonalityTrait,
     Record,
     Reputation,
-    SagaInfo,
     Secret,
     TakenEntry,
 )
@@ -140,23 +139,17 @@ SEEDED = 1
 
 @pytest.fixture
 def path(tmp_path: Path) -> Path:
-    path = tmp_path / "Durenmar.armarius"
-    info = SagaInfo(name="Durenmar", year=1220, season="Spring")
-    with SagaStore.create(path, info) as saga, saga.write() as tx:
-        for record in (KNOWN, HIDDEN, ANAS, BENS, OPEN, THEIRS, MAKING):
-            tx.put(record)
-    return path
+    return new_saga(tmp_path, KNOWN, HIDDEN, ANAS, BENS, OPEN, THEIRS, MAKING)
 
 
 @pytest.fixture
 def writer(path: Path) -> Iterator[SingleWriter]:
-    single = SingleWriter(path, dice=SeededDice(1220))
-    single.admit("ana", "player")
-    single.admit("ben", "player")
-    single.admit("sg", "storyguide")
-    single.admit("other", "storyguide")
-    yield single
-    single.close()
+    with writer_on(path) as single:
+        single.admit("ana", "player")
+        single.admit("ben", "player")
+        single.admit("sg", "storyguide")
+        single.admit("other", "storyguide")
+        yield single
 
 
 def put(
