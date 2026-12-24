@@ -667,7 +667,8 @@ def test_experience_spent_is_over_once_what_paid_for_it_has_gone(
 def test_an_ability_starts_no_higher_than_their_age_allows(
     stages: Catalog, age: int, most: int
 ):
-    """The table of DE p. 48, against what the Ability comes to."""
+    """The table of DE p. 48, against the score bought. A Virtue that adds to
+    the Ability doesn't count against it; one that raises the limit does."""
 
     def highest(score: int, *held_ids: str) -> Check:
         return stands(
@@ -683,7 +684,7 @@ def test_an_ability_starts_no_higher_than_their_age_allows(
     assert highest(most + 1).words == f"An Ability may be at most {most}: Swim " + (
         f"{most + 1}."
     )
-    assert highest(most, "vf_able").mark == "✘"
+    assert highest(most, "vf_able").mark == "✔"
     raised = highest(most + 2, "vf_gifted")
     assert raised.mark == "✔" and raised.limit is not None
     assert [line.amount for line in raised.limit.lines] == [most, 2]

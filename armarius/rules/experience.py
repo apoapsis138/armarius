@@ -13,7 +13,7 @@ from dataclasses import replace
 
 from ..catalog import DE_BOOK, Ability, Citation, CreationStage, folded
 from ..records import AbilityXp, Character, CreationSpend
-from .abilities import ability_modifiers, ability_score
+from .abilities import ability_score
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import age
 from .context import RuleContext
@@ -260,11 +260,10 @@ def _check_cap(context: RuleContext) -> Check | None:
     elif cap is None:
         return None
     else:
-        added = sum(line.amount for line in ability_modifiers(context)[0])
         over = {
-            f"{_label(context, held.id, held.detail)} {ability_score(held) + added}"
+            f"{_label(context, held.id, held.detail)} {ability_score(held)}"
             for held in context.character.abilities
-            if ability_score(held) + added > cap.total
+            if ability_score(held) > cap.total
         }
         words = f"No Ability is above {cap.total}."
         if over:
