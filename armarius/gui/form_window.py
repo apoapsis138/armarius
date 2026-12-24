@@ -266,7 +266,8 @@ class FormWindow(Window):
         self.cancel = QPushButton("Cancel")
         self.cancel.clicked.connect(self.reject)
         self.confirm = QPushButton(request.confirm)
-        self.confirm.setDefault(True)
+        # A yes or no may undo work, so a stray Enter answers no.
+        (self.cancel if confirming else self.confirm).setDefault(True)
         self.confirm.clicked.connect(self._agree)
         buttons = QHBoxLayout()
         buttons.addStretch(1)
@@ -279,7 +280,8 @@ class FormWindow(Window):
 
     def _answered(self, key: str, answer: Answer) -> None:
         self.given[key] = answer
-        self.error.hide()
+        if self.confirm.isEnabled():  # else it is why the button is greyed out
+            self.error.hide()
         self._draw()
 
     def _draw(self) -> None:
@@ -335,7 +337,9 @@ class FormWindow(Window):
             self.accept()
             return
         newer = self.again()
-        if newer is not None:
+        if newer is None:
+            self.confirm.setEnabled(False)
+        else:
             self.request = newer
         self.error.setText(result.words)
         self.error.show()

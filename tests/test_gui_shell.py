@@ -40,6 +40,7 @@ from armarius.commands import (
     BuyCharacteristic,
     Command,
     Desk,
+    FinishCreation,
     Put,
     RecordsRead,
     Seat,
@@ -772,6 +773,25 @@ def test_a_box_gone_stale_asks_again_and_then_spends(window: MainWindow, sagas: 
     assert agreed and nova.name == "Nova the Elder"
     assert [held.xp for held in nova.abilities] == [15]
 
+    def now_in_play(box: FormWindow) -> None:
+        """With nothing left to ask, the box stays refused."""
+        spend_on_area_lore(box)
+        assert window.saga is not None
+        done = FinishCreation(
+            actor=Desk(),
+            read=RecordsRead({"ch-nova": 1}),
+            character_id="ch-nova",
+        )
+        assert isinstance(window.saga.writer.submit(done).result(WAIT), Applied)
+        press(box, "Spend")
+        typed(box, "Pool xp", "5")
+        assert box.error.isVisible() and not box.confirm.isEnabled()
+
+    other = saga(sagas, replace(INFO, name="Semita"), records=(NOVA,))
+    agreed, nova = answer_spend(window, other, now_in_play)
+
+    assert not agreed and nova.abilities == ()
+
 
 def test_typing_in_a_drop_down_narrows_it(window: MainWindow, sagas: Path):
     def drive(box: FormWindow) -> None:
@@ -804,14 +824,43 @@ def test_experience_is_spent_and_taken_back_on_the_characters_page(
     window.open_character("ch-nova")
     asked: list[list[str]] = []
 
+    def overspend(box: FormWindow) -> None:
+        spend_on_area_lore(box)
+        typed(box, "Pool xp", "500")  # more than Later Life gives
+        press(box, "Spend")
+
+    def stray_enter(box: FormWindow) -> None:
+        QTest.keyClick(box, Qt.Key.Key_Return)
+        assert not box.isVisible()
+
+    def too_late(box: FormWindow) -> None:
+        """The character changes under the box, which can then only be left."""
+        assert window.saga is not None
+        renamed = Put(
+            actor=Desk(),
+            read=RecordsRead({"ch-nova": 2}),
+            record=replace(
+                seen(DESKTOP, window.saga.reader, "ch-nova").record, name="Nova II"
+            ),
+            words="Nova was renamed.",
+        )
+        assert isinstance(window.saga.writer.submit(renamed).result(WAIT), Applied)
+        press(box, "Take back")
+        assert box.error.isVisible() and not box.confirm.isEnabled()
+        press(box, "Cancel")
+
+    drives = [
+        overspend,
+        stray_enter,
+        too_late,
+        lambda box: press(box, "Take back"),
+    ]
+
     def answer(box: QDialog) -> int:
         assert isinstance(box, FormWindow)
         box.show()
         asked.append(words(box))
-        if box.confirm.text() == "Spend":
-            spend_on_area_lore(box)
-            typed(box, "Pool xp", "500")  # more than Later Life gives
-        press(box, box.confirm.text())
+        drives.pop(0)(box)
         return box.result()
 
     window.ask = answer
@@ -827,6 +876,8 @@ def test_experience_is_spent_and_taken_back_on_the_characters_page(
     # It is saved, and its step is marked and says why.
     assert "✘ 275 experience points too many spent." in spent
     assert "The Troupe's Pack, p. 7" in spent and "DE p. 49" not in spent
+    for _ in range(2):
+        assert "Creation Ledger (1)" in click("Take Back")
     undone = click("Take Back")
 
     assert "Take back the 500 xp spent on Area Lore: Rhine?" in asked[-1]

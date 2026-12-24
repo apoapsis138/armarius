@@ -176,7 +176,8 @@ def refund_creation_xp(
         words = f"Take back the lab seasons at age {spend.age}?"
     else:
         said = _ledger_line(subject.context, spend)
-        words = f"Take back the {said.amount} spent on {said.bought}?"
+        year = "" if spend.age is None else f" at age {spend.age}"
+        words = f"Take back the {said.amount} spent on {said.bought}{year}?"
     command = RefundCreationXp(
         actor=subject.actor,
         read=subject.read,
@@ -204,6 +205,8 @@ def _ledger_line(context: RuleContext, line: CreationSpend | LabSeasons) -> Ledg
     stage = context.catalog.get(line.budget)
     found = isinstance(stage, CreationStage)
     source = stage.label() if found else "A step the catalog doesn't have"
+    if isinstance(line, CreationSpend) and line.age is not None:
+        source = f"{source}, age {line.age}"
     if isinstance(line, LabSeasons):
         return LedgerLine(
             bought=f"Lab seasons at age {line.age}",

@@ -85,7 +85,7 @@ def _creation(
         lines.addWidget(_value(line.source, p), row, 1)
         lines.addWidget(_value(line.amount, p), row, 2)
         back = _verb("Take Back", lambda at=at: take_back(at))
-        back.setAccessibleName(f"Take back {line.bought}")
+        back.setAccessibleName(f"Take back {line.bought}, {line.source}")
         lines.addWidget(back, row, 3, Qt.AlignmentFlag.AlignRight)
     if not creation.ledger:
         lines.addWidget(_none(p), lines.rowCount(), 0, 1, 4)

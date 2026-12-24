@@ -75,7 +75,7 @@ from armarius.commands import (
     TakeStartingSpell,
     TakeVirtueOrFlaw,
 )
-from armarius.port import refund_creation_xp, spend_creation_xp
+from armarius.port import character_sheet, refund_creation_xp, spend_creation_xp
 from armarius.records import (
     CHARACTERISTICS,
     AbilityXp,
@@ -1202,7 +1202,12 @@ def test_the_year_asked_about_is_the_one_spent(path: Path, caster: SingleWriter)
             saga, DESKTOP, "ch", line, read.versions["ch"], catalog
         )
     assert back is not None
-    assert back.asked().says == "Take back the 1 point spent on Swim?"
+    assert back.asked().says == "Take back the 1 point spent on Swim at age 26?"
+    # The ledger says which year paid, which is all that parts two such lines.
+    with SagaReader.open(path) as saga:
+        sheet = character_sheet(saga, DESKTOP, "ch", catalog)
+    assert sheet is not None and sheet.creation is not None
+    assert sheet.creation.ledger[-1].source.endswith(", age 26")
     # A saga that lumps the years together asks for none.
     assert isinstance(caster.submit(switch).result(10), Applied)
     with SagaReader.open(path) as saga:
