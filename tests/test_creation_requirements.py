@@ -564,6 +564,26 @@ def test_the_gift_is_what_their_virtues_say_and_is_missed_once_dropped(
     assert (everything(path) == before) is strict
 
 
+def test_one_the_catalog_lacks_may_be_what_is_asked_for(
+    tmp_path: Path, houses: Catalog
+):
+    """It can't be judged, so it is advice, but it makes nothing so."""
+    wary = {"kind": "not", "condition": HERMETIC}
+    asks = {"requires": [{"condition": wary, "words": "Nothing Hermetic."}]}
+    shy = _entry("vf_shy", "virtue", "minor") | asks
+    catalog = made_up_pack(tmp_path / "shy", shy, base=houses)
+    lost, step = TakenEntry(id="vf_lost"), "What vf_shy requires"
+
+    def found(*ids: str, type: CharacterType = "magus") -> dict[str, str]:
+        entries = (*(TakenEntry(id=key) for key in ids), lost)
+        checks = stands(catalog, type=type, virtues_and_flaws=entries)
+        return {name: check.mark for name, check in checks.items()}
+
+    assert found("vf_shy")[step] == "☞"
+    assert found("vf_shy", "vf_quiet")[step] == "✘"
+    assert (found()["Social Status"], found()["The Gift"]) == ("☞", "○")
+
+
 @pytest.mark.parametrize(
     ("kind", "ids", "step", "page"),
     [

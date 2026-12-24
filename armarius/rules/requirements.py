@@ -83,6 +83,7 @@ def _standing(context: RuleContext, condition: Required) -> _Standing:
         case IsOfType(type=type):
             return "met" if context.character.type == type else "broken"
         case HasFact(fact=fact):
+            # An entry the catalog lacks makes no fact so, for any rule.
             facts = (entry.facts for entry, _ in held_entries(context)[0])
             return "met" if any(fact in each for each in facts) else "lacking"
         case Holds():
@@ -90,7 +91,9 @@ def _standing(context: RuleContext, condition: Required) -> _Standing:
         case HoldsKindVirtue():
             return _of_their_kind(context)
         case Not(condition=negated):
-            return "broken" if _standing(context, negated) == "met" else "met"
+            inner = _standing(context, negated)
+            opposite: dict[_Standing, _Standing] = {"met": "broken", "unknown": inner}
+            return opposite.get(inner, "met")
         case AnyOf(conditions=conditions):
             each = {_standing(context, part) for part in conditions}
             order: tuple[_Standing, ...] = ("met", "unknown", "broken", "lacking")
