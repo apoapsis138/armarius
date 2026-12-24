@@ -276,6 +276,12 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
             "a target on a total that has none",
             {"modifiers": [{"total": "soak", "target": "strength", "amount": 1}]},
         ),
+        ("taken no times", {"most_copies": 0, "most_alike": 0}),
+        ("limits that differ with no blank", {"most_copies": 2}),
+        (
+            "more alike than in all",
+            {"name": "Fond of {thing}", "most_copies": 2, "most_alike": 3},
+        ),
         ("path-like extra key", {"__PATH_KEY__": 1}),
         ("not for a type there is none of", {"not_for": ["wizard"]}),
         ("an allowance less than none", _allowance(flaw_points=-1)),

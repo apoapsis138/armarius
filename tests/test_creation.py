@@ -151,7 +151,8 @@ def pack(tmp_path: Path) -> Catalog:
             "book": "House Rules",
             "page": 9,
             "verified": False,
-            "repeatable": True,
+            "most_copies": None,
+            "most_alike": None,
             "modifiers": [{"total": "characteristic_points", "amount": amount}],
         }
         for key, name, kind, amount in (
@@ -2268,6 +2269,69 @@ def test_a_take_or_drop_the_rules_dont_know_is_refused(
         ]
 
 
+@pytest.mark.parametrize(
+    ("limits", "taken", "refused", "words"),
+    [
+        ({}, "Creo", "Creo Vim", "only once."),
+        ({"most_copies": 2}, "Creo Vim", "Creo Ignem", "only 2 times."),
+        ({"most_copies": 2, "most_alike": 2}, "Creo Creo", "Creo Vim", "2 times."),
+        ({"most_copies": None}, "Creo Vim Ignem", "vim", "only once for each choice."),
+        (
+            {"most_copies": None, "most_alike": 2},
+            "Creo Vim creo",
+            "CREO",
+            "only 2 times for each choice.",
+        ),
+        ({"most_copies": None, "most_alike": None}, "Creo Creo Creo Vim", "", ""),
+    ],
+)
+def test_one_is_taken_as_often_as_its_entry_says_and_no_more(
+    path: Path,
+    tmp_path: Path,
+    limits: dict[str, int | None],
+    taken: str,
+    refused: str,
+    words: str,
+):
+    """DE p. 63: once unless it says otherwise, as pp. 69, 83, 86, 105 and 152
+    do. A copy past that, put there by an edit, doesn't count."""
+    folder = tmp_path / "fond"
+    folder.mkdir()
+    fond: dict[str, object] = {
+        "id": "vf_fond",
+        "name": "Fond of {thing}",
+        "kind": "virtue",
+        "size": "minor",
+        "category": "general",
+        "book": "House Rules",
+        "page": 9,
+        "verified": False,
+        "modifiers": [{"total": "soak", "amount": 1}],
+        **limits,
+    }
+    (folder / "pack.json").write_text(json.dumps({"entries": [fond]}), "utf-8")
+    catalog = load_catalog(folder)
+    with closing(SingleWriter(path, dice=SeededDice(1220), catalog=catalog)) as writer:
+        writer.admit("ana", "player")
+        for detail in taken.split():
+            assert isinstance(take(writer, path, "vf_fond", detail), Applied)
+        before = everything(path)
+        for detail in refused.split():
+            result = take(writer, path, "vf_fond", detail)
+            assert isinstance(result, Refused) and result.reason == "invalid"
+            assert result.words.endswith(words) and "_" not in result.words
+        assert everything(path) == before
+        every = tuple(
+            TakenEntry(id="vf_fond", detail=detail)
+            for detail in f"{taken} {refused}".split()
+        )
+        edit(writer, path, virtues_and_flaws=every, stamina=0)
+    context = RuleContext(
+        saga=INFO, character=held(path)[0], place=NO_AURA, catalog=catalog
+    )
+    assert soak_total(context).total == len(taken.split())
+
+
 def test_one_taken_in_play_says_how_it_was_gained(path: Path, writer: SingleWriter):
     """DE p. 272: what is gained after creation counts at once."""
     edit(writer, path, stamina=1)
@@ -2352,7 +2416,8 @@ def sorts(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
     common = {"book": "House Rules", "page": 9, "verified": False}
     entries: list[dict[str, object]] = [
         {**common, "id": key, "name": key, "kind": kind, "size": size}
-        | {"category": category, "repeatable": again}
+        | {"category": category}
+        | ({"most_copies": None, "most_alike": None} if again else {})
         | ({"not_for": ["grog"]} if key == "vf_noble" else {})
         for key, (kind, size, category, again) in SORTS.items()
     ]

@@ -38,6 +38,7 @@ from ..records import (
 from .models import (
     ABILITY_TYPES,
     DE_BOOK,
+    NAME_BLANK,
     TARGETS,
     Ability,
     AbilityType,
@@ -74,6 +75,7 @@ from .models import (
     VirtueOrFlaw,
     VirtueSize,
     check_blank,
+    check_copies,
     check_given,
     check_modifier_aim,
     check_modifier_amount,
@@ -281,7 +283,8 @@ class _VirtueOrFlawData(_EntryData):
     kind: VirtueKind
     size: VirtueSize
     category: VirtueCategory
-    repeatable: bool = False
+    most_copies: int | None = 1
+    most_alike: int | None = 1
     modifiers: tuple[_ModifierData, ...] = ()
     handler: HandlerName | None = None
     removes_confidence: bool = False
@@ -305,6 +308,12 @@ class _VirtueOrFlawData(_EntryData):
         return value
 
     not_for: tuple[CharacterType, ...] = ()
+
+    @model_validator(mode="after")
+    def _possible_copies(self) -> _VirtueOrFlawData:
+        blank = NAME_BLANK.search(self.name) is not None
+        check_copies(self.most_copies, self.most_alike, blank=blank)
+        return self
 
 
 class _AllowanceData(_EntryData):
@@ -702,7 +711,8 @@ def _to_entry(
         size=raw.size,
         category=raw.category,
         citation=citation,
-        repeatable=raw.repeatable,
+        most_copies=raw.most_copies,
+        most_alike=raw.most_alike,
         handler=raw.handler,
         removes_confidence=raw.removes_confidence,
         opens=raw.opens,

@@ -29,7 +29,7 @@ from .context import RuleContext
 from .creation import Check, Mark, worst
 from .modifiers import held_virtues_and_flaws, is_opened
 from .scores import xp_for_score
-from .taking import drop_entry, is_a_second_copy, take_entry
+from .taking import drop_entry, limit_reached, take_entry
 
 HOUSE_CITATION = Citation(book=DE_BOOK, page=45, verified=True)
 _STRAY: Final[tuple[Mark, str]] = (
@@ -95,11 +95,11 @@ def join_house(
 ) -> Character:
     """The character in `house`, or in none, with what it gives a magus (DE
     p. 45) in place of what any House gave them before. What it gives
-    outright and they took already, once only, is kept as they took it.
+    outright is left out where what they took themselves leaves no room for it.
     ValueError if nothing they hold without that lets them join, for a pick
     that answers no choice of the House's or one answered twice, or for one
     that isn't a Virtue or Flaw the catalog knows or the choice names, or
-    that they have and can take only once."""
+    that they can't take again."""
     catalog = context.catalog
     before = {_ref(held): held.specialty for held in context.character.abilities}
     character = remove_grants(context.character, _houses(context.character))
@@ -130,7 +130,7 @@ def join_house(
     )
     for entry in offered.entries:
         now = replace(context, character=character)
-        if not is_a_second_copy(now, entry.id):
+        if not limit_reached(now, entry):
             character = take_entry(now, entry, given)
     for pick in picks:
         character = take_entry(
@@ -260,15 +260,15 @@ def _benefit(context: RuleContext, house: House) -> Iterator[tuple[Mark, str]]:
     }
     missing = [ref for ref in house.grants.entries if ref not in outright]
     bought = [
-        entry.label(ref.detail)
+        (entry.label(ref.detail), limit)
         for ref in missing
-        if is_a_second_copy(context, ref.id) and (entry := catalog.get(ref.id))
+        if (limit := limit_reached(context, ref)) and (entry := catalog.get(ref.id))
     ]
-    if bought:
+    for label, limit in bought:
         yield (
             "✘",
-            f"The House gives them {', '.join(bought)}, which can be taken only "
-            "once, and they have one already. Dropping theirs and choosing the "
+            f"The House gives them {label}, which can be taken {limit}, and what "
+            "they took leaves no room for it. Dropping theirs and choosing the "
             "House again makes it free.",
         )
     if len(missing) > len(bought) or not abilities.issuperset(house.grants.abilities):

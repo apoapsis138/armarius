@@ -31,14 +31,21 @@ def as_created(context: RuleContext) -> RuleContext:
     return replace(context, character=replace(character, virtues_and_flaws=kept))
 
 
-def is_a_second_copy(context: RuleContext, entry_id: str) -> bool:
-    """Whether they hold a Virtue or Flaw already that may be taken only once."""
-    known = context.catalog.get(entry_id)
-    return (
-        isinstance(known, VirtueOrFlaw)
-        and not known.repeatable
-        and any(held.id == entry_id for held in context.character.virtues_and_flaws)
-    )
+def limit_reached(context: RuleContext, entry: EntryRef) -> str:
+    """How often `entry` may be taken, in words, if they hold as many as that
+    already. Empty while they may take one more."""
+    known = context.catalog.get(entry.id)
+    held = [
+        taken.detail
+        for taken in context.character.virtues_and_flaws
+        if taken.id == entry.id
+    ]
+    if not isinstance(known, VirtueOrFlaw) or known.has_room(entry.detail, held):
+        return ""
+    in_all = known.most_copies is not None and len(held) >= known.most_copies
+    most = known.most_copies if in_all else known.most_alike
+    times = "only once" if most == 1 else f"only {most} times"
+    return times if in_all else f"{times} for each choice"
 
 
 def take_entry(
@@ -46,7 +53,7 @@ def take_entry(
 ) -> Character:
     """The character with `entry` as well, and with `grant` if something gave
     it to them. One taken In Play always says how it was gained. ValueError
-    for a second copy of one that may be taken only once, for a detail on one
+    for one more than may be taken in all or with that detail, for a detail on one
     with no blank to fill, or for one that is no Virtue or Flaw, though a giver
     the catalog has may name one it hasn't yet."""
     known = context.catalog.get(entry.id)
@@ -55,8 +62,8 @@ def take_entry(
         raise ValueError("The catalog has no such Virtue or Flaw.")
     if entry.detail and isinstance(known, VirtueOrFlaw) and not known.has_blank:
         raise ValueError("That Virtue or Flaw has nothing to fill in.")
-    if is_a_second_copy(context, entry.id):
-        raise ValueError("They have that already, and it can be taken only once.")
+    if limit := limit_reached(context, entry):
+        raise ValueError(f"They can't take that again. It can be taken {limit}.")
     character = context.character
     if character.play_state == "In Play" and not (grant and grant.gained):
         grant = (
