@@ -1397,7 +1397,8 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
 
     def waits(seat_id: str) -> None:
         still_open.append(
-            host.registry.join_status(computer.credential).state == "approved"
+            host.registry.join_status(computer.saga_id, computer.credential).state
+            == "approved"
         )
         revoke(seat_id)
 

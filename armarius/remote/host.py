@@ -214,6 +214,8 @@ class RemoteHost:
         self._thread.start()
         self.loop, saga_id = ready.result(timeout=10)
         self.registry = SeatRegistry(identity.pin, saga_id, clock=clock)
+        #: Held for each change to a seat at both the registry and the writer.
+        self._seats_lock = threading.Lock()
         self._writer.on_change(self._on_writer_change)
 
     def _run_loop(self, ready: Future[tuple[asyncio.AbstractEventLoop, str]]) -> None:
@@ -285,9 +287,10 @@ class RemoteHost:
     def approve_computer(self, computer_id: str) -> None:
         """Let a waiting computer sign in. The Player's other computers go on
         as they are, since a seat admitted already keeps its admission."""
-        asked = self.registry.waiting(computer_id)
-        admission = self._writer.admit(asked.seat_id, asked.role)
-        self.registry.approve(computer_id, admission)
+        with self._seats_lock:
+            asked = self.registry.waiting(computer_id)
+            admission = self._writer.admit(asked.seat_id, asked.role)
+            self.registry.approve(computer_id, admission)
         self._audit("approve", asked.seat_id, "ok", computer_id=computer_id)
 
     def reject_computer(self, computer_id: str) -> None:
@@ -297,19 +300,21 @@ class RemoteHost:
 
     def set_role(self, seat_id: str, role: Role) -> None:
         """Change a seat's role and push its new view to active connections."""
-        self.registry.set_role(seat_id, role)
-        admission = self._writer.admit(seat_id, role)
-        self.registry.bind_admission(seat_id, admission)
+        with self._seats_lock:
+            self.registry.set_role(seat_id, role)
+            admission = self._writer.admit(seat_id, role)
+            self.registry.bind_admission(seat_id, admission)
         self._audit("set_role", seat_id, role)
         if not self._stopping:
             self.loop.call_soon_threadsafe(self._schedule_role_update, seat_id)
 
     def revoke_seat(self, seat_id: str) -> None:
         """Revoke a seat on the writer and registry and close its connections."""
-        # The registry first: the writer waits for the open transaction, and
-        # a question the reader answers must not be let in meanwhile.
-        self.registry.revoke(seat_id)
-        self._writer.revoke(seat_id)
+        with self._seats_lock:
+            # The registry first: the writer waits for the open transaction,
+            # and a question the reader answers must not be let in meanwhile.
+            self.registry.revoke(seat_id)
+            self._writer.revoke(seat_id)
         self._audit("revoke", seat_id, "ok")
         if not self._stopping:
             self.loop.call_soon_threadsafe(self._schedule_end_sessions)
@@ -591,6 +596,8 @@ class RemoteHost:
                 await self._dispatch(session, msg)
             except WireProtocolError as exc:
                 await self._send_safe(session, ErrorServerMsg.of(exc))
+                if exc.code == "locked":
+                    continue  # Waiting is penalty enough for a mistyped passcode.
                 session.strikes += 1
                 if session.strikes >= self._limits.max_strikes:
                     return
@@ -667,7 +674,12 @@ class RemoteHost:
                 if isinstance(msg, CreateRecordMsg) and not self._create_limiter.allow(
                     session.seat_id
                 ):
-                    self._audit("create", session.seat_id, "rate_limited")
+                    self._audit(
+                        "create",
+                        session.seat_id,
+                        "rate_limited",
+                        computer_id=session.computer_id,
+                    )
                     await self._send_error(
                         session,
                         "rate_limited",
@@ -687,10 +699,18 @@ class RemoteHost:
                 except InviteError as exc:
                     self._audit("redeem_invite", None, "refused")
                     raise _refusal(exc, "invalid_invite") from exc
-                self._audit("redeem_invite", status.seat_id, status.state)
+                self._audit(
+                    "redeem_invite",
+                    status.seat_id,
+                    status.state,
+                    computer_id=status.computer_id,
+                )
                 await self._send_safe(session, JoinStatusMsg.of(status))
             case GetJoinStatusMsg():
-                status = self.registry.join_status(msg.credential)
+                try:
+                    status = self.registry.join_status(msg.saga_id, msg.credential)
+                except InviteError as exc:
+                    raise _refusal(exc, "unauthenticated") from exc
                 await self._send_safe(session, JoinStatusMsg.of(status))
             case HelloMsg():
                 session.challenge = None
@@ -706,11 +726,13 @@ class RemoteHost:
                 await self._handle_prove(session, msg)
             case RequestResetMsg():
                 try:
-                    self.registry.request_reset(msg.seat_id, msg.credential)
+                    computer_id = self.registry.request_reset(
+                        msg.saga_id, msg.seat_id, msg.credential
+                    )
                 except InviteError as exc:
                     self._audit("request_reset", msg.seat_id, "refused")
                     raise _refusal(exc, "unauthenticated") from exc
-                self._audit("request_reset", msg.seat_id, "ok")
+                self._audit("request_reset", msg.seat_id, "ok", computer_id=computer_id)
                 await self._send_safe(session, ResetRequestedMsg())
             case _:
                 raise WireProtocolError("unauthenticated", "Sign in first.")
@@ -725,26 +747,34 @@ class RemoteHost:
         except InviteError as exc:
             self._audit("sign_in", seat_id, "refused", computer_id=computer_id)
             raise _refusal(exc, "unauthenticated") from exc
-        try:
-            view = self._current_view(seat_id, seat_state.role)
-        except StoreError:
-            log.exception("Failed to read seat view for %s.", seat_id)
-            await self._send_error(session, "unavailable", "Saga cannot be read.")
-            return
+        self._audit("sign_in", seat_id, "ok", computer_id=computer_id)
         session.seat_id = seat_id
         session.computer_id = computer_id
         session.generation = seat_state.generation
-        session.role = seat_state.role
-        self._audit("sign_in", seat_id, "ok", computer_id=computer_id)
-        if await self._send_safe(
-            session,
-            WelcomeMsg(
-                seat_id=seat_id,
-                role=seat_state.role,
-                view=serialize_seat_view(view),
-            ),
-        ):
-            session.last_view = view
+        try:
+            await self._welcome(session, seat_id)
+        except StoreError:
+            log.exception("Failed to read seat view for %s.", seat_id)
+            session.seat_id = None
+            await self._send_error(session, "unavailable", "Saga cannot be read.")
+
+    async def _welcome(self, session: _Session, seat_id: str) -> None:
+        """Send the seat its first view, for the role it has as that is sent."""
+        while state := self._live_state(session):
+            view = self._current_view(seat_id, state.role)
+            session.role = state.role
+            if await self._send_safe(
+                session,
+                WelcomeMsg(
+                    seat_id=seat_id, role=state.role, view=serialize_seat_view(view)
+                ),
+                require_role=state.role,
+            ):
+                session.last_view = view
+                return
+            if session.closed:
+                return
+        await self._end_session(session)
 
     async def _serve_picture(
         self, session: _Session, msg: GetPictureMsg, role: Role
@@ -823,7 +853,9 @@ class RemoteHost:
             future.set_result(Refused("revoked", "The host is closing."))
         # On the answer itself, since closing the connection ends the task that
         # waits for it and the Command may still be applied.
-        future.add_done_callback(partial(self._audit_answer, session.seat_id, msg.type))
+        future.add_done_callback(
+            partial(self._audit_answer, session.seat_id, session.computer_id, msg.type)
+        )
         session.in_flight += 1
         task = self.loop.create_task(
             self._finish_command(session, msg, command.discloses, future)
@@ -831,7 +863,9 @@ class RemoteHost:
         session.command_tasks.add(task)
         task.add_done_callback(session.command_tasks.discard)
 
-    def _audit_answer(self, seat_id: str, asked: str, future: Future[Result]) -> None:
+    def _audit_answer(
+        self, seat_id: str, computer_id: str, asked: str, future: Future[Result]
+    ) -> None:
         """Enter a Command's answer in the audit log, on whichever thread it is
         ready. One cancelled was never applied."""
         if future.cancelled():
@@ -849,7 +883,7 @@ class RemoteHost:
                     outcome = "needs_confirmation"
                 case Refused(reason=reason):
                     outcome = reason
-        self._audit(asked, seat_id, outcome, records)
+        self._audit(asked, seat_id, outcome, records, computer_id=computer_id)
 
     async def _finish_command(
         self,

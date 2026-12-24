@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from pathlib import Path
+from threading import Thread
 from typing import Any
 
 import pytest
@@ -40,6 +41,8 @@ from armarius.remote import (
 from armarius.remote.identity import HostIdentity
 from armarius.remote.limits import Limits
 from armarius.remote.protocol import PROTOCOL_VERSION
+from armarius.remote.registry import Challenge, SeatState
+from armarius.seats import Role
 
 SAGA = "5a6a"
 ADDRESS = "wss://example.invalid"
@@ -71,7 +74,7 @@ def host(
         writer=writer,
         saga_path=path,
         identity=identity,
-        limits=Limits(max_strikes=20, max_per_address=8),
+        limits=Limits(max_strikes=8, max_per_address=8),
         audit_path=audit,
     )
     yield remote
@@ -139,6 +142,13 @@ async def test_a_computer_joins_with_a_credential_the_host_is_never_sent_before(
     welcome = await computer.sign_in(channel)
     assert (welcome["type"], welcome["seat_id"]) == ("welcome", "ana")
     pipe.close_peer()
+    entries = [json.loads(line) for line in audit.read_text("utf-8").splitlines()]
+    assert {entry["event"]: entry["computer_id"] for entry in entries} == {
+        "add_player": "",
+        "redeem_invite": asked.computer_id,
+        "approve": asked.computer_id,
+        "sign_in": asked.computer_id,
+    }
 
     said = json.dumps([waiting, approved, welcome]) + audit.read_text("utf-8")
     code = decode_invite(invite).code
@@ -183,16 +193,22 @@ def test_invites_and_requests_lapse_by_the_wall_clock() -> None:
     waits, turned_away, let_in = (held.redeem(name) for name in ("a", "b", "c"))
     registry.reject(turned_away)
     registry.approve(let_in, admission=1)
-    assert [registry.join_status(name).state for name in ("a", "b", "c")] == [
+    assert [registry.join_status(SAGA, name).state for name in ("a", "b", "c")] == [
         "waiting",
         "rejected",
         "approved",
     ]
     with pytest.raises(InviteError, match="Sign-in refused"):
         registry.start_sign_in(SAGA, "ana", "b")
+    # Turned away by mistake, it may ask again with another Invite.
+    turned_away = held.redeem("b")
+    assert registry.join_status(SAGA, "b").state == "waiting"
+    registry.reject(turned_away)
     held.wall += HOUR
     # One never seen is told the same as one that lapsed.
-    assert [registry.join_status(name).state for name in ("a", "b", "c", "d")] == [
+    assert [
+        registry.join_status(SAGA, name).state for name in ("a", "b", "c", "d")
+    ] == [
         "lapsed",
         "lapsed",
         "approved",
@@ -255,7 +271,9 @@ def test_rotating_the_host_key_ends_every_invite_and_credential() -> None:
         )
 
 
-@pytest.mark.parametrize("opening", ["redeem_invite", "hello"])
+@pytest.mark.parametrize(
+    "opening", ["redeem_invite", "get_join_status", "hello", "request_reset"]
+)
 def test_an_app_of_another_version_is_told_which_side_is_older(opening: str) -> None:
     shapes: tuple[dict[str, Any], ...] = ({}, {"something": ["from", "a later one"]})
     for extra in shapes:
@@ -286,7 +304,8 @@ async def test_sign_in_refusals_over_the_wire(
 
     # An address kept from another evening may lead to another saga.
     saga_id, ana.saga_id = ana.saga_id, "ffff"
-    assert (await ana.hello(channel))["code"] == "other_saga"
+    for ask in (ana.hello, ana.status, ana.request_reset):
+        assert (await ask(channel))["code"] == "other_saga"
     ana.saga_id = saga_id
 
     hello = {"type": "hello", "protocol": PROTOCOL_VERSION + 1}
@@ -299,21 +318,18 @@ async def test_sign_in_refusals_over_the_wire(
     assert (await stranger.status(channel))["status"] == "lapsed"
 
     # Only a computer let in may say the passcode is forgotten.
-    reset = {"type": "request_reset", "seat_id": "ana"}
-    await send_json(channel, reset)
-    assert (await recv_json(channel))["code"] == "malformed"
-    await send_json(channel, {**reset, "credential": stranger.credential})
-    assert (await recv_json(channel))["code"] == "unauthenticated"
+    assert (await stranger.request_reset(channel))["code"] == "unauthenticated"
     assert host.registry.pending_resets() == ()
-    await send_json(channel, {**reset, "credential": ana.credential})
-    assert (await recv_json(channel))["type"] == "reset_requested"
+    assert (await ana.request_reset(channel))["type"] == "reset_requested"
     assert host.registry.pending_resets() == ("ana",)
 
     wrong = await ana.sign_in(channel, "not-the-passcode-at-all")
     assert (wrong["code"], wrong["wait_seconds"]) == ("locked", 2)
-    # Locked still, unless the test ran slower than the lock lasts.
-    again = await ana.hello(channel)
-    assert again.get("code") == "locked" or again["type"] == "challenge"
+    # Locked still, unless the test ran slower than the lock lasts. The lock is
+    # penalty enough: asking again doesn't end the connection.
+    for _ in range(10):
+        again = await ana.hello(channel)
+        assert again.get("code") == "locked" or again["type"] == "challenge"
     pipe.close_peer()
 
 
@@ -352,6 +368,66 @@ async def test_a_players_computers_come_and_go_without_ending_each_other(
 def test_a_suggested_passcode_is_long_enough_and_drawn_afresh() -> None:
     drawn = {suggest_passcode() for _ in range(50)}
     assert len(drawn) == 50
+    for salt, digest in (("0" * 31, "0" * 64), ("0" * 32, "A" * 64)):
+        with pytest.raises(InviteError, match="hexadecimal"):
+            Passcode(salt, digest)
     for passcode in drawn:
         assert len(passcode.split("-")) == 4
         Passcode.of(passcode)
+
+
+@pytest.mark.parametrize("role", ["player", None])
+async def test_a_seat_changed_as_it_signs_in_is_shown_only_what_it_may_see(
+    host: RemoteHost,
+    identity: HostIdentity,
+    monkeypatch: pytest.MonkeyPatch,
+    role: Role | None,
+) -> None:
+    host.add_player("sg", "storyguide", PASSCODE)
+    channel, pipe = await connect(host, identity.pin)
+    computer = await join(host, identity.pin, "sg", channel)
+    prove = host.registry.finish_sign_in
+
+    def changed_meanwhile(challenge: Challenge, proof: str) -> SeatState:
+        proved = prove(challenge, proof)
+        if role is None:
+            host.registry.revoke("sg")
+        else:
+            host.registry.set_role("sg", role)
+        return proved
+
+    monkeypatch.setattr(host.registry, "finish_sign_in", changed_meanwhile)
+    answer = await computer.sign_in(channel)
+    if role is None:
+        assert (answer["type"], answer["code"]) == ("error", "revoked")
+    else:
+        assert (answer["type"], answer["role"]) == ("welcome", role)
+    pipe.close_peer()
+
+
+async def test_a_role_changed_during_an_approval_holds_at_the_writer_too(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: HostIdentity,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    host.add_player("sg", "player", PASSCODE)
+    channel, pipe = await connect(host, identity.pin)
+    computer = Computer(identity.pin)
+    await computer.redeem(channel, host.issue_invite("sg", ADDRESS))
+    promote = Thread(target=host.set_role, args=("sg", "storyguide"))
+    admit = writer.admit
+
+    def promoted_meanwhile(seat: str, role: Role) -> int:
+        monkeypatch.setattr(writer, "admit", admit)
+        promote.start()
+        promote.join(timeout=0.3)
+        return admit(seat, role)
+
+    monkeypatch.setattr(writer, "admit", promoted_meanwhile)
+    host.approve_computer(only_request(host).computer_id)
+    promote.join()
+    await computer.sign_in(channel)
+    await send_json(channel, {**FOUNDED, "request_id": "c1"})
+    assert (await recv_result(channel, "c1"))["status"] == "applied"
+    pipe.close_peer()

@@ -125,20 +125,26 @@ class Computer:
         return await recv_json(channel)
 
     async def status(self, channel: SecureChannel) -> dict[str, Any]:
-        await send_json(
-            channel, {"type": "get_join_status", "credential": self.credential}
-        )
-        return await recv_json(channel)
+        return await self._ask(channel, "get_join_status")
+
+    async def request_reset(self, channel: SecureChannel) -> dict[str, Any]:
+        return await self._ask(channel, "request_reset", seat_id=self.seat_id)
 
     async def hello(self, channel: SecureChannel) -> dict[str, Any]:
+        return await self._ask(channel, "hello", seat_id=self.seat_id)
+
+    async def _ask(
+        self, channel: SecureChannel, kind: str, **more: str
+    ) -> dict[str, Any]:
+        """The answer to a message that shows the Device credential."""
         await send_json(
             channel,
             {
-                "type": "hello",
+                "type": kind,
                 "protocol": PROTOCOL_VERSION,
                 "saga_id": self.saga_id,
-                "seat_id": self.seat_id,
                 "credential": self.credential,
+                **more,
             },
         )
         return await recv_json(channel)

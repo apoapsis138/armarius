@@ -165,7 +165,7 @@ class _Opening(BaseModel):
 
     model_config = ConfigDict(extra="ignore", strict=True)
 
-    type: Literal["redeem_invite", "hello"]
+    type: Literal["redeem_invite", "get_join_status", "hello", "request_reset"]
     protocol: int = 0
 
 
@@ -179,21 +179,25 @@ class RedeemInviteMsg(_WireModel):
     computer: ComputerName
 
 
-class GetJoinStatusMsg(_WireModel):
+class _CredentialMsg(_WireModel):
+    """Any message that shows the Device credential."""
+
+    protocol: ThisVersion
+    #: The saga the Invite was for.
+    saga_id: PlainId
+    credential: Credential
+
+
+class GetJoinStatusMsg(_CredentialMsg):
     """Asks how a redeemed Invite stands. A computer asks until it is told,
     on any connection."""
 
     type: Literal["get_join_status"]
-    credential: Credential
 
 
-class HelloMsg(_WireModel):
+class HelloMsg(_CredentialMsg):
     type: Literal["hello"]
-    protocol: ThisVersion
-    #: The saga the Invite was for.
-    saga_id: PlainId
     seat_id: PlainId
-    credential: Credential
 
 
 class ProveMsg(_WireModel):
@@ -201,12 +205,11 @@ class ProveMsg(_WireModel):
     proof: Hex32
 
 
-class RequestResetMsg(_WireModel):
+class RequestResetMsg(_CredentialMsg):
     """Says a passcode is forgotten, from a computer that was let in."""
 
     type: Literal["request_reset"]
     seat_id: PlainId
-    credential: Credential
 
 
 class CreateRecordMsg(_WireModel):

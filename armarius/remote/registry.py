@@ -63,9 +63,11 @@ class SeatState(NamedTuple):
 
 
 class Challenge(NamedTuple):
-    """What a computer proves its passcode against, once."""
+    """What a computer proves its passcode against, once, and which of its
+    sign-ins may."""
 
     computer_id: str
+    generation: int
     seat_id: str
     salt: str
     nonce: str
@@ -76,6 +78,8 @@ class JoinStatus:
     """What a computer that asked to join is told."""
 
     state: JoinState
+    #: For the audit log. The computer isn't told its own id.
+    computer_id: str = ""
     seat_id: str | None = None
     #: The words its player reads to the storyguide.
     words: tuple[str, ...] = ()
@@ -182,14 +186,13 @@ class SeatRegistry:
             self._sweep()
             if not secrets.compare_digest(parsed.pin, self._pin):
                 raise InviteError("That Invite is for another host key.")
-            if parsed.saga_id != self._saga_id:
-                raise OtherSaga
+            self._check_saga(parsed.saga_id)
             invite = self._invites.get(parsed.code)
             if invite is None or invite.seat_id != parsed.seat_id:
                 raise InviteError("That Invite is unknown or has already been used.")
-            if self._by_credential(credential_hash) is not None:
+            known = self._by_credential(credential_hash)
+            if known is not None and known.state != "rejected":
                 raise InviteError("Each computer needs a Device credential of its own.")
-            del self._invites[parsed.code]
             asked = _Computer(
                 id=secrets.token_hex(8),
                 seat_id=invite.seat_id,
@@ -198,17 +201,21 @@ class SeatRegistry:
                 credential_hash=credential_hash,
                 expires_at=self._wall_clock() + JOIN_TTL_SECONDS,
             )
+            del self._invites[parsed.code]
+            if known is not None:
+                del self._computers[known.id]
             self._computers[asked.id] = asked
-            return JoinStatus(asked.state, asked.seat_id, asked.words)
+            return _join_status(asked)
 
-    def join_status(self, credential: str) -> JoinStatus:
+    def join_status(self, saga_id: str, credential: str) -> JoinStatus:
         """How the request of the computer holding `credential` stands."""
         with self._lock:
+            self._check_saga(saga_id)
             self._sweep()
             asked = self._by_credential(hash_credential(credential))
             if asked is None:
                 return JoinStatus("lapsed")
-            return JoinStatus(asked.state, asked.seat_id, asked.words)
+            return _join_status(asked)
 
     def join_requests(self) -> tuple[JoinRequest, ...]:
         """The computers waiting for the storyguide, longest first."""
@@ -261,8 +268,7 @@ class SeatRegistry:
     def start_sign_in(self, saga_id: str, seat_id: str, credential: str) -> Challenge:
         """What the computer holding `credential` proves its passcode against."""
         with self._lock:
-            if saga_id != self._saga_id:
-                raise OtherSaga
+            self._check_saga(saga_id)
             return self._challenge(self._signing_in(seat_id, credential))
 
     def finish_sign_in(self, challenge: Challenge, proof: str) -> SeatState:
@@ -282,12 +288,15 @@ class SeatRegistry:
                 return None
             return self._state(computer)
 
-    def request_reset(self, seat_id: str, credential: str) -> None:
-        """Hold a forgotten passcode for the storyguide to replace. A computer
-        locked out by wrong ones may ask."""
+    def request_reset(self, saga_id: str, seat_id: str, credential: str) -> str:
+        """Hold a forgotten passcode for the storyguide to replace; returns
+        the id of the computer that asked. One locked out by wrong passcodes
+        may ask."""
         with self._lock:
-            self._signing_in(seat_id, credential)
+            self._check_saga(saga_id)
+            computer = self._signing_in(seat_id, credential)
             self._resets.add(seat_id)
+            return computer.id
 
     def pending_resets(self) -> tuple[str, ...]:
         """The seats whose passcode was said to be forgotten."""
@@ -323,6 +332,10 @@ class SeatRegistry:
             self._resets.clear()
 
     # The rest is called with `_lock` held.
+
+    def _check_saga(self, saga_id: str) -> None:
+        if saga_id != self._saga_id:
+            raise OtherSaga
 
     def _sweep(self) -> None:
         now = self._wall_clock()
@@ -370,7 +383,13 @@ class SeatRegistry:
     def _challenge(self, computer: _Computer) -> Challenge:
         self._check_lock(computer)
         salt = self._player(computer.seat_id).passcode.salt
-        return Challenge(computer.id, computer.seat_id, salt, secrets.token_hex(16))
+        return Challenge(
+            computer.id,
+            computer.generation,
+            computer.seat_id,
+            salt,
+            secrets.token_hex(16),
+        )
 
     def _check_lock(self, computer: _Computer) -> None:
         left = computer.locked_until - self._clock()
@@ -381,12 +400,17 @@ class SeatRegistry:
         """The computer, its failures forgotten, if `proof` answers
         `challenge` with the Player's passcode as it is now."""
         computer = self._computers.get(challenge.computer_id)
-        if computer is None or computer.state != "approved":
+        passcode = self._player(challenge.seat_id).passcode
+        # One made before the passcode changed isn't a wrong guess at it.
+        if (
+            computer is None
+            or computer.generation != challenge.generation
+            or passcode.salt != challenge.salt
+        ):
             raise InviteError("Sign-in refused.")
         self._check_lock(computer)
-        digest = self._player(computer.seat_id).passcode.digest
         right = secrets.compare_digest(
-            proof, passcode_proof(digest, challenge.nonce, self._pin)
+            proof, passcode_proof(passcode.digest, challenge.nonce, self._pin)
         )
         failures = 0 if right else computer.failures + 1
         delay = 0 if right else 2 ** min(failures, 6)
@@ -401,3 +425,7 @@ class SeatRegistry:
     def _state(self, computer: _Computer) -> SeatState:
         player = self._player(computer.seat_id)
         return SeatState(computer.generation, player.role, player.admission)
+
+
+def _join_status(computer: _Computer) -> JoinStatus:
+    return JoinStatus(computer.state, computer.id, computer.seat_id, computer.words)

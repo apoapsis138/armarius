@@ -4,8 +4,10 @@ Invites from 5.x are refused outright; every player joins with a fresh v6
 Invite bound to the host's public-key pin and to one saga. Passcodes never
 cross the wire (ADR 0013): the seat proves knowledge of its scrypt digest with
 an HMAC bound to a fresh nonce and the host's pin. A player's app makes its
-own Device credential, and the host is told only its SHA-256 hash until the
-app signs in. `registry.py` keeps who has been let in.
+own Device credential. An Invite is redeemed with its SHA-256 hash, which is
+all the host keeps; the app shows the credential itself only to ask how that
+request stands, to sign in and to say the passcode is forgotten. `registry.py`
+keeps who has been let in.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import secrets
 from dataclasses import dataclass, field
 from functools import cache
@@ -30,6 +33,8 @@ _OLD_INVITE = (
     "Invites from Armarius 5.x are no longer valid; "
     "ask the storyguide for a fresh Invite."
 )
+_SALT = re.compile("[0-9a-f]{32}")
+_DIGEST = re.compile("[0-9a-f]{64}")
 _WORDS_PATH = (
     Path(__file__).resolve().parent.parent / "assets" / "words" / "english.txt"
 )
@@ -107,6 +112,12 @@ class Passcode:
 
     salt: str
     digest: str = field(repr=False)
+
+    def __post_init__(self) -> None:
+        if not _SALT.fullmatch(self.salt) or not _DIGEST.fullmatch(self.digest):
+            raise InviteError(
+                "A passcode's salt and digest are 16 and 32 bytes of hexadecimal."
+            )
 
     @classmethod
     def of(cls, passcode: str) -> Passcode:
