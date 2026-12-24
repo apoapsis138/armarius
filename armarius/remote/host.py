@@ -157,11 +157,12 @@ class _Session:
         default_factory=set[asyncio.Task[None]]
     )
     seat_id: str | None = None
-    #: The computer signed in here, and which of its sign-ins this is.
+    #: The computer signed in here, and the generation the sign-in holds under:
+    #: once the registry has another for that computer, it has ended.
     computer_id: str = ""
     generation: int = 0
     role: Role | None = None
-    #: What the next `prove` answers.
+    #: What the next `prove`, or `change_passcode` once signed in, answers.
     challenge: Challenge | None = None
     strikes: int = 0
     in_flight: int = 0
@@ -804,14 +805,16 @@ class RemoteHost:
         challenge, session.challenge = session.challenge, None
         try:
             if isinstance(msg, StartPasscodeChangeMsg):
-                session.challenge = self.registry.start_passcode_change(computer_id)
+                session.challenge = self.registry.start_passcode_change(
+                    computer_id, session.generation
+                )
                 await self._send_safe(
                     session, ChallengeMsg.of(session.challenge, msg.request_id)
                 )
                 return
             if challenge is None:
                 raise InviteError("The passcode change has not started.")
-            self.registry.change_passcode(
+            session.generation = self.registry.change_passcode(
                 challenge, msg.proof, Passcode(msg.salt, msg.digest)
             )
         except InviteError as exc:
@@ -958,8 +961,8 @@ class RemoteHost:
 
 
 def _refusal(refused: InviteError, otherwise: ErrorCode) -> WireProtocolError:
-    """What a computer is told of `refused`, as `otherwise` unless it has a
-    code of its own."""
+    """What a computer is told of `refused`. Only how long it is locked out and
+    that another saga is open have a code of their own."""
     match refused:
         case LockedOut():
             return WireProtocolError(

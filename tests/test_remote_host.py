@@ -284,7 +284,7 @@ def test_wire_decoder_fuzz_never_raises_outside_protocol_error(
     try:
         decode_client_message(payload, max_bytes=256)
     except WireProtocolError as exc:
-        assert exc.code in ("oversized", "malformed")
+        assert exc.code in ("oversized", "malformed", "other_version")
     raw_create = json.dumps(
         {
             "type": "create",
@@ -1325,7 +1325,7 @@ async def test_a_roll_whose_answer_was_lost_is_read_back_over_wire(
     assert (await _recv_json(ana_ch))["type"] == "view_update"
     for bad in ({"roll_request_id": "../r"}, {"roll_request_id": ""}, {"actor": "sg"}):
         assert (await back(ana_ch, **bad))["code"] == "malformed"
-    # Someone else plays the character now.
+    # Its asker has to be able to act for the character still.
     _edit_ana(writer, saga_path, owner="ben")
     assert (await back(ana_ch))["reason"] == "not permitted"
     for pipe in (ana_pipe, sg_pipe):

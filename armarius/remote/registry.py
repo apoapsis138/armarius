@@ -54,7 +54,7 @@ class OtherSaga(InviteError):
 
 
 class SeatState(NamedTuple):
-    """How a computer's seat stands: a sign-in made under another `generation`
+    """How a computer's seat stands: a sign-in held under another `generation`
     has ended, and `admission` is the Player's at the single writer."""
 
     generation: int
@@ -222,23 +222,15 @@ class SeatRegistry:
         with self._lock:
             self._sweep()
             return tuple(
-                JoinRequest(
-                    computer_id=asked.id,
-                    seat_id=asked.seat_id,
-                    role=self._player(asked.seat_id).role,
-                    computer=asked.name,
-                    words=asked.words,
-                )
+                self._request(asked)
                 for asked in self._computers.values()
                 if asked.state == "waiting"
             )
 
     def waiting(self, computer_id: str) -> JoinRequest:
         """One of `join_requests`; InviteError once it no longer waits."""
-        for asked in self.join_requests():
-            if asked.computer_id == computer_id:
-                return asked
-        raise InviteError("That computer is no longer waiting.")
+        with self._lock:
+            return self._request(self._waiting(computer_id))
 
     def approve(self, computer_id: str, admission: int) -> None:
         """Let a waiting computer sign in, as the Player whom the single
@@ -308,23 +300,28 @@ class SeatRegistry:
         with self._lock:
             self._new_passcode(seat_id, passcode)
 
-    def start_passcode_change(self, computer_id: str) -> Challenge:
-        """What a signed-in computer proves the old passcode against."""
+    def start_passcode_change(self, computer_id: str, generation: int) -> Challenge:
+        """What a computer signed in under `generation` proves the old
+        passcode against."""
         with self._lock:
             computer = self._computers.get(computer_id)
-            if computer is None or computer.state != "approved":
+            if computer is None or computer.generation != generation:
                 raise InviteError("Passcode change refused.")
             return self._challenge(computer)
 
     def change_passcode(
         self, challenge: Challenge, proof: str, passcode: Passcode
-    ) -> None:
-        """Take a Player's own new passcode if `proof` shows the old one,
-        which signs out their other computers. A wrong proof counts as one at
-        sign-in does."""
+    ) -> int:
+        """Take a Player's own new passcode if `proof` shows the old one. It
+        ends every sign-in of theirs; the connection it was changed on goes on
+        under the generation returned. A wrong proof counts as one at sign-in
+        does."""
         with self._lock:
             computer = self._prove(challenge, proof)
-            self._new_passcode(computer.seat_id, passcode, changed_at=computer.id)
+            if passcode.salt == challenge.salt:
+                raise InviteError("A new passcode needs a salt of its own.")
+            self._new_passcode(computer.seat_id, passcode)
+            return self._computers[computer.id].generation
 
     def set_role(self, seat_id: str, role: Role) -> None:
         with self._lock:
@@ -379,6 +376,15 @@ class SeatRegistry:
             raise InviteError(f"Unknown seat {seat_id!r}.")
         return player
 
+    def _request(self, asked: _Computer) -> JoinRequest:
+        return JoinRequest(
+            computer_id=asked.id,
+            seat_id=asked.seat_id,
+            role=self._player(asked.seat_id).role,
+            computer=asked.name,
+            words=asked.words,
+        )
+
     def _waiting(self, computer_id: str) -> _Computer:
         self._sweep()
         asked = self._computers.get(computer_id)
@@ -424,12 +430,9 @@ class SeatRegistry:
         `challenge` with the Player's passcode as it is now."""
         computer = self._computers.get(challenge.computer_id)
         passcode = self._player(challenge.seat_id).passcode
-        # One made before the passcode changed isn't a wrong guess at it.
-        if (
-            computer is None
-            or computer.generation != challenge.generation
-            or passcode.salt != challenge.salt
-        ):
+        # A new passcode brings a new generation, so a proof of the one before
+        # isn't judged as a wrong guess.
+        if computer is None or computer.generation != challenge.generation:
             raise InviteError("Sign-in refused.")
         self._check_lock(computer)
         right = secrets.compare_digest(
@@ -445,11 +448,8 @@ class SeatRegistry:
             raise LockedOut("Wrong passcode", delay)
         return computer
 
-    def _new_passcode(
-        self, seat_id: str, passcode: Passcode, *, changed_at: str = ""
-    ) -> None:
-        """End what was signed in, locked or asked with the old passcode, but
-        for the sign-in of the computer it was `changed_at`."""
+    def _new_passcode(self, seat_id: str, passcode: Passcode) -> None:
+        """End what was signed in, locked or asked with the old passcode."""
         self._players[seat_id] = replace(self._player(seat_id), passcode=passcode)
         self._resets.discard(seat_id)
         for computer in tuple(self._computers.values()):
@@ -459,11 +459,7 @@ class SeatRegistry:
                 computer,
                 failures=0,
                 locked_until=0.0,
-                generation=(
-                    computer.generation
-                    if computer.id == changed_at
-                    else next(self._generations)
-                ),
+                generation=next(self._generations),
             )
 
     def _state(self, computer: _Computer) -> SeatState:

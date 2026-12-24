@@ -164,7 +164,7 @@ class _WireModel(BaseModel):
 
 class _Opening(BaseModel):
     """What any version's first message says of itself, whatever else is in
-    it. One without `protocol` is from before there were versions."""
+    it. One without `protocol` counts as older than any version."""
 
     model_config = ConfigDict(extra="ignore", strict=True)
 
