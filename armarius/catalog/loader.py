@@ -9,7 +9,6 @@ across all loaded files, subfolders and folders are refused.
 
 from __future__ import annotations
 
-import json
 import os
 import stat
 from collections.abc import Callable, Collection, Iterable, Mapping
@@ -106,9 +105,7 @@ from .models import (
 
 DATA_DE = DATA_DIR / "de"
 
-#: Current homebrew pack manifest format version (ADR 0049).
 PACK_FORMAT_VERSION: Final[int] = 1
-#: Required manifest file name at a homebrew pack folder's root.
 PACK_MANIFEST: Final[str] = "pack.json"
 
 
@@ -262,6 +259,7 @@ def _check_references(
     entries: Iterable[tuple[str, CatalogEntry]],
     loaded: Mapping[str, CatalogEntry],
     checks: tuple[ReferenceExtractor, ...],
+    new_sources: Mapping[str, str] = {},
 ) -> None:
     for source, entry in entries:
         for check in checks:
@@ -269,9 +267,14 @@ def _check_references(
                 found = loaded.get(ref.target_id)
                 if found is None and ref.may_await:
                     continue
+                where_source = (
+                    new_sources.get(ref.target_id, source)
+                    if source == "<base>"
+                    else source
+                )
                 if not isinstance(found, ref.expected_kind):
                     raise CatalogError(
-                        f"{source}: entry {entry.id!r} {ref.where} names "
+                        f"{where_source}: entry {entry.id!r} {ref.where} names "
                         f"unknown {ref.expected_kind.__name__} {ref.target_id!r}."
                     )
                 if (
@@ -280,12 +283,12 @@ def _check_references(
                     and found.kind != ref.virtue_kind
                 ):
                     raise CatalogError(
-                        f"{source}: entry {entry.id!r} {ref.where} names "
+                        f"{where_source}: entry {entry.id!r} {ref.where} names "
                         f"{found.id!r}, which is no {ref.virtue_kind.capitalize()}."
                     )
                 if ref.detail and not found.has_blank:
                     raise CatalogError(
-                        f"{source}: entry {entry.id!r} {ref.where} names a "
+                        f"{where_source}: entry {entry.id!r} {ref.where} names a "
                         f"detail for {found.id!r}, which has no blank."
                     )
 
@@ -301,6 +304,11 @@ class NewerPack(CatalogError):
 
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+
+
+class _PackVersionProbe(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True, frozen=True)
+    format_version: int
 
 
 class _PackManifestData(_Strict):
@@ -986,196 +994,214 @@ def _check_virtues_and_flaws(
                 )
 
 
-def _read_bounded_bytes(path: Path, rel: str, limit: int, limit_words: str) -> bytes:
-    try:
-        info = path.stat(follow_symlinks=False)
-        if not stat.S_ISREG(info.st_mode):
-            raise CatalogError(f"{rel}: not a regular file.")
-        if info.st_size > limit:
-            raise CatalogError(f"{rel}: {limit_words}.")
-        with path.open("rb") as handle:
-            raw = handle.read(limit + 1)
-    except CatalogError:
-        raise
-    except OSError as error:
-        reason = error.strerror or type(error).__name__
-        raise CatalogError(f"{rel}: could not be read ({reason}).") from None
-    if len(raw) > limit:
-        raise CatalogError(f"{rel}: {limit_words}.")
-    return raw
+def _os_error(where: str, error: OSError) -> CatalogError:
+    reason = error.strerror or type(error).__name__
+    return CatalogError(f"{where}: could not be read ({reason}).")
 
 
-def _read_text(
-    path: Path,
-    rel: str,
-    *,
-    limits: PackLimits | None = None,
-    budget: list[int] | None = None,
-) -> str:
-    if limits is not None and budget is not None:
-        remaining = limits.max_total_bytes - budget[0]
-        if remaining <= 0:
-            raise CatalogError(f"{rel}: pack exceeds the total size limit.")
-        cap = min(limits.max_file_bytes, remaining)
-        words = (
-            "exceeds the file size limit"
-            if limits.max_file_bytes <= remaining
-            else "pack exceeds the total size limit"
-        )
-        raw = _read_bounded_bytes(path, rel, cap, words)
-        budget[0] += len(raw)
-        try:
-            return raw.decode("utf-8")
-        except UnicodeDecodeError:
-            raise CatalogError(f"{rel}: could not be read as UTF-8.") from None
+def _read_plain_text(path: Path, rel: str) -> str:
     try:
         return path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
         raise CatalogError(f"{rel}: could not be read as UTF-8.") from None
     except OSError as error:
-        reason = error.strerror or type(error).__name__
-        raise CatalogError(f"{rel}: could not be read ({reason}).") from None
+        raise _os_error(rel, error) from None
 
 
-def _check_manifest_version(text: str) -> None:
-    """Check `format_version` before validating v1 fields so a newer format
-    with added or renamed keys is always told to update Armarius (ADR 0043)."""
+@dataclass(slots=True)
+class _PackReader:
+    """Bounded UTF-8 reader shared across one pack's manifest and entry files."""
+
+    limits: PackLimits
+    bytes_read: int = 0
+
+    def read_text(self, path: Path, label: str) -> str:
+        remaining = self.limits.max_total_bytes - self.bytes_read
+        if remaining <= 0:
+            raise CatalogError(f"{label}: pack exceeds the total size limit.")
+        cap = min(self.limits.max_file_bytes, remaining)
+        words = (
+            "exceeds the file size limit"
+            if self.limits.max_file_bytes <= remaining
+            else "pack exceeds the total size limit"
+        )
+        raw = self._read_bounded_bytes(path, label, cap, words)
+        self.bytes_read += len(raw)
+        try:
+            return raw.decode("utf-8")
+        except UnicodeDecodeError:
+            raise CatalogError(f"{label}: could not be read as UTF-8.") from None
+
+    def _read_bounded_bytes(
+        self, path: Path, label: str, limit: int, limit_words: str
+    ) -> bytes:
+        try:
+            info = path.stat(follow_symlinks=False)
+            if not stat.S_ISREG(info.st_mode):
+                raise CatalogError(f"{label}: not a regular file.")
+            if info.st_size > limit:
+                raise CatalogError(f"{label}: {limit_words}.")
+            with path.open("rb") as handle:
+                raw = handle.read(limit + 1)
+        except CatalogError:
+            raise
+        except OSError as error:
+            raise _os_error(label, error) from None
+        if len(raw) > limit:
+            raise CatalogError(f"{label}: {limit_words}.")
+        return raw
+
+
+def _check_manifest_version(text: str, label: str) -> None:
+    """Check `format_version` before v1 fields so a parseable newer manifest
+    with added or renamed keys raises `NewerPack` (ADR 0043)."""
     try:
-        parsed: object = json.loads(text)
-    except ValueError:
+        probed = _PackVersionProbe.model_validate_json(text)
+    except ValidationError:
         return
-    if not isinstance(parsed, dict):
-        return
-    mapping = cast(dict[str, object], parsed)
-    if "format_version" not in mapping:
-        return
-    version = mapping["format_version"]
-    if isinstance(version, bool) or not isinstance(version, int):
-        return
-    if version > PACK_FORMAT_VERSION:
+    if probed.format_version > PACK_FORMAT_VERSION:
         raise NewerPack(
-            f"{PACK_MANIFEST}: this pack uses a newer format version than this "
+            f"{label}: this pack uses a newer format version than this "
             "Armarius supports; update Armarius to load it."
         )
-    if version < 1:
+    if probed.format_version < 1:
         raise CatalogError(
-            f"{PACK_MANIFEST}: format_version must be a whole number starting at 1."
+            f"{label}: format_version must be a whole number starting at 1."
         )
 
 
 def _parse_pack_manifest(
-    manifest_path: Path, limits: PackLimits, budget: list[int]
+    manifest_path: Path, label: str, reader: _PackReader
 ) -> PackInfo:
-    text = _read_text(manifest_path, PACK_MANIFEST, limits=limits, budget=budget)
-    _check_manifest_version(text)
+    text = reader.read_text(manifest_path, label)
+    _check_manifest_version(text, label)
     try:
         raw = _PackManifestData.model_validate_json(text)
     except ValidationError as error:
-        raise CatalogError(f"{PACK_MANIFEST}: {_problem(error)}") from None
+        raise CatalogError(f"{label}: {_problem(error)}") from None
     return PackInfo(name=raw.name, format_version=raw.format_version)
 
 
-def _check_contained(path: Path, root: Path, rel: str) -> None:
-    """Refuse symlinks, junctions and any path resolving outside `root`."""
+def _check_contained(path: Path, root: Path, label: str) -> None:
+    """Containment must be established before any pack file is opened."""
     if path.is_symlink() or path.is_junction():
-        raise CatalogError(f"{rel}: links are not allowed in a pack.")
+        raise CatalogError(f"{label}: links are not allowed in a pack.")
     try:
         resolved = path.resolve()
     except OSError as error:
-        reason = error.strerror or type(error).__name__
-        raise CatalogError(f"{rel}: could not be read ({reason}).") from None
+        raise _os_error(label, error) from None
     if not resolved.is_relative_to(root):
-        raise CatalogError(f"{rel}: points outside the pack folder.")
+        raise CatalogError(f"{label}: points outside the pack folder.")
 
 
 def _classify_pack_file(
-    item: os.DirEntry[str],
-    path: Path,
-    rel: str,
-    *,
-    in_root: bool,
-    manifest_path: Path | None,
-    entry_files: list[Path],
-) -> Path | None:
-    folded_name = item.name.casefold()
+    name: str, label: str, *, in_root: bool
+) -> Literal["manifest", "entry", "other"]:
+    folded_name = name.casefold()
     if folded_name == PACK_MANIFEST:
         if not in_root:
             raise CatalogError(
-                f"{rel}: only one {PACK_MANIFEST} is allowed, at the pack "
+                f"{label}: only one {PACK_MANIFEST} is allowed, at the pack "
                 "folder's root."
             )
-        if item.name != PACK_MANIFEST:
+        if name != PACK_MANIFEST:
             raise CatalogError(
-                f"{rel}: manifest must be named '{PACK_MANIFEST}' in lower case."
+                f"{label}: manifest must be named '{PACK_MANIFEST}' in lower case."
             )
-        return path
+        return "manifest"
     if folded_name.endswith(".json"):
-        if not item.name.endswith(".json"):
+        if not name.endswith(".json"):
             raise CatalogError(
-                f"{rel}: entry file extension must be '.json' in lower case."
+                f"{label}: entry file extension must be '.json' in lower case."
             )
-        entry_files.append(path)
-    return manifest_path
+        return "entry"
+    return "other"
 
 
-def _scan_pack_files(directory: Path, limits: PackLimits) -> tuple[Path, list[Path]]:
-    """Find the root `pack.json` and entry `.json` files while enforcing
-    containment (no symlinks, junctions or escaping paths), lowercase naming,
-    file count and folder depth bounds."""
-    root = directory.resolve()
+def _find_root_manifest(directory: Path, root: Path) -> tuple[Path, str]:
+    """Locate the root `pack.json` before scanning the pack tree so a newer
+    `format_version` is refused with an update message before v1 layout checks."""
     manifest_path: Path | None = None
+    manifest_label = f"{directory.name}/{PACK_MANIFEST}"
+    try:
+        with os.scandir(directory) as scanned:
+            for item in scanned:
+                if item.name.casefold() != PACK_MANIFEST:
+                    continue
+                label = f"{directory.name}/{item.name}"
+                path = Path(item.path)
+                _check_contained(path, root, label)
+                try:
+                    mode = item.stat(follow_symlinks=False).st_mode
+                except OSError as error:
+                    raise _os_error(label, error) from None
+                if not stat.S_ISREG(mode):
+                    raise CatalogError(f"{label}: not a regular file.")
+                _classify_pack_file(item.name, label, in_root=True)
+                manifest_path = path
+                manifest_label = label
+    except CatalogError:
+        raise
+    except OSError as error:
+        raise _os_error(directory.name, error) from None
+    if manifest_path is None:
+        raise CatalogError(f"Pack folder {directory.name!r} has no {PACK_MANIFEST}.")
+    return manifest_path, manifest_label
+
+
+def _scan_pack_entries(directory: Path, root: Path, limits: PackLimits) -> list[Path]:
+    """Find entry `.json` files while enforcing containment, lowercase naming,
+    bounded directory-entry count (files and subfolders) and folder depth."""
     entry_files: list[Path] = []
-    file_count = 0
+    seen_entries = 0
 
     def walk(folder: Path, prefix: str, depth: int) -> None:
-        nonlocal manifest_path, file_count
+        nonlocal seen_entries
+        where = f"{directory.name}/{prefix}" if prefix else directory.name
+        items: list[os.DirEntry[str]] = []
         try:
             with os.scandir(folder) as scanned:
-                items = sorted(scanned, key=lambda item: item.name)
+                for item in scanned:
+                    seen_entries += 1
+                    if seen_entries > limits.max_files:
+                        raise CatalogError(
+                            f"Pack folder {directory.name!r} holds too many files "
+                            "or folders."
+                        )
+                    items.append(item)
+        except CatalogError:
+            raise
         except OSError as error:
-            reason = error.strerror or type(error).__name__
-            where = prefix or directory.name
-            raise CatalogError(f"{where}: could not be read ({reason}).") from None
+            raise _os_error(where, error) from None
+        items.sort(key=lambda item: item.name)
         for item in items:
             rel = f"{prefix}/{item.name}" if prefix else item.name
+            label = f"{directory.name}/{rel}"
             path = Path(item.path)
-            _check_contained(path, root, rel)
+            _check_contained(path, root, label)
             try:
                 mode = item.stat(follow_symlinks=False).st_mode
             except OSError as error:
-                reason = error.strerror or type(error).__name__
-                raise CatalogError(f"{rel}: could not be read ({reason}).") from None
+                raise _os_error(label, error) from None
             if stat.S_ISDIR(mode):
                 if depth + 1 > limits.max_depth:
-                    raise CatalogError(f"{rel}: pack folder is too deeply nested.")
+                    raise CatalogError(f"{label}: pack folder is too deeply nested.")
                 walk(path, rel, depth + 1)
                 continue
             if not stat.S_ISREG(mode):
                 if item.name.casefold().endswith(".json"):
-                    raise CatalogError(f"{rel}: not a regular file.")
+                    raise CatalogError(f"{label}: not a regular file.")
                 continue
-            file_count += 1
-            if file_count > limits.max_files:
-                raise CatalogError(
-                    f"Pack folder {directory.name!r} holds too many files."
-                )
-            manifest_path = _classify_pack_file(
-                item,
-                path,
-                rel,
-                in_root=not prefix,
-                manifest_path=manifest_path,
-                entry_files=entry_files,
-            )
+            kind = _classify_pack_file(item.name, label, in_root=not prefix)
+            if kind == "entry":
+                entry_files.append(path)
 
     walk(directory, "", 0)
-    if manifest_path is None:
-        raise CatalogError(f"Pack folder {directory.name!r} has no {PACK_MANIFEST}.")
     if not entry_files:
         raise CatalogError(
             f"Pack folder {directory.name!r} holds no entry .json files."
         )
-    return manifest_path, entry_files
+    return entry_files
 
 
 def _check_entry_prefix(raw_id: str, rel: str, expected_prefix: str | None) -> None:
@@ -1232,40 +1258,46 @@ class _CatalogBuild:
         expected_prefix: str | None,
         require_verified: bool,
         allowed_books: Collection[str] | None,
-        limits: PackLimits | None = None,
-        budget: list[int] | None = None,
+        reader: _PackReader | None = None,
     ) -> None:
         for path in files:
             rel = path.relative_to(directory).as_posix()
-            text = _read_text(path, rel, limits=limits, budget=budget)
+            label = f"{directory.name}/{rel}" if reader is not None else rel
+            text = (
+                reader.read_text(path, label)
+                if reader is not None
+                else _read_plain_text(path, label)
+            )
             try:
                 parsed = _CatalogFileData.model_validate_json(text)
             except ValidationError as error:
-                raise CatalogError(f"{rel}: {_problem(error)}") from None
+                raise CatalogError(f"{label}: {_problem(error)}") from None
             for raw in parsed.entries:
-                _check_entry_prefix(raw.id, rel, expected_prefix)
+                _check_entry_prefix(raw.id, label, expected_prefix)
                 if raw.id in self.loaded:
-                    raise CatalogError(f"{rel}: duplicate catalog entry id {raw.id!r}.")
+                    raise CatalogError(
+                        f"{label}: duplicate catalog entry id {raw.id!r}."
+                    )
                 entry = _to_entry(
                     raw,
-                    rel,
+                    label,
                     require_verified=require_verified,
                     allowed_books=allowed_books,
                 )
                 if isinstance(entry, CitedTable) and entry.is_only_one:
                     if entry.measures in self.single_measures:
                         raise CatalogError(
-                            f"{rel}: measure {entry.measures!r} already has a table."
+                            f"{label}: measure {entry.measures!r} already has a table."
                         )
                     self.single_measures.add(entry.measures)
                 if isinstance(entry, VirtueFlawAllowance):
                     if entry.character_type in self.allowed:
                         raise CatalogError(
-                            f"{rel}: a {entry.character_type} already has an allowance."
+                            f"{label}: a {entry.character_type} already has an allowance."
                         )
                     self.allowed.add(entry.character_type)
                 self.loaded[raw.id] = entry
-                self.new_entries.append((rel, entry))
+                self.new_entries.append((label, entry))
 
     def finish(
         self,
@@ -1273,15 +1305,15 @@ class _CatalogBuild:
         extra_reference_checks: Iterable[ReferenceExtractor],
     ) -> Catalog:
         checks = (*REFERENCE_CHECKS, *extra_reference_checks)
-        # Re-check base entries too so a newly loaded pack entry satisfying a
-        # base awaited reference with the wrong kind or missing blank is caught
-        # in any load order.
+        # Base entries are checked as well: a pack may supply what one of them
+        # awaits.
         to_check: list[tuple[str, CatalogEntry]] = (
             self.new_entries
             if base is None
             else [*((("<base>", e)) for e in base.entries.values()), *self.new_entries]
         )
-        _check_references(to_check, self.loaded, checks)
+        new_sources = {entry.id: source for source, entry in self.new_entries}
+        _check_references(to_check, self.loaded, checks, new_sources)
         catalog = Catalog(self.loaded, self.packs)
         _check_virtues_and_flaws(self.new_entries, catalog)
         return catalog
@@ -1340,23 +1372,24 @@ def load_pack(
     for directory in directories:
         if not directory.is_dir():
             raise CatalogError(f"Pack folder {directory.name!r} does not exist.")
-        manifest_path, entry_files = _scan_pack_files(directory, limits)
-        budget = [0]
-        manifest = _parse_pack_manifest(manifest_path, limits, budget)
+        root = directory.resolve()
+        reader = _PackReader(limits)
+        manifest_path, manifest_label = _find_root_manifest(directory, root)
+        manifest = _parse_pack_manifest(manifest_path, manifest_label, reader)
         if manifest.name in seen_prefixes:
             raise CatalogError(
-                f"{PACK_MANIFEST}: pack {manifest.name!r} is already loaded."
+                f"{manifest_label}: pack {manifest.name!r} is already loaded."
             )
         seen_prefixes.add(manifest.name)
         build.packs[manifest.name] = manifest
+        entry_files = _scan_pack_entries(directory, root, limits)
         build.add_files(
             directory,
             entry_files,
             expected_prefix=manifest.name,
             require_verified=False,
             allowed_books=None,
-            limits=limits,
-            budget=budget,
+            reader=reader,
         )
     return build.finish(base, extra_reference_checks)
 
