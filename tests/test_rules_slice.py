@@ -2034,22 +2034,26 @@ def test_a_kind_of_roll_adds_circumstances_of_its_own(
 @pytest.mark.parametrize(
     ("claims", "technique", "passed_over"),
     [
-        ((), ("Creo", 5), []),
+        ((), [("Creo", 5)], []),
         # Creo is 8 or 11, so the spell uses Rego 6 whichever is claimed.
-        (("dawn",), ("Rego (requisite)", 6), ["dawn"]),
-        (("dusk",), ("Rego (requisite)", 6), ["dusk"]),
-        (("dawn", "dusk"), ("Rego (requisite)", 6), ["dawn", "dusk"]),
+        (("dawn",), [("Rego (requisite)", 6)], ["dawn"]),
+        (("dusk",), [("Rego (requisite)", 6)], ["dusk"]),
+        (("dawn", "dusk"), [("Rego (requisite)", 6)], ["dawn", "dusk"]),
         # Rego was already the higher, and is still read.
-        (("fog",), ("Creo", 5), ["fog"]),
+        (("fog",), [("Creo", 5)], ["fog"]),
         # Creo 11, and Rego 9 with the fog.
-        (("dawn", "dusk", "fog"), ("Rego (requisite)", 6), ["dawn", "dusk"]),
+        (
+            ("dawn", "dusk", "fog"),
+            [("Rego (requisite)", 6), ("Fog", 3)],
+            ["dawn", "dusk"],
+        ),
     ],
 )
 def test_a_claim_on_an_art_a_spell_compares_is_shown_though_another_is_used(
     path: Path,
     tmp_path: Path,
     claims: tuple[str, ...],
-    technique: tuple[str, int],
+    technique: list[tuple[str, int]],
     passed_over: list[str],
 ) -> None:
     """DE p. 312 uses the lowest of an Art and its requisites. A claim on one
@@ -2058,13 +2062,19 @@ def test_a_claim_on_an_art_a_spell_compares_is_shown_though_another_is_used(
     asked = replace(
         CAST,
         spell_id="spell_steered_fire",
+        place=MUNDANE,
         within_focus=False,
         claimed_circumstances=claims,
     )
     with _sighted(path, tmp_path, Falls(5)) as writer:
         made, _ = _made(writer, asked)
-    first = made.breakdown.lines[0]
-    assert (first.label, first.amount) == technique
+    assert [(line.label, line.amount) for line in made.lines] == [
+        *technique,
+        ("Ignem", 10),
+        ("Stamina", 1),
+    ]
+    # The die is 5.
+    assert made.total == sum(amount for _, amount in technique) + 16
     assert made.breakdown.passed_over == tuple(
         replace(_line(f"vf_{at}", at.title(), 3, 8, **house), circumstance=at)
         for at in passed_over
