@@ -62,6 +62,12 @@ def years_given(
     return range(first, reached + 1), ()
 
 
+def how_many(years: range) -> int:
+    """How many years there are, for any age: `len` fails past 64 bits, and
+    nothing limits a year of birth."""
+    return max(0, years.stop - years.start)
+
+
 def yearly_xp(context: RuleContext, stage: CreationStage) -> Breakdown:
     """The points the stage gives for each year it counts (DE pp. 49-50)."""
     modifiers, unknown = collect_modifiers(context, "creation_yearly_xp", stage.id)
@@ -164,21 +170,23 @@ def declare_lab_seasons(
 
 
 def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
-    """How each year they have spent from or done lab work in stands, and the
-    vis a year may use, for a stage whose years are apart."""
+    """How each year they have spent from or done lab work in stands, what each
+    of the others gives, and the vis a year may use, for a stage whose years
+    are apart."""
     if stage.follows is None:
         return
     years, unknown = years_given(context, stage)
     spent = {spend.age for spend in spends_from(context, stage.id)}
-    worked = {held.age for held in lab_seasons(context, stage.id)}
-    for at_age in sorted(spent | worked, key=lambda at: -1 if at is None else at):
+    used = spent | {held.age for held in lab_seasons(context, stage.id)}
+    dated = age(context) is not None and context.character.apprenticed_at is not None
+    for at_age in sorted(used, key=lambda at: -1 if at is None else at):
         budget = year_left(context, stage, at_age)
         left = budget.total
         points = count(abs(left), stage.unit)
         mark: Mark = "✔"
         words = f"{points} left to spend." if left else "Every point is spent."
         if at_age not in years:
-            mark = "☞"
+            mark = "✘" if dated else "☞"
             words = " ".join(unknown) or "The step doesn't give them this year."
         if left < 0:
             mark = "✘"
@@ -191,6 +199,18 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
             words=words,
             citation=stage.citation,
             budget=budget,
+        )
+    # Told of together, since how many there are is up to whoever set the ages.
+    if others := how_many(years) - sum(at_age in years for at_age in used):
+        yearly = yearly_xp(context, stage)
+        yield Check(
+            step=f"{stage.label()}: other years",
+            mark="✔",
+            words=f"{count(others, 'year')} from age {years[0]} to {years[-1]} with "
+            "nothing spent or declared: "
+            f"{count(max(0, yearly.total), stage.unit)} in each.",
+            citation=stage.citation,
+            budget=yearly,
         )
     vis = yearly_vis(context, stage) if years else None
     if vis and stage.lab_work:

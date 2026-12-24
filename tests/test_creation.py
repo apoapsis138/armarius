@@ -127,7 +127,7 @@ MAKING = Character(
     owner="ana",
     play_state="In Creation",
     year_of_birth=1200,
-    # Which counts only for a magus.
+    # Which counts only where apprenticeship is open to him.
     apprenticed_at=20,
 )
 P48 = Citation(book=DE_BOOK, page=48, verified=True)
@@ -1211,6 +1211,11 @@ def test_each_year_after_apprenticeship_is_a_budget_of_its_own(
     refund(caster, path, 4)
 
     checks = {check.step: check for check in checks_of(caster, path)}
+    others = checks["After Apprenticeship: other years"]
+    assert others.budget and others.budget.total == 30
+    assert others.words == (
+        "3 years from age 26 to 30 with nothing spent or declared: 30 points in each."
+    )
     year_27 = checks["After Apprenticeship: age 27"]
     assert year_27.budget
     assert [(line.amount, line.citation.page) for line in year_27.budget.lines] == [
@@ -1225,6 +1230,29 @@ def test_each_year_after_apprenticeship_is_a_budget_of_its_own(
         words = [entry.words for entry in saga.diary()]
     assert "3 lab seasons were declared for Darius at age 27." in words
     assert words[-1] == "No lab seasons were declared for Darius at age 27."
+
+
+def test_a_year_keeps_what_was_done_in_it_when_others_change(
+    path: Path, caster: SingleWriter
+):
+    apprenticed(caster, path)
+    edit(caster, path, year_of_birth=1190, apprenticed_at=10)
+    spend(caster, path, AFTER, 4, target="creo", age=26)
+    for age in (27, 29):
+        lab_seasons(caster, path, age, 1)
+    paid, *worked = held(path)[0].creation_ledger
+    assert worked == [LabSeasons(budget=AFTER, age=at, seasons=1) for at in (27, 29)]
+    # A line of lab work goes back like a spend.
+    assert isinstance(refund(caster, path, 1), Applied)
+    assert held(path)[0].creation_ledger == (paid, worked[1])
+    # What was spent stays when an edit moves the years, and is over.
+    edit(caster, path, apprenticed_at=11)
+    moved = {check.step: check for check in checks_of(caster, path)}
+    assert moved["After Apprenticeship: age 26"].mark == "✘"
+    assert held(path)[0].creation_ledger == (paid, worked[1])
+    # However long ago a player says they were born, the answer is short.
+    edit(caster, path, year_of_birth=-(10**30))
+    assert len(checks_of(caster, path)) < 30
 
 
 def test_a_magus_has_later_years_only_before_and_after_apprenticeship(spells: Catalog):
@@ -1275,8 +1303,12 @@ def test_a_magus_has_later_years_only_before_and_after_apprenticeship(spells: Ca
         for check in FinishSteps(checks=CHARACTER_CHECKS).check(context)
     }
     assert checks[f"{after}: vis"].limit == vis
-    # Lab work in a year they haven't had takes nothing from any.
-    assert checks[f"{after}: age 40"].mark == "☞"
+    # Lab work in a year they haven't had takes nothing from any, and is only
+    # advice while their years aren't known.
+    assert checks[f"{after}: age 40"].mark == "✘"
+    unsure = {"type": "magus", "creation_ledger": whole.creation_ledger}
+    steps = stands(spells, **unsure, apprenticed_at=None)
+    assert steps[f"{after}: age 40"].mark == "☞"
     assert year_left(context, stage, 40).total == 0
     assert left(after, year_of_birth=born[33], creation_ledger=()) == 240
     with pytest.raises(ValueError, match="lab seasons"):
@@ -1289,11 +1321,15 @@ def test_a_magus_has_later_years_only_before_and_after_apprenticeship(spells: Ca
     assert "4 points too many spent." in steps[f"{after}: no year"].words
     # A step closed to them, or opened without the one before it, gives none.
     late["creation_ledger"] = (replace(paid, age=26),)
+    more = Modifier(total="creation_xp", target=AFTER, amount=30)
+    gives = replace(spells.entries["vf_taught"], opens=(), modifiers=(more,))
     opened = replace(
         spells.entries["vf_taught"], opens=(AFTER,), id="vf_after", name="vf_after"
     )
-    wider = replace(spells, entries={**spells.entries, opened.id: opened})
-    for held_now in ((), (TakenEntry(id=opened.id),)):
+    wider = replace(
+        spells, entries={**spells.entries, opened.id: opened, gives.id: gives}
+    )
+    for held_now in ((), (TakenEntry(id=opened.id),), (TakenEntry(id=gives.id),)):
         steps = stands(wider, type="companion", virtues_and_flaws=held_now, **late)
         assert steps[f"{after}: age 26"].mark == "✘"
         assert f"{after}: vis" not in steps
@@ -1509,6 +1545,14 @@ def test_only_a_least_ability_missed_holds_a_magus_back_and_only_in_a_strict_sag
         assert held(path)[0].abilities[0] == more
         result = finished("☞", "Apprenticeship: advice", more)
         assert isinstance(result, Applied)
+        # Lab work in a year he hasn't had holds him back too, though it takes
+        # no points, until it is taken back.
+        edit(writer, path, play_state="In Creation")
+        for seasons, held_back in ((1, strict), (0, False)):
+            lab_seasons(writer, path, 40, seasons)
+            result = finish(writer, path)
+            assert isinstance(result, Refused if held_back else Applied)
+            edit(writer, path, play_state="In Creation")
     finally:
         writer.close()
 

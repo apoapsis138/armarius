@@ -80,7 +80,8 @@ class TakeStartingSpell(CreationCommand):
     #: The budget's catalog id, and the spell's.
     budget: str
     spell: str
-    #: As a spend's.
+    #: The age they reached in the year that pays, for a budget that gives
+    #: each year's apart.
     age: int | None = None
 
     def apply(self, change: Change) -> str:

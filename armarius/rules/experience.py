@@ -43,6 +43,7 @@ from .modifiers import collect_modifiers, is_opened
 from .stage_abilities import check_stage_abilities
 from .stage_years import (
     check_years,
+    how_many,
     is_open_to,
     lab_work_lines,
     yearly_xp,
@@ -130,15 +131,16 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     notes: tuple[str, ...] = ()
     if yearly := yearly_xp(context, stage).lines:
         years, notes = years_given(context, stage)
-        if notes and not stage.xp:  # No budget yet, so nothing to add to.
+        # No budget yet, or no year of one, so nothing to add to.
+        if (notes and not stage.xp) or (stage.follows and not years):
             modifiers = ()
         if years:
             lines.extend(
                 replace(
                     line,
                     label=f"{line.label}, {line.amount:+d} for each of "
-                    f"{count(len(years), 'year')}",
-                    amount=line.amount * len(years),
+                    f"{count(how_many(years), 'year')}",
+                    amount=line.amount * how_many(years),
                 )
                 for line in yearly
             )

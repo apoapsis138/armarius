@@ -586,7 +586,8 @@ def _ledger_command(
     | RefundCreationXpMsg,
     actor: Seat,
 ) -> Request:
-    """The Command that changes a character's creation ledger as asked."""
+    """`build_command` for the messages that add or take back a line of a
+    character's creation ledger."""
     match message:
         case SpendCreationXpMsg():
             return SpendCreationXp(
