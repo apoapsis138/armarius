@@ -1,0 +1,88 @@
+{
+  "entries": [
+    {
+      "id": "vf_dwarf",
+      "kind": "flaw",
+      "name": "Dwarf",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 126,
+      "verified": true,
+      "modifiers": [
+        {
+          "total": "size",
+          "amount": -2
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -1
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -1
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "changes": "size",
+            "most": 1
+          },
+          "words": "No one may have two Virtues or Flaws that change their Size."
+        }
+      ]
+    },
+    {
+      "id": "vf_leprosy",
+      "kind": "flaw",
+      "name": "Leprosy",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 135,
+      "verified": true
+    },
+    {
+      "id": "vf_small_frame",
+      "kind": "flaw",
+      "name": "Small Frame",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 145,
+      "verified": true,
+      "modifiers": [
+        {
+          "total": "size",
+          "amount": -1
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "changes": "size",
+            "most": 1
+          },
+          "words": "No one may have two Virtues or Flaws that change their Size."
+        }
+      ]
+    },
+    {
+      "id": "vf_vulnerable_casting",
+      "kind": "flaw",
+      "name": "Vulnerable Casting",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 150,
+      "verified": true,
+      "most_copies": null,
+      "most_alike": null
+    }
+  ]
+}

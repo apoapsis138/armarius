@@ -70,6 +70,7 @@ from .models import (
     HoldsKindVirtue,
     House,
     InCircumstance,
+    IsOfHouse,
     IsOfType,
     KindPoints,
     LabWork,
@@ -86,6 +87,7 @@ from .models import (
     ScoreOf,
     Spell,
     StageAdvice,
+    StatusClass,
     Strength,
     TableMeasure,
     TableRow,
@@ -101,6 +103,7 @@ from .models import (
     check_given,
     check_modifier_aim,
     check_modifier_amount,
+    check_status,
     check_steps,
     check_target,
     check_trimmed,
@@ -262,6 +265,13 @@ def _requirement_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                     expected_kind=VirtueOrFlaw,
                     may_await=True,
                 )
+            for house in need.houses:
+                yield EntryReference(
+                    where=f"requires.{index}",
+                    target_id=house,
+                    expected_kind=House,
+                    may_await=True,
+                )
 
 
 #: Built-in cross-reference extractors run by `load_catalog`. New entry fields
@@ -382,12 +392,22 @@ class _HasFactData(_Strict):
         return HasFact(fact=self.fact)
 
 
+class _IsOfHouseData(_Strict):
+    kind: Literal["house"]
+    house: str
+
+    def build(self) -> IsOfHouse:
+        return IsOfHouse(house=self.house)
+
+
 class _HoldsData(_Strict):
     kind: Literal["holds"]
     entry: str | None = None
     of_kind: VirtueKind | None = None
     size: VirtueSize | None = None
     category: VirtueCategory | None = None
+    status_class: StatusClass | None = None
+    changes: TotalKind | None = None
     least: int = 0
     most: int | None = None
 
@@ -402,7 +422,9 @@ class _HoldsKindVirtueData(_Strict):
         return HoldsKindVirtue()
 
 
-_LeafData = _IsOfTypeData | _HasFactData | _HoldsData | _HoldsKindVirtueData
+_LeafData = (
+    _IsOfTypeData | _IsOfHouseData | _HasFactData | _HoldsData | _HoldsKindVirtueData
+)
 
 
 class _NotData(_Strict):
@@ -421,6 +443,10 @@ class _AnyOfData(_Strict):
         return AnyOf(conditions=tuple(each.build() for each in self.conditions))
 
 
+#: For building a requirement to see whether it can be.
+ANY_PAGE = Citation(book="Any", page=1, verified=False)
+
+
 class _RequirementData(_Strict):
     condition: Annotated[_LeafData | _NotData | _AnyOfData, Field(discriminator="kind")]
     strength: Strength = "must"
@@ -431,7 +457,7 @@ class _RequirementData(_Strict):
 
     @model_validator(mode="after")
     def _can_be_built(self) -> _RequirementData:
-        self.build(Citation(book="Any", page=1, verified=False))
+        self.build(ANY_PAGE)
         return self
 
     def build(self, citation: Citation) -> Requirement:
@@ -526,6 +552,7 @@ class _AllowanceData(_EntryData):
         cls, value: tuple[_RequirementData, ...]
     ) -> tuple[_RequirementData, ...]:
         check_steps([need.name for need in value])
+        check_status(None, None, [need.build(ANY_PAGE) for need in value])
         return value
 
 
@@ -675,6 +702,7 @@ class _VirtueOrFlawData(_EntryData):
     kind: VirtueKind
     size: VirtueSize
     category: VirtueCategory
+    status_class: StatusClass | None = None
     most_copies: int | None = 1
     most_alike: int | None = 1
     modifiers: tuple[_ModifierData, ...] = ()
@@ -700,6 +728,12 @@ class _VirtueOrFlawData(_EntryData):
     def _possible_copies(self) -> _VirtueOrFlawData:
         blank = NAME_BLANK.search(self.name) is not None
         check_copies(self.most_copies, self.most_alike, blank=blank)
+        return self
+
+    @model_validator(mode="after")
+    def _only_a_status_says_so(self) -> _VirtueOrFlawData:
+        asks = [need.build(ANY_PAGE) for need in self.requires]
+        check_status(self.category, self.status_class, asks)
         return self
 
 
@@ -1030,6 +1064,7 @@ def _to_entry(
         name=raw.name,
         size=raw.size,
         category=raw.category,
+        status_class=raw.status_class,
         citation=citation,
         most_copies=raw.most_copies,
         most_alike=raw.most_alike,

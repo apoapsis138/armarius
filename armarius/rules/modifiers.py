@@ -4,20 +4,31 @@ Walks a character's saved catalog entries, resolves each against
 `context.catalog`, evaluates any `when` condition against `context`, and
 collects every matching `Modifier` as a provenance-bearing `Line`. Entries
 missing from the catalog are reported in `unknown` rather than dropped.
+`standing` reads every condition, those an entry requires included.
 """
 
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import Literal
 
 from ..catalog import (
     TARGETS,
+    AnyOf,
     Condition,
     FactName,
+    HasFact,
     HasState,
+    Holds,
+    HoldsKindVirtue,
     InCircumstance,
+    IsOfHouse,
+    IsOfType,
     Modifier,
     ModifierAim,
+    MythicCompanionKind,
+    Not,
+    Required,
     TotalKind,
     VirtueOrFlaw,
     check_modifier_aim,
@@ -27,18 +38,75 @@ from ..records import TakenEntry
 from .breakdown import Line, entry_line
 from .context import RuleContext
 
+#: How a condition stands: it is so; only something they have yet to take
+#: would make it so; something the catalog lacks may make it so; or what they
+#: are or hold keeps it from being so.
+Standing = Literal["met", "lacking", "unknown", "broken"]
+
 
 def matches(condition: Condition | None, context: RuleContext) -> bool:
-    """Whether a catalog entry's `condition` is met. A state counts only while
-    something they hold lets them be in it."""
-    if condition is None:
-        return True
+    """Whether a catalog entry's `condition` is met."""
+    return condition is None or standing(condition, context) == "met"
+
+
+def standing(condition: Condition | Required, context: RuleContext) -> Standing:
+    """How any condition a catalog entry is written with stands."""
     match condition:
         case HasState(state=state):
+            # It counts only while something they hold lets them be in it.
             entered = state in context.character.states
-            return entered and state in fact_targets(context, "may_enter")
+            allowed = entered and state in fact_targets(context, "may_enter")
+            return "met" if allowed else "lacking"
         case InCircumstance(circumstance=circumstance):
-            return circumstance in context.claimed_circumstances
+            claimed = circumstance in context.claimed_circumstances
+            return "met" if claimed else "lacking"
+        case IsOfType(type=type):
+            return "met" if context.character.type == type else "broken"
+        case IsOfHouse(house=house):
+            theirs = context.character.house
+            return "met" if theirs == house else "broken" if theirs else "lacking"
+        case HasFact(fact=fact):
+            # An entry the catalog lacks makes no fact so, for any rule.
+            facts = (entry.facts for entry, _ in held_entries(context)[0])
+            return "met" if any(fact in each for each in facts) else "lacking"
+        case Holds():
+            return _how_many(condition, context)
+        case HoldsKindVirtue():
+            return _of_their_kind(context)
+        case Not(condition=Holds(entry=str(barred))) if barred not in context.catalog:
+            # Nothing can say what one the catalog lacks may not be held with.
+            return "met"
+        case Not(condition=negated):
+            inner = standing(negated, context)
+            opposite: dict[Standing, Standing] = {"met": "broken", "unknown": inner}
+            return opposite.get(inner, "met")
+        case AnyOf(conditions=conditions):
+            each = {standing(part, context) for part in conditions}
+            order: tuple[Standing, ...] = ("met", "unknown", "broken", "lacking")
+            return next(stands for stands in order if stands in each)
+
+
+def _how_many(asked: Holds, context: RuleContext) -> Standing:
+    held, unknown = held_entries(context)
+    count = sum(asked.is_of(entry) for entry, _ in held)
+    if asked.most is not None and count > asked.most:
+        return "broken"
+    if asked.entry in unknown:
+        # One the catalog has yet to have is still known by its id.
+        held_now = context.character.virtues_and_flaws
+        count = sum(taken.id == asked.entry for taken in held_now)
+    if count >= asked.least:
+        return "met"
+    return "unknown" if unknown and not asked.entry else "lacking"
+
+
+def _of_their_kind(context: RuleContext) -> Standing:
+    chosen = context.character.mythic_kind
+    kind = context.catalog.get(chosen or "")
+    if not isinstance(kind, MythicCompanionKind):
+        return "unknown" if chosen else "lacking"
+    held = {taken.id for taken in context.character.virtues_and_flaws}
+    return "met" if kind.type_virtue in held else "lacking"
 
 
 def held_entries(

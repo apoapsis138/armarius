@@ -3,7 +3,9 @@ should hold, and what each costs (DE pp. 55-64)."""
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import replace
+from itertools import combinations, permutations
 from pathlib import Path
 from typing import Any
 
@@ -42,6 +44,7 @@ from armarius.commands import (
     FinishCreation,
     FinishSteps,
     Refused,
+    Result,
     SingleWriter,
     TakeVirtueOrFlaw,
 )
@@ -50,6 +53,7 @@ from armarius.rules import (
     NO_AURA,
     VIRTUE_AND_FLAW_CHECKS,
     Check,
+    Mark,
     RuleContext,
     has_the_gift,
     is_from_creation,
@@ -101,6 +105,15 @@ def take(writer: SingleWriter, path: Path, entry: str, *picks: tuple[str, str, s
 
 def the(checks: tuple[Check, ...], step: str) -> Check:
     return next(check for check in checks if check.step == step)
+
+
+def worst_of(checks: tuple[Check, ...], step: str) -> Check:
+    """The worst of the lines on `step`: an entry has one for each thing it
+    requires."""
+    return max(
+        (check for check in checks if check.step == step),
+        key=lambda check: "✔☞○✘".index(check.mark),
+    )
 
 
 def test_a_pick_the_entry_doesnt_offer_is_refused(path: Path, taker: SingleWriter):
@@ -246,6 +259,11 @@ REQUIRED = (
 )
 
 
+def required_beside(base: Catalog) -> list[dict[str, object]]:
+    """Those of `REQUIRED` that `base` has yet to have."""
+    return [entry for entry in REQUIRED if entry["id"] not in base]
+
+
 @pytest.mark.parametrize(
     ("name", "picks", "page", "banes", "steps"),
     [
@@ -276,7 +294,7 @@ def test_a_kinds_own_points_stand_in_place_of_its_types(
     the Flaws of its own pay as its own text says."""
     catalog = made_up_pack(
         tmp_path / "kinds",
-        *(entry for entry in REQUIRED if houses.get(str(entry["id"])) is None),
+        *required_beside(houses),
         base=houses,
     )
     with writer_on(path, catalog=catalog) as writer:
@@ -317,7 +335,7 @@ def test_a_kinds_points_are_for_whoever_is_of_it_and_holds_what_it_requires(
     path: Path, tmp_path: Path, houses: Catalog
 ):
     """DE p. 56: the Flaw a Devil Child must take pays for what they must."""
-    catalog = made_up_pack(tmp_path / "kinds", *REQUIRED, base=houses)
+    catalog = made_up_pack(tmp_path / "kinds", *required_beside(houses), base=houses)
 
     def points() -> list[tuple[int, int]]:
         now = checks_of(writer, path)
@@ -377,7 +395,8 @@ def test_a_kinds_points_are_for_whoever_is_of_it_and_holds_what_it_requires(
         now, _ = held(path)
         # Before the catalog says what it is, the Flaw itself pays, and another
         # it knows nothing of doesn't.
-        known = [entry for entry in REQUIRED if entry["id"] != "vf_tragic_life"]
+        required = required_beside(houses)
+        known = [entry for entry in required if entry["id"] != "vf_tragic_life"]
         without = made_up_pack(tmp_path / "without", *known, base=houses)
         of_kind = {"type": now.type, "mythic_kind": now.mythic_kind}
         for key, left in (("vf_tragic_life", 3), ("vf_unheard_of", -4)):
@@ -405,6 +424,8 @@ HELD_TO: tuple[dict[str, object], ...] = (
     _entry("vf_trained", "virtue", "minor")
     | {"category": "hermetic", "requires": [{"condition": MAGI_ONLY}]},
     _entry("vf_flexible", "virtue", "major") | {"category": "hermetic"},
+    _entry("vf_stretched", "virtue", "minor")
+    | {"modifiers": [{"total": "size", "amount": 1}]},
     *(
         _entry(key, "flaw", size) | {"category": category}
         for key, size, category in (
@@ -488,14 +509,17 @@ def test_what_they_must_hold_is_begun_until_they_do(
 ):
     """DE pp. 62, 63, 72 and 85."""
     more = {"Mythic Companion": ("vf_slip",), "companion": ("vf_blood", "vf_greedy")}
+    entrys_own = step.startswith("What ")
     all_of_it = (*ENOUGH[kind], *more.get(kind, ()))
     holding(asked, path, kind, *(key for key in all_of_it if key != missing))
-    before = the(checks_of(asked, path), step)
-    assert (before.mark, before.citation.page) == ("○", page)
+    before = worst_of(checks_of(asked, path), step)
+    # What something they hold can't be held without isn't merely left to do.
+    assert (before.mark, before.citation.page) == ("✘" if entrys_own else "○", page)
     assert isinstance(finish(asked, path), Refused if strict else Applied)
     edit(asked, path, play_state="In Creation")
     result = take(asked, path, missing)
-    assert isinstance(result, Applied) and the(result.checks, step).mark == "✔"
+    assert isinstance(result, Applied)
+    assert worst_of(result.checks, step).mark == "✔"
     # It counts as any other does, for all that they had to take it.
     flaws, virtues = (the(result.checks, name).budget for name in ("Flaws", "Virtues"))
     assert flaws and virtues
@@ -509,6 +533,8 @@ def test_what_they_must_hold_is_begun_until_they_do(
     [
         ("companion", (), "vf_hermetic_magus", NOT_THEIRS, 63),
         ("companion", ("vf_the_gift",), "vf_trained", NOT_THEIRS, 63),
+        ("grog", (), "vf_nephilim", NOT_THEIRS, 63),
+        ("companion", (), "vf_devil_child", NOT_THEIRS, 63),
         ("companion", (), "vf_quiet", "Hermetic Virtues and Flaws", 64),
         ("Mythic Companion", (), "vf_weak", "Hermetic Virtues and Flaws", 64),
         ("magus", ("free vf_flexible",), "vf_major_magical_focus")
@@ -535,7 +561,7 @@ def test_what_they_may_not_hold_together_is_saved_and_marked(
     holding(asked, path, kind, *ENOUGH[kind], *paying, *there)
     now = next((c for c in checks_of(asked, path) if c.step == step), None)
     assert now is None or now.mark == "✔"
-    ready = kind != "grog" or not strict
+    ready = not (kind == "grog" and there and strict)
     assert isinstance(finish(asked, path), Applied if ready else Refused)
     edit(asked, path, play_state="In Creation")
     detail = "candles" if last == "vf_major_magical_focus" else ""
@@ -547,6 +573,133 @@ def test_what_they_may_not_hold_together_is_saved_and_marked(
     before = everything(path)
     assert isinstance(finish(asked, path), Refused if strict else Applied)
     assert (everything(path) == before) is strict
+
+
+#: What may not be held with another of its own sort, and the page that says so.
+SIZES = {"vf_large": 89, "vf_giant_blood": 83, "vf_small_frame": 145, "vf_dwarf": 126}
+KINDS = ("vf_devil_child", "vf_faerie_doctor", "vf_nephilim", "vf_spirit_votary")
+FOCI = ("vf_major_magical_focus", "vf_minor_magical_focus")
+CASTING = ("vf_withstand_casting", "vf_vulnerable_casting")
+FAULT = TakenEntry(id="vf_fault")
+#: Flaws that pay for any two of them.
+PAYING = ("vf_fault", "vf_plague")
+
+
+def _pairs_apart() -> Iterator[tuple[CharacterType, str, str, set[int]]]:
+    """Each two that may not be held together, with the pages of all that say
+    so. One of a pair saying it is enough, whichever they took first."""
+    for one, other in permutations(SIZES, 2):
+        yield "companion", one, other, {SIZES[one], SIZES[other]}
+    # A made-up one that says nothing of any other is still one of the sort.
+    yield "companion", "vf_large", "vf_stretched", {89}
+    for one, other in (*permutations(FOCI), *permutations(CASTING)):
+        yield "magus", one, other, {94 if one in FOCI else 116}
+    for one, other in combinations((*KINDS, "vf_the_gift"), 2):
+        yield "Mythic Companion", one, other, {55}
+
+
+@pytest.mark.parametrize(("kind", "first", "second", "pages"), [*_pairs_apart()])
+def test_two_that_may_not_be_held_together_are_marked_whichever_came_first(
+    path: Path,
+    asked: SingleWriter,
+    strict: bool,
+    kind: CharacterType,
+    first: str,
+    second: str,
+    pages: set[int],
+):
+    """DE pp. 55, 83, 89, 94, 98, 116, 126, 145 and 150."""
+
+    def entry(key: str) -> EntryRef:
+        return EntryRef(id=key, detail="candles" if key in FOCI else "")
+
+    holding(asked, path, kind, *ENOUGH[kind], *PAYING)
+    result = send(asked, path, TakeVirtueOrFlaw, entry=entry(first))
+    assert isinstance(result, Applied) and not amiss(result.checks)
+    result = send(asked, path, TakeVirtueOrFlaw, entry=entry(second))
+    assert isinstance(result, Applied)
+    assert {check.citation.page for check in amiss(result.checks)} == pages
+    before = everything(path)
+    assert isinstance(finish(asked, path), Refused if strict else Applied)
+    assert (everything(path) == before) is strict
+    edit(asked, path, play_state="In Creation")
+    result = drop(asked, path, first, entry(first).detail)
+    assert isinstance(result, Applied) and not amiss(result.checks)
+
+
+def amiss(checks: tuple[Check, ...]) -> list[Check]:
+    return [check for check in checks if check.mark == "✘"]
+
+
+def test_an_entry_is_marked_while_what_it_needs_is_gone(
+    path: Path, asked: SingleWriter, strict: bool
+):
+    """DE p. 90. Potent Magic goes with a Magical Focus and with more of its
+    own, each in a field of its own (DE p. 104)."""
+    step = "What Leper Magus requires"
+    holding(asked, path, "magus", *MAGUS, "vf_leprosy")
+    take(asked, path, "vf_leper_magus")
+
+    def stands_after(result: Result, mark: Mark) -> None:
+        assert isinstance(result, Applied)
+        checks = checks_of(asked, path)
+        assert worst_of(checks, step).mark == mark
+        assert {check.citation.page for check in amiss(checks)} <= {90}
+        refused = strict and mark == "✘"
+        assert isinstance(finish(asked, path), Refused if refused else Applied)
+        edit(asked, path, play_state="In Creation")
+
+    assert worst_of(checks_of(asked, path), step).mark == "✘"  # Of no House yet.
+    for name, mark in (("tytalus", "✔"), ("flambeau", "✘"), ("tytalus", "✔")):
+        chosen = send(asked, path, ChooseHouse, house=f"house_{name}")
+        stands_after(chosen, mark)
+    edit(asked, path, virtues_and_flaws=(*held(path)[0].virtues_and_flaws, FAULT))
+    stands_after(drop(asked, path, "vf_leprosy"), "✘")
+    stands_after(take(asked, path, "vf_leprosy"), "✔")
+
+    holding(asked, path, "magus", *MAGUS, "vf_fault", "vf_plague")
+    for key, detail in (
+        ("vf_minor_magical_focus", "candles"),
+        ("vf_minor_potent_magic", "candles"),
+        ("vf_minor_potent_magic", "bees"),
+    ):
+        entry = EntryRef(id=key, detail=detail)
+        result = send(asked, path, TakeVirtueOrFlaw, entry=entry)
+        assert isinstance(result, Applied) and not amiss(result.checks)
+
+
+@pytest.mark.parametrize(
+    ("ids", "apart"),
+    [
+        (("vf_knight", "vf_landed_noble"), ""),
+        (("vf_paid_rights", "vf_knight"), ""),
+        (("vf_landed_noble", "vf_knight", "vf_paid_rights"), ""),
+        (("vf_rank", "vf_knight"), "Rank and Knight"),
+        (
+            ("vf_paid_rights", "vf_templar_administrator"),
+            "Paid Rights and Templar Administrator",
+        ),
+        (
+            ("vf_knight", "vf_landed_noble", "vf_rank"),
+            "Knight and Rank, Landed Noble and Rank",
+        ),
+    ],
+)
+def test_more_than_one_social_status_only_where_the_book_says_so(
+    path: Path, asked: SingleWriter, strict: bool, ids: tuple[str, ...], apart: str
+):
+    """DE pp. 63, 88, 100 and 111."""
+    holding(asked, path, "companion", ids[0], *PAYING)
+    step = "Social Statuses together"
+    assert all(check.step != step for check in checks_of(asked, path))
+    for key in ids[1:]:
+        result = take(asked, path, key)
+        assert isinstance(result, Applied)
+    found = the(checks_of(asked, path), step)
+    assert (found.mark, found.citation.page) == ("✘" if apart else "✔", 63)
+    assert found.words.endswith(f": {apart.replace('Rank', 'vf_rank')}.") or not apart
+    refused = strict and apart
+    assert isinstance(finish(asked, path), Refused if refused else Applied)
 
 
 def test_the_gift_is_what_their_virtues_say_and_is_missed_once_dropped(
@@ -563,7 +716,7 @@ def test_the_gift_is_what_their_virtues_say_and_is_missed_once_dropped(
             )
         )
 
-    paid = ("vf_redcap", "vf_fault", "vf_slip")
+    paid = ("vf_fault", "vf_slip")
     holding(asked, path, "magus", *MAGUS, "vf_quiet", *paid)
     assert isinstance(finish(asked, path), Applied)
     edit(asked, path, play_state="In Creation")
@@ -584,7 +737,10 @@ def test_one_the_catalog_lacks_may_be_what_is_asked_for(
     wary = {"kind": "not", "condition": HERMETIC}
     asks = {"requires": [{"condition": wary, "words": "Nothing Hermetic."}]}
     shy = _entry("vf_shy", "virtue", "minor") | asks
-    catalog = made_up_pack(tmp_path / "shy", shy, base=houses)
+    lone = {"kind": "not", "condition": {**GREEDY, "entry": "vf_lost"}}
+    asks = {"requires": [{"condition": lone, "words": "Never with that."}]}
+    alone = _entry("vf_alone", "virtue", "minor") | asks
+    catalog = made_up_pack(tmp_path / "shy", shy, alone, base=houses)
     lost, step = TakenEntry(id="vf_lost"), "What vf_shy requires"
 
     def found(*ids: str, type: CharacterType = "magus") -> dict[str, str]:
@@ -594,6 +750,11 @@ def test_one_the_catalog_lacks_may_be_what_is_asked_for(
 
     assert found("vf_shy")[step] == "☞"
     assert found("vf_shy", "vf_quiet")[step] == "✘"
+    # What may not be held with it by name, or with any of a sort, counts it
+    # for nothing.
+    assert found("vf_alone")["What vf_alone requires"] == "✔"
+    assert found("vf_large")["What Large requires"] == "✔"
+    assert "Social Statuses together" not in found("vf_rank")
     assert (found()["Social Status"], found()["The Gift"]) == ("☞", "○")
 
 

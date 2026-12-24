@@ -34,7 +34,7 @@ from .mythic_kinds import (
     kind_in_force,
     pays_what_is_required,
 )
-from .requirements import bars, check_requirements
+from .requirements import bars, check_requirements, check_social_statuses
 from .taking import as_created
 
 #: What one of each size costs, or pays for if it is a Flaw (DE p. 61).
@@ -281,5 +281,6 @@ VIRTUE_AND_FLAW_CHECKS: tuple[CreationCheck, ...] = (
     check_virtues,
     check_barred,
     check_requirements,
+    check_social_statuses,
     check_gifts,
 )

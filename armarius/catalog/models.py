@@ -93,8 +93,9 @@ VirtueKind = Literal["virtue", "flaw"]
 #: The structural rules an entry may name; `rules/structural.py` holds each.
 HandlerName = Literal["lowest_art_again"]
 VirtueSize = Literal["free", "minor", "major"]
-#: Whether the book says "must" or "should" (ADR 0052).
-Strength = Literal["must", "should"]
+#: Whether the book says "must" or "should" (ADR 0052), or that a Social Status
+#: may be held with another, where one is otherwise the most (DE p. 63).
+Strength = Literal["must", "should", "may_be_held_with"]
 VirtueCategory = Literal[
     "general",
     "hermetic",
@@ -105,6 +106,10 @@ VirtueCategory = Literal[
     "special",
     "mythic_companion",
 ]
+#: What sort of Social Status the book speaks of as one: those normally kept to
+#: men that a woman can pay for the right to (DE p. 100). One the book says she
+#: can't pay for isn't of it, such as a Templar's or an office of the Church's.
+StatusClass = Literal["rights_of_men"]
 ColumnType = Literal["text", "number"]
 TableCell = str | int
 TableMeasure = Literal[
@@ -408,6 +413,7 @@ class VirtueFlawAllowance(CatalogEntry):
 
     def __post_init__(self) -> None:
         check_steps([need.name for need in self.requires])
+        check_status(None, None, self.requires)
         check_int(self.flaw_points, "Flaw points", minimum=0)
         if self.minor_flaws is not None:
             check_int(self.minor_flaws, "Minor Flaws", minimum=0)
@@ -621,26 +627,56 @@ class HasFact:
 class Holds:
     """True of whoever holds from `least` to `most` Virtues and Flaws of one
     sort, those they were given for free included. The sort is one entry, or
-    all of a kind, size and category, each of which may be left out."""
+    all that are like each of the others, any of which may be left out."""
 
     entry: str | None = None
     of_kind: VirtueKind | None = None
     size: VirtueSize | None = None
     category: VirtueCategory | None = None
+    status_class: StatusClass | None = None
+    #: A total that each changes at all times, as Large does Size.
+    changes: TotalKind | None = None
     least: int = 0
     most: int | None = None
 
     def __post_init__(self) -> None:
-        sort = (self.of_kind, self.size, self.category)
+        sort = (
+            self.of_kind,
+            self.size,
+            self.category,
+            self.status_class,
+            self.changes,
+        )
         if self.entry is not None:
             check_catalog_id(self.entry, "entry")
-        if (self.entry is None) == (sort == (None, None, None)):
+        if (self.entry is None) == (set(sort) == {None}):
             raise ValueError("holding needs an entry or a sort, and not both")
         check_int(self.least, "least", minimum=0)
         if self.most is not None:
             check_int(self.most, "most", minimum=self.least)
         elif not self.least:
             raise ValueError("holding needs a least or a most")
+
+    def is_of(self, entry: VirtueOrFlaw) -> bool:
+        """Whether `entry` is of the sort."""
+        return (
+            self.entry in (None, entry.id)
+            and self.of_kind in (None, entry.kind)
+            and self.size in (None, entry.size)
+            and self.category in (None, entry.category)
+            and self.status_class in (None, entry.status_class)
+            and (self.changes is None or self.changes in entry.always_changes)
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class IsOfHouse:
+    """True of whoever is of that House."""
+
+    house: str
+
+    def __post_init__(self) -> None:
+        check_catalog_id(self.house, "house")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -649,18 +685,22 @@ class HoldsKindVirtue:
     they chose (DE p. 63)."""
 
 
+#: What a condition asks that is made of no other.
+Leaf = IsOfType | IsOfHouse | HasFact | Holds | HoldsKindVirtue
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Not:
     """True while `condition` is not."""
 
-    condition: IsOfType | HasFact | Holds | HoldsKindVirtue
+    condition: Leaf
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AnyOf:
     """True while any of `conditions` is."""
 
-    conditions: tuple[IsOfType | HasFact | Holds | HoldsKindVirtue | Not, ...]
+    conditions: tuple[Leaf | Not, ...]
 
     def __post_init__(self) -> None:
         if len(self.conditions) < 2:
@@ -668,7 +708,13 @@ class AnyOf:
 
 
 #: What a `Requirement` may ask.
-Required = IsOfType | HasFact | Holds | HoldsKindVirtue | Not | AnyOf
+Required = Leaf | Not | AnyOf
+
+
+def leaves(condition: Required) -> tuple[Leaf, ...]:
+    """Each thing `condition` asks, whether it is to be so or not."""
+    parts = condition.conditions if isinstance(condition, AnyOf) else (condition,)
+    return tuple(part.condition if isinstance(part, Not) else part for part in parts)
 
 
 def check_facts(facts: Collection[Fact]) -> None:
@@ -686,7 +732,8 @@ def check_steps(names: Collection[str]) -> None:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Requirement:
     """What must or should be so of whoever holds an entry, or of a character
-    of one type."""
+    of one type, or which other Social Status one may be held with. What an
+    entry can't be held with is read of both, whichever of them says it."""
 
     condition: Required
     strength: Strength = "must"
@@ -700,8 +747,17 @@ class Requirement:
     def __post_init__(self) -> None:
         check_trimmed(self.words, "words")
         check_trimmed(self.name, "name")
-        if not self.words and not self.bars_a_type:
+        if self.pairs:
+            asks = self.condition
+            if not isinstance(asks, Holds) or (asks.least, asks.most) != (1, None):
+                raise ValueError("what it may be held with is one or more of a sort")
+        elif not self.words and not self.bars_a_type:
             raise ValueError("a requirement needs words")
+
+    @property
+    def pairs(self) -> bool:
+        """Whether it asks nothing, and says what may be held with it."""
+        return self.strength == "may_be_held_with"
 
     @property
     def bars_a_type(self) -> bool:
@@ -712,13 +768,28 @@ class Requirement:
 
     @property
     def names(self) -> tuple[str, ...]:
-        """The id of each entry it names."""
-        asks = self.condition
-        parts = asks.conditions if isinstance(asks, AnyOf) else (asks,)
-        leaves = (part.condition if isinstance(part, Not) else part for part in parts)
+        """The id of each Virtue and Flaw it names."""
+        asked = leaves(self.condition)
         return tuple(
-            leaf.entry for leaf in leaves if isinstance(leaf, Holds) and leaf.entry
+            leaf.entry for leaf in asked if isinstance(leaf, Holds) and leaf.entry
         )
+
+    @property
+    def houses(self) -> tuple[str, ...]:
+        """The id of each House it names."""
+        asked = leaves(self.condition)
+        return tuple(leaf.house for leaf in asked if isinstance(leaf, IsOfHouse))
+
+
+def check_status(
+    category: VirtueCategory | None,
+    status_class: StatusClass | None,
+    requires: Iterable[Requirement],
+) -> None:
+    """ValueError if what only a Social Status says is said of anything else."""
+    says = status_class is not None or any(need.pairs for need in requires)
+    if says and category != "social_status":
+        raise ValueError("only a Social Status has a class or may be held with one")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -726,6 +797,7 @@ class VirtueOrFlaw(CatalogEntry):
     kind: VirtueKind
     size: VirtueSize
     category: VirtueCategory
+    status_class: StatusClass | None = None
     #: How many times it may be taken in all, and with the same detail. None is
     #: no limit. DE p. 63: only once, unless the entry says otherwise.
     most_copies: int | None = 1
@@ -743,6 +815,7 @@ class VirtueOrFlaw(CatalogEntry):
     def __post_init__(self) -> None:
         check_facts(self.facts)
         check_copies(self.most_copies, self.most_alike, blank=self.has_blank)
+        check_status(self.category, self.status_class, self.requires)
 
     def has_room(self, detail: str, held: Collection[str]) -> bool:
         """Whether one more may be taken with `detail`, beside copies with the
@@ -751,6 +824,11 @@ class VirtueOrFlaw(CatalogEntry):
         return (self.most_copies is None or len(held) < self.most_copies) and (
             self.most_alike is None or alike < self.most_alike
         )
+
+    @property
+    def always_changes(self) -> frozenset[TotalKind]:
+        """Each total it adds to or takes from whatever else is so."""
+        return frozenset(each.total for each in self.modifiers if each.when is None)
 
     def facts_named(self, name: FactName) -> tuple[Fact, ...]:
         """Its facts called `name`, in the order the entry gives them."""

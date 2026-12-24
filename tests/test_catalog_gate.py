@@ -88,10 +88,8 @@ AWAITING = {
     "vf_demonic_blood",
     "vf_demonic_might",
     "vf_demonic_powers",
-    "vf_devil_child",
     "vf_dowsing",
     "vf_dutybound",
-    "vf_faerie_doctor",
     "vf_faerie_friend",
     "vf_faerie_magic",
     "vf_great_characteristic",
@@ -99,14 +97,13 @@ AWAITING = {
     "vf_heartbeast",
     "vf_hermetic_prestige",
     "vf_improved_characteristics",
-    "vf_nephilim",
+    "vf_life_boost",
     "vf_pagan",
     "vf_puissant_ability",
     "vf_puissant_art",
     "vf_second_sight",
     "vf_self_confident",
     "vf_sense_holiness_and_unholiness",
-    "vf_spirit_votary",
     "vf_spiritual_pact",
     "vf_strong_angelic_heritage",
     "vf_the_enigma",
@@ -128,7 +125,8 @@ def ids_named(catalog: Catalog) -> set[str]:
 
     for entry in catalog.entries.values():
         if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance):
-            named.update(key for need in entry.requires for key in need.names)
+            asked = (key for n in entry.requires for key in (*n.names, *n.houses))
+            named.update(asked)
         if isinstance(entry, VirtueOrFlaw):
             give(entry.grants)
             opened = entry.facts_named("opens")
@@ -304,6 +302,7 @@ def _allowance(**overrides: Any) -> dict[str, Any]:
 
 HELD: dict[str, Any] = {"entry": "vf_a", "least": 1}
 HOLDS = {"kind": "holds", **HELD}
+BESIDE = {"condition": HOLDS, "strength": "may_be_held_with"}
 ANY_OF = {"kind": "any_of", "conditions": [HOLDS, {"kind": "kind_virtue"}]}
 YEARLY = {"xp": 0, "yearly_xp": 30}
 LAB = {"page": 51, "season_points": 10, "vis_per_score": 5}
@@ -386,8 +385,24 @@ FLAW = {"key": "flaw", "name": "Flaw", "size": "major"}
                 ("any of one", _asks("any_of", conditions=[HOLDS])),
                 ("any of any of", _asks("any_of", conditions=[HOLDS, ANY_OF])),
                 ("not any of", _asks("not", condition=ANY_OF)),
+                ("being of a House not named by id", _asks("house", house="A!")),
+                ("being of a House that is none", _asks("house", house="vf_sample")),
+                ("holding a class of no one", _asks("holds", status_class="odd")),
+                ("changing no total", _asks("holds", changes="luck", least=1)),
+                ("a state nobody starts in", _asks("character_state", state="a")),
+                ("what a roll claims", _asks("circumstance", circumstance="a")),
+                ("a Virtue held with another status", BESIDE),
             )
         ),
+        *(
+            (name, {"category": "social_status", "requires": [{**BESIDE, **need}]})
+            for name, need in (
+                ("held with two of one", _asks("holds", **HELD, most=2)),
+                ("held with none of one", _asks("not", condition=HOLDS)),
+            )
+        ),
+        ("a class on what is no Social Status", {"status_class": "rights_of_men"}),
+        ("a type held with a status", _allowance(requires=[{**BESIDE, "name": "A"}])),
         ("what a type needs unnamed", _allowance(requires=[_asks("kind_virtue")])),
         (
             "two needs of one name",

@@ -1,5 +1,5 @@
 """Whether a character holds what their type, and what they hold, says they
-must and should (DE pp. 62-64).
+must and should, and only what may be held together (DE pp. 62-64).
 
 Pattern: Interpreter over the conditions an entry of the catalog is written
 with. No type, Virtue or Flaw is named here.
@@ -7,31 +7,18 @@ with. No type, Virtue or Flaw is named here.
 
 from __future__ import annotations
 
-from typing import Final, Literal
+from itertools import combinations
+from typing import Final
 
-from ..catalog import (
-    AnyOf,
-    HasFact,
-    Holds,
-    HoldsKindVirtue,
-    IsOfType,
-    MythicCompanionKind,
-    Not,
-    Required,
-    Requirement,
-    VirtueOrFlaw,
-)
+from ..catalog import DE_BOOK, Citation, Holds, Requirement, VirtueOrFlaw
 from .context import RuleContext
 from .creation import Check, Mark
-from .modifiers import held_entries
+from .modifiers import Standing, held_entries, social_statuses, standing
 from .taking import as_created
 
-#: How a condition stands: it is so; only something they have yet to take
-#: would make it so; something the catalog lacks may make it so; or what they
-#: are or hold keeps it from being so.
-_Standing = Literal["met", "lacking", "unknown", "broken"]
+STATUS_CITATION = Citation(book=DE_BOOK, page=63, verified=True)
 
-_MUST: Final[dict[_Standing, Mark]] = {
+_MUST: Final[dict[Standing, Mark]] = {
     "met": "✔",
     "lacking": "○",
     "unknown": "☞",
@@ -41,92 +28,76 @@ _MUST: Final[dict[_Standing, Mark]] = {
 
 def bars(context: RuleContext, need: Requirement) -> bool:
     """Whether `need` says an entry isn't for their type."""
-    return need.bars_a_type and _standing(context, need.condition) != "met"
+    return need.bars_a_type and standing(need.condition, context) != "met"
 
 
 def check_requirements(context: RuleContext) -> tuple[Check, ...]:
     """How each thing their type asks of them stands, and then all that each
-    Virtue and Flaw they hold asks. What is met is said of a "must" alone."""
+    Virtue and Flaw they hold asks. What is met is said of a "must" alone. One
+    they hold may not be held without what it needs, so that is marked as what
+    it can't be held with is."""
     created = as_created(context)
     found: list[Check] = []
     if allowed := context.catalog.allowance_for(context.character.type):
         found += _asked(created, allowed.requires)
     for entry, taken in held_entries(created)[0]:
-        needs = tuple(need for need in entry.requires if not need.bars_a_type)
+        needs = tuple(
+            need for need in entry.requires if not (need.bars_a_type or need.pairs)
+        )
         found += _asked(created, needs, f"What {entry.label(taken.detail)} requires")
     return tuple(found)
 
 
+def check_social_statuses(context: RuleContext) -> Check | None:
+    """Whether each two Social Statuses they hold may be held together, which
+    the book lets no one do unless either says so (DE p. 63). None if they hold
+    fewer. One the catalog lacks counts for nothing."""
+    held, _ = social_statuses(as_created(context))
+    if len(held) < 2:
+        return None
+    apart = [
+        f"{label} and {other_label}"
+        for (entry, label), (other, other_label) in combinations(held, 2)
+        if entry.id != other.id and not _go_together(entry, other)
+    ]
+    return Check(
+        step="Social Statuses together",
+        mark="✘" if apart else "✔",
+        words=f"Neither says it may be held with the other: {', '.join(apart)}."
+        if apart
+        else "Each may be held with the others.",
+        citation=STATUS_CITATION,
+    )
+
+
+def _go_together(one: VirtueOrFlaw, other: VirtueOrFlaw) -> bool:
+    return any(
+        need.pairs and need.condition.is_of(second)
+        for first, second in ((one, other), (other, one))
+        for need in first.requires
+        if isinstance(need.condition, Holds)
+    )
+
+
 def _asked(
-    context: RuleContext, needs: tuple[Requirement, ...], step: str = ""
+    context: RuleContext, needs: tuple[Requirement, ...], entry_step: str = ""
 ) -> list[Check]:
     return [
         check
         for need in needs
-        if (check := _check(context, need, step or need.name)) is not None
+        if (check := _check(context, need, entry_step)) is not None
     ]
 
 
-def _check(context: RuleContext, need: Requirement, step: str) -> Check | None:
-    standing = _standing(context, need.condition)
-    if need.strength == "should" and standing == "met":
+def _check(context: RuleContext, need: Requirement, entry_step: str) -> Check | None:
+    stands = standing(need.condition, context)
+    if need.strength == "should" and stands == "met":
         return None
-    words = "Nothing is amiss." if standing == "met" else need.words
-    if standing == "unknown":
+    words = "Nothing is amiss." if stands == "met" else need.words
+    if stands == "unknown":
         words += " Something the catalog doesn't have may be what is asked for."
-    mark = _MUST[standing] if need.strength == "must" else "☞"
+    if entry_step and stands == "lacking":
+        stands = "broken"
+    mark = _MUST[stands] if need.strength == "must" else "☞"
+    step = entry_step or need.name
     return Check(step=step, mark=mark, words=words, citation=need.citation)
-
-
-def _standing(context: RuleContext, condition: Required) -> _Standing:
-    match condition:
-        case IsOfType(type=type):
-            return "met" if context.character.type == type else "broken"
-        case HasFact(fact=fact):
-            # An entry the catalog lacks makes no fact so, for any rule.
-            facts = (entry.facts for entry, _ in held_entries(context)[0])
-            return "met" if any(fact in each for each in facts) else "lacking"
-        case Holds():
-            return _how_many(context, condition)
-        case HoldsKindVirtue():
-            return _of_their_kind(context)
-        case Not(condition=negated):
-            inner = _standing(context, negated)
-            opposite: dict[_Standing, _Standing] = {"met": "broken", "unknown": inner}
-            return opposite.get(inner, "met")
-        case AnyOf(conditions=conditions):
-            each = {_standing(context, part) for part in conditions}
-            order: tuple[_Standing, ...] = ("met", "unknown", "broken", "lacking")
-            return next(standing for standing in order if standing in each)
-
-
-def _how_many(context: RuleContext, asked: Holds) -> _Standing:
-    held, unknown = held_entries(context)
-    if asked.entry:
-        # One the catalog has yet to have is still known by its id.
-        held_now = context.character.virtues_and_flaws
-        count, unknown = sum(taken.id == asked.entry for taken in held_now), ()
-    else:
-        count = sum(_is_of(entry, asked) for entry, _ in held)
-    if asked.most is not None and count > asked.most:
-        return "broken"
-    if count >= asked.least:
-        return "met"
-    return "unknown" if unknown else "lacking"
-
-
-def _is_of(entry: VirtueOrFlaw, asked: Holds) -> bool:
-    return (
-        asked.of_kind in (None, entry.kind)
-        and asked.size in (None, entry.size)
-        and asked.category in (None, entry.category)
-    )
-
-
-def _of_their_kind(context: RuleContext) -> _Standing:
-    chosen = context.character.mythic_kind
-    kind = context.catalog.get(chosen or "")
-    if not isinstance(kind, MythicCompanionKind):
-        return "unknown" if chosen else "lacking"
-    held = {taken.id for taken in context.character.virtues_and_flaws}
-    return "met" if kind.type_virtue in held else "lacking"
