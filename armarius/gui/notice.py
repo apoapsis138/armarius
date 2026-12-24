@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QWidget
 
@@ -10,6 +12,14 @@ from .style.pieces import serif, text
 from .style.tokens import NARROW, VALUE
 from .style.window_frame import Window
 from .themes import Palette
+
+
+def reason(error: Exception, path: Path) -> str:
+    """Why `error` happened to the file at `path`, in words for a notice: the
+    system's own words and that file, as the error may name a temporary one."""
+    if isinstance(error, OSError) and error.strerror:
+        return f"{error.strerror}: {path}"
+    return str(error)
 
 
 class Notice(Window):

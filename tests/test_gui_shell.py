@@ -58,6 +58,7 @@ from armarius.gui.themes import Palette, liveries, saved_choice
 from armarius.gui.window import MainWindow
 from armarius.paths import settings_file
 from armarius.port import (
+    Act,
     Answer,
     Asked,
     Choice,
@@ -717,6 +718,38 @@ def test_the_box_asks_as_it_is_answered_and_spends_on_confirm(
     assert nova.abilities == (
         AbilityXp(id="ab_area_lore", detail="Rhine", xp=15, specialty="towns"),
     )
+
+
+@pytest.mark.parametrize("asked", ["before its box", "under its box"])
+def test_a_saga_that_cannot_be_read_when_an_act_is_asked_is_closed_and_said(
+    window: MainWindow, sagas: Path, asked: str
+):
+    path = saga(sagas, records=(NOVA,))
+    window.open_saga(path)
+    told: list[list[str]] = []
+
+    def harm() -> None:
+        damage(path, "UPDATE character SET body = '{broken' WHERE id = 'ch-nova'")
+
+    def answer(box: QDialog) -> int:
+        if isinstance(box, FormWindow):
+            spend_on_area_lore(box)
+            harm()
+            press(box, "Spend")
+        else:
+            told.append(words(box))
+        return box.result()
+
+    window.ask = answer
+    if asked == "before its box":
+        harm()
+    form = SpendCreationForm(character_id="ch-nova")
+    window.ask_act(Act(label="Spend Experience", form=form))
+
+    [said] = told
+    assert said[0] == "This Saga Can't Be Opened"
+    assert "is damaged" in said[-1]
+    assert window.crumb_names() == ["Sagas"]
 
 
 def test_cancelling_the_box_changes_nothing(window: MainWindow, sagas: Path):

@@ -65,12 +65,14 @@ class CreationView:
     acts: tuple[Act, ...]
 
 
-def creation_view(context: RuleContext, version: int) -> CreationView | None:
-    """The creation of the character in `context`, saved at `version`, with the
-    acts of whoever runs or plays them; None once they are no longer In
-    Creation."""
+def creation_view(
+    context: RuleContext, standing: Standing, version: int
+) -> CreationView | None:
+    """The creation of the character in `context`, saved at `version`, for
+    whoever runs or plays them; None to anyone else, and once they are no
+    longer In Creation."""
     character = context.character
-    if character.play_state != "In Creation":
+    if standing == "anyone" or character.play_state != "In Creation":
         return None
     spend = Act(
         label="Spend Experience", form=SpendCreationForm(character_id=character.id)

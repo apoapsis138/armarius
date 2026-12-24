@@ -45,7 +45,7 @@ from .dress import dress_application
 from .form_window import FormWindow
 from .icon import app_icon
 from .medallions import SeasonHeadpiece
-from .notice import Notice
+from .notice import Notice, reason
 from .open_saga import OpenSaga
 from .saga_pages import saga_list_page, saga_page
 from .settings_window import SettingsWindow
@@ -57,14 +57,6 @@ from .style.paper import Paper
 from .style.pieces import own_sheet
 from .style.tokens import XS, M, S
 from .themes import Palette, liveries, remember_theme, saved_choice
-
-
-def reason(error: Exception, path: Path) -> str:
-    """Why `error` happened to the file at `path`, in words for a notice: the
-    system's own words and that file, as the error may name a temporary one."""
-    if isinstance(error, OSError) and error.strerror:
-        return f"{error.strerror}: {path}"
-    return str(error)
 
 
 class MainWindow(QMainWindow):
@@ -258,12 +250,18 @@ class MainWindow(QMainWindow):
     def _redraw_in_place(self, *, keep_place: bool = True) -> None:
         """Draw the page on show again, as far down as it was with
         `keep_place`; a saga that can no longer be read is closed."""
+        self._reading(lambda: self.redraw(keep_place=keep_place))
+
+    def _reading[T](self, read: Callable[[], T]) -> T | None:
+        """What `read` gives from the open saga. One that can no longer be
+        read is closed, and gives None."""
         try:
-            self.redraw(keep_place=keep_place)
+            return read()
         except StoreError as error:
             if self.saga is None:
                 raise
             self._give_up(error, self.saga.reader.path)
+            return None
 
     def _close_saga(self) -> None:
         self._character = self._slot = None
@@ -304,13 +302,13 @@ class MainWindow(QMainWindow):
     def ask_form(self, make: Callable[[], FormRequest | None]) -> None:
         """Show the pop-up box for a change to the open saga. `make` asks the
         form from the saga as it is, and None shows nothing."""
-        if self.saga is None or (request := make()) is None:
+        if self.saga is None or (request := self._reading(make)) is None:
             return
         writer = self.saga.writer
         self.ask(
             FormWindow(
                 request,
-                make,
+                lambda: self._reading(make),
                 lambda command: writer.submit(command).result(),
                 self.palette_,
                 self,
