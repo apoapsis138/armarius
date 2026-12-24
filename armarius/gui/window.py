@@ -49,7 +49,7 @@ from .notice import Notice, reason
 from .open_saga import OpenSaga
 from .saga_pages import saga_list_page, saga_page
 from .settings_window import SettingsWindow
-from .sheet import sheet_page
+from .sheet_page import sheet_page
 from .slots import SHELL_PAGES
 from .style import snapping, tab_order
 from .style.frame import MAXIMISE, DragStrip, Grips, WindowButtons, native_frame_event
