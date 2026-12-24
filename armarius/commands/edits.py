@@ -93,19 +93,21 @@ def _copies(character: Character | None) -> dict[str, str]:
     return {taken.copy_id: taken.id for taken in held if taken.copy_id}
 
 
-def _copy_marks(character: Character | None) -> Counter[tuple[str, str, Grant]]:
-    """Each mark that says a held copy gave something, after what it is on."""
-    marks: Counter[tuple[str, str, Grant]] = Counter()
+def _copy_marks(
+    character: Character | None,
+) -> Counter[tuple[tuple[str, ...], Grant]]:
+    """Each mark that says a held copy gave something, after which held thing
+    it is on: a copy by its id, and anything else by its entry and detail."""
+    marks: Counter[tuple[tuple[str, ...], Grant]] = Counter()
     if character is None:
         return marks
-    for what, entries in (
-        ("Virtue or Flaw", character.virtues_and_flaws),
-        ("Spell", character.spells),
-    ):
-        marks.update((what, held.id, held.grant) for held in entries if held.grant)
+    for held in (*character.virtues_and_flaws, *character.spells):
+        if held.grant:
+            on = (held.copy_id,) if held.copy_id else (held.id, held.detail)
+            marks[on, held.grant] += 1
     for held in character.abilities:
-        marks.update(("Ability", held.id, grant) for grant in held.grants)
-    return Counter({mark: n for mark, n in marks.items() if mark[2].by_copy})
+        marks.update(((held.id, held.detail), grant) for grant in held.grants)
+    return Counter({mark: n for mark, n in marks.items() if mark[1].by_copy})
 
 
 def _refuse_unoffered_states(
@@ -131,7 +133,7 @@ def _settle_copies(new: Character, saved: Character | None) -> Character:
         raise Refusal("An edit can't choose a Virtue or Flaw's copy id.")
     settled = remove_grants(new, copy_ids=had.keys() - has.keys())
     stay = _copies(settled)
-    for _, _, grant in _copy_marks(new) - _copy_marks(saved):
+    for _, grant in _copy_marks(new) - _copy_marks(saved):
         if stay.get(grant.by_copy) != grant.by:
             raise Refusal("They hold no copy of a Virtue or Flaw that gave that.")
     return with_copy_ids(settled)
@@ -152,8 +154,8 @@ class Create(Command):
         kept = put_back(change.viewer, change.saga, self.record, self.read.versions)
         if isinstance(kept, Character):
             _refuse_unknown_ids(kept, None, change.catalog)
-            _refuse_unoffered_states(kept, None, change)
             kept = _settle_copies(kept, None)
+            _refuse_unoffered_states(kept, None, change)
         change.write.create(kept)
         return self.words
 
@@ -180,7 +182,7 @@ class Put(Command):
             if (saved.play_state, kept.play_state) == ("In Creation", "In Play"):
                 raise Refusal("A character goes In Play by finishing their creation.")
             _refuse_unknown_ids(kept, saved, change.catalog)
-            _refuse_unoffered_states(kept, saved, change)
             kept = _settle_copies(kept, saved)
+            _refuse_unoffered_states(kept, saved, change)
         change.write.put(kept)
         return self.words
