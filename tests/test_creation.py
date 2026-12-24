@@ -1442,19 +1442,21 @@ def test_one_taken_in_play_says_how_it_was_gained(path: Path, writer: SingleWrit
     both = replace(given, virtues_and_flaws=(own, *given.virtues_and_flaws))
     assert held_copy(both, awaited) == own
     assert held_copy(given, awaited) == given.virtues_and_flaws[-1]
-    # In Play the latest goes, so a drop undoes a take.
+    # Of those nothing gave them, the latest goes In Play: a drop undoes a take.
     own = replace(tough, grant=None)
     edit(writer, path, virtues_and_flaws=(own, tough))
     assert isinstance(drop(writer, path, "vf_tough", actor=Desk()), Applied)
     assert held(path)[0].virtues_and_flaws == (own,)
-    # Back In Creation, what was gained In Play goes only when nothing else is left.
+    # Back In Creation their own goes first, then what a House gave, and what
+    # was gained In Play last, in whatever order they are held.
     house = Grant(by="house_tremere", reason="House", book=DE_BOOK, page=46)
-    for first in (own, replace(tough, grant=house)):
-        edit(writer, path, virtues_and_flaws=(first, tough), play_state="In Creation")
-        assert isinstance(drop(writer, path, "vf_tough"), Applied)
-        assert held(path)[0].virtues_and_flaws == (tough,)
-    assert isinstance(drop(writer, path, "vf_tough"), Applied)
-    assert held(path)[0].virtues_and_flaws == ()
+    from_house = replace(tough, grant=house)
+    for copies in ((own, from_house, tough), (tough, from_house, own)):
+        edit(writer, path, virtues_and_flaws=copies, play_state="In Creation")
+        for left in ({from_house, tough}, {tough}, set[TakenEntry]()):
+            assert isinstance(drop(writer, path, "vf_tough"), Applied)
+            now, _ = held(path)
+            assert set(now.virtues_and_flaws) == left
 
 
 #: Homebrew entries by what each is: its kind, size, category and whether it may
