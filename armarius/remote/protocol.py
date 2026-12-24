@@ -4,6 +4,9 @@ Every incoming wire frame is checked against `max_bytes` before UTF-8 or JSON
 decoding. Every id field is checked as a plain id at the pydantic boundary
 before any Command is constructed, and the Command's `actor` is always set by
 the host from the authenticated connection, never from the message.
+
+An app opens with the protocol version it was built for, and another version
+is refused before anything else the message holds is judged.
 """
 
 from __future__ import annotations
@@ -75,6 +78,7 @@ from ..seats import Role, SeatView
 from ..store.boundary import problem, validate
 from ..store.kinds import BY_NAME
 from .limits import Limits
+from .registry import Challenge, JoinState, JoinStatus
 
 
 def _no_id(fields: dict[str, Any]) -> dict[str, Any]:
@@ -94,8 +98,41 @@ ErrorCode = Literal[
     "rate_limited",
     "oversized",
     "invalid_invite",
+    "locked",
+    "other_saga",
+    "other_version",
+    "signed_out",
     "unavailable",
 ]
+
+#: The host and an app have to be built for the same one: raised by any change
+#: that would leave either misunderstanding the other.
+PROTOCOL_VERSION = 1
+
+#: The two apps of a connection.
+Side = Literal["host", "seat"]
+
+
+def _this_version(protocol: int) -> int:
+    if protocol != PROTOCOL_VERSION:
+        raise ValueError("Another protocol version.")
+    return protocol
+
+
+def _computer_name(name: str) -> str:
+    """One line of plain text, since the storyguide reads it in a list."""
+    if not name.isprintable() or name != name.strip():
+        raise ValueError("A computer's name is one line of plain text.")
+    return name
+
+
+ThisVersion = Annotated[int, AfterValidator(_this_version)]
+ComputerName = Annotated[
+    str, Field(min_length=1, max_length=60), AfterValidator(_computer_name)
+]
+#: A SHA-256 hash, HMAC or scrypt digest, written in one way only.
+Hex32 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+Credential = Annotated[str, Field(min_length=1, max_length=256)]
 
 _STRICT = ConfigDict(extra="forbid", strict=True)
 
@@ -103,37 +140,73 @@ _STRICT = ConfigDict(extra="forbid", strict=True)
 class WireProtocolError(ValueError):
     """A wire message failed size, shape, or state checks."""
 
-    def __init__(self, code: ErrorCode, message: str) -> None:
+    def __init__(
+        self,
+        code: ErrorCode,
+        message: str,
+        *,
+        wait_seconds: int | None = None,
+        older: Side | None = None,
+    ) -> None:
         super().__init__(message)
         self.code: ErrorCode = code
         self.message = message
+        self.wait_seconds = wait_seconds
+        self.older: Side | None = older
 
 
 class _WireModel(BaseModel):
     model_config = _STRICT
 
 
+class _Opening(BaseModel):
+    """What any version's first message says of itself, whatever else is in
+    it. One without `protocol` is from before there were versions."""
+
+    model_config = ConfigDict(extra="ignore", strict=True)
+
+    type: Literal["redeem_invite", "hello"]
+    protocol: int = 0
+
+
 class RedeemInviteMsg(_WireModel):
     type: Literal["redeem_invite"]
+    protocol: ThisVersion
     invite: str = Field(min_length=1, max_length=2048)
-    passcode_salt: str = Field(min_length=32, max_length=64)
-    passcode_digest: str = Field(min_length=64, max_length=64)
+    #: Of the Device credential the player's app made for itself.
+    credential_hash: Hex32
+    #: What its player calls the computer, for the storyguide.
+    computer: ComputerName
+
+
+class GetJoinStatusMsg(_WireModel):
+    """Asks how a redeemed Invite stands. A computer asks until it is told,
+    on any connection."""
+
+    type: Literal["get_join_status"]
+    credential: Credential
 
 
 class HelloMsg(_WireModel):
     type: Literal["hello"]
+    protocol: ThisVersion
+    #: The saga the Invite was for.
+    saga_id: PlainId
     seat_id: PlainId
-    credential: str = Field(min_length=1, max_length=256)
+    credential: Credential
 
 
 class ProveMsg(_WireModel):
     type: Literal["prove"]
-    proof: str = Field(min_length=64, max_length=64)
+    proof: Hex32
 
 
 class RequestResetMsg(_WireModel):
+    """Says a passcode is forgotten, from a computer that was let in."""
+
     type: Literal["request_reset"]
     seat_id: PlainId
+    credential: Credential
 
 
 class CreateRecordMsg(_WireModel):
@@ -446,7 +519,9 @@ class GetPictureMsg(_WireModel):
     name: str = Field(min_length=1, max_length=128)
 
 
-PreAuthMessage = RedeemInviteMsg | HelloMsg | ProveMsg | RequestResetMsg
+PreAuthMessage = (
+    RedeemInviteMsg | GetJoinStatusMsg | HelloMsg | ProveMsg | RequestResetMsg
+)
 CommandMessage = (
     CreateRecordMsg
     | PutRecordMsg
@@ -481,6 +556,26 @@ ClientMessage = Annotated[
 _CLIENT_ADAPTER: TypeAdapter[ClientMessage] = TypeAdapter(ClientMessage)
 
 
+def _check_version(raw: bytes) -> None:
+    """Raise if `raw` opens as an app of another version does, whose messages
+    needn't have the shape this one's have."""
+    try:
+        opening = _Opening.model_validate_json(raw)
+    except ValueError:
+        return
+    if opening.protocol == PROTOCOL_VERSION:
+        return
+    if opening.protocol < PROTOCOL_VERSION:
+        older, words = "seat", "This Armarius is older than the host's; update it."
+    else:
+        older, words = (
+            "host",
+            "The host's Armarius is older than this one; the storyguide has to "
+            "update it.",
+        )
+    raise WireProtocolError("other_version", words, older=older)
+
+
 def decode_client_message(
     raw: bytes, *, max_bytes: int = Limits.max_message
 ) -> ClientMessage:
@@ -491,6 +586,7 @@ def decode_client_message(
     try:
         return _CLIENT_ADAPTER.validate_json(raw)
     except ValidationError as exc:
+        _check_version(raw)
         raise WireProtocolError("malformed", problem(exc, whole="message")) from exc
     except ValueError as exc:
         raise WireProtocolError("malformed", "Message was not understood.") from exc
@@ -797,17 +893,40 @@ class ErrorServerMsg(_WireModel):
     code: ErrorCode
     message: str
     request_id: str | None = None
+    #: With `locked`, how long it lasts.
+    wait_seconds: int | None = None
+    #: With `other_version`, whose app has to be updated.
+    older: Side | None = None
+
+    @classmethod
+    def of(
+        cls, refused: WireProtocolError, request_id: str | None = None
+    ) -> ErrorServerMsg:
+        return cls(
+            code=refused.code,
+            message=refused.message,
+            request_id=request_id,
+            wait_seconds=refused.wait_seconds,
+            older=refused.older,
+        )
 
 
-class PendingApprovalMsg(_WireModel):
-    type: Literal["pending_approval"] = "pending_approval"
-    seat_id: str
+class JoinStatusMsg(_WireModel):
+    type: Literal["join_status"] = "join_status"
+    #: `lapsed` also for a computer the host doesn't know, which is then told
+    #: no seat and no words.
+    status: JoinState
+    seat_id: str | None = None
+    #: What the player reads out for the storyguide to compare.
+    words: list[str] | None = None
 
-
-class ApprovedMsg(_WireModel):
-    type: Literal["approved"] = "approved"
-    seat_id: str
-    credential: str
+    @classmethod
+    def of(cls, status: JoinStatus) -> JoinStatusMsg:
+        return cls(
+            status=status.state,
+            seat_id=status.seat_id,
+            words=list(status.words) or None,
+        )
 
 
 class ChunkMsg(_WireModel):
@@ -822,6 +941,10 @@ class ChallengeMsg(_WireModel):
     type: Literal["challenge"] = "challenge"
     salt: str
     nonce: str
+
+    @classmethod
+    def of(cls, challenge: Challenge) -> ChallengeMsg:
+        return cls(salt=challenge.salt, nonce=challenge.nonce)
 
 
 class WelcomeMsg(_WireModel):
@@ -1036,8 +1159,7 @@ class CommandRefusedMsg(_WireModel):
 
 ServerMessage = (
     ErrorServerMsg
-    | PendingApprovalMsg
-    | ApprovedMsg
+    | JoinStatusMsg
     | ChunkMsg
     | ChallengeMsg
     | WelcomeMsg

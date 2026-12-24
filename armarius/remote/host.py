@@ -42,10 +42,9 @@ from ..rules import Check
 from ..seats import Role, SeatView, Viewer, seat_view
 from ..store import SagaReader, StoreError
 from .identity import HostIdentity
-from .invites import InviteError, SeatRegistry, SeatState
+from .invites import InviteError, Passcode
 from .limits import MAX_KEYS, ConnectionGate, Limits, RateLimiter
 from .protocol import (
-    ApprovedMsg,
     BaseBotchDiceMsg,
     BotchDiceMsg,
     BotchDiceRefusedMsg,
@@ -62,11 +61,12 @@ from .protocol import (
     CreationChecklistMsg,
     ErrorCode,
     ErrorServerMsg,
+    GetJoinStatusMsg,
     GetPictureMsg,
     GetViewMsg,
     HelloMsg,
+    JoinStatusMsg,
     LineMsg,
-    PendingApprovalMsg,
     PictureErrorMsg,
     PictureMsg,
     ProveMsg,
@@ -87,6 +87,13 @@ from .protocol import (
     decode_client_message,
     encode_server_message,
     serialize_seat_view,
+)
+from .registry import (
+    Challenge,
+    LockedOut,
+    OtherSaga,
+    SeatRegistry,
+    SeatState,
 )
 from .secure import (
     MAX_FRAME,
@@ -146,12 +153,12 @@ class _Session:
         default_factory=set[asyncio.Task[None]]
     )
     seat_id: str | None = None
-    pending_seat_id: str | None = None
+    #: The computer signed in here, and which of its sign-ins this is.
+    computer_id: str = ""
+    generation: int = 0
     role: Role | None = None
-    generation: int | None = None
-    admission: int | None = None
-    challenge_seat: str | None = None
-    challenge_nonce: str | None = None
+    #: What the next `prove` answers.
+    challenge: Challenge | None = None
     strikes: int = 0
     in_flight: int = 0
     last_view: SeatView | None = None
@@ -181,7 +188,6 @@ class RemoteHost:
         self._audit_path = audit_path
         self._audit_lock = threading.Lock()
         self._tls_context = server_context(identity)
-        self.registry = SeatRegistry(identity.pin, clock=clock)
         self._gate = ConnectionGate(limits.max_connections, limits.max_per_address)
         self._connect_limiter = RateLimiter(
             limits.connects_per_window, limits.window, clock, max_keys=MAX_KEYS
@@ -201,24 +207,26 @@ class RemoteHost:
         self._runner: web.AppRunner | None = None
         self._stopping = False
 
-        ready: Future[asyncio.AbstractEventLoop] = Future()
+        ready: Future[tuple[asyncio.AbstractEventLoop, str]] = Future()
         self._thread = threading.Thread(
             target=self._run_loop, args=(ready,), name="remote-host", daemon=True
         )
         self._thread.start()
-        self.loop = ready.result(timeout=10)
+        self.loop, saga_id = ready.result(timeout=10)
+        self.registry = SeatRegistry(identity.pin, saga_id, clock=clock)
         self._writer.on_change(self._on_writer_change)
 
-    def _run_loop(self, ready: Future[asyncio.AbstractEventLoop]) -> None:
+    def _run_loop(self, ready: Future[tuple[asyncio.AbstractEventLoop, str]]) -> None:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         try:
             self._reader = SagaReader.open(self._saga_path)
+            opened = (loop, self._reader.saga_id)
         except BaseException as exc:  # noqa: BLE001 - propagated to constructor
             loop.close()
             ready.set_exception(exc)
             return
-        ready.set_result(loop)
+        ready.set_result(opened)
         try:
             loop.run_forever()
         finally:
@@ -237,8 +245,14 @@ class RemoteHost:
             reader.close()
             loop.close()
 
-    def issue_invite(self, seat_id: str, role: Role, address: str) -> str:
-        return self.registry.issue_invite(seat_id, role, address)
+    def add_player(self, seat_id: str, role: Role, passcode: str) -> None:
+        """A Player, and the passcode the storyguide gives them."""
+        self.registry.add_player(seat_id, role, Passcode.of(passcode))
+        self._audit("add_player", seat_id, role)
+
+    def issue_invite(self, seat_id: str, address: str) -> str:
+        """An Invite for one more computer of a Player's."""
+        return self.registry.issue_invite(seat_id, address)
 
     def _audit(
         self,
@@ -246,9 +260,12 @@ class RemoteHost:
         seat_id: str | None,
         outcome: str,
         record_ids: tuple[str, ...] = (),
+        *,
+        computer_id: str = "",
     ) -> None:
         """Append one metadata-only audit entry outside the saga (never
-        passcodes, credentials, or record contents)."""
+        passcodes, credentials, what a player called a computer, or record
+        contents)."""
         if self._audit_path is None:
             return
         entry = {
@@ -256,6 +273,7 @@ class RemoteHost:
             "event": event,
             "seat_id": seat_id or "",
             "outcome": outcome,
+            "computer_id": computer_id,
             "record_ids": list(record_ids),
         }
         line = json.dumps(entry, ensure_ascii=False, separators=(",", ":")) + "\n"
@@ -264,20 +282,18 @@ class RemoteHost:
             with self._audit_path.open("a", encoding="utf-8") as fh:
                 fh.write(line)
 
-    def approve_seat(self, seat_id: str) -> str:
-        """Approve a pending seat, replace any earlier admission for `seat_id`
-        so an old device's queued Commands cannot apply, deliver the one-time
-        Device credential to the waiting session, and return it."""
-        credential, role, generation = self.registry.approve(seat_id)
-        self._writer.revoke(seat_id)
-        admission = self._writer.admit(seat_id, role)
-        self.registry.bind_admission(seat_id, admission)
-        self._audit("approve", seat_id, "ok")
-        if not self._stopping:
-            self.loop.call_soon_threadsafe(
-                self._schedule_approval, seat_id, credential, generation
-            )
-        return credential
+    def approve_computer(self, computer_id: str) -> None:
+        """Let a waiting computer sign in. The Player's other computers go on
+        as they are, since a seat admitted already keeps its admission."""
+        asked = self.registry.waiting(computer_id)
+        admission = self._writer.admit(asked.seat_id, asked.role)
+        self.registry.approve(computer_id, admission)
+        self._audit("approve", asked.seat_id, "ok", computer_id=computer_id)
+
+    def reject_computer(self, computer_id: str) -> None:
+        """Turn a waiting computer away. It is told when it next asks."""
+        seat_id = self.registry.reject(computer_id)
+        self._audit("reject", seat_id, "ok", computer_id=computer_id)
 
     def set_role(self, seat_id: str, role: Role) -> None:
         """Change a seat's role and push its new view to active connections."""
@@ -296,7 +312,7 @@ class RemoteHost:
         self._writer.revoke(seat_id)
         self._audit("revoke", seat_id, "ok")
         if not self._stopping:
-            self.loop.call_soon_threadsafe(self._schedule_close_seat, seat_id)
+            self.loop.call_soon_threadsafe(self._schedule_end_sessions)
 
     def accept_wire(self, wire: Wire, peer: str = "127.0.0.1") -> Future[None]:
         """Accept one connection over any `Wire` implementation on the host loop."""
@@ -388,20 +404,13 @@ class RemoteHost:
     def _schedule_role_update(self, seat_id: str) -> None:
         self._spawn(self._push_role_update(seat_id))
 
-    def _schedule_close_seat(
-        self, seat_id: str, keep_generation: int | None = None
-    ) -> None:
-        self._spawn(self._close_seat_sessions(seat_id, keep_generation=keep_generation))
-
-    def _schedule_approval(
-        self, seat_id: str, credential: str, generation: int
-    ) -> None:
-        self._spawn(self._deliver_approval(seat_id, credential, generation))
+    def _schedule_end_sessions(self) -> None:
+        self._spawn(self._end_dead_sessions())
 
     def _live_state(self, session: _Session) -> SeatState | None:
         if session.seat_id is None:
             return None
-        state = self.registry.current_state(session.seat_id)
+        state = self.registry.current_state(session.computer_id)
         if state is None or state.generation != session.generation:
             return None
         return state
@@ -431,7 +440,7 @@ class RemoteHost:
                 continue
             state = self._live_state(session)
             if state is None:
-                await self._close_session(session)
+                await self._end_session(session)
                 continue
             try:
                 await self._push_view_if_changed(session, state.role)
@@ -444,7 +453,7 @@ class RemoteHost:
                 continue
             state = self._live_state(session)
             if state is None:
-                await self._close_session(session)
+                await self._end_session(session)
                 continue
             try:
                 view = self._current_view(seat_id, state.role)
@@ -462,28 +471,18 @@ class RemoteHost:
                 session.role = state.role
                 session.last_view = view
 
-    async def _deliver_approval(
-        self, seat_id: str, credential: str, generation: int
-    ) -> None:
-        await self._close_seat_sessions(seat_id, keep_generation=generation)
+    async def _end_dead_sessions(self) -> None:
         for session in tuple(self._sessions):
-            if session.closed or session.pending_seat_id != seat_id:
-                continue
-            session.pending_seat_id = None
-            await self._send_safe(
-                session, ApprovedMsg(seat_id=seat_id, credential=credential)
-            )
+            if session.seat_id is not None and self._live_state(session) is None:
+                await self._end_session(session)
 
-    async def _close_seat_sessions(
-        self, seat_id: str, *, keep_generation: int | None = None
-    ) -> None:
-        for session in tuple(self._sessions):
-            if session.seat_id != seat_id:
-                continue
-            if keep_generation is not None and session.generation == keep_generation:
-                continue
+    async def _end_session(self, session: _Session) -> None:
+        """Tell a computer why its sign-in is over, and close its connection."""
+        if self.registry.current_state(session.computer_id) is None:
             await self._send_error(session, "revoked", "That seat has been closed.")
-            await self._close_session(session)
+        else:
+            await self._send_error(session, "signed_out", "Sign in again.")
+        await self._close_session(session)
 
     async def _push_view_if_changed(self, session: _Session, role: Role) -> None:
         assert session.seat_id is not None
@@ -591,7 +590,7 @@ class RemoteHost:
                 msg = decode_client_message(raw, max_bytes=self._limits.max_message)
                 await self._dispatch(session, msg)
             except WireProtocolError as exc:
-                await self._send_error(session, exc.code, exc.message)
+                await self._send_safe(session, ErrorServerMsg.of(exc))
                 session.strikes += 1
                 if session.strikes >= self._limits.max_strikes:
                     return
@@ -614,8 +613,7 @@ class RemoteHost:
             return
         state = self._live_state(session)
         if state is None:
-            await self._send_error(session, "revoked", "That seat has been closed.")
-            await self._close_session(session)
+            await self._end_session(session)
             return
         live_role = state.role
         match msg:
@@ -640,7 +638,13 @@ class RemoteHost:
                     session.last_view = view
             case GetPictureMsg():
                 await self._serve_picture(session, msg, live_role)
-            case RedeemInviteMsg() | HelloMsg() | ProveMsg() | RequestResetMsg():
+            case (
+                RedeemInviteMsg()
+                | GetJoinStatusMsg()
+                | HelloMsg()
+                | ProveMsg()
+                | RequestResetMsg()
+            ):
                 raise WireProtocolError(
                     "malformed", "Already signed in on this connection."
                 )
@@ -658,7 +662,7 @@ class RemoteHost:
                     await self._push_role_update(session.seat_id)
                     return
                 if isinstance(msg, QuestionMessage):
-                    await self._answer_question(session, msg)
+                    await self._answer_question(session, msg, state.admission)
                     return
                 if isinstance(msg, CreateRecordMsg) and not self._create_limiter.allow(
                     session.seat_id
@@ -671,56 +675,56 @@ class RemoteHost:
                         request_id=msg.request_id,
                     )
                     return
-                await self._start_command(session, msg)
+                await self._start_command(session, msg, state.admission)
 
     async def _dispatch_pre_auth(self, session: _Session, msg: ClientMessage) -> None:
         match msg:
             case RedeemInviteMsg():
                 try:
-                    pending = self.registry.redeem_invite(
-                        msg.invite, msg.passcode_salt, msg.passcode_digest
+                    status = self.registry.redeem_invite(
+                        msg.invite, msg.credential_hash, msg.computer
                     )
                 except InviteError as exc:
                     self._audit("redeem_invite", None, "refused")
-                    raise WireProtocolError("invalid_invite", str(exc)) from exc
-                session.pending_seat_id = pending.seat_id
-                self._audit("redeem_invite", pending.seat_id, "pending")
-                await self._send_safe(
-                    session, PendingApprovalMsg(seat_id=pending.seat_id)
-                )
+                    raise _refusal(exc, "invalid_invite") from exc
+                self._audit("redeem_invite", status.seat_id, status.state)
+                await self._send_safe(session, JoinStatusMsg.of(status))
+            case GetJoinStatusMsg():
+                status = self.registry.join_status(msg.credential)
+                await self._send_safe(session, JoinStatusMsg.of(status))
             case HelloMsg():
-                session.challenge_seat = None
-                session.challenge_nonce = None
+                session.challenge = None
                 try:
-                    salt, nonce = self.registry.start_sign_in(
-                        msg.seat_id, msg.credential
+                    session.challenge = self.registry.start_sign_in(
+                        msg.saga_id, msg.seat_id, msg.credential
                     )
                 except InviteError as exc:
                     self._audit("sign_in", msg.seat_id, "refused")
-                    raise WireProtocolError("unauthenticated", str(exc)) from exc
-                session.challenge_seat = msg.seat_id
-                session.challenge_nonce = nonce
-                await self._send_safe(session, ChallengeMsg(salt=salt, nonce=nonce))
+                    raise _refusal(exc, "unauthenticated") from exc
+                await self._send_safe(session, ChallengeMsg.of(session.challenge))
             case ProveMsg():
                 await self._handle_prove(session, msg)
             case RequestResetMsg():
-                self.registry.request_reset(msg.seat_id)
+                try:
+                    self.registry.request_reset(msg.seat_id, msg.credential)
+                except InviteError as exc:
+                    self._audit("request_reset", msg.seat_id, "refused")
+                    raise _refusal(exc, "unauthenticated") from exc
                 self._audit("request_reset", msg.seat_id, "ok")
                 await self._send_safe(session, ResetRequestedMsg())
             case _:
                 raise WireProtocolError("unauthenticated", "Sign in first.")
 
     async def _handle_prove(self, session: _Session, msg: ProveMsg) -> None:
-        if session.challenge_seat is None or session.challenge_nonce is None:
+        challenge, session.challenge = session.challenge, None
+        if challenge is None:
             raise WireProtocolError("unauthenticated", "Sign-in has not started.")
-        seat_id, nonce = session.challenge_seat, session.challenge_nonce
-        session.challenge_seat = None
-        session.challenge_nonce = None
+        computer_id, seat_id = challenge.computer_id, challenge.seat_id
         try:
-            seat_state = self.registry.finish_sign_in(seat_id, nonce, msg.proof)
+            seat_state = self.registry.finish_sign_in(challenge, msg.proof)
         except InviteError as exc:
-            self._audit("sign_in", seat_id, "refused")
-            raise WireProtocolError("unauthenticated", str(exc)) from exc
+            self._audit("sign_in", seat_id, "refused", computer_id=computer_id)
+            raise _refusal(exc, "unauthenticated") from exc
         try:
             view = self._current_view(seat_id, seat_state.role)
         except StoreError:
@@ -728,11 +732,10 @@ class RemoteHost:
             await self._send_error(session, "unavailable", "Saga cannot be read.")
             return
         session.seat_id = seat_id
-        session.pending_seat_id = None
-        session.role = seat_state.role
+        session.computer_id = computer_id
         session.generation = seat_state.generation
-        session.admission = seat_state.admission
-        self._audit("sign_in", seat_id, "ok")
+        session.role = seat_state.role
+        self._audit("sign_in", seat_id, "ok", computer_id=computer_id)
         if await self._send_safe(
             session,
             WelcomeMsg(
@@ -772,7 +775,9 @@ class RemoteHost:
             require_role=role,
         )
 
-    async def _answer_question(self, session: _Session, msg: QuestionMessage) -> None:
+    async def _answer_question(
+        self, session: _Session, msg: QuestionMessage, admission: int
+    ) -> None:
         assert session.seat_id is not None
         assert self._reader is not None
         match msg:
@@ -780,21 +785,23 @@ class RemoteHost:
                 answer = self._writer.base_botch_dice(
                     build_roll(msg.roll, session.seat_id),
                     self._reader,
-                    expected_admission=session.admission,
+                    expected_admission=admission,
                     expected_role=msg.as_role,
                 )
             case CreationChecklistMsg():
                 answer = self._writer.creation_checklist(
                     build_finish(msg, session.seat_id),
                     self._reader,
-                    expected_admission=session.admission,
+                    expected_admission=admission,
                     expected_role=msg.as_role,
                 )
         await self._send_safe(
             session, _question_message(msg, answer), require_role=msg.as_role
         )
 
-    async def _start_command(self, session: _Session, msg: CommandMessage) -> None:
+    async def _start_command(
+        self, session: _Session, msg: CommandMessage, admission: int
+    ) -> None:
         assert session.seat_id is not None
         if session.in_flight >= self._max_in_flight:
             await self._send_error(
@@ -808,7 +815,7 @@ class RemoteHost:
         try:
             future = self._writer.submit(
                 command,
-                expected_admission=session.admission,
+                expected_admission=admission,
                 expected_role=msg.as_role,
             )
         except RuntimeError:
@@ -867,6 +874,20 @@ class RemoteHost:
             # role it has been given since.
             require_role=msg.as_role if discloses else None,
         )
+
+
+def _refusal(refused: InviteError, otherwise: ErrorCode) -> WireProtocolError:
+    """What a computer is told of `refused`, as `otherwise` unless it has a
+    code of its own."""
+    match refused:
+        case LockedOut():
+            return WireProtocolError(
+                "locked", str(refused), wait_seconds=refused.wait_seconds
+            )
+        case OtherSaga():
+            return WireProtocolError("other_saga", str(refused))
+        case _:
+            return WireProtocolError(otherwise, str(refused))
 
 
 def _question_message(
