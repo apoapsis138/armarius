@@ -128,7 +128,7 @@ MAKING = Character(
     spells=(PALM, PACKED),
     creation_ledger=(SPENT,),
 )
-OWN_ENTRY = TakenEntry(id="vf_own")
+OWN_ENTRY = TakenEntry(id="vf_tough")
 #: The version every record in the fixture is at.
 SEEDED = 1
 
@@ -234,7 +234,7 @@ NEW = Character(id="new", name="Trianoma")
                 (GIVEN_XP, replace(AWARE, xp=16)),
                 (GIVEN_XP, replace(AWARE, detail="At night")),
                 (GIVEN_XP,),
-                (GIVEN_XP, AWARE, AbilityXp(id="ab_own", xp=0)),
+                (GIVEN_XP, AWARE, AbilityXp(id="ab_swim", xp=0)),
             )
         ),
         (
@@ -251,12 +251,15 @@ NEW = Character(id="new", name="Trianoma")
                 {"arts": (IGNEM, replace(CREO, xp=2))},
                 {"arts": (IGNEM,)},
                 {"spells": (PALM,)},
-                {"spells": (PALM, PACKED, TakenEntry(id="spell_own"))},
+                {"spells": (PALM, PACKED, PILUM)},
             )
         ),
         (ANA, replace(MAKING, arts=(CREO, IGNEM), spells=(PACKED, PALM)), 1, "applied"),
         (ANA, replace(SEEN, arts=(CREO,), spells=(PALM,)), 1, "applied"),
         (ANA, replace(SEEN, abilities=(AWARE,)), 1, "applied"),
+        (ANA, replace(SEEN, abilities=(AbilityXp(id="ab_gone", xp=5),)), 1, "invalid"),
+        (ANA, replace(SEEN, spells=(PILUM, OWN_ENTRY)), 1, "invalid"),
+        (SG, replace(BENS, house="house_gone"), 1, "invalid"),
         # A Trait is the player's own, In Creation and In Play.
         (ANA, replace(MAKING, personality_traits=(BRAVE,)), 1, "applied"),
         (ANA, replace(SEEN, personality_traits=()), 1, "applied"),
