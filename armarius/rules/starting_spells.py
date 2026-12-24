@@ -33,19 +33,15 @@ def starting_spell_limit(
     for art in (spell.technique, spell.form):
         lines += applicable_art(context, art, spell.requisites, LIMIT_CITATION).lines
     lines += characteristic_total(context, "intelligence", LIMIT_CITATION).lines
-    notes: tuple[str, ...] = ()
     ability = context.catalog.get(stage.lab_ability or "")
     if isinstance(ability, Ability):
         lines += _lab_ability(context, stage, ability)
-    elif stage.lab_ability:
-        notes = ("The catalog has no entry for an Ability it counts.",)
     lines.append(_line("starting_spells", "Starting spells", LIMIT_BONUS))
     modifiers, unknown = collect_modifiers(context, "starting_spell_limit")
     return Breakdown(
         total_kind="starting_spell_limit",
         lines=(*lines, *modifiers),
         unknown=unknown,
-        notes=notes,
     )
 
 
@@ -63,13 +59,11 @@ def check_starting_spells(
             continue
         limit = starting_spell_limit(context, stage, spell)
         if spell.level > limit.total:
-            most = f"the highest they may start with is {limit.total}."
             yield Check(
                 step=spell.label(),
                 mark="✘",
-                words=" ".join(
-                    (f"It is level {spell.level}, and {most}", *limit.notes)
-                ),
+                words=f"It is level {spell.level}, and the highest they may start "
+                f"with is {limit.total}.",
                 citation=LIMIT_CITATION,
                 limit=limit,
             )

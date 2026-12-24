@@ -990,13 +990,9 @@ def test_the_highest_starting_spell_counts_every_score_as_it_is_used(spells: Cat
     assert limit(both, arts=rego).total == 2 + 8 + 11
     assert limit(both, "vf_rego", arts=rego).total == 2 + 10 + 11
     untrained = limit(spell, abilities=())
-    assert untrained.total == 2 + 10 + 6 and not untrained.notes
+    assert untrained.total == 2 + 10 + 6
     # What adds to an Ability gives no score in one never learnt.
     assert limit(spell, "vf_theory", abilities=()).total == untrained.total
-    # Without the Ability in the catalog, it says that it isn't counted.
-    lost = Catalog({k: v for k, v in spells.entries.items() if "theory" not in k})
-    context = RuleContext(saga=INFO, character=APPRENTICED, place=NO_AURA, catalog=lost)
-    assert starting_spell_limit(context, stage, spell).notes
 
 
 @pytest.fixture
