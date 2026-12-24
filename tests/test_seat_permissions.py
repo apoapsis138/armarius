@@ -251,7 +251,7 @@ NEW = Character(id="new", name="Trianoma")
                 {"arts": (IGNEM, replace(CREO, xp=2))},
                 {"arts": (IGNEM,)},
                 {"spells": (PALM,)},
-                {"spells": (PALM, PACKED, TakenEntry(id="spell_own"))},
+                {"spells": (PALM, PACKED, PILUM)},
             )
         ),
         (ANA, replace(MAKING, arts=(CREO, IGNEM), spells=(PACKED, PALM)), 1, "applied"),

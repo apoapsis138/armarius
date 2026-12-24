@@ -243,7 +243,7 @@ APART = (
 )
 #: What every magus must know (DE p. 49), given to them for free here so that
 #: it comes from no budget.
-TAUGHT = Grant(by="house_rules", reason="Ours", book="House Rules", page=9)
+TAUGHT = Grant(reason="Ours", book="House Rules", page=9)
 LEAST = tuple(
     AbilityXp(id=key, detail=detail, xp=5, granted_xp=5, grants=(TAUGHT,))
     for key, detail in (
