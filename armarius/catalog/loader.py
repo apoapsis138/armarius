@@ -55,6 +55,7 @@ from .models import (
     HandlerName,
     HasState,
     House,
+    InCircumstance,
     LabWork,
     Modifier,
     ModifierAim,
@@ -196,7 +197,19 @@ class _HasStateData(_Strict):
         return check_plain_id(value, "state")
 
 
-_ConditionData = _HasStateData
+class _InCircumstanceData(_Strict):
+    kind: Literal["circumstance"]
+    circumstance: str
+
+    @field_validator("circumstance")
+    @classmethod
+    def _plain_circumstance(cls, value: str) -> str:
+        return check_plain_id(value, "circumstance")
+
+
+_ConditionData = Annotated[
+    _HasStateData | _InCircumstanceData, Field(discriminator="kind")
+]
 
 
 class _ModifierData(_Strict):
@@ -584,7 +597,9 @@ def _problem(error: ValidationError) -> str:
         loc = loc[:-1]
     if first["type"] in ("union_tag_invalid", "union_tag_not_found"):
         words = (
-            "kind should be 'ability', 'allowance', 'characteristic', "
+            "kind should be 'character_state' or 'circumstance'"
+            if loc[-1:] == ("when",)
+            else "kind should be 'ability', 'allowance', 'characteristic', "
             "'creation_stage', 'flaw', 'house', 'spell', 'table' or 'virtue'"
         )
     where = ".".join(str(part) for part in loc) or "file"
@@ -592,9 +607,13 @@ def _problem(error: ValidationError) -> str:
 
 
 def _to_condition(raw: _ConditionData | None) -> Condition | None:
-    if raw is None:
-        return None
-    return HasState(state=raw.state)
+    match raw:
+        case None:
+            return None
+        case _HasStateData():
+            return HasState(state=raw.state)
+        case _InCircumstanceData():
+            return InCircumstance(circumstance=raw.circumstance)
 
 
 def _to_entry(

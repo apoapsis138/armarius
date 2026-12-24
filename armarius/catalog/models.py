@@ -274,7 +274,18 @@ class HasState:
         check_plain_id(self.state, "state")
 
 
-Condition = HasState
+@dataclass(frozen=True, slots=True, kw_only=True)
+class InCircumstance:
+    """True on a roll whose roller claims `circumstance` (a plain id), such as
+    one that involves sight (DE p. 88, Keen Vision)."""
+
+    circumstance: str
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.circumstance, "circumstance")
+
+
+Condition = HasState | InCircumstance
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -295,6 +306,11 @@ class Modifier:
         check_target(self.total, self.target, self.detail)
         check_modifier_aim(self.total, self.affects)
         check_modifier_amount(self.affects, self.amount)
+
+    @property
+    def circumstance(self) -> str:
+        """The circumstance a roller must claim for it, or "" for none."""
+        return self.when.circumstance if isinstance(self.when, InCircumstance) else ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
