@@ -363,17 +363,18 @@ class _AbilityData(_EntryData):
     type: AbilityType
     needs_experience: bool
     specialties: tuple[str, ...] = ()
-    note: str = ""
+    text: str = ""
+    summary: str = ""
 
     @field_validator("specialties")
     @classmethod
     def _valid_specialties(cls, value: tuple[str, ...]) -> tuple[str, ...]:
         return validate_specialties(value)
 
-    @field_validator("note")
+    @field_validator("text", "summary")
     @classmethod
-    def _trimmed_note(cls, value: str) -> str:
-        return check_trimmed(value, "note")
+    def _trimmed(cls, value: str, info: ValidationInfo) -> str:
+        return check_trimmed(value, info.field_name or "text")
 
 
 class _CharacteristicData(_EntryData):
@@ -738,7 +739,8 @@ def _to_entry(
             type=raw.type,
             needs_experience=raw.needs_experience,
             specialties=raw.specialties,
-            note=raw.note,
+            text=raw.text,
+            summary=raw.summary,
         )
     if isinstance(raw, _AllowanceData):
         return VirtueFlawAllowance(

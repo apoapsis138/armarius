@@ -3,7 +3,7 @@
 from .abilities import (
     AbilityStanding,
     ability_score,
-    ability_score_line,
+    ability_score_total,
     ability_standing,
     ability_total,
     next_ability_score_xp,
@@ -111,7 +111,7 @@ __all__ = [
     "SeededDice",
     "SystemDice",
     "ability_score",
-    "ability_score_line",
+    "ability_score_total",
     "ability_standing",
     "ability_total",
     "against",

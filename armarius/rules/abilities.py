@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..catalog import DE_BOOK, Ability, AbilityType, Citation
 from ..records import AbilityXp, Characteristic
@@ -109,49 +109,24 @@ def _resolve_held_ability(
     return held, label
 
 
-def ability_score_line(
+def ability_score_total(
     context: RuleContext,
     ability: Ability,
     *,
     detail: str = "",
     specialty: bool = False,
-) -> Line:
-    """An Ability's score as one cited `Line`, with its +1 specialty folded in
-    when `specialty` applies (DE p. 157), for another total to add. Returns only
-    the score line (0 for an untrained unasterisked Ability); callers rolling
-    an untrained Ability add `UNTRAINED_BOTCH_DICE` as `ability_total` does."""
-    held, label = _resolve_held_ability(
-        context, ability, detail=detail, specialty=specialty
-    )
-    score = ability_score(held)
-    if specialty:
-        return entry_line(
-            ability, f"{label} ({held.specialty})", score + SPECIALTY_BONUS
-        )
-    return entry_line(ability, label, score)
-
-
-def ability_total(
-    context: RuleContext,
-    ability: Ability,
-    *,
-    detail: str = "",
-    characteristic: Characteristic,
-    specialty: bool,
 ) -> Breakdown:
-    """Characteristic + Ability (DE p. 158), and 1 more when the roller says
-    the character's `specialty` applies. `detail` picks one of several with a
-    blank in the name, as each Area Lore is. ValueError for an Ability that
-    can't be used untrained, a specialty the character doesn't have, a
-    `detail` for an Ability with no blank, or no such Characteristic."""
-    char_lines = characteristic_total(context, characteristic, ROLL_CITATION).lines
+    """An Ability's score with all that changes it, for another total to add:
+    1 more when the roller says the character's `specialty` applies, each
+    Modifier that reaches the Ability, and the botch dice of having no
+    experience in it (DE p. 157). `detail` picks one of several with a blank
+    in the name, as each Area Lore is. ValueError for an Ability that can't be
+    used untrained, a specialty the character doesn't have, or a `detail` for
+    an Ability with no blank."""
     held, label = _resolve_held_ability(
         context, ability, detail=detail, specialty=specialty
     )
-    lines = [
-        *char_lines,
-        entry_line(ability, label, ability_score(held)),
-    ]
+    lines = [entry_line(ability, label, ability_score(held))]
     if specialty:
         lines.append(
             _use_line("specialty", f"Specialty: {held.specialty}", SPECIALTY_BONUS)
@@ -173,6 +148,22 @@ def ability_total(
         botch_dice=(*untrained, *botch_modifiers),
         unknown=unknown,
     )
+
+
+def ability_total(
+    context: RuleContext,
+    ability: Ability,
+    *,
+    detail: str = "",
+    characteristic: Characteristic,
+    specialty: bool,
+) -> Breakdown:
+    """Characteristic + Ability (DE p. 158), the Ability as
+    `ability_score_total` has it. ValueError for what that refuses, or no such
+    Characteristic."""
+    rolled = characteristic_total(context, characteristic, ROLL_CITATION)
+    score = ability_score_total(context, ability, detail=detail, specialty=specialty)
+    return replace(score, lines=(*rolled.lines, *score.lines))
 
 
 def _use_line(source_id: str, label: str, amount: int) -> Line:

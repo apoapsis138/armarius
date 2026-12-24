@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
+from dataclasses import replace
 from fractions import Fraction
 from itertools import product
 from pathlib import Path
@@ -24,9 +25,11 @@ from armarius.catalog import (
     Catalog,
     Citation,
     CitedTable,
+    Modifier,
     Spell,
     TableRow,
     TotalKind,
+    VirtueOrFlaw,
     load_catalog,
     load_definitive_edition,
 )
@@ -39,7 +42,7 @@ from armarius.rules import (
     Place,
     Realm,
     RuleContext,
-    ability_score_line,
+    ability_score_total,
     ability_standing,
     ability_total,
     against,
@@ -381,10 +384,10 @@ def test_ease_factor_is_named_from_the_catalog_table() -> None:
     assert ease_factor(9, Catalog({})).label == "Ease Factor"
 
 
-def test_ability_score_line_and_standing_reuse_next_score_xp() -> None:
+def test_ability_score_total_and_standing() -> None:
     """DE p. 49 (Advancement Table), p. 157 (specialty +1, untrained refusal):
-    `ability_score_line` returns one cited Line with specialty folded in, and
-    `ability_standing` lists every held Ability with type, specialty, score, xp
+    `ability_score_total` counts the specialty and a Modifier aimed at the
+    Ability, as an Ability roll does, and `ability_standing` lists every held Ability with type, specialty, score, xp
     and next_score_xp while keeping entries absent from loaded packs."""
     character = Character(
         id="ch-stand",
@@ -403,27 +406,43 @@ def test_ability_score_line_and_standing_reuse_next_score_xp() -> None:
     area_lore = _ability("ab_area_lore")
     magic_theory = _ability("ab_magic_theory")
 
-    plain = ability_score_line(context, magic_theory)
-    assert (plain.source_id, plain.label, plain.amount, plain.citation.page) == (
-        "ab_magic_theory",
-        "Magic Theory",
-        2,
-        168,
+    gifted = VirtueOrFlaw(
+        id="vf_gifted_theorist",
+        name="Gifted Theorist",
+        citation=magic_theory.citation,
+        kind="virtue",
+        size="minor",
+        category="hermetic",
+        modifiers=(Modifier(total="ability", target="ab_magic_theory", amount=2),),
     )
-    with_spec = ability_score_line(context, magic_theory, specialty=True)
-    assert (
-        with_spec.source_id,
-        with_spec.label,
-        with_spec.amount,
-        with_spec.citation.page,
-    ) == ("ab_magic_theory", "Magic Theory (inventing spells)", 3, 168)
-    blanked = ability_score_line(context, area_lore, detail="Normandy", specialty=True)
-    assert (blanked.label, blanked.amount) == ("Area Lore: Normandy (legends)", 2)
+    aimed = replace(
+        context,
+        character=replace(character, virtues_and_flaws=(TakenEntry(id=gifted.id),)),
+        catalog=Catalog({**CATALOG.entries, gifted.id: gifted}),
+    )
+
+    def lines(total: Breakdown) -> list[tuple[str, int, int]]:
+        return [(line.label, line.amount, line.citation.page) for line in total.lines]
+
+    score = ability_score_total(aimed, magic_theory, specialty=True)
+    assert lines(score) == [
+        ("Magic Theory", 2, 168),
+        ("Specialty: inventing spells", 1, 157),
+        ("Gifted Theorist", 2, 168),
+    ]
+    rolled = ability_total(
+        aimed, magic_theory, characteristic="intelligence", specialty=True
+    )
+    assert rolled.lines[1:] == score.lines
+    blanked = ability_score_total(context, area_lore, detail="Normandy")
+    assert lines(blanked) == [("Area Lore: Normandy", 1, 159)]
+    untrained = ability_score_total(context, awareness)
+    assert (untrained.total, [line.amount for line in untrained.botch_dice]) == (0, [3])
 
     with pytest.raises(ValueError, match="no specialty"):
-        ability_score_line(context, awareness, specialty=True)
+        ability_score_total(context, awareness, specialty=True)
     with pytest.raises(ValueError, match="no experience"):
-        ability_score_line(context, area_lore, detail="Provence")
+        ability_score_total(context, area_lore, detail="Provence")
 
     standing = ability_standing(context)
     assert standing == (
