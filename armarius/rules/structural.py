@@ -10,25 +10,24 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 
 from ..catalog import HandlerName
-from .breakdown import Line, entry_line
+from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
 from .modifiers import held_virtues_and_flaws
 from .options import is_on
 
-#: What the handler adds, given the lines of the Arts that apply.
-Handler = Callable[[Sequence[Line]], int]
+Handler = Callable[[Sequence[Breakdown]], int]
 
 
-def _lowest_art_again(arts: Sequence[Line]) -> int:
+def _lowest_art_again(arts: Sequence[Breakdown]) -> int:
     """A Magical Focus adds the lowest applicable Art score twice (DE p. 94):
     this is the second time."""
-    return min(line.amount for line in arts)
+    return min(art.total for art in arts)
 
 
 HANDLERS: Mapping[HandlerName, Handler] = {"lowest_art_again": _lowest_art_again}
 
 
-def magical_focus(context: RuleContext, arts: Sequence[Line]) -> tuple[Line, ...]:
+def magical_focus(context: RuleContext, arts: Sequence[Breakdown]) -> tuple[Line, ...]:
     """What a Magical Focus adds to a spell within it, while the saga has the
     rule on: once however many are held, since a character has one, major or
     minor (DE p. 94)."""

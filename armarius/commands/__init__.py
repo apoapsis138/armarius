@@ -31,7 +31,7 @@ from .creation import (
     FinishSteps,
 )
 from .edits import Create, Put
-from .experience import RefundCreationXp, SpendCreationXp
+from .experience import RefundCreationXp, SpendCreationXp, TakeStartingSpell
 from .permissions import PERMISSIONS, Rule
 from .personality import RollPersonality, RollReputation
 from .questions import BotchDice
@@ -80,6 +80,7 @@ __all__ = [
     "SpendConfidence",
     "SpendCreationXp",
     "SwitchRule",
+    "TakeStartingSpell",
     "TakeVirtueOrFlaw",
     "UndoSeason",
     "WholeSaga",

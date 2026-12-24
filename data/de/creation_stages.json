@@ -8,6 +8,9 @@
       "abilities": [
         "ab_living_language"
       ],
+      "ability_types": [
+        "general"
+      ],
       "one_ability": true,
       "refused_details": [
         "Latin"
@@ -34,6 +37,9 @@
         "ab_survival",
         "ab_swim"
       ],
+      "ability_types": [
+        "general"
+      ],
       "apart_from": "stage_native_language",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 48,
@@ -48,6 +54,88 @@
       "ability_types": [
         "general"
       ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 49,
+      "verified": true
+    },
+    {
+      "id": "stage_apprenticeship",
+      "kind": "creation_stage",
+      "name": "Apprenticeship",
+      "character_types": [
+        "magus"
+      ],
+      "buys": [
+        "abilities",
+        "arts"
+      ],
+      "xp": 240,
+      "ability_types": [
+        "general",
+        "academic",
+        "arcane",
+        "martial"
+      ],
+      "minimums": [
+        {
+          "id": "ab_parma_magica",
+          "score": 1
+        },
+        {
+          "id": "ab_magic_theory",
+          "score": 1
+        },
+        {
+          "id": "ab_dead_language",
+          "detail": "Latin",
+          "score": 1
+        }
+      ],
+      "advice": {
+        "page": 50,
+        "recommended": [
+          {
+            "id": "ab_artes_liberales",
+            "score": 1
+          },
+          {
+            "id": "ab_dead_language",
+            "detail": "Latin",
+            "score": 4
+          },
+          {
+            "id": "ab_magic_theory",
+            "score": 3
+          },
+          {
+            "id": "ab_parma_magica",
+            "score": 1
+          }
+        ],
+        "seldom_above": [
+          {
+            "id": "ab_parma_magica",
+            "score": 1
+          }
+        ]
+      },
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 49,
+      "verified": true
+    },
+    {
+      "id": "stage_starting_spells",
+      "kind": "creation_stage",
+      "name": "Starting Spells",
+      "character_types": [
+        "magus"
+      ],
+      "buys": [
+        "spells"
+      ],
+      "xp": 120,
+      "lab_ability": "ab_magic_theory",
+      "lab_specialty": "inventing spells",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 49,
       "verified": true

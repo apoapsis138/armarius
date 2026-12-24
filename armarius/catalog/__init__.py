@@ -11,6 +11,7 @@ from .loader import (
     load_definitive_edition,
 )
 from .models import (
+    ABILITY_TYPES,
     DE_BOOK,
     MOST_BOTCH_MODIFIER,
     MOST_EASE_FACTOR,
@@ -37,7 +38,9 @@ from .models import (
     OpenSlot,
     PendingWarping,
     PickOne,
+    ScoreOf,
     Spell,
+    StageAdvice,
     TableCell,
     TableMeasure,
     TableMeasureSpec,
@@ -57,6 +60,7 @@ from .models import (
 )
 
 __all__ = [
+    "ABILITY_TYPES",
     "DATA_DE",
     "DE_BOOK",
     "MOST_BOTCH_MODIFIER",
@@ -88,7 +92,9 @@ __all__ = [
     "PendingWarping",
     "PickOne",
     "ReferenceExtractor",
+    "ScoreOf",
     "Spell",
+    "StageAdvice",
     "TableCell",
     "TableMeasure",
     "TableMeasureSpec",

@@ -26,10 +26,12 @@ from pydantic import (
 
 from .. import DATA_DIR
 from ..records import (
+    ARTS,
     CHARACTERISTICS,
     Art,
     CharacterType,
     Form,
+    Purchase,
     Technique,
     check_plain_id,
 )
@@ -58,7 +60,9 @@ from .models import (
     OpenSlot,
     PendingWarping,
     PickOne,
+    ScoreOf,
     Spell,
+    StageAdvice,
     TableMeasure,
     TableRow,
     TotalKind,
@@ -117,9 +121,34 @@ def _modifier_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     return tuple(refs)
 
 
+def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, CreationStage):
+        return ()
+    named = [("minimums", need) for need in entry.minimums]
+    if entry.advice:
+        named += [("advice.recommended", need) for need in entry.advice.recommended]
+        named += [("advice.seldom_above", need) for need in entry.advice.seldom_above]
+    refs = [
+        EntryReference(
+            where=where, target_id=need.id, expected_kind=Ability, detail=need.detail
+        )
+        for where, need in named
+    ]
+    if entry.lab_ability:
+        refs.append(
+            EntryReference(
+                where="lab_ability", target_id=entry.lab_ability, expected_kind=Ability
+            )
+        )
+    return refs
+
+
 #: Built-in cross-reference extractors run by `load_catalog`. New entry fields
 #: that reference another catalog entry add their extractor here.
-REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (_modifier_references,)
+REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
+    _modifier_references,
+    _stage_references,
+)
 
 
 def _check_references(
@@ -212,6 +241,8 @@ class _EntryData(_Strict):
     @field_validator("id")
     @classmethod
     def _plain_id(cls, value: str) -> str:
+        if value in ARTS:  # A creation ledger names an Art by that.
+            raise ValueError("an entry's id can't be the name of an Art")
         return check_plain_id(value, "entry id")
 
     @field_validator("name", "book", "description", check_fields=False)
@@ -380,8 +411,25 @@ class _HouseData(_EntryData):
     warping: _PendingWarpingData | None = None
 
 
+class _ScoreOfData(_Strict):
+    id: str
+    detail: str = ""
+    score: int
+
+    def build(self) -> ScoreOf:
+        return ScoreOf(id=self.id, detail=self.detail, score=self.score)
+
+
+class _StageAdviceData(_Strict):
+    page: int = Field(ge=1)
+    recommended: tuple[_ScoreOfData, ...] = ()
+    seldom_above: tuple[_ScoreOfData, ...] = ()
+
+
 class _CreationStageData(_EntryData):
     kind: Literal["creation_stage"]
+    character_types: tuple[CharacterType, ...] = ()
+    buys: tuple[Purchase, ...] = ("abilities",)
     xp: int = 0
     yearly_xp: int = 0
     after_age: int = 0
@@ -390,6 +438,10 @@ class _CreationStageData(_EntryData):
     one_ability: bool = False
     apart_from: str | None = None
     refused_details: tuple[str, ...] = ()
+    lab_ability: str | None = None
+    lab_specialty: str = ""
+    minimums: tuple[_ScoreOfData, ...] = ()
+    advice: _StageAdviceData | None = None
 
     @model_validator(mode="after")
     def _buildable(self) -> _CreationStageData:
@@ -397,10 +449,19 @@ class _CreationStageData(_EntryData):
         return self
 
     def build(self) -> CreationStage:
+        advice = self.advice and StageAdvice(
+            citation=Citation(
+                book=self.book, page=self.advice.page, verified=self.verified
+            ),
+            recommended=tuple(each.build() for each in self.advice.recommended),
+            seldom_above=tuple(each.build() for each in self.advice.seldom_above),
+        )
         return CreationStage(
             id=self.id,
             name=self.name,
             citation=Citation(book=self.book, page=self.page, verified=self.verified),
+            character_types=self.character_types,
+            buys=self.buys,
             xp=self.xp,
             yearly_xp=self.yearly_xp,
             after_age=self.after_age,
@@ -409,6 +470,10 @@ class _CreationStageData(_EntryData):
             one_ability=self.one_ability,
             apart_from=self.apart_from,
             refused_details=self.refused_details,
+            lab_ability=self.lab_ability,
+            lab_specialty=self.lab_specialty,
+            minimums=tuple(each.build() for each in self.minimums),
+            advice=advice,
         )
 
 
