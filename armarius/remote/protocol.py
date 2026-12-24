@@ -38,6 +38,7 @@ from ..commands import (
     DeclareLabSeasons,
     DropVirtueOrFlaw,
     FinishCreation,
+    LatestRoll,
     Put,
     RaiseConfidenceScore,
     RecordsRead,
@@ -382,6 +383,18 @@ class SpendConfidenceMsg(_ConfidenceMsg):
     points: int = Field(ge=1, le=_MOST_POINTS)
 
 
+class GetLatestRollMsg(_WireModel):
+    """Asks again for a roll whose answer was lost, once reconnected."""
+
+    type: Literal["get_latest_roll"]
+    request_id: PlainId
+    character_id: PlainId
+    #: The `request_id` of the message that made the roll. Apps draw theirs at
+    #: random, so that no two of a Player's computers use the same one.
+    roll_request_id: PlainId
+    as_role: Role
+
+
 class AwardConfidenceMsg(_ConfidenceMsg):
     type: Literal["award_confidence"]
     points: int = Field(ge=1, le=_MOST_POINTS)
@@ -567,6 +580,7 @@ CommandMessage = (
     | TakeVirtueOrFlawMsg
     | DropVirtueOrFlawMsg
     | FinishCreationMsg
+    | GetLatestRollMsg
     | SpendConfidenceMsg
     | AwardConfidenceMsg
     | RaiseConfidenceScoreMsg
@@ -808,7 +822,13 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | RollPersonalityMsg()
             | RollReputationMsg()
         ):
-            return build_roll(message, seat_id)
+            return replace(build_roll(message, seat_id), request_id=message.request_id)
+        case GetLatestRollMsg():
+            return LatestRoll(
+                actor=actor,
+                character_id=message.character_id,
+                roll_request_id=message.roll_request_id,
+            )
         case BuyCharacteristicMsg():
             return BuyCharacteristic(
                 actor=actor,

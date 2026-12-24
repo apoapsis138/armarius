@@ -41,6 +41,7 @@ from .experience import (
 from .permissions import PERMISSIONS, Rule
 from .personality import RollPersonality, RollReputation
 from .questions import BotchDice
+from .rolling import LatestRoll
 from .season import AdvanceSeason, UndoSeason
 from .switches import SwitchRule
 from .taking import DropVirtueOrFlaw, TakeVirtueOrFlaw
@@ -68,6 +69,7 @@ __all__ = [
     "FinishCreation",
     "FinishEffect",
     "FinishSteps",
+    "LatestRoll",
     "NeedsConfirmation",
     "Put",
     "RaiseConfidenceScore",

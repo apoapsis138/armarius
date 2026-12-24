@@ -1270,6 +1270,68 @@ async def test_confidence_is_spent_and_awarded_over_wire(
     sg_pipe.close_peer()
 
 
+async def test_a_roll_whose_answer_was_lost_is_read_back_over_wire(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+) -> None:
+    heard: list[RollEvent] = []
+    rolled = threading.Event()
+
+    def hear(made: RollEvent) -> None:
+        heard.append(made)
+        rolled.set()
+
+    writer.on_roll(hear)
+    lost, lost_pipe, ana, _ = await seat_player(host, identity.pin, "ana")
+    sg_ch, sg_pipe, _ = await _join_and_sign_in(host, identity.pin, "sg", "storyguide")
+    await _send_json(lost, {**LOOK, "request_id": "r-1", "as_role": "player"})
+    assert await asyncio.to_thread(rolled.wait, 5)
+    lost_pipe.close_peer()
+
+    async def back(
+        channel: SecureChannel, role: Role = "player", **other: Any
+    ) -> dict[str, Any]:
+        asked = {
+            "type": "get_latest_roll",
+            "request_id": "again",
+            "character_id": "ch-ana",
+            "roll_request_id": "r-1",
+            "as_role": role,
+            **other,
+        }
+        await _send_json(channel, asked)
+        while (answer := await _recv_json(channel))["type"] == "view_update":
+            pass
+        return answer
+
+    ana_ch, ana_pipe = await _connect(host, identity.pin)
+    assert (await ana.sign_in(ana_ch))["type"] == "welcome"
+    found = await back(ana_ch)
+    assert (found["request_id"], found["status"]) == ("again", "applied")
+    (roll,) = found["rolls"]
+    assert (roll["id"], roll["total"]) == (heard[0].id, heard[0].roll.total)
+    assert len(heard) == 1
+
+    absent = "There is no such roll to read again."
+    for refused in (
+        await back(ana_ch, roll_request_id="r-2"),
+        await back(sg_ch, "storyguide"),
+    ):
+        assert (refused["status"], refused["words"]) == ("refused", absent)
+        assert refused.get("rolls") is None
+    assert (await back(ana_ch, "storyguide"))["reason"] == "stale"
+    assert (await _recv_json(ana_ch))["type"] == "view_update"
+    for bad in ({"roll_request_id": "../r"}, {"roll_request_id": ""}, {"actor": "sg"}):
+        assert (await back(ana_ch, **bad))["code"] == "malformed"
+    # Someone else plays the character now.
+    _edit_ana(writer, saga_path, owner="ben")
+    assert (await back(ana_ch))["reason"] == "not permitted"
+    for pipe in (ana_pipe, sg_pipe):
+        pipe.close_peer()
+
+
 #: A magus whose voting sigil a companion is said to hold.
 SIGIL_LENT = {
     "kind": "character",
@@ -1314,6 +1376,15 @@ LEARN_NONE = {
 }
 
 
+#: The roll that a request `r1` made for Ana's character.
+ROLL_AGAIN = {
+    "type": "get_latest_roll",
+    "character_id": "ch-ana",
+    "roll_request_id": "r1",
+    "as_role": "storyguide",
+}
+
+
 async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before(
     host: RemoteHost,
     writer: SingleWriter,
@@ -1346,6 +1417,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         ("submit", asked),
         ("submit", {**asked, "specialty": True}),
         ("submit", {**of_ana, **spend}),
+        ("submit", ROLL_AGAIN),
         ("submit", {**of_ana, **award}),
         ("submit", {**of_ana, **raised}),
         ("base_botch_dice", question),

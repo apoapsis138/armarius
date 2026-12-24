@@ -85,6 +85,9 @@ class RollEvent:
     #: names another, even once the app has restarted. A roll heard again
     #: under the same id has been amended.
     id: str = field(default_factory=_new_roll_id)
+    #: The request that made it, as its asker's app named that. Kept however
+    #: the roll is amended, and empty for one made at the host's desktop.
+    request_id: str = ""
 
 
 class Writes(Protocol):

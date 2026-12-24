@@ -22,7 +22,8 @@ and publishes it after commit; a post-commit publish or cleanup failure is
 logged and never turns a committed change into a failure.
 
 The latest roll each viewer asked for, of each character, is held here in
-memory alone (a small Memento), so that Confidence can still be spent on it.
+memory alone (a small Memento), so that Confidence can still be spent on it
+and a seat whose answer was lost can read it again.
 It is replaced only after a commit. One viewer's roll never replaces another's,
 who would learn from it that a roll was made (ADR 0018).
 """
@@ -287,6 +288,9 @@ class SingleWriter:
             with self._lock:
                 result = self._execute(store, job, rolls)
                 if isinstance(result, Applied):
+                    # One held already was only read again.
+                    held = self._latest_rolls.values()
+                    rolls = [made for made in rolls if made not in held]
                     for made in rolls:
                         self._latest_rolls[made.character.id, made.asked_by] = made
         except BaseException as error:  # noqa: BLE001 - the submitter's result() raises it, and the writer goes on to the next Command

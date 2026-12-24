@@ -32,6 +32,7 @@ from armarius.commands import (
     Desk,
     DropVirtueOrFlaw,
     FinishCreation,
+    LatestRoll,
     NeedsConfirmation,
     Put,
     RaiseConfidenceScore,
@@ -516,6 +517,61 @@ def test_only_whoever_asked_for_a_roll_may_spend_confidence_on_it(
     # Every roll an answer carries has its id.
     with pytest.raises(ValueError, match="one id"):
         replace(before, roll_ids=())
+
+
+def test_a_roll_is_read_back_by_its_asker_alone_and_only_while_the_latest(
+    writer: SingleWriter,
+):
+    """A seat whose answer was lost asks for the roll again, by the id of the
+    request that made it. Anyone else who may act for the character is
+    answered as if there were no such roll (ADR 0018)."""
+    heard: list[RollEvent] = []
+    writer.on_roll(heard.append)
+
+    def back(
+        actor: Actor, character_id: str, request_id: str, role: Role | None = None
+    ) -> Result:
+        asked = LatestRoll(
+            actor=actor, character_id=character_id, roll_request_id=request_id
+        )
+        return writer.submit(asked, expected_role=role).result(10)
+
+    none = Refused("invalid", "There is no such roll to read again.")
+    first = replace(look(SG, "bens"), request_id="r1")
+    # Queued behind the roll it asks for, as when a seat reconnects at once.
+    made = writer.submit(first)
+    assert back(SG, "bens", "r1") == made.result(10)
+    for actor, character_id, request_id in (
+        (SG, "bens", "r2"),
+        (SG, "open", "r1"),
+        (BEN, "bens", "r1"),
+    ):
+        assert back(actor, character_id, request_id) == none
+    assert outcome(back(OTHER_SG, "bens", "r1")) == "not permitted"
+    # Reading a roll again isn't a roll, so nobody hears of one.
+    assert len(heard) == 1
+
+    # A point spent on it is kept, though that answer was lost too.
+    spent = spend(writer, SG, "bens", heard[0].id)
+    assert isinstance(spent, Applied)
+    amended = back(SG, "bens", "r1")
+    assert isinstance(amended, Applied) and amended.event is None
+    assert (amended.rolls, amended.roll_ids) == (spent.rolls, spent.roll_ids)
+
+    # An older roll is never offered for a later one.
+    later = replace(look(SG, "bens", SEEDED + 1), request_id="r2")
+    assert outcome(writer.submit(later).result(10)) == "applied"
+    assert back(SG, "bens", "r1") == none
+    writer.revoke("sg")
+    assert outcome(back(SG, "bens", "r2")) == "revoked"
+    writer.admit("sg", "storyguide")
+    assert back(SG, "bens", "r2") == none
+
+    # Made as a player, and Ana may act for the character in either role.
+    writer.submit(replace(look(ANA, "anas"), request_id="r3")).result(10)
+    writer.admit("ana", "storyguide")
+    assert outcome(back(ANA, "anas", "r3", "player")) == "stale"
+    assert back(ANA, "anas", "r3") == none
 
 
 def test_a_season_undone_lets_no_roll_have_a_point_it_gave_back(
