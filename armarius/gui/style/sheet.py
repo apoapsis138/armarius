@@ -35,7 +35,7 @@ def style_sheet(p: Palette, serif: str) -> str:
         font-size: {HINT.size}pt;
         font-style: italic;
     }}
-    QComboBox QAbstractItemView {{
+    QComboBox QAbstractItemView, QListView#formChoices {{
         background: {p["surface"]};
         border: 1px solid {p["label"]};
         outline: none;
@@ -44,6 +44,8 @@ def style_sheet(p: Palette, serif: str) -> str:
         font-style: normal;
         padding: 6px 0;
     }}
+    /* A completer sizes its list by the rows alone. */
+    QListView#formChoices {{ padding: 0; }}
     QMenu::item:selected {{
         background: {wash_style(p)};
         color: {p["foreground"]};
@@ -160,6 +162,11 @@ def style_sheet(p: Palette, serif: str) -> str:
     }}
     QLineEdit:focus, QPlainTextEdit:focus {{
         border: 1px solid {p["mark"]};
+    }}
+    QComboBox#formPick QLineEdit, QComboBox#formPick QLineEdit:focus {{
+        background: transparent;
+        border: none;
+        padding: 0;
     }}
     QPlainTextEdit#chronicle-line {{
         font-family: "{VALUE.face}";

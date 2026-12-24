@@ -35,12 +35,13 @@ from PySide6.QtWidgets import (
 from .. import paths
 from ..catalog import Catalog, load_definitive_edition
 from ..paths import APP_NAME
-from ..port import SheetView, character_sheet
+from ..port import FormRequest, SheetView, character_sheet
 from ..records import Character, Covenant
 from ..saga_list import SAGA_SUFFIX, listed_sagas
 from ..seats import DESKTOP, readable
 from ..store import StoreError
 from . import choices, pictures
+from .form_window import FormWindow
 from .icon import app_icon
 from .medallions import SeasonHeadpiece
 from .notice import Notice
@@ -304,6 +305,23 @@ class MainWindow(QMainWindow):
         steps, self._steps = self._steps_open(), []
         for step in reversed(steps):
             step.reject()
+
+    def ask_form(self, make: Callable[[], FormRequest | None]) -> None:
+        """Show the pop-up box for a change to the open saga. `make` asks the
+        form from the saga as it is, and None shows nothing."""
+        request = make() if self.saga is not None else None
+        if self.saga is None or request is None:
+            return
+        writer = self.saga.writer
+        self.ask(
+            FormWindow(
+                request,
+                make,
+                lambda command: writer.submit(command).result(),
+                self.palette_,
+                self,
+            )
+        )
 
     def tell(self, title: str, words: str) -> None:
         """Show a notice and wait for its OK."""

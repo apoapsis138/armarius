@@ -75,6 +75,7 @@ from armarius.commands import (
     TakeStartingSpell,
     TakeVirtueOrFlaw,
 )
+from armarius.port import spend_creation_xp
 from armarius.records import (
     CHARACTERISTICS,
     AbilityXp,
@@ -122,6 +123,7 @@ from armarius.rules import (
     yearly_vis,
 )
 from armarius.rules.dice import SeededDice
+from armarius.seats import DESKTOP
 from armarius.store import SagaReader, SagaStore
 
 ANA = Seat("ana")
@@ -1174,6 +1176,20 @@ def test_lab_seasons_and_yearly_points_are_refused_to_whoever_has_none(
     refused(take_spell(caster, path, "spell_limit", AFTER))
     refused(spend(caster, path, APPRENTICE, 5, target="creo", age=26))
     refused(take_spell(caster, path, "spell_limit", age=26))
+
+
+def test_the_year_asked_about_is_the_one_spent(path: Path, caster: SingleWriter):
+    """A budget that gives each year's points apart asks which year."""
+    apprenticed(caster, path, "vf_perdo")
+    edit(caster, path, year_of_birth=1190, apprenticed_at=10)
+    with SagaReader.open(path) as saga:
+        request = spend_creation_xp(saga, DESKTOP, "ch", load_definitive_edition())
+    assert request is not None
+    asked = request.asked({"budget": AFTER, "ability": "ab_swim"})
+    answers = {question.key: question.now for question in asked.questions}
+    assert answers[f"age:{AFTER}"] == 26
+    command = request.command(answers)
+    assert isinstance(command, SpendCreationXp) and command.age == 26
 
 
 def test_each_year_after_apprenticeship_has_points_of_its_own(

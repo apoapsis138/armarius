@@ -124,14 +124,15 @@ class _Spending:
 
     def build(self, answers: Mapping[str, Answer]) -> Command:
         ability = _text(answers, "ability")
-        age, amount = answers.get("age"), answers["amount"]
+        budget = _text(answers, "budget")
+        age, amount = answers.get(_about("age", budget)), answers["amount"]
         assert isinstance(amount, int)
         assert age is None or isinstance(age, int)
         return SpendCreationXp(
             actor=self.actor,
             read=self.read,
             character_id=self.context.character.id,
-            budget=_text(answers, "budget"),
+            budget=budget,
             target=ability,
             detail=_text(answers, _about("detail", ability)).strip(),
             amount=amount,
@@ -158,9 +159,8 @@ class _Spending:
             return ()
         years, _ = years_given(self.context, stage)
         first = years[0] if years else stage.after_age + 1
-        return (
-            Question(key="age", label="Age in That Year", kind="number", now=first),
-        )
+        key = _about("age", stage.id)
+        return (Question(key=key, label="Age in That Year", kind="number", now=first),)
 
     def _buyable(self, stage: CreationStage) -> list[Ability]:
         return sorted(
@@ -195,10 +195,10 @@ def _which_one(key: str) -> Question:
     )
 
 
-def _about(question: str, ability_id: str) -> str:
-    """The key of a question asked about one Ability, so that an answer to it
-    is never taken for another's."""
-    return f"{question}:{ability_id}"
+def _about(question: str, one_id: str) -> str:
+    """The key of a question asked about one Ability or budget, so that an
+    answer to it is never taken for another's."""
+    return f"{question}:{one_id}"
 
 
 def _text(given: Mapping[str, Answer], key: str) -> str:
