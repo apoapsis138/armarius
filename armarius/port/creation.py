@@ -49,7 +49,6 @@ class LedgerLine:
     """One line of a character's creation ledger, in words."""
 
     bought: str
-    #: The step it was paid from.
     source: str
     amount: str
 

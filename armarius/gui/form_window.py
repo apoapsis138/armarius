@@ -36,13 +36,12 @@ from PySide6.QtWidgets import (
 )
 
 from ..commands import Applied, Command, Result
-from ..port import Answer, FormRequest, Question
+from ..port import Answer, AnswerKind, FormRequest, Question
 from .style.pieces import data_font, serif, text
-from .style.tokens import DATA, LABEL, NARROW, VALUE, WIDE, M, S
+from .style.tokens import DATA, LABEL, NARROW, VALUE, WIDE, L, M, S
 from .style.window_frame import Window
 from .themes import Palette
 
-#: A drop-down's line while nothing is picked from it.
 _NONE_PICKED = "(choose one)"
 
 
@@ -144,7 +143,6 @@ class _Picker(QComboBox):
 @dataclass(frozen=True, slots=True)
 class _Field:
     widget: QWidget
-    #: Draw the question as it is now asked.
     show: Callable[[Question], None]
 
 
@@ -221,7 +219,7 @@ def _pick_field(question: Question, said: _Said) -> _Field:
     return _Field(combo, show)
 
 
-_FIELDS: dict[str, Callable[[Question, _Said], _Field]] = {
+_FIELDS: dict[AnswerKind, Callable[[Question, _Said], _Field]] = {
     "text": _text_field,
     "number": _number_field,
     "yes_no": _yes_no_field,
@@ -250,7 +248,7 @@ class FormWindow(Window):
         self._rows: dict[str, tuple[QLabel, _Field]] = {}
         self.add_heading(request.title)
         self.grid = QGridLayout()
-        self.grid.setHorizontalSpacing(M + 6)
+        self.grid.setHorizontalSpacing(L)
         self.grid.setVerticalSpacing(S)
         self.grid.setColumnStretch(1, 1)
         self.column.addLayout(self.grid)
