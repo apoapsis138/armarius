@@ -73,14 +73,20 @@ def take_entry(
 
 def held_copy(character: Character, entry: EntryRef) -> TakenEntry | None:
     """The copy of `entry` that dropping it takes: the latest, and one that
-    another entry gave them only if they have no other."""
-    copies = [
+    another entry gave them only if they have no other. In Creation, one gained
+    In Play goes last of all."""
+    creating = character.play_state == "In Creation"
+
+    def kept_longest(held: TakenEntry) -> tuple[bool, bool]:
+        grant = held.grant
+        return bool(creating and grant and grant.gained), bool(grant and grant.by)
+
+    copies = (
         held
         for held in reversed(character.virtues_and_flaws)
         if (held.id, held.detail) == (entry.id, entry.detail)
-    ]
-    own = [held for held in copies if not (held.grant and held.grant.by)]
-    return next(iter(own or copies), None)
+    )
+    return min(copies, key=kept_longest, default=None)
 
 
 def drop_entry(character: Character, taken: TakenEntry) -> Character:
