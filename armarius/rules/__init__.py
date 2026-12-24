@@ -29,11 +29,20 @@ from .creation import (
     is_unmet,
 )
 from .dice import DieSource, SeededDice, SystemDice
+from .experience import (
+    check_aging_rolls,
+    check_experience,
+    creation_ability_cap,
+    creation_stages,
+    experience_left,
+    refund_xp,
+    spend_xp,
+    yearly_xp,
+)
 from .houses import (
     Pick,
     check_house,
     grant_ability,
-    grant_entry,
     join_house,
     remove_grants,
 )
@@ -64,7 +73,9 @@ from .rolls import (
     roll,
 )
 from .scores import round_down, round_up
+from .taking import drop_entry, held_copy, take_entry
 from .totals import soak_total
+from .virtue_points import VIRTUE_AND_FLAW_CHECKS, flaw_points, virtue_points
 
 __all__ = [
     "CHARACTERISTIC_COSTS",
@@ -74,6 +85,7 @@ __all__ = [
     "MOST_EASE_FACTOR",
     "NO_AURA",
     "OPTIONS",
+    "VIRTUE_AND_FLAW_CHECKS",
     "AbilityStanding",
     "Breakdown",
     "Check",
@@ -105,15 +117,22 @@ __all__ = [
     "characteristic_points",
     "characteristic_roll",
     "characteristic_total",
+    "check_aging_rolls",
     "check_characteristics",
+    "check_experience",
     "check_house",
     "check_throw",
     "collect_modifiers",
     "confidence_points",
     "confidence_score",
+    "creation_ability_cap",
+    "creation_stages",
+    "drop_entry",
     "ease_factor",
+    "experience_left",
+    "flaw_points",
     "grant_ability",
-    "grant_entry",
+    "held_copy",
     "held_reputations",
     "is_on",
     "is_unmet",
@@ -122,6 +141,7 @@ __all__ = [
     "next_ability_score_xp",
     "personality_roll",
     "raise_confidence_score",
+    "refund_xp",
     "remove_grants",
     "reputation_at",
     "reputation_roll",
@@ -134,5 +154,9 @@ __all__ = [
     "soak_total",
     "social_statuses",
     "spend_confidence",
+    "spend_xp",
     "switched",
+    "take_entry",
+    "virtue_points",
+    "yearly_xp",
 ]

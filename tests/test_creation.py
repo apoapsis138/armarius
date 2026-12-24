@@ -5,55 +5,69 @@ that enforces the rules holds a character back.
 Books cited:
 - Buying Characteristics: Ars Magica Fifth Edition: Definitive Edition, p. 48
 - Joining a House, and what it gives: the same, pp. 45, 46 and 105
+- The experience a character starts with: the same, pp. 48 and 49
+- The aging rolls made before play: the same, p. 43
+- What Virtues and Flaws a character may start with: the same, pp. 61-63
 """
 
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 from collections.abc import Callable, Iterator
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
+import armarius
 from armarius.catalog import (
     DE_BOOK,
     Catalog,
     Citation,
     EntryRef,
     House,
+    Modifier,
+    VirtueOrFlaw,
     load_catalog,
     load_definitive_edition,
 )
 from armarius.commands import (
+    Actor,
     Applied,
     BuyCharacteristic,
     Change,
     ChooseHouse,
     Create,
     Desk,
+    DropVirtueOrFlaw,
     FinishCreation,
     FinishEffect,
     FinishSteps,
     Put,
     RecordsRead,
+    RefundCreationXp,
     Refusal,
     Refused,
     Result,
     Seat,
     SingleWriter,
+    SpendCreationXp,
     SwitchRule,
+    TakeVirtueOrFlaw,
 )
 from armarius.records import (
     CHARACTERISTICS,
     AbilityXp,
     Character,
     Characteristic,
+    CharacterType,
     Covenant,
+    CreationSpend,
     Grant,
     PersonalityTrait,
     Reputation,
@@ -68,21 +82,36 @@ from armarius.rules import (
     Mark,
     Pick,
     RuleContext,
+    ability_score,
     characteristic_points,
     check_house,
+    flaw_points,
     grant_ability,
+    held_copy,
     join_house,
     remove_grants,
+    soak_total,
+    take_entry,
+    virtue_points,
 )
 from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader, SagaStore
 
 ANA = Seat("ana")
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
-MAKING = Character(id="ch", name="Darius", owner="ana", play_state="In Creation")
+MAKING = Character(
+    id="ch",
+    name="Darius",
+    owner="ana",
+    play_state="In Creation",
+    year_of_birth=1200,
+)
 P48 = Citation(book=DE_BOOK, page=48, verified=True)
 #: The table of DE p. 48, copied here so a slip in the app's shows.
 PRICE = {-3: -6, -2: -3, -1: -1, 0: 0, 1: 1, 2: 3, 3: 6}
+#: How the three steps that give experience, and the highest Ability, stand
+#: before any is spent.
+UNSPENT: list[Mark] = ["✔"] * 4
 
 
 @pytest.fixture
@@ -181,22 +210,47 @@ def finish(
     return writer.submit(asked).result(10)
 
 
+#: The steps on Virtues and Flaws, which have tests of their own.
+ON_POINTS = ("Flaws", "Virtues", "Virtues and Flaws for their type")
+
+
 def marks(result: Result) -> list[Mark]:
     assert isinstance(result, Applied | Refused)
-    return [check.mark for check in result.checks]
+    return [check.mark for check in result.checks if check.step not in ON_POINTS]
 
 
 def bought(result: Result) -> tuple[Mark, int]:
-    """The mark for the Characteristics and the points left for them, the
-    only step with a budget. Nothing else is amiss."""
+    """The mark for the Characteristics and the points left for them. Nothing
+    else is amiss."""
     assert isinstance(result, Applied | Refused)
-    check, *others = result.checks
+    (check,) = (each for each in result.checks if each.step == "Characteristics")
     assert check.budget is not None and check.citation == P48
-    assert all((o.mark, o.budget) == ("✔", None) for o in others)
+    assert all(o.mark == "✔" for o in result.checks if o is not check)
     return check.mark, check.budget.total
 
 
-def standing(scores: dict[Characteristic, int]) -> tuple[Mark, int]:
+def spend(
+    writer: SingleWriter, path: Path, budget: str, amount: int, **asked: str
+) -> Result:
+    command = SpendCreationXp(
+        actor=ANA,
+        read=held(path)[1],
+        character_id="ch",
+        budget=budget,
+        amount=amount,
+        **{"target": "ab_awareness", **asked},
+    )
+    return writer.submit(command).result(10)
+
+
+def refund(writer: SingleWriter, path: Path, line: int) -> Result:
+    asked = RefundCreationXp(
+        actor=ANA, read=held(path)[1], character_id="ch", line=line
+    )
+    return writer.submit(asked).result(10)
+
+
+def standing(scores: dict[str, int]) -> tuple[Mark, int]:
     """The mark for `scores` with 7 points to spend, and the points left."""
     spent = sum(PRICE.get(score, 0) for score in scores.values())
     if spent > 7:
@@ -207,50 +261,127 @@ def standing(scores: dict[Characteristic, int]) -> tuple[Mark, int]:
     return "☞" if off_the_table else "✔", 7 - spent
 
 
+#: What each budget gives Darius, who is 20 (DE pp. 48-49), and an Ability it
+#: may buy, copied here so a slip in the data shows.
+XP = {
+    "stage_native_language": (75, ("ab_living_language", "Occitan")),
+    "stage_childhood": (45, ("ab_awareness", "")),
+    "stage_later_life": (225, ("ab_swim", "")),
+}
 _WHO = st.sampled_from(("buys", "edits", "rules"))
-_STEP = st.tuples(_WHO, st.sampled_from(CHARACTERISTICS), st.integers(-5, 5))
+_SCORE = st.tuples(_WHO, st.sampled_from(CHARACTERISTICS), st.integers(-5, 5))
+_XP = st.tuples(_WHO, st.sampled_from(sorted(XP)), st.integers(0, 160))
+_REFUND = st.tuples(st.just("refunds"), st.just(""), st.integers(0, 3))
 
 
-@given(steps=st.lists(_STEP, max_size=12), strict=st.booleans())
+@dataclass
+class Worksheet:
+    """What a creation should have come to, worked out apart from the app."""
+
+    scores: dict[str, int] = field(
+        default_factory=lambda: dict.fromkeys(CHARACTERISTICS, 0)
+    )
+    #: The experience in each budget's own Ability, and what each spend paid.
+    xp: dict[str, int] = field(default_factory=lambda: dict.fromkeys(XP, 0))
+    spends: list[tuple[str, int]] = field(default_factory=list[tuple[str, int]])
+
+    def paid(self, budget: str) -> int:
+        return sum(amount for name, amount in self.spends if name == budget)
+
+    def take(self, who: str, name: str, value: int) -> bool:
+        """Do it, or say that it must be refused."""
+        if who == "refunds":
+            if value >= len(self.spends):
+                return False
+            budget, amount = self.spends.pop(value)
+            self.xp[budget] = max(0, self.xp[budget] - amount)
+        elif name in XP and who == "buys":
+            if not value:
+                return False
+            self.xp[name] += value
+            self.spends.append((name, value))
+        else:
+            now = self.xp if name in XP else self.scores
+            if who == "edits" and value != now[name]:
+                return False
+            if who == "buys" and value not in PRICE:
+                return False
+            now[name] = value
+        return True
+
+    def marks(self) -> list[tuple[Mark, int | None]]:
+        """Each step's mark, and what is left of its budget if it has one."""
+        found: list[tuple[Mark, int | None]] = [standing(self.scores)]
+        for budget, (gives, _) in XP.items():
+            left = gives - self.paid(budget)
+            found.append(("✘" if left < 0 else "✔", left))
+        # 105 experience points make a score of 6, and at 20 none is above 5.
+        found.append(("✘" if max(self.xp.values()) >= 105 else "✔", None))
+        if any(self.xp[budget] != self.paid(budget) for budget in XP):
+            found.append(("☞", None))
+        return [*found, ("✔", None), ("✔", None)]
+
+
+@given(steps=st.lists(_SCORE | _XP | _REFUND, max_size=12), strict=st.booleans())
+@example(steps=[("rules", "stamina", 4), ("buys", "stamina", 4)], strict=False)
 def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
-    steps: list[tuple[str, Characteristic, int]], strict: bool
+    steps: list[tuple[str, str, int]], strict: bool
 ):
-    """Buying by the player, a player's plain edit, and a storyguide's edit by
-    hand, which may set a score the table has no price for: that is advice,
-    since nobody can buy one."""
+    """Buying and taking back by the player, a player's plain edit, and a
+    storyguide's edit by hand, which may set a score the table has no price
+    for or experience no budget paid for: that is advice."""
     with tempfile.TemporaryDirectory() as folder:
         path = saga_at(Path(folder), strict=strict)
         writer = SingleWriter(path, dice=SeededDice(1220))
         writer.admit("ana", "player")
-        expected = dict.fromkeys(CHARACTERISTICS, 0)
-        try:
-            for who, name, score in steps:
-                before = everything(path)
-                if who == "buys":
-                    result = buy(writer, path, name, score)
-                    lands = score in PRICE
-                else:
-                    now, read = held(path)
-                    actor = ANA if who == "edits" else Desk()
-                    edited = replace(now, **{name: score})
-                    asked = Put(actor=actor, read=read, record=edited, words="Set.")
-                    result = writer.submit(asked).result(10)
-                    lands = who == "rules" or score == expected[name]
-                assert isinstance(result, Applied if lands else Refused)
-                if lands:
-                    expected[name] = score
-                else:
-                    assert everything(path) == before
-                if lands and who == "buys":
-                    assert bought(result) == standing(expected)
-                now, _ = held(path)
-                assert {n: getattr(now, n) for n in CHARACTERISTICS} == expected
+        expected = Worksheet()
 
-            mark, points = standing(expected)
+        def ask(who: str, name: str, value: int) -> Result:
+            if who == "refunds":
+                return refund(writer, path, value)
+            if who == "buys" and name in XP:
+                target, detail = XP[name][1]
+                return spend(writer, path, name, value, target=target, detail=detail)
+            if who == "buys":
+                return buy(writer, path, _characteristic(name), value)
+            now, read = held(path)
+            edited = (
+                _with_xp(now, *XP[name][1], value)
+                if name in XP
+                else replace(now, **{name: value})
+            )
+            actor = ANA if who == "edits" else Desk()
+            asked = Put(actor=actor, read=read, record=edited, words="Set.")
+            return writer.submit(asked).result(10)
+
+        try:
+            for who, name, value in steps:
+                before = everything(path)
+                result = ask(who, name, value)
+                lands = expected.take(who, name, value)
+                assert isinstance(result, Applied if lands else Refused)
+                if not lands:
+                    assert everything(path) == before
+                now, _ = held(path)
+                assert {n: getattr(now, n) for n in CHARACTERISTICS} == expected.scores
+                has = {(a.id, a.detail): a.xp for a in now.abilities}
+                assert has == {
+                    XP[budget][1]: xp for budget, xp in expected.xp.items() if xp
+                }
+                assert [
+                    (line.budget, line.amount) for line in now.creation_ledger
+                ] == expected.spends
+
             before, (now, _) = everything(path), held(path)
             result = finish(writer, path)
-            assert bought(result) == (mark, points)
-            if strict and mark in "✘○":
+            assert isinstance(result, Applied | Refused)
+            stands = [
+                (check.mark, check.budget and check.budget.total)
+                for check in result.checks
+                if check.step not in ON_POINTS
+            ]
+            assert stands == expected.marks()
+            if strict and any(mark in "✘○" for mark, _ in stands):
                 assert isinstance(result, Refused)
                 assert everything(path) == before
             else:
@@ -258,6 +389,364 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
                 assert held(path)[0] == replace(now, play_state="In Play")
         finally:
             writer.close()
+
+
+def _characteristic(name: str) -> Characteristic:
+    return next(known for known in CHARACTERISTICS if known == name)
+
+
+def _with_xp(character: Character, ability: str, detail: str, xp: int) -> Character:
+    """The character as an edit by hand leaves them."""
+    key = (ability, detail)
+    if key not in {(a.id, a.detail) for a in character.abilities}:
+        put = AbilityXp(id=ability, detail=detail, xp=0)
+        character = replace(character, abilities=(*character.abilities, put))
+    return replace(
+        character,
+        abilities=tuple(
+            replace(a, xp=xp) if (a.id, a.detail) == key else a
+            for a in character.abilities
+            if xp or (a.id, a.detail) != key
+        ),
+    )
+
+
+@given(
+    start=st.integers(1, 60),
+    amounts=st.lists(st.integers(1, 200), min_size=1, max_size=5),
+)
+def test_more_experience_never_lowers_a_score(start: int, amounts: list[int]):
+    with tempfile.TemporaryDirectory() as folder:
+        path = saga_at(Path(folder), strict=False)
+        writer = SingleWriter(path, dice=SeededDice(1220))
+        writer.admit("ana", "player")
+        try:
+            edit(writer, path, abilities=(AbilityXp(id="ab_awareness", xp=start),))
+            for amount in amounts:
+                (before,) = held(path)[0].abilities
+                result = spend(writer, path, "stage_childhood", amount)
+                assert isinstance(result, Applied)
+                (after,) = held(path)[0].abilities
+                assert after.xp == before.xp + amount
+                assert ability_score(after) >= ability_score(before)
+        finally:
+            writer.close()
+
+
+def test_what_a_spend_must_name_and_what_a_refund_leaves(
+    path: Path, writer: SingleWriter
+):
+    """Refused whatever the saga's switch says; what was given for free is no
+    spend, so nothing takes it back or calls it amiss."""
+    grant = Grant(by="house_ours", reason="House Ours", book="House Rules", page=9)
+    given = AbilityXp(id="ab_awareness", xp=5, granted_xp=5, grants=(grant,))
+    edit(writer, path, abilities=(given,), type="companion")
+    language = {"target": "ab_living_language"}
+    before = everything(path)
+    for result in (
+        spend(writer, path, "stage_childhood", 0),
+        spend(writer, path, "stage_childhood", -5),
+        spend(writer, path, "stage_elsewhere", 5),
+        spend(writer, path, "ab_awareness", 5),
+        spend(writer, path, "stage_childhood", 5, target="ab_elsewhere"),
+        spend(writer, path, "stage_childhood", 5, target="stage_childhood"),
+        spend(writer, path, "stage_childhood", 5, detail="Bears"),
+        # Which language it is says whether it is the native one.
+        spend(writer, path, "stage_native_language", 75, **language),
+        spend(writer, path, "stage_childhood", 5, **language),
+        spend(writer, path, "stage_childhood", 5, note=" loose "),
+        spend(writer, path, "stage_native_language", 75, detail=" latin", **language),
+        spend(writer, path, "stage_native_language", 75, detail="LATIN", **language),
+        refund(writer, path, 0),
+        refund(writer, path, -1),
+    ):
+        assert isinstance(result, Refused) and result.reason == "invalid"
+        assert "elsewhere" not in result.words
+        assert everything(path) == before
+
+    bought = spend(writer, path, "stage_childhood", 30, note="Watching the road")
+    assert isinstance(bought, Applied) and marks(bought) == UNSPENT
+    now, _ = held(path)
+    assert now.abilities == (replace(given, xp=35),)
+    assert now.creation_ledger == (
+        CreationSpend(
+            budget="stage_childhood",
+            target="ab_awareness",
+            amount=30,
+            note="Watching the road",
+        ),
+    )
+    assert isinstance(refund(writer, path, 0), Applied)
+    now, _ = held(path)
+    assert (now.abilities, now.creation_ledger) == ((given,), ())
+    with SagaReader.open(path) as saga:
+        assert [entry.words for entry in saga.diary()][-2:] == [
+            "30 experience points were spent on Awareness from Early Childhood "
+            "for Darius.",
+            "30 experience points spent on Awareness went back to Early Childhood "
+            "for Darius.",
+        ]
+
+    # What a storyguide has taken away since isn't taken twice, and a
+    # specialty stays with no experience left.
+    lowered = replace(given, xp=20, specialty="Alertness")
+    trained = AbilityXp(id="ab_swim", xp=5, specialty="Rivers")
+    spend(writer, path, "stage_childhood", 30)
+    spend(writer, path, "stage_childhood", 5, target="ab_swim")
+    edit(writer, path, abilities=(lowered, trained))
+    for _ in range(2):
+        assert isinstance(refund(writer, path, 0), Applied)
+    assert held(path)[0].abilities == (replace(lowered, xp=5), replace(trained, xp=0))
+
+    edit(writer, path, stamina=1)
+    assert isinstance(finish(writer, path), Applied)
+    before = everything(path)
+    for result in (spend(writer, path, "stage_childhood", 5), refund(writer, path, 0)):
+        assert isinstance(result, Refused) and result.reason == "invalid"
+        assert everything(path) == before
+
+
+NATIVE, CHILDHOOD, LATER = XP
+
+
+@pytest.mark.parametrize(
+    ("spent", "marked", "words"),
+    [
+        ((CHILDHOOD, "ab_living_language", "Greek"), None, ""),
+        ((CHILDHOOD, "ab_area_lore", "Provence"), None, ""),
+        # Living in the country they were born in, they go on learning it.
+        ((LATER, "ab_living_language", "Occitan"), None, ""),
+        ((CHILDHOOD, "ab_magic_theory", ""), 1, "can't be spent on Magic Theory."),
+        ((LATER, "ab_magic_theory", ""), 2, "needs a Virtue to be spent on Magic"),
+        ((NATIVE, "ab_awareness", ""), 0, "can't be spent on Awareness."),
+        ((NATIVE, "ab_living_language", "Greek"), 0, "goes into one Ability"),
+        ((CHILDHOOD, "ab_living_language", "Occitan"), 1, "is for Living Language"),
+        ((CHILDHOOD, "ab_living_language", "occitan"), 1, "is for Living Language"),
+        ((NATIVE, "ab_living_language", "occitan"), None, ""),
+    ],
+    ids=[
+        *("another language", "listed", "native language later", "not listed"),
+        *("not opened", "not a language", "two native ones", "native in childhood"),
+        *("native in another case", "one language in two cases"),
+    ],
+)
+def test_experience_spent_where_the_book_doesnt_allow_is_saved_and_marked(
+    path: Path,
+    writer: SingleWriter,
+    strict: bool,
+    spent: tuple[str, str, str],
+    marked: int | None,
+    words: str,
+):
+    buy(writer, path, "stamina", 1)
+    native = {"target": "ab_living_language", "detail": "Occitan"}
+    assert isinstance(spend(writer, path, NATIVE, 60, **native), Applied)
+    budget, target, detail = spent
+    result = spend(writer, path, budget, 15, target=target, detail=detail)
+    assert isinstance(result, Applied)
+    assert marks(result) == ["✘" if at == marked else "✔" for at in range(4)]
+    if marked is not None:
+        assert result.checks[marked].words.count(words) == 1
+        assert result.checks[marked].citation.page == (49 if marked == 2 else 48)
+    now, _ = held(path)
+    assert len(now.creation_ledger) == 2
+    # One language is one Ability, however each spend spells it.
+    kinds = [(a.id, a.detail.casefold()) for a in now.abilities]
+    assert len(kinds) == len(set(kinds))
+    finished = finish(writer, path)
+    assert isinstance(finished, Refused if strict and marked is not None else Applied)
+
+
+@pytest.fixture
+def stages(tmp_path: Path) -> Catalog:
+    """The shipped catalog, with a homebrew budget and entries that change
+    what creation gives."""
+    common = {"book": "House Rules", "page": 9, "verified": False}
+    changes: dict[str, list[dict[str, object]]] = {
+        "vf_rich": [{"total": "creation_yearly_xp", "target": LATER, "amount": 5}],
+        "vf_taught": [{"total": "creation_xp", "target": LATER, "amount": 60}],
+        "vf_gifted": [{"total": "creation_ability_cap", "amount": 2}],
+        "vf_able": [{"total": "ability", "amount": 1}],
+    }
+    entries = [
+        {**common, "id": "stage_ours", "kind": "creation_stage", "name": "Ours"}
+        | {"xp": 20},
+        {**common, "id": "ab_ours", "kind": "ability", "name": "Our Craft"}
+        | {"type": "general", "needs_experience": False},
+        *(
+            {**common, "id": key, "name": key, "kind": "virtue", "size": "minor"}
+            | {"category": "general", "modifiers": modifiers}
+            for key, modifiers in changes.items()
+        ),
+    ]
+    folder = tmp_path / "stages"
+    folder.mkdir()
+    (folder / "pack.json").write_text(json.dumps({"entries": entries}), "utf-8")
+    return load_catalog(folder, base=load_definitive_edition())
+
+
+def stands(catalog: Catalog, **changed: Any) -> dict[str, Check]:
+    """How each step stands for Darius with these changes, by its name."""
+    context = RuleContext(
+        saga=INFO, character=replace(MAKING, **changed), place=NO_AURA, catalog=catalog
+    )
+    checks = FinishSteps(checks=CHARACTER_CHECKS).check(context)
+    return {check.step: check for check in checks}
+
+
+def test_each_later_year_gives_experience_that_entries_change(stages: Catalog):
+    """DE p. 49: 15 for each year after the fifth, worked out from their age,
+    so what was spent is over once they are younger."""
+
+    def later(born: int | None, *held_ids: str, spent: int = 0) -> Check:
+        ledger = CreationSpend(budget=LATER, target="ab_swim", amount=spent or 1)
+        return stands(
+            stages,
+            year_of_birth=born,
+            virtues_and_flaws=tuple(TakenEntry(id=key) for key in held_ids),
+            creation_ledger=(ledger,) if spent else (),
+            abilities=(AbilityXp(id="ab_swim", xp=spent),) if spent else (),
+        )["Later Life"]
+
+    def left(check: Check) -> int:
+        assert check.budget is not None
+        return check.budget.total
+
+    assert [left(later(1220 - age)) for age in (0, 5, 6, 25)] == [0, 0, 15, 300]
+    changed = later(1195, "vf_rich", "vf_taught")
+    assert changed.budget is not None
+    assert [(line.source_id, line.amount) for line in changed.budget.lines] == [
+        *((LATER, 300), ("vf_rich", 100), ("vf_taught", 60))
+    ]
+    assert (later(1195, spent=300).mark, later(1196, spent=300).mark) == ("✔", "✘")
+    assert later(1195, "vf_taught", spent=360).mark == "✔"
+    unknown = later(None)
+    assert (unknown.mark, left(unknown)) == ("☞", 0)
+    assert unknown.words.endswith(
+        "Their year of birth gives it. No experience points to spend."
+    )
+    assert later(1220).words == "No experience points to spend."
+    # With no age there is no such budget for an entry to add to.
+    assert later(None, "vf_taught").words == unknown.words
+    assert later(None, spent=15).mark == "✘"
+
+
+@pytest.mark.parametrize("change", ["younger", "entry given up"])
+def test_experience_spent_is_over_once_what_paid_for_it_has_gone(
+    path: Path, strict: bool, stages: Catalog, change: str
+):
+    writer = SingleWriter(path, dice=SeededDice(1220), catalog=stages)
+    writer.admit("ana", "player")
+    try:
+        edit(writer, path, virtues_and_flaws=(TakenEntry(id="vf_taught"),))
+        buy(writer, path, "stamina", 1)
+        # Of 285, in Abilities none of which is too high.
+        for target, amount in (("ab_swim", 100), ("ab_stealth", 90), ("ab_guile", 95)):
+            paid = spend(writer, path, LATER, amount, target=target)
+        assert marks(paid) == ["✔", *UNSPENT]
+        if change == "younger":
+            edit(writer, path, year_of_birth=1201)
+        else:
+            edit(writer, path, virtues_and_flaws=())
+        before = everything(path)
+        result = finish(writer, path)
+        assert isinstance(result, Refused if strict else Applied)
+        later = next(c for c in result.checks if c.step == "Later Life")
+        assert later.mark == "✘" and later.budget is not None
+        assert later.budget.total == (-15 if change == "younger" else -60)
+        assert (everything(path) == before) == strict
+    finally:
+        writer.close()
+
+
+@pytest.mark.parametrize(
+    ("age", "most"),
+    [(5, 5), (29, 5), (30, 6), (35, 6), (36, 7), (40, 7), (41, 8), (45, 8), (46, 9)]
+    + [(120, 9)],
+)
+def test_an_ability_starts_no_higher_than_their_age_allows(
+    stages: Catalog, age: int, most: int
+):
+    """The table of DE p. 48, against what the Ability comes to."""
+
+    def highest(score: int, *held_ids: str) -> Check:
+        return stands(
+            stages,
+            year_of_birth=1220 - age,
+            virtues_and_flaws=tuple(TakenEntry(id=key) for key in held_ids),
+            abilities=(AbilityXp(id="ab_swim", xp=5 * score * (score + 1) // 2),),
+        )["Highest Ability"]
+
+    allowed = highest(most)
+    assert (allowed.mark, allowed.citation.page) == ("✔", 48)
+    assert highest(most + 1).mark == "✘"
+    assert highest(most + 1).words == f"An Ability may be at most {most}: Swim " + (
+        f"{most + 1}."
+    )
+    assert highest(most, "vf_able").mark == "✘"
+    raised = highest(most + 2, "vf_gifted")
+    assert raised.mark == "✔" and raised.limit is not None
+    assert [line.amount for line in raised.limit.lines] == [most, 2]
+
+
+def test_no_limit_is_told_for_an_age_the_table_leaves_out(tmp_path: Path):
+    """Their age is known, so nothing asks for it."""
+    table = {
+        "id": "table_ours",
+        "kind": "table",
+        "name": "Ours",
+        "measures": "creation_ability_cap",
+        "columns": {"cap": "number"},
+        "rows": [{"min": 30, "values": {"cap": 6}}],
+        "book": "House Rules",
+        "page": 9,
+        "verified": False,
+    }
+    (tmp_path / "pack.json").write_text(json.dumps({"entries": [table]}), "utf-8")
+    ours = load_catalog(tmp_path)
+    assert "Highest Ability" not in stands(ours, year_of_birth=1200)
+    assert stands(ours, year_of_birth=None)["Highest Ability"].mark == "☞"
+
+
+def test_only_a_character_over_35_owes_aging_rolls(stages: Catalog):
+    """DE p. 43 says over 35, and p. 52 "from the age of 35"."""
+    assert "Aging" not in stands(stages, year_of_birth=1185)
+    assert "Aging" not in stands(stages, year_of_birth=None)
+    for born, owed in ((1184, 1), (1170, 15)):
+        check = stands(stages, year_of_birth=born)["Aging"]
+        (line,) = check.pending
+        assert (check.mark, line.amount, line.citation.page) == ("☞", owed, 43)
+    assert stands(stages, year_of_birth=None)["Highest Ability"].mark == "☞"
+
+
+def test_a_packs_budget_is_spent_like_the_books_and_told_of_once_it_is_gone(
+    path: Path, strict: bool, stages: Catalog
+):
+    writer = SingleWriter(path, dice=SeededDice(1220), catalog=stages)
+    writer.admit("ana", "player")
+    try:
+        within = spend(writer, path, "stage_ours", 20, target="ab_ours")
+        assert isinstance(within, Applied) and marks(within) == ["✔", *UNSPENT]
+        over = spend(writer, path, "stage_ours", 1)
+        assert marks(over) == [*UNSPENT[:3], "✘", "✔"]
+        spend(writer, path, CHILDHOOD, 15, target="ab_ours")
+        buy(writer, path, "stamina", 1)
+        assert isinstance(finish(writer, path), Refused if strict else Applied)
+    finally:
+        writer.close()
+    now = replace(held(path)[0], play_state="In Creation")
+    gone = stands(
+        load_definitive_edition(),
+        abilities=now.abilities,
+        creation_ledger=now.creation_ledger,
+    )
+    assert "Ours" not in gone
+    assert gone["Experience by hand"].words == (
+        "The catalog has no entry for the step that gave 21 experience points."
+    )
+    assert gone["Early Childhood"].mark == "☞"
+    # Its id could be anything, so nothing sent repeats it.
+    assert "ab_ours" not in repr([(c.words, c.budget) for c in gone.values()])
 
 
 @pytest.mark.parametrize("score", PRICE)
@@ -284,7 +773,7 @@ def test_taking_away_an_entry_that_paid_for_a_score_leaves_it_over(
     def hold(*entries: TakenEntry) -> None:
         now, read = held(path)
         edited = replace(now, virtues_and_flaws=entries)
-        asked = Put(actor=ANA, read=read, record=edited, words="Set.")
+        asked = Put(actor=Desk(), read=read, record=edited, words="Set.")
         assert isinstance(writer.submit(asked).result(10), Applied)
 
     try:
@@ -450,10 +939,10 @@ def test_a_reputation_given_by_hand_in_creation_is_marked(
 
     result = finish(writer, path)
 
-    assert marks(result) == ["✔", "✔", "✘"]
+    assert marks(result) == ["✔", *UNSPENT, "✔", "✘"]
     assert isinstance(result, Refused if strict else Applied)
     assert (everything(path) == before) == strict
-    assert result.checks[2].citation.page == 52
+    assert result.checks[-1].citation.page == 52
     assert held(path)[0].reputations == (known,)
 
 
@@ -648,12 +1137,17 @@ def choose(
     return writer.submit(asked).result(10)
 
 
-def checklist(writer: SingleWriter, path: Path) -> list[Mark]:
+def checks_of(writer: SingleWriter, path: Path) -> tuple[Check, ...]:
     asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
     with SagaReader.open(path) as saga:
         checks = writer.creation_checklist(asked, saga)
     assert isinstance(checks, tuple)
-    return [check.mark for check in checks]
+    return checks
+
+
+def checklist(writer: SingleWriter, path: Path) -> list[Mark]:
+    checks = checks_of(writer, path)
+    return [check.mark for check in checks if check.step not in ON_POINTS]
 
 
 FOCUS = ("vf_minor_magical_focus", "certamen")
@@ -742,7 +1236,7 @@ OURS = ("gift", "vf_quiet", "")
         ("house_ours", (OURS,), "✔"),
         ("house_ours", (), "○"),
         ("house_ours", (("gift", "vf_major_magical_focus", ""),), "✘"),
-        ("house_ours", (("gift", "vf_scholar", ""),), "✘"),
+        ("house_ours", (("gift", "vf_tough", ""),), "✘"),
         (
             "house_ex_miscellanea",
             (
@@ -781,14 +1275,14 @@ def test_a_house_choice_the_book_doesnt_allow_is_saved_and_marked(
     given = [taken.id for taken in held(path)[0].virtues_and_flaws if taken.grant]
     assert set(given) >= {entry for _, entry, _ in picks}
     finished = finish(chooser, path)
-    assert marks(finished) == [mark, "✔", "✔", "✔"]
+    assert marks(finished) == [mark, "✔", *UNSPENT, "✔", "✔"]
     assert isinstance(finished, Refused if strict and mark in "✘○" else Applied)
 
 
 def test_changing_house_takes_back_only_what_the_old_one_gave(
     path: Path, chooser: SingleWriter
 ):
-    own = TakenEntry(id="vf_scholar")
+    own = TakenEntry(id="vf_sight")
     learnt = AbilityXp(id="ab_awareness", xp=30, specialty="Alertness")
     edit(chooser, path, type="magus", virtues_and_flaws=(own,), abilities=(learnt,))
     before, _ = held(path)
@@ -796,7 +1290,7 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     assert isinstance(choose(chooser, path, "house_ours", OURS), Applied)
     now, _ = held(path)
     assert [taken.id for taken in now.virtues_and_flaws] == [
-        *("vf_scholar", "vf_scholar", "vf_quiet")
+        *("vf_sight", "vf_scholar", "vf_quiet")
     ]
     assert [(a.xp, a.granted_xp, a.specialty) for a in now.abilities] == [
         (35, 5, "Alertness")
@@ -809,7 +1303,7 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     now, _ = held(path)
     assert now.abilities == (learnt, ours)
     assert [taken.id for taken in now.virtues_and_flaws] == [
-        *("vf_scholar", "vf_heartbeast")
+        *("vf_sight", "vf_heartbeast")
     ]
     assert [(a.id, a.xp) for a in now.abilities] == [
         *(("ab_awareness", 30), ("ab_heartbeast", 5))
@@ -832,6 +1326,438 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     assert marks(left_it) == ["○"]
 
 
+def test_what_a_house_gives_that_they_took_already_is_marked(
+    path: Path, chooser: SingleWriter
+):
+    """It is kept as they took it, with no second copy, till they drop it."""
+    edit(chooser, path, type="magus")
+    take(chooser, path, "vf_scholar")
+    result = choose(chooser, path, "house_ours", OURS)
+    assert isinstance(result, Applied) and marks(result) == ["✘"]
+    assert "vf_scholar, which can be taken only once" in result.checks[0].words
+    assert "missing" not in result.checks[0].words
+    own, quiet = held(path)[0].virtues_and_flaws
+    assert (own, quiet.id) == (TakenEntry(id="vf_scholar"), "vf_quiet")
+
+    drop(chooser, path, "vf_scholar")
+    assert marks(choose(chooser, path, "house_ours", OURS)) == ["✔"]
+    before = everything(path)
+    assert isinstance(take(chooser, path, "vf_scholar"), Refused)
+    assert everything(path) == before
+    # One they name for a choice is refused, as any second copy is.
+    drop(chooser, path, "vf_quiet")
+    take(chooser, path, "vf_quiet")
+    before = everything(path)
+    assert isinstance(choose(chooser, path, "house_ours", OURS), Refused)
+    assert everything(path) == before
+
+
+def take(
+    writer: SingleWriter,
+    path: Path,
+    entry: str,
+    detail: str = "",
+    actor: Actor = ANA,
+    kind: type[TakeVirtueOrFlaw | DropVirtueOrFlaw] = TakeVirtueOrFlaw,
+) -> Result:
+    asked = kind(
+        actor=actor,
+        read=held(path)[1],
+        character_id="ch",
+        entry=EntryRef(id=entry, detail=detail),
+    )
+    return writer.submit(asked).result(10)
+
+
+def drop(
+    writer: SingleWriter, path: Path, entry: str, detail: str = "", actor: Actor = ANA
+) -> Result:
+    return take(writer, path, entry, detail, actor, DropVirtueOrFlaw)
+
+
+def test_a_take_or_drop_the_rules_dont_know_is_refused(
+    path: Path, chooser: SingleWriter
+):
+    """DE p. 63: most may be taken only once. One the catalog no longer has
+    is kept until a storyguide's edit takes it off."""
+    gone = TakenEntry(id="vf_elsewhere")
+    edit(chooser, path, virtues_and_flaws=(gone,))
+    assert isinstance(take(chooser, path, "vf_tough"), Applied)
+    before = everything(path)
+    for refused in (
+        take(chooser, path, "vf_elsewhere"),
+        take(chooser, path, "ab_awareness"),
+        take(chooser, path, "house_flambeau"),
+        take(chooser, path, "vf_tough"),
+        take(chooser, path, "vf_berserk", "hide"),
+        drop(chooser, path, "vf_elsewhere"),
+        drop(chooser, path, "vf_berserk"),
+        drop(chooser, path, "vf_tough", "hide"),
+    ):
+        assert isinstance(refused, Refused) and refused.reason == "invalid"
+        assert "_" not in refused.words
+        assert everything(path) == before
+    assert isinstance(drop(chooser, path, "vf_tough"), Applied)
+    assert held(path)[0].virtues_and_flaws == (gone,)
+    with SagaReader.open(path) as saga:
+        assert [entry.words for entry in saga.diary()][-2:] == [
+            "Tough was taken for Darius.",
+            "Tough was dropped from Darius.",
+        ]
+
+
+def test_one_taken_in_play_says_how_it_was_gained(path: Path, writer: SingleWriter):
+    """DE p. 272: what is gained after creation counts at once."""
+    edit(writer, path, stamina=1)
+    assert isinstance(take(writer, path, "vf_berserk"), Applied)
+    unchecked = FinishSteps[RuleContext](checks=())
+    assert isinstance(finish(writer, path, unchecked), Applied)
+    assert isinstance(take(writer, path, "vf_tough"), Refused)
+    result = take(writer, path, "vf_tough", actor=Desk())
+    assert isinstance(result, Applied) and result.checks == ()
+    now, _ = held(path)
+    berserk, tough = now.virtues_and_flaws
+    assert berserk.grant is None
+    assert tough.grant and (tough.grant.gained, tough.grant.page) == (
+        "gained In Play",
+        272,
+    )
+    context = RuleContext(
+        saga=INFO, character=now, place=NO_AURA, catalog=load_definitive_edition()
+    )
+    assert soak_total(context).total == 1 + 3
+    # What gives it may say how instead.
+    by = Grant(gained="gained in Twilight", reason="Twilight", book=DE_BOOK, page=230)
+    given = take_entry(context, EntryRef(id="vf_redcap"), by)
+    assert given.virtues_and_flaws[-1].grant == by
+    # A giver the catalog has may name one it hasn't yet, and no other may.
+    awaited = EntryRef(id="vf_awaited")
+    from_redcap = replace(by, by="vf_redcap")
+    given = take_entry(context, awaited, from_redcap)
+    assert given.virtues_and_flaws[-1].grant == from_redcap
+    with pytest.raises(ValueError, match="no such Virtue or Flaw"):
+        take_entry(context, awaited, replace(by, by="vf_nobody"))
+    # Dropping takes what nothing gave them first.
+    own = TakenEntry(id="vf_awaited")
+    both = replace(given, virtues_and_flaws=(own, *given.virtues_and_flaws))
+    assert held_copy(both, awaited) == own
+    assert held_copy(given, awaited) == given.virtues_and_flaws[-1]
+
+
+#: Homebrew entries by what each is: its kind, size, category and whether it may
+#: be taken again.
+SORTS: dict[str, tuple[str, str, str, bool]] = {
+    "vf_small": ("virtue", "minor", "general", True),
+    "vf_great": ("virtue", "major", "general", True),
+    "vf_once": ("virtue", "minor", "general", False),
+    "vf_slight": ("flaw", "minor", "general", True),
+    "vf_grave": ("flaw", "major", "general", True),
+    "vf_rank": ("virtue", "free", "social_status", False),
+    "vf_magic": ("flaw", "minor", "hermetic", False),
+    "vf_gift": ("virtue", "free", "special", False),
+    "vf_noble": ("virtue", "free", "general", False),
+    "vf_seer": ("virtue", "free", "mythic_companion", False),
+}
+#: DE p. 63, copied here so a slip in the app's shows: the most points of Flaws,
+#: the most Minor Flaws, what each point pays for and the most they pay for.
+LIMITS: dict[CharacterType, tuple[int, int | None, int, int]] = {
+    "grog": (3, None, 1, 3),
+    "companion": (10, 5, 1, 10),
+    "Mythic Companion": (10, 5, 2, 20),
+    "magus": (10, 5, 1, 10),
+}
+WORTH = {"free": 0, "minor": 1, "major": 3}
+GAINED = Grant(gained="gained in Twilight", reason="Twilight", book=DE_BOOK, page=230)
+
+
+@pytest.fixture(scope="module")
+def sorts(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
+    common = {"book": "House Rules", "page": 9, "verified": False}
+    entries: list[dict[str, object]] = [
+        {**common, "id": key, "name": key, "kind": kind, "size": size}
+        | {"category": category, "repeatable": again}
+        | ({"not_for": ["grog"]} if key == "vf_noble" else {})
+        for key, (kind, size, category, again) in SORTS.items()
+    ]
+    entries.append({**common, "id": "house_plain", "kind": "house", "name": "Plain"})
+    folder = tmp_path_factory.mktemp("sorts")
+    (folder / "pack.json").write_text(json.dumps({"entries": entries}), "utf-8")
+    return load_catalog(folder, base=load_definitive_edition())
+
+
+def broken_limits(kind: CharacterType, taken: tuple[TakenEntry, ...]) -> set[str]:
+    """The steps at which what they hold is more than the book allows."""
+    counted: list[str] = []
+    for each in taken:
+        again = SORTS[each.id][3]
+        if not each.grant and (again or each.id not in counted):
+            counted.append(each.id)
+    most, most_minor, rate, ceiling = LIMITS[kind]
+    flaws = [SORTS[key][1] for key in counted if SORTS[key][0] == "flaw"]
+    virtues = [SORTS[key][1] for key in counted if SORTS[key][0] == "virtue"]
+    gained = sum(WORTH[size] for size in flaws)
+    spent = sum(WORTH[size] for size in virtues)
+    minor = flaws.count("minor")
+    broken: set[str] = set()
+    if gained > most or (most_minor is not None and minor > most_minor):
+        broken.add("Flaws")
+    if spent > min(gained * rate, ceiling):
+        broken.add("Virtues")
+    barred = {"vf_great", "vf_grave", "vf_magic", "vf_gift", "vf_noble"}
+    if kind == "grog" and barred.intersection(counted):
+        broken.add("Virtues and Flaws for their type")
+    return broken
+
+
+def put_entries(
+    writer: SingleWriter, path: Path, actor: Actor, entries: tuple[TakenEntry, ...]
+) -> Result:
+    now, read = held(path)
+    edited = replace(now, virtues_and_flaws=entries)
+    asked = Put(actor=actor, read=read, record=edited, words="Set.")
+    return writer.submit(asked).result(10)
+
+
+def marked(checks: tuple[Check, ...]) -> set[str]:
+    """The steps on Virtues and Flaws marked as broken, out of all of them."""
+    on_points = {c.step: c.mark for c in checks if c.step in ON_POINTS}
+    assert tuple(on_points) == ON_POINTS and set(on_points.values()) <= {"✔", "✘"}
+    return {step for step, mark in on_points.items() if mark == "✘"}
+
+
+@pytest.mark.parametrize(
+    ("kind", "taken", "broken", "words"),
+    [
+        ("grog", "3 slight 3 small rank", "", ""),
+        ("grog", "4 slight", "Flaws", "1 point of Flaws too many. 3 points left"),
+        ("grog", "slight great", "Virtues type", "Not for their type: vf_great."),
+        ("grog", "grave", "type", "Not for their type: vf_grave."),
+        ("grog", "magic", "type", "Not for their type: vf_magic."),
+        ("grog", "gift", "type", "Not for their type: vf_gift."),
+        ("grog", "noble", "type", "Not for their type: vf_noble."),
+        ("companion", "slight 3 grave 3 great small gift noble", "", ""),
+        ("companion", "2 slight 3 grave", "Flaws", "1 point of Flaws too many. 10"),
+        ("companion", "5 slight rank", "", ""),
+        ("companion", "6 slight", "Flaws", "6 Minor Flaws, and no more than 5"),
+        ("companion", "slight 2 small", "Virtues", "1 point of Virtues their Flaws"),
+        ("companion", "slight 3 grave 2 small 3 great", "Virtues", "1 point more than"),
+        ("Mythic Companion", "slight 3 grave 6 great 2 small seer", "", ""),
+        ("Mythic Companion", "grave 7 small", "Virtues", "1 point of Virtues their"),
+        ("Mythic Companion", "slight 3 grave 7 great", "Virtues", "1 point more than"),
+        ("Mythic Companion", "6 slight", "Flaws", "6 Minor Flaws"),
+        ("Mythic Companion", "4 grave", "Flaws", "2 points of Flaws too many. 20"),
+        ("magus", "slight 3 grave 3 great small gift", "", ""),
+        ("magus", "6 slight", "Flaws", "6 Minor Flaws"),
+        ("magus", "4 grave", "Flaws", "2 points of Flaws too many. 10 points left"),
+        ("magus", "magic 2 small", "Virtues", "1 point of Virtues their Flaws"),
+    ],
+)
+def test_a_limit_the_book_sets_on_a_type_is_marked_where_it_is_broken(
+    path: Path,
+    strict: bool,
+    sorts: Catalog,
+    kind: CharacterType,
+    taken: str,
+    broken: str,
+    words: str,
+):
+    """DE pp. 61-63. One is taken by the Command and the rest are there
+    already. The limit itself is no more than allowed."""
+    entries: list[TakenEntry] = []
+    count = 1
+    for word in taken.split():
+        if word.isdecimal():
+            count = int(word)
+        else:
+            entries += [TakenEntry(id=f"vf_{word}")] * count
+            count = 1
+    house = "house_plain" if kind == "magus" else None
+    writer = SingleWriter(path, dice=SeededDice(1220), catalog=sorts)
+    writer.admit("ana", "player")
+    steps = {step.split()[-1]: step for step in ON_POINTS}
+    expected = {steps[word] for word in broken.split()}
+    assert broken_limits(kind, tuple(entries)) == expected
+    try:
+        *there, last = entries
+        edit(
+            writer,
+            path,
+            type=kind,
+            house=house,
+            stamina=1,
+            virtues_and_flaws=tuple(there),
+        )
+        result = take(writer, path, last.id)
+        assert isinstance(result, Applied) and marked(result.checks) == expected
+        assert words in " ".join(check.words for check in result.checks)
+        assert {check.citation.page for check in result.checks} == {63}
+        before = everything(path)
+        finished = finish(writer, path)
+    finally:
+        writer.close()
+    assert isinstance(finished, Refused if strict and expected else Applied)
+    assert marked(finished.checks) == expected
+    assert (everything(path) == before) == (strict and bool(expected))
+
+
+_ENTRY = st.sampled_from(tuple(SORTS))
+_HELD = st.builds(TakenEntry, id=_ENTRY, grant=st.sampled_from((None, None, GAINED)))
+_CHANGE = st.one_of(
+    st.tuples(st.just("takes"), st.lists(st.builds(TakenEntry, id=_ENTRY), min_size=1)),
+    st.tuples(st.just("drops"), st.lists(_HELD, min_size=1, max_size=1)),
+    st.tuples(st.sampled_from(("edits", "rules")), st.lists(_HELD, max_size=14)),
+)
+
+
+@given(
+    steps=st.lists(_CHANGE, max_size=5),
+    kind=st.sampled_from(tuple(LIMITS)),
+    strict=st.booleans(),
+)
+def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
+    sorts: Catalog,
+    steps: list[tuple[str, list[TakenEntry]]],
+    kind: CharacterType,
+    strict: bool,
+):
+    """Taking and dropping by the player, their plain edit, which is refused if
+    it changes anything, and a storyguide's edit by hand, which isn't."""
+    with tempfile.TemporaryDirectory() as folder:
+        path = saga_at(Path(folder), strict=strict)
+        writer = SingleWriter(path, dice=SeededDice(1220), catalog=sorts)
+        writer.admit("ana", "player")
+        house = "house_plain" if kind == "magus" else None
+        try:
+            edit(writer, path, type=kind, house=house, stamina=1)
+            for who, entries in steps:
+                before, now = everything(path), held(path)[0].virtues_and_flaws
+                if who in ("edits", "rules"):
+                    listed = tuple(entries)
+                    actor = ANA if who == "edits" else Desk()
+                    result = put_entries(writer, path, actor, listed)
+                    lands = who == "rules" or listed == now
+                    assert isinstance(result, Applied if lands else Refused)
+                    if not lands:
+                        assert everything(path) == before
+                    after = held(path)[0].virtues_and_flaws
+                    assert marked(checks_of(writer, path)) == broken_limits(kind, after)
+                    continue
+                for each in entries:
+                    before, now = everything(path), held(path)[0].virtues_and_flaws
+                    has = any(one.id == each.id for one in now)
+                    if who == "takes":
+                        result = take(writer, path, each.id)
+                        lands = SORTS[each.id][3] or not has
+                    else:
+                        result = drop(writer, path, each.id)
+                        lands = has
+                    assert isinstance(result, Applied if lands else Refused)
+                    after = held(path)[0].virtues_and_flaws
+                    if lands:
+                        assert len(after) - len(now) == (1 if who == "takes" else -1)
+                        assert isinstance(result, Applied)
+                        assert marked(result.checks) == broken_limits(kind, after)
+                    else:
+                        assert everything(path) == before
+
+            now, _ = held(path)
+            broken, before = (
+                broken_limits(kind, now.virtues_and_flaws),
+                everything(path),
+            )
+            result = finish(writer, path)
+            assert isinstance(result, Applied | Refused)
+            assert marked(result.checks) == broken
+            if strict and broken:
+                assert isinstance(result, Refused)
+                assert everything(path) == before
+            else:
+                assert isinstance(result, Applied)
+                assert held(path)[0] == replace(now, play_state="In Play")
+        finally:
+            writer.close()
+
+
+def test_what_was_free_or_gained_later_is_outside_the_points(sorts: Catalog):
+    """DE p. 63: a House's Virtue needs no Flaw. DE p. 272: what is gained
+    after creation was never bought. One the catalog lacks can't be priced."""
+    house = Grant(
+        by="house_plain", by_house=True, reason="House Plain", book="Ours", page=12
+    )
+    entries = (
+        TakenEntry(id="vf_grave"),
+        *(TakenEntry(id="vf_slight", grant=house) for _ in range(6)),
+        TakenEntry(id="vf_great", grant=house),
+        TakenEntry(id="vf_great", grant=GAINED),
+        TakenEntry(id="vf_grave", grant=GAINED),
+        TakenEntry(id="vf_later", grant=GAINED),
+        TakenEntry(id="vf_given", grant=house),
+        TakenEntry(id="vf_rank"),
+        TakenEntry(id="vf_small", grant=replace(house, by="vf_rank", by_house=False)),
+    )
+    character = replace(MAKING, type="companion", virtues_and_flaws=entries)
+    context = RuleContext(saga=INFO, character=character, place=NO_AURA, catalog=sorts)
+    flaws, virtues = flaw_points(context), virtue_points(context)
+    assert flaws and virtues
+    assert [
+        (line.label, line.amount, line.citation.book, line.citation.page)
+        for line in (*flaws.lines, *virtues.lines)
+    ] == [
+        ("Points of Flaws a Companion may take", 10, DE_BOOK, 63),
+        ("vf_grave", -3, "House Rules", 9),
+        *([("vf_slight (free, House Plain)", 0, "Ours", 12)] * 6),
+        ("Points of Virtues their Flaws pay for", 3, DE_BOOK, 63),
+        ("vf_great (free, House Plain)", 0, "Ours", 12),
+        ("vf_rank (free)", 0, "House Rules", 9),
+        ("vf_small", -1, "House Rules", 9),
+    ]
+    assert flaws.unknown == virtues.unknown == ("vf_given",)
+
+    def standing_now(entries: tuple[TakenEntry, ...]) -> list[tuple[str, str]]:
+        now = replace(context, character=replace(character, virtues_and_flaws=entries))
+        checks = FinishSteps(checks=CHARACTER_CHECKS).check(now)
+        return [(check.mark, check.words) for check in checks if check.budget][:2]
+
+    assert standing_now(entries) == [
+        ("✔", "Room for 7 points more."),
+        ("✔", "2 points left to spend."),
+    ]
+    # One of their own that can't be priced is advice, and isn't named.
+    uncounted = "Something the catalog doesn't have isn't counted."
+    assert standing_now((*entries, TakenEntry(id="vf_lost"))) == [
+        ("☞", f"Room for 7 points more. {uncounted}"),
+        ("☞", f"2 points left to spend. {uncounted}"),
+    ]
+    # An entry of the catalog's may change the points itself, by its data.
+    rank = sorts.entries["vf_rank"]
+    assert isinstance(rank, VirtueOrFlaw)
+    more = replace(rank, modifiers=(Modifier(total="virtue_points", amount=2),))
+    raised = replace(context, catalog=Catalog({**sorts.entries, "vf_rank": more}))
+    points = virtue_points(raised)
+    assert points and points.total == virtues.total + 2
+    # A catalog that says nothing of their type has nothing to check them by.
+    bare = replace(context, catalog=Catalog({"vf_grave": sorts.entries["vf_grave"]}))
+    assert (flaw_points(bare), virtue_points(bare)) == (None, None)
+    steps = {c.step for c in FinishSteps(checks=CHARACTER_CHECKS).check(bare)}
+    assert steps.isdisjoint(ON_POINTS)
+
+
+def test_nothing_else_writes_what_a_character_holds():
+    """Every Command takes and drops through `rules/taking.py`. A plain edit
+    carries the whole record, so it names no field."""
+    writes = re.compile(
+        r"""\bTakenEntry\(|\bvirtues_and_flaws\s*=[^=]|["']virtues_and_flaws["'](?!: F)"""
+    )
+    package = Path(armarius.__file__).parent
+    found = {
+        path.relative_to(package).as_posix()
+        for folder in ("commands", "remote", "rules", "seats", "store")
+        for path in (package / folder).rglob("*.py")
+        if writes.search(path.read_text("utf-8"))
+    }
+    assert found == {"rules/taking.py"}
+
+
 def test_a_companion_joins_a_house_only_through_what_opens_it(
     path: Path, chooser: SingleWriter
 ):
@@ -852,19 +1778,17 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     refused("vf_redcap")
     refused("house_mercere", ("virtue", "vf_puissant_art", "Creo"))
 
-    assert checklist(chooser, path) == ["☞", "○", "✔", "✔"]
+    assert checklist(chooser, path) == ["☞", "○", *UNSPENT, "✔", "✔"]
     assert marks(choose(chooser, path, "house_mercere")) == ["✔"]
-    now, read = held(path)
+    now, _ = held(path)
     assert now.house == "house_mercere"
     assert now.virtues_and_flaws == (TakenEntry(id="vf_redcap"),)
 
-    dropped = replace(now, virtues_and_flaws=())
-    asked = Put(actor=ANA, read=read, record=dropped, words="Set.")
-    assert isinstance(chooser.submit(asked).result(10), Applied)
-    assert checklist(chooser, path) == ["✘", "○", "✔", "✔"]
+    assert isinstance(drop(chooser, path, "vf_redcap"), Applied)
+    assert checklist(chooser, path) == ["✘", "○", *UNSPENT, "✔", "✔"]
     # They can leave a House they may no longer join.
     assert isinstance(choose(chooser, path, None), Applied)
-    assert checklist(chooser, path) == ["○", "✔", "✔"]
+    assert checklist(chooser, path) == ["○", *UNSPENT, "✔", "✔"]
 
     edit(chooser, path, type="magus")
     refused("house_flambeau", ("elsewhere", "vf_quiet", ""))
@@ -895,9 +1819,9 @@ def test_what_a_house_gave_a_magus_is_marked_once_it_isnt_theirs(
     turned = replace(now, type="companion")
     asked = Put(actor=ANA, read=read, record=turned, words="Set.")
     assert isinstance(chooser.submit(asked).result(10), Applied)
-    assert checklist(chooser, path) == ["✘", "✔", "✔", "✔"]
+    assert checklist(chooser, path) == ["✘", "✔", *UNSPENT, "✔", "✔"]
     edit(chooser, path, house=None)
-    assert checklist(chooser, path) == ["✘", "✔", "✔", "✔"]
+    assert checklist(chooser, path) == ["✘", "✔", *UNSPENT, "✔", "✔"]
     if strict:
         assert isinstance(finish(chooser, path), Refused)
 

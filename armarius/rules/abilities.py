@@ -131,6 +131,12 @@ def ability_score_line(
     return entry_line(ability, label, score)
 
 
+def ability_modifiers(context: RuleContext) -> tuple[tuple[Line, ...], tuple[str, ...]]:
+    """What is added to every Ability the character uses, and any entry the
+    catalog doesn't have."""
+    return collect_modifiers(context, "ability")
+
+
 def ability_total(
     context: RuleContext,
     ability: Ability,

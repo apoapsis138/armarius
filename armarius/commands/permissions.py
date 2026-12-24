@@ -20,10 +20,12 @@ from .command import SagaCommand
 from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
 from .creation import BuyCharacteristic, ChooseHouse, CreationCommand, FinishCreation
 from .edits import Create, Put
+from .experience import RefundCreationXp, SpendCreationXp
 from .personality import RollPersonality, RollReputation
 from .rolling import RollCommand
 from .season import AdvanceSeason, UndoSeason
 from .switches import SwitchRule
+from .taking import DropVirtueOrFlaw, TakeVirtueOrFlaw
 
 #: Whether the viewer may ask for the Command, on the saga as it stands.
 Rule = Callable[[Viewer, Any, SagaReads], bool]
@@ -82,6 +84,19 @@ def _runs_the_character(
     return viewer.runs(stored.record)
 
 
+def _may_take(
+    viewer: Viewer, asked: TakeVirtueOrFlaw | DropVirtueOrFlaw, saga: SagaReads
+) -> bool:
+    """Whoever runs or plays a character In Creation, and only their
+    storyguide once they are In Play."""
+    stored = seen(viewer, saga, asked.character_id)
+    if stored is None or not isinstance(stored.record, Character):
+        return False
+    if stored.record.play_state == "In Play":
+        return viewer.runs(stored.record)
+    return viewer.standing(stored.record) != "anyone"
+
+
 PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     Create: _may_create,
     Put: _may_put,
@@ -90,7 +105,11 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     SwitchRule: _a_storyguide,
     BuyCharacteristic: _may_act_for,
     ChooseHouse: _may_act_for,
+    SpendCreationXp: _may_act_for,
+    RefundCreationXp: _may_act_for,
     FinishCreation: _may_act_for,
+    TakeVirtueOrFlaw: _may_take,
+    DropVirtueOrFlaw: _may_take,
     CastSpell: _may_act_for,
     RollAbility: _may_act_for,
     RollPersonality: _may_act_for,

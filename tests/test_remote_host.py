@@ -25,6 +25,7 @@ from armarius.commands import (
     ChangeEvent,
     Create,
     Desk,
+    FinishCreation,
     Put,
     RecordsRead,
     RollEvent,
@@ -914,7 +915,7 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     assert (held_back["status"], held_back["reason"]) == ("refused", "invalid")
     assert asked["type"] == "creation_checks"
     assert held_back["checks"] == asked["checks"]
-    check, traits, known = asked["checks"]
+    check, *_, traits, known = asked["checks"][3:]
     assert (traits["mark"], traits["page"], traits["budget"]) == ("✔", 28, None)
     # One the storyguide gave holds the creation back until they take it off.
     assert (known["mark"], known["page"]) == ("✘", 52)
@@ -964,7 +965,9 @@ async def test_buying_checking_and_finishing_creation_over_wire(
 
     await command("buy_characteristic", "b4", **buying("presence", 1))
     finished = await command("finish_creation", "f2")
-    assert (finished["status"], finished["checks"][0]["mark"]) == ("applied", "✔")
+    # What the catalog lacks can't be priced, which is only advice.
+    assert finished["status"] == "applied"
+    assert "".join(check["mark"] for check in finished["checks"]) == ("☞☞✔✔✔✔☞☞✔✔")
     # In Play there is nothing to check, and the role is judged before that.
     for role, reason in (("player", "invalid"), ("storyguide", "stale")):
         refused = await question(f"q-{role}", as_role=role)
@@ -972,6 +975,86 @@ async def test_buying_checking_and_finishing_creation_over_wire(
             "creation_checks_refused",
             reason,
         )
+    ana_pipe.close_peer()
+
+
+async def test_creation_experience_is_spent_and_taken_back_over_wire(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _edit_ana(writer, saga_path, play_state="In Creation", year_of_birth=1100)
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+    spend = {
+        "type": "spend_creation_xp",
+        "budget": "stage_childhood",
+        "target": "ab_swim",
+        "amount": 60,
+        "note": "The river",
+    }
+    refund = {"type": "refund_creation_xp", "line": 0}
+
+    def ledger() -> list[str]:
+        with SagaReader.open(saga_path) as saga:
+            now = saga.get(Character, "ch-ana").record
+        return [line.note for line in now.creation_ledger]
+
+    def everything() -> object:
+        with SagaReader.open(saga_path) as saga:
+            return saga.change_counter, saga.get(Character, "ch-ana"), saga.diary()
+
+    async def send(message: dict[str, Any], version: int | None = None) -> int:
+        with SagaReader.open(saga_path) as saga:
+            now = saga.get(Character, "ch-ana").version
+        read = {"ch-ana": version or now}
+        of_ana = {"request_id": "x", "character_id": "ch-ana", "as_role": "player"}
+        await _send_json(ana_ch, {**of_ana, "read": read, **message})
+        return now
+
+    await send(spend)
+    spent = await _recv_result(ana_ch, "x")
+    checks = {check["step"]: check for check in spent["checks"]}
+    childhood, highest = checks["Early Childhood"], checks["Highest Ability"]
+    assert (childhood["mark"], childhood["budget"]["total"]) == ("✘", -15)
+    assert (highest["mark"], highest["limit"]["total"]) == ("✔", 9)
+    assert "vf_from_elsewhere" not in json.dumps(spent)
+    await send({**spend, "note": "The sea"})
+    assert (await _recv_result(ana_ch, "x"))["status"] == "applied"
+    assert ledger() == ["The river", "The sea"]
+
+    # Sent twice from one view, a refund takes back one line and no more.
+    version = await send(refund)
+    assert (await _recv_result(ana_ch, "x"))["status"] == "applied"
+    before = everything()
+    await send(refund, version)
+    assert (await _recv_result(ana_ch, "x"))["reason"] == "stale"
+    assert ledger() == ["The sea"] and everything() == before
+    await send(refund)
+    assert (await _recv_result(ana_ch, "x"))["status"] == "applied"
+    await send(refund)
+    assert (await _recv_result(ana_ch, "x"))["reason"] == "invalid"
+    await send({**spend, "target": "ab_elsewhere"})
+    unknown = await _recv_result(ana_ch, "x")
+    assert unknown["reason"] == "invalid" and "elsewhere" not in unknown["words"]
+
+    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+    for bad in (
+        {**spend, "amount": 0},
+        {**spend, "amount": -5},
+        {**spend, "amount": 10_001},
+        {**spend, "amount": True},
+        {**spend, "budget": "Not Plain!"},
+        {**spend, "note": "x" * 201},
+        {**spend, "grants": []},
+        {**refund, "line": -1},
+        {**refund, "amount": 60},
+    ):
+        await send(bad)
+        while (got := await _recv_json(ana_ch))["type"] == "view_update":
+            pass
+        assert (got["type"], got["code"]) == ("error", "malformed")
     ana_pipe.close_peer()
 
 
@@ -1040,6 +1123,75 @@ async def test_choosing_a_house_over_wire(
             pass
         assert (got["type"], got["code"]) == ("error", "malformed")
     ana_pipe.close_peer()
+
+
+async def test_taking_and_dropping_over_wire(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _edit_ana(writer, saga_path, play_state="In Creation", virtues_and_flaws=())
+    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+    sg_ch, sg_pipe, _ = await _join_and_sign_in(host, identity.pin, "sg", "storyguide")
+
+    def stored() -> Stored[Character]:
+        with SagaReader.open(saga_path) as saga:
+            return saga.get(Character, "ch-ana")
+
+    async def ask(
+        verb: str, entry: str, role: Role = "player", **more: object
+    ) -> dict[str, Any]:
+        message = {
+            "type": f"{verb}_virtue_or_flaw",
+            "request_id": "v",
+            "character_id": "ch-ana",
+            "read": {"ch-ana": stored().version},
+            "as_role": role,
+            "id": entry,
+            **more,
+        }
+        channel = ana_ch if role == "player" else sg_ch
+        await _send_json(channel, message)
+        while (got := await _recv_json(channel))["type"] == "view_update":
+            pass
+        return got
+
+    focus = {"detail": "candles"}
+    assert (await ask("take", "vf_minor_magical_focus", **focus))["status"] == "applied"
+    assert stored().record.virtues_and_flaws == (
+        TakenEntry(id="vf_minor_magical_focus", detail="candles"),
+    )
+    assert (await ask("drop", "vf_minor_magical_focus", **focus))["status"] == "applied"
+    assert stored().record.virtues_and_flaws == ()
+
+    _edit_ana(writer, saga_path, stamina=1)
+    finishing = FinishCreation(
+        actor=Desk(),
+        read=RecordsRead({"ch-ana": stored().version}),
+        character_id="ch-ana",
+    )
+    assert isinstance(writer.submit(finishing).result(5), Applied)
+    refused = await ask("take", "vf_tough")
+    assert (refused["status"], refused["reason"]) == ("refused", "not permitted")
+    assert stored().record.virtues_and_flaws == ()
+    assert (await ask("take", "vf_tough", "storyguide"))["status"] == "applied"
+    (taken,) = stored().record.virtues_and_flaws
+    assert taken.grant and taken.grant.gained == "gained In Play"
+
+    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+    for more in (
+        {"id": "Not Plain!"},
+        {"detail": " a"},
+        {"detail": "a" * 201},
+        {"grant": None},
+        {"gained": "in Twilight"},
+    ):
+        got = await ask("take", "vf_tough", **more)
+        assert (got["type"], got["code"]) == ("error", "malformed")
+    ana_pipe.close_peer()
+    sg_pipe.close_peer()
 
 
 async def test_confidence_is_spent_and_awarded_over_wire(
@@ -1115,6 +1267,15 @@ async def test_confidence_is_spent_and_awarded_over_wire(
     sg_pipe.close_peer()
 
 
+#: A creation spend from a budget there isn't.
+SPEND_NONE = {
+    "type": "spend_creation_xp",
+    "budget": "stage_none",
+    "target": "ab_swim",
+    "amount": 5,
+}
+
+
 async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before(
     host: RemoteHost,
     writer: SingleWriter,
@@ -1161,6 +1322,12 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         ("creation_checklist", {**of_ana, "type": "creation_checklist"}),
         ("submit", {**of_ana, **buying, "type": "buy_characteristic"}),
         ("submit", {**of_ana, "type": "choose_house", "house": None, "picks": []}),
+        ("submit", {**of_ana, **SPEND_NONE}),
+        ("submit", {**of_ana, "line": 0, "type": "refund_creation_xp"}),
+        *(
+            ("submit", {**of_ana, "type": f"{verb}_virtue_or_flaw", "id": "vf_none"})
+            for verb in ("take", "drop")
+        ),
         ("submit", {**of_ana, "type": "finish_creation"}),
         ("submit", {**of_ana, "type": "finish_creation"}),
     ):

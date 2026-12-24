@@ -7,8 +7,9 @@ here is read and changed by nobody.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from ..records import (
@@ -17,6 +18,7 @@ from ..records import (
     ArtXp,
     Character,
     Covenant,
+    CreationSpend,
     Grant,
     Kept,
     PersonalityTrait,
@@ -53,9 +55,10 @@ class Field:
     #: Command of its own changes. The refusal says that the value differs, so
     #: only a field every reader reads whole may have one.
     closed: Callable[[Any], bool] | None = None
-    #: The part of its value that an edit by anyone but the record's
-    #: storyguide may not alter, refused as an edit of a closed field is.
-    fixed: Callable[[Any], object] | None = None
+    #: The part of its value, for the record as the saga has it, that an edit
+    #: by anyone but the record's storyguide may not alter, refused as an edit
+    #: of a closed field is.
+    fixed: Callable[[Any, Any], object] | None = None
 
     def __post_init__(self) -> None:
         says_it_differs = self.closed or self.fixed
@@ -89,12 +92,16 @@ def _revealed(secret: Secret) -> bool:
     return secret.revealed_year is not None
 
 
-def _granted(held: tuple[TakenEntry, ...]) -> object:
-    return tuple(entry for entry in held if entry.grant)
+def _granted(_: Character, held: tuple[TakenEntry, ...]) -> object:
+    return Counter(entry for entry in held if entry.grant)
 
 
-def _granted_xp(held: tuple[AbilityXp, ...]) -> object:
-    return tuple(
+def _counted_xp(character: Character, held: tuple[AbilityXp, ...]) -> object:
+    """In Creation all but the specialties, since a Command spends the
+    experience; In Play only what was given. Their order says nothing."""
+    if character.play_state == "In Creation":
+        return Counter(replace(ability, specialty="") for ability in held)
+    return Counter(
         (ability.id, ability.detail, ability.granted_xp, ability.grants)
         for ability in held
         if ability.grants
@@ -129,10 +136,11 @@ FIELDS: Table = {
         },
         shown=_known,
     ),
-    Grant: _open("by", "by_house", "choice", "reason", "book", "page"),
+    Grant: _open("by", "by_house", "choice", "gained", "reason", "book", "page"),
     TakenEntry: _open("id", "detail", "grant"),
     ArtXp: _open("art", "xp"),
     AbilityXp: _open("id", "detail", "xp", "specialty", "granted_xp", "grants"),
+    CreationSpend: _open("budget", "target", "detail", "amount", "note"),
     PersonalityTrait: _open("name", "score"),
     Reputation: _open("content", "type", "xp"),
     Character: Shape(
@@ -153,9 +161,10 @@ FIELDS: Table = {
             "armor_protection": Field("anyone", change="player"),
             "encumbrance": Field("anyone", change="player"),
             "arts": Field("anyone", change="player"),
-            "abilities": Field("anyone", change="player", fixed=_granted_xp),
+            "abilities": Field("anyone", change="player", fixed=_counted_xp),
+            "creation_ledger": Field("anyone", change=None),
             "spells": Field("anyone", change="player", fixed=_granted),
-            "virtues_and_flaws": Field("anyone", change="player", fixed=_granted),
+            "virtues_and_flaws": Field("anyone", closed=_always),
             "sigil_holder_id": Field("anyone", link=True),
             "confidence_gained": Field("anyone", change=None),
             "confidence_spent": Field("anyone", change=None),

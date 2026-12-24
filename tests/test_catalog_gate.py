@@ -6,7 +6,8 @@
 - Duplicate entry ids within a file, across files, or across folders are
   refused whole, and `CatalogError` never discloses local directory paths.
 - `armarius/rules/` holds zero catalog-id literals (`vf_*`, `ab_*`, `spell_*`,
-  `table_*`, `house_*`), and at most one structural rule an entry can name.
+  `table_*`, `house_*`, `stage_*`, `allowance_*`), and at most one structural rule
+  an entry can name.
 """
 
 from __future__ import annotations
@@ -24,12 +25,14 @@ from armarius.catalog import (
     DATA_DE,
     DE_BOOK,
     MOST_BOTCH_MODIFIER,
+    STAGE_TOTALS,
     Ability,
     Catalog,
     CatalogError,
     CharacteristicEntry,
     Citation,
     CitedTable,
+    CreationStage,
     EntryReference,
     HandlerName,
     House,
@@ -59,7 +62,7 @@ from armarius.rules.structural import HANDLERS
 REPO = Path(__file__).resolve().parent.parent
 RULES_DIR = REPO / "armarius" / "rules"
 CATALOG_ID_LITERAL = re.compile(
-    r"\b(?:vf|ab|spell|table|house)_[a-z0-9_-]*", re.IGNORECASE
+    r"\b(?:vf|ab|spell|table|house|stage|allowance)_[a-z0-9_-]*", re.IGNORECASE
 )
 
 
@@ -85,6 +88,14 @@ def ids_named(catalog: Catalog) -> set[str]:
     for entry in catalog.entries.values():
         if isinstance(entry, VirtueOrFlaw):
             named.update(entry.opens)
+            named.update(
+                modifier.target
+                for modifier in entry.modifiers
+                if modifier.target and modifier.total in STAGE_TOTALS
+            )
+        elif isinstance(entry, CreationStage):
+            named.update(entry.abilities)
+            named.update(filter(None, (entry.apart_from,)))
         elif isinstance(entry, House):
             grants = entry.grants
             options = (option for pick in grants.picks for option in pick.options)
@@ -96,7 +107,8 @@ def ids_named(catalog: Catalog) -> set[str]:
 
 def catalog_id_literal_violations(root: Path = RULES_DIR) -> list[str]:
     """String literals in `root` that name a catalog id prefix (`vf_`, `ab_`,
-    `spell_`, `table_`, `house_`), including f-string literal parts."""
+    `spell_`, `table_`, `house_`, `stage_`, `allowance_`), including f-string
+    literal parts."""
     bad: list[str] = []
     for path in sorted(root.rglob("*.py")):
         rel = path.relative_to(root.parent).as_posix()
@@ -173,6 +185,24 @@ def _house(**grants: Any) -> dict[str, Any]:
     return {**gone, "id": "house_sample", "kind": "house", "grants": grants}
 
 
+def _stage(**fields: Any) -> dict[str, Any]:
+    """What makes the sample entry a creation stage with these fields."""
+    gone = dict.fromkeys(("size", "category", "modifiers"))
+    return {**gone, "id": "stage_sample", "kind": "creation_stage", "xp": 45, **fields}
+
+
+def _allowance(**overrides: Any) -> dict[str, Any]:
+    """A second allowance for grogs, as a patch of the sample entry."""
+    gone = dict.fromkeys(("size", "category", "modifiers"))
+    limits = {
+        "character_type": "grog",
+        "flaw_points": 4,
+        "virtue_points_per_flaw_point": 1,
+        "virtue_points": 4,
+    }
+    return {**gone, "id": "allowance_ours", "kind": "allowance", **limits, **overrides}
+
+
 SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
 
 
@@ -210,6 +240,9 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
             {"modifiers": [{"total": "soak", "target": "strength", "amount": 1}]},
         ),
         ("path-like extra key", {"__PATH_KEY__": 1}),
+        ("not for a type there is none of", {"not_for": ["wizard"]}),
+        ("an allowance less than none", _allowance(flaw_points=-1)),
+        ("an allowance for no type", _allowance(character_type="wizard")),
         ("what it opens not a plain id", {"opens": ["Not Plain!"]}),
         ("a granted id not plain", _house(entries=[{"id": "Not Plain!"}])),
         ("one entry granted twice", _house(entries=[{"id": "vf_a"}] * 2)),
@@ -223,6 +256,16 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
         (
             "Warping with no condition",
             {**_house(), "warping": {"points": 1, "condition": " ", "page": 1}},
+        ),
+        ("a stage that gives nothing", _stage(xp=0)),
+        ("a stage that takes away", _stage(xp=-1)),
+        ("a stage's Ability not a plain id", _stage(abilities=["Not Plain!"])),
+        ("a stage for no type of Ability", _stage(ability_types=[])),
+        ("a stage apart from itself", _stage(apart_from="stage_sample")),
+        ("a blank detail refused", _stage(refused_details=[" "])),
+        (
+            "more experience for no stage",
+            {"modifiers": [{"total": "creation_xp", "amount": 60}]},
         ),
         (
             "unknown condition kind",
@@ -500,6 +543,14 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
             {"id": "vf_tough"},
             "pack.json: duplicate catalog entry id 'vf_tough'.",
         ),
+        (  # What a character may start with is the book's to say.
+            _allowance(id="allowance_grog"),
+            "pack.json: duplicate catalog entry id 'allowance_grog'.",
+        ),
+        (
+            _allowance(),
+            "pack.json: a grog already has an allowance.",
+        ),
         (
             {"id": "vf_house_late", "page": 0},
             "pack.json: entries.1.virtue.page: "
@@ -560,7 +611,9 @@ def test_a_pack_with_one_bad_entry_is_refused_whole(
     shipped = load_definitive_edition()
     before = dict(shipped.entries)
     good = _valid_entry(id="vf_house_first", book="House Rules", verified=False)
-    _write_entries(tmp_path / "pack.json", [good, {**good, **second, "name": "Second"}])
+    entry = {**good, **second, "name": "Second"}
+    entry = {key: value for key, value in entry.items() if value is not None}
+    _write_entries(tmp_path / "pack.json", [good, entry])
 
     with pytest.raises(CatalogError) as raised:
         load_catalog(tmp_path, base=shipped)

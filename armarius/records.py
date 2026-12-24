@@ -168,6 +168,10 @@ class Grant(Kept):
     """Why a character has something that cost them nothing, and where the
     book says so."""
 
+    #: How it was gained after creation, such as "gained In Play"; empty for
+    #: what they started with.
+    gained: str = ""
+
     #: The plain id of what gave it, such as a House's catalog id; empty when
     #: nothing the character holds did.
     by: str = ""
@@ -187,6 +191,7 @@ class Grant(Kept):
                 check_plain_id(value, what)
         if (self.choice or self.by_house) and not self.by:
             raise ValueError("A choice or a House needs the giver's id.")
+        _check_trimmed(self.gained, "how it was gained")
         for value, what in ((self.reason, "reason"), (self.book, "book")):
             if not value.strip():
                 raise ValueError(f"{what} must not be empty.")
@@ -241,6 +246,30 @@ class AbilityXp(Kept):
             raise ValueError("granted_xp must not be more than xp.")
         if (self.granted_xp > 0) != bool(self.grants):
             raise ValueError("granted_xp needs a grant, and a grant needs it.")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CreationSpend(Kept):
+    """One line of a character's creation ledger: what a creation budget paid
+    for. What it bought is on the character already, and what is left of the
+    budget is worked out from these lines."""
+
+    #: The catalog id of the budget, such as a creation stage's.
+    budget: str
+    #: What was bought: an Ability's catalog id.
+    target: str
+    #: What fills the blank in the target's name.
+    detail: str = ""
+    #: The experience points spent.
+    amount: int
+    note: str = ""
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.budget, "budget")
+        check_plain_id(self.target, "target")
+        _check_trimmed(self.detail, "detail")
+        check_int(self.amount, "amount", minimum=1)
+        _check_trimmed(self.note, "note")
 
 
 #: The furthest a Personality Trait goes from 0, which only a Major Personality
@@ -309,6 +338,8 @@ class Character(Record):
     encumbrance: int = 0
     arts: tuple[ArtXp, ...] = ()
     abilities: tuple[AbilityXp, ...] = ()
+    #: What each creation budget was spent on, in the order it was.
+    creation_ledger: tuple[CreationSpend, ...] = ()
     #: The Formulaic spells the character knows, by catalog id.
     spells: tuple[TakenEntry, ...] = ()
     #: Virtues and Flaws held by the character, by catalog id.

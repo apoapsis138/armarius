@@ -1,0 +1,94 @@
+"""Taking and dropping a Virtue or Flaw (DE p. 63).
+
+Every Command that changes the Virtues and Flaws a character holds does it
+through these functions, one that gives them for free included.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import Final
+
+from ..catalog import DE_BOOK, EntryRef, VirtueOrFlaw
+from ..records import Character, Grant, TakenEntry
+from .context import RuleContext
+
+#: How an entry was gained when whatever gave it doesn't say.
+GAINED_IN_PLAY: Final = "gained In Play"
+
+
+def as_created(context: RuleContext) -> RuleContext:
+    """`context` without the Virtues and Flaws gained after creation, which
+    no limit of creation applies to."""
+    character = context.character
+    kept = tuple(
+        held
+        for held in character.virtues_and_flaws
+        if not (held.grant and held.grant.gained)
+    )
+    return replace(context, character=replace(character, virtues_and_flaws=kept))
+
+
+def is_a_second_copy(context: RuleContext, entry_id: str) -> bool:
+    """Whether they hold a Virtue or Flaw already that may be taken only once."""
+    known = context.catalog.get(entry_id)
+    return (
+        isinstance(known, VirtueOrFlaw)
+        and not known.repeatable
+        and any(held.id == entry_id for held in context.character.virtues_and_flaws)
+    )
+
+
+def take_entry(
+    context: RuleContext, entry: EntryRef, grant: Grant | None = None
+) -> Character:
+    """The character with `entry` as well, and with `grant` if something gave
+    it to them. One taken In Play always says how it was gained. ValueError
+    for a second copy of one that may be taken only once, for a detail on one
+    with no blank to fill, or for one that is no Virtue or Flaw, though a giver
+    the catalog has may name one it hasn't yet."""
+    known = context.catalog.get(entry.id)
+    awaited = known is None and grant and context.catalog.get(grant.by)
+    if not awaited and not isinstance(known, VirtueOrFlaw):
+        raise ValueError("The catalog has no such Virtue or Flaw.")
+    if entry.detail and isinstance(known, VirtueOrFlaw) and not known.has_blank:
+        raise ValueError("That Virtue or Flaw has nothing to fill in.")
+    if is_a_second_copy(context, entry.id):
+        raise ValueError("They have that already, and it can be taken only once.")
+    character = context.character
+    if character.play_state == "In Play" and not (grant and grant.gained):
+        grant = (
+            replace(grant, gained=GAINED_IN_PLAY)
+            if grant
+            else Grant(
+                gained=GAINED_IN_PLAY,
+                reason="Gained after creation, it counts at once",
+                book=DE_BOOK,
+                page=272,
+            )
+        )
+    taken = TakenEntry(id=entry.id, detail=entry.detail, grant=grant)
+    return replace(character, virtues_and_flaws=(*character.virtues_and_flaws, taken))
+
+
+def held_copy(character: Character, entry: EntryRef) -> TakenEntry | None:
+    """The copy of `entry` that dropping it takes: the latest, and one that
+    another entry gave them only if they have no other."""
+    copies = [
+        held
+        for held in reversed(character.virtues_and_flaws)
+        if (held.id, held.detail) == (entry.id, entry.detail)
+    ]
+    own = [held for held in copies if not (held.grant and held.grant.by)]
+    return next(iter(own or copies), None)
+
+
+def drop_entry(character: Character, taken: TakenEntry) -> Character:
+    """The character without the latest copy of `taken`. ValueError if they
+    don't hold it."""
+    kept = list(reversed(character.virtues_and_flaws))
+    try:
+        kept.remove(taken)
+    except ValueError:
+        raise ValueError("They don't have that Virtue or Flaw.") from None
+    return replace(character, virtues_and_flaws=tuple(reversed(kept)))
