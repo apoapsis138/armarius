@@ -931,7 +931,11 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     assert (held_back["status"], held_back["reason"]) == ("refused", "invalid")
     assert asked["type"] == "creation_checks"
     assert held_back["checks"] == asked["checks"]
-    check, *_, traits, known = asked["checks"][3:]
+    by_step = {check["step"]: check for check in asked["checks"]}
+    check, traits, known = (
+        by_step[step]
+        for step in ("Characteristics", "Personality Traits", "Reputations")
+    )
     assert (traits["mark"], traits["page"], traits["budget"]) == ("✔", 28, None)
     assert (known["mark"], known["page"]) == ("☞", 52)
     assert (check["mark"], check["page"], check["verified"]) == ("○", 48, True)
@@ -981,7 +985,7 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     finished = await command("finish_creation", "f2")
     # What the catalog lacks can't be priced, which is only advice.
     assert finished["status"] == "applied"
-    assert "".join(check["mark"] for check in finished["checks"]) == ("☞☞✔✔✔✔☞☞☞✔☞")
+    assert "".join(check["mark"] for check in finished["checks"]) == ("☞☞✔☞✔✔✔✔✔☞☞☞✔☞")
     # In Play there is nothing to check, and the role is judged before that.
     for role, reason in (("player", "invalid"), ("storyguide", "stale")):
         refused = await question(f"q-{role}", as_role=role)

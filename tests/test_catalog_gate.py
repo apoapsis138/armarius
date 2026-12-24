@@ -44,6 +44,7 @@ from armarius.catalog import (
     Spell,
     TableRow,
     TotalKind,
+    VirtueFlawAllowance,
     VirtueOrFlaw,
     load_catalog,
     load_definitive_edition,
@@ -126,6 +127,8 @@ def ids_named(catalog: Catalog) -> set[str]:
         named.update(ref.id for ref in given)
 
     for entry in catalog.entries.values():
+        if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance):
+            named.update(key for need in entry.requires for key in need.names)
         if isinstance(entry, VirtueOrFlaw):
             give(entry.grants)
             opened = entry.facts_named("opens")
@@ -218,6 +221,12 @@ def _not_a(type: str) -> dict[str, Any]:
     return {"condition": {"kind": "not", "condition": condition}}
 
 
+def _asks(kind: str, **fields: Any) -> dict[str, Any]:
+    """One requirement of that kind of condition, with words for it."""
+    more = {key: fields.pop(key) for key in ("words", "name") if key in fields}
+    return {"condition": {"kind": kind, **fields}, "words": "They must.", **more}
+
+
 def _raises(target: str, amount: int = 1) -> dict[str, Any]:
     return {"total": "characteristic", "target": target, "amount": amount}
 
@@ -293,6 +302,9 @@ def _allowance(**overrides: Any) -> dict[str, Any]:
     return {**gone, "id": "allowance_ours", "kind": "allowance", **limits, **overrides}
 
 
+HELD: dict[str, Any] = {"entry": "vf_a", "least": 1}
+HOLDS = {"kind": "holds", **HELD}
+ANY_OF = {"kind": "any_of", "conditions": [HOLDS, {"kind": "kind_virtue"}]}
 YEARLY = {"xp": 0, "yearly_xp": 30}
 LAB = {"page": 51, "season_points": 10, "vis_per_score": 5}
 
@@ -361,6 +373,26 @@ FLAW = {"key": "flaw", "name": "Flaw", "size": "major"}
         ("a target on a fact that has none", _says("removes_confidence", "sky")),
         ("one fact twice", {"facts": [{"name": "opens", "target": "ab_a"}] * 2}),
         ("a requirement of no kind", {"requires": [{"condition": {}}]}),
+        *(
+            (name, {"requires": [need]})
+            for name, need in (
+                ("holding neither one nor a sort", _asks("holds", least=1)),
+                ("holding one and a sort", _asks("holds", **HELD, size="minor")),
+                ("holding any number", _asks("holds", entry="vf_a")),
+                ("holding at most less than the least", _asks("holds", **HELD, most=0)),
+                ("holding what is no plain id", _asks("holds", entry="A!", least=1)),
+                ("a requirement with no words", _asks("holds", **HELD, words="")),
+                ("needing a fact no rule reads", _asks("fact", fact={"name": "flies"})),
+                ("any of one", _asks("any_of", conditions=[HOLDS])),
+                ("any of any of", _asks("any_of", conditions=[HOLDS, ANY_OF])),
+                ("not any of", _asks("not", condition=ANY_OF)),
+            )
+        ),
+        ("what a type needs unnamed", _allowance(requires=[_asks("kind_virtue")])),
+        (
+            "two needs of one name",
+            _allowance(requires=[_asks("kind_virtue", name="Ours")] * 2),
+        ),
         ("a Virtue giving a Flaw that counts", {"grants": {"flaws": [FLAW]}}),
         ("a House giving a Reputation", _house(reputations=[_gives("table_a")])),
         *(
@@ -924,7 +956,7 @@ def test_escape_hatch_holds_one_rule_that_names_its_page() -> None:
 AWAITING_A_RULE: dict[FactName, str] = {}
 #: Facts that may be on one shipped entry alone. A fact is for what several
 #: entries say, so any other is a design question.
-ON_ONE_ENTRY: set[FactName] = {"opens", "may_enter"}
+ON_ONE_ENTRY: set[FactName] = {"opens", "may_enter", "has_the_gift"}
 
 
 def test_every_fact_has_a_rule_that_reads_it_and_more_than_one_entry() -> None:

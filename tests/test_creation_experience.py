@@ -12,6 +12,7 @@ from conftest import INFO, made_up_pack
 from creation_kit import (  # noqa: F401
     ANA,
     APPRENTICE,
+    ASKED,
     CHILDHOOD,
     LATER,
     LEAST,
@@ -20,7 +21,9 @@ from creation_kit import (  # noqa: F401
     ON_POINTS,
     P48,
     PRICE,
+    RANKED,
     SPELLS,
+    SUITED,
     UNSPENT,
     XP,
     bought,
@@ -264,6 +267,7 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
         writer = SingleWriter(path, dice=SeededDice(1220), catalog=drawn())
         writer.admit("ana", "player")
         edit(writer, path, type="magus", house="house_plain", abilities=LEAST)
+        edit(writer, path, virtues_and_flaws=SUITED)
         expected = Worksheet()
 
         try:
@@ -293,7 +297,7 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
             stands = [
                 (check.mark, check.budget and check.budget.total)
                 for check in result.checks
-                if check.step not in ON_POINTS
+                if check.step not in (*ON_POINTS, *ASKED)
             ]
             assert stands == expected.marks()
             if strict and any(mark in "✘○" for mark, _ in stands):
@@ -559,7 +563,7 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
         assert isinstance(send(writer, path, RefundCreationXp, line=0), Applied)
     assert held(path)[0].abilities == (replace(lowered, xp=5), replace(trained, xp=0))
 
-    edit(writer, path, stamina=1)
+    edit(writer, path, stamina=1, virtues_and_flaws=RANKED)
     assert isinstance(send(writer, path, FinishCreation), Applied)
     before = everything(path)
     for result in (
@@ -611,7 +615,7 @@ def test_experience_spent_where_the_book_doesnt_allow_is_saved_and_marked(
     words: str,
 ):
     send(writer, path, BuyCharacteristic, characteristic="stamina", score=1)
-    edit(writer, path, abilities=LEAST[2:])
+    edit(writer, path, abilities=LEAST[2:], virtues_and_flaws=RANKED)
     native = {"target": "ab_living_language", "detail": "Occitan"}
     assert isinstance(
         send(writer, path, SpendCreationXp, budget=NATIVE, amount=60, **native), Applied

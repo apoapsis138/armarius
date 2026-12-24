@@ -27,13 +27,14 @@ from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
 from .creation import Check, CreationCheck, Mark, in_points
 from .grants import check_gifts
-from .modifiers import collect_modifiers, held_entries, matches
+from .modifiers import collect_modifiers, held_entries
 from .mythic_kinds import (
     is_free_from_kind,
     is_from_kind,
     kind_in_force,
     pays_what_is_required,
 )
+from .requirements import bars, check_requirements
 from .taking import as_created
 
 #: What one of each size costs, or pays for if it is a Flaw (DE p. 61).
@@ -94,13 +95,14 @@ def check_barred(context: RuleContext) -> Check | None:
     allowed = _allowance(context)
     if allowed is None:
         return None
-    held, _ = held_entries(as_created(context))
+    created = as_created(context)
+    held, _ = held_entries(created)
     barred = [
         entry.label(taken.detail)
         for entry, taken in held
         if entry.size in allowed.barred_sizes
         or entry.category in allowed.barred_categories
-        or not all(matches(need.condition, context) for need in entry.requires)
+        or any(bars(created, need) for need in entry.requires)
     ]
     broken = [f"Not for their type: {', '.join(barred)}."] if barred else []
     return Check(
@@ -275,5 +277,6 @@ VIRTUE_AND_FLAW_CHECKS: tuple[CreationCheck, ...] = (
     check_flaws,
     check_virtues,
     check_barred,
+    check_requirements,
     check_gifts,
 )

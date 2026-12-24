@@ -10,6 +10,7 @@ import pytest
 from conftest import INFO, bare
 from creation_kit import (  # noqa: F401
     MAKING,
+    RANKED,
     checks_of,
     chooser_fixture,
     drop,
@@ -246,7 +247,7 @@ def test_each_kind_gives_and_asks_for_what_the_book_says(
         (None, (), "○", "None chosen yet"),
         ("kind_devil_child", (), "○", "none chosen yet"),
         ("kind_devil_child", (("free_virtue", "vf_hex", ""),), "✘", "the options"),
-        ("kind_devil_child", (MIGHT, ("flaw", "vf_weak", "")), "☞", "is suitable"),
+        ("kind_devil_child", (MIGHT, ("flaw", "vf_fault", "")), "☞", "is suitable"),
         ("kind_devil_child", (MIGHT, ("flaw", "vf_slip", "")), "✘", "a Major Flaw"),
         ("kind_devil_child", (MIGHT, ("flaw", "vf_sight", "")), "✘", "a Major Flaw"),
         ("kind_devil_child", (MIGHT,), "✔", "Flaw: the catalog has no entry yet"),
@@ -287,6 +288,7 @@ def test_a_choice_a_kind_doesnt_allow_is_saved_and_marked(
         stamina=3,
         presence=1,
         abilities=(aware,),
+        virtues_and_flaws=RANKED,
     )
     chosen = send(chooser, path, ChooseMythicKind, kind=kind, picks=picked(*picks))
     assert isinstance(chosen, Applied)
@@ -459,6 +461,7 @@ def test_a_kinds_least_abilities_read_what_they_have_learnt(
 ):
     """DE p. 55: they restrict how experience is spent and give none."""
     edit(chooser, path, type="Mythic Companion", stamina=3, presence=1)
+    edit(chooser, path, virtues_and_flaws=RANKED)
     send(chooser, path, ChooseMythicKind, kind="kind_ours")
 
     def least() -> Check:

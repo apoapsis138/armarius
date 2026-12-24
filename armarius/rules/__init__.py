@@ -48,6 +48,7 @@ from .modifiers import (
     collect_modifiers,
     declared_circumstances,
     fact_targets,
+    has_the_gift,
     social_statuses,
 )
 from .mythic_kinds import check_mythic_kind, choose_kind
@@ -60,6 +61,7 @@ from .reputations import (
     reputation_roll,
     reputation_score,
 )
+from .requirements import check_requirements
 from .rolls import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_BOTCH_DICE,
@@ -89,6 +91,7 @@ from .starting_spells import starting_spell_limit
 from .taking import (
     drop_entry,
     held_copy,
+    is_from_creation,
     remove_grants,
     take_entry,
     take_starting_spell,
@@ -148,6 +151,7 @@ __all__ = [
     "check_experience",
     "check_house",
     "check_mythic_kind",
+    "check_requirements",
     "check_throw",
     "choose_kind",
     "collect_modifiers",
@@ -164,8 +168,10 @@ __all__ = [
     "fact_targets",
     "flaw_points",
     "grant_ability",
+    "has_the_gift",
     "held_copy",
     "held_reputations",
+    "is_from_creation",
     "is_lost",
     "is_of_the_order",
     "is_on",
