@@ -51,6 +51,7 @@
       "name": "Later Life",
       "yearly_xp": 15,
       "after_age": 5,
+      "until": "stage_apprenticeship",
       "ability_types": [
         "general"
       ],
@@ -70,6 +71,7 @@
         "arts"
       ],
       "xp": 240,
+      "years": 15,
       "ability_types": [
         "general",
         "academic",
@@ -138,6 +140,37 @@
       "lab_specialty": "inventing spells",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 49,
+      "verified": true
+    },
+    {
+      "id": "stage_after_apprenticeship",
+      "kind": "creation_stage",
+      "name": "After Apprenticeship",
+      "character_types": [
+        "magus"
+      ],
+      "buys": [
+        "abilities",
+        "arts",
+        "spells"
+      ],
+      "yearly_xp": 30,
+      "follows": "stage_apprenticeship",
+      "lab_work": {
+        "page": 51,
+        "season_points": 10,
+        "vis_per_score": 5
+      },
+      "ability_types": [
+        "general",
+        "academic",
+        "arcane",
+        "martial"
+      ],
+      "lab_ability": "ab_magic_theory",
+      "lab_specialty": "inventing spells",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 50,
       "verified": true
     }
   ]

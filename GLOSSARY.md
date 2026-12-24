@@ -423,14 +423,19 @@ _Avoid_: Wizard, character builder
 **Creation stage**:
 A part of a character's life before play and the points it gives them to
 spend, such as early childhood, each year after it, or a magus's
-apprenticeship and starting spells. A point is an experience point, or one
-level of a spell. (DE pp. 48-49)
+apprenticeship, starting spells and years since. A point is an experience
+point, or one level of a spell. (DE pp. 48-51)
 _Avoid_: Phase, life stage
 
 **Creation ledger**:
 The list on a character's Creation Worksheet of what each creation stage's
-points were spent on.
+points were spent on, and of the lab seasons in each year.
 _Avoid_: History, log
+
+**Lab seasons**:
+How many seasons of one year after apprenticeship, and before play, a magus
+gave to lab work. Each takes from that year's points. (DE p. 51)
+_Avoid_: Lab time, work seasons
 
 **Starting spell limit**:
 The highest level of a spell a magus may begin with: Technique + Form +

@@ -36,10 +36,8 @@ from .experience import (
     creation_ability_cap,
     creation_stages,
     experience_left,
-    is_open_to,
     refund_xp,
     spend_xp,
-    yearly_xp,
 )
 from .houses import (
     Pick,
@@ -48,7 +46,7 @@ from .houses import (
     join_house,
     remove_grants,
 )
-from .ledger import as_art, bought_label, is_lost
+from .ledger import as_art, bought_label, is_lost, spends_of
 from .modifiers import collect_modifiers, declared_circumstances, social_statuses
 from .options import OPTIONS, RuleKey, is_on, switched
 from .personality import personality_roll
@@ -76,6 +74,13 @@ from .rolls import (
     roll,
 )
 from .scores import round_down, round_up
+from .stage_years import (
+    declare_lab_seasons,
+    is_open_to,
+    year_left,
+    yearly_vis,
+    yearly_xp,
+)
 from .starting_spells import starting_spell_limit
 from .taking import drop_entry, held_copy, take_entry, take_starting_spell
 from .totals import soak_total
@@ -136,6 +141,7 @@ __all__ = [
     "confidence_score",
     "creation_ability_cap",
     "creation_stages",
+    "declare_lab_seasons",
     "declared_circumstances",
     "drop_entry",
     "ease_factor",
@@ -167,10 +173,13 @@ __all__ = [
     "social_statuses",
     "spend_confidence",
     "spend_xp",
+    "spends_of",
     "starting_spell_limit",
     "switched",
     "take_entry",
     "take_starting_spell",
     "virtue_points",
+    "year_left",
+    "yearly_vis",
     "yearly_xp",
 ]

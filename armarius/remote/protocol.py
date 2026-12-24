@@ -31,6 +31,7 @@ from ..commands import (
     CastSpell,
     ChooseHouse,
     Create,
+    DeclareLabSeasons,
     DropVirtueOrFlaw,
     FinishCreation,
     Put,
@@ -266,6 +267,7 @@ class RollReputationMsg(ReputationChoices):
 #: The book has no limit on points; this keeps a mistyped number out.
 _MOST_POINTS = 1000
 _MOST_XP = 10_000
+_MOST_AGE = 1000
 
 
 class _ConfidenceMsg(_WireModel):
@@ -342,6 +344,7 @@ class SpendCreationXpMsg(_WireModel):
     target: PlainId
     detail: str = Field(default="", max_length=200)
     amount: int = Field(ge=1, le=_MOST_XP)
+    age: int | None = Field(default=None, ge=0, le=_MOST_AGE)
     note: str = Field(default="", max_length=200)
     as_role: Role
 
@@ -354,6 +357,19 @@ class TakeStartingSpellMsg(_WireModel):
     #: The creation budget's catalog id, and the spell's.
     budget: PlainId
     spell: PlainId
+    age: int | None = Field(default=None, ge=0, le=_MOST_AGE)
+    as_role: Role
+
+
+class DeclareLabSeasonsMsg(_WireModel):
+    type: Literal["declare_lab_seasons"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    #: The creation budget's catalog id, and the age reached in the year.
+    budget: PlainId
+    age: int = Field(ge=0, le=_MOST_AGE)
+    seasons: int = Field(ge=0, le=4)
     as_role: Role
 
 
@@ -429,6 +445,7 @@ CommandMessage = (
     | ChooseHouseMsg
     | SpendCreationXpMsg
     | TakeStartingSpellMsg
+    | DeclareLabSeasonsMsg
     | RefundCreationXpMsg
     | TakeVirtueOrFlawMsg
     | DropVirtueOrFlawMsg
@@ -562,6 +579,55 @@ def _entry(message: PickMsg | TakeVirtueOrFlawMsg | DropVirtueOrFlawMsg) -> Entr
         raise WireProtocolError("malformed", str(exc)) from exc
 
 
+def _ledger_command(
+    message: SpendCreationXpMsg
+    | TakeStartingSpellMsg
+    | DeclareLabSeasonsMsg
+    | RefundCreationXpMsg,
+    actor: Seat,
+) -> Request:
+    """`build_command` for the messages that add or take back a line of a
+    character's creation ledger."""
+    match message:
+        case SpendCreationXpMsg():
+            return SpendCreationXp(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                budget=message.budget,
+                target=message.target,
+                detail=message.detail,
+                amount=message.amount,
+                age=message.age,
+                note=message.note,
+            )
+        case TakeStartingSpellMsg():
+            return TakeStartingSpell(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                budget=message.budget,
+                spell=message.spell,
+                age=message.age,
+            )
+        case DeclareLabSeasonsMsg():
+            return DeclareLabSeasons(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                budget=message.budget,
+                age=message.age,
+                seasons=message.seasons,
+            )
+        case RefundCreationXpMsg():
+            return RefundCreationXp(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                line=message.line,
+            )
+
+
 def build_command(message: CommandMessage, seat_id: str) -> Request:
     """Turn a validated wire message into a frozen Command for `seat_id`."""
     actor = Seat(seat_id)
@@ -628,32 +694,13 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 character_id=message.character_id,
                 entry=_entry(message),
             )
-        case SpendCreationXpMsg():
-            return SpendCreationXp(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                budget=message.budget,
-                target=message.target,
-                detail=message.detail,
-                amount=message.amount,
-                note=message.note,
-            )
-        case TakeStartingSpellMsg():
-            return TakeStartingSpell(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                budget=message.budget,
-                spell=message.spell,
-            )
-        case RefundCreationXpMsg():
-            return RefundCreationXp(
-                actor=actor,
-                read=RecordsRead(message.read),
-                character_id=message.character_id,
-                line=message.line,
-            )
+        case (
+            SpendCreationXpMsg()
+            | TakeStartingSpellMsg()
+            | DeclareLabSeasonsMsg()
+            | RefundCreationXpMsg()
+        ):
+            return _ledger_command(message, actor)
         case FinishCreationMsg():
             return build_finish(message, seat_id)
         case SpendConfidenceMsg():

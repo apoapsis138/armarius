@@ -31,7 +31,12 @@ from .creation import (
     FinishSteps,
 )
 from .edits import Create, Put
-from .experience import RefundCreationXp, SpendCreationXp, TakeStartingSpell
+from .experience import (
+    DeclareLabSeasons,
+    RefundCreationXp,
+    SpendCreationXp,
+    TakeStartingSpell,
+)
 from .permissions import PERMISSIONS, Rule
 from .personality import RollPersonality, RollReputation
 from .questions import BotchDice
@@ -55,6 +60,7 @@ __all__ = [
     "ChooseHouse",
     "Command",
     "Create",
+    "DeclareLabSeasons",
     "Desk",
     "DropVirtueOrFlaw",
     "FinishCreation",

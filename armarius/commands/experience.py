@@ -1,5 +1,5 @@
 """Spending what a character is made with, and taking it back, as Commands
-(DE pp. 44, 48-50). Creation advises (ADR 0052): what goes over a budget
+(DE pp. 44, 48-51). Creation advises (ADR 0052): what goes over a budget
 is saved and marked."""
 
 from __future__ import annotations
@@ -7,16 +7,18 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from ..catalog import Ability, Catalog, CreationStage, Spell
-from ..records import Character, CreationSpend, Purchase
+from ..records import Character, CreationSpend, LabSeasons, Purchase
 from ..rules import (
     RuleContext,
     as_art,
     bought_label,
     check_experience,
+    declare_lab_seasons,
     is_lost,
     is_open_to,
     refund_xp,
     spend_xp,
+    spends_of,
     take_starting_spell,
 )
 from .command import Change, Refusal
@@ -34,6 +36,9 @@ class SpendCreationXp(CreationCommand):
     target: str
     detail: str = ""
     amount: int
+    #: The age they reached in the year it is from, for a budget that gives
+    #: each year's apart.
+    age: int | None = None
     note: str = ""
 
     def apply(self, change: Change) -> str:
@@ -42,6 +47,7 @@ class SpendCreationXp(CreationCommand):
         buys = _purchase(change.catalog, self.target, self.detail)
         if buys not in stage.buys:
             raise Refusal(f"{stage.label()} can't be spent on that.")
+        _check_year(stage, self.age)
         if stage.refuses(self.detail):
             raise Refusal(f"{stage.label()} can't be spent on that.")
         try:
@@ -51,13 +57,14 @@ class SpendCreationXp(CreationCommand):
                 target=self.target,
                 detail=self.detail,
                 amount=self.amount,
+                age=self.age,
                 note=self.note,
             )
         except ValueError as error:
             raise Refusal(str(error)) from error
         character = spend_xp(context.character, spend)
         _keep(change, context, character)
-        spend = character.creation_ledger[-1]
+        *_, spend = spends_of(character)
         return (
             f"{_points(spend.amount)} {_were(spend.amount)} spent on "
             f"{bought_label(context, spend)} from {stage.label()} "
@@ -73,6 +80,9 @@ class TakeStartingSpell(CreationCommand):
     #: The budget's catalog id, and the spell's.
     budget: str
     spell: str
+    #: The age they reached in the year that pays, for a budget that gives
+    #: each year's apart.
+    age: int | None = None
 
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
@@ -82,8 +92,9 @@ class TakeStartingSpell(CreationCommand):
             raise Refusal("The catalog has no such spell.")
         if "spells" not in stage.buys:
             raise Refusal(f"{stage.label()} can't be spent on that.")
+        _check_year(stage, self.age)
         try:
-            character = take_starting_spell(context.character, stage, spell)
+            character = take_starting_spell(context.character, stage, spell, self.age)
         except ValueError as error:
             raise Refusal(str(error)) from error
         _keep(change, context, character)
@@ -94,8 +105,37 @@ class TakeStartingSpell(CreationCommand):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class DeclareLabSeasons(CreationCommand):
+    """Say how many seasons of a year before play went on lab work, which
+    take from that year's points, in place of what was said before."""
+
+    #: The budget's catalog id, and the age they reached in the year.
+    budget: str
+    age: int
+    #: From 0 to 4.
+    seasons: int
+
+    def apply(self, change: Change) -> str:
+        context = self.subject(change.saga, change.catalog)
+        stage = _stage(context, self.budget)
+        try:
+            character = declare_lab_seasons(
+                context.character, stage, self.age, self.seasons
+            )
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        _keep(change, context, character)
+        said = _points(self.seasons, "lab season") if self.seasons else "No lab seasons"
+        return (
+            f"{said} {_were(self.seasons)} declared for {character.name} "
+            f"at age {self.age}."
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RefundCreationXp(CreationCommand):
-    """Take back one line of a character's ledger and what it bought."""
+    """Take back one line of a character's ledger and what it bought, or the
+    lab seasons it says."""
 
     #: Its place in the ledger as it was read, counted from 0. A line moves
     #: only when the character changes, and a Command that read them before
@@ -110,6 +150,11 @@ class RefundCreationXp(CreationCommand):
             raise Refusal(str(error)) from error
         spend = context.character.creation_ledger[self.line]
         _keep(change, context, character)
+        if isinstance(spend, LabSeasons):
+            return (
+                f"The lab seasons of {character.name} at age {spend.age} "
+                "were taken back."
+            )
         stage = change.catalog.get(spend.budget)
         lost = is_lost(context, spend)
         bought = "" if lost else f" spent on {bought_label(context, spend)}"
@@ -131,6 +176,14 @@ def _stage(context: RuleContext, budget: str) -> CreationStage:
         name = context.character.name
         raise Refusal(f"Nothing {name} is or holds opens {stage.label()} to them.")
     return stage
+
+
+def _check_year(stage: CreationStage, age: int | None) -> None:
+    """Refusal unless a year is said just when the stage's years are apart."""
+    if stage.follows and age is None:
+        raise Refusal(f"Which year of {stage.label()} has to be said.")
+    if age is not None and not stage.follows:
+        raise Refusal(f"{stage.label()} isn't spent year by year.")
 
 
 def _purchase(catalog: Catalog, target: str, detail: str) -> Purchase:

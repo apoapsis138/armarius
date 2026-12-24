@@ -10,7 +10,7 @@ from ..records import check_int, check_plain_id
 
 #: What a `Breakdown` can be of: a total a `Modifier` may change, or one that
 #: has nothing else added to it.
-BreakdownKind = TotalKind | Literal["personality", "reputation"]
+BreakdownKind = TotalKind | Literal["personality", "reputation", "yearly_vis"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

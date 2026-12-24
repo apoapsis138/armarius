@@ -26,6 +26,7 @@ from armarius.commands import (
     ChooseHouse,
     Command,
     Create,
+    DeclareLabSeasons,
     Desk,
     DropVirtueOrFlaw,
     FinishCreation,
@@ -57,6 +58,7 @@ from armarius.records import (
     Covenant,
     CreationSpend,
     Grant,
+    LabSeasons,
     PersonalityTrait,
     Record,
     Reputation,
@@ -624,6 +626,14 @@ def test_who_may_buy_check_and_finish_for_which_character(
         budget="stage_starting_spells",
         spell="spell_pilum_of_fire",
     )
+    working = DeclareLabSeasons(
+        actor=actor,
+        read=read,
+        character_id=character_id,
+        budget="stage_after_apprenticeship",
+        age=26,
+        seasons=2,
+    )
     refunding = RefundCreationXp(
         actor=actor, read=read, character_id=character_id, line=0
     )
@@ -641,7 +651,7 @@ def test_who_may_buy_check_and_finish_for_which_character(
                 role: Role = "player" if actor in (ANA, BEN) else "storyguide"
                 words = f"A {role} may not make that change."
                 assert bought == checklist == Refused("not permitted", words)
-            for step in (joining, spending, learning, refunding):
+            for step in (joining, spending, learning, working, refunding):
                 assert writer.submit(step).result(10) == bought
             assert (saga.change_counter, saga.diary()) == (SEEDED, [])
             return
@@ -652,13 +662,15 @@ def test_who_may_buy_check_and_finish_for_which_character(
         assert stale == Refused("stale", "Changed since it was read: making.")
         left = replace(joining, read=RecordsRead({"making": SEEDED + 1}))
         assert outcome(writer.submit(left).result(10)) == "applied"
-        for version, step in enumerate((spending, learning, refunding), SEEDED + 2):
+        for version, step in enumerate(
+            (spending, learning, working, refunding), SEEDED + 2
+        ):
             step = replace(step, read=RecordsRead({"making": version}))
             if actor == ANA:  # Sent before their role changed.
                 since = writer.submit(step, expected_role="storyguide").result(10)
                 assert outcome(since) == "stale"
             assert outcome(writer.submit(step).result(10)) == "applied"
-        again = replace(finishing, read=RecordsRead({"making": SEEDED + 5}))
+        again = replace(finishing, read=RecordsRead({"making": SEEDED + 6}))
         assert outcome(writer.submit(again).result(10)) == "applied"
         assert saga.get(Character, "making").record == replace(
             MAKING,
@@ -676,6 +688,7 @@ def test_who_may_buy_check_and_finish_for_which_character(
                     target="spell_pilum_of_fire",
                     amount=20,
                 ),
+                LabSeasons(budget="stage_after_apprenticeship", age=26, seasons=2),
             ),
         )
 

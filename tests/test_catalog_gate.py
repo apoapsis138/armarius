@@ -97,7 +97,8 @@ def ids_named(catalog: Catalog) -> set[str]:
             )
         elif isinstance(entry, CreationStage):
             named.update(entry.abilities)
-            named.update(filter(None, (entry.apart_from, entry.lab_ability)))
+            others = (entry.apart_from, entry.until, entry.follows)
+            named.update(filter(None, (*others, entry.lab_ability)))
             named.update(need.id for need in entry.minimums)
             if advice := entry.advice:
                 needs = (*advice.recommended, *advice.seldom_above)
@@ -231,6 +232,10 @@ def _allowance(**overrides: Any) -> dict[str, Any]:
     return {**gone, "id": "allowance_ours", "kind": "allowance", **limits, **overrides}
 
 
+YEARLY = {"xp": 0, "yearly_xp": 30}
+LAB = {"page": 51, "season_points": 10, "vis_per_score": 5}
+
+
 def _when(condition: dict[str, Any]) -> dict[str, Any]:
     return {"modifiers": [{"total": "soak", "amount": 1, "when": condition}]}
 
@@ -294,12 +299,17 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
         ("a stage's Ability not a plain id", _stage(abilities=["Not Plain!"])),
         ("a stage for no type of Ability", _stage(ability_types=[])),
         ("a stage apart from itself", _stage(apart_from="stage_sample")),
+        ("a stage that ends at no stage", _stage(until="stage_elsewhere")),
+        ("a stage after no stage", _stage(**YEARLY, follows="stage_elsewhere")),
+        ("a stage by the year with more", _stage(follows="stage_childhood")),
+        ("lab work in no year", _stage(lab_work=LAB, lab_ability="ab_magic_theory")),
         ("a blank detail refused", _stage(refused_details=[" "])),
         ("a least score of none", _stage(minimums=[{"id": "ab_ours", "score": 0}])),
         ("advice with no page", _stage(advice={"recommended": []})),
         ("an Art's name for an id", {"id": "creo"}),
         ("a stage that buys nothing", _stage(buys=[])),
-        ("a stage that buys a thing twice", _stage(buys=["spells", "spells"])),
+        ("a stage that buys a thing twice", _stage(buys=["arts", "arts"])),
+        ("spells no Ability limits", _stage(buys=["spells"])),
         ("a stage that buys what isn't sold", _stage(buys=["virtues"])),
         ("a stage's lab Ability not a plain id", _stage(lab_ability="Not Plain!")),
         ("a stage's lab Ability in no pack", _stage(lab_ability="ab_elsewhere")),

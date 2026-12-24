@@ -575,10 +575,25 @@ class StageAdvice:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class LabWork:
+    """What a season of lab work takes from a year's points, and the vis a
+    year of it may use, with its own page."""
+
+    citation: Citation
+    season_points: int
+    #: Pawns for each point of the stage's `lab_ability`.
+    vis_per_score: int
+
+    def __post_init__(self) -> None:
+        check_int(self.season_points, "season_points", minimum=1)
+        check_int(self.vis_per_score, "vis_per_score", minimum=1)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class CreationStage(CatalogEntry):
     """A part of a character's life before play and the points it gives them
-    (DE pp. 48-49), which is one creation budget. A point is one experience
-    point, or one level of a spell."""
+    (DE pp. 48-51), which is one creation budget, or one for each year of it.
+    A point is one experience point, or one level of a spell."""
 
     #: The character types it is for; empty for any. A Virtue or Flaw that
     #: `opens` the stage lets its holder in as well.
@@ -588,6 +603,15 @@ class CreationStage(CatalogEntry):
     xp: int = 0
     yearly_xp: int = 0
     after_age: int = 0
+    #: How many years it takes, if it always takes as many.
+    years: int = 0
+    #: The stage that ends this one's years once it begins, for whoever it is
+    #: open to.
+    until: str | None = None
+    #: The stage this one's years come after. Each of them is then a budget of
+    #: its own, and a spend says which year it is from.
+    follows: str | None = None
+    lab_work: LabWork | None = None
     #: Ids of the only Abilities it may be spent on; empty for any.
     abilities: tuple[str, ...] = ()
     ability_types: tuple[AbilityType, ...] = ABILITY_TYPES
@@ -623,19 +647,29 @@ class CreationStage(CatalogEntry):
             check_plain_id(self.lab_ability, "Ability id")
         elif self.lab_specialty:
             raise ValueError("a specialty needs its Ability")
+        elif "spells" in self.buys:
+            raise ValueError("a stage that buys spells needs the Ability they count")
         if not self.ability_types:
             raise ValueError("a creation stage needs an Ability type")
-        if self.apart_from is not None:
-            check_plain_id(self.apart_from, "stage id")
-            if self.apart_from == self.id:
-                raise ValueError("a creation stage can't be apart from itself")
+        for other in (self.apart_from, self.until, self.follows):
+            if other is not None:
+                check_plain_id(other, "stage id")
+                if other == self.id:
+                    raise ValueError("a creation stage can't name itself")
+        check_int(self.years, "years", minimum=0)
+        if self.follows and (self.xp or self.after_age or self.until):
+            raise ValueError("a stage that follows another gives only yearly_xp")
+        if self.lab_work and not (self.follows and self.lab_ability):
+            raise ValueError("lab work needs a stage to follow and an Ability")
         for detail in self.refused_details:
             _check_non_blank(detail, "refused detail")
 
     @property
     def unit(self) -> str:
         """What one of its points is."""
-        return "spell level" if self.buys == ("spells",) else "experience point"
+        if self.buys == ("spells",):
+            return "spell level"
+        return "point" if "spells" in self.buys else "experience point"
 
     def refuses(self, detail: str) -> bool:
         return folded(detail) in {folded(each) for each in self.refused_details}

@@ -1,4 +1,4 @@
-"""The experience a character is made with (DE pp. 44, 48-50), and the ledger
+"""The experience a character is made with (DE pp. 44, 48-51), and the ledger
 that says which creation budget paid for what.
 
 Pattern: Strategy reduced to a catalog entry. Each budget is a
@@ -12,7 +12,15 @@ from collections.abc import Iterator
 from dataclasses import replace
 
 from ..catalog import DE_BOOK, Ability, Citation, CreationStage, folded
-from ..records import AbilityXp, Art, ArtXp, Character, CreationSpend, Purchase
+from ..records import (
+    AbilityXp,
+    Art,
+    ArtXp,
+    Character,
+    CreationSpend,
+    LabSeasons,
+    Purchase,
+)
 from .abilities import ability_score
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import age
@@ -23,13 +31,24 @@ from .ledger import (
     bought_label,
     count,
     is_lost,
+    lab_seasons,
     label_of,
     listed,
     lost_step,
+    spend_lines,
     spends_from,
+    spends_of,
 )
 from .modifiers import collect_modifiers, is_opened
 from .stage_abilities import check_stage_abilities
+from .stage_years import (
+    check_years,
+    how_many,
+    is_open_to,
+    lab_work_lines,
+    yearly_xp,
+    years_given,
+)
 from .starting_spells import (
     check_spells_by_hand,
     check_starting_spells,
@@ -74,6 +93,8 @@ def refund_xp(character: Character, line: int) -> Character:
         raise ValueError("The creation ledger has no such line.")
     spend = ledger[line]
     character = replace(character, creation_ledger=ledger[:line] + ledger[line + 1 :])
+    if isinstance(spend, LabSeasons):
+        return character
     if spend.buys == "arts" and (art := as_art(spend.target)):
         return _with_art(character, art, -spend.amount)
     if spend.buys == "spells":
@@ -90,29 +111,6 @@ def creation_stages(context: RuleContext) -> tuple[CreationStage, ...]:
     """Every creation budget there is, in the catalog's order."""
     entries = context.catalog.entries.values()
     return tuple(entry for entry in entries if isinstance(entry, CreationStage))
-
-
-def is_open_to(context: RuleContext, stage: CreationStage) -> bool:
-    """Whether the stage is for the character's type, or something they hold
-    opens it to them."""
-    types = stage.character_types
-    return not types or context.character.type in types or is_opened(context, stage.id)
-
-
-def yearly_xp(context: RuleContext, stage: CreationStage) -> Breakdown:
-    """The experience the stage gives for each year it counts (DE p. 49)."""
-    modifiers, unknown = collect_modifiers(context, "creation_yearly_xp", stage.id)
-    each_year = Line(
-        source_id=stage.id,
-        label=stage.label(),
-        amount=stage.yearly_xp,
-        citation=stage.citation,
-    )
-    return Breakdown(
-        total_kind="creation_yearly_xp",
-        lines=((each_year,) if stage.yearly_xp else ()) + modifiers,
-        unknown=unknown,
-    )
 
 
 def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
@@ -132,35 +130,23 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
         )
     notes: tuple[str, ...] = ()
     if yearly := yearly_xp(context, stage).lines:
-        reached = age(context)
-        years = 0 if reached is None else max(0, reached - stage.after_age)
-        if reached is None:
-            if not stage.xp:  # No budget yet, so nothing for these to add to.
-                modifiers = ()
-            notes = (
-                f"Their age isn't known, so no year after {stage.after_age} is "
-                "counted. Their year of birth gives it.",
-            )
-        elif years:
+        years, notes = years_given(context, stage)
+        # No budget yet, or no year of one, so nothing to add to.
+        if (notes and not stage.xp) or (stage.follows and not years):
+            modifiers = ()
+        if years:
             lines.extend(
                 replace(
                     line,
                     label=f"{line.label}, {line.amount:+d} for each of "
-                    f"{count(years, 'year')}",
-                    amount=line.amount * years,
+                    f"{count(how_many(years), 'year')}",
+                    amount=line.amount * how_many(years),
                 )
                 for line in yearly
             )
     lines.extend(modifiers)
-    lines.extend(
-        Line(
-            source_id=stage.id if is_lost(context, spend) else spend.target,
-            label=bought_label(context, spend),
-            amount=-spend.amount,
-            citation=stage.citation,
-        )
-        for spend in spends_from(context, stage.id)
-    )
+    lines.extend(line for _, line in lab_work_lines(context, stage))
+    lines.extend(spend_lines(context, stage, spends_from(context, stage.id)))
     return Breakdown(
         total_kind="creation_xp", lines=tuple(lines), unknown=unknown, notes=notes
     )
@@ -187,8 +173,10 @@ def check_experience(context: RuleContext) -> tuple[Check, ...]:
     what no budget accounts for."""
     checks: list[Check | None] = []
     for stage in creation_stages(context):
-        if is_open_to(context, stage) or any(spends_from(context, stage.id)):
+        lines = (*spends_from(context, stage.id), *lab_seasons(context, stage.id))
+        if is_open_to(context, stage) or lines:
             checks.append(_check_stage(context, stage))
+            checks.extend(check_years(context, stage))
             checks.extend(check_starting_spells(context, stage))
         if is_open_to(context, stage):
             checks.extend(check_stage_abilities(context, stage))
@@ -333,7 +321,7 @@ def _check_by_hand(context: RuleContext) -> Check | None:
         ("abilities", a.id, a.detail): a.xp - a.granted_xp for a in character.abilities
     }
     unpaid |= {("arts", held.art, ""): held.xp for held in character.arts}
-    spends = [s for s in character.creation_ledger if s.buys != "spells"]
+    spends = [s for s in spends_of(character) if s.buys != "spells"]
     for spend in spends:
         key = (spend.buys, spend.target, spend.detail)
         unpaid[key] = unpaid.get(key, 0) - spend.amount
@@ -346,6 +334,11 @@ def _check_by_hand(context: RuleContext) -> Check | None:
     ]
     if gone := lost_step(context, spends, "experience point"):
         words.append(gone)
+    if any(
+        isinstance(line, LabSeasons) and not _has_lab_work(context, line.budget)
+        for line in character.creation_ledger
+    ):
+        words.append("The catalog has no entry for a step with lab seasons.")
     if not words:
         return None
     return Check(
@@ -354,6 +347,11 @@ def _check_by_hand(context: RuleContext) -> Check | None:
         words=" ".join(words),
         citation=LATER_LIFE_CITATION,
     )
+
+
+def _has_lab_work(context: RuleContext, stage_id: str) -> bool:
+    stage = context.catalog.get(stage_id)
+    return isinstance(stage, CreationStage) and stage.lab_work is not None
 
 
 def _is_opened(context: RuleContext, ability_id: str, kind: str) -> bool:
