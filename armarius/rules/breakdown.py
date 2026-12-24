@@ -21,6 +21,8 @@ class Line:
     label: str
     amount: int
     citation: Citation
+    #: The circumstance the roller claimed for it, or "" if it always counts.
+    circumstance: str = ""
 
     def __post_init__(self) -> None:
         check_plain_id(self.source_id, "source id")
@@ -51,3 +53,9 @@ class Breakdown:
     @property
     def total(self) -> int:
         return sum(line.amount for line in self.lines)
+
+    @property
+    def circumstances(self) -> frozenset[str]:
+        """The claimed circumstances that changed it or its botch dice."""
+        every = (line.circumstance for line in (*self.lines, *self.botch_dice))
+        return frozenset(filter(None, every))

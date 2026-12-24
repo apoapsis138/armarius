@@ -8,10 +8,13 @@ missing from the catalog are reported in `unknown` rather than dropped.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from ..catalog import (
     TARGETS,
     Condition,
     HasState,
+    InCircumstance,
     Modifier,
     ModifierAim,
     TotalKind,
@@ -31,6 +34,8 @@ def matches(condition: Condition | None, context: RuleContext) -> bool:
     match condition:
         case HasState(state=state):
             return state in context.character.states
+        case InCircumstance(circumstance=circumstance):
+            return circumstance in context.claimed_circumstances
 
 
 def held_entries(
@@ -73,6 +78,16 @@ def social_statuses(
     return tuple(h for h in held if h[0].category == "social_status"), unknown
 
 
+def declared_circumstances(context: RuleContext) -> frozenset[str]:
+    """Every circumstance the held Virtues and Flaws name, for any total."""
+    return frozenset(
+        modifier.circumstance
+        for entry, _ in held_entries(context)[0]
+        for modifier in entry.modifiers
+        if modifier.circumstance
+    )
+
+
 def _matches_target(
     modifier: Modifier,
     total_kind: TotalKind,
@@ -106,7 +121,10 @@ def collect_modifiers(
     check_modifier_aim(total_kind, affects)
     held, unknown = held_virtues_and_flaws(context)
     lines = tuple(
-        entry_line(entry, label, modifier.amount)
+        replace(
+            entry_line(entry, label, modifier.amount),
+            circumstance=modifier.circumstance,
+        )
         for entry, label in held
         for modifier in entry.modifiers
         if modifier.affects == affects

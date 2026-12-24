@@ -1777,3 +1777,171 @@ def test_bare_characteristic_roll_command_and_refusals(
     assert (made.total, made.outcome) == (9, (True, 0))
     assert len(second.rolls[0].die.botch_faces) == 1
     assert dice.left == []
+
+
+def _circumstance_pack(tmp_path: Path) -> Catalog:
+    """Keen Vision's shape (DE p. 88: +3 to all rolls involving sight) as a
+    homebrew entry. It changes the Characteristic, which every roll adds once."""
+    sight = {"kind": "circumstance", "circumstance": "sight"}
+
+    def entry(id: str, name: str, *modifiers: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "id": id,
+            "kind": "virtue",
+            "name": name,
+            "size": "minor",
+            "category": "general",
+            "book": "House Rules",
+            "page": 8,
+            "verified": False,
+            "modifiers": modifiers,
+        }
+
+    def everywhere(amount: int) -> list[dict[str, Any]]:
+        return [
+            {"total": "characteristic", "target": each, "amount": amount, "when": sight}
+            for each in CHARACTERISTICS
+        ]
+
+    def when(circumstance: str, **modifier: Any) -> dict[str, Any]:
+        named = {"kind": "circumstance", "circumstance": circumstance}
+        return {**modifier, "when": named}
+
+    pack = tmp_path / "circumstance_pack"
+    pack.mkdir()
+    entries = [
+        entry("vf_eagle_eyes", "Eagle Eyes", *everywhere(3)),
+        entry(
+            "vf_dazzled",
+            "Dazzled",
+            *everywhere(-1),
+            when(
+                "sight",
+                total="ability",
+                target="ab_awareness",
+                affects="botch_dice",
+                amount=2,
+            ),
+        ),
+        entry(
+            "vf_local",
+            "Local",
+            when("at_home", total="ability", target="ab_area_lore", amount=1),
+            when("in_armor", total="soak", amount=1),
+        ),
+        entry("vf_not_held", "Not Held", when("night", total="ability", amount=1)),
+    ]
+    (pack / "pack.json").write_text(json.dumps({"entries": entries}), encoding="utf-8")
+    return load_catalog(pack, base=load_definitive_edition())
+
+
+BARE = replace(LOOK, ability_id=None)
+
+
+@contextmanager
+def _sighted(path: Path, tmp_path: Path, dice: Any) -> Generator[SingleWriter]:
+    """A writer for a saga whose Flamma holds the entries above but one."""
+    held = ("vf_eagle_eyes", "vf_dazzled", "vf_local")
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(replace(FLAMMA, virtues_and_flaws=tuple(TakenEntry(id=i) for i in held)))
+        tx.write_diary("", "Added Flamma.")
+    single = SingleWriter(path, dice=dice, catalog=_circumstance_pack(tmp_path))
+    try:
+        yield single
+    finally:
+        single.close()
+
+
+@pytest.mark.parametrize(
+    ("asked", "botch_dice"),
+    [
+        (LOOK, [("base", 1), ("untrained", 3), ("vf_dazzled", 2)]),
+        (BARE, [("base", 1)]),
+        (replace(CAST, within_focus=False), [("base", 1), ("aura", 5)]),
+    ],
+)
+def test_a_claimed_circumstance_counts_once_on_every_roll(
+    path: Path,
+    tmp_path: Path,
+    asked: CastSpell | RollAbility,
+    botch_dice: list[tuple[str, int]],
+) -> None:
+    """DE p. 88's +3, beside a penalty in the same circumstance: each is a line
+    of its own, cited to its entry, and neither is there unless claimed."""
+    claiming = replace(asked, claimed_circumstances=("sight",))
+    house = {"book": "House Rules", "verified": False}
+    with _sighted(path, tmp_path, Falls(5, 5)) as writer:
+        heard: list[RollEvent] = []
+        writer.on_roll(heard.append)
+        plain, _ = _made(writer, asked)
+        claimed, _ = _made(writer, claiming)
+        with SagaReader.open(path) as saga:
+            base = writer.base_botch_dice(claiming, saga)
+
+    assert claimed.total == plain.total + 2
+    added = [line for line in claimed.lines if line not in plain.lines]
+    assert [replace(line, circumstance="") for line in added] == [
+        _line("vf_eagle_eyes", "Eagle Eyes", 3, 8, **house),
+        _line("vf_dazzled", "Dazzled", -1, 8, **house),
+    ]
+    assert len(claimed.lines) == len(plain.lines) + 2
+    assert isinstance(base, BotchDice)
+    assert [(line.source_id, line.amount) for line in base.lines] == botch_dice
+    assert [event.roll.claimed_circumstances for event in heard] == [set(), {"sight"}]
+
+
+UNDECLARED = "A circumstance claimed on this roll changes nothing on it."
+
+
+@pytest.mark.parametrize(
+    ("asked", "claimed", "words"),
+    [
+        (LOOK, ("moonlight",), UNDECLARED),
+        (LOOK, ("sight", "moonlight"), UNDECLARED),
+        # Declared by an entry not held, for another Ability, for another total.
+        (LOOK, ("night",), UNDECLARED),
+        (LOOK, ("at_home",), UNDECLARED),
+        (LOOK, ("in_armor",), UNDECLARED),
+        (BARE, ("at_home",), UNDECLARED),
+        (CAST, ("at_home",), UNDECLARED),
+        (LOOK, ("sight", "sight"), "Each circumstance can be claimed once."),
+        (LOOK, ("Not Plain!",), "circumstance must be a plain id."),
+        (
+            LOOK,
+            tuple(f"c{n}" for n in range(51)),
+            "At most 50 circumstances can be claimed on a roll.",
+        ),
+    ],
+)
+def test_a_circumstance_nothing_declares_is_refused_and_throws_nothing(
+    path: Path,
+    tmp_path: Path,
+    asked: CastSpell | RollAbility,
+    claimed: tuple[str, ...],
+    words: str,
+) -> None:
+    dice = Falls(5)
+    bad = replace(asked, claimed_circumstances=claimed)
+    with _sighted(path, tmp_path, dice) as writer:
+        heard: list[RollEvent] = []
+        writer.on_roll(heard.append)
+        refused = Refused("invalid", words)
+        assert writer.submit(bad).result(10) == refused
+        with SagaReader.open(path) as saga:
+            assert writer.base_botch_dice(bad, saga) == refused
+            assert (saga.change_counter, len(saga.diary())) == (1, 1)
+    assert (heard, dice.left) == ([], [5])
+
+
+def test_a_kind_of_roll_adds_circumstances_of_its_own(
+    path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def quiet(self: RollAbility, context: RuleContext) -> frozenset[str]:
+        return frozenset({"quiet"})
+
+    monkeypatch.setattr(RollAbility, "own_circumstances", quiet)
+    catalog = _circumstance_pack(tmp_path)
+    held = replace(FLAMMA, virtues_and_flaws=(TakenEntry(id="vf_eagle_eyes"),))
+    context = RuleContext(saga=INFO, character=held, place=MUNDANE, catalog=catalog)
+    assert LOOK.claimable(context) == {"sight", "quiet"}
+    assert CAST.claimable(replace(context, character=FLAMMA)) == set()

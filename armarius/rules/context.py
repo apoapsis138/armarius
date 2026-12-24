@@ -1,17 +1,18 @@
 """The frozen context every rule-engine calculation requires.
 
-Pattern: Parameter Object. `RuleContext` and `Place` give no defaults on
-themselves or any of their fields, so pyright refuses a caller that omits
-the saga, character, place or catalog.
+Pattern: Parameter Object. The saga, character, place and catalog have no
+defaults, so pyright refuses a caller that omits one. Only a roll has claimed
+circumstances, so those default to none.
 """
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Literal, get_args
 
 from ..catalog import Catalog
-from ..records import Character, SagaInfo, check_int
+from ..records import Character, SagaInfo, check_int, check_plain_id
 
 Realm = Literal["mundane", "magic", "faerie", "divine", "infernal"]
 REALMS: tuple[Realm, ...] = get_args(Realm)
@@ -39,6 +40,24 @@ class Place:
 #: For a total no aura can change.
 NO_AURA = Place(realm="mundane", aura=0)
 
+#: The most circumstances one roll may claim. The book has no limit; this keeps
+#: a hostile message small.
+MOST_CLAIMED = 50
+
+
+def check_claimed[C: Collection[str]](claimed: C) -> C:
+    """`claimed`, holding distinct plain ids. ValueError, repeating none of
+    them, otherwise."""
+    if len(claimed) > MOST_CLAIMED:
+        raise ValueError(
+            f"At most {MOST_CLAIMED} circumstances can be claimed on a roll."
+        )
+    for each in claimed:
+        check_plain_id(each, "circumstance")
+    if len(set(claimed)) != len(claimed):
+        raise ValueError("Each circumstance can be claimed once.")
+    return claimed
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RuleContext:
@@ -48,3 +67,6 @@ class RuleContext:
     character: Character
     place: Place
     catalog: Catalog
+    #: What the roller says is so, such as that the roll involves sight. The
+    #: troupe judges whether it is.
+    claimed_circumstances: frozenset[str] = frozenset()
