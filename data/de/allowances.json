@@ -17,6 +17,54 @@
       "barred_categories": [
         "hermetic",
         "special"
+      ],
+      "requires": [
+        {
+          "name": "Social Status",
+          "condition": {
+            "kind": "holds",
+            "category": "social_status",
+            "least": 1
+          },
+          "words": "Every character must have a Social Status.",
+          "page": 62
+        },
+        {
+          "name": "Major Personality Flaws",
+          "condition": {
+            "kind": "holds",
+            "of_kind": "flaw",
+            "size": "major",
+            "category": "personality",
+            "most": 1
+          },
+          "words": "No character may have more than one Major Personality Flaw, and one that came free counts.",
+          "page": 63
+        },
+        {
+          "name": "Story Flaws",
+          "condition": {
+            "kind": "holds",
+            "of_kind": "flaw",
+            "category": "story",
+            "most": 0
+          },
+          "strength": "should",
+          "words": "A grog should not have a Story Flaw.",
+          "page": 63
+        },
+        {
+          "name": "Personality Flaws",
+          "condition": {
+            "kind": "holds",
+            "of_kind": "flaw",
+            "category": "personality",
+            "most": 1
+          },
+          "strength": "should",
+          "words": "A grog should not have more than one Personality Flaw.",
+          "page": 63
+        }
       ]
     },
     {
@@ -30,7 +78,91 @@
       "flaw_points": 10,
       "minor_flaws": 5,
       "virtue_points_per_flaw_point": 1,
-      "virtue_points": 10
+      "virtue_points": 10,
+      "requires": [
+        {
+          "name": "Social Status",
+          "condition": {
+            "kind": "holds",
+            "category": "social_status",
+            "least": 1
+          },
+          "words": "Every character must have a Social Status.",
+          "page": 62
+        },
+        {
+          "name": "Hermetic Virtues and Flaws",
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "fact",
+                "fact": {
+                  "name": "has_the_gift"
+                }
+              },
+              {
+                "kind": "holds",
+                "category": "hermetic",
+                "most": 0
+              }
+            ]
+          },
+          "words": "Only a character with The Gift may have Hermetic Virtues and Flaws.",
+          "page": 64
+        },
+        {
+          "name": "Major Personality Flaws",
+          "condition": {
+            "kind": "holds",
+            "of_kind": "flaw",
+            "size": "major",
+            "category": "personality",
+            "most": 1
+          },
+          "words": "No character may have more than one Major Personality Flaw, and one that came free counts.",
+          "page": 63
+        },
+        {
+          "name": "Story Flaws",
+          "condition": {
+            "kind": "holds",
+            "of_kind": "flaw",
+            "category": "story",
+            "most": 1
+          },
+          "strength": "should",
+          "words": "A character should not have more than one Story Flaw.",
+          "page": 63
+        },
+        {
+          "name": "Personality Flaws",
+          "condition": {
+            "kind": "holds",
+            "of_kind": "flaw",
+            "category": "personality",
+            "most": 2
+          },
+          "strength": "should",
+          "words": "A character should not normally have more than two Personality Flaws.",
+          "page": 63
+        },
+        {
+          "name": "The Gift",
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "fact",
+              "fact": {
+                "name": "has_the_gift"
+              }
+            }
+          },
+          "strength": "should",
+          "words": "A companion should have The Gift only if they are meant to become a magus.",
+          "page": 64
+        }
+      ]
     },
     {
       "id": "allowance_mythic_companion",
@@ -43,7 +175,84 @@
       "flaw_points": 10,
       "minor_flaws": 5,
       "virtue_points_per_flaw_point": 2,
-      "virtue_points": 20
+      "virtue_points": 20,
+      "requires": [
+        {
+          "name": "Social Status",
+          "condition": {
+            "kind": "holds",
+            "category": "social_status",
+            "least": 1
+          },
+          "words": "Every character must have a Social Status.",
+          "page": 62
+        },
+        {
+          "name": "The Virtue of their kind",
+          "condition": {
+            "kind": "kind_virtue"
+          },
+          "words": "A Mythic Companion must have the Free Virtue that says what kind they are.",
+          "page": 63
+        },
+        {
+          "name": "Hermetic Virtues and Flaws",
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "fact",
+                "fact": {
+                  "name": "has_the_gift"
+                }
+              },
+              {
+                "kind": "holds",
+                "category": "hermetic",
+                "most": 0
+              }
+            ]
+          },
+          "words": "Only a character with The Gift may have Hermetic Virtues and Flaws.",
+          "page": 64
+        },
+        {
+          "name": "Major Personality Flaws",
+          "condition": {
+            "kind": "holds",
+            "of_kind": "flaw",
+            "size": "major",
+            "category": "personality",
+            "most": 1
+          },
+          "words": "No character may have more than one Major Personality Flaw, and one that came free counts.",
+          "page": 63
+        },
+        {
+          "name": "Story Flaws",
+          "condition": {
+            "kind": "holds",
+            "of_kind": "flaw",
+            "category": "story",
+            "most": 1
+          },
+          "strength": "should",
+          "words": "A character should not have more than one Story Flaw.",
+          "page": 63
+        },
+        {
+          "name": "Personality Flaws",
+          "condition": {
+            "kind": "holds",
+            "of_kind": "flaw",
+            "category": "personality",
+            "most": 2
+          },
+          "strength": "should",
+          "words": "A character should not normally have more than two Personality Flaws.",
+          "page": 63
+        }
+      ]
     },
     {
       "id": "allowance_magus",
@@ -56,7 +265,121 @@
       "flaw_points": 10,
       "minor_flaws": 5,
       "virtue_points_per_flaw_point": 1,
-      "virtue_points": 10
+      "virtue_points": 10,
+      "requires": [
+        {
+          "name": "Social Status",
+          "condition": {
+            "kind": "holds",
+            "category": "social_status",
+            "least": 1
+          },
+          "words": "Every character must have a Social Status.",
+          "page": 62
+        },
+        {
+          "name": "The Gift",
+          "condition": {
+            "kind": "fact",
+            "fact": {
+              "name": "has_the_gift"
+            }
+          },
+          "words": "Every magus must have The Gift.",
+          "page": 63
+        },
+        {
+          "name": "Hermetic Magus",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_hermetic_magus",
+            "least": 1
+          },
+          "words": "Every magus must have Hermetic Magus.",
+          "page": 63
+        },
+        {
+          "name": "Hermetic Virtues and Flaws",
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "fact",
+                "fact": {
+                  "name": "has_the_gift"
+                }
+              },
+              {
+                "kind": "holds",
+                "category": "hermetic",
+                "most": 0
+              }
+            ]
+          },
+          "words": "Only a character with The Gift may have Hermetic Virtues and Flaws.",
+          "page": 64
+        },
+        {
+          "name": "Major Hermetic Virtues",
+          "condition": {
+            "kind": "holds",
+            "of_kind": "virtue",
+            "size": "major",
+            "category": "hermetic",
+            "most": 1
+          },
+          "words": "A magus may not have more than one Major Hermetic Virtue, and one that came free counts.",
+          "page": 63
+        },
+        {
+          "name": "Major Personality Flaws",
+          "condition": {
+            "kind": "holds",
+            "of_kind": "flaw",
+            "size": "major",
+            "category": "personality",
+            "most": 1
+          },
+          "words": "No character may have more than one Major Personality Flaw, and one that came free counts.",
+          "page": 63
+        },
+        {
+          "name": "Story Flaws",
+          "condition": {
+            "kind": "holds",
+            "of_kind": "flaw",
+            "category": "story",
+            "most": 1
+          },
+          "strength": "should",
+          "words": "A character should not have more than one Story Flaw.",
+          "page": 63
+        },
+        {
+          "name": "Personality Flaws",
+          "condition": {
+            "kind": "holds",
+            "of_kind": "flaw",
+            "category": "personality",
+            "most": 2
+          },
+          "strength": "should",
+          "words": "A character should not normally have more than two Personality Flaws.",
+          "page": 63
+        },
+        {
+          "name": "Hermetic Flaws",
+          "condition": {
+            "kind": "holds",
+            "of_kind": "flaw",
+            "category": "hermetic",
+            "least": 1
+          },
+          "strength": "should",
+          "words": "A magus should have at least one Hermetic Flaw.",
+          "page": 63
+        }
+      ]
     }
   ]
 }

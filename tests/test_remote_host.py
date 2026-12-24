@@ -7,7 +7,6 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
-import os
 import threading
 from collections.abc import Iterator
 from concurrent.futures import Future
@@ -20,6 +19,12 @@ import pytest
 from conftest import INFO, bare, made_up_pack, writer_on
 from hypothesis import given
 from hypothesis import strategies as st
+from seat_kit import PASSCODE, join, new_identity, seat_player
+from seat_kit import connect as _connect
+from seat_kit import join_and_sign_in as _join_and_sign_in
+from seat_kit import recv_json as _recv_json
+from seat_kit import recv_result as _recv_result
+from seat_kit import send_json as _send_json
 
 from armarius.catalog import load_definitive_edition
 from armarius.commands import (
@@ -44,19 +49,10 @@ from armarius.records import (
 )
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost, client_peer_key
-from armarius.remote.invites import (
-    INVITE_PREFIX,
-    MIN_PASSCODE_LENGTH,
-    InviteError,
-    SeatRegistry,
-    decode_invite,
-    encode_invite,
-    hash_passcode,
-    passcode_proof,
-    pin_words,
-)
+from armarius.remote.invites import MIN_PASSCODE_LENGTH, pin_words
 from armarius.remote.limits import Limits
 from armarius.remote.protocol import (
+    PROTOCOL_VERSION,
     WireProtocolError,
     build_command,
     decode_client_message,
@@ -72,41 +68,10 @@ from armarius.seats import Role
 from armarius.store import SagaReader, SagaStore, Stored
 from armarius.store.boundary import adapter
 
-PASSCODE = "bonisagus-founded-durenmar"
-
-
-class _LoopPipe:
-    """Thread-safe in-memory Wire bridging the test loop and the host thread."""
-
-    def __init__(
-        self,
-        send_to: asyncio.Queue[bytes | None],
-        send_loop: asyncio.AbstractEventLoop,
-        recv_from: asyncio.Queue[bytes | None],
-    ) -> None:
-        self._send_to = send_to
-        self._send_loop = send_loop
-        self._recv_from = recv_from
-
-    async def send(self, data: bytes) -> None:
-        try:
-            self._send_loop.call_soon_threadsafe(self._send_to.put_nowait, data)
-        except RuntimeError as exc:
-            raise ChannelClosed("closed") from exc
-
-    async def receive(self) -> bytes:
-        data = await self._recv_from.get()
-        if data is None:
-            raise ChannelClosed("closed")
-        return data
-
-    def close_peer(self) -> None:
-        self._send_loop.call_soon_threadsafe(self._send_to.put_nowait, None)
-
 
 @pytest.fixture
 def identity() -> ident.HostIdentity:
-    return ident.build(ident.ec.generate_private_key(ident.ec.SECP256R1()))
+    return new_identity()
 
 
 @pytest.fixture
@@ -167,86 +132,6 @@ def host(
     remote.stop()
 
 
-async def _connect(
-    host: RemoteHost, pin: str, peer: str = "127.0.0.1"
-) -> tuple[SecureChannel, _LoopPipe]:
-    test_loop = asyncio.get_running_loop()
-    to_client: asyncio.Queue[bytes | None] = asyncio.Queue()
-    host_inbox: asyncio.Queue[bytes | None] = asyncio.Queue()
-    client_wire = _LoopPipe(host_inbox, host.loop, to_client)
-    host_wire = _LoopPipe(to_client, test_loop, host_inbox)
-    host.accept_wire(host_wire, peer=peer)
-    channel = await SecureChannel.connect(client_wire, pin)
-    return channel, client_wire
-
-
-async def _send_json(channel: SecureChannel, payload: dict[str, Any]) -> None:
-    await channel.send(json.dumps(payload).encode("utf-8"))
-
-
-async def _recv_json(channel: SecureChannel) -> dict[str, Any]:
-    chunks: dict[str, list[bytes | None]] = {}
-    while True:
-        raw = await asyncio.wait_for(channel.receive(), timeout=5)
-        msg = json.loads(raw.decode("utf-8"))
-        if msg.get("type") != "chunk":
-            return msg
-        buf = chunks.setdefault(msg["chunk_id"], [None] * msg["total"])
-        buf[msg["index"]] = base64.b64decode(msg["data_b64"])
-        if all(part is not None for part in buf):
-            assembled = b"".join(part for part in buf if part is not None)
-            return json.loads(assembled.decode("utf-8"))
-
-
-async def _recv_result(channel: SecureChannel, request_id: str) -> dict[str, Any]:
-    while True:
-        msg = await _recv_json(channel)
-        if msg.get("type") == "command_result" and msg.get("request_id") == request_id:
-            return msg
-
-
-async def _join_and_sign_in(
-    host: RemoteHost,
-    pin: str,
-    seat_id: str,
-    role: Role = "player",
-    passcode: str = PASSCODE,
-) -> tuple[SecureChannel, _LoopPipe, dict[str, Any]]:
-    invite = host.issue_invite(seat_id, role, "wss://example.invalid")
-    assert invite.startswith(INVITE_PREFIX)
-    salt = os.urandom(16).hex()
-    digest = hash_passcode(passcode, bytes.fromhex(salt))
-
-    channel, pipe = await _connect(host, pin)
-    await _send_json(
-        channel,
-        {
-            "type": "redeem_invite",
-            "invite": invite,
-            "passcode_salt": salt,
-            "passcode_digest": digest,
-        },
-    )
-    pending = await _recv_json(channel)
-    assert pending["type"] == "pending_approval"
-
-    host.approve_seat(seat_id)
-    approved = await _recv_json(channel)
-    assert approved["type"] == "approved"
-    assert approved["seat_id"] == seat_id
-    await _send_json(
-        channel,
-        {"type": "hello", "seat_id": seat_id, "credential": approved["credential"]},
-    )
-    challenge = await _recv_json(channel)
-    assert challenge["type"] == "challenge"
-    proof = passcode_proof(digest, challenge["nonce"], pin)
-    await _send_json(channel, {"type": "prove", "proof": proof})
-    welcome = await _recv_json(channel)
-    assert welcome["type"] == "welcome"
-    return channel, pipe, welcome
-
-
 async def test_threat_model_refusals_before_and_after_sign_in(
     host: RemoteHost,
     writer: SingleWriter,
@@ -279,9 +164,10 @@ async def test_threat_model_refusals_before_and_after_sign_in(
             channel,
             {
                 "type": "redeem_invite",
+                "protocol": PROTOCOL_VERSION,
                 "invite": legacy,
-                "passcode_salt": "00" * 16,
-                "passcode_digest": "11" * 32,
+                "credential_hash": "11" * 32,
+                "computer": "Study",
             },
         )
         reply = await _recv_json(channel)
@@ -398,7 +284,7 @@ def test_wire_decoder_fuzz_never_raises_outside_protocol_error(
     try:
         decode_client_message(payload, max_bytes=256)
     except WireProtocolError as exc:
-        assert exc.code in ("oversized", "malformed")
+        assert exc.code in ("oversized", "malformed", "other_version")
     raw_create = json.dumps(
         {
             "type": "create",
@@ -467,76 +353,6 @@ def test_wire_decoder_refuses_bad_ids_and_id_in_create_fields() -> None:
         with pytest.raises(WireProtocolError) as caught:
             decode_client_message(json.dumps(bad).encode("utf-8"))
         assert caught.value.code == "malformed"
-
-
-def test_fresh_v6_invites_expire_are_single_use_and_rotate_with_host_key(
-    identity: ident.HostIdentity,
-) -> None:
-    now = [100.0]
-    reg = SeatRegistry(identity.pin, clock=lambda: now[0], invite_ttl=60.0)
-    salt = os.urandom(16).hex()
-    with pytest.raises(InviteError, match=str(MIN_PASSCODE_LENGTH)):
-        hash_passcode("too-short", bytes.fromhex(salt))
-    digest = hash_passcode(PASSCODE, bytes.fromhex(salt))
-
-    invite = reg.issue_invite("ana", "player", "wss://example.invalid")
-    parsed_invite = decode_invite(invite)
-    wrong_seat = encode_invite(
-        parsed_invite.address, parsed_invite.pin, parsed_invite.code, "other"
-    )
-    with pytest.raises(InviteError, match="unknown or has already been used"):
-        reg.redeem_invite(wrong_seat, salt, digest)
-
-    pending = reg.redeem_invite(invite, salt, digest)
-    assert pending.seat_id == "ana"
-    with pytest.raises(InviteError, match="already been used"):
-        reg.redeem_invite(invite, salt, digest)
-
-    expiring = reg.issue_invite("ben", "player", "wss://example.invalid")
-    now[0] += 61.0
-    with pytest.raises(InviteError, match="unknown or has already been used"):
-        reg.redeem_invite(expiring, salt, digest)
-
-    cred, role, _ = reg.approve("ana")
-    assert role == "player"
-    ben_invite = reg.issue_invite("ben", "player", "wss://example.invalid")
-    reg.redeem_invite(ben_invite, salt, digest)
-    ben_cred, _, _ = reg.approve("ben")
-
-    with pytest.raises(InviteError, match="Sign-in refused"):
-        reg.start_sign_in("ana", "wrong-credential")
-
-    _, nonce = reg.start_sign_in("ana", cred)
-    with pytest.raises(InviteError, match="Sign-in refused"):
-        reg.finish_sign_in("ana", nonce, "00" * 32)
-    with pytest.raises(InviteError, match="Too many wrong passcodes"):
-        reg.start_sign_in("ana", cred)
-
-    # Lockout on Ana does not block Ben from signing in.
-    _, ben_nonce = reg.start_sign_in("ben", ben_cred)
-    assert (
-        reg.finish_sign_in(
-            "ben", ben_nonce, passcode_proof(digest, ben_nonce, identity.pin)
-        ).role
-        == "player"
-    )
-
-    reg.request_reset("ana")
-    assert "ana" in reg.pending_resets()
-    new_digest = hash_passcode("a-brand-new-passcode", bytes.fromhex(salt))
-    reg.reset_passcode("ana", salt, new_digest)
-    _, nonce2 = reg.start_sign_in("ana", cred)
-    assert (
-        reg.finish_sign_in(
-            "ana", nonce2, passcode_proof(new_digest, nonce2, identity.pin)
-        ).role
-        == "player"
-    )
-
-    other_id = ident.build(ident.ec.generate_private_key(ident.ec.SECP256R1()))
-    reg.rotate_pin(other_id.pin)
-    with pytest.raises(InviteError, match="Sign-in refused"):
-        reg.start_sign_in("ana", cred)
 
 
 async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
@@ -931,7 +747,11 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     assert (held_back["status"], held_back["reason"]) == ("refused", "invalid")
     assert asked["type"] == "creation_checks"
     assert held_back["checks"] == asked["checks"]
-    check, *_, traits, known = asked["checks"][3:]
+    by_step = {check["step"]: check for check in asked["checks"]}
+    check, traits, known = (
+        by_step[step]
+        for step in ("Characteristics", "Personality Traits", "Reputations")
+    )
     assert (traits["mark"], traits["page"], traits["budget"]) == ("✔", 28, None)
     assert (known["mark"], known["page"]) == ("☞", 52)
     assert (check["mark"], check["page"], check["verified"]) == ("○", 48, True)
@@ -981,7 +801,7 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     finished = await command("finish_creation", "f2")
     # What the catalog lacks can't be priced, which is only advice.
     assert finished["status"] == "applied"
-    assert "".join(check["mark"] for check in finished["checks"]) == ("☞☞✔✔✔✔☞☞☞✔☞")
+    assert "".join(check["mark"] for check in finished["checks"]) == ("☞☞✔☞✔✔✔✔✔☞☞☞✔☞")
     # In Play there is nothing to check, and the role is judged before that.
     for role, reason in (("player", "invalid"), ("storyguide", "stale")):
         refused = await question(f"q-{role}", as_role=role)
@@ -1285,7 +1105,6 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
     await choose("kind_devil_child", pick)
     (check,) = (await _recv_result(ana_ch, "k"))["checks"]
     assert (check["mark"], check["page"]) == ("✔", 56)
-    assert [line["amount"] for line in check["pending"]] == [3, 7, 2]
     before = saved()
 
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
@@ -1339,9 +1158,13 @@ async def test_taking_and_dropping_over_wire(
     assert taken.copy_id and bare([taken]) == (TakenEntry(**focus),)
     with SagaReader.open(saga_path) as saga:
         before = saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
-    refused = await ask("drop", copy_id="not_held")
-    assert (refused["status"], refused["reason"]) == ("refused", "invalid")
-    assert "not_held" not in refused["words"]
+    pick = {"choice": "not_offered", "id": "vf_tough"}
+    for refused in (
+        await ask("drop", copy_id="not_held"),
+        await ask("take", id="vf_redcap", picks=[pick]),
+    ):
+        assert (refused["status"], refused["reason"]) == ("refused", "invalid")
+        assert "_" not in refused["words"]
     with SagaReader.open(saga_path) as saga:
         now = saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
     assert now == before
@@ -1370,6 +1193,11 @@ async def test_taking_and_dropping_over_wire(
         {"grant": None},
         {"gained": "in Twilight"},
         {"copy_id": "made_up"},
+        {"by_copy": "made_up"},
+        {"giver": "vf_redcap"},
+        {"picks": [{**pick, "id": "Not Plain!"}]},
+        {"picks": [{**pick, "grant": None}]},
+        {"picks": [pick] * 21},
     ):
         got = await ask("take", **{"id": "vf_tough", **more})
         assert (got["type"], got["code"]) == ("error", "malformed")
@@ -1454,6 +1282,68 @@ async def test_confidence_is_spent_and_awarded_over_wire(
     sg_pipe.close_peer()
 
 
+async def test_a_roll_whose_answer_was_lost_is_read_back_over_wire(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+) -> None:
+    heard: list[RollEvent] = []
+    rolled = threading.Event()
+
+    def hear(made: RollEvent) -> None:
+        heard.append(made)
+        rolled.set()
+
+    writer.on_roll(hear)
+    lost, lost_pipe, ana, _ = await seat_player(host, identity.pin, "ana")
+    sg_ch, sg_pipe, _ = await _join_and_sign_in(host, identity.pin, "sg", "storyguide")
+    await _send_json(lost, {**LOOK, "request_id": "r-1", "as_role": "player"})
+    assert await asyncio.to_thread(rolled.wait, 5)
+    lost_pipe.close_peer()
+
+    async def back(
+        channel: SecureChannel, role: Role = "player", **other: Any
+    ) -> dict[str, Any]:
+        asked = {
+            "type": "get_latest_roll",
+            "request_id": "again",
+            "character_id": "ch-ana",
+            "roll_request_id": "r-1",
+            "as_role": role,
+            **other,
+        }
+        await _send_json(channel, asked)
+        while (answer := await _recv_json(channel))["type"] == "view_update":
+            pass
+        return answer
+
+    ana_ch, ana_pipe = await _connect(host, identity.pin)
+    assert (await ana.sign_in(ana_ch))["type"] == "welcome"
+    found = await back(ana_ch)
+    assert (found["request_id"], found["status"]) == ("again", "applied")
+    (roll,) = found["rolls"]
+    assert (roll["id"], roll["total"]) == (heard[0].id, heard[0].roll.total)
+    assert len(heard) == 1
+
+    absent = "There is no such roll to read again."
+    for refused in (
+        await back(ana_ch, roll_request_id="r-2"),
+        await back(sg_ch, "storyguide"),
+    ):
+        assert (refused["status"], refused["words"]) == ("refused", absent)
+        assert refused.get("rolls") is None
+    assert (await back(ana_ch, "storyguide"))["reason"] == "stale"
+    assert (await _recv_json(ana_ch))["type"] == "view_update"
+    for bad in ({"roll_request_id": "../r"}, {"roll_request_id": ""}, {"actor": "sg"}):
+        assert (await back(ana_ch, **bad))["code"] == "malformed"
+    # Its asker has to be able to act for the character still.
+    _edit_ana(writer, saga_path, owner="ben")
+    assert (await back(ana_ch))["reason"] == "not permitted"
+    for pipe in (ana_pipe, sg_pipe):
+        pipe.close_peer()
+
+
 #: A magus whose voting sigil a companion is said to hold.
 SIGIL_LENT = {
     "kind": "character",
@@ -1498,6 +1388,15 @@ LEARN_NONE = {
 }
 
 
+#: The roll that a request `r1` made for Ana's character.
+ROLL_AGAIN = {
+    "type": "get_latest_roll",
+    "character_id": "ch-ana",
+    "roll_request_id": "r1",
+    "as_role": "storyguide",
+}
+
+
 async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before(
     host: RemoteHost,
     writer: SingleWriter,
@@ -1509,8 +1408,8 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
     """A roll's lines, why Confidence or a sigil's holder is refused and how a
     creation stands say what is on a character its new role may not read."""
     _edit_ana(writer, saga_path, play_state="In Creation")
-    sg_ch, sg_pipe, _ = await _join_and_sign_in(
-        host, identity.pin, "sg", role="storyguide"
+    sg_ch, sg_pipe, computer, _ = await seat_player(
+        host, identity.pin, "sg", "storyguide"
     )
 
     async def quiet() -> None:
@@ -1530,6 +1429,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
         ("submit", asked),
         ("submit", {**asked, "specialty": True}),
         ("submit", {**of_ana, **spend}),
+        ("submit", ROLL_AGAIN),
         ("submit", {**of_ana, **award}),
         ("submit", {**of_ana, **raised}),
         ("base_botch_dice", question),
@@ -1580,7 +1480,10 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
     revoke, still_open = writer.revoke, list[bool]()
 
     def waits(seat_id: str) -> None:
-        still_open.append(host.registry.current_state(seat_id) is not None)
+        still_open.append(
+            host.registry.join_status(computer.saga_id, computer.credential).state
+            == "approved"
+        )
         revoke(seat_id)
 
     monkeypatch.setattr(writer, "revoke", waits)
@@ -1672,7 +1575,7 @@ async def test_pushed_change_events_reach_only_seats_that_can_read_them(
     sg_pipe.close_peer()
 
 
-async def test_role_change_pushes_new_view_and_readmitting_closes_old_device(
+async def test_role_change_pushes_new_view_and_another_computer_ends_nothing(
     host: RemoteHost,
     saga_path: Path,
     identity: ident.HostIdentity,
@@ -1712,28 +1615,12 @@ async def test_role_change_pushes_new_view_and_readmitting_closes_old_device(
 
     _ = await _recv_json(ana_ch)
 
-    # Re-inviting and calling approve_seat closes the old device's live session.
-    invite2 = host.issue_invite("ana", "player", "wss://example.invalid")
-    salt = os.urandom(16).hex()
-    digest = hash_passcode(PASSCODE, bytes.fromhex(salt))
+    # Letting in another computer of Ana's ends nothing at the first.
     new_ch, new_pipe = await _connect(host, identity.pin)
-    await _send_json(
-        new_ch,
-        {
-            "type": "redeem_invite",
-            "invite": invite2,
-            "passcode_salt": salt,
-            "passcode_digest": digest,
-        },
-    )
-    assert (await _recv_json(new_ch))["type"] == "pending_approval"
-    host.approve_seat("ana")
-
-    approved_new = await _recv_json(new_ch)
-    assert approved_new["type"] == "approved"
-    closed_msg = await _recv_json(ana_ch)
-    assert closed_msg["type"] == "error"
-    assert closed_msg["code"] == "revoked"
+    second = await join(host, identity.pin, "ana", new_ch)
+    assert (await second.sign_in(new_ch))["role"] == "storyguide"
+    await _send_json(ana_ch, {"type": "get_view", "request_id": "still"})
+    assert (await _recv_json(ana_ch))["type"] == "view"
 
     ana_pipe.close_peer()
     new_pipe.close_peer()

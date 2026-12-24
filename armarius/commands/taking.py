@@ -10,13 +10,16 @@ from ..catalog import EntryRef, VirtueOrFlaw
 from ..records import Character
 from ..rules import (
     VIRTUE_AND_FLAW_CHECKS,
+    Pick,
     RuleContext,
     drop_entry,
     held_copy,
-    take_entry,
+    take_with_gifts,
 )
 from .command import Change, Command, RecordsRead, Refusal
-from .creation import as_player_sees, read_character
+from .creation import FinishSteps, as_player_sees, read_character
+
+_STEPS: FinishSteps[RuleContext] = FinishSteps(checks=VIRTUE_AND_FLAW_CHECKS)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -55,25 +58,27 @@ class _EntryCommand(Command):
         change.write.put(character)
         if character.play_state == "In Creation":
             shown = as_player_sees(replace(context, character=character), change.saga)
-            stands = (check(shown) for check in VIRTUE_AND_FLAW_CHECKS)
-            change.checks.extend(check for check in stands if check)
+            change.checks.extend(_STEPS.check(shown))
         label = entry.label(named.detail)
         return f"{label} was {self.done} {character.name}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TakeVirtueOrFlaw(_EntryCommand):
-    """Take one for a character. What breaks a limit of creation is saved and
-    marked; one more than the entry says may be taken is refused."""
+    """Take one for a character, with what it gives them for free, `picks`
+    answering the choices it offers. What breaks a limit of creation is saved
+    and marked; one more than the entry says may be taken is refused, and so is
+    a pick that answers none of its choices."""
 
     done: ClassVar[str] = "taken for"
     entry: EntryRef
+    picks: tuple[Pick, ...] = ()
 
     def named(self, character: Character) -> EntryRef:
         return self.entry
 
     def changed(self, context: RuleContext) -> Character:
-        return take_entry(context, self.entry)
+        return take_with_gifts(context, self.entry, self.picks)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

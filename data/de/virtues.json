@@ -95,6 +95,39 @@
           "target": "house_mercere"
         }
       ]
+    },
+    {
+      "id": "vf_the_gift",
+      "kind": "virtue",
+      "name": "The Gift",
+      "size": "free",
+      "category": "special",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 83,
+      "verified": true,
+      "facts": [
+        {
+          "name": "has_the_gift"
+        }
+      ]
+    },
+    {
+      "id": "vf_hermetic_magus",
+      "kind": "virtue",
+      "name": "Hermetic Magus",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 85,
+      "verified": true,
+      "requires": [
+        {
+          "condition": {
+            "kind": "character_type",
+            "type": "magus"
+          }
+        }
+      ]
     }
   ]
 }

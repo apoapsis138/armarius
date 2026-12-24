@@ -31,15 +31,18 @@ from .modifiers import held_entries
 GAINED_IN_PLAY: Final = "gained In Play"
 
 
+def is_from_creation(held: TakenEntry) -> bool:
+    """Whether they began play with it, taken or given, and didn't gain it
+    later. A disability of the one sort is part of their Essential Nature and
+    one of the other isn't (DE p. 211)."""
+    return not (held.grant and held.grant.gained)
+
+
 def as_created(context: RuleContext) -> RuleContext:
     """`context` without the Virtues and Flaws gained after creation, which
     no limit of creation applies to."""
     character = context.character
-    kept = tuple(
-        held
-        for held in character.virtues_and_flaws
-        if not (held.grant and held.grant.gained)
-    )
+    kept = tuple(filter(is_from_creation, character.virtues_and_flaws))
     return replace(context, character=replace(character, virtues_and_flaws=kept))
 
 

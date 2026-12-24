@@ -16,10 +16,8 @@ from ..catalog import (
     FactName,
     HasState,
     InCircumstance,
-    IsOfType,
     Modifier,
     ModifierAim,
-    Not,
     TotalKind,
     VirtueOrFlaw,
     check_modifier_aim,
@@ -30,7 +28,7 @@ from .breakdown import Line, entry_line
 from .context import RuleContext
 
 
-def matches(condition: Condition | IsOfType | Not | None, context: RuleContext) -> bool:
+def matches(condition: Condition | None, context: RuleContext) -> bool:
     """Whether a catalog entry's `condition` is met. A state counts only while
     something they hold lets them be in it."""
     if condition is None:
@@ -41,10 +39,6 @@ def matches(condition: Condition | IsOfType | Not | None, context: RuleContext) 
             return entered and state in fact_targets(context, "may_enter")
         case InCircumstance(circumstance=circumstance):
             return circumstance in context.claimed_circumstances
-        case IsOfType(type=type):
-            return context.character.type == type
-        case Not(condition=negated):
-            return not matches(negated, context)
 
 
 def held_entries(
@@ -104,6 +98,13 @@ def fact_targets(context: RuleContext, name: FactName) -> frozenset[str]:
         for entry, _ in held_entries(context)[0]
         for fact in entry.facts_named(name)
         if fact.target is not None
+    )
+
+
+def has_the_gift(context: RuleContext) -> bool:
+    """Whether a Virtue they hold gives them The Gift (DE p. 83)."""
+    return any(
+        entry.facts_named("has_the_gift") for entry, _ in held_entries(context)[0]
     )
 
 

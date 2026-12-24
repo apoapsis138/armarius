@@ -13,6 +13,7 @@ from creation_kit import (  # noqa: F401
     APART,
     LEAST,
     MAKING,
+    SUITED,
     UNSPENT,
     checks_of,
     chooser_fixture,
@@ -191,6 +192,7 @@ def test_a_house_choice_the_book_doesnt_allow_is_saved_and_marked(
     mark: Mark,
 ):
     edit(chooser, path, type="magus", stamina=3, presence=1, abilities=LEAST)
+    edit(chooser, path, virtues_and_flaws=SUITED)
     chosen = send(chooser, path, ChooseHouse, house=house, picks=picked(*picks))
     assert isinstance(chosen, Applied) and marks(chosen) == [mark]
     given = [taken.id for taken in held(path)[0].virtues_and_flaws if taken.grant]
@@ -546,7 +548,9 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
         house="house_flambeau",
         picks=picked(("virtue", "vf_puissant_art", "Ignem")),
     )
-    edit(chooser, path, stamina=1, abilities=LEAST)
+    now, _ = held(path)
+    suited = (*now.virtues_and_flaws, *SUITED)
+    edit(chooser, path, stamina=1, abilities=LEAST, virtues_and_flaws=suited)
     assert isinstance(send(chooser, path, FinishCreation), Applied)
     refused("house_flambeau")
 

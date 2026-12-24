@@ -33,6 +33,8 @@ from armarius.catalog import (
     EntryRef,
     House,
     Spell,
+    VirtueFlawAllowance,
+    VirtueOrFlaw,
     load_definitive_edition,
 )
 from armarius.commands import (
@@ -122,7 +124,7 @@ def path_fixture(tmp_path: Path, strict: bool) -> Path:
 
 @pytest.fixture(name="writer")
 def writer_fixture(path: Path) -> Iterator[SingleWriter]:
-    with writer_on(path) as single:
+    with writer_on(path, catalog=drawn()) as single:
         single.admit("ana", "player")
         yield single
 
@@ -156,8 +158,20 @@ def everything(path: Path) -> object:
 ON_POINTS = ("Flaws", "Virtues", "Virtues and Flaws for their type")
 
 
+#: What the book asks each type to hold (DE pp. 62-64).
+ASKED = tuple(
+    dict.fromkeys(
+        need.name
+        for entry in load_definitive_edition().entries.values()
+        if isinstance(entry, VirtueFlawAllowance)
+        for need in entry.requires
+    )
+)
+
+
 APART = (
     *ON_POINTS,
+    *ASKED,
     "Apprenticeship",
     "Apprenticeship: least Abilities",
     "Apprenticeship: advice",
@@ -169,6 +183,11 @@ APART = (
 #: What every magus must know (DE p. 49), given to them for free here so that
 #: it comes from no budget.
 TAUGHT = Grant(reason="Ours", book="House Rules", page=9)
+
+
+#: What a magus, and anyone else, must hold before they can be finished.
+SUITED = (TakenEntry(id="vf_the_gift"), TakenEntry(id="vf_hermetic_magus"))
+RANKED = (TakenEntry(id="vf_rank"),)
 
 
 LEAST = tuple(
@@ -233,7 +252,8 @@ LEVELS = {"spell_5": 5, "spell_15": 15, "spell_50": 50, "spell_60": 60}
 
 @functools.cache
 def drawn() -> Catalog:
-    """The shipped catalog, with those spells and a House that gives nothing."""
+    """The shipped catalog, with those spells, a House that gives nothing and a
+    Social Status for anyone."""
     ours = Citation(book="House Rules", page=9, verified=False)
     spells = {
         key: Spell(
@@ -247,8 +267,16 @@ def drawn() -> Catalog:
         for key, level in LEVELS.items()
     }
     plain = House(id="house_plain", name="Plain", citation=ours)
+    rank = VirtueOrFlaw(
+        id="vf_rank",
+        name="Rank",
+        citation=ours,
+        kind="virtue",
+        size="free",
+        category="social_status",
+    )
     shipped = load_definitive_edition().entries
-    return Catalog({**shipped, **spells, plain.id: plain})
+    return Catalog({**shipped, **spells, plain.id: plain, rank.id: rank})
 
 
 NATIVE, CHILDHOOD, LATER, APPRENTICE = XP
@@ -349,6 +377,8 @@ def houses_fixture(tmp_path: Path) -> Catalog:
                 ("vf_luck", "virtue", "minor", "supernatural"),
                 ("vf_omen", "virtue", "minor", "supernatural"),
                 ("vf_slip", "flaw", "minor", "general"),
+                ("vf_fault", "flaw", "major", "general"),
+                ("vf_rank", "virtue", "free", "social_status"),
             )
         ),
         {

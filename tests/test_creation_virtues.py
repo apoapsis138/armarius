@@ -70,6 +70,7 @@ from armarius.rules import (
     Check,
     RuleContext,
     check_mythic_kind,
+    check_requirements,
     flaw_points,
     soak_total,
     take_entry,
@@ -483,9 +484,14 @@ LIMITS: dict[CharacterType, tuple[int, int | None, int, int]] = {
 WORTH = {"free": 0, "minor": 1, "major": 3}
 
 
-#: What finishing asks, but for the kind a Mythic Companion must choose.
+#: What finishing asks, but for the kind a Mythic Companion must choose and what
+#: each type must hold.
 OF_NO_KIND = FinishSteps(
-    checks=tuple(check for check in CHARACTER_CHECKS if check != check_mythic_kind)
+    checks=tuple(
+        check
+        for check in CHARACTER_CHECKS
+        if check not in (check_mythic_kind, check_requirements)
+    )
 )
 
 
@@ -620,7 +626,8 @@ def test_a_limit_the_book_sets_on_a_type_is_marked_where_it_is_broken(
         result = send(writer, path, TakeVirtueOrFlaw, entry=EntryRef(id=last.id))
         assert isinstance(result, Applied) and marked(result.checks) == expected
         assert words in " ".join(check.words for check in result.checks)
-        assert {check.citation.page for check in result.checks} == {63}
+        pages = {c.citation.page for c in result.checks if c.step in ON_POINTS}
+        assert pages == {63}
         before = everything(path)
         finished = send(writer, path, FinishCreation, steps=OF_NO_KIND)
     finally:

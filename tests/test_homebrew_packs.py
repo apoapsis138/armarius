@@ -59,6 +59,7 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.remote.protocol import (
+    PROTOCOL_VERSION,
     CommandMessage,
     WireProtocolError,
     build_command,
@@ -66,12 +67,14 @@ from armarius.remote.protocol import (
 )
 from armarius.rules import (
     NO_AURA,
+    Pick,
     RuleContext,
     ability_total,
     casting_score,
     check_experience,
     check_house,
     check_mythic_kind,
+    check_requirements,
     reputation_roll,
     soak_total,
 )
@@ -376,7 +379,12 @@ def test_prefixed_catalog_ids_cross_the_wire_while_record_ids_refuse_colons() ->
         "as_role": "player",
     }
     for payload in (
-        {**base, "type": "take_virtue_or_flaw", "id": "mypack:vf_iron_hide"},
+        {
+            **base,
+            "type": "take_virtue_or_flaw",
+            "id": "mypack:vf_iron_hide",
+            "picks": [{"choice": "gift", "id": "mypack:vf_bonus"}],
+        },
         {
             **base,
             "type": "cast_spell",
@@ -442,9 +450,22 @@ def test_prefixed_catalog_ids_cross_the_wire_while_record_ids_refuse_colons() ->
         command = build_command(msg, "seat-1")
         assert command is not None
 
-    # Record, seat, request, copy, choice, roll and rule ids still refuse colons.
+    # Record, seat, saga, request, copy, choice, roll and rule ids refuse colons.
     for bad in (
-        {"type": "hello", "seat_id": "mypack:seat", "credential": "cred"},
+        {
+            "type": "hello",
+            "protocol": PROTOCOL_VERSION,
+            "saga_id": "saga-1",
+            "seat_id": "mypack:seat",
+            "credential": "cred",
+        },
+        {
+            "type": "hello",
+            "protocol": PROTOCOL_VERSION,
+            "saga_id": "mypack:saga",
+            "seat_id": "seat-1",
+            "credential": "cred",
+        },
         {
             **base,
             "request_id": "mypack:req",
@@ -457,7 +478,26 @@ def test_prefixed_catalog_ids_cross_the_wire_while_record_ids_refuse_colons() ->
             "type": "take_virtue_or_flaw",
             "id": "vf_tough",
         },
+        {
+            **base,
+            "type": "take_virtue_or_flaw",
+            "id": "mypack:vf_iron_hide",
+            "picks": [{"choice": "mypack:gift", "id": "mypack:vf_bonus"}],
+        },
+        {
+            **base,
+            "type": "take_virtue_or_flaw",
+            "id": "mypack:vf_iron_hide",
+            "picks": [{"choice": "gift", "id": "a:b:c"}],
+        },
         {**base, "type": "drop_virtue_or_flaw", "copy_id": "mypack:copy"},
+        {
+            "type": "get_latest_roll",
+            "request_id": "req-1",
+            "character_id": "ch-1",
+            "roll_request_id": "mypack:req",
+            "as_role": "player",
+        },
         {
             **base,
             "type": "choose_house",
@@ -1514,3 +1554,143 @@ def test_pack_loader_enforces_size_file_count_and_depth_limits(
     with pytest.raises(CatalogError, match="too deeply nested"):
         load_pack(deep, limits=PackLimits(max_depth=2))
     assert "mypack:vf_iron_hide" in load_pack(deep, limits=PackLimits(max_depth=3))
+
+
+def test_pack_virtue_picks_requirements_and_gift_checks_work_with_prefixed_ids(
+    tmp_path: Path,
+) -> None:
+    """A pack Virtue's `grants.picks`, `holds` requirements and `_check_gifts`
+    all work on prefixed catalog ids end to end, including wire `picks`."""
+    pack_dir = _write_homebrew_pack(
+        tmp_path / "pack",
+        files={
+            "entries.json": [
+                _pack_entry(id="mypack:vf_gift_a", name="Forest Gift A"),
+                _pack_entry(id="mypack:vf_gift_b", name="Forest Gift B"),
+                _pack_entry(
+                    id="mypack:vf_patron",
+                    name="Forest Patron",
+                    grants={
+                        "picks": [
+                            {
+                                "key": "boon",
+                                "name": "Patron's Boon",
+                                "options": [
+                                    {"id": "mypack:vf_gift_a"},
+                                    {"id": "mypack:vf_gift_b"},
+                                ],
+                            }
+                        ]
+                    },
+                    requires=[
+                        {
+                            "condition": {
+                                "kind": "holds",
+                                "entry": "mypack:vf_gift_a",
+                                "least": 1,
+                            },
+                            "words": "Requires Forest Gift A.",
+                        }
+                    ],
+                ),
+            ]
+        },
+    )
+    catalog = load_pack(pack_dir, base=load_definitive_edition())
+
+    saga_path = new_saga(tmp_path)
+    with writer_on(saga_path, catalog=catalog) as writer:
+        created = writer.submit(
+            Create(
+                actor=Desk(),
+                read=RecordsRead({}),
+                record=Character(
+                    id="", name="Bran", play_state="In Creation", type="companion"
+                ),
+                words="Created Bran.",
+            )
+        ).result()
+        assert isinstance(created, Applied) and created.created_id is not None
+        char_id = created.created_id
+
+        bad_pick = writer.submit(
+            TakeVirtueOrFlaw(
+                actor=Desk(),
+                read=RecordsRead({char_id: 1}),
+                character_id=char_id,
+                entry=EntryRef(id="mypack:vf_patron"),
+                picks=(Pick(choice="boon", entry=EntryRef(id="mypack:vf_missing")),),
+            )
+        ).result()
+        assert isinstance(bad_pick, Refused)
+
+        wire_msg = decode_client_message(
+            json.dumps(
+                {
+                    "type": "take_virtue_or_flaw",
+                    "request_id": "req-patron",
+                    "character_id": char_id,
+                    "read": {char_id: 1},
+                    "id": "mypack:vf_patron",
+                    "picks": [{"choice": "boon", "id": "mypack:vf_gift_a"}],
+                    "as_role": "storyguide",
+                }
+            ).encode("utf-8")
+        )
+        assert isinstance(wire_msg, CommandMessage)
+        command = build_command(wire_msg, "sg-1")
+        assert isinstance(command, TakeVirtueOrFlaw)
+        assert command.picks == (
+            Pick(choice="boon", entry=EntryRef(id="mypack:vf_gift_a")),
+        )
+        taken = writer.submit(
+            TakeVirtueOrFlaw(
+                actor=Desk(),
+                read=command.read,
+                character_id=command.character_id,
+                entry=command.entry,
+                picks=command.picks,
+            )
+        ).result()
+        assert isinstance(taken, Applied)
+
+    with SagaReader.open(saga_path) as reader:
+        saved = reader.get(Character, char_id)
+        assert saved.version == 2
+        ch = saved.record
+        assert [e.id for e in ch.virtues_and_flaws] == [
+            "mypack:vf_patron",
+            "mypack:vf_gift_a",
+        ]
+        assert ch.virtues_and_flaws[1].grant is not None
+        assert ch.virtues_and_flaws[1].grant.by == "mypack:vf_patron"
+        checks = check_requirements(
+            RuleContext(
+                character=ch, catalog=catalog, saga=reader.info(), place=NO_AURA
+            )
+        )
+        patron_check = next(
+            c for c in checks if c.step == "What Forest Patron requires"
+        )
+        assert patron_check.mark == "✔"
+
+    chained = _write_homebrew_pack(
+        tmp_path / "chained",
+        files={
+            "entries.json": [
+                _pack_entry(id="mypack:vf_leaf", name="Leaf"),
+                _pack_entry(
+                    id="mypack:vf_mid",
+                    name="Mid",
+                    grants={"entries": [{"id": "mypack:vf_leaf"}]},
+                ),
+                _pack_entry(
+                    id="mypack:vf_top",
+                    name="Top",
+                    grants={"entries": [{"id": "mypack:vf_mid"}]},
+                ),
+            ]
+        },
+    )
+    with pytest.raises(CatalogError, match="gives more in turn"):
+        load_pack(chained, base=load_definitive_edition())

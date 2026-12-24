@@ -10,6 +10,7 @@ import pytest
 from conftest import INFO, bare
 from creation_kit import (  # noqa: F401
     MAKING,
+    RANKED,
     checks_of,
     chooser_fixture,
     drop,
@@ -28,7 +29,9 @@ from armarius.catalog import (
     DE_BOOK,
     Catalog,
     EntryRef,
+    KindPoints,
     MythicCompanionKind,
+    VirtueOrFlaw,
 )
 from armarius.commands import (
     Applied,
@@ -73,18 +76,6 @@ THREE = tuple(
 IMMUNE = ("", "vf_greater_immunity", "Disease")
 
 
-FREE = "Points of Virtues at no cost"
-
-
-OWED = "Points of Flaws to pay for what it requires"
-
-
-FURTHER = "Further points of Flaws they may take"
-
-
-RATE = "Points of Virtues for each of those"
-
-
 #: What each kind gives and asks for (DE pp. 56-58): its page, what the player picks, what comes free, what it
 #: requires, its Abilities at 1, the least of each it asks for, and its points.
 KINDS: dict[
@@ -96,7 +87,7 @@ KINDS: dict[
         set[tuple[str, str, str]],
         set[str],
         set[tuple[str, str, int]],
-        dict[str, int],
+        KindPoints | None,
     ],
 ] = {
     "devil_child": (
@@ -110,7 +101,9 @@ KINDS: dict[
         },
         set(),
         set(),
-        {FREE: 3, FURTHER: 7, RATE: 2},
+        KindPoints(
+            free_virtue_points=3, further_flaws=7, virtue_points_per_flaw_point=2
+        ),
     ),
     "faerie_doctor": (
         57,
@@ -129,7 +122,7 @@ KINDS: dict[
             ("ab_faerie_lore", "", 3),
             ("ab_profession", "Storyteller", 1),
         },
-        {},
+        None,
     ),
     "nephilim": (
         58,
@@ -150,7 +143,7 @@ KINDS: dict[
             ("ab_penetration", "", 1),
             ("ab_sense_holiness_and_unholiness", "", 3),
         },
-        {OWED: 5, FURTHER: 5, RATE: 2},
+        KindPoints(flaws_owed=5, further_flaws=5, virtue_points_per_flaw_point=2),
     ),
     "spirit_votary": (
         58,
@@ -164,7 +157,7 @@ KINDS: dict[
             ("ab_penetration", "", 1),
             ("ab_second_sight", "", 3),
         },
-        {},
+        None,
     ),
 }
 
@@ -223,10 +216,22 @@ def test_each_kind_gives_and_asks_for_what_the_book_says(
 
     chosen, *asked = result.checks
     assert (chosen.mark, chosen.citation.page) == ("✔", page)
-    assert {line.label: line.amount for line in chosen.pending} == points
-    assert {line.citation.page for line in chosen.pending} <= {page}
+    # What the catalog has of what it requires is counted, and no more.
+    flaws, virtues = (
+        next(c.budget for c in checks_of(chooser, path) if c.step == step)
+        for step in ("Flaws", "Virtues")
+    )
+    assert flaws and virtues
+    assert (flaws.lines[0].amount, flaws.lines[0].citation.page) == (
+        (10, page) if points else (10, 63)
+    )
+    counted = {line.source_id for line in virtues.lines if line.amount < 0}
+    assert counted == {
+        key for _, key, _ in required if isinstance(houses.get(key), VirtueOrFlaw)
+    }
     kind = houses.get(f"kind_{name}")
     assert isinstance(kind, MythicCompanionKind)
+    assert kind.points == points
     assert kind.type_virtue == f"vf_{name}"
     assert {(need.id, need.detail, need.score) for need in kind.minimums} == least
     # None has been reached yet, and a kind that asks for none has no check.
@@ -242,7 +247,7 @@ def test_each_kind_gives_and_asks_for_what_the_book_says(
         (None, (), "○", "None chosen yet"),
         ("kind_devil_child", (), "○", "none chosen yet"),
         ("kind_devil_child", (("free_virtue", "vf_hex", ""),), "✘", "the options"),
-        ("kind_devil_child", (MIGHT, ("flaw", "vf_weak", "")), "☞", "is suitable"),
+        ("kind_devil_child", (MIGHT, ("flaw", "vf_fault", "")), "☞", "is suitable"),
         ("kind_devil_child", (MIGHT, ("flaw", "vf_slip", "")), "✘", "a Major Flaw"),
         ("kind_devil_child", (MIGHT, ("flaw", "vf_sight", "")), "✘", "a Major Flaw"),
         ("kind_devil_child", (MIGHT,), "✔", "Flaw: the catalog has no entry yet"),
@@ -283,6 +288,7 @@ def test_a_choice_a_kind_doesnt_allow_is_saved_and_marked(
         stamina=3,
         presence=1,
         abilities=(aware,),
+        virtues_and_flaws=RANKED,
     )
     chosen = send(chooser, path, ChooseMythicKind, kind=kind, picks=picked(*picks))
     assert isinstance(chosen, Applied)
@@ -455,6 +461,7 @@ def test_a_kinds_least_abilities_read_what_they_have_learnt(
 ):
     """DE p. 55: they restrict how experience is spent and give none."""
     edit(chooser, path, type="Mythic Companion", stamina=3, presence=1)
+    edit(chooser, path, virtues_and_flaws=RANKED)
     send(chooser, path, ChooseMythicKind, kind="kind_ours")
 
     def least() -> Check:

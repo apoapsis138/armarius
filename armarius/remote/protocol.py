@@ -5,6 +5,9 @@ decoding. Every non-catalog id field is checked as a plain id and every catalog
 entry id field as a catalog id (ADR 0049) at the pydantic boundary before any
 Command is constructed, and the Command's `actor` is always set by the host
 from the authenticated connection, never from the message.
+
+An app opens with the protocol version it was built for, and another version
+is refused before anything else the message holds is judged.
 """
 
 from __future__ import annotations
@@ -36,6 +39,7 @@ from ..commands import (
     DeclareLabSeasons,
     DropVirtueOrFlaw,
     FinishCreation,
+    LatestRoll,
     Put,
     RaiseConfidenceScore,
     RecordsRead,
@@ -76,6 +80,7 @@ from ..seats import Role, SeatView
 from ..store.boundary import problem, validate
 from ..store.kinds import BY_NAME
 from .limits import Limits
+from .registry import Challenge, JoinState, JoinStatus
 
 
 def _no_id(fields: dict[str, Any]) -> dict[str, Any]:
@@ -96,8 +101,43 @@ ErrorCode = Literal[
     "rate_limited",
     "oversized",
     "invalid_invite",
+    "locked",
+    "other_saga",
+    "other_version",
+    "signed_out",
     "unavailable",
 ]
+
+#: The host and an app have to be built for the same one: raised by any change
+#: that would leave either misunderstanding the other.
+PROTOCOL_VERSION = 1
+
+#: The two apps of a connection.
+Side = Literal["host", "seat"]
+
+
+def _this_version(protocol: int) -> int:
+    if protocol != PROTOCOL_VERSION:
+        raise ValueError("Another protocol version.")
+    return protocol
+
+
+def _computer_name(name: str) -> str:
+    """One line of plain text, since the storyguide reads it in a list."""
+    if not name.isprintable() or name != name.strip():
+        raise ValueError("A computer's name is one line of plain text.")
+    return name
+
+
+ThisVersion = Annotated[int, AfterValidator(_this_version)]
+ComputerName = Annotated[
+    str, Field(min_length=1, max_length=60), AfterValidator(_computer_name)
+]
+#: A SHA-256 hash, HMAC or scrypt digest, written in one way only.
+Hex32 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+#: A passcode's salt, likewise.
+Hex16 = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
+Credential = Annotated[str, Field(min_length=1, max_length=256)]
 
 _STRICT = ConfigDict(extra="forbid", strict=True)
 
@@ -105,37 +145,95 @@ _STRICT = ConfigDict(extra="forbid", strict=True)
 class WireProtocolError(ValueError):
     """A wire message failed size, shape, or state checks."""
 
-    def __init__(self, code: ErrorCode, message: str) -> None:
+    def __init__(
+        self,
+        code: ErrorCode,
+        message: str,
+        *,
+        wait_seconds: int | None = None,
+        older: Side | None = None,
+    ) -> None:
         super().__init__(message)
         self.code: ErrorCode = code
         self.message = message
+        self.wait_seconds = wait_seconds
+        self.older: Side | None = older
 
 
 class _WireModel(BaseModel):
     model_config = _STRICT
 
 
+class _Opening(BaseModel):
+    """What any version's first message says of itself, whatever else is in
+    it. One without `protocol` counts as older than any version."""
+
+    model_config = ConfigDict(extra="ignore", strict=True)
+
+    type: Literal["redeem_invite", "get_join_status", "hello", "request_reset"]
+    protocol: int = 0
+
+
 class RedeemInviteMsg(_WireModel):
     type: Literal["redeem_invite"]
+    protocol: ThisVersion
     invite: str = Field(min_length=1, max_length=2048)
-    passcode_salt: str = Field(min_length=32, max_length=64)
-    passcode_digest: str = Field(min_length=64, max_length=64)
+    #: Of the Device credential the player's app made for itself.
+    credential_hash: Hex32
+    #: What its player calls the computer, for the storyguide.
+    computer: ComputerName
 
 
-class HelloMsg(_WireModel):
+class _CredentialMsg(_WireModel):
+    """Any message that shows the Device credential."""
+
+    protocol: ThisVersion
+    #: The saga the Invite was for.
+    saga_id: PlainId
+    credential: Credential
+
+
+class GetJoinStatusMsg(_CredentialMsg):
+    """Asks how a redeemed Invite stands. A computer asks until it is told,
+    on any connection."""
+
+    type: Literal["get_join_status"]
+
+
+class HelloMsg(_CredentialMsg):
     type: Literal["hello"]
     seat_id: PlainId
-    credential: str = Field(min_length=1, max_length=256)
 
 
 class ProveMsg(_WireModel):
     type: Literal["prove"]
-    proof: str = Field(min_length=64, max_length=64)
+    proof: Hex32
 
 
-class RequestResetMsg(_WireModel):
+class RequestResetMsg(_CredentialMsg):
+    """Says a passcode is forgotten, from a computer that was let in."""
+
     type: Literal["request_reset"]
     seat_id: PlainId
+
+
+class StartPasscodeChangeMsg(_WireModel):
+    """Asks a signed-in seat's host for a nonce to prove the old passcode
+    against, as signing in does."""
+
+    type: Literal["start_passcode_change"]
+    request_id: PlainId
+
+
+class ChangePasscodeMsg(_WireModel):
+    """The new passcode in its scrambled form alone (ADR 0013), so whether it
+    is long enough is for the player's own app to say."""
+
+    type: Literal["change_passcode"]
+    request_id: PlainId
+    proof: Hex32
+    salt: Hex16
+    digest: Hex32
 
 
 class CreateRecordMsg(_WireModel):
@@ -287,6 +385,18 @@ class SpendConfidenceMsg(_ConfidenceMsg):
     points: int = Field(ge=1, le=_MOST_POINTS)
 
 
+class GetLatestRollMsg(_WireModel):
+    """Asks again for a roll whose answer was lost, once reconnected."""
+
+    type: Literal["get_latest_roll"]
+    request_id: PlainId
+    character_id: PlainId
+    #: The `request_id` of the message that made the roll. Apps draw theirs at
+    #: random, so that no two of a Player's computers use the same one.
+    roll_request_id: PlainId
+    as_role: Role
+
+
 class AwardConfidenceMsg(_ConfidenceMsg):
     type: Literal["award_confidence"]
     points: int = Field(ge=1, le=_MOST_POINTS)
@@ -406,6 +516,8 @@ class TakeVirtueOrFlawMsg(_WireModel):
     #: The Virtue or Flaw's catalog id, and what fills its name's blank.
     id: CatalogIdStr
     detail: str = Field(default="", max_length=200)
+    #: What answers the choices the entry offers, as for a House.
+    picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
     as_role: Role
 
 
@@ -448,7 +560,10 @@ class GetPictureMsg(_WireModel):
     name: str = Field(min_length=1, max_length=128)
 
 
-PreAuthMessage = RedeemInviteMsg | HelloMsg | ProveMsg | RequestResetMsg
+PreAuthMessage = (
+    RedeemInviteMsg | GetJoinStatusMsg | HelloMsg | ProveMsg | RequestResetMsg
+)
+PasscodeMessage = StartPasscodeChangeMsg | ChangePasscodeMsg
 CommandMessage = (
     CreateRecordMsg
     | PutRecordMsg
@@ -469,6 +584,7 @@ CommandMessage = (
     | TakeVirtueOrFlawMsg
     | DropVirtueOrFlawMsg
     | FinishCreationMsg
+    | GetLatestRollMsg
     | SpendConfidenceMsg
     | AwardConfidenceMsg
     | RaiseConfidenceScoreMsg
@@ -476,11 +592,36 @@ CommandMessage = (
 #: Asks about a Command, and sends none.
 QuestionMessage = BaseBotchDiceMsg | CreationChecklistMsg
 ClientMessage = Annotated[
-    PreAuthMessage | CommandMessage | QuestionMessage | GetViewMsg | GetPictureMsg,
+    PreAuthMessage
+    | PasscodeMessage
+    | CommandMessage
+    | QuestionMessage
+    | GetViewMsg
+    | GetPictureMsg,
     Field(discriminator="type"),
 ]
 
 _CLIENT_ADAPTER: TypeAdapter[ClientMessage] = TypeAdapter(ClientMessage)
+
+
+def _check_version(raw: bytes) -> None:
+    """Raise if `raw` opens as an app of another version does, whose messages
+    needn't have the shape this one's have."""
+    try:
+        opening = _Opening.model_validate_json(raw)
+    except ValueError:
+        return
+    if opening.protocol == PROTOCOL_VERSION:
+        return
+    if opening.protocol < PROTOCOL_VERSION:
+        older, words = "seat", "This Armarius is older than the host's; update it."
+    else:
+        older, words = (
+            "host",
+            "The host's Armarius is older than this one; the storyguide has to "
+            "update it.",
+        )
+    raise WireProtocolError("other_version", words, older=older)
 
 
 def decode_client_message(
@@ -493,6 +634,7 @@ def decode_client_message(
     try:
         return _CLIENT_ADAPTER.validate_json(raw)
     except ValidationError as exc:
+        _check_version(raw)
         raise WireProtocolError("malformed", problem(exc, whole="message")) from exc
     except ValueError as exc:
         raise WireProtocolError("malformed", "Message was not understood.") from exc
@@ -598,7 +740,9 @@ def _entry(message: PickMsg | TakeVirtueOrFlawMsg) -> EntryRef:
         raise WireProtocolError("malformed", str(exc)) from exc
 
 
-def _picks(message: ChooseHouseMsg | ChooseMythicKindMsg) -> tuple[Pick, ...]:
+def _picks(
+    message: ChooseHouseMsg | ChooseMythicKindMsg | TakeVirtueOrFlawMsg,
+) -> tuple[Pick, ...]:
     return tuple(Pick(choice=pick.choice, entry=_entry(pick)) for pick in message.picks)
 
 
@@ -684,7 +828,13 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | RollPersonalityMsg()
             | RollReputationMsg()
         ):
-            return build_roll(message, seat_id)
+            return replace(build_roll(message, seat_id), request_id=message.request_id)
+        case GetLatestRollMsg():
+            return LatestRoll(
+                actor=actor,
+                character_id=message.character_id,
+                roll_request_id=message.roll_request_id,
+            )
         case BuyCharacteristicMsg():
             return BuyCharacteristic(
                 actor=actor,
@@ -715,6 +865,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 read=RecordsRead(message.read),
                 character_id=message.character_id,
                 entry=_entry(message),
+                picks=_picks(message),
             )
         case DropVirtueOrFlawMsg():
             return DropVirtueOrFlaw(
@@ -799,17 +950,40 @@ class ErrorServerMsg(_WireModel):
     code: ErrorCode
     message: str
     request_id: str | None = None
+    #: With `locked`, how long it lasts.
+    wait_seconds: int | None = None
+    #: With `other_version`, whose app has to be updated.
+    older: Side | None = None
+
+    @classmethod
+    def of(
+        cls, refused: WireProtocolError, request_id: str | None = None
+    ) -> ErrorServerMsg:
+        return cls(
+            code=refused.code,
+            message=refused.message,
+            request_id=request_id,
+            wait_seconds=refused.wait_seconds,
+            older=refused.older,
+        )
 
 
-class PendingApprovalMsg(_WireModel):
-    type: Literal["pending_approval"] = "pending_approval"
-    seat_id: str
+class JoinStatusMsg(_WireModel):
+    type: Literal["join_status"] = "join_status"
+    #: `lapsed` also for a computer the host doesn't know, which is then told
+    #: no seat and no words.
+    status: JoinState
+    seat_id: str | None = None
+    #: What the player reads out for the storyguide to compare.
+    words: list[str] | None = None
 
-
-class ApprovedMsg(_WireModel):
-    type: Literal["approved"] = "approved"
-    seat_id: str
-    credential: str
+    @classmethod
+    def of(cls, status: JoinStatus) -> JoinStatusMsg:
+        return cls(
+            status=status.state,
+            seat_id=status.seat_id,
+            words=list(status.words) or None,
+        )
 
 
 class ChunkMsg(_WireModel):
@@ -822,8 +996,19 @@ class ChunkMsg(_WireModel):
 
 class ChallengeMsg(_WireModel):
     type: Literal["challenge"] = "challenge"
+    #: Of the passcode change it was asked for, or None at sign-in.
+    request_id: str | None = None
     salt: str
     nonce: str
+
+    @classmethod
+    def of(cls, challenge: Challenge, request_id: str | None = None) -> ChallengeMsg:
+        return cls(request_id=request_id, salt=challenge.salt, nonce=challenge.nonce)
+
+
+class PasscodeChangedMsg(_WireModel):
+    type: Literal["passcode_changed"] = "passcode_changed"
+    request_id: str
 
 
 class WelcomeMsg(_WireModel):
@@ -1038,14 +1223,14 @@ class CommandRefusedMsg(_WireModel):
 
 ServerMessage = (
     ErrorServerMsg
-    | PendingApprovalMsg
-    | ApprovedMsg
+    | JoinStatusMsg
     | ChunkMsg
     | ChallengeMsg
     | WelcomeMsg
     | ViewMsg
     | ViewUpdateMsg
     | ResetRequestedMsg
+    | PasscodeChangedMsg
     | PictureMsg
     | PictureErrorMsg
     | BotchDiceMsg

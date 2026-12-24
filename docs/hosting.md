@@ -29,15 +29,21 @@ send each player a fresh Invite:
 
 1. Open the in-process listener on `127.0.0.1` and point your tunnel at its
    bound port.
-2. Issue an Invite for the player (`armarius6:...`). Each Invite is single-use,
-   expires after 24 hours, and is bound to your current host key.
-3. Send the Invite to the player and compare the **six-word host fingerprint**
-   by voice before they finish signing in.
-4. The player chooses a passcode of at least 14 characters. The passcode itself
-   never crosses the internet; only a scrambled proof bound to your host key
-   pin is sent.
-5. Approve the player's request. Armarius delivers a one-time Device credential
-   over the encrypted channel and stores only its hash on your machine.
+2. Add the player with a passcode, one Armarius suggests or one of your own of
+   at least 14 characters, and tell it to them by voice.
+3. Issue an Invite for the player (`armarius6:...`). Each Invite lets in one
+   computer, expires after 24 hours, and is bound to this saga and to your
+   current host key.
+4. Send the Invite to the player and compare the **six-word host fingerprint**
+   by voice before they finish signing in. The passcode itself never crosses
+   the internet; only a scrambled proof bound to your host key pin is sent.
+5. The player's computer now waits for you, for up to an hour. Have the player
+   read out the three words it shows, and let it in if yours are the same. Their
+   app has made a Device credential of its own, and your machine keeps only its
+   hash.
+
+A player with a second computer needs an Invite for it too, and signs in with
+the same passcode.
 
 ## Managing seats during play
 
@@ -48,10 +54,16 @@ send each player a fresh Invite:
 - **Changing roles:** switching a seat between player and storyguide pushes a
   fresh view immediately and refuses any in-flight edit queued under the old
   role.
-- **Re-inviting or revoking:** revoking a seat (or approving a new Invite for
-  a replacement device) immediately closes active connections and refuses any
-  Command still waiting in the writer's queue.
+- **Revoking:** revoking a seat immediately closes the connections of all its
+  computers, ends its unused Invites and refuses any Command still waiting in
+  the writer's queue. Letting in another computer ends nothing.
+- **Wrong passcodes:** each one makes that computer wait longer before it may
+  try again, up to about a minute. The player's other computers aren't held up.
 - **Rotating the host key:** rotating your host key in the keychain ends every
   existing Invite and Device credential; issue fresh Invites afterwards.
 - **Forgotten passcode:** there is no automatic reset. Verify the player by
-  voice and reset their passcode from the host.
+  voice and set another passcode from the host. Only a computer you have
+  already let in can send you the request.
+- **Changing a passcode:** a player who knows theirs can change it themselves,
+  without you. A new passcode, theirs or yours, holds for all of that player's
+  computers at once and signs the others out.
