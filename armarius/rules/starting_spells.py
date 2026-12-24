@@ -14,7 +14,7 @@ from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
 from .context import RuleContext
 from .creation import Check
-from .ledger import is_for_a_spell, label_of, listed, spends_from
+from .ledger import is_for_a_spell, label_of, listed, lost_step, spends_from
 from .modifiers import collect_modifiers
 
 LIMIT_CITATION = Citation(book=DE_BOOK, page=44, verified=True)
@@ -76,10 +76,11 @@ def check_starting_spells(
 
 def check_spells_by_hand(context: RuleContext) -> Check | None:
     """Advice about each spell no step paid for, and each one paid for that
-    they don't know, as a storyguide's edit leaves them. None if there is
-    nothing to say."""
+    they don't know, as a storyguide's edit leaves them, and about what a
+    step the catalog has lost paid for. None if there is nothing to say."""
     character = context.character
-    paid = {s.target for s in character.creation_ledger if is_for_a_spell(context, s)}
+    spends = [s for s in character.creation_ledger if is_for_a_spell(context, s)]
+    paid = {spend.target for spend in spends}
     known = {held.id for held in character.spells}
     unpaid = {held.id for held in character.spells if not held.grant} - paid
     words = [
@@ -90,6 +91,8 @@ def check_spells_by_hand(context: RuleContext) -> Check | None:
         )
         if ids
     ]
+    if gone := lost_step(context, spends, "spell level"):
+        words.append(gone)
     if not words:
         return None
     return Check(

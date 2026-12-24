@@ -1094,6 +1094,35 @@ def test_a_starting_spell_over_its_limit_or_its_budget_is_saved_and_marked(
     assert (budget.mark, budget.words) == ("✔", "17 spell levels left to spend.")
 
 
+def test_a_spell_line_is_still_one_once_the_catalog_has_lost_what_it_names():
+    shipped = load_definitive_edition()
+    line = CreationSpend(budget=SPELLS, target="spell_ours", amount=20)
+
+    # The spell has gone from the catalog and from them.
+    gone = stands(shipped, type="magus", creation_ledger=(line,))
+    assert "Experience by hand" not in gone
+    assert gone["Spells by hand"].words == (
+        "Paid for and not known: Something the catalog doesn't have."
+    )
+
+    # The step has gone, and the spell hasn't.
+    line = replace(line, budget="stage_ours", target="spell_pilum_of_fire")
+    known = (TakenEntry(id="spell_pilum_of_fire"),)
+    gone = stands(shipped, type="magus", spells=known, creation_ledger=(line,))
+    assert "Experience by hand" not in gone
+    assert (gone["Spells by hand"].mark, gone["Spells by hand"].words) == (
+        "☞",
+        "The catalog has no entry for the step that gave 20 spell levels.",
+    )
+
+    # The id is now something no step buys.
+    line = replace(line, budget=SPELLS, target="vf_tough")
+    known = (TakenEntry(id="vf_tough"),)
+    gone = stands(shipped, type="magus", spells=known, creation_ledger=(line,))
+    check = gone["Starting Spells"]
+    assert check.mark == "☞" and "no entry for something" in check.words
+
+
 #: The types of Ability each step's experience may buy with no Virtue that
 #: opens another (DE pp. 48-49). Childhood and the native language have a list
 #: of their own.

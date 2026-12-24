@@ -497,6 +497,8 @@ class CreationStage(CatalogEntry):
             raise ValueError("a creation stage needs xp or yearly_xp")
         if not self.buys:
             raise ValueError("a creation stage needs something to buy")
+        if len(set(self.buys)) < len(self.buys):
+            raise ValueError("a creation stage buys each thing once")
         for ability in self.abilities:
             check_plain_id(ability, "Ability id")
         if self.lab_ability is not None:

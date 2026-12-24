@@ -270,6 +270,7 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
         ("advice with no page", _stage(advice={"recommended": []})),
         ("an Art's name for an id", {"id": "creo"}),
         ("a stage that buys nothing", _stage(buys=[])),
+        ("a stage that buys a thing twice", _stage(buys=["spells", "spells"])),
         ("a stage that buys what isn't sold", _stage(buys=["virtues"])),
         ("a stage's lab Ability not a plain id", _stage(lab_ability="Not Plain!")),
         ("a specialty in no Ability", _stage(lab_specialty="inventing spells")),

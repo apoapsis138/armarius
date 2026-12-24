@@ -25,6 +25,7 @@ from .ledger import (
     is_lost,
     label_of,
     listed,
+    lost_step,
     spends_from,
 )
 from .modifiers import collect_modifiers, is_opened
@@ -324,14 +325,10 @@ def _check_by_hand(context: RuleContext) -> Check | None:
     character = context.character
     unpaid = {(a.id, a.detail): a.xp - a.granted_xp for a in character.abilities}
     unpaid |= {(held.art, ""): held.xp for held in character.arts}
-    lost = 0
-    for spend in character.creation_ledger:
-        if is_for_a_spell(context, spend):
-            continue
+    spends = [s for s in character.creation_ledger if not is_for_a_spell(context, s)]
+    for spend in spends:
         key = (spend.target, spend.detail)
         unpaid[key] = unpaid.get(key, 0) - spend.amount
-        if not isinstance(context.catalog.get(spend.budget), CreationStage):
-            lost += spend.amount
     words = [
         f"{label_of(context, target, detail)}: "
         f"{count(abs(xp), 'experience point')} "
@@ -339,11 +336,8 @@ def _check_by_hand(context: RuleContext) -> Check | None:
         for (target, detail), xp in unpaid.items()
         if xp
     ]
-    if lost:
-        words.append(
-            f"The catalog has no entry for the step that gave "
-            f"{count(lost, 'experience point')}."
-        )
+    if gone := lost_step(context, spends, "experience point"):
+        words.append(gone)
     if not words:
         return None
     return Check(
