@@ -669,6 +669,7 @@ def test_who_may_buy_check_and_finish_for_which_character(
                 replace(SPENT, amount=5),
                 CreationSpend(
                     budget="stage_starting_spells",
+                    buys="spells",
                     target="spell_pilum_of_fire",
                     amount=20,
                 ),

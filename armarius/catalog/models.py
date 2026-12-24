@@ -19,6 +19,7 @@ from ..records import (
     Art,
     CharacterType,
     Form,
+    Purchase,
     Technique,
     check_int,
     check_plain_id,
@@ -77,8 +78,6 @@ TARGETS: Final[Mapping[TotalKind, tuple[str, ...]]] = MappingProxyType(
 STAGE_TOTALS: Final[frozenset[TotalKind]] = frozenset(
     {"creation_xp", "creation_yearly_xp"}
 )
-#: What a creation stage's points can buy.
-Purchase = Literal["abilities", "arts", "spells"]
 AbilityType = Literal["general", "academic", "arcane", "martial", "supernatural"]
 ABILITY_TYPES: Final[tuple[AbilityType, ...]] = get_args(AbilityType)
 VirtueKind = Literal["virtue", "flaw"]

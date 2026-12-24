@@ -6,13 +6,13 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator
 
 from ..catalog import Ability, CreationStage, Spell
-from ..records import ARTS, Art, CreationSpend
+from ..records import ARTS, Art, CreationSpend, Purchase
 from .context import RuleContext
 
 
 def as_art(target: str) -> Art | None:
-    """The Art that a line's target names, if it is one. No catalog entry has
-    an Art's name for its id."""
+    """The Art that a target names, if it is one. No catalog entry has an
+    Art's name for its id."""
     return next((art for art in ARTS if art == target), None)
 
 
@@ -22,36 +22,24 @@ def spends_from(context: RuleContext, stage_id: str) -> Iterator[CreationSpend]:
     )
 
 
-def is_for_a_spell(context: RuleContext, spend: CreationSpend) -> bool:
-    """Whether a line paid for a spell. One the catalog has lost is known by
-    their still having it, or by a step that buys nothing else."""
-    entry = context.catalog.get(spend.target)
-    if as_art(spend.target) or isinstance(entry, Ability):
-        return False
-    stage = context.catalog.get(spend.budget)
-    return (
-        isinstance(entry, Spell)
-        or any(known.id == spend.target for known in context.character.spells)
-        or (isinstance(stage, CreationStage) and stage.buys == ("spells",))
-    )
+def is_lost(context: RuleContext, spend: CreationSpend) -> bool:
+    """Whether the catalog has no entry for what a line bought."""
+    return spend.buys != "arts" and _entry(context, spend.buys, spend.target) is None
 
 
-def is_lost(context: RuleContext, target: str) -> bool:
-    """Whether a line's target is neither an Art nor an entry in the catalog
-    that a step can buy."""
-    entry = context.catalog.get(target)
-    return as_art(target) is None and not isinstance(entry, Ability | Spell)
-
-
-def label_of(context: RuleContext, target: str, detail: str = "") -> str:
-    """What a line's target is called. An id the catalog lacks could be
+def label_of(
+    context: RuleContext, buys: Purchase, target: str, detail: str = ""
+) -> str:
+    """What a thing of that kind is called. An id the catalog lacks could be
     anything, so it isn't given."""
-    if art := as_art(target):
-        return art.capitalize()
-    entry = context.catalog.get(target)
-    if isinstance(entry, Ability | Spell):
-        return entry.label(detail)
-    return "Something the catalog doesn't have"
+    if buys == "arts":
+        return target.capitalize()
+    entry = _entry(context, buys, target)
+    return entry.label(detail) if entry else "Something the catalog doesn't have"
+
+
+def bought_label(context: RuleContext, spend: CreationSpend) -> str:
+    return label_of(context, spend.buys, spend.target, spend.detail)
 
 
 def lost_step(context: RuleContext, spends: Iterable[CreationSpend], unit: str) -> str:
@@ -73,3 +61,8 @@ def listed(names: Iterable[str]) -> str:
 
 def count(number: int, noun: str) -> str:
     return f"{number} {noun}{'' if number == 1 else 's'}"
+
+
+def _entry(context: RuleContext, buys: Purchase, target: str) -> Ability | Spell | None:
+    entry = context.catalog.get(target)
+    return entry if isinstance(entry, Spell if buys == "spells" else Ability) else None

@@ -41,7 +41,7 @@ from .houses import (
     join_house,
     remove_grants,
 )
-from .ledger import as_art, is_lost, label_of
+from .ledger import as_art, bought_label, is_lost
 from .modifiers import collect_modifiers, social_statuses
 from .options import OPTIONS, RuleKey, is_on, switched
 from .personality import personality_roll
@@ -107,6 +107,7 @@ __all__ = [
     "award_confidence",
     "base_botch_dice",
     "botch_chance",
+    "bought_label",
     "casting_score",
     "characteristic_points",
     "characteristic_total",
@@ -132,7 +133,6 @@ __all__ = [
     "is_open_to",
     "is_unmet",
     "join_house",
-    "label_of",
     "mode_thrown",
     "next_ability_score_xp",
     "personality_roll",

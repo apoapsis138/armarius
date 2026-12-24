@@ -7,7 +7,7 @@ from collections.abc import Iterator
 
 from ..catalog import CreationStage, ScoreOf, StageAdvice, folded
 from ..records import AbilityXp
-from .abilities import ABILITY_STEP, score_in_use
+from .abilities import ABILITY_STEP, ability_score
 from .context import RuleContext
 from .creation import Check, Mark
 from .ledger import count, label_of, listed, spends_from
@@ -18,8 +18,8 @@ def check_stage_abilities(
     context: RuleContext, stage: CreationStage
 ) -> Iterator[Check]:
     """Whether they have the least the stage asks for, and what it advises.
-    A score counts as it is used, but too much of an Ability is only what the
-    stage's own experience bought."""
+    Nothing that adds to a score in use counts, and too much of an Ability is
+    only what the stage's own experience bought."""
     if stage.minimums:
         yield _check_minimums(context, stage)
     if stage.advice:
@@ -72,7 +72,7 @@ def _held(context: RuleContext, need: ScoreOf) -> AbilityXp:
 
 
 def _meets(context: RuleContext, need: ScoreOf) -> bool:
-    return score_in_use(context, _held(context, need)) >= need.score
+    return ability_score(_held(context, need)) >= need.score
 
 
 def _bought(context: RuleContext, stage: CreationStage, of: ScoreOf) -> int:
@@ -81,10 +81,12 @@ def _bought(context: RuleContext, stage: CreationStage, of: ScoreOf) -> int:
     spent = sum(
         spend.amount
         for spend in spends_from(context, stage.id)
-        if (spend.target, folded(spend.detail)) == key
+        if spend.buys == "abilities" and (spend.target, folded(spend.detail)) == key
     )
     return score_from_xp(spent, ABILITY_STEP)
 
 
 def _scores(context: RuleContext, needs: list[ScoreOf] | tuple[ScoreOf, ...]) -> str:
-    return listed(f"{label_of(context, n.id, n.detail)} {n.score}" for n in needs)
+    return listed(
+        f"{label_of(context, 'abilities', n.id, n.detail)} {n.score}" for n in needs
+    )

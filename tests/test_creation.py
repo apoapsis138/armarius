@@ -101,6 +101,7 @@ from armarius.rules import (
     grant_ability,
     held_copy,
     join_house,
+    refund_xp,
     remove_grants,
     soak_total,
     starting_spell_limit,
@@ -1069,7 +1070,7 @@ def test_a_starting_spell_over_its_limit_or_its_budget_is_saved_and_marked(
     assert step_of(within, "spell_limit") is None
     now, _ = held(path)
     assert now.spells == (TakenEntry(id="spell_limit"),)
-    paid = CreationSpend(budget=SPELLS, target="spell_limit", amount=26)
+    paid = CreationSpend(budget=SPELLS, buys="spells", target="spell_limit", amount=26)
     assert now.creation_ledger == (paid,)
 
     over = step_of(take_spell(caster, path, "spell_over"), "spell_over")
@@ -1103,7 +1104,7 @@ def test_a_starting_spell_over_its_limit_or_its_budget_is_saved_and_marked(
 
 def test_a_spell_line_is_still_one_once_the_catalog_has_lost_what_it_names():
     shipped = load_definitive_edition()
-    line = CreationSpend(budget=SPELLS, target="spell_ours", amount=20)
+    line = CreationSpend(budget=SPELLS, buys="spells", target="spell_ours", amount=20)
 
     # The spell has gone from the catalog and from them.
     gone = stands(shipped, type="magus", creation_ledger=(line,))
@@ -1111,6 +1112,13 @@ def test_a_spell_line_is_still_one_once_the_catalog_has_lost_what_it_names():
     assert gone["Spells by hand"].words == (
         "Paid for and not known: Something the catalog doesn't have."
     )
+
+    # So has the step.
+    gone = stands(
+        shipped, type="magus", creation_ledger=(replace(line, budget="stage_ours"),)
+    )
+    assert "Experience by hand" not in gone
+    assert gone["Spells by hand"].words.endswith("the step that gave 20 spell levels.")
 
     # The step has gone, and the spell hasn't.
     line = replace(line, budget="stage_ours", target="spell_pilum_of_fire")
@@ -1129,7 +1137,8 @@ def test_a_spell_line_is_still_one_once_the_catalog_has_lost_what_it_names():
         ("ab_swim", {"abilities": (AbilityXp(id="ab_swim", xp=20),)}),
     )
     for target, has in bought:
-        paid = CreationSpend(budget=APPRENTICE, target=target, amount=20)
+        buys = "arts" if target == "creo" else "abilities"
+        paid = CreationSpend(budget=APPRENTICE, buys=buys, target=target, amount=20)
         has |= {"spells": (TakenEntry(id=target),), "creation_ledger": (paid,)}
         steps = stands(shipped, type="magus", **has)
         assert "Experience by hand" not in steps
@@ -1141,6 +1150,25 @@ def test_a_spell_line_is_still_one_once_the_catalog_has_lost_what_it_names():
     gone = stands(shipped, type="magus", spells=known, creation_ledger=(line,))
     check = gone["Starting Spells"]
     assert check.mark == "☞" and "no entry for something" in check.words
+
+
+def test_a_refund_takes_back_only_the_kind_of_thing_its_line_bought():
+    """Whatever else has come to have the same id since."""
+    has = replace(
+        MAKING,
+        arts=(ArtXp(art="creo", xp=10),),
+        abilities=(AbilityXp(id="creo", xp=5), AbilityXp(id="spell_ours", xp=25)),
+        spells=(TakenEntry(id="creo"), TakenEntry(id="spell_ours")),
+    )
+    line = CreationSpend(budget=APPRENTICE, target="creo", amount=5)
+    assert line.buys == "abilities"  # As a line saved without one reads.
+    spell = CreationSpend(budget=SPELLS, buys="spells", target="spell_ours", amount=20)
+    now = replace(has, creation_ledger=(line,))
+    assert refund_xp(now, 0) == replace(has, abilities=has.abilities[1:])
+    now = replace(has, creation_ledger=(replace(line, buys="arts"),))
+    assert refund_xp(now, 0) == replace(has, arts=(ArtXp(art="creo", xp=5),))
+    now = replace(has, creation_ledger=(spell,))
+    assert refund_xp(now, 0) == replace(has, spells=has.spells[:1])
 
 
 #: The types of Ability each step's experience may buy with no Virtue that
@@ -1222,10 +1250,13 @@ def test_a_magus_must_have_the_least_and_is_advised_of_the_rest(stages: Catalog)
     for each in least:
         assert of({**least, each: 0})[0].mark == "○"
         assert of({**least, each: 4})[0].mark == "✘"
-    # What adds to an Ability counts, but not with no experience in it.
+    # What adds to an Ability in use doesn't count towards either.
     able = {"virtues_and_flaws": (TakenEntry(id="vf_able"),)}
-    assert of({**least, theory: 4}, **able)[0].mark == "✔"
+    assert of({**least, theory: 4}, **able)[0].mark == "✘"
     assert of({**least, theory: 0}, **able)[0].mark == "○"
+    assert of({**least, theory: 5, latin: 50}, **able)[1].words.endswith(
+        "Not reached: Artes Liberales 1, Magic Theory 3."
+    )
     # Greek is no Latin, whose case says nothing.
     greek = {**least, latin: 0, (latin[0], "Greek"): 50}
     assert of(greek)[0].mark == "○"
@@ -1267,9 +1298,10 @@ def test_only_a_least_ability_missed_holds_a_magus_back_and_only_in_a_strict_sag
             result = finished(mark, least, *held_now)
             assert isinstance(result, Refused if strict else Applied)
         # Too much Parma Magica, and less than is recommended.
-        paid = CreationSpend(budget=APPRENTICE, target=parma.id, amount=15)
-        edit(writer, path, creation_ledger=(paid,))
+        edit(writer, path, play_state="In Creation", abilities=LEAST)
         more = replace(parma, xp=20)
+        assert isinstance(spend(writer, path, APPRENTICE, 15, target=parma.id), Applied)
+        assert held(path)[0].abilities[0] == more
         result = finished("☞", "Apprenticeship: advice", more)
         assert isinstance(result, Applied)
     finally:

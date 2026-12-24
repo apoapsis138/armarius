@@ -148,7 +148,7 @@ FIELDS: Table = {
     TakenEntry: _open("id", "detail", "grant"),
     ArtXp: _open("art", "xp"),
     AbilityXp: _open("id", "detail", "xp", "specialty", "granted_xp", "grants"),
-    CreationSpend: _open("budget", "target", "detail", "amount", "note"),
+    CreationSpend: _open("budget", "buys", "target", "detail", "amount", "note"),
     PersonalityTrait: _open("name", "score"),
     Reputation: _open("content", "type", "xp"),
     Character: Shape(

@@ -6,15 +6,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from ..catalog import Ability, Catalog, CreationStage, Purchase, Spell
-from ..records import Character, CreationSpend
+from ..catalog import Ability, Catalog, CreationStage, Spell
+from ..records import Character, CreationSpend, Purchase
 from ..rules import (
     RuleContext,
     as_art,
+    bought_label,
     check_experience,
     is_lost,
     is_open_to,
-    label_of,
     refund_xp,
     spend_xp,
     take_starting_spell,
@@ -39,13 +39,15 @@ class SpendCreationXp(CreationCommand):
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
         stage = _stage(context, self.budget)
-        if _purchase(change.catalog, self.target, self.detail) not in stage.buys:
+        buys = _purchase(change.catalog, self.target, self.detail)
+        if buys not in stage.buys:
             raise Refusal(f"{stage.label()} can't be spent on that.")
         if stage.refuses(self.detail):
             raise Refusal(f"{stage.label()} can't be spent on that.")
         try:
             spend = CreationSpend(
                 budget=self.budget,
+                buys=buys,
                 target=self.target,
                 detail=self.detail,
                 amount=self.amount,
@@ -58,7 +60,7 @@ class SpendCreationXp(CreationCommand):
         spend = character.creation_ledger[-1]
         return (
             f"{_points(spend.amount)} {_were(spend.amount)} spent on "
-            f"{label_of(context, spend.target, spend.detail)} from {stage.label()} "
+            f"{bought_label(context, spend)} from {stage.label()} "
             f"for {character.name}."
         )
 
@@ -109,9 +111,8 @@ class RefundCreationXp(CreationCommand):
         spend = context.character.creation_ledger[self.line]
         _keep(change, context, character)
         stage = change.catalog.get(spend.budget)
-        lost = is_lost(context, spend.target)
-        name = label_of(context, spend.target, spend.detail)
-        bought = "" if lost else f" spent on {name}"
+        lost = is_lost(context, spend)
+        bought = "" if lost else f" spent on {bought_label(context, spend)}"
         found = isinstance(stage, CreationStage)
         budget, unit = (stage.label(), stage.unit) if found else ("their step", "point")
         return (

@@ -78,10 +78,13 @@ def take_starting_spell(
     """The character knowing `spell`, with the line that says the stage paid
     its level for it. ValueError if they know it, or a step has paid for it."""
     if any(known.id == spell.id for known in character.spells) or any(
-        spend.target == spell.id for spend in character.creation_ledger
+        (spend.buys, spend.target) == ("spells", spell.id)
+        for spend in character.creation_ledger
     ):
         raise ValueError("They have that spell already.")
-    paid = CreationSpend(budget=stage.id, target=spell.id, amount=spell.level)
+    paid = CreationSpend(
+        budget=stage.id, buys="spells", target=spell.id, amount=spell.level
+    )
     return replace(
         character,
         spells=(*character.spells, TakenEntry(id=spell.id)),

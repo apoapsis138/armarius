@@ -31,6 +31,7 @@ from ..records import (
     Art,
     CharacterType,
     Form,
+    Purchase,
     Technique,
     check_plain_id,
 )
@@ -57,7 +58,6 @@ from .models import (
     OpenSlot,
     PendingWarping,
     PickOne,
-    Purchase,
     ScoreOf,
     Spell,
     StageAdvice,

@@ -14,7 +14,7 @@ from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
 from .context import RuleContext
 from .creation import Check
-from .ledger import is_for_a_spell, label_of, listed, lost_step, spends_from
+from .ledger import label_of, listed, lost_step, spends_from
 from .modifiers import collect_modifiers
 
 LIMIT_CITATION = Citation(book=DE_BOOK, page=44, verified=True)
@@ -57,7 +57,9 @@ def check_starting_spells(
     known = {held.id for held in context.character.spells}
     for spend in spends_from(context, stage.id):
         spell = context.catalog.get(spend.target)
-        if not isinstance(spell, Spell) or spell.id not in known:
+        if spend.buys != "spells" or not isinstance(spell, Spell):
+            continue
+        if spell.id not in known:
             continue
         limit = starting_spell_limit(context, stage, spell)
         if spell.level > limit.total:
@@ -78,12 +80,12 @@ def check_spells_by_hand(context: RuleContext) -> Check | None:
     they don't know, as a storyguide's edit leaves them, and about what a
     step the catalog has lost paid for. None if there is nothing to say."""
     character = context.character
-    spends = [s for s in character.creation_ledger if is_for_a_spell(context, s)]
+    spends = [s for s in character.creation_ledger if s.buys == "spells"]
     paid = {spend.target for spend in spends}
     known = {held.id for held in character.spells}
     unpaid = {held.id for held in character.spells if not held.grant} - paid
     words = [
-        f"{what}: {listed(label_of(context, each) for each in ids)}."
+        f"{what}: {listed(label_of(context, 'spells', each) for each in ids)}."
         for what, ids in (
             ("From no step", unpaid),
             ("Paid for and not known", paid - known),

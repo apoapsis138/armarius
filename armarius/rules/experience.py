@@ -12,7 +12,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 
 from ..catalog import DE_BOOK, Ability, Citation, CreationStage, folded
-from ..records import AbilityXp, Art, ArtXp, Character, CreationSpend
+from ..records import AbilityXp, Art, ArtXp, Character, CreationSpend, Purchase
 from .abilities import score_in_use
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import age
@@ -20,8 +20,8 @@ from .context import RuleContext
 from .creation import Check, Mark, worst
 from .ledger import (
     as_art,
+    bought_label,
     count,
-    is_for_a_spell,
     is_lost,
     label_of,
     listed,
@@ -47,7 +47,7 @@ def spend_xp(character: Character, spend: CreationSpend) -> Character:
     that says what paid for it last in their ledger. An Ability they have in
     another case is the same one, and the line names it as they have it."""
     ledger = character.creation_ledger
-    if art := as_art(spend.target):
+    if spend.buys == "arts" and (art := as_art(spend.target)):
         paid = _with_art(character, art, spend.amount)
         return replace(paid, creation_ledger=(*ledger, spend))
     held = _held(character, spend)
@@ -71,12 +71,14 @@ def refund_xp(character: Character, line: int) -> Character:
         raise ValueError("The creation ledger has no such line.")
     spend = ledger[line]
     character = replace(character, creation_ledger=ledger[:line] + ledger[line + 1 :])
-    if art := as_art(spend.target):
+    if spend.buys == "arts" and (art := as_art(spend.target)):
         return _with_art(character, art, -spend.amount)
-    held = _held(character, spend)
-    if held is None:
+    if spend.buys == "spells":
         known = tuple(s for s in character.spells if s.grant or s.id != spend.target)
         return replace(character, spells=known)
+    held = _held(character, spend)
+    if held is None:
+        return character
     left = max(held.xp - spend.amount, held.granted_xp)
     return _with(character, replace(held, xp=left))
 
@@ -149,8 +151,8 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     lines.extend(modifiers)
     lines.extend(
         Line(
-            source_id=stage.id if is_lost(context, spend.target) else spend.target,
-            label=label_of(context, spend.target, spend.detail),
+            source_id=stage.id if is_lost(context, spend) else spend.target,
+            label=bought_label(context, spend),
             amount=-spend.amount,
             citation=stage.citation,
         )
@@ -250,9 +252,9 @@ def _misspent(context: RuleContext, stage: CreationStage) -> Iterator[tuple[Mark
     elsewhere = _bought(context, stage.apart_from or "")
     unlisted: set[str] = set()
     untaught: set[str] = set()
-    for (target, kind), label in bought.items():
-        ability = _ability(context, target)
-        if ability is None:
+    for (buys, target, kind), label in bought.items():
+        ability = context.catalog.get(target)
+        if buys != "abilities" or not isinstance(ability, Ability):
             continue
         if stage.abilities and target not in stage.abilities:
             unlisted.add(label)
@@ -269,17 +271,17 @@ def _misspent(context: RuleContext, stage: CreationStage) -> Iterator[tuple[Mark
     if stage.one_ability and len(bought) > 1:
         spread = listed(set(bought.values()))
         yield "✘", f"All of it goes into one Ability, not {spread}."
-    if any(is_lost(context, target) for target, _ in bought):
+    if any(is_lost(context, spend) for spend in spends_from(context, stage.id)):
         yield "☞", "The catalog has no entry for something it was spent on."
 
 
-def _bought(context: RuleContext, stage_id: str) -> dict[tuple[str, str], str]:
-    """What each thing the stage's points went into is called, by its id and
-    its kind as kinds compare."""
+def _bought(
+    context: RuleContext, stage_id: str
+) -> dict[tuple[Purchase, str, str], str]:
+    """What each thing the stage's points went into is called, by what sort of
+    thing it is, its id, and its kind as kinds compare."""
     return {
-        (spend.target, folded(spend.detail)): label_of(
-            context, spend.target, spend.detail
-        )
+        (spend.buys, spend.target, folded(spend.detail)): bought_label(context, spend)
         for spend in spends_from(context, stage_id)
     }
 
@@ -300,7 +302,7 @@ def _check_cap(context: RuleContext) -> Check | None:
         return None
     else:
         over = {
-            f"{label_of(context, held.id, held.detail)} {score}"
+            f"{label_of(context, 'abilities', held.id, held.detail)} {score}"
             for held in context.character.abilities
             if (score := score_in_use(context, held)) > cap.total
         }
@@ -323,17 +325,19 @@ def _check_by_hand(context: RuleContext) -> Check | None:
     about what a budget the catalog has lost paid for. None if there is
     nothing to say."""
     character = context.character
-    unpaid = {(a.id, a.detail): a.xp - a.granted_xp for a in character.abilities}
-    unpaid |= {(held.art, ""): held.xp for held in character.arts}
-    spends = [s for s in character.creation_ledger if not is_for_a_spell(context, s)]
+    unpaid: dict[tuple[Purchase, str, str], int] = {
+        ("abilities", a.id, a.detail): a.xp - a.granted_xp for a in character.abilities
+    }
+    unpaid |= {("arts", held.art, ""): held.xp for held in character.arts}
+    spends = [s for s in character.creation_ledger if s.buys != "spells"]
     for spend in spends:
-        key = (spend.target, spend.detail)
+        key = (spend.buys, spend.target, spend.detail)
         unpaid[key] = unpaid.get(key, 0) - spend.amount
     words = [
-        f"{label_of(context, target, detail)}: "
+        f"{label_of(context, buys, target, detail)}: "
         f"{count(abs(xp), 'experience point')} "
         + ("from no step." if xp > 0 else "fewer than its steps paid for.")
-        for (target, detail), xp in unpaid.items()
+        for (buys, target, detail), xp in unpaid.items()
         if xp
     ]
     if gone := lost_step(context, spends, "experience point"):
@@ -355,11 +359,6 @@ def _is_opened(context: RuleContext, ability_id: str, kind: str) -> bool:
         (held.id, folded(held.detail)) == (ability_id, kind) and held.grants
         for held in context.character.abilities
     )
-
-
-def _ability(context: RuleContext, target: str) -> Ability | None:
-    entry = context.catalog.get(target)
-    return entry if isinstance(entry, Ability) else None
 
 
 def _held(character: Character, spend: CreationSpend) -> AbilityXp | None:
