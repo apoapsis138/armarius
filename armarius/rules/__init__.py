@@ -42,7 +42,12 @@ from .experience import (
 from .grants import Pick, grant_ability
 from .houses import check_house, join_house
 from .ledger import as_art, bought_label, is_lost, spends_of
-from .modifiers import collect_modifiers, declared_circumstances, social_statuses
+from .modifiers import (
+    collect_modifiers,
+    declared_circumstances,
+    fact_targets,
+    social_statuses,
+)
 from .mythic_kinds import check_mythic_kind, choose_kind
 from .options import OPTIONS, RuleKey, is_on, switched
 from .personality import personality_roll
@@ -151,6 +156,7 @@ __all__ = [
     "drop_entry",
     "ease_factor",
     "experience_left",
+    "fact_targets",
     "flaw_points",
     "grant_ability",
     "held_copy",

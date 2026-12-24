@@ -41,6 +41,7 @@ from armarius.catalog import (
     Citation,
     CreationStage,
     EntryRef,
+    Fact,
     House,
     Modifier,
     MythicCompanionKind,
@@ -985,7 +986,8 @@ def spells(tmp_path: Path) -> Catalog:
             )
         ),
         {**common, "id": "vf_taught", "name": "Taught", "kind": "virtue"}
-        | {"size": "major", "category": "general", "opens": [SPELLS]},
+        | {"size": "major", "category": "general"}
+        | {"facts": [{"name": "opens", "target": SPELLS}]},
     ]
     folder = tmp_path / "spells"
     folder.mkdir()
@@ -1269,7 +1271,7 @@ def test_what_a_year_leaves_goes_into_the_next(spells: Catalog):
         spells.entries["vf_taught"],
         id="vf_once",
         name="vf_once",
-        opens=(),
+        facts=(),
         modifiers=(Modifier(total="creation_xp", target=AFTER, amount=30),),
     )
     catalog = replace(spells, entries={**spells.entries, once.id: once})
@@ -1508,9 +1510,12 @@ def test_a_magus_has_later_years_only_before_and_after_apprenticeship(spells: Ca
     # A step closed to them, or opened without the one before it, gives none.
     late["creation_ledger"] = (replace(paid, age=26),)
     more = Modifier(total="creation_xp", target=AFTER, amount=30)
-    gives = replace(spells.entries["vf_taught"], opens=(), modifiers=(more,))
+    gives = replace(spells.entries["vf_taught"], facts=(), modifiers=(more,))
     opened = replace(
-        spells.entries["vf_taught"], opens=(AFTER,), id="vf_after", name="vf_after"
+        spells.entries["vf_taught"],
+        facts=(Fact(name="opens", target=AFTER),),
+        id="vf_after",
+        name="vf_after",
     )
     wider = replace(
         spells, entries={**spells.entries, opened.id: opened, gives.id: gives}
@@ -1635,7 +1640,7 @@ def test_each_step_buys_only_the_types_of_ability_the_book_allows(
         kind="virtue",
         size="free",
         category="general",
-        opens=("ab_ours",),
+        facts=(Fact(name="opens", target="ab_ours"),),
     )
     catalog = Catalog({**drawn().entries, "ab_ours": ability, "vf_opener": opener})
     writer = SingleWriter(path, dice=SeededDice(1220), catalog=catalog)
@@ -2142,7 +2147,7 @@ def houses(tmp_path: Path) -> Catalog:
             "name": "Chosen",
             "size": "free",
             "category": "special",
-            "opens": ["kind_ours"],
+            "facts": [{"name": "opens", "target": "kind_ours"}],
         },
         {
             **common,
@@ -2897,6 +2902,14 @@ OF_NO_KIND = FinishSteps(
 GAINED = Grant(gained="gained in Twilight", reason="Twilight", book=DE_BOOK, page=230)
 
 
+NO_GROGS = {
+    "condition": {
+        "kind": "not",
+        "condition": {"kind": "character_type", "type": "grog"},
+    }
+}
+
+
 @pytest.fixture(scope="module")
 def sorts(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
     common = {"book": "House Rules", "page": 9, "verified": False}
@@ -2904,7 +2917,7 @@ def sorts(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
         {**common, "id": key, "name": key, "kind": kind, "size": size}
         | {"category": category}
         | ({"most_copies": None, "most_alike": None} if again else {})
-        | ({"not_for": ["grog"]} if key == "vf_noble" else {})
+        | ({"requires": [NO_GROGS]} if key == "vf_noble" else {})
         for key, (kind, size, category, again) in SORTS.items()
     ]
     entries.append({**common, "id": "house_plain", "kind": "house", "name": "Plain"})

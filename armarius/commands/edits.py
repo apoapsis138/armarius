@@ -18,7 +18,13 @@ from ..catalog import (
     VirtueOrFlaw,
 )
 from ..records import Character, Grant, Record
-from ..rules import remove_grants, with_copy_ids
+from ..rules import (
+    NO_AURA,
+    RuleContext,
+    fact_targets,
+    remove_grants,
+    with_copy_ids,
+)
 from ..seats import put_back
 from .command import Change, Command, RecordsRead, Refusal
 
@@ -102,6 +108,19 @@ def _copy_marks(character: Character | None) -> Counter[tuple[str, str, Grant]]:
     return Counter({mark: n for mark, n in marks.items() if mark[2].by_copy})
 
 
+def _refuse_unoffered_states(
+    new: Character, saved: Character | None, change: Change
+) -> None:
+    """Refuse an edit that puts a character in a state nothing they hold lets
+    them be in. One saved already may stay, and does nothing."""
+    entered = set(new.states) - set(saved.states if saved else ())
+    context = RuleContext(
+        saga=change.saga.info(), character=new, place=NO_AURA, catalog=change.catalog
+    )
+    if entered - fact_targets(context, "may_enter"):
+        raise Refusal("Nothing they hold lets them be in that state.")
+
+
 def _settle_copies(new: Character, saved: Character | None) -> Character:
     """An edited character, what a copy it drops had given going too, and each
     copy it adds with an id of its own. Refuses an id the edit made up or moved
@@ -133,6 +152,7 @@ class Create(Command):
         kept = put_back(change.viewer, change.saga, self.record, self.read.versions)
         if isinstance(kept, Character):
             _refuse_unknown_ids(kept, None, change.catalog)
+            _refuse_unoffered_states(kept, None, change)
             kept = _settle_copies(kept, None)
         change.write.create(kept)
         return self.words
@@ -160,6 +180,7 @@ class Put(Command):
             if (saved.play_state, kept.play_state) == ("In Creation", "In Play"):
                 raise Refusal("A character goes In Play by finishing their creation.")
             _refuse_unknown_ids(kept, saved, change.catalog)
+            _refuse_unoffered_states(kept, saved, change)
             kept = _settle_copies(kept, saved)
         change.write.put(kept)
         return self.words

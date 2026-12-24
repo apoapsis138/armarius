@@ -19,7 +19,7 @@ from .grants import (
     holds_a_stray,
     how_gifts_stand,
 )
-from .modifiers import held_virtues_and_flaws, is_opened
+from .modifiers import fact_targets, is_opened
 from .taking import remove_grants
 
 HOUSE_CITATION = Citation(book=DE_BOOK, page=45, verified=True)
@@ -65,7 +65,8 @@ def check_house(context: RuleContext) -> Check | None:
             return _check(_STRAY)
         if character.type == "magus":
             return _check(("○", "None chosen yet."))
-        if any(isinstance(context.catalog.get(key), House) for key in _opened(context)):
+        opened = fact_targets(context, "opens")
+        if any(isinstance(context.catalog.get(key), House) for key in opened):
             return _check(("☞", "They may join a House, and are in none."))
         return None
     house = context.catalog.get(character.house)
@@ -97,11 +98,6 @@ def check_house(context: RuleContext) -> Check | None:
         citation=warping.citation,
     )
     return _check(*parts, house=known, pending=(pending,) if pending else ())
-
-
-def _opened(context: RuleContext) -> set[str]:
-    held, _ = held_virtues_and_flaws(context)
-    return {opened for entry, _ in held for opened in entry.opens}
 
 
 def _by_house(grant: Grant) -> bool:

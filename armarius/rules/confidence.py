@@ -31,7 +31,7 @@ def no_confidence(context: RuleContext) -> Line | None:
         )
     held, _ = held_virtues_and_flaws(context)
     for entry, label in held:
-        if entry.removes_confidence:
+        if entry.facts_named("removes_confidence"):
             return entry_line(entry, f"{label}: no Confidence", 0)
     return None
 

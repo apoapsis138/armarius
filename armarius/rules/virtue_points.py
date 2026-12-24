@@ -22,7 +22,7 @@ from ..records import TakenEntry
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
 from .creation import Check, Mark, in_points
-from .modifiers import collect_modifiers, held_entries
+from .modifiers import collect_modifiers, held_entries, matches
 from .taking import as_created
 
 #: What one of each size costs, or pays for if it is a Flaw (DE p. 61).
@@ -93,7 +93,7 @@ def check_barred(context: RuleContext) -> Check | None:
         for entry, taken in held
         if entry.size in allowed.barred_sizes
         or entry.category in allowed.barred_categories
-        or allowed.character_type in entry.not_for
+        or not all(matches(need.condition, context) for need in entry.requires)
     ]
     broken = [f"Not for their type: {', '.join(barred)}."] if barred else []
     return Check(

@@ -542,7 +542,11 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
     )
 
     warrior_id = _create(writer, warrior, "Added Ulf.")
-    bystander_id = _create(writer, calm_bystander, "Added Hilda.")
+    # Nothing she holds lets her go berserk, so nobody can say she has.
+    refused = Refused("invalid", "Nothing they hold lets them be in that state.")
+    raging = Create(actor=Desk(), record=replace(calm_bystander, id=""), words="No.")
+    assert writer.submit(raging).result(timeout=10) == refused
+    bystander_id = _create(writer, replace(calm_bystander, states=()), "Added Hilda.")
 
     with SagaReader.open(path) as saga:
         info = saga.info()
@@ -567,7 +571,10 @@ def test_conditional_virtue_appears_when_met_and_vanishes_when_failed(
 
     bystander_breakdown = soak_total(
         RuleContext(
-            saga=info, character=bystander_saved.record, place=MUNDANE, catalog=catalog
+            saga=info,
+            character=replace(bystander_saved.record, states=("berserk",)),
+            place=MUNDANE,
+            catalog=catalog,
         )
     )
     assert bystander_breakdown == calm_breakdown
@@ -1355,7 +1362,7 @@ BRAVE = {
         {"total": "confidence_points", "amount": 2},
     ],
 }
-MEEK = {"id": "vf_meek", "name": "Meek", "removes_confidence": True}
+MEEK = {"id": "vf_meek", "name": "Meek", "facts": [{"name": "removes_confidence"}]}
 PAST_SCORE = "A roll takes no more Confidence Points than the Confidence Score."
 
 

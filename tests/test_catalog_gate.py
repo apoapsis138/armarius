@@ -15,6 +15,7 @@ from __future__ import annotations
 import ast
 import json
 import re
+from collections import Counter
 from pathlib import Path
 from typing import Any, get_args
 
@@ -24,6 +25,7 @@ import armarius
 from armarius.catalog import (
     DATA_DE,
     DE_BOOK,
+    FACTS,
     MOST_BOTCH_MODIFIER,
     STAGE_TOTALS,
     Ability,
@@ -34,6 +36,7 @@ from armarius.catalog import (
     CitedTable,
     CreationStage,
     EntryReference,
+    FactName,
     Grants,
     HandlerName,
     House,
@@ -124,7 +127,8 @@ def ids_named(catalog: Catalog) -> set[str]:
 
     for entry in catalog.entries.values():
         if isinstance(entry, VirtueOrFlaw):
-            named.update(entry.opens)
+            opened = entry.facts_named("opens")
+            named.update(fact.target for fact in opened if fact.target)
             named.update(
                 modifier.target
                 for modifier in entry.modifiers
@@ -202,6 +206,15 @@ def _valid_entry(**overrides: Any) -> dict[str, Any]:
 
 def _gives(type: str, content: str = "Deeds") -> dict[str, Any]:
     return {"type": type, "score": 2, "content": content}
+
+
+def _says(name: str, target: str) -> dict[str, Any]:
+    return {"facts": [{"name": name, "target": target}]}
+
+
+def _not_a(type: str) -> dict[str, Any]:
+    condition = {"kind": "character_type", "type": type}
+    return {"condition": {"kind": "not", "condition": condition}}
 
 
 def _raises(target: str, amount: int = 1) -> dict[str, Any]:
@@ -287,6 +300,7 @@ def _when(condition: dict[str, Any]) -> dict[str, Any]:
     return {"modifiers": [{"total": "soak", "amount": 1, "when": condition}]}
 
 
+RAGING = {"kind": "character_state", "state": "raging"}
 SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
 FLAW = {"key": "flaw", "name": "Flaw", "size": "major"}
 
@@ -338,10 +352,25 @@ FLAW = {"key": "flaw", "name": "Flaw", "size": "major"}
             {"name": "Fond of {thing}", "most_copies": 2, "most_alike": 3},
         ),
         ("path-like extra key", {"__PATH_KEY__": 1}),
-        ("not for a type there is none of", {"not_for": ["wizard"]}),
+        ("not for a type there is none of", {"requires": [_not_a("wizard")]}),
         ("an allowance less than none", _allowance(flaw_points=-1)),
         ("an allowance for no type", _allowance(character_type="wizard")),
-        ("what it opens not a plain id", {"opens": ["Not Plain!"]}),
+        ("what it opens not a plain id", _says("opens", "Not Plain!")),
+        ("a fact no rule reads", _says("flies", "sky")),
+        ("a target on a fact that has none", _says("removes_confidence", "sky")),
+        ("one fact twice", {"facts": [{"name": "opens", "target": "ab_a"}] * 2}),
+        ("a requirement of no kind", {"requires": [{"condition": {}}]}),
+        ("a Virtue giving an entry", {"grants": {"entries": [{"id": "vf_a"}]}}),
+        ("a House giving a Reputation", _house(reputations=[_gives("table_a")])),
+        *(
+            (f"the retired {name}", {name: value})
+            for name, value in (
+                ("removes_confidence", True),
+                ("opens", ["house_a"]),
+                ("reputations", [_gives("table_a")]),
+                ("not_for", ["grog"]),
+            )
+        ),
         ("a granted id not plain", _house(entries=[{"id": "Not Plain!"}])),
         ("one entry granted twice", _house(entries=[{"id": "vf_a"}] * 2)),
         ("one Ability granted twice", _house(abilities=[{"id": "ab_a"}] * 2)),
@@ -563,6 +592,7 @@ def test_catalog_loads_homebrew_pack_with_unverified_lines_and_custom_state(
                     },
                     {"total": "formulaic_casting", "amount": -2},
                 ],
+                **_says("may_enter", "in_animal_form"),
             )
         ],
     )
@@ -714,43 +744,59 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
             "communication, strength, stamina, dexterity, quickness",
         ),
         (
-            {"id": "vf_house_known", "reputations": [_gives("table_soak")]},
+            {"id": "vf_house_known", "grants": {"reputations": [_gives("table_soak")]}},
             "pack.json: entry 'vf_house_known' gives a Reputation of a type no "
             "table has, 'table_soak'.",
         ),
         (
             {
                 "id": "vf_house_known",
-                "reputations": [_gives("table_reputation_local")] * 2,
+                "grants": {"reputations": [_gives("table_reputation_local")] * 2},
             },
-            "pack.json: entries.1.virtue.reputations: Value error, "
+            "pack.json: entries.1.virtue.grants.reputations: Value error, "
             "the same Reputation could be given twice",
         ),
         (  # The blank could be filled with the other's words.
             {
                 "id": "vf_house_known",
-                "reputations": [
-                    _gives("table_reputation_local"),
-                    _gives("table_reputation_local", content="{deed}"),
-                ],
+                "grants": {
+                    "reputations": [
+                        _gives("table_reputation_local"),
+                        _gives("table_reputation_local", content="{deed}"),
+                    ]
+                },
             },
-            "pack.json: entries.1.virtue.reputations: Value error, "
+            "pack.json: entries.1.virtue.grants.reputations: Value error, "
             "the same Reputation could be given twice",
         ),
         (
             {
                 "id": "vf_house_known",
-                "reputations": [_gives("table_reputation_local", content="{Deed}")],
+                "grants": {
+                    "reputations": [_gives("table_reputation_local", content="{Deed}")]
+                },
             },
-            "pack.json: entries.1.virtue.reputations.0: Value error, "
+            "pack.json: entries.1.virtue.grants.reputations.0: Value error, "
             "may hold one {blank} in lower-case words",
         ),
         (  # An unknown key is the pack's own text, so it isn't repeated.
             {
                 "id": "vf_house_known",
-                "reputations": [{**_gives("table_reputation_local"), "C:/leak": 1}],
+                "grants": {
+                    "reputations": [{**_gives("table_reputation_local"), "C:/leak": 1}]
+                },
             },
-            "pack.json: entries.1.virtue.reputations.0: Unexpected keyword argument",
+            "pack.json: entries.1.virtue.grants.reputations.0: "
+            "Unexpected keyword argument",
+        ),
+        (
+            {"id": "vf_house_wild", **_when(RAGING)},
+            "pack.json: entry 'vf_house_wild' modifiers.0.when names a state "
+            "nothing offers.",
+        ),
+        (
+            {"id": "vf_house_wild", "facts": [{"name": "opens"}]},
+            "pack.json: entries.1.virtue.facts.0: Value error, opens needs a target",
         ),
     ],
 )
@@ -844,6 +890,32 @@ def test_escape_hatch_holds_one_rule_that_names_its_page() -> None:
     assert set(HANDLERS) == set(get_args(HandlerName))
     assert len(HANDLERS) <= 1
     assert all("(DE p. " in (rule.__doc__ or "") for rule in HANDLERS.values())
+
+
+#: Facts no rule reads yet, each with the rules area that will.
+AWAITING_A_RULE: dict[FactName, str] = {}
+#: Facts that may be on one shipped entry alone. A fact is for what several
+#: entries say, so any other is a design question.
+ON_ONE_ENTRY: set[FactName] = {"opens", "may_enter"}
+
+
+def test_every_fact_has_a_rule_that_reads_it_and_more_than_one_entry() -> None:
+    read = {
+        node.value
+        for path in RULES_DIR.rglob("*.py")
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    }
+    assert set(FACTS) == set(get_args(FactName))
+    assert set(FACTS) - read == set(AWAITING_A_RULE)
+
+    uses = Counter(
+        name
+        for entry in load_definitive_edition().entries.values()
+        if isinstance(entry, VirtueOrFlaw)
+        for name in {fact.name for fact in entry.facts}
+    )
+    assert {name for name, count in uses.items() if count == 1} <= ON_ONE_ENTRY
 
 
 def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:

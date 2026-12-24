@@ -242,10 +242,12 @@ def pack(tmp_path: Path) -> Catalog:
         "most_copies": None,
         "most_alike": None,
         "category": "general",
-        "reputations": [
-            {"type": GUILD, "score": 4, "content": "Exile from {place}"},
-            {"type": LOCAL, "score": 2, "content": DRAGONS},
-        ],
+        "grants": {
+            "reputations": [
+                {"type": GUILD, "score": 4, "content": "Exile from {place}"},
+                {"type": LOCAL, "score": 2, "content": DRAGONS},
+            ]
+        },
     }
     folder = tmp_path / "pack"
     folder.mkdir()
