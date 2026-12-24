@@ -65,8 +65,8 @@ jobs:
           enable-cache: true
       - name: Install Python and dependencies
         run: uv sync --locked
-      # The whole suite's time budget: about twice what this step took on
-      # Windows, the slower of the two, when it was set.
+      # The whole suite's time budget: about twice this step's time on Windows,
+      # the slower of the two. Make the suite faster before raising it.
       - name: Tests, within the suite's time budget
         timeout-minutes: 6
         run: uv run pytest -q

@@ -10,8 +10,8 @@ PACKAGE = "armarius"
 REPO = Path(__file__).resolve().parent.parent
 TESTS_DIR = REPO / "tests"
 
-#: The SingleWriter( calls each file made by hand before `writer_on` existed.
-#: A count only goes down, and no file is added.
+#: The most SingleWriter( calls each file may make itself instead of using
+#: `writer_on`. A count only goes down, and no file is added.
 HAND_BUILT_WRITERS = {
     "test_creation_abilities.py": 2,
     "test_creation_experience.py": 4,
@@ -102,14 +102,22 @@ def hand_built_writer_violations(
         rel = path.relative_to(tests_dir).as_posix()
         if rel == "conftest.py":
             continue
+        nodes = list(ast.walk(ast.parse(path.read_text(encoding="utf-8"))))
+        names = {"SingleWriter"} | {
+            alias.asname
+            for node in nodes
+            if isinstance(node, ast.ImportFrom)
+            for alias in node.names
+            if alias.name == "SingleWriter" and alias.asname
+        }
         count = 0
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        for node in nodes:
             if isinstance(node, ast.Call):
                 func = node.func
                 name = func.attr if isinstance(func, ast.Attribute) else None
                 if isinstance(func, ast.Name):
                     name = func.id
-                count += name == "SingleWriter"
+                count += name in names
         if count > allowed.get(rel, 0):
             bad.append(f"{rel}: {count} SingleWriter( calls ({allowed.get(rel, 0)})")
     return bad
@@ -128,7 +136,14 @@ def test_guard_catches_a_new_hand_built_writer(tmp_path: Path):
     two = "SingleWriter(path)\ncommands.SingleWriter(path)\n"
     for name in ("conftest.py", "test_listed.py", "test_new.py"):
         (tmp_path / name).write_text(two, encoding="utf-8")
-    assert hand_built_writer_violations(tmp_path, {"test_listed.py": 1}) == [
+    (tmp_path / "test_fewer.py").write_text("SingleWriter(path)\n", encoding="utf-8")
+    (tmp_path / "test_alias.py").write_text(
+        "from armarius.commands import SingleWriter as Writer\nWriter(path)\n",
+        encoding="utf-8",
+    )
+    allowed = {"test_fewer.py": 2, "test_listed.py": 1}
+    assert hand_built_writer_violations(tmp_path, allowed) == [
+        "test_alias.py: 1 SingleWriter( calls (0)",
         "test_listed.py: 2 SingleWriter( calls (1)",
         "test_new.py: 2 SingleWriter( calls (0)",
     ]
