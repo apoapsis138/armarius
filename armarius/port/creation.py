@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
-from ..catalog import Ability, Catalog, CreationStage
+from ..catalog import Ability, Catalog, CreationStage, folded
 from ..commands import (
     Actor,
     Command,
@@ -257,7 +257,7 @@ class _Spending:
             questions.append(_which_one(key))
         held = ability_held(self.context.character, ability.id, detail)
         specialty = Question(
-            key=_about("specialty", ability.id),
+            key=self._specialty_key(ability.id, detail),
             label="Specialty",
             kind="text",
             now=held.specialty,
@@ -276,6 +276,7 @@ class _Spending:
 
     def build(self, answers: Mapping[str, Answer]) -> Command:
         ability = _text(answers, "ability")
+        detail = _text(answers, _about("detail", ability)).strip()
         budget = _text(answers, "budget")
         age, amount = answers.get(_about("age", budget)), answers["amount"]
         assert isinstance(amount, int)
@@ -286,11 +287,20 @@ class _Spending:
             character_id=self.context.character.id,
             budget=budget,
             target=ability,
-            detail=_text(answers, _about("detail", ability)).strip(),
+            detail=detail,
             amount=amount,
             age=age,
-            specialty=_text(answers, _about("specialty", ability)).strip(),
+            specialty=_text(answers, self._specialty_key(ability, detail)).strip(),
         )
+
+    def _specialty_key(self, ability: str, detail: str) -> str:
+        """Each kind of the Ability the character has is asked about apart, so
+        a specialty never passes from one to another. Kinds they don't have yet
+        share one, so it stays while the kind is being typed."""
+        character = self.context.character
+        held = ability_held(character, ability, detail)
+        kind = folded(held.detail) if held in character.abilities else ""
+        return _about("specialty", f"{ability}:{kind}")
 
     def _budget(self) -> Question:
         """Which budget pays, starting from one with points left."""

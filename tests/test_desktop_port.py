@@ -383,8 +383,8 @@ def test_an_experience_spend_is_asked_and_applied(
         "ability": "ab_area_lore",
     }
     narrowed = request.asked(given)
-    detail, specialty = "detail:ab_area_lore", "specialty:ab_area_lore"
-    keys = ["budget", "ability", detail, "amount", specialty]
+    detail, specialty = "detail:ab_area_lore", "specialty:ab_area_lore:rhine"
+    keys = ["budget", "ability", detail, "amount", "specialty:ab_area_lore:"]
     assert [each.key for each in narrowed.questions] == keys
     offered = {choice.value for choice in narrowed.questions[1].choices}
     # Later Life buys no Academic Ability for someone nothing opens one to.
@@ -397,13 +397,16 @@ def test_an_experience_spend_is_asked_and_applied(
     )
     answers = {each.key: each.now for each in filled.questions}
     assert answers[specialty] == "towns"
+    # Nor is what was said of one kind of an Ability carried to another.
+    alps = request.asked({**answers, specialty: "rivers", detail: "Alps"})
+    assert alps.questions[-1].now == ""
     # What was said of one Ability isn't carried to another.
     other = request.asked({**answers, specialty: "rivers", "ability": "ab_swim"})
     assert {each.key: each.now for each in other.questions} == {
         "budget": "stage_later_life",
         "ability": "ab_swim",
         "amount": 10,
-        "specialty:ab_swim": "",
+        "specialty:ab_swim:": "",
     }
     command = request.command({**answers, specialty: " rivers "})
     writer = SingleWriter(path, dice=SeededDice(1220))
