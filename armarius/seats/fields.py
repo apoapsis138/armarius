@@ -92,8 +92,16 @@ def _revealed(secret: Secret) -> bool:
     return secret.revealed_year is not None
 
 
-def _granted(_: Character, held: tuple[TakenEntry, ...]) -> object:
-    return Counter(entry for entry in held if entry.grant)
+def _counted_spells(character: Character, held: tuple[TakenEntry, ...]) -> object:
+    """In Creation all of them, since a Command takes each; In Play only what
+    was given. Their order says nothing."""
+    creating = character.play_state == "In Creation"
+    return Counter(entry for entry in held if creating or entry.grant)
+
+
+def _counted_arts(character: Character, held: tuple[ArtXp, ...]) -> object:
+    """In Creation all their experience, since a Command spends it."""
+    return Counter(held) if character.play_state == "In Creation" else None
 
 
 def _counted_xp(character: Character, held: tuple[AbilityXp, ...]) -> object:
@@ -140,7 +148,7 @@ FIELDS: Table = {
     TakenEntry: _open("id", "detail", "grant"),
     ArtXp: _open("art", "xp"),
     AbilityXp: _open("id", "detail", "xp", "specialty", "granted_xp", "grants"),
-    CreationSpend: _open("budget", "target", "detail", "amount", "note"),
+    CreationSpend: _open("budget", "buys", "target", "detail", "amount", "note"),
     PersonalityTrait: _open("name", "score"),
     Reputation: _open("content", "type", "xp"),
     Character: Shape(
@@ -160,10 +168,10 @@ FIELDS: Table = {
             **{name: Field("anyone", closed=_always) for name in CHARACTERISTICS},
             "armor_protection": Field("anyone", change="player"),
             "encumbrance": Field("anyone", change="player"),
-            "arts": Field("anyone", change="player"),
+            "arts": Field("anyone", change="player", fixed=_counted_arts),
             "abilities": Field("anyone", change="player", fixed=_counted_xp),
             "creation_ledger": Field("anyone", change=None),
-            "spells": Field("anyone", change="player", fixed=_granted),
+            "spells": Field("anyone", change="player", fixed=_counted_spells),
             "virtues_and_flaws": Field("anyone", closed=_always),
             "sigil_holder_id": Field("anyone", link=True),
             "confidence_gained": Field("anyone", change=None),

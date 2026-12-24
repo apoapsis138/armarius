@@ -14,10 +14,12 @@ from types import MappingProxyType
 from typing import Final, Literal, get_args
 
 from ..records import (
+    ARTS,
     CHARACTERISTICS,
     Art,
     CharacterType,
     Form,
+    Purchase,
     Technique,
     check_int,
     check_plain_id,
@@ -51,6 +53,7 @@ TotalKind = Literal[
     "attack",
     "defense",
     "formulaic_casting",
+    "art",
     "ability",
     "characteristic",
     "size",
@@ -60,6 +63,7 @@ TotalKind = Literal[
     "creation_xp",
     "creation_yearly_xp",
     "creation_ability_cap",
+    "starting_spell_limit",
     "virtue_points",
     "flaw_points",
 ]
@@ -424,6 +428,7 @@ class TargetSpec:
 #: one (required or optional). Any other kind takes none.
 TARGETS: Final[Mapping[TotalKind, TargetSpec]] = MappingProxyType(
     {
+        "art": TargetSpec(allowed=ARTS, required=True),
         "characteristic": TargetSpec(allowed=CHARACTERISTICS, required=True),
         "ability": TargetSpec(
             entry_kind=Ability,
@@ -532,11 +537,38 @@ class House(CatalogEntry):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class CreationStage(CatalogEntry):
-    """A part of a character's life before play and the experience it gives
-    them (DE pp. 48-49), which is one creation budget."""
+class ScoreOf(EntryRef):
+    """A score in an Ability, named by its catalog id."""
 
-    #: Experience whatever their age, and more for each year past `after_age`.
+    score: int
+
+    def __post_init__(self) -> None:
+        EntryRef.__post_init__(self)
+        check_int(self.score, "score", minimum=1)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StageAdvice:
+    """What the book advises on a creation stage's Abilities and doesn't ask
+    for, with its own page."""
+
+    citation: Citation
+    recommended: tuple[ScoreOf, ...] = ()
+    #: The most that all but a few buy with the stage's experience.
+    seldom_above: tuple[ScoreOf, ...] = ()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CreationStage(CatalogEntry):
+    """A part of a character's life before play and the points it gives them
+    (DE pp. 48-49), which is one creation budget. A point is one experience
+    point, or one level of a spell."""
+
+    #: The character types it is for; empty for any. A Virtue or Flaw that
+    #: `opens` the stage lets its holder in as well.
+    character_types: tuple[CharacterType, ...] = ()
+    buys: tuple[Purchase, ...] = ("abilities",)
+    #: Points whatever their age, and more for each year past `after_age`.
     xp: int = 0
     yearly_xp: int = 0
     after_age: int = 0
@@ -550,6 +582,14 @@ class CreationStage(CatalogEntry):
     #: What can't fill the blank in the name of an Ability it buys, in any
     #: case, as Latin is nobody's native language (DE p. 164).
     refused_details: tuple[str, ...] = ()
+    #: The id of the Ability a magus works magic by, which the limit on the
+    #: level of a spell the stage buys counts, and the specialty in it that
+    #: adds 1 (DE p. 50).
+    lab_ability: str | None = None
+    lab_specialty: str = ""
+    #: The Abilities whoever goes through the stage must have.
+    minimums: tuple[ScoreOf, ...] = ()
+    advice: StageAdvice | None = None
 
     def __post_init__(self) -> None:
         check_int(self.xp, "xp", minimum=0)
@@ -557,8 +597,16 @@ class CreationStage(CatalogEntry):
         check_int(self.after_age, "after_age", minimum=0)
         if not self.xp and not self.yearly_xp:
             raise ValueError("a creation stage needs xp or yearly_xp")
+        if not self.buys:
+            raise ValueError("a creation stage needs something to buy")
+        if len(set(self.buys)) < len(self.buys):
+            raise ValueError("a creation stage buys each thing once")
         for ability in self.abilities:
             check_plain_id(ability, "Ability id")
+        if self.lab_ability is not None:
+            check_plain_id(self.lab_ability, "Ability id")
+        elif self.lab_specialty:
+            raise ValueError("a specialty needs its Ability")
         if not self.ability_types:
             raise ValueError("a creation stage needs an Ability type")
         if self.apart_from is not None:
@@ -567,6 +615,11 @@ class CreationStage(CatalogEntry):
                 raise ValueError("a creation stage can't be apart from itself")
         for detail in self.refused_details:
             _check_non_blank(detail, "refused detail")
+
+    @property
+    def unit(self) -> str:
+        """What one of its points is."""
+        return "spell level" if self.buys == ("spells",) else "experience point"
 
     def refuses(self, detail: str) -> bool:
         return folded(detail) in {folded(each) for each in self.refused_details}

@@ -45,12 +45,14 @@ from armarius.commands import (
     SpendConfidence,
     SpendCreationXp,
     SwitchRule,
+    TakeStartingSpell,
     TakeVirtueOrFlaw,
     UndoSeason,
     WholeSaga,
 )
 from armarius.records import (
     AbilityXp,
+    ArtXp,
     Character,
     Covenant,
     CreationSpend,
@@ -107,17 +109,23 @@ GIVEN_ENTRY = TakenEntry(id="vf_given", grant=GIVEN)
 GIVEN_XP = AbilityXp(id="ab_given", xp=5, granted_xp=5, grants=(GIVEN,))
 AWARE = AbilityXp(id="ab_awareness", xp=15)
 SPENT = CreationSpend(budget="stage_childhood", target="ab_awareness", amount=15)
+IGNEM, CREO = ArtXp(art="ignem", xp=5), ArtXp(art="creo", xp=1)
+PALM = TakenEntry(id="spell_palm_of_flame")
+PACKED = TakenEntry(id="spell_from_a_pack")
 #: Ana's character still being made, with a score and experience a plain edit
 #: must keep and what their House gave them.
 MAKING = Character(
     id="making",
     name="Trianoma",
     owner="ana",
+    type="magus",
     play_state="In Creation",
     presence=-1,
     house="house_a",
     virtues_and_flaws=(GIVEN_ENTRY,),
+    arts=(IGNEM, CREO),
     abilities=(GIVEN_XP, AWARE),
+    spells=(PALM, PACKED),
     creation_ledger=(SPENT,),
 )
 OWN_ENTRY = TakenEntry(id="vf_tough")
@@ -235,6 +243,19 @@ NEW = Character(id="new", name="Trianoma")
             1,
             "applied",
         ),
+        # So are its Arts and spells, in any order.
+        *(
+            (actor, replace(MAKING, **changed), 1, expected)
+            for actor, expected in ((ANA, "invalid"), (SG, "applied"))
+            for changed in (
+                {"arts": (IGNEM, replace(CREO, xp=2))},
+                {"arts": (IGNEM,)},
+                {"spells": (PALM,)},
+                {"spells": (PALM, PACKED, TakenEntry(id="spell_own"))},
+            )
+        ),
+        (ANA, replace(MAKING, arts=(CREO, IGNEM), spells=(PACKED, PALM)), 1, "applied"),
+        (ANA, replace(SEEN, arts=(CREO,), spells=(PALM,)), 1, "applied"),
         (ANA, replace(SEEN, abilities=(AWARE,)), 1, "applied"),
         # No one adds an id the catalog lacks, in a field open to them.
         (ANA, replace(SEEN, abilities=(AbilityXp(id="ab_gone", xp=5),)), 1, "invalid"),
@@ -306,7 +327,7 @@ def test_who_may_put_which_record(
             kept = saga.get(Character, record.id).record
             for name in (
                 *("name", "type", "year_of_birth", "stamina", "play_state"),
-                *("house", "virtues_and_flaws", "abilities"),
+                *("house", "virtues_and_flaws", "abilities", "arts", "spells"),
                 *("personality_traits", "reputations"),
             ):
                 assert getattr(kept, name) == getattr(record, name)
@@ -597,6 +618,13 @@ def test_who_may_buy_check_and_finish_for_which_character(
         target="ab_awareness",
         amount=5,
     )
+    learning = TakeStartingSpell(
+        actor=actor,
+        read=read,
+        character_id=character_id,
+        budget="stage_starting_spells",
+        spell="spell_pilum_of_fire",
+    )
     refunding = RefundCreationXp(
         actor=actor, read=read, character_id=character_id, line=0
     )
@@ -614,7 +642,7 @@ def test_who_may_buy_check_and_finish_for_which_character(
                 role: Role = "player" if actor in (ANA, BEN) else "storyguide"
                 words = f"A {role} may not make that change."
                 assert bought == checklist == Refused("not permitted", words)
-            for step in (joining, spending, refunding):
+            for step in (joining, spending, learning, refunding):
                 assert writer.submit(step).result(10) == bought
             assert (saga.change_counter, saga.diary()) == (SEEDED, [])
             return
@@ -625,13 +653,13 @@ def test_who_may_buy_check_and_finish_for_which_character(
         assert stale == Refused("stale", "Changed since it was read: making.")
         left = replace(joining, read=RecordsRead({"making": SEEDED + 1}))
         assert outcome(writer.submit(left).result(10)) == "applied"
-        for version, step in enumerate((spending, refunding), SEEDED + 2):
+        for version, step in enumerate((spending, learning, refunding), SEEDED + 2):
             step = replace(step, read=RecordsRead({"making": version}))
             if actor == ANA:  # Sent before their role changed.
                 since = writer.submit(step, expected_role="storyguide").result(10)
                 assert outcome(since) == "stale"
             assert outcome(writer.submit(step).result(10)) == "applied"
-        again = replace(finishing, read=RecordsRead({"making": SEEDED + 4}))
+        again = replace(finishing, read=RecordsRead({"making": SEEDED + 5}))
         assert outcome(writer.submit(again).result(10)) == "applied"
         assert saga.get(Character, "making").record == replace(
             MAKING,
@@ -640,7 +668,16 @@ def test_who_may_buy_check_and_finish_for_which_character(
             house=None,
             virtues_and_flaws=(),
             abilities=(replace(AWARE, xp=5),),
-            creation_ledger=(replace(SPENT, amount=5),),
+            spells=(PALM, PACKED, TakenEntry(id="spell_pilum_of_fire")),
+            creation_ledger=(
+                replace(SPENT, amount=5),
+                CreationSpend(
+                    budget="stage_starting_spells",
+                    buys="spells",
+                    target="spell_pilum_of_fire",
+                    amount=20,
+                ),
+            ),
         )
 
 

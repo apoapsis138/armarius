@@ -27,7 +27,7 @@ from .abilities import ABILITY_STEP
 from .breakdown import Line
 from .context import RuleContext
 from .creation import Check, Mark, worst
-from .modifiers import held_virtues_and_flaws
+from .modifiers import held_virtues_and_flaws, is_opened
 from .scores import xp_for_score
 from .taking import drop_entry, is_a_second_copy, take_entry
 
@@ -87,7 +87,7 @@ def remove_grants(character: Character, givers: Collection[str]) -> Character:
 def may_join(context: RuleContext, house_id: str) -> bool:
     """Whether they are a magus, or hold a Virtue or Flaw that opens this
     House to them, as Redcap does House Mercere (DE p. 105)."""
-    return context.character.type == "magus" or house_id in _opened(context)
+    return context.character.type == "magus" or is_opened(context, house_id)
 
 
 def join_house(

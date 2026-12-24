@@ -7,11 +7,14 @@ Books cited:
 - Joining a House, and what it gives: the same, pp. 45, 46 and 105
 - The experience a character starts with: the same, pp. 48 and 49
 - The aging rolls made before play: the same, p. 43
+- The spells a magus starts with, and the highest level of one: the same,
+  pp. 44, 49 and 50
 - What Virtues and Flaws a character may start with: the same, pp. 61-63
 """
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 import tempfile
@@ -26,12 +29,17 @@ from hypothesis import strategies as st
 
 import armarius
 from armarius.catalog import (
+    ABILITY_TYPES,
     DE_BOOK,
+    Ability,
+    AbilityType,
     Catalog,
     Citation,
+    CreationStage,
     EntryRef,
     House,
     Modifier,
+    Spell,
     VirtueOrFlaw,
     load_catalog,
     load_definitive_edition,
@@ -58,11 +66,13 @@ from armarius.commands import (
     SingleWriter,
     SpendCreationXp,
     SwitchRule,
+    TakeStartingSpell,
     TakeVirtueOrFlaw,
 )
 from armarius.records import (
     CHARACTERISTICS,
     AbilityXp,
+    ArtXp,
     Character,
     Characteristic,
     CharacterType,
@@ -78,19 +88,24 @@ from armarius.records import (
 from armarius.rules import (
     CHARACTER_CHECKS,
     NO_AURA,
+    Breakdown,
     Check,
     Mark,
     Pick,
     RuleContext,
     ability_score,
+    art_total,
     characteristic_points,
     check_house,
     flaw_points,
     grant_ability,
     held_copy,
     join_house,
+    refund_xp,
     remove_grants,
     soak_total,
+    spend_xp,
+    starting_spell_limit,
     take_entry,
     virtue_points,
 )
@@ -216,13 +231,32 @@ def finish(
     return writer.submit(asked).result(10)
 
 
-#: The steps on Virtues and Flaws, which have tests of their own.
+#: The steps on Virtues and Flaws, and those only a magus has, which have
+#: tests of their own.
 ON_POINTS = ("Flaws", "Virtues", "Virtues and Flaws for their type")
+APART = (
+    *ON_POINTS,
+    "Apprenticeship",
+    "Apprenticeship: least Abilities",
+    "Apprenticeship: advice",
+    "Starting Spells",
+)
+#: What every magus must know (DE p. 49), given to them for free here so that
+#: it comes from no budget.
+TAUGHT = Grant(by="house_rules", reason="Ours", book="House Rules", page=9)
+LEAST = tuple(
+    AbilityXp(id=key, detail=detail, xp=5, granted_xp=5, grants=(TAUGHT,))
+    for key, detail in (
+        ("ab_parma_magica", ""),
+        ("ab_magic_theory", ""),
+        ("ab_dead_language", "Latin"),
+    )
+)
 
 
 def marks(result: Result) -> list[Mark]:
     assert isinstance(result, Applied | Refused)
-    return [check.mark for check in result.checks if check.step not in ON_POINTS]
+    return [check.mark for check in result.checks if check.step not in APART]
 
 
 def bought(result: Result) -> tuple[Mark, int]:
@@ -256,6 +290,15 @@ def refund(writer: SingleWriter, path: Path, line: int) -> Result:
     return writer.submit(asked).result(10)
 
 
+def take_spell(
+    writer: SingleWriter, path: Path, spell: str, budget: str = "stage_starting_spells"
+) -> Result:
+    command = TakeStartingSpell(
+        actor=ANA, read=held(path)[1], character_id="ch", budget=budget, spell=spell
+    )
+    return writer.submit(command).result(10)
+
+
 def standing(scores: dict[str, int]) -> tuple[Mark, int]:
     """The mark for `scores` with 7 points to spend, and the points left."""
     spent = sum(PRICE.get(score, 0) for score in scores.values())
@@ -273,11 +316,36 @@ XP = {
     "stage_native_language": (75, ("ab_living_language", "Occitan")),
     "stage_childhood": (45, ("ab_awareness", "")),
     "stage_later_life": (225, ("ab_swim", "")),
+    "stage_apprenticeship": (240, ("ignem", "")),
 }
+#: Spells of Creo Ignem to draw from, by level, and the levels a magus is given.
+LEVELS = {"spell_5": 5, "spell_15": 15, "spell_50": 50, "spell_60": 60}
+SPELL_LEVELS = 120
 _WHO = st.sampled_from(("buys", "edits", "rules"))
 _SCORE = st.tuples(_WHO, st.sampled_from(CHARACTERISTICS), st.integers(-5, 5))
 _XP = st.tuples(_WHO, st.sampled_from(sorted(XP)), st.integers(0, 160))
 _REFUND = st.tuples(st.just("refunds"), st.just(""), st.integers(0, 3))
+_SPELL = st.tuples(_WHO, st.sampled_from(sorted(LEVELS)), st.integers(0, 1))
+
+
+@functools.cache
+def drawn() -> Catalog:
+    """The shipped catalog, with those spells and a House that gives nothing."""
+    ours = Citation(book="House Rules", page=9, verified=False)
+    spells = {
+        key: Spell(
+            id=key,
+            name=key,
+            citation=ours,
+            technique="creo",
+            form="ignem",
+            level=level,
+        )
+        for key, level in LEVELS.items()
+    }
+    plain = House(id="house_plain", name="Plain", citation=ours)
+    shipped = load_definitive_edition().entries
+    return Catalog({**shipped, **spells, plain.id: plain})
 
 
 @dataclass
@@ -287,20 +355,27 @@ class Worksheet:
     scores: dict[str, int] = field(
         default_factory=lambda: dict.fromkeys(CHARACTERISTICS, 0)
     )
-    #: The experience in each budget's own Ability, and what each spend paid.
+    #: The experience in each budget's own Ability or Art, the spells they know,
+    #: and what each line paid for: a budget's own, or a spell.
     xp: dict[str, int] = field(default_factory=lambda: dict.fromkeys(XP, 0))
+    spells: list[str] = field(default_factory=list[str])
     spends: list[tuple[str, int]] = field(default_factory=list[tuple[str, int]])
 
-    def paid(self, budget: str) -> int:
-        return sum(amount for name, amount in self.spends if name == budget)
+    def paid(self, name: str) -> int:
+        return sum(amount for each, amount in self.spends if each == name)
 
     def take(self, who: str, name: str, value: int) -> bool:
         """Do it, or say that it must be refused."""
         if who == "refunds":
             if value >= len(self.spends):
                 return False
-            budget, amount = self.spends.pop(value)
-            self.xp[budget] = max(0, self.xp[budget] - amount)
+            paid_for, amount = self.spends.pop(value)
+            if paid_for in LEVELS:
+                self.spells = [each for each in self.spells if each != paid_for]
+            else:
+                self.xp[paid_for] = max(0, self.xp[paid_for] - amount)
+        elif name in LEVELS:
+            return self._learn(who, name, value)
         elif name in XP and who == "buys":
             if not value:
                 return False
@@ -315,67 +390,124 @@ class Worksheet:
             now[name] = value
         return True
 
+    def _learn(self, who: str, spell: str, known: int) -> bool:
+        has = spell in self.spells
+        if who == "buys":
+            if has or self.paid(spell):
+                return False
+            self.spends.append((spell, LEVELS[spell]))
+        elif has == bool(known):
+            return True
+        elif who == "edits":
+            return False
+        elif has:
+            self.spells.remove(spell)
+            return True
+        self.spells.append(spell)
+        return True
+
     def marks(self) -> list[tuple[Mark, int | None]]:
         """Each step's mark, and what is left of its budget if it has one."""
-        found: list[tuple[Mark, int | None]] = [standing(self.scores)]
+        found: list[tuple[Mark, int | None]] = [("✔", None), standing(self.scores)]
         for budget, (gives, _) in XP.items():
             left = gives - self.paid(budget)
             found.append(("✘" if left < 0 else "✔", left))
+        # They have the least a magus must, and not all that is recommended.
+        found += [("✔", None), ("☞", None)]
+        paid_for = [name for name, _ in self.spends if name in LEVELS]
+        left = SPELL_LEVELS - sum(LEVELS[spell] for spell in paid_for)
+        found.append(("✘" if left < 0 else "✔", left))
+        # No Creo, 1 in Magic Theory, and 3 (DE p. 44).
+        ignem = max(n for n in range(200) if xp_of(n, 1) <= self.xp[APPRENTICE])
+        limit = ignem + self.scores["intelligence"] + 1 + 3
+        found += [
+            ("✘", None)
+            for spell in paid_for
+            if spell in self.spells and LEVELS[spell] > limit
+        ]
         # 105 experience points make a score of 6, and at 20 none is above 5.
-        found.append(("✘" if max(self.xp.values()) >= 105 else "✔", None))
+        most = max(xp for budget, xp in self.xp.items() if budget != APPRENTICE)
+        found.append(("✘" if most >= 105 else "✔", None))
         if any(self.xp[budget] != self.paid(budget) for budget in XP):
+            found.append(("☞", None))
+        if set(self.spells) != set(paid_for):
             found.append(("☞", None))
         return [*found, ("✔", None), ("✔", None)]
 
 
-@given(steps=st.lists(_SCORE | _XP | _REFUND, max_size=12), strict=st.booleans())
+def ask(writer: SingleWriter, path: Path, who: str, name: str, value: int) -> Result:
+    """One move of the property below."""
+    if who == "refunds":
+        return refund(writer, path, value)
+    if who == "buys" and name in LEVELS:
+        return take_spell(writer, path, name)
+    if who == "buys" and name in XP:
+        target, detail = XP[name][1]
+        return spend(writer, path, name, value, target=target, detail=detail)
+    if who == "buys":
+        return buy(writer, path, _characteristic(name), value)
+    now, read = held(path)
+    if name in LEVELS:
+        others = tuple(each for each in now.spells if each.id != name)
+        known = (*others, TakenEntry(id=name)) if value else others
+        edited = replace(now, spells=known)
+    elif name == APPRENTICE:
+        arts = (ArtXp(art="ignem", xp=value),) if value else ()
+        edited = replace(now, arts=arts)
+    elif name in XP:
+        edited = _with_xp(now, *XP[name][1], value)
+    else:
+        edited = replace(now, **{name: value})
+    actor = ANA if who == "edits" else Desk()
+    asked = Put(actor=actor, read=read, record=edited, words="Set.")
+    return writer.submit(asked).result(10)
+
+
+@given(
+    steps=st.lists(_SCORE | _XP | _SPELL | _REFUND, max_size=12), strict=st.booleans()
+)
 @example(steps=[("rules", "stamina", 4), ("buys", "stamina", 4)], strict=False)
+# 125 levels of spells, and one over its limit once the Art is taken back.
+@example(steps=[("buys", spell, 0) for spell in LEVELS], strict=True)
+@example(
+    steps=[
+        *(("buys", "stage_apprenticeship", 160), ("buys", "spell_15", 0)),
+        *(("refunds", "", 0), ("buys", "stamina", 1)),
+    ],
+    strict=True,
+)
 def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
     steps: list[tuple[str, str, int]], strict: bool
 ):
-    """Buying and taking back by the player, a player's plain edit, and a
-    storyguide's edit by hand, which may set a score the table has no price
-    for or experience no budget paid for: that is advice."""
+    """Buying and taking back by a magus's player, a player's plain edit, and
+    a storyguide's edit by hand, which may set a score the table has no price
+    for, or give experience or a spell no budget paid for: that is advice."""
     with tempfile.TemporaryDirectory() as folder:
         path = saga_at(Path(folder), strict=strict)
-        writer = SingleWriter(path, dice=SeededDice(1220))
+        writer = SingleWriter(path, dice=SeededDice(1220), catalog=drawn())
         writer.admit("ana", "player")
+        edit(writer, path, type="magus", house="house_plain", abilities=LEAST)
         expected = Worksheet()
-
-        def ask(who: str, name: str, value: int) -> Result:
-            if who == "refunds":
-                return refund(writer, path, value)
-            if who == "buys" and name in XP:
-                target, detail = XP[name][1]
-                return spend(writer, path, name, value, target=target, detail=detail)
-            if who == "buys":
-                return buy(writer, path, _characteristic(name), value)
-            now, read = held(path)
-            edited = (
-                _with_xp(now, *XP[name][1], value)
-                if name in XP
-                else replace(now, **{name: value})
-            )
-            actor = ANA if who == "edits" else Desk()
-            asked = Put(actor=actor, read=read, record=edited, words="Set.")
-            return writer.submit(asked).result(10)
 
         try:
             for who, name, value in steps:
                 before = everything(path)
-                result = ask(who, name, value)
+                result = ask(writer, path, who, name, value)
                 lands = expected.take(who, name, value)
                 assert isinstance(result, Applied if lands else Refused)
                 if not lands:
                     assert everything(path) == before
                 now, _ = held(path)
                 assert {n: getattr(now, n) for n in CHARACTERISTICS} == expected.scores
-                has = {(a.id, a.detail): a.xp for a in now.abilities}
+                has = {(a.id, a.detail): a.xp for a in now.abilities if not a.grants}
+                has |= {(held_one.art, ""): held_one.xp for held_one in now.arts}
                 assert has == {
                     XP[budget][1]: xp for budget, xp in expected.xp.items() if xp
                 }
+                assert {each.id for each in now.spells} == set(expected.spells)
                 assert [
-                    (line.budget, line.amount) for line in now.creation_ledger
+                    (line.target if line.budget == SPELLS else line.budget, line.amount)
+                    for line in now.creation_ledger
                 ] == expected.spends
 
             before, (now, _) = everything(path), held(path)
@@ -420,21 +552,41 @@ def _with_xp(character: Character, ability: str, detail: str, xp: int) -> Charac
 @given(
     start=st.integers(1, 60),
     amounts=st.lists(st.integers(1, 200), min_size=1, max_size=5),
+    art=st.booleans(),
 )
-def test_more_experience_never_lowers_a_score(start: int, amounts: list[int]):
+def test_more_experience_never_lowers_a_score(
+    start: int, amounts: list[int], art: bool
+):
+    """In an Art or in an Ability."""
+
+    def standing_now() -> tuple[int, int]:
+        now, _ = held(path)
+        if art:
+            context = RuleContext(
+                saga=INFO, character=now, place=NO_AURA, catalog=drawn()
+            )
+            return now.arts[0].xp, art_total(context, "creo", P48).total
+        return now.abilities[0].xp, ability_score(now.abilities[0])
+
+    target = "creo" if art else "ab_awareness"
     with tempfile.TemporaryDirectory() as folder:
         path = saga_at(Path(folder), strict=False)
         writer = SingleWriter(path, dice=SeededDice(1220))
         writer.admit("ana", "player")
         try:
-            edit(writer, path, abilities=(AbilityXp(id="ab_awareness", xp=start),))
+            edit(
+                writer,
+                path,
+                type="magus",
+                arts=(ArtXp(art="creo", xp=start),),
+                abilities=(AbilityXp(id="ab_awareness", xp=start),),
+            )
             for amount in amounts:
-                (before,) = held(path)[0].abilities
-                result = spend(writer, path, "stage_childhood", amount)
+                xp, score = standing_now()
+                result = spend(writer, path, APPRENTICE, amount, target=target)
                 assert isinstance(result, Applied)
-                (after,) = held(path)[0].abilities
-                assert after.xp == before.xp + amount
-                assert ability_score(after) >= ability_score(before)
+                now_xp, now_score = standing_now()
+                assert now_xp == xp + amount and now_score >= score
         finally:
             writer.close()
 
@@ -512,7 +664,7 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
         assert everything(path) == before
 
 
-NATIVE, CHILDHOOD, LATER = XP
+NATIVE, CHILDHOOD, LATER, APPRENTICE = XP
 
 
 @pytest.mark.parametrize(
@@ -529,11 +681,15 @@ NATIVE, CHILDHOOD, LATER = XP
         ((CHILDHOOD, "ab_living_language", "Occitan"), 1, "is for Living Language"),
         ((CHILDHOOD, "ab_living_language", "occitan"), 1, "is for Living Language"),
         ((NATIVE, "ab_living_language", "occitan"), None, ""),
+        # They were given Latin, which opens no other dead language.
+        ((LATER, "ab_dead_language", "latin"), None, ""),
+        ((LATER, "ab_dead_language", "Greek"), 2, "needs a Virtue to be spent on"),
     ],
     ids=[
         *("another language", "listed", "native language later", "not listed"),
         *("not opened", "not a language", "two native ones", "native in childhood"),
         *("native in another case", "one language in two cases"),
+        *("the kind they were given", "a kind they weren't given"),
     ],
 )
 def test_experience_spent_where_the_book_doesnt_allow_is_saved_and_marked(
@@ -545,6 +701,7 @@ def test_experience_spent_where_the_book_doesnt_allow_is_saved_and_marked(
     words: str,
 ):
     buy(writer, path, "stamina", 1)
+    edit(writer, path, abilities=LEAST[2:])
     native = {"target": "ab_living_language", "detail": "Occitan"}
     assert isinstance(spend(writer, path, NATIVE, 60, **native), Applied)
     budget, target, detail = spent
@@ -753,6 +910,441 @@ def test_a_packs_budget_is_spent_like_the_books_and_told_of_once_it_is_gone(
     assert gone["Early Childhood"].mark == "☞"
     # Its id could be anything, so nothing sent repeats it.
     assert "ab_ours" not in repr([(c.words, c.budget) for c in gone.values()])
+
+
+def xp_of(score: int, step: int) -> int:
+    """What a score has cost, by the tables of DE pp. 42-43."""
+    return step * score * (score + 1) // 2
+
+
+@pytest.fixture
+def spells(tmp_path: Path) -> Catalog:
+    """The shipped catalog, with spells of Perdo Corpus and what adds to a
+    score whenever it is used."""
+    common = {"book": "House Rules", "page": 9, "verified": False}
+    adds: dict[str, dict[str, object]] = {
+        "vf_theory": {"total": "ability", "target": "ab_magic_theory", "amount": 2},
+        "vf_perdo": {"total": "art", "target": "perdo", "amount": 3},
+        "vf_rego": {"total": "art", "target": "rego", "amount": 3},
+        "vf_levels": {"total": "creation_xp", "target": SPELLS, "amount": 30},
+    }
+    entries = [
+        *(
+            {**common, "id": key, "name": key, "kind": "virtue", "size": "minor"}
+            | {"category": "hermetic", "modifiers": [modifier]}
+            for key, modifier in adds.items()
+        ),
+        *(
+            {**common, "id": key, "name": key, "kind": "spell", "technique": "perdo"}
+            | {"form": "corpus", "level": level, "requisites": requisites}
+            for key, level, requisites in (
+                ("spell_limit", 26, []),
+                ("spell_over", 27, []),
+                ("spell_twice", 60, ["rego"]),
+            )
+        ),
+        {**common, "id": "vf_taught", "name": "Taught", "kind": "virtue"}
+        | {"size": "major", "category": "general", "opens": [SPELLS]},
+    ]
+    folder = tmp_path / "spells"
+    folder.mkdir()
+    (folder / "pack.json").write_text(json.dumps({"entries": entries}), "utf-8")
+    return load_catalog(folder, base=load_definitive_edition())
+
+
+SPELLS = "stage_starting_spells"
+#: The magus of DE p. 50 at the end of his apprenticeship: "+11 to his
+#: Technique and Form", for Intelligence 3, Magic Theory 4 with a specialty in
+#: inventing spells, and the 3 everyone has.
+APPRENTICED = replace(
+    MAKING,
+    type="magus",
+    intelligence=3,
+    arts=(ArtXp(art="perdo", xp=xp_of(10, 1)), ArtXp(art="corpus", xp=xp_of(2, 1))),
+    abilities=(AbilityXp(id="ab_magic_theory", xp=50, specialty="Inventing Spells"),),
+)
+
+
+def test_the_highest_starting_spell_counts_every_score_as_it_is_used(spells: Catalog):
+    stage, spell, both = (
+        spells.get(key) for key in (SPELLS, "spell_limit", "spell_twice")
+    )
+    assert isinstance(stage, CreationStage)
+    assert isinstance(spell, Spell) and isinstance(both, Spell)
+
+    def limit(of: Spell, *held_ids: str, **changed: Any) -> Breakdown:
+        virtues = tuple(TakenEntry(id=key) for key in held_ids)
+        who = replace(APPRENTICED, virtues_and_flaws=virtues, **changed)
+        context = RuleContext(saga=INFO, character=who, place=NO_AURA, catalog=spells)
+        return starting_spell_limit(context, stage, of)
+
+    # His Puissant Perdo makes 13 of 10, and his Puissant Magic Theory 6 of 4.
+    lines = limit(spell, "vf_perdo", "vf_theory").lines
+    assert [(line.label, line.amount, line.citation.page) for line in lines] == [
+        ("Perdo", 10, 44),
+        ("vf_perdo", 3, 9),
+        ("Corpus", 2, 44),
+        ("Intelligence", 3, 44),
+        ("Magic Theory", 4, 44),
+        ("Specialty: Inventing Spells", 1, 50),
+        ("vf_theory", 2, 9),
+        ("Starting spells", 3, 44),
+    ]
+    assert limit(spell).total == 2 + 10 + 11
+    # A requisite counts when it is lower, with what adds to it (DE p. 105).
+    rego = (*APPRENTICED.arts, ArtXp(art="rego", xp=xp_of(8, 1)))
+    assert limit(both).total == 2 + 0 + 11
+    assert limit(both, arts=rego).total == 2 + 8 + 11
+    assert limit(both, "vf_rego", arts=rego).total == 2 + 10 + 11
+    untrained = limit(spell, abilities=())
+    assert untrained.total == 2 + 10 + 6
+    # What adds to an Ability gives no score in one never learnt.
+    assert limit(spell, "vf_theory", abilities=()).total == untrained.total
+
+
+@pytest.fixture
+def caster(path: Path, spells: Catalog) -> Iterator[SingleWriter]:
+    single = SingleWriter(path, dice=SeededDice(1220), catalog=spells)
+    single.admit("ana", "player")
+    yield single
+    single.close()
+
+
+def step_of(result: Result, name: str) -> Check | None:
+    assert isinstance(result, Applied | Refused)
+    return next((check for check in result.checks if check.step == name), None)
+
+
+def apprenticed(writer: SingleWriter, path: Path, *held_ids: str) -> None:
+    """Make Darius the magus of DE p. 50, who holds these too."""
+    edit(
+        writer,
+        path,
+        type="magus",
+        intelligence=3,
+        arts=APPRENTICED.arts,
+        abilities=APPRENTICED.abilities,
+        virtues_and_flaws=tuple(TakenEntry(id=key) for key in held_ids),
+    )
+
+
+def test_only_a_magus_or_whoever_it_is_opened_to_takes_starting_spells(
+    path: Path, caster: SingleWriter
+):
+    """Refused whatever the saga's switch says."""
+
+    def refused(result: Result) -> None:
+        assert isinstance(result, Refused) and result.reason == "invalid"
+        assert "elsewhere" not in result.words
+        assert everything(path) == before
+
+    before = everything(path)
+    refused(take_spell(caster, path, "spell_limit"))
+    opened = (TakenEntry(id="vf_taught"),)
+    edit(caster, path, type="companion", virtues_and_flaws=opened)
+    assert isinstance(take_spell(caster, path, "spell_limit"), Applied)
+    # What was taken before the step was closed to them can still go back.
+    edit(caster, path, virtues_and_flaws=())
+    (closed,) = (c for c in checks_of(caster, path) if c.step == "Starting Spells")
+    assert closed.mark == "✘" and "opens this step" in closed.words
+    assert isinstance(refund(caster, path, 0), Applied)
+    assert held(path)[0].spells == ()
+    assert "Starting Spells" not in {c.step for c in checks_of(caster, path)}
+
+    apprenticed(caster, path, "vf_perdo")
+    assert isinstance(take_spell(caster, path, "spell_limit"), Applied)
+    before = everything(path)
+    refused(take_spell(caster, path, "spell_limit"))
+    refused(take_spell(caster, path, "spell_elsewhere"))
+    refused(take_spell(caster, path, "ab_swim"))
+    refused(take_spell(caster, path, "spell_over", "stage_elsewhere"))
+    refused(take_spell(caster, path, "spell_over", CHILDHOOD))
+    refused(spend(caster, path, SPELLS, 5))
+
+
+def test_a_starting_spell_over_its_limit_or_its_budget_is_saved_and_marked(
+    path: Path, strict: bool, caster: SingleWriter
+):
+    apprenticed(caster, path, "vf_perdo")
+    within = take_spell(caster, path, "spell_limit")
+    budget = step_of(within, "Starting Spells")
+    assert budget and (budget.mark, budget.citation.page) == ("✔", 49)
+    assert budget.words == "94 spell levels left to spend."
+    assert step_of(within, "spell_limit") is None
+    now, _ = held(path)
+    assert now.spells == (TakenEntry(id="spell_limit"),)
+    paid = CreationSpend(budget=SPELLS, buys="spells", target="spell_limit", amount=26)
+    assert now.creation_ledger == (paid,)
+
+    over = step_of(take_spell(caster, path, "spell_over"), "spell_over")
+    assert over and over.limit and (over.mark, over.limit.total) == ("✘", 26)
+    assert over.words == "It is level 27, and the highest they may start with is 26."
+    assert isinstance(finish(caster, path), Refused if strict else Applied)
+    edit(caster, path, play_state="In Creation")
+    assert isinstance(refund(caster, path, 1), Applied)
+    with SagaReader.open(path) as saga:
+        words = {entry.words for entry in saga.diary()}
+    assert words >= {
+        "spell_over, level 27, was taken from Starting Spells for Darius.",
+        "27 spell levels spent on spell_over went back to Starting Spells for Darius.",
+    }
+
+    # What raised the limit goes, and the spell stays, marked.
+    edit(caster, path, virtues_and_flaws=())
+    lowered = {check.step: check.mark for check in checks_of(caster, path)}
+    assert lowered["spell_limit"] == "✘"
+    assert held(path)[0].spells == (TakenEntry(id="spell_limit"),)
+
+    # An entry gives 30 levels more, which 26, 27, 60 and 20 need.
+    for spell in ("spell_over", "spell_twice", "spell_pilum_of_fire"):
+        most = take_spell(caster, path, spell)
+    budget = step_of(most, "Starting Spells")
+    assert budget and budget.words == "13 spell levels too many spent."
+    edit(caster, path, virtues_and_flaws=(TakenEntry(id="vf_levels"),))
+    (budget,) = (c for c in checks_of(caster, path) if c.step == "Starting Spells")
+    assert (budget.mark, budget.words) == ("✔", "17 spell levels left to spend.")
+
+
+def test_a_spell_line_is_still_one_once_the_catalog_has_lost_what_it_names():
+    shipped = load_definitive_edition()
+    line = CreationSpend(budget=SPELLS, buys="spells", target="spell_ours", amount=20)
+
+    # The spell has gone from the catalog and from them.
+    gone = stands(shipped, type="magus", creation_ledger=(line,))
+    assert "Experience by hand" not in gone
+    assert gone["Spells by hand"].words == (
+        "Paid for and not known: Something the catalog doesn't have."
+    )
+
+    # So has the step.
+    gone = stands(
+        shipped, type="magus", creation_ledger=(replace(line, budget="stage_ours"),)
+    )
+    assert "Experience by hand" not in gone
+    assert gone["Spells by hand"].words.endswith("the step that gave 20 spell levels.")
+
+    # The step has gone, and the spell hasn't.
+    line = replace(line, budget="stage_ours", target="spell_pilum_of_fire")
+    known = (TakenEntry(id="spell_pilum_of_fire"),)
+    gone = stands(shipped, type="magus", spells=known, creation_ledger=(line,))
+    assert "Experience by hand" not in gone
+    assert (gone["Spells by hand"].mark, gone["Spells by hand"].words) == (
+        "☞",
+        "The catalog has no entry for the step that gave 20 spell levels.",
+    )
+
+    # They know a spell by an Art's name, or by an Ability's id, and what was
+    # paid for is still the Art or the Ability.
+    bought: tuple[tuple[str, dict[str, Any]], ...] = (
+        ("creo", {"arts": (ArtXp(art="creo", xp=20),)}),
+        ("ab_swim", {"abilities": (AbilityXp(id="ab_swim", xp=20),)}),
+    )
+    for target, has in bought:
+        buys = "arts" if target == "creo" else "abilities"
+        paid = CreationSpend(budget=APPRENTICE, buys=buys, target=target, amount=20)
+        has |= {"spells": (TakenEntry(id=target),), "creation_ledger": (paid,)}
+        steps = stands(shipped, type="magus", **has)
+        assert "Experience by hand" not in steps
+        assert steps["Spells by hand"].words.startswith("From no step: ")
+
+    # The id is now something no step buys.
+    line = replace(line, budget=SPELLS, target="vf_tough")
+    known = (TakenEntry(id="vf_tough"),)
+    gone = stands(shipped, type="magus", spells=known, creation_ledger=(line,))
+    check = gone["Starting Spells"]
+    assert check.mark == "☞" and "no entry for something" in check.words
+
+
+def test_a_refund_takes_back_only_the_kind_of_thing_its_line_bought():
+    """Whatever else has come to have the same id since."""
+    has = replace(
+        MAKING,
+        arts=(ArtXp(art="creo", xp=10),),
+        abilities=(AbilityXp(id="creo", xp=5), AbilityXp(id="spell_ours", xp=25)),
+        spells=(TakenEntry(id="creo"), TakenEntry(id="spell_ours")),
+    )
+    line = CreationSpend(budget=APPRENTICE, target="creo", amount=5)
+    assert line.buys == "abilities"  # As a line saved without one reads.
+    spell = CreationSpend(budget=SPELLS, buys="spells", target="spell_ours", amount=20)
+    now = replace(has, creation_ledger=(line,))
+    assert refund_xp(now, 0) == replace(has, abilities=has.abilities[1:])
+    now = replace(has, creation_ledger=(replace(line, buys="arts"),))
+    assert refund_xp(now, 0) == replace(has, arts=(ArtXp(art="creo", xp=5),))
+    now = replace(has, creation_ledger=(spell,))
+    assert refund_xp(now, 0) == replace(has, spells=has.spells[:1])
+    # And a spell's line never puts experience in an Ability.
+    with pytest.raises(ValueError, match="spell"):
+        spend_xp(has, spell)
+
+
+#: The types of Ability each step's experience may buy with no Virtue that
+#: opens another (DE pp. 48-49). Childhood and the native language have a list
+#: of their own.
+TYPES = {
+    NATIVE: set[str](),
+    CHILDHOOD: set[str](),
+    LATER: {"general"},
+    APPRENTICE: {"general", "academic", "arcane", "martial"},
+}
+
+
+@pytest.mark.parametrize("opened", [False, True], ids=["unopened", "opened"])
+@pytest.mark.parametrize("kind", ABILITY_TYPES)
+@pytest.mark.parametrize("stage", TYPES)
+def test_each_step_buys_only_the_types_of_ability_the_book_allows(
+    path: Path, strict: bool, stage: str, kind: AbilityType, opened: bool
+):
+    ours = Citation(book="House Rules", page=9, verified=False)
+    ability = Ability(
+        id="ab_ours", name="Ours", citation=ours, type=kind, needs_experience=False
+    )
+    opener = VirtueOrFlaw(
+        id="vf_opener",
+        name="Opener",
+        citation=ours,
+        kind="virtue",
+        size="free",
+        category="general",
+        opens=("ab_ours",),
+    )
+    catalog = Catalog({**drawn().entries, "ab_ours": ability, "vf_opener": opener})
+    writer = SingleWriter(path, dice=SeededDice(1220), catalog=catalog)
+    writer.admit("ana", "player")
+    held_now = (TakenEntry(id="vf_opener"),) if opened else ()
+    edit(writer, path, type="magus", house="house_plain", stamina=1, abilities=LEAST)
+    edit(writer, path, virtues_and_flaws=held_now)
+    try:
+        spent = spend(writer, path, stage, 5, target="ab_ours")
+        assert isinstance(spent, Applied)
+        finished = finish(writer, path)
+    finally:
+        writer.close()
+    allowed = kind in TYPES[stage] or (opened and bool(TYPES[stage]))
+    broken = {check.step for check in finished.checks if check.mark == "✘"}
+    names = {NATIVE: "Native Language", CHILDHOOD: "Early Childhood"}
+    names |= {LATER: "Later Life", APPRENTICE: "Apprenticeship"}
+    assert broken == (set() if allowed else {names[stage]})
+    assert isinstance(finished, Refused if strict and not allowed else Applied)
+
+
+def test_a_magus_must_have_the_least_and_is_advised_of_the_rest(stages: Catalog):
+    """DE p. 49's musts and p. 50's advice."""
+    latin = ("ab_dead_language", "Latin")
+
+    def of(scores: dict[tuple[str, str], int], **changed: Any) -> tuple[Check, Check]:
+        abilities = tuple(
+            AbilityXp(id=key, detail=detail, xp=xp)
+            for (key, detail), xp in scores.items()
+        )
+        checks = stands(stages, type="magus", abilities=abilities, **changed)
+        return (
+            checks["Apprenticeship: least Abilities"],
+            checks["Apprenticeship: advice"],
+        )
+
+    parma, theory = ("ab_parma_magica", ""), ("ab_magic_theory", "")
+    least = {parma: 5, theory: 5, latin: 5}
+    must, advice = of({})
+    assert (must.mark, must.citation.page) == ("○", 49)
+    assert must.words == (
+        "They must have at least Dead Language: Latin 1, Magic Theory 1, "
+        "Parma Magica 1."
+    )
+    assert (advice.mark, advice.citation.page) == ("☞", 50)
+    assert advice.words.startswith("Recommended, for 90 experience points in all: ")
+    assert of(least)[0].mark == "✔"
+    for each in least:
+        assert of({**least, each: 0})[0].mark == "○"
+        assert of({**least, each: 4})[0].mark == "✘"
+    # What adds to an Ability in use doesn't count towards either.
+    able = {"virtues_and_flaws": (TakenEntry(id="vf_able"),)}
+    assert of({**least, theory: 4}, **able)[0].mark == "✘"
+    assert of({**least, theory: 0}, **able)[0].mark == "○"
+    assert of({**least, theory: 5, latin: 50}, **able)[1].words.endswith(
+        "Not reached: Artes Liberales 1, Magic Theory 3."
+    )
+    # Greek is no Latin, whose case says nothing.
+    greek = {**least, latin: 0, (latin[0], "Greek"): 50}
+    assert of(greek)[0].mark == "○"
+    assert of({parma: 5, theory: 5, (latin[0], "latin"): 5})[0].mark == "✔"
+
+    whole = {parma: 5, theory: 30, latin: 50, ("ab_artes_liberales", ""): 5}
+    assert sum(whole.values()) == 90
+    assert of(whole)[1].mark == "✔"
+    # Only what apprenticeship paid for makes too much Parma Magica.
+    more = {**whole, parma: 15}
+    assert of(more)[1].mark == "✔"
+    for amount, mark in ((14, "✔"), (15, "☞")):
+        paid = CreationSpend(budget=APPRENTICE, target=parma[0], amount=amount)
+        must, advice = of(more, creation_ledger=(paid,))
+        assert (must.mark, advice.mark) == ("✔", mark)
+    assert advice.words == "Very few begin with more than Parma Magica 1."
+    assert not any("Apprenticeship" in step for step in stands(stages, type="grog"))
+
+
+def test_only_a_least_ability_missed_holds_a_magus_back_and_only_in_a_strict_saga(
+    path: Path, strict: bool
+):
+    parma, *others = LEAST
+    writer = SingleWriter(path, dice=SeededDice(1220), catalog=drawn())
+    writer.admit("ana", "player")
+
+    def finished(mark: Mark, step: str, *abilities: AbilityXp) -> Result:
+        edit(writer, path, play_state="In Creation", abilities=(*abilities, *others))
+        result = finish(writer, path)
+        check = step_of(result, step)
+        assert check and check.mark == mark
+        return result
+
+    try:
+        edit(writer, path, type="magus", house="house_plain", stamina=1)
+        least = "Apprenticeship: least Abilities"
+        begun = replace(parma, xp=4, granted_xp=4)
+        for mark, held_now in (("○", ()), ("✘", (begun,))):
+            result = finished(mark, least, *held_now)
+            assert isinstance(result, Refused if strict else Applied)
+        # Too much Parma Magica, and less than is recommended.
+        edit(writer, path, play_state="In Creation", abilities=LEAST)
+        more = replace(parma, xp=20)
+        assert isinstance(spend(writer, path, APPRENTICE, 15, target=parma.id), Applied)
+        assert held(path)[0].abilities[0] == more
+        result = finished("☞", "Apprenticeship: advice", more)
+        assert isinstance(result, Applied)
+    finally:
+        writer.close()
+
+
+def test_an_art_is_bought_and_taken_back_like_an_ability(
+    path: Path, writer: SingleWriter
+):
+    def refused(result: Result) -> None:
+        assert isinstance(result, Refused) and result.reason == "invalid"
+        assert everything(path) == before
+
+    before = everything(path)
+    refused(spend(writer, path, APPRENTICE, 5, target="creo"))  # No magus.
+    edit(writer, path, type="magus", arts=(ArtXp(art="creo", xp=3),))
+    before = everything(path)
+    refused(spend(writer, path, LATER, 5, target="creo"))
+    refused(spend(writer, path, APPRENTICE, 5, target="creo", detail="Bears"))
+    refused(spend(writer, path, APPRENTICE, 5, target="Creo"))
+    spent = spend(writer, path, APPRENTICE, 7, target="creo")
+    check = step_of(spent, "Apprenticeship")
+    assert check and check.budget
+    assert [(line.label, line.amount) for line in check.budget.lines] == [
+        ("Experience points to spend", 240),
+        ("Creo", -7),
+    ]
+    assert held(path)[0].arts == (ArtXp(art="creo", xp=10),)
+    by_hand = step_of(spent, "Experience by hand")
+    assert by_hand and by_hand.words == "Creo: 3 experience points from no step."
+    assert isinstance(refund(writer, path, 0), Applied)
+    assert held(path)[0].arts == (ArtXp(art="creo", xp=3),)
+    with SagaReader.open(path) as saga:
+        assert [entry.words for entry in saga.diary()][-2:] == [
+            "7 experience points were spent on Creo from Apprenticeship for Darius.",
+            "7 experience points spent on Creo went back to Apprenticeship for Darius.",
+        ]
 
 
 @pytest.mark.parametrize("score", PRICE)
@@ -1155,7 +1747,7 @@ def checks_of(writer: SingleWriter, path: Path) -> tuple[Check, ...]:
 
 def checklist(writer: SingleWriter, path: Path) -> list[Mark]:
     checks = checks_of(writer, path)
-    return [check.mark for check in checks if check.step not in ON_POINTS]
+    return [check.mark for check in checks if check.step not in APART]
 
 
 FOCUS = ("vf_minor_magical_focus", "certamen")
@@ -1277,7 +1869,7 @@ def test_a_house_choice_the_book_doesnt_allow_is_saved_and_marked(
     picks: tuple[tuple[str, str, str], ...],
     mark: Mark,
 ):
-    edit(chooser, path, type="magus", stamina=3, presence=1)
+    edit(chooser, path, type="magus", stamina=3, presence=1, abilities=LEAST)
     chosen = choose(chooser, path, house, *picks)
     assert isinstance(chosen, Applied) and marks(chosen) == [mark]
     given = [taken.id for taken in held(path)[0].virtues_and_flaws if taken.grant]
@@ -1592,6 +2184,7 @@ def test_a_limit_the_book_sets_on_a_type_is_marked_where_it_is_broken(
             type=kind,
             house=house,
             stamina=1,
+            abilities=LEAST,
             virtues_and_flaws=tuple(there),
         )
         result = take(writer, path, last.id)
@@ -1635,7 +2228,7 @@ def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
         writer.admit("ana", "player")
         house = "house_plain" if kind == "magus" else None
         try:
-            edit(writer, path, type=kind, house=house, stamina=1)
+            edit(writer, path, type=kind, house=house, stamina=1, abilities=LEAST)
             for who, entries in steps:
                 before, now = everything(path), held(path)[0].virtues_and_flaws
                 if who in ("edits", "rules"):
@@ -1809,7 +2402,7 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     refused("house_mercere")
     edit(chooser, path, type="magus")
     choose(chooser, path, "house_flambeau", ("virtue", "vf_puissant_art", "Ignem"))
-    edit(chooser, path, stamina=1)
+    edit(chooser, path, stamina=1, abilities=LEAST)
     assert isinstance(finish(chooser, path), Applied)
     refused("house_flambeau")
 

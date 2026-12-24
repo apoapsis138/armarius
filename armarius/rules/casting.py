@@ -2,21 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from dataclasses import replace
-
 from ..catalog import DE_BOOK, Citation, Spell
-from ..records import TECHNIQUES, Art, Character, Form, Technique
+from ..records import TECHNIQUES, Art, Form, Technique
+from .arts import applicable_art
 from .auras import aura_on_magic
 from .breakdown import Breakdown, Line
 from .characteristics import characteristic_total
 from .context import RuleContext
 from .modifiers import collect_modifiers
-from .scores import art_score
 from .structural import magical_focus
 
 CASTING_CITATION = Citation(book=DE_BOOK, page=213, verified=True)
-REQUISITE_CITATION = Citation(book=DE_BOOK, page=312, verified=True)
 
 
 def casting_score(
@@ -27,12 +23,12 @@ def casting_score(
     firm voice and bold gestures (DE p. 216). The caster says whether the
     spell is `within_focus`."""
     character = context.character
-    arts = (
-        _applicable(character, spell.technique, spell.requisites),
-        _applicable(character, spell.form, spell.requisites),
+    arts = tuple(
+        applicable_art(context, art, spell.requisites, CASTING_CITATION)
+        for art in (spell.technique, spell.form)
     )
     stamina = characteristic_total(context, "stamina", CASTING_CITATION)
-    lines = [*arts, *stamina.lines]
+    lines = [*(line for art in arts for line in art.lines), *stamina.lines]
     if character.encumbrance:
         lines.append(
             _casting_line("encumbrance", "Encumbrance", -character.encumbrance)
@@ -69,17 +65,3 @@ def short_arts(
         return primary[:2].capitalize() + (f"({', '.join(same)})" if same else "")
 
     return part(technique) + part(form)
-
-
-def _applicable(character: Character, primary: Art, requisites: Iterable[Art]) -> Line:
-    """The Art a spell is cast with: the lowest of the primary and the
-    requisites of its kind, Technique or Form (DE p. 312), the primary on a
-    tie."""
-    same: list[Art] = [
-        a for a in requisites if (a in TECHNIQUES) == (primary in TECHNIQUES)
-    ]
-    art = min((primary, *same), key=lambda a: art_score(character, a))
-    line = _casting_line(art, art.capitalize(), art_score(character, art))
-    if art == primary:
-        return line
-    return replace(line, label=f"{line.label} (requisite)", citation=REQUISITE_CITATION)

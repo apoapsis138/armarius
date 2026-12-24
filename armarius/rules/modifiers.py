@@ -73,6 +73,13 @@ def social_statuses(
     return tuple(h for h in held if h[0].category == "social_status"), unknown
 
 
+def is_opened(context: RuleContext, entry_id: str) -> bool:
+    """Whether a Virtue or Flaw they hold opens that entry to them, as Redcap
+    does House Mercere (DE p. 105)."""
+    held, _ = held_entries(context)
+    return any(entry_id in entry.opens for entry, _ in held)
+
+
 def _matches_target(
     modifier: Modifier,
     total_kind: TotalKind,
