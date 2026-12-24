@@ -4,12 +4,14 @@ boundary checks (ADR 0049)."""
 from __future__ import annotations
 
 import json
+import os
+import stat
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import new_saga, write_homebrew_pack, writer_on
 
 from armarius.catalog import (
     DEFAULT_PACK_LIMITS,
@@ -48,6 +50,7 @@ from armarius.commands import (
 )
 from armarius.port import SpendCreationForm, character_sheet
 from armarius.records import (
+    AbilityXp,
     Character,
     Grant,
     Reputation,
@@ -99,17 +102,10 @@ def _write_homebrew_pack(
     format_version: int = PACK_FORMAT_VERSION,
     files: dict[str, list[dict[str, Any]]] | None = None,
 ) -> Path:
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "pack.json").write_text(
-        json.dumps({"name": name, "format_version": format_version}),
-        encoding="utf-8",
-    )
     entries_by_file = {"entries.json": [_pack_entry()]} if files is None else files
-    for rel, entries in entries_by_file.items():
-        target = folder / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps({"entries": entries}), encoding="utf-8")
-    return folder
+    return write_homebrew_pack(
+        folder, entries_by_file, name=name, format_version=format_version
+    )
 
 
 def test_catalog_id_parses_unprefixed_and_prefixed_and_refuses_bad_shapes() -> None:
@@ -147,6 +143,16 @@ def test_catalog_id_parses_unprefixed_and_prefixed_and_refuses_bad_shapes() -> N
         assert "catalog id" in str(raised.value)
         if isinstance(bad, str) and bad:
             assert bad not in str(raised.value)
+
+    # Direct CatalogId construction enforces the same prefix and name rules.
+    for bad_prefix, bad_name in (
+        ("Bad!", "strength"),
+        ("a" * (MAX_PACK_NAME_LENGTH + 1), "strength"),
+        ("mypack", "Bad!"),
+        ("a" * MAX_PACK_NAME_LENGTH, "b" * (200 - MAX_PACK_NAME_LENGTH)),
+    ):
+        with pytest.raises(ValueError):
+            CatalogId(prefix=bad_prefix, name=bad_name)
 
     # Non-catalog ids still refuse colons.
     with pytest.raises(ValueError, match="plain id"):
@@ -478,19 +484,26 @@ def test_shipped_load_catalog_refuses_prefixed_entry_ids(tmp_path: Path) -> None
         load_catalog(book)
 
 
+def _write_raw_pack(folder: Path, manifest_name: str, manifest_text: str) -> Path:
+    folder.mkdir()
+    (folder / manifest_name).write_text(manifest_text, encoding="utf-8")
+    (folder / "entries.json").write_text(
+        json.dumps({"entries": [_pack_entry()]}), encoding="utf-8"
+    )
+    return folder
+
+
 def test_pack_manifest_reads_name_and_version_and_refuses_newer_or_malformed(
     tmp_path: Path,
 ) -> None:
     """`pack.json` carries pack name and `format_version` >= 1; newer versions
-    raise `NewerPack` with an update message even with unknown/renamed keys and
-    without echoing giant numbers; bad names, versions, JSON and wrong-case
-    filenames fail whole without leaking local paths."""
+    raise `NewerPack` with an update message before v1 manifest or layout rules
+    run; bad names, versions, JSON and wrong-case filenames fail whole without
+    leaking local paths."""
     good = _write_homebrew_pack(tmp_path / "good")
     loaded = load_pack(good, base=load_definitive_edition())
     assert loaded.packs == {"mypack": PackInfo(name="mypack", format_version=1)}
 
-    # Newer format versions always raise NewerPack telling the user to update,
-    # even when v2 adds or renames manifest fields or uses a huge integer.
     for idx, manifest in enumerate(
         (
             {"name": "mypack", "format_version": PACK_FORMAT_VERSION + 1},
@@ -501,17 +514,19 @@ def test_pack_manifest_reads_name_and_version_and_refuses_newer_or_malformed(
         future = tmp_path / f"future_{idx}"
         future.mkdir()
         (future / "pack.json").write_text(json.dumps(manifest), encoding="utf-8")
-        (future / "entries.json").write_text(
-            json.dumps({"entries": [_pack_entry()]}), encoding="utf-8"
-        )
+        (future / "entries.yaml").write_text("entries: []\n", encoding="utf-8")
+        (future / "sub").mkdir()
+        (future / "sub" / "pack.json").write_text("{}", encoding="utf-8")
         with pytest.raises(NewerPack) as raised:
-            load_pack(future)
+            load_pack(future, limits=PackLimits(max_files=1))
         msg = str(raised.value)
         assert "pack.json" in msg and "update" in msg.lower()
-        assert str(tmp_path) not in msg
-        assert "000000" not in msg
+        assert str(tmp_path) not in msg and "000000" not in msg
 
-    # Bad format_version, extra keys, missing/malformed pack.json, bad pack names.
+    deep_json = _write_raw_pack(tmp_path / "deep_json", "pack.json", "[" * 50_000)
+    with pytest.raises(CatalogError, match="pack.json"):
+        load_pack(deep_json)
+
     for idx, raw_manifest in enumerate(
         (
             json.dumps({"name": "mypack", "format_version": 0}),
@@ -531,26 +546,17 @@ def test_pack_manifest_reads_name_and_version_and_refuses_newer_or_malformed(
             "[]",
         )
     ):
-        bad = tmp_path / f"bad_manifest_{idx}"
-        bad.mkdir()
-        (bad / "pack.json").write_text(raw_manifest, encoding="utf-8")
-        (bad / "entries.json").write_text(
-            json.dumps({"entries": [_pack_entry()]}), encoding="utf-8"
+        bad = _write_raw_pack(
+            tmp_path / f"bad_manifest_{idx}", "pack.json", raw_manifest
         )
         with pytest.raises(CatalogError) as raised:
             load_pack(bad)
-        assert not isinstance(raised.value, NewerPack)
-        assert "pack.json" in str(raised.value)
-        assert str(tmp_path) not in str(raised.value)
-        assert "../evil" not in str(raised.value)
-        assert "MyPack" not in str(raised.value)
+        msg = str(raised.value)
+        assert not isinstance(raised.value, NewerPack) and "pack.json" in msg
+        assert str(tmp_path) not in msg and "../evil" not in msg and "MyPack" not in msg
 
-    bad_utf8 = tmp_path / "bad_utf8"
-    bad_utf8.mkdir()
+    bad_utf8 = _write_raw_pack(tmp_path / "bad_utf8", "pack.json", "{}")
     (bad_utf8 / "pack.json").write_bytes(b"\xff")
-    (bad_utf8 / "entries.json").write_text(
-        json.dumps({"entries": [_pack_entry()]}), encoding="utf-8"
-    )
     with pytest.raises(CatalogError, match="pack.json:.*UTF-8"):
         load_pack(bad_utf8)
 
@@ -562,28 +568,24 @@ def test_pack_manifest_reads_name_and_version_and_refuses_newer_or_malformed(
     with pytest.raises(CatalogError, match="no pack.json"):
         load_pack(missing_manifest)
 
-    # Wrong-case filenames are refused consistently on Windows and Linux.
-    wrong_manifest_case = tmp_path / "wrong_manifest_case"
-    wrong_manifest_case.mkdir()
-    (wrong_manifest_case / "Pack.json").write_text(
-        json.dumps({"name": "mypack", "format_version": 1}), encoding="utf-8"
-    )
-    (wrong_manifest_case / "entries.json").write_text(
-        json.dumps({"entries": [_pack_entry()]}), encoding="utf-8"
+    wrong_case = _write_raw_pack(
+        tmp_path / "wrong_manifest_case",
+        "Pack.json",
+        json.dumps({"name": "mypack", "format_version": 1}),
     )
     with pytest.raises(CatalogError, match="Pack.json:.*lower case"):
-        load_pack(wrong_manifest_case)
+        load_pack(wrong_case)
 
-    wrong_ext_case = tmp_path / "wrong_ext_case"
-    wrong_ext_case.mkdir()
-    (wrong_ext_case / "pack.json").write_text(
+    wrong_ext = tmp_path / "wrong_ext_case"
+    wrong_ext.mkdir()
+    (wrong_ext / "pack.json").write_text(
         json.dumps({"name": "mypack", "format_version": 1}), encoding="utf-8"
     )
-    (wrong_ext_case / "MORE.JSON").write_text(
+    (wrong_ext / "MORE.JSON").write_text(
         json.dumps({"entries": [_pack_entry()]}), encoding="utf-8"
     )
     with pytest.raises(CatalogError, match="MORE.JSON:.*lower case"):
-        load_pack(wrong_ext_case)
+        load_pack(wrong_ext)
 
 
 def test_pack_refuses_unprefixed_and_other_pack_entry_ids_naming_the_entry(
@@ -898,11 +900,23 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
         assert "alpha:vf_keen" in combined and "beta:ab_wild_lore" in combined
         assert set(combined.packs) == {"alpha", "beta"}
 
-    # Missing cross-pack target fails whole.
-    with pytest.raises(CatalogError, match="unknown Ability 'beta:ab_wild_lore'"):
+    # Missing cross-pack target fails whole, naming the offending pack folder.
+    with pytest.raises(
+        CatalogError, match="alpha/alpha.json:.*unknown Ability 'beta:ab_wild_lore'"
+    ):
         load_pack(alpha, base=shipped)
 
-    # Layered wrong-kind awaited reference is caught in either order.
+    # Multi-pack errors identify which pack folder failed.
+    bad_second = _write_homebrew_pack(
+        tmp_path / "bad_second",
+        name="bad_second",
+        files={"entries.json": [_pack_entry(id="bad_second:vf_bad", page=0)]},
+    )
+    with pytest.raises(CatalogError, match="bad_second/entries.json:"):
+        load_pack(beta, bad_second, base=shipped)
+
+    # Layered wrong-kind awaited reference is caught in every load order and
+    # attributes the failure to the pack providing the wrong-kind entry.
     house_only = _write_homebrew_pack(
         tmp_path / "house_only",
         name="gamma",
@@ -939,10 +953,22 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
         },
     )
     first_gamma = load_pack(house_only, base=shipped)
-    with pytest.raises(CatalogError, match="unknown VirtueOrFlaw 'delta:wrong_kind'"):
+    with pytest.raises(
+        CatalogError,
+        match="wrong_kind/d.json:.*unknown VirtueOrFlaw 'delta:wrong_kind'",
+    ):
         load_pack(wrong_kind, base=first_gamma)
+    first_delta = load_pack(wrong_kind, base=shipped)
+    with pytest.raises(
+        CatalogError,
+        match="house_only/g.json:.*unknown VirtueOrFlaw 'delta:wrong_kind'",
+    ):
+        load_pack(house_only, base=first_delta)
+    with pytest.raises(CatalogError, match="unknown VirtueOrFlaw 'delta:wrong_kind'"):
+        load_pack(house_only, wrong_kind, base=shipped)
 
-    # A pack named after a shipped Ability gets distinct specialty keys in forms.
+    # A pack named after a shipped Ability keeps distinct specialty keys even
+    # when both Abilities are held with details that collide under ':'.
     craft_pack = _write_homebrew_pack(
         tmp_path / "ab_craft",
         name="ab_craft",
@@ -969,6 +995,10 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
             name="Bram",
             play_state="In Creation",
             year_of_birth=1195,
+            abilities=(
+                AbilityXp(id="ab_craft", detail="smith:Iron", xp=5, specialty="tongs"),
+                AbilityXp(id="ab_craft:smith", detail="Iron", xp=5, specialty="anvil"),
+            ),
         ),
     )
     with SagaReader.open(saga_path) as reader:
@@ -981,7 +1011,6 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
             "budget": "stage_later_life",
             "ability": "ab_craft",
             "detail:ab_craft": "smith:Iron",
-            "specialty:ab_craft/": "tongs",
         }
     )
     pack_q = req.asked(
@@ -989,11 +1018,10 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
             "budget": "stage_later_life",
             "ability": "ab_craft:smith",
             "detail:ab_craft:smith": "Iron",
-            "specialty:ab_craft/": "tongs",
-            "specialty:ab_craft:smith/": "anvil",
         }
     )
-    assert shipped_q.questions[-1].key != pack_q.questions[-1].key
+    assert shipped_q.questions[-1].key == "specialty:ab_craft/smith:Iron"
+    assert pack_q.questions[-1].key == "specialty:ab_craft:smith/Iron"
     assert shipped_q.questions[-1].now == "tongs"
     assert pack_q.questions[-1].now == "anvil"
 
@@ -1201,81 +1229,83 @@ def test_saga_whose_pack_is_gone_reopens_with_entries_listed_as_not_in_catalog(
             saga=reopened.info(), character=talia, place=NO_AURA, catalog=de
         )
         soak = soak_total(ctx)
-        assert soak.total == 1
-        assert soak.unknown == ("gonepack:vf_iron_hide",)
-        house_check = check_house(ctx)
+        assert soak.total == 1 and soak.unknown == ("gonepack:vf_iron_hide",)
+        house_check, virtue_check = check_house(ctx), check_virtues(ctx)
         assert house_check is not None and "catalog" in house_check.words
-        virtue_check = check_virtues(ctx)
         assert virtue_check is not None and "catalog" in virtue_check.words
-        exp_checks = check_experience(ctx)
-        assert any("catalog" in chk.words for chk in exp_checks)
+        assert any("catalog" in chk.words for chk in check_experience(ctx))
         mc_ctx = RuleContext(
             saga=reopened.info(), character=rowan, place=NO_AURA, catalog=de
         )
         kind_checks = check_mythic_kind(mc_ctx)
         assert kind_checks is not None and "catalog" in kind_checks[0].words
 
-    # Edits preserve already-saved missing ids, while adding a new missing id or
-    # rolling/casting/taking a missing id is refused cleanly.
     with writer_on(saga_path, catalog=de) as writer:
         with SagaReader.open(saga_path) as reader:
             stored = reader.get(Character, char_id)
-        renamed = replace(stored.record, concept="Wanderer")
         ok = writer.submit(
             Put(
                 actor=Desk(),
                 read=RecordsRead({char_id: stored.version}),
-                record=renamed,
+                record=replace(stored.record, concept="Wanderer"),
                 words="Updated concept.",
             )
         ).result(timeout=10)
         assert isinstance(ok, Applied)
 
         with SagaReader.open(saga_path) as reader:
-            stored = reader.get(Character, char_id)
+            after_edit = reader.get(Character, char_id)
+        assert after_edit.record.concept == "Wanderer"
+        assert after_edit.record.house == "gonepack:house_oak"
+        assert [t.id for t in after_edit.record.virtues_and_flaws] == [
+            "gonepack:vf_iron_hide"
+        ]
+        assert [a.id for a in after_edit.record.abilities] == [
+            "gonepack:ab_forest_craft"
+        ]
+        assert [s.id for s in after_edit.record.spells] == ["gonepack:spell_spark"]
+
         added = replace(
-            stored.record,
+            after_edit.record,
             virtues_and_flaws=(
-                *stored.record.virtues_and_flaws,
+                *after_edit.record.virtues_and_flaws,
                 TakenEntry(id="gonepack:vf_new_missing"),
             ),
         )
-        refused_put = writer.submit(
-            Put(
-                actor=Desk(),
-                read=RecordsRead({char_id: stored.version}),
-                record=added,
-                words="Added missing.",
+        ver = RecordsRead({char_id: after_edit.version})
+        for cmd, expected_msg in (
+            (
+                Put(actor=Desk(), read=ver, record=added, words="Added missing."),
+                "The catalog has no such Virtue or Flaw.",
+            ),
+            (
+                CastSpell(
+                    actor=Desk(),
+                    read=ver,
+                    character_id=char_id,
+                    place=NO_AURA,
+                    mode="simple",
+                    spell_id="gonepack:spell_spark",
+                    within_focus=False,
+                ),
+                "Talia knows no such spell.",
+            ),
+            (
+                TakeVirtueOrFlaw(
+                    actor=Desk(),
+                    read=ver,
+                    character_id=char_id,
+                    entry=EntryRef(id="gonepack:vf_iron_hide"),
+                ),
+                "The catalog has no such Virtue or Flaw.",
+            ),
+        ):
+            assert writer.submit(cmd).result(timeout=10) == Refused(
+                "invalid", expected_msg
             )
-        ).result(timeout=10)
-        assert refused_put == Refused(
-            "invalid", "The catalog has no such Virtue or Flaw."
-        )
 
-        refused_cast = writer.submit(
-            CastSpell(
-                actor=Desk(),
-                read=RecordsRead({char_id: stored.version}),
-                character_id=char_id,
-                place=NO_AURA,
-                mode="simple",
-                spell_id="gonepack:spell_spark",
-                within_focus=False,
-            )
-        ).result(timeout=10)
-        assert isinstance(refused_cast, Refused)
-
-        refused_take = writer.submit(
-            TakeVirtueOrFlaw(
-                actor=Desk(),
-                read=RecordsRead({char_id: stored.version}),
-                character_id=char_id,
-                entry=EntryRef(id="gonepack:vf_iron_hide"),
-            )
-        ).result(timeout=10)
-        assert refused_take == Refused(
-            "invalid", "The catalog has no such Virtue or Flaw."
-        )
+    with SagaStore.open(saga_path) as final:
+        assert final.get(Character, char_id) == after_edit
 
 
 def test_pack_loader_refuses_symlinks_junctions_and_paths_outside_pack_folder(
@@ -1305,11 +1335,17 @@ def test_pack_loader_refuses_symlinks_junctions_and_paths_outside_pack_folder(
         assert "entries.json" in msg and "link" in msg.lower()
         assert str(tmp_path) not in msg and "secret_outside" not in msg
 
-    # Always exercise the symlink, junction and path-escape guards directly
-    # through load_pack so every platform tests every branch with no skip.
-    pack = _write_homebrew_pack(tmp_path / "guarded_pack")
-    target_entry = pack / "entries.json"
-    real_is_symlink = Path.is_symlink
+    pack = _write_homebrew_pack(
+        tmp_path / "guarded_pack",
+        files={
+            "entries.json": [_pack_entry()],
+            "sub/more.json": [_pack_entry(id="mypack:vf_two")],
+        },
+    )
+    target_entry, sub = pack / "entries.json", pack / "sub"
+    real_is_symlink, real_is_junction = Path.is_symlink, Path.is_junction
+    real_resolve, real_stat = Path.resolve, Path.stat
+
     monkeypatch.setattr(
         Path,
         "is_symlink",
@@ -1317,16 +1353,11 @@ def test_pack_loader_refuses_symlinks_junctions_and_paths_outside_pack_folder(
     )
     with pytest.raises(CatalogError) as sym_err:
         load_pack(pack)
-    assert "entries.json" in str(sym_err.value)
-    assert str(tmp_path) not in str(sym_err.value)
+    assert "entries.json" in str(sym_err.value) and str(tmp_path) not in str(
+        sym_err.value
+    )
     monkeypatch.undo()
 
-    sub = pack / "sub"
-    sub.mkdir()
-    (sub / "more.json").write_text(
-        json.dumps({"entries": [_pack_entry(id="mypack:vf_two")]}), encoding="utf-8"
-    )
-    real_is_junction = Path.is_junction
     monkeypatch.setattr(
         Path,
         "is_junction",
@@ -1334,11 +1365,9 @@ def test_pack_loader_refuses_symlinks_junctions_and_paths_outside_pack_folder(
     )
     with pytest.raises(CatalogError) as junc_err:
         load_pack(pack)
-    assert "sub" in str(junc_err.value)
-    assert str(tmp_path) not in str(junc_err.value)
+    assert "sub" in str(junc_err.value) and str(tmp_path) not in str(junc_err.value)
     monkeypatch.undo()
 
-    real_resolve = Path.resolve
     monkeypatch.setattr(
         Path,
         "resolve",
@@ -1348,16 +1377,31 @@ def test_pack_loader_refuses_symlinks_junctions_and_paths_outside_pack_folder(
     )
     with pytest.raises(CatalogError) as esc_err:
         load_pack(pack)
-    assert "entries.json" in str(esc_err.value)
-    assert "secret_outside" not in str(esc_err.value)
-    assert str(tmp_path) not in str(esc_err.value)
+    msg = str(esc_err.value)
+    assert (
+        "entries.json" in msg
+        and "secret_outside" not in msg
+        and str(tmp_path) not in msg
+    )
+    monkeypatch.undo()
+
+    def fake_fifo(self: Path, *, follow_symlinks: bool = True) -> os.stat_result:
+        res = real_stat(self, follow_symlinks=follow_symlinks)
+        if self == target_entry:
+            return os.stat_result((stat.S_IFIFO | 0o600, *res[1:]))
+        return res
+
+    monkeypatch.setattr(Path, "stat", fake_fifo)
+    with pytest.raises(CatalogError, match="entries.json: not a regular file"):
+        load_pack(pack)
 
 
 def test_pack_loader_enforces_size_file_count_and_depth_limits(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Packs are bounded by per-file bytes, total bytes, file count and folder
-    depth so a hostile pack cannot exhaust memory or disk traversal."""
+    """Packs are bounded by per-file bytes, total bytes, directory-entry count
+    (files and subfolders) and folder depth so a hostile pack cannot exhaust
+    memory or disk traversal."""
     assert DEFAULT_PACK_LIMITS.max_file_bytes == 10 * 1024 * 1024
     assert DEFAULT_PACK_LIMITS.max_total_bytes == 50 * 1024 * 1024
     assert DEFAULT_PACK_LIMITS.max_files == 500
@@ -1370,11 +1414,25 @@ def test_pack_loader_enforces_size_file_count_and_depth_limits(
             "b.json": [_pack_entry(id="mypack:vf_b")],
         },
     )
-    # Per-file size limit.
     with pytest.raises(CatalogError, match="a.json:.*size limit"):
         load_pack(pack, limits=PackLimits(max_file_bytes=60))
 
-    # Total pack size limit (each individual file fits, combined exceeds limit).
+    # A file whose st_size under-reports (growing during read) is still refused
+    # by the bounded read.
+    target_a = pack / "a.json"
+    real_stat = Path.stat
+
+    def small_stat(self: Path, *, follow_symlinks: bool = True) -> os.stat_result:
+        res = real_stat(self, follow_symlinks=follow_symlinks)
+        if self == target_a:
+            return os.stat_result((*res[:6], 10, *res[7:]))
+        return res
+
+    monkeypatch.setattr(Path, "stat", small_stat)
+    with pytest.raises(CatalogError, match="a.json:.*size limit"):
+        load_pack(pack, limits=PackLimits(max_file_bytes=60))
+    monkeypatch.undo()
+
     file_size = (pack / "a.json").stat().st_size
     manifest_size = (pack / "pack.json").stat().st_size
     with pytest.raises(CatalogError, match="size limit"):
@@ -1386,16 +1444,20 @@ def test_pack_loader_enforces_size_file_count_and_depth_limits(
             ),
         )
 
-    # File count limit (manifest + 2 entry files = 3 > 2).
-    with pytest.raises(CatalogError, match="too many files"):
+    with pytest.raises(CatalogError, match="too many files or folders"):
         load_pack(pack, limits=PackLimits(max_files=2))
 
-    # Folder depth limit.
+    # Empty subdirectories count toward the entry limit (directory bomb).
+    dir_bomb = _write_homebrew_pack(tmp_path / "dir_bomb")
+    for idx in range(5):
+        (dir_bomb / f"empty_{idx}").mkdir()
+    with pytest.raises(CatalogError, match="too many files or folders"):
+        load_pack(dir_bomb, limits=PackLimits(max_files=4))
+
     deep = _write_homebrew_pack(
         tmp_path / "deep",
         files={"a/b/c/entries.json": [_pack_entry()]},
     )
     with pytest.raises(CatalogError, match="too deeply nested"):
         load_pack(deep, limits=PackLimits(max_depth=2))
-    # Depth 3 succeeds for a/b/c/entries.json.
     assert "mypack:vf_iron_hide" in load_pack(deep, limits=PackLimits(max_depth=3))

@@ -287,7 +287,10 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   (`docs/threat-model-homebrew-packs.md`). A pack loads on top of the shipped
   catalog (`load_pack(folder, base=...)`) and may reference shipped entries
   or other loaded packs; if a pack is later gone, a saga that used it still
-  opens with those entries listed by prefixed id as not in the catalog.
+  opens, with missing Abilities, Virtues, Flaws and Spells listed on the
+  sheet by prefixed id as not in the catalog (and missing Houses, kinds or
+  creation budgets reported by creation checks without echoing unknown ids
+  over the wire).
   - **Cited tables (`kind: "table"`):** a book's lookup table mapping
     numbers or inclusive ranges (closed or open on one end) to named text
     or integer columns (`CitedTable`, `TableRow`), with disjoint rows and
@@ -331,8 +334,9 @@ carried from 5.x unchanged and held by `tests/test_remote_secure.py`: TLS
 1.3, the host's key pinned (ADR 0009) and kept in the keychain
 (`tests/test_remote_identity.py`). Passcodes never cross the internet
 (ADR 0013), each storyguide reads only their own and unassigned records
-(ADR 0015), and every id coming in is a plain id (ADR 0028). The threat
-model, `docs/threat-model-remote-seats.md`, marks each control as built or
+(ADR 0015), every non-catalog id coming in is a plain id (ADR 0028) and
+every catalog entry id is a plain id or `<pack>:<name>` (ADR 0049). The
+threat model, `docs/threat-model-remote-seats.md`, marks each control as built or
 as one the listener may not ship without.
 
 ## 8. UI conventions
