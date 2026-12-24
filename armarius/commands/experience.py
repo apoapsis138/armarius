@@ -15,6 +15,7 @@ from ..rules import (
     check_experience,
     declare_lab_seasons,
     is_lost,
+    is_on,
     is_open_to,
     refund_xp,
     spend_xp,
@@ -47,7 +48,7 @@ class SpendCreationXp(CreationCommand):
         buys = _purchase(change.catalog, self.target, self.detail)
         if buys not in stage.buys:
             raise Refusal(f"{stage.label()} can't be spent on that.")
-        _check_year(stage, self.age)
+        _check_year(context, stage, self.age)
         if stage.refuses(self.detail):
             raise Refusal(f"{stage.label()} can't be spent on that.")
         try:
@@ -92,7 +93,7 @@ class TakeStartingSpell(CreationCommand):
             raise Refusal("The catalog has no such spell.")
         if "spells" not in stage.buys:
             raise Refusal(f"{stage.label()} can't be spent on that.")
-        _check_year(stage, self.age)
+        _check_year(context, stage, self.age)
         try:
             character = take_starting_spell(context.character, stage, spell, self.age)
         except ValueError as error:
@@ -178,9 +179,11 @@ def _stage(context: RuleContext, budget: str) -> CreationStage:
     return stage
 
 
-def _check_year(stage: CreationStage, age: int | None) -> None:
-    """Refusal unless a year is said just when the stage's years are apart."""
-    if stage.follows and age is None:
+def _check_year(context: RuleContext, stage: CreationStage, age: int | None) -> None:
+    """Refusal unless a year is said just when the stage's go one by one. A
+    saga that spends them as one sum needs none said."""
+    as_one = is_on(context.saga, "lump_sum_years")
+    if stage.follows and age is None and not as_one:
         raise Refusal(f"Which year of {stage.label()} has to be said.")
     if age is not None and not stage.follows:
         raise Refusal(f"{stage.label()} isn't spent year by year.")

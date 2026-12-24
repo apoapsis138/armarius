@@ -1323,6 +1323,50 @@ def test_what_a_year_leaves_goes_into_the_next(spells: Catalog):
     assert name not in steps(spell, *(replace(each, age=28) for each in later))
 
 
+def test_a_saga_may_spend_the_years_after_apprenticeship_as_one_sum(
+    path: Path, strict: bool, caster: SingleWriter
+):
+    """DE p. 51, where eight years of Darius's are "lumped together"."""
+    after = "After Apprenticeship"
+
+    def switch(on: bool) -> None:
+        command = SwitchRule(actor=Desk(), key="lump_sum_years", on=on)
+        assert isinstance(caster.submit(command).result(10), Applied)
+
+    def found() -> dict[str, Check]:
+        checks = {check.step: check for check in checks_of(caster, path)}
+        return {k: v for k, v in checks.items() if k.startswith(after)}
+
+    apprenticed(caster, path)
+    edit(caster, path, year_of_birth=1190, apprenticed_at=10)
+    before = everything(path)
+    refused = spend(caster, path, AFTER, 5, target="creo")
+    assert isinstance(refused, Refused) and everything(path) == before
+    switch(True)
+    # Of 5 years at 30, with a season of lab work in one.
+    assert isinstance(lab_seasons(caster, path, 27, 1), Applied)
+    assert isinstance(spend(caster, path, AFTER, 100, target="creo"), Applied)
+    assert isinstance(spend(caster, path, AFTER, 40, target="rego", age=26), Applied)
+    checks = found()
+    assert set(checks) == {after, f"{after}: vis"}
+    assert checks[after].mark == "✔" and checks[after].budget
+    assert checks[after].budget.total == 0
+    # Lab work in a year they haven't had is still wrong.
+    lab_seasons(caster, path, 40, 1)
+    assert found()[f"{after}: age 40"].mark == "✘"
+    lab_seasons(caster, path, 40, 0)
+    # Switched off again, what has no year is told of, and so is what a year
+    # didn't have yet.
+    switch(False)
+    checks = found()
+    assert checks[f"{after}: no year"].mark == "✘"
+    assert checks[f"{after}: age 26"].mark == "✘"
+    switch(True)
+    spend(caster, path, AFTER, 1, target="creo")
+    assert found()[after].mark == "✘"
+    assert isinstance(finish(caster, path), Refused if strict else Applied)
+
+
 def test_a_year_keeps_what_was_done_in_it_when_others_change(
     path: Path, caster: SingleWriter
 ):

@@ -14,6 +14,7 @@ from .context import RuleContext
 from .creation import Check, Mark
 from .ledger import count, lab_seasons, spend_lines, spends_from
 from .modifiers import collect_modifiers, is_opened
+from .options import is_on
 from .starting_spells import score_in_use
 
 
@@ -212,13 +213,19 @@ def declare_lab_seasons(
 def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
     """How each year they have spent from or done lab work in stands, what each
     of the others gives, and the vis a year may use, for a stage whose years
-    go one by one."""
+    go one by one. In a saga that spends them as one sum, only the lab work in
+    a year they haven't had, and the vis."""
     if stage.follows is None:
         return
     years, unknown = years_given(context, stage)
     spent = {spend.age for spend in spends_from(context, stage.id)}
     used = spent | {held.age for held in lab_seasons(context, stage.id)}
-    if years and given_once(context, stage):
+    as_one = is_on(context.saga, "lump_sum_years")
+    if as_one:
+        used = {
+            held.age for held in lab_seasons(context, stage.id) if held.age not in years
+        }
+    elif years and given_once(context, stage):
         used.add(years[0])
     before = _stage(context, stage.follows)
     is_theirs = before and is_open_to(context, stage) and is_open_to(context, before)
@@ -249,7 +256,8 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
             budget=budget,
         )
     # Told of together, since how many there are is up to whoever set the ages.
-    if others := how_many(years) - sum(_is_one(years, at) for at in used):
+    others = how_many(years) - sum(_is_one(years, at) for at in used)
+    if others and not as_one:
         yearly = yearly_xp(context, stage)
         yield Check(
             step=f"{stage.label()}: other years",
