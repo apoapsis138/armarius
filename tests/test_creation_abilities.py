@@ -41,7 +41,6 @@ from armarius.catalog import (
 )
 from armarius.commands import (
     Applied,
-    BuyCharacteristic,
     DeclareLabSeasons,
     FinishCreation,
     RefundCreationXp,
@@ -297,28 +296,3 @@ def test_an_art_is_bought_and_taken_back_like_an_ability(
             "7 experience points were spent on Creo from Apprenticeship for Darius.",
             "7 experience points spent on Creo went back to Apprenticeship for Darius.",
         ]
-
-
-@pytest.mark.parametrize("score", PRICE)
-def test_a_score_costs_what_the_table_says(
-    path: Path, writer: SingleWriter, score: int
-):
-    assert (
-        bought(
-            send(writer, path, BuyCharacteristic, characteristic="stamina", score=score)
-        )[1]
-        == 7 - PRICE[score]
-    )
-    assert (
-        bought(
-            send(writer, path, BuyCharacteristic, characteristic="stamina", score=0)
-        )[1]
-        == 7
-    )
-    with SagaReader.open(path) as saga:
-        said = [entry.words for entry in saga.diary() if "bought" in entry.words]
-    # Nothing changed, nothing said.
-    assert said == [
-        f"Stamina {paid} was bought for Darius."
-        for paid in ((f"{score:+d}", "0") if score else ())
-    ]

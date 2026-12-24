@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import made_up_pack
+from conftest import INFO, made_up_pack, new_saga, writer_on
 
 from armarius.catalog import (
     DE_BOOK,
@@ -67,7 +67,6 @@ from armarius.rules import (
     Pick,
     RuleContext,
 )
-from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader, SagaStore
 
 ANA = Seat("ana")
@@ -77,9 +76,6 @@ AFTER = "stage_after_apprenticeship"
 
 
 SPELLS = "stage_starting_spells"
-
-
-INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 
 
 MAKING = Character(
@@ -106,14 +102,11 @@ UNSPENT: list[Mark] = ["✔"] * 4
 
 
 def saga_at(folder: Path, *, strict: bool) -> Path:
-    path = folder / "Durenmar.armarius"
-    with SagaStore.create(path, INFO) as saga, saga.write() as tx:
-        tx.put(MAKING)
+    path = new_saga(folder, MAKING)
     if strict:  # A new saga doesn't enforce the rules until told to.
-        writer = SingleWriter(path, dice=SeededDice(1220))
-        switch = SwitchRule(actor=Desk(), key="strict_creation", on=True)
-        assert isinstance(writer.submit(switch).result(10), Applied)
-        writer.close()
+        with writer_on(path) as writer:
+            switch = SwitchRule(actor=Desk(), key="strict_creation", on=True)
+            assert isinstance(writer.submit(switch).result(10), Applied)
     return path
 
 
@@ -129,10 +122,9 @@ def path_fixture(tmp_path: Path, strict: bool) -> Path:
 
 @pytest.fixture(name="writer")
 def writer_fixture(path: Path) -> Iterator[SingleWriter]:
-    single = SingleWriter(path, dice=SeededDice(1220))
-    single.admit("ana", "player")
-    yield single
-    single.close()
+    with writer_on(path) as single:
+        single.admit("ana", "player")
+        yield single
 
 
 def seed(path: Path, record: Character) -> None:
@@ -433,10 +425,9 @@ def houses_fixture(tmp_path: Path) -> Catalog:
 
 @pytest.fixture(name="chooser")
 def chooser_fixture(path: Path, houses: Catalog) -> Iterator[SingleWriter]:
-    single = SingleWriter(path, dice=SeededDice(1220), catalog=houses)
-    single.admit("ana", "player")
-    yield single
-    single.close()
+    with writer_on(path, catalog=houses) as single:
+        single.admit("ana", "player")
+        yield single
 
 
 def edit(writer: SingleWriter, path: Path, **changed: Any) -> None:
@@ -457,11 +448,14 @@ def checks_of(writer: SingleWriter, path: Path) -> tuple[Check, ...]:
 def drop(
     writer: SingleWriter, path: Path, entry: str, detail: str = "", actor: Actor = ANA
 ) -> Result:
-    now, _ = held(path)
+    now, read = held(path)
     copies = (t for t in now.virtues_and_flaws if (t.id, t.detail) == (entry, detail))
     named = next(copies, TakenEntry(id=entry, copy_id="not_held"))
-    return send(writer, path, DropVirtueOrFlaw, actor=actor, copy_id=named.copy_id)
+    asked = DropVirtueOrFlaw(
+        actor=actor, read=read, character_id="ch", copy_id=named.copy_id
+    )
+    return writer.submit(asked).result(10)
 
 
-def _from_copy(copy_id: str, by: str = "vf_tough") -> Grant:
+def from_copy(copy_id: str, by: str = "vf_tough") -> Grant:
     return Grant(by=by, by_copy=copy_id, reason="Given", book="House Rules", page=9)

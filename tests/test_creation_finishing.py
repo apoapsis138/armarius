@@ -8,10 +8,9 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import made_up_pack
+from conftest import INFO, made_up_pack
 from creation_kit import (  # noqa: F401
     ANA,
-    INFO,
     MAKING,
     P48,
     UNSPENT,

@@ -8,11 +8,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import INFO, writer_on
 from creation_kit import (  # noqa: F401
     AFTER,
     APPRENTICE,
     CHILDHOOD,
-    INFO,
     MAKING,
     SPELLS,
     checks_of,
@@ -25,7 +25,6 @@ from creation_kit import (  # noqa: F401
     stands,
     step_of,
     strict_fixture,
-    writer_fixture,
     xp_of,
 )
 
@@ -73,7 +72,6 @@ from armarius.rules import (
     year_left,
     yearly_vis,
 )
-from armarius.rules.dice import SeededDice
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
@@ -128,10 +126,9 @@ def test_the_highest_starting_spell_counts_every_score_as_it_is_used(spells: Cat
 
 @pytest.fixture
 def caster(path: Path, spells: Catalog) -> Iterator[SingleWriter]:
-    single = SingleWriter(path, dice=SeededDice(1220), catalog=spells)
-    single.admit("ana", "player")
-    yield single
-    single.close()
+    with writer_on(path, catalog=spells) as single:
+        single.admit("ana", "player")
+        yield single
 
 
 def apprenticed(writer: SingleWriter, path: Path, *held_ids: str) -> None:

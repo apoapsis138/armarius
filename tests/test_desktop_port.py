@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, new_saga
+from conftest import new_saga
 
 from armarius import ROOT
 from armarius.catalog import (
@@ -48,7 +48,7 @@ from armarius.records import (
 )
 from armarius.rules import Line, RuleContext, SeededDice, is_on
 from armarius.seats import DESKTOP, FIELDS, Field, Viewer
-from armarius.store import SagaReader, SagaStore
+from armarius.store import SagaReader
 
 CATALOG = load_definitive_edition()
 PORT = ROOT / "armarius" / "port"
@@ -404,10 +404,7 @@ TWIN = replace(
 def test_an_experience_spend_is_asked_and_applied(
     tmp_path: Path, viewer: Viewer
 ) -> None:
-    path = tmp_path / "Durenmar.armarius"
-    with SagaStore.create(path, INFO) as store, store.write() as tx:
-        for record in (KNOWN, NOVA, TWIN, FLAMMA):
-            tx.put(record)
+    path = new_saga(tmp_path, KNOWN, NOVA, TWIN, FLAMMA)
     with SagaReader.open(path) as reader:
         request = spend_creation_xp(reader, viewer, "ch-nova", CATALOG)
         # Only a character still being made has experience to spend, and

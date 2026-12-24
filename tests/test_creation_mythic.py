@@ -7,23 +7,21 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import bare
+from conftest import INFO, bare
 from creation_kit import (  # noqa: F401
-    INFO,
     MAKING,
-    _from_copy,
     checks_of,
     chooser_fixture,
     drop,
     edit,
     everything,
+    from_copy,
     held,
     houses_fixture,
     path_fixture,
     picked,
     send,
     strict_fixture,
-    writer_fixture,
 )
 
 from armarius.catalog import (
@@ -323,7 +321,7 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
         (35, 5, "Alertness")
     ]
     # Chosen again, each copy stays with what it gave, and another kind takes both.
-    by_it = _from_copy(now.virtues_and_flaws[1].copy_id, "vf_scholar")
+    by_it = from_copy(now.virtues_and_flaws[1].copy_id, "vf_scholar")
     more = TakenEntry(id="vf_tough", grant=by_it)
     edit(chooser, path, virtues_and_flaws=(*now.virtues_and_flaws, more))
     then, _ = held(path)

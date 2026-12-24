@@ -7,20 +7,19 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import bare
+from conftest import INFO, bare
 from creation_kit import (  # noqa: F401
     ANA,
     APART,
-    INFO,
     LEAST,
     MAKING,
     UNSPENT,
-    _from_copy,
     checks_of,
     chooser_fixture,
     drop,
     edit,
     everything,
+    from_copy,
     held,
     houses_fixture,
     marks,
@@ -28,7 +27,6 @@ from creation_kit import (  # noqa: F401
     picked,
     send,
     strict_fixture,
-    writer_fixture,
 )
 
 from armarius.catalog import (
@@ -223,7 +221,7 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     ]
     # Chosen again, each copy it gives is the one it was, though others came
     # after it, and what that copy gave stays.
-    by_it = _from_copy(now.virtues_and_flaws[1].copy_id, "vf_scholar")
+    by_it = from_copy(now.virtues_and_flaws[1].copy_id, "vf_scholar")
     more = TakenEntry(id="vf_tough", grant=by_it)
     ride = AbilityXp(id="ab_ride", xp=5, granted_xp=5, grants=(by_it,))
     edit(

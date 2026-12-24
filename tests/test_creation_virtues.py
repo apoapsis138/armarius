@@ -10,26 +10,24 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import bare, made_up_pack
+from conftest import INFO, bare, made_up_pack
 from creation_kit import (  # noqa: F401
     ANA,
-    INFO,
     LEAST,
     MAKING,
     ON_POINTS,
-    _from_copy,
     checks_of,
     chooser_fixture,
     drop,
     edit,
     everything,
+    from_copy,
     held,
     houses_fixture,
     path_fixture,
     saga_at,
     seed,
     send,
-    spells_fixture,
     strict_fixture,
     writer_fixture,
 )
@@ -281,12 +279,12 @@ def test_a_copy_dropped_takes_with_it_all_it_gave_and_what_that_gave(
         TakenEntry(id="vf_tough", copy_id="first", grant=bjornaer),
         TakenEntry(id="vf_quiet", copy_id="own"),
         # Held before what gave it, and two that gave each other.
-        TakenEntry(id="vf_sight", copy_id="third", grant=_from_copy("second")),
-        TakenEntry(id="vf_scholar", copy_id="second", grant=_from_copy("first")),
-        TakenEntry(id="vf_slip", copy_id="loop", grant=_from_copy("round")),
-        TakenEntry(id="vf_hex", copy_id="round", grant=_from_copy("loop")),
+        TakenEntry(id="vf_sight", copy_id="third", grant=from_copy("second")),
+        TakenEntry(id="vf_scholar", copy_id="second", grant=from_copy("first")),
+        TakenEntry(id="vf_slip", copy_id="loop", grant=from_copy("round")),
+        TakenEntry(id="vf_hex", copy_id="round", grant=from_copy("loop")),
     )
-    third, own = _from_copy("third"), _from_copy("own")
+    third, own = from_copy("third"), from_copy("own")
     learnt = AbilityXp(id="ab_awareness", xp=20, granted_xp=5, grants=(third,))
     only_given = AbilityXp(id="ab_swim", xp=5, granted_xp=5, grants=(third,))
     twice = AbilityXp(id="ab_ride", xp=5, granted_xp=5, grants=(third, own))
@@ -342,10 +340,10 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
     for entries in (
         (tough, TakenEntry(id="vf_sight", copy_id="made_up")),
         (replace(tough, id="vf_sight"),),
-        (tough, TakenEntry(id="vf_sight", grant=_from_copy("made_up"))),
-        (TakenEntry(id="vf_sight", grant=_from_copy(tough.copy_id)),),
+        (tough, TakenEntry(id="vf_sight", grant=from_copy("made_up"))),
+        (TakenEntry(id="vf_sight", grant=from_copy(tough.copy_id)),),
         # The copy named is of another entry.
-        (tough, TakenEntry(id="vf_sight", grant=_from_copy(tough.copy_id, "vf_quiet"))),
+        (tough, TakenEntry(id="vf_sight", grant=from_copy(tough.copy_id, "vf_quiet"))),
     ):
         record = replace(now, virtues_and_flaws=entries)
         asked = Put(actor=Desk(), read=read, record=record, words="Set.")
@@ -356,7 +354,7 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
         assert "made_up" not in result.words
     assert everything(path) == before
 
-    given = TakenEntry(id="vf_sight", grant=_from_copy(tough.copy_id))
+    given = TakenEntry(id="vf_sight", grant=from_copy(tough.copy_id))
     marked = replace(tough, detail="hide")
     edit(chooser, path, virtues_and_flaws=(marked, given))
     first, second = held(path)[0].virtues_and_flaws
@@ -367,7 +365,7 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
     # A mark saved with no such copy lets no other be added, nor moves to
     # another, and nor does one that goes in the same edit.
     chooser.close()
-    stray = _from_copy("lost")
+    stray = from_copy("lost")
     lost = TakenEntry(id="vf_quiet", copy_id="kept", grant=stray)
     lore = AbilityXp(
         id="ab_area_lore", detail="Normandy", xp=5, granted_xp=5, grants=(stray,)
@@ -385,7 +383,7 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
     )
     before = everything(path)
     now, read = held(path)
-    of_second = _from_copy(second.copy_id, "vf_sight")
+    of_second = from_copy(second.copy_id, "vf_sight")
     with closing(SingleWriter(path, dice=SeededDice(1220))) as writer:
         for changed in (
             {"virtues_and_flaws": (first, second, lost, replace(lost, copy_id=""))},
@@ -428,7 +426,7 @@ def test_a_state_is_entered_only_while_something_they_go_on_holding_offers_it(
 
     edit(chooser, path, virtues_and_flaws=(TakenEntry(id="vf_tough"),))
     (tough,) = held(path)[0].virtues_and_flaws
-    given = TakenEntry(id="vf_berserk", grant=_from_copy(tough.copy_id))
+    given = TakenEntry(id="vf_berserk", grant=from_copy(tough.copy_id))
     edit(chooser, path, virtues_and_flaws=(tough, given))
     berserk = held(path)[0].virtues_and_flaws[1]
     before = everything(path)
@@ -450,7 +448,7 @@ def test_a_held_copy_and_what_it_gave_are_told_apart():
     ):
         with pytest.raises(ValueError, match="copy id"):
             replace(MAKING, **held_twice)
-    mark = _from_copy("one")
+    mark = from_copy("one")
     for wrong in ({"by": ""}, {"by_house": True}, {"by_kind": True}):
         with pytest.raises(ValueError, match="giver|not two"):
             replace(mark, **wrong)

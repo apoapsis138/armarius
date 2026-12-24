@@ -8,12 +8,11 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pytest
-from conftest import made_up_pack
+from conftest import INFO, made_up_pack
 from creation_kit import (  # noqa: F401
     ANA,
     APPRENTICE,
     CHILDHOOD,
-    INFO,
     LATER,
     LEAST,
     LEVELS,
@@ -24,6 +23,7 @@ from creation_kit import (  # noqa: F401
     SPELLS,
     UNSPENT,
     XP,
+    bought,
     drawn,
     edit,
     everything,
@@ -32,7 +32,6 @@ from creation_kit import (  # noqa: F401
     path_fixture,
     saga_at,
     send,
-    spells_fixture,
     stages_fixture,
     stands,
     strict_fixture,
@@ -815,3 +814,28 @@ def test_a_packs_budget_is_spent_like_the_books_and_told_of_once_it_is_gone(
     assert gone["Early Childhood"].mark == "☞"
     # Its id could be anything, so nothing sent repeats it.
     assert "ab_ours" not in repr([(c.words, c.budget) for c in gone.values()])
+
+
+@pytest.mark.parametrize("score", PRICE)
+def test_a_score_costs_what_the_table_says(
+    path: Path, writer: SingleWriter, score: int
+):
+    assert (
+        bought(
+            send(writer, path, BuyCharacteristic, characteristic="stamina", score=score)
+        )[1]
+        == 7 - PRICE[score]
+    )
+    assert (
+        bought(
+            send(writer, path, BuyCharacteristic, characteristic="stamina", score=0)
+        )[1]
+        == 7
+    )
+    with SagaReader.open(path) as saga:
+        said = [entry.words for entry in saga.diary() if "bought" in entry.words]
+    # Nothing changed, nothing said.
+    assert said == [
+        f"Stamina {paid} was bought for Darius."
+        for paid in ((f"{score:+d}", "0") if score else ())
+    ]
