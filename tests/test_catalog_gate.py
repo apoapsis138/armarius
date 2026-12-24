@@ -376,18 +376,6 @@ FLAW = {"key": "flaw", "name": "Flaw", "size": "major"}
             _house(abilities=[{"id": "house_sample"}]),
         ),
         (
-            "a House offering itself",
-            _house(
-                picks=[
-                    {
-                        "key": "a",
-                        "name": "A",
-                        "options": [{"id": "house_sample"}, {"id": "vf_a"}],
-                    }
-                ]
-            ),
-        ),
-        (
             "a kind requiring itself as a Flaw",
             _kind(required={"flaws": [{**FLAW, "entry": {"id": "kind_sample"}}]}),
         ),

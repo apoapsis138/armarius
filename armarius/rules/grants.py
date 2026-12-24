@@ -178,17 +178,23 @@ def how_gifts_stand(
     """How each of `gifts` stands with the character. `giver` is the word for
     what gave them, such as "House"."""
     character, catalog = context.character, context.catalog
-    # A copy beyond what may be taken gives nothing.
-    copies = [taken for _, taken in held_entries(context)[0]]
-    copies += [
+    given = [
         taken
         for taken in character.virtues_and_flaws
-        if not isinstance(catalog.get(taken.id), VirtueOrFlaw)
+        if taken.grant and _from(gifts, taken.grant)
     ]
-    standing = [t for t in copies if t.grant and _from(gifts, t.grant)]
-    outright = {ref_of(t) for t in standing if t.grant and not t.grant.choice}
+    held, unknown = held_entries(context)
+    past_limit = [taken for taken in given if taken.id not in unknown]
+    for _, taken in held:
+        if taken in past_limit:  # Copies that are alike count one by one.
+            past_limit.remove(taken)
+    outright = {
+        ref_of(taken)
+        for taken in given
+        if taken.grant and not taken.grant.choice and taken not in past_limit
+    }
     answers = {
-        choice.key: [t for t in standing if t.grant and t.grant.choice == choice.key]
+        choice.key: [t for t in given if t.grant and t.grant.choice == choice.key]
         for gift in gifts
         for choice in gift.grants.choices
     }
@@ -206,19 +212,10 @@ def how_gifts_stand(
         for flaw in gift.grants.flaws
         if not answers[flaw.key]
     ]
-    bought = [
-        (entry.label(ref.detail), limit)
-        for ref in missing
-        if (limit := limit_reached(context, ref)) and (entry := catalog.get(ref.id))
-    ]
-    for label, limit in bought:
-        yield (
-            "✘",
-            f"The {giver} gives them {label}, which can be taken {limit}, and what "
-            "they have leaves no room for it. Dropping theirs and choosing the "
-            f"{giver} again gives them this one instead.",
-        )
-    if len(missing) > len(bought) or not abilities.issuperset(all_abilities):
+    no_room = [words for ref in missing if (words := _no_room(context, giver, ref))]
+    for words in no_room:
+        yield "✘", words
+    if len(missing) > len(no_room) or not abilities.issuperset(all_abilities):
         yield "✘", f"Something the {giver} gives them is missing."
     lacking = sum(
         not isinstance(catalog.get(ref.id), kind)
@@ -229,7 +226,26 @@ def how_gifts_stand(
         yield "✔", f"The catalog has no entry yet for {lacking} of what it gives."
     for gift in gifts:
         for choice in gift.grants.choices:
-            yield from _how_answered(choice, answers[choice.key], catalog)
+            of_it = answers[choice.key]
+            beyond = [taken for taken in of_it if taken in past_limit]
+            for mark, words in _how_answered(choice, of_it, catalog):
+                if mark != "✘" and beyond:
+                    mark, words = "✘", _no_room(context, giver, ref_of(beyond[0]))
+                yield mark, words
+
+
+def _no_room(context: RuleContext, giver: str, ref: EntryRef) -> str:
+    """That what they hold leaves no room for `ref`, which the giver gives
+    them, in words. Empty if it leaves room."""
+    entry = context.catalog.get(ref.id)
+    limit = limit_reached(context, ref)
+    if entry is None or not limit:
+        return ""
+    return (
+        f"The {giver} gives them {entry.label(ref.detail)}, which can be taken "
+        f"{limit}, and what they have leaves no room for it. Dropping theirs and "
+        f"choosing the {giver} again gives them this one instead."
+    )
 
 
 def _from(gifts: tuple[Gift, ...], grant: Grant) -> bool:
@@ -270,7 +286,8 @@ def _how_answered(
         yield _slot(choice, held, catalog)
     elif ref_of(held[0]) in _named(choice):
         unknown = "the catalog has no entry yet for what they hold."
-        yield "✔", "" if held[0].id in catalog else f"{name}: {unknown}"
+        known = isinstance(catalog.get(held[0].id), VirtueOrFlaw)
+        yield "✔", "" if known else f"{name}: {unknown}"
     elif isinstance(choice, PickOne) or not choice.substitute:
         yield "✘", f"{name}: what they hold isn't one of the options."
     else:

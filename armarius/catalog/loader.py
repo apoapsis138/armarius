@@ -160,6 +160,7 @@ def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
 
 
 def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    """What is given outright. An option is judged when it is picked."""
     match entry:
         case House():
             given = {"grants": entry.grants}
@@ -168,11 +169,9 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         case _:
             return
     for where, grants in given.items():
-        options = [option for pick in grants.picks for option in pick.options]
         flaws = [flaw.entry for flaw in grants.flaws]
         for name, refs, expected in (
             ("entries", grants.entries, VirtueOrFlaw),
-            ("picks", options, VirtueOrFlaw),
             ("flaws", flaws, VirtueOrFlaw),
             ("abilities", grants.abilities, Ability),
         ):

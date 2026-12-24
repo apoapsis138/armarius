@@ -1922,8 +1922,9 @@ def test_a_check_is_told_only_what_whoever_plays_the_character_may_read(
 
 @pytest.fixture
 def houses(tmp_path: Path) -> Catalog:
-    """The shipped catalog, with two homebrew Houses, a homebrew kind of Mythic
-    Companion, and what their slots may hold."""
+    """The shipped catalog, with homebrew Houses, one of them offering an Ability
+    as a Virtue, a homebrew kind of Mythic Companion, and what their slots may
+    hold."""
     common = {"book": "House Rules", "page": 9, "verified": False}
     slot = {"kind": "virtue", "size": "minor", "category": "hermetic"}
     entries = [
@@ -1998,6 +1999,21 @@ def houses(tmp_path: Path) -> Catalog:
             "kind": "house",
             "name": "Fond",
             "grants": {"entries": [{"id": "vf_fond", "detail": "Creo"}]},
+        },
+        {
+            **common,
+            "id": "house_odd",
+            "kind": "house",
+            "name": "Odd",
+            "grants": {
+                "picks": [
+                    {
+                        "key": "virtue",
+                        "name": "Free Virtue",
+                        "options": [{"id": "ab_awareness"}, {"id": "vf_quiet"}],
+                    }
+                ]
+            },
         },
     ]
     folder = tmp_path / "houses"
@@ -2256,21 +2272,69 @@ def test_what_a_house_gives_that_they_took_already_is_marked(
     own, alike = (TakenEntry(id="vf_fond", detail=each) for each in ("Vim", "creo"))
     edit(chooser, path, virtues_and_flaws=(own,))
     assert marks(choose(chooser, path, "house_fond")) == ["✔"]
-    given = held(path)[0].virtues_and_flaws[-1]
     edit(chooser, path, virtues_and_flaws=(own, alike))
     result = choose(chooser, path, "house_fond")
     assert held(path)[0].virtues_and_flaws == (own, alike)
     assert isinstance(result, Applied) and marks(result) == ["✘"]
     words = "Fond of Creo, which can be taken only once for each choice"
     assert words in result.checks[0].words
-    # Nor does the House's own count when an edit puts it after theirs.
-    edit(chooser, path, virtues_and_flaws=(own, alike, given))
-    with SagaReader.open(path) as saga:
-        asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
-        checks = chooser.creation_checklist(asked, saga)
-    assert isinstance(checks, tuple)
-    (house,) = (check for check in checks if check.step == "House")
-    assert house.mark == "✘" and words in house.words
+
+
+@pytest.mark.parametrize(
+    ("house", "picks", "own", "alone", "words"),
+    [
+        ("house_fond", (), ("vf_fond", "creo"), "✔", "Fond of Creo, which can be"),
+        ("house_ours", (OURS,), ("vf_quiet", ""), "✔", "vf_quiet, which can be"),
+        (
+            "house_jerbiton",
+            (("virtue", "vf_scholar", ""),),
+            ("vf_scholar", ""),
+            "☞",
+            "vf_scholar, which can be",
+        ),
+        (
+            "house_ours",
+            (("gift", "vf_tough", ""),),
+            ("vf_tough", ""),
+            "✘",
+            "Gift: Tough isn't one.",
+        ),
+    ],
+    ids=["outright", "chosen", "for the troupe to judge", "wrong already"],
+)
+def test_a_houses_gift_with_no_room_left_for_it_is_marked(
+    path: Path,
+    chooser: SingleWriter,
+    house: str,
+    picks: tuple[tuple[str, str, str], ...],
+    own: tuple[str, str],
+    alone: Mark,
+    words: str,
+):
+    """An edit puts what a House gave, outright or for a choice, after a copy
+    of their own, so it doesn't count. A choice wrong already says why."""
+    edit(chooser, path, type="magus")
+    assert marks(choose(chooser, path, house, *picks)) == [alone]
+    given = held(path)[0].virtues_and_flaws
+    theirs = TakenEntry(id=own[0], detail=own[1])
+    edit(chooser, path, virtues_and_flaws=(theirs, *given))
+    (check,) = (each for each in checks_of(chooser, path) if each.step == "House")
+    assert check.mark == "✘" and words in check.words
+    assert ("no room" in check.words) == (alone != "✘")
+
+
+def test_a_choice_the_catalog_has_as_something_else_is_told_of(houses: Catalog):
+    """An option may be chosen before a pack has it, and the pack may then add
+    it as an Ability."""
+    gave = Grant(reason="House Odd", book="House Rules", page=9)
+    gave = replace(gave, by="house_odd", by_house=True, choice="virtue")
+    odd = TakenEntry(id="ab_awareness", grant=gave)
+    magus = replace(MAKING, type="magus", house="house_odd", virtues_and_flaws=(odd,))
+    check = check_house(
+        RuleContext(saga=INFO, character=magus, place=NO_AURA, catalog=houses)
+    )
+    assert check and check.mark == "✔"
+    assert "no entry yet for what they hold" in check.words
 
 
 def take(
@@ -2824,6 +2888,7 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     refused("house_ours", OURS, OURS)
     refused("house_ours", ("gift", "vf_elsewhere", ""))
     refused("house_ours", ("gift", "house_ours", ""))
+    refused("house_odd", ("virtue", "ab_awareness", ""))
     # What a House gave goes with it, so it can't let them join the next.
     choose(chooser, path, "house_ex_miscellanea", ("major_virtue", "vf_redcap", ""))
     edit(chooser, path, type="companion")
@@ -3211,7 +3276,7 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
     drop(chooser, path, "vf_slip")
     check = checks_of(chooser, path)[0]
     assert (check.mark, "missing" in check.words) == ("✘", True)
-    # Three copies of one that counts once are one of the three Minor asked for.
+    # Three copies of one that counts once aren't the three Minor asked for.
     be(chooser, path, "kind_spirit_votary", *THREE)
     now, _ = held(path)
     kept = tuple(
@@ -3220,14 +3285,14 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
     )
     edit(chooser, path, virtues_and_flaws=kept)
     check = checks_of(chooser, path)[0]
-    assert (check.mark, "1 of 3 Minor" in check.words) == ("○", True)
+    assert (check.mark, "vf_hex, which can be" in check.words) == ("✘", True)
     # The one copy held three times over counts once too.
     hexed = next(taken for taken in kept if taken.id == "vf_hex")
     rest = tuple(taken for taken in kept if taken.id != "vf_hex")
     awry = replace(hexed, id="ab_awareness")
     now, _ = held(path)
     for copies, mark, words in (
-        ((hexed,) * 3, "○", "1 of 3 Minor"),
+        ((hexed,) * 3, "✘", "vf_hex, which can be taken only once"),
         ((awry,), "✘", "Awareness isn't one"),
         (
             tuple(replace(hexed, id=key) for _, key, _ in (*THREE, SIGHT)),
