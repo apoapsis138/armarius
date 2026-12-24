@@ -45,9 +45,11 @@ from ..tables import Table
 from .character_sheet import TextBlock
 from .editing import Run, hint_line
 from .markup_html import to_html
+from .style.pieces import serif, text
 from .style.tokens import LABEL, XS, S
 from .themes import Palette
-from .widgets import RuledRows, serif, table_view, text
+from .widgets.rows import RuledRows
+from .widgets.tables import table_view
 
 #: The most pool xp one box takes.
 MOST_XP = 999

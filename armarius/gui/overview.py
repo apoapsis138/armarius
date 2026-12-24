@@ -29,6 +29,7 @@ from ..commands import SectionOps
 from ..forms import go_to
 from ..forms import world as world_forms
 from ..models import Neighbour, Saga
+from .cards import ClickableCard
 from .character_sheet import favours_section
 from .editing import (
     Chooser,
@@ -43,10 +44,9 @@ from .editing import (
 from .figures import fact_grid, prose
 from .heraldry import arms_section
 from .pages import card_title, story_card, symbol_label
-from .style.pieces import CARDS_ACROSS, PAGE_MARGIN
+from .style.pieces import CARDS_ACROSS, PAGE_MARGIN, scrolling_page, serif, text
 from .style.tokens import HINT, VALUE, M, S
 from .themes import Palette
-from .widgets import ClickableCard, scrolling_page, serif, text
 
 #: The chapter's width under which the facts box stacks above the
 #: Summary and the cards go two across.

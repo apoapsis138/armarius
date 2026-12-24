@@ -45,20 +45,15 @@ from ..forms import hosting as hosting_forms
 from ..forms.remote_seats import NEW_PASSCODE, IssuedInvite, SeatsDesk
 from ..remote.identity import NoKeychainError
 from . import pictures, sounds
-from .forms import Ask, FormWindow, NoticeDialog, ask_question
+from .cards import edit_button
+from .forms.steps import ask_question
+from .forms.window import Ask, FormWindow, NoticeDialog
 from .pictures import SERIF
-from .style.pieces import own_sheet
+from .style.pieces import own_sheet, serif, text
 from .style.tokens import HEADING, HINT, VALUE, S
 from .themes import Palette
-from .widgets import (
-    RailRows,
-    edit_button,
-    fill_ledger,
-    ledger_choice,
-    ledger_table,
-    serif,
-    text,
-)
+from .widgets.rail import RailRows
+from .widgets.tables import fill_ledger, ledger_choice, ledger_table
 
 TITLE = "Host for Players"
 #: How often the window looks for new requests while it is shown (ms).

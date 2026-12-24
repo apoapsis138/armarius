@@ -65,6 +65,7 @@ from ..sections import (
 )
 from ..sheets import region as region_sheet
 from .bookmark import with_bookmark
+from .cards import edit_button
 from .character_sheet import (
     TextBlock,
     is_aligned,
@@ -89,19 +90,13 @@ from .overview import PageParts, overview_chapter
 from .pages import page_header
 from .ruled_entry import RuledEntry
 from .style.ornaments import InspectorFrame
+from .style.pieces import badge, scrolling_page, serif, text
 from .style.tokens import HEADING, HINT, VALUE, XS, L, M, S
 from .themes import Palette
-from .widgets import (
-    Codex,
-    badge,
-    changing_button,
-    chip_row,
-    edit_button,
-    scrolling_page,
-    serif,
-    table_view,
-    text,
-)
+from .widgets.buttons import changing_button
+from .widgets.codex import Codex
+from .widgets.layouts import chip_row
+from .widgets.tables import table_view
 
 
 def _column(words: str, p: Palette) -> QWidget:

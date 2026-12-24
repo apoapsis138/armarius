@@ -63,10 +63,11 @@ from ..markup import escape
 from ..models import AtlasMap, Covenant, Neighbour, Saga
 from ..picture_files import PictureSource
 from . import pictures, shields
+from .cards import edit_button
 from .markup_html import plain
+from .style.pieces import chapter_title, serif, text
 from .style.tokens import HINT, VALUE, XS, M, S
 from .themes import Palette
-from .widgets import chapter_title, edit_button, serif, text
 
 #: Runs a command and, once its last step is answered and the saga
 #: saved, calls back with what it ended with instead of drawing the page

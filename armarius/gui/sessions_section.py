@@ -32,6 +32,7 @@ from ..models import Saga, Session
 from ..sections import SESSIONS_SECTION
 from ..sheets import saga_content as scs
 from . import print_sheet
+from .cards import edit_button
 from .editing import (
     Chooser,
     RowVerb,
@@ -43,7 +44,7 @@ from .editing import (
 )
 from .menus import ICONS
 from .themes import Palette
-from .widgets import cells_table, edit_button
+from .widgets.tables import cells_table
 
 Inspect = Callable[[str, str, str], None]
 

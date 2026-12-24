@@ -3,7 +3,7 @@ around its text: a headpiece band over every page, a rule under each
 heading, a tailpiece closing each chapter, and an ornament in a card's
 corners.
 
-Each is drawn in its theme's look (families.py): Scriptorum's hedera
+Each is drawn in its theme's look (look.py): Scriptorum's hedera
 leaves and gilt flourishes (flourish.py), or a House family's own form.
 """
 

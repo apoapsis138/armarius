@@ -54,9 +54,10 @@ from ..markup import plural
 from ..models import Case, Covenant, Saga, Tribunal
 from ..style.palettes import words_on
 from . import motion, pictures, shields
+from .cards import edit_button
+from .style.pieces import serif, text
 from .style.tokens import HINT, LABEL, VALUE, XS, S
 from .themes import Palette, opening_card
-from .widgets import edit_button, serif, text
 
 #: How long the Praeco takes over each covenant when calling the vote,
 #: and how long each arms takes to be hung on the opening card (ms).

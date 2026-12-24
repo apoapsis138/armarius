@@ -21,9 +21,9 @@ from .character_sheet import TextBlock, section
 from .editing import Chooser, RowVerb, Run, verb_buttons
 from .figures import fact_grid
 from .ledger_rows import ledger_rows
+from .style.pieces import scrolling_page, serif, text
 from .style.tokens import VALUE
 from .themes import Palette
-from .widgets import scrolling_page, serif, text
 
 #: What a chosen entry shows in the inspector: its title, the line under
 #: it and its details (markup).

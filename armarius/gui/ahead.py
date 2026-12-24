@@ -22,13 +22,15 @@ from ..forms import travel as travel_forms
 from ..models import SEASONS, Covenant, Saga, season_order
 from ..models.saga import AheadShow
 from ..sections import AHEAD_SECTION, COV_AHEAD_SECTION
+from .cards import ClickableCard, edit_button
 from .character_sheet import section
 from .editing import Chooser, Run, verb_buttons
 from .medallions import Medallion, beside
 from .pages import action_rows
+from .style.pieces import serif, text
 from .style.tokens import LABEL, VALUE, M, S
 from .themes import Palette
-from .widgets import ClickableCard, chip_row, edit_button, serif, text
+from .widgets.layouts import chip_row
 
 #: Seasons shown across: a year to a row.
 ACROSS = len(SEASONS)

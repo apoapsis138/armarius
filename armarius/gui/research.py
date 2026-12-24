@@ -22,21 +22,13 @@ from ..commands import Command
 from ..markup import escape
 from ..models import Breakthrough, Character, ResearchAttempt, Saga
 from ..rules import research
+from .cards import ClickableCard
 from .editing import Chooser, choose_cards, empty_line, section, verb_buttons
 from .style.ornaments import Headpiece
-from .style.pieces import own_sheet
+from .style.pieces import Card, badge, mix, own_sheet, scrolling_page, serif, text
 from .style.tokens import HEADING, HINT, VALUE, S
 from .themes import Palette
-from .widgets import (
-    Card,
-    ClickableCard,
-    badge,
-    mix,
-    scrolling_page,
-    serif,
-    table_view,
-    text,
-)
+from .widgets.tables import table_view
 
 #: How the chapter shows what was chosen: a title, a line under it and
 #: the details (app markup), in the inspector.

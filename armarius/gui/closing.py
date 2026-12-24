@@ -5,7 +5,7 @@ from __future__ import annotations
 from PySide6.QtWidgets import QDialog, QWidget
 
 from .. import hosting
-from .forms import Ask, ConfirmDialog
+from .forms.window import Ask, ConfirmDialog
 from .themes import Palette
 
 

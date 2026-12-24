@@ -1,7 +1,7 @@
 """The page the desktop version is drawn on, and the shadows that lift
 things off it.
 
-The window's body is a sheet of paper in its theme's look (families.py):
+The window's body is a sheet of paper in its theme's look (look.py):
 laid paper for Scriptorum (vellum by candlelight in the dark theme; ruled
 drafting vellum for a record In Creation), a House's own paper and texture
 in its theme, darker toward its edges. Plain widgets are transparent
@@ -17,7 +17,7 @@ from PySide6.QtWidgets import QGraphicsDropShadowEffect, QWidget
 
 from ...style.palettes import Palette
 from . import liveries
-from .families import WINDOW
+from .look import WINDOW
 from .vellum import TILE, shade, translucent
 
 #: What the app's other modules take from here.

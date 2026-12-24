@@ -18,10 +18,9 @@ from .. import form_spec
 from ..form_spec import DialogField
 from . import pictures
 from .drawn_die import Die
-from .style.pieces import heading_ink, own_sheet
+from .style.pieces import heading_ink, own_sheet, serif
 from .style.tokens import LABEL, XS, M
 from .themes import Palette
-from .widgets import serif
 
 #: A tile's size and its picture's, in pixels: the drawing's own.
 TILE_WIDTH, TILE_HEIGHT, PICTURE = 80, 76, 46

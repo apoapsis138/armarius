@@ -28,7 +28,6 @@ from ...markup import plain
 from ...paths import APP_NAME
 from ...style.palettes import Palette
 from . import snapping, tab_order
-from .families import DIALOG
 from .frame import (
     CLOSE,
     MAXIMISE,
@@ -38,6 +37,7 @@ from .frame import (
     keep_on_screen,
     native_frame_event,
 )
+from .look import DIALOG
 from .ornaments import FleuronRule
 from .paper import Paper
 from .pieces import text

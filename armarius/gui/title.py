@@ -42,10 +42,10 @@ from .style.ornaments import (
     corner_flourishes,
 )
 from .style.paper import Paper
+from .style.pieces import serif, text
 from .style.tokens import HEADING, HINT, M, S
 from .themes import Palette, wash_style
 from .updates import UpdateLine, UpdateNotices
-from .widgets import serif, text
 
 #: How long the page takes to fade in, in milliseconds.
 FADE_MS = 700

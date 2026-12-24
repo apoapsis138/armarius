@@ -21,22 +21,18 @@ from ..commands import Choice
 from ..forms import library as library_forms
 from ..forms import stores as store_forms
 from ..models import Saga
+from .cards import edit_button
 from .character_sheet import section
 from .editing import Chooser, Run, follower, give_verb, verb_buttons
 from .figures import fact_grid
 from .filter_bar import page_list_bar
 from .pages import page_header
+from .style.pieces import scrolling_page, serif, text
 from .style.tokens import VALUE, L, M, S
 from .themes import Palette
-from .widgets import (
-    Codex,
-    edit_button,
-    offer_rows,
-    scrolling_page,
-    serif,
-    table_view,
-    text,
-)
+from .widgets.codex import Codex
+from .widgets.rail import offer_rows
+from .widgets.tables import table_view
 
 #: The list Find's Spot names on each store's page.
 SPOT_LISTS = {stores.ARMARIUM: saga_index.BOOKS, stores.CUSTODIA: saga_index.DEVICES}

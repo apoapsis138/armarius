@@ -52,13 +52,15 @@ from ..rules import siege as siege_rules
 from ..sections import FIGHTS_SECTION, SIEGES_SECTION
 from . import medallions as drawn
 from . import pictures, shields
+from .cards import edit_button
 from .style import gilding, illumination
 from .style.illumination import gold
 from .style.ornaments import gloss_box, ledger_entry
 from .style.paper import shade
+from .style.pieces import scrolling_page
 from .style.tokens import HEADING, HINT, LABEL, VALUE, L, M, Role, S
 from .themes import DRAWN, PIGMENTS, Palette
-from .widgets import edit_button, scrolling_page, set_anchor
+from .widgets.buttons import set_anchor
 
 Run = Callable[[Command], None]
 
