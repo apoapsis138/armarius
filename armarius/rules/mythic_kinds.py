@@ -16,7 +16,6 @@ from .grants import (
     Pick,
     check_picks,
     give,
-    given_again,
     holds_a_stray,
     how_gifts_stand,
 )
@@ -47,15 +46,13 @@ def choose_kind(
     place of what any kind gave them before. ValueError if nothing they hold
     without that opens it to them, and for a pick `check_picks` or `give`
     refuses."""
-    before = context.character
-    character = remove_grants(before, _by_kind)
-    if kind and not may_be(replace(context, character=character), kind.id):
+    without = replace(context, character=remove_grants(context.character, _by_kind))
+    if kind and not may_be(without, kind.id):
         raise ValueError("Only a Mythic Companion can be of that kind.")
     gifts = _gifts(kind)
     check_picks(context.catalog, "kind", gifts, picks)
-    character = replace(character, mythic_kind=kind.id if kind else None)
-    given = give(replace(context, character=character), gifts, picks)
-    return given_again(given, before, _by_kind)
+    character = replace(context.character, mythic_kind=kind.id if kind else None)
+    return give(replace(context, character=character), gifts, picks, _by_kind)
 
 
 def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:

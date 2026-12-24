@@ -2423,8 +2423,22 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     then, _ = held(path)
     choose(chooser, path, "house_ours", OURS)
     assert held(path)[0] == then
+    # What a copy it goes on giving gave leaves no room for a pick of the same.
+    before_it = everything(path)
+    again = choose(chooser, path, "house_ours", ("gift", "vf_tough", ""))
+    assert isinstance(again, Refused) and "only once" in again.words
+    assert everything(path) == before_it
+    # One of their own beside it takes nothing back.
+    scholar = TakenEntry(id="vf_scholar")
+    edit(chooser, path, virtues_and_flaws=(*then.virtues_and_flaws, scholar))
+    beside, _ = held(path)
+    choose(chooser, path, "house_ours", OURS)
+    assert held(path)[0] == beside
 
+    spell = TakenEntry(id="spell_pilum_of_fire", grant=now.virtues_and_flaws[1].grant)
+    edit(chooser, path, virtues_and_flaws=then.virtues_and_flaws, spells=(spell,))
     choose(chooser, path, "house_bjornaer")
+    assert held(path)[0].spells == ()
     ours = replace(held(path)[0].abilities[1], specialty="Bears")
     edit(chooser, path, abilities=(learnt, ours))
     # Chosen again, it gives nothing twice and keeps what they wrote.
@@ -2523,6 +2537,7 @@ def test_what_a_house_gives_that_they_took_already_is_marked(
 def test_a_houses_gift_with_no_room_left_for_it_is_marked(
     path: Path,
     chooser: SingleWriter,
+    houses: Catalog,
     house: str,
     picks: tuple[tuple[str, str, str], ...],
     own: tuple[str, str],
@@ -2539,6 +2554,11 @@ def test_a_houses_gift_with_no_room_left_for_it_is_marked(
     (check,) = (each for each in checks_of(chooser, path) if each.step == "House")
     assert check.mark == "✘" and words in check.words
     assert ("no room" in check.words) == (alone != "✘")
+    # So it is where a damaged save gives none of them an id.
+    now, _ = held(path)
+    without = replace(now, virtues_and_flaws=bare(now.virtues_and_flaws))
+    context = RuleContext(saga=INFO, character=without, place=NO_AURA, catalog=houses)
+    assert check_house(context) == check
 
 
 def test_a_choice_the_catalog_has_as_something_else_is_told_of(houses: Catalog):
@@ -2765,10 +2785,11 @@ def test_a_copy_dropped_takes_with_it_all_it_gave_and_what_that_gave(
     chain = (
         TakenEntry(id="vf_tough", copy_id="first", grant=bjornaer),
         TakenEntry(id="vf_quiet", copy_id="own"),
-        # Held before what gave it, and one that gave itself.
+        # Held before what gave it, and two that gave each other.
         TakenEntry(id="vf_sight", copy_id="third", grant=_from_copy("second")),
         TakenEntry(id="vf_scholar", copy_id="second", grant=_from_copy("first")),
-        TakenEntry(id="vf_slip", copy_id="loop", grant=_from_copy("loop")),
+        TakenEntry(id="vf_slip", copy_id="loop", grant=_from_copy("round")),
+        TakenEntry(id="vf_hex", copy_id="round", grant=_from_copy("loop")),
     )
     third, own = _from_copy("third"), _from_copy("own")
     learnt = AbilityXp(id="ab_awareness", xp=20, granted_xp=5, grants=(third,))
@@ -2801,12 +2822,16 @@ def test_a_copy_dropped_takes_with_it_all_it_gave_and_what_that_gave(
             writer.admit("ana", "player")
             assert isinstance(goes(writer), Applied)
         now, _ = held(path)
-        assert [t.copy_id for t in now.virtues_and_flaws] == ["own", "loop"]
+        assert [t.copy_id for t in now.virtues_and_flaws] == [*("own", "loop", "round")]
         assert now.abilities == (
             replace(learnt, xp=15, granted_xp=0, grants=()),
             replace(twice, grants=(own,)),
         )
         assert now.spells == ()
+    with closing(SingleWriter(path, dice=SeededDice(1220))) as writer:
+        own_copy, loop, _ = held(path)[0].virtues_and_flaws
+        edit(writer, path, virtues_and_flaws=(own_copy, loop))
+    assert [t.copy_id for t in held(path)[0].virtues_and_flaws] == ["own"]
 
 
 def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleWriter):
@@ -2844,32 +2869,88 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
     assert second == replace(given, copy_id=second.copy_id)
     assert second.copy_id not in ("", tough.copy_id)
 
-    # A mark saved with no such copy lets no other be added, nor does one that
-    # goes in the same edit.
-    lost = TakenEntry(id="vf_quiet", grant=_from_copy("lost"))
-    now, read = held(path)
-    for entries in (
-        (first, second, TakenEntry(id="vf_slip", grant=_from_copy("lost"))),
-        (
-            second,
-            TakenEntry(id="vf_slip", grant=_from_copy(second.copy_id, "vf_sight")),
-        ),
-    ):
-        chooser.close()
-        seed(path, replace(now, virtues_and_flaws=(first, second, lost)))
-        chooser = SingleWriter(path, dice=SeededDice(1220))
-        now, read = held(path)
-        asked = Put(
-            actor=Desk(),
-            read=read,
-            record=replace(
-                now, virtues_and_flaws=(*entries, *now.virtues_and_flaws[2:])
-            ),
-            words="Set.",
-        )
-        result = chooser.submit(asked).result(10)
-        assert isinstance(result, Refused) and result.reason == "invalid"
+    # A mark saved with no such copy lets no other be added, nor moves to
+    # another, and nor does one that goes in the same edit.
     chooser.close()
+    stray = _from_copy("lost")
+    lost = TakenEntry(id="vf_quiet", copy_id="kept", grant=stray)
+    lore = AbilityXp(
+        id="ab_area_lore", detail="Normandy", xp=5, granted_xp=5, grants=(stray,)
+    )
+    seed(
+        path,
+        replace(now, virtues_and_flaws=(first, second, lost), abilities=(lore,)),
+    )
+    before = everything(path)
+    now, read = held(path)
+    of_second = _from_copy(second.copy_id, "vf_sight")
+    with closing(SingleWriter(path, dice=SeededDice(1220))) as writer:
+        for changed in (
+            {"virtues_and_flaws": (first, second, lost, replace(lost, copy_id=""))},
+            {"virtues_and_flaws": (first, second, replace(lost, copy_id=""))},
+            {
+                "virtues_and_flaws": (
+                    *(second, lost),
+                    TakenEntry(id="vf_slip", grant=of_second),
+                )
+            },
+            {"abilities": (replace(lore, detail="Provence"),)},
+        ):
+            asked = Put(
+                actor=Desk(), read=read, record=replace(now, **changed), words="Set."
+            )
+            result = writer.submit(asked).result(10)
+            assert isinstance(result, Refused) and result.reason == "invalid"
+            assert everything(path) == before
+        edit(writer, path, virtues_and_flaws=(first, second, replace(lost, detail="x")))
+
+
+def test_a_state_is_entered_only_while_something_they_go_on_holding_offers_it(
+    path: Path, chooser: SingleWriter
+):
+    """DE p. 72. A player says it of their own character, and an edit that
+    drops what gave the Virtue that offers it can't say it too."""
+
+    def say(actor: Actor, **changed: Any) -> Result:
+        now, read = held(path)
+        record = replace(now, **changed)
+        asked = Put(actor=actor, read=read, record=record, words="Set.")
+        return chooser.submit(asked).result(10)
+
+    before = everything(path)
+    refused = say(ANA, states=("berserk",))
+    assert isinstance(refused, Refused) and refused.reason == "invalid"
+    assert "berserk" not in refused.words
+    assert everything(path) == before
+
+    edit(chooser, path, virtues_and_flaws=(TakenEntry(id="vf_tough"),))
+    (tough,) = held(path)[0].virtues_and_flaws
+    given = TakenEntry(id="vf_berserk", grant=_from_copy(tough.copy_id))
+    edit(chooser, path, virtues_and_flaws=(tough, given))
+    berserk = held(path)[0].virtues_and_flaws[1]
+    before = everything(path)
+    refused = say(Desk(), states=("berserk",), virtues_and_flaws=(berserk,))
+    assert isinstance(refused, Refused) and refused.reason == "invalid"
+    assert everything(path) == before
+    for states in (("berserk",), ()):
+        assert isinstance(say(ANA, states=states), Applied)
+        assert held(path)[0].states == states
+
+
+def test_a_held_copy_and_what_it_gave_are_told_apart():
+    """Two copies never share an id, a spell has none, and a mark names one
+    giver by its entry too."""
+    tough = TakenEntry(id="vf_tough", copy_id="one")
+    for held_twice in (
+        {"virtues_and_flaws": (tough, replace(tough, id="vf_quiet"))},
+        {"spells": (TakenEntry(id="spell_pilum_of_fire", copy_id="one"),)},
+    ):
+        with pytest.raises(ValueError, match="copy id"):
+            replace(MAKING, **held_twice)
+    mark = _from_copy("one")
+    for wrong in ({"by": ""}, {"by_house": True}, {"by_kind": True}):
+        with pytest.raises(ValueError, match="giver|not two"):
+            replace(mark, **wrong)
 
 
 #: Homebrew entries by what each is: its kind, size, category and whether it may
@@ -3560,6 +3641,13 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
     assert [(a.xp, a.granted_xp, a.specialty) for a in now.abilities] == [
         (35, 5, "Alertness")
     ]
+    # Chosen again, each copy stays with what it gave, and another kind takes both.
+    by_it = _from_copy(now.virtues_and_flaws[1].copy_id, "vf_scholar")
+    more = TakenEntry(id="vf_tough", grant=by_it)
+    edit(chooser, path, virtues_and_flaws=(*now.virtues_and_flaws, more))
+    then, _ = held(path)
+    be(chooser, path, "kind_ours")
+    assert held(path)[0] == then
     be(chooser, path, "kind_devil_child", MIGHT)
     now, _ = held(path)
     assert {t.grant.by for t in now.virtues_and_flaws if t.grant} == {

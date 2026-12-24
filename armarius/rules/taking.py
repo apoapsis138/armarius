@@ -182,24 +182,3 @@ def remove_grants(
         ),
         spells=kept(character.spells),
     )
-
-
-def hold_again(
-    given: Character, before: Character, among: Callable[[Grant], bool]
-) -> Character:
-    """`given`, each Virtue and Flaw that `among` picks out by its mark being
-    the copy held `before` if there was one alike, with all that copy gave. A
-    copy with none alike in `given` goes, and all it gave."""
-    new = [held for held in given.virtues_and_flaws if held.grant and among(held.grant)]
-    kept: list[TakenEntry] = []
-    gone: set[str] = set()
-    for held in before.virtues_and_flaws:
-        if held.grant and among(held.grant):
-            alike = (n for n in new if replace(n, copy_id=held.copy_id) == held)
-            if (again := next(alike, None)) is None:
-                gone.add(held.copy_id)
-                continue
-            new.remove(again)
-        kept.append(held)
-    character = replace(given, virtues_and_flaws=(*kept, *new), spells=before.spells)
-    return remove_grants(character, copy_ids=gone)

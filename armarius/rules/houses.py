@@ -15,7 +15,6 @@ from .grants import (
     Pick,
     check_picks,
     give,
-    given_again,
     holds_a_stray,
     how_gifts_stand,
 )
@@ -43,17 +42,13 @@ def join_house(
     p. 45) in place of what any House gave them before. ValueError if nothing
     they hold without that lets them join, and for a pick `check_picks` or
     `give` refuses."""
-    before = context.character
-    character = remove_grants(before, _by_house)
-    if house and not may_join(replace(context, character=character), house.id):
+    without = replace(context, character=remove_grants(context.character, _by_house))
+    if house and not may_join(without, house.id):
         raise ValueError("Nothing this character has lets them join that House.")
-    gifts = _gifts(character, house)
+    gifts = _gifts(context.character, house)
     check_picks(context.catalog, "House", gifts, picks)
-    character = replace(character, house=house.id if house else None)
-    if house is None:
-        return character
-    given = give(replace(context, character=character), gifts, picks)
-    return given_again(given, before, _by_house)
+    character = replace(context.character, house=house.id if house else None)
+    return give(replace(context, character=character), gifts, picks, _by_house)
 
 
 def check_house(context: RuleContext) -> Check | None:
