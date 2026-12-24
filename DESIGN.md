@@ -68,7 +68,7 @@ list only grows.
 | `markdown_sheet.py` | A sheet written out as Markdown |
 | `paths.py` | Where the app keeps the sagas and its settings |
 | `pdf_outline.py` | Bookmarks added to a written PDF |
-| `port/` | The port a front-end draws (ADR 0051): a sheet's sections and entries for one viewer, and the form requests that become Commands |
+| `port/` | The port a front-end draws (ADR 0051): a sheet's sections, entries and acts for one viewer, and the form requests that become Commands |
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
 | `records.py` | The frozen records the store keeps: the saga, its covenants and characters, and their Secrets |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
