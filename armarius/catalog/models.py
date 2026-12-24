@@ -581,7 +581,8 @@ class Grants:
 #: they have no Confidence, that they may choose the entry it names though their
 #: type alone couldn't, and that they may be in the state it names.
 FactName = Literal["removes_confidence", "opens", "may_enter"]
-#: Whether each names a target, which is a plain id.
+#: Whether each names a target (a catalog id for `opens`, a plain state id for
+#: `may_enter`).
 FACTS: Final[Mapping[FactName, bool]] = MappingProxyType(
     {"removes_confidence": False, "opens": True, "may_enter": True}
 )

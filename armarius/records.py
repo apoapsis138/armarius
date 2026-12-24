@@ -88,6 +88,15 @@ class CatalogId:
     prefix: str | None
     name: str
 
+    def __post_init__(self) -> None:
+        if self.prefix is not None:
+            check_pack_name(self.prefix, "pack prefix")
+        check_plain_id(self.name, "entry name")
+        if len(str(self)) > MAX_ID_LENGTH:
+            raise ValueError(
+                "catalog id must be a catalog id (a plain id or pack:name)."
+            )
+
     def __str__(self) -> str:
         return f"{self.prefix}:{self.name}" if self.prefix is not None else self.name
 
@@ -115,9 +124,7 @@ def parse_catalog_id(value: object, what: str = "catalog id") -> CatalogId:
 
 def check_catalog_id(value: object, what: str = "catalog id") -> str:
     """Require a catalog id without echoing rejected text."""
-    parse_catalog_id(value, what)
-    assert isinstance(value, str)
-    return value
+    return str(parse_catalog_id(value, what))
 
 
 def check_int(value: object, what: str, *, minimum: int | None = None) -> int:
@@ -233,7 +240,7 @@ class Grant(Kept):
     #: what they started with.
     gained: str = ""
 
-    #: The plain id of what gave it, such as a House's catalog id; empty when
+    #: The catalog id of what gave it, such as a House's catalog id; empty when
     #: nothing the character holds did.
     by: str = ""
     #: Whether `by` is a House, kept here so it is known once the catalog no
