@@ -48,7 +48,7 @@ from armarius.records import (
 )
 from armarius.rules import Line, RuleContext, SeededDice, is_on
 from armarius.seats import DESKTOP, FIELDS, Field, Viewer
-from armarius.store import SagaReader
+from armarius.store import SagaReader, export_saga
 
 CATALOG = load_definitive_edition()
 PORT = ROOT / "armarius" / "port"
@@ -344,9 +344,7 @@ def _take_back(path: Path, viewer: Viewer) -> None:
             bought="Area Lore: Rhine", source="Later Life", amount="10 xp"
         )
         assert take_back.in_full == "Take back Area Lore: Rhine, Later Life"
-        # One who only reads the character is shown none of it, and a line
-        # counted in a version since changed isn't offered to take back. An
-        # act that wasn't handed to them asks them nothing.
+        # Holding an act lets nobody do more than they may.
         theirs = character_sheet(reader, ben, "ch-nova", CATALOG)
         assert theirs is not None and theirs.creation is None
         for act in (spend, take_back):
@@ -367,6 +365,12 @@ def _take_back(path: Path, viewer: Viewer) -> None:
     with SagaReader.open(path) as reader:
         nova = reader.get(Character, "ch-nova").record
     assert nova.creation_ledger == () and nova.abilities[0].xp == 5
+
+
+def _saved(path: Path) -> str:
+    """Everything the saga at `path` holds."""
+    with SagaReader.open(path) as reader:
+        return export_saga(reader)
 
 
 def _specialty_stays_with_its_kind(path: Path, viewer: Viewer) -> None:
@@ -470,7 +474,8 @@ def test_an_experience_spend_is_asked_and_applied(
     try:
         writer.admit("ana", "player")
         result = writer.submit(command).result(timeout=10)
-        again = writer.submit(command).result(timeout=10)
+        spent = _saved(path)
+        again, saved = writer.submit(command).result(timeout=10), _saved(path)
     finally:
         writer.close()
 
@@ -489,7 +494,7 @@ def test_an_experience_spend_is_asked_and_applied(
         ),
     )
     # It names what was read, which the first spend has since changed.
-    assert isinstance(again, Refused) and again.reason == "stale"
+    assert isinstance(again, Refused) and (again.reason, saved) == ("stale", spent)
 
     _take_back(path, viewer)
     _specialty_stays_with_its_kind(path, viewer)

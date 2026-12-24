@@ -51,7 +51,6 @@ class LedgerLine:
     bought: str
     source: str
     amount: str
-    #: What may be done to this line.
     acts: tuple[Act, ...] = ()
 
 
@@ -61,7 +60,6 @@ class CreationView:
 
     steps: tuple[Check, ...]
     ledger: tuple[LedgerLine, ...]
-    #: What may be done to the creation as a whole.
     acts: tuple[Act, ...]
 
 

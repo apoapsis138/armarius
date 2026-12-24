@@ -296,8 +296,8 @@ class MainWindow(QMainWindow):
     def ask_act(self, act: Act) -> None:
         """Show the pop-up box for an act a page was handed."""
         if self.saga is not None:
-            saga, entries = self.saga.reader, self._entries()
-            self.ask_form(lambda: act.form.request(saga, DESKTOP, entries))
+            saga, catalog = self.saga.reader, self._loaded_catalog()
+            self.ask_form(lambda: act.form.request(saga, DESKTOP, catalog))
 
     def ask_form(self, make: Callable[[], FormRequest | None]) -> None:
         """Show the pop-up box for a change to the open saga. `make` asks the
@@ -378,13 +378,13 @@ class MainWindow(QMainWindow):
         if self.saga is None or self._character is None:
             return None
         sheet = character_sheet(
-            self.saga.reader, DESKTOP, self._character, self._entries()
+            self.saga.reader, DESKTOP, self._character, self._loaded_catalog()
         )
         if sheet is None:
             self._character = None
         return sheet
 
-    def _entries(self) -> Catalog:
+    def _loaded_catalog(self) -> Catalog:
         if self.catalog is None:
             self.catalog = load_definitive_edition()
         return self.catalog
