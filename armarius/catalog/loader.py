@@ -34,7 +34,9 @@ from ..records import (
     Form,
     Purchase,
     Technique,
+    check_catalog_id,
     check_plain_id,
+    parse_catalog_id,
 )
 from .models import (
     ABILITY_TYPES,
@@ -67,6 +69,7 @@ from .models import (
     MythicCompanionKind,
     Not,
     OpenSlot,
+    PackInfo,
     PendingWarping,
     PickOne,
     RequiredFlaw,
@@ -97,6 +100,11 @@ from .models import (
 )
 
 DATA_DE = DATA_DIR / "de"
+
+#: Current homebrew pack manifest format version (ADR 0049).
+PACK_FORMAT_VERSION: Final[int] = 1
+#: Required manifest file name at a homebrew pack folder's root.
+PACK_MANIFEST: Final[str] = "pack.json"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -262,8 +270,23 @@ class CatalogError(ValueError):
     """Raised when an authored catalog file fails schema or integrity checks."""
 
 
+class NewerPack(CatalogError):
+    """Raised when a homebrew pack's `format_version` is newer than this
+    Armarius knows how to read."""
+
+
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+
+
+class _PackManifestData(_Strict):
+    name: str
+    format_version: int
+
+    @field_validator("name")
+    @classmethod
+    def _pack_name(cls, value: str) -> str:
+        return check_plain_id(value, "pack name")
 
 
 class _HasStateData(_Strict):
@@ -361,10 +384,10 @@ class _EntryData(_Strict):
 
     @field_validator("id")
     @classmethod
-    def _plain_id(cls, value: str) -> str:
+    def _catalog_id(cls, value: str) -> str:
         if value in ARTS:  # A creation ledger names an Art by that.
             raise ValueError("an entry's id can't be the name of an Art")
-        return check_plain_id(value, "entry id")
+        return check_catalog_id(value, "entry id")
 
     @field_validator("name", "book", "description", check_fields=False)
     @classmethod
@@ -939,21 +962,125 @@ def _check_virtues_and_flaws(
                 )
 
 
-def load_catalog(
-    *directories: Path,
-    base: Catalog | None = None,
-    require_verified: bool = False,
-    allowed_books: Collection[str] | None = None,
-    extra_reference_checks: Iterable[ReferenceExtractor] = (),
+def _read_text(path: Path, rel: str) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        raise CatalogError(f"{rel}: could not be read as UTF-8.") from None
+    except OSError as error:
+        reason = error.strerror or type(error).__name__
+        raise CatalogError(f"{rel}: could not be read ({reason}).") from None
+
+
+def _parse_pack_manifest(directory: Path) -> PackInfo:
+    manifest_path = directory / PACK_MANIFEST
+    if not manifest_path.is_file():
+        raise CatalogError(f"Pack folder {directory.name!r} has no {PACK_MANIFEST}.")
+    text = _read_text(manifest_path, PACK_MANIFEST)
+    try:
+        raw = _PackManifestData.model_validate_json(text)
+    except ValidationError as error:
+        raise CatalogError(f"{PACK_MANIFEST}: {_problem(error)}") from None
+    if raw.format_version > PACK_FORMAT_VERSION:
+        raise NewerPack(
+            f"{PACK_MANIFEST}: pack format version {raw.format_version} needs a "
+            "newer Armarius; update Armarius to load it."
+        )
+    if raw.format_version < 1:
+        raise CatalogError(
+            f"{PACK_MANIFEST}: format_version must be a whole number starting at 1."
+        )
+    return PackInfo(name=raw.name, format_version=raw.format_version)
+
+
+def _check_entry_prefix(raw_id: str, rel: str, expected_prefix: str | None) -> None:
+    prefix = parse_catalog_id(raw_id, "entry id").prefix
+    if expected_prefix is None:
+        if prefix is not None:
+            raise CatalogError(
+                f"{rel}: shipped catalog entry {raw_id!r} must not carry a pack prefix."
+            )
+    elif prefix != expected_prefix:
+        raise CatalogError(
+            f"{rel}: entry {raw_id!r} must use pack prefix '{expected_prefix}:'."
+        )
+
+
+def _load_entry_files(
+    directory: Path,
+    files: Iterable[Path],
+    loaded: dict[str, CatalogEntry],
+    new_entries: list[tuple[str, CatalogEntry]],
+    single_measures: set[TableMeasure],
+    allowed: set[CharacterType],
+    *,
+    expected_prefix: str | None,
+    require_verified: bool,
+    allowed_books: Collection[str] | None,
+) -> None:
+    for path in files:
+        rel = path.relative_to(directory).as_posix()
+        text = _read_text(path, rel)
+        try:
+            parsed = _CatalogFileData.model_validate_json(text)
+        except ValidationError as error:
+            raise CatalogError(f"{rel}: {_problem(error)}") from None
+        for raw in parsed.entries:
+            _check_entry_prefix(raw.id, rel, expected_prefix)
+            if raw.id in loaded:
+                raise CatalogError(f"{rel}: duplicate catalog entry id {raw.id!r}.")
+            entry = _to_entry(
+                raw,
+                rel,
+                require_verified=require_verified,
+                allowed_books=allowed_books,
+            )
+            if isinstance(entry, CitedTable) and entry.is_only_one:
+                if entry.measures in single_measures:
+                    raise CatalogError(
+                        f"{rel}: measure {entry.measures!r} already has a table."
+                    )
+                single_measures.add(entry.measures)
+            if isinstance(entry, VirtueFlawAllowance):
+                if entry.character_type in allowed:
+                    raise CatalogError(
+                        f"{rel}: a {entry.character_type} already has an allowance."
+                    )
+                allowed.add(entry.character_type)
+            loaded[raw.id] = entry
+            new_entries.append((rel, entry))
+
+
+def _finish_catalog(
+    loaded: dict[str, CatalogEntry],
+    packs: dict[str, PackInfo],
+    new_entries: list[tuple[str, CatalogEntry]],
+    base: Catalog | None,
+    extra_reference_checks: Iterable[ReferenceExtractor],
 ) -> Catalog:
-    """Load and validate every `.json` catalog file under `directories`
-    (including subfolders), refusing duplicate entry ids across all loaded
-    files and folders. A pack is loaded on top of `base`, whose entries were
-    checked when it was loaded; the pack can't replace one of them."""
-    if not directories:
-        raise CatalogError("At least one catalog folder is required.")
+    extra = tuple(extra_reference_checks)
+    checks = (*REFERENCE_CHECKS, *extra)
+    to_check: list[tuple[str, CatalogEntry]] = (
+        new_entries
+        if not extra or base is None
+        else [*((("<base>", e)) for e in base.entries.values()), *new_entries]
+    )
+    _check_references(to_check, loaded, checks)
+    catalog = Catalog(loaded, packs)
+    _check_virtues_and_flaws(new_entries, catalog)
+    return catalog
+
+
+def _seed_state(
+    base: Catalog | None,
+) -> tuple[
+    dict[str, CatalogEntry],
+    dict[str, PackInfo],
+    set[TableMeasure],
+    set[CharacterType],
+]:
     loaded: dict[str, CatalogEntry] = {} if base is None else dict(base.entries)
-    new_entries: list[tuple[str, CatalogEntry]] = []
+    packs: dict[str, PackInfo] = {} if base is None else dict(base.packs)
     single_measures: set[TableMeasure] = {
         entry.measures
         for entry in loaded.values()
@@ -964,6 +1091,24 @@ def load_catalog(
         for entry in loaded.values()
         if isinstance(entry, VirtueFlawAllowance)
     }
+    return loaded, packs, single_measures, allowed
+
+
+def load_catalog(
+    *directories: Path,
+    base: Catalog | None = None,
+    require_verified: bool = False,
+    allowed_books: Collection[str] | None = None,
+    extra_reference_checks: Iterable[ReferenceExtractor] = (),
+) -> Catalog:
+    """Load and validate every `.json` catalog file under `directories`
+    (including subfolders), refusing duplicate or prefixed entry ids across all
+    loaded files and folders. Shipped books stay unprefixed; homebrew packs
+    load through `load_pack`."""
+    if not directories:
+        raise CatalogError("At least one catalog folder is required.")
+    loaded, packs, single_measures, allowed = _seed_state(base)
+    new_entries: list[tuple[str, CatalogEntry]] = []
     for directory in directories:
         if not directory.is_dir():
             raise CatalogError(f"Catalog folder {directory.name!r} does not exist.")
@@ -972,53 +1117,76 @@ def load_catalog(
             raise CatalogError(
                 f"Catalog folder {directory.name!r} holds no .json files."
             )
-        for path in files:
+        _load_entry_files(
+            directory,
+            files,
+            loaded,
+            new_entries,
+            single_measures,
+            allowed,
+            expected_prefix=None,
+            require_verified=require_verified,
+            allowed_books=allowed_books,
+        )
+    return _finish_catalog(loaded, packs, new_entries, base, extra_reference_checks)
+
+
+def load_pack(
+    *directories: Path,
+    base: Catalog | None = None,
+    extra_reference_checks: Iterable[ReferenceExtractor] = (),
+) -> Catalog:
+    """Load and validate one or more homebrew pack folders on top of `base`
+    (ADR 0049). Each pack folder holds one `pack.json` manifest naming the pack
+    and its `format_version`, plus entry `.json` files whose entry ids all carry
+    `<pack>:` as prefix."""
+    if not directories:
+        raise CatalogError("At least one pack folder is required.")
+    loaded, packs, single_measures, allowed = _seed_state(base)
+    seen_prefixes: set[str] = set(packs) | {
+        prefix
+        for entry_id in loaded
+        if (prefix := parse_catalog_id(entry_id, "entry id").prefix) is not None
+    }
+    new_entries: list[tuple[str, CatalogEntry]] = []
+    for directory in directories:
+        if not directory.is_dir():
+            raise CatalogError(f"Pack folder {directory.name!r} does not exist.")
+        manifest = _parse_pack_manifest(directory)
+        if manifest.name in seen_prefixes:
+            raise CatalogError(
+                f"{PACK_MANIFEST}: pack {manifest.name!r} is already loaded."
+            )
+        seen_prefixes.add(manifest.name)
+        packs[manifest.name] = manifest
+        all_json = sorted(path for path in directory.rglob("*.json") if path.is_file())
+        entry_files: list[Path] = []
+        for path in all_json:
             rel = path.relative_to(directory).as_posix()
-            try:
-                text = path.read_text(encoding="utf-8")
-            except UnicodeDecodeError:
-                raise CatalogError(f"{rel}: could not be read as UTF-8.") from None
-            except OSError as error:
-                reason = error.strerror or type(error).__name__
-                raise CatalogError(f"{rel}: could not be read ({reason}).") from None
-            try:
-                parsed = _CatalogFileData.model_validate_json(text)
-            except ValidationError as error:
-                raise CatalogError(f"{rel}: {_problem(error)}") from None
-            for raw in parsed.entries:
-                if raw.id in loaded:
-                    raise CatalogError(f"{rel}: duplicate catalog entry id {raw.id!r}.")
-                entry = _to_entry(
-                    raw,
-                    rel,
-                    require_verified=require_verified,
-                    allowed_books=allowed_books,
+            if rel == PACK_MANIFEST:
+                continue
+            if path.name == PACK_MANIFEST:
+                raise CatalogError(
+                    f"{rel}: only one {PACK_MANIFEST} is allowed, at the pack "
+                    "folder's root."
                 )
-                if isinstance(entry, CitedTable) and entry.is_only_one:
-                    if entry.measures in single_measures:
-                        raise CatalogError(
-                            f"{rel}: measure {entry.measures!r} already has a table."
-                        )
-                    single_measures.add(entry.measures)
-                if isinstance(entry, VirtueFlawAllowance):
-                    if entry.character_type in allowed:
-                        raise CatalogError(
-                            f"{rel}: a {entry.character_type} already has an allowance."
-                        )
-                    allowed.add(entry.character_type)
-                loaded[raw.id] = entry
-                new_entries.append((rel, entry))
-    extra = tuple(extra_reference_checks)
-    checks = (*REFERENCE_CHECKS, *extra)
-    to_check: list[tuple[str, CatalogEntry]] = (
-        new_entries
-        if not extra or base is None
-        else [*((("<base>", e)) for e in base.entries.values()), *new_entries]
-    )
-    _check_references(to_check, loaded, checks)
-    catalog = Catalog(loaded)
-    _check_virtues_and_flaws(new_entries, catalog)
-    return catalog
+            entry_files.append(path)
+        if not entry_files:
+            raise CatalogError(
+                f"Pack folder {directory.name!r} holds no entry .json files."
+            )
+        _load_entry_files(
+            directory,
+            entry_files,
+            loaded,
+            new_entries,
+            single_measures,
+            allowed,
+            expected_prefix=manifest.name,
+            require_verified=False,
+            allowed_books=None,
+        )
+    return _finish_catalog(loaded, packs, new_entries, base, extra_reference_checks)
 
 
 def load_definitive_edition() -> Catalog:

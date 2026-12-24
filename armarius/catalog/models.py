@@ -21,6 +21,7 @@ from ..records import (
     Form,
     Purchase,
     Technique,
+    check_catalog_id,
     check_int,
     check_plain_id,
 )
@@ -195,7 +196,7 @@ def check_target(total: TotalKind, target: str | None, detail: str = "") -> None
     """Validate `target` and `detail` for `total`, without echoing rejected
     text."""
     if total in STAGE_TOTALS:
-        check_plain_id(target, "target")
+        check_catalog_id(target, "target")
         if detail:
             raise ValueError("this total takes no detail")
         return
@@ -217,7 +218,7 @@ def check_target(total: TotalKind, target: str | None, detail: str = "") -> None
         if target not in spec.allowed:
             raise ValueError(f"target should be one of {', '.join(spec.allowed)}")
     else:
-        check_plain_id(target, "target")
+        check_catalog_id(target, "target")
     if detail:
         if not spec.allows_detail:
             raise ValueError("this total takes no detail")
@@ -371,7 +372,7 @@ class GivenReputation:
     content: str
 
     def __post_init__(self) -> None:
-        check_plain_id(self.type, "Reputation type")
+        check_catalog_id(self.type, "Reputation type")
         check_int(self.score, "Reputation score", minimum=1)
         check_blank(_check_non_blank(self.content, "Reputation content"))
 
@@ -479,7 +480,7 @@ class EntryRef:
     detail: str = ""
 
     def __post_init__(self) -> None:
-        check_plain_id(self.id, "entry id")
+        check_catalog_id(self.id, "entry id")
         if self.detail != self.detail.strip():
             raise ValueError("detail must not start or end with spaces.")
 
@@ -597,7 +598,10 @@ class Fact:
             needs = "needs a" if FACTS[self.name] else "takes no"
             raise ValueError(f"{self.name} {needs} target")
         if self.target is not None:
-            check_plain_id(self.target, "target")
+            if self.name == "opens":
+                check_catalog_id(self.target, "target")
+            else:
+                check_plain_id(self.target, "target")
 
 
 def check_facts(facts: Collection[Fact]) -> None:
@@ -819,9 +823,9 @@ class CreationStage(CatalogEntry):
         if len(set(self.buys)) < len(self.buys):
             raise ValueError("a creation stage buys each thing once")
         for ability in self.abilities:
-            check_plain_id(ability, "Ability id")
+            check_catalog_id(ability, "Ability id")
         if self.lab_ability is not None:
-            check_plain_id(self.lab_ability, "Ability id")
+            check_catalog_id(self.lab_ability, "Ability id")
         elif self.lab_specialty:
             raise ValueError("a specialty needs its Ability")
         elif "spells" in self.buys:
@@ -830,7 +834,7 @@ class CreationStage(CatalogEntry):
             raise ValueError("a creation stage needs an Ability type")
         for other in (self.apart_from, self.until, self.follows):
             if other is not None:
-                check_plain_id(other, "stage id")
+                check_catalog_id(other, "stage id")
                 if other == self.id:
                     raise ValueError("a creation stage can't name itself")
         check_int(self.years, "years", minimum=0)
@@ -1014,7 +1018,7 @@ class CitedTable(CatalogEntry):
     _hash: int = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
-        check_plain_id(self.id, "entry id")
+        check_catalog_id(self.id, "entry id")
         _check_non_blank(self.name, "CitedTable name")
         frozen = validate_table(
             self.measures,
@@ -1054,11 +1058,24 @@ class CitedTable(CatalogEntry):
         return None
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PackInfo:
+    """The manifest of one loaded homebrew pack (`pack.json`, ADR 0049)."""
+
+    name: str
+    format_version: int
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.name, "pack name")
+        check_int(self.format_version, "format_version", minimum=1)
+
+
 @dataclass(frozen=True, slots=True)
 class Catalog:
-    """Read-only lookup over loaded catalog entries, keyed by plain id."""
+    """Read-only lookup over loaded catalog entries, keyed by catalog id."""
 
     entries: Mapping[str, CatalogEntry]
+    packs: Mapping[str, PackInfo] = field(default_factory=lambda: MappingProxyType({}))
     _hash: int = field(init=False, repr=False, compare=False)
     _tables_by_measure: Mapping[TableMeasure, tuple[CitedTable, ...]] = field(
         init=False, repr=False, compare=False
@@ -1069,6 +1086,13 @@ class Catalog:
 
     def __post_init__(self) -> None:
         frozen = MappingProxyType(dict(self.entries))
+        frozen_packs = MappingProxyType(dict(self.packs))
+        for pack_key, pack_info in frozen_packs.items():
+            if pack_key != pack_info.name:
+                raise ValueError(
+                    f"Catalog pack key {pack_key!r} does not match pack name "
+                    f"{pack_info.name!r}."
+                )
         allowances: dict[CharacterType, VirtueFlawAllowance] = {}
         by_measure: dict[TableMeasure, list[CitedTable]] = {}
         for key, entry in frozen.items():
@@ -1090,13 +1114,18 @@ class Catalog:
                     )
                 allowances[entry.character_type] = entry
         object.__setattr__(self, "entries", frozen)
+        object.__setattr__(self, "packs", frozen_packs)
         object.__setattr__(self, "_allowances", MappingProxyType(allowances))
         object.__setattr__(
             self,
             "_tables_by_measure",
             MappingProxyType({key: tuple(items) for key, items in by_measure.items()}),
         )
-        object.__setattr__(self, "_hash", hash(tuple(sorted(frozen.items()))))
+        object.__setattr__(
+            self,
+            "_hash",
+            hash((tuple(sorted(frozen.items())), tuple(sorted(frozen_packs.items())))),
+        )
 
     def __hash__(self) -> int:
         return self._hash

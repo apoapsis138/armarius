@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ..catalog import CatalogEntry, Citation, TotalKind
-from ..records import check_int, check_plain_id
+from ..records import check_catalog_id, check_int, check_plain_id
 
 #: What a `Breakdown` can be of: a total a `Modifier` may change, or one that
 #: has nothing else added to it.
@@ -25,7 +25,7 @@ class Line:
     circumstance: str = ""
 
     def __post_init__(self) -> None:
-        check_plain_id(self.source_id, "source id")
+        check_catalog_id(self.source_id, "source id")
         check_int(self.amount, "Line amount")
         if self.circumstance:
             check_plain_id(self.circumstance, "circumstance")

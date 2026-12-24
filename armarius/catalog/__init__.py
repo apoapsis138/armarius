@@ -1,14 +1,19 @@
 """Authored catalog data: schema-checked entries citing book and printed page
 (ADR 0049)."""
 
+from ..records import CatalogId, check_catalog_id, parse_catalog_id
 from .loader import (
     DATA_DE,
+    PACK_FORMAT_VERSION,
+    PACK_MANIFEST,
     REFERENCE_CHECKS,
     CatalogError,
     EntryReference,
+    NewerPack,
     ReferenceExtractor,
     load_catalog,
     load_definitive_edition,
+    load_pack,
 )
 from .models import (
     ABILITY_TYPES,
@@ -46,6 +51,7 @@ from .models import (
     MythicCompanionKind,
     Not,
     OpenSlot,
+    PackInfo,
     PendingWarping,
     PickOne,
     RequiredFlaw,
@@ -78,6 +84,8 @@ __all__ = [
     "FACTS",
     "MOST_BOTCH_MODIFIER",
     "MOST_EASE_FACTOR",
+    "PACK_FORMAT_VERSION",
+    "PACK_MANIFEST",
     "REFERENCE_CHECKS",
     "STAGE_TOTALS",
     "TABLE_MEASURES",
@@ -87,6 +95,7 @@ __all__ = [
     "Catalog",
     "CatalogEntry",
     "CatalogError",
+    "CatalogId",
     "CharacteristicEntry",
     "Choice",
     "Citation",
@@ -109,8 +118,10 @@ __all__ = [
     "Modifier",
     "ModifierAim",
     "MythicCompanionKind",
+    "NewerPack",
     "Not",
     "OpenSlot",
+    "PackInfo",
     "PendingWarping",
     "PickOne",
     "ReferenceExtractor",
@@ -131,10 +142,13 @@ __all__ = [
     "VirtueKind",
     "VirtueOrFlaw",
     "VirtueSize",
+    "check_catalog_id",
     "check_modifier_aim",
     "check_target",
     "fill_blank",
     "folded",
     "load_catalog",
     "load_definitive_edition",
+    "load_pack",
+    "parse_catalog_id",
 ]
