@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import Falls, bare, holding
+from conftest import INFO, Falls, bare, holding, writer_on
 
 from armarius.catalog import (
     DE_BOOK,
@@ -64,7 +64,6 @@ from armarius.records import (
     Character,
     Grant,
     Reputation,
-    SagaInfo,
     TakenEntry,
 )
 from armarius.remote.protocol import RollSummary
@@ -91,15 +90,7 @@ from armarius.rules.dice import SeededDice
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader, SagaStore, Transaction
 
-INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 MUNDANE = Place(realm="mundane", aura=0)
-
-
-@pytest.fixture
-def path(tmp_path: Path) -> Path:
-    saga = tmp_path / "Durenmar.armarius"
-    SagaStore.create(saga, INFO).close()
-    return saga
 
 
 def _seed(path: Path, *records: Character) -> None:
@@ -107,13 +98,6 @@ def _seed(path: Path, *records: Character) -> None:
     with SagaStore.open(path) as saga, saga.write() as tx:
         for record in records:
             tx.put(record)
-
-
-@pytest.fixture
-def writer(path: Path) -> Iterator[SingleWriter]:
-    single = SingleWriter(path, dice=SeededDice(1220))
-    yield single
-    single.close()
 
 
 def _line(
@@ -946,9 +930,8 @@ def tens(path: Path, dice: Tens) -> Iterator[SingleWriter]:
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(FLAMMA)
         tx.write_diary("", "Added Flamma.")
-    single = SingleWriter(path, dice=dice)
-    yield single
-    single.close()
+    with writer_on(path, dice=dice) as single:
+        yield single
 
 
 #: Flamma casts Pilum of Fire in a Faerie aura of 5: a Casting Score of 23.

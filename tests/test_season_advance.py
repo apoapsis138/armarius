@@ -9,6 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from conftest import new_saga, writer_on
 
 from armarius.commands import (
     Actor,
@@ -29,22 +30,17 @@ from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader, SagaStore
 
 
-def saga_at(tmp_path: Path, info: SagaInfo) -> Path:
-    path = tmp_path / "Durenmar.armarius"
-    SagaStore.create(path, info).close()
-    return path
-
-
 @pytest.fixture
 def autumn(tmp_path: Path) -> Path:
-    return saga_at(tmp_path, SagaInfo(name="Durenmar", year=1220, season="Autumn"))
+    return new_saga(
+        tmp_path, info=SagaInfo(name="Durenmar", year=1220, season="Autumn")
+    )
 
 
 @pytest.fixture
 def writer(autumn: Path) -> Iterator[SingleWriter]:
-    single = SingleWriter(autumn, dice=SeededDice(1220))
-    yield single
-    single.close()
+    with writer_on(autumn) as single:
+        yield single
 
 
 def advance(writer: SingleWriter, path: Path, actor: Actor | None = None) -> Result:
@@ -128,7 +124,7 @@ def throw_for_each_character(change: Change) -> str:
 
 def played_season(folder: Path, seed: int) -> tuple[list[str], list[str], int]:
     folder.mkdir()
-    path = saga_at(folder, SagaInfo(name="Durenmar", year=1220, season="Spring"))
+    path = new_saga(folder)
     dice = Counted(seed)
     with SagaStore.open(path) as saga, saga.write() as tx:
         for number, name in enumerate(("Bonisagus", "Tytalus", "Guernicus"), 1):

@@ -1,10 +1,13 @@
 import importlib
+import json
 import os
 import sys
 import threading
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import Any
 
 import keyring
 import keyring.backend
@@ -12,9 +15,11 @@ import keyring.errors
 import pytest
 from hypothesis import settings as hypothesis_settings
 
-if TYPE_CHECKING:
-    from armarius.commands import ChangeEvent, SingleWriter
-    from armarius.records import TakenEntry
+from armarius.catalog import Catalog, load_catalog
+from armarius.commands import ChangeEvent, SingleWriter
+from armarius.records import Record, SagaInfo, TakenEntry
+from armarius.rules.dice import SeededDice
+from armarius.store import SagaStore
 
 hypothesis_settings.register_profile("armarius", max_examples=25, deadline=None)
 hypothesis_settings.load_profile("armarius")
@@ -25,6 +30,65 @@ os.environ["ARMARIUS_SOUNDS"] = "off"
 os.environ["ARMARIUS_MOTION"] = "off"
 # ...and never asks GitHub for an App update.
 os.environ["ARMARIUS_UPDATES"] = "off"
+
+#: The saga a test opens unless its season or year is what it tests.
+INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
+
+
+def new_saga(folder: Path, *records: Record, info: SagaInfo = INFO) -> Path:
+    """A saga file in `folder` holding these records."""
+    path = folder / f"{info.name}.armarius"
+    with SagaStore.create(path, info) as saga:
+        if records:
+            with saga.write() as tx:
+                for record in records:
+                    tx.put(record)
+    return path
+
+
+@contextmanager
+def writer_on(path: Path, **options: Any) -> Iterator[SingleWriter]:
+    """The saga's single writer with seeded dice, closed afterwards. `options`
+    are SingleWriter's own; seats are the caller's to admit."""
+    single = SingleWriter(path, **{"dice": SeededDice(1220), **options})
+    try:
+        yield single
+    finally:
+        single.close()
+
+
+def made_up_pack(
+    folder: Path,
+    *entries: Mapping[str, Any],
+    base: Catalog | None = None,
+    file: str = "pack.json",
+) -> Catalog:
+    """A homebrew pack of these entries, loaded from `folder`. Each cites
+    House Rules p. 9, unverified, unless it says otherwise."""
+    write_pack(folder, *entries, file=file)
+    return load_catalog(folder, base=base)
+
+
+def write_pack(
+    folder: Path, *entries: Mapping[str, Any], file: str = "pack.json"
+) -> None:
+    """One file of a made-up pack, for a pack split over several."""
+    house = {"book": "House Rules", "page": 9, "verified": False}
+    folder.mkdir(exist_ok=True)
+    whole = {"entries": [{**house, **entry} for entry in entries]}
+    (folder / file).write_text(json.dumps(whole), encoding="utf-8")
+
+
+@pytest.fixture
+def path(tmp_path: Path) -> Path:
+    """An empty saga. A file whose tests need more in it has its own `path`."""
+    return new_saga(tmp_path)
+
+
+@pytest.fixture
+def writer(path: Path) -> Iterator[SingleWriter]:
+    with writer_on(path) as single:
+        yield single
 
 
 class Falls:

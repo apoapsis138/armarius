@@ -14,7 +14,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import Falls
+from conftest import Falls, new_saga
 
 from armarius.catalog import Catalog, EntryRef, load_catalog, load_definitive_edition
 from armarius.commands import (
@@ -34,13 +34,11 @@ from armarius.records import (
     Grant,
     PersonalityTrait,
     Reputation,
-    SagaInfo,
     TakenEntry,
 )
 from armarius.rules import reputation_at, reputation_score
-from armarius.store import SagaReader, SagaStore
+from armarius.store import SagaReader
 
-INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 LOCAL = "table_reputation_local"
 CHURCH = "table_reputation_ecclesiastical"
 ORDER = "table_reputation_hermetic"
@@ -77,10 +75,7 @@ BRAVE = RollPersonality(
 
 @pytest.fixture
 def path(tmp_path: Path) -> Path:
-    path = tmp_path / "Durenmar.armarius"
-    with SagaStore.create(path, INFO) as saga, saga.write() as tx:
-        tx.put(DARIUS)
-    return path
+    return new_saga(tmp_path, DARIUS)
 
 
 def ask(

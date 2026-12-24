@@ -8,10 +8,10 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import bare
+from conftest import bare, new_saga
 
 from armarius.catalog import load_definitive_edition
-from armarius.records import Character, Covenant, SagaInfo, TakenEntry
+from armarius.records import Character, Covenant, TakenEntry
 from armarius.rules import Place, RuleContext, soak_total
 from armarius.store import (
     InvalidRecord,
@@ -25,14 +25,9 @@ from armarius.store import (
 )
 from armarius.store.schema import MIGRATIONS
 
-INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
-
 
 def _saga(tmp_path: Path) -> Path:
-    path = tmp_path / "Durenmar.armarius"
-    with SagaStore.create(path, INFO) as saga, saga.write() as tx:
-        tx.put(Covenant(id="cov-1", name="Durenmar"))
-    return path
+    return new_saga(tmp_path, Covenant(id="cov-1", name="Durenmar"))
 
 
 def _user_version(path: Path) -> int:

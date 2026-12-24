@@ -17,7 +17,7 @@ from typing import Any, cast
 
 import aiohttp
 import pytest
-from conftest import bare
+from conftest import INFO, bare, writer_on
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -39,7 +39,6 @@ from armarius.records import (
     Covenant,
     PersonalityTrait,
     Reputation,
-    SagaInfo,
     Secret,
     TakenEntry,
 )
@@ -73,7 +72,6 @@ from armarius.seats import Role
 from armarius.store import SagaReader, SagaStore, Stored
 from armarius.store.boundary import adapter
 
-INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 PASSCODE = "bonisagus-founded-durenmar"
 
 
@@ -146,9 +144,8 @@ def saga_path(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def writer(saga_path: Path) -> Iterator[SingleWriter]:
-    single = SingleWriter(saga_path, dice=SeededDice(1220))
-    yield single
-    single.close()
+    with writer_on(saga_path) as single:
+        yield single
 
 
 @pytest.fixture

@@ -10,6 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from conftest import INFO, new_saga
 
 from armarius import ROOT
 from armarius.catalog import (
@@ -42,7 +43,6 @@ from armarius.records import (
     Character,
     Covenant,
     CreationSpend,
-    SagaInfo,
     Secret,
     TakenEntry,
 )
@@ -50,7 +50,6 @@ from armarius.rules import Line, RuleContext, SeededDice, is_on
 from armarius.seats import DESKTOP, FIELDS, Field, Viewer
 from armarius.store import SagaReader, SagaStore
 
-INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
 CATALOG = load_definitive_edition()
 PORT = ROOT / "armarius" / "port"
 _DOCUMENTED = ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef
@@ -159,10 +158,7 @@ def _line(source_id: str, label: str, amount: int, page: int) -> Line:
 
 @pytest.fixture
 def saga(tmp_path: Path) -> Iterator[SagaReader]:
-    path = tmp_path / "Durenmar.armarius"
-    with SagaStore.create(path, INFO) as store, store.write() as tx:
-        for record in (KNOWN, FLAMMA, HIDDEN, LAIR, PLAYED):
-            tx.put(record)
+    path = new_saga(tmp_path, KNOWN, FLAMMA, HIDDEN, LAIR, PLAYED)
     with SagaReader.open(path) as reader:
         yield reader
 
