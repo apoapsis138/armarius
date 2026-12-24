@@ -23,12 +23,12 @@ def reputation_score(held: Reputation) -> int:
     return score_from_xp(held.xp, REPUTATION_STEP)
 
 
-def reputation_at(score: int, *, content: str, type: str) -> Reputation:
+def reputation_at(score: int, *, content: str, type: str, bad: bool) -> Reputation:
     """A Reputation entered as a score, kept as the experience points it
     costs. ValueError for a score below 1, which nobody gains."""
     check_int(score, "Reputation score", minimum=1)
     return Reputation(
-        content=content, type=type, xp=xp_for_score(score, REPUTATION_STEP)
+        content=content, type=type, bad=bad, xp=xp_for_score(score, REPUTATION_STEP)
     )
 
 
@@ -39,6 +39,7 @@ class HeldReputation:
     content: str
     #: The catalog id of its type.
     type: str
+    bad: bool
     #: Its type's steps; None for a type the catalog doesn't have.
     table: CitedTable | None
     #: The held Virtue or Flaw that gives it; None for one kept on the
@@ -56,6 +57,7 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
         HeldReputation(
             content=held.content,
             type=held.type,
+            bad=held.bad,
             table=catalog.table(held.type, measures="reputation_type"),
             given_by=None,
             line=Line(
@@ -71,6 +73,7 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
         HeldReputation(
             content=(content := fill_blank(reputation.content, taken.detail)),
             type=reputation.type,
+            bad=reputation.bad,
             table=catalog.table(reputation.type, measures="reputation_type"),
             given_by=EntryRef(id=taken.id, detail=taken.detail),
             line=entry_line(

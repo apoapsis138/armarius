@@ -295,10 +295,10 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     modifier waits on counts only while something they hold offers it, and a
     pack that names one nothing offers is refused.
   - **Given Reputations:** a Virtue or Flaw entry may give Reputations
-    (`GivenReputation`), each naming its type's table. They are worked out
-    from the held entry each time and never saved, so they go when it does
-    (`armarius/rules/reputations.py`). A declared type that no loaded table
-    has refuses the pack.
+    (`GivenReputation`), each naming its type's table and saying whether it
+    is good or bad. They are worked out from the held entry each time and
+    never saved, so they go when it does (`armarius/rules/reputations.py`).
+    A declared type that no loaded table has refuses the pack.
   - **Allowances:** what Virtues and Flaws a character's type may start
     with is one entry for each type (`Catalog.allowance_for`), and a pack
     can't replace one or add a second.
