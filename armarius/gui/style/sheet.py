@@ -2,9 +2,56 @@
 
 from __future__ import annotations
 
-from ...style.palettes import Palette, wash_style
+from PySide6.QtWidgets import QWidget
+
+from ...style.palettes import Palette, for_mode, wash_style
 from . import liveries
-from .tokens import DATA, HEADING, HINT, LABEL, PAGE_TITLE, VALUE
+from .tokens import (
+    DATA,
+    HEADING,
+    HINT,
+    LABEL,
+    PAGE_TITLE,
+    RAIL_ROW,
+    SHORT_RAIL_ROW,
+    VALUE,
+    M,
+)
+from .vellum import translucent
+
+
+def styled(widget: QWidget, p: Palette, name: str) -> None:
+    """Have the app's style sheet draw `widget` by its rules for `name`, in
+    the colours of the page it is on: a draft's (`p` is ruled) or the
+    theme's own."""
+    widget.setObjectName(name)
+    widget.setProperty("draft", p.ruled)
+
+
+def _page_rules(p: Palette, on: str = "") -> str:
+    """The rules of what a page is made of (styled), whose colours a draft
+    changes: `on` narrows them to one kind of page."""
+    return f"""
+    QFrame#rowRule{on} {{ background: {p["rule"]}; }}
+    QLabel#fieldLabel{on} {{ color: {p["label"]}; }}
+    QFrame#newCard{on} {{
+        border: 1.5px dashed {p["accent"]};
+        border-radius: 6px;
+    }}
+    QFrame#newCard{on}:hover {{ background: {translucent(p["surface"], 160)}; }}
+    QListWidget#rail{on} {{ background: transparent; border: none; }}
+    QListWidget#rail{on}::item {{
+        padding: {RAIL_ROW}px 6px;
+        color: {p["label"]};
+        border: none;
+    }}
+    QListWidget#rail[short="true"]{on}::item {{ padding: {SHORT_RAIL_ROW}px 6px; }}
+    QListWidget#rail{on}::item:selected {{
+        background: transparent;
+        color: {p["heading"]};
+        border-left: 3px solid {p["heading"]};
+    }}
+    """
 
 
 def style_sheet(p: Palette, serif: str) -> str:
@@ -117,7 +164,6 @@ def style_sheet(p: Palette, serif: str) -> str:
         border-radius: 4px;
     }}
     QFrame#details QLabel {{ background: transparent; }}
-    QFrame#rowRule {{ background: {p["rule"]}; }}
     QPushButton#crumb {{
         font-family: "{serif}";
         font-size: {VALUE.size}pt;
@@ -212,4 +258,17 @@ def style_sheet(p: Palette, serif: str) -> str:
     QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
     QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
     QTableCornerButton::section {{ background: {p["surface"]}; border: none; }}
+    /* Only the right: the rest of a row's padding is every list's. */
+    QListWidget#chooseList::item {{ padding-right: {M}px; }}
+    QPushButton#roster-show {{
+        color: {p["foreground"]};
+        background: transparent;
+        border: none;
+        padding: 0;
+        text-decoration: underline;
+    }}
+    /* The leaf shows through all of it, a button under the pointer too. */
+    QFrame#inspector QScrollArea *:!window {{ background: transparent; }}
+    {_page_rules(p)}
+    {_page_rules(for_mode(p, True), '[draft="true"]')}
     """

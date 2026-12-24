@@ -20,7 +20,8 @@ from PySide6.QtWidgets import (
 from ...tables import Table
 from ..style import gilding
 from ..style.pieces import serif
-from ..style.tokens import VALUE, XS, S
+from ..style.sheet import styled
+from ..style.tokens import RAIL_ROW, SHORT_RAIL_ROW, VALUE
 from ..themes import WASH, Palette
 from .rows import Spread
 
@@ -91,26 +92,23 @@ FOOT_GAP = 14
 
 def row_padding(short: bool) -> int:
     """The padding above and below each of the rail's rows."""
-    return XS if short else S
+    return SHORT_RAIL_ROW if short else RAIL_ROW
 
 
-def rail_sheet(p: Palette, padding: int) -> str:
-    """The style sheet of a rail of chapters (QListWidget#rail), and of the
-    pinned row at its foot, which looks like one of its rows."""
-    return (
-        "QListWidget#rail { background:transparent; border:none; }"
-        f" QListWidget#rail::item {{ padding:{padding}px 6px; color:{p['label']};"
-        " border:none; }"
-        " QListWidget#rail::item:selected { background:transparent;"
-        f" color:{p['heading']}; border-left:3px solid {p['heading']}; }}"
-    )
+def shorten_rows(rail: QListWidget, short: bool) -> None:
+    """Draw the rows of a rail_list short, or at their full height."""
+    rail.setProperty("short", short)
+    # Qt reads a property its style sheet names only when it polishes.
+    rail.style().unpolish(rail)
+    rail.style().polish(rail)
+    rail.doItemsLayout()
 
 
 def rail_list(p: Palette) -> QListWidget:
     """A list drawn as a rail of chapters: the rail, or the pinned row at
     its foot."""
     rows = QListWidget()
-    rows.setObjectName("rail")
+    styled(rows, p, "rail")
     rows.setIconSize(QSize(20, 20))
     rows.setFont(serif(VALUE))
     rows.setTextElideMode(Qt.TextElideMode.ElideRight)

@@ -15,17 +15,18 @@ from PySide6.QtWidgets import (
     QWidgetItem,
 )
 
-from ..style.pieces import FILTER, NameTitle, light_chip, own_sheet, pill, serif, text
+from ..style.pieces import FILTER, NameTitle, light_chip, pill, serif, text
+from ..style.sheet import styled
 from ..style.tokens import HINT, XS, S
 from ..themes import Palette
 
 
 def rule(p: Palette) -> QWidget:
     """A thin line across, in the theme's rule colour: between parts of a
-    card, or rows of a list."""
+    page, or rows of a list."""
     line = QLabel()
     line.setFixedHeight(1)
-    line.setStyleSheet(own_sheet(f"background:{p['rule']}"))
+    styled(line, p, "rowRule")
     return line
 
 

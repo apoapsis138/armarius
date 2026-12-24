@@ -311,8 +311,7 @@ class ChooseDialog(FormWindow):
         ending in "…" (its tooltip has the whole), each a gutter (M) short
         of the scroll bar, and never a sideways scroll bar."""
         listed = QListWidget()
-        # Only the right: the rest of a row's padding is the theme's.
-        listed.setStyleSheet(f"QListWidget::item {{ padding-right: {M}px; }}")
+        listed.setObjectName("chooseList")
         listed.setFont(serif(VALUE))
         listed.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         listed.setTextElideMode(Qt.TextElideMode.ElideRight)

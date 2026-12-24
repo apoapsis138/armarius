@@ -26,7 +26,7 @@ from ..style.tokens import XS, M, S
 from ..themes import Palette
 from .inspector import INSPECTOR_FOLDED, Inspector, Symbol
 from .layouts import rule
-from .rail import FOOT_GAP, ROW_CHOOSERS, rail_list, rail_sheet, row_padding
+from .rail import FOOT_GAP, ROW_CHOOSERS, rail_list, row_padding, shorten_rows
 
 
 class Codex(QSplitter):
@@ -235,12 +235,12 @@ class Codex(QSplitter):
 
     def _style_rail(self) -> None:
         """The rail's look: its rows' padding, shorter when short_rows."""
-        padding = row_padding(self.short_rows())
-        self.rail.setStyleSheet(rail_sheet(self.p, padding))
+        short = self.short_rows()
+        shorten_rows(self.rail, short)
         pinned = self.pinned_row
         if pinned is not None:
             # As tall as one of the rail's rows, short or full.
-            pinned.setStyleSheet(rail_sheet(self.p, padding))
+            shorten_rows(pinned, short)
             pinned.setFixedHeight(pinned.sizeHintForRow(0) + 2 * pinned.frameWidth())
 
     def set_compact(self, compact: bool) -> None:

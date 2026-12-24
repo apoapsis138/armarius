@@ -42,6 +42,10 @@ HINT = Role(11, fonts.SERIF)
 #: The spacing steps, in pixels, from a hair's gap to a section's.
 XS, S, M, L, XL = SPACING = (4, 8, 12, 18, 24)
 
+#: The padding above and below each row of a rail of chapters, in pixels: at
+#: its full height, and in a short window.
+RAIL_ROW, SHORT_RAIL_ROW = S, XS
+
 #: A window's width, in pixels: a question or notice, a small window such as
 #: Settings, and a form or a picker with its details beside the list.
 NARROW, MEDIUM, WIDE = 420, 520, 720

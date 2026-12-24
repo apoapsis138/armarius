@@ -19,8 +19,8 @@ from ... import artwork
 from .. import pictures
 from ..cards import CARD_KEYS, card_key
 from ..style import focus_ring
-from ..style.paper import translucent
 from ..style.pieces import CARDS_ACROSS, card_grid, chapter_title, serif, text
+from ..style.sheet import styled
 from ..style.tokens import HINT, VALUE, M, S
 from ..themes import Palette
 from .layouts import discard
@@ -112,17 +112,11 @@ class NewCard(QFrame):
         super().__init__()
         self.words = words
         self.on_click = on_click
-        self.setObjectName("newCard")
+        styled(self, p, "newCard")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setProperty(focus_ring.OUTSIDE, True)
         self.setToolTip(hint or words)
-        self.setStyleSheet(
-            f"QFrame#newCard {{ background:transparent;"
-            f" border:1.5px dashed {p['accent']}; border-radius:6px; }}"
-            f" QFrame#newCard:hover {{ background:{translucent(p['surface'], 160)}; }}"
-            " QFrame#newCard QLabel { background:transparent; border:none; }"
-        )
         self.setMinimumHeight(64)
         row = QHBoxLayout(self)
         row.setContentsMargins(M, S, M, S)

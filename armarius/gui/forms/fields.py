@@ -33,7 +33,7 @@ from ...markup import PROBLEM_GLYPH
 from ..choices import PickerButton
 from ..markup_html import plain, to_html
 from ..style.pieces import heading as heading_font
-from ..style.pieces import light_chip, own_sheet, pill, serif, text
+from ..style.pieces import light_chip, pill, serif, text
 from ..style.tokens import HINT, LABEL, VALUE, XS, M, S
 from ..themes import Palette
 from ..widgets.rows import TitledRows
@@ -93,9 +93,6 @@ class Held(QLabel):
     def __init__(self, value: Any, shown: str, p: Palette) -> None:
         super().__init__(shown or "—")
         self.value = value
-        self.setStyleSheet(
-            own_sheet(f"color:{p['foreground']}; background:transparent")
-        )
         self.setToolTip("This can't be changed here.")
 
 
@@ -143,9 +140,6 @@ class Roster(QWidget):
             said.setTextFormat(Qt.TextFormat.RichText)
             said.setWordWrap(True)
             said.setFont(serif(VALUE))
-            said.setStyleSheet(
-                own_sheet(f"color:{p['foreground']}; background:transparent")
-            )
             if row.type:
                 kind = _words(row.type, p["label"], serif(VALUE, italic=True))
                 grid.addWidget(kind, at, 2)
@@ -164,10 +158,6 @@ class Roster(QWidget):
         link.setAutoDefault(False)
         link.setCursor(Qt.CursorShape.PointingHandCursor)
         link.setFont(serif(VALUE))
-        link.setStyleSheet(
-            f"QPushButton#roster-show {{ color:{p['foreground']}; border:none;"
-            " background:transparent; padding:0; text-decoration:underline; }"
-        )
         link.clicked.connect(lambda _checked=False, key=row.show: self._open(key))
         return link
 

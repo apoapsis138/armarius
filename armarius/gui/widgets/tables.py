@@ -42,6 +42,8 @@ def table_style(view: QAbstractItemView, p: Palette) -> None:
     Called after the view's own delegates are set."""
     view.setAlternatingRowColors(False)
     view.setMouseTracking(True)
+    # Its own sheet, not the app's: Qt keeps the column titles' font and the
+    # rows' height only when the rules are on the table itself.
     view.setStyleSheet(
         "QAbstractItemView { background:transparent; border:none; outline:0;"
         f" selection-background-color:transparent; selection-color:{p['foreground']}; }}"

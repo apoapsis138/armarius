@@ -20,7 +20,7 @@ from ..markup_html import to_html
 from ..style import gilding, liveries
 from ..style.paper import lift
 from ..style.pieces import heading as heading_font
-from ..style.pieces import own_sheet, serif, text
+from ..style.pieces import serif, text
 from ..style.tokens import HEADING, HINT, VALUE, XL
 from ..themes import Palette
 from .layouts import discard, rule
@@ -77,10 +77,6 @@ class Inspector(QFrame):
         super().__init__()
         self.p = p
         self.setObjectName("inspector")
-        self.setStyleSheet(
-            "QFrame#inspector { background:transparent; border:none; }"
-            " QFrame#inspector QLabel { background:transparent; }"
-        )
         lift(self, p, blur=24, drop=0)
         self.setMinimumWidth(280)
         column = QVBoxLayout(self)
@@ -114,7 +110,6 @@ class Inspector(QFrame):
         area = QScrollArea()
         area.setWidgetResizable(True)
         area.setWidget(words)
-        area.setStyleSheet(own_sheet("background:transparent"))
         column.addWidget(area, 1)
         self.ink = InkingIn(self, p)
 

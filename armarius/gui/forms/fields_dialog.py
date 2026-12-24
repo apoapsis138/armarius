@@ -33,7 +33,8 @@ from ..handout_page import preview_window
 from ..markup_html import plain, to_html
 from ..style.frame import keep_on_screen
 from ..style.ornaments import InspectorFrame
-from ..style.pieces import own_sheet, serif, text
+from ..style.pieces import serif, text
+from ..style.sheet import styled
 from ..style.tokens import HINT, LABEL, MEDIUM, VALUE, WIDE, XS, L, S
 from ..themes import Palette
 from ..widgets.combos import narrow_choice
@@ -294,9 +295,7 @@ class FieldsDialog(FormWindow):
             return
         label = QLabel(plain(spec.label))
         label.setFont(serif(LABEL))
-        label.setStyleSheet(
-            own_sheet(f"color:{self.p['label']}; background:transparent")
-        )
+        styled(label, self.p, "fieldLabel")
         if plain(spec.label) != spec.label.replace("\\[", "["):
             # A label with its own emphasis (Advance Time's date) keeps it,
             # and so has no shortcut letter (_tie_labels).
