@@ -45,7 +45,10 @@ LAST_YEAR_UNAGED = 35
 def spend_xp(character: Character, spend: CreationSpend) -> Character:
     """The character with the experience in their Art or Ability, and the line
     that says what paid for it last in their ledger. An Ability they have in
-    another case is the same one, and the line names it as they have it."""
+    another case is the same one, and the line names it as they have it. ValueError for a
+    spell, which has no experience."""
+    if spend.buys == "spells":
+        raise ValueError("A spell has no experience to add to.")
     ledger = character.creation_ledger
     if spend.buys == "arts" and (art := as_art(spend.target)):
         paid = _with_art(character, art, spend.amount)

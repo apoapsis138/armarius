@@ -104,6 +104,7 @@ from armarius.rules import (
     refund_xp,
     remove_grants,
     soak_total,
+    spend_xp,
     starting_spell_limit,
     take_entry,
     virtue_points,
@@ -1165,6 +1166,9 @@ def test_a_refund_takes_back_only_the_kind_of_thing_its_line_bought():
     assert refund_xp(now, 0) == replace(has, arts=(ArtXp(art="creo", xp=5),))
     now = replace(has, creation_ledger=(spell,))
     assert refund_xp(now, 0) == replace(has, spells=has.spells[:1])
+    # And a spell's line never puts experience in an Ability.
+    with pytest.raises(ValueError, match="spell"):
+        spend_xp(has, spell)
 
 
 #: The types of Ability each step's experience may buy with no Virtue that
