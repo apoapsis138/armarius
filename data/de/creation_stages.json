@@ -76,7 +76,8 @@
         "general",
         "academic",
         "arcane",
-        "martial"
+        "martial",
+        "spell_mastery"
       ],
       "minimums": [
         {
@@ -165,7 +166,8 @@
         "general",
         "academic",
         "arcane",
-        "martial"
+        "martial",
+        "spell_mastery"
       ],
       "lab_ability": "ab_magic_theory",
       "lab_specialty": "inventing spells",

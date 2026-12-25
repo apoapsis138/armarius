@@ -64,13 +64,13 @@ from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader
 
 #: The types of Ability each step's experience may buy with no Virtue that
-#: opens another (DE pp. 48-49). Childhood and the native language have a list
-#: of their own.
+#: opens another (DE pp. 43, 48-49). Childhood and the native language have a
+#: list of their own.
 TYPES = {
     NATIVE: set[str](),
     CHILDHOOD: set[str](),
     LATER: {"general"},
-    APPRENTICE: {"general", "academic", "arcane", "martial"},
+    APPRENTICE: set(ABILITY_TYPES) - {"supernatural"},
 }
 
 
