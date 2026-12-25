@@ -244,7 +244,7 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
 
 - **The recipe** (ADR 0053): a rule's numbers are data citing book and
   page, one roll engine throws every die from an injected, seeded source,
-  and one rules function makes each kind of change to a record.
+  and one rules function makes each change a rule works out.
 - **Every roll is a `Breakdown` and a die** (`armarius/rules/rolls.py`). A
   rule that adds botch dice, such as a foreign aura, adds them to its
   `Breakdown` as cited lines. The base is one die and those lines; whoever
@@ -264,10 +264,10 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   change nothing is refused before a die is thrown. A bonus to every roll
   that adds a Characteristic goes on the Characteristics, each added once.
 - **Rules a saga can switch** are one list, `armarius/rules/options.py`
-  (ADR 0053). Each printed rule is on until a storyguide switches it off, and
-  the rules function that works it out asks `is_on` first, so off leaves no
-  effect. Enforcing the creation rules strictly is off until switched on
-  (ADR 0052). With Stress dice off, `roll` throws a simple die for a stress
+  (ADR 0053). Each says whether it starts on, and whatever applies the rule
+  asks `is_on`, so off leaves no effect. Counting the years after
+  apprenticeship as a lump sum and enforcing the creation rules strictly
+  (ADR 0052) start off. With Stress dice off, `roll` throws a simple die for a stress
   one and the `Roll` says so. `roll` can't be called without the saga, so no
   Command that rolls can leave the switch out.
 - **Catalogs and packs are authored data** (ADR 0049): JSON files under

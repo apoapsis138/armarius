@@ -82,7 +82,8 @@ can hold yet are listed at the end with what will hold them.
   and `tests/ui_budgets.json`): `paintEvent` and `setStyleSheet` counts,
   files over 500 lines, and no unbounded cache returning a `QPixmap` or
   `QImage`. Never raise one. When a port leaves fewer, the suite fails until
-  you lower or remove the entry and the pinned total its message names.
+  you lower or remove the entry and the pinned total its message names. A
+  long file may be shorter than its entry until it is back within 500 lines.
 
 ## Code rules
 
@@ -125,8 +126,9 @@ invent a list or a figure to fill a gap.
 
 1. Its numbers are data that cite book and printed page.
 2. The roll engine throws its dice, from the saga's injected die source.
-3. Steps on the whole sum run after it, in the order its roll kind names.
-4. A record changes through one rules function per kind of change.
+3. Flat amounts add to the base first, then multipliers multiply the sum
+   (ADR 0002). The rule that owns the total rounds it.
+4. A change the rule works out is made by one rules function.
 5. Its tests take their expected values from the book, citing the page.
 6. A Virtue's effect is a Modifier or declared field on its catalog entry,
    never a check of its id.
@@ -202,4 +204,4 @@ Each holds by review until the check named beside it lands.
 | A UI change is looked at on screen | The offscreen Place walk as a CI job, with the port |
 | Guard performance with counts, not timings, and read a file once per flow | Read and redraw counts per flow, as each flow is built |
 | A saved field is never renamed or dropped without a converter entry | The 5.x landing check, when the converter is built |
-| Every rule follows the recipe (ADR 0053) | Catalog schema and rule gates, with the first rule family |
+| Every rule follows steps 2 to 5 of the recipe (ADR 0053); `tests/test_catalog_gate.py` holds 1 and 6 | A rule gate, with the first rule family |
