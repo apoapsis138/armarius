@@ -1,8 +1,7 @@
 """A function that grows past a limit is hard to read and to test. This
-measures every function outside the Tribunal packs (long data, not logic) and
-fails when one passes a limit. A function that has to stay past one is
-listed in `KNOWN` with the reason; the test also fails for an entry that no
-longer needs to be there. The list is empty today.
+measures every function and fails when one passes a limit. A function that
+has to stay past one is listed in `KNOWN` with the reason; the test also
+fails for an entry that no longer needs to be there. The list is empty today.
 
 Lines are from `def` to the last line. Branches count each if, conditional
 expression, loop, except clause, match case and boolean operator, so a long
@@ -14,7 +13,6 @@ import functools
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "armarius"
-SKIPPED = ("book_packs",)
 MAX_LINES = 120
 MAX_BRANCHES = 30
 MAX_PARAMS = 12
@@ -89,8 +87,6 @@ def _all_problems() -> tuple[tuple[str, str], ...]:
     """Each function past a limit as (key, why), parsed once for both tests."""
     found: dict[str, str] = {}
     for path in sorted(ROOT.rglob("*.py")):
-        if any(part in SKIPPED for part in path.relative_to(ROOT).parts):
-            continue
         found.update(_problems(path))
     return tuple(found.items())
 

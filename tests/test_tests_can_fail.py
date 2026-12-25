@@ -25,11 +25,6 @@ class Helper(NamedTuple):
 
 ANY_CLASS = ""
 
-APP_CHECKS: dict[Helper, str] = {
-    Helper("shapes", "check_built"): "refuses a record the save would refuse",
-    Helper("storage", "checked"): "refuses a saga the save would refuse",
-}
-
 CHECKED_COMMAND = "run"
 
 
@@ -207,9 +202,7 @@ class _Module:
             and func.id not in self.imported
         ):
             return True
-        if _called_name(func) == CHECKED_COMMAND and _keyword(node, "check") is True:
-            return True
-        return self.called(func) in APP_CHECKS and _keyword(node, "strict") is not False
+        return _called_name(func) == CHECKED_COMMAND and _keyword(node, "check") is True
 
     def called(self, func: ast.expr) -> Helper | None:
         if isinstance(func, ast.Name):
@@ -465,17 +458,10 @@ def test_a_check_through_helpers_in_any_test_module_can_fail():
     )
 
 
-def test_the_app_s_own_checks_and_a_checked_command_can_fail():
+def test_a_checked_command_can_fail():
     assert not _refused(
         test_a="""
         import subprocess
-        from armarius import shapes, storage
-
-        def test_built(creature):
-            shapes.check_built(creature)
-
-        def test_checked(saga):
-            storage.checked(saga)
 
         def test_command():
             subprocess.run(["python", "-c", "pass"], check=True)
@@ -484,18 +470,11 @@ def test_the_app_s_own_checks_and_a_checked_command_can_fail():
     assert _refused(
         test_a="""
         import subprocess
-        from armarius import chronicle
 
         def test_command():
             subprocess.run(["python", "-c", "pass"], check=False)
-
-        def test_same_name_elsewhere(entry):
-            chronicle.checked(entry)
         """
-    ) == [
-        "test_a.py::test_command: nothing in it can fail",
-        "test_a.py::test_same_name_elsewhere: nothing in it can fail",
-    ]
+    ) == ["test_a.py::test_command: nothing in it can fail"]
 
 
 SKIPPING = """
@@ -680,16 +659,12 @@ def test_only_checks_that_can_fail_count_by_their_name():
     assert _refused(
         test_a="""
         import subprocess
-        from armarius import shapes
 
         def assert_layout(window):
             return window
 
         def test_local_assert_helper(window):
             assert_layout(window)
-
-        def test_repairing_build(record):
-            shapes.check_built(record, strict=False)
 
         def test_other_check_keyword(builder):
             builder.make(check=True)
@@ -699,7 +674,6 @@ def test_only_checks_that_can_fail_count_by_their_name():
         """
     ) == [
         "test_a.py::test_local_assert_helper: nothing in it can fail",
-        "test_a.py::test_repairing_build: nothing in it can fail",
         "test_a.py::test_other_check_keyword: nothing in it can fail",
     ]
 
