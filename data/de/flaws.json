@@ -116,6 +116,7 @@
       "page": 150,
       "verified": true,
       "text": "Some magi are better able to withstand the Fatigue loss of casting spells, and some less so. If a maga has this Flaw, then whenever she is about to lose Fatigue from casting a spell, she loses 1 more Fatigue level than normal. If the spell would have been cast without Fatigue loss, then she still loses no Fatigue.\n\nA maga may have, or acquire, this Flaw more than once, losing 1 extra Fatigue level for each level of this Flaw. If she has Vulnerable Casting (2), then she loses 2 extra Fatigue levels whenever she casts a fatiguing spell.\n\nMagi of the Mercurian cults often succumb to this Flaw, but other magi may suffer from it, regardless of their affiliation.\n\nThe Flaw increases the severity of the Fatigue lost, in the exact manner of the existing Fatigue loss. Thus, if a maga casts a Formulaic spell, the Fatigue is short-term Fatigue, easily recovered, and if she runs out of Fatigue levels she is rendered unconscious, loss of extra Fatigue levels results in her being unconscious for one hour for each overflowing level, and so does the Fatigue from Vulnerable Casting. If, on the other hand, she casts a Ritual spell, then this is long-term Fatigue, and losing more Fatigue than she has remaining causes wounds, so the increased Fatigue of Vulnerable Casting does the same.\n\nYou may not start your character with both Vulnerable Casting and Withstand Casting, but the maga may acquire either in the course of play (from Initiation, Ordeals, or Twilight effects). In this case, apply the vulnerability first, then withstand the increased loss.",
+      "summary": "Lose one extra Fatigue level (of the same kind) whenever casting costs Fatigue.",
       "most_copies": null,
       "most_alike": null,
       "not_applied": [
@@ -227,6 +228,7 @@
       "page": 120,
       "verified": true,
       "text": "For a Minor Story Flaw, the character has a rival who is both fiercely protective of him and obsessed with opposing him at every turn. For Tytalan magi, this rival is usually an older maga, most likely the magus's former teacher, or possibly an elder apprentice of the character's master. Much like the Enemies Flaw, the rival periodically causes trouble for the magus; however, she jealously guards the privilege of making the magus's life a misery, and often steps in to remove obstacles that are not of her own making. The rival genuinely believes that her opposition benefits her victim, and desires to see him prosper through adversity.\n\nIf the character takes on the role of the beloved rival for another character, then this is a Major Flaw. The character generates stories by causing trouble for their rival, and also has to react when someone else tries to harm them.\n\nSuch relationships are a tradition of House Tytalus, and may be mutual. When the rivalry is mutual, the troupe may allow the character to take both the Minor and Major versions of this Flaw. This will mean that the rivalry will be a very important feature of the whole saga, and thus the whole troupe must consider whether they want that.",
+      "summary": "Minor: a rival who both opposes and protects him. Major: he is the beloved rival, causing trouble for another character.",
       "requires": [
         {
           "strength": "should",
@@ -258,6 +260,7 @@
       "page": 120,
       "verified": true,
       "text": "For a Minor Story Flaw, the character has a rival who is both fiercely protective of him and obsessed with opposing him at every turn. For Tytalan magi, this rival is usually an older maga, most likely the magus's former teacher, or possibly an elder apprentice of the character's master. Much like the Enemies Flaw, the rival periodically causes trouble for the magus; however, she jealously guards the privilege of making the magus's life a misery, and often steps in to remove obstacles that are not of her own making. The rival genuinely believes that her opposition benefits her victim, and desires to see him prosper through adversity.\n\nIf the character takes on the role of the beloved rival for another character, then this is a Major Flaw. The character generates stories by causing trouble for their rival, and also has to react when someone else tries to harm them.\n\nSuch relationships are a tradition of House Tytalus, and may be mutual. When the rivalry is mutual, the troupe may allow the character to take both the Minor and Major versions of this Flaw. This will mean that the rivalry will be a very important feature of the whole saga, and thus the whole troupe must consider whether they want that.",
+      "summary": "Minor: a rival who both opposes and protects him. Major: he is the beloved rival, causing trouble for another character.",
       "not_applied": [
         {
           "effect": "What the rival does",
@@ -284,6 +287,7 @@
       "page": 124,
       "verified": true,
       "text": "Wherever he stays, unpleasant rumors and ill-favored stories about this character begin to spread within a short time. This can be due to bad luck, or it could be something supernatural, like a curse. The slander is centered on one specific section of mundane society — the nobility, the church, guilds, peasants — and it seriously hampers his working life. After staying one season in an area, he gains a bad Reputation at level 1, usually a Local Reputation. He gains one point toward raising the Reputation in each further season, or more if he is involved in disturbing or strange events. Truly remarkable deeds can halt the increase for one season, but they will be forgotten come next season. At a covenant, people are used to strange things and deviant behavior. The Reputation is gained and increases in intervals of years rather than seasons, giving the poor victim more time before he becomes completely shunned. If the character leaves an area, the Reputation stops increasing, and may even fall, at the troupe's discretion.",
+      "summary": "After a season in an area gains a bad Local Reputation 1, rising 1 per season (per year at a covenant).",
       "not_applied": [
         {
           "effect": "A bad Reputation that grows with each season in one place",
@@ -313,6 +317,7 @@
       "page": 138,
       "verified": true,
       "text": "Due to some connection with a given supernatural realm, the absence of a given supernatural aura has a pronounced effect upon the character's ability to focus on certain tasks. The character has a –3 penalty to any totals he generates with a particular Ability when not in the right aura. A character may take this Flaw once for any particular Ability. The chosen Ability should be one which the character is likely to use frequently, such as in service to the covenant or to support his day-to-day activities.\n\nWhen applied to Craft or Profession Abilities, this Flaw also reduces the character's capability to support himself by reducing the number of Labor Points (as described in *City & Guild*) he accumulates each season when not working within the appropriate aura.\n\nTroupes should think carefully about how a character would be limited by taking Magic (which covers most covenants) or Dominion (which covers most other human settlements) aura. If the character would not be limited, the Flaw should not be allowed.",
+      "summary": "-3 to totals with one Ability outside the chosen realm's aura; Craft/Profession also earn fewer Labor Points there.",
       "most_copies": null,
       "most_alike": 1,
       "not_applied": [
@@ -376,6 +381,7 @@
       "page": 139,
       "verified": true,
       "text": "This Flaw is associated with one of six classes of beings: animals, mundane humans, divine beings, faeries, demons, or magical creatures. These last four include characters associated with the Divine, Faerie, Infernal, or Magic realm, respectively, through Supernatural Virtues or Flaws, as well as beings with Might.\n\nBeings of the chosen category react badly to the character, as if he had The Gift, which makes them very uncomfortable around him and gives him a –3 to all social interaction rolls with them.\n\nYou may not take this Flaw more than once; characters who are Offensive to more than one kind of being should take Magical Air instead. Characters with The Gift may take this Flaw only if they have the Gentle Gift, which makes this type of being react to them negatively while others are unaffected. Characters with Magical Air may not take it at all.\n\nIf you are offensive to animals, animals with a Might score react in different ways. In general, those that react negatively to The Gift react negatively to you, while those that react positively do not, unless you actually have The Gift.",
+      "summary": "One class of beings (animals, humans, divine, faeries, demons or magical) reacts as to The Gift: -3 to social rolls with them.",
       "requires": [
         {
           "condition": {
@@ -435,6 +441,7 @@
       "page": 140,
       "verified": true,
       "text": "You belong to a group that is both readily identifiable and distrusted or disliked. Examples in most of Europe include Jews, North Africans, and Arabs. For sagas set in Egypt, this Flaw is appropriate for Europeans.\n\nIf you live in society, take the Major version. You are shunned and often persecuted because of this, and your life and freedom may occasionally be in peril. You have a bad Reputation of level 1 to 3 (depending upon how easy it is to identify you) among members of the dominant social group of your area.\n\nIf you spend most of your life in a closed group, such as a city ghetto or covenant, where people like you are accepted, take the Minor version, as you are only shunned if you leave your home, and have somewhere relatively safe to run to if you find trouble. You still have the bad Reputation among members of the dominant social group, but do not meet them so often.\n\nAs a general rule, companions should take the Major version of this Social Status, as they probably interact with wider society often enough for it to be a major problem. Grogs may take the Minor version.\n\nIf the saga takes the character to an area where they are a member of the dominant culture (an Egyptian who lives in a covenant in Ireland travels to Egypt, for example), the troupe should decide on a suitable Social Status for the character. This should normally be a Free Social Status Virtue, unless there are established facts in the character's background that suggest a different choice.",
+      "summary": "Member of a distrusted group, bad Reputation 1-3: Major if living in wider society, Minor if in an accepting enclave.",
       "not_applied": [
         {
           "effect": "A bad Reputation of 1 to 3 among the dominant group",
@@ -462,6 +469,7 @@
       "page": 140,
       "verified": true,
       "text": "You belong to a group that is both readily identifiable and distrusted or disliked. Examples in most of Europe include Jews, North Africans, and Arabs. For sagas set in Egypt, this Flaw is appropriate for Europeans.\n\nIf you live in society, take the Major version. You are shunned and often persecuted because of this, and your life and freedom may occasionally be in peril. You have a bad Reputation of level 1 to 3 (depending upon how easy it is to identify you) among members of the dominant social group of your area.\n\nIf you spend most of your life in a closed group, such as a city ghetto or covenant, where people like you are accepted, take the Minor version, as you are only shunned if you leave your home, and have somewhere relatively safe to run to if you find trouble. You still have the bad Reputation among members of the dominant social group, but do not meet them so often.\n\nAs a general rule, companions should take the Major version of this Social Status, as they probably interact with wider society often enough for it to be a major problem. Grogs may take the Minor version.\n\nIf the saga takes the character to an area where they are a member of the dominant culture (an Egyptian who lives in a covenant in Ireland travels to Egypt, for example), the troupe should decide on a suitable Social Status for the character. This should normally be a Free Social Status Virtue, unless there are established facts in the character's background that suggest a different choice.",
+      "summary": "Member of a distrusted group, bad Reputation 1-3: Major if living in wider society, Minor if in an accepting enclave.",
       "requires": [
         {
           "strength": "should",
@@ -499,6 +507,7 @@
       "page": 141,
       "verified": true,
       "text": "The character is in line for Primus of House Verditius. Either her parens, or her parens's parens, is the Primus, and she is one of his descendants. She is at least three places removed from the Primus. She receives undue attention from the House, as they eye her as a prospective Primus. The other magi in the same line may also regard her poorly, hoping to somehow remove her from her heritage. Her ascension to Primus is far from guaranteed, and many events may transpire to prevent her from claiming the title. This should foster very political stories for her. This Flaw can only be taken by magi of House Verditius, as a maga who has left the House is no longer a candidate for Primus. In her case, it would be no more than an interesting feature of her background.",
+      "summary": "In line (at least three places removed) for Primus of House Verditius; attracts House scrutiny and rival heirs' hostility.",
       "requires": [
         {
           "condition": {
@@ -560,6 +569,7 @@
       "page": 146,
       "verified": true,
       "text": "The character has The Gift but cannot access its power, having temporarily lost his magical ability through mishap or some other misfortune. While the Gift is suppressed, the character cannot perform Hermetic magic, improve his Arts, or perform the Parma Magica. His Arts do provide him with Magic Resistance and he continues to suffer the negative social penalties of The Gift. Such a character may still use Supernatural Virtues and Abilities. He may be a member of the Order of Hermes, depending on when his Gift was suppressed.\n\nHow The Gift returns should be decided by the storyguide. Examples are surviving a laboratory disaster while assisting another magus (perhaps that was how Suppressed Gift was gained), comprehending a Temporary Twilight while in a powerful regio, visiting the Magic Realm and succeeding in some task, or undergoing a year's instruction from an elder dragon.\n\nThe troupe should consider carefully how the character will fit into the saga. If he replaces a player's magus, he has a very serious Flaw. If he replaces a companion, he will become much more powerful when the Story Flaw is resolved. Either approach can work, with care.",
+      "summary": "Has The Gift but cannot use Hermetic magic, advance Arts or perform Parma; keeps Arts' Magic Resistance and Gift social penalties.",
       "requires": [
         {
           "condition": {
@@ -614,6 +624,7 @@
       "page": 147,
       "verified": true,
       "text": "You have found the one person meant for you in all of creation, and the bond between the two of you cannot be sundered. Whenever you are suffering, in danger, or dejected, the thought of your love will give you strength to persevere. In dire need, he may even come to rescue you. More often, he will be in trouble and need rescuing. If any enchantment keeps you from your true love's side, the power of your devotion can probably break it. Your love is higher than mortal magic, and no magic can make you hate your love, or make you truly betray him. Your True Love must be a non-player character. To have another player character as your True Love, see the True Love Virtue on page 113.\n\nThis Story Hook may be renamed 'True Friend' to cover characters with whom you are very closely linked, but not in a romantic way.\n\nIf the True Love is significantly weaker than the player character, and not able to provide useful assistance in most cases, this is a Major Flaw. If the True Love is competent, equal to or better than the player character, then this is only a Minor Flaw. The True Love may need rescuing occasionally, but more often she will involve the player character in her plans.",
+      "summary": "Unbreakable bond with an NPC love who inspires and sometimes needs rescue; Major if the love is weak, Minor if competent.",
       "requires": [
         {
           "condition": {
@@ -660,6 +671,7 @@
       "page": 147,
       "verified": true,
       "text": "You have found the one person meant for you in all of creation, and the bond between the two of you cannot be sundered. Whenever you are suffering, in danger, or dejected, the thought of your love will give you strength to persevere. In dire need, he may even come to rescue you. More often, he will be in trouble and need rescuing. If any enchantment keeps you from your true love's side, the power of your devotion can probably break it. Your love is higher than mortal magic, and no magic can make you hate your love, or make you truly betray him. Your True Love must be a non-player character. To have another player character as your True Love, see the True Love Virtue on page 113.\n\nThis Story Hook may be renamed 'True Friend' to cover characters with whom you are very closely linked, but not in a romantic way.\n\nIf the True Love is significantly weaker than the player character, and not able to provide useful assistance in most cases, this is a Major Flaw. If the True Love is competent, equal to or better than the player character, then this is only a Minor Flaw. The True Love may need rescuing occasionally, but more often she will involve the player character in her plans.",
+      "summary": "Unbreakable bond with an NPC love who inspires and sometimes needs rescue; Major if the love is weak, Minor if competent.",
       "not_applied": [
         {
           "effect": "What the bond gives them strength to do, and how they are in danger for it",
@@ -700,6 +712,7 @@
       "page": 148,
       "verified": true,
       "text": "This Flaw is associated with one of three classes of beings: mundane humans, demons, or divine beings. These last two include characters associated with the Divine or the Infernal realms, respectively, through Supernatural Virtues or Flaws, as well as beings with Divine or Infernal Might.\n\nThese beings are extremely disturbed, frightened, and possibly enraged by the character's presence. She suffers an additional –3 penalty on all social interactions with them, which adds to the –3 penalty normally associated with The Gift. Only characters with The Gift or Magical Air may take this Flaw, and it cannot be combined with the Blatant Gift.\n\nYou may not take this Flaw more than once; characters who are Unbearable to more than one kind of being should take the Blatant Gift instead.",
+      "summary": "Mundane humans, demons or divine beings are disturbed by you: extra -3 to social rolls with them, on top of The Gift's.",
       "requires": [
         {
           "condition": {
