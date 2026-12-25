@@ -48,7 +48,9 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
         found += _asked(created, allowed.requires)
     for entry, taken in held_entries(created)[0]:
         needs = tuple(
-            need for need in entry.requires if not (need.bars_a_type or need.pairs)
+            need
+            for need in entry.requires
+            if not (need.bars_a_type or need.allows_beside)
         )
         found += _asked(created, needs, f"What {entry.label(taken.detail)} requires")
     return tuple(found)
@@ -57,7 +59,8 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
 def check_social_statuses(context: RuleContext) -> Check | None:
     """Whether each two Social Statuses they hold may be held together, which
     the book lets no one do unless either says so (DE p. 63). None if they hold
-    fewer. One the catalog lacks counts for nothing."""
+    fewer. One the catalog lacks counts for nothing, and an entry that may be
+    taken more than once may be held with itself."""
     held, _ = social_statuses(as_created(context))
     if len(held) < 2:
         return None
@@ -102,7 +105,7 @@ def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
 
 def _go_together(one: VirtueOrFlaw, other: VirtueOrFlaw) -> bool:
     return any(
-        need.pairs and need.condition.is_of(second)
+        need.allows_beside and need.condition.is_of(second)
         for first, second in ((one, other), (other, one))
         for need in first.requires
         if isinstance(need.condition, Holds)

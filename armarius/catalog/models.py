@@ -16,6 +16,7 @@ from typing import Final, Literal, get_args
 from ..records import (
     ARTS,
     CHARACTERISTICS,
+    SUPERNATURAL_REALMS,
     Art,
     CharacterType,
     Form,
@@ -407,9 +408,10 @@ class VirtueFlawAllowance(CatalogEntry):
     #: What each point of Flaws pays for, and the most they can ever pay for.
     virtue_points_per_flaw_point: int
     virtue_points: int
-    #: The most points of each that should be Tainted (DE p. 66).
-    tainted_flaw_points: int
-    tainted_virtue_points: int
+    #: The most points of each that should be Tainted, if there is any advice
+    #: (DE p. 66).
+    tainted_flaw_points: int | None = None
+    tainted_virtue_points: int | None = None
     barred_sizes: tuple[VirtueSize, ...] = ()
     barred_categories: tuple[VirtueCategory, ...] = ()
     #: What every character of the type must and should hold.
@@ -424,8 +426,9 @@ class VirtueFlawAllowance(CatalogEntry):
         rate = self.virtue_points_per_flaw_point
         check_int(rate, "Virtue points per Flaw point", minimum=0)
         check_int(self.virtue_points, "Virtue points", minimum=0)
-        check_int(self.tainted_flaw_points, "Tainted Flaw points", minimum=0)
-        check_int(self.tainted_virtue_points, "Tainted Virtue points", minimum=0)
+        for most in (self.tainted_flaw_points, self.tainted_virtue_points):
+            if most is not None:
+                check_int(most, "Tainted points", minimum=0)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -611,7 +614,7 @@ class Fact:
     name: FactName
     target: str | None = None
     #: When it is so; always, if it doesn't say.
-    when: FactCondition | None = None
+    when: Asked | None = None
 
     def __post_init__(self) -> None:
         if FACTS[self.name] != (self.target is not None):
@@ -623,10 +626,10 @@ class Fact:
             else:
                 check_plain_id(self.target, "target")
         # Either could make a fact wait on itself.
-        if isinstance(self.when, HasState):
-            if self.name == "may_enter":
-                raise ValueError("being in one state can't let them be in another")
-        elif self.when and any(isinstance(leaf, HasFact) for leaf in leaves(self.when)):
+        asked = leaves(self.when) if self.when else ()
+        if self.name == "may_enter" and states_named(asked):
+            raise ValueError("being in one state can't let them be in another")
+        if any(isinstance(leaf, HasFact) for leaf in asked):
             raise ValueError("a fact can't depend on a fact")
 
 
@@ -711,7 +714,7 @@ class HoldsKindVirtue:
 
 
 #: What a condition asks that is made of no other.
-Leaf = IsOfType | IsOfHouse | HasFact | Holds | HoldsKindVirtue
+Leaf = HasState | IsOfType | IsOfHouse | HasFact | Holds | HoldsKindVirtue
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -736,25 +739,29 @@ class AnyOf:
             raise ValueError("any of needs at least two conditions")
 
 
-#: What a `Requirement` may ask.
-Required = Leaf | Not | AnyOf
-#: When a `Fact` is so, which is never while a roller claims something.
-FactCondition = HasState | Required
+#: What a `Requirement` asks, or a `Fact` needs to be so. Neither turns on what
+#: a roller claims.
+Asked = Leaf | Not | AnyOf
 
 
-def leaves(condition: FactCondition) -> tuple[HasState | Leaf, ...]:
+def leaves(condition: Asked) -> tuple[Leaf, ...]:
     """Each thing `condition` asks, whether it is to be so or not."""
     parts = condition.conditions if isinstance(condition, AnyOf) else (condition,)
     return tuple(part.condition if isinstance(part, Not) else part for part in parts)
 
 
-def entries_named(condition: FactCondition) -> tuple[str, ...]:
+def states_named(asked: Iterable[Leaf]) -> tuple[str, ...]:
+    """The id of each state any of `asked` names."""
+    return tuple(leaf.state for leaf in asked if isinstance(leaf, HasState))
+
+
+def entries_named(condition: Asked) -> tuple[str, ...]:
     """The id of each Virtue and Flaw `condition` names."""
     asked = leaves(condition)
     return tuple(leaf.entry for leaf in asked if isinstance(leaf, Holds) and leaf.entry)
 
 
-def houses_named(condition: FactCondition) -> tuple[str, ...]:
+def houses_named(condition: Asked) -> tuple[str, ...]:
     """The id of each House `condition` names."""
     asked = leaves(condition)
     return tuple(leaf.house for leaf in asked if isinstance(leaf, IsOfHouse))
@@ -778,7 +785,7 @@ class Requirement:
     of one type, or which other Social Status one may be held with. What an
     entry can't be held with is read of both, whichever of them says it."""
 
-    condition: Required
+    condition: Asked
     strength: Strength = "must"
     #: What to say of it while it isn't so. Only a type an entry is barred to
     #: needs no words.
@@ -790,7 +797,9 @@ class Requirement:
     def __post_init__(self) -> None:
         check_trimmed(self.words, "words")
         check_trimmed(self.name, "name")
-        if self.pairs:
+        if states_named(leaves(self.condition)):
+            raise ValueError("what is required can't be a state they are in")
+        if self.allows_beside:
             asks = self.condition
             if not isinstance(asks, Holds) or (asks.least, asks.most) != (1, None):
                 raise ValueError("what it may be held with is one or more of a sort")
@@ -798,7 +807,7 @@ class Requirement:
             raise ValueError("a requirement needs words")
 
     @property
-    def pairs(self) -> bool:
+    def allows_beside(self) -> bool:
         """Whether it asks nothing, and says what may be held with it."""
         return self.strength == "may_be_held_with"
 
@@ -816,7 +825,7 @@ def check_status(
     requires: Iterable[Requirement],
 ) -> None:
     """ValueError if what only a Social Status says is said of anything else."""
-    says = status_class is not None or any(need.pairs for need in requires)
+    says = status_class is not None or any(need.allows_beside for need in requires)
     if says and category != "social_status":
         raise ValueError("only a Social Status has a class or may be held with one")
 
@@ -879,6 +888,8 @@ class VirtueOrFlaw(CatalogEntry):
             if asked is not None:
                 raise ValueError("Only a Supernatural Virtue or Flaw is of a realm.")
             return None
+        if asked is not None and asked not in SUPERNATURAL_REALMS:
+            raise ValueError("No Virtue or Flaw is of that realm.")
         if own and asked not in (None, own):
             raise ValueError(f"That is always of the {own.capitalize()} realm.")
         return own or asked or "magic"

@@ -440,7 +440,8 @@ class PickMsg(_WireModel):
     choice: PlainId
     id: CatalogIdStr
     detail: str = Field(default="", max_length=200)
-    #: As for a Virtue or Flaw taken directly.
+    #: As for a Virtue or Flaw taken directly, but one they hold from the same
+    #: choice already keeps its realm if this isn't said.
     realm: SupernaturalRealm | None = None
 
 
@@ -524,7 +525,8 @@ class TakeVirtueOrFlawMsg(_WireModel):
     #: The Virtue or Flaw's catalog id, and what fills its name's blank.
     id: CatalogIdStr
     detail: str = Field(default="", max_length=200)
-    #: The realm a Supernatural one is to be of; the host settles it if not said.
+    #: The realm a Supernatural one is to be of. If not said, it is the entry's
+    #: own or the Magic one.
     realm: SupernaturalRealm | None = None
     #: What answers the choices the entry offers, as for a House.
     picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)

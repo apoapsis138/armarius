@@ -177,7 +177,8 @@ def _settle_copies(new: Character, saved: Character | None) -> Character:
 def _settle_realms(
     new: Character, saved: Character | None, catalog: Catalog
 ) -> Character:
-    """As `with_realms` has it, what is saved already being left as it is."""
+    """`new` as `with_realms` has it, beside what `saved` holds. Refusal for a
+    realm an entry can't be of."""
     try:
         return with_realms(new, catalog, saved.virtues_and_flaws if saved else ())
     except ValueError as error:

@@ -28,13 +28,18 @@ def ability_score(held: AbilityXp) -> int:
     return score_from_xp(held.xp, ABILITY_STEP)
 
 
+def ability_key(ability_id: str, detail: str) -> tuple[str, str]:
+    """An Ability as it compares: one in another case is the same one."""
+    return ability_id, folded(detail)
+
+
 def ability_held(character: Character, ability_id: str, detail: str) -> AbilityXp:
     """What more experience in the Ability adds to: the one the character has, else
     one differing only in case, else one with nothing in it yet."""
     records = character.abilities
     exact = (a for a in records if (a.id, a.detail) == (ability_id, detail))
-    key = (ability_id, folded(detail))
-    alike = (a for a in records if (a.id, folded(a.detail)) == key)
+    key = ability_key(ability_id, detail)
+    alike = (a for a in records if ability_key(a.id, a.detail) == key)
     return next(exact, None) or next(
         alike, AbilityXp(id=ability_id, detail=detail, xp=0)
     )

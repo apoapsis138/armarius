@@ -73,13 +73,25 @@ def with_realms(
     kept = {(taken.copy_id, taken.realm) for taken in saved if taken.realm}
 
     def settled(taken: TakenEntry) -> TakenEntry:
-        known = catalog.get(taken.id)
-        if (taken.copy_id, taken.realm) in kept or not isinstance(known, VirtueOrFlaw):
+        if (taken.copy_id, taken.realm) in kept:
             return taken
-        return replace(taken, realm=known.realm_for(taken.realm))
+        return replace(taken, realm=realm_held(catalog, taken.id, taken.realm))
 
     held = tuple(map(settled, character.virtues_and_flaws))
     return replace(character, virtues_and_flaws=held)
+
+
+def realm_held(
+    catalog: Catalog, entry_id: str, asked: SupernaturalRealm | None
+) -> SupernaturalRealm | None:
+    """The realm that entry is held with by whoever asks for that one.
+    ValueError for one it can't be of, or for any while the catalog lacks it."""
+    known = catalog.get(entry_id)
+    if isinstance(known, VirtueOrFlaw):
+        return known.realm_for(asked)
+    if asked is not None:
+        raise ValueError("The catalog can't say yet what realm that may be of.")
+    return None
 
 
 def limit_reached(context: RuleContext, entry: EntryRef) -> str:
@@ -126,8 +138,7 @@ def take_entry(
                 page=272,
             )
         )
-    if isinstance(known, VirtueOrFlaw):
-        realm = known.realm_for(realm)
+    realm = realm_held(context.catalog, entry.id, realm)
     taken = TakenEntry(id=entry.id, detail=entry.detail, grant=grant, realm=realm)
     held = (*character.virtues_and_flaws, taken)
     return with_copy_ids(replace(character, virtues_and_flaws=held))
@@ -201,16 +212,22 @@ def free_copy(context: RuleContext, entry: EntryRef, grant: Grant) -> Character:
     return replace(character, virtues_and_flaws=held)
 
 
-def of_realm(
-    character: Character, copy_id: str, realm: SupernaturalRealm | None
+def with_realm(
+    catalog: Catalog,
+    character: Character,
+    copy_id: str,
+    realm: SupernaturalRealm | None,
 ) -> Character:
-    """The character with that copy of `realm`, or as it was if that is None."""
-    held = tuple(
-        replace(taken, realm=realm or taken.realm)
-        if taken.copy_id == copy_id
-        else taken
-        for taken in character.virtues_and_flaws
-    )
+    """The character with that copy of `realm`. If that is None it is of the one
+    it has, or if it has none of the one it is taken with. ValueError where
+    `realm_held` has one."""
+
+    def settled(taken: TakenEntry) -> TakenEntry:
+        if taken.copy_id != copy_id or (realm is None and taken.realm):
+            return taken
+        return replace(taken, realm=realm_held(catalog, taken.id, realm))
+
+    held = tuple(map(settled, character.virtues_and_flaws))
     return replace(character, virtues_and_flaws=held)
 
 

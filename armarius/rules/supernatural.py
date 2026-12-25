@@ -43,9 +43,11 @@ def check_supernatural_abilities(context: RuleContext) -> Check | None:
 def may_learn(context: RuleContext, ability: Ability) -> bool:
     """Whether The Gift lets them have the Supernatural Ability with no Virtue:
     it is the one they have, or they have yet to choose one."""
-    others = [key for key, _ in _with_no_virtue(context) if key != ability.id]
-    return ability.type == "supernatural" and len(others) < _most_with_no_virtue(
-        context
+    learned = [key for key, _ in _with_no_virtue(context)]
+    if ability.id not in learned:
+        learned.append(ability.id)
+    return ability.type == "supernatural" and (
+        len(learned) <= _most_with_no_virtue(context)
     )
 
 

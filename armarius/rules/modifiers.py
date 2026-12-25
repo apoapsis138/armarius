@@ -16,6 +16,7 @@ from typing import Literal
 from ..catalog import (
     TARGETS,
     AnyOf,
+    Asked,
     Condition,
     Fact,
     FactName,
@@ -30,7 +31,6 @@ from ..catalog import (
     ModifierAim,
     MythicCompanionKind,
     Not,
-    Required,
     TotalKind,
     VirtueOrFlaw,
     check_modifier_aim,
@@ -46,13 +46,14 @@ from .context import RuleContext
 Standing = Literal["met", "lacking", "unknown", "broken"]
 
 
-def matches(condition: Condition | Required | None, context: RuleContext) -> bool:
+def matches(condition: Condition | Asked | None, context: RuleContext) -> bool:
     """Whether a catalog entry's `condition` is met."""
     return condition is None or standing(condition, context) == "met"
 
 
-def standing(condition: Condition | Required, context: RuleContext) -> Standing:
-    """How any condition a catalog entry is written with stands."""
+def standing(condition: Condition | Asked, context: RuleContext) -> Standing:
+    """How `condition` stands with the character, and with what the roller
+    claims."""
     match condition:
         case HasState(state=state):
             # It counts only while something they hold lets them be in it.

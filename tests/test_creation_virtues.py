@@ -158,7 +158,8 @@ def test_a_supernatural_entry_keeps_its_realm(
         before = everything(path)
         now, read = held(path)
         wrong = (
-            *(("vf_any", "mundane"), ("vf_fey", "magic"), ("vf_sin", "divine")),
+            *(("vf_any", "mundane"), ("vf_any", "")),
+            *(("vf_fey", "magic"), ("vf_sin", "divine")),
             *(("vf_debt", "infernal"), ("vf_tough", "magic")),
         )
         for key, asked in wrong:
@@ -169,7 +170,7 @@ def test_a_supernatural_entry_keeps_its_realm(
         # A storyguide's edit can choose no more than a take can.
         edits = [
             replace(now, virtues_and_flaws=(TakenEntry(id=key, realm=realm),))
-            for key, realm in cast("Any", wrong[1:])
+            for key, realm in cast("Any", wrong[2:])
         ]
         for record in edits:
             for asked in (
@@ -232,7 +233,7 @@ def test_a_picked_supernatural_virtue_is_of_the_realm_they_choose(
             edit(writer, path, mythic_kind=None)
             before = everything(path)
             for realm, entry in (
-                *(("mundane", "vf_sight"), ("magic", "vf_weak")),
+                *(("mundane", "vf_sight"), ("", "vf_sight"), ("magic", "vf_weak")),
                 *(("magic", "vf_elsewhere"),),
             ):
                 refused = choose(realm, entry)
@@ -258,6 +259,20 @@ def test_a_picked_supernatural_virtue_is_of_the_realm_they_choose(
             result = send(writer, path, ChooseHouse, house=house, picks=(pick,))
             assert isinstance(result, Applied)
             assert sight().grant and sight().realm == now
+
+    # One of no realm has the one it is taken with, once a pack says it has one.
+    gleam = {**giver, "id": "vf_gleam", "size": "major", "grants": {}}
+    for category, now in (("general", None), ("supernatural", "magic")):
+        entry = {**gleam, "category": category}
+        changed = made_up_pack(tmp_path / category, entry, base=houses)
+        with writer_on(path, catalog=changed) as writer:
+            writer.admit("ana", "player")
+            picks = (Pick(choice="major_virtue", entry=EntryRef(id="vf_gleam")),)
+            house = "house_ex_miscellanea"
+            result = send(writer, path, ChooseHouse, house=house, picks=picks)
+            assert isinstance(result, Applied)
+            taken = [t for t in held(path)[0].virtues_and_flaws if t.id == "vf_gleam"]
+            assert [t.realm for t in taken] == [now]
 
 
 ONCE_EACH = "only once for each choice."

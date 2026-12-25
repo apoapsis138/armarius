@@ -20,10 +20,9 @@ from ..catalog import (
     PickOne,
     RequiredFlaw,
     VirtueOrFlaw,
-    folded,
 )
 from ..records import AbilityXp, Character, Grant, SupernaturalRealm, TakenEntry
-from .abilities import ABILITY_STEP, ability_held
+from .abilities import ABILITY_STEP, ability_held, ability_key
 from .context import RuleContext
 from .creation import Check, Mark, worst
 from .modifiers import held_entries
@@ -33,11 +32,12 @@ from .taking import (
     drop_entry,
     free_copy,
     limit_reached,
-    of_realm,
     paid_copies,
+    realm_held,
     remove_grants,
     take_entry,
     with_copy_ids,
+    with_realm,
     without_grants,
 )
 
@@ -81,8 +81,8 @@ def check_picks(
 ) -> None:
     """ValueError for a pick that answers none of the choices, for one answered
     more often than it can be, or for a pick that isn't a Virtue or Flaw the
-    catalog knows or the choice names, or can't be of the realm it says. One with a choice of its own is refused
-    too, as nothing could answer that."""
+    catalog knows or the choice names, or can't be of the realm it says. One
+    with a choice of its own is refused too, as nothing could answer that."""
     choices = {choice.key: choice for gift in gifts for choice in gift.grants.choices}
     answered: list[str] = []
     for pick in picks:
@@ -98,10 +98,7 @@ def check_picks(
             raise ValueError("The catalog has no such Virtue or Flaw.")
         if isinstance(entry, VirtueOrFlaw) and entry.grants.choices:
             raise ValueError("What is picked can't have a choice of its own to make.")
-        if isinstance(entry, VirtueOrFlaw):
-            entry.realm_for(pick.realm)
-        elif pick.realm:
-            raise ValueError("The catalog can't say yet what realm that may be of.")
+        realm_held(catalog, pick.entry.id, pick.realm)
 
 
 def take_with_gifts(
@@ -141,6 +138,12 @@ def check_gifts(context: RuleContext) -> tuple[Check, ...]:
             continue
         remedy = f"Dropping both and taking the {giver} again"
         parts = [*how_gifts_stand(context, giver, gifts, remedy=remedy)]
+        if not taken.detail and _unsaid_abilities(context.catalog, entry):
+            words = (
+                f"The {giver} gives an Ability only once its blank is filled in, "
+                "which dropping it and taking it again does."
+            )
+            parts.append(("○", words))
         if stray:
             words = f"They have something the {giver} doesn't give them."
             parts.append(("✘", words))
@@ -160,14 +163,14 @@ def _gifts_of(
     catalog: Catalog, entry: VirtueOrFlaw, held: TakenEntry
 ) -> tuple[Gift, ...]:
     """What that copy of `entry` gives. An Ability it gives without saying
-    which one is the one the copy's own detail names."""
-
-    def said(ref: EntryRef) -> EntryRef:
-        ability = catalog.get(ref.id)
-        open_blank = ability is not None and ability.has_blank and not ref.detail
-        return replace(ref, detail=held.detail) if open_blank else ref
-
-    abilities = tuple(map(said, entry.grants.abilities))
+    which one is the one the copy's own detail names, and none while that is
+    empty."""
+    unsaid = _unsaid_abilities(catalog, entry)
+    abilities = tuple(
+        replace(ref, detail=held.detail) if ref in unsaid else ref
+        for ref in entry.grants.abilities
+        if held.detail or ref not in unsaid
+    )
     mark = Grant(
         by=entry.id,
         by_copy=held.copy_id,
@@ -177,6 +180,15 @@ def _gifts_of(
         page=entry.citation.page,
     )
     return (Gift(grants=replace(entry.grants, abilities=abilities), mark=mark),)
+
+
+def _unsaid_abilities(catalog: Catalog, entry: VirtueOrFlaw) -> tuple[EntryRef, ...]:
+    """The Abilities `entry` gives without saying which of their kinds."""
+    return tuple(
+        ref
+        for ref in entry.grants.abilities
+        if not ref.detail and (known := catalog.get(ref.id)) and known.has_blank
+    )
 
 
 def give(
@@ -203,7 +215,7 @@ def give(
         else:
             stays.append(given)
             goes.remove(again)
-            before = of_realm(before, again.copy_id, given.realm)
+            before = with_realm(context.catalog, before, again.copy_id, given.realm)
     character = remove_grants(
         replace(
             before,
@@ -221,7 +233,7 @@ def give(
         if _paid_copies(character, given) and limit_reached(now, given.entry):
             copy_id = _paid_copies(character, given)[0].copy_id
             character = free_copy(now, given.entry, given.mark)
-            character = of_realm(character, copy_id, given.realm)
+            character = with_realm(context.catalog, character, copy_id, given.realm)
         else:
             roomy = _with_room(context, character, given, (*stays, *new))
             now = replace(context, character=roomy)
@@ -363,8 +375,7 @@ def ref_of(held: TakenEntry | AbilityXp) -> EntryRef:
 
 
 def _compared(ability: EntryRef | AbilityXp) -> tuple[str, str]:
-    """An Ability as it compares: one in another case is the same one."""
-    return ability.id, folded(ability.detail)
+    return ability_key(ability.id, ability.detail)
 
 
 def how_gifts_stand(

@@ -29,6 +29,7 @@ from armarius.catalog import (
     MOST_BOTCH_MODIFIER,
     STAGE_TOTALS,
     Ability,
+    Asked,
     Catalog,
     CatalogError,
     CharacteristicEntry,
@@ -36,13 +37,11 @@ from armarius.catalog import (
     CitedTable,
     CreationStage,
     EntryReference,
-    FactCondition,
     FactName,
     Grants,
     HandlerName,
     House,
     MythicCompanionKind,
-    Required,
     Spell,
     TableRow,
     TotalKind,
@@ -114,7 +113,7 @@ AWAITING = {
 }
 
 
-def ids_in(condition: FactCondition | Required | None) -> set[str]:
+def ids_in(condition: Asked | None) -> set[str]:
     """Every id a condition names."""
     if condition is None:
         return set()
@@ -304,8 +303,6 @@ def _allowance(**overrides: Any) -> dict[str, Any]:
         "flaw_points": 4,
         "virtue_points_per_flaw_point": 1,
         "virtue_points": 4,
-        "tainted_flaw_points": 2,
-        "tainted_virtue_points": 2,
     }
     return {**gone, "id": "allowance_ours", "kind": "allowance", **limits, **overrides}
 
@@ -388,6 +385,7 @@ FLAW = {"key": "flaw", "name": "Flaw", "size": "major"}
                 ("a fact while another is so", {"kind": "fact", "fact": GIFTED}),
                 ("a fact a roll claims", {"kind": "circumstance", "circumstance": "a"}),
                 ("a way into a state from a state", RAGING),
+                ("a way into one from no state", {"kind": "not", "condition": RAGING}),
             )
         ),
         (
@@ -414,6 +412,7 @@ FLAW = {"key": "flaw", "name": "Flaw", "size": "major"}
                 ("holding a class of no one", _asks("holds", status_class="odd")),
                 ("changing no total", _asks("holds", changes="luck", least=1)),
                 ("a state nobody starts in", _asks("character_state", state="a")),
+                ("a state nobody starts out of", _asks("not", condition=RAGING)),
                 ("what a roll claims", _asks("circumstance", circumstance="a")),
                 ("a Virtue held with another status", BESIDE),
             )
@@ -894,6 +893,25 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
             {"id": "vf_house_wild", "facts": [{**GIFTED, "when": RAGING}]},
             "pack.json: entry 'vf_house_wild' facts.0.when names a state "
             "nothing offers.",
+        ),
+        (
+            {
+                "id": "vf_house_wild",
+                "facts": [{**GIFTED, "when": {"kind": "not", "condition": RAGING}}],
+            },
+            "pack.json: entry 'vf_house_wild' facts.0.when names a state "
+            "nothing offers.",
+        ),
+        (
+            {"id": "vf_house_which", "grants": {"abilities": [{"id": "ab_area_lore"}]}},
+            "pack.json: entry 'vf_house_which' grants.abilities gives 'ab_area_lore' "
+            "and doesn't say which.",
+        ),
+        (  # The kinds are those it could have been.
+            {"id": "vf_house_odd", "facts": [{**GIFTED, "when": {"kind": "C:/leak"}}]},
+            "pack.json: entries.1.virtue.facts.0.when: kind should be one of "
+            "'character_state', 'character_type', 'house', 'fact', 'holds', "
+            "'kind_virtue', 'not', 'any_of'",
         ),
         (
             {"id": "vf_house_wild", **_when(RAGING)},

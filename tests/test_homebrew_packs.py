@@ -785,8 +785,6 @@ def test_pack_entries_run_through_the_full_catalog_schema_and_checks(
                     "flaw_points": 3,
                     "virtue_points_per_flaw_point": 1,
                     "virtue_points": 3,
-                    "tainted_flaw_points": 1,
-                    "tainted_virtue_points": 1,
                     "book": "House Rules",
                     "page": 1,
                     "verified": False,

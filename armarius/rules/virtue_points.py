@@ -126,12 +126,14 @@ def check_tainted(context: RuleContext) -> tuple[Check, ...]:
     allowed = _allowance(context)
     if allowed is None:
         return ()
-    limits: tuple[tuple[VirtueKind, int], ...] = (
+    limits: tuple[tuple[VirtueKind, int | None], ...] = (
         ("flaw", allowed.tainted_flaw_points),
         ("virtue", allowed.tainted_virtue_points),
     )
     found: list[Check] = []
     for kind, most in limits:
+        if most is None:
+            continue
         entries = (entry for entry, _ in _counted(context, kind) if entry.tainted)
         points = sum(SIZE_POINTS[entry.size] for entry in entries)
         if points > most:

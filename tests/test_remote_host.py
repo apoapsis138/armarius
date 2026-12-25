@@ -1169,8 +1169,12 @@ async def test_taking_and_dropping_over_wire(
     (_, seeing) = stored().record.virtues_and_flaws
     assert (seeing.id, seeing.realm) == ("vf_second_sight", "faerie")
     assert (await ask("drop", copy_id=seeing.copy_id))["status"] == "applied"
-    with SagaReader.open(saga_path) as saga:
-        before = saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
+
+    def kept() -> tuple[object, ...]:
+        with SagaReader.open(saga_path) as saga:
+            return saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
+
+    before = kept()
     pick = {"choice": "not_offered", "id": "vf_tough"}
     for refused in (
         await ask("drop", copy_id="not_held"),
@@ -1179,9 +1183,7 @@ async def test_taking_and_dropping_over_wire(
     ):
         assert (refused["status"], refused["reason"]) == ("refused", "invalid")
         assert "_" not in refused["words"]
-    with SagaReader.open(saga_path) as saga:
-        now = saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
-    assert now == before
+    assert kept() == before
     assert (await ask("drop", copy_id=taken.copy_id))["status"] == "applied"
     assert stored().record.virtues_and_flaws == ()
 
@@ -1199,6 +1201,7 @@ async def test_taking_and_dropping_over_wire(
     (taken,) = stored().record.virtues_and_flaws
     assert taken.grant and taken.grant.gained == "gained In Play"
 
+    before = kept()
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
     for more in (
         {"id": "Not Plain!"},
@@ -1221,6 +1224,7 @@ async def test_taking_and_dropping_over_wire(
     for more in ({}, {"copy_id": ""}, {"copy_id": "held", "id": "vf_tough"}):
         got = await ask("drop", **more)
         assert (got["type"], got["code"]) == ("error", "malformed")
+    assert kept() == before
     ana_pipe.close_peer()
     sg_pipe.close_peer()
 

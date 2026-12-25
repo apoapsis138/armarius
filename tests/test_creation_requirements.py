@@ -32,8 +32,10 @@ from creation_kit import (  # noqa: F401
 
 from armarius.catalog import (
     DE_BOOK,
+    Ability,
     Catalog,
     CatalogError,
+    CreationStage,
     EntryRef,
     load_definitive_edition,
 )
@@ -63,6 +65,7 @@ from armarius.rules import (
     fact_targets,
     has_the_gift,
     is_from_creation,
+    may_buy,
 )
 
 TWO = [{"id": "vf_luck"}, {"id": "vf_omen"}]
@@ -223,7 +226,9 @@ def test_an_ability_a_virtue_gives_is_theirs_while_they_hold_it(
     have the Supernatural Ability it gives."""
     keen = _entry("vf_keen", "virtue", "minor") | {"name": "Keen on {thing}"}
     keen["grants"] = {"abilities": [{"id": "ab_area_lore"}]}
-    catalog = made_up_pack(tmp_path / "keen", keen, base=pack)
+    seer = _entry("vf_seer", "virtue", "minor")
+    seer["grants"] = {"abilities": [{"id": "ab_second_sight"}]}
+    catalog = made_up_pack(tmp_path / "keen", keen, seer, base=pack)
     own = AbilityXp(id="ab_area_lore", detail="rhine", xp=5)
     slips = tuple(TakenEntry(id=f"vf_slip_{n}") for n in range(5))
 
@@ -242,11 +247,24 @@ def test_an_ability_a_virtue_gives_is_theirs_while_they_hold_it(
         assert the(result.checks, "What Keen on Rhine gives").mark == "✔"
         assert isinstance(drop(writer, path, "vf_keen", "Rhine"), Applied)
         assert abilities() == [("ab_area_lore", "rhine", 5, 0)]
+        # With its blank unfilled nothing says which it gives, so it gives none.
+        checks = finished_checks(take(writer, path, "vf_keen"))
+        assert abilities() == [("ab_area_lore", "rhine", 5, 0)]
+        unsaid = next(check for check in checks if check.step.startswith("What Keen"))
+        assert unsaid.mark == "○" and "blank" in unsaid.words
+        assert isinstance(drop(writer, path, "vf_keen"), Applied)
 
         # What they add stays when the Virtue goes, and is marked then.
-        result = take(writer, path, "vf_second_sight")
-        assert abilities()[1:] == [("ab_second_sight", "", 5, 5)]
-        assert step_of(result, ALONE) is None
+        # Two that give it give it once, for as long as either is held. No
+        # budget pays for it.
+        for change, key in (
+            *((take, "vf_seer"), (take, "vf_second_sight")),
+            (drop, "vf_seer"),
+        ):
+            result = change(writer, path, key)
+            assert abilities()[1:] == [("ab_second_sight", "", 5, 5)]
+            assert step_of(result, ALONE) is None
+        assert held(path)[0].creation_ledger == ()
         now, _ = held(path)
         more = replace(now.abilities[1], xp=15)
         edit(writer, path, abilities=(now.abilities[0], more))
@@ -278,7 +296,7 @@ def test_the_gift_alone_lets_only_one_supernatural_ability_be_learned(
     mark: Mark,
 ):
     """DE p. 64."""
-    ability = {"id": "ab_ours", "name": "Ours", "kind": "ability"}
+    ability = {"id": "ab_ours", "name": "Ours of {thing}", "kind": "ability"}
     ability |= {"type": "supernatural", "needs_experience": True}
     catalog = made_up_pack(tmp_path / "ours", ability, base=pack)
     gift = (TakenEntry(id="vf_the_gift"),) if gifted else ()
@@ -286,15 +304,26 @@ def test_the_gift_alone_lets_only_one_supernatural_ability_be_learned(
         writer.admit("ana", "player")
         edit(writer, path, type=type, virtues_and_flaws=gift, abilities=())
         for key in ("ab_second_sight", *(["ab_ours"] if second else [])):
-            spent = send(
-                writer, path, SpendCreationXp, budget=LATER, amount=5, target=key
-            )
+            detail = "bees" if key == "ab_ours" else ""
+            what = {"budget": LATER, "amount": 5, "target": key, "detail": detail}
+            spent = send(writer, path, SpendCreationXp, **what)
             assert isinstance(spent, Applied)
         found = the(spent.checks, ALONE)
         assert (found.mark, found.citation.page) == (mark, 64)
         assert "Second Sight" in found.words
         # It is said once.
         assert "Second Sight" not in the(spent.checks, "Later Life").words
+        # What is offered is what they could then have.
+        ours, stage = catalog.get("ab_ours"), catalog.get(LATER)
+        assert isinstance(ours, Ability) and isinstance(stage, CreationStage)
+        for kinds in ((), ("bees",), ("bees", "wax")):
+            two = tuple(AbilityXp(id="ab_ours", detail=kind, xp=5) for kind in kinds)
+            now = replace(held(path)[0], abilities=two)
+            context = RuleContext(
+                saga=INFO, character=now, place=NO_AURA, catalog=catalog
+            )
+            room = gifted and type != "magus" and len(kinds) < 2
+            assert may_buy(context, stage, ours) is room
     # One the catalog lacks counts for nothing.
     with writer_on(path, catalog=pack) as writer:
         writer.admit("ana", "player")
@@ -303,7 +332,10 @@ def test_the_gift_alone_lets_only_one_supernatural_ability_be_learned(
 
 
 def take_checks(writer: SingleWriter, path: Path) -> tuple[Check, ...]:
-    result = take(writer, path, "vf_giving")
+    return finished_checks(take(writer, path, "vf_giving"))
+
+
+def finished_checks(result: Result) -> tuple[Check, ...]:
     assert isinstance(result, Applied)
     return result.checks
 
@@ -546,7 +578,7 @@ HELD_TO: tuple[dict[str, object], ...] = (
             ("vf_feud", "minor", "story"),
         )
     ),
-    # A bad Reputation goes with anything.
+    # One with a bad Reputation goes with what bars a good one.
     _entry("vf_plague", "flaw", "major")
     | {
         "category": "story",
@@ -757,6 +789,13 @@ def test_two_that_may_not_be_held_together_are_marked_whichever_came_first(
     edit(asked, path, play_state="In Creation")
     result = drop(asked, path, first, entry(first).detail)
     assert isinstance(result, Applied) and not amiss(result.checks)
+    # In Play nothing is checked, and what is gained then isn't counted later.
+    assert isinstance(finish(asked, path), Applied)
+    result = send(asked, path, TakeVirtueOrFlaw, entry=entry(first), actor=Desk())
+    assert isinstance(result, Applied) and not result.checks
+    edit(asked, path, play_state="In Creation")
+    amiss_now = {check.citation.page for check in amiss(checks_of(asked, path))}
+    assert amiss_now.isdisjoint(pages)
 
 
 def amiss(checks: tuple[Check, ...]) -> list[Check]:
@@ -805,6 +844,8 @@ def test_an_entry_is_marked_while_what_it_needs_is_gone(
     [
         (("vf_knight", "vf_landed_noble"), ""),
         (("vf_paid_rights", "vf_knight"), ""),
+        # Her own fief is what p. 100 says a woman may pay to hold.
+        (("vf_paid_rights", "vf_landed_noble"), ""),
         (("vf_landed_noble", "vf_knight", "vf_paid_rights"), ""),
         (("vf_rank", "vf_knight"), "Rank and Knight"),
         (
@@ -862,6 +903,9 @@ def test_the_gift_is_what_their_virtues_say_and_is_missed_once_dropped(
     assert (everything(path) == before) is strict
 
 
+BERSERK = {"kind": "character_state", "state": "berserk"}
+
+
 @pytest.mark.parametrize(
     ("when", "before", "after"),
     [
@@ -881,12 +925,22 @@ def test_the_gift_is_what_their_virtues_say_and_is_missed_once_dropped(
             {"type": "companion"},
         ),
         (
-            {"kind": "character_state", "state": "berserk"},
+            BERSERK,
+            {"virtues_and_flaws": ("vf_berserk",)},
+            {"virtues_and_flaws": ("vf_berserk",), "states": ("berserk",)},
+        ),
+        (
+            {"kind": "not", "condition": BERSERK},
+            {"virtues_and_flaws": ("vf_berserk",), "states": ("berserk",)},
+            {"virtues_and_flaws": ("vf_berserk",)},
+        ),
+        (
+            {"kind": "any_of", "conditions": [BERSERK, {**GREEDY, "least": 1}]},
             {"virtues_and_flaws": ("vf_berserk",)},
             {"virtues_and_flaws": ("vf_berserk",), "states": ("berserk",)},
         ),
     ],
-    ids=["holds", "house", "not a type", "state"],
+    ids=["holds", "house", "not a type", "state", "not a state", "any of a state"],
 )
 def test_a_fact_counts_only_while_its_condition_holds(
     tmp_path: Path,
@@ -900,7 +954,7 @@ def test_a_fact_counts_only_while_its_condition_holds(
         {"name": "opens", "target": "house_mercere"},
         {"name": "has_the_gift"},
     ]
-    if when["kind"] != "character_state":  # A state can't hang on another.
+    if "character_state" not in str(when):  # A state can't hang on another.
         named.append({"name": "may_enter", "target": "wild"})
     moody = _entry("vf_moody", "virtue", "minor")
     moody["facts"] = [fact | {"when": when} for fact in named]
@@ -977,6 +1031,9 @@ def test_one_the_catalog_lacks_may_be_what_is_asked_for(
             )
         ),
         ("grog", ("vf_dusk", "vf_dusk", "vf_meek"), "Tainted Virtues", 66),
+        ("grog", ("vf_smirch", "vf_smirch"), "Tainted Flaws", 66),
+        ("magus", ("vf_dusk", "vf_night", "vf_dusk", "vf_dusk", *PAYING))
+        + ("Tainted Virtues", 66),
         *(
             (kind, ("vf_smirch", "vf_blight", "vf_smirch", "vf_smirch"))
             + ("Tainted Flaws", 66)

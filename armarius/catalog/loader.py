@@ -52,6 +52,7 @@ from .models import (
     Ability,
     AbilityType,
     AnyOf,
+    Asked,
     Catalog,
     CatalogEntry,
     CharacteristicEntry,
@@ -61,7 +62,6 @@ from .models import (
     CreationStage,
     EntryRef,
     Fact,
-    FactCondition,
     FactName,
     GivenReputation,
     Grants,
@@ -112,6 +112,8 @@ from .models import (
     check_trimmed,
     entries_named,
     houses_named,
+    leaves,
+    states_named,
     validate_row_bounds,
     validate_row_values,
     validate_specialties,
@@ -159,6 +161,8 @@ class EntryReference:
     may_await: bool = False
     #: Which of the two a Virtue or Flaw must be, if only one will do.
     virtue_kind: VirtueKind | None = None
+    #: Whether nothing else can fill the referenced entry's blank.
+    needs_detail: bool = False
 
 
 ReferenceExtractor = Callable[[CatalogEntry], Iterable[EntryReference]]
@@ -233,6 +237,8 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                     detail=ref.detail,
                     may_await=True,
                     virtue_kind="flaw" if name == "flaws" else None,
+                    # A Virtue or Flaw's own detail is what fills it otherwise.
+                    needs_detail=name == "abilities" and not entry.has_blank,
                 )
 
 
@@ -261,7 +267,7 @@ def _kind_references(entry: CatalogEntry) -> Iterable[EntryReference]:
 
 
 def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
-    asked: list[tuple[str, FactCondition]] = []
+    asked: list[tuple[str, Asked]] = []
     if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance):
         asked += ((f"requires.{i}", n.condition) for i, n in enumerate(entry.requires))
     if isinstance(entry, VirtueOrFlaw):
@@ -327,6 +333,11 @@ def _check_references(
                     raise CatalogError(
                         f"{where_source}: entry {entry.id!r} {ref.where} names a "
                         f"detail for {found.id!r}, which has no blank."
+                    )
+                if ref.needs_detail and found.has_blank and not ref.detail:
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} gives "
+                        f"{found.id!r} and doesn't say which."
                     )
 
 
@@ -449,7 +460,12 @@ class _HoldsKindVirtueData(_Strict):
 
 
 _LeafData = (
-    _IsOfTypeData | _IsOfHouseData | _HasFactData | _HoldsData | _HoldsKindVirtueData
+    _HasStateData
+    | _IsOfTypeData
+    | _IsOfHouseData
+    | _HasFactData
+    | _HoldsData
+    | _HoldsKindVirtueData
 )
 
 
@@ -469,14 +485,11 @@ class _AnyOfData(_Strict):
         return AnyOf(conditions=tuple(each.build() for each in self.conditions))
 
 
+_AskedData = Annotated[_LeafData | _NotData | _AnyOfData, Field(discriminator="kind")]
+
+
 class _FactData(_NamedFactData):
-    when: (
-        Annotated[
-            _HasStateData | _LeafData | _NotData | _AnyOfData,
-            Field(discriminator="kind"),
-        ]
-        | None
-    ) = None
+    when: _AskedData | None = None
 
     def build(self) -> Fact:
         when = self.when and self.when.build()
@@ -488,7 +501,7 @@ ANY_PAGE = Citation(book="Any", page=1, verified=False)
 
 
 class _RequirementData(_Strict):
-    condition: Annotated[_LeafData | _NotData | _AnyOfData, Field(discriminator="kind")]
+    condition: _AskedData
     strength: Strength = "must"
     words: str = ""
     name: str = ""
@@ -582,8 +595,8 @@ class _AllowanceData(_EntryData):
     minor_flaws: int | None = Field(default=None, ge=0)
     virtue_points_per_flaw_point: int = Field(ge=0)
     virtue_points: int = Field(ge=0)
-    tainted_flaw_points: int = Field(ge=0)
-    tainted_virtue_points: int = Field(ge=0)
+    tainted_flaw_points: int | None = Field(default=None, ge=0)
+    tainted_virtue_points: int | None = Field(default=None, ge=0)
     barred_sizes: tuple[VirtueSize, ...] = ()
     barred_categories: tuple[VirtueCategory, ...] = ()
     requires: tuple[_RequirementData, ...] = ()
@@ -1001,17 +1014,10 @@ def _problem(error: ValidationError) -> str:
     loc, words = first["loc"], first["msg"]
     if first["type"] in ("extra_forbidden", "unexpected_keyword_argument") and loc:
         loc = loc[:-1]
-    if first["type"] in ("union_tag_invalid", "union_tag_not_found"):
-        words = {
-            "when": "kind should be 'character_state' or 'circumstance'",
-            "condition": "kind should be 'any_of', 'character_type', 'fact', "
-            "'holds', 'kind_virtue' or 'not'",
-        }.get(
-            str(loc[-1]) if loc else "",
-            "kind should be 'ability', 'allowance', 'characteristic', "
-            "'creation_stage', 'flaw', 'house', 'mythic_companion_kind', "
-            "'spell', 'table' or 'virtue'",
-        )
+    if first["type"] == "union_tag_invalid":
+        words = f"kind should be one of {first.get('ctx', {}).get('expected_tags')}"
+    elif first["type"] == "union_tag_not_found":
+        words = "it needs a kind"
     where = ".".join(str(part) for part in loc) or "file"
     return f"{where}: {words}"
 
@@ -1152,7 +1158,9 @@ def _check_virtues_and_flaws(
         for what, items in (("modifiers", entry.modifiers), ("facts", entry.facts)):
             for index, item in enumerate(items):
                 when = item.when
-                if isinstance(when, HasState) and when.state not in offered:
+                if when is None or isinstance(when, InCircumstance):
+                    continue
+                if not offered.issuperset(states_named(leaves(when))):
                     raise CatalogError(
                         f"{rel}: entry {entry.id!r} {what}.{index}.when names a "
                         "state nothing offers."
