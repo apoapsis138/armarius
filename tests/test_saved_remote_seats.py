@@ -573,3 +573,94 @@ async def test_passcode_change_persists_across_restart_and_damaged_seat_fails_cl
     ):
         RemoteHost(writer=writer, saga_path=saga_path, identity=identity)
     assert threading.active_count() <= before_threads
+
+
+async def test_seat_persist_model_rules_replay_across_host_restart(
+    tmp_path: Path,
+) -> None:
+    """Replay every invariant of the saved-seats model over a real host
+    close-and-reopen: only approved computers sign in, old passcodes stay out,
+    other live computers keep going on approve/revoke, remaining computers can
+    act, and revoking the last computer bars all further writes."""
+    saga_path = new_saga(tmp_path)
+    identity = new_identity()
+
+    with open_host(saga_path, identity) as (_, host):
+        sg = host.create_player("SG", "storyguide", PASSCODE)
+        ch_a, pipe_a = await connect(host, identity.pin)
+        comp_a = await join(host, identity.pin, sg.id, ch_a)
+        assert (await comp_a.sign_in(ch_a))["type"] == "welcome"
+
+        # Waiting computer cannot sign in (OnlyApprovedSeatsSignedIn).
+        ch_b, pipe_b = await connect(host, identity.pin)
+        comp_b = Computer(identity.pin)
+        assert (await comp_b.redeem(ch_b, host.issue_invite(sg.id, ADDRESS), "B"))[
+            "status"
+        ] == "waiting"
+        assert (await comp_b.hello(ch_b))["code"] == "unauthenticated"
+
+        # Approving B leaves A signed in (OthersGoOn).
+        id_b = only_request(host).computer_id
+        host.approve_computer(id_b)
+        assert (await comp_b.sign_in(ch_b))["type"] == "welcome"
+        await send_json(ch_a, {"type": "get_view", "request_id": "a-still-up"})
+        assert (await recv_json(ch_a))["type"] == "view"
+
+        # Revoking B leaves A signed in and able to act (OthersGoOn, SignedSeatCanAct).
+        host.revoke_computer(id_b)
+        assert (await recv_json(ch_b))["code"] == "revoked"
+        await send_json(
+            ch_a,
+            {
+                "type": "create",
+                "request_id": "a-acts",
+                "kind": "covenant",
+                "fields": {"name": "Durenmar"},
+                "words": "Founded.",
+                "as_role": "storyguide",
+            },
+        )
+        assert (await recv_result(ch_a, "a-acts"))["status"] == "applied"
+
+        # Storyguide sets new passcode: old passcode stays out across restart.
+        host.set_passcode(sg.id, NEW_PASSCODE)
+        assert (await recv_json(ch_a))["code"] == "signed_out"
+        pipe_a.close_peer()
+        pipe_b.close_peer()
+
+    # Restart keeps A re-admitted with the new passcode; B stays revoked.
+    with open_host(saga_path, identity) as (writer, host):
+        ch_b, pipe_b = await connect(host, identity.pin)
+        assert (await comp_b.hello(ch_b))["code"] == "unauthenticated"
+        pipe_b.close_peer()
+
+        ch_a, pipe_a = await connect(host, identity.pin)
+        assert (await comp_a.sign_in(ch_a, PASSCODE))["code"] == "locked"
+        pipe_a.close_peer()
+
+    with open_host(saga_path, identity) as (writer, host):
+        ch_a, pipe_a = await connect(host, identity.pin)
+        assert (await comp_a.sign_in(ch_a, NEW_PASSCODE))["type"] == "welcome"
+        await send_json(
+            ch_a,
+            {
+                "type": "create",
+                "request_id": "after-reopen",
+                "kind": "covenant",
+                "fields": {"name": "Crintera"},
+                "words": "After reopen.",
+                "as_role": "storyguide",
+            },
+        )
+        assert (await recv_result(ch_a, "after-reopen"))["status"] == "applied"
+
+        # Revoking the last live computer removes writer admission (RevokedCannotAct).
+        with SagaReader.open(saga_path) as saga:
+            id_a = next(d.id for d in saga.saved_seats().devices if not d.revoked)
+        host.revoke_computer(id_a)
+        assert (await recv_json(ch_a))["code"] == "revoked"
+        pipe_a.close_peer()
+        refused = writer.submit(
+            Create(actor=Seat(sg.id), record=Covenant(id="", name="Ghost"), words="No.")
+        ).result(5)
+        assert isinstance(refused, Refused) and refused.reason == "revoked"
