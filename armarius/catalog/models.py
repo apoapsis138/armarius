@@ -964,6 +964,14 @@ FACTS: Final[Mapping[FactName, bool]] = MappingProxyType(
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Answer(Authored):
+    """One answer to one blank of the entry that has it."""
+
+    blank: str
+    value: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Fact(Authored):
     """Something a held entry makes so, which is no number."""
 
@@ -978,6 +986,8 @@ class Fact(Authored):
     creation_only: bool = False
     #: When it is so; always, if it doesn't say.
     when: Annotated[Asked, BY_KIND] | None = None
+    #: What must have been chosen as the entry was taken; anything, if None.
+    if_chosen: Answer | None = None
 
     def __post_init__(self) -> None:
         check_trimmed(self.detail, "detail")
@@ -1023,10 +1033,10 @@ class HasFact(Authored):
     """True of whoever holds a Virtue or Flaw that makes `fact` so."""
 
     kind: ClassVar[str] = "fact"
-    fact: Annotated[Fact, NotWritten("when")]
+    fact: Annotated[Fact, NotWritten("when"), NotWritten("if_chosen")]
 
     def __post_init__(self) -> None:
-        if self.fact.when is not None:
+        if self.fact.when is not None or self.fact.if_chosen is not None:
             raise ValueError("a fact asked for has no condition of its own")
 
 
@@ -1157,8 +1167,9 @@ def houses_named(condition: Asked) -> tuple[str, ...]:
 
 
 def check_facts(facts: Collection[Fact]) -> None:
-    """ValueError if one entry says the same thing twice, whenever it is so."""
-    if len({fact.said for fact in facts}) != len(facts):
+    """ValueError if one entry says the same thing twice, whenever it is so.
+    Two different answers may each say it."""
+    if len({(fact.said, fact.if_chosen) for fact in facts}) != len(facts):
         raise ValueError("the same fact is given twice")
 
 
@@ -1443,6 +1454,16 @@ class VirtueOrFlaw(CatalogEntry):
                     raise ValueError("the entry has no such blank")
                 if kinds[modifier.chosen] not in AIMED_BY[modifier.total]:
                     raise ValueError("that blank can't name what this total is of")
+        answers = {(blank.name, each) for blank in self.asks for each in blank.ids}
+        for index, fact in enumerate(self.facts):
+            asked = fact.if_chosen
+            if asked and (asked.blank, asked.value) not in answers:
+                raise BadField(
+                    "that isn't an answer to a list of the entry's",
+                    "facts",
+                    index,
+                    "if_chosen",
+                )
 
     @property
     def _all_categories(self) -> tuple[VirtueCategory, ...]:
@@ -1541,6 +1562,14 @@ class VirtueOrFlaw(CatalogEntry):
             for each in self.modifiers
             if each.when is None and each.affects == "total"
         )
+
+    def makes_so(self, fact: Fact, held: Held) -> bool:
+        """Whether what was chosen as `held` was taken lets the fact be so."""
+        asked = fact.if_chosen
+        if asked is None:
+            return True
+        chosen = self.answer(held, asked.blank)
+        return chosen is not None and chosen.value == asked.value
 
     def facts_named(self, name: FactName) -> tuple[Fact, ...]:
         """Its facts called `name`, in the order the entry gives them, whether

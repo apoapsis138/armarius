@@ -87,10 +87,33 @@
       "required": {
         "entries": [
           {
-            "id": "vf_wise_one"
-          },
-          {
             "id": "vf_curse_throwing"
+          }
+        ],
+        "picks": [
+          {
+            "key": "social_status",
+            "name": "Wise One",
+            "options": [
+              {
+                "id": "vf_wise_one",
+                "choices": [
+                  {
+                    "blank": "abilities",
+                    "value": "arcane"
+                  }
+                ]
+              },
+              {
+                "id": "vf_wise_one",
+                "choices": [
+                  {
+                    "blank": "abilities",
+                    "value": "academic"
+                  }
+                ]
+              }
+            ]
           }
         ],
         "flaws": [

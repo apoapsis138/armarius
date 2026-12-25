@@ -1,5 +1,6 @@
 """The shipped Virtues and Flaws beside the lists the book prints of them, and
-what each says of an effect that nothing here applies.
+what each says of an effect that nothing here applies, and the ids the shipped
+catalog names before it has them.
 
 Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - List of Virtues: pp. 67-68
@@ -12,14 +13,27 @@ import json
 import re
 from pathlib import Path
 
-from armarius.catalog import Grants, VirtueOrFlaw, load_definitive_edition
+from armarius.catalog import (
+    STAGE_TOTALS,
+    Asked,
+    Catalog,
+    CreationStage,
+    Grants,
+    House,
+    MythicCompanionKind,
+    VirtueFlawAllowance,
+    VirtueOrFlaw,
+    entries_named,
+    houses_named,
+    load_definitive_edition,
+)
 
 #: Each list as the book prints it, by kind and then by heading.
 LISTS: dict[str, dict[str, list[str]]] = json.loads(
     (Path(__file__).parent / "printed_virtue_lists.json").read_text("utf-8")
 )
 #: How many printed there have no entry yet. It may only shrink.
-NOT_YET = {"virtue": 281, "flaw": 289}
+NOT_YET = {"virtue": 227, "flaw": 279}
 #: Each printed in one place in a list and another in its own entry, which is
 #: right: where the entry says it belongs, and the entry's page. The lists leave
 #: the last three out, and Folk Magic is a Virtue and no Flaw.
@@ -113,7 +127,104 @@ def test_no_entry_is_silent_about_what_it_does():
             or entry.facts
             or entry.requires
             or entry.grants != Grants()
+            or entry.creation_xp
             or entry.not_applied
         ), entry.id
         for effect in entry.not_applied:
             assert effect.at_table or effect.moment in MOMENTS, (entry.id, effect)
+
+
+#: Ids the shipped catalog names before it has an entry for them. It may only
+#: shrink: an id leaves it when its entry ships.
+AWAITING = {
+    "ab_curse_throwing",
+    "ab_dowsing",
+    "ab_sense_holiness_and_unholiness",
+    "vf_blatant_gift",
+    "vf_blood_of_the_nephilim",
+    "vf_curse_throwing",
+    "vf_demonic_blood",
+    "vf_demonic_might",
+    "vf_demonic_powers",
+    "vf_dowsing",
+    "vf_dutybound",
+    "vf_educated",
+    "vf_faerie_friend",
+    "vf_faerie_magic",
+    "vf_gentle_gift",
+    "vf_greater_immunity",
+    "vf_heartbeast",
+    "vf_improved_characteristics",
+    "vf_life_boost",
+    "vf_magical_air",
+    "vf_mendicant_friar",
+    "vf_noncombatant",
+    "vf_pagan",
+    "vf_poor",
+    "vf_priest",
+    "vf_self_confident",
+    "vf_sense_holiness_and_unholiness",
+    "vf_social_contacts",
+    "vf_spiritual_pact",
+    "vf_strong_angelic_heritage",
+    "vf_the_enigma",
+    "vf_tragic_life",
+    "vf_verditius_magic",
+    "vf_wealthy",
+    "vf_well_traveled",
+}
+
+
+def ids_in(condition: Asked | None) -> set[str]:
+    """Every id a condition names."""
+    if condition is None:
+        return set()
+    return {*entries_named(condition), *houses_named(condition)}
+
+
+def ids_named(catalog: Catalog) -> set[str]:
+    """Every id one entry of the catalog names another by."""
+    named: set[str] = set()
+
+    def give(grants: Grants) -> None:
+        options = (option for pick in grants.picks for option in pick.options)
+        flaws = (flaw.entry for flaw in grants.flaws)
+        given = (*grants.entries, *grants.abilities, *options, *flaws)
+        named.update(ref.id for ref in given)
+
+    for entry in catalog.entries.values():
+        if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance):
+            named.update(*(ids_in(need.condition) for need in entry.requires))
+        if isinstance(entry, VirtueOrFlaw):
+            give(entry.grants)
+            named.update(*(ids_in(fact.when) for fact in entry.facts))
+            if gives := entry.creation_xp:
+                named.update(each.id for each in gives.abilities)
+            opened = entry.facts_named("opens")
+            named.update(fact.target for fact in opened if fact.target)
+            named.update(
+                modifier.target
+                for modifier in entry.modifiers
+                if modifier.target and modifier.total in (*STAGE_TOTALS, "ability")
+            )
+        elif isinstance(entry, CreationStage):
+            named.update(entry.abilities)
+            others = (entry.apart_from, entry.until, entry.follows)
+            named.update(filter(None, (*others, entry.lab_ability)))
+            named.update(need.id for need in entry.minimums)
+            if advice := entry.advice:
+                needs = (*advice.recommended, *advice.seldom_above)
+                named.update(need.id for need in needs)
+        elif isinstance(entry, House):
+            give(entry.grants)
+        elif isinstance(entry, MythicCompanionKind):
+            give(entry.free)
+            give(entry.required)
+            named.update(need.id for need in entry.minimums)
+    return named
+
+
+def test_every_id_the_shipped_catalog_names_is_in_it_or_awaited() -> None:
+    catalog = load_definitive_edition()
+    missing = {named for named in ids_named(catalog) if named not in catalog}
+    assert missing == AWAITING

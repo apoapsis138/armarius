@@ -795,6 +795,327 @@
           "rules": "Virtue and Flaw entries"
         }
       ]
+    },
+    {
+      "id": "vf_branded_criminal",
+      "kind": "flaw",
+      "name": "Branded Criminal",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 121,
+      "verified": true,
+      "text": "As punishment for some crime in your past, a mark has been burned into your cheek. This adversely affects your ability to function in society. You may not take the Wealthy Virtue, but you may take Martial Abilities at character creation. You may choose not to take such abilities, if your crime was not violent.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_wealthy",
+              "least": 1
+            }
+          },
+          "words": "A Branded Criminal can't take the Wealthy Virtue."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How people treat someone with a brand",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_failed_journeyman",
+      "kind": "flaw",
+      "name": "Failed Journeyman",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 128,
+      "verified": true,
+      "text": "The character has been expelled from a guild due to past illegal or questionable practices. He may not practice his trade in town nor sell his goods there. The character is expected to find another means of livelihood, although no other guild will accept him, so many such men must find a way to practice their trade illegally. He has a bad Reputation of 2 in town.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 2,
+            "content": "Failed Journeyman"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "They can't practice their trade or sell its goods in town",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_failed_master",
+      "kind": "flaw",
+      "name": "Failed Master",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 128,
+      "verified": true,
+      "text": "Either through faulty management or illegal business practices, the character has run his workshop into the ground. He must work as a journeyman if he wants to practice his trade legally in town. The character has a bad Reputation of 4 in town, and it will be difficult for him to regain his legal status as a master.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 4,
+            "content": "Failed Master"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "They can only work as a journeyman in town",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_failed_monk_nun",
+      "kind": "flaw",
+      "name": "Failed Monk/Nun",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 128,
+      "verified": true,
+      "text": "You were once a member of a cloistered order, but were cast out for some great sin or gross incompetence, or perhaps you ran away and your abbot might allow you to come back after a suitable punishment. Because of this, you have a poor Reputation at level 2 in the local area and within the Church. You no longer need to observe your monastic vows of poverty, chastity, and obedience, though you may still practice them as they might be ingrained in your nature. You may take Academic Abilities during character creation.\n\nFemale characters may take this Flaw as Failed Nun.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 2,
+            "content": "Failed Monk/Nun"
+          },
+          {
+            "type": "table_reputation_ecclesiastical",
+            "bad": true,
+            "score": 2,
+            "content": "Failed Monk/Nun"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_gabai",
+      "kind": "flaw",
+      "name": "Gabai",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 131,
+      "verified": true,
+      "text": "Appointed by the community council, the gabai is the local tax collector. It is his responsibility to ensure that Jewish taxes, payable to the community on such things as wine and meat, are collected from all adult males.\n\nThe gabai has a –2 negative Reputation of \"Tax Collector\" in his community. This Flaw is compatible with any other Free Social Status Virtue.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_judaic_lore",
+          "stage": "stage_childhood"
+        }
+      ],
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 2,
+            "content": "Tax Collector"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "category": "social_status",
+            "least": 1,
+            "of_kind": "virtue",
+            "size": "free"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_outcast",
+      "kind": "flaw",
+      "name": "Outcast",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 139,
+      "verified": true,
+      "text": "You have the rough task of making it on your own—normal society rejects you and you are not attached to a covenant. Perhaps you have a magical nature, a supernatural background, some disfigurement, or a tremendous scandal in your past. You may not take the Wealthy Virtue.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_wealthy",
+              "least": 1
+            }
+          },
+          "words": "An Outcast can't take the Wealthy Virtue."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How normal society rejects them",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_outlaw",
+      "kind": "flaw",
+      "name": "Outlaw",
+      "size": "major",
+      "category": "social_status",
+      "blanks": [
+        {
+          "name": "crime",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 140,
+      "verified": true,
+      "text": "You have been outlawed, and must live by your wits outside society. You may take Martial Abilities at character generation, and have a Reputation at level 2 for whatever got you outlawed. Outlaw followers created as grogs should take the Branded Criminal, Outcast or Wanderer social status.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 2,
+            "content": "{crime}"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "Life outside society",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_outlaw_leader",
+      "kind": "flaw",
+      "name": "Outlaw Leader",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 140,
+      "verified": true,
+      "text": "You command a small group (three to six persons) of outlaws. Your followers look up to you and do what you tell them within reason. However, you must occasionally stick up for the group or one of its members, as well as provide for them. You often have to deal with challenges to your leadership in one form or another. You are well known as an outlaw in the local area, with a Reputation level of 3. You are actively sought by the local lord, sheriff, or other such official. You may take Martial Abilities at character generation. Grogs may not take this Flaw.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 3,
+            "content": "Outlaw"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "character_type",
+              "type": "grog"
+            }
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Three to six followers, and the officials who seek them",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_surgical_empiricus",
+      "kind": "flaw",
+      "name": "Surgical Empiricus",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 146,
+      "verified": true,
+      "text": "You are a chirurgeon by trade, but have never received a wide grounding in the subject; rather your training has focused on only a single aspect of Chirurgy. Pick a type of surgery as your specialization in that Ability (couching cataracts, removal of stones, bone-setting, etc.). When performing this type of surgery, you get the usual +1 bonus to your roll, but when trying to employ any other application of Chirurgy, you must halve your score in Chirurgy due to your inexperience. It is likely that you travel to get enough clientele for your practice, but can usually earn a good living.",
+      "not_applied": [
+        {
+          "effect": "Chirurgy is halved for any surgery but their specialization",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_usurer",
+      "kind": "flaw",
+      "name": "Usurer",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 149,
+      "verified": true,
+      "text": "You often lend silver or other valuables to people at interest rates that many consider abusive. You get away with this somehow, possibly because you belong to a group that can avoid moral judgment for these actions, because you operate outside of the law, or perhaps because you lend a type of currency not accepted by the mundane population. You receive the equivalent of approximately ten pounds of silver each year from interest payments, though you may occasionally need to chase down debtors, and you have a poor reputation (Usurer) at level 4 within your community and the local region.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 4,
+            "content": "Usurer"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "About ten pounds of silver a year in interest, and debtors to chase",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
     }
   ]
 }

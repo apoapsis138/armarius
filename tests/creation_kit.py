@@ -183,6 +183,8 @@ APART = (
     *ON_POINTS,
     *ADVICE,
     *ASKED,
+    "What Redcap requires",
+    "What Redcap gives",
     "Apprenticeship",
     "Apprenticeship: least Abilities",
     "Apprenticeship: advice",

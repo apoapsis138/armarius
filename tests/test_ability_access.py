@@ -48,7 +48,7 @@ from armarius.commands import (
     Refused,
     SpendCreationXp,
 )
-from armarius.records import AbilityXp, TakenEntry
+from armarius.records import AbilityXp, Chosen, TakenEntry
 from armarius.rules import NO_AURA, Access, RuleContext, ability_access
 from armarius.rules.modifiers import matches
 
@@ -67,6 +67,16 @@ def _closes(target: str, **more: Any) -> dict[str, Any]:
 
 
 MAGUS = {"type": "magus"}
+FIRST = {"blank": "which", "value": "first"}
+SECOND_ONLY = {
+    "name": "which",
+    "kind": "list",
+    "options": [{"id": "second", "name": "Second"}],
+}
+ASKS_AN_ANSWER = {
+    "condition": {"kind": "fact", "fact": _opens("ab_swim", if_chosen=FIRST)},
+    "words": "That fact.",
+}
 
 HOMEBREW = (
     _virtue("vf_arcane", _opens("abtype_arcane")),
@@ -164,6 +174,46 @@ def test_what_they_hold_opens_an_ability_and_what_closes_it_wins(
 ):
     said = answer(ours, at, ability, detail, holds=holds)
     assert (said.reason, said.allowed) == (reason, reason in ("anyone", "opened"))
+
+
+@pytest.mark.parametrize(
+    ("status", "chosen", "opened"),
+    [
+        # DE p. 75: Latin comes with the two types that don't have it.
+        ("vf_custos", "academic", {"ab_dead_language", "ab_medicine"}),
+        ("vf_custos", "arcane", {"ab_dead_language", "ab_magic_lore"}),
+        ("vf_custos", "martial", {"ab_dead_language", "ab_single_weapon"}),
+        ("vf_custos", "", set[str]()),
+        # DE p. 116: one or the other, never both.
+        ("vf_wise_one", "academic", {"ab_dead_language", "ab_medicine"}),
+        ("vf_wise_one", "arcane", {"ab_magic_lore"}),
+        ("vf_wise_one", "martial", set[str]()),
+        # DE p. 113.
+        ("vf_templar_specialist", "martial", {"ab_single_weapon"}),
+        # DE pp. 88, 167.
+        ("vf_knight", "", {"ab_single_weapon"}),
+        ("vf_rabbi", "", {"ab_judaic_lore"}),
+    ],
+)
+def test_a_status_opens_what_the_book_says_and_what_was_chosen(
+    status: str, chosen: str, opened: set[str]
+):
+    catalog = load_definitive_edition()
+    choices = (Chosen(blank="abilities", value=chosen),) if chosen else ()
+    who = {"virtues_and_flaws": (TakenEntry(id=status, choices=choices),)}
+    asked = {
+        "ab_dead_language": (LATER, "Latin"),
+        "ab_medicine": (LATER, ""),
+        "ab_magic_lore": (LATER, ""),
+        "ab_single_weapon": (LATER, ""),
+        "ab_judaic_lore": (CHILDHOOD, ""),
+    }
+    allowed = {
+        ability
+        for ability, (at, detail) in asked.items()
+        if answer(catalog, at, ability, detail, **who).allowed
+    }
+    assert allowed == opened
 
 
 def test_an_answer_names_the_widest_opener_and_can_leave_one_closer_out(ours: Catalog):
@@ -322,6 +372,18 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
         (
             _virtue("vf_x", {"name": "has_the_gift", "detail": "Lakes"}),
             "takes no detail",
+        ),
+        (
+            _virtue("vf_x", _opens("ab_swim", if_chosen=FIRST)),
+            "facts.0.if_chosen: Value error, that isn't an answer to a list of the entry's",
+        ),
+        (
+            _virtue("vf_x", _opens("ab_swim", if_chosen=FIRST), blanks=[SECOND_ONLY]),
+            "facts.0.if_chosen: Value error, that isn't an answer to a list of the entry's",
+        ),
+        (
+            _virtue("vf_x", requires=[ASKS_AN_ANSWER]),
+            "if_chosen can't be written here",
         ),
         ({"type": "arcane", "house": "house_elsewhere"}, "house names unknown House"),
         ({"type": "arcane", "house": ""}, "House id"),

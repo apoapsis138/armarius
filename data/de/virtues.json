@@ -153,16 +153,66 @@
         {
           "name": "opens",
           "target": "house_mercere"
+        },
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        },
+        {
+          "name": "opens",
+          "target": "abtype_arcane"
+        },
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_well_traveled"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_wealthy",
+              "least": 1
+            }
+          },
+          "words": "A Redcap can't take the Wealthy Virtue."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_poor",
+              "least": 1
+            }
+          },
+          "words": "A Redcap can't take the Poor Flaw."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "fact",
+              "fact": {
+                "name": "has_the_gift"
+              }
+            }
+          },
+          "words": "A Redcap can't have The Gift."
         }
       ],
       "not_applied": [
         {
-          "effect": "300 experience points from fifteen years as an apprentice, with Academic, Arcane and Martial Abilities",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
-          "effect": "Well-Traveled at no cost, and no Wealthy, Poor or The Gift",
+          "effect": "300 experience points from fifteen years as an apprentice",
           "moment": "Make a companion or grog",
           "rules": "Virtue and Flaw entries"
         },
@@ -484,6 +534,12 @@
       "verified": true,
       "text": "You are a knight, a member of the noble classes and one of the elite warriors of Europe. Unless you are Poor, you may have high quality weapons and armor, and a horse. Typical armaments for a mid–13th century knight are lance, sword, heater shield, a complete mail suit, and a warhorse. You may take Martial Abilities during character generation. The Wealthy Virtue and Poor Flaw affect you normally. This Virtue is only available to male characters, and is compatible with the Landed Noble Virtue.",
       "status_class": "rights_of_men",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
       "requires": [
         {
           "strength": "may_be_held_with",
@@ -496,12 +552,7 @@
       ],
       "not_applied": [
         {
-          "effect": "Martial Abilities at creation",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
-          "effect": "High quality weapons, armor and a horse",
+          "effect": "High quality weapons, armor and a horse, unless Poor",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
         },
@@ -575,12 +626,13 @@
       "page": 111,
       "verified": true,
       "text": "The character is technically a brother-knight or brother-sergeant for the Poor Knights of the Temple of Solomon, but is really an administrator for the order's many holdings and activities. While he has sworn the Templar oath and vows, and lives a monastic life, his many duties mean he is likely to never see active combat. He is answerable only to his superiors in the order and to the pope. He may have considerable influence and access to enormous resources, but no additional time. You may take Academic Abilities during character creation. This Virtue can replace the Brother-Knight, Brother-Sergeant, and Brother-Priest Status Virtues. This Virtue is only available to male characters.",
-      "not_applied": [
+      "facts": [
         {
-          "effect": "Academic Abilities at creation",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "not_applied": [
         {
           "effect": "Only for a male character",
           "at_table": "The app doesn't record it."
@@ -1553,6 +1605,1938 @@
           "effect": "Only for an animal",
           "moment": "Familiars and creatures",
           "rules": "Creatures"
+        }
+      ]
+    },
+    {
+      "id": "vf_alim",
+      "kind": "virtue",
+      "name": "ʿAlim",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 69,
+      "verified": true,
+      "text": "You are a member of the religious elite. You may be a minor official, such as a mu'adhdhin or an imam, or you may be a major figure, such as a mufti (MUF-tee, someone formally entitled to give a legal opinion) or a qadi (QAW-dee, judge). You may purchase Academic Abilities during character generation. This Virtue is only available to male characters.",
+      "status_class": "rights_of_men",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_almogavar",
+      "kind": "virtue",
+      "name": "Almogavar",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 69,
+      "verified": true,
+      "text": "The character is a member of a band of mercenaries and raiders, living a life of adventure according to a code of honor and discipline. He shares a bond of solidarity with his fellows, and they can depend on each other's loyalty. He has Standard Armaments, and may take Martial Abilities. He may choose to be the Adalil, the second-in-command, at no additional cost, getting an increase in both authority and responsibility. He is supported by his unit, and may not take the Poor Flaw or Wealthy Virtue.\n\nThese characters are from the Iberian Peninsula, and if they are particularly far from home the troupe may rule that this is not available as a social status.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_wealthy",
+              "least": 1
+            }
+          },
+          "words": "An Almogavar can't take the Wealthy Virtue."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_poor",
+              "least": 1
+            }
+          },
+          "words": "An Almogavar can't take the Poor Flaw."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Standard Armaments",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "Only for a character from the Iberian Peninsula",
+          "at_table": "The app doesn't record where they are from."
+        },
+        {
+          "effect": "The Adalil's rank, and the band's support",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_apprentice",
+      "kind": "virtue",
+      "name": "Apprentice",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 70,
+      "verified": true,
+      "text": "This Virtue may be taken by a child character who has the Gift and who has been accepted by an experienced Hermetic magus, with the troupe's approval. You are a discipulus and will receive extensive magical training, having the potential to become a Hermetic magus in your own right. However you must obey the dictates and fulfill the errands of your master and endure his or her rigorous training, and may be treated no better than a slave.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "fact",
+            "fact": {
+              "name": "has_the_gift"
+            }
+          },
+          "words": "An Apprentice must have The Gift."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a child",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "The master's orders, and the troupe's approval",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_bard",
+      "kind": "virtue",
+      "name": "Bard",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 71,
+      "verified": true,
+      "text": "The character has attended a bardic school and has passed the examination after four years, earning him the title of fili at the rank of Dos. This accords him some respect among the native Irish, amounting to a Local Reputation of 1. He should be no younger than 20. You should take the Educated (Bardic) Virtue to represent the learning he has received. This Social Status only applies in Ireland.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": false,
+            "score": 1,
+            "content": "Bard"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_educated",
+            "least": 1
+          },
+          "words": "They should take the Educated (Bardic) Virtue.",
+          "strength": "should"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "No younger than 20",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Only in Ireland",
+          "at_table": "The app doesn't record where they are from."
+        }
+      ]
+    },
+    {
+      "id": "vf_beadle",
+      "kind": "virtue",
+      "name": "Beadle",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 71,
+      "verified": true,
+      "text": "The character is an assistant to a university dean. He is a townsman or student of merit employed by the university to carry the university's insignia in parades, collect dues and fines, read mandatory announcements at university congregations, and announce disputationes. The character may purchase Academic Abilities at character generation. This Virtue is only available to male characters.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_brother_chaplain",
+      "kind": "virtue",
+      "name": "Brother Chaplain",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 73,
+      "verified": true,
+      "text": "You are a priest of a crusading order, which is like other priests except that your vow should include obedience and poverty, in addition to chastity. Outside of your order you are answerable only to the pope. You may purchase Academic Abilities during character generation. You wear the distinctive symbol of your order on your surcoat, which is usually colored green. This Virtue is only available to male characters.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        },
+        {
+          "effect": "Vows of obedience, poverty and chastity",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_brother_knight",
+      "kind": "virtue",
+      "name": "Brother Knight",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 73,
+      "verified": true,
+      "text": "You are a knight in a holy crusading order, and it is your duty to be ready to fight the infidel at any time. You have sworn a lifelong vow of obedience, poverty, and chastity, and are answerable only to your superiors and the pope. Unless you are Poor, you may have high-quality weapons and armor, and two horses. You may take Academic and Martial Abilities during character generation. You wear the symbol of your order on your distinctive surcoat, which is usually pure white (Templars, Hospitallers) or golden (Teutonic knights). This Virtue is only available to male characters.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        },
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "High-quality weapons, armor and two horses, unless Poor",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        },
+        {
+          "effect": "Vows of obedience, poverty and chastity",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_brother_sergeant",
+      "kind": "virtue",
+      "name": "Brother Sergeant",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 73,
+      "verified": true,
+      "text": "You are a member of a crusading order, but not a knight or a nobleman. You have sworn a lifelong vow of obedience, poverty, and chastity, but this may not be enforced as strictly for you as it would be for a brother knight. You are answerable only to your superiors in the order and the pope. Unless you are Poor, you may have high-quality weapons and armor, and two horses. You may also take Martial Abilities during character generation. You wear the distinctive symbol of your order on your surcoat, which is usually colored black or gray. This Virtue is only available to male characters.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "High-quality weapons, armor and two horses, unless Poor",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        },
+        {
+          "effect": "Vows of obedience, poverty and chastity",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_bureaucrat",
+      "kind": "virtue",
+      "name": "Bureaucrat",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 73,
+      "verified": true,
+      "text": "You are a member of the civil administration, probably a katib (KEH-tib, scribe or secretary) or watha'iqi (wa-THEH-i-qee, writer of legal documents). You may take Academic Abilities during character creation. This Virtue is only available to male characters.",
+      "status_class": "rights_of_men",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_capo",
+      "kind": "virtue",
+      "name": "Capo",
+      "size": "major",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 73,
+      "verified": true,
+      "text": "The character manages a trading company that has branches in at least two cities. *City and Guild*, Chapter 7 gives more details of what this involves. A capo who is also a partner in the business does not select the Partner Virtue, instead selecting Poor or Wealthy, as appropriate to his circumstances.",
+      "not_applied": [
+        {
+          "effect": "A trading company with branches in at least two cities",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_covenfolk",
+      "kind": "virtue",
+      "name": "Covenfolk",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 74,
+      "verified": true,
+      "text": "You are a member of the covenant staff, and may have lived there all your life. You are supported by the covenant, and so your standard of living is determined by the covenant's resources rather than your own. You may not take the Wealthy Major Virtue or the Poor Major Flaw.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_wealthy",
+              "least": 1
+            }
+          },
+          "words": "One of the Covenfolk can't take the Wealthy Virtue."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_poor",
+              "least": 1
+            }
+          },
+          "words": "One of the Covenfolk can't take the Poor Flaw."
+        }
+      ]
+    },
+    {
+      "id": "vf_craftsman",
+      "kind": "virtue",
+      "name": "Craftsman",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 75,
+      "verified": true,
+      "text": "You live by making and selling goods. You are probably a free resident of a town, but you may be from a rural area. The Wealthy Major Virtue and Poor Major Flaw affect you normally.",
+      "not_applied": [
+        {
+          "effect": "A living from making and selling goods",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_custos",
+      "kind": "virtue",
+      "name": "Custos",
+      "size": "minor",
+      "category": "social_status",
+      "blanks": [
+        {
+          "name": "abilities",
+          "kind": "list",
+          "options": [
+            {
+              "id": "academic",
+              "name": "Academic"
+            },
+            {
+              "id": "arcane",
+              "name": "Arcane"
+            },
+            {
+              "id": "martial",
+              "name": "Martial"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 75,
+      "verified": true,
+      "text": "You are an employee of a covenant, but you have high status within the walls. You may be a grog, or a specialist, or a manager. You may take one group of restricted Abilities during character generation, either Martial, Academic, or Arcane Abilities. If you choose Martial or Arcane Abilities, you may still learn to speak Latin, although you cannot read or write it. As a covenant employee, your wealth is determined by the covenant's prosperity, and you may not take the Wealthy Virtue or Poor Flaw. This Virtue is available to male and female characters.\n\nThis Virtue may also apply to employees of other institutions, such as a noble household or a monastery.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "academic"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "abtype_arcane",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "arcane"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "abtype_martial",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "martial"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "ab_dead_language",
+          "detail": "Latin",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "arcane"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "ab_dead_language",
+          "detail": "Latin",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "martial"
+          }
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_wealthy",
+              "least": 1
+            }
+          },
+          "words": "A Custos can't take the Wealthy Virtue."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_poor",
+              "least": 1
+            }
+          },
+          "words": "A Custos can't take the Poor Flaw."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Latin is spoken only, not read or written, with Arcane or Martial Abilities",
+          "at_table": "The app doesn't record who can read."
+        }
+      ]
+    },
+    {
+      "id": "vf_emir",
+      "kind": "virtue",
+      "name": "Emir",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 78,
+      "verified": true,
+      "text": "This is the same as the Knight Virtue, though due to the rather different upbringing of Muslim emirs, you are likely to be as skilled with hunting, religious teachings, and culture as you are with martial pursuits.",
+      "status_class": "rights_of_men",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_landed_noble",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_muqta",
+            "least": 1
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "High quality weapons, armor and a horse, unless Poor",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_eunuch",
+      "kind": "virtue",
+      "name": "Eunuch",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 78,
+      "verified": true,
+      "text": "You have been educated and trained to serve the Byzantine nobility as a courtier, steward, chamberlain, scribe, lawyer, or accountant. You are likely employed by a court, a lesser noble, or a covenant. It is also possible for you to pursue a career in the eastern Church, and some monasteries accept eunuchs. Due to your education, you may take Academic Abilities during character creation. This Virtue is only available to male characters, who must be sexually incapable, rather than simply inactive. This may be due to castration (see the Castratus Flaw on page 122), but need not be.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        },
+        {
+          "effect": "Sexually incapable",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_factor",
+      "kind": "virtue",
+      "name": "Factor",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 79,
+      "verified": true,
+      "text": "The character manages the interests of a trading house in a single city. This gives the character a strong social position and connections to many other regions; see *City and Guild* for more details. Many factors are junior partners in their companies, and they choose the Partner Virtue, not this one.",
+      "not_applied": [
+        {
+          "effect": "The interests of a trading house in one city",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_failed_apprentice",
+      "kind": "virtue",
+      "name": "Failed Apprentice",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 80,
+      "verified": true,
+      "text": "You were once apprenticed to a mage, but something kept you from completing your studies. Perhaps your Gift was incomplete or some grievous mishap robbed you of it altogether. You may still work for your former master or for the covenant in some other capacity. Magi welcome you and have compassion for you — those who are given to such emotions, anyway. You may learn Academic, Arcane, and Martial Abilities during character creation, and you are familiar with the lives of magi. You may not have The Gift, but if your Gift was not completely destroyed, you may have some Supernatural Abilities. The Wealthy Virtue and Poor Flaw affect you normally.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        },
+        {
+          "name": "opens",
+          "target": "abtype_arcane"
+        },
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "fact",
+              "fact": {
+                "name": "has_the_gift"
+              }
+            }
+          },
+          "words": "A Failed Apprentice can't have The Gift."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "The welcome magi give them",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_forge_companion",
+      "kind": "virtue",
+      "name": "Forge-Companion",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 82,
+      "verified": true,
+      "text": "The character is an unGifted craftsman attached to a Verditius magus and working for him in his lab. You receive 50 additional experience points, which you can use to raise the particular Crafts her master practices. As a member of his household, she receives protection and support, but she is not protected by any of the legal codes of the Order of Hermes.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "fact",
+              "fact": {
+                "name": "has_the_gift"
+              }
+            }
+          },
+          "words": "A Forge-Companion can't have The Gift."
+        }
+      ],
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_craft"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "The experience is only for the Crafts their master practices",
+          "at_table": "The app doesn't record which those are."
+        }
+      ]
+    },
+    {
+      "id": "vf_gentleman_woman",
+      "kind": "virtue",
+      "name": "Gentleman/woman",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 82,
+      "verified": true,
+      "text": "You are a minor member (possibly illegitimate) of a noble family. You do not stand to inherit from your relatives, but are still treated as one of their own and may be addressed as \"Lord\" or \"Lady.\" You probably reside near the covenant with your relatives. Although you do not want for anything, you have no vast wealth of your own. You may occasionally ask your family to buy expensive equipment for you, but you will need a convincing rationale. You are expected to wait on your relations much of the time or you will lose the benefits of family (though you will keep your social standing if you can otherwise maintain your normal lifestyle). The Wealthy Virtue and Poor Flaw affect you normally.",
+      "not_applied": [
+        {
+          "effect": "Their family's help, and what it asks of them",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_guild_apprentice",
+      "kind": "virtue",
+      "name": "Guild Apprentice",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 84,
+      "verified": true,
+      "text": "The character is a youth between the ages of 10 and 20 who is learning his trade from a guild master or journeyman. He has entered into a contract with his master that guarantees his training. The character is not able to benefit from either the Poor Flaw or the Wealthy Virtue, since he is essentially the property of his master, until he moves to the journeyman rank. Most of his time is spent in ways determined by his master.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_wealthy",
+              "least": 1
+            }
+          },
+          "words": "A Guild Apprentice can't take the Wealthy Virtue."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_poor",
+              "least": 1
+            }
+          },
+          "words": "A Guild Apprentice can't take the Poor Flaw."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Between 10 and 20 years old",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Most of their time is spent as their master decides",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_guild_dean",
+      "kind": "virtue",
+      "name": "Guild Dean",
+      "size": "major",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 85,
+      "verified": true,
+      "text": "The character is the ultimate authority of his guild, the man who decides many of the important decisions that face the guild and represents it politically. The character is involved in town politics, long-term trade contacts, and negotiations with other guilds and local craftsmen. The town's population views him as an important and prestigious member of their community. You may select Academic Abilities at character generation.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ]
+    },
+    {
+      "id": "vf_guild_master",
+      "kind": "virtue",
+      "name": "Guild Master",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 85,
+      "verified": true,
+      "text": "The character is a guild master and may legally practice his trade in town, and hire journeymen to work for him. He participates in guild activities and is considered a member in good standing. You may select Academic Abilities at character generation.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ]
+    },
+    {
+      "id": "vf_ineslemen",
+      "kind": "virtue",
+      "name": "Ineslemen",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 86,
+      "verified": true,
+      "text": "This character is a member of one of the designated religious tribes of the Tuareg and is therefore accorded some authority over disputes and immunity from the usual feudal demands of the nobles. He may purchase Theology: Islam, Islamic Law and (Realm) Lore during character generation and gains an additional 50 XP to spend on these Abilities. The character begins with the Minor Flaw Noncombatant, which does not yield any points for buying Virtues. This Social Status only exists in North Africa.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_theology_islam"
+        },
+        {
+          "name": "opens",
+          "target": "ab_islamic_law"
+        },
+        {
+          "name": "opens",
+          "target": "ab_dominion_lore"
+        },
+        {
+          "name": "opens",
+          "target": "ab_faerie_lore"
+        },
+        {
+          "name": "opens",
+          "target": "ab_infernal_lore"
+        },
+        {
+          "name": "opens",
+          "target": "ab_magic_lore"
+        }
+      ],
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_noncombatant"
+          }
+        ]
+      },
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_theology_islam"
+          },
+          {
+            "id": "ab_islamic_law"
+          },
+          {
+            "id": "ab_dominion_lore"
+          },
+          {
+            "id": "ab_faerie_lore"
+          },
+          {
+            "id": "ab_infernal_lore"
+          },
+          {
+            "id": "ab_magic_lore"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "Only in North Africa",
+          "at_table": "The app doesn't record where they are from."
+        }
+      ]
+    },
+    {
+      "id": "vf_journeyman",
+      "kind": "virtue",
+      "name": "Journeyman",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 87,
+      "verified": true,
+      "text": "The character is a trained guild craftsman and may practice his trade in town under guild supervision. He works for a master for a wage.",
+      "not_applied": [
+        {
+          "effect": "Work in town for a master, under the guild's supervision",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_laborer",
+      "kind": "virtue",
+      "name": "Laborer",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 88,
+      "verified": true,
+      "text": "The character is a trained worker who practices a trade that is a valuable service to his community, but by which no finished good is produced. Unlike a peasant, who is an agrarian worker who works at a variety of jobs, a laborer concentrates on one specific endeavor to earn his livelihood, be it hauling wood, washing clothes, cleaning latrines, carrying luggage, or serving food.",
+      "not_applied": [
+        {
+          "effect": "A living from one trade that makes no goods",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_lasiq",
+      "kind": "virtue",
+      "name": "Lasiq",
+      "size": "major",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 89,
+      "verified": true,
+      "text": "The character is an experienced assassin of the Nizari Isma'ilis, having successfully completed seven murders at the orders of his grand master, and commands a small band of up to six fida'is. Lasiq may take Martial Abilities at character creation. As for a fida'i, a lasiq may be far from home on a mission, either alone or with some fida'i. In such as case, he is pretending to have some other social status, which you should choose. For more details on the Nizaris, see *The Cradle and the Crescent*, from page 162.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A band of up to six fida'is, and the status they pretend to",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_lupus_the_wolf",
+      "kind": "virtue",
+      "name": "Lupus (the Wolf)",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 92,
+      "verified": true,
+      "text": "The character is employed by a university to watch over the students and ensure that they speak only Latin in their colleges and hostels. He is a member of the urban community where the university is located. He may begin play with scores in Latin or Artes Liberales, although a score of more than 1 in Artes Liberales would be rare. He may live with the students if he is unmarried, but if he has a family then he lives with them, possessing keys to the students' housing to allow unannounced entry. It would be very unusual for such a character to be female, but it is not impossible.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_dead_language",
+          "detail": "Latin"
+        },
+        {
+          "name": "opens",
+          "target": "ab_artes_liberales"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Artes Liberales above 1 would be rare",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_magister_in_medicina",
+      "kind": "virtue",
+      "name": "Magister in Medicina",
+      "size": "major",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 94,
+      "verified": true,
+      "text": "The character has achieved a doctorate in medicine from one of the medical schools of Europe (Salerno, Cremona, Montpellier, or Bologna), and completed his two years' compulsory teaching. This Virtue offers the same benefits as Doctor in (Faculty). This Virtue is compatible with the Hermetic Magus, and Priest Virtues. Note that this Virtue is available to female characters, although they must have graduated from Salerno; male characters may have graduated from any of the medical schools.",
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_hermetic_magus",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_priest",
+            "least": 1
+          }
+        }
+      ],
+      "creation_xp": {
+        "xp": 300,
+        "abilities": [
+          {
+            "id": "ab_dead_language",
+            "detail": "Latin"
+          }
+        ],
+        "ability_types": [
+          "academic"
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "At least (27 – Int) years old, with 5 in Latin, Artes Liberales and Medicine",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "An Academic Reputation of 3",
+          "at_table": "The book gives this kind of Reputation no Ease Factors."
+        },
+        {
+          "effect": "Two seasons a year spent teaching or working",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "For a female character, only a graduate of Salerno",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_male_guild_sponsor",
+      "kind": "virtue",
+      "name": "Male Guild Sponsor",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 95,
+      "verified": true,
+      "text": "The character's father or husband is a guild craftsman and she has been allowed entry into his field of work, which is otherwise restricted to men. The character may work at her trade, following the same procedures as the regular male workers. Every guild allows such members, so she may practice any craft she desires. The character must select a separate guild Social Status Virtue as well as this free Virtue to represent her status in the guild system. This Virtue is only available to female characters, and is compatible with all Social Status Virtues reflecting status in a guild.",
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_guild_apprentice",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_journeyman",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_guild_master",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_senior_master",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_guild_dean",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_failed_journeyman",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_failed_master",
+            "least": 1
+          }
+        },
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "holds",
+                "entry": "vf_guild_apprentice",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_journeyman",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_guild_master",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_senior_master",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_guild_dean",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_failed_journeyman",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_failed_master",
+                "least": 1
+              }
+            ]
+          },
+          "words": "They must have another Social Status, for their place in the guild."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a female character",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_mercenary_captain",
+      "kind": "virtue",
+      "name": "Mercenary Captain",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 98,
+      "verified": true,
+      "text": "You lead a small company of mercenaries (5 to 10), for hire to the highest bidder. You are much like a knight-errant, only without the prestige. During your travels you have gained great wealth — and squandered it — several times over. You may take Martial Abilities during character generation.\n\nIf you are Poor, you lead only a couple of other mercenaries, but you and they may have armor and weapons available to normal characters. If you are Wealthy you lead about twenty mercenaries, and can delegate some of the work to sergeants. This Virtue is available to male and female characters.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A company of 5 to 10 mercenaries, fewer if Poor and about twenty if Wealthy",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_merchant",
+      "kind": "virtue",
+      "name": "Merchant",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 98,
+      "verified": true,
+      "text": "You live from the buying and selling of goods. You may be a peddler, if you are relatively poor, a shopkeeper, or a traveling merchant. The Wealthy Major Virtue and Poor Major Flaw affect you normally.",
+      "not_applied": [
+        {
+          "effect": "A living from buying and selling goods",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_merchant_adventurer",
+      "kind": "virtue",
+      "name": "Merchant Adventurer",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 98,
+      "verified": true,
+      "text": "The character is in command of a ship, and a crew. The character has sufficient capital for a cargo, but may have substantial debts, which may be represented by the Favors Flaw. See *City and Guild* for more details on trade. A merchant adventurer who owns a share of the company he works for should select the Partner Virtue instead of this one.",
+      "not_applied": [
+        {
+          "effect": "A ship, its crew and the cargo they can afford",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_muqta",
+      "kind": "virtue",
+      "name": "Muqtaʿ",
+      "size": "major",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 99,
+      "verified": true,
+      "text": "You are an important emir, entrusted with an iqta' (iq-TAW', similar to a feudal fief). All rules for the Landed Noble Virtue apply, except that most Muslims take the Minor Status Virtue Emir, rather than Knight.",
+      "status_class": "rights_of_men",
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_knight",
+            "least": 1
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A fief, its servants and its law",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_notary",
+      "kind": "virtue",
+      "name": "Notary",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 99,
+      "verified": true,
+      "text": "Notaries are legal officials employed by lords or towns. Your responsibilities include drawing up contracts, witnessing charters, verifying transactions and documents, and affixing a specially designed seal. Notaries generally receive their salary from their employer on Christmas. Notaries only have jurisdiction in specific realms or towns, such as the County of Nimes or the city of Montpellier. The Wealthy Virtue and Poor Flaw affect you normally. Due to your training, you may take Academic Abilities during character creation; however, notaries may not be members of the clergy and are subject to secular law.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Work for a lord or a town, and never in the clergy",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_nuntius",
+      "kind": "virtue",
+      "name": "Nuntius",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 100,
+      "verified": true,
+      "text": "The character is a nuntius (messenger), charged with delivering messages, mail, and monetary donations between students and their families. He is employed by a university nation and is not necessarily educated. He is affected by the Wealthy Virtue and Poor Flaw as normal. The character can be either male or female, although travel is obviously more dangerous for a lone female.",
+      "not_applied": [
+        {
+          "effect": "Carrying messages, mail and money for a university nation",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_partner",
+      "kind": "virtue",
+      "name": "Partner",
+      "size": "major",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 100,
+      "verified": true,
+      "text": "The character has a large financial stake in a wealthy trading company. This provides sufficient income for the character to live as well as a minor member of the nobility, but without military trappings. The company's capo is answerable to his partners, and they are permitted, when practicable, to take their profits in service from the house's captains and factors, if they wish. A partner may act in any of the roles of the house without taking the Virtue that corresponds to that role, save the role of capo, with the permission of the troupe. That is, a partner who is also a factor, merchant adventurer, local carrier, or urban merchant need not purchase that Virtue if she has this one.",
+      "not_applied": [
+        {
+          "effect": "An income from a trading company, and any role in it but capo",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_peasant",
+      "kind": "virtue",
+      "name": "Peasant",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 100,
+      "verified": true,
+      "text": "You live by working the land. You may control quite a lot of land and hire people to work it, if you are wealthy, or be one of the people who is hired, if you are poor. You are free, rather than a serf. The Wealthy Major Virtue and Poor Major Flaw affect you normally.",
+      "not_applied": [
+        {
+          "effect": "A living from working the land",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_rabbi",
+      "kind": "virtue",
+      "name": "Rabbi",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 105,
+      "verified": true,
+      "text": "Your character is an ordained Rabbi, a teacher and wise man of the Jewish community. He is afforded the respect due from all within his community, who look to him for leadership and guidance. As a rabbi, your character is expected to teach students, to study and write upon the law, and to pass judgment upon cases brought before the Jewish court.\n\nThe rabbi must take the Educated (Hebrew) Virtue to provide the required Academic Abilities. This Virtue is only available to male characters.",
+      "status_class": "rights_of_men",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_judaic_lore",
+          "stage": "stage_childhood"
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_educated",
+            "least": 1
+          },
+          "words": "They must have the Educated (Hebrew) Virtue."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_religious",
+      "kind": "virtue",
+      "name": "Religious",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 106,
+      "verified": true,
+      "text": "The character is a monk, a nun, a beguine, an anchoress or anchorite, a holy hermit, or similar. You may take Academic Abilities for the character during character generation. The Wealthy Virtue and Poor Flaw are unlikely to be appropriate.\n\nNote that for a friar character you should take the Mendicant Friar Virtue instead. Monks ordained as priests should instead take the Priest Social Status. Senior monks and nuns should instead have the Senior Clergy Social Status.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Wealthy and Poor are unlikely to be right for them",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_rosh_beth_din",
+      "kind": "virtue",
+      "name": "Rosh Beth Din",
+      "size": "major",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 106,
+      "verified": true,
+      "text": "The Rosh Beth Din, or Head of the Court, presides at the Beth Din rabbinic court. Your character must be (30 – Int) years old to take this Virtue and have scores of at least 5 in Hebrew, Rabbinic Law, and Theology: Judaism. Your character may purchase Academic Abilities at character generation and gains 50 extra experience points to be spent on the required Abilities.\n\nThe Rosh Beth Din gains the +2 good Reputation Rosh Beth Din, which applies across his country. This Virtue also includes the effects of the Social Contacts Virtue and you are able to find contacts within any Jewish community that supports a yeshivah. This Virtue is only available to male characters.",
+      "status_class": "rights_of_men",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        },
+        {
+          "name": "opens",
+          "target": "ab_judaic_lore",
+          "stage": "stage_childhood"
+        }
+      ],
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_social_contacts"
+          }
+        ],
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": false,
+            "score": 2,
+            "content": "Rosh Beth Din"
+          }
+        ]
+      },
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_dead_language",
+            "detail": "Hebrew"
+          },
+          {
+            "id": "ab_rabbinic_law"
+          },
+          {
+            "id": "ab_theology_judaism"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "At least (30 – Int) years old, with at least 5 in Hebrew, Rabbinic Law and Theology: Judaism",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "The Reputation holds across their country, and contacts in any Jewish community with a yeshivah",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_senior_bard",
+      "kind": "virtue",
+      "name": "Senior Bard",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 107,
+      "verified": true,
+      "text": "The character has spent five or six years at a bardic school, and is ranked a Cano or Cli respectively. The character has a Local Reputation of 2 representing his fame as a storyteller.\n\nThe character has a minimum age of 22, and you can spend experience points on any Realm Lore at character creation even if otherwise unable to take Arcane Abilities. The character should have at least one Area Lore, Realm Lore, or Organization Lore at a score of 5, and has an extra 90 experience points to spend on Art of Memory, Profession: Storyteller, Profession: Poet, any Area Lore, any Organization Lore, Faerie Lore, or Magic Lore. This Social Status is only available in Hibernia.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_dominion_lore"
+        },
+        {
+          "name": "opens",
+          "target": "ab_faerie_lore"
+        },
+        {
+          "name": "opens",
+          "target": "ab_infernal_lore"
+        },
+        {
+          "name": "opens",
+          "target": "ab_magic_lore"
+        }
+      ],
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": false,
+            "score": 2,
+            "content": "Storyteller"
+          }
+        ]
+      },
+      "creation_xp": {
+        "xp": 90,
+        "abilities": [
+          {
+            "id": "ab_art_of_memory"
+          },
+          {
+            "id": "ab_profession",
+            "detail": "Storyteller"
+          },
+          {
+            "id": "ab_profession",
+            "detail": "Poet"
+          },
+          {
+            "id": "ab_area_lore"
+          },
+          {
+            "id": "ab_organization_lore"
+          },
+          {
+            "id": "ab_faerie_lore"
+          },
+          {
+            "id": "ab_magic_lore"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "At least 22 years old, with 5 in an Area, Realm or Organization Lore",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Only in Hibernia",
+          "at_table": "The app doesn't record where they are from."
+        }
+      ]
+    },
+    {
+      "id": "vf_senior_master",
+      "kind": "virtue",
+      "name": "Senior Master",
+      "size": "major",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 107,
+      "verified": true,
+      "text": "The character has been a prosperous guild master for a number of years and has risen to a position of authority in his guild. He has knowledge of guild affairs and participates in the self-governing of the guild. He may own multiple workshops and employ a large number of workers. You may select Academic Abilities at character generation.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ]
+    },
+    {
+      "id": "vf_shadchan",
+      "kind": "virtue",
+      "name": "Shadchan",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 107,
+      "verified": true,
+      "text": "The shadchan is a marriage arranger, trusted by prospective parents to find the best matrimonial match for their sons and daughters. The shadchan will ensure a match of backgrounds, wealth, education, and character. They are able to do this by forging relationships with all the families in the community, and because of this the shadchan should be both honest and a good judge of character. The role of shadchan is open to both men and women alike and this Virtue is compatible with any other Minor or Free Social Status Virtue.\n\nThe shadchan receives an extra 50 experience points to be spent on social Abilities and an Area Lore appropriate for their community.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_judaic_lore",
+          "stage": "stage_childhood"
+        }
+      ],
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "category": "social_status",
+            "least": 1,
+            "of_kind": "virtue",
+            "size": "minor"
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "category": "social_status",
+            "least": 1,
+            "of_kind": "virtue",
+            "size": "free"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "50 experience points for social Abilities and an Area Lore",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        }
+      ]
+    },
+    {
+      "id": "vf_shamash",
+      "kind": "virtue",
+      "name": "Shamash",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 107,
+      "verified": true,
+      "text": "The shamash is the servant of the synagogue and responsible for its well-being. He must ensure that the synagogue is clean and in good repair that it is available for all the community. He is also responsible for waking the community early each morning so that they can attend prayers and for making announcements concerning services, births, marriages, and deaths.\n\nAs a shamash, the character must have the Educated (Hebrew) Virtue.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_judaic_lore",
+          "stage": "stage_childhood"
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_educated",
+            "least": 1
+          },
+          "words": "They must have the Educated (Hebrew) Virtue."
+        }
+      ]
+    },
+    {
+      "id": "vf_simple_student",
+      "kind": "virtue",
+      "name": "Simple Student",
+      "size": "minor",
+      "category": "social_status",
+      "blanks": [
+        {
+          "name": "finished years",
+          "kind": "list",
+          "options": [
+            {
+              "id": "0",
+              "name": "None"
+            },
+            {
+              "id": "1",
+              "name": "One"
+            },
+            {
+              "id": "2",
+              "name": "Two"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 108,
+      "verified": true,
+      "text": "The character is a university student who is has not yet taken a degree. He is typically between 14 and 16 years old and somewhere along his university program. He receives 30 experience points per finished year that he can apply to Latin or Artes Liberales. If he has finished his second year of studies, he is in the liminal position of either applying for work or continuing his education. Female characters can only take this Virtue if they are studying to be physicians at Salerno, although the Paid Rights Virtue would allow them to take this Virtue elsewhere. However, at other universities they would not be able to graduate.\n\nMore than half of all university students are Simple Students.",
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_paid_rights",
+            "least": 1
+          }
+        }
+      ],
+      "creation_xp": {
+        "yearly_xp": 30,
+        "years": 2,
+        "years_chosen": "finished years",
+        "abilities": [
+          {
+            "id": "ab_dead_language",
+            "detail": "Latin"
+          },
+          {
+            "id": "ab_artes_liberales"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "Typically between 14 and 16 years old",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "For a female character, only if she studies medicine at Salerno or has Paid Rights",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_sofer",
+      "kind": "virtue",
+      "name": "Sofer",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 109,
+      "verified": true,
+      "text": "The sofer is the scribe whose role it is to create a new Sefer Torah, or repair any fading or damage to an existing scroll, as required. The sofer must be educated and able to read and write Hebrew as the act of scribing the Sefer Torah requires knowledge and understanding of the text.\n\nAs a sofer, the character must have the Educated (Hebrew) Virtue.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_judaic_lore",
+          "stage": "stage_childhood"
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_educated",
+            "least": 1
+          },
+          "words": "They must have the Educated (Hebrew) Virtue."
+        }
+      ]
+    },
+    {
+      "id": "vf_templar_servant",
+      "kind": "virtue",
+      "name": "Templar Servant",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 113,
+      "verified": true,
+      "text": "The character is a servant working at a commandery of the Poor Knights of the Temple of Solomon. He is supported by the Templars, and probably lives in the commandery itself or close by. He also receives payment as befits his profession. As a servant of the Templars, he is covered by the papal bull exempting him from secular and lay authority, and is generally accorded some respect by non-Templars.",
+      "not_applied": [
+        {
+          "effect": "The Templars' support, and freedom from secular authority",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_templar_specialist",
+      "kind": "virtue",
+      "name": "Templar Specialist",
+      "size": "minor",
+      "category": "social_status",
+      "blanks": [
+        {
+          "name": "abilities",
+          "kind": "list",
+          "options": [
+            {
+              "id": "academic",
+              "name": "Academic"
+            },
+            {
+              "id": "arcane",
+              "name": "Arcane"
+            },
+            {
+              "id": "martial",
+              "name": "Martial"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 113,
+      "verified": true,
+      "text": "The character works as a skilled employee of the Poor Knights of the Temple of Solomon, filling a crucial role for which the Templars have no full or associate member, such as craftsmen, blacksmiths, artisans, notaries, squires, soldiers, scribes, or translators. You may take one restricted group of Abilities during character creation, such as Academic or Martial Abilities. As a servant of the Templars, the character is covered by the papal bull exempting him from secular and lay authority, and is generally accorded some respect. This Virtue may be taken by Muslim characters, who will typically act as translators (and who should also take the Outsider Flaw or similar).",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "academic"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "abtype_arcane",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "arcane"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "abtype_martial",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "martial"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "The work they do for the order, and freedom from secular authority",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_town_magistrate",
+      "kind": "virtue",
+      "name": "Town Magistrate",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 113,
+      "verified": true,
+      "text": "The character has a position of judicial responsibility in a town, with a small staff of minor officials (up to five individuals). The character must be a citizen of the town, have a score of at least 3 in the Civil and Canon Law (or Common Law) Ability, and is paid a wage or gains special privileges in return for his services. Being a magistrate occupies the character for two seasons each year, but he is free for the remaining two seasons. Academic Abilities may be bought for the character, during character generation.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "At least 3 in Civil and Canon Law or Common Law",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Two seasons a year as a magistrate",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "A citizen of the town",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_turb_trained",
+      "kind": "virtue",
+      "name": "Turb Trained",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 114,
+      "verified": true,
+      "text": "This character has grown up at the covenant, been trained to fight in the turb, and picked up a few things from the magi's trusted servants. At character creation, he is allowed to learn Martial Abilities. He may also learn whichever single dead language the magi speak in addition to his local tongue. His fortunes are tied to the turb, and he is thus prohibited from being Wealthy or Poor.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        },
+        {
+          "name": "opens",
+          "target": "ab_dead_language",
+          "detail": "Latin"
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_wealthy",
+              "least": 1
+            }
+          },
+          "words": "Someone Turb Trained can't take the Wealthy Virtue."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_poor",
+              "least": 1
+            }
+          },
+          "words": "Someone Turb Trained can't take the Poor Flaw."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Another dead language, where the magi speak one in place of Latin",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_university_grammar_teacher",
+      "kind": "virtue",
+      "name": "University Grammar Teacher",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 114,
+      "verified": true,
+      "text": "The character is employed by a university to teach its younger members grammar. The character can be of any age or gender. They may purchase the Academic Abilities: Latin and Artes Liberales at character generation, and should have a score in Teaching. They must teach two seasons out of the year.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_dead_language",
+          "detail": "Latin"
+        },
+        {
+          "name": "opens",
+          "target": "ab_artes_liberales"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "They should have a score in Teaching",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Two seasons a year spent teaching",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_venditor",
+      "kind": "virtue",
+      "name": "Venditor",
+      "size": "major",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 114,
+      "verified": true,
+      "text": "The character is a venditor, a selling-agent for a Verditius maga, bartering her goods to other interested mundane parties. He is most likely a minor noble, ousted merchant-guild master, or defrocked cleric. He may select Academic Abilities at character generation. You also receive 50 additional experience points that you can put in Bargain, Charm, Folk Ken, Guile, Intrigue, or any Living Language.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_bargain"
+          },
+          {
+            "id": "ab_charm"
+          },
+          {
+            "id": "ab_folk_ken"
+          },
+          {
+            "id": "ab_guile"
+          },
+          {
+            "id": "ab_intrigue"
+          },
+          {
+            "id": "ab_living_language"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_wanderer",
+      "kind": "virtue",
+      "name": "Wanderer",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 115,
+      "verified": true,
+      "text": "You are not tied to any community, and survive by doing casual work of some sort. The Wealthy Major Virtue and Poor Major Flaw affect you normally, although if you are Wealthy you are supported by someone or some institution. Your supporter does not question your activities in any way, however.",
+      "not_applied": [
+        {
+          "effect": "Casual work, or a supporter who asks nothing if they are Wealthy",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_wise_one",
+      "kind": "virtue",
+      "name": "Wise One",
+      "size": "minor",
+      "category": "social_status",
+      "blanks": [
+        {
+          "name": "abilities",
+          "kind": "list",
+          "options": [
+            {
+              "id": "academic",
+              "name": "Academic"
+            },
+            {
+              "id": "arcane",
+              "name": "Arcane"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 116,
+      "verified": true,
+      "text": "You belong to a broad class that includes mystics, seers, healers, and the like. You are probably magical, and will probably want to purchase a Virtue that gives you some sort of supernatural ability. You are well regarded in the community, although your presence may cause fear as well as awe or respect. If you lack such good standing, though, you are most likely a wanderer or an outcast. You may take either Arcane or Academic Abilities, but not both, at character creation. The Wealthy Virtue and Poor Flaw affect you normally. This Virtue is available to male and female characters.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "academic"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "abtype_arcane",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "arcane"
+          }
         }
       ]
     }

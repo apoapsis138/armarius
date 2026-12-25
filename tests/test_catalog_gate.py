@@ -31,25 +31,19 @@ from armarius.catalog import (
     MOST_BOTCH_MODIFIER,
     STAGE_TOTALS,
     Ability,
-    Asked,
     Catalog,
     CatalogError,
     CharacteristicEntry,
     CitedTable,
-    CreationStage,
     EntryReference,
     FactName,
-    Grants,
     HandlerName,
     HasFact,
-    House,
     MythicCompanionKind,
     Spell,
     TotalKind,
     VirtueFlawAllowance,
     VirtueOrFlaw,
-    entries_named,
-    houses_named,
     load_catalog,
     load_definitive_edition,
 )
@@ -78,89 +72,6 @@ CATALOG_ID_LITERAL = re.compile(
     r"\b(?:vf|ab|abtype|spell|table|house|kind|stage|allowance)_[a-z0-9_-]*",
     re.IGNORECASE,
 )
-
-
-#: Ids the shipped catalog names before it has an entry for them. It may only
-#: shrink: an id leaves it when its entry ships.
-AWAITING = {
-    "ab_curse_throwing",
-    "ab_dowsing",
-    "ab_sense_holiness_and_unholiness",
-    "vf_blatant_gift",
-    "vf_blood_of_the_nephilim",
-    "vf_curse_throwing",
-    "vf_demonic_blood",
-    "vf_demonic_might",
-    "vf_demonic_powers",
-    "vf_dowsing",
-    "vf_dutybound",
-    "vf_faerie_friend",
-    "vf_faerie_magic",
-    "vf_gentle_gift",
-    "vf_greater_immunity",
-    "vf_heartbeast",
-    "vf_improved_characteristics",
-    "vf_life_boost",
-    "vf_magical_air",
-    "vf_mendicant_friar",
-    "vf_pagan",
-    "vf_priest",
-    "vf_self_confident",
-    "vf_sense_holiness_and_unholiness",
-    "vf_spiritual_pact",
-    "vf_strong_angelic_heritage",
-    "vf_the_enigma",
-    "vf_tragic_life",
-    "vf_verditius_magic",
-    "vf_wise_one",
-}
-
-
-def ids_in(condition: Asked | None) -> set[str]:
-    """Every id a condition names."""
-    if condition is None:
-        return set()
-    return {*entries_named(condition), *houses_named(condition)}
-
-
-def ids_named(catalog: Catalog) -> set[str]:
-    """Every id one entry of the catalog names another by."""
-    named: set[str] = set()
-
-    def give(grants: Grants) -> None:
-        options = (option for pick in grants.picks for option in pick.options)
-        flaws = (flaw.entry for flaw in grants.flaws)
-        given = (*grants.entries, *grants.abilities, *options, *flaws)
-        named.update(ref.id for ref in given)
-
-    for entry in catalog.entries.values():
-        if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance):
-            named.update(*(ids_in(need.condition) for need in entry.requires))
-        if isinstance(entry, VirtueOrFlaw):
-            give(entry.grants)
-            named.update(*(ids_in(fact.when) for fact in entry.facts))
-            opened = entry.facts_named("opens")
-            named.update(fact.target for fact in opened if fact.target)
-            named.update(
-                modifier.target
-                for modifier in entry.modifiers
-                if modifier.target and modifier.total in (*STAGE_TOTALS, "ability")
-            )
-        elif isinstance(entry, CreationStage):
-            named.update(entry.abilities)
-            others = (entry.apart_from, entry.until, entry.follows)
-            named.update(filter(None, (*others, entry.lab_ability)))
-            named.update(need.id for need in entry.minimums)
-            if advice := entry.advice:
-                needs = (*advice.recommended, *advice.seldom_above)
-                named.update(need.id for need in needs)
-        elif isinstance(entry, House):
-            give(entry.grants)
-        elif isinstance(entry, MythicCompanionKind):
-            give(entry.free)
-            give(entry.required)
-            named.update(need.id for need in entry.minimums)
-    return named
 
 
 #: The totals a roll Command adds a claimed circumstance to.
@@ -266,12 +177,6 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
             # The book's words and nothing of the copy they were taken from.
             assert entry.text and not re.search(r"<|\]\(", entry.text), entry.id
             assert bool(entry.summary) == (len(entry.text) > 750), entry.id
-
-
-def test_every_id_the_shipped_catalog_names_is_in_it_or_awaited() -> None:
-    catalog = load_definitive_edition()
-    missing = {named for named in ids_named(catalog) if named not in catalog}
-    assert missing == AWAITING
 
 
 def _house(**grants: Any) -> dict[str, Any]:
