@@ -329,7 +329,7 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
 
 The storyguide's app hosts them (ADR 0048). The listener runs on a thread
 of its own with asyncio and never touches Qt; a worker thread reads the saga
-for it (Active Object), so one seat's slow read holds up no other. A seat's
+for it (Active Object), so a slow read never holds up the listener. A seat's
 message is checked for size before it is parsed, decoded and authenticated,
 then submitted to the same writer as the desktop's Commands. What a seat
 reads comes from one read model, the seat view (`armarius/seats/`): a table says who may read and

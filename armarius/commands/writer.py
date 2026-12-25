@@ -417,7 +417,6 @@ class SingleWriter:
         asked: RollCommand,
         saga: SagaReads,
         *,
-        expected_admission: int | None = None,
         expected_role: Role | None = None,
     ) -> BotchDice | Refused:
         """The botch dice `asked` would have before its adjustment, read from
@@ -426,7 +425,6 @@ class SingleWriter:
         return self._ask(
             asked,
             saga,
-            expected_admission,
             expected_role,
             lambda: botch_dice_for(asked, saga, self._catalog),
         )
@@ -436,7 +434,6 @@ class SingleWriter:
         asked: FinishCreation,
         saga: SagaReads,
         *,
-        expected_admission: int | None = None,
         expected_role: Role | None = None,
     ) -> tuple[Check, ...] | Refused:
         """How each step of creation `asked` would finish stands, read as
@@ -445,7 +442,6 @@ class SingleWriter:
         return self._ask(
             asked,
             saga,
-            expected_admission,
             expected_role,
             lambda: asked.checklist(saga, self._catalog),
         )
@@ -454,12 +450,11 @@ class SingleWriter:
         self,
         asked: Command,
         saga: SagaReads,
-        expected_admission: int | None,
         expected_role: Role | None,
         answer: Callable[[], A],
     ) -> A | Refused:
         now = self._admission(asked)
-        viewer = _viewer(asked, now, now, expected_admission, expected_role)
+        viewer = _viewer(asked, now, now, None, expected_role)
         if isinstance(viewer, Refused):
             return viewer
         return ask(asked, viewer, saga, self._permissions, answer)

@@ -55,7 +55,11 @@ def test_only_members_of_the_order_have_a_voting_sigil_or_hold_one(tmp_path: Pat
     grog, chosen = made("grog", type="grog"), holding("chosen", "vf_chosen")
     # What a House gave doesn't make them a member once they are no magus.
     by_house = Grant(
-        by="house_ex_miscellanea", by_house=True, reason="House", book="DE", page=9
+        by="house_ex_miscellanea",
+        by_house=True,
+        reason="House A",
+        book="House Rules",
+        page=9,
     )
     freed = TakenEntry(id="vf_redcap", grant=by_house, copy_id="given")
     given = made("given", virtues_and_flaws=(freed,))

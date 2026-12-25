@@ -190,7 +190,6 @@ class _Session:
 @dataclass(frozen=True, slots=True)
 class _ReadView:
     view: SeatView
-    #: `view` as it goes over the wire.
     wire: dict[str, Any]
 
 
@@ -273,7 +272,7 @@ class RemoteHost:
         try:
             opened = (loop, self._worker.submit(self._open_reader).result())
         except BaseException as exc:  # noqa: BLE001 - propagated to constructor
-            self._worker.shutdown()
+            self._end_worker()
             loop.close()
             ready.set_exception(exc)
             return
@@ -291,9 +290,8 @@ class RemoteHost:
             if self._runner is not None:
                 loop.run_until_complete(self._runner.cleanup())
                 self._runner = None
-            self._worker.submit(self._close_reader)
-            self._worker.shutdown()
             loop.close()
+            self._end_worker()
 
     def _open_reader(self) -> str:
         """Open the saga for reading, on the worker; its id."""
@@ -304,6 +302,12 @@ class RemoteHost:
         if self._reader is not None:
             self._reader.close()
             self._reader = None
+
+    def _end_worker(self) -> None:
+        """Close the reader once all asked of the worker is done, and end it."""
+        closed = self._worker.submit(self._close_reader)
+        self._worker.shutdown()
+        closed.result()
 
     async def _in_worker[A](self, work: Callable[[], A]) -> A:
         """What `work` returns, done on the worker once all asked of it before
@@ -431,7 +435,7 @@ class RemoteHost:
             with self._audit_path.open("a", encoding="utf-8") as fh:
                 fh.write(line)
 
-    async def _record(
+    async def _audit_off_loop(
         self, event: str, seat_id: str | None, outcome: str, *, computer_id: str = ""
     ) -> None:
         """`_audit`, for the loop, which goes on once the entry is written."""
@@ -719,12 +723,9 @@ class RemoteHost:
     ) -> bool:
         if session.closed:
             return False
-        encoded = encode_server_message(message)
-        frames = chunk_server_message(
-            encoded,
-            chunk_id=f"c-{next(self._chunk_ids)}",
-            max_bytes=MAX_MESSAGE,
-        )
+        encode = partial(_frames, message, f"c-{next(self._chunk_ids)}")
+        large = isinstance(message, WelcomeMsg | ViewMsg | ViewUpdateMsg | PictureMsg)
+        frames = await self._in_worker(encode) if large else encode()
         try:
             async with session.send_lock:
                 if session.closed:
@@ -874,7 +875,7 @@ class RemoteHost:
                 if isinstance(msg, CreateRecordMsg) and not self._create_limiter.allow(
                     session.seat_id
                 ):
-                    await self._record(
+                    await self._audit_off_loop(
                         "create",
                         session.seat_id,
                         "rate_limited",
@@ -969,9 +970,9 @@ class RemoteHost:
                         msg.computer,
                     )
                 except InviteError as exc:
-                    await self._record("redeem_invite", None, "refused")
+                    await self._audit_off_loop("redeem_invite", None, "refused")
                     raise _refusal(exc, "invalid_invite") from exc
-                await self._record(
+                await self._audit_off_loop(
                     "redeem_invite",
                     status.seat_id,
                     status.state,
@@ -991,7 +992,7 @@ class RemoteHost:
                         msg.saga_id, msg.seat_id, msg.credential
                     )
                 except InviteError as exc:
-                    await self._record("sign_in", msg.seat_id, "refused")
+                    await self._audit_off_loop("sign_in", msg.seat_id, "refused")
                     raise _refusal(exc, "unauthenticated") from exc
                 await self._send_safe(session, ChallengeMsg.of(session.challenge))
             case ProveMsg():
@@ -1005,9 +1006,9 @@ class RemoteHost:
                         msg.credential,
                     )
                 except InviteError as exc:
-                    await self._record("request_reset", msg.seat_id, "refused")
+                    await self._audit_off_loop("request_reset", msg.seat_id, "refused")
                     raise _refusal(exc, "unauthenticated") from exc
-                await self._record(
+                await self._audit_off_loop(
                     "request_reset", msg.seat_id, "ok", computer_id=computer_id
                 )
                 await self._send_safe(session, ResetRequestedMsg())
@@ -1024,9 +1025,11 @@ class RemoteHost:
                 self._finish_sign_in_sync, challenge, msg.proof
             )
         except InviteError as exc:
-            await self._record("sign_in", seat_id, "refused", computer_id=computer_id)
+            await self._audit_off_loop(
+                "sign_in", seat_id, "refused", computer_id=computer_id
+            )
             raise _refusal(exc, "unauthenticated") from exc
-        await self._record("sign_in", seat_id, "ok", computer_id=computer_id)
+        await self._audit_off_loop("sign_in", seat_id, "ok", computer_id=computer_id)
         session.computer_id = computer_id
         session.generation = seat_state.generation
         session.seat_id = seat_id
@@ -1093,14 +1096,16 @@ class RemoteHost:
                 new_passcode,
             )
         except InviteError as exc:
-            await self._record(
+            await self._audit_off_loop(
                 "change_passcode", seat_id, "refused", computer_id=computer_id
             )
             refused = _refusal(exc, "unauthenticated")
             await self._send_safe(session, ErrorServerMsg.of(refused, msg.request_id))
             return
         self._schedule_end_sessions()
-        await self._record("change_passcode", seat_id, "ok", computer_id=computer_id)
+        await self._audit_off_loop(
+            "change_passcode", seat_id, "ok", computer_id=computer_id
+        )
         await self._send_safe(session, PasscodeChangedMsg(request_id=msg.request_id))
 
     async def _serve_picture(
@@ -1119,6 +1124,7 @@ class RemoteHost:
                 PictureErrorMsg(
                     request_id=msg.request_id, message="Picture not available."
                 ),
+                require_role=role,
             )
             return
         await self._send_safe(
@@ -1149,25 +1155,23 @@ class RemoteHost:
     def _ask_writer(
         self, session: _Session, msg: QuestionMessage
     ) -> BotchDice | tuple[Check, ...] | Refused:
-        """The writer's answer, read from the saga as it is now, for the seat
-        as it is admitted now. For the worker alone."""
+        """The writer's answer, read from the saga as it is now. For the worker
+        alone."""
         assert self._reader is not None and session.seat_id is not None
-        seat_id, state = session.seat_id, self._live_state(session)
-        if state is None:
+        seat_id = session.seat_id
+        if self._live_state(session) is None:
             return Refused("revoked", "That seat has been closed.")
         match msg:
             case BaseBotchDiceMsg():
                 return self._writer.base_botch_dice(
                     build_roll(msg.roll, seat_id),
                     self._reader,
-                    expected_admission=state.admission,
                     expected_role=msg.as_role,
                 )
             case CreationChecklistMsg():
                 return self._writer.creation_checklist(
                     build_finish(msg, seat_id),
                     self._reader,
-                    expected_admission=state.admission,
                     expected_role=msg.as_role,
                 )
 
@@ -1197,21 +1201,27 @@ class RemoteHost:
         # On the answer itself, since closing the connection ends the task that
         # waits for it and the Command may still be applied. Added by the
         # worker, since an answer already there is entered by whoever adds it.
-        entered = partial(
-            self._audit_answer, session.seat_id, session.computer_id, msg.type
+        entered: Future[None] = Future()
+        enter = partial(
+            self._audit_answer, session.seat_id, session.computer_id, msg.type, entered
         )
-        await self._in_worker(partial(future.add_done_callback, entered))
+        await self._in_worker(partial(future.add_done_callback, enter))
         task = self.loop.create_task(
-            self._finish_command(session, msg, command.discloses, future)
+            self._finish_command(session, msg, command.discloses, future, entered)
         )
         session.command_tasks.add(task)
         task.add_done_callback(session.command_tasks.discard)
 
     def _audit_answer(
-        self, seat_id: str, computer_id: str, asked: str, future: Future[Result]
+        self,
+        seat_id: str,
+        computer_id: str,
+        asked: str,
+        entered: Future[None],
+        future: Future[Result],
     ) -> None:
         """Enter a Command's answer in the audit log, on whichever thread it is
-        ready. One cancelled was never applied."""
+        ready, then finish `entered`. One cancelled was never applied."""
         if future.cancelled():
             return
         records: tuple[str, ...] = ()
@@ -1227,7 +1237,10 @@ class RemoteHost:
                     outcome = "needs_confirmation"
                 case Refused(reason=reason):
                     outcome = reason
-        self._audit(asked, seat_id, outcome, records, computer_id=computer_id)
+        try:
+            self._audit(asked, seat_id, outcome, records, computer_id=computer_id)
+        finally:
+            entered.set_result(None)
 
     async def _finish_command(
         self,
@@ -1235,7 +1248,9 @@ class RemoteHost:
         msg: CommandMessage,
         discloses: bool,
         future: Future[Result],
+        entered: Future[None],
     ) -> None:
+        """Answer a Command, once its answer is in the audit log."""
         try:
             result = await asyncio.wrap_future(future)
         except asyncio.CancelledError:
@@ -1245,6 +1260,7 @@ class RemoteHost:
             result = Refused("invalid", "The command could not be completed.")
         finally:
             session.in_flight -= 1
+        await asyncio.shield(asyncio.wrap_future(entered))
         await self._send_safe(
             session,
             _result_message(msg.request_id, result),
@@ -1252,6 +1268,12 @@ class RemoteHost:
             # role it has been given since.
             require_role=msg.as_role if discloses else None,
         )
+
+
+def _frames(message: ServerMessage, chunk_id: str) -> list[bytes]:
+    return chunk_server_message(
+        encode_server_message(message), chunk_id=chunk_id, max_bytes=MAX_MESSAGE
+    )
 
 
 def _refusal(refused: InviteError, otherwise: ErrorCode) -> WireProtocolError:

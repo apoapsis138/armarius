@@ -1,5 +1,5 @@
-"""What the Remote seat host reads and writes on its worker thread: a slow
-read holds up no other seat, and no seat is sent a view out of its turn."""
+"""What the Remote seat host reads and writes on its worker thread: none of it
+holds up the host's loop, and no seat is sent a view out of its turn."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from armarius.remote import host as hosting
 from armarius.remote.host import RemoteHost
 from armarius.remote.identity import HostIdentity
 from armarius.remote.secure import ChannelClosed, SecureChannel
-from armarius.store import SagaReader, SagaStore
+from armarius.store import SagaReader, SagaReads, SagaStore
 
 ANAS = Character(
     id="anas",
@@ -292,9 +292,36 @@ async def test_a_view_read_for_a_seats_old_standing_is_never_sent(
         assert _seen(message)[0] == "Tytalus Primus" and "Hidden." not in str(message)
 
 
+@pytest.mark.parametrize("there", [True, False], ids=["a Picture", "none"])
+async def test_a_picture_asked_for_in_an_old_role_isnt_answered(
+    host: RemoteHost,
+    identity: HostIdentity,
+    gate: Gate,
+    monkeypatch: pytest.MonkeyPatch,
+    there: bool,
+) -> None:
+    """An answer for one and not the other would say which there is."""
+    sg, _, _, welcome = await seat_player(host, identity.pin, "sg", "storyguide")
+    (shown,) = welcome["view"]["pictures"]
+    asked = {"type": "get_picture", "name": shown if there else "0" * 64}
+    counter = property(gate.wrap(lambda saga: SagaReads.change_counter.fget(saga)))
+    monkeypatch.setattr(SagaReader, "change_counter", counter)
+    gate.shut()
+
+    await send_json(sg, {**asked, "request_id": "old"})
+    await gate.arrived()
+    host.set_role("sg", "player")
+    gate.open()
+    await send_json(sg, {**asked, "request_id": "new"})
+
+    told: list[str] = []
+    while "new" not in told:
+        told.append((await recv_json(sg)).get("request_id") or "")
+    assert "old" not in told
+
+
 async def test_a_question_waiting_as_another_computer_is_revoked_is_still_answered(
     host: RemoteHost,
-    writer: SingleWriter,
     path: Path,
     identity: HostIdentity,
     gate: Gate,
@@ -306,14 +333,12 @@ async def test_a_question_waiting_as_another_computer_is_revoked_is_still_answer
         (lost,) = saga.saved_seats().devices
     ana, _ = await connect(host, identity.pin)
     await (await join(host, identity.pin, "ana", ana)).sign_in(ana)
-    monkeypatch.setattr(hosting, "seat_view", gate.wrap(hosting.seat_view))
+    monkeypatch.setattr(hosting, "build_finish", gate.wrap(hosting.build_finish))
     gate.shut()
-    _rename(writer, path, "Tytalus Primus")
-    await gate.arrived()
 
-    asked = {"type": "creation_checklist", **OF_ANAS, "read": {"anas": 2}}
+    asked = {"type": "creation_checklist", **OF_ANAS}
     await send_json(ana, {**asked, "request_id": "waiting"})
-    await asyncio.sleep(0.1)
+    await gate.arrived()
     host.revoke_computer(lost.id)
     gate.open()
 

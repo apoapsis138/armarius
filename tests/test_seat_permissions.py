@@ -68,6 +68,7 @@ from armarius.records import (
     Secret,
     TakenEntry,
 )
+from armarius.remote.registry import InviteError, SeatRegistry
 from armarius.rules import OPTIONS, Place
 from armarius.rules.dice import SeededDice
 from armarius.seats import HOST, TROUPE, Field, Role
@@ -113,7 +114,6 @@ OPEN = Character(id="open", name="A grog", known=True)
 THEIRS = Character(
     id="theirs", name="Merinita", type="magus", owner="other", storyguide_id="sg"
 )
-#: A pooled grog, whom every Player plays.
 POOLED = Character(
     id="pooled",
     name="Hugo",
@@ -994,8 +994,9 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
     third = writer.submit(asked).result(10)
     assert isinstance(third, Applied) and third.created_id
     with SagaReader.open(path) as saga:
-        kept = saga.get(Character, third.created_id).record
-        assert (kept.owner, kept.storyguide_id) == (TROUPE, "")
+        assert saga.get(Character, third.created_id).record == Character(
+            id=third.created_id, name="Trianoma", owner=TROUPE, concept="Bold"
+        )
 
     for name, value in (
         ("type", "magus"),
@@ -1215,6 +1216,10 @@ def test_a_seat_cant_take_the_hosts_name_or_the_troupes(
 ):
     with pytest.raises(ValueError, match="seat"):
         writer.admit(name, "storyguide")
+    with pytest.raises(ValueError, match="seat"):
+        writer.sync_admissions([(name, "storyguide")])
+    with pytest.raises(InviteError, match="seat"):
+        SeatRegistry("0" * 64, "saga").add_player(name, "storyguide", None)
     with pytest.raises(InvalidRecord, match="Player id"):
         SavedPlayer(id=name, name="Ana", role="player")
     assert outcome(put(writer, Seat(name), replace(OPEN, name="Changed"))) == "revoked"
