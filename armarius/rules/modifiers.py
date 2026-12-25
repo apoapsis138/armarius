@@ -71,7 +71,10 @@ def standing(condition: Condition | Asked, context: RuleContext) -> Standing:
         case HasFact(fact=asked):
             # An entry the catalog lacks makes no fact so, for any rule.
             facts = (fact for *_, fact in facts_in_force(context, asked.name))
-            so = any(fact.target == asked.target for fact in facts)
+            so = any(
+                fact.said == asked.said and fact.creation_only == asked.creation_only
+                for fact in facts
+            )
             return "met" if so else "lacking"
         case Holds():
             return _how_many(condition, context)

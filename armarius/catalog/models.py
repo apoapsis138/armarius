@@ -502,6 +502,20 @@ class Ability(CatalogEntry):
     needs_experience: bool
     #: Suggested specialties printed on the entry's page (DE p. 157).
     specialties: tuple[str, ...] = ()
+    #: Whether one with experience in it has a specialty; None for as its type
+    #: says.
+    takes_specialization: bool | None = None
+    #: The id of the one House whose members alone ever learn it.
+    house: str | None = None
+    #: The realm a Supernatural one is of, if the book says.
+    realm: SupernaturalRealm | None = None
+    #: Whether its score is how well a language is known.
+    is_language: bool = False
+    #: Whether using a Supernatural one may take getting through Magic
+    #: Resistance, and whether being given such a one opens this to its holder
+    #: (DE p. 158).
+    may_penetrate: bool = False
+    opened_by_penetrating: bool = False
     #: The book's whole description, word for word, as Markdown.
     text: str = ""
     #: A short version of a long `text`, in the app's words, to show first.
@@ -509,8 +523,59 @@ class Ability(CatalogEntry):
 
     def __post_init__(self) -> None:
         validate_specialties(self.specialties)
+        if self.house is not None:
+            check_catalog_id(self.house, "House id")
+        check_supernatural(self.type, self.realm, may_penetrate=self.may_penetrate)
         check_trimmed(self.text, "text")
         check_trimmed(self.summary, "summary")
+
+    @property
+    def own_realm(self) -> SupernaturalRealm | None:
+        """The realm a Supernatural one is of: Magic, if the book doesn't say
+        (DE p. 159). None for any other."""
+        return (self.realm or "magic") if self.type == "supernatural" else None
+
+
+def check_supernatural(
+    type: AbilityType, realm: SupernaturalRealm | None, *, may_penetrate: bool
+) -> None:
+    """ValueError if what only a Supernatural Ability says is said of another."""
+    if type != "supernatural" and (realm is not None or may_penetrate):
+        raise ValueError("only a Supernatural Ability is of a realm or may penetrate")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AbilityTypeEntry(CatalogEntry):
+    """Who may learn one type of Ability, and what the type asks of whoever
+    does (DE pp. 157-159). A `Fact` that opens or closes the whole type names
+    this entry's id."""
+
+    type: AbilityType
+    #: The only character types who may ever learn one; empty for any.
+    character_types: tuple[CharacterType, ...] = ()
+    #: The languages one of which learning it normally takes, and at what score.
+    languages: tuple[str, ...] = ()
+    language_score: int = 0
+    takes_specialization: bool = True
+    #: The book's words, and a short version of them if they are long.
+    text: str = ""
+    summary: str = ""
+
+    def __post_init__(self) -> None:
+        check_languages(self.languages, self.language_score)
+        check_trimmed(self.text, "text")
+        check_trimmed(self.summary, "summary")
+
+
+def check_languages(languages: Collection[str], score: int) -> None:
+    """ValueError unless each language is named once, and a score is asked of
+    them if there are any."""
+    named = {folded(check_trimmed(each, "language")) for each in languages}
+    if not all(named) or len(named) != len(languages):
+        raise ValueError("each language is named, and only once")
+    check_int(score, "language_score", minimum=0)
+    if bool(languages) != bool(score):
+        raise ValueError("languages need a score, and a score its languages")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -647,22 +712,25 @@ class Grants:
 
 
 #: What a Virtue or Flaw may say is so of its holder, each read by a rule: that
-#: they have no Confidence, that they may choose the entry it names though their
-#: type alone couldn't, that they may be in the state it names, that they have
-#: The Gift, and that they can't have a good Reputation.
+#: they have no Confidence, that they may choose or learn the entry it names
+#: though their type alone couldn't, that they can't learn the Abilities it
+#: names whatever opens them, that they may be in the state it names, that they
+#: have The Gift, and that they can't have a good Reputation.
 FactName = Literal[
     "removes_confidence",
     "opens",
+    "closes",
     "may_enter",
     "has_the_gift",
     "bars_positive_reputation",
 ]
-#: Whether each names a target (a catalog id for `opens`, a plain state id for
-#: `may_enter`).
+#: Whether each names a target (a catalog id for `opens` and `closes`, a plain
+#: state id for `may_enter`).
 FACTS: Final[Mapping[FactName, bool]] = MappingProxyType(
     {
         "removes_confidence": False,
         "opens": True,
+        "closes": True,
         "may_enter": True,
         "has_the_gift": False,
         "bars_positive_reputation": False,
@@ -676,15 +744,31 @@ class Fact:
 
     name: FactName
     target: str | None = None
+    #: The one kind meant of an Ability it opens or closes; empty for every one.
+    detail: str = ""
+    #: The one creation stage at which it opens an Ability, whatever Abilities
+    #: the stage lists; None for any time.
+    stage: str | None = None
+    #: Whether it closes an Ability only until play begins.
+    creation_only: bool = False
     #: When it is so; always, if it doesn't say.
     when: Asked | None = None
 
     def __post_init__(self) -> None:
+        check_trimmed(self.detail, "detail")
+        if self.detail and self.name not in ("opens", "closes"):
+            raise ValueError(f"{self.name} takes no detail")
+        if self.stage is not None:
+            if self.name != "opens":
+                raise ValueError(f"{self.name} takes no stage")
+            check_catalog_id(self.stage, "stage")
+        if self.creation_only and self.name != "closes":
+            raise ValueError(f"{self.name} is never for creation only")
         if FACTS[self.name] != (self.target is not None):
             needs = "needs a" if FACTS[self.name] else "takes no"
             raise ValueError(f"{self.name} {needs} target")
         if self.target is not None:
-            if self.name == "opens":
+            if self.name in ("opens", "closes"):
                 check_catalog_id(self.target, "target")
             else:
                 check_plain_id(self.target, "target")
@@ -694,6 +778,11 @@ class Fact:
             raise ValueError("being in one state can't let them be in another")
         if any(isinstance(leaf, HasFact) for leaf in asked):
             raise ValueError("a fact can't depend on a fact")
+
+    @property
+    def said(self) -> tuple[FactName, str | None, str, str | None]:
+        """What it says, whenever it is so, as two of them compare."""
+        return self.name, self.target, folded(self.detail), self.stage
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -832,7 +921,7 @@ def houses_named(condition: Asked) -> tuple[str, ...]:
 
 def check_facts(facts: Collection[Fact]) -> None:
     """ValueError if one entry says the same thing twice, whenever it is so."""
-    if len({(fact.name, fact.target) for fact in facts}) != len(facts):
+    if len({fact.said for fact in facts}) != len(facts):
         raise ValueError("the same fact is given twice")
 
 
@@ -1403,6 +1492,9 @@ class Catalog:
     _allowances: Mapping[CharacterType, VirtueFlawAllowance] = field(
         init=False, repr=False, compare=False
     )
+    _ability_types: Mapping[AbilityType, AbilityTypeEntry] = field(
+        init=False, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         frozen = MappingProxyType(dict(self.entries))
@@ -1414,6 +1506,7 @@ class Catalog:
                     f"{pack_info.name!r}."
                 )
         allowances: dict[CharacterType, VirtueFlawAllowance] = {}
+        ability_types: dict[AbilityType, AbilityTypeEntry] = {}
         by_measure: dict[TableMeasure, list[CitedTable]] = {}
         for key, entry in frozen.items():
             if key != entry.id:
@@ -1433,9 +1526,14 @@ class Catalog:
                         f"A {entry.character_type} has only one allowance."
                     )
                 allowances[entry.character_type] = entry
+            if isinstance(entry, AbilityTypeEntry):
+                if entry.type in ability_types:
+                    raise ValueError(f"The type {entry.type!r} has only one entry.")
+                ability_types[entry.type] = entry
         object.__setattr__(self, "entries", frozen)
         object.__setattr__(self, "packs", frozen_packs)
         object.__setattr__(self, "_allowances", MappingProxyType(allowances))
+        object.__setattr__(self, "_ability_types", MappingProxyType(ability_types))
         object.__setattr__(
             self,
             "_tables_by_measure",
@@ -1457,6 +1555,10 @@ class Catalog:
         """What Virtues and Flaws that type may start with, or None if no
         entry says."""
         return self._allowances.get(kind)
+
+    def ability_type(self, type: AbilityType) -> AbilityTypeEntry | None:
+        """Who may learn that type of Ability, or None if no entry says."""
+        return self._ability_types.get(type)
 
     def table_for(self, measures: TableMeasure) -> CitedTable | None:
         """The single table for a measure that holds one, or None if unloaded."""
