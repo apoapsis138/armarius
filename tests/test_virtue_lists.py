@@ -5,6 +5,7 @@ catalog names before it has them.
 Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - List of Virtues: pp. 67-68
 - List of Flaws: pp. 117-118
+- Cultures: p. 65
 """
 
 from __future__ import annotations
@@ -38,7 +39,7 @@ LISTS: dict[str, dict[str, list[str]]] = json.loads(
     (Path(__file__).parent / "printed_virtue_lists.json").read_text("utf-8")
 )
 #: How many printed there have no entry yet. It may only shrink.
-NOT_YET = {"virtue": 227, "flaw": 279}
+NOT_YET = {"virtue": 206, "flaw": 279}
 #: Each printed in one place in a list and another in its own entry, which is
 #: right: where the entry says it belongs, and the entry's page. The lists leave
 #: the last three out, and Folk Magic is a Virtue and no Flaw.
@@ -162,16 +163,16 @@ AWAITING = {
     "vf_improved_characteristics",
     "vf_life_boost",
     "vf_magical_air",
-    "vf_mendicant_friar",
     "vf_noncombatant",
+    "vf_oath_of_fealty",
     "vf_pagan",
     "vf_poor",
-    "vf_priest",
     "vf_self_confident",
     "vf_sense_holiness_and_unholiness",
     "vf_social_contacts",
     "vf_spiritual_pact",
     "vf_strong_angelic_heritage",
+    "vf_temporal_influence",
     "vf_the_enigma",
     "vf_tragic_life",
     "vf_verditius_magic",
@@ -270,3 +271,34 @@ def test_a_culture_offers_only_social_statuses(
     with pytest.raises(CatalogError) as raised:
         _culture(tmp_path / "bad", *statuses)
     assert "pack.json: " in str(raised.value) and words in str(raised.value)
+
+
+def test_the_shipped_cultures_offer_what_their_tables_print():
+    """DE p. 65, and the statuses that none of its tables has."""
+    catalog = load_definitive_edition()
+    cultures = {
+        entry.name: entry.statuses
+        for entry in catalog.entries.values()
+        if isinstance(entry, Culture)
+    }
+    assert {name: len(offered) for name, offered in cultures.items()} == {
+        "All Cultures": 31,
+        "Western Christendom": 41,
+        "Eastern Christendom": 14,
+        "Islamic": 8,
+        "Hibernia": 3,
+        "Iberia": 2,
+        "North Africa": 1,
+        "Provençal": 2,
+        "Jewish": 4,
+    }
+    assert {name for name, offered in cultures.items() if "vf_knight" in offered} == {
+        "Western Christendom",
+        "Eastern Christendom",
+    }
+    somewhere = {status for offered in cultures.values() for status in offered}
+    assert {
+        entry.name
+        for entry in SHIPPED
+        if entry.category == "social_status" and entry.id not in somewhere
+    } == {"Gabai", "Ineslemen", "Lupus (the Wolf)", "Rosh Beth Din", "Turb Trained"}

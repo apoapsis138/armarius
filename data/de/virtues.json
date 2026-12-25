@@ -148,7 +148,7 @@
       "page": 105,
       "verified": true,
       "text": "Although you do not have The Gift and cannot work Hermetic magic, you are a full member of the Order of Hermes and of House Mercere (see page 15). There are Gifted members of House Mercere, but they do not take this Virtue, taking the Hermetic Magus Social Status (page 85) instead.\n\nYou deliver messages for the Order, and you possess a number of enchanted devices to help you do this. A newly-Gauntleted Redcap has enchanted devices with fifty levels of effect, including modifications to the level due to factors such as the number of uses per day (see the Laboratory chapter, page 256, for details).\n\nThese levels are invariably split between two or more effects useful for delivering messages. New Redcaps are never given items capable of killing, wounding, or ensorcelling large numbers of mundanes; the risk of abuse bringing trouble on the Order is too great. These will be upgraded and replaced in return for good service, on average an extra two levels per year. You are trained in a similar manner to magi, and may take Academic, Arcane, and Martial Abilities during character generation. You have spent fifteen years as an apprentice, and gained a total of 300 experience points in those fifteen years. (See Detailed Character Creation, page 43.) In addition, you have the Well-Traveled Virtue (page 116) at no cost. When you start to age, a magus with a Lab Total of at least fifty will devise a Longevity Ritual (see page 261) for you free of charge, if you wish. If you make suitable contacts in the course of the saga, this ritual may be devised by a more powerful magus. Redcaps created some years past Gauntlet get improved enchanted devices, as described above, and, if applicable, a Longevity Ritual.\n\nYou are supported by your covenant, so you cannot take the Wealthy Virtue or Poor Flaw. You may not take The Gift. You must spend two seasons per year delivering messages for the Order. Your other two seasons are, however, genuinely free, and you may do whatever you wish. This Virtue is available to male and female characters.",
-      "summary": "A full member of the Order of Hermes and of House Mercere who does not have The Gift. The character must spend two seasons a year delivering messages; the other two are free. They start with enchanted devices totalling fifty levels, split between two or more effects useful for delivering messages, and good service adds about two levels a year. They have 300 experience points from fifteen years of apprenticeship, may take Academic, Arcane and Martial Abilities at creation, and have the Well-Traveled Virtue at no cost. When they start to age, a magus makes them a Longevity Ritual free of charge. They cannot take the Wealthy Virtue, the Poor Flaw or The Gift.",
+      "summary": "A full member of the Order of Hermes and of House Mercere who doesn't have The Gift. They must spend two seasons a year delivering messages; the other two are free. They start with enchanted devices totaling fifty levels, split between two or more effects useful for the work and none able to kill, wound or ensorcel many mundanes, and good service adds about two levels a year. They have 300 experience points from fifteen years as an apprentice, may take Academic, Arcane and Martial Abilities at creation, and have Well-Traveled at no cost. When they start to age, a magus with a Lab Total of at least fifty makes them a free Longevity Ritual if they wish. They can't take Wealthy, Poor or The Gift. For male and female characters.",
       "facts": [
         {
           "name": "opens",
@@ -572,7 +572,7 @@
       "page": 89,
       "verified": true,
       "text": "You owe fealty and service to a higher noble, and control land, serfs, and men-at-arms. You have half a dozen servants at your manor house, including a couple of bodyguards. Your servants should be controlled by the rest of the troupe. You have sworn an Oath of Fealty, and so it would be reasonable to balance this Virtue with that Flaw. You get the normal points for Oath of Fealty if you do. You are wealthier than most characters, but have no additional free time. You have the power to enforce the law within your fief, but you may not impose the death penalty, nor may you mutilate criminals. Floggings and fines are the normal penalties you impose.\n\nIf you are Poor, your fief is either very small, or in a poor area for farming with few other resources. You must spend every season managing it, or it may collapse completely, leaving you effectively landless. You are no wealthier than most average characters, and you have only a couple of servants.\n\nWealthy Landed Nobles control more than one fief, and have bailiffs or stewards for each, so that they do not need to devote any time to looking after their lands. You are significantly richer than most Wealthy characters, and could afford to build a small castle or a large chapel within a cathedral. You have around fifty servants, including a significant number of warriors.\n\nThis Status Virtue is compatible with the Knight Minor Status Virtue, but unlike that Virtue it is available to male and female characters.",
-      "summary": "Holds a fief with serfs, men-at-arms and six servants; enforces law (no death or mutilation); Poor means tiny fief, Wealthy several.",
+      "summary": "Owes fealty to a higher noble, and controls land, serfs, men-at-arms and a manor house with six servants, whom the rest of the troupe should play. They have sworn an Oath of Fealty, so that Flaw fits, for its normal points. They are richer than most but have no more free time. They enforce the law in their fief, normally by floggings and fines, never by death or mutilation. If Poor, the fief is very small or on poor land, needs managing every season, and leaves them of average means with a couple of servants. If Wealthy, they have several fiefs run by bailiffs or stewards, so need give them no time, and about fifty servants, including many warriors. May be held with Knight. For male and female characters.",
       "not_applied": [
         {
           "effect": "A fief, its servants and its law",
@@ -590,7 +590,7 @@
       "page": 100,
       "verified": true,
       "text": "Medieval society has many prohibitions against women holding authority, reflected in the restriction of many Social Status Virtues to men. These provisions need to be enforced for them to be effective, and a woman with sufficient wealth can often buy an exclusion from enforcement, or even permission to do something that is normally forbidden. All a woman need do, if she wishes to be a baroness in her own right, is pay the king enough money that he allows it. All a woman need do if she wishes to hold a smaller fief in her own right, not marry as directed, and not be in wardship, is pay a large enough fine to her guardian.\n\nA player may take this Virtue to note that a female character has paid for the right to do a certain thing that is generally forbidden for women. She may also take a Story Flaw that represents her family's displeasure at this use of her funds, the frustrations of suitors who would take her land by marriage, or other forms of social opprobrium, although this is not required.\n\nThere are, however, a few prohibitions that a woman cannot pay a fine to ignore. She cannot pay a fine to do anything that only men are permitted to do in the administrative structure of the Church, which includes universities and cathedral schools. She could pay a fine to be allowed to study at a university, but not to graduate and gain the accompanying social status. Similarly, a woman cannot pay a fine to be ordained into Minor or Holy Orders, for example as a priest. It is also difficult for a woman to gain the rank of knight. There are some examples of female knights in folklore, so it is not impossible. But a female knight needs an unusual back story, and really ought to have a Story Flaw reflecting that.\n\nThis Virtue is only available to female characters, and is compatible with any Social Status that is normally restricted to men, and any Social Status compatible with the Social Status acquired through the paid rights.",
-      "summary": "A woman has paid a fine to do something normally forbidden to women (not Church/university/ordination roles).",
+      "summary": "Notes that a female character has paid for the right to do something generally forbidden to women, such as to be a baroness or hold a fief in her own right, or not to marry as directed. She may take a Story Flaw for the disapproval this brings, but needn't. She can't pay to do what only men may do in the administration of the Church, which includes universities and cathedral schools: she could study at a university but not graduate, and can't be ordained. A female knight isn't impossible, but needs an unusual back story and ought to have a Story Flaw for it. It may be held with any Social Status normally restricted to men, and any compatible with the one she has paid for. Only for female characters.",
       "requires": [
         {
           "strength": "may_be_held_with",
@@ -1368,7 +1368,7 @@
       "page": 111,
       "verified": true,
       "text": "You are a Muslim mystic, seeking a closer union with God through asceticism and rituals. You are a member of a tariqa of Sufis led by a shaykh. While the group supports you in times of need, your shaykh expects equal commitment from you to him or her and the other members; you should choose an appropriate Minor Story Flaw, such as Mentor, which does not yield any points for buying Virtues. See *Realms of Power: The Divine Revised Edition*, page 116, for details of the supernatural powers wielded by some Sufis. It is also possible to be an entirely mundane Sufi, in which case you should take this Virtue as a Social Status Virtue.\n\nMost Muslims treat you with respect for your pious lifestyle. You may purchase the Abilities Theology: Islam, Islamic Law, and Dominion Lore at character creation.\n\nThis Virtue may be taken by both male and female characters, either as a Minor Social Status Virtue or a Minor Supernatural Virtue.",
-      "summary": "Muslim mystic in a tariqa: choose a Minor Story Flaw such as Mentor, which gives no points; may buy Theology: Islam, Islamic Law, Dominion Lore at creation.",
+      "summary": "A Muslim mystic who seeks a closer union with God through asceticism and rituals, in a tariqa of Sufis led by a shaykh. The group supports them in need, and the shaykh expects equal commitment to the shaykh and the other members, so they should choose a fitting Minor Story Flaw, such as Mentor, which gives no points for Virtues. Most Muslims respect them for their pious life. They may buy Theology: Islam, Islamic Law and Dominion Lore at creation. Some Sufis have supernatural powers, described in Realms of Power: The Divine Revised Edition; an entirely mundane one takes this as a Social Status Virtue. For male and female characters, as a Minor Social Status or a Minor Supernatural Virtue.",
       "facts": [
         {
           "name": "opens",
@@ -3562,6 +3562,1139 @@
             "blank": "abilities",
             "value": "arcane"
           }
+        }
+      ]
+    },
+    {
+      "id": "vf_almogaten",
+      "kind": "virtue",
+      "name": "Almogaten",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 69,
+      "verified": true,
+      "text": "The character is the leader of a band of Almogavars, chosen by his fellows for his skill and experience. He commands a dozen men, and he is responsible for their welfare and prosperity. He has Standard Armaments and may take Martial Abilities.\n\nSimilar to the Mercenary Captain Virtue, you may choose Wealthy or Poor to represent the fortunes of the Almogaten and his soldiers. If he is Poor, he leads only a half-dozen men and he has hit hard times lately. Some of his men only have Inexpensive Armaments, but his main concern is finding the next meal. If he is Wealthy, he leads a company of two dozen men, and can afford to upgrade their armaments. The band might own several horses, and perhaps some herd animals.\n\nThese characters are from the Iberian Peninsula, and if they are particularly far from home the troupe may rule that this is not available as a social status.",
+      "summary": "Leads a band of Almogavars, who chose them for their skill and experience, and is responsible for the band's welfare and prosperity. They command a dozen men, have Standard Armaments and may take Martial Abilities at creation. If Poor, they lead only half a dozen, some with Inexpensive Armaments, and their main concern is the next meal. If Wealthy, they lead two dozen, can afford better armaments, and the band might own several horses and perhaps some herd animals. These characters are from the Iberian Peninsula, and the troupe may rule this out as a social status if they are particularly far from home.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Standard Armaments",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "A dozen men, six if Poor and two dozen if Wealthy",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "Only for a character from the Iberian Peninsula",
+          "at_table": "The app doesn't record where they are from."
+        }
+      ]
+    },
+    {
+      "id": "vf_archieunuch",
+      "kind": "virtue",
+      "name": "Archieunuch",
+      "size": "major",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 70,
+      "verified": true,
+      "text": "You have risen to enjoy the status and privilege associated with the most important and talented eunuchs, the archieunuchs. Although you are not a ruler in your own right, a ruler likely depends on you to govern effectively and has thus granted you considerable authority to act in his stead. Due to this status and importance, you wield significant influence among the lesser nobility. You might serve either as a regional administrator, an important courtier, or a general, and there are numerous servants and possibly other subordinate eunuchs under your command. You have been granted a residence, either within a castle or palace, or elsewhere. Due to your education, you may take Academic Abilities during character creation. This social status is found in the eastern Roman empire, with its capital at Constantinople, and does not exist in western Europe or much of the Muslim world. This Virtue is only available to male characters, who must also be eunuchs.",
+      "summary": "One of the most important and talented eunuchs of the eastern Roman empire. They rule nothing in their own right, but a ruler likely depends on them to govern and has given them considerable authority to act in the ruler's stead, which brings significant influence among the lesser nobility. They might be a regional administrator, an important courtier or a general, with numerous servants, possibly other eunuchs under them, and a residence in a castle, a palace or elsewhere. They may take Academic Abilities at creation. This status isn't found in western Europe or much of the Muslim world. Only for male characters, who must also be eunuchs.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        },
+        {
+          "effect": "A ruler's authority, a residence, servants and subordinates",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "Only in the eastern Roman empire",
+          "at_table": "The app doesn't record where they are from."
+        }
+      ]
+    },
+    {
+      "id": "vf_cathedral_school_master",
+      "kind": "virtue",
+      "name": "Cathedral School Master",
+      "size": "major",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 73,
+      "verified": true,
+      "text": "The character teaches at a cathedral school, one of the many that dot Mythic Europe. He is at least (30 – Intelligence) years old and must have scores of 5 in Latin and Artes Liberales, and a Teaching score of at least 3. He may learn any Academic Ability, and may teach it to his students. He is typically not a university man, but was instructed at a cathedral school. He receives 240 additional experience points, which may be spent on Academic Abilities and Teaching. The character has an Academic Reputation of 2.\n\nThis Virtue is compatible with the Baccalaureus and Priest Virtues. Characters with higher university degrees should take those Virtues instead; a magister or doctor gains no additional status from teaching at a cathedral school. This Virtue is only available to male characters.",
+      "summary": "Teaches at one of the many cathedral schools of Mythic Europe, usually having been taught at one and not at a university. They must be at least (30 – Int) years old, with 5 in Latin and Artes Liberales and at least 3 in Teaching. They may learn any Academic Ability and teach it to their students, have 240 extra experience points for Academic Abilities and Teaching, and have an Academic Reputation of 2. It may be held with Baccalaureus and Priest. Characters with a higher university degree should take that Virtue instead, as a magister or doctor gains no more status by teaching here. Only for male characters.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_academic",
+            "bad": false,
+            "score": 2,
+            "content": "Cathedral School Master"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_baccalaureus",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_priest",
+            "least": 1
+          }
+        }
+      ],
+      "creation_xp": {
+        "xp": 240,
+        "abilities": [
+          {
+            "id": "ab_teaching"
+          }
+        ],
+        "ability_types": [
+          "academic"
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "At least (30 – Int) years old, with at least 5 in Latin and Artes Liberales and 3 in Teaching",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_clerk",
+      "kind": "virtue",
+      "name": "Clerk",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 74,
+      "verified": true,
+      "text": "You are a member of the literate class and are either a professional scribe, accountant, lawyer, student, or functionary. Due to your training, you may take Academic Abilities during character generation. If you are male, you may be in minor orders (acolyte, exorcist, lector, or doorkeeper), in which case you may marry and still benefit from being a member of the clergy and as such subject to canon rather than secular law. Male characters may also be sub-deacons or deacons, the lesser two holy orders, in which case they would normally be expected to be unmarried. However, if they were already married, and promise complete sexual abstinence, they may still be ordained to these orders. A man may not marry after ordination to holy orders. Those in holy orders are also subject to canon, rather than secular, law. The Wealthy Virtue and Poor Flaw affect you normally. This Virtue is available to male and female characters, but female characters may not be in minor or holy orders.",
+      "summary": "One of the literate class: a professional scribe, accountant, lawyer, student or functionary, who may take Academic Abilities at creation. A male character may be in minor orders (acolyte, exorcist, lector or doorkeeper) and may still marry, or be a sub-deacon or deacon, the lesser two holy orders. Those in holy orders are normally unmarried, though a man already married may be ordained if he promises complete abstinence, and none may marry afterwards. Anyone in orders is subject to canon law, not secular. Wealthy and Poor affect them normally. For male and female characters, but a female character can't be in minor or holy orders.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Minor or holy orders for a male character, and canon law with them",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_doctor_in_faculty",
+      "kind": "virtue",
+      "name": "Doctor in {faculty}",
+      "size": "major",
+      "category": "social_status",
+      "blanks": [
+        {
+          "name": "faculty",
+          "kind": "list",
+          "options": [
+            {
+              "id": "medicine",
+              "name": "Medicine"
+            },
+            {
+              "id": "civil_law",
+              "name": "Civil Law"
+            },
+            {
+              "id": "canon_law",
+              "name": "Canon Law"
+            },
+            {
+              "id": "theology",
+              "name": "Theology"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 76,
+      "verified": true,
+      "text": "The character has graduated from one of the higher faculties of a university, in medicine, civil or canon law, or theology, having already received his magister in artibus license, and may instruct fellow students. The character may teach anywhere, even at a university that he did not attend. This is the highest educational license in Mythic Europe. A doctor of medicine is also titled magister in medicina, having typically been taught in one of the southern universities.\n\nA character starting the game with this Virtue must be at least (27 – Intelligence) years old. He must have a score of 5 in Latin, Artes Liberales, and the Ability that correlates to his faculty degree. The character has spent ten years at a university and receives an additional 300 experience points, which must be spent on Latin and Academic Abilities. He also begins the game with an Academic Reputation of 3.\n\nLike other working characters, he must spend two seasons a year practicing his profession, either teaching or working in a secular or ecclesiastical court. Both the Wealthy Virtue and the Poor Flaw are allowable, but players must decide what calamity befell such an erudite scholar if he is Poor, for which he receives a Bad Reputation at a level of 2.\n\nThis Virtue is compatible with the Hermetic Magus, Mendicant Friar, and Priest Virtues. It is only available to male characters, with the exception of Doctors in Medicine who graduated from Salerno. That university does train female physicians.",
+      "summary": "A graduate in medicine, civil or canon law, or theology, already a magister in artibus, who may teach anywhere. They must be at least (27 – Int) years old, with 5 in Latin, Artes Liberales and their faculty's Ability. Ten years at a university give 300 extra experience points for Latin and Academic Abilities, and they have an Academic Reputation of 3. They spend two seasons a year teaching or working in a court. Wealthy and Poor are both allowed, but Poor needs a calamity to explain it and gives a Bad Reputation of 2. It may be held with Hermetic Magus, Mendicant Friar and Priest. Only for male characters, except Doctors in Medicine from Salerno.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_academic",
+            "bad": false,
+            "score": 3,
+            "content": "Doctor in {faculty}"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_hermetic_magus",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_mendicant_friar",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_priest",
+            "least": 1
+          }
+        }
+      ],
+      "creation_xp": {
+        "xp": 300,
+        "abilities": [
+          {
+            "id": "ab_dead_language",
+            "detail": "Latin"
+          }
+        ],
+        "ability_types": [
+          "academic"
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "At least (27 – Int) years old, with 5 in Latin, Artes Liberales and the Ability of their faculty",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "If Poor, the calamity behind it and a bad Reputation of 2",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "Two seasons a year spent teaching or working in a court",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "For a female character, only a Doctor in Medicine from Salerno",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_fidai",
+      "kind": "virtue",
+      "name": "Fidaʾi",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 81,
+      "verified": true,
+      "text": "The character is an assassin of the Nizari Isma'ilis. A fida'i is a devout member of the sect who is prepared to die on its orders, and as such he should consider taking either the Oath of Fealty or Dutybound Flaw. When not on a mission, a fida'i wears white, with a red girdle, cap, or boots. He has been trained in precise placement of daggers and blades, as well as disguise. Fida'i may take Martial Abilities at character creation. He can expect to become a lasiq if he proves his loyalty to the sect.\n\nThis Social Status Virtue may be taken by a character who is living far from the home of the Nizaris, as the assassins are sent on missions, and may be sent far away. Such a character should have a Story Flaw representing his mission, and choose the Social Status he is pretending to have. See *The Cradle and the Crescent*, from page 162, for more detail on the Nizaris.",
+      "summary": "An assassin of the Nizari Isma'ilis, a devout member of the sect who is prepared to die on its orders, and so should consider the Oath of Fealty or Dutybound Flaw. They are trained in the precise placement of daggers and blades and in disguise, and may take Martial Abilities at creation. When not on a mission they wear white, with a red girdle, cap or boots. They can expect to become a lasiq if they prove their loyalty. A character sent to live far from the Nizaris may take this too, with a Story Flaw for their mission, and chooses the Social Status they pretend to have.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "holds",
+                "entry": "vf_oath_of_fealty",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_dutybound",
+                "least": 1
+              }
+            ]
+          },
+          "words": "They should consider the Oath of Fealty or Dutybound Flaw."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "The sect's missions, and the status they pretend to",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_jurist",
+      "kind": "virtue",
+      "name": "Jurist",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 87,
+      "verified": true,
+      "text": "The character is a judge, advocate, or procurator — essentially a medieval lawyer in some capacity. At character generation he may purchase the Abilities Latin, Artes Liberales, and Civil and Canon Law. He is not necessarily university trained, as he may have obtained his education through private schools, tutors, or a cathedral school, and need not have a degree. If he is a cleric, he works in an ecclesiastical setting: the papal curia, the College of Cardinals, or a bishop's or archbishop's office. If he is a layman, he works for a secular prince or town municipality.\n\nThis Virtue is compatible with the Baccalaureus, Magister in Artibus, and Doctor in (Faculty) Virtues, as a jurist may have a university education. It is also compatible with the Priest and Mendicant Friar Virtues. It is only available to male characters.",
+      "summary": "A judge, advocate or procurator: a medieval lawyer. They may buy Latin, Artes Liberales, and Civil and Canon Law at creation. They need no degree, and may have learned at private schools, from tutors or at a cathedral school. A cleric works in an ecclesiastical setting, such as the papal curia, the College of Cardinals, or the office of a bishop or archbishop; a layman works for a secular prince or a town. It may be held with Baccalaureus, Magister in Artibus, Doctor in (Faculty), Priest and Mendicant Friar. Only for male characters.",
+      "status_class": "rights_of_men",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_dead_language",
+          "detail": "Latin"
+        },
+        {
+          "name": "opens",
+          "target": "ab_artes_liberales"
+        },
+        {
+          "name": "opens",
+          "target": "ab_civil_and_canon_law"
+        }
+      ],
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_baccalaureus",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_magister_in_artibus",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_doctor_in_faculty",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_priest",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_mendicant_friar",
+            "least": 1
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_lone_redcap",
+      "kind": "virtue",
+      "name": "Lone Redcap",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 91,
+      "verified": true,
+      "text": "You are a Redcap who does not maintain ties to a Mercer House, and thus do not receive magic items or Longevity Rituals. You still begin with 300 experience points for your fifteen years spent as an apprentice, and receive the benefits of the Well-Traveled virtue, but you are estranged from the other Redcaps in your area, and have a poor Reputation at level 2 within your House.\n\nYou must still devote two seasons each year carrying messages and performing other services for the Order, for if you do not there is the possibility you will be declared Orbus and thrown out of your House. This work pays enough for you to live on if you do not belong to a covenant, unless you take the Poor flaw and must work a third season as well. If you take the Wealthy virtue, you can maintain your position with only a single season of effort each year.\n\nThis social status is compatible with any other mundane Social Status Virtue that would reasonably allow you to do your job as a Redcap, such as Merchant or Mendicant Friar.",
+      "summary": "A Redcap with no ties to a Mercer House, so they receive no magic items or Longevity Rituals. They still have 300 experience points from fifteen years as an apprentice and the benefits of Well-Traveled, but are estranged from the other Redcaps of their area and have a bad Reputation of 2 within their House. They must spend two seasons a year carrying messages and serving the Order, or risk being declared Orbus and thrown out of the House. The work pays enough to live on without a covenant. If Poor, they must work a third season; if Wealthy, one season is enough. It may be held with any other mundane Social Status Virtue that would reasonably let them do the job, such as Merchant or Mendicant Friar.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "house_mercere"
+        }
+      ],
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_well_traveled"
+          }
+        ],
+        "reputations": [
+          {
+            "type": "table_reputation_hermetic",
+            "bad": true,
+            "score": 2,
+            "content": "Lone Redcap"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "category": "social_status",
+            "least": 1,
+            "of_kind": "virtue"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "300 experience points from fifteen years as an apprentice",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Two seasons a year spent serving the Order, three if Poor and one if Wealthy",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "Only beside a status that leaves them free to work as a Redcap",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_mamluk",
+      "kind": "virtue",
+      "name": "Mamluk",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 95,
+      "verified": true,
+      "text": "You are a former military slave, bought as a child, trained at a military school and educated in Islam, and then freed upon reaching adulthood. You are probably Turkish, but you may also be Mongol or even Greek. You are likely to have been trained in the use of lances, bows, shields, chainmail, and lamellar armor (same statistics as chainmail) and one or two swords, both on foot and on horseback, though this does not necessarily mean that you will own these at the start of the game (storyguide's option).\n\nYou may take Martial Abilities at character creation, and as a special case you may also take the Ability Theology: Islam, even if you do not have the Minor General Virtue Educated. This Virtue is only available to male characters, and (for Companion characters only) is compatible with both the Emir and Muqta' Virtues, as many Mamluks have climbed high in the Muslim hierarchy.",
+      "summary": "A former military slave, bought as a child, trained at a military school, educated in Islam and freed on reaching adulthood. They are probably Turkish, but may be Mongol or even Greek. They were likely trained with lance, bow, shield, chainmail, lamellar armor (which has the same statistics as chainmail) and one or two swords, on foot and on horseback, though the storyguide decides whether they own these at the start. They may take Martial Abilities at creation, and Theology: Islam even without the Educated Virtue. For companions only, it may be held with Emir and Muqtaʿ. Only for male characters.",
+      "status_class": "rights_of_men",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        },
+        {
+          "name": "opens",
+          "target": "ab_theology_islam"
+        }
+      ],
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_emir",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_muqta",
+            "least": 1
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        },
+        {
+          "effect": "Whether they own the arms they trained with",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_marshal",
+      "kind": "virtue",
+      "name": "Marshal",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 95,
+      "verified": true,
+      "text": "A noble's stables require a specialist to coordinate the care, feeding, and welfare of the animals. This person is called a marshal, and the title holds considerable honor. The Marshal of England is the king's official in charge of his cavalry, but even the marshal of a baron is an important personage, given the vital roles played by horses in warfare and hunting, as well as routine travel.\n\nA marshal should take the Ability Profession: Marshal, which deals with understanding, purchasing, and caring for horses. It functions as the Ability Medicine for the purpose of treating veterinary diseases, and for surgery involving these animals. A marshal receives 50 extra experience points at character generation to spend on the abilities Animal Handling, Etiquette, Hunt, Latin, Profession: Marshal and Ride, and may take Martial Abilities freely.\n\nA marshal may overseen other specialists, including farriers who make horseshoes; leatherworkers who produce tack, harness, and saddles; and the trained staff who administer day-to-day grooming and mucking out of the stables.",
+      "summary": "Runs a noble's stables, coordinating the care, feeding and welfare of the horses, and holds a title of considerable honor. They should have the Ability Profession: Marshal, for understanding, buying and caring for horses, which also serves as Medicine for their diseases and for surgery on them. They have 50 extra experience points to spend on Animal Handling, Etiquette, Hunt, Latin, Profession: Marshal and Ride, and may take Martial Abilities at creation. They may oversee farriers, leatherworkers and the staff who groom the horses and muck out the stables.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_animal_handling"
+          },
+          {
+            "id": "ab_etiquette"
+          },
+          {
+            "id": "ab_hunt"
+          },
+          {
+            "id": "ab_dead_language",
+            "detail": "Latin"
+          },
+          {
+            "id": "ab_profession",
+            "detail": "Marshal"
+          },
+          {
+            "id": "ab_ride"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "They should have Profession: Marshal",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Profession: Marshal treats horses as Medicine and Chirurgy do people",
+          "at_table": "The storyguide chooses the Ability for a roll."
+        }
+      ]
+    },
+    {
+      "id": "vf_master_bard",
+      "kind": "virtue",
+      "name": "Master Bard",
+      "size": "major",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 96,
+      "verified": true,
+      "text": "The character has spent at least nine years of study at a bardic school and is a master of the trade, called an Anruth. He has a teaching position at a prestigious school, or else an official position with an Irish clan chief; either way this earns him a Local Reputation at level 3. If resident at a school, he has an obligation to teach for at least two seasons a year; if he works for a lord, two seasons are instead spent composing praise poems and stories for his patron.\n\nThe character should be at least 25 years old, and must have a Profession: Storyteller or Poet of at least 5, and also a 5 in at least one of Area Lore, Organization Lore, Faerie Lore, or Magic Lore. You can spend experience points on Arcane Abilities at character creation, and have an extra 240 experience points to spend on Art of Memory, Profession: Storyteller, Profession: Poet, any Area Lore, any Organization Lore, Faerie Lore, or Magic Lore. This Social Status is only available in Ireland.",
+      "summary": "A master of the trade, called an Anruth, after at least nine years at a bardic school. They teach at a prestigious school or hold an official position with an Irish clan chief, which gives a Local Reputation of 3 and takes two seasons a year of teaching, or of composing for their patron. They should be at least 25 years old, and must have 5 in Profession: Storyteller or Poet and in an Area, Organization, Faerie or Magic Lore. They may take Arcane Abilities at creation, and have 240 extra experience points for Art of Memory, Profession: Storyteller, Profession: Poet, any Area or Organization Lore, Faerie Lore and Magic Lore. Only in Ireland.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_arcane"
+        }
+      ],
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": false,
+            "score": 3,
+            "content": "Master Bard"
+          }
+        ]
+      },
+      "creation_xp": {
+        "xp": 240,
+        "abilities": [
+          {
+            "id": "ab_art_of_memory"
+          },
+          {
+            "id": "ab_profession",
+            "detail": "Storyteller"
+          },
+          {
+            "id": "ab_profession",
+            "detail": "Poet"
+          },
+          {
+            "id": "ab_area_lore"
+          },
+          {
+            "id": "ab_organization_lore"
+          },
+          {
+            "id": "ab_faerie_lore"
+          },
+          {
+            "id": "ab_magic_lore"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "At least 25 years old, with 5 in Profession: Storyteller or Poet and in an Area, Organization, Faerie or Magic Lore",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Two seasons a year spent teaching or composing",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "Only in Ireland",
+          "at_table": "The app doesn't record where they are from."
+        }
+      ]
+    },
+    {
+      "id": "vf_master_of_kennels",
+      "kind": "virtue",
+      "name": "Master of Kennels",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 96,
+      "verified": true,
+      "text": "The character manages the kennels for a noble patron, and is responsible for the training, breeding, and health of the animals. He has an appropriate staff under him, depending on the size of the kennels, and often possesses the privilege of riding with the hunt. He may be considered an intimate and important member of the noble household, despite his common birth, and be treated with commensurate respect. He is also expected to organize the huntsmen — that is, the dog handlers — and train servants or locals to perform that role. He should possess the Ability *Profession: Master of Kennels*, which governs the care of the dogs, treatment of their diseases, and acquisition and breeding of hounds. The Ability Animal Handling is used for the training of the animals. A master of kennels receives 50 extra experience points at character generation to spend on the abilities Animal Handling, Etiquette, Hunt, Latin, Profession: Master of Kennels, and Ride, and may take Martial Abilities freely.",
+      "summary": "Manages a noble patron's kennels, and is responsible for the training, breeding and health of the dogs. They have a staff to suit the size of the kennels, organize the huntsmen who handle the dogs and train others for that role, and often ride with the hunt. Despite a common birth they may be an intimate and respected member of the household. They should have the Ability Profession: Master of Kennels, for the dogs' care, diseases, acquisition and breeding, and use Animal Handling to train them. They have 50 extra experience points to spend on Animal Handling, Etiquette, Hunt, Latin, Profession: Master of Kennels and Ride, and may take Martial Abilities at creation.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_animal_handling"
+          },
+          {
+            "id": "ab_etiquette"
+          },
+          {
+            "id": "ab_hunt"
+          },
+          {
+            "id": "ab_dead_language",
+            "detail": "Latin"
+          },
+          {
+            "id": "ab_profession",
+            "detail": "Master of Kennels"
+          },
+          {
+            "id": "ab_ride"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "They should have Profession: Master of Kennels",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        }
+      ]
+    },
+    {
+      "id": "vf_mazdean_priest",
+      "kind": "virtue",
+      "name": "Mazdean Priest",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 97,
+      "verified": true,
+      "text": "Your character is an ordained Mazdean priest, initiated as a mobed. This means that the character may carry out the various rituals and ceremonies, such as the Yasna, Vivevdat, Navjote, marriage, burial, official prayers, purification rituals, lighting of sacred fires, and initiation of new priests. In Mazdean communities, your character is held in high regard and treated with great respect. The character wears pure white clothes and, when performing ceremonies, covers his face with a white veil to protect the sacred flame from his breath and saliva. See *The Cradle and the Crescent*, Chapter 5 for more details on Mythic Zoroastrianism.\n\nAs a mobed, your character resides in a community that likely has a fire temple. This means that your character has arduous and time-consuming religious and ceremonial duties. Most of your time is spent praying, performing ritual purification rites and tending to the sacred fire. If you are Wealthy, you have several ervads (junior priests) who perform many of the more arduous tasks. If you are Poor, it likely reflects the poor station of Mazdeans in the community in general, and you may also possess the Outsider Flaw.\n\nYour character may take Academic Abilities at character generation. Most such characters take the Minor Personality Flaw Vow to reflect your constant state of ritual purity, and dedication to your community. This can only be your character's social status if he lives in a Mazdean community, all of which are to the east of Mythic Europe, and most of which are in Persia. A Mazdean priest in exile in Europe should take a different Social Status Virtue or Flaw, as discussed earlier. This Virtue is only available to male characters.",
+      "summary": "An ordained Mazdean priest, or mobed, who may carry out the rituals of the faith and initiate new priests, and is greatly respected in Mazdean communities. Most of their time goes on prayer, purification and tending the sacred fire. If Wealthy, junior priests do many of the harder tasks. Poor likely reflects the poor station of Mazdeans in the community, and they may also have the Outsider Flaw. They may take Academic Abilities at creation, and most take the Minor Personality Flaw Vow. It is only for a character who lives in a Mazdean community, all of which are east of Mythic Europe and most in Persia; one in exile in Europe should take a different Social Status. Only for male characters.",
+      "status_class": "rights_of_men",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        },
+        {
+          "effect": "Most of their time goes on prayer, rites and the sacred fire",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "Only in a Mazdean community, east of Mythic Europe",
+          "at_table": "The app doesn't record where they are from."
+        }
+      ]
+    },
+    {
+      "id": "vf_mendicant_friar",
+      "kind": "virtue",
+      "name": "Mendicant Friar",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 97,
+      "verified": true,
+      "text": "You are a follower of St. Francis or St. Dominic going among the rich and poor, spreading the word of God and giving comfort to the sick, homeless, hungry, or dying. You are sworn to serve the Church for the rest of your life, but your wandering habits are considered suspect by the local bishop and parish clergy, and you lack political influence within the organization. Like all clerics, however, you are only subject to canon law.\n\nDue to your training, you may take Academic Abilities during character generation. If you wish, you may be an ordained priest and may officiate at marriages, baptisms, funerals, and the Mass, though the parish clergy may resent your interfering on their \"turf.\" You do not need to take the Priest Virtue in addition to this one if you do want to be ordained.\n\nYou have sworn vows of poverty, chastity, and obedience, which could together constitute a Major Story Flaw (Monastic Vows, see page 138), and which would be a natural choice if you take this Virtue. You may not take the Wealthy Virtue or Poor Flaw. This Virtue is only available to male characters, and is compatible with the Magister in Artibus Major Virtue.",
+      "summary": "A follower of St. Francis or St. Dominic, sworn to serve the Church for life, who goes among rich and poor to spread the word of God and comfort the sick, homeless, hungry and dying. The local bishop and parish clergy find their wandering suspect, and they lack influence in the Church, but they are subject only to canon law. They may take Academic Abilities at creation. They may be an ordained priest without the Priest Virtue, and so officiate at Mass, marriages, baptisms and funerals. Their vows of poverty, chastity and obedience could be the Major Story Flaw Monastic Vows, a natural choice. They can't take Wealthy or Poor. It may be held with Magister in Artibus. Only for male characters.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_magister_in_artibus",
+            "least": 1
+          }
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_wealthy",
+              "least": 1
+            }
+          },
+          "words": "A Mendicant Friar can't take the Wealthy Virtue."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_poor",
+              "least": 1
+            }
+          },
+          "words": "A Mendicant Friar can't take the Poor Flaw."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        },
+        {
+          "effect": "Vows of obedience, poverty and chastity",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_perfectus",
+      "kind": "virtue",
+      "name": "Perfectus",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 100,
+      "verified": true,
+      "text": "You are one of the leaders of the Cathar heretics, found mainly in southern France. Your responsibilities include preaching the Gospel, abstaining from eating meat and dairy produce, from sex and romance, and from other acts that ensnare you in the sinful world. You should normally take the Flaw: Vow to represent your solemn religious obligations. You may not take the Wealthy Virtue, as you are supported by the tithes and contributions of your congregations. As a heretic you are at great risk from the Church, which will execute you if you are caught and refuse to recant your beliefs. Due to your training, you may take Academic Abilities during character creation. You may take the Purity and Transcendence Supernatural Abilities from *Realms of Power: The Divine Revised Edition* (page 53) if your character has the True Faith Virtue, but these are not free Virtues. You may, however, take them as Virtues, as normal. More details on the Cathars can be found in *Faith and Flame*, from page 13.",
+      "summary": "One of the leaders of the Cathar heretics, found mainly in southern France. They preach the Gospel and abstain from meat, dairy produce, sex, romance and whatever else would ensnare them in the sinful world, and should normally take the Vow Flaw for these obligations. Their congregations support them, so they can't take the Wealthy Virtue. The Church will execute them if they are caught and refuse to recant. They may take Academic Abilities at creation. With the True Faith Virtue they may take Purity and Transcendence, from Realms of Power: The Divine Revised Edition, but must pay for them as Virtues as normal.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_wealthy",
+              "least": 1
+            }
+          },
+          "words": "A Perfectus can't take the Wealthy Virtue."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "The Vow they should normally take, and the danger from the Church",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "With True Faith, Purity and Transcendence can be taken as Virtues",
+          "at_table": "They are in another book."
+        }
+      ]
+    },
+    {
+      "id": "vf_priest",
+      "kind": "virtue",
+      "name": "Priest",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 104,
+      "verified": true,
+      "text": "You have been ordained a priest, which means that you can carry out the sacraments of the Mass, Penance, and Extreme Unction. By your words, you can cause the Son of God to manifest in bread and wine. As a priest you come under the protection of canon law, meaning that you cannot be prosecuted by secular authorities. You are accorded considerable respect due to your position, and few people are willing to insult you.\n\nYou may be a parish priest. If you are, you cannot take the Poor Flaw. Your normal duties involve hearing confession, preaching to your flock, and ministering to their spiritual needs. If you are Wealthy, your parish is rich enough to pay for a curate to do some of the work for you, and you may be a pluralist, holding the benefices of several parishes. Reform-minded churchmen do not approve of pluralism.\n\nIf you are not a parish priest, the Wealthy Virtue and Poor Flaw affect you normally. You may be employed as a curate to a parish priest, or a chaplain to a wealthy individual, or in any other capacity requiring education.\n\nYou may purchase Academic Abilities during character generation. If you are a priest in the western Church, under the Pope in Rome, you would normally take the Minor Personality Flaw Vow (see page 150) as one of your normal Flaws, for your vow of celibacy. Priests in the eastern Church, under the Patriarchs in Constantinople and elsewhere, need not be celibate. This Virtue is only available to male characters, and is compatible with the Magister in Artibus Major Virtue, and with some other Virtues, as noted in their descriptions.",
+      "summary": "Ordained a priest, who can carry out the sacraments of the Mass, Penance and Extreme Unction. They come under canon law, so secular authorities can't prosecute them, and are given considerable respect. They may buy Academic Abilities at creation. A parish priest can't take the Poor Flaw; if Wealthy, the parish pays for a curate and they may hold several parishes. Other priests may be curates, chaplains or in any work needing education, and take Wealthy or Poor normally. A priest of the western Church would normally take the Minor Personality Flaw Vow, for celibacy, as one of their normal Flaws; eastern priests need not be celibate. Only for male characters. It may be held with Magister in Artibus, and with other Virtues that say so.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_magister_in_artibus",
+            "least": 1
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        },
+        {
+          "effect": "A parish priest can't be Poor",
+          "at_table": "The app doesn't record who has a parish."
+        },
+        {
+          "effect": "The Vow a western priest would normally take, and canon law",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_senior_clergy",
+      "kind": "virtue",
+      "name": "Senior Clergy",
+      "size": "major",
+      "category": "social_status",
+      "blanks": [
+        {
+          "name": "reputation",
+          "kind": "list",
+          "options": [
+            {
+              "id": "good",
+              "name": "Good"
+            },
+            {
+              "id": "bad",
+              "name": "Bad"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 107,
+      "verified": true,
+      "text": "The character is an archbishop, bishop, abbot, abbess, or other senior member of the Church. He has access to the resources of the Church and may have additional duties and powers according to his office.\n\nYou may make take either the Wealthy or Poor Virtue/Flaw for the character. This does not necessarily represent the status of the character's diocese — instead it represents the personal wealth of the character. Senior clergy can amass wealth by receiving the benefice of several offices. Indeed, it is not unusual for a character to receive the benefice from various parishes scattered throughout Mythic Europe. He may never even visit some of the dioceses in which his parishes are located, although obviously the character needs to employ a curate to discharge the actual priestly duties in these remote parishes.\n\nThe character has a Reputation of level 4, either good or bad, in both the local community and the Church.\n\nYou may purchase Academic Abilities for the character during character generation.\n\nSenior clergy are subject to canon law, and must be celibate and tonsured (if male). Note whether the character has been ordained as a deacon, priest, bishop, etc. Abbess is the only common position available to women with this Virtue, and even such women are not ordained. The Paid Rights Virtue does not enable women to take any of the other positions.",
+      "summary": "An archbishop, bishop, abbot, abbess or other senior member of the Church, with access to its resources and the powers and duties of their office. They have a Reputation of 4, either good or bad, both in the local community and in the Church, and may take Academic Abilities at creation. Wealthy or Poor shows their own wealth and not that of their diocese; many grow rich on the benefices of several parishes, and must employ a curate in those they don't serve. They are subject to canon law and must be celibate, and tonsured if male. Note whether they are ordained, and as what. Abbess is the only common position open to women, who aren't ordained even then, and Paid Rights opens no other.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": false,
+            "score": 4,
+            "content": "Senior Clergy",
+            "if_chosen": {
+              "blank": "reputation",
+              "value": "good"
+            }
+          },
+          {
+            "type": "table_reputation_ecclesiastical",
+            "bad": false,
+            "score": 4,
+            "content": "Senior Clergy",
+            "if_chosen": {
+              "blank": "reputation",
+              "value": "good"
+            }
+          },
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 4,
+            "content": "Senior Clergy",
+            "if_chosen": {
+              "blank": "reputation",
+              "value": "bad"
+            }
+          },
+          {
+            "type": "table_reputation_ecclesiastical",
+            "bad": true,
+            "score": 4,
+            "content": "Senior Clergy",
+            "if_chosen": {
+              "blank": "reputation",
+              "value": "bad"
+            }
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "The Church's resources, the duties of their office and canon law",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "For a female character, only as an abbess",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_templar_commander",
+      "kind": "virtue",
+      "name": "Templar Commander",
+      "size": "major",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 111,
+      "verified": true,
+      "text": "The character is a commander within the Poor Knights of the Temple of Solomon and has authority over all aspects of the order in a province or preceptory. This Virtue also grants the Temporal Influence Minor Virtue, as the character has the ear of any important nobles or clergymen in the area. He also has access to the considerable wealth of the Templars, including any funds, lands, and resources, although he has no extra time. He may levy taxes and tithes over the lands he controls as if he were a landed noble or bishop, and charge service fees on monies he lends, and he may even act as a judge for minor lay crimes committed on his lands. Because of his high position, he is a well-known figure and has a Reputation of level 3 in his area. He is expected to support the order's crusading efforts if he is in the West, and if he lives in the East he is expected to participate directly. Should the grand master die and the character lives in the East, he has the right to participate in choosing a new grand master. This Virtue includes the effects of the Brother-Knight Virtue, and likewise can only be taken by male characters.",
+      "summary": "Commands the Poor Knights of the Temple of Solomon in a province or preceptory, with authority over all aspects of the order there. Includes the effects of Brother Knight and gives the Temporal Influence Virtue. They have the use of the Templars' funds, lands and resources, but no extra time. They may levy taxes and tithes on the lands they control, charge fees on money they lend, and judge minor lay crimes committed there. They have a Reputation of 3 in their area. They are expected to support the order's crusading in the West, or take part directly in the East, where they also have the right to help choose a new grand master. Only for male characters.",
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_brother_knight"
+          },
+          {
+            "id": "vf_temporal_influence"
+          }
+        ],
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": false,
+            "score": 3,
+            "content": "Templar Commander"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_brother_knight",
+            "least": 1
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        },
+        {
+          "effect": "The Templars' funds and lands, and judging minor lay crimes",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_templar_confrere_consoeur",
+      "kind": "virtue",
+      "name": "Templar Confrere/Consoeur",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 112,
+      "verified": true,
+      "text": "The character is an associate member of the Poor Knights of the Temple of Solomon, and has taken one or two of the Templar vows. His membership is generally temporary (although it need not be), and he may possess other Social Status Virtues or Flaws to reflect his true station, such as Clerk, Knight, Landed Noble, Peasant, or even Hermetic Magus. His former outside status affects his treatment in the order — knights and nobles receive more respect than commoners. Women may also become associate members (consoeurs), although they are housed separately from the men. Associates are governed by the same rule as full members, although they have fewer rights. Some associates may hold important positions within a particular Templar commandery, especially if they possess a valuable skill.",
+      "summary": "An associate member of the Poor Knights of the Temple of Solomon, who has taken one or two of the Templar vows, generally for a time but not always. They may have another Social Status Virtue or Flaw for their true station, such as Clerk, Knight, Landed Noble, Peasant or even Hermetic Magus, and it affects how the order treats them: knights and nobles are more respected than commoners. Women may join as consoeurs, and are housed apart from the men. Associates live by the same rule as full members but have fewer rights, though some hold important positions in a commandery, especially if they have a valuable skill.",
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "category": "social_status",
+            "least": 1
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "One or two of the Templar vows, and their place in the order",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_templar_office_holder",
+      "kind": "virtue",
+      "name": "Templar Office Holder",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 112,
+      "verified": true,
+      "text": "The character holds a position within the local hierarchy of the Poor Knights of the Temple of Solomon, such as the deputy commander, marshal, or infirmarer. He may give orders to brothers in his region, is accorded the considerable respect due to his position, and has the power to enforce the rule and its various laws, although he answers to the local commander. Because of his high position, he is a well-known figure and has a Reputation of level 2 in his region. You may take this Virtue with any of the Templar Status Virtues, as your character may be a senior brother-sergeant or senior Templar chaplain. This Virtue is compatible with the Temporal Influence Minor Virtue. If you take this virtue with the Templar Commander Major Virtue, then your character holds one of the few exalted ranks within the Templars, such as grand commander or grand marshal, or a rank that has authority over the Eastern or Western region of the order, in which case you likely reside in Acre, Paris, or London.",
+      "summary": "Holds a position in the local hierarchy of the Poor Knights of the Temple of Solomon, such as deputy commander, marshal or infirmarer. They may give orders to the brothers of their region and enforce the rule and its laws, but answer to the local commander. They are respected and well known, with a Reputation of 2 in their region. It may be held with any of the Templar Status Virtues, and with Temporal Influence. With Templar Commander, they hold one of the few exalted ranks, such as grand commander or grand marshal, or one with authority over the Eastern or Western region of the order, and likely live in Acre, Paris or London.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": false,
+            "score": 2,
+            "content": "Templar Office Holder"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_brother_chaplain",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_brother_knight",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_brother_sergeant",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_templar_administrator",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_templar_commander",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_templar_servant",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_templar_specialist",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_templar_confrere_consoeur",
+            "least": 1
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Orders they may give, and the rule they may enforce",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_troubadour_trobairitz",
+      "kind": "virtue",
+      "name": "Troubadour/Trobairitz",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 113,
+      "verified": true,
+      "text": "Troubadours are wandering minstrels and poets (\"trobairitz\" is the feminine form). The tradition originated in southern France (see *Faith and Flame*, page 12), but has spread across much of western Europe.\n\nYou are not tied to any community and survive by performing, entertaining, or doing other casual work. You may take Academic skills during character creation and should have a reputation regarding the sort of material you produce and your adherence to the tenets of courtly love. The Wealthy Virtue and Poor Flaw affect you normally, although if you are wealthy, you are supported by someone. Your supporter does not question your activities in any way, however.\n\nTroubadour characters often possess Virtues such as Famous, Free Expression, Inspirational, Puissant Performance, Social Contacts, True Love, and Well-Traveled.",
+      "summary": "A wandering minstrel and poet, in a tradition that began in southern France and has spread across much of western Europe. They are tied to no community and live by performing, entertaining or other casual work. They may take Academic Abilities at creation, and should have a Reputation for the sort of material they produce and how well they keep to the tenets of courtly love. Wealthy and Poor affect them normally, but a Wealthy one is supported by someone who doesn't question what they do. They often have Virtues such as Famous, Free Expression, Inspirational, Puissant Performance, Social Contacts, True Love and Well-Traveled.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A Reputation for their material and for courtly love, which they should have",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "Casual work, or a supporter who asks nothing if they are Wealthy",
+          "at_table": "The storyguide judges what they may do."
         }
       ]
     }
