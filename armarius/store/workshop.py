@@ -36,11 +36,7 @@ def make_at(path: Path, build: Callable[[Path], None]) -> None:
     Pattern: Template Method, with `build` as its one open step."""
     folder = pictures.folder_of(path)
     log = path.with_name(path.name + "-wal")
-    if (
-        os.path.lexists(path)
-        or os.path.lexists(folder)
-        or (log.exists() and log.stat().st_size)
-    ):
+    if os.path.lexists(path) or os.path.lexists(folder) or _holds_any(log):
         raise FileExistsError(f"{path.name} already exists.")
     workshop = Path(tempfile.mkdtemp(prefix=".making-", dir=path.parent))
     built = workshop / path.name
@@ -57,6 +53,15 @@ def make_at(path: Path, build: Callable[[Path], None]) -> None:
         raise
     finally:
         shutil.rmtree(workshop, ignore_errors=True)
+
+
+def _holds_any(log: Path) -> bool:
+    """Whether there is anything in `log`, asked once: whoever is reading the
+    saga may take an empty one away at any time."""
+    try:
+        return log.lstat().st_size > 0
+    except FileNotFoundError:
+        return False
 
 
 def _publish(source: Path, target: Path) -> None:
