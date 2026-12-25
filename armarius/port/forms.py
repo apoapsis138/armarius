@@ -78,8 +78,10 @@ class Asked:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class FormRequest:
-    """A change waiting on its answers. Its questions may be stale by the
+class FormRequest[Built = Command]:
+    """A change waiting on its answers. They become a Command for the single
+    writer, or what a new saga is made from (`new_saga.py`), which has no
+    writer yet. Its questions may be stale by the
     time they are answered: a Command that names what it read is refused by
     the writer then, and one that reads nothing, as `SwitchRule` does, is
     applied as asked. Who is asking, and under which admission, is said when
@@ -89,8 +91,8 @@ class FormRequest:
     #: Which questions there are and what each is picked from, which may
     #: hang on the answers given to earlier ones.
     asks: Callable[[Mapping[str, Answer]], Asked]
-    #: The Command for answers `command` has checked.
-    build: Callable[[Mapping[str, Answer]], Command]
+    #: What answers `command` has checked become: for most forms, a Command.
+    build: Callable[[Mapping[str, Answer]], Built]
     #: What agreeing to it is called.
     confirm: str = "OK"
 
@@ -115,8 +117,8 @@ class FormRequest:
         )
         return replace(asked, questions=questions, problem=asked.problem or unmade)
 
-    def command(self, answers: Mapping[str, Answer]) -> Command:
-        """The Command for `answers`; ValueError unless there is one for
+    def command(self, answers: Mapping[str, Answer]) -> Built:
+        """What `build` makes of `answers`; ValueError unless there is one for
         each question and no other, each fits its question, and nothing is
         wrong with them together."""
         asked = self.asked(answers)

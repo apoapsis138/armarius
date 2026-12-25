@@ -1,0 +1,1 @@
+**New Saga starts a saga from the Sagas page.** Give it a name, a starting year and season and, if you like, its storyguide and a description of up to 2,000 characters. It is saved at once and opens on its own page. A saga already in the save folder is never overwritten. Each saga's card names its storyguide too.

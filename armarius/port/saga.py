@@ -55,6 +55,12 @@ class SagaView:
     new_character: Act
 
 
+def byline(info: SagaInfo) -> str:
+    """The line under a saga's name: who runs it, if named, and its season."""
+    season = f"{info.season} {info.year}"
+    return f"Storyguide {info.storyguide}  ·  {season}" if info.storyguide else season
+
+
 def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
     """The saga's own page as `viewer` may have it."""
     with saga.snapshot():
@@ -65,9 +71,7 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
     read = by_name(characters, viewer, known)
     people = tuple(_person(each, info, catalog) for each in read)
     named = by_name(covenants, viewer, known)
-    subtitle = f"{info.season} {info.year}"
-    if info.storyguide:
-        subtitle = f"Storyguide {info.storyguide}  ·  {subtitle}"
+    subtitle = byline(info)
     return SagaView(
         name=info.name,
         subtitle=subtitle,

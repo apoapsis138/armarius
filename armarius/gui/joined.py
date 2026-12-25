@@ -12,6 +12,7 @@ import contextlib
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -25,6 +26,7 @@ from ..settings import (
     listed_joined_sagas,
     remember_joined_saga,
 )
+from .new_saga import start_saga
 from .saga_pages import HostedShelfActions, joined_page, saga_list_page
 
 if TYPE_CHECKING:
@@ -174,6 +176,7 @@ def shelf_page(window: MainWindow, folder: Path) -> QScrollArea:
         folder,
         window.palette_,
         window.open_saga,
+        partial(start_saga, window),
         window.choose_file,
         listed_joined_sagas(),
         actions,
