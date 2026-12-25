@@ -287,7 +287,7 @@ class JoinWindow(StepWindow):
         try:
             result = run_busy(lambda: client.redeem(self._raw_invite, name))
         except HostUnreachableError as exc:
-            if not client.has_pending(invite.pin, invite.saga_id):
+            if not exc.after_send:
                 self.refuse(sign_in_problem(exc))
                 return
             self._enter_waiting(

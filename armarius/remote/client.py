@@ -97,6 +97,10 @@ class UnreadableReply(SeatClientError):
 class HostUnreachableError(SeatClientError):
     """The host could not be reached over the network."""
 
+    def __init__(self, message: str, *, after_send: bool = False) -> None:
+        super().__init__(message)
+        self.after_send = after_send
+
 
 class HostKeyMismatchError(SeatClientError):
     """The host reached at this address has a different public key pin."""
@@ -924,6 +928,8 @@ class SeatClient:
                     self._vault.save_pending(
                         invite.pin, invite.saga_id, previous_pending
                     )
+            elif isinstance(exc, HostUnreachableError):
+                raise HostUnreachableError(str(exc), after_send=True) from exc
             raise
 
     def poll_join_status(self, address: str, pin: str, saga_id: str) -> JoinPollResult:
@@ -1834,7 +1840,11 @@ class SeatClient:
         if address is None or pin is None or saga_id is None or key is None:
             self._clear_session_state()
             return False
-        stored = self._vault.load(pin, saga_id)
+        try:
+            stored = self._vault.load(pin, saga_id)
+        except NoKeychainError as exc:
+            await self._stop_with_error(SeatClientError(str(exc)))
+            return False
         if stored is None:
             await self._stop_with_error(
                 SeatEndedError("This computer's seat is no longer in the keychain.")

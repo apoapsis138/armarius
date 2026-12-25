@@ -659,36 +659,10 @@ def _drop_first_redeem_opener(
     return _open
 
 
-def _assert_rejected_second_and_cancel_wait(
+def _assert_cancel_wait_and_unsent_with_prior_pending(
     window: MainWindow,
     remote: RemoteHost,
-    identity: ident.HostIdentity,
-    vault: DeviceVault,
 ) -> None:
-    _wire_window(window, vault, lambda _u: remote)
-    second_invite = remote.issue_invite("ana", "https://saga.example.org")
-    rejected_text: list[str] = []
-
-    def drive_rejected_second(dialog: QDialog) -> int:
-        assert isinstance(dialog, JoinWindow)
-        dialog.show()
-        dialog.invite.setPlainText(second_invite)
-        QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
-        dialog.device.setText("Second")
-        QTest.mouseClick(dialog.match, Qt.MouseButton.LeftButton)
-        remote.reject_computer(only_request(remote).computer_id)
-        dialog.timer.setInterval(20)
-        assert _wait_until(lambda: "turned this computer away" in dialog.waiting.text())
-        rejected_text.append(dialog.waiting.text())
-        dialog.reject()
-        return dialog.result()
-
-    window.back()
-    window.ask = drive_rejected_second
-    QTest.mouseClick(_button(window, "Join a Saga"), Qt.MouseButton.LeftButton)
-    assert rejected_text and listed_joined_sagas()[0].name == "Durenmar"
-    assert vault.has_active(identity.pin, listed_joined_sagas()[0].saga_id)
-
     gui_joined.close_session(window)
     vault_wait = DeviceVault(MemoryStore())
     _wire_window(window, vault_wait, lambda _u: remote)
@@ -725,6 +699,60 @@ def _assert_rejected_second_and_cancel_wait(
         window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
     )
     assert saved_words and saved_words[0] in seen_in_rejoin[0]
+
+    # Unsent Invite while an earlier pending request exists stays on page 1.
+    _wire_window(window, vault_wait, lambda _u: None)
+    unsent_invite = remote.issue_invite("ana", "https://saga.example.org")
+    stayed_on_step1 = [False]
+
+    def drive_unsent_with_prior_pending(dialog: QDialog) -> int:
+        assert isinstance(dialog, JoinWindow)
+        dialog.show()
+        dialog.invite.setPlainText(unsent_invite)
+        QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+        dialog.device.setText("Offline")
+        QTest.mouseClick(dialog.match, Qt.MouseButton.LeftButton)
+        stayed_on_step1[0] = (
+            dialog.steps.currentIndex() == 1 and dialog.error.isVisible()
+        )
+        dialog.reject()
+        return dialog.result()
+
+    window.ask = drive_unsent_with_prior_pending
+    QTest.mouseClick(_button(window, "Join a Saga"), Qt.MouseButton.LeftButton)
+    assert stayed_on_step1[0]
+
+
+def _assert_rejected_second_and_cancel_wait(
+    window: MainWindow,
+    remote: RemoteHost,
+    identity: ident.HostIdentity,
+    vault: DeviceVault,
+) -> None:
+    _wire_window(window, vault, lambda _u: remote)
+    second_invite = remote.issue_invite("ana", "https://saga.example.org")
+    rejected_text: list[str] = []
+
+    def drive_rejected_second(dialog: QDialog) -> int:
+        assert isinstance(dialog, JoinWindow)
+        dialog.show()
+        dialog.invite.setPlainText(second_invite)
+        QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+        dialog.device.setText("Second")
+        QTest.mouseClick(dialog.match, Qt.MouseButton.LeftButton)
+        remote.reject_computer(only_request(remote).computer_id)
+        dialog.timer.setInterval(20)
+        assert _wait_until(lambda: "turned this computer away" in dialog.waiting.text())
+        rejected_text.append(dialog.waiting.text())
+        dialog.reject()
+        return dialog.result()
+
+    window.back()
+    window.ask = drive_rejected_second
+    QTest.mouseClick(_button(window, "Join a Saga"), Qt.MouseButton.LeftButton)
+    assert rejected_text and listed_joined_sagas()[0].name == "Durenmar"
+    assert vault.has_active(identity.pin, listed_joined_sagas()[0].saga_id)
+    _assert_cancel_wait_and_unsent_with_prior_pending(window, remote)
 
 
 def test_waiting_cancellation_rejection_and_dropped_redeem_recovery(
@@ -803,10 +831,63 @@ def _assert_locked_leave_and_broken_keychain(
     gui_joined.close_session(window)
     notices.clear()
     window.ask = confirm_leave
+    # Locked keychain on Leave Saga keeps card and reports error cleanly.
+    QTest.mouseClick(_button(window, "Leave Saga"), Qt.MouseButton.LeftButton)
+    assert notices and "Keychain Unavailable" in notices[0]
+    assert len(listed_joined_sagas()) == 1
+    notices.clear()
     QTest.mouseClick(
         window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
     )
     assert notices and "Keychain Unavailable" in notices[0]
+
+
+def _assert_local_saga_keeps_hosted_session(
+    window: MainWindow,
+    tmp_path: Path,
+    remote: RemoteHost,
+    vault: DeviceVault,
+) -> None:
+    _wire_window(window, vault, lambda _u: remote)
+    (local_dir := tmp_path / "local").mkdir()
+    local_path = saga(local_dir, SagaInfo(name="Local", year=1220, season="Spring"))
+
+    def sign_in_once(dialog: QDialog) -> int:
+        assert isinstance(dialog, PasscodeWindow)
+        dialog.show()
+        dialog.passcode.setText(PASSCODE)
+        QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+        return dialog.result()
+
+    window.ask = sign_in_once
+    QTest.mouseClick(
+        window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
+    )
+    assert window.joined is not None and window.joined.client.signed_in
+    window.open_saga(local_path)
+    assert window.joined is not None and window.joined.client.signed_in
+    bg_reprompt = [False]
+
+    def bg_passcode(dialog: QDialog) -> int:
+        assert isinstance(dialog, PasscodeWindow)
+        bg_reprompt[0] = True
+        dialog.show()
+        dialog.passcode.setText("verditius-forges-the-ring")
+        QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+        return dialog.result()
+
+    window.ask = bg_passcode
+    remote.set_passcode("ana", "verditius-forges-the-ring")
+    assert _wait_until(lambda: bg_reprompt[0])
+    assert window.crumb_names() == ["Sagas", "Local"]
+    assert window.joined is not None and window.joined.client.signed_in
+    window.back()
+    prompted = [False]
+    window.ask = lambda _d: prompted.append(True) or QDialog.DialogCode.Rejected
+    QTest.mouseClick(
+        window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
+    )
+    assert len(prompted) == 1 and window.crumb_names() == ["Sagas", "Durenmar"]
 
 
 def test_edge_cases_in_join_and_shelf_dialogs(
@@ -860,34 +941,7 @@ def test_edge_cases_in_join_and_shelf_dialogs(
             window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
         )
         assert not saw_ended[0] and vault.has_active(identity.pin, saga_id)
-
-        # Opening a local saga keeps the hosted session alive without re-asking passcode.
-        _wire_window(window, vault, lambda _u: remote)
-        (local_dir := tmp_path / "local").mkdir()
-        local_path = saga(local_dir, SagaInfo(name="Local", year=1220, season="Spring"))
-
-        def sign_in_once(dialog: QDialog) -> int:
-            assert isinstance(dialog, PasscodeWindow)
-            dialog.show()
-            dialog.passcode.setText(PASSCODE)
-            QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
-            return dialog.result()
-
-        window.ask = sign_in_once
-        QTest.mouseClick(
-            window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
-        )
-        assert window.joined is not None and window.joined.client.has_derived_key
-        window.open_saga(local_path)
-        assert window.joined is not None and window.joined.client.has_derived_key
-        window.back()
-        prompted = [False]
-        window.ask = lambda _d: prompted.append(True) or QDialog.DialogCode.Rejected
-        QTest.mouseClick(
-            window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
-        )
-        assert len(prompted) == 1 and window.crumb_names() == ["Sagas", "Durenmar"]
-
+        _assert_local_saga_keeps_hosted_session(window, tmp_path, remote, vault)
         _assert_locked_leave_and_broken_keychain(
             window, identity, saga_id, vault, monkeypatch
         )

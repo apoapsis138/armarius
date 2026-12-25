@@ -421,6 +421,23 @@ class ChangedAddressWindow(StepWindow):
         self.accept()
 
 
+def make_address_prompter(
+    saga_name: str,
+    p: Palette,
+    ask: Callable[[ChangedAddressWindow], int],
+    parent: QWidget | None,
+) -> Callable[[str], str | None]:
+    """Prompt for a replacement host address when the saved one is unreachable."""
+
+    def _ask(current: str) -> str | None:
+        prompt = ChangedAddressWindow(saga_name, current, p, parent)
+        if ask(prompt) == int(ChangedAddressWindow.DialogCode.Accepted):
+            return prompt.chosen_address
+        return None
+
+    return _ask
+
+
 class ConfirmLeaveWindow(StepWindow):
     """Confirmation before Leave Saga forgets the Device credential and card."""
 

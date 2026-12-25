@@ -158,7 +158,8 @@ def _update_joined_raw(
 def remember_joined_saga(saga: JoinedSaga) -> None:
     """Remember `saga`, replacing any existing entry with the same host pin
     and saga id. When `saga.name` is empty (a waiting entry), any existing
-    non-empty saga name for `(pin, saga_id)` is preserved."""
+    named entry for `(pin, saga_id)` keeps its name and working address until
+    the new seat signs in."""
     key = (saga.pin, saga.saga_id)
 
     def _apply(raw_items: list[object]) -> list[object]:
@@ -168,12 +169,7 @@ def remember_joined_saga(saga: JoinedSaga) -> None:
             parsed = _parse_joined_entry(raw)
             if parsed is not None and (parsed.pin, parsed.saga_id) == key:
                 if not replaced:
-                    kept_name = saga.name or parsed.name
-                    out.append(
-                        asdict(
-                            JoinedSaga(saga.saga_id, kept_name, saga.address, saga.pin)
-                        )
-                    )
+                    out.append(raw if (not saga.name and parsed.name) else asdict(saga))
                     replaced = True
             else:
                 out.append(raw)

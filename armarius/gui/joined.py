@@ -8,6 +8,7 @@ so starting Armarius for local play does not load them.
 
 from __future__ import annotations
 
+import contextlib
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -70,7 +71,6 @@ class JoinedSession(QObject):
     the main window's thread (`AutoConnection` queues cross-thread signals)."""
 
     view_updated = Signal(object, str)
-    reconnected = Signal(object, str)
     seat_ended = Signal(str)
     signed_out = Signal(str)
     failed = Signal(object)
@@ -90,7 +90,6 @@ class JoinedSession(QObject):
         self.role: Role = initial.role
         self.seat_id = initial.seat_id
         self.view_updated.connect(self._on_view)
-        self.reconnected.connect(self._on_view)
         self.seat_ended.connect(self._on_ended)
         self.signed_out.connect(self._on_signed_out)
         self.failed.connect(self._on_failed)
@@ -153,7 +152,7 @@ class _SessionRelay:
         return ClientCallbacks(
             on_view=lambda v, r: self._deliver(lambda s: s.view_updated.emit(v, r)),
             on_reconnected=lambda v, r: self._deliver(
-                lambda s: s.reconnected.emit(v, r)
+                lambda s: s.view_updated.emit(v, r)
             ),
             on_ended=lambda m: self._deliver(lambda s: s.seat_ended.emit(m)),
             on_signed_out=lambda m: self._deliver(lambda s: s.signed_out.emit(m)),
@@ -185,13 +184,16 @@ def open_session(
     window: MainWindow,
     session: JoinedSession,
     relay: _SessionRelay | None = None,
+    *,
+    show: bool = True,
 ) -> None:
-    """Attach a signed-in `JoinedSession` to `window`, show its saga page,
-    and flush any buffered client events."""
+    """Attach a signed-in `JoinedSession` to `window`, optionally show its
+    saga page, and flush any buffered client events."""
     close_session(window)
     window.joined = session
-    window.in_joined = True
-    window.redraw()
+    if show:
+        window.in_joined = True
+        window.redraw()
     if relay is not None:
         relay.bind(session)
 
@@ -226,60 +228,81 @@ def _refresh_if_showing(window: MainWindow, session: JoinedSession) -> None:
         window.redraw(keep_place=True)
 
 
-def _handle_ended(window: MainWindow, session: JoinedSession) -> None:
+def _detach_if_current(window: MainWindow, session: JoinedSession) -> tuple[bool, bool]:
+    """Close `session` if still current; return `(was_current, was_showing)`."""
     if window.joined is not session:
-        return
-    saga = session.saga
+        return False, False
+    was_showing = window.in_joined
     close_session(window)
-    window.redraw()
-    forget_ended_seat(window, saga)
+    if was_showing:
+        window.redraw()
+    return True, was_showing
+
+
+def _handle_ended(window: MainWindow, session: JoinedSession) -> None:
+    current, _ = _detach_if_current(window, session)
+    if current:
+        forget_ended_seat(window, session.saga)
 
 
 def _handle_signed_out(window: MainWindow, session: JoinedSession) -> None:
-    if window.joined is not session:
-        return
-    saga = session.saga
-    close_session(window)
-    window.redraw()
-    rejoin_saga(
-        window,
-        saga,
-        note="Your passcode changed on the host. Sign in with the new one.",
-    )
+    current, was_showing = _detach_if_current(window, session)
+    if current:
+        rejoin_saga(
+            window,
+            session.saga,
+            note="Your passcode changed on the host. Sign in with the new one.",
+            show=was_showing,
+        )
 
 
 def _handle_failed(
     window: MainWindow, session: JoinedSession, error: SeatClientError
 ) -> None:
-    if window.joined is not session:
+    current, _ = _detach_if_current(window, session)
+    if not current:
         return
     # start-up: load join wording helper only on Remote seat refusal.
     from .join_dialogs import sign_in_problem
 
-    close_session(window)
-    window.redraw()
     window.tell("Connection Ended", sign_in_problem(error))
 
 
-def _has_saved_seat(window: MainWindow, saga: JoinedSaga) -> bool | None:
-    """Return whether a credential exists, or None after reporting a keychain
-    error to the user."""
+def _is_current(window: MainWindow, saga: JoinedSaga) -> bool:
+    current = window.joined
+    return (
+        current is not None
+        and current.saga.pin == saga.pin
+        and current.saga.saga_id == saga.saga_id
+    )
+
+
+def _require_saved_seat(window: MainWindow, saga: JoinedSaga) -> bool:
+    """Return True if a credential exists, otherwise notify or offer Forget It."""
     # start-up: load keychain error type only on Remote seat use.
     from ..remote.identity import NoKeychainError
 
     try:
-        return window.remote.device_vault().has_any(saga.pin, saga.saga_id)
+        present = window.remote.device_vault().has_any(saga.pin, saga.saga_id)
     except NoKeychainError as exc:
         window.tell("Keychain Unavailable", str(exc))
-        return None
+        return False
+    if not present:
+        forget_ended_seat(window, saga)
+        return False
+    return True
 
 
 def _forget_card_and_credential(window: MainWindow, saga: JoinedSaga) -> bool:
-    """Remove `saga` from `app_settings.json` before deleting its keychain
-    credential so a locked settings file never strands an unauthenticated card."""
     # start-up: load keychain error type only when forgetting a seat.
     from ..remote.identity import NoKeychainError
 
+    vault = window.remote.device_vault()
+    try:
+        vault.ensure_available()
+    except NoKeychainError as exc:
+        window.tell("Keychain Unavailable", str(exc))
+        return False
     try:
         forget_joined_saga(saga.saga_id, saga.pin)
     except OSError:
@@ -290,9 +313,12 @@ def _forget_card_and_credential(window: MainWindow, saga: JoinedSaga) -> bool:
         )
         return False
     try:
-        window.remote.device_vault().forget(saga.pin, saga.saga_id)
+        vault.forget(saga.pin, saga.saga_id)
     except NoKeychainError as exc:
+        with contextlib.suppress(OSError):
+            remember_joined_saga(saga)
         window.tell("Keychain Unavailable", str(exc))
+        return False
     return True
 
 
@@ -309,68 +335,47 @@ def join_saga(window: MainWindow) -> None:
         make_client=lambda: window.remote.open_client(bridge),
         read_clipboard=window.remote.read_clipboard,
     )
+    if window.ask(dialog) != QDialog.DialogCode.Accepted:
+        return
+    client, signed_in = dialog.client, dialog.signed_in
     if (
-        window.ask(dialog) == QDialog.DialogCode.Accepted
-        and dialog.client is not None
-        and dialog.signed_in is not None
-        and dialog.client.saga_id is not None
-        and dialog.client.pin is not None
-        and dialog.client.address is not None
+        client is None
+        or signed_in is None
+        or client.saga_id is None
+        or client.pin is None
+        or client.address is None
     ):
-        saga = JoinedSaga(
-            saga_id=dialog.client.saga_id,
-            name=dialog.signed_in.view.info.name,
-            address=dialog.client.address,
-            pin=dialog.client.pin,
-        )
-        session = JoinedSession(saga, dialog.client, dialog.signed_in, window)
-        open_session(window, session, relay)
-        if dialog.settings_warning is not None:
-            window.tell("Settings Not Saved", dialog.settings_warning)
-
-
-def _ask_changed_address(
-    window: MainWindow, saga: JoinedSaga
-) -> Callable[[str], str | None]:
-    # start-up: keep dialog imports off the local start path.
-    from .join_dialogs import ChangedAddressWindow
-
-    def _ask(current: str) -> str | None:
-        prompt = ChangedAddressWindow(
-            saga.display_name, current, window.palette_, window
-        )
-        if window.ask(prompt) == QDialog.DialogCode.Accepted:
-            return prompt.chosen_address
-        return None
-
-    return _ask
+        return
+    saga = JoinedSaga(
+        client.saga_id, signed_in.view.info.name, client.address, client.pin
+    )
+    open_session(window, JoinedSession(saga, client, signed_in, window), relay)
+    if dialog.settings_warning is not None:
+        window.tell("Settings Not Saved", dialog.settings_warning)
 
 
 def rejoin_saga(
-    window: MainWindow, saga: JoinedSaga, *, note: str | None = None
+    window: MainWindow,
+    saga: JoinedSaga,
+    *,
+    note: str | None = None,
+    show: bool = True,
 ) -> None:
-    """Open a Hosted elsewhere saga: reuse the active session while it holds
-    its derived key (including while reconnecting), otherwise prompt for the
-    passcode."""
+    """Open a Hosted elsewhere saga: reuse the active signed-in session, or
+    prompt for the passcode (which also allows pasting a changed host address)."""
     # start-up: load Remote seat join UI and client only when requested.
-    from .join_dialogs import PasscodeWindow
+    from .join_dialogs import PasscodeWindow, make_address_prompter
 
-    current = window.joined
     if (
-        current is not None
-        and current.saga.pin == saga.pin
-        and current.saga.saga_id == saga.saga_id
-        and current.client.has_derived_key
+        _is_current(window, saga)
+        and window.joined is not None
+        and window.joined.client.signed_in
     ):
-        window.in_joined = True
-        window.redraw()
+        if show:
+            window.in_joined = True
+            window.redraw()
         return
-
-    present = _has_saved_seat(window, saga)
-    if present is None:
-        return
-    if not present:
-        forget_ended_seat(window, saga)
+    if not _require_saved_seat(window, saga):
         return
 
     relay = _SessionRelay()
@@ -380,26 +385,29 @@ def rejoin_saga(
         client,
         window.palette_,
         window,
-        ask_new_address=_ask_changed_address(window, saga),
+        ask_new_address=make_address_prompter(
+            saga.display_name, window.palette_, window.ask, window
+        ),
         note=note,
     )
     if (
         window.ask(dialog) == QDialog.DialogCode.Accepted
         and dialog.signed_in is not None
     ):
-        updated_saga = JoinedSaga(
-            saga_id=saga.saga_id,
-            name=dialog.signed_in.view.info.name,
-            address=dialog.address,
-            pin=saga.pin,
+        updated = JoinedSaga(
+            saga.saga_id, dialog.signed_in.view.info.name, dialog.address, saga.pin
         )
         save_failed = False
         try:
-            remember_joined_saga(updated_saga)
+            remember_joined_saga(updated)
         except OSError:
             save_failed = True
-        session = JoinedSession(updated_saga, client, dialog.signed_in, window)
-        open_session(window, session, relay)
+        open_session(
+            window,
+            JoinedSession(updated, client, dialog.signed_in, window),
+            relay,
+            show=show,
+        )
         if save_failed:
             window.tell(
                 "Settings Not Saved",
@@ -421,18 +429,10 @@ def change_passcode(window: MainWindow, saga: JoinedSaga) -> None:
 
     current = window.joined
     live = (
-        current is not None
-        and current.saga.pin == saga.pin
-        and current.saga.saga_id == saga.saga_id
-        and current.client.signed_in
+        _is_current(window, saga) and current is not None and current.client.signed_in
     )
-    if not live:
-        present = _has_saved_seat(window, saga)
-        if present is None:
-            return
-        if not present:
-            forget_ended_seat(window, saga)
-            return
+    if not live and not _require_saved_seat(window, saga):
+        return
 
     temp_client: SeatClient | None = None
 
@@ -455,7 +455,7 @@ def change_passcode(window: MainWindow, saga: JoinedSaga) -> None:
                 "Your passcode is changed. Use the new one from now on, on "
                 "every computer you join this saga from.",
             )
-        elif dialog.seat_ended:
+        elif dialog.seat_ended and not live:
             forget_ended_seat(window, saga)
     finally:
         if temp_client is not None:
@@ -473,11 +473,7 @@ def leave_saga(window: MainWindow, saga: JoinedSaga) -> None:
         return
     if not _forget_card_and_credential(window, saga):
         return
-    if (
-        window.joined is not None
-        and window.joined.saga.pin == saga.pin
-        and window.joined.saga.saga_id == saga.saga_id
-    ):
+    if _is_current(window, saga):
         close_session(window)
     window.redraw()
 
@@ -488,7 +484,9 @@ def forget_ended_seat(window: MainWindow, saga: JoinedSaga) -> None:
     from .join_dialogs import SeatEndedWindow
 
     prompt = SeatEndedWindow(saga.display_name, window.palette_, window)
-    if window.ask(
-        prompt
-    ) == QDialog.DialogCode.Accepted and _forget_card_and_credential(window, saga):
+    if (
+        window.ask(prompt) == QDialog.DialogCode.Accepted
+        and _forget_card_and_credential(window, saga)
+        and window.saga is None
+    ):
         window.redraw()

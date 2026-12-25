@@ -522,9 +522,10 @@ def _assert_settings_locking_and_preservation(
     saga_id: str, pin: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Locked reads never erase other joined sagas; unnamed waiting saves keep
-    existing names."""
-    remember_joined_saga(JoinedSaga(saga_id, "", "https://saga.example.org", pin))
-    assert listed_joined_sagas()[0].name == "Durenmar"
+    existing names and working addresses."""
+    remember_joined_saga(JoinedSaga(saga_id, "", "https://temp.example.org", pin))
+    kept = listed_joined_sagas()[0]
+    assert kept.name == "Durenmar" and kept.address == "https://saga.example.org"
 
     orig_read = Path.read_text
 
@@ -641,6 +642,37 @@ def test_no_keychain_refuses_before_spending_invite_and_keeps_secrets_off_disk(
     assert drop_vault.load_pending(identity.pin, "s-drop") is not None
 
 
+def _assert_keychain_lock_on_reconnect_clears_session(
+    running: list[RemoteHost | None],
+    path: Path,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+) -> None:
+    host3 = _restart_host(running, path, writer, identity)
+    kc_store = MemoryStore()
+    kc_vault = DeviceVault(kc_store)
+    saga3 = _enroll_computer(running, identity.pin, kc_vault, "KeychainLock")
+    kc_err = threading.Event()
+    with SeatClient(
+        vault=kc_vault,
+        opener=_wire_opener(lambda: running[0]),
+        callbacks=ClientCallbacks(on_error=lambda _e: kc_err.set()),
+        backoff_base=0.02,
+        backoff_max=0.05,
+    ) as client3:
+        client3.sign_in("https://saga.example.org", identity.pin, saga3, PASSCODE)
+
+        def _locked_get(_name: str) -> str | None:
+            raise NoKeychainError("Keychain locked.")
+
+        kc_store.get = _locked_get  # type: ignore[method-assign]
+        host3.stop()
+        running[0] = None
+        assert kc_err.wait(timeout=3.0)
+        assert not client3.signed_in and client3.view is None
+        assert not client3.has_derived_key
+
+
 def test_client_reconnects_after_host_restart_and_clears_key_on_refusals(
     path: Path, writer: SingleWriter, identity: ident.HostIdentity
 ) -> None:
@@ -725,6 +757,10 @@ def test_client_reconnects_after_host_restart_and_clears_key_on_refusals(
             assert ended_ev.wait(timeout=3.0) and ended_reasons
             assert not client2.signed_in and client2.view is None
             assert not client2.has_derived_key
+
+        _assert_keychain_lock_on_reconnect_clears_session(
+            running, path, writer, identity
+        )
     finally:
         if running[0] is not None:
             running[0].stop()
