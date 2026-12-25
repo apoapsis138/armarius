@@ -19,10 +19,9 @@ import pytest
 from conftest import INFO, bare, made_up_pack, writer_on
 from hypothesis import given
 from hypothesis import strategies as st
-from seat_kit import PASSCODE, join, new_identity, seat_player
+from seat_kit import PASSCODE, join, new_identity, recv_answer, seat_player
 from seat_kit import connect as _connect
 from seat_kit import join_and_sign_in as _join_and_sign_in
-from seat_kit import recv_answer as _recv_answer
 from seat_kit import recv_json as _recv_json
 from seat_kit import recv_result as _recv_result
 from seat_kit import send_json as _send_json
@@ -1813,7 +1812,7 @@ async def test_abuse_limits_peer_key_and_loopback_websocket_over_wire(
                 "as_role": "player",
             },
         )
-        cap_err = await _recv_answer(seat_ch)
+        cap_err = await recv_answer(seat_ch)
         assert (cap_err["type"], cap_err["code"], cap_err["request_id"]) == (
             "error",
             "rate_limited",

@@ -41,7 +41,7 @@ LONG_TEST_FILES = {
     "test_gui_shell.py": 1549,
     "test_homebrew_packs.py": 1696,
     "test_remote_host.py": 2081,
-    "test_seat_permissions.py": 1260,
+    "test_seat_permissions.py": 1232,
 }
 
 
