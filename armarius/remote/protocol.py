@@ -59,7 +59,14 @@ from ..commands import (
 from ..commands.confidence import MOST_NOTE
 from ..commands.rolling import RollCommand
 from ..commands.writer import Request
-from ..records import Characteristic, Record, check_catalog_id, check_plain_id
+from ..records import (
+    Characteristic,
+    Realm,
+    Record,
+    SupernaturalRealm,
+    check_catalog_id,
+    check_plain_id,
+)
 from ..rules import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_EASE_FACTOR,
@@ -70,7 +77,6 @@ from ..rules import (
     Mark,
     Pick,
     Place,
-    Realm,
     Roll,
     base_botch_dice,
     check_claimed,
@@ -516,6 +522,8 @@ class TakeVirtueOrFlawMsg(_WireModel):
     #: The Virtue or Flaw's catalog id, and what fills its name's blank.
     id: CatalogIdStr
     detail: str = Field(default="", max_length=200)
+    #: The realm a Supernatural one is to be of; the host settles it if not said.
+    realm: SupernaturalRealm | None = None
     #: What answers the choices the entry offers, as for a House.
     picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
     as_role: Role
@@ -866,6 +874,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 character_id=message.character_id,
                 entry=_entry(message),
                 picks=_picks(message),
+                realm=message.realm,
             )
         case DropVirtueOrFlawMsg():
             return DropVirtueOrFlaw(

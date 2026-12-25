@@ -1156,12 +1156,18 @@ async def test_taking_and_dropping_over_wire(
     assert (await ask("take", **focus))["status"] == "applied"
     (taken,) = stored().record.virtues_and_flaws
     assert taken.copy_id and bare([taken]) == (TakenEntry(**focus),)
+    sight = {"id": "vf_second_sight", "realm": "faerie"}
+    assert (await ask("take", **sight))["status"] == "applied"
+    (_, seeing) = stored().record.virtues_and_flaws
+    assert (seeing.id, seeing.realm) == ("vf_second_sight", "faerie")
+    assert (await ask("drop", copy_id=seeing.copy_id))["status"] == "applied"
     with SagaReader.open(saga_path) as saga:
         before = saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
     pick = {"choice": "not_offered", "id": "vf_tough"}
     for refused in (
         await ask("drop", copy_id="not_held"),
         await ask("take", id="vf_redcap", picks=[pick]),
+        await ask("take", id="vf_tough", realm="magic"),
     ):
         assert (refused["status"], refused["reason"]) == ("refused", "invalid")
         assert "_" not in refused["words"]
@@ -1195,6 +1201,7 @@ async def test_taking_and_dropping_over_wire(
         {"copy_id": "made_up"},
         {"by_copy": "made_up"},
         {"giver": "vf_redcap"},
+        *({"realm": realm} for realm in ("mundane", "Magic", "", 1)),
         {"picks": [{**pick, "id": "Not Plain!"}]},
         {"picks": [{**pick, "grant": None}]},
         {"picks": [pick] * 21},

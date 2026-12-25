@@ -7,10 +7,10 @@ import tempfile
 from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
-from conftest import INFO, bare, made_up_pack
+from conftest import INFO, bare, made_up_pack, writer_on
 from creation_kit import (  # noqa: F401
     ANA,
     LEAST,
@@ -117,6 +117,79 @@ def test_a_take_or_drop_the_rules_dont_know_is_refused(
             "Tough was taken for Darius.",
             "Tough was dropped from Darius.",
         ]
+
+
+def test_a_supernatural_entry_keeps_its_realm(
+    path: Path, tmp_path: Path, houses: Catalog
+):
+    """DE p. 64: of one of four realms, the Magic one unless they say or the
+    entry does. A Tainted one is always Infernal (DE p. 66)."""
+    sort = {"kind": "virtue", "size": "minor", "most_copies": None, "most_alike": None}
+    entries = [
+        {"id": key, "name": key, "category": category, **sort, **more}
+        for key, category, more in (
+            ("vf_any", "supernatural", {}),
+            ("vf_fey", "supernatural", {"realm": "faerie"}),
+            ("vf_sin", "supernatural", {"tainted": True}),
+            ("vf_debt", "general", {"tainted": True}),
+        )
+    ]
+    catalog = made_up_pack(tmp_path / "realms", *entries, base=houses)
+    kept: list[tuple[str, str | None]] = []
+
+    def realms() -> list[tuple[str, str | None]]:
+        return [(t.id, t.realm) for t in held(path)[0].virtues_and_flaws]
+
+    with writer_on(path, catalog=catalog) as writer:
+        writer.admit("ana", "player")
+        for key, asked, given in (
+            *(("vf_any", each, each) for each in ("magic", "faerie", "divine")),
+            *(("vf_any", "infernal", "infernal"), ("vf_any", None, "magic")),
+            *(("vf_fey", None, "faerie"), ("vf_fey", "faerie", "faerie")),
+            *(("vf_sin", None, "infernal"), ("vf_debt", None, None)),
+        ):
+            entry = EntryRef(id=key)
+            result = send(writer, path, TakeVirtueOrFlaw, entry=entry, realm=asked)
+            assert isinstance(result, Applied)
+            kept.append((key, given))
+            assert realms() == kept
+        before = everything(path)
+        now, read = held(path)
+        wrong = (
+            *(("vf_any", "mundane"), ("vf_fey", "magic"), ("vf_sin", "divine")),
+            *(("vf_debt", "infernal"), ("vf_tough", "magic")),
+        )
+        for key, asked in wrong:
+            entry = EntryRef(id=key)
+            result = send(writer, path, TakeVirtueOrFlaw, entry=entry, realm=asked)
+            assert isinstance(result, Refused) and result.reason == "invalid"
+            assert "_" not in result.words and everything(path) == before
+        # A storyguide's edit can choose no more than a take can.
+        edits = [
+            replace(now, virtues_and_flaws=(TakenEntry(id=key, realm=realm),))
+            for key, realm in cast("Any", wrong[1:])
+        ]
+        for record in edits:
+            for asked in (
+                Put(actor=Desk(), read=read, record=record, words="Set."),
+                Create(actor=Desk(), record=replace(record, id=""), words="Added."),
+            ):
+                result = writer.submit(asked).result(10)
+                assert isinstance(result, Refused) and result.reason == "invalid"
+                assert everything(path) == before
+        with pytest.raises(ValueError):
+            replace(now, spells=(TakenEntry(id="spell_a", realm="magic"),))
+        first, *rest = now.virtues_and_flaws
+        moved = replace(first, realm="divine")
+        added = TakenEntry(id="vf_sin")
+        edit(writer, path, virtues_and_flaws=(moved, *rest, added))
+        assert realms() == [("vf_any", "divine"), *kept[1:], ("vf_sin", "infernal")]
+    # Once the catalog says otherwise, what is saved may stay as it was.
+    entries[0]["realm"] = "faerie"
+    changed = made_up_pack(tmp_path / "changed", *entries, base=houses)
+    with writer_on(path, catalog=changed) as writer:
+        edit(writer, path, stamina=1)
+        assert realms()[0] == ("vf_any", "divine")
 
 
 ONCE_EACH = "only once for each choice."
@@ -360,7 +433,7 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
     edit(chooser, path, virtues_and_flaws=(marked, given))
     first, second = held(path)[0].virtues_and_flaws
     assert first == marked
-    assert second == replace(given, copy_id=second.copy_id)
+    assert second == replace(given, copy_id=second.copy_id, realm="magic")
     assert second.copy_id not in ("", tough.copy_id)
 
     # A mark saved with no such copy lets no other be added, nor moves to

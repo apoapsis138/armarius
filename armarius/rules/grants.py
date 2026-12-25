@@ -21,7 +21,7 @@ from ..catalog import (
     RequiredFlaw,
     VirtueOrFlaw,
 )
-from ..records import AbilityXp, Character, Grant, TakenEntry
+from ..records import AbilityXp, Character, Grant, SupernaturalRealm, TakenEntry
 from .abilities import ABILITY_STEP
 from .context import RuleContext
 from .creation import Check, Mark, worst
@@ -104,12 +104,13 @@ def take_with_gifts(
     entry: EntryRef,
     picks: tuple[Pick, ...] = (),
     grant: Grant | None = None,
+    realm: SupernaturalRealm | None = None,
 ) -> Character:
     """The character with `entry` as `take_entry` has it, and with what it gives
     them for free, `picks` answering its choices. What they hold no room for of
     what it gives outright is left out. ValueError where `take_entry`,
     `check_picks` or `give` has one."""
-    character = take_entry(context, entry, grant)
+    character = take_entry(context, entry, grant, realm)
     copy, known = character.virtues_and_flaws[-1], context.catalog.get(entry.id)
     if not isinstance(known, VirtueOrFlaw):
         return character

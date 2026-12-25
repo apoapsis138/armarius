@@ -542,6 +542,23 @@
       "page": 111,
       "verified": true,
       "tainted": true
+    },
+    {
+      "id": "vf_second_sight",
+      "kind": "virtue",
+      "name": "Second Sight",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 106,
+      "verified": true,
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_second_sight"
+          }
+        ]
+      }
     }
   ]
 }

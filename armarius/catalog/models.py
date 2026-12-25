@@ -859,6 +859,24 @@ class VirtueOrFlaw(CatalogEntry):
         )
 
     @property
+    def own_realm(self) -> SupernaturalRealm | None:
+        """The one realm it is ever of, whatever is saved of it, if it has one."""
+        return "infernal" if self.tainted else self.realm
+
+    def realm_for(self, asked: SupernaturalRealm | None) -> SupernaturalRealm | None:
+        """The realm it is held with by whoever asks for that one: only a
+        Supernatural one has any, and it is Magic if neither they nor the book
+        say (DE p. 64). ValueError for one it can't be of."""
+        own = self.own_realm
+        if self.category != "supernatural":
+            if asked is not None:
+                raise ValueError("Only a Supernatural Virtue or Flaw is of a realm.")
+            return None
+        if own and asked not in (None, own):
+            raise ValueError(f"That is always of the {own.capitalize()} realm.")
+        return own or asked or "magic"
+
+    @property
     def always_changes(self) -> frozenset[TotalKind]:
         """Each total it adds to or takes from whatever else is so."""
         return frozenset(

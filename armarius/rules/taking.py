@@ -16,13 +16,21 @@ from typing import Final
 
 from ..catalog import (
     DE_BOOK,
+    Catalog,
     CreationStage,
     EntryRef,
     Spell,
     VirtueOrFlaw,
     folded,
 )
-from ..records import AbilityXp, Character, CreationSpend, Grant, TakenEntry
+from ..records import (
+    AbilityXp,
+    Character,
+    CreationSpend,
+    Grant,
+    SupernaturalRealm,
+    TakenEntry,
+)
 from .context import RuleContext
 from .ledger import spends_of
 from .modifiers import held_entries
@@ -55,6 +63,25 @@ def with_copy_ids(character: Character) -> Character:
     return replace(character, virtues_and_flaws=held)
 
 
+def with_realms(
+    character: Character, catalog: Catalog, saved: Collection[TakenEntry] = ()
+) -> Character:
+    """The character, each Supernatural Virtue and Flaw that says no realm of
+    the one it is taken with. ValueError for a realm an entry can't be of, but
+    one a copy among `saved` has may stay, so that a pack which changes an entry
+    holds back no edit."""
+    kept = {(taken.copy_id, taken.realm) for taken in saved if taken.realm}
+
+    def settled(taken: TakenEntry) -> TakenEntry:
+        known = catalog.get(taken.id)
+        if (taken.copy_id, taken.realm) in kept or not isinstance(known, VirtueOrFlaw):
+            return taken
+        return replace(taken, realm=known.realm_for(taken.realm))
+
+    held = tuple(map(settled, character.virtues_and_flaws))
+    return replace(character, virtues_and_flaws=held)
+
+
 def limit_reached(context: RuleContext, entry: EntryRef) -> str:
     """How often `entry` may be taken, in words, if as many as that count
     already. Empty while they may take one more."""
@@ -70,13 +97,16 @@ def limit_reached(context: RuleContext, entry: EntryRef) -> str:
 
 
 def take_entry(
-    context: RuleContext, entry: EntryRef, grant: Grant | None = None
+    context: RuleContext,
+    entry: EntryRef,
+    grant: Grant | None = None,
+    realm: SupernaturalRealm | None = None,
 ) -> Character:
     """The character with `entry` as well, and with `grant` if something gave
     it to them. One taken In Play always says how it was gained. ValueError
     for one more than may be taken in all or with that detail, for a detail on one
-    with no blank to fill, or for one that is no Virtue or Flaw, though a giver
-    the catalog has may name one it hasn't yet."""
+    with no blank to fill, for a realm it can't be of, or for one that is no
+    Virtue or Flaw, though a giver the catalog has may name one it hasn't yet."""
     known = context.catalog.get(entry.id)
     awaited = known is None and grant and context.catalog.get(grant.by)
     if not awaited and not isinstance(known, VirtueOrFlaw):
@@ -96,7 +126,9 @@ def take_entry(
                 page=272,
             )
         )
-    taken = TakenEntry(id=entry.id, detail=entry.detail, grant=grant)
+    if isinstance(known, VirtueOrFlaw):
+        realm = known.realm_for(realm)
+    taken = TakenEntry(id=entry.id, detail=entry.detail, grant=grant, realm=realm)
     held = (*character.virtues_and_flaws, taken)
     return with_copy_ids(replace(character, virtues_and_flaws=held))
 

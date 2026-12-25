@@ -52,6 +52,10 @@ ARTS: tuple[Art, ...] = (*TECHNIQUES, *FORMS)
 
 #: The realms a power comes from (DE p. 64).
 SupernaturalRealm = Literal["magic", "faerie", "divine", "infernal"]
+SUPERNATURAL_REALMS: tuple[SupernaturalRealm, ...] = get_args(SupernaturalRealm)
+#: The realms a place may be in (DE p. 410).
+Realm = Literal["mundane", SupernaturalRealm]
+REALMS: tuple[Realm, ...] = get_args(Realm)
 
 #: What a creation budget can buy.
 Purchase = Literal["abilities", "arts", "spells"]
@@ -296,11 +300,16 @@ class TakenEntry(Kept):
     #: Which held copy of a Virtue or Flaw this is, by a random id the writer
     #: gives it; empty until then, and always empty on a spell.
     copy_id: str = ""
+    #: The realm a Supernatural Virtue or Flaw is of (DE p. 64). None on any
+    #: other, on a spell, and on one the catalog lacked as it was taken.
+    realm: SupernaturalRealm | None = None
 
     def __post_init__(self) -> None:
         check_catalog_id(self.id, "entry id")
         if self.copy_id:
             check_plain_id(self.copy_id, "copy id")
+        if self.realm is not None and self.realm not in SUPERNATURAL_REALMS:
+            raise ValueError("That is no supernatural realm.")
         _check_trimmed(self.detail, "detail")
 
 
@@ -517,6 +526,8 @@ class Character(Record):
         _check_distinct([known.id for known in self.spells], "spells")
         if any(known.copy_id for known in self.spells):
             raise ValueError("A spell has no copy id.")
+        if any(known.realm for known in self.spells):
+            raise ValueError("A spell is of no realm.")
         copies = [held.copy_id for held in self.virtues_and_flaws if held.copy_id]
         _check_distinct(copies, "copy ids")
         _check_distinct(

@@ -20,7 +20,7 @@ from .confidence import (
     raise_confidence_score,
     spend_confidence,
 )
-from .context import MOST_CLAIMED, NO_AURA, Place, Realm, RuleContext, check_claimed
+from .context import MOST_CLAIMED, NO_AURA, Place, RuleContext, check_claimed
 from .creation import (
     CHARACTERISTIC_COSTS,
     Check,
@@ -96,6 +96,7 @@ from .taking import (
     take_entry,
     take_starting_spell,
     with_copy_ids,
+    with_realms,
 )
 from .totals import soak_total
 from .virtue_points import VIRTUE_AND_FLAW_CHECKS, flaw_points, virtue_points
@@ -122,7 +123,6 @@ __all__ = [
     "Outcome",
     "Pick",
     "Place",
-    "Realm",
     "Roll",
     "RuleContext",
     "RuleKey",
@@ -205,6 +205,7 @@ __all__ = [
     "take_with_gifts",
     "virtue_points",
     "with_copy_ids",
+    "with_realms",
     "year_left",
     "yearly_vis",
     "yearly_xp",

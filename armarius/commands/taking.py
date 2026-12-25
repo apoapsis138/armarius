@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from typing import ClassVar
 
 from ..catalog import EntryRef, VirtueOrFlaw
-from ..records import Character
+from ..records import Character, SupernaturalRealm
 from ..rules import (
     VIRTUE_AND_FLAW_CHECKS,
     Pick,
@@ -68,17 +68,19 @@ class TakeVirtueOrFlaw(_EntryCommand):
     """Take one for a character, with what it gives them for free, `picks`
     answering the choices it offers. What breaks a limit of creation is saved
     and marked; one more than the entry says may be taken is refused, and so is
-    a pick that answers none of its choices."""
+    a pick that answers none of its choices or a realm it can't be of."""
 
     done: ClassVar[str] = "taken for"
     entry: EntryRef
     picks: tuple[Pick, ...] = ()
+    #: The realm a Supernatural one is to be of, if they say.
+    realm: SupernaturalRealm | None = None
 
     def named(self, character: Character) -> EntryRef:
         return self.entry
 
     def changed(self, context: RuleContext) -> Character:
-        return take_with_gifts(context, self.entry, self.picks)
+        return take_with_gifts(context, self.entry, self.picks, realm=self.realm)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
