@@ -1,0 +1,166 @@
+"""The look every table shares, and the heat grid of the Techniques and Forms."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from PySide6.QtCore import QModelIndex, QSize, Qt
+from PySide6.QtGui import QBrush, QColor, QIcon, QStandardItem, QStandardItemModel
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QHeaderView,
+    QListView,
+    QStyledItemDelegate,
+    QTableView,
+    QTreeView,
+)
+
+from ... import artwork
+from ...port import SectionView
+from ...style.palettes import words_on
+from .. import pictures
+from ..style.pieces import data_font, mix, serif
+from ..style.tokens import DATA, LABEL, VALUE
+from ..themes import Palette
+from .rows import RuledRows, Spread
+
+#: A heat grid's row height and its Arts' symbols, in pixels.
+HEAT_ROW, HEAT_SYMBOL = 34, 20
+
+
+def art_icon(art: str, p: Palette, size: int) -> QIcon:
+    """An Art's symbol in a table, `size` pixels square."""
+    return QIcon(pictures.pixmap(artwork.art_symbol(art), p["foreground"], size, 2.0))
+
+
+#: The item-data role holding the key of what a cell, or its whole row, is.
+KEY = Qt.ItemDataRole.UserRole
+
+
+def on_choosing(view: QAbstractItemView, choose: Callable[[str], None]) -> None:
+    """Call `choose` with the key of the cell or row the keyboard comes to, and
+    of one clicked or opened with Enter though it was the current one already."""
+    view.setTabKeyNavigation(False)
+
+    def come_to(index: QModelIndex) -> None:
+        key = index.data(KEY) or index.siblingAtColumn(0).data(KEY)
+        if key:
+            choose(str(key))
+
+    def moved(now: QModelIndex, _before: QModelIndex) -> None:
+        come_to(now)
+
+    view.selectionModel().currentChanged.connect(moved)
+    view.clicked.connect(come_to)
+    view.activated.connect(come_to)
+
+
+def mark_key(view: QAbstractItemView, key: str) -> None:
+    """Mark the cell or row with that key as the one chosen; none if `view`
+    has no such row, but the keyboard stays where it was."""
+    model, chosen = view.model(), view.selectionModel()
+    how = Qt.MatchFlag.MatchExactly | Qt.MatchFlag.MatchRecursive
+    for column in range(model.columnCount() if key else 0):
+        for found in model.match(model.index(0, column), KEY, key, 1, how):
+            if not chosen.isSelected(found):
+                view.setCurrentIndex(found)
+            return
+    view.clearSelection()
+
+
+def table_style(view: QAbstractItemView, p: Palette) -> None:
+    """Rule `view` as a ledger: no box, fill or stripes; the column titles
+    in small capitals over a gilt double rule; and its delegates wrapped
+    in RuledRows, so the rows are ruled and the chosen one washed in gold.
+    Called after the view's own delegates are set."""
+    view.setAlternatingRowColors(False)
+    view.setMouseTracking(True)
+    # Its own sheet, not the app's: Qt keeps the column titles' font and the
+    # rows' height only when the rules are on the table itself.
+    view.setStyleSheet(
+        "QAbstractItemView { background:transparent; border:none; outline:0;"
+        f" selection-background-color:transparent; selection-color:{p['foreground']}; }}"
+        " QHeaderView { background:transparent; border:none; }"
+        f" QHeaderView::section {{ background:transparent; color:{p['label']};"
+        " border:none; padding:4px 6px; }"
+        f" QHeaderView::section:horizontal {{ border-bottom:3px double {p['accent']}; }}"
+        " QHeaderView::section:vertical { font-weight:600; }"
+        " QTableCornerButton::section { background:transparent; border:none; }"
+    )
+    if isinstance(view, QTableView):
+        view.horizontalHeader().setFont(serif(LABEL, caps=True))
+    elif isinstance(view, QTreeView):
+        view.header().setFont(serif(LABEL, caps=True))
+    # A table chosen by the row keeps a margin for the chosen row's leaf.
+    margin = view.selectionBehavior() == QAbstractItemView.SelectionBehavior.SelectRows
+    inner = view.itemDelegate()
+    assert isinstance(inner, QStyledItemDelegate)
+    spread = Spread(view)
+    view.setItemDelegate(RuledRows(inner, p, view, margin=margin, spread=spread))
+    model = view.model()
+    # A list has one column, and no delegates of its own to wrap.
+    for column in range(0 if isinstance(view, QListView) else model.columnCount()):
+        own = view.itemDelegateForColumn(column)
+        if isinstance(own, QStyledItemDelegate) and not isinstance(own, RuledRows):
+            view.setItemDelegateForColumn(
+                column, RuledRows(own, p, view, margin=margin, spread=spread)
+            )
+
+
+#: The heat (0 coolest, 1 hottest) above which a total is set in bold.
+HOT = 0.55
+
+
+def arts_heat_grid(
+    section: SectionView, p: Palette, choose: Callable[[str], None]
+) -> QTableView:
+    """A total for every Technique (down) and Form (across) as a heat map, the
+    higher the deeper its colour. Each entry's cells are its Technique, its
+    Form and the total; choosing one calls `choose` with its key."""
+    entries = {(entry.cells[0], entry.cells[1]): entry for entry in section.entries}
+    techniques = list(dict.fromkeys(technique for technique, _form in entries))
+    forms = list(dict.fromkeys(form for _technique, form in entries))
+    totals = {pair: int(entry.cells[2]) for pair, entry in entries.items()}
+    low, high = min(totals.values()), max(totals.values())
+    model = QStandardItemModel(len(techniques), len(forms))
+    for column, form in enumerate(forms):
+        head = QStandardItem(form[:2])
+        head.setIcon(art_icon(form.lower(), p, HEAT_SYMBOL))
+        head.setToolTip(form)
+        model.setHorizontalHeaderItem(column, head)
+    for row, technique in enumerate(techniques):
+        head = QStandardItem(technique)
+        head.setIcon(art_icon(technique.lower(), p, HEAT_SYMBOL))
+        model.setVerticalHeaderItem(row, head)
+        for column, form in enumerate(forms):
+            total = totals[technique, form]
+            heat = (total - low) / max(high - low, 1)
+            cell = QStandardItem(str(total))
+            cell.setData(entries[technique, form].key, KEY)
+            cell.setEditable(False)
+            cell.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            fill = mix(p["surface"], p["primary"], 0.08 + 0.62 * heat)
+            cell.setBackground(QBrush(fill))
+            cell.setForeground(QBrush(QColor(words_on(fill.name(), p))))
+            font = data_font(DATA)
+            font.setBold(heat > HOT)
+            cell.setFont(font)
+            cell.setToolTip(f"{technique} {form}: {total}")
+            model.setItem(row, column, cell)
+    view = QTableView()
+    view.setModel(model)
+    view.setAccessibleName(section.title)
+    view.setIconSize(QSize(HEAT_SYMBOL, HEAT_SYMBOL))
+    view.setShowGrid(False)
+    view.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+    view.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+    view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+    view.verticalHeader().setDefaultSectionSize(HEAT_ROW)
+    view.verticalHeader().setFont(serif(VALUE, italic=True))
+    table_style(view, p)
+    view.setFixedHeight(
+        HEAT_ROW * len(techniques) + view.horizontalHeader().sizeHint().height() + 4
+    )
+    view.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    on_choosing(view, choose)
+    return view

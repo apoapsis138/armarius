@@ -3,15 +3,18 @@ Scores and the spells known."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Mapping
+from dataclasses import dataclass
+from functools import partial
 
-from PySide6.QtCore import QModelIndex, QSize, QSortFilterProxyModel, Qt
-from PySide6.QtGui import (
-    QBrush,
-    QColor,
-    QIcon,
-    QStandardItemModel,
+from PySide6.QtCore import (
+    QModelIndex,
+    QPersistentModelIndex,
+    QSize,
+    QSortFilterProxyModel,
+    Qt,
 )
+from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHeaderView,
@@ -20,465 +23,182 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import (
-    artwork,
-    casting_text,
-    catalog,
-    saga_index,
-    section_verbs,
-)
-from .. import page_lists as pls
-from .. import spells as spl
-from ..arts import (
-    ART_ABBREVIATIONS,
-    FORMS,
-    TECHNIQUES,
-    Technique,
-    is_art,
-    is_technique,
-)
-from ..arts import Form as ArtForm
-from ..commands import Choice
-from ..forms import character as cf
-from ..forms import row_cast
-from ..forms import whereabouts as whereabouts_forms
-from ..markup import escape
-from ..models import (
-    Character,
-)
-from ..rules import hybrid_magic
-from ..sheets import character as cs
-from . import pictures
-from .cards import edit_button
-from .editing import (
-    Chooser,
-    choose_rows,
-    section,
-    verb_buttons,
-)
-from .filter_bar import FilterBar, page_list_bar
-from .sheet_parts import TextBlock, side_by_side
-from .style.pieces import (
-    chapter_title,
-    scrolling_page,
-    serif,
-    text,
-)
-from .style.tokens import HINT, LABEL, VALUE
+from ..port import SectionView
+from ..port.filters import nothing_matches
+from .filter_bar import FilterBar
+from .picks import Picks
+from .sheet_parts import side_by_side
+from .style.pieces import chapter_title, serif, text
+from .style.tokens import HINT, LABEL
 from .themes import Palette
-from .widgets.tables import arts_heat_grid, offer_rows
-from .widgets.tables import table_style as _table_style
-from .xp_table import (
-    ART_SYMBOL,
-    ROW,
-    XpTable,
-    fit_height,
-    score_item,
-    table_item,
-    xp_words,
+from .widgets.ledgers import (
+    KEY,
+    art_icon,
+    arts_heat_grid,
+    mark_key,
+    on_choosing,
+    table_style,
 )
+from .widgets.places import at
+from .xp_table import ROW, art_view, fit_height, table_item
+
+#: A spell's Form's symbol in its row, in pixels.
+SPELL_SYMBOL = 18
+#: The item-data role a column is sorted by.
+SORT = KEY + 1
 
 
-class _ShownRows(QSortFilterProxyModel):
-    """A sorting model that shows only the rows whose first column's
-    UserRole is among those a filter bar lets through (all, until told).
-    The `unsorted` column (the row Casts) isn't sorted by: clicking its
-    header keeps the order there was."""
+@dataclass(slots=True)
+class SpellsListing:
+    """How the reader left the list of spells, for as long as the sheet is
+    open: the words searched for, and the column sorted by."""
 
-    def __init__(self, unsorted: int) -> None:
+    words: str = ""
+    column: int = 2
+    order: Qt.SortOrder = Qt.SortOrder.DescendingOrder
+
+
+def magic_parts(
+    sections: Mapping[str, SectionView],
+    p: Palette,
+    picks: Picks,
+    memory: str,
+    listing: SpellsListing,
+) -> list[QWidget]:
+    """The chapter's parts, for those of its `sections` handed over."""
+    parts: list[QWidget] = []
+    if (arts := sections.get("arts")) is not None:
+        tables: list[QWidget] = []
+        for group in arts.groups:
+            table = art_view(
+                arts, group, p, picks.chooser(arts.key), f"{memory}:{group.title}"
+            )
+            picks.listed(arts.key, partial(mark_key, table))
+            tables.append(at(table, arts.key, group.key))
+        parts += [chapter_title(arts.title, p), side_by_side(*tables, spacing=14)]
+    if (scores := sections.get("casting_scores")) is not None:
+        grid = arts_heat_grid(scores, p, picks.chooser(scores.key))
+        picks.listed(scores.key, partial(mark_key, grid))
+        parts += [chapter_title(scores.title, p), at(grid, scores.key)]
+    if (spells := sections.get("spells")) is not None:
+        title = f"{spells.title} ({len(spells.entries)})"
+        parts += [chapter_title(title, p), KnownSpells(spells, p, picks, listing)]
+    return parts
+
+
+class _Narrowed(QSortFilterProxyModel):
+    """Only the rows whose key is among those let through."""
+
+    def __init__(self, model: QStandardItemModel) -> None:
         super().__init__()
-        self._shown: set[int] | None = None
-        self._unsorted = unsorted
+        self._shown: set[str] = set()
+        self.setSourceModel(model)
+        self.setSortRole(SORT)
 
-    def sort(
-        self, column: int, order: Qt.SortOrder = Qt.SortOrder.AscendingOrder
-    ) -> None:
-        if column != self._unsorted:
-            super().sort(column, order)
-
-    def show_only(self, shown: set[int]) -> None:
+    def show_only(self, shown: set[str]) -> None:
         self.beginFilterChange()
         self._shown = shown
         self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
 
-    def filterAcceptsRow(self, source_row: int, source_parent: QModelIndex) -> bool:
-        model = self.sourceModel()
-        index = model.index(source_row, 0, source_parent)
-        return (
-            self._shown is None or index.data(Qt.ItemDataRole.UserRole) in self._shown
-        )
+    def filterAcceptsRow(
+        self, source_row: int, source_parent: QModelIndex | QPersistentModelIndex, /
+    ) -> bool:
+        index = self.sourceModel().index(source_row, 0, source_parent)
+        return index.data(KEY) in self._shown
 
 
-def _offer_spell_rows(
-    view: QTableView, proxy: QSortFilterProxyModel, character: Character, bar: FilterBar
-) -> None:
-    """Let Find choose a Known Spell's row (offer_rows), through the
-    sorted view to the spell's place in spells_known; where `bar`'s
-    search or filters hide it, they are cleared first, so it is chosen."""
+class KnownSpells(QWidget):
+    """The spells under a filter bar, as a table that sorts by any column."""
 
-    def row_of(index: int | None) -> int | None:
-        return next(
-            (
-                r
-                for r in range(proxy.rowCount())
-                if index is not None
-                and proxy.index(r, 0).data(Qt.ItemDataRole.UserRole) == index
-            ),
-            None,
-        )
-
-    def choose(spell_id: str) -> QWidget | None:
-        index = saga_index.spell_row(character, spell_id)
-        if index is None:
-            return None
-        row = row_of(index)
-        if row is None:
-            bar.clear_search_and_filters()
-            row = row_of(index)
-        if row is None:
-            return None
-        view.selectRow(row)
-        return view
-
-    offer_rows(view, saga_index.SPELLS, choose)
-
-
-class HermeticMagic:
-    """The Hermetic Magic chapter, mixed into the page (CharacterSheet), whose
-    saga, character, palette and inspector it draws with."""
-
-    def _hermetic(self) -> QWidget:
-        p, saga, c = self.p, self.saga, self.character
-        spells = Chooser()
-        moving = self.placer.buttons("Current Location") if self.placer else []
-        others = self.placer.buttons("Magic Outside the Lab") if self.placer else []
-        parts: list[QWidget] = [
-            *(
-                [
-                    section(
-                        "Current Location",
-                        p,
-                        TextBlock(whereabouts_forms.where_line(saga, c), p),
-                        buttons=moving,
-                    )
-                ]
-                if moving
-                else []
-            ),
-            section(
-                "Magical Arts",
-                p,
-                self._arts(),
-                edits={"Edit": lambda: self.run(cf.arts_form(c))},
-            ),
-            chapter_title("Casting Scores", p),
-            self._casting_grid(),
-            *(
-                [TextBlock(escape("\n".join(halved)), p)]
-                if (halved := casting_text.halved_notes(self.casting_scores))
-                else []
-            ),
-            *(
-                [TextBlock("\n".join(virtues), p)]
-                if (virtues := casting_text.casting_virtue_lines(c))
-                else []
-            ),
-            *(
-                [TextBlock(escape("\n".join(hybrid)), p)]
-                if (hybrid := hybrid_magic.summary(c))
-                else []
-            ),
-            *(
-                [TextBlock("\n".join(casting_text.certamen_lines(c)), p)]
-                if c.type == "magus"
-                else []
-            ),
-            self._known_spells(spells),
-            self._raw_vis(),
-            *([section("Magic Outside the Lab", p, buttons=others)] if others else []),
-        ]
-        return scrolling_page(p, *parts)
-
-    def _known_spells(self, spells: Chooser) -> QWidget:
-        """Known Spells: Add, Edit and Delete beside the title, and the cast
-        buttons on a row of their own, opening on the chosen spell."""
-        p, c = self.p, self.character
-        placer = (
-            self.placer.choosing(
-                section_verbs.KNOWN_SPELLS_SECTION,
-                lambda: spells.row(len(c.spells_known)),
-            )
-            if self.placer
-            else None
-        )
-        beside, own = placer.split("Known Spells") if placer else ([], [])
-        return section(
-            f"Known Spells ({len(c.spells_known)})",
-            p,
-            self._spells(spells),
-            buttons=[
-                *verb_buttons(
-                    self._table()[section_verbs.KNOWN_SPELLS_SECTION],
-                    spells,
-                    self.run,
-                    p,
-                ),
-                *beside,
-            ],
-            own_row=own,
-        )
-
-    def _show_art(self, art: object) -> None:
-        assert is_art(art)
-        kind = "Technique" if is_technique(art) else "Form"
-        self.inspect(
-            art,
-            f"{kind}  ·  {ART_ABBREVIATIONS[art]}",
-            cs.art_info_text(self.character, art),
-            artwork.art_symbol(art),
-        )
-
-    def _arts(self) -> QWidget:
-        """The Arts as tables like the Abilities, the Techniques beside the
-        Forms: each Art with its symbol, score and experience."""
-        p, c = self.p, self.character
-        views = []
-        for title, arts in (("Technique", TECHNIQUES), ("Form", FORMS)):
-            table = XpTable(
-                [title, "Score", "Experience"],
-                p,
-                self._show_art,
-                memory=f"{c.id}:{title}",
-            )
-            for row in cs.art_rows(c, arts):
-                name = table_item(row.art, font=serif(VALUE, italic=True))
-                symbol = artwork.art_symbol(row.art)
-                name.setIcon(
-                    QIcon(pictures.pixmap(symbol, p["foreground"], ART_SYMBOL, 2.0))
-                )
-                name.setToolTip(f"{row.art} ({row.abbreviation})")
-                table.add(
-                    None,
-                    row.art,
-                    [name, score_item(row.score)],
-                    row.fraction,
-                    xp_words(row.xp, row.next_xp),
-                )
-            table.finish()
-            views.append(table)
-        self.technique_view, self.form_view = views
-        return side_by_side(*views, spacing=14)
-
-    def _casting_grid(self) -> QWidget:
-        """Every Casting Score as a heat map, Forms across and Techniques
-        down; choosing a cell shows its terms. Keeps the scores for the
-        note under the grid."""
-        scores = self.casting_scores = cs.casting_grid(self.saga, self.character)
-
-        def show(technique: Technique, form: ArtForm) -> None:
-            self.inspect(
-                f"{technique} {form}",
-                f"{ART_ABBREVIATIONS[technique]}{ART_ABBREVIATIONS[form]}"
-                " Casting Score",
-                cs.casting_cell_text(
-                    scores[technique, form],
-                    cs.spontaneous_score(self.saga, self.character, technique, form),
-                    self.character,
-                ),
-                artwork.art_symbol(form),
-            )
-
-        self.casting_view = arts_heat_grid(
-            {pair: int(score.total) for pair, score in scores.items()},
-            self.p,
-            show,
-            {pair: casting_text.halved_mark(score) for pair, score in scores.items()},
-        )
-        return self.casting_view
-
-    def _known_spell_shower(self) -> Callable[[QModelIndex, QModelIndex], None]:
-        """What Known Spells does as its current row changes: the spell in
-        the inspector, or, when the filters hid every spell, nothing."""
-        saga, c = self.saga, self.character
-        #: The title and line the inspector was last given for a spell here.
-        last_shown: tuple[str, str] | None = None
-
-        def show(current: QModelIndex, _previous: QModelIndex) -> None:
-            nonlocal last_shown
-            index = current.siblingAtColumn(0).data(Qt.ItemDataRole.UserRole)
-            if index is None:
-                # The spell shown was hidden by the filters with every
-                # other: cleared, unless something else is shown since.
-                inspector = self.codex.inspector
-                if last_shown is not None and inspector.showing(*last_shown):
-                    inspector.clear()
-                return
-            known = c.spells_known[index]
-            spell = catalog.find_spell(saga, known.spell_id)
-            subtitle = (
-                f"{spl.shorthand(spell)}  ·  {spell.range}/{spell.duration}/{spell.target}"
-                if spell
-                else ""
-            )
-            symbol = artwork.art_symbol(spell.form) if spell else None
-            title = spell.name if spell else known.spell_id
-            self.inspect(
-                title, subtitle, cs.known_spell_info_text(saga, c, index), symbol
-            )
-            last_shown = (title, subtitle)
-
-        return show
-
-    def _row_casts(
-        self,
-        view: QTableView,
-        proxy: QSortFilterProxyModel,
-        rows: Sequence[cs.SpellRow],
+    def __init__(
+        self, section: SectionView, p: Palette, picks: Picks, listing: SpellsListing
     ) -> None:
-        """A Cast button in each Known Spells row's last cell, casting that
-        row's spell (row_cast): set again for rows the filters bring back,
-        since a filtered-out row's button goes with it."""
-        saga, c, p = self.saga, self.character, self.p
-        named = {row.index: row.name for row in rows}
-
-        def cast(index: int) -> Callable[[], None]:
-            spell_id = c.spells_known[index].spell_id
-            return lambda: self.run(row_cast.row_cast(saga, c, spell_id))
-
-        def place(*_args: object) -> None:
-            last = proxy.columnCount() - 1
-            for r in range(proxy.rowCount()):
-                cell = proxy.index(r, last)
-                if view.indexWidget(cell) is not None:
-                    continue
-                index = proxy.index(r, 0).data(Qt.ItemDataRole.UserRole)
-                button = edit_button("Cast", p, cast(index), "magic")
-                button.setAccessibleName(f"Cast {named[index]}")
-                button.setToolTip(f"Cast {named[index]}")
-                button.setAutoDefault(True)  # Enter presses it, as Space does
-                view.setIndexWidget(cell, button)
-
-        place()
-        proxy.layoutChanged.connect(place)
-        proxy.rowsInserted.connect(place)
-        proxy.modelReset.connect(place)
-
-    def _spells(self, chooser: Chooser | None = None) -> QWidget:
-        """Known Spells as a table that sorts by any column, under the
-        filter bar of the spells catalog's filters (page_lists), which come
-        back as last chosen; choosing a row chooses it for `chooser`."""
-        p, saga, c = self.p, self.saga, self.character
-        rows = cs.spell_table(saga, c)
-        model = _spell_model(rows, p)
-        casts = model.columnCount() - 1
-        proxy = _ShownRows(unsorted=casts)
-        proxy.setSourceModel(model)
-        view = QTableView()
-        view.setModel(proxy)
-        view.setSortingEnabled(True)
-        view.sortByColumn(2, Qt.SortOrder.DescendingOrder)
-        view.setIconSize(QSize(18, 18))
-        view.verticalHeader().hide()
-        view.verticalHeader().setDefaultSectionSize(ROW)
-        view.setShowGrid(False)
-        view.setAlternatingRowColors(True)
-        view.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        view.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        view.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        header = view.horizontalHeader()
-        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-
-        def keep_sort(section: int, _order: Qt.SortOrder) -> None:
-            # The Casts' header isn't sorted by (_ShownRows): its arrow
-            # goes back to the column the rows are sorted by.
-            if section == casts:
-                header.setSortIndicator(proxy.sortColumn(), proxy.sortOrder())
-
-        header.sortIndicatorChanged.connect(keep_sort)
-        _table_style(view, p)
-        fit_height(view, max(len(rows), 1))
-        view.selectionModel().currentRowChanged.connect(self._known_spell_shower())
-        if chooser is not None:
-            choose_rows(view, chooser, lambda row: rows[row].index)
-        if row_cast.casts_from_rows(saga, c):
-            self._row_casts(view, proxy, rows)
-        else:
-            view.setColumnHidden(casts, True)
-
-        entries = pls.known_spell_entries(saga, c)
-        #: What the table says when the search and filters hide every spell
-        #: (shown or hidden, and worded, by the bar as it starts).
-        empty = text("", p["dim"], serif(HINT, italic=True))
-
-        def show_only(shown: list[Choice], said: str) -> None:
-            proxy.show_only({entry.value for entry in shown})
-            empty.setText(said)
-            empty.setVisible(bool(entries) and not shown)
-
-        bar = page_list_bar(pls.CHARACTER_SPELLS, lambda: entries, p, show_only)
-        _offer_spell_rows(view, proxy, c, bar)
-        self.spell_view, self.spell_bar, self.spell_empty = view, bar, empty
-        box = QWidget()
-        column = QVBoxLayout(box)
+        super().__init__()
+        self.section, self.picks, self.listing = section, picks, listing
+        self.rows = _Narrowed(_spell_model(section, p))
+        self.view = _spell_view(self.rows, section, listing)
+        table_style(self.view, p)
+        fit_height(self.view, max(len(section.entries), 1))
+        self.nothing = text("", p["dim"], serif(HINT, italic=True))
+        self.bar = FilterBar(
+            section, "character_spells", p, self._narrow, words=listing.words
+        )
+        # Laid out first: one shown while it is on no page opens as a window.
+        column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
-        column.addWidget(bar)
-        column.addWidget(empty)
-        column.addWidget(view)
-        return box
+        for widget in (self.bar, self.nothing, self.view):
+            column.addWidget(widget)
+        self._narrow()
+        on_choosing(self.view, picks.chooser(section.key))
+        picks.listed(section.key, partial(mark_key, self.view))
+        self.view.horizontalHeader().sortIndicatorChanged.connect(self._sorted)
+
+    def _sorted(self, column: int, order: Qt.SortOrder) -> None:
+        self.listing.column, self.listing.order = column, order
+
+    def _narrow(self) -> None:
+        """List what the bar lets through. The spell shown gives way to
+        another listed when it is hidden, and to nothing when they all are."""
+        asked = self.bar.asked
+        self.listing.words = asked.words
+        shown = {e.key for e in self.section.entries if asked.lets_through(e)}
+        chosen = self.picks.chosen
+        ours = chosen is not None and chosen.section == self.section.key
+        if not ours:
+            # Else the row the keyboard moves to would take the Inspector.
+            self.view.selectionModel().clearCurrentIndex()
+        self.rows.show_only(shown)
+        # Hiding its row may have chosen another by now.
+        left = self.picks.chosen
+        if ours and not shown:
+            self.picks.clear()
+        elif ours and left is not None and left.key not in shown:
+            self.picks.choose(self.section.key, self.rows.index(0, 0).data(KEY))
+        self.bar.show_count(len(shown))
+        self.nothing.setText(nothing_matches(asked))
+        self.nothing.setVisible(bool(self.section.entries) and not shown)
 
 
-def _spell_model(rows: Sequence[cs.SpellRow], p: Palette) -> QStandardItemModel:
-    """The known spells as a model a table view shows, one row each."""
-    columns = [
-        "Spell",
-        "Arts",
-        "Level",
-        "Range",
-        "Duration",
-        "Target",
-        "Mastery",
-        # Each row's Cast (HermeticMagic._row_casts); empty for a seat
-        # that may not act for the magus.
-        "",
-    ]
-    model = QStandardItemModel(0, len(columns))
-    model.setHorizontalHeaderLabels(columns)
-    for row in rows:
-        name = table_item(row.name, font=serif(LABEL))
-        name.setData(row.index, Qt.ItemDataRole.UserRole)
-        if row.form:
-            name.setIcon(
-                QIcon(
-                    pictures.pixmap(
-                        artwork.art_symbol(row.form), p["foreground"], 18, 2.0
-                    )
-                )
-            )
-        level = table_item()
-        level.setData(
-            row.level if row.level is not None else -1, Qt.ItemDataRole.DisplayRole
-        )
-        if row.level is None:
-            # A General spell known at no level: set from Edit.
-            level.setText(row.level_text)
-            level.setForeground(QBrush(QColor(p["dim"])))
-            if row.level_text:
-                level.setToolTip("A General spell known at no level: Edit sets it")
-        mastery = table_item("★" * row.mastery if row.mastery else "")
-        mastery.setForeground(QBrush(QColor(p["mark"])))
-        mastery.setToolTip(f"Mastery {row.mastery}")
-        duration = row.duration + (", Ritual" if row.ritual else "")
-        model.appendRow(
-            [
-                name,
-                table_item(row.arts),
-                level,
-                table_item(row.range),
-                table_item(duration),
-                table_item(row.target),
-                mastery,
-                table_item(),
-            ]
-        )
+def _spell_view(
+    rows: _Narrowed, section: SectionView, listing: SpellsListing
+) -> QTableView:
+    view = at(QTableView(), section.key)
+    view.setAccessibleName(section.title)
+    view.setModel(rows)
+    view.setSortingEnabled(True)
+    view.sortByColumn(listing.column, listing.order)
+    view.setIconSize(QSize(SPELL_SYMBOL, SPELL_SYMBOL))
+    view.verticalHeader().hide()
+    view.verticalHeader().setDefaultSectionSize(ROW)
+    view.setShowGrid(False)
+    view.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+    view.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+    view.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+    header = view.horizontalHeader()
+    header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+    header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+    return view
+
+
+def _spell_model(section: SectionView, p: Palette) -> QStandardItemModel:
+    model = QStandardItemModel(0, len(section.columns))
+    model.setHorizontalHeaderLabels(list(section.columns))
+    for entry in section.entries:
+        cells = [*entry.cells, *([entry.note] if entry.note else [])]
+        cells += [""] * (len(section.columns) - len(cells))
+        name = table_item(cells[0], font=serif(LABEL))
+        name.setData(entry.key, KEY)
+        if entry.art is not None:
+            name.setIcon(art_icon(entry.art, p, SPELL_SYMBOL))
+        row = [name, table_item(cells[1]), *map(_figure, cells[2:])]
+        for item, words in zip(row[:2], cells[:2], strict=True):
+            item.setData(words.lower(), SORT)
+        model.appendRow(row)
     return model
+
+
+def _figure(words: str) -> QStandardItem:
+    """A cell sorted as the number it is, under them all if it is none."""
+    item = table_item(words)
+    item.setData(int(words) if words else -1000, SORT)
+    return item

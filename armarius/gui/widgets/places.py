@@ -1,0 +1,69 @@
+"""Where the keyboard is on a page, found again once the page is drawn anew.
+
+Pattern: Memento. A page names what the focus can rest on (`at`), the window
+keeps where it was (`focused`) while it draws the page again, and gives it to
+the new page (`refocus`), which has other widgets under the same names.
+"""
+
+from __future__ import annotations
+
+from typing import NamedTuple
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QAbstractItemView, QApplication, QLineEdit, QWidget
+
+_PLACE = "place"
+
+
+class Place(NamedTuple):
+    """What the keyboard is on, by name, and in a box typed in, the caret and
+    how far from it the words selected begin."""
+
+    name: str = ""
+    caret: int = 0
+    selected: int = 0
+
+
+def at[W: QWidget](widget: W, *name: str) -> W:
+    """Name `widget` on its page, the same each time the page is drawn."""
+    widget.setProperty(_PLACE, repr(name))
+    return widget
+
+
+def has_focus(page: QWidget) -> bool:
+    """Whether the keyboard is anywhere on `page`."""
+    widget = QApplication.focusWidget()
+    return widget is not None and (widget is page or page.isAncestorOf(widget))
+
+
+def focused(page: QWidget) -> Place:
+    """Where the focus is on `page`: on what has it, or the nearest thing it
+    is in that has a name."""
+    widget = QApplication.focusWidget()
+    while widget is not None and widget is not page:
+        if name := widget.property(_PLACE):
+            if not isinstance(widget, QLineEdit):
+                return Place(name)
+            caret, start = widget.cursorPosition(), widget.selectionStart()
+            ends = {start, widget.selectionEnd()} - {caret}
+            return Place(name, caret, ends.pop() - caret if start >= 0 else 0)
+        widget = widget.parentWidget()
+    return Place()
+
+
+def refocus(page: QWidget, place: Place) -> bool:
+    """Put the focus back where it was; False if `page` shows no such thing."""
+    for widget in page.findChildren(QWidget) if place.name else ():
+        if widget.property(_PLACE) == place.name and widget.isVisibleTo(page):
+            # Given the focus as if by the keyboard, a list with no row
+            # chosen would choose its first.
+            unchosen = (
+                isinstance(widget, QAbstractItemView)
+                and not widget.currentIndex().isValid()
+            )
+            reason = Qt.FocusReason.MouseFocusReason
+            widget.setFocus(reason if unchosen else Qt.FocusReason.OtherFocusReason)
+            if isinstance(widget, QLineEdit):
+                widget.setSelection(place.caret + place.selected, -place.selected)
+            return True
+    return False

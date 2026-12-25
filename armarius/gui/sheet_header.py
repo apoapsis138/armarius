@@ -44,7 +44,6 @@ from PySide6.QtCore import (
 from PySide6.QtGui import (
     QColor,
     QFont,
-    QFontMetrics,
     QKeyEvent,
     QMouseEvent,
     QPainter,
@@ -62,12 +61,11 @@ from PySide6.QtWidgets import (
     QLayout,
     QLayoutItem,
     QSpinBox,
-    QVBoxLayout,
     QWidget,
     QWidgetItem,
 )
 
-from .. import artwork, seat, settings
+from .. import artwork, seat
 from ..commands import Command
 from ..forms.characteristic import set_characteristic
 from ..markup import PROBLEM_GLYPH
@@ -78,21 +76,27 @@ from ..style.fonts import SERIF as SERIF_FONT
 from ..style.fonts import SYMBOL as SYMBOL_FONT
 from . import pictures
 from .cards import ClickableCard
+from .characteristic_cards import (
+    LAYOUTS,
+    ONE_ROW,
+    Caption,
+    characteristics_layout,
+    layout_switch,
+)
 from .editing import Chooser, RunRedrawn, choose_cards
 from .figures import compact_figures
 from .style.pieces import (
     COMPACT_PICTURE,
     PAGE_MARGIN,
     NameTitle,
-    own_sheet,
     serif,
     text,
 )
-from .style.tokens import HEADING, LABEL, S
+from .style.tokens import HEADING, S
 from .themes import Palette
 from .widgets.buttons import roll_die
 from .widgets.codex import Codex
-from .widgets.layouts import chip_row, clear_layout, discard
+from .widgets.layouts import discard
 from .widgets.rail import FOOT_GAP
 
 #: The Characteristics in the order the cards show them.
@@ -112,48 +116,6 @@ CHARACTERISTIC_NAMES = (
 ABBREVIATIONS: dict[str, str] = {
     name.title(): short for short, name in creature_sheet.CHARACTERISTICS
 } | {"Cunning": "Cun"}
-
-#: The app setting holding how the cards sit, and its two values.
-CHARACTERISTICS_LAYOUT = "characteristics_layout"
-ONE_ROW, TWO_ROWS = "one_row", "two_rows"
-
-
-class Caption(QLabel):
-    """A card's caption: the whole word while every caption of its
-    `fellows` (the other cards') fits, the books' abbreviation once any
-    card is too narrow for its word, so the cards never mix the two."""
-
-    def __init__(
-        self, words: str, short: str, colour: str, fellows: list[Caption]
-    ) -> None:
-        super().__init__()
-        self.words, self.short = words, short
-        self.fellows = fellows
-        fellows.append(self)
-        self.setFont(serif(LABEL, caps=True))
-        self.setStyleSheet(own_sheet(f"color:{colour}; background:transparent;"))
-        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.setText(words)
-
-    def needs(self) -> int:
-        """The width the whole word takes."""
-        return self._width(self.words)
-
-    def _width(self, words: str) -> int:
-        return QFontMetrics(self.font()).horizontalAdvance(words) + 2
-
-    def sizeHint(self) -> QSize:
-        return QSize(self.needs(), super().sizeHint().height())
-
-    def minimumSizeHint(self) -> QSize:
-        return QSize(self._width(self.short), super().minimumSizeHint().height())
-
-    def resizeEvent(self, event: QResizeEvent) -> None:
-        super().resizeEvent(event)
-        short = any(c.needs() > c.width() for c in self.fellows)
-        for caption in self.fellows:
-            caption.setText(caption.short if short else caption.words)
-
 
 #: Shows the Characteristic named (a field of Characteristics) in the
 #: page's inspector.
@@ -574,63 +536,6 @@ class CharacteristicCards(QWidget):
         card.start()
         if card.editing is not None:
             card.editing.resume(typing)
-
-
-#: Each way the cards can sit, by its setting's value: its label in the
-#: Manage chapter and the cards in a row (one row: all eight side by
-#: side; two rows: Int, Per, Str and Sta above Pre, Com, Dex and Qik).
-LAYOUTS: dict[str, tuple[str, int]] = {
-    ONE_ROW: ("One row", 8),
-    TWO_ROWS: ("Two rows", 4),
-}
-
-
-def characteristics_layout() -> str:
-    """How the cards sit, as last chosen: TWO_ROWS (the default) or ONE_ROW."""
-    chosen = settings.load_settings().get(CHARACTERISTICS_LAYOUT)
-    return chosen if isinstance(chosen, str) and chosen in LAYOUTS else TWO_ROWS
-
-
-def remember_characteristics_layout(layout: str) -> None:
-    """Keep `layout` for every sheet. Settings are only conveniences: one
-    that can't be written is let go, the choice lasting this session."""
-    try:
-        settings.update_settings(**{CHARACTERISTICS_LAYOUT: layout})
-    except OSError:
-        pass
-
-
-def layout_switch(p: Palette, chosen: Callable[[str], None]) -> QWidget:
-    """Characteristics: One row or Two rows, for a sheet's Manage chapter.
-    A click keeps the choice for every sheet, hands it to `chosen` (which
-    lays the cards out again) and lights its chip."""
-    holder = QWidget()
-    column = QVBoxLayout(holder)
-    column.setContentsMargins(0, 0, 0, 0)
-
-    def choose(layout: str) -> Callable[[], None]:
-        def clicked() -> None:
-            remember_characteristics_layout(layout)
-            chosen(layout)
-            fill(layout)
-
-        return clicked
-
-    def fill(shown: str) -> None:
-        clear_layout(column)
-        column.addWidget(
-            chip_row(
-                "Characteristics",
-                [
-                    (label, name == shown, choose(name))
-                    for name, (label, _per_row) in LAYOUTS.items()
-                ],
-                p,
-            )
-        )
-
-    fill(characteristics_layout())
-    return holder
 
 
 #: The room between the name's row and the cards under it.

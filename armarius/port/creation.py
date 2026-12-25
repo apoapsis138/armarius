@@ -23,6 +23,7 @@ from ..rules import (
     NO_AURA,
     Check,
     RuleContext,
+    ability_access,
     ability_held,
     ability_score,
     bought_label,
@@ -32,7 +33,6 @@ from ..rules import (
     experience_left,
     is_on,
     is_open_to,
-    may_buy,
     next_ability_score_xp,
     years_given,
 )
@@ -354,7 +354,8 @@ class _Spending:
             (
                 entry
                 for entry in self.context.catalog.entries.values()
-                if isinstance(entry, Ability) and may_buy(self.context, stage, entry)
+                if isinstance(entry, Ability)
+                and ability_access(self.context, entry, stage).allowed
             ),
             key=lambda entry: entry.name,
         )

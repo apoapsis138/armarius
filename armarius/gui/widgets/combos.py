@@ -11,7 +11,7 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QFontMetricsF
 from PySide6.QtWidgets import QComboBox, QSpinBox, QStyle, QStyleOptionComboBox
 
-from ...catalog_filters import HIGHEST_LEVEL, LOWEST_LEVEL
+from ...port.filters import HIGHEST_LEVEL, LOWEST_LEVEL
 
 #: The room an open drop-down list keeps beside its longest value, for its
 #: scroll bar and margins, so that value is read whole.

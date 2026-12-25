@@ -5,15 +5,13 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 
-from PySide6.QtCore import QModelIndex, QSize, Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import (
     QBrush,
     QColor,
     QFont,
-    QFontMetrics,
     QIcon,
     QPixmap,
-    QResizeEvent,
     QShowEvent,
     QStandardItem,
     QStandardItemModel,
@@ -22,22 +20,20 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QHeaderView,
     QTableView,
-    QToolButton,
     QTreeView,
 )
 
-from ..sheets import character as cs
+from ..port import Entry, Group, SectionView
 from . import marks, motion
 from .style.pieces import (
     data_font,
     serif,
 )
 from .style.pieces import heading as heading_font
-from .style.tokens import DATA, HEADING, HINT, XS
+from .style.tokens import DATA, HEADING, HINT, VALUE
 from .themes import Palette
-from .widgets.buttons import roll_die
+from .widgets.ledgers import KEY, art_icon, on_choosing, table_style
 from .widgets.rows import ROW_HEIGHT, XP_BAR, XP_FROM, TallRows, XpBarDelegate
-from .widgets.tables import table_style as _table_style
 
 #: An Art's symbol in a table, in pixels.
 ART_SYMBOL = 20
@@ -48,8 +44,6 @@ ROW = ROW_HEIGHT
 ABILITY_MARK = 24
 ABILITY_ROW = 34
 ABILITY_MARK_LARGE = 64
-#: An Ability table's Score column, which a chosen row's d10 sits beside.
-ABILITY_SCORE = 2
 
 
 def fit_height(view: QAbstractItemView, rows: int, row: int = ROW) -> None:
@@ -71,32 +65,31 @@ def table_item(words: str = "", *, font: QFont | None = None) -> QStandardItem:
 
 
 #: How far each experience bar reached when last drawn, by its table's
-#: memory and its row's name: what a bar that moved grows from.
+#: memory and its row's key: what a bar that moved grows from.
 _XP_DRAWN: dict[tuple[str, str], float] = {}
 
 
 class XpTable(QTreeView):
     """Arts or Abilities as a table grouped under headings, the last column
-    an experience bar to the next score. A row's `key` (an Art's name or
-    an Ability's index) goes to `on_choose` when the row is chosen. Rows
-    are `row` pixels tall, with `icon`-pixel symbols. Given a `memory`
-    (whose table this is, as "character id:Abilities"), a bar that has
-    moved since that table was last drawn grows to its new length when
-    the table is first shown: from where it was, or from nothing for a
-    score that went up."""
+    an experience bar to the next score. A row's key goes to `on_choose`
+    when the row is chosen. Rows are `row` pixels tall, with `icon`-pixel
+    symbols. Given a `memory` (whose table this is, as "character
+    id:Abilities"), a bar that has moved since that table was last drawn
+    grows to its new length when the table is first shown: from where it
+    was, or from nothing for a score that went up."""
 
     def __init__(
         self,
         columns: Sequence[str],
         p: Palette,
-        on_choose: Callable[[object], None],
+        on_choose: Callable[[str], None],
         *,
         row: int = ROW,
         icon: int = ART_SYMBOL,
         memory: str = "",
     ) -> None:
         super().__init__()
-        self.p, self.on_choose, self.row = p, on_choose, row
+        self.p, self.row = p, row
         self.memory = memory
         self.bars: list[tuple[str, QStandardItem, float]] = []
         self.grows = False
@@ -112,12 +105,9 @@ class XpTable(QTreeView):
         self.setIconSize(QSize(icon, icon))
         self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        _table_style(self, p)
+        table_style(self, p)
         self.rows = 0
-        self.selectionModel().currentRowChanged.connect(self._chosen)
-        #: The chosen row's d10, if the table rolls (die_on_chosen).
-        self.row_die: QToolButton | None = None
-        self._die_column = 0
+        on_choosing(self, on_choose)
 
     def group(self, title: str) -> QStandardItem:
         head = table_item(title, font=heading_font(HEADING, self.p, caps=True))
@@ -131,23 +121,25 @@ class XpTable(QTreeView):
     def add(
         self,
         group: QStandardItem | None,
-        key: object,
+        key: str,
         cells: Sequence[QStandardItem],
-        fraction: float,
-        bar: str,
+        bar: tuple[float, str] | None,
     ) -> None:
-        cells[0].setData(key, Qt.ItemDataRole.UserRole)
+        """Add a row to `group`, or to none; `bar` is how far its experience
+        reaches and what it says, None where no experience buys it."""
+        cells[0].setData(key, KEY)
         last = table_item()
-        last.setData((fraction, bar), XP_BAR)
         (group or self.model_).appendRow([*cells, last])
         self.rows += 1
-        self.bars.append((cells[0].text(), last, fraction))
+        if bar is not None:
+            last.setData(bar, XP_BAR)
+            self.bars.append((key, last, bar[0]))
 
     def finish(self) -> None:
         if self.memory:
-            for name, cell, fraction in self.bars:
-                drawn = _XP_DRAWN.get((self.memory, name))
-                _XP_DRAWN[(self.memory, name)] = fraction
+            for key, cell, fraction in self.bars:
+                drawn = _XP_DRAWN.get((self.memory, key))
+                _XP_DRAWN[(self.memory, key)] = fraction
                 if drawn is not None and drawn != fraction:
                     cell.setData(drawn if fraction > drawn else 0.0, XP_FROM)
                     self.grows = True
@@ -174,57 +166,6 @@ class XpTable(QTreeView):
         self.xp_bars.at = value
         self.viewport().update()
 
-    def _chosen(self, current: QModelIndex, _previous: QModelIndex) -> None:
-        key = current.siblingAtColumn(0).data(Qt.ItemDataRole.UserRole)
-        if key is not None:
-            self.on_choose(key)
-
-    def die_on_chosen(self, roll: Callable[[object], None], column: int) -> None:
-        """A d10 (roll_die) just after the chosen row's text in `column`,
-        on that row only, rolling its key."""
-
-        def press() -> None:
-            key = self._chosen_key()
-            if key is not None:
-                roll(key)
-
-        self.row_die = roll_die(self.p, press, self.viewport())
-        self._die_column = column
-        # The column keeps room for the die after its text.
-        header = self.header()
-        width = max(header.sectionSizeHint(column), self.sizeHintForColumn(column))
-        header.setSectionResizeMode(column, QHeaderView.ResizeMode.Fixed)
-        header.resizeSection(column, width + self.row_die.width() + XS)
-        self.selectionModel().currentRowChanged.connect(self._place_die)
-        header.sectionResized.connect(self._place_die)
-        # Folding a group moves the rows under it, or hides the chosen one.
-        self.expanded.connect(self._place_die)
-        self.collapsed.connect(self._place_die)
-
-    def _chosen_key(self) -> object:
-        return self.currentIndex().siblingAtColumn(0).data(Qt.ItemDataRole.UserRole)
-
-    def _place_die(self, *_args: object) -> None:
-        die = self.row_die
-        if die is None:
-            return
-        cell = self.currentIndex().siblingAtColumn(self._die_column)
-        rect = self.visualRect(cell)
-        if self._chosen_key() is None or not rect.isValid():
-            # No row chosen, or its group folded away.
-            die.hide()
-            return
-        font = cell.data(Qt.ItemDataRole.FontRole)
-        words = QFontMetrics(font if isinstance(font, QFont) else self.font())
-        # The score is centred in its cell: the die goes just after it.
-        after = rect.center().x() + words.horizontalAdvance(str(cell.data() or "")) // 2
-        die.move(after + XS, rect.top() + (rect.height() - die.height()) // 2)
-        die.show()
-
-    def resizeEvent(self, event: QResizeEvent) -> None:
-        super().resizeEvent(event)
-        self._place_die()
-
 
 def score_item(score: str) -> QStandardItem:
     font = data_font(DATA)
@@ -234,52 +175,56 @@ def score_item(score: str) -> QStandardItem:
     return item
 
 
-def xp_words(xp: int, next_xp: int) -> str:
-    return f"{xp} / {next_xp} xp"
+def _bar(entry: Entry) -> tuple[float, str] | None:
+    """An entry's experience bar: how far along it is, and what it says."""
+    return None if entry.progress is None else (entry.progress, entry.cells[-1])
 
 
 def ability_view(
-    rows: Sequence[cs.AbilityRow],
-    p: Palette,
-    show: Callable[[object], None],
-    *,
-    category: Callable[[cs.AbilityRow], str] | None = None,
-    memory: str = "",
-    roll: Callable[[object], None] | None = None,
+    section: SectionView, p: Palette, choose: Callable[[str], None], memory: str
 ) -> XpTable:
-    """Abilities as a table grouped by category, each with its mark,
-    specialty, score and experience; choosing one calls `show` with its
-    index. `category` gives the Ability category a row's mark falls back
-    to, when rows are grouped under other headings (a tradition's Arts).
-    With a `roll`, the chosen row has a d10 beside its score, rolling
-    its index."""
+    """Abilities as a table under the section's headings, each with its mark,
+    specialty, score and experience; choosing one calls `choose` with its
+    key."""
     table = XpTable(
-        ["Ability", "Specialty", "Score", "Experience"],
-        p,
-        show,
-        row=ABILITY_ROW,
-        icon=ABILITY_MARK,
-        memory=memory,
+        section.columns, p, choose, row=ABILITY_ROW, icon=ABILITY_MARK, memory=memory
     )
-    groups: dict[str, QStandardItem] = {}
-    for row in rows:
-        if row.category not in groups:
-            groups[row.category] = table.group(row.category)
-        specialty = table_item(row.specialty, font=serif(HINT, italic=True))
-        specialty.setForeground(QBrush(QColor(p["label"])))
-        name = table_item(row.name)
-        kind = category(row) if category is not None else row.category
-        name.setIcon(ability_icon(row.name, kind, p))
-        table.add(
-            groups[row.category],
-            row.index,
-            [name, specialty, score_item(row.score)],
-            row.fraction,
-            xp_words(row.xp, row.next_xp),
-        )
+    table.setAccessibleName(section.title)
+    italic = serif(HINT, italic=True)
+    for group in (*section.groups, None):
+        entries = [
+            e for e in section.entries if e.group == (group.key if group else "")
+        ]
+        head = table.group(group.title) if group and entries else None
+        for entry in entries:
+            name = table_item(entry.cells[0])
+            if group is not None:
+                name.setIcon(ability_icon(entry.cells[0], group.title, p))
+            _, specialty, score, *_ = (*entry.cells, entry.note, "", "")
+            told = table_item(specialty, font=italic)
+            told.setForeground(QBrush(QColor(p["label"])))
+            table.add(head, entry.key, [name, told, score_item(score)], _bar(entry))
     table.finish()
-    if roll is not None:
-        table.die_on_chosen(roll, ABILITY_SCORE)
+    return table
+
+
+def art_view(
+    section: SectionView,
+    group: Group,
+    p: Palette,
+    choose: Callable[[str], None],
+    memory: str,
+) -> XpTable:
+    """One group of the Arts as a table, each with its symbol, score and
+    experience."""
+    table = XpTable([group.title, *section.columns[1:]], p, choose, memory=memory)
+    table.setAccessibleName(f"{section.title}: {group.title}")
+    for entry in section.entries:
+        if entry.group == group.key and entry.art is not None:
+            name = table_item(entry.cells[0], font=serif(VALUE, italic=True))
+            name.setIcon(art_icon(entry.art, p, ART_SYMBOL))
+            table.add(None, entry.key, [name, score_item(entry.cells[1])], _bar(entry))
+    table.finish()
     return table
 
 

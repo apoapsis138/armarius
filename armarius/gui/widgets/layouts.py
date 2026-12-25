@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
+from functools import partial
 
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtWidgets import (
@@ -19,6 +20,7 @@ from ..style.pieces import FILTER, NameTitle, light_chip, pill, serif, text
 from ..style.sheet import styled
 from ..style.tokens import HINT, XS, S
 from ..themes import Palette
+from .places import at
 
 
 def rule(p: Palette) -> QWidget:
@@ -159,6 +161,21 @@ class WrapBeforeCut(QHBoxLayout):
                 between = False
             elif between:
                 item.setGeometry(place.translated(shift, 0))
+
+
+def choice_chips(
+    label: str,
+    values: Iterable[str],
+    pick: Callable[[str], None],
+    p: Palette,
+    *place: str,
+) -> QWidget:
+    """A `chip_row` to choose one of `values` from, none lit yet: a click calls
+    `pick` with its words. Each chip is at `place`, by its words."""
+    row = chip_row(label, [(each, False, partial(pick, each)) for each in values], p)
+    for chip in row.findChildren(QPushButton):
+        at(chip, *place, chip.text())
+    return row
 
 
 def relight_chips(row: QWidget, lit: Sequence[bool], p: Palette) -> None:

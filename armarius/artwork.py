@@ -26,6 +26,7 @@ Concept = Literal[
     "abilities",
     "virtues_and_flaws",
     "spells",
+    "manage",
     "join",
     "edit",
     "delete",
@@ -39,6 +40,7 @@ ICON_NAMES: dict[Concept, str] = {
     "abilities": "book-open",
     "virtues_and_flaws": "sparkle",
     "spells": "magic-wand",
+    "manage": "archive",
     "join": "door-open",
     "edit": "pencil-simple",
     "delete": "trash",
@@ -48,3 +50,8 @@ ICON_NAMES: dict[Concept, str] = {
 def icon(concept: Concept) -> Path:
     """The file of the icon drawn beside a record of that kind."""
     return ASSETS / "icons" / f"{ICON_NAMES[concept]}.svg"
+
+
+def art_symbol(art: str) -> Path:
+    """The file of the symbol of the Technique or Form with that name."""
+    return SYMBOLS / "arts" / f"{art}.svg"

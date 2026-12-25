@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from conftest import INFO, made_up_pack
 from creation_kit import (  # noqa: F401
+    ADVICE,
     ANA,
     APPRENTICE,
     ASKED,
@@ -297,7 +298,7 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
             stands = [
                 (check.mark, check.budget and check.budget.total)
                 for check in result.checks
-                if check.step not in (*ON_POINTS, *ASKED)
+                if check.step not in (*ON_POINTS, *ASKED, *ADVICE)
             ]
             assert stands == expected.marks()
             if strict and any(mark in "✘○" for mark, _ in stands):

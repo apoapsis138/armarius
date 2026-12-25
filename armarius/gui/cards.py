@@ -8,6 +8,7 @@ another player may have written them.
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 from PySide6.QtCore import QRectF, Qt
@@ -15,12 +16,23 @@ from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPaintEvent,
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from .. import artwork
+from ..port import Entry, Group, SectionView
 from . import pictures
+from .sheet_parts import side_by_side
 from .style import focus_ring
 from .style.ornaments import corner_flourishes
-from .style.pieces import COMPACT_PICTURE, Card, NameTitle, serif, text
+from .style.pieces import (
+    COMPACT_PICTURE,
+    Card,
+    NameTitle,
+    chapter_title,
+    serif,
+    text,
+    tier_badge,
+)
 from .style.tokens import HEADING, HINT, LABEL, VALUE, L, M, S
 from .themes import Palette
+from .widgets.places import at
 
 
 def edit_button(
@@ -121,6 +133,73 @@ class ClickableCard(Card):
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.setPen(QPen(QColor(self.p["heading"]), 2))
             painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 6, 6)
+
+
+def vf_card(
+    entry: Entry, colour: str, p: Palette, on_click: Callable[[], None]
+) -> ClickableCard:
+    """A Virtue or Flaw as a card edged in `colour`: its name, tier and
+    category, or what is said of one with neither."""
+    name, tier, category = (*entry.cells, "", "")[:3]
+    card = ClickableCard(p, edge=colour, pad=10)
+    card.setAccessibleName(name)
+    top = QHBoxLayout()
+    title = text(name, p["foreground"], serif(HEADING, bold=True), wrap=True)
+    top.addWidget(as_written(title), 1)
+    if tier:
+        top.addWidget(tier_badge(tier, colour, p), 0, Qt.AlignmentFlag.AlignTop)
+    card.column.addLayout(top)
+    card.column.addWidget(
+        text(category or entry.note, p["dim"], serif(LABEL, caps=True))
+    )
+    card.clicked = on_click
+    return card
+
+
+def vf_columns(
+    section: SectionView, choose: Callable[[str], None], p: Palette
+) -> tuple[list[QWidget], dict[str, ClickableCard]]:
+    """The Virtues beside the Flaws, then what the catalog knows as neither
+    under them both; and each one's card by its key."""
+    colours = {"virtue": p["text-success"], "flaw": p["text-error"]}
+    cards: dict[str, ClickableCard] = {}
+    for entry in section.entries:
+        colour = colours.get(entry.group, p["dim"])
+        card = vf_card(entry, colour, p, partial(choose, entry.key))
+        cards[entry.key] = at(card, section.key, entry.key)
+
+    def listed(group: Group) -> QWidget:
+        column = QWidget()
+        stack = QVBoxLayout(column)
+        stack.setContentsMargins(0, 0, 0, 0)
+        stack.setSpacing(S)
+        stack.addWidget(chapter_title(group.title, p))
+        held = [cards[e.key] for e in section.entries if e.group == group.key]
+        for card in held:
+            stack.addWidget(card)
+        if not held:
+            stack.addWidget(text(group.empty, p["dim"], serif(HINT, italic=True)))
+        stack.addStretch(1)
+        return column
+
+    parts = [side_by_side(*map(listed, section.groups), spacing=L)]
+    parts += [cards[entry.key] for entry in section.entries if not entry.group]
+    return parts, cards
+
+
+def stat_box(
+    score: str, caption: QWidget, p: Palette, on_click: Callable[[], None]
+) -> ClickableCard:
+    """A score coloured by its sign over what it is a score of."""
+    card = ClickableCard(p, pad=6)
+    card.column.setSpacing(0)
+    colour = {"+": "text-success", "-": "text-error"}.get(score[0], "dim")
+    number = text(score, p[colour], serif(HEADING, bold=True))
+    number.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    card.column.addWidget(number)
+    card.column.addWidget(caption)
+    card.clicked = on_click
+    return card
 
 
 def symbol_label(path: Path, p: Palette, size: int = 36) -> QLabel:
