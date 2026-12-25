@@ -1,12 +1,22 @@
-"""The Screen Registry: every page, tab and dialog of Armarius 5 is on screen,
-waiting for a moment, or left for later with the reason
-(tests/screen_registry.json)."""
+"""The Screen Registry: every page, tab and dialog of Armarius 5, and every
+part of one, is on screen, waiting for a moment, or left for later with the
+reason (tests/screen_registry.json and tests/screen_parts.json)."""
 
 from __future__ import annotations
 
+import ast
 from collections import Counter
+from pathlib import Path
 
-from screen_registry import MOMENTS, Screen, load, waiting_by_moment
+from screen_registry import (
+    MOMENTS,
+    Part,
+    Screen,
+    Status,
+    load,
+    load_parts,
+    waiting_by_moment,
+)
 from test_import_contracts import QUARANTINED
 
 #: How many places 5.x had of each kind, so none can drop out of the list.
@@ -16,16 +26,46 @@ KINDS = {"page": 18, "tab": 219, "dialog": 169}
 #: place may start waiting, so the sum never rises.
 WAITING = {
     "1": 22,
-    "2": 20,
+    "2": 19,
     "3": 34,
     "4": 17,
     "5": 21,
-    "6": 29,
-    "7": 40,
+    "6": 28,
+    "7": 41,
     "8": 21,
     "9": 4,
     "hosting": 4,
 }
+
+#: How many parts of each kind are listed, so none can drop out. A part split
+#: off another, or one found missing, raises its kind's number.
+PART_KINDS = {
+    "section": 651,
+    "action": 251,
+    "control": 734,
+    "dialog-part": 95,
+    "inspector": 99,
+}
+
+#: How many of 5.x's add, edit, remove and restore buttons the sections carry.
+#: One moved to a part of its own lowers this and raises "control".
+VERBS = 1550
+
+#: Waiting parts for each moment, lowered as WAITING is.
+WAITING_PARTS = {
+    "1": 124,
+    "2": 85,
+    "3": 89,
+    "4": 55,
+    "5": 146,
+    "6": 153,
+    "7": 173,
+    "8": 193,
+    "9": 28,
+    "hosting": 39,
+}
+
+REPO = Path(__file__).resolve().parent.parent
 
 #: The desktop module that draws each 5.x page. Once it leaves the quarantine,
 #: the page is ported and can't be waiting.
@@ -51,6 +91,55 @@ PAGE_MODULES = {
 }
 
 
+def status_violations(name: str, entry: Status) -> list[str]:
+    statuses = [k for k in ("on_screen", "moment", "left") if k in entry]
+    if len(statuses) != 1:
+        return [f"{name} needs one of on_screen, moment or left"]
+    if "moment" in entry and str(entry["moment"]) not in MOMENTS:
+        return [f"{name} waits for no such moment: {entry['moment']!r}"]
+    if "left" in entry and not entry["left"].strip():
+        return [f"{name} is left for later with no reason"]
+    if "on_screen" in entry and entry["on_screen"] is not True:
+        return [f"{name} has on_screen set to something else than true"]
+    return []
+
+
+def names_a_test(node: str) -> bool:
+    """Whether "tests/x.py::test_y" names a test."""
+    file, _, function = node.partition("::")
+    path = REPO / file
+    if not (file.startswith("tests/") and function.startswith("test_")):
+        return False
+    if not path.is_file():
+        return False
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    return any(isinstance(n, ast.FunctionDef) and n.name == function for n in tree.body)
+
+
+def part_violations(parts: list[Part], screens: list[Screen]) -> list[str]:
+    bad: list[str] = []
+    by_name = {s["screen"]: s for s in screens}
+    keys = Counter((p["screen"], p["part"]) for p in parts)
+    bad += [f"{s}: {p} is listed twice" for (s, p), times in keys.items() if times > 1]
+    kinds = dict(Counter(p["kind"] for p in parts))
+    if kinds != PART_KINDS:
+        bad.append(f"the parts were {PART_KINDS}, the list has {kinds}")
+    verbs = sum(len(p.get("verbs", [])) for p in parts)
+    if verbs != VERBS:
+        bad.append(f"the sections carried {VERBS} buttons, the list has {verbs}")
+    for part in parts:
+        name = f"{part['screen']}: {part['part']}"
+        bad += status_violations(name, part)
+        screen = by_name.get(part["screen"])
+        if screen is None:
+            bad.append(f"{name} is on no place of the screen list")
+        elif "left" in screen and "left" not in part:
+            bad.append(f"{name} is on a place left for later, so is left too")
+        if "on_screen" in part and not names_a_test(part.get("test", "")):
+            bad.append(f"{name} is on screen but names no test that sees it")
+    return bad
+
+
 def violations(screens: list[Screen], quarantined: frozenset[str]) -> list[str]:
     bad: list[str] = []
     names = [s["screen"] for s in screens]
@@ -60,15 +149,7 @@ def violations(screens: list[Screen], quarantined: frozenset[str]) -> list[str]:
         bad.append(f"5.x had {KINDS}, the list has {dict(kinds)}")
     for screen in screens:
         name = screen["screen"]
-        statuses = [k for k in ("on_screen", "moment", "left") if k in screen]
-        if len(statuses) != 1:
-            bad.append(f"{name} needs one of on_screen, moment or left")
-        elif "moment" in screen and str(screen["moment"]) not in MOMENTS:
-            bad.append(f"{name} waits for no such moment: {screen['moment']!r}")
-        elif "left" in screen and not screen["left"].strip():
-            bad.append(f"{name} is left for later with no reason")
-        elif "on_screen" in screen and screen["on_screen"] is not True:
-            bad.append(f"{name} has on_screen set to something else than true")
+        bad += status_violations(name, screen)
         kind, _, page = name.partition("/")
         module = PAGE_MODULES.get(page) if kind == "page" else None
         if kind == "page" and not module:
@@ -81,6 +162,41 @@ def violations(screens: list[Screen], quarantined: frozenset[str]) -> list[str]:
 
 def test_every_screen_has_one_status():
     assert violations(load(), QUARANTINED) == []
+
+
+def test_every_part_has_one_status():
+    assert part_violations(load_parts(), load()) == []
+
+
+def test_the_waiting_parts_only_go_down():
+    assert waiting_by_moment(load_parts()) == WAITING_PARTS, (
+        "lower WAITING_PARTS to match what was ported; never raise the sum"
+    )
+
+
+def test_the_part_checks_catch_what_they_look_for():
+    screens, parts = load(), load_parts()
+    first, *rest = parts
+    name = f"{first['screen']}: {first['part']}"
+    assert part_violations(parts[1:], screens)
+    assert f"{name} is listed twice" in part_violations([*parts, first], screens)
+    bare: Part = {"screen": first["screen"], "part": first["part"], "kind": "section"}
+    assert f"{name} needs one of on_screen, moment or left" in part_violations(
+        [bare, *rest], screens
+    )
+    unseen: Part = {**bare, "on_screen": True, "test": "tests/test_docs.py::test_no"}
+    assert f"{name} is on screen but names no test that sees it" in part_violations(
+        [unseen, *rest], screens
+    )
+    lost: Part = {**bare, "screen": "page/new", "moment": 1}
+    assert f"page/new: {first['part']} is on no place of the screen list" in (
+        part_violations([lost, *rest], screens)
+    )
+    revived: Part = {**bare, "screen": "page/siege", "moment": 1}
+    assert any("is left too" in b for b in part_violations([revived, *rest], screens))
+    holder = next(p for p in parts if p.get("verbs"))
+    without = [{**p, "verbs": []} if p is holder else p for p in parts]
+    assert any("buttons, the list has" in b for b in part_violations(without, screens))
 
 
 def test_the_waiting_count_only_goes_down():
