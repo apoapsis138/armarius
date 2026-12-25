@@ -65,11 +65,19 @@ jobs:
           enable-cache: true
       - name: Install Python and dependencies
         run: uv sync --locked
-      # The whole suite's time budget: about twice this step's time on Windows,
-      # the slower of the two. Make the suite faster before raising it.
+      # One worker per core of the runner, each taking tests from a busier one
+      # when it runs out. A test that needs to run alone or in order is fixed,
+      # not rerun.
+      # The whole suite's time budget, set by Windows, the slower of the two:
+      # make the suite faster before raising it.
       - name: Tests, within the suite's time budget
         timeout-minutes: 6
-        run: uv run pytest -q
+        # The tests' temporary folders go on the runner's work drive; on
+        # Windows that is not the drive the default one is on.
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: uv run pytest -q -n auto --dist worksteal --durations=25
 
   # A pull request's description follows the template and describes the
   # change (CONTRIBUTING.md, "Writing a pull request"). The checker comes
