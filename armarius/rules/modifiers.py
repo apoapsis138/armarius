@@ -120,7 +120,8 @@ def held_entries(
     context: RuleContext,
 ) -> tuple[list[tuple[VirtueOrFlaw, TakenEntry]], tuple[str, ...]]:
     """Each Virtue and Flaw that counts, with what the character keeps of it,
-    and the ids the catalog has no Virtue or Flaw for.
+    its answers read as `Catalog.as_chosen` has them, and the ids the catalog
+    has no Virtue or Flaw for.
 
     A copy past what the entry may be taken, in all or with one choice, doesn't
     count even if the character record has it (DE p. 63).
@@ -128,7 +129,8 @@ def held_entries(
     held: list[tuple[VirtueOrFlaw, TakenEntry]] = []
     unknown: dict[str, None] = {}
     counted: dict[str, list[TakenEntry]] = {}
-    for taken in context.character.virtues_and_flaws:
+    for saved in context.character.virtues_and_flaws:
+        taken = context.catalog.as_chosen(saved)
         entry = context.catalog.get(taken.id)
         if not isinstance(entry, VirtueOrFlaw):
             unknown[taken.id] = None

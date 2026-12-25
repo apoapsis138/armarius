@@ -13,7 +13,7 @@ import re
 from collections import Counter
 from collections.abc import Callable, Collection, Generator, Iterable, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field, fields, replace
 from types import MappingProxyType
 from typing import Annotated, Any, ClassVar, Final, Literal, cast, get_args
 
@@ -1409,18 +1409,9 @@ class VirtueOrFlaw(CatalogEntry):
         names = [blank.name for blank in self.blanks if blank.kind == "words"]
         return names[0] if len(names) == 1 else ""
 
-    def answers(self, held: Held) -> tuple[Chosen, ...]:
-        """What fills its blanks as `held` has it. One saved before an entry
-        said what its blank asks for has its one answer as its detail, which
-        may be longer than a choice."""
-        if held.choices or not held.detail or len(self.blanks) != 1:
-            return held.choices
-        said = held.detail[:MAX_CHOICE_LENGTH].strip()
-        return (Chosen(blank=self.blanks[0].name, value=said),)
-
     def answer(self, held: Held, blank: str) -> Chosen | None:
         """What fills that blank as `held` has it, if anything does."""
-        return next((c for c in self.answers(held) if c.blank == blank), None)
+        return next((c for c in held.choices if c.blank == blank), None)
 
     def categories(self, held: Held) -> tuple[VirtueCategory, ...]:
         """Each type it counts as while it is held so."""
@@ -1436,7 +1427,7 @@ class VirtueOrFlaw(CatalogEntry):
         telling = {blank.name for blank in self.asks if blank.tells_apart}
 
         def told(copy: Held) -> tuple[tuple[str, str, str], ...]:
-            return told_apart(c for c in self.answers(copy) if c.blank in telling)
+            return told_apart(c for c in copy.choices if c.blank in telling)
 
         return told(one) == told(other)
 
@@ -2010,6 +2001,7 @@ class Catalog:
             return _bracketed(held.id, [each for each in said if each])
         if isinstance(held, AbilityXp) or not isinstance(entry, VirtueOrFlaw):
             return entry.label(held.detail)
+        held = self.as_chosen(held)
         named = NAME_BLANK.findall(entry.name)
         rest = [
             self._shown(entry, chosen)
@@ -2039,10 +2031,39 @@ class Catalog:
     def ref_of(self, held: Held) -> EntryRef:
         """What `held` is and what fills its blanks, however long ago it was
         saved, so that it can be told from what else may be taken or given."""
+        now = self.as_chosen(held)
+        return EntryRef(id=now.id, detail=now.detail, choices=now.choices)
+
+    def as_chosen[H: Held](self, held: H) -> H:
+        """`held` with its answers as choices. One saved before an entry said
+        what its blank asks for has its one answer as its detail: words, which
+        may be longer than a choice, or the name of what now has an id."""
         entry = self.get(held.id)
-        if not isinstance(entry, VirtueOrFlaw) or not entry.answers(held):
-            return EntryRef(id=held.id, detail=held.detail, choices=held.choices)
-        return EntryRef(id=held.id, choices=entry.answers(held))
+        if (
+            held.choices
+            or not held.detail
+            or not isinstance(entry, VirtueOrFlaw)
+            or len(entry.blanks) != 1
+        ):
+            return held
+        [blank] = entry.blanks
+        value = self._id_named(blank, held.detail)
+        value = (value or held.detail)[:MAX_CHOICE_LENGTH].strip()
+        chosen = (Chosen(blank=blank.name, value=value),)
+        return replace(held, detail="", choices=chosen)
+
+    def _id_named(self, blank: Blank, name: str) -> str:
+        """The id of the one thing of that name that may fill `blank`, if there
+        is one. An Ability with a blank of its own isn't found by its name."""
+        named = {each: blank.shown(each) for each in blank.ids}
+        if blank.kind == "ability":
+            named = {
+                each.id: each.name
+                for each in self.entries.values()
+                if isinstance(each, Ability) and not each.has_blank
+            }
+        found = [each for each, said in named.items() if folded(said) == folded(name)]
+        return found[0] if len(found) == 1 else ""
 
     def are_alike(self, one: Held, other: Held) -> bool:
         """Whether both are of one entry and count as the same choice of it."""
@@ -2050,7 +2071,7 @@ class Catalog:
         if one.id != other.id:
             return False
         if isinstance(entry, VirtueOrFlaw):
-            return entry.are_alike(one, other)
+            return entry.are_alike(self.as_chosen(one), self.as_chosen(other))
         return told_apart(one.choices) == told_apart(other.choices)
 
     def check_choices(

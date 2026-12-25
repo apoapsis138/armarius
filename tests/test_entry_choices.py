@@ -17,14 +17,14 @@ from pathlib import Path
 
 import pytest
 from conftest import INFO, made_up_pack, ref, taken_as, writer_on
-from creation_kit import (  # noqa: F401
-    ANA,
+from creation_kit import (  # noqa: F401 - pytest finds the fixtures by name
     checks_of,
     drop,
     edit,
     everything,
     held,
     path_fixture,
+    picked,
     seed,
     send,
     step_of,
@@ -218,20 +218,24 @@ def test_a_choice_that_cant_fill_its_blank_is_refused_however_it_is_made(
 
 
 def test_what_was_saved_before_choices_were_reads_as_it_did(path: Path):
-    """A focus's subject was its `detail`, and is still what it is on. A name
-    where an id is now asked for changes no total. Either may be kept in an
-    edit of something else, and no more of it added."""
+    """A focus's subject was its `detail`, and is still what it is on. The name
+    of what now has an id stands for that, and a name of nothing changes no
+    total. Each may be kept in an edit of something else, and no more of it
+    added."""
     focus = replace(taken_as("vf_minor_magical_focus", copy_id="a"), detail="candles")
     art = replace(taken_as("vf_puissant_art", copy_id="b"), detail="Perdo")
-    saved = replace(held(path)[0], virtues_and_flaws=(focus, art), type="magus")
+    lost = replace(taken_as("vf_puissant_art", copy_id="c"), detail="Luck")
+    saved = replace(held(path)[0], virtues_and_flaws=(focus, art, lost), type="magus")
     seed(path, saved)
     now = now_of(path)
     assert [SHIPPED.label(one) for one in now.character.virtues_and_flaws] == [
         "Minor Magical Focus (candles)",
         "Puissant Perdo",
+        "Puissant Luck",
     ]
     cited = characteristic_total(now, "stamina").lines[0].citation
-    assert from_entries(art_total(now, "perdo", cited)) == []
+    assert from_entries(art_total(now, "perdo", cited)) == [("Puissant Perdo", 3, 105)]
+    assert from_entries(art_total(now, "creo", cited)) == []
     with writer_on(path) as writer:
         edit(writer, path, stamina=2)
         kept, read = held(path)
@@ -358,15 +362,25 @@ def test_what_an_entry_asks_of_whoever_takes_it_is_said(
         assert step and f"{step.mark} {step.words}" == says
 
 
-def test_a_house_knows_what_it_gave_before_choices_were_saved(path: Path):
-    """House Tremere's Focus in certamen (DE p. 46), kept as its `detail` by an
-    older save, is the same Focus: one it gave stays, and one paid for becomes
-    the House's."""
-    old = replace(taken_as("vf_minor_magical_focus", copy_id="a"), detail="certamen")
+@pytest.mark.parametrize(
+    ("house", "entry", "detail", "value"),
+    [
+        ("tremere", "vf_minor_magical_focus", "certamen", "certamen"),
+        ("flambeau", "vf_puissant_art", "Ignem", "ignem"),
+        ("bonisagus", "vf_puissant_ability", "Magic Theory", "ab_magic_theory"),
+    ],
+)
+def test_a_house_knows_what_it_gave_before_choices_were_saved(
+    path: Path, house: str, entry: str, detail: str, value: str
+):
+    """What a House gives (DE p. 46), kept as the `detail` of an older save, is
+    the same Virtue: one it gave stays, and one paid for becomes the House's."""
+    old = replace(taken_as(entry, copy_id="a"), detail=detail)
+    picks = () if house == "tremere" else picked(("virtue", entry, value))
     with writer_on(path) as writer:
         writer.admit("ana", "player")
         edit(writer, path, type="magus")
-        joined = send(writer, path, ChooseHouse, house="house_tremere")
+        joined = send(writer, path, ChooseHouse, house=f"house_{house}", picks=picks)
         assert isinstance(joined, Applied)
         now = held(path)[0]
     [given] = now.virtues_and_flaws
@@ -374,12 +388,12 @@ def test_a_house_knows_what_it_gave_before_choices_were_saved(path: Path):
         seed(path, replace(now, virtues_and_flaws=(replace(old, grant=grant),)))
         with writer_on(path) as writer:
             writer.admit("ana", "player")
-            assert (the_house(writer, path).mark == "✘") is (grant is None)
-            again = send(writer, path, ChooseHouse, house="house_tremere")
+            assert (the_house(writer, path).mark in "✘○") is (grant is None)
+            again = send(writer, path, ChooseHouse, house=f"house_{house}", picks=picks)
             assert isinstance(again, Applied)
             [kept] = held(path)[0].virtues_and_flaws
             assert (kept.copy_id, kept.grant) == ("a", given.grant)
-            assert SHIPPED.label(kept) == "Minor Magical Focus (certamen)"
+            assert SHIPPED.label(kept) == SHIPPED.label(given)
             assert the_house(writer, path).mark != "✘"
 
 
