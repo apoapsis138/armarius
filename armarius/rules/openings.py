@@ -25,13 +25,13 @@ def opener(
     detail: str,
     stage: str | None = None,
     *,
-    past_its_list: bool = False,
+    only_at_stage: bool = False,
 ) -> SaidBy | None:
     """The Virtue or Flaw they hold that opens that kind of the Ability to them,
-    the one that opens most if several do. `stage` is the id of the creation stage they learn it at, and
-    `past_its_list` asks for one that opens the Ability at that stage alone,
-    which counts whatever Abilities the stage lists."""
-    stages = (stage,) if past_its_list else (None, stage)
+    the one that opens most if several do. `stage` is the id of the creation
+    stage they learn it at, and `only_at_stage` leaves out whatever opens the
+    Ability at every stage."""
+    stages = (stage,) if only_at_stage else (None, stage)
     found = [
         (
             (fact.target == ability.id, bool(fact.detail), fact.stage is not None),

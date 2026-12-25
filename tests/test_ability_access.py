@@ -3,6 +3,7 @@ they may not (DE pp. 64, 157-159, 165 and 167)."""
 
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
@@ -21,6 +22,7 @@ from creation_kit import (  # noqa: F401
     checks_of,
     drawn,
     edit,
+    everything,
     path_fixture,
     send,
     stands,
@@ -28,13 +30,15 @@ from creation_kit import (  # noqa: F401
 )
 
 from armarius.catalog import (
+    ABILITY_TYPES,
     Ability,
+    AbilityType,
+    AbilityTypeEntry,
     Catalog,
     CatalogError,
     CreationStage,
-    Fact,
-    HasFact,
     MythicCompanionKind,
+    VirtueOrFlaw,
     load_definitive_edition,
 )
 from armarius.commands import (
@@ -62,6 +66,8 @@ def _closes(target: str, **more: Any) -> dict[str, Any]:
     return {"name": "closes", "target": target, **more}
 
 
+MAGUS = {"type": "magus"}
+
 HOMEBREW = (
     _virtue("vf_arcane", _opens("abtype_arcane")),
     _virtue("vf_academic", _opens("abtype_academic")),
@@ -73,7 +79,6 @@ HOMEBREW = (
     _virtue("vf_block", _closes("abtype_arcane")),
     _virtue("vf_sheltered", _closes("ab_charm", creation_only=True)),
     _virtue("vf_fumbler", _closes("ab_craft", detail="Pottery")),
-    _virtue("vf_piercer", grants={"abilities": [{"id": "ab_piercing"}]}),
     _virtue("vf_opened", _opens("ab_piercing")),
     *(
         {"id": key, "name": key, "kind": "ability", "type": kind}
@@ -208,19 +213,28 @@ def test_the_gift_lets_them_have_one_kind_of_a_supernatural_ability(ours: Catalo
 @pytest.mark.parametrize(
     ("asked", "so"),
     [
-        (Fact(name="opens", target="ab_dead_language", detail="greek"), True),
-        (Fact(name="opens", target="ab_dead_language"), False),
-        (Fact(name="opens", target="ab_judaic_lore"), False),
-        (Fact(name="closes", target="ab_charm"), False),
+        (_opens("ab_dead_language", detail="greek"), True),
+        (_opens("ab_dead_language"), False),
+        (_opens("ab_judaic_lore", stage=CHILDHOOD), True),
+        (_opens("ab_judaic_lore"), False),
+        (_closes("ab_charm", creation_only=True), True),
+        (_closes("ab_charm"), False),
     ],
 )
 def test_a_condition_on_a_fact_asks_for_that_very_fact(
-    ours: Catalog, asked: Fact, so: bool
+    tmp_path: Path, ours: Catalog, asked: dict[str, Any], so: bool
 ):
+    needs = {"condition": {"kind": "fact", "fact": asked}, "words": "That fact."}
+    virtue = _virtue("vf_x", requires=[needs])
+    catalog = made_up_pack(tmp_path / "asks", virtue, base=ours)
+    entry = catalog.get("vf_x")
+    assert isinstance(entry, VirtueOrFlaw)
     held = tuple(TakenEntry(id=k) for k in ("vf_greek", "vf_child", "vf_sheltered"))
     character = replace(MAKING, virtues_and_flaws=held)
-    context = RuleContext(saga=INFO, character=character, place=NO_AURA, catalog=ours)
-    assert matches(HasFact(fact=asked), context) is so
+    context = RuleContext(
+        saga=INFO, character=character, place=NO_AURA, catalog=catalog
+    )
+    assert matches(entry.requires[0].condition, context) is so
 
 
 @pytest.mark.parametrize(
@@ -229,13 +243,19 @@ def test_a_condition_on_a_fact_asks_for_that_very_fact(
         # DE p. 165: no one of another House, even with every Arcane Ability.
         ({"holds": ("vf_arcane",)}, LATER, "ab_heartbeast", "barred", 165),
         ({"house": "house_merinita"}, "in play", "ab_heartbeast", "barred", 165),
-        ({"house": "house_merinita"}, APPRENTICE, "ab_faerie_magic", "anyone", 158),
-        ({"house": "house_bjornaer"}, APPRENTICE, "ab_heartbeast", "anyone", 158),
-        ({}, APPRENTICE, "ab_enigmatic_wisdom", "anyone", 158),
+        ({**MAGUS, "house": "house_merinita"}, APPRENTICE, "ab_faerie_magic")
+        + ("anyone", 158),
+        ({**MAGUS, "house": "house_bjornaer"}, APPRENTICE, "ab_heartbeast")
+        + ("anyone", 158),
+        (MAGUS, APPRENTICE, "ab_enigmatic_wisdom", "anyone", 158),
         ({}, LATER, "ab_enigmatic_wisdom", "unopened", 158),
         # DE p. 158: Spell Mastery Abilities can only be taken by magi.
         ({}, "in play", "ab_mastery", "barred", 158),
-        ({"type": "magus"}, "in play", "ab_mastery", "anyone", 158),
+        (MAGUS, "in play", "ab_mastery", "anyone", 158),
+        (MAGUS, APPRENTICE, "ab_mastery", "anyone", 158),
+        (MAGUS, LATER, "ab_mastery", "unopened", 158),
+        # DE p. 43: only a Hermetic magus has an apprenticeship.
+        ({}, APPRENTICE, "ab_magic_lore", "not_theirs", 49),
         # Nothing but a Virtue is asked of the others, and only in creation.
         ({}, LATER, "ab_swim", "anyone", 158),
         ({}, "in play", "ab_magic_lore", "anyone", 158),
@@ -243,7 +263,7 @@ def test_a_condition_on_a_fact_asks_for_that_very_fact(
         # DE pp. 64, 159: Supernatural ones, by The Gift and by its realm.
         ({}, "in play", "ab_second_sight", "supernatural", 64),
         ({"holds": ("vf_the_gift",)}, "in play", "ab_second_sight", "gifted", 64),
-        ({"holds": ("vf_the_gift",)}, "in play", "ab_holy", "supernatural", 64),
+        ({"holds": ("vf_the_gift",)}, "in play", "ab_holy", "supernatural", 159),
         ({"abilities": ("ab_holy",)}, "in play", "ab_holy", "held", 64),
         ({"abilities": ("ab_holy",)}, "in play", "ab_piercing", "supernatural", 64),
         ({"holds": ("vf_opened",)}, "in play", "ab_piercing", "opened", 9),
@@ -282,6 +302,7 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
             _virtue("vf_x", _opens("house_mercere", stage=CHILDHOOD)),
             "facts.0.target names unknown",
         ),
+        (_virtue("vf_x", _opens("abtype_arcane", stage=CHILDHOOD)), "names unknown"),
         (_virtue("vf_x", _opens("ab_swim", detail="Lakes")), "which has no blank"),
         (
             _virtue("vf_x", _opens("abtype_arcane", detail="Greek")),
@@ -339,11 +360,13 @@ def test_an_ability_they_may_not_learn_is_saved_marked_and_may_hold_them_back(
         edit(writer, path, abilities=LEAST, virtues_and_flaws=holds)
 
         def spend(budget: str, ability: str, step: str | None, words: str = "") -> None:
-            """Spend on it, and see that `step` alone is then marked for it."""
             asked = partial(SpendCreationXp, budget=budget, amount=5, target=ability)
             assert isinstance(send(writer, path, asked), Applied)
+            before = everything(path)
             done = send(writer, path, FinishCreation)
-            assert isinstance(done, Refused if step and strict else Applied)
+            held_back = bool(step) and strict
+            assert isinstance(done, Refused if held_back else Applied)
+            assert (everything(path) == before) is held_back
             marked = {check.step: check for check in done.checks if check.mark == "✘"}
             assert set(marked) == ({step} if step else set())
             if step:
@@ -368,7 +391,7 @@ def test_a_mythic_kinds_virtue_opens_the_abilities_its_kind_must_have(ours: Cata
         for need in kind.minimums:
             entry = ours.get(need.id)
             if not isinstance(entry, Ability):
-                continue  # A Supernatural one the catalog has yet to have.
+                continue  # Only what is learned is asked about, not what is given.
             if entry.type in {"general", "supernatural"}:
                 continue
             learn = partial(answer, ours, LATER, need.id, need.detail)
@@ -404,6 +427,11 @@ def test_an_academic_ability_advises_a_scholars_language(
     check = stands(ours, abilities=abilities).get("Academic Abilities: language")
     assert (check and check.mark) == mark
     assert check is None or check.citation.page == 158
+    # Whoever has yet to learn one is told the same, and may.
+    academic = answer(ours, "in play", ARTES.id, "", abilities=abilities)
+    assert academic.allowed
+    if ARTES in abilities:
+        assert academic.advice == check
 
 
 def test_an_ability_with_no_specialty_is_named_unless_it_takes_none(ours: Catalog):
@@ -430,3 +458,25 @@ def test_advice_on_what_they_learned_never_holds_them_back(path: Path, ours: Cat
         advised = {each.step for each in checks_of(writer, path) if each.mark == "☞"}
         assert advised >= {"Specializations", "Academic Abilities: language"}
         assert isinstance(send(writer, path, FinishCreation), Applied)
+
+
+def test_every_type_ships_its_row(ours: Catalog):
+    """DE pp. 157-159: who may ever learn one, and what else it takes."""
+    tongues = ("Latin", "Greek", "Hebrew", "Arabic")
+    anyone = (158, (), (), 0, True)
+    rows: dict[AbilityType, tuple[object, ...]] = {
+        "general": anyone,
+        "academic": (158, (), tongues, 3, True),
+        "arcane": anyone,
+        "martial": anyone,
+        "spell_mastery": (158, ("magus",), (), 0, False),
+        "supernatural": (159, (), (), 0, True),
+    }
+    assert set(rows) == set(ABILITY_TYPES)
+    for type, expected in rows.items():
+        row = ours.ability_type(type)
+        assert isinstance(row, AbilityTypeEntry)
+        asks = (row.languages, row.language_score, row.takes_specialization)
+        assert (row.citation.page, row.character_types, *asks) == expected
+        assert row.text and not re.search(r"<|\]\(", row.text)
+        assert bool(row.summary) == (len(row.text) > 750)

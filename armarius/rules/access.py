@@ -8,12 +8,13 @@ rule, and `ability_access` puts them together.
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Final, Literal
 
 from ..catalog import (
     Ability,
     AbilityType,
+    AbilityTypeEntry,
     Citation,
     CreationStage,
     House,
@@ -31,19 +32,20 @@ from .creation import Check
 from .ledger import label_of, listed, spends_from
 from .modifiers import has_the_gift
 from .openings import closer, kinds_named, opener
+from .stage_years import is_open_to
 from .supernatural import SUPERNATURAL_CITATION, may_learn
 
 #: The realm The Gift is of, and so of all it lets anyone learn (DE p. 159).
 GIFT_REALM: Final[SupernaturalRealm] = "magic"
 
-#: When they would learn it: as part of a creation stage, or once play begins.
+#: When they learn it: at a creation stage, or at any time in play.
 TimeOfLife = CreationStage | Literal["in_play"]
 
 #: Why they may learn an Ability: anyone may then, something they hold opens it
 #: or gave it to them, they have it already, or The Gift lets them. Or why they
 #: may not: something they hold closes it, they are no one who ever may, the
-#: stage lists others, it needs a Virtue, or The Gift lets them learn only one
-#: or only those of its own realm.
+#: stage isn't open to them, it lists others, it needs a Virtue, or The Gift
+#: lets them learn only one or only those of its own realm.
 AccessReason = Literal[
     "anyone",
     "opened",
@@ -52,6 +54,7 @@ AccessReason = Literal[
     "gifted",
     "closed",
     "barred",
+    "not_theirs",
     "unlisted",
     "unopened",
     "supernatural",
@@ -69,6 +72,8 @@ class Access:
     reason: AccessReason
     words: str
     citation: Citation
+    #: What they should have first and lack, though they may learn it.
+    advice: Check | None = None
 
     @property
     def allowed(self) -> bool:
@@ -93,6 +98,23 @@ def ability_access(
             for kind in _kinds(context, ability)
         ]
         return next((access for access in each if access.allowed), each[0])
+    access = _access(context, ability, at, detail, leaving_out)
+    rule = context.catalog.ability_type(ability.type)
+    if not access.allowed or ability.is_language or rule is None:
+        return access
+    return replace(
+        access, advice=_language_advice(context, rule, {ability.label(detail)})
+    )
+
+
+def _access(
+    context: RuleContext,
+    ability: Ability,
+    at: TimeOfLife,
+    detail: str,
+    leaving_out: str,
+) -> Access:
+    """The first of the rules that has an answer."""
     name = ability.label(detail)
     in_play = at == "in_play"
     shut = closer(context, ability, detail, in_play=in_play, leaving_out=leaving_out)
@@ -104,7 +126,7 @@ def ability_access(
         )
     return (
         _barred(context, ability, name)
-        or (None if at == "in_play" else _unlisted(context, ability, at, detail, name))
+        or (None if at == "in_play" else _off_stage(context, ability, at, detail, name))
         or _open_to_them(context, ability, at, detail, name)
         or _by_type(context, ability, at, detail, name)
     )
@@ -157,29 +179,39 @@ def check_languages_known(context: RuleContext) -> Iterator[Check]:
     don't know well enough, about those of it they learned. A language takes
     no other (DE pp. 158, 168)."""
     learned: dict[AbilityType, set[str]] = {}
-    known: dict[str, int] = {}
     for held in context.character.abilities:
         ability = context.catalog.get(held.id)
-        if not isinstance(ability, Ability):
+        if not isinstance(ability, Ability) or ability.is_language:
             continue
-        if ability.is_language:
-            tongue = folded(held.detail)
-            known[tongue] = max(known.get(tongue, 0), ability_score(held))
-        elif held.xp > held.granted_xp:
+        if held.xp > held.granted_xp:
             learned.setdefault(ability.type, set()).add(ability.label(held.detail))
     for type, labels in learned.items():
         rule = context.catalog.ability_type(type)
-        if rule is None or not rule.languages:
-            continue
-        if any(known.get(folded(e), 0) >= rule.language_score for e in rule.languages):
-            continue
-        yield Check(
-            step=f"{rule.name}: language",
-            mark="☞",
-            words=f"Learning {listed(labels)} normally takes a score of at least "
-            f"{rule.language_score} in one of these: {', '.join(rule.languages)}.",
-            citation=rule.citation,
-        )
+        if rule and (advice := _language_advice(context, rule, labels)):
+            yield advice
+
+
+def _language_advice(
+    context: RuleContext, rule: AbilityTypeEntry, labels: set[str]
+) -> Check | None:
+    """Advice about learning those Abilities of the type, if it normally takes
+    a language and they know none of its languages well enough."""
+    tongues = {folded(each) for each in rule.languages}
+    if not tongues or any(
+        isinstance(ability := context.catalog.get(held.id), Ability)
+        and ability.is_language
+        and folded(held.detail) in tongues
+        and ability_score(held) >= rule.language_score
+        for held in context.character.abilities
+    ):
+        return None
+    return Check(
+        step=f"{rule.name}: language",
+        mark="☞",
+        words=f"Learning {listed(labels)} normally takes a score of at least "
+        f"{rule.language_score} in one of these: {', '.join(rule.languages)}.",
+        citation=rule.citation,
+    )
 
 
 def _kinds(context: RuleContext, ability: Ability) -> tuple[str, ...]:
@@ -215,18 +247,24 @@ def _barred(context: RuleContext, ability: Ability, name: str) -> Access | None:
     )
 
 
-def _unlisted(
+def _off_stage(
     context: RuleContext,
     ability: Ability,
     stage: CreationStage,
     detail: str,
     name: str,
 ) -> Access | None:
-    """No if the stage lists its Abilities and this isn't one, unless something
-    they hold opens it at that very stage."""
+    """No if they never have the stage, or it lists its Abilities and this
+    isn't one, unless something they hold opens it at that very stage."""
+    if not is_open_to(context, stage):
+        return Access(
+            reason="not_theirs",
+            words=f"{stage.name} isn't open to them.",
+            citation=stage.citation,
+        )
     if not _is_past_list(stage, ability):
         return None
-    if opener(context, ability, detail, stage.id, past_its_list=True):
+    if opener(context, ability, detail, stage.id, only_at_stage=True):
         return None
     return Access(
         reason="unlisted",
@@ -263,7 +301,7 @@ def _open_to_them(
         )
     stage = None if at == "in_play" else at.id
     past = _is_past_list(at, ability)
-    if found := opener(context, ability, detail, stage, past_its_list=past):
+    if found := opener(context, ability, detail, stage, only_at_stage=past):
         return Access(
             reason="opened",
             words=f"{found.label} opens {name} to them.",
@@ -331,8 +369,12 @@ def _supernatural(
         words = f"Without The Gift, they can't learn {name} in play."
         return answer("supernatural", words)
     if ability.own_realm != GIFT_REALM:
-        words = f"The Gift lets them learn nothing of {name}'s realm."
-        return answer("supernatural", words)
+        rule = context.catalog.ability_type(ability.type)
+        return Access(
+            reason="supernatural",
+            words=f"The Gift lets them learn nothing of {name}'s realm.",
+            citation=rule.citation if rule else SUPERNATURAL_CITATION,
+        )
     return answer("gifted", f"The Gift lets them learn {name}.")
 
 
