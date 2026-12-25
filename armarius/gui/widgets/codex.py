@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QEvent, QObject, Qt, Signal
+from PySide6.QtCore import QEvent, QModelIndex, QObject, Qt, Signal
 from PySide6.QtGui import QIcon, QKeyEvent, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
+    QApplication,
     QHBoxLayout,
     QListWidget,
     QListWidgetItem,
@@ -17,9 +18,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ... import viewing
-from ...page_summary import Summary
-from .. import motion, pictures, sounds
+from ... import artwork
+from ...catalog import Citation
+from ...port import Summary
+from ...rules import Breakdown
+from .. import motion, pictures
 from ..cards import CARD_KEYS
 from ..fold import FoldingPane
 from ..style.tokens import XS, M, S
@@ -27,14 +30,14 @@ from ..themes import Palette
 from .inspector import INSPECTOR_FOLDED, Inspector, Symbol
 from .layouts import rule
 from .rail import FOOT_GAP, rail_list, row_padding, shorten_rows
-from .tables import ROW_CHOOSERS
+from .rows import row_chooser
 
 
 class Codex(QSplitter):
     """The Codex body every record's page shares: a rail of chapters on
     the left, the chosen chapter in the middle and the inspector, which
-    shows whatever was last chosen, on the right; its › folds it to a
-    strip (fold.FoldingPane), giving the chapter its room."""
+    shows whatever was last chosen, on the right; its left-edge grip folds
+    it to a strip (fold.FoldingPane), giving the chapter its room."""
 
     #: The Codex was resized, its columns laid out again (with
     #: splitterMoved, what a header lined up with them listens to).
@@ -52,16 +55,15 @@ class Codex(QSplitter):
 
     def __init__(self, p: Palette, summary: Summary) -> None:
         """`summary` is the page's record as the inspector shows it while
-        nothing is chosen (page_summary.py)."""
+        nothing is chosen (from the port)."""
         super().__init__()
         self.p = p
         self.inspector = Inspector(p)
-        self.inspector.show_item(summary.title, summary.subtitle, summary.markup())
-        #: The inspector, folding to a strip as the Chronicle pane does; as
-        #: it was last left on this computer, on every page.
+        self.inspector.show_summary(summary, idle=True)
+        #: The inspector, folding to a strip via its left-edge grip; as it
+        #: was last left on this computer, on every page.
         self.inspector_pane = FoldingPane(p, "Inspector", INSPECTOR_FOLDED)
         self.inspector_pane.set_body(self.inspector)
-        self.inspector.set_fold(self.inspector_pane.fold_button)
         self.inspector_pane.restore()
         self.inspector_pane.folded.connect(self._inspector_folded)
         #: The inspector's width while open, given back when it opens again.
@@ -91,8 +93,11 @@ class Codex(QSplitter):
         #: knows the chapter it opens at (settle): a page reopened at its
         #: Diary never builds its first chapter on the way.
         self._held = True
+        #: A row whose builder failed during mouse press so release's `clicked`
+        #: signal does not immediately re-run the same failing builder.
+        self._skip_next_click: int | None = None
         self.rail.currentRowChanged.connect(self._turn_to)
-        self.rail.currentRowChanged.connect(self._turned)
+        self.rail.clicked.connect(self._retry_clicked)
         self.setHandleWidth(1)
         #: The rail, with room at its foot for what the window puts there
         #: (the season's panel: set_foot).
@@ -135,21 +140,14 @@ class Codex(QSplitter):
     def add(
         self,
         name: str,
-        icon: str | QIcon,
+        icon: artwork.Concept | QIcon,
         page: QWidget | Callable[[], QWidget],
-        part: str = "",
     ) -> None:
         """Add a chapter, with its `icon` (a concept, artwork.ICON_NAMES,
-        or an icon drawn already, as a worksheet step's state); the first
-        one added is shown. A chapter given as a function that builds it
-        is built only when first on show (settle, chapter), so a page
-        opening draws one chapter, not all of them. `part` is the chapter's id where only
-        the storyguide may read it (viewing.STORYGUIDE_ONLY): left out
-        for anyone else."""
-        if part and not viewing.reads(part=part):
-            if isinstance(page, QWidget):
-                page.deleteLater()
-            return
+        or an icon drawn already); the first one added is shown. A chapter
+        given as a function that builds it is built only when first on show
+        (settle, chapter), so a page opening draws one chapter, not all of
+        them."""
         if not isinstance(page, QWidget):
             self._later[self.pages.count()] = page
             page = QWidget()
@@ -175,10 +173,10 @@ class Codex(QSplitter):
         )
 
     def rail_width(self) -> int:
-        """The rail's width: its longest label's (or its foot's, the
-        Advance Season panel, if wider), never under RAIL_LEAST nor past
-        RAIL_MOST. The rail, the side under it and a header lined up with
-        the Codex (sheet_header.HeaderGrid) all take this."""
+        """The rail's width: its longest label's (or its foot's, the season
+        card, if wider), never under RAIL_LEAST nor past RAIL_MOST. The rail,
+        the side under it and a header lined up with the Codex
+        (sheet_header.HeaderGrid) all take this."""
         widths = [self._label_width(row) for row in range(self.rail.count())]
         if self.foot is not None:
             widths.append(self.foot.minimumSizeHint().width() + FOOT_GAP)
@@ -221,8 +219,11 @@ class Codex(QSplitter):
             self._style_rail()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        if event.type() == QEvent.Type.Resize and watched is self.rail.viewport():
-            self._fit_rows()
+        if watched is self.rail.viewport():
+            if event.type() == QEvent.Type.Resize:
+                self._fit_rows()
+            elif event.type() == QEvent.Type.MouseButtonPress:
+                self._skip_next_click = None
         if (
             watched is self.pinned_row
             and isinstance(event, QKeyEvent)
@@ -257,7 +258,7 @@ class Codex(QSplitter):
         super().resizeEvent(event)
         self.resized.emit()
 
-    def pin(self, name: str, icon: str, action: Callable[[], None]) -> None:
+    def pin(self, name: str, icon: artwork.Concept, action: Callable[[], None]) -> None:
         """A row of its own at the rail's foot, under a thin rule and above
         what set_foot puts there, drawn as the rail's rows are. Where the
         page has a chapter called `name`, the row is that chapter, moved
@@ -277,7 +278,7 @@ class Codex(QSplitter):
             self.rail.currentRowChanged.connect(self._light_pinned)
             self._light_pinned(self.rail.currentRow())
         self._pinned_action = action
-        row.clicked.connect(lambda _index: self._pinned_clicked())
+        row.clicked.connect(self._pinned_clicked)
         row.installEventFilter(self)
         part = QWidget()
         column = QVBoxLayout(part)
@@ -300,7 +301,7 @@ class Codex(QSplitter):
         else:
             pinned.clearSelection()
 
-    def _pinned_clicked(self) -> None:
+    def _pinned_clicked(self, _index: QModelIndex | None = None) -> None:
         """The pinned row clicked: turn to its chapter (nothing, if on show
         already), or run its command."""
         if self._pinned_chapter is not None:
@@ -349,14 +350,24 @@ class Codex(QSplitter):
         chapter or showing the page settles it too."""
         if not self._held:
             return
-        self._held = False
         row = self.rail.currentRow()
         if row >= 0:
             self.chapter(row)
+        self._held = False
 
     def showEvent(self, event: QShowEvent) -> None:
         self.settle()
         super().showEvent(event)
+
+    def _retry_clicked(self, index: QModelIndex) -> None:
+        """Clicking a chapter whose builder failed earlier retries it."""
+        row = index.row()
+        if self._skip_next_click == row:
+            self._skip_next_click = None
+            return
+        self._skip_next_click = None
+        if row in self._later and row == self.rail.currentRow():
+            self._turn_to(row)
 
     def _turn_to(self, row: int) -> None:
         if self._held:
@@ -365,18 +376,16 @@ class Codex(QSplitter):
             return
 
         def turn() -> QWidget | None:
-            page = self.chapter(row) if row >= 0 else None
+            try:
+                page = self.chapter(row) if row >= 0 else None
+            except Exception:
+                if QApplication.mouseButtons() & Qt.MouseButton.LeftButton:
+                    self._skip_next_click = row
+                raise
             self.pages.setCurrentIndex(row)
             return page
 
         motion.turn_page(self.pages, turn)
-
-    def _turned(self, row: int) -> None:
-        """A page turned for the chapter chosen (the chest opened for the
-        Inventory), once the page is on show."""
-        if self.isVisible() and row >= 0:
-            name = self.rail.item(row).text()
-            sounds.play("chest" if name == "Inventory" else "page")
 
     def chapters(self) -> list[str]:
         return [self.rail.item(i).text() for i in range(self.rail.count())]
@@ -396,7 +405,7 @@ class Codex(QSplitter):
             return False
         chapter = self.chapter(row)
         for widget in (chapter, *chapter.findChildren(QWidget)):
-            offered = ROW_CHOOSERS.get(widget)
+            offered = row_chooser(widget)
             if offered is None or offered[0] != listed:
                 continue
             shown = offered[1](record_id)
@@ -410,11 +419,26 @@ class Codex(QSplitter):
             return True
         return False
 
-    def open_chapter(self, name: str) -> None:
+    def open_chapter(self, name: str) -> bool:
         """Turn to `name`; on a page not yet settled, it is the chapter the
-        page opens at, built now (settle)."""
-        self.rail.setCurrentRow(self.chapters().index(name))
+        page opens at, built now (settle). Returns False (leaving the current
+        chapter on show) if `name` is not on the rail. Re-opening a chapter
+        whose lazy builder previously failed retries it."""
+        names = self.chapters()
+        if name not in names:
+            self.settle()
+            return False
+        row = names.index(name)
+        if self.rail.currentRow() != row:
+            self.rail.setCurrentRow(row)
+        elif not self._held and row in self._later:
+            self._turn_to(row)
         self.settle()
+        return True
+
+    def _pulse_if_folded(self) -> None:
+        if self.inspector_pane.collapsed:
+            self.inspector_pane.pulse()
 
     def inspect(
         self,
@@ -426,5 +450,26 @@ class Codex(QSplitter):
         extra: QWidget | None = None,
     ) -> None:
         self.inspector.show_item(title, subtitle, markup, symbol, action, extra)
-        if self.inspector_pane.collapsed:  # shown while folded: say so
-            self.inspector_pane.pulse()
+        self._pulse_if_folded()
+
+    def inspect_summary(
+        self,
+        summary: Summary,
+        *,
+        breakdown: Breakdown | None = None,
+        citation: Citation | None = None,
+        symbol: Symbol = None,
+        action: QWidget | None = None,
+        extra: QWidget | None = None,
+    ) -> None:
+        """Show a port `Summary` (and optional `Breakdown` and `Citation`) in
+        the Inspector, pulsing its folded strip if collapsed."""
+        self.inspector.show_summary(
+            summary,
+            breakdown=breakdown,
+            citation=citation,
+            symbol=symbol,
+            action=action,
+            extra=extra,
+        )
+        self._pulse_if_folded()

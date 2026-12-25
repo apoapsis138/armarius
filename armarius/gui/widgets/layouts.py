@@ -30,6 +30,22 @@ def rule(p: Palette) -> QWidget:
     return line
 
 
+def button_row(*buttons: QWidget, align_right: bool = False) -> QWidget:
+    """Buttons side by side with no outer margin: left-aligned (with spare
+    room at the end) or right-aligned."""
+    box = QWidget()
+    row = QHBoxLayout(box)
+    row.setContentsMargins(0, 0, 0, 0)
+    row.setSpacing(S)
+    if align_right:
+        row.addStretch(1)
+    for button in buttons:
+        row.addWidget(button)
+    if not align_right:
+        row.addStretch(1)
+    return box
+
+
 def chip_row(
     label: str,
     chips: Sequence[tuple[str, bool, Callable[[], None]]],

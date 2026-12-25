@@ -22,10 +22,12 @@ from .forms import (
 from .views import (
     SECTIONS,
     Entry,
+    Fact,
     Section,
     SectionSlot,
     SectionView,
     SheetView,
+    Summary,
     character_sheet,
 )
 
@@ -39,6 +41,7 @@ __all__ = [
     "Choice",
     "CreationView",
     "Entry",
+    "Fact",
     "FormRequest",
     "LedgerLine",
     "Question",
@@ -48,6 +51,7 @@ __all__ = [
     "SectionView",
     "SheetView",
     "SpendCreationForm",
+    "Summary",
     "character_sheet",
     "switch_rule",
 ]

@@ -120,7 +120,12 @@ class Moving:
         tween.setEasingCurve(
             QEasingCurve.Type.Linear if steady else QEasingCurve.Type.OutCubic
         )
-        tween.valueChanged.connect(lambda value: step(float(value)))
+
+        def on_value(value: object) -> None:
+            if isinstance(value, (int, float)):
+                step(float(value))
+
+        tween.valueChanged.connect(on_value)
         if done is not None:
             tween.finished.connect(done)
         step(start)
@@ -211,7 +216,7 @@ class Cover(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setGeometry(host.rect())
 
-    def _fade(self, value: float) -> None:
+    def fade(self, value: float) -> None:
         self.shown = value
         self.update()
 
@@ -228,7 +233,7 @@ def fade_from(host: QWidget, before: QPixmap, ms: int = SLOW) -> Cover:
     cover.show()
     cover.raise_()
     tween(
-        cover, cover._fade, ms, name="fade", start=1.0, end=0.0, done=cover.deleteLater
+        cover, cover.fade, ms, name="fade", start=1.0, end=0.0, done=cover.deleteLater
     )
     return cover
 
