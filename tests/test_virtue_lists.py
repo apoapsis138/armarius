@@ -140,8 +140,8 @@ def test_no_entry_is_silent_about_what_it_does():
             assert effect.at_table or effect.moment in MOMENTS, (entry.id, effect)
 
 
-#: Ids the shipped catalog names before it has an entry for them. It may only
-#: shrink: an id leaves it when its entry ships.
+#: Ids the shipped catalog names before it has an entry for them. An id leaves it
+#: when its entry ships, and joins it only with the entry that names it.
 AWAITING = {
     "ab_curse_throwing",
     "ab_dowsing",
@@ -154,7 +154,8 @@ AWAITING = {
     "vf_demonic_powers",
     "vf_dowsing",
     "vf_dutybound",
-    "vf_educated",
+    "vf_educated_bardic",
+    "vf_educated_hebrew",
     "vf_faerie_friend",
     "vf_faerie_magic",
     "vf_gentle_gift",

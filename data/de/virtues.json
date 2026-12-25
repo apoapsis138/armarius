@@ -1468,6 +1468,11 @@
       },
       "not_applied": [
         {
+          "effect": "Typically between 16 and 19 years old",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
           "effect": "For a female character, only if she studies or studied medicine at Salerno",
           "at_table": "The app doesn't record it."
         }
@@ -1757,7 +1762,7 @@
         {
           "condition": {
             "kind": "holds",
-            "entry": "vf_educated",
+            "entry": "vf_educated_bardic",
             "least": 1
           },
           "words": "They should take the Educated (Bardic) Virtue.",
@@ -1932,6 +1937,10 @@
         {
           "effect": "A trading company with branches in at least two cities",
           "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "As a partner in the business, Poor or Wealthy and not the Partner Virtue",
+          "at_table": "The app doesn't record it."
         }
       ]
     },
@@ -2580,6 +2589,10 @@
           "rules": "Virtue and Flaw entries"
         },
         {
+          "effect": "If Poor, the calamity behind it and a bad Reputation of 2",
+          "at_table": "The book doesn't say among whom, so the storyguide adds it."
+        },
+        {
           "effect": "Two seasons a year spent teaching or working",
           "moment": "Play a season",
           "rules": "Experience, advancement, and seasonal activities"
@@ -2775,7 +2788,6 @@
       "page": 99,
       "verified": true,
       "text": "You are an important emir, entrusted with an iqta' (iq-TAW', similar to a feudal fief). All rules for the Landed Noble Virtue apply, except that most Muslims take the Minor Status Virtue Emir, rather than Knight.",
-      "status_class": "rights_of_men",
       "requires": [
         {
           "strength": "may_be_held_with",
@@ -2889,7 +2901,7 @@
         {
           "condition": {
             "kind": "holds",
-            "entry": "vf_educated",
+            "entry": "vf_educated_hebrew",
             "least": 1
           },
           "words": "They must have the Educated (Hebrew) Virtue."
@@ -3163,7 +3175,7 @@
         {
           "condition": {
             "kind": "holds",
-            "entry": "vf_educated",
+            "entry": "vf_educated_hebrew",
             "least": 1
           },
           "words": "They must have the Educated (Hebrew) Virtue."
@@ -3257,7 +3269,7 @@
         {
           "condition": {
             "kind": "holds",
-            "entry": "vf_educated",
+            "entry": "vf_educated_hebrew",
             "least": 1
           },
           "words": "They must have the Educated (Hebrew) Virtue."
@@ -3341,6 +3353,28 @@
         {
           "effect": "The work they do for the order, and freedom from secular authority",
           "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "A Muslim character should also take Outsider or something similar",
+          "at_table": "The app doesn't record it."
+        }
+      ],
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_major_outsider",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_minor_outsider",
+            "least": 1
+          }
         }
       ]
     },
@@ -3621,6 +3655,10 @@
           "at_table": "The app doesn't record it."
         },
         {
+          "effect": "Must be a eunuch",
+          "at_table": "The app doesn't record it."
+        },
+        {
           "effect": "A ruler's authority, a residence, servants and subordinates",
           "at_table": "The storyguide judges what they may do."
         },
@@ -3813,7 +3851,7 @@
         },
         {
           "effect": "If Poor, the calamity behind it and a bad Reputation of 2",
-          "at_table": "The storyguide judges what they may do."
+          "at_table": "The book doesn't say among whom, so the storyguide adds it."
         },
         {
           "effect": "Two seasons a year spent teaching or working in a court",
@@ -3836,7 +3874,7 @@
       "page": 81,
       "verified": true,
       "text": "The character is an assassin of the Nizari Isma'ilis. A fida'i is a devout member of the sect who is prepared to die on its orders, and as such he should consider taking either the Oath of Fealty or Dutybound Flaw. When not on a mission, a fida'i wears white, with a red girdle, cap, or boots. He has been trained in precise placement of daggers and blades, as well as disguise. Fida'i may take Martial Abilities at character creation. He can expect to become a lasiq if he proves his loyalty to the sect.\n\nThis Social Status Virtue may be taken by a character who is living far from the home of the Nizaris, as the assassins are sent on missions, and may be sent far away. Such a character should have a Story Flaw representing his mission, and choose the Social Status he is pretending to have. See *The Cradle and the Crescent*, from page 162, for more detail on the Nizaris.",
-      "summary": "An assassin of the Nizari Isma'ilis, a devout member of the sect who is prepared to die on its orders, and so should consider the Oath of Fealty or Dutybound Flaw. They are trained in the precise placement of daggers and blades and in disguise, and may take Martial Abilities at creation. When not on a mission they wear white, with a red girdle, cap or boots. They can expect to become a lasiq if they prove their loyalty. A character sent to live far from the Nizaris may take this too, with a Story Flaw for their mission, and chooses the Social Status they pretend to have.",
+      "summary": "An assassin of the Nizari Isma'ilis, a devout member of the sect who is prepared to die on its orders, and so should consider the Oath of Fealty or Dutybound Flaw. They are trained in the precise placement of daggers and blades and in disguise, and may take Martial Abilities at creation. When not on a mission they wear white, with a red girdle, cap or boots. They can expect to become a lasiq if they prove their loyalty. A character sent to live far from the Nizaris may take this too, should have a Story Flaw for their mission, and chooses the Social Status they pretend to have.",
       "facts": [
         {
           "name": "opens",
@@ -3867,6 +3905,10 @@
       "not_applied": [
         {
           "effect": "The sect's missions, and the status they pretend to",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "Far from home, they should have a Story Flaw for their mission",
           "at_table": "The storyguide judges what they may do."
         }
       ]
@@ -3988,6 +4030,28 @@
             "least": 1,
             "of_kind": "virtue"
           }
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_hermetic_magus",
+              "least": 1
+            }
+          },
+          "words": "A Lone Redcap can't be a Hermetic Magus as well."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_redcap",
+              "least": 1
+            }
+          },
+          "words": "A Lone Redcap can't be a Redcap with ties to a Mercer House as well."
         }
       ],
       "not_applied": [
@@ -4002,7 +4066,7 @@
           "rules": "Experience, advancement, and seasonal activities"
         },
         {
-          "effect": "Only beside a status that leaves them free to work as a Redcap",
+          "effect": "Only beside a mundane status that leaves them free to work as a Redcap",
           "at_table": "The storyguide judges what they may do."
         }
       ]
@@ -4045,6 +4109,54 @@
             "entry": "vf_muqta",
             "least": 1
           }
+        },
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "not",
+                "condition": {
+                  "kind": "holds",
+                  "entry": "vf_emir",
+                  "least": 1
+                }
+              },
+              {
+                "kind": "character_type",
+                "type": "companion"
+              },
+              {
+                "kind": "character_type",
+                "type": "Mythic Companion"
+              }
+            ]
+          },
+          "words": "Only a companion can be both a Mamluk and an Emir."
+        },
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "not",
+                "condition": {
+                  "kind": "holds",
+                  "entry": "vf_muqta",
+                  "least": 1
+                }
+              },
+              {
+                "kind": "character_type",
+                "type": "companion"
+              },
+              {
+                "kind": "character_type",
+                "type": "Mythic Companion"
+              }
+            ]
+          },
+          "words": "Only a companion can be both a Mamluk and a Muqtaʿ."
         }
       ],
       "not_applied": [
@@ -4264,6 +4376,24 @@
         {
           "effect": "Only in a Mazdean community, east of Mythic Europe",
           "at_table": "The app doesn't record where they are from."
+        }
+      ],
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_major_outsider",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_minor_outsider",
+            "least": 1
+          }
         }
       ]
     },
@@ -4493,7 +4623,7 @@
           "at_table": "The storyguide judges what they may do."
         },
         {
-          "effect": "For a female character, only as an abbess",
+          "effect": "For a female character, usually as an abbess, and Paid Rights opens no other position",
           "at_table": "The app doesn't record it."
         }
       ]

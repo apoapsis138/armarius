@@ -36,8 +36,8 @@ MAX_TEST_FILE_LINES = 1000
 #: The length of each file allowed past it, exactly. A length only goes down,
 #: and no file is added.
 LONG_TEST_FILES = {
-    "test_catalog_gate.py": 1567,
-    "test_creation_requirements.py": 1081,
+    "test_catalog_gate.py": 1566,
+    "test_creation_requirements.py": 1045,
     "test_gui_shell.py": 1018,
     "test_homebrew_packs.py": 1680,
     "test_remote_host.py": 1493,

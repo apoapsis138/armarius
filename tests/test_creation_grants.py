@@ -6,6 +6,7 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - Falconer: p. 80
 - Magister in Artibus: p. 93
 - Shadchan: p. 107
+- What Later Life gives, 15 points a year from the age of 5: p. 49
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import pytest
 from conftest import made_up_pack, ref
 from creation_kit import (  # noqa: F401
     drop,
+    edit,
     everything,
     held,
     path_fixture,
@@ -67,6 +69,15 @@ def spend(ask: Ask, budget: str, ability: tuple[str, str], amount: int) -> Resul
     )
 
 
+def finish(ask: Ask, writer: SingleWriter, path: Path, strict: bool) -> Result:
+    """Ask to finish what stands amiss, which only a strict saga refuses, and
+    leave the character In Creation."""
+    ended = ask(FinishCreation)
+    assert isinstance(ended, Refused if strict else Applied)
+    edit(writer, path, play_state="In Creation")
+    return ended
+
+
 @pytest.mark.parametrize(
     ("status", "name", "gives", "page", "buys", "never"),
     [
@@ -105,7 +116,8 @@ def test_a_virtues_experience_is_a_budget_of_its_own(
     step, later = step_of(result, name), step_of(result, "Later Life")
     assert step and step.mark == "✔" and step.citation.page == page
     assert step.budget and step.budget.total == 0
-    assert later and later.budget and later.budget.total == 225
+    # He is 20 as the saga starts.
+    assert later and later.budget and later.budget.total == 15 * (20 - 5)
 
     over = step_of(spend(ask, status, buys, 1), name)
     assert over and over.mark == "✘" and "1 experience point too many" in over.words
@@ -115,19 +127,18 @@ def test_a_virtues_experience_is_a_budget_of_its_own(
     result = spend(ask, status, never, gives)
     step = step_of(result, name)
     assert step and step.mark == "✘" and "can't be spent on" in step.words
-    ended = ask(FinishCreation)
-    assert isinstance(ended, Refused if strict else Applied)
-    if not strict:
-        return
+    finish(ask, writer, path, strict)
 
     row = AbilitySpend(target=never[0], detail=never[1], amount=0)
     cleared = ask(SetCreationXp, budget=status, spends=(row,))
     assert (step := step_of(cleared, name)) and step.mark == "✔"
     spend(ask, status, buys, 10)
     assert isinstance(drop(writer, path, status), Applied)
-    dropped = step_of(ask(FinishCreation), name)
+    before = held(path)[0]
+    dropped = step_of(finish(ask, writer, path, strict), name)
     assert dropped and dropped.mark == "✘" and dropped.budget
     assert dropped.budget.total == -10
+    assert held(path)[0].creation_ledger == before.creation_ledger
 
     def left(amount: int, bought: tuple[str, str] = buys) -> Result:
         """Have the dropped Virtue pay for just this much."""
