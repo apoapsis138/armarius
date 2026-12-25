@@ -582,9 +582,15 @@ class Grants:
 
 #: What a Virtue or Flaw may say is so of its holder, each read by a rule: that
 #: they have no Confidence, that they may choose the entry it names though their
-#: type alone couldn't, that they may be in the state it names, and that they
-#: have The Gift.
-FactName = Literal["removes_confidence", "opens", "may_enter", "has_the_gift"]
+#: type alone couldn't, that they may be in the state it names, that they have
+#: The Gift, and that they can't have a good Reputation.
+FactName = Literal[
+    "removes_confidence",
+    "opens",
+    "may_enter",
+    "has_the_gift",
+    "bars_positive_reputation",
+]
 #: Whether each names a target (a catalog id for `opens`, a plain state id for
 #: `may_enter`).
 FACTS: Final[Mapping[FactName, bool]] = MappingProxyType(
@@ -593,6 +599,7 @@ FACTS: Final[Mapping[FactName, bool]] = MappingProxyType(
         "opens": True,
         "may_enter": True,
         "has_the_gift": False,
+        "bars_positive_reputation": False,
     }
 )
 

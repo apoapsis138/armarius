@@ -98,7 +98,6 @@ AWAITING = {
     "vf_great_characteristic",
     "vf_greater_immunity",
     "vf_heartbeast",
-    "vf_hermetic_prestige",
     "vf_improved_characteristics",
     "vf_life_boost",
     "vf_pagan",

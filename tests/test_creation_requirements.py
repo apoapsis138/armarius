@@ -543,9 +543,20 @@ HELD_TO: tuple[dict[str, object], ...] = (
                 ("vf_vain", "major", "personality"),
                 ("vf_cruel", "major", "personality"),
             ),
-            *(("vf_feud", "minor", "story"), ("vf_plague", "major", "story")),
+            ("vf_feud", "minor", "story"),
         )
     ),
+    # A bad Reputation goes with anything.
+    _entry("vf_plague", "flaw", "major")
+    | {
+        "category": "story",
+        "grants": {
+            "reputations": [
+                {"type": "table_reputation_local", "score": 2, "content": "Unclean"}
+                | {"bad": True}
+            ]
+        },
+    },
     *(
         _entry(key, kind, size)
         | {"tainted": True, "most_copies": None, "most_alike": None}
@@ -695,6 +706,8 @@ SIZES = {"vf_large": 89, "vf_giant_blood": 83, "vf_small_frame": 145, "vf_dwarf"
 KINDS = ("vf_devil_child", "vf_faerie_doctor", "vf_nephilim", "vf_spirit_votary")
 FOCI = ("vf_major_magical_focus", "vf_minor_magical_focus")
 CASTING = ("vf_withstand_casting", "vf_vulnerable_casting")
+#: What lets no one have a good Reputation.
+SHUNNED = {"vf_judged_unfairly": 134, "vf_leprosy": 135, "vf_tainted_with_evil": 146}
 FAULT = TakenEntry(id="vf_fault")
 #: Flaws that pay for any two of them.
 PAYING = ("vf_fault", "vf_plague")
@@ -712,6 +725,9 @@ def _pairs_apart() -> Iterator[tuple[CharacterType, str, str, set[int]]]:
         yield "magus", one, other, {94 if one in FOCI else 116}
     for one, other in combinations((*KINDS, "vf_the_gift"), 2):
         yield "Mythic Companion", one, other, {55}
+    for flaw, page in SHUNNED.items():
+        yield "magus", flaw, "vf_hermetic_prestige", {page}
+        yield "magus", "vf_hermetic_prestige", flaw, {page}
 
 
 @pytest.mark.parametrize(("kind", "first", "second", "pages"), [*_pairs_apart()])
@@ -724,7 +740,7 @@ def test_two_that_may_not_be_held_together_are_marked_whichever_came_first(
     second: str,
     pages: set[int],
 ):
-    """DE pp. 55, 83, 89, 94, 98, 116, 126, 145 and 150."""
+    """DE pp. 55, 83, 89, 94, 98, 116, 126, 134, 135, 145, 146 and 150."""
 
     def entry(key: str) -> EntryRef:
         return EntryRef(id=key, detail="candles" if key in FOCI else "")

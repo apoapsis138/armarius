@@ -559,6 +559,26 @@
           }
         ]
       }
+    },
+    {
+      "id": "vf_hermetic_prestige",
+      "kind": "virtue",
+      "name": "Hermetic Prestige",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 85,
+      "verified": true,
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_hermetic",
+            "bad": false,
+            "score": 4,
+            "content": "Hermetic Prestige"
+          }
+        ]
+      }
     }
   ]
 }

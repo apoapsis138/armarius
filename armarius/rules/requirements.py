@@ -13,7 +13,13 @@ from typing import Final
 from ..catalog import DE_BOOK, Citation, Holds, Requirement, VirtueOrFlaw
 from .context import RuleContext
 from .creation import Check, Mark
-from .modifiers import Standing, held_entries, social_statuses, standing
+from .modifiers import (
+    Standing,
+    facts_in_force,
+    held_entries,
+    social_statuses,
+    standing,
+)
 from .taking import as_created
 
 STATUS_CITATION = Citation(book=DE_BOOK, page=63, verified=True)
@@ -67,6 +73,30 @@ def check_social_statuses(context: RuleContext) -> Check | None:
         if apart
         else "Each may be held with the others.",
         citation=STATUS_CITATION,
+    )
+
+
+def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
+    """Each Virtue or Flaw that lets them have no good Reputation while another
+    gives them one (DE pp. 134-135, 146). A Reputation the storyguide added is
+    the storyguide's ruling, which `check_reputations` speaks of."""
+    created = as_created(context)
+    giving = [
+        entry.label(taken.detail)
+        for entry, taken in held_entries(created)[0]
+        if not all(reputation.bad for reputation in entry.grants.reputations)
+    ]
+    if not giving:
+        return ()
+    return tuple(
+        Check(
+            step="Good Reputations",
+            mark="✘",
+            words=f"{entry.label(taken.detail)} lets no one have a good Reputation, "
+            f"as they have from {', '.join(giving)}.",
+            citation=entry.citation,
+        )
+        for entry, taken, _ in facts_in_force(created, "bars_positive_reputation")
     )
 
 
