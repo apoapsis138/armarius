@@ -30,7 +30,7 @@ While nothing is chosen, the Inspector counts the saga's covenants and character
 
 Every character in the saga as a card, by name. A card shows their portrait, or their House's symbol or a figure if they have none, then what they are and their age. Click it, or press **Enter** or **Space** on it, to open their sheet.
 
-The last card, **New Character**, makes one more. The same card ends Unassigned Characters.
+**New Character** makes one more, here and in Unassigned Characters.
 
 ### New Character
 <!-- help: character-group-new -->

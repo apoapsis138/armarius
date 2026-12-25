@@ -28,6 +28,7 @@ from armarius.records import (
     ArtXp,
     Character,
     Covenant,
+    CreationSpend,
     Reputation,
     SagaInfo,
     TakenEntry,
@@ -211,7 +212,10 @@ def test_a_player_makes_their_own_character_and_brings_nothing_unbought(
         answers = {"name": "Gunnar", "type": "grog", "covenant": "in:cov-keep"}
         command = form.command({**UNANSWERED, **answers, "year_of_birth": "1195"})
         assert isinstance(command, Create) and command.actor == Seat("ana")
-        result = writer.submit(command).result(10)
+        # A ledger sent along is dropped, so it can't say what was paid for.
+        line = CreationSpend(budget="stage_childhood", target="ability_brawl", amount=5)
+        sent = replace(command.record, creation_ledger=(line,))
+        result = writer.submit(replace(command, record=sent)).result(10)
         assert isinstance(result, Applied) and result.created_id
         assert reader.get(Character, result.created_id).record == Character(
             id=result.created_id,
@@ -223,7 +227,7 @@ def test_a_player_makes_their_own_character_and_brings_nothing_unbought(
             year_of_birth=1195,
         )
 
-        before = reader.change_counter
+        before = (reader.change_counter, reader.diary(), reader.find(Character))
         for name, value in (
             ("stamina", 1),
             ("house", "house_criamon"),
@@ -241,7 +245,11 @@ def test_a_player_makes_their_own_character_and_brings_nothing_unbought(
             assert writer.submit(replace(command, record=unbought)).result(
                 10
             ) == Refused("invalid", f"{name!r} can't be changed by editing the record.")
-        assert reader.change_counter == before
+        assert before == (
+            reader.change_counter,
+            reader.diary(),
+            reader.find(Character),
+        )
 
 
 def test_every_house_has_its_symbol() -> None:
