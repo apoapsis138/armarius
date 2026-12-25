@@ -1,7 +1,7 @@
-"""Pydantic boundary schema and loader for authored catalog data (ADR 0049).
+"""Loader for authored catalog data, checked at the boundary (ADR 0049).
 
-Every file is checked whole against one strict schema before any entry enters
-the `Catalog`. Any non-blank `book` and boolean `verified` pass the shared
+Every file is checked whole against the shapes in `models.py`, read strictly,
+before any entry enters the `Catalog`. Any non-blank `book` and boolean `verified` pass the shared
 pack/catalog schema; shipped catalogs additionally require `verified: true`
 and listed sourcebooks via `load_definitive_edition()`. Duplicate entry ids
 across all loaded files, subfolders and folders are refused.
