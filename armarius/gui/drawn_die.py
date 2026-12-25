@@ -5,21 +5,12 @@ widget, so the form and the pane show the same die."""
 from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPaintEvent, QPen, QPixmap, QPolygonF
+from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen, QPixmap, QPolygonF
 from PySide6.QtWidgets import QWidget
 
 from .. import artwork
-from ..style import fonts
 from . import pictures
-
-
-def number_font(size: float, *, bold: bool = True) -> QFont:
-    """Numbers are set in the system's UI face (the desktop's type rules)."""
-    font = QFont(fonts.UI)
-    font.setPointSizeF(size)
-    font.setBold(bold)
-    return font
-
+from .style.fonts import number_font
 
 #: The kite face turned to the viewer, on d10.svg's 256 square
 #: (tools/draw_d10.py): top, left, lower point, right.

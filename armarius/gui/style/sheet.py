@@ -54,6 +54,27 @@ def _page_rules(p: Palette, page: str = "") -> str:
         color: {p["heading"]};
         border-left: 3px solid {p["heading"]};
     }}
+    QFrame#sheetRow{page} {{
+        background: transparent;
+        border: none;
+        border-left: 3px solid transparent;
+        padding-left: 6px;
+    }}
+    QFrame#sheetRow{page}:hover {{
+        background: {translucent(p["accent"], 28)};
+    }}
+    QFrame#sheetRow[chosen="true"]{page} {{
+        background: {wash_style(p)};
+        border-left: 3px solid {p["accent"]};
+    }}
+    QPushButton#fold-grip{page} {{
+        background: transparent;
+        border: none;
+        padding: 0;
+    }}
+    QPushButton#fold-grip{page}:hover {{
+        background: {translucent(p["accent"], 28)};
+    }}
     """
 
 

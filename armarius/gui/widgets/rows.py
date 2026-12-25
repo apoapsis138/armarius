@@ -4,6 +4,9 @@ between them, their titles and the experience bar.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import cast
+
 from PySide6.QtCore import (
     QModelIndex,
     QObject,
@@ -20,6 +23,7 @@ from PySide6.QtWidgets import (
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
+    QWidget,
 )
 
 from .. import motion
@@ -332,3 +336,27 @@ class TitledRows(QStyledItemDelegate):
             words = title
         painter.drawText(rect, self._flags(words, rect.width()), words)
         painter.restore()
+
+
+#: Attribute storing a widget's Find row chooser directly on the widget, so
+#: closures over the widget leave no global reference behind when it closes.
+_ROW_CHOOSER = "_armarius_row_chooser"
+
+RowChooser = tuple[str, Callable[[str], QWidget | None]]
+
+
+def offer_rows[W: QWidget](
+    widget: W, listed: str, choose: Callable[[str], QWidget | None]
+) -> W:
+    """Let Codex.choose_row choose a row of `widget`, which shows the
+    `listed` list: `choose` takes a record's id, chooses its row as a click
+    would, and returns what to bring into view, or None when the record
+    isn't there."""
+    setattr(widget, _ROW_CHOOSER, (listed, choose))
+    return widget
+
+
+def row_chooser(widget: QWidget) -> RowChooser | None:
+    """The `(listed, choose)` registered on `widget` by `offer_rows`, or None."""
+    found: object = getattr(widget, _ROW_CHOOSER, None)
+    return cast(RowChooser, found) if found is not None else None
