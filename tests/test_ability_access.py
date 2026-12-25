@@ -1,0 +1,484 @@
+"""Who may learn an Ability, and what the creation checklist says of one that
+they may not (DE pp. 64, 157-159, 165 and 167)."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import replace
+from functools import partial
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import INFO, made_up_pack, writer_on
+from creation_kit import (  # noqa: F401
+    APPRENTICE,
+    CHILDHOOD,
+    LATER,
+    LEAST,
+    MAKING,
+    SUITED,
+    TAUGHT,
+    checks_of,
+    drawn,
+    edit,
+    everything,
+    path_fixture,
+    send,
+    stands,
+    strict_fixture,
+)
+
+from armarius.catalog import (
+    ABILITY_TYPES,
+    Ability,
+    AbilityType,
+    AbilityTypeEntry,
+    Catalog,
+    CatalogError,
+    CreationStage,
+    MythicCompanionKind,
+    VirtueOrFlaw,
+    load_definitive_edition,
+)
+from armarius.commands import (
+    Applied,
+    FinishCreation,
+    RefundCreationXp,
+    Refused,
+    SpendCreationXp,
+)
+from armarius.records import AbilityXp, TakenEntry
+from armarius.rules import NO_AURA, Access, RuleContext, ability_access
+from armarius.rules.modifiers import matches
+
+
+def _virtue(key: str, *facts: dict[str, Any], **more: Any) -> dict[str, Any]:
+    entry = {"id": key, "name": key, "kind": "virtue", "size": "free"}
+    return {**entry, "category": "general", "facts": list(facts), **more}
+
+
+def _opens(target: str, **more: Any) -> dict[str, Any]:
+    return {"name": "opens", "target": target, **more}
+
+
+def _closes(target: str, **more: Any) -> dict[str, Any]:
+    return {"name": "closes", "target": target, **more}
+
+
+MAGUS = {"type": "magus"}
+
+HOMEBREW = (
+    _virtue("vf_arcane", _opens("abtype_arcane")),
+    _virtue("vf_academic", _opens("abtype_academic")),
+    _virtue("vf_lore", _opens("ab_magic_lore")),
+    _virtue("vf_greek", _opens("ab_dead_language", detail="Greek")),
+    _virtue("vf_dead", _opens("ab_dead_language")),
+    _virtue("vf_no_greek", _closes("ab_dead_language", detail="Greek")),
+    _virtue("vf_child", _opens("ab_judaic_lore", stage=CHILDHOOD)),
+    _virtue("vf_prodigy", _opens("abtype_arcane", stage=CHILDHOOD)),
+    _virtue("vf_block", _closes("abtype_arcane")),
+    _virtue("vf_sheltered", _closes("ab_charm", creation_only=True)),
+    _virtue("vf_fumbler", _closes("ab_craft", detail="Pottery")),
+    _virtue("vf_opened", _opens("ab_piercing")),
+    *(
+        {"id": key, "name": key, "kind": "ability", "type": kind}
+        | {"needs_experience": True, **more}
+        for key, kind, more in (
+            ("ab_piercing", "supernatural", {"may_penetrate": True}),
+            ("ab_holy", "supernatural", {"realm": "divine"}),
+            ("ab_mastery", "spell_mastery", {}),
+            ("ab_plain", "general", {"takes_specialization": False}),
+            ("ab_sense", "supernatural", {"name": "Sense {thing}"}),
+        )
+    ),
+)
+
+
+@pytest.fixture(name="ours")
+def ours_fixture(tmp_path: Path) -> Catalog:
+    return made_up_pack(tmp_path / "ours", *HOMEBREW, base=drawn())
+
+
+def answer(
+    catalog: Catalog,
+    at: str,
+    ability: str,
+    detail: str | None = None,
+    leaving_out: str = "",
+    **who: Any,
+) -> Access:
+    """What the rules say of Darius, changed as asked, learning the Ability at
+    that stage or in play."""
+    if holds := who.pop("holds", ()):
+        who["virtues_and_flaws"] = tuple(
+            TakenEntry(id=key, copy_id=f"copy_{key}") for key in holds
+        )
+    context = RuleContext(
+        saga=INFO, character=replace(MAKING, **who), place=NO_AURA, catalog=catalog
+    )
+    entry, stage = catalog.get(ability), catalog.get(at)
+    assert isinstance(entry, Ability)
+    when = stage if isinstance(stage, CreationStage) else "in_play"
+    return ability_access(context, entry, when, detail, leaving_out=leaving_out)
+
+
+@pytest.mark.parametrize(
+    ("holds", "at", "ability", "detail", "reason"),
+    [
+        # DE p. 158: an Arcane Ability takes a Virtue for all of them, or for it.
+        ((), LATER, "ab_magic_lore", "", "unopened"),
+        (("vf_arcane",), LATER, "ab_magic_lore", "", "opened"),
+        (("vf_lore",), LATER, "ab_magic_lore", "", "opened"),
+        (("vf_lore",), LATER, "ab_faerie_lore", "", "unopened"),
+        (("vf_greek",), LATER, "ab_dead_language", "greek", "opened"),
+        (("vf_greek",), LATER, "ab_dead_language", "Hebrew", "unopened"),
+        # Nothing yet says which kind, and one of them is open.
+        (("vf_greek",), LATER, "ab_dead_language", None, "opened"),
+        (("vf_greek", "vf_no_greek"), LATER, "ab_dead_language", None, "unopened"),
+        (("vf_dead", "vf_no_greek"), LATER, "ab_dead_language", None, "opened"),
+        # Only one that names the stage adds to what the stage lists.
+        ((), CHILDHOOD, "ab_judaic_lore", "", "unlisted"),
+        (("vf_child",), CHILDHOOD, "ab_judaic_lore", "", "opened"),
+        (("vf_child",), CHILDHOOD, "ab_etiquette", "", "unlisted"),
+        (("vf_arcane",), CHILDHOOD, "ab_magic_lore", "", "unlisted"),
+        (("vf_prodigy",), CHILDHOOD, "ab_magic_lore", "", "opened"),
+        (("vf_prodigy",), LATER, "ab_magic_lore", "", "unopened"),
+        # What closes one counts before all that opens it.
+        (("vf_arcane", "vf_lore", "vf_block"), LATER, "ab_magic_lore", "", "closed"),
+        (("vf_block",), "in play", "ab_magic_lore", "", "closed"),
+        (("vf_sheltered",), LATER, "ab_charm", "", "closed"),
+        (("vf_sheltered",), "in play", "ab_charm", "", "anyone"),
+        (("vf_fumbler",), LATER, "ab_craft", "pottery", "closed"),
+        (("vf_fumbler",), LATER, "ab_craft", "Weaving", "anyone"),
+        (("vf_fumbler",), LATER, "ab_craft", None, "anyone"),
+    ],
+)
+def test_what_they_hold_opens_an_ability_and_what_closes_it_wins(
+    ours: Catalog,
+    holds: tuple[str, ...],
+    at: str,
+    ability: str,
+    detail: str | None,
+    reason: str,
+):
+    said = answer(ours, at, ability, detail, holds=holds)
+    assert (said.reason, said.allowed) == (reason, reason in ("anyone", "opened"))
+
+
+def test_an_answer_names_the_widest_opener_and_can_leave_one_closer_out(ours: Catalog):
+    """DE p. 119: what Ability Block closes must otherwise be learnable."""
+    holds = ("vf_lore", "vf_arcane", "vf_block")
+
+    def said(leaving_out: str, *held: str) -> str:
+        return answer(ours, LATER, "ab_magic_lore", "", leaving_out, holds=held).words
+
+    assert said("", *holds) == "vf_block keeps them from learning Magic Lore."
+    assert said("copy_vf_block", *holds) == "vf_arcane opens Magic Lore to them."
+    assert said("copy_vf_block", "vf_block").startswith("They need a Virtue")
+    # One kept with no copy id is never the one left out.
+    kept = (TakenEntry(id="vf_block"),)
+    now = answer(ours, LATER, "ab_magic_lore", "", "", virtues_and_flaws=kept)
+    assert now.reason == "closed"
+
+
+@pytest.mark.parametrize(
+    ("holds", "at", "ability", "detail", "opener"),
+    [
+        (("vf_greek", "vf_dead"), LATER, "ab_dead_language", "Greek", "vf_dead"),
+        # What opens every Academic one adds nothing to what this stage lists.
+        (("vf_academic", "vf_child"), CHILDHOOD, "ab_judaic_lore", "", "vf_child"),
+    ],
+)
+def test_an_answer_names_what_opens_it_then(
+    ours: Catalog,
+    holds: tuple[str, ...],
+    at: str,
+    ability: str,
+    detail: str,
+    opener: str,
+):
+    said = answer(ours, at, ability, detail, holds=holds)
+    assert said.words.startswith(f"{opener} opens ")
+
+
+def test_the_gift_lets_them_have_one_kind_of_a_supernatural_ability(ours: Catalog):
+    """DE p. 159: a single Supernatural Ability, and each kind is one."""
+    who = {
+        "holds": ("vf_the_gift",),
+        "abilities": (AbilityXp(id="ab_sense", detail="Gold", xp=5),),
+    }
+    assert answer(ours, LATER, "ab_sense", "gold", **who).reason == "gifted"
+    assert answer(ours, LATER, "ab_sense", "Iron", **who).reason == "supernatural"
+    assert answer(ours, LATER, "ab_sense", None, **who).reason == "gifted"
+
+
+@pytest.mark.parametrize(
+    ("asked", "so"),
+    [
+        (_opens("ab_dead_language", detail="greek"), True),
+        (_opens("ab_dead_language"), False),
+        (_opens("ab_judaic_lore", stage=CHILDHOOD), True),
+        (_opens("ab_judaic_lore"), False),
+        (_closes("ab_charm", creation_only=True), True),
+        (_closes("ab_charm"), False),
+    ],
+)
+def test_a_condition_on_a_fact_asks_for_that_very_fact(
+    tmp_path: Path, ours: Catalog, asked: dict[str, Any], so: bool
+):
+    needs = {"condition": {"kind": "fact", "fact": asked}, "words": "That fact."}
+    virtue = _virtue("vf_x", requires=[needs])
+    catalog = made_up_pack(tmp_path / "asks", virtue, base=ours)
+    entry = catalog.get("vf_x")
+    assert isinstance(entry, VirtueOrFlaw)
+    held = tuple(TakenEntry(id=k) for k in ("vf_greek", "vf_child", "vf_sheltered"))
+    character = replace(MAKING, virtues_and_flaws=held)
+    context = RuleContext(
+        saga=INFO, character=character, place=NO_AURA, catalog=catalog
+    )
+    assert matches(entry.requires[0].condition, context) is so
+
+
+@pytest.mark.parametrize(
+    ("who", "at", "ability", "reason", "page"),
+    [
+        # DE p. 165: no one of another House, even with every Arcane Ability.
+        ({"holds": ("vf_arcane",)}, LATER, "ab_heartbeast", "barred", 165),
+        ({"house": "house_merinita"}, "in play", "ab_heartbeast", "barred", 165),
+        ({**MAGUS, "house": "house_merinita"}, APPRENTICE, "ab_faerie_magic")
+        + ("anyone", 158),
+        ({**MAGUS, "house": "house_bjornaer"}, APPRENTICE, "ab_heartbeast")
+        + ("anyone", 158),
+        (MAGUS, APPRENTICE, "ab_enigmatic_wisdom", "anyone", 158),
+        ({}, LATER, "ab_enigmatic_wisdom", "unopened", 158),
+        # DE p. 158: Spell Mastery Abilities can only be taken by magi.
+        ({}, "in play", "ab_mastery", "barred", 158),
+        (MAGUS, "in play", "ab_mastery", "anyone", 158),
+        (MAGUS, APPRENTICE, "ab_mastery", "anyone", 158),
+        (MAGUS, LATER, "ab_mastery", "unopened", 158),
+        # DE p. 43: only a Hermetic magus has an apprenticeship.
+        ({}, APPRENTICE, "ab_magic_lore", "not_theirs", 49),
+        # Nothing but a Virtue is asked of the others, and only in creation.
+        ({}, LATER, "ab_swim", "anyone", 158),
+        ({}, "in play", "ab_magic_lore", "anyone", 158),
+        ({}, "in play", "ab_single_weapon", "anyone", 158),
+        # DE pp. 64, 159: Supernatural ones, by The Gift and by its realm.
+        ({}, "in play", "ab_second_sight", "supernatural", 64),
+        ({"holds": ("vf_the_gift",)}, "in play", "ab_second_sight", "gifted", 64),
+        ({"holds": ("vf_the_gift",)}, "in play", "ab_holy", "supernatural", 159),
+        ({"abilities": ("ab_holy",)}, "in play", "ab_holy", "held", 64),
+        ({"abilities": ("ab_holy",)}, "in play", "ab_piercing", "supernatural", 64),
+        ({"holds": ("vf_opened",)}, "in play", "ab_piercing", "opened", 9),
+        # DE p. 158: given one that may need to Penetrate, they may learn to.
+        ({"given": ("ab_piercing",)}, LATER, "ab_penetration", "opened", 158),
+        ({"given": ("ab_holy",)}, LATER, "ab_penetration", "unopened", 158),
+        ({"abilities": ("ab_piercing",)}, LATER, "ab_penetration", "unopened", 158),
+    ],
+)
+def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
+    ours: Catalog, who: dict[str, Any], at: str, ability: str, reason: str, page: int
+):
+    given = (
+        AbilityXp(id=key, xp=5, granted_xp=5, grants=(TAUGHT,))
+        for key in who.get("given", ())
+    )
+    learned = (AbilityXp(id=key, xp=5) for key in who.get("abilities", ()))
+    who = {key: value for key, value in who.items() if key != "given"}
+    said = answer(ours, at, ability, "", **{**who, "abilities": (*given, *learned)})
+    assert (said.reason, said.citation.page) == (reason, page)
+    assert said.words.endswith(".")
+
+
+@pytest.mark.parametrize(
+    ("entry", "words"),
+    [
+        (_virtue("vf_x", _opens("ab_elsewhere")), "facts.0.target names unknown"),
+        (_virtue("vf_x", _opens("vf_tough")), "facts.0.target names unknown"),
+        (_virtue("vf_x", _closes("abtype_elsewhere")), "facts.0.target names unknown"),
+        (_virtue("vf_x", _closes("house_mercere")), "facts.0.target names unknown"),
+        (
+            _virtue("vf_x", _opens("ab_swim", stage="ab_swim")),
+            "facts.0.stage names unknown",
+        ),
+        (
+            _virtue("vf_x", _opens("house_mercere", stage=CHILDHOOD)),
+            "facts.0.target names unknown",
+        ),
+        (_virtue("vf_x", _opens("ab_swim", detail="Lakes")), "which has no blank"),
+        (
+            _virtue("vf_x", _opens("abtype_arcane", detail="Greek")),
+            "names unknown Ability ",
+        ),
+        (_virtue("vf_x", _closes("ab_swim", stage=CHILDHOOD)), "takes no stage"),
+        (_virtue("vf_x", _opens("ab_swim", creation_only=True)), "never for creation"),
+        (_virtue("vf_x", {"name": "closes"}), "closes needs a target"),
+        (
+            _virtue("vf_x", _closes("ab_swim"), _closes("ab_swim", creation_only=True)),
+            "the same fact is given twice",
+        ),
+        (
+            _virtue("vf_x", {"name": "has_the_gift", "detail": "Lakes"}),
+            "takes no detail",
+        ),
+        ({"type": "arcane", "house": "house_elsewhere"}, "house names unknown House"),
+        ({"type": "arcane", "house": ""}, "House id"),
+        ({"type": "arcane", "realm": "divine"}, "only a Supernatural Ability"),
+        ({"type": "arcane", "may_penetrate": True}, "only a Supernatural Ability"),
+        ({"kind": "ability_type", "type": "arcane"}, "'arcane' already has an entry"),
+        (
+            {"kind": "ability_type", "type": "arcane", "languages": ["Latin"]},
+            "languages need a score",
+        ),
+        (
+            {"kind": "ability_type", "type": "arcane", "languages": [""]}
+            | {"language_score": 3},
+            "each language is named",
+        ),
+    ],
+)
+def test_a_pack_that_opens_closes_or_limits_wrongly_is_refused(
+    tmp_path: Path, entry: dict[str, Any], words: str
+):
+    sample: dict[str, Any] = {"id": "ab_x", "name": "X"}
+    if "kind" not in entry:
+        sample |= {"kind": "ability", "needs_experience": True}
+    with pytest.raises(CatalogError) as raised:
+        made_up_pack(
+            tmp_path / "bad", {**sample, **entry}, base=load_definitive_edition()
+        )
+    assert words in str(raised.value)
+
+
+def test_an_ability_they_may_not_learn_is_saved_marked_and_may_hold_them_back(
+    path: Path, strict: bool, ours: Catalog
+):
+    """Creation advises: no spend is refused, and only a saga that enforces
+    the rules keeps them from play."""
+    holds = (*SUITED, TakenEntry(id="vf_sheltered"), TakenEntry(id="vf_child"))
+    with writer_on(path, catalog=ours) as writer:
+        writer.admit("ana", "player")
+        edit(writer, path, type="magus", house="house_plain", stamina=1)
+        edit(writer, path, abilities=LEAST, virtues_and_flaws=holds)
+
+        def spend(budget: str, ability: str, step: str | None, words: str = "") -> None:
+            asked = partial(SpendCreationXp, budget=budget, amount=5, target=ability)
+            assert isinstance(send(writer, path, asked), Applied)
+            before = everything(path)
+            done = send(writer, path, FinishCreation)
+            held_back = bool(step) and strict
+            assert isinstance(done, Refused if held_back else Applied)
+            assert (everything(path) == before) is held_back
+            marked = {check.step: check for check in done.checks if check.mark == "✘"}
+            assert set(marked) == ({step} if step else set())
+            if step:
+                assert words in marked[step].words
+            edit(writer, path, play_state="In Creation")
+            assert isinstance(send(writer, path, RefundCreationXp, line=0), Applied)
+
+        spend(CHILDHOOD, "ab_judaic_lore", None)
+        spend(CHILDHOOD, "ab_etiquette", "Early Childhood", "can't be spent on")
+        spend(LATER, "ab_magic_lore", "Later Life", "needs a Virtue")
+        spend(APPRENTICE, "ab_magic_lore", None)
+        spend(APPRENTICE, "ab_heartbeast", "Heartbeast", "Only House Bjornaer")
+        spend(CHILDHOOD, "ab_charm", "Charm", "vf_sheltered keeps them")
+
+
+def test_a_mythic_kinds_virtue_opens_the_abilities_its_kind_must_have(ours: Catalog):
+    """DE pp. 57-58: a kind asks for a score in Abilities that a Virtue opens."""
+    asked: set[str] = set()
+    for kind in ours.entries.values():
+        if not isinstance(kind, MythicCompanionKind):
+            continue
+        for need in kind.minimums:
+            entry = ours.get(need.id)
+            if not isinstance(entry, Ability):
+                continue  # Only what is learned is asked about, not what is given.
+            if entry.type in {"general", "supernatural"}:
+                continue
+            learn = partial(answer, ours, LATER, need.id, need.detail)
+            assert learn().reason == "unopened"
+            assert learn(holds=(kind.type_virtue,)).reason == "opened"
+            asked.add(need.id)
+    lores = {"ab_faerie_lore", "ab_dominion_lore", "ab_magic_lore"}
+    assert asked == {*lores, "ab_dead_language", "ab_penetration"}
+
+
+ARTES = AbilityXp(id="ab_artes_liberales", xp=5)
+
+
+@pytest.mark.parametrize(
+    ("abilities", "mark"),
+    [
+        # DE p. 158: Latin, Greek, Hebrew or Arabic at 3, which costs 30.
+        ((ARTES,), "☞"),
+        ((ARTES, AbilityXp(id="ab_dead_language", detail="Greek", xp=29)), "☞"),
+        ((ARTES, AbilityXp(id="ab_dead_language", detail="Greek", xp=30)), None),
+        # DE p. 168: learned as a living language, it is the same one.
+        ((ARTES, AbilityXp(id="ab_living_language", detail="arabic", xp=30)), None),
+        ((ARTES, AbilityXp(id="ab_living_language", detail="Occitan", xp=75)), "☞"),
+        # Learning a language takes no other, and what was given wasn't learned.
+        ((AbilityXp(id="ab_dead_language", detail="Greek", xp=5),), None),
+        ((replace(ARTES, granted_xp=5, grants=(TAUGHT,)),), None),
+        ((AbilityXp(id="ab_magic_lore", xp=5),), None),
+    ],
+)
+def test_an_academic_ability_advises_a_scholars_language(
+    ours: Catalog, abilities: tuple[AbilityXp, ...], mark: str | None
+):
+    check = stands(ours, abilities=abilities).get("Academic Abilities: language")
+    assert (check and check.mark) == mark
+    assert check is None or check.citation.page == 158
+    # Whoever has yet to learn one is told the same, and may.
+    academic = answer(ours, "in play", ARTES.id, "", abilities=abilities)
+    assert academic.allowed
+    if ARTES in abilities:
+        assert academic.advice == check
+
+
+def test_an_ability_with_no_specialty_is_named_unless_it_takes_none(ours: Catalog):
+    """DE p. 157: each Ability except Spell Mastery."""
+    held = [
+        AbilityXp(id=key, xp=xp)
+        for key, xp in (("ab_swim", 5), ("ab_mastery", 5), ("ab_plain", 5))
+    ]
+    chosen = AbilityXp(id="ab_awareness", specialty="alertness", xp=5)
+    yet_to_begin = AbilityXp(id="ab_charm", specialty="", xp=0)
+    now = stands(ours, abilities=(*held, chosen, yet_to_begin))["Specializations"]
+    assert (now.mark, now.citation.page) == ("☞", 157)
+    assert now.words == "Each should have a specialty: Swim."
+    assert "Specializations" not in stands(ours, abilities=(chosen, *held[1:]))
+
+
+def test_advice_on_what_they_learned_never_holds_them_back(path: Path, ours: Catalog):
+    with writer_on(path, catalog=ours) as writer:
+        writer.admit("ana", "player")
+        edit(writer, path, type="magus", house="house_plain", stamina=1)
+        edit(writer, path, abilities=LEAST, virtues_and_flaws=SUITED)
+        asked = partial(SpendCreationXp, budget=APPRENTICE, amount=5, target=ARTES.id)
+        assert isinstance(send(writer, path, asked), Applied)
+        advised = {each.step for each in checks_of(writer, path) if each.mark == "☞"}
+        assert advised >= {"Specializations", "Academic Abilities: language"}
+        assert isinstance(send(writer, path, FinishCreation), Applied)
+
+
+def test_every_type_ships_its_row(ours: Catalog):
+    """DE pp. 157-159: who may ever learn one, and what else it takes."""
+    tongues = ("Latin", "Greek", "Hebrew", "Arabic")
+    anyone = (158, (), (), 0, True)
+    rows: dict[AbilityType, tuple[object, ...]] = {
+        "general": anyone,
+        "academic": (158, (), tongues, 3, True),
+        "arcane": anyone,
+        "martial": anyone,
+        "spell_mastery": (158, ("magus",), (), 0, False),
+        "supernatural": (159, (), (), 0, True),
+    }
+    assert set(rows) == set(ABILITY_TYPES)
+    for type, expected in rows.items():
+        row = ours.ability_type(type)
+        assert isinstance(row, AbilityTypeEntry)
+        asks = (row.languages, row.language_score, row.takes_specialization)
+        assert (row.citation.page, row.character_types, *asks) == expected
+        assert row.text and not re.search(r"<|\]\(", row.text)
+        assert bool(row.summary) == (len(row.text) > 750)

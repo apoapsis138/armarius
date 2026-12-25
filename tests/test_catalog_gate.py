@@ -73,7 +73,8 @@ from armarius.rules.structural import HANDLERS
 REPO = Path(__file__).resolve().parent.parent
 RULES_DIR = REPO / "armarius" / "rules"
 CATALOG_ID_LITERAL = re.compile(
-    r"\b(?:vf|ab|spell|table|house|kind|stage|allowance)_[a-z0-9_-]*", re.IGNORECASE
+    r"\b(?:vf|ab|abtype|spell|table|house|kind|stage|allowance)_[a-z0-9_-]*",
+    re.IGNORECASE,
 )
 
 
@@ -82,8 +83,6 @@ CATALOG_ID_LITERAL = re.compile(
 AWAITING = {
     "ab_curse_throwing",
     "ab_dowsing",
-    "ab_faerie_magic",
-    "ab_heartbeast",
     "ab_sense_holiness_and_unholiness",
     "vf_blood_of_the_nephilim",
     "vf_curse_throwing",
@@ -1028,7 +1027,7 @@ def test_escape_hatch_holds_one_rule_that_names_its_page() -> None:
 AWAITING_A_RULE: dict[FactName, str] = {}
 #: Facts that may be on one shipped entry alone. A fact is for what several
 #: entries say, so any other is a design question.
-ON_ONE_ENTRY: set[FactName] = {"opens", "may_enter", "has_the_gift"}
+ON_ONE_ENTRY: set[FactName] = {"may_enter", "has_the_gift"}
 
 
 def test_every_fact_has_a_rule_that_reads_it_and_more_than_one_entry() -> None:
@@ -1060,6 +1059,7 @@ def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:
     (rules / "leaky.py").write_text(
         'TOUGH = "vf_tough"\n'
         'ABILITY = "ab_latin"\n'
+        'TYPE = "abtype_arcane"\n'
         'SPELL = "spell_pilum"\n'
         'TABLE = "table_ease_factors"\n'
         "def dynamic(slug: str) -> str:\n"
@@ -1069,10 +1069,11 @@ def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:
     assert catalog_id_literal_violations(rules) == [
         "rules/leaky.py:1 names 'vf_tough'",
         "rules/leaky.py:2 names 'ab_latin'",
-        "rules/leaky.py:3 names 'spell_pilum'",
-        "rules/leaky.py:4 names 'table_ease_factors'",
-        "rules/leaky.py:6 names 'vf_'",
-        "rules/leaky.py:6 names 'table_'",
+        "rules/leaky.py:3 names 'abtype_arcane'",
+        "rules/leaky.py:4 names 'spell_pilum'",
+        "rules/leaky.py:5 names 'table_ease_factors'",
+        "rules/leaky.py:7 names 'vf_'",
+        "rules/leaky.py:7 names 'table_'",
     ]
 
 
@@ -1942,9 +1943,6 @@ def test_definitive_edition_abilities_match_chapter_five_printed_list() -> None:
     )
     not_yet_authored: frozenset[str] = frozenset(
         {
-            # House-limited Arcane Abilities authored with Ability access rules
-            "Faerie Magic",
-            "Heartbeast",
             # Mystery Cult Lore authored with Mystery Cult rules
             "Mystery Cult Lore: {cult}",
             # Supernatural Abilities authored with Realm / Supernatural rules
@@ -1995,7 +1993,8 @@ def test_definitive_edition_abilities_match_chapter_five_printed_list() -> None:
         # HTML in it, and has a summary only if it is long.
         assert not re.search(r"<|\]\(", entry.text), name
         described, line, printed_specialties = entry.text.partition("*Specialties")
-        assert described and (line or name == "Enigmatic Wisdom"), name
+        elsewhere = {"Enigmatic Wisdom", "Faerie Magic", "Heartbeast"}
+        assert described and (line or name in elsewhere), name
         assert all(s in printed_specialties for s in entry.specialties), name
         assert bool(entry.summary) == (len(entry.text) > 750), name
 

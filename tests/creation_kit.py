@@ -169,8 +169,13 @@ ASKED = tuple(
 )
 
 
+#: The advice on what they have learned, which has tests of its own.
+ADVICE = ("Specializations", "Academic Abilities: language")
+
+
 APART = (
     *ON_POINTS,
+    *ADVICE,
     *ASKED,
     "Apprenticeship",
     "Apprenticeship: least Abilities",
@@ -211,7 +216,8 @@ def bought(result: Result) -> tuple[Mark, int]:
     assert isinstance(result, Applied | Refused)
     (check,) = (each for each in result.checks if each.step == "Characteristics")
     assert check.budget is not None and check.citation == P48
-    assert all(o.mark == "✔" for o in result.checks if o is not check)
+    others = (o for o in result.checks if o is not check and o.step not in ADVICE)
+    assert all(other.mark == "✔" for other in others)
     return check.mark, check.budget.total
 
 
