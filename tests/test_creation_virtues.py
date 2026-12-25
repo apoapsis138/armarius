@@ -47,6 +47,7 @@ from armarius.commands import (
     Actor,
     Applied,
     ChooseHouse,
+    ChooseMythicKind,
     Create,
     Desk,
     DropVirtueOrFlaw,
@@ -68,6 +69,7 @@ from armarius.rules import (
     CHARACTER_CHECKS,
     NO_AURA,
     Check,
+    Pick,
     RuleContext,
     check_mythic_kind,
     check_requirements,
@@ -190,6 +192,72 @@ def test_a_supernatural_entry_keeps_its_realm(
     with writer_on(path, catalog=changed) as writer:
         edit(writer, path, stamina=1)
         assert realms()[0] == ("vf_any", "divine")
+
+
+def test_a_picked_supernatural_virtue_is_of_the_realm_they_choose(
+    path: Path, tmp_path: Path, houses: Catalog
+):
+    """DE p. 64: a House, a kind of Mythic Companion and another Virtue leave
+    the choice of realm open as taking one directly does."""
+    slot = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "major"}
+    giver = {"id": "vf_giver", "name": "Giver", "kind": "virtue", "size": "minor"}
+    giver |= {"category": "general", "grants": {"slots": [slot]}}
+    catalog = made_up_pack(tmp_path / "giver", giver, base=houses)
+
+    def sight() -> TakenEntry:
+        (one,) = (t for t in held(path)[0].virtues_and_flaws if t.id == "vf_sight")
+        return one
+
+    with writer_on(path, catalog=catalog) as writer:
+        writer.admit("ana", "player")
+        for kind, choice, command, chosen in (
+            ("magus", "major_virtue", ChooseHouse, {"house": "house_ex_miscellanea"}),
+            ("Mythic Companion", "supernatural_virtue", ChooseMythicKind)
+            + ({"kind": "kind_spirit_votary"},),
+            ("companion", "gift", TakeVirtueOrFlaw)
+            + ({"entry": EntryRef(id="vf_giver")},),
+        ):
+
+            def choose(
+                realm: Any,
+                entry: str = "vf_sight",
+                command: Any = command,
+                choice: str = choice,
+                chosen: dict[str, Any] = chosen,
+            ) -> Result:
+                pick = Pick(choice=choice, entry=EntryRef(id=entry), realm=realm)
+                return send(writer, path, command, picks=(pick,), **chosen)
+
+            edit(writer, path, type=kind, virtues_and_flaws=(), house=None)
+            edit(writer, path, mythic_kind=None)
+            before = everything(path)
+            for realm, entry in (
+                *(("mundane", "vf_sight"), ("magic", "vf_weak")),
+                *(("magic", "vf_elsewhere"),),
+            ):
+                refused = choose(realm, entry)
+                assert isinstance(refused, Refused) and refused.reason == "invalid"
+                assert "_" not in refused.words and everything(path) == before
+            assert isinstance(choose("faerie"), Applied) and sight().realm == "faerie"
+            if command is TakeVirtueOrFlaw:
+                continue
+            # Chosen again, it is the same copy, of another realm only if asked.
+            copy = sight().copy_id
+            for realm, now in (("divine", "divine"), (None, "divine")):
+                assert isinstance(choose(realm), Applied)
+                assert (sight().copy_id, sight().realm) == (copy, now)
+
+        # One they paid for and a House then gives them is asked of the same way.
+        for realm, now in ((None, "faerie"), ("infernal", "infernal")):
+            paid = TakenEntry(id="vf_sight", realm="faerie")
+            edit(writer, path, type="magus", virtues_and_flaws=(paid,), house=None)
+            pick = Pick(
+                choice="major_virtue", entry=EntryRef(id="vf_sight"), realm=realm
+            )
+            house = "house_ex_miscellanea"
+            result = send(writer, path, ChooseHouse, house=house, picks=(pick,))
+            assert isinstance(result, Applied)
+            assert sight().grant and sight().realm == now
 
 
 ONCE_EACH = "only once for each choice."

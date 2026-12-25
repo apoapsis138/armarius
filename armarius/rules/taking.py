@@ -201,6 +201,19 @@ def free_copy(context: RuleContext, entry: EntryRef, grant: Grant) -> Character:
     return replace(character, virtues_and_flaws=held)
 
 
+def of_realm(
+    character: Character, copy_id: str, realm: SupernaturalRealm | None
+) -> Character:
+    """The character with that copy of `realm`, or as it was if that is None."""
+    held = tuple(
+        replace(taken, realm=realm or taken.realm)
+        if taken.copy_id == copy_id
+        else taken
+        for taken in character.virtues_and_flaws
+    )
+    return replace(character, virtues_and_flaws=held)
+
+
 def without_grants(held: AbilityXp, goes: Callable[[Grant], bool]) -> AbilityXp | None:
     """The Ability without the marks `goes` picks out, and without the score
     given for free once none is left. None if nothing of it is their own."""

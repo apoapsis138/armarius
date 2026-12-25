@@ -440,6 +440,8 @@ class PickMsg(_WireModel):
     choice: PlainId
     id: CatalogIdStr
     detail: str = Field(default="", max_length=200)
+    #: As for a Virtue or Flaw taken directly.
+    realm: SupernaturalRealm | None = None
 
 
 class ChooseHouseMsg(_WireModel):
@@ -751,7 +753,10 @@ def _entry(message: PickMsg | TakeVirtueOrFlawMsg) -> EntryRef:
 def _picks(
     message: ChooseHouseMsg | ChooseMythicKindMsg | TakeVirtueOrFlawMsg,
 ) -> tuple[Pick, ...]:
-    return tuple(Pick(choice=pick.choice, entry=_entry(pick)) for pick in message.picks)
+    return tuple(
+        Pick(choice=pick.choice, entry=_entry(pick), realm=pick.realm)
+        for pick in message.picks
+    )
 
 
 def _ledger_command(

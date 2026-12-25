@@ -1102,6 +1102,14 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
         assert (refused["status"], refused["reason"]) == ("refused", "invalid")
         assert "elsewhere" not in refused["words"]
     _edit_ana(writer, saga_path, type="Mythic Companion")
+    # None of the options, so it is saved and marked, and of the realm asked for.
+    sight = {"choice": "free_virtue", "id": "vf_second_sight", "realm": "faerie"}
+    await choose("kind_devil_child", sight)
+    (check,) = (await _recv_result(ana_ch, "k"))["checks"]
+    assert check["mark"] == "✘"
+    with SagaReader.open(saga_path) as saga:
+        taken = saga.get(Character, "ch-ana").record.virtues_and_flaws
+    assert [t.realm for t in taken if t.id == "vf_second_sight"] == ["faerie"]
     await choose("kind_devil_child", pick)
     (check,) = (await _recv_result(ana_ch, "k"))["checks"]
     assert (check["mark"], check["page"]) == ("✔", 56)
@@ -1204,6 +1212,7 @@ async def test_taking_and_dropping_over_wire(
         *({"realm": realm} for realm in ("mundane", "Magic", "", 1)),
         {"picks": [{**pick, "id": "Not Plain!"}]},
         {"picks": [{**pick, "grant": None}]},
+        {"picks": [{**pick, "realm": "mundane"}]},
         {"picks": [pick] * 21},
     ):
         got = await ask("take", **{"id": "vf_tough", **more})

@@ -33,6 +33,7 @@ from .taking import (
     drop_entry,
     free_copy,
     limit_reached,
+    of_realm,
     paid_copies,
     remove_grants,
     take_entry,
@@ -48,6 +49,9 @@ class Pick:
     #: The choice's key in the chosen entry.
     choice: str
     entry: EntryRef
+    #: The realm a Supernatural one is to be of. None is the one it already has,
+    #: or the one it is of when nobody says.
+    realm: SupernaturalRealm | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -77,7 +81,7 @@ def check_picks(
 ) -> None:
     """ValueError for a pick that answers none of the choices, for one answered
     more often than it can be, or for a pick that isn't a Virtue or Flaw the
-    catalog knows or the choice names. One with a choice of its own is refused
+    catalog knows or the choice names, or can't be of the realm it says. One with a choice of its own is refused
     too, as nothing could answer that."""
     choices = {choice.key: choice for gift in gifts for choice in gift.grants.choices}
     answered: list[str] = []
@@ -94,6 +98,10 @@ def check_picks(
             raise ValueError("The catalog has no such Virtue or Flaw.")
         if isinstance(entry, VirtueOrFlaw) and entry.grants.choices:
             raise ValueError("What is picked can't have a choice of its own to make.")
+        if isinstance(entry, VirtueOrFlaw):
+            entry.realm_for(pick.realm)
+        elif pick.realm:
+            raise ValueError("The catalog can't say yet what realm that may be of.")
 
 
 def take_with_gifts(
@@ -195,6 +203,7 @@ def give(
         else:
             stays.append(given)
             goes.remove(again)
+            before = of_realm(before, again.copy_id, given.realm)
     character = remove_grants(
         replace(
             before,
@@ -210,13 +219,17 @@ def give(
     for given in new:
         now = replace(context, character=character)
         if _paid_copies(character, given) and limit_reached(now, given.entry):
+            copy_id = _paid_copies(character, given)[0].copy_id
             character = free_copy(now, given.entry, given.mark)
+            character = of_realm(character, copy_id, given.realm)
         else:
             roomy = _with_room(context, character, given, (*stays, *new))
             now = replace(context, character=roomy)
             if given.outright and limit_reached(now, given.entry):
                 continue
-            character = take_with_gifts(now, given.entry, grant=given.mark)
+            character = take_with_gifts(
+                now, given.entry, grant=given.mark, realm=given.realm
+            )
         character = _without_spare_copies(context, character, given)
     return character
 
@@ -229,6 +242,7 @@ class _Given:
     mark: Grant
     #: Whether it is left out, not refused, where there is no room for it.
     outright: bool
+    realm: SupernaturalRealm | None = None
 
     def is_held_as(self, held: TakenEntry) -> bool:
         grant = held.grant
@@ -288,11 +302,16 @@ def _all_given(gifts: tuple[Gift, ...], picks: tuple[Pick, ...]) -> Iterator[_Gi
         for choice in gift.grants.choices:
             mark = replace(gift.mark, choice=choice.key)
             required = choice.entry if isinstance(choice, RequiredFlaw) else None
-            answers = [pick.entry for pick in picks if pick.choice == choice.key]
+            answers = [pick for pick in picks if pick.choice == choice.key]
             if required and not answers:
-                answers = [required]
-            for entry in answers:
-                yield _Given(entry=entry, mark=mark, outright=entry == required)
+                answers = [Pick(choice=choice.key, entry=required)]
+            for pick in answers:
+                yield _Given(
+                    entry=pick.entry,
+                    mark=mark,
+                    outright=pick.entry == required,
+                    realm=pick.realm,
+                )
 
 
 def _abilities_given(
