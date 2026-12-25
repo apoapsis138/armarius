@@ -6,6 +6,12 @@ transport port; this module runs an asyncio event loop on its own thread
 decodes seat requests through pydantic, submits Commands to `SingleWriter`,
 serves `seat_view` from a read-only `SagaReader`, and pushes filtered view
 updates when the saga changes.
+
+Pattern: Active Object. One worker thread owns the reader and does, in the
+order asked, whatever the loop would otherwise wait on: a view, a Picture, a
+question, an entry in the audit log. Each seat is owed at most one view at a
+time, read once the last has been sent, so a burst of changes is one push and
+no older view follows a newer.
 """
 
 from __future__ import annotations
@@ -21,7 +27,7 @@ import socket
 import threading
 import time
 from collections.abc import Callable, Coroutine
-from concurrent.futures import Future
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
@@ -174,7 +180,18 @@ class _Session:
     strikes: int = 0
     in_flight: int = 0
     last_view: SeatView | None = None
+    #: Held from reading a view until it is sent, so views go out in order.
+    view_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    #: Whether a push is waiting to read a view, which will be the latest.
+    view_owed: bool = False
     closed: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class _ReadView:
+    view: SeatView
+    #: `view` as it goes over the wire.
+    wire: dict[str, Any]
 
 
 class RemoteHost:
@@ -216,7 +233,9 @@ class RemoteHost:
         self._tasks: set[asyncio.Task[None]] = set()
         self._conn_ids = itertools.count(1)
         self._chunk_ids = itertools.count(1)
-        self._view_cache: dict[tuple[str, Role, int], SeatView] = {}
+        self._worker = ThreadPoolExecutor(1, "remote-host-worker")
+        #: The worker's alone, as the reader is.
+        self._view_cache: dict[tuple[str, Role, int], _ReadView] = {}
         self._reader: SagaReader | None = None
         self._runner: web.AppRunner | None = None
         self._stopping = False
@@ -252,9 +271,9 @@ class RemoteHost:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         try:
-            self._reader = SagaReader.open(self._saga_path)
-            opened = (loop, self._reader.saga_id)
+            opened = (loop, self._worker.submit(self._open_reader).result())
         except BaseException as exc:  # noqa: BLE001 - propagated to constructor
+            self._worker.shutdown()
             loop.close()
             ready.set_exception(exc)
             return
@@ -272,10 +291,24 @@ class RemoteHost:
             if self._runner is not None:
                 loop.run_until_complete(self._runner.cleanup())
                 self._runner = None
-            reader = self._reader
-            self._reader = None
-            reader.close()
+            self._worker.submit(self._close_reader)
+            self._worker.shutdown()
             loop.close()
+
+    def _open_reader(self) -> str:
+        """Open the saga for reading, on the worker; its id."""
+        self._reader = SagaReader.open(self._saga_path)
+        return self._reader.saga_id
+
+    def _close_reader(self) -> None:
+        if self._reader is not None:
+            self._reader.close()
+            self._reader = None
+
+    async def _in_worker[A](self, work: Callable[[], A]) -> A:
+        """What `work` returns, done on the worker once all asked of it before
+        is. It is done even if whoever waits for it is cancelled."""
+        return await asyncio.shield(asyncio.wrap_future(self._worker.submit(work)))
 
     def create_player(
         self, name: str, role: Role, passcode: str | None = None
@@ -398,6 +431,14 @@ class RemoteHost:
             with self._audit_path.open("a", encoding="utf-8") as fh:
                 fh.write(line)
 
+    async def _record(
+        self, event: str, seat_id: str | None, outcome: str, *, computer_id: str = ""
+    ) -> None:
+        """`_audit`, for the loop, which goes on once the entry is written."""
+        await self._in_worker(
+            partial(self._audit, event, seat_id, outcome, computer_id=computer_id)
+        )
+
     def approve_computer(self, computer_id: str) -> None:
         """Let a waiting computer sign in. The Player's other computers go on
         as they are, since a seat admitted already keeps its admission."""
@@ -433,7 +474,7 @@ class RemoteHost:
             self.registry.set_role(seat_id, role)
             if admission is not None:
                 self.registry.bind_admission(seat_id, admission)
-        self._soon(partial(self._schedule_role_update, seat_id))
+        self._soon(partial(self._owe_views, seat_id))
         self._audit("set_role", seat_id, role)
 
     def revoke_computer(self, computer_id: str) -> None:
@@ -578,13 +619,17 @@ class RemoteHost:
 
     def _on_writer_change(self, _event: ChangeEvent) -> None:
         if not self._stopping and self.loop.is_running():
-            self.loop.call_soon_threadsafe(self._schedule_broadcast)
+            self.loop.call_soon_threadsafe(self._owe_views)
 
-    def _schedule_broadcast(self) -> None:
-        self._spawn(self._broadcast_views())
-
-    def _schedule_role_update(self, seat_id: str) -> None:
-        self._spawn(self._push_role_update(seat_id))
+    def _owe_views(self, seat_id: str | None = None) -> None:
+        """Owe each connection signed in, or each of one seat's, the view as it
+        is now. One already owed a view gets this one instead."""
+        for session in self._sessions:
+            if session.view_owed or session.seat_id is None:
+                continue
+            if seat_id in (None, session.seat_id):
+                session.view_owed = True
+                self._spawn(self._push_view(session))
 
     def _schedule_end_sessions(self) -> None:
         self._spawn(self._end_dead_sessions())
@@ -601,56 +646,56 @@ class RemoteHost:
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
-    def _current_view(self, seat_id: str, role: Role) -> SeatView:
+    def _read_view(self, seat_id: str, role: Role) -> _ReadView:
+        """The seat's view as the saga is now. For the worker alone."""
         assert self._reader is not None
         with self._reader.snapshot():
-            counter = self._reader.change_counter
-            key = (seat_id, role, counter)
+            key = (seat_id, role, self._reader.change_counter)
             cached = self._view_cache.get(key)
             if cached is not None:
                 return cached
             view = seat_view(self._reader, Viewer(seat_id, role))
         if len(self._view_cache) > 64:
             self._view_cache.clear()
-        self._view_cache[(seat_id, role, view.change_counter)] = view
-        return view
+        read = self._view_cache[key] = _ReadView(view, serialize_seat_view(view))
+        return read
 
-    async def _broadcast_views(self) -> None:
-        for session in tuple(self._sessions):
-            if session.closed or session.seat_id is None or session.role is None:
-                continue
-            state = self._live_state(session)
-            if state is None:
-                await self._end_session(session)
-                continue
-            try:
-                await self._push_view_if_changed(session, state.role)
-            except StoreError:
-                log.exception("Failed to build seat view for %s.", session.seat_id)
-
-    async def _push_role_update(self, seat_id: str) -> None:
-        for session in tuple(self._sessions):
-            if session.closed or session.seat_id != seat_id:
-                continue
-            state = self._live_state(session)
-            if state is None:
-                await self._end_session(session)
-                continue
-            try:
-                view = self._current_view(seat_id, state.role)
-            except StoreError:
-                log.exception("Failed to build seat view for %s.", seat_id)
-                continue
-            latest = self._live_state(session)
-            if latest is None or latest.role != state.role:
-                continue
-            if await self._send_safe(
-                session,
-                ViewUpdateMsg(role=state.role, view=serialize_seat_view(view)),
-                require_role=state.role,
-            ):
-                session.role = state.role
-                session.last_view = view
+    async def _push_view(self, session: _Session, *, always: bool = False) -> None:
+        """Send a connection its seat's view as it is now, with the role if
+        that has changed; if neither has since the last, only `always`."""
+        async with session.view_lock:
+            session.view_owed = False
+            while not session.closed and session.seat_id and session.role:
+                state = self._live_state(session)
+                if state is None:
+                    await self._end_session(session)
+                    return
+                try:
+                    read = await self._in_worker(
+                        partial(self._read_view, session.seat_id, state.role)
+                    )
+                except StoreError:
+                    log.exception("Failed to build seat view for %s.", session.seat_id)
+                    return
+                prev = session.last_view
+                same_role = session.role == state.role
+                if (
+                    not always
+                    and same_role
+                    and prev is not None
+                    and replace(prev, change_counter=read.view.change_counter)
+                    == read.view
+                ):
+                    return
+                told = None if same_role and not always else state.role
+                if await self._send_safe(
+                    session,
+                    ViewUpdateMsg(role=told, view=read.wire),
+                    require_role=state.role,
+                ):
+                    session.role = state.role
+                    session.last_view = read.view
+                    return
 
     async def _end_dead_sessions(self) -> None:
         for session in tuple(self._sessions):
@@ -664,24 +709,6 @@ class RemoteHost:
         else:
             await self._send_error(session, "signed_out", "Sign in again.")
         await self._close_session(session)
-
-    async def _push_view_if_changed(self, session: _Session, role: Role) -> None:
-        assert session.seat_id is not None
-        view = self._current_view(session.seat_id, role)
-        prev = session.last_view
-        if (
-            prev is not None
-            and session.role == role
-            and replace(prev, change_counter=view.change_counter) == view
-        ):
-            return
-        if await self._send_safe(
-            session,
-            ViewUpdateMsg(view=serialize_seat_view(view)),
-            require_role=role,
-        ):
-            session.role = role
-            session.last_view = view
 
     async def _send_safe(
         self,
@@ -802,7 +829,10 @@ class RemoteHost:
         match msg:
             case GetViewMsg():
                 try:
-                    view = self._current_view(session.seat_id, live_role)
+                    await self._send_view(
+                        session,
+                        lambda _, wire: ViewMsg(request_id=msg.request_id, view=wire),
+                    )
                 except StoreError:
                     log.exception("Failed to read seat view for %s.", session.seat_id)
                     await self._send_error(
@@ -811,14 +841,6 @@ class RemoteHost:
                         "Saga cannot be read.",
                         request_id=msg.request_id,
                     )
-                    return
-                if await self._send_safe(
-                    session,
-                    ViewMsg(request_id=msg.request_id, view=serialize_seat_view(view)),
-                    require_role=live_role,
-                ):
-                    session.role = live_role
-                    session.last_view = view
             case GetPictureMsg():
                 await self._serve_picture(session, msg, live_role)
             case StartPasscodeChangeMsg() | ChangePasscodeMsg():
@@ -844,15 +866,15 @@ class RemoteHost:
                         else _result_message(msg.request_id, refused)
                     )
                     await self._send_safe(session, answer)
-                    await self._push_role_update(session.seat_id)
+                    await self._push_view(session, always=True)
                     return
                 if isinstance(msg, QuestionMessage):
-                    await self._answer_question(session, msg, state.admission)
+                    await self._answer_question(session, msg)
                     return
                 if isinstance(msg, CreateRecordMsg) and not self._create_limiter.allow(
                     session.seat_id
                 ):
-                    self._audit(
+                    await self._record(
                         "create",
                         session.seat_id,
                         "rate_limited",
@@ -947,9 +969,9 @@ class RemoteHost:
                         msg.computer,
                     )
                 except InviteError as exc:
-                    self._audit("redeem_invite", None, "refused")
+                    await self._record("redeem_invite", None, "refused")
                     raise _refusal(exc, "invalid_invite") from exc
-                self._audit(
+                await self._record(
                     "redeem_invite",
                     status.seat_id,
                     status.state,
@@ -969,7 +991,7 @@ class RemoteHost:
                         msg.saga_id, msg.seat_id, msg.credential
                     )
                 except InviteError as exc:
-                    self._audit("sign_in", msg.seat_id, "refused")
+                    await self._record("sign_in", msg.seat_id, "refused")
                     raise _refusal(exc, "unauthenticated") from exc
                 await self._send_safe(session, ChallengeMsg.of(session.challenge))
             case ProveMsg():
@@ -983,9 +1005,11 @@ class RemoteHost:
                         msg.credential,
                     )
                 except InviteError as exc:
-                    self._audit("request_reset", msg.seat_id, "refused")
+                    await self._record("request_reset", msg.seat_id, "refused")
                     raise _refusal(exc, "unauthenticated") from exc
-                self._audit("request_reset", msg.seat_id, "ok", computer_id=computer_id)
+                await self._record(
+                    "request_reset", msg.seat_id, "ok", computer_id=computer_id
+                )
                 await self._send_safe(session, ResetRequestedMsg())
             case _:
                 raise WireProtocolError("unauthenticated", "Sign in first.")
@@ -1000,9 +1024,9 @@ class RemoteHost:
                 self._finish_sign_in_sync, challenge, msg.proof
             )
         except InviteError as exc:
-            self._audit("sign_in", seat_id, "refused", computer_id=computer_id)
+            await self._record("sign_in", seat_id, "refused", computer_id=computer_id)
             raise _refusal(exc, "unauthenticated") from exc
-        self._audit("sign_in", seat_id, "ok", computer_id=computer_id)
+        await self._record("sign_in", seat_id, "ok", computer_id=computer_id)
         session.computer_id = computer_id
         session.generation = seat_state.generation
         session.seat_id = seat_id
@@ -1014,21 +1038,33 @@ class RemoteHost:
             await self._send_error(session, "unavailable", "Saga cannot be read.")
 
     async def _welcome(self, session: _Session, seat_id: str) -> None:
-        """Send the seat its first view, for the role it has as that is sent."""
-        while state := self._live_state(session):
-            view = self._current_view(seat_id, state.role)
-            session.role = state.role
-            if await self._send_safe(
-                session,
-                WelcomeMsg(
-                    seat_id=seat_id, role=state.role, view=serialize_seat_view(view)
-                ),
-                require_role=state.role,
-            ):
-                session.last_view = view
-                return
-            if session.closed:
-                return
+        """Send the seat its first view, and the role it is for."""
+        await self._send_view(
+            session,
+            lambda role, wire: WelcomeMsg(seat_id=seat_id, role=role, view=wire),
+        )
+
+    async def _send_view(
+        self,
+        session: _Session,
+        message: Callable[[Role, dict[str, Any]], WelcomeMsg | ViewMsg],
+    ) -> None:
+        """Send `message` of the seat's view, for the role it has as that is
+        sent. StoreError if the saga can't be read."""
+        assert session.seat_id is not None
+        async with session.view_lock:
+            while state := self._live_state(session):
+                read = await self._in_worker(
+                    partial(self._read_view, session.seat_id, state.role)
+                )
+                sent = message(state.role, read.wire)
+                if await self._send_safe(session, sent, require_role=state.role):
+                    session.last_view = read.view
+                    if isinstance(sent, WelcomeMsg):
+                        session.role = sent.role
+                    return
+                if session.closed:
+                    return
         await self._end_session(session)
 
     async def _handle_passcode_change(
@@ -1057,22 +1093,23 @@ class RemoteHost:
                 new_passcode,
             )
         except InviteError as exc:
-            self._audit("change_passcode", seat_id, "refused", computer_id=computer_id)
+            await self._record(
+                "change_passcode", seat_id, "refused", computer_id=computer_id
+            )
             refused = _refusal(exc, "unauthenticated")
             await self._send_safe(session, ErrorServerMsg.of(refused, msg.request_id))
             return
         self._schedule_end_sessions()
-        self._audit("change_passcode", seat_id, "ok", computer_id=computer_id)
+        await self._record("change_passcode", seat_id, "ok", computer_id=computer_id)
         await self._send_safe(session, PasscodeChangedMsg(request_id=msg.request_id))
 
     async def _serve_picture(
         self, session: _Session, msg: GetPictureMsg, role: Role
     ) -> None:
         assert session.seat_id is not None
-        assert self._reader is not None
+        read = partial(self._read_picture, session.seat_id, role, msg.name)
         try:
-            view = self._current_view(session.seat_id, role)
-            data = self._reader.picture(msg.name) if msg.name in view.pictures else None
+            data = await self._in_worker(read)
         except StoreError:
             log.exception("Failed to read picture for %s.", session.seat_id)
             data = None
@@ -1089,34 +1126,50 @@ class RemoteHost:
             PictureMsg(
                 request_id=msg.request_id,
                 name=msg.name,
-                data_b64=base64.b64encode(data).decode("ascii"),
+                data_b64=data,
             ),
             require_role=role,
         )
 
-    async def _answer_question(
-        self, session: _Session, msg: QuestionMessage, admission: int
-    ) -> None:
-        assert session.seat_id is not None
+    def _read_picture(self, seat_id: str, role: Role, name: str) -> str | None:
+        """A Picture the seat's view shows, in base64; None for any other. For
+        the worker alone."""
+        if name not in self._read_view(seat_id, role).view.pictures:
+            return None
         assert self._reader is not None
-        match msg:
-            case BaseBotchDiceMsg():
-                answer = self._writer.base_botch_dice(
-                    build_roll(msg.roll, session.seat_id),
-                    self._reader,
-                    expected_admission=admission,
-                    expected_role=msg.as_role,
-                )
-            case CreationChecklistMsg():
-                answer = self._writer.creation_checklist(
-                    build_finish(msg, session.seat_id),
-                    self._reader,
-                    expected_admission=admission,
-                    expected_role=msg.as_role,
-                )
+        data = self._reader.picture(name)
+        return None if data is None else base64.b64encode(data).decode("ascii")
+
+    async def _answer_question(self, session: _Session, msg: QuestionMessage) -> None:
+        answer = await self._in_worker(partial(self._ask_writer, session, msg))
         await self._send_safe(
             session, _question_message(msg, answer), require_role=msg.as_role
         )
+
+    def _ask_writer(
+        self, session: _Session, msg: QuestionMessage
+    ) -> BotchDice | tuple[Check, ...] | Refused:
+        """The writer's answer, read from the saga as it is now, for the seat
+        as it is admitted now. For the worker alone."""
+        assert self._reader is not None and session.seat_id is not None
+        seat_id, state = session.seat_id, self._live_state(session)
+        if state is None:
+            return Refused("revoked", "That seat has been closed.")
+        match msg:
+            case BaseBotchDiceMsg():
+                return self._writer.base_botch_dice(
+                    build_roll(msg.roll, seat_id),
+                    self._reader,
+                    expected_admission=state.admission,
+                    expected_role=msg.as_role,
+                )
+            case CreationChecklistMsg():
+                return self._writer.creation_checklist(
+                    build_finish(msg, seat_id),
+                    self._reader,
+                    expected_admission=state.admission,
+                    expected_role=msg.as_role,
+                )
 
     async def _start_command(
         self, session: _Session, msg: CommandMessage, admission: int
@@ -1140,12 +1193,14 @@ class RemoteHost:
         except RuntimeError:
             future: Future[Result] = Future()
             future.set_result(Refused("revoked", "The host is closing."))
-        # On the answer itself, since closing the connection ends the task that
-        # waits for it and the Command may still be applied.
-        future.add_done_callback(
-            partial(self._audit_answer, session.seat_id, session.computer_id, msg.type)
-        )
         session.in_flight += 1
+        # On the answer itself, since closing the connection ends the task that
+        # waits for it and the Command may still be applied. Added by the
+        # worker, since an answer already there is entered by whoever adds it.
+        entered = partial(
+            self._audit_answer, session.seat_id, session.computer_id, msg.type
+        )
+        await self._in_worker(partial(future.add_done_callback, entered))
         task = self.loop.create_task(
             self._finish_command(session, msg, command.discloses, future)
         )

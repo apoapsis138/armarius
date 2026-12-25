@@ -19,6 +19,7 @@ from seat_kit import (
     join,
     new_identity,
     only_request,
+    recv_answer,
     recv_json,
     recv_result,
     send_json,
@@ -695,7 +696,7 @@ async def test_seat_persist_model_rules_replay_across_host_restart(
 
         # Storyguide sets new passcode: old passcode stays out across restart.
         host.set_passcode(sg.id, NEW_PASSCODE)
-        assert (await recv_json(ch_a))["code"] == "signed_out"
+        assert (await recv_answer(ch_a))["code"] == "signed_out"
         pipe_a.close_peer()
         pipe_b.close_peer()
 
@@ -729,7 +730,7 @@ async def test_seat_persist_model_rules_replay_across_host_restart(
         with SagaReader.open(saga_path) as saga:
             id_a = next(d.id for d in saga.saved_seats().devices if not d.revoked)
         host.revoke_computer(id_a)
-        assert (await recv_json(ch_a))["code"] == "revoked"
+        assert (await recv_answer(ch_a))["code"] == "revoked"
         pipe_a.close_peer()
         refused = writer.submit(
             Create(actor=Seat(sg.id), record=Covenant(id="", name="Ghost"), words="No.")
