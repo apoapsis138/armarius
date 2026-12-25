@@ -126,7 +126,8 @@ def test_a_status_gives_what_the_book_says_until_it_is_dropped(
         (("vf_paid_rights", "vf_jurist", "vf_baccalaureus"), ""),
         (("vf_paid_rights", "vf_baccalaureus"), "Paid Rights and Baccalaureus"),
         (("vf_paid_rights", "vf_muqta", "vf_emir"), ""),
-        (("vf_paid_rights", "vf_muqta"), "Paid Rights and Muqtaʿ"),
+        # "All rules for the Landed Noble Virtue apply" (p. 99).
+        (("vf_paid_rights", "vf_muqta"), ""),
         (("vf_minor_outsider", "vf_mazdean_priest"), ""),
         (("vf_major_outsider", "vf_mazdean_priest"), ""),
     ],

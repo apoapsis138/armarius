@@ -607,6 +607,14 @@
             "entry": "vf_landed_noble",
             "least": 1
           }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_muqta",
+            "least": 1
+          }
         }
       ],
       "not_applied": [
