@@ -1,4 +1,4 @@
-"""Switching a rule on or off for the saga, as a Command (ADR 0046)."""
+"""Switching a rule on or off for the saga, as a Command (ADR 0053)."""
 
 from __future__ import annotations
 

@@ -53,16 +53,16 @@ VERBS = 1550
 
 #: Waiting parts for each moment, lowered as WAITING is.
 WAITING_PARTS = {
-    "1": 124,
+    "1": 119,
     "2": 85,
-    "3": 89,
+    "3": 90,
     "4": 55,
     "5": 146,
     "6": 153,
     "7": 173,
     "8": 193,
-    "9": 28,
-    "hosting": 39,
+    "9": 29,
+    "hosting": 36,
 }
 
 REPO = Path(__file__).resolve().parent.parent
@@ -104,16 +104,48 @@ def status_violations(name: str, entry: Status) -> list[str]:
     return []
 
 
-def names_a_test(node: str) -> bool:
-    """Whether "tests/x.py::test_y" names a test."""
-    file, _, function = node.partition("::")
-    path = REPO / file
-    if not (file.startswith("tests/") and function.startswith("test_")):
-        return False
-    if not path.is_file():
-        return False
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    return any(isinstance(n, ast.FunctionDef) and n.name == function for n in tree.body)
+def marked_shows(node: ast.expr) -> str | None:
+    """The place or part a `@pytest.mark.shows("...")` decorator names."""
+    match node:
+        case ast.Call(
+            func=ast.Attribute(attr="shows"), args=[ast.Constant(value=str(name))]
+        ):
+            return name
+        case _:
+            return None
+
+
+def claims_of_tests() -> dict[str, set[str]]:
+    """What each test says it sees, by "tests/x.py::test_y"."""
+    claims: dict[str, set[str]] = {}
+    for path in sorted((REPO / "tests").glob("test_*.py")):
+        for node in ast.parse(path.read_text(encoding="utf-8")).body:
+            if isinstance(node, ast.FunctionDef):
+                names = {marked_shows(d) for d in node.decorator_list} - {None}
+                if names:
+                    claims[f"tests/{path.name}::{node.name}"] = {str(n) for n in names}
+    return claims
+
+
+def claim_violations(
+    screens: list[Screen], parts: list[Part], claims: dict[str, set[str]]
+) -> list[str]:
+    """An on-screen entry names a test marked as showing it, and a test is
+    marked as showing only what is on screen."""
+    entries: dict[str, Status] = {s["screen"]: s for s in screens}
+    entries |= {f"{p['screen']} | {p['part']}": p for p in parts}
+    bad = [
+        f"{name} is on screen but its test isn't marked as showing it"
+        for name, entry in entries.items()
+        if "on_screen" in entry and name not in claims.get(entry.get("test", ""), ())
+    ]
+    bad += [
+        f"{test} is marked as showing {name}, which isn't on screen in the list"
+        for test, names in claims.items()
+        for name in sorted(names)
+        if "on_screen" not in entries.get(name, {})
+    ]
+    return bad
 
 
 def part_violations(parts: list[Part], screens: list[Screen]) -> list[str]:
@@ -135,8 +167,6 @@ def part_violations(parts: list[Part], screens: list[Screen]) -> list[str]:
             bad.append(f"{name} is on no place of the screen list")
         elif "left" in screen and "left" not in part:
             bad.append(f"{name} is on a place left for later, so is left too")
-        if "on_screen" in part and not names_a_test(part.get("test", "")):
-            bad.append(f"{name} is on screen but names no test that sees it")
     return bad
 
 
@@ -168,6 +198,27 @@ def test_every_part_has_one_status():
     assert part_violations(load_parts(), load()) == []
 
 
+def test_on_screen_entries_and_marked_tests_match():
+    assert claim_violations(load(), load_parts(), claims_of_tests()) == []
+
+
+def test_the_claim_check_catches_what_it_looks_for():
+    screens, parts, claims = load(), load_parts(), claims_of_tests()
+    seen = next(p for p in parts if "on_screen" in p)
+    name = f"{seen['screen']} | {seen['part']}"
+    unmarked = {test: names - {name} for test, names in claims.items()}
+    assert claim_violations(screens, parts, unmarked) == [
+        f"{name} is on screen but its test isn't marked as showing it"
+    ]
+    for wrong in ("page/shelf | No such part", "page/armarium"):
+        assert claim_violations(
+            screens, parts, {**claims, "tests/test_docs.py::test_no": {wrong}}
+        ) == [
+            f"tests/test_docs.py::test_no is marked as showing {wrong}, "
+            "which isn't on screen in the list"
+        ]
+
+
 def test_the_waiting_parts_only_go_down():
     assert waiting_by_moment(load_parts()) == WAITING_PARTS, (
         "lower WAITING_PARTS to match what was ported; never raise the sum"
@@ -183,10 +234,6 @@ def test_the_part_checks_catch_what_they_look_for():
     bare: Part = {"screen": first["screen"], "part": first["part"], "kind": "section"}
     assert f"{name} needs one of on_screen, moment or left" in part_violations(
         [bare, *rest], screens
-    )
-    unseen: Part = {**bare, "on_screen": True, "test": "tests/test_docs.py::test_no"}
-    assert f"{name} is on screen but names no test that sees it" in part_violations(
-        [unseen, *rest], screens
     )
     lost: Part = {**bare, "screen": "page/new", "moment": 1}
     assert f"page/new: {first['part']} is on no place of the screen list" in (

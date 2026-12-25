@@ -29,7 +29,7 @@ def plain_names(changelog: str) -> dict[str, str]:
     start = next((n for n, line in enumerate(lines) if line == "## Features"), None)
     if start is None:
         return {}
-    rows = []
+    rows: list[list[str]] = []
     for line in lines[start + 1 :]:
         if line.startswith("## "):
             break

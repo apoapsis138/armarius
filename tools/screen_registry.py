@@ -30,6 +30,8 @@ class Status(TypedDict):
     moment: NotRequired[int | str]
     card: NotRequired[str]
     left: NotRequired[str]
+    #: For an on-screen entry, the test that sees it, as "tests/x.py::test_y".
+    test: NotRequired[str]
 
 
 class Screen(Status):
@@ -51,8 +53,6 @@ class Part(Status):
     id: NotRequired[str]
     #: Which of 5.x's add, edit, remove and restore arrive with a section.
     verbs: NotRequired[list[str]]
-    #: For an on-screen part, the test that sees it, as "tests/x.py::test_y".
-    test: NotRequired[str]
 
 
 def load(path: Path = REGISTRY) -> list[Screen]:

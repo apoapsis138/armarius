@@ -1,8 +1,10 @@
 ---
-status: accepted
+status: superseded
 ---
 
 # Every rule follows one recipe, held by one guard
+
+Status: Superseded by [ADR 0053](0053-rules-and-rolls-run-from-verified-catalog-data.md)
 
 ADR 0044 gave every roll's score one engine, but nothing made a rule use it. A die was still thrown and totalled by hand beside the engine: Initiative and a Disguise roll each added a stress die to their score themselves, and Initiative kept a botch at 0 where the book keeps it at the modifiers (DE p. 7). Records were changed the same way, a wound, a point of xp or a pawn of vis written wherever a form or season needed it.
 

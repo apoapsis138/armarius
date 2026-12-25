@@ -57,6 +57,15 @@ site = [
     "mkdocs-material>=9.6",
 ]
 
+[tool.ruff]
+include = [
+    "pyproject.toml",
+    "armarius.py",
+    "armarius/**/*.py",
+    "tests/**/*.py",
+    "tools/**/*.py",
+]
+
 [tool.ruff.lint]
 # TRY004: data of the wrong shape read from a save raises ValueError, as
 # loading does, so one handler covers a damaged file (CONTRIBUTING.md).
@@ -70,7 +79,8 @@ extend-select = ["PLR0915"]
 # libraries as `uv run pyright` (and stops calling them missing).
 venvPath = "."
 venv = ".venv"
-reportMissingParameterType = "error"
+# Everything included is checked strictly (tests/test_import_contracts.py).
+typeCheckingMode = "strict"
 include = ["armarius", "tools"]
 exclude = [
     # The desktop's pages not yet ported; each port takes its own out.
@@ -112,25 +122,6 @@ exclude = [
     "armarius/print_layout.py",
     "armarius/markdown_sheet.py",
 ]
-strict = [
-    "armarius/artwork.py",
-    "armarius/catalog",
-    "armarius/commands",
-    "armarius/gui",
-    "armarius/markup.py",
-    "armarius/paths.py",
-    "armarius/pdf_outline.py",
-    "armarius/port",
-    "armarius/records.py",
-    "armarius/remote",
-    "armarius/rules",
-    "armarius/saga_list.py",
-    "armarius/seats",
-    "armarius/settings.py",
-    "armarius/store",
-    "armarius/style",
-]
-typeCheckingMode = "basic"
 pythonVersion = "3.14"
 # A tool may borrow the tests' helpers; the app itself never sees tests/.
 executionEnvironments = [{ root = "tools", extraPaths = [".", "tools", "tests"] }]
@@ -142,6 +133,8 @@ asyncio_mode = "auto"
 # of holding the run (a deadlock between two threads shows where each waits).
 timeout = 300
 timeout_method = "thread"
+# What a test sees of the Screen Registry: tests/test_screen_registry.py.
+markers = ["shows(name): a place or part of the Screen Registry that the test sees"]
 
 # The changelog is built from fragments (docs/adr/0026): each change adds a
 # file to changelog.d/ named <slug>.<feature>.md, one entry each, and a
