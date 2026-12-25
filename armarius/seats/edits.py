@@ -11,7 +11,7 @@ from typing import Any
 from ..records import Record
 from ..store import InvalidRecord, SagaReads, Stored, id_taken
 from .fields import FIELDS, can_read, reaches
-from .seat_view import seat_view
+from .seat_view import shows_picture
 from .viewer import Viewer
 
 #: The id of no record and the name of no Picture, so a link to it is refused
@@ -51,7 +51,7 @@ def _picture(
 ) -> str | None:
     """The Picture to keep; one `viewer` isn't shown anywhere becomes the
     name of none."""
-    if asked in (None, held) or asked in seat_view(saga, viewer).pictures:
+    if asked in (None, held) or shows_picture(saga, viewer, asked):
         return asked
     return _NOTHING
 
