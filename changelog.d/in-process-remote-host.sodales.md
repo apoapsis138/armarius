@@ -1,1 +1,1 @@
-Remote seats now run in-process on a dedicated background thread behind pinned TLS 1.3 and fresh Armarius 6 Invites (5.x Invites are no longer honoured), with writer-assigned record ids and filtered live updates.
+**In-process Remote seats saved in the saga file.** Remote seats now run in-process on a background thread behind pinned TLS 1.3 and fresh Armarius 6 Invites, with writer-assigned record ids and filtered live updates. Players, approved devices, Invites and pending requests are saved in the saga file so seats survive restarts while exports omit secrets.

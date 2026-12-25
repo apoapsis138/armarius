@@ -28,6 +28,7 @@ from ..rules import (
     with_realms,
 )
 from ..seats import put_back
+from ..store import player_reference_problem
 from .command import Change, Command, RecordsRead, Refusal
 
 #: What a catalog id on a character must name, in a refusal's words. What gave
@@ -174,6 +175,33 @@ def _settle_copies(new: Character, saved: Character | None) -> Character:
     return with_copy_ids(settled)
 
 
+def _refuse_removed_or_demoted_players(
+    new: Record, saved: Record | None, change: Change
+) -> None:
+    """Refuse assigning a record to a removed Player or a demoted storyguide."""
+    sg_changed = bool(new.storyguide_id) and (
+        saved is None or new.storyguide_id != saved.storyguide_id
+    )
+    owner_changed = (
+        isinstance(new, Character)
+        and bool(new.owner)
+        and (not isinstance(saved, Character) or new.owner != saved.owner)
+    )
+    if not sg_changed and not owner_changed:
+        return
+    retired = change.saga.retired_players()
+    roles = {p.id: p.role for p in change.saga.saved_players()} if sg_changed else {}
+    problem = player_reference_problem(
+        new,
+        retired,
+        roles,
+        check_storyguide=sg_changed,
+        check_owner=owner_changed,
+    )
+    if problem is not None:
+        raise Refusal(problem)
+
+
 def _settle_realms(
     new: Character, saved: Character | None, catalog: Catalog
 ) -> Character:
@@ -200,6 +228,7 @@ class Create(Command):
         if self.record.id != "":
             raise Refusal("A new record must not carry an id.")
         kept = put_back(change.viewer, change.saga, self.record, self.read.versions)
+        _refuse_removed_or_demoted_players(kept, None, change)
         if isinstance(kept, Character):
             _refuse_unknown_ids(kept, None, change.catalog)
             kept = _settle_realms(_settle_copies(kept, None), None, change.catalog)
@@ -228,6 +257,9 @@ class Put(Command):
             raise Refusal(f"{self.record.id!r} wasn't read before it was changed.")
         read = self.read.versions
         kept = put_back(change.viewer, change.saga, self.record, read)
+        saved_stored = change.saga.look_up(kept.id)
+        saved_rec = saved_stored.record if saved_stored is not None else None
+        _refuse_removed_or_demoted_players(kept, saved_rec, change)
         if isinstance(kept, Character):
             saved = change.saga.get(Character, kept.id).record
             if (saved.play_state, kept.play_state) == ("In Creation", "In Play"):

@@ -35,6 +35,7 @@ from .errors import InvalidRecord, NewerSaga
 from .kinds import BY_NAME, KINDS, SAGA
 from .repository import SagaReads, SagaStore
 from .schema import give_copy_ids
+from .seats import PlayerRole, SavedPlayer
 
 FORMAT = "armarius-saga"
 #: Raised only when an older Armarius would misread an export (GLOSSARY,
@@ -78,6 +79,12 @@ class DiaryLine(_Strict):
         return words
 
 
+class PlayerEntry(_Strict):
+    id: str
+    name: str
+    role: PlayerRole
+
+
 class SagaDocument(_Strict):
     format: Literal["armarius-saga"]
     format_version: int
@@ -87,6 +94,9 @@ class SagaDocument(_Strict):
     #: Absent from an export made before sagas kept a Diary.
     diary: list[DiaryLine] = []
     pictures: list[PictureEntry]
+    #: Absent from an export made before sagas kept Players. Carries ids,
+    #: names and roles only: never passcode hashes, credentials or requests.
+    players: list[PlayerEntry] = []
 
 
 def export_saga(saga: SagaReads) -> str:
@@ -139,6 +149,9 @@ def _document_of(saga: SagaReads) -> SagaDocument:
             for e in saga.diary()
         ],
         pictures=kept,
+        players=[
+            PlayerEntry(id=p.id, name=p.name, role=p.role) for p in saga.saved_players()
+        ],
     )
 
 
@@ -186,7 +199,12 @@ def _once(what: str, keys: Iterable[tuple[object, ...]]) -> None:
 
 def _checked(
     document: SagaDocument,
-) -> tuple[SagaInfo, list[Record], list[tuple[PictureEntry, bytes | None]]]:
+) -> tuple[
+    SagaInfo,
+    list[Record],
+    list[tuple[PictureEntry, bytes | None]],
+    list[SavedPlayer],
+]:
     info = boundary.validate(SAGA, dict(document.info), found_in="import")
     # An export from before copies had ids gets them as an older save does.
     for character in document.records.get("character", []):
@@ -195,6 +213,10 @@ def _checked(
         boundary.validate(kind, dict(fields), found_in="import")
         for kind in KINDS
         for fields in document.records.get(kind.name, [])
+    ]
+    players = [
+        SavedPlayer(id=entry.id, name=entry.name, role=entry.role)
+        for entry in document.players
     ]
     _once(
         "record",
@@ -206,33 +228,39 @@ def _checked(
     )
     _once("unplaced value", ((o.record_id, o.book, o.path) for o in document.overflow))
     _once("picture", ((p.kind, p.name) for p in document.pictures))
+    _once("player", ((p.id,) for p in players))
     return (
         info,
         records,
         [(entry, _picture_bytes(entry)) for entry in document.pictures],
+        players,
     )
 
 
 def _build(path: Path, document: SagaDocument) -> None:
-    info, records, kept = _checked(document)
-    with SagaStore.create(path, info) as saga, saga.write() as tx:
-        for entry, data in kept:
-            if data is None:
-                tx.keep_missing_picture(entry.kind, entry.name)
-            else:
-                tx.keep_picture(entry.kind, data)
-        tx.put_all(records, found_in="import")
-        for entry in document.overflow:
-            tx.keep_overflow(entry.record_id, entry.book, entry.path, entry.value)
-        for line in document.diary:
-            tx.keep_diary(
-                line.year,
-                line.season,
-                line.actor,
-                line.words,
-                line.about,
-                as_player=line.as_player,
-            )
+    info, records, kept, players = _checked(document)
+    with SagaStore.create(path, info) as saga:
+        with saga.write() as tx:
+            for entry, data in kept:
+                if data is None:
+                    tx.keep_missing_picture(entry.kind, entry.name)
+                else:
+                    tx.keep_picture(entry.kind, data)
+            tx.put_all(records, found_in="import")
+            for entry in document.overflow:
+                tx.keep_overflow(entry.record_id, entry.book, entry.path, entry.value)
+            for line in document.diary:
+                tx.keep_diary(
+                    line.year,
+                    line.season,
+                    line.actor,
+                    line.words,
+                    line.about,
+                    as_player=line.as_player,
+                )
+        seats = saga.seats()
+        for player in players:
+            seats.add_player(player)
 
 
 def _publish(source: Path, target: Path) -> None:
