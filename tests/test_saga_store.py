@@ -566,9 +566,17 @@ def test_a_saga_that_cant_be_locked_isnt_opened(saga: SagaStore):
     SagaStore.open(saga.path).close()
 
 
-def test_opening_a_saga_that_isnt_there_leaves_nothing_behind(tmp_path: Path):
+def test_a_file_that_isnt_a_saga_to_open_or_is_in_a_new_ones_place_gets_no_lock(
+    tmp_path: Path,
+):
     for folder in (tmp_path, tmp_path / "gone"):
         with pytest.raises(NotASaga, match="no saga"):
             SagaStore.open(folder / "Durenmar.armarius")
+    notes = tmp_path / "Notes.armarius"
+    notes.write_text("Not a saga.")
+    with pytest.raises(NotASaga, match="isn't an Armarius saga"):
+        SagaStore.open(notes)
+    with pytest.raises(FileExistsError):
+        SagaStore.create(notes, INFO)
 
-    assert list(tmp_path.iterdir()) == []
+    assert list(tmp_path.iterdir()) == [notes]

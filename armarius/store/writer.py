@@ -125,13 +125,18 @@ def _migrate(
         raise
 
 
+def check_free(path: Path) -> None:
+    """FileExistsError if something is already at `path`."""
+    if path.exists():
+        raise FileExistsError(f"{path.name} already exists.")
+
+
 def create(
     path: Path, seed: Seed, migrations: Sequence[Migration] = MIGRATIONS
 ) -> sqlite3.Connection:
     """A new saga at `path`, its tables built and `seed` run in the same
     transaction. FileExistsError if something is already there."""
-    if path.exists():
-        raise FileExistsError(f"{path.name} already exists.")
+    check_free(path)
     connection = _connect(path)
     try:
         _migrate(connection, migrations, 0, seed)

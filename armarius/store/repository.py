@@ -32,7 +32,7 @@ from .errors import (
     UnreadableSaga,
 )
 from .kinds import BY_NAME, SAGA, Kind, id_taken, kind_of
-from .reader import check_there, connect_reader, readable, saga_version
+from .reader import connect_reader, readable, saga_version
 from .schema import MIGRATIONS
 
 
@@ -779,6 +779,7 @@ class SagaStore(SagaReads):
                 {**columns, "body": body, "saga_id": uuid.uuid4().hex},
             )
 
+        writer.check_free(path)
         with readable(path):
             return cls._claimed(path, lambda: writer.create(path, seed))
 
@@ -789,8 +790,8 @@ class SagaStore(SagaReads):
         saga or a newer Armarius saved it; UnreadableSaga if SQLite can't
         use it; StoreError if it is already open for writing, in this
         process or another."""
-        check_there(path)
         with readable(path):
+            saga_version(path, len(MIGRATIONS))  # before a lock is made beside it
             return cls._claimed(
                 path,
                 lambda: writer.open_existing(path, check_same_thread=check_same_thread),
