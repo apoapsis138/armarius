@@ -8,6 +8,7 @@ import asyncio
 import base64
 import json
 import threading
+import time
 from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -44,8 +45,9 @@ from armarius.remote.host import RemoteHost
 from armarius.remote.identity import MemoryStore, NoKeychainError
 from armarius.remote.invites import encode_invite
 from armarius.remote.limits import Limits
-from armarius.remote.protocol import ChunkMsg
+from armarius.remote.protocol import PROTOCOL_VERSION, ChunkMsg
 from armarius.remote.secure import (
+    MAX_MESSAGE,
     ChannelClosed,
     ChannelError,
     SecureChannel,
@@ -191,6 +193,97 @@ def test_client_refuses_unsafe_host_urls() -> None:
                 call()
 
 
+def _scripted_signed_in_handshake(
+    valid_view: dict[str, Any],
+    after_welcome: Callable[[SecureChannel], Awaitable[None]],
+) -> Callable[[SecureChannel], Awaitable[None]]:
+    """Script a TLS peer that completes hello/challenge/prove/welcome then
+    runs `after_welcome` on the authenticated channel."""
+
+    async def _run(ch: SecureChannel) -> None:
+        await ch.receive()
+        await ch.send(
+            json.dumps(
+                {"type": "challenge", "salt": "11" * 16, "nonce": "22" * 16}
+            ).encode()
+        )
+        await ch.receive()
+        await ch.send(
+            json.dumps(
+                {
+                    "type": "welcome",
+                    "seat_id": "ana",
+                    "role": "player",
+                    "view": valid_view,
+                }
+            ).encode()
+        )
+        await after_welcome(ch)
+
+    return _run
+
+
+def _assert_authenticated_tampering_stops_session(
+    identity: ident.HostIdentity, valid_view: dict[str, Any]
+) -> None:
+    """Oversized TLS frames and malformed live passcode replies both stop
+    retries and clear the view and derived key."""
+    vault = DeviceVault(MemoryStore())
+    vault.save(identity.pin, "s1", StoredCredential(credential="tok", seat_id="ana"))
+    signed_in_opens = 0
+    oversize_err: list[Exception] = []
+    oversize_ev = threading.Event()
+
+    async def _send_oversize(ch: SecureChannel) -> None:
+        nonlocal signed_in_opens
+        signed_in_opens += 1
+        ch._tls.write((MAX_MESSAGE + 1).to_bytes(4, "big") + b"xxxx")  # type: ignore[attr-defined]
+        await ch._flush()  # type: ignore[attr-defined]
+        await asyncio.sleep(0.2)
+
+    def _on_oversize_err(err: Exception) -> None:
+        oversize_err.append(err)
+        oversize_ev.set()
+
+    with SeatClient(
+        vault=vault,
+        opener=_scripted_opener(
+            identity, _scripted_signed_in_handshake(valid_view, _send_oversize)
+        ),
+        callbacks=ClientCallbacks(on_error=_on_oversize_err),
+        backoff_base=0.02,
+        backoff_max=0.05,
+    ) as oclient:
+        oclient.sign_in("https://saga.example.org", identity.pin, "s1", PASSCODE)
+        assert oversize_ev.wait(timeout=3.0)
+        assert isinstance(oversize_err[0], UnreadableReply)
+        assert not oclient.signed_in and oclient.view is None
+        assert not oclient.has_derived_key
+        time.sleep(0.08)
+        assert signed_in_opens == 1
+
+    async def _bad_passcode_reply(ch: SecureChannel) -> None:
+        req = json.loads((await ch.receive()).decode("utf-8"))
+        await ch.send(
+            json.dumps(
+                {"type": "reset_requested", "request_id": req["request_id"]}
+            ).encode()
+        )
+        await asyncio.sleep(0.5)
+
+    with SeatClient(
+        vault=vault,
+        opener=_scripted_opener(
+            identity, _scripted_signed_in_handshake(valid_view, _bad_passcode_reply)
+        ),
+    ) as pclient:
+        pclient.sign_in("https://saga.example.org", identity.pin, "s1", PASSCODE)
+        with pytest.raises(UnreadableReply):
+            pclient.change_passcode(PASSCODE, "brand-new-passphrase")
+        assert not pclient.signed_in and pclient.view is None
+        assert not pclient.has_derived_key
+
+
 def test_client_refuses_host_to_seat_tampering_and_oversized_chunks(
     identity: ident.HostIdentity,
 ) -> None:
@@ -310,6 +403,25 @@ def test_client_refuses_host_to_seat_tampering_and_oversized_chunks(
     ):
         client.redeem(invite, "Laptop")
 
+    # Waiting status without three words is refused uniformly with field named.
+    async def missing_words_poll(ch: SecureChannel) -> None:
+        await ch.receive()
+        await ch.send(
+            json.dumps(
+                {"type": "join_status", "status": "waiting", "seat_id": "ana"}
+            ).encode()
+        )
+
+    with (
+        SeatClient(
+            vault=vault, opener=_scripted_opener(identity, missing_words_poll)
+        ) as client,
+        pytest.raises(UnreadableReply, match="words"),
+    ):
+        client.poll_join_status("https://saga.example.org", identity.pin, "s1")
+
+    _assert_authenticated_tampering_stops_session(identity, valid_view)
+
 
 def test_client_refuses_wrong_host_key_and_legacy_invites(
     host: RemoteHost, identity: ident.HostIdentity
@@ -343,8 +455,8 @@ def test_client_refuses_wrong_host_key_and_legacy_invites(
     closed_wire = threading.Event()
 
     class _SilentWire:
-        async def send(self, _data: bytes) -> None:
-            pass
+        async def send(self, data: bytes) -> None:
+            _ = data
 
         async def receive(self) -> bytes:
             await asyncio.sleep(10)
@@ -406,6 +518,33 @@ def _restart_host(
     return restarted
 
 
+def _assert_settings_locking_and_preservation(
+    saga_id: str, pin: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Locked reads never erase other joined sagas; unnamed waiting saves keep
+    existing names."""
+    remember_joined_saga(JoinedSaga(saga_id, "", "https://saga.example.org", pin))
+    assert listed_joined_sagas()[0].name == "Durenmar"
+
+    orig_read = Path.read_text
+
+    def locked_read(self_path: Path, *args: Any, **kwargs: Any) -> str:
+        if self_path == settings_file():
+            raise PermissionError("Locked by sync client")
+        return orig_read(self_path, *args, **kwargs)
+
+    with monkeypatch.context() as patch, pytest.raises(PermissionError):
+        patch.setattr(Path, "read_text", locked_read)
+        remember_joined_saga(
+            JoinedSaga("other", "Other", "https://other.example.org", "b" * 64)
+        )
+    assert len(listed_joined_sagas()) == 1
+    updated = update_joined_address(saga_id, pin, "https://new.example.org")
+    assert updated is not None and updated.address == "https://new.example.org"
+    forget_joined_saga(saga_id, pin)
+    assert listed_joined_sagas() == []
+
+
 def test_no_keychain_refuses_before_spending_invite_and_keeps_secrets_off_disk(
     host: RemoteHost,
     identity: ident.HostIdentity,
@@ -417,9 +556,11 @@ def test_no_keychain_refuses_before_spending_invite_and_keeps_secrets_off_disk(
         SeatClient(
             vault=DeviceVault(_BrokenKeychain()), opener=_wire_opener(lambda: host)
         ) as client,
-        pytest.raises(NoKeychainError),
+        pytest.raises(NoKeychainError) as no_kc,
     ):
         client.redeem(invite, "Laptop")
+    assert "host's key" not in str(no_kc.value)
+    assert "ARMARIUS_KEYSTORE" not in str(no_kc.value)
     assert host.registry.join_requests() == ()
 
     working_vault = DeviceVault(MemoryStore())
@@ -477,26 +618,9 @@ def test_no_keychain_refuses_before_spending_invite_and_keeps_secrets_off_disk(
                 polled.saga_id, "Durenmar", "https://saga.example.org", identity.pin
             )
         ]
-
-        orig_read = Path.read_text
-
-        def locked_read(self_path: Path, *args: Any, **kwargs: Any) -> str:
-            if self_path == settings_file():
-                raise PermissionError("Locked by sync client")
-            return orig_read(self_path, *args, **kwargs)
-
-        with monkeypatch.context() as patch, pytest.raises(PermissionError):
-            patch.setattr(Path, "read_text", locked_read)
-            remember_joined_saga(
-                JoinedSaga("other", "Other", "https://other.example.org", "b" * 64)
-            )
-        assert len(listed_joined_sagas()) == 1
-        updated = update_joined_address(
-            polled.saga_id, identity.pin, "https://new.example.org"
+        _assert_settings_locking_and_preservation(
+            polled.saga_id, identity.pin, monkeypatch
         )
-        assert updated is not None and updated.address == "https://new.example.org"
-        forget_joined_saga(polled.saga_id, identity.pin)
-        assert listed_joined_sagas() == []
 
     # Post-send drop during redeem keeps pending credential so polling settles it.
     drop_vault = DeviceVault(MemoryStore())
@@ -532,11 +656,15 @@ def test_client_reconnects_after_host_restart_and_clears_key_on_refusals(
         if any(c.name == "Crintera" for c in view.covenants):
             pushed_ev.set()
 
+    def _on_ended(msg: str) -> None:
+        ended_reasons.append(msg)
+        ended_ev.set()
+
     callbacks = ClientCallbacks(
         on_view=_on_view,
         on_connection_lost=lost_ev.set,
         on_reconnected=lambda _v, _r: reconnected_ev.set(),
-        on_ended=lambda msg: (ended_reasons.append(msg), ended_ev.set()),
+        on_ended=_on_ended,
     )
     vault = DeviceVault(MemoryStore())
     try:
@@ -625,7 +753,6 @@ def test_client_lockout_version_mismatch_other_saga_and_rotated_key(
             client.poll_join_status(
                 "https://saga.example.org", identity.pin, polled.saga_id
             )
-            # Wrong saga_id at the same address -> OtherSagaError.
             cred = vault.load(identity.pin, polled.saga_id)
             assert cred is not None
             vault.save(identity.pin, "other-saga", cred)
@@ -634,7 +761,6 @@ def test_client_lockout_version_mismatch_other_saga_and_rotated_key(
                     "https://saga.example.org", identity.pin, "other-saga", PASSCODE
                 )
 
-            # Wrong passcode -> LockedOutError with wait_seconds.
             with pytest.raises(LockedOutError) as locked:
                 client.sign_in(
                     "https://saga.example.org",
@@ -644,35 +770,36 @@ def test_client_lockout_version_mismatch_other_saga_and_rotated_key(
                 )
             assert locked.value.wait_seconds >= 2
 
-        # Protocol version mismatch ("seat" older and "host" older).
-        for older_side in ("seat", "host"):
-
-            async def _version_err(ch: SecureChannel, side: str = older_side) -> None:
-                await ch.receive()
-                await ch.send(
-                    json.dumps(
-                        {
-                            "type": "error",
-                            "code": "other_version",
-                            "message": f"{side} is older",
-                            "older": side,
-                        }
-                    ).encode()
+        # Protocol version mismatch against the real RemoteHost (redeem and sign-in).
+        for version, expected_older in (
+            (PROTOCOL_VERSION - 1, "seat"),
+            (PROTOCOL_VERSION + 1, "host"),
+        ):
+            with SeatClient(
+                vault=vault,
+                opener=_wire_opener(lambda: running[0]),
+                protocol_version=version,
+            ) as vclient:
+                with pytest.raises(VersionMismatchError) as redeem_err:
+                    vclient.redeem(
+                        running[0].issue_invite("ana", "https://saga.example.org"),
+                        "Versioned",
+                    )
+                with pytest.raises(VersionMismatchError) as sign_in_err:
+                    vclient.sign_in(
+                        "https://saga.example.org",
+                        identity.pin,
+                        polled.saga_id,
+                        PASSCODE,
+                    )
+                assert (
+                    redeem_err.value.older == expected_older == sign_in_err.value.older
                 )
 
-            with (
-                SeatClient(
-                    vault=vault, opener=_scripted_opener(identity, _version_err)
-                ) as vclient,
-                pytest.raises(VersionMismatchError) as verr,
-            ):
-                vclient.sign_in(
-                    "https://saga.example.org", identity.pin, polled.saga_id, PASSCODE
-                )
-            assert verr.value.older == older_side
-
-        # Rotated host key stops reconnect retries and calls on_ended.
+        # Host key rotation while disconnected stops reconnect retries immediately.
         ended = threading.Event()
+        lost = threading.Event()
+        attempts = 0
         running[0].stop()
         running[0] = RemoteHost(
             writer=writer,
@@ -680,20 +807,41 @@ def test_client_lockout_version_mismatch_other_saga_and_rotated_key(
             identity=identity,
             limits=Limits(max_strikes=12, max_per_address=12),
         )
+        base_opener = _wire_opener(lambda: running[0])
+
+        async def counting_opener(url: str) -> Wire:
+            nonlocal attempts
+            attempts += 1
+            return await base_opener(url)
+
         with SeatClient(
             vault=vault,
-            opener=_wire_opener(lambda: running[0]),
-            callbacks=ClientCallbacks(on_ended=lambda _m: ended.set()),
+            opener=counting_opener,
+            callbacks=ClientCallbacks(
+                on_connection_lost=lost.set,
+                on_ended=lambda _m: ended.set(),
+            ),
             backoff_base=0.02,
             backoff_max=0.05,
         ) as rclient:
             rclient.sign_in(
                 "https://saga.example.org", identity.pin, polled.saga_id, PASSCODE
             )
-            running[0].rotate_host_key(new_identity())
+            running[0].stop()
+            running[0] = None
+            assert lost.wait(timeout=3.0)
+            running[0] = RemoteHost(
+                writer=writer,
+                saga_path=path,
+                identity=new_identity(),
+                limits=Limits(max_strikes=12, max_per_address=12),
+            )
             assert ended.wait(timeout=3.0)
             assert not rclient.signed_in
             assert not rclient.has_derived_key
+            settled = attempts
+            time.sleep(0.08)
+            assert attempts == settled
     finally:
         if running[0] is not None:
             running[0].stop()
@@ -791,46 +939,255 @@ def test_client_passcode_change_and_forgotten_passcode_flows(
 
 
 def test_client_approval_while_closed_and_rejected_or_lapsed_requests(
-    host: RemoteHost, identity: ident.HostIdentity
+    path: Path, writer: SingleWriter, identity: ident.HostIdentity
 ) -> None:
-    host.add_player("ana", "player", PASSCODE)
-    vault = DeviceVault(MemoryStore())
+    now = [1_700_000_000.0]
+    remote = RemoteHost(
+        writer=writer,
+        saga_path=path,
+        identity=identity,
+        limits=Limits(max_strikes=12, max_per_address=12, connects_per_window=30),
+        wall_clock=lambda: now[0],
+    )
+    try:
+        remote.add_player("ana", "player", PASSCODE)
+        vault = DeviceVault(MemoryStore())
 
-    # 1. Redeem, close client, try signing in while still waiting -> StillWaitingError.
-    with SeatClient(vault=vault, opener=_wire_opener(lambda: host)) as first:
-        polled = first.redeem(
-            host.issue_invite("ana", "https://saga.example.org"), "Laptop"
-        )
-    with (
-        SeatClient(vault=vault, opener=_wire_opener(lambda: host)) as second,
-        pytest.raises(StillWaitingError) as waiting,
-    ):
-        second.sign_in(
-            "https://saga.example.org", identity.pin, polled.saga_id, PASSCODE
-        )
-    assert waiting.value.words == polled.words
+        invite_once = remote.issue_invite("ana", "https://saga.example.org")
+        with SeatClient(vault=vault, opener=_wire_opener(lambda: remote)) as first:
+            polled = first.redeem(invite_once, "Laptop")
+            with pytest.raises(InviteRefusedError):
+                first.redeem(invite_once, "Replay")
 
-    # 2. Storyguide approves while player's app is closed -> next sign_in promotes & succeeds!
-    host.approve_computer(only_request(host).computer_id)
-    with SeatClient(vault=vault, opener=_wire_opener(lambda: host)) as third:
-        signed = third.sign_in(
-            "https://saga.example.org", identity.pin, polled.saga_id, PASSCODE
-        )
-        assert signed.seat_id == "ana"
-    assert vault.load(identity.pin, polled.saga_id) is not None
-    assert vault.load_pending(identity.pin, polled.saga_id) is None
+        with (
+            SeatClient(vault=vault, opener=_wire_opener(lambda: remote)) as second,
+            pytest.raises(StillWaitingError) as waiting,
+        ):
+            second.sign_in(
+                "https://saga.example.org", identity.pin, polled.saga_id, PASSCODE
+            )
+        assert waiting.value.words == polled.words
 
-    # 3. Rejected request while closed -> clears pending and raises SeatEndedError.
-    vault_rej = DeviceVault(MemoryStore())
-    with SeatClient(vault=vault_rej, opener=_wire_opener(lambda: host)) as c:
-        p = c.redeem(host.issue_invite("ana", "https://saga.example.org"), "Tablet")
-    host.reject_computer(only_request(host).computer_id)
-    with (
-        SeatClient(vault=vault_rej, opener=_wire_opener(lambda: host)) as c2,
-        pytest.raises(SeatEndedError),
-    ):
-        c2.sign_in("https://saga.example.org", identity.pin, p.saga_id, PASSCODE)
-    assert vault_rej.load_pending(identity.pin, p.saga_id) is None
+        remote.approve_computer(only_request(remote).computer_id)
+        with SeatClient(vault=vault, opener=_wire_opener(lambda: remote)) as third:
+            signed = third.sign_in(
+                "https://saga.example.org", identity.pin, polled.saga_id, PASSCODE
+            )
+            assert signed.seat_id == "ana"
+        assert vault.load(identity.pin, polled.saga_id) is not None
+        assert vault.load_pending(identity.pin, polled.saga_id) is None
+
+        # Rejoin after revoke while closed promotes the new pending seat over the dead active one.
+        remote.revoke_seat("ana")
+        rejoin_invite = remote.issue_invite("ana", "https://saga.example.org")
+        with SeatClient(vault=vault, opener=_wire_opener(lambda: remote)) as rejoin:
+            rejoin_polled = rejoin.redeem(rejoin_invite, "Laptop Rejoined")
+        with (
+            SeatClient(vault=vault, opener=_wire_opener(lambda: remote)) as wait_chk,
+            pytest.raises(StillWaitingError) as wait_again,
+        ):
+            wait_chk.sign_in(
+                "https://saga.example.org",
+                identity.pin,
+                rejoin_polled.saga_id,
+                PASSCODE,
+            )
+        assert wait_again.value.words == rejoin_polled.words
+        remote.approve_computer(only_request(remote).computer_id)
+        with SeatClient(vault=vault, opener=_wire_opener(lambda: remote)) as after_rev:
+            assert (
+                after_rev.sign_in(
+                    "https://saga.example.org",
+                    identity.pin,
+                    rejoin_polled.saga_id,
+                    PASSCODE,
+                ).seat_id
+                == "ana"
+            )
+
+        # Rejected request while closed clears pending and raises SeatEndedError.
+        vault_rej = DeviceVault(MemoryStore())
+        with SeatClient(vault=vault_rej, opener=_wire_opener(lambda: remote)) as c:
+            p = c.redeem(
+                remote.issue_invite("ana", "https://saga.example.org"), "Tablet"
+            )
+        remote.reject_computer(only_request(remote).computer_id)
+        with (
+            SeatClient(vault=vault_rej, opener=_wire_opener(lambda: remote)) as c2,
+            pytest.raises(SeatEndedError),
+        ):
+            c2.sign_in("https://saga.example.org", identity.pin, p.saga_id, PASSCODE)
+        assert vault_rej.load_pending(identity.pin, p.saga_id) is None
+
+        # Wall-clock lapsed join request while closed clears pending and raises SeatEndedError.
+        vault_lapse = DeviceVault(MemoryStore())
+        expiring_invite = remote.issue_invite("ana", "https://saga.example.org")
+        with SeatClient(vault=vault_lapse, opener=_wire_opener(lambda: remote)) as c3:
+            p_lapse = c3.redeem(
+                remote.issue_invite("ana", "https://saga.example.org"), "Lapsing"
+            )
+        now[0] += 25 * 3600
+        with (
+            SeatClient(vault=vault_lapse, opener=_wire_opener(lambda: remote)) as c4,
+            pytest.raises(SeatEndedError),
+        ):
+            c4.sign_in(
+                "https://saga.example.org", identity.pin, p_lapse.saga_id, PASSCODE
+            )
+        assert vault_lapse.load_pending(identity.pin, p_lapse.saga_id) is None
+
+        # Wall-clock expired Invite is refused before enrolling.
+        with (
+            SeatClient(vault=vault_lapse, opener=_wire_opener(lambda: remote)) as c5,
+            pytest.raises(InviteRefusedError),
+        ):
+            c5.redeem(expiring_invite, "Too Late")
+    finally:
+        remote.stop()
+
+
+def _assert_keepalive_and_backoff_growth(identity: ident.HostIdentity) -> None:
+    """Keep-alive sends get_view when quiet, survives `unavailable`, reconnects
+    on send drop, and grows exponential back-off between failed attempts."""
+    valid_view: dict[str, Any] = {
+        "change_counter": 1,
+        "info": {"name": "Durenmar", "year": 1220, "season": "Spring"},
+        "records": [],
+        "pictures": [],
+        "diary": [],
+    }
+    keepalive_seen = threading.Event()
+    reconnected = threading.Event()
+    conn_times: list[float] = []
+    attempt_no = 0
+    ctx = server_context(identity)
+
+    async def keepalive_opener(_url: str) -> Wire:
+        nonlocal attempt_no
+        attempt_no += 1
+        conn_times.append(time.monotonic())
+        if attempt_no in (2, 3):
+            raise ConnectionRefusedError("Host restarting")
+        loop = asyncio.get_running_loop()
+        to_client: asyncio.Queue[bytes | None] = asyncio.Queue()
+        to_server: asyncio.Queue[bytes | None] = asyncio.Queue()
+        client_wire = LoopPipe(to_server, loop, to_client)
+        server_wire = LoopPipe(to_client, loop, to_server)
+
+        async def _serve(n: int) -> None:
+            try:
+                ch = await SecureChannel.accept(server_wire, ctx)
+                await _scripted_signed_in_handshake(
+                    valid_view,
+                    lambda c: _handle_keepalive_peer(
+                        c, n, valid_view, keepalive_seen, server_wire
+                    ),
+                )(ch)
+                await ch.close()
+            except ChannelError, OSError, asyncio.CancelledError:
+                return
+            finally:
+                server_wire.close_peer()
+
+        loop.create_task(_serve(attempt_no))
+        return client_wire
+
+    kvault = DeviceVault(MemoryStore())
+    kvault.save(identity.pin, "s-ka", StoredCredential(credential="tok", seat_id="ana"))
+    with SeatClient(
+        vault=kvault,
+        opener=keepalive_opener,
+        callbacks=ClientCallbacks(on_reconnected=lambda _v, _r: reconnected.set()),
+        keepalive_interval=0.04,
+        backoff_base=0.03,
+        backoff_max=0.2,
+    ) as kclient:
+        kclient.sign_in("https://saga.example.org", identity.pin, "s-ka", PASSCODE)
+        assert keepalive_seen.wait(timeout=3.0)
+        assert reconnected.wait(timeout=3.0)
+        assert kclient.signed_in
+    assert len(conn_times) >= 4
+    assert (conn_times[3] - conn_times[2]) > (conn_times[2] - conn_times[1]) * 1.4
+
+
+async def _handle_keepalive_peer(
+    ch: SecureChannel,
+    attempt_no: int,
+    valid_view: dict[str, Any],
+    keepalive_seen: threading.Event,
+    server_wire: LoopPipe,
+) -> None:
+    if attempt_no != 1:
+        await asyncio.sleep(0.5)
+        return
+    req1 = json.loads((await ch.receive()).decode("utf-8"))
+    assert req1["type"] == "get_view"
+    await ch.send(
+        json.dumps(
+            {
+                "type": "error",
+                "code": "unavailable",
+                "message": "Busy.",
+                "request_id": req1["request_id"],
+            }
+        ).encode()
+    )
+    req2 = json.loads((await ch.receive()).decode("utf-8"))
+    assert req2["type"] == "get_view"
+    keepalive_seen.set()
+    await ch.send(
+        json.dumps(
+            {"type": "view", "request_id": req2["request_id"], "view": valid_view}
+        ).encode()
+    )
+    server_wire.close_peer()
+
+
+def test_waiting_polls_reuse_connection_and_keepalive_handles_transient_faults(
+    path: Path, writer: SingleWriter, identity: ident.HostIdentity
+) -> None:
+    # Default Limits() allows only 12 connections per minute; 15 polls must fit on 1.
+    remote = RemoteHost(writer=writer, saga_path=path, identity=identity)
+    try:
+        remote.add_player("ana", "player", PASSCODE)
+        opened = 0
+        base_opener = _wire_opener(lambda: remote)
+
+        async def counting_opener(url: str) -> Wire:
+            nonlocal opened
+            opened += 1
+            return await base_opener(url)
+
+        vault = DeviceVault(MemoryStore())
+        with SeatClient(vault=vault, opener=counting_opener) as client:
+            polled = client.redeem(
+                remote.issue_invite("ana", "https://saga.example.org"), "Laptop"
+            )
+            for _ in range(15):
+                assert (
+                    client.poll_join_status(
+                        "https://saga.example.org", identity.pin, polled.saga_id
+                    ).status
+                    == "waiting"
+                )
+            assert opened == 1
+            remote.approve_computer(only_request(remote).computer_id)
+            assert (
+                client.poll_join_status(
+                    "https://saga.example.org", identity.pin, polled.saga_id
+                ).status
+                == "approved"
+            )
+            assert (
+                client.sign_in(
+                    "https://saga.example.org", identity.pin, polled.saga_id, PASSCODE
+                ).seat_id
+                == "ana"
+            )
+    finally:
+        remote.stop()
+
+    _assert_keepalive_and_backoff_growth(identity)
 
 
 def test_client_connects_over_real_localhost_websocket(

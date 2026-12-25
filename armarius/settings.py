@@ -131,6 +131,16 @@ def listed_joined_sagas() -> list[JoinedSaga]:
     return found
 
 
+def _read_or_recover(path: Path) -> dict[str, object]:
+    """Read settings from `path`, setting aside a damaged JSON file as
+    `app_settings.damaged.json`; raises `OSError` if the file can't be read."""
+    try:
+        return _read()
+    except ValueError:
+        path.replace(path.with_suffix(".damaged.json"))
+        return {}
+
+
 def _update_joined_raw(
     transform: Callable[[list[object]], list[object]],
 ) -> None:
@@ -138,11 +148,7 @@ def _update_joined_raw(
     a transient `OSError` aborts instead of erasing other entries, and raw
     unrecognized entries are preserved."""
     path = paths.settings_file()
-    try:
-        saved = _read()
-    except ValueError:
-        path.replace(path.with_suffix(".damaged.json"))
-        saved = {}
+    saved = _read_or_recover(path)
     raw_list = saved.get(JOINED_SAGAS_KEY)
     current = list(cast("list[object]", raw_list)) if isinstance(raw_list, list) else []
     updated = transform(current)
@@ -151,7 +157,8 @@ def _update_joined_raw(
 
 def remember_joined_saga(saga: JoinedSaga) -> None:
     """Remember `saga`, replacing any existing entry with the same host pin
-    and saga id."""
+    and saga id. When `saga.name` is empty (a waiting entry), any existing
+    non-empty saga name for `(pin, saga_id)` is preserved."""
     key = (saga.pin, saga.saga_id)
 
     def _apply(raw_items: list[object]) -> list[object]:
@@ -161,7 +168,12 @@ def remember_joined_saga(saga: JoinedSaga) -> None:
             parsed = _parse_joined_entry(raw)
             if parsed is not None and (parsed.pin, parsed.saga_id) == key:
                 if not replaced:
-                    out.append(asdict(saga))
+                    kept_name = saga.name or parsed.name
+                    out.append(
+                        asdict(
+                            JoinedSaga(saga.saga_id, kept_name, saga.address, saga.pin)
+                        )
+                    )
                     replaced = True
             else:
                 out.append(raw)
@@ -242,11 +254,7 @@ def update_settings(**changes: object) -> None:
     aside as app_settings.damaged.json (in place of an earlier one) and a new
     one started. OSError if the file can't be read or written."""
     path = paths.settings_file()
-    try:
-        saved = _read()
-    except ValueError:
-        path.replace(path.with_suffix(".damaged.json"))
-        saved = {}
+    saved = _read_or_recover(path)
     _write_atomic(path, json.dumps(saved | changes, indent=2))
 
 
