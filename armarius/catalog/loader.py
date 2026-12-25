@@ -312,9 +312,9 @@ def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         if fact.name not in ("opens", "closes") or fact.target is None:
             continue
         expected: tuple[type[CatalogEntry], ...] = (Ability,)
-        if not fact.detail:
+        if not fact.detail and not fact.stage:
             expected += (AbilityTypeEntry,)
-            if fact.name == "opens" and not fact.stage:
+            if fact.name == "opens":
                 expected += others
         yield EntryReference(
             where=f"facts.{index}.target",
@@ -456,6 +456,9 @@ class _IsOfTypeData(_Strict):
 class _NamedFactData(_Strict):
     name: FactName
     target: str | None = None
+    detail: str = ""
+    stage: str | None = None
+    creation_only: bool = False
 
     @model_validator(mode="after")
     def _can_be_built(self) -> _NamedFactData:
@@ -463,7 +466,13 @@ class _NamedFactData(_Strict):
         return self
 
     def build(self) -> Fact:
-        return Fact(name=self.name, target=self.target)
+        return Fact(
+            name=self.name,
+            target=self.target,
+            detail=self.detail,
+            stage=self.stage,
+            creation_only=self.creation_only,
+        )
 
 
 class _HasFactData(_Strict):
@@ -534,20 +543,10 @@ _AskedData = Annotated[_LeafData | _NotData | _AnyOfData, Field(discriminator="k
 
 
 class _FactData(_NamedFactData):
-    detail: str = ""
-    stage: str | None = None
-    creation_only: bool = False
     when: _AskedData | None = None
 
     def build(self) -> Fact:
-        return Fact(
-            name=self.name,
-            target=self.target,
-            detail=self.detail,
-            stage=self.stage,
-            creation_only=self.creation_only,
-            when=self.when and self.when.build(),
-        )
+        return replace(super().build(), when=self.when and self.when.build())
 
 
 #: For building a requirement to see whether it can be.
