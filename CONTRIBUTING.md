@@ -18,9 +18,12 @@ can hold yet are listed at the end with what will hold them.
   --full` runs the same checks on a clean commit and records HEAD in
   `.git/story-check-passed/`. A single test runs on its own with
   `uv run python -m pytest -p no:xdist tests/<file>.py::<test>`.
-- **pyright reports 0 errors**, every parameter annotated. A core package
-  joins the `strict` list in `pyproject.toml` when it is built, and
-  `tests/test_import_contracts.py` refuses a core module left out of it.
+- **pyright reports 0 errors in strict mode**, for every module in
+  `armarius/` and `tools/` but the unported ones on `pyproject.toml`'s
+  `exclude` list. `tests/test_import_contracts.py` refuses a rule turned
+  down or a module left out.
+- **ruff checks every tracked Python file**, by the `include` patterns in
+  `pyproject.toml` (the same test).
 - **Every test can fail, and none is skipped** outside `ALLOWED_SKIPS`
   (`tests/test_tests_can_fail.py`).
 - **Tests drive public seams.** No test imports a `_private` name from the
@@ -38,7 +41,13 @@ can hold yet are listed at the end with what will hold them.
   character. The actor, saved version or budget a test is about stays written
   in the test.
   A new `SingleWriter(` call outside `tests/conftest.py` fails the suite
-  (`tests/test_test_hygiene.py`); the calls listed there only go down.
+  (`tests/test_test_hygiene.py`).
+- **A test file is at most 1,000 lines.** Split a longer one by what it
+  tests, with the shared set-up in a kit module, as `tests/creation_kit.py`
+  and `tests/rules_kit.py` are.
+- **A listed debt only goes down.** `tests/test_test_hygiene.py` lists the
+  hand-built writers and the long test files left. Remove some and the suite
+  fails until you lower or remove the entry its message names.
 - **The whole suite has a time budget.** CI stops the test step at the limit
   set in `.github/workflows/checks.yml` and fails. Make the suite faster
   before raising it.
@@ -69,10 +78,12 @@ can hold yet are listed at the end with what will hold them.
   `uv run python tools/screen_registry.py` prints the count for each moment.
   A waiting screen or part of the current moment also names the `card` that
   owns it.
-- **The desktop's budgets are upper ceilings** (`tests/test_ui_budgets.py`
+- **The desktop's budgets only go down** (`tests/test_ui_budgets.py`
   and `tests/ui_budgets.json`): `paintEvent` and `setStyleSheet` counts,
   files over 500 lines, and no unbounded cache returning a `QPixmap` or
-  `QImage`. Never raise a ceiling.
+  `QImage`. Never raise one. When a port leaves fewer, the suite fails until
+  you lower or remove the entry and the pinned total its message names. A
+  long file may be shorter than its entry until it is back within 500 lines.
 
 ## Code rules
 
@@ -106,17 +117,18 @@ then the supplements that extend it, the Definitive Edition winning
 wherever they disagree, and the official errata over both. A supplement's
 rule counts only while its book is in play for the saga, and goes further
 than the Definitive Edition only where the Definitive Edition touched the
-subject without settling it (ADR 0046). Every book the app draws on is
+subject without settling it (ADR 0053). Every book the app draws on is
 released under CC BY-SA 4.0 (see [NOTICE.md](NOTICE.md)), so a catalog may
 hold a book's full text. Catalogs hold only what the books print: never
 invent a list or a figure to fill a gap.
 
-**Every rule follows the recipe** (ADR 0045):
+**Every rule follows the recipe** (ADR 0053):
 
 1. Its numbers are data that cite book and printed page.
 2. The roll engine throws its dice, from the saga's injected die source.
-3. Steps on the whole sum run after it, in the order its roll kind names.
-4. A record changes through one rules function per kind of change.
+3. Flat amounts add to the base first, then multipliers multiply the sum
+   (ADR 0002). The rule that owns the total rounds it.
+4. A change the rule works out is made by one rules function.
 5. Its tests take their expected values from the book, citing the page.
 6. A Virtue's effect is a Modifier or declared field on its catalog entry,
    never a check of its id.
@@ -192,4 +204,4 @@ Each holds by review until the check named beside it lands.
 | A UI change is looked at on screen | The offscreen Place walk as a CI job, with the port |
 | Guard performance with counts, not timings, and read a file once per flow | Read and redraw counts per flow, as each flow is built |
 | A saved field is never renamed or dropped without a converter entry | The 5.x landing check, when the converter is built |
-| Every rule follows the recipe (ADR 0045) | Catalog schema and rule gates, with the first rule family |
+| Every rule follows steps 2 to 5 of the recipe (ADR 0053); `tests/test_catalog_gate.py` holds 1 and 6 | A rule gate, with the first rule family |
