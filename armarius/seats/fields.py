@@ -93,6 +93,10 @@ def _revealed(secret: Secret) -> bool:
     return secret.revealed_year is not None
 
 
+def _in_play(character: Character) -> bool:
+    return character.play_state == "In Play"
+
+
 def _counted_spells(character: Character, held: tuple[TakenEntry, ...]) -> object:
     """In Creation all of them, since a Command takes each; In Play only what
     was given. Their order says nothing."""
@@ -173,11 +177,11 @@ FIELDS: Table = {
             "owner": Field("anyone", change="player"),
             "portrait": Field("anyone", change="player", picture=True),
             "concept": Field("anyone", change="player"),
-            "type": Field("anyone", change="player"),
+            "type": Field("anyone", change="player", closed=_in_play),
             "house": Field("anyone", closed=_always),
             "mythic_kind": Field("anyone", closed=_always),
-            "year_of_birth": Field("anyone", change="player"),
-            "apprenticed_at": Field("anyone", change="player"),
+            "year_of_birth": Field("anyone", change="player", closed=_in_play),
+            "apprenticed_at": Field("anyone", change="player", closed=_in_play),
             "play_state": Field("anyone", closed=_always),
             **{name: Field("anyone", closed=_always) for name in CHARACTERISTICS},
             "armor_protection": Field("anyone", change="player"),

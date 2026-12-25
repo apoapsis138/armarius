@@ -186,9 +186,26 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(BENS, owner="ana"), 1, "not permitted"),
         (ANA, replace(OPEN, owner="ana"), 1, "not permitted"),
         (ANA, replace(KNOWN, name="Changed"), 1, "not permitted"),
-        (ANA, replace(SEEN, type="magus", year_of_birth=1190), 1, "applied"),
-        (ANA, replace(SEEN, type="grog"), 1, "applied"),
-        (SG, replace(BENS, type="Mythic Companion", year_of_birth=1190), 1, "applied"),
+        # In Play, type, year_of_birth and apprenticed_at are closed to a
+        # player's plain edit; In Creation they are open to the player, and a
+        # storyguide may change them in either state.
+        (ANA, replace(SEEN, type="magus"), 1, "invalid"),
+        (ANA, replace(SEEN, year_of_birth=1190), 1, "invalid"),
+        (ANA, replace(SEEN, apprenticed_at=10), 1, "invalid"),
+        (
+            ANA,
+            replace(MAKING, type="companion", year_of_birth=1190, apprenticed_at=10),
+            1,
+            "applied",
+        ),
+        (
+            SG,
+            replace(
+                BENS, type="Mythic Companion", year_of_birth=1190, apprenticed_at=10
+            ),
+            1,
+            "applied",
+        ),
         # A Characteristic is bought, never edited, by a player in either
         # state, and only a storyguide says a character is In Creation.
         (ANA, replace(SEEN, stamina=1), 1, "invalid"),
@@ -333,10 +350,9 @@ def test_who_may_put_which_record(
         elif isinstance(record, Character):
             kept = saga.get(Character, record.id).record
             for name in (
-                *("name", "type", "year_of_birth", "stamina", "play_state"),
-                *("house", "virtues_and_flaws", "abilities", "arts", "spells"),
-                "mythic_kind",
-                *("personality_traits", "reputations"),
+                *("name", "type", "year_of_birth", "apprenticed_at", "stamina"),
+                *("play_state", "house", "virtues_and_flaws", "abilities", "arts"),
+                *("spells", "mythic_kind", "personality_traits", "reputations"),
             ):
                 now, sent = getattr(kept, name), getattr(record, name)
                 if name == "virtues_and_flaws":
@@ -860,11 +876,11 @@ def test_a_type_or_year_of_birth_the_saga_cant_hold_is_refused(
     path: Path, writer: SingleWriter, name: str, value: Any
 ):
     """The book's four types and no other (DE pp. 25-26)."""
-    asked = replace(SEEN, **{name: value})
+    asked = replace(MAKING, **{name: value})
 
     assert outcome(put(writer, ANA, asked)) == "invalid"
     with SagaReader.open(path) as saga:
-        assert saga.get(Character, "anas").record == ANAS
+        assert saga.get(Character, "making").record == MAKING
         assert (saga.change_counter, saga.diary()) == (SEEDED, [])
 
 
@@ -931,6 +947,9 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
         )
 
     for name, value in (
+        ("type", "magus"),
+        ("year_of_birth", 1190),
+        ("apprenticed_at", 10),
         ("stamina", 1),
         ("play_state", "In Creation"),
         ("house", "house_a"),
