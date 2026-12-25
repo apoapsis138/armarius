@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import INFO, bare, made_up_pack, writer_on
+from conftest import INFO, bare, made_up_pack, ref, taken_as, writer_on
 from creation_kit import (  # noqa: F401
     ANA,
     LEAST,
@@ -103,7 +103,7 @@ def test_a_take_or_drop_the_rules_dont_know_is_refused(
             chooser,
             path,
             TakeVirtueOrFlaw,
-            entry=EntryRef(id="vf_berserk", detail="hide"),
+            entry=ref("vf_berserk", "hide"),
         ),
         drop(chooser, path, "vf_elsewhere"),
         drop(chooser, path, "vf_berserk"),
@@ -315,6 +315,7 @@ def test_one_is_taken_as_often_as_its_entry_says_and_no_more(
     fond: dict[str, object] = {
         "id": "vf_fond",
         "name": "Fond of {thing}",
+        "blanks": [{"name": "thing", "kind": "words"}],
         "kind": "virtue",
         "size": "minor",
         "category": "general",
@@ -322,8 +323,8 @@ def test_one_is_taken_as_often_as_its_entry_says_and_no_more(
         **limits,
     }
     catalog = made_up_pack(folder, fond)
-    every = [TakenEntry(id="vf_fond", detail=detail) for detail in tries]
-    taken = [detail for detail, words in tries.items() if not words]
+    every = [taken_as("vf_fond", value) for value in tries]
+    taken = [value for value, words in tries.items() if not words]
 
     def counted() -> list[str]:
         context = RuleContext(
@@ -334,14 +335,10 @@ def test_one_is_taken_as_often_as_its_entry_says_and_no_more(
 
     with closing(SingleWriter(path, dice=SeededDice(1220), catalog=catalog)) as writer:
         writer.admit("ana", "player")
-        for detail, words in tries.items():
+        for value, words in tries.items():
             before = everything(path)
-            result = send(
-                writer,
-                path,
-                TakeVirtueOrFlaw,
-                entry=EntryRef(id="vf_fond", detail=detail),
-            )
+            entry = ref("vf_fond", value)
+            result = send(writer, path, TakeVirtueOrFlaw, entry=entry)
             if not words:
                 assert isinstance(result, Applied)
                 continue
@@ -349,21 +346,14 @@ def test_one_is_taken_as_often_as_its_entry_says_and_no_more(
             assert result.words.endswith(f" {words}") and "_" not in result.words
             assert everything(path) == before
         edit(writer, path, virtues_and_flaws=tuple(every), stamina=0)
-        assert counted() == [f"Fond of {detail}" for detail in taken]
+        assert counted() == [f"Fond of {value}" for value in taken]
 
         last = taken[-1]
         there = tuple(every[: list(tries).index(last)])
         edit(writer, path, virtues_and_flaws=there)
-        assert isinstance(
-            send(
-                writer,
-                path,
-                TakeVirtueOrFlaw,
-                entry=EntryRef(id="vf_fond", detail=last),
-            ),
-            Applied,
-        )
-        assert counted() == [f"Fond of {detail}" for detail in taken]
+        again = send(writer, path, TakeVirtueOrFlaw, entry=ref("vf_fond", last))
+        assert isinstance(again, Applied)
+        assert counted() == [f"Fond of {value}" for value in taken]
         assert isinstance(drop(writer, path, "vf_fond", last), Applied)
         assert bare(held(path)[0].virtues_and_flaws) == there
 
@@ -512,7 +502,7 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
     assert everything(path) == before
 
     given = TakenEntry(id="vf_sight", grant=from_copy(tough.copy_id))
-    marked = replace(tough, detail="hide")
+    marked = replace(tough, grant=Grant(reason="Ours", book="House Rules", page=9))
     edit(chooser, path, virtues_and_flaws=(marked, given))
     first, second = held(path)[0].virtues_and_flaws
     assert first == marked
@@ -523,7 +513,7 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
     # another, and nor does one that goes in the same edit.
     chooser.close()
     stray = from_copy("lost")
-    lost = TakenEntry(id="vf_quiet", copy_id="kept", grant=stray)
+    lost = TakenEntry(id="vf_quiet", detail="x", copy_id="kept", grant=stray)
     lore = AbilityXp(
         id="ab_area_lore", detail="Normandy", xp=5, granted_xp=5, grants=(stray,)
     )
@@ -560,7 +550,7 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
             result = writer.submit(asked).result(10)
             assert isinstance(result, Refused) and result.reason == "invalid"
             assert everything(path) == before
-        edit(writer, path, virtues_and_flaws=(first, second, replace(lost, detail="x")))
+        edit(writer, path, virtues_and_flaws=(first, second, replace(lost, detail="")))
 
 
 def test_a_state_is_entered_only_while_something_they_go_on_holding_offers_it(

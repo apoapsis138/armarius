@@ -108,6 +108,7 @@
               {
                 "kind": "holds",
                 "category": "hermetic",
+                "outside_category": "general",
                 "most": 0
               }
             ]
@@ -215,6 +216,7 @@
               {
                 "kind": "holds",
                 "category": "hermetic",
+                "outside_category": "general",
                 "most": 0
               }
             ]
@@ -320,6 +322,7 @@
               {
                 "kind": "holds",
                 "category": "hermetic",
+                "outside_category": "general",
                 "most": 0
               }
             ]

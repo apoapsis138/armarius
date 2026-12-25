@@ -17,7 +17,7 @@ from ..catalog import (
     Spell,
     VirtueOrFlaw,
 )
-from ..records import Character, Grant, Record
+from ..records import Character, Chosen, Grant, Record, TakenEntry
 from ..rules import (
     NO_AURA,
     RuleContext,
@@ -88,6 +88,38 @@ def _refuse_unknown_ids(
         )
         if not isinstance(entry, _NAMED.get(what, CatalogEntry)):
             raise Refusal(f"The catalog has no such {what}.")
+
+
+def _refuse_wrong_choices(
+    new: Character, saved: Character | None, catalog: Catalog
+) -> None:
+    """Refuse an edit that has a Virtue or Flaw choose what its blanks can't
+    take, or choose anything while the catalog lacks it and can't say. A copy
+    may stay as it was saved, and so may each choice of one whose others change.
+    One saved without a copy id is known by what it says, once for each."""
+    held = saved.virtues_and_flaws if saved else ()
+    was = {(taken.id, taken.copy_id): taken for taken in held if taken.copy_id}
+    unnamed = Counter(_said(taken) for taken in held if not taken.copy_id)
+    for taken in new.virtues_and_flaws:
+        copy = was.get((taken.id, taken.copy_id))
+        if copy is None and unnamed[_said(taken)]:
+            unnamed[_said(taken)] -= 1
+            continue
+        if copy and _said(copy) == _said(taken):
+            continue
+        kept, detail = (copy.choices, copy.detail) if copy else ((), "")
+        new_words = taken.detail not in ("", detail)
+        chosen = new_words or Counter(taken.choices) - Counter(kept)
+        if chosen and not isinstance(catalog.get(taken.id), VirtueOrFlaw):
+            raise Refusal("The catalog can't say yet what may be chosen for that.")
+        try:
+            catalog.check_choices(taken, every=False, kept=kept)
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+
+
+def _said(taken: TakenEntry) -> tuple[str, str, tuple[Chosen, ...]]:
+    return taken.id, taken.detail, taken.choices
 
 
 def _copies(character: Character | None) -> dict[str, str]:
@@ -231,6 +263,7 @@ class Create(Command):
         _refuse_removed_or_demoted_players(kept, None, change)
         if isinstance(kept, Character):
             _refuse_unknown_ids(kept, None, change.catalog)
+            _refuse_wrong_choices(kept, None, change.catalog)
             kept = _settle_realms(_settle_copies(kept, None), None, change.catalog)
             _refuse_unoffered_states(kept, None, change)
             _refuse_a_sigil_outside_the_order(kept, None, change)
@@ -265,6 +298,7 @@ class Put(Command):
             if (saved.play_state, kept.play_state) == ("In Creation", "In Play"):
                 raise Refusal("A character goes In Play by finishing their creation.")
             _refuse_unknown_ids(kept, saved, change.catalog)
+            _refuse_wrong_choices(kept, saved, change.catalog)
             kept = _settle_realms(_settle_copies(kept, saved), saved, change.catalog)
             _refuse_unoffered_states(kept, saved, change)
             _refuse_a_sigil_outside_the_order(kept, saved, change)

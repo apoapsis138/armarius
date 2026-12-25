@@ -18,6 +18,7 @@ from armarius.catalog import (
 )
 from armarius.catalog.models import (
     AnyOf,
+    Blank,
     Citation,
     CitedTable,
     CreationStage,
@@ -36,7 +37,9 @@ from armarius.catalog.models import (
     LabWork,
     Modifier,
     Not,
+    NotApplied,
     OpenSlot,
+    Option,
     PendingWarping,
     PickOne,
     Requirement,
@@ -76,6 +79,15 @@ NEED = {"condition": {"kind": "kind_virtue"}, "words": "They must."}
 KNOWN = {"type": "table_a", "score": 1, "content": "Deeds", "bad": True}
 FLAW = {"key": "a", "name": "A", "entry": {"id": "vf_a"}, "size": "major"}
 AFTER = {"xp": 0, "yearly_xp": 30, "follows": "stage_a", "lab_ability": "ab_a"}
+
+
+def _blank(**fields: Any) -> dict[str, Any]:
+    return {"blanks": [{"name": "thing", "kind": "words", **fields}]}
+
+
+def _aimed(chosen: str, **blank: Any) -> dict[str, Any]:
+    raised = {"total": "ability", "chosen": chosen, "amount": 2}
+    return {**_blank(**blank), "modifiers": [raised]}
 
 
 def _row(**fields: Any) -> dict[str, Any]:
@@ -125,6 +137,33 @@ def _row(**fields: Any) -> dict[str, Any]:
                 {**GIFTED, "when": None},
                 {**GIFTED, "when": {"kind": "holds", "entry": "C:/leak"}},
             )
+        ),
+        ("virtue", {"name": "Fond of {thing}"}, "name", "isn't one of its blanks"),
+        ("virtue", _blank(kind="C:/leak"), "blanks.0.kind", "should be 'ability'"),
+        ("virtue", _blank(name="Thing"), "blanks.0.name", "lower-case words"),
+        ("virtue", _blank(name="a" * 201), "blanks.0.name", "too long"),
+        ("virtue", _blank(name="type"), "blanks", "a name of its own"),
+        ("virtue", _blank(kind="list"), "blanks.0.options", "needs its options"),
+        ("virtue", _blank(types=["arcane"]), "blanks.0.types", "only an Ability"),
+        ("virtue", _aimed("other"), "modifiers.0.chosen", "has no such blank"),
+        ("virtue", _aimed("thing"), "modifiers.0.chosen", "can't name what"),
+        (
+            "virtue",
+            {"and_categories": ["hermetic"], "or_categories": ["story"]},
+            "or_categories",
+            "joined one way",
+        ),
+        (
+            "virtue",
+            {"and_categories": ["hermetic", "hermetic"]},
+            "and_categories",
+            "named once",
+        ),
+        (
+            "virtue",
+            {"not_applied": [{"effect": "It glows."}]},
+            "not_applied.0",
+            "why it stays at the table",
         ),
         ("virtue", {"columns": {"C:/leak": "text"}}, "", ""),
         ("virtue", {"rows": [{"at": "C:/leak"}]}, "", ""),
@@ -257,11 +296,29 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
             "name": "Rage at {thing}",
             "size": "minor",
             "category": "general",
+            "or_categories": ["supernatural"],
+            "blanks": [
+                {"name": "thing", "kind": "words"},
+                {
+                    "name": "foe",
+                    "kind": "list",
+                    "options": [{"id": "wolves", "name": "Wolves"}],
+                    "tells_apart": False,
+                },
+                {"name": "art", "kind": "art"},
+            ],
+            "text": "They *rage*.",
+            "summary": "Rages.",
+            "not_applied": [
+                {"effect": "The rage", "moment": "Combat", "rules": "Its rules"},
+                {"effect": "The shame", "at_table": "The troupe says when."},
+            ],
             "most_copies": None,
             "most_alike": 1,
             "handler": "lowest_art_again",
             "modifiers": [
                 {"total": "soak", "amount": 1, "when": raging},
+                {"total": "art", "chosen": "art", "amount": 3},
                 {
                     "total": "ability",
                     "target": "ab_awareness",
@@ -362,10 +419,28 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
             citation=on(4),
             size="minor",
             category="general",
+            or_categories=("supernatural",),
+            blanks=(
+                Blank(name="thing", kind="words"),
+                Blank(
+                    name="foe",
+                    kind="list",
+                    options=(Option(id="wolves", name="Wolves"),),
+                    tells_apart=False,
+                ),
+                Blank(name="art", kind="art"),
+            ),
+            text="They *rage*.",
+            summary="Rages.",
+            not_applied=(
+                NotApplied(effect="The rage", moment="Combat", rules="Its rules"),
+                NotApplied(effect="The shame", at_table="The troupe says when."),
+            ),
             most_copies=None,
             handler="lowest_art_again",
             modifiers=(
                 Modifier(total="soak", amount=1, when=HasState(state="raging")),
+                Modifier(total="art", chosen="art", amount=3),
                 Modifier(
                     total="ability",
                     target="ab_awareness",

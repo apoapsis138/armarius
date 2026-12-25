@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import Falls, bare, holding, made_up_pack, writer_on
+from conftest import Falls, bare, holding, made_up_pack, taken_as, writer_on
 from rules_kit import (
     CAST,
     FLAMMA,
@@ -90,8 +90,8 @@ def test_magical_focus_adds_the_lowest_applicable_art_again_after_reopen(
         ArtXp(art="animal", xp=171),
         ArtXp(art="ignem", xp=55),
     )
-    focus = TakenEntry(id="vf_major_magical_focus", detail="birds")
-    minor = TakenEntry(id="vf_minor_magical_focus", detail="wings")
+    focus = taken_as("vf_major_magical_focus", "birds")
+    minor = taken_as("vf_minor_magical_focus", "wings")
     focused = Character(
         id="ch-avis",
         name="Avis",
@@ -432,7 +432,7 @@ def test_entries_added_as_data_alone_change_a_cast(tens: SingleWriter) -> None:
     learned = replace(
         FLAMMA,
         spells=(TakenEntry(id="spell_palm_of_flame"),),
-        virtues_and_flaws=(TakenEntry(id="vf_minor_magical_focus", detail="candles"),),
+        virtues_and_flaws=(taken_as("vf_minor_magical_focus", "candles"),),
     )
     put_record(tens, learned, 1, "Flamma studied.")
 

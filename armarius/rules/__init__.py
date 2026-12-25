@@ -76,7 +76,7 @@ from .reputations import (
     reputation_roll,
     reputation_score,
 )
-from .requirements import check_requirements
+from .requirements import check_raised_scores, check_requirements
 from .rolls import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_BOTCH_DICE,
@@ -192,6 +192,7 @@ __all__ = [
     "check_experience",
     "check_house",
     "check_mythic_kind",
+    "check_raised_scores",
     "check_requirements",
     "check_supernatural_abilities",
     "check_throw",

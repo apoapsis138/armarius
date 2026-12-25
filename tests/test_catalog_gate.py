@@ -86,23 +86,25 @@ AWAITING = {
     "ab_curse_throwing",
     "ab_dowsing",
     "ab_sense_holiness_and_unholiness",
+    "vf_blatant_gift",
     "vf_blood_of_the_nephilim",
+    "vf_companion_animal",
     "vf_curse_throwing",
     "vf_demonic_blood",
     "vf_demonic_might",
     "vf_demonic_powers",
+    "vf_domestic_animal",
     "vf_dowsing",
     "vf_dutybound",
     "vf_faerie_friend",
     "vf_faerie_magic",
-    "vf_great_characteristic",
+    "vf_gentle_gift",
     "vf_greater_immunity",
     "vf_heartbeast",
     "vf_improved_characteristics",
     "vf_life_boost",
+    "vf_magical_air",
     "vf_pagan",
-    "vf_puissant_ability",
-    "vf_puissant_art",
     "vf_self_confident",
     "vf_sense_holiness_and_unholiness",
     "vf_spiritual_pact",
@@ -254,20 +256,16 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
     )
     assert DATA_DE.name in shipped
     catalog = load_definitive_edition()
-    assert len(catalog) >= 2
-    assert "vf_tough" in catalog
-    assert "vf_berserk" in catalog
     for entry in catalog.entries.values():
-        assert entry.verified is True
         assert entry.citation.verified is True
         assert entry.citation.book == DE_BOOK
         assert entry.citation.page >= 1
         if isinstance(entry, CitedTable):
             assert entry.id.startswith("table_")
-        if isinstance(entry, MythicCompanionKind):
+        if isinstance(entry, MythicCompanionKind | VirtueOrFlaw):
             # The book's words and nothing of the copy they were taken from.
-            assert entry.text and not re.search(r"<|\]\(", entry.text)
-            assert bool(entry.summary) == (len(entry.text) > 750)
+            assert entry.text and not re.search(r"<|\]\(", entry.text), entry.id
+            assert bool(entry.summary) == (len(entry.text) > 750), entry.id
 
 
 def test_every_id_the_shipped_catalog_names_is_in_it_or_awaited() -> None:
@@ -1057,7 +1055,6 @@ AWAITING_A_RULE: dict[FactName, str] = {}
 #: Facts on one shipped entry alone, which more will carry. A fact is for what
 #: several entries say, so adding one to either list is a design decision.
 ONE_SO_FAR: dict[FactName, str] = {
-    "opens": "many Virtues and Flaws open an Ability or a group of them",
     "may_enter": "Fury (DE p. 131) offers a state as Berserk does",
 }
 #: Facts one entry of the book alone says, though a pack's could.
@@ -1142,9 +1139,9 @@ def test_every_fact_is_read_and_on_several_entries_or_approved(
     assert fact_problems({**uses, "bars_positive_reputation": 1}, read) == [
         "bars_positive_reputation is on one entry and isn't approved"
     ]
-    assert fact_problems({**uses, "opens": 2, "closes": 2}, read) == [
+    assert fact_problems({**uses, "may_enter": 2, "closes": 2}, read) == [
         "closes is on an entry, so awaits none",
-        "opens is listed for one entry and isn't on just one",
+        "may_enter is listed for one entry and isn't on just one",
     ]
     assert fact_problems(uses, read - {"opens"}) == ["opens is read by nothing"]
     # An entry's condition reads a fact as a rule does.

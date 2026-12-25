@@ -7,7 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, bare
+from conftest import INFO, bare, ref, taken_as, value_of
 from creation_kit import (  # noqa: F401
     ANA,
     APART,
@@ -26,6 +26,7 @@ from creation_kit import (  # noqa: F401
     marks,
     path_fixture,
     picked,
+    seed,
     send,
     strict_fixture,
 )
@@ -78,7 +79,7 @@ HOUSES: dict[
     tuple[tuple[tuple[str, str, str], ...], tuple[tuple[str, str], ...], str, Mark],
 ] = {
     "bjornaer": ((), (("vf_heartbeast", ""),), "ab_heartbeast", "✔"),
-    "bonisagus": ((("virtue", "vf_puissant_ability", "Intrigue"),), (), "", "✔"),
+    "bonisagus": ((("virtue", "vf_puissant_ability", "ab_intrigue"),), (), "", "✔"),
     "criamon": ((), (("vf_the_enigma", ""),), "ab_enigmatic_wisdom", "✔"),
     "ex_miscellanea": (
         (
@@ -90,11 +91,11 @@ HOUSES: dict[
         "",
         "✔",
     ),
-    "flambeau": ((("virtue", "vf_puissant_art", "Ignem"),), (), "", "✔"),
+    "flambeau": ((("virtue", "vf_puissant_art", "ignem"),), (), "", "✔"),
     "guernicus": ((), (("vf_hermetic_prestige", ""),), "", "✔"),
     # Whether it relates to scholarship and the rest is the troupe's to say.
     "jerbiton": ((("virtue", "vf_scholar", ""),), (), "", "☞"),
-    "mercere": ((("virtue", "vf_puissant_art", "Creo"),), (), "", "✔"),
+    "mercere": ((("virtue", "vf_puissant_art", "creo"),), (), "", "✔"),
     "merinita": ((), (("vf_faerie_magic", ""),), "ab_faerie_magic", "✔"),
     "tremere": ((), (FOCUS,), "", "✔"),
     "tytalus": ((), (("vf_self_confident", ""),), "", "✔"),
@@ -103,7 +104,7 @@ HOUSES: dict[
 
 
 #: The other of the two that some offer.
-OTHER_OPTION = {"bonisagus": "Magic Theory", "flambeau": "Perdo", "mercere": "Muto"}
+OTHER_OPTION = {"bonisagus": "ab_magic_theory", "flambeau": "perdo", "mercere": "muto"}
 
 
 @pytest.mark.parametrize(
@@ -124,7 +125,7 @@ def test_each_house_gives_what_the_book_says_for_free(
     now, _ = held(path)
     assert now.house == f"house_{name}"
     assert [
-        (taken.grant.choice, taken.id, taken.detail)
+        (taken.grant.choice, taken.id, value_of(taken))
         for taken in now.virtues_and_flaws
         if taken.grant
     ] == [*(("", *entry) for entry in outright), *picks]
@@ -154,16 +155,16 @@ OURS = ("gift", "vf_quiet", "")
     [
         (None, (), "○"),
         ("house_flambeau", (), "○"),
-        ("house_flambeau", (("virtue", "vf_puissant_art", "Creo"),), "✘"),
+        ("house_flambeau", (("virtue", "vf_puissant_art", "creo"),), "✘"),
         ("house_ours", (OURS,), "✔"),
         ("house_ours", (), "○"),
-        ("house_ours", (("gift", "vf_major_magical_focus", ""),), "✘"),
+        ("house_ours", (("gift", "vf_major_magical_focus", "fire"),), "✘"),
         ("house_ours", (("gift", "vf_tough", ""),), "✘"),
         (
             "house_ex_miscellanea",
             (
                 ("minor_virtue", "vf_quiet", ""),
-                ("major_virtue", "vf_major_magical_focus", ""),
+                ("major_virtue", "vf_major_magical_focus", "fire"),
                 ("major_flaw", "vf_weak", ""),
             ),
             "✘",
@@ -173,7 +174,7 @@ OURS = ("gift", "vf_quiet", "")
             (
                 ("minor_virtue", "vf_quiet", ""),
                 ("major_virtue", "vf_sight", ""),
-                ("major_flaw", "vf_major_magical_focus", ""),
+                ("major_flaw", "vf_major_magical_focus", "fire"),
             ),
             "✘",
         ),
@@ -329,20 +330,20 @@ def test_what_a_house_gives_that_they_paid_for_becomes_the_free_one(
     assert held(path)[0].virtues_and_flaws == ()
 
     # One alike but for its letters' case is the same, and one with another
-    # detail leaves room for the House's.
-    own, alike = (TakenEntry(id="vf_fond", detail=each) for each in ("Vim", "creo"))
+    # choice leaves room for the House's.
+    own, alike = (taken_as("vf_fond", each) for each in ("Vim", "creo"))
     edit(chooser, path, virtues_and_flaws=(own, alike))
     assert marks(send(chooser, path, ChooseHouse, house="house_fond")) == ["✔"]
     vim, given = held(path)[0].virtues_and_flaws
-    assert (vim.detail, vim.grant, given.detail) == ("Vim", None, "Creo")
+    assert (value_of(vim), vim.grant, value_of(given)) == ("Vim", None, "Creo")
     assert given.grant and given.grant.by == "house_fond"
     # A second copy of what it gave takes nothing from the first.
     edit(chooser, path, virtues_and_flaws=(own, given, replace(given, copy_id="")))
     (check,) = (each for each in checks_of(chooser, path) if each.step == "House")
     assert check.mark == "✔"
-    # One that can be taken only once in all, with a detail the House's hasn't,
+    # One that can be taken only once in all, with a choice the House's hasn't,
     # is no copy of it, so what they chose stays and is marked.
-    focus = TakenEntry(id="vf_minor_magical_focus", detail="ignem")
+    focus = taken_as("vf_minor_magical_focus", "ignem")
     edit(chooser, path, virtues_and_flaws=(focus,))
     result = send(chooser, path, ChooseHouse, house="house_tremere")
     assert bare(held(path)[0].virtues_and_flaws) == (focus,)
@@ -403,24 +404,25 @@ def test_a_paid_copy_makes_room_for_all_a_house_gives(
     entry it gives. One of theirs is kept as the House's, with its id."""
     edit(chooser, path, type="magus")
     left = virtues_left(chooser, path)
-    for detail in own:
-        paid = EntryRef(id="vf_paired", detail=detail)
+    for value in own:
+        paid = ref("vf_paired", value)
         send(chooser, path, TakeVirtueOrFlaw, entry=paid)
     theirs = {taken.copy_id for taken in held(path)[0].virtues_and_flaws}
 
     chosen = send(chooser, path, ChooseHouse, house="house_paired")
     assert marks(chosen) == ["✔"]
     kept = held(path)[0].virtues_and_flaws
-    assert sorted(t.detail for t in kept if t.grant) == ["Creo", "Ignem"]
+    assert sorted(value_of(t) for t in kept if t.grant) == ["Creo", "Ignem"]
     assert (len(kept), virtues_left(chooser, path)) == (2, left)
     assert len(theirs & {taken.copy_id for taken in kept}) == 1
 
 
-def test_a_paid_copy_with_a_detail_its_entry_cant_have_isnt_made_the_houses(
-    path: Path, chooser: SingleWriter
+def test_a_paid_copy_with_a_choice_its_entry_cant_have_isnt_made_the_houses(
+    path: Path, request: pytest.FixtureRequest
 ):
-    odd = TakenEntry(id="vf_quiet", detail="odd")
-    edit(chooser, path, type="magus", virtues_and_flaws=(odd,))
+    odd = taken_as("vf_quiet", "odd", copy_id="odd")
+    seed(path, replace(held(path)[0], type="magus", virtues_and_flaws=(odd,)))
+    chooser: SingleWriter = request.getfixturevalue("chooser")
     before = everything(path)
     picks = picked(("gift", "vf_quiet", "odd"))
     result = send(chooser, path, ChooseHouse, house="house_ours", picks=picks)
@@ -468,7 +470,7 @@ def test_a_houses_gift_with_no_room_left_for_it_is_marked(
         send(chooser, path, ChooseHouse, house=house, picks=picked(*picks))
     ) == [alone]
     given = held(path)[0].virtues_and_flaws
-    theirs = TakenEntry(id=own[0], detail=own[1])
+    theirs = taken_as(*own)
     edit(chooser, path, virtues_and_flaws=(theirs, *given))
     (check,) = (each for each in checks_of(chooser, path) if each.step == "House")
     assert check.mark == "✘" and words in check.words
@@ -512,7 +514,7 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     refused("house_flambeau")
     refused("house_elsewhere")
     refused("vf_redcap")
-    refused("house_mercere", ("virtue", "vf_puissant_art", "Creo"))
+    refused("house_mercere", ("virtue", "vf_puissant_art", "creo"))
 
     assert checklist(chooser, path) == ["☞", "○", *UNSPENT, "✔", "✔"]
     assert marks(send(chooser, path, ChooseHouse, house="house_mercere")) == ["✔"]
@@ -548,7 +550,7 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
         path,
         ChooseHouse,
         house="house_flambeau",
-        picks=picked(("virtue", "vf_puissant_art", "Ignem")),
+        picks=picked(("virtue", "vf_puissant_art", "ignem")),
     )
     now, _ = held(path)
     suited = (*now.virtues_and_flaws, *SUITED)
@@ -569,7 +571,7 @@ def test_what_a_house_gave_a_magus_is_marked_once_it_isnt_theirs(
         path,
         ChooseHouse,
         house="house_mercere",
-        picks=picked(("virtue", "vf_puissant_art", "Creo")),
+        picks=picked(("virtue", "vf_puissant_art", "creo")),
     )
     now, read = held(path)
     turned = replace(now, type="companion")

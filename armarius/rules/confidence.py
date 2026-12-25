@@ -30,7 +30,7 @@ def no_confidence(context: RuleContext) -> Line | None:
             citation=GROG_CITATION,
         )
     for entry, taken, _ in facts_in_force(context, "removes_confidence"):
-        return entry_line(entry, f"{entry.label(taken.detail)}: no Confidence", 0)
+        return entry_line(entry, f"{context.catalog.label(taken)}: no Confidence", 0)
     return None
 
 

@@ -13,9 +13,9 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import Falls, made_up_pack, new_saga, write_pack
+from conftest import Falls, made_up_pack, new_saga, ref, taken_as, write_pack
 
-from armarius.catalog import Catalog, EntryRef, load_definitive_edition
+from armarius.catalog import Catalog, load_definitive_edition
 from armarius.commands import (
     Applied,
     Desk,
@@ -33,7 +33,6 @@ from armarius.records import (
     Grant,
     PersonalityTrait,
     Reputation,
-    TakenEntry,
 )
 from armarius.rules import (
     NO_AURA,
@@ -237,6 +236,7 @@ def pack(tmp_path: Path) -> Catalog:
         "id": "vf_house_outcast",
         "kind": "flaw",
         "name": "Outcast from {place}",
+        "blanks": [{"name": "place", "kind": "words"}],
         "size": "minor",
         "most_copies": None,
         "most_alike": None,
@@ -263,11 +263,11 @@ def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: C
     """DE p. 52: they come from the entry, so they are never saved, and one
     stands beside the character's own of the same content and type. A roll
     names the entry alone, whether or not it was given for free."""
-    bath, york = (EntryRef(id="vf_house_outcast", detail=d) for d in ("Bath", "York"))
+    bath, york = (ref("vf_house_outcast", d) for d in ("Bath", "York"))
     free = Grant(reason="A gift", book="House Rules", page=9)
     entries = (
-        TakenEntry(id=bath.id, detail=bath.detail),
-        TakenEntry(id=york.id, detail=york.detail, grant=free),
+        taken_as("vf_house_outcast", "Bath"),
+        taken_as("vf_house_outcast", "York", grant=free),
     )
     edited = replace(DARIUS, virtues_and_flaws=entries)
     held = Put(actor=Desk(), read=READ, record=edited, words="Cast out.")

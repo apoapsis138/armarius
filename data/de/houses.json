@@ -35,11 +35,21 @@
             "options": [
               {
                 "id": "vf_puissant_ability",
-                "detail": "Magic Theory"
+                "choices": [
+                  {
+                    "blank": "ability",
+                    "value": "ab_magic_theory"
+                  }
+                ]
               },
               {
                 "id": "vf_puissant_ability",
-                "detail": "Intrigue"
+                "choices": [
+                  {
+                    "blank": "ability",
+                    "value": "ab_intrigue"
+                  }
+                ]
               }
             ]
           }
@@ -114,11 +124,21 @@
             "options": [
               {
                 "id": "vf_puissant_art",
-                "detail": "Perdo"
+                "choices": [
+                  {
+                    "blank": "art",
+                    "value": "perdo"
+                  }
+                ]
               },
               {
                 "id": "vf_puissant_art",
-                "detail": "Ignem"
+                "choices": [
+                  {
+                    "blank": "art",
+                    "value": "ignem"
+                  }
+                ]
               }
             ]
           }
@@ -174,11 +194,21 @@
             "options": [
               {
                 "id": "vf_puissant_art",
-                "detail": "Creo"
+                "choices": [
+                  {
+                    "blank": "art",
+                    "value": "creo"
+                  }
+                ]
               },
               {
                 "id": "vf_puissant_art",
-                "detail": "Muto"
+                "choices": [
+                  {
+                    "blank": "art",
+                    "value": "muto"
+                  }
+                ]
               }
             ]
           }
@@ -221,7 +251,12 @@
         "entries": [
           {
             "id": "vf_minor_magical_focus",
-            "detail": "certamen"
+            "choices": [
+              {
+                "blank": "focus",
+                "value": "certamen"
+              }
+            ]
           }
         ]
       }

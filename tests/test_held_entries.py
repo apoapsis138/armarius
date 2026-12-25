@@ -574,7 +574,7 @@ def test_a_rank_comes_from_the_status_entry_held_and_nothing_else(
         found, unknown = social_statuses(
             RuleContext(saga=INFO, character=who, place=MUNDANE, catalog=catalog)
         )
-        return [label for _, label in found], unknown
+        return [entry.name for entry, _ in found], unknown
 
     assert statuses("vf_warrior", "vf_knight") == ([], ())
     assert statuses("vf_warrior", "vf_house_rank", "vf_house_rank") == (["Knight"], ())

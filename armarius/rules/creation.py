@@ -145,8 +145,9 @@ def check_personality_traits(context: RuleContext) -> Check:
         if abs(trait.score) > USUAL_TRAIT
     )
     major = any(
-        (entry.kind, entry.category, entry.size) == ("flaw", "personality", "major")
-        for entry, _ in held
+        (entry.kind, entry.size) == ("flaw", "major")
+        and "personality" in entry.categories(taken)
+        for entry, taken in held
     )
     mark: Mark = "✔"
     words = "Every Personality Trait is chosen." if traits else "None chosen."

@@ -8,7 +8,7 @@ of the wrong type), as a plain dict so the core never imports pydantic.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import Field, dataclass
 from typing import Any, ClassVar, Literal, get_args
 
@@ -73,6 +73,12 @@ PLAIN_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,199}$")
 MAX_ID_LENGTH = 200
 #: Maximum length of a homebrew pack name/prefix, leaving room for `:name`.
 MAX_PACK_NAME_LENGTH = 64
+
+
+#: What a blank is called, in an entry's name and in what is saved of it.
+BLANK_NAME = re.compile(r"[a-z]+(?: [a-z]+)*")
+#: Maximum length of what fills one, and of what the blank is called.
+MAX_CHOICE_LENGTH = 200
 
 
 def check_plain_id(value: object, what: str = "id") -> str:
@@ -301,12 +307,43 @@ class Grant(Kept):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Chosen(Kept):
+    """What fills one blank of a Virtue or Flaw."""
+
+    #: The blank it fills, by the name the catalog entry gives it.
+    blank: str
+    #: The id of what was chosen, or the words written where the blank asks for
+    #: words. Whether it fits is asked as it is taken and not as it is read, so
+    #: one the catalog has no more is kept and adds nothing.
+    value: str
+    #: What fills the blank of an Ability chosen, such as Area Lore's region.
+    detail: str = ""
+
+    def __post_init__(self) -> None:
+        if not BLANK_NAME.fullmatch(self.blank):
+            raise ValueError("A blank is named in lower-case words.")
+        _check_words(self.value, "What is chosen")
+        _check_trimmed(self.detail, "detail")
+        if max(map(len, (self.blank, self.value, self.detail))) > MAX_CHOICE_LENGTH:
+            raise ValueError("What is chosen is too long.")
+
+
+def in_order(choices: Iterable[Chosen]) -> tuple[Chosen, ...]:
+    """`choices` by blank, so that two lists of the same ones are equal. How
+    many a blank may have is for its entry to say, as with what may fill it."""
+    return tuple(sorted(choices, key=lambda c: (c.blank, c.value, c.detail)))
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class TakenEntry(Kept):
     """One catalog entry held by a character, named by its catalog id."""
 
     id: str
-    #: What fills the blank in the entry's name, such as a focus's subject.
+    #: What fills the blank in a spell's name. A Virtue or Flaw has `choices`,
+    #: but one saved before those were kept may still have its answer here.
     detail: str = ""
+    #: What fills each blank of a Virtue or Flaw. Always empty on a spell.
+    choices: tuple[Chosen, ...] = ()
     #: What gave it, if something did; None if they took it themselves.
     grant: Grant | None = None
     #: Which held copy of a Virtue or Flaw this is, by a random id the writer
@@ -323,6 +360,7 @@ class TakenEntry(Kept):
         if self.realm is not None and self.realm not in SUPERNATURAL_REALMS:
             raise ValueError("That is no supernatural realm.")
         _check_trimmed(self.detail, "detail")
+        object.__setattr__(self, "choices", in_order(self.choices))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -548,6 +586,8 @@ class Character(Record):
             raise ValueError("A spell has no copy id.")
         if any(known.realm for known in self.spells):
             raise ValueError("A spell is of no realm.")
+        if any(known.choices for known in self.spells):
+            raise ValueError("A spell has no choices.")
         copies = [held.copy_id for held in self.virtues_and_flaws if held.copy_id]
         _check_distinct(copies, "copy ids")
         _check_distinct(
