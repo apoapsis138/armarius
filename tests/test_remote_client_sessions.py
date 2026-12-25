@@ -371,11 +371,14 @@ def test_client_passcode_change_and_forgotten_passcode_flows(
             _restart_host(running, path, writer, identity)
             assert reconnected_a.wait(timeout=5.0) and client_a.signed_in
 
-        signed_out_c = threading.Event()
+        reconnected_c, signed_out_c = threading.Event(), threading.Event()
         with SeatClient(
             vault=vault_a,
             opener=wire_opener(lambda: running[0]),
-            callbacks=ClientCallbacks(on_signed_out=lambda _m: signed_out_c.set()),
+            callbacks=ClientCallbacks(
+                on_reconnected=lambda _v, _r: reconnected_c.set(),
+                on_signed_out=lambda _m: signed_out_c.set(),
+            ),
             backoff_base=0.02,
             backoff_max=0.05,
         ) as client_c:
@@ -384,6 +387,9 @@ def test_client_passcode_change_and_forgotten_passcode_flows(
             )
             host_after = _restart_host(running, path, writer, identity)
             third_pass = "merinita-guards-the-glade"
+            # Signed in again first: a change between the two messages of a
+            # sign-in is refused, not a sign-out.
+            assert reconnected_c.wait(timeout=5.0)
             host_after.set_passcode("ana", third_pass)
             assert signed_out_c.wait(timeout=5.0) and not client_c.has_derived_key
 
