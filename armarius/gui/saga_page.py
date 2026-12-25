@@ -111,6 +111,8 @@ class SagaPage(QWidget):
         )
         if person.detail:
             card.column.addWidget(text(person.detail, self.p["label"]))
+        # In a row with a taller card, the room left over is at its foot.
+        card.column.addStretch(1)
         return card
 
 
