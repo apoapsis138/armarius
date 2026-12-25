@@ -103,8 +103,10 @@ def test_each_entry_is_of_the_sizes_and_types_the_lists_print():
 
 def test_no_entry_is_silent_about_what_it_does():
     """Whatever nothing here applies names the moment that will, or says why it
-    stays at the table."""
+    stays at the table. A summary is never as long as what it stands in for: a
+    screen shows a whole text of 750 characters."""
     for entry in SHIPPED:
+        assert len(entry.summary) <= 750, entry.id
         assert (
             entry.modifiers
             or entry.handler
