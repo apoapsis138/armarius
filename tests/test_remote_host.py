@@ -8,18 +8,26 @@ import asyncio
 import base64
 import json
 import threading
-from collections.abc import Iterator
 from concurrent.futures import Future
-from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
 import aiohttp
 import pytest
-from conftest import INFO, bare, made_up_pack, writer_on
+from conftest import INFO, made_up_pack
 from hypothesis import given
 from hypothesis import strategies as st
-from seat_kit import PASSCODE, join, new_identity, recv_answer, seat_player
+from seat_kit import (
+    PASSCODE,
+    edit_ana,
+    host_fixture,  # noqa: F401
+    identity_fixture,  # noqa: F401
+    join,
+    recv_answer,
+    saga_path_fixture,  # noqa: F401
+    seat_player,
+    writer_fixture,  # noqa: F401
+)
 from seat_kit import connect as _connect
 from seat_kit import join_and_sign_in as _join_and_sign_in
 from seat_kit import recv_json as _recv_json
@@ -32,7 +40,6 @@ from armarius.commands import (
     ChangeEvent,
     Create,
     Desk,
-    FinishCreation,
     Put,
     RecordsRead,
     RollEvent,
@@ -42,10 +49,7 @@ from armarius.commands import (
 from armarius.records import (
     Character,
     Covenant,
-    PersonalityTrait,
-    Reputation,
     Secret,
-    TakenEntry,
 )
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost, client_peer_key
@@ -65,71 +69,8 @@ from armarius.remote.secure import (
 )
 from armarius.rules.dice import SeededDice
 from armarius.seats import Role
-from armarius.store import SagaReader, SagaStore, Stored
+from armarius.store import SagaReader, SagaStore
 from armarius.store.boundary import adapter
-
-
-@pytest.fixture
-def identity() -> ident.HostIdentity:
-    return new_identity()
-
-
-@pytest.fixture
-def saga_path(tmp_path: Path) -> Path:
-    path = tmp_path / "Durenmar.armarius"
-    with SagaStore.create(path, INFO) as saga, saga.write() as tx:
-        tx.put(Covenant(id="cov-1", name="Durenmar", known=True, storyguide_id="sg"))
-        tx.put(
-            Covenant(
-                id="cov-hidden",
-                name="Secret Covenant",
-                known=False,
-                storyguide_id="sg",
-            )
-        )
-        tx.put(
-            Character(
-                id="ch-ana",
-                name="Tytalus",
-                owner="ana",
-                covenant_id="cov-1",
-                spells=(TakenEntry(id="spell_pilum_of_fire"),),
-                virtues_and_flaws=(TakenEntry(id="vf_from_elsewhere"),),
-                personality_traits=(PersonalityTrait(name="Brave", score=3),),
-                reputations=(
-                    Reputation(
-                        content="Dragons",
-                        type="table_reputation_local",
-                        bad=True,
-                        xp=30,
-                    ),
-                ),
-                secrets=(Secret(id="s-1", title="Plot", text="Hidden."),),
-                private_notes="Ana's note.",
-            )
-        )
-        tx.write_diary("", "Saga began.")
-    return path
-
-
-@pytest.fixture
-def writer(saga_path: Path) -> Iterator[SingleWriter]:
-    with writer_on(saga_path) as single:
-        yield single
-
-
-@pytest.fixture
-def host(
-    writer: SingleWriter, saga_path: Path, identity: ident.HostIdentity
-) -> Iterator[RemoteHost]:
-    remote = RemoteHost(
-        writer=writer,
-        saga_path=saga_path,
-        identity=identity,
-        limits=Limits(max_message=4096, max_strikes=10),
-    )
-    yield remote
-    remote.stop()
 
 
 async def test_threat_model_refusals_before_and_after_sign_in(
@@ -691,544 +632,6 @@ async def test_personality_and_reputation_rolls_over_wire(
     ana_pipe.close_peer()
 
 
-def _edit_ana(writer: SingleWriter, saga_path: Path, **changed: Any) -> None:
-    """The storyguide's own edit of Ana's character."""
-    with SagaReader.open(saga_path) as saga:
-        ana = saga.get(Character, "ch-ana")
-    edited = Put(
-        actor=Desk(),
-        read=RecordsRead({"ch-ana": ana.version}),
-        record=replace(ana.record, **changed),
-        words="Changed.",
-    )
-    assert isinstance(writer.submit(edited).result(5), Applied)
-
-
-async def test_buying_checking_and_finishing_creation_over_wire(
-    host: RemoteHost,
-    writer: SingleWriter,
-    identity: ident.HostIdentity,
-    saga_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    switched = writer.submit(SwitchRule(actor=Desk(), key="strict_creation", on=True))
-    assert isinstance(switched.result(5), Applied)
-    _edit_ana(writer, saga_path, play_state="In Creation")
-    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
-
-    def message(kind: str, request_id: str, **changed: Any) -> dict[str, Any]:
-        with SagaReader.open(saga_path) as saga:
-            version = saga.get(Character, "ch-ana").version
-        return {
-            "type": kind,
-            "request_id": request_id,
-            "character_id": "ch-ana",
-            "read": {"ch-ana": version},
-            "as_role": "player",
-            **changed,
-        }
-
-    async def question(request_id: str, **changed: Any) -> dict[str, Any]:
-        await _send_json(ana_ch, message("creation_checklist", request_id, **changed))
-        while (got := await _recv_json(ana_ch)).get("request_id") != request_id:
-            assert got["type"] == "view_update"
-        return got
-
-    async def command(kind: str, request_id: str, **changed: Any) -> dict[str, Any]:
-        await _send_json(ana_ch, message(kind, request_id, **changed))
-        return await _recv_result(ana_ch, request_id)
-
-    def buying(name: str, score: object) -> dict[str, Any]:
-        return {"characteristic": name, "score": score}
-
-    # The strict saga holds back a creation nobody has begun, and says why.
-    held_back = await command("finish_creation", "f1")
-    asked = await question("q1")
-    assert (held_back["status"], held_back["reason"]) == ("refused", "invalid")
-    assert asked["type"] == "creation_checks"
-    assert held_back["checks"] == asked["checks"]
-    by_step = {check["step"]: check for check in asked["checks"]}
-    check, traits, known = (
-        by_step[step]
-        for step in ("Characteristics", "Personality Traits", "Reputations")
-    )
-    assert (traits["mark"], traits["page"], traits["budget"]) == ("✔", 28, None)
-    assert (known["mark"], known["page"]) == ("☞", 52)
-    assert (check["mark"], check["page"], check["verified"]) == ("○", 48, True)
-    assert check["budget"]["total"] == 7
-
-    await command("buy_characteristic", "b1", **buying("stamina", 3))
-    over = await command("buy_characteristic", "b2", **buying("presence", 2))
-    check = over["checks"][0]
-    assert (over["status"], check["mark"]) == ("applied", "✘")
-    assert check["words"] == "2 points too many spent."
-    assert [(line["label"], line["amount"]) for line in check["budget"]["lines"]] == [
-        ("Points to spend", 7),
-        ("Presence +2", -3),
-        ("Stamina +3", -6),
-    ]
-    # A saved id the catalog lacks could be anything, so it isn't sent.
-    assert "vf_from_elsewhere" not in json.dumps([asked, over])
-
-    # A score with no price is refused in words that don't give it back.
-    unpriced = await command("buy_characteristic", "b3", **buying("presence", 987))
-    assert (unpriced["status"], unpriced["reason"]) == ("refused", "invalid")
-    assert "987" not in unpriced["words"]
-    # One Ana can't read, and one that isn't there, alike.
-    for other in ("cov-hidden", "nobody"):
-        elsewhere = {"character_id": other, "read": {other: 1}}
-        refused = await question("q2", **elsewhere)
-        assert (refused["type"], refused["reason"], refused["words"]) == (
-            "creation_checks_refused",
-            "not permitted",
-            "A player may not make that change.",
-        )
-
-    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
-    for kind, bad in (
-        ("buy_characteristic", buying("size", 1)),
-        ("buy_characteristic", buying("stamina", "1")),
-        ("buy_characteristic", buying("stamina", True)),
-        ("finish_creation", {"steps": []}),
-        ("creation_checklist", {"checks": []}),
-    ):
-        await _send_json(ana_ch, message(kind, "bad", **bad))
-        while (got := await _recv_json(ana_ch))["type"] == "view_update":
-            pass
-        assert (got["type"], got["code"]) == ("error", "malformed")
-
-    await command("buy_characteristic", "b4", **buying("presence", 1))
-    finished = await command("finish_creation", "f2")
-    # What the catalog lacks can't be priced, which is only advice.
-    assert finished["status"] == "applied"
-    assert "".join(check["mark"] for check in finished["checks"]) == ("☞☞✔☞✔✔✔✔✔☞☞☞✔☞")
-    # In Play there is nothing to check, and the role is judged before that.
-    for role, reason in (("player", "invalid"), ("storyguide", "stale")):
-        refused = await question(f"q-{role}", as_role=role)
-        assert (refused["type"], refused["reason"]) == (
-            "creation_checks_refused",
-            reason,
-        )
-    ana_pipe.close_peer()
-
-
-async def _send_of_ana(
-    channel: SecureChannel,
-    saga_path: Path,
-    message: dict[str, Any],
-    version: int | None = None,
-) -> int:
-    """Ask for a change to Ana's character as their player, who read it at
-    `version`, or as it is now. Returns the version it is at now."""
-    with SagaReader.open(saga_path) as saga:
-        now = saga.get(Character, "ch-ana").version
-    read = {"ch-ana": version or now}
-    of_ana = {"request_id": "x", "character_id": "ch-ana", "as_role": "player"}
-    await _send_json(channel, {**of_ana, "read": read, **message})
-    return now
-
-
-async def test_creation_experience_is_spent_and_taken_back_over_wire(
-    host: RemoteHost,
-    writer: SingleWriter,
-    identity: ident.HostIdentity,
-    saga_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    _edit_ana(writer, saga_path, play_state="In Creation", year_of_birth=1100)
-    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
-    spend = {
-        "type": "spend_creation_xp",
-        "budget": "stage_childhood",
-        "target": "ab_swim",
-        "amount": 60,
-        "note": "The river",
-        "specialty": "rivers",
-    }
-    refund = {"type": "refund_creation_xp", "line": 0}
-
-    def ledger() -> list[str]:
-        with SagaReader.open(saga_path) as saga:
-            now = saga.get(Character, "ch-ana").record
-        return [line.note for line in now.creation_ledger]
-
-    def everything() -> object:
-        with SagaReader.open(saga_path) as saga:
-            return saga.change_counter, saga.get(Character, "ch-ana"), saga.diary()
-
-    async def send(message: dict[str, Any], version: int | None = None) -> int:
-        return await _send_of_ana(ana_ch, saga_path, message, version)
-
-    await send(spend)
-    spent = await _recv_result(ana_ch, "x")
-    checks = {check["step"]: check for check in spent["checks"]}
-    childhood, highest = checks["Early Childhood"], checks["Highest Ability"]
-    assert (childhood["mark"], childhood["budget"]["total"]) == ("✘", -15)
-    assert (highest["mark"], highest["limit"]["total"]) == ("✔", 9)
-    assert "vf_from_elsewhere" not in json.dumps(spent)
-    await send({**spend, "note": "The sea"})
-    assert (await _recv_result(ana_ch, "x"))["status"] == "applied"
-    assert ledger() == ["The river", "The sea"]
-    with SagaReader.open(saga_path) as saga:
-        ana = saga.get(Character, "ch-ana").record
-    assert [a.specialty for a in ana.abilities if a.id == "ab_swim"] == ["rivers"]
-
-    # Sent twice from one view, a refund takes back one line and no more.
-    version = await send(refund)
-    assert (await _recv_result(ana_ch, "x"))["status"] == "applied"
-    before = everything()
-    await send(refund, version)
-    assert (await _recv_result(ana_ch, "x"))["reason"] == "stale"
-    assert ledger() == ["The sea"] and everything() == before
-    await send(refund)
-    assert (await _recv_result(ana_ch, "x"))["status"] == "applied"
-    await send(refund)
-    assert (await _recv_result(ana_ch, "x"))["reason"] == "invalid"
-    await send({**spend, "target": "ab_elsewhere"})
-    unknown = await _recv_result(ana_ch, "x")
-    assert unknown["reason"] == "invalid" and "elsewhere" not in unknown["words"]
-
-    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
-    for bad in (
-        {**spend, "amount": 0},
-        {**spend, "amount": -5},
-        {**spend, "amount": 10_001},
-        {**spend, "amount": True},
-        {**spend, "budget": "Not Plain!"},
-        {**spend, "note": "x" * 201},
-        {**spend, "specialty": "x" * 201},
-        {**spend, "grants": []},
-        {**refund, "line": -1},
-        {**refund, "amount": 60},
-    ):
-        await send(bad)
-        while (got := await _recv_json(ana_ch))["type"] == "view_update":
-            pass
-        assert (got["type"], got["code"]) == ("error", "malformed")
-    ana_pipe.close_peer()
-
-
-async def test_a_starting_spell_is_taken_over_wire(
-    host: RemoteHost,
-    writer: SingleWriter,
-    identity: ident.HostIdentity,
-    saga_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    _edit_ana(writer, saga_path, play_state="In Creation", spells=())
-    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
-    take = {
-        "type": "take_starting_spell",
-        "budget": "stage_starting_spells",
-        "spell": "spell_pilum_of_fire",
-    }
-
-    async def ask(message: dict[str, Any]) -> dict[str, Any]:
-        await _send_of_ana(ana_ch, saga_path, message)
-        return await _recv_result(ana_ch, "x")
-
-    assert (await ask(take))["reason"] == "invalid"  # Ana's isn't a magus yet.
-    _edit_ana(writer, saga_path, type="magus")
-    unknown = await ask({**take, "spell": "spell_elsewhere"})
-    assert unknown["reason"] == "invalid" and "elsewhere" not in unknown["words"]
-    taken = await ask(take)
-    checks = {check["step"]: check for check in taken["checks"]}
-    assert checks["Starting Spells"]["budget"]["total"] == 100
-    pilum = checks["Pilum of Fire"]
-    assert (taken["status"], pilum["mark"], pilum["page"]) == ("applied", "✘", 44)
-    assert pilum["limit"]["total"] < 20 and pilum["limit"]["lines"]
-    assert "vf_from_elsewhere" not in json.dumps(taken)
-
-    # Its level is the catalog's, so no message says one.
-    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
-    for bad in ({**take, "spell": "Not Plain!"}, {**take, "level": 5}):
-        await _send_of_ana(ana_ch, saga_path, bad)
-        while (got := await _recv_json(ana_ch))["type"] == "view_update":
-            pass
-        assert (got["type"], got["code"]) == ("error", "malformed")
-    ana_pipe.close_peer()
-
-
-async def test_a_year_after_apprenticeship_is_spent_over_wire(
-    host: RemoteHost,
-    writer: SingleWriter,
-    identity: ident.HostIdentity,
-    saga_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    _edit_ana(
-        writer,
-        saga_path,
-        play_state="In Creation",
-        type="magus",
-        spells=(),
-        year_of_birth=1100,
-        apprenticed_at=10,
-    )
-    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
-    year = {"budget": "stage_after_apprenticeship", "age": 26}
-    work = {**year, "type": "declare_lab_seasons", "seasons": 1}
-    take = {**year, "type": "take_starting_spell", "spell": "spell_pilum_of_fire"}
-    spend = {**year, "type": "spend_creation_xp", "target": "creo", "amount": 1}
-    for message, left in ((work, 20), (take, 0), (spend, -1)):
-        await _send_of_ana(ana_ch, saga_path, message)
-        done = await _recv_result(ana_ch, "x")
-        checks = {check["step"]: check for check in done["checks"]}
-        in_year = checks["After Apprenticeship: age 26"]
-        assert (done["status"], in_year["budget"]["total"]) == ("applied", left)
-    assert checks["After Apprenticeship: vis"]["limit"]["lines"]
-    assert "vf_from_elsewhere" not in json.dumps(done)
-
-    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
-    for bad in (
-        {**work, "seasons": 5},
-        {**work, "seasons": -1},
-        {**work, "seasons": True},
-        {**work, "age": -1},
-        {**work, "age": 1001},
-        {**work, "points": 30},
-        {**spend, "age": -1},
-        {**take, "age": 1001},
-    ):
-        await _send_of_ana(ana_ch, saga_path, bad)
-        while (got := await _recv_json(ana_ch))["type"] == "view_update":
-            pass
-        assert (got["type"], got["code"]) == ("error", "malformed")
-    ana_pipe.close_peer()
-
-
-async def test_choosing_a_house_over_wire(
-    host: RemoteHost,
-    writer: SingleWriter,
-    identity: ident.HostIdentity,
-    saga_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    _edit_ana(writer, saga_path, play_state="In Creation")
-    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
-    pick = {"choice": "virtue", "id": "vf_puissant_art", "detail": "Ignem"}
-
-    def stored() -> Stored[Character]:
-        with SagaReader.open(saga_path) as saga:
-            return saga.get(Character, "ch-ana")
-
-    async def choose(house: str | None, *picks: object, **more: object) -> None:
-        message = {
-            "type": "choose_house",
-            "request_id": "h",
-            "character_id": "ch-ana",
-            "read": {"ch-ana": stored().version},
-            "as_role": "player",
-            "house": house,
-            "picks": list(picks),
-            **more,
-        }
-        await _send_json(ana_ch, message)
-
-    for house in ("house_flambeau", "house_elsewhere"):
-        await choose(house)
-        refused = await _recv_result(ana_ch, "h")
-        assert (refused["status"], refused["reason"]) == ("refused", "invalid")
-        assert "elsewhere" not in refused["words"]
-    now = stored()
-    magus = Put(
-        actor=Desk(),
-        read=RecordsRead({"ch-ana": now.version}),
-        record=replace(now.record, type="magus"),
-        words="Set.",
-    )
-    assert isinstance(writer.submit(magus).result(5), Applied)
-    for house, picks, pending in (
-        ("house_flambeau", (pick,), []),
-        ("house_merinita", (), [(1, 46)]),
-    ):
-        await choose(house, *picks)
-        joined = await _recv_result(ana_ch, "h")
-        (check,) = joined["checks"]
-        assert (check["step"], check["mark"], check["page"]) == ("House", "✔", 46)
-        assert [(line["amount"], line["page"]) for line in check["pending"]] == pending
-        assert "vf_from_elsewhere" not in json.dumps(joined)
-
-    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
-    for bad in (
-        choose("Not Plain!"),
-        choose("house_flambeau", {**pick, "grant": None}),
-        choose("house_flambeau", {**pick, "detail": " a"}),
-        choose("house_flambeau", *[pick] * 21),
-        choose(None, opens=["house_flambeau"]),
-    ):
-        await bad
-        while (got := await _recv_json(ana_ch))["type"] == "view_update":
-            pass
-        assert (got["type"], got["code"]) == ("error", "malformed")
-    ana_pipe.close_peer()
-
-
-async def test_choosing_a_mythic_companion_kind_over_wire(
-    host: RemoteHost,
-    writer: SingleWriter,
-    identity: ident.HostIdentity,
-    saga_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    _edit_ana(writer, saga_path, play_state="In Creation")
-    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
-    pick = {"choice": "free_virtue", "id": "vf_demonic_might", "detail": ""}
-
-    async def choose(kind: str | None, *picks: object, **more: object) -> None:
-        with SagaReader.open(saga_path) as saga:
-            version = saga.get(Character, "ch-ana").version
-        message = {
-            "type": "choose_mythic_kind",
-            "request_id": "k",
-            "character_id": "ch-ana",
-            "read": {"ch-ana": version},
-            "as_role": "player",
-            "kind": kind,
-            "picks": list(picks),
-            **more,
-        }
-        await _send_json(ana_ch, message)
-
-    def saved() -> object:
-        with SagaReader.open(saga_path) as saga:
-            return saga.get(Character, "ch-ana"), saga.diary()
-
-    before = saved()
-    for kind in ("kind_devil_child", "kind_elsewhere"):
-        await choose(kind)
-        refused = await _recv_result(ana_ch, "k")
-        assert saved() == before
-        assert (refused["status"], refused["reason"]) == ("refused", "invalid")
-        assert "elsewhere" not in refused["words"]
-    _edit_ana(writer, saga_path, type="Mythic Companion")
-    # None of the options, so it is saved and marked, and of the realm asked for.
-    sight = {"choice": "free_virtue", "id": "vf_second_sight", "realm": "faerie"}
-    await choose("kind_devil_child", sight)
-    (check,) = (await _recv_result(ana_ch, "k"))["checks"]
-    assert check["mark"] == "✘"
-    with SagaReader.open(saga_path) as saga:
-        taken = saga.get(Character, "ch-ana").record.virtues_and_flaws
-    assert [t.realm for t in taken if t.id == "vf_second_sight"] == ["faerie"]
-    await choose("kind_devil_child", pick)
-    (check,) = (await _recv_result(ana_ch, "k"))["checks"]
-    assert (check["mark"], check["page"]) == ("✔", 56)
-    before = saved()
-
-    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
-    for bad in (
-        choose("Not Plain!"),
-        choose("kind_devil_child", {**pick, "grant": None}),
-        choose("kind_devil_child", *[pick] * 21),
-        choose(None, opens=["kind_devil_child"]),
-    ):
-        await bad
-        while (got := await _recv_json(ana_ch))["type"] == "view_update":
-            pass
-        assert (got["type"], got["code"]) == ("error", "malformed")
-    assert saved() == before
-    ana_pipe.close_peer()
-
-
-async def test_taking_and_dropping_over_wire(
-    host: RemoteHost,
-    writer: SingleWriter,
-    identity: ident.HostIdentity,
-    saga_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    _edit_ana(writer, saga_path, play_state="In Creation", virtues_and_flaws=())
-    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
-    sg_ch, sg_pipe, _ = await _join_and_sign_in(host, identity.pin, "sg", "storyguide")
-
-    def stored() -> Stored[Character]:
-        with SagaReader.open(saga_path) as saga:
-            return saga.get(Character, "ch-ana")
-
-    async def ask(verb: str, role: Role = "player", **more: object) -> dict[str, Any]:
-        message = {
-            "type": f"{verb}_virtue_or_flaw",
-            "request_id": "v",
-            "character_id": "ch-ana",
-            "read": {"ch-ana": stored().version},
-            "as_role": role,
-            **more,
-        }
-        channel = ana_ch if role == "player" else sg_ch
-        await _send_json(channel, message)
-        while (got := await _recv_json(channel))["type"] == "view_update":
-            pass
-        return got
-
-    focus = {"id": "vf_minor_magical_focus", "detail": "candles"}
-    assert (await ask("take", **focus))["status"] == "applied"
-    (taken,) = stored().record.virtues_and_flaws
-    assert taken.copy_id and bare([taken]) == (TakenEntry(**focus),)
-    sight = {"id": "vf_second_sight", "realm": "faerie"}
-    assert (await ask("take", **sight))["status"] == "applied"
-    (_, seeing) = stored().record.virtues_and_flaws
-    assert (seeing.id, seeing.realm) == ("vf_second_sight", "faerie")
-    assert (await ask("drop", copy_id=seeing.copy_id))["status"] == "applied"
-
-    def kept() -> tuple[object, ...]:
-        with SagaReader.open(saga_path) as saga:
-            return saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
-
-    before = kept()
-    pick = {"choice": "not_offered", "id": "vf_tough"}
-    for refused in (
-        await ask("drop", copy_id="not_held"),
-        await ask("take", id="vf_redcap", picks=[pick]),
-        await ask("take", id="vf_tough", realm="magic"),
-    ):
-        assert (refused["status"], refused["reason"]) == ("refused", "invalid")
-        assert "_" not in refused["words"]
-    assert kept() == before
-    assert (await ask("drop", copy_id=taken.copy_id))["status"] == "applied"
-    assert stored().record.virtues_and_flaws == ()
-
-    _edit_ana(writer, saga_path, stamina=1)
-    finishing = FinishCreation(
-        actor=Desk(),
-        read=RecordsRead({"ch-ana": stored().version}),
-        character_id="ch-ana",
-    )
-    assert isinstance(writer.submit(finishing).result(5), Applied)
-    refused = await ask("take", id="vf_tough")
-    assert (refused["status"], refused["reason"]) == ("refused", "not permitted")
-    assert stored().record.virtues_and_flaws == ()
-    assert (await ask("take", "storyguide", id="vf_tough"))["status"] == "applied"
-    (taken,) = stored().record.virtues_and_flaws
-    assert taken.grant and taken.grant.gained == "gained In Play"
-
-    before = kept()
-    monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
-    for more in (
-        {"id": "Not Plain!"},
-        {"detail": " a"},
-        {"detail": "a" * 201},
-        {"grant": None},
-        {"gained": "in Twilight"},
-        {"copy_id": "made_up"},
-        {"by_copy": "made_up"},
-        {"giver": "vf_redcap"},
-        *({"realm": realm} for realm in ("mundane", "Magic", "", 1)),
-        {"picks": [{**pick, "id": "Not Plain!"}]},
-        {"picks": [{**pick, "grant": None}]},
-        {"picks": [{**pick, "realm": "mundane"}]},
-        {"picks": [pick] * 21},
-    ):
-        got = await ask("take", **{"id": "vf_tough", **more})
-        assert (got["type"], got["code"]) == ("error", "malformed")
-    # A drop names the copy, so an entry's id is no part of it.
-    for more in ({}, {"copy_id": ""}, {"copy_id": "held", "id": "vf_tough"}):
-        got = await ask("drop", **more)
-        assert (got["type"], got["code"]) == ("error", "malformed")
-    assert kept() == before
-    ana_pipe.close_peer()
-    sg_pipe.close_peer()
-
-
 async def test_confidence_is_spent_and_awarded_over_wire(
     host: RemoteHost, writer: SingleWriter, identity: ident.HostIdentity
 ) -> None:
@@ -1358,7 +761,7 @@ async def test_a_roll_whose_answer_was_lost_is_read_back_over_wire(
     for bad in ({"roll_request_id": "../r"}, {"roll_request_id": ""}, {"actor": "sg"}):
         assert (await back(ana_ch, **bad))["code"] == "malformed"
     # Its asker has to be able to act for the character still.
-    _edit_ana(writer, saga_path, owner="ben")
+    edit_ana(writer, saga_path, owner="ben")
     assert (await back(ana_ch))["reason"] == "not permitted"
     for pipe in (ana_pipe, sg_pipe):
         pipe.close_peer()
@@ -1388,6 +791,14 @@ SPEND_NONE = {
     "budget": "stage_none",
     "target": "ab_swim",
     "amount": 5,
+}
+
+
+#: A table saved for a budget there isn't.
+SET_NONE = {
+    "type": "set_creation_xp",
+    "budget": "stage_none",
+    "spends": [{"target": "ab_swim", "amount": 5}],
 }
 
 
@@ -1427,7 +838,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
 ) -> None:
     """A roll's lines, why Confidence or a sigil's holder is refused and how a
     creation stands say what is on a character its new role may not read."""
-    _edit_ana(writer, saga_path, play_state="In Creation")
+    edit_ana(writer, saga_path, play_state="In Creation")
     sg_ch, sg_pipe, computer, _ = await seat_player(
         host, identity.pin, "sg2", "storyguide"
     )
@@ -1441,7 +852,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
     asked = {**look, "as_role": "storyguide"}
     question = {"type": "base_botch_dice", "roll": look, "as_role": "storyguide"}
     of_ana = {name: asked[name] for name in ("character_id", "read", "as_role")}
-    buying = {"characteristic": "stamina", "score": 0}
+    buying = {"scores": {"stamina": 0}}
     spend = {"type": "spend_confidence", "roll_id": "none", "points": 1}
     award = {"type": "award_confidence", "points": 1, "difficult_task": 1, "bonus": 1}
     raised = {"type": "raise_confidence_score", "note": " "}
@@ -1462,10 +873,11 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
             )
         ),
         ("creation_checklist", {**of_ana, "type": "creation_checklist"}),
-        ("submit", {**of_ana, **buying, "type": "buy_characteristic"}),
+        ("submit", {**of_ana, **buying, "type": "buy_characteristics"}),
         ("submit", {**of_ana, "type": "choose_house", "house": None, "picks": []}),
         ("submit", {**of_ana, "type": "choose_mythic_kind", "kind": None}),
         ("submit", {**of_ana, **SPEND_NONE}),
+        ("submit", {**of_ana, **SET_NONE}),
         ("submit", {**of_ana, **LEARN_NONE}),
         ("submit", {**of_ana, **WORK_NONE}),
         ("submit", {**of_ana, "line": 0, "type": "refund_creation_xp"}),

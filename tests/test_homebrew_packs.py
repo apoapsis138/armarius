@@ -49,7 +49,7 @@ from armarius.commands import (
     TakeStartingSpell,
     TakeVirtueOrFlaw,
 )
-from armarius.port import SpendCreationForm, character_sheet
+from armarius.port import Typed, character_sheet, character_worksheet
 from armarius.records import (
     AbilityXp,
     Character,
@@ -1066,28 +1066,12 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
         ),
     )
     with SagaReader.open(saga_path) as reader:
-        req = SpendCreationForm(character_id="ch-craft").request(
-            reader, DESKTOP, with_craft
-        )
-    assert req is not None
-    shipped_q = req.asked(
-        {
-            "budget": "stage_later_life",
-            "ability": "ab_craft",
-            "detail:ab_craft": "smith:Iron",
-        }
-    )
-    pack_q = req.asked(
-        {
-            "budget": "stage_later_life",
-            "ability": "ab_craft:smith",
-            "detail:ab_craft:smith": "Iron",
-        }
-    )
-    assert shipped_q.questions[-1].key == "specialty:ab_craft/smith:Iron"
-    assert pack_q.questions[-1].key == "specialty:ab_craft:smith/Iron"
-    assert shipped_q.questions[-1].now == "tongs"
-    assert pack_q.questions[-1].now == "anvil"
+        made = character_worksheet(reader, DESKTOP, "ch-craft", with_craft)
+    assert made is not None
+    (table,) = [s.table for s in made.steps if s.table and s.title == "Later Life"]
+    typed = table.type_specialty(Typed(), "ab_craft:smith Iron", "hammer")
+    rows = {row.key: row.specialty for row in table.rows(typed).rows}
+    assert rows == {"ab_craft smith:Iron": "tongs", "ab_craft:smith Iron": "hammer"}
 
 
 def _seed_saga_with_gone_pack(tmp_path: Path) -> tuple[Path, str, str]:

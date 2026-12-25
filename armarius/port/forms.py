@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from typing import Final, Literal, Protocol
 
 from ..catalog import Catalog
-from ..commands import Actor, Command, Desk, Seat, SwitchRule
+from ..commands import Actor, Command, Desk, Refused, Seat, SwitchRule
 from ..records import SagaInfo
 from ..rules import OPTIONS, RuleKey, is_on
 from ..seats import DESKTOP, Viewer
@@ -78,14 +78,27 @@ class Asked:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Told:
+    """Something said to whoever asked, which they can only agree to."""
+
+    title: str
+    words: str
+
+
+def _nothing_more(_: Refused) -> Told | None:
+    return None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class FormRequest[Built = Command]:
     """A change waiting on its answers. They become a Command for the single
-    writer, or what a new saga is made from (`new_saga.py`), which has no
-    writer yet. Its questions may be stale by the
-    time they are answered: a Command that names what it read is refused by
-    the writer then, and one that reads nothing, as `SwitchRule` does, is
-    applied as asked. Who is asking, and under which admission, is said when
-    the Command is submitted."""
+    writer; what a new saga is made from (`new_saga.py`), which has no writer
+    yet; or something a page keeps until its own change is submitted. Its
+    questions may be stale by the time they are answered: a Command that names
+    what it read is refused by the writer then, and one that reads nothing, as
+    `SwitchRule` does, is applied as asked. Who is asking, and under which
+    admission, is said when the Command is submitted. One with no question and
+    nothing to say is a change to make at once."""
 
     title: str
     #: Which questions there are and what each is picked from, which may
@@ -95,6 +108,8 @@ class FormRequest[Built = Command]:
     build: Callable[[Mapping[str, Answer]], Built]
     #: What agreeing to it is called.
     confirm: str = "OK"
+    #: What to say of a refusal in place of its own words; None to leave them.
+    refused: Callable[[Refused], Told | None] = _nothing_more
 
     def asked(self, given: Mapping[str, Answer] | None = None) -> Asked:
         """What the form asks of someone who has answered `given`, each

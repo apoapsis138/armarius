@@ -29,9 +29,10 @@ from pydantic import (
 
 from ..catalog import EntryRef
 from ..commands import (
+    AbilitySpend,
     AdvanceSeason,
     AwardConfidence,
-    BuyCharacteristic,
+    BuyCharacteristics,
     CastSpell,
     ChooseHouse,
     ChooseMythicKind,
@@ -48,6 +49,7 @@ from ..commands import (
     RollPersonality,
     RollReputation,
     Seat,
+    SetCreationXp,
     SpendConfidence,
     SpendCreationXp,
     SwitchRule,
@@ -424,15 +426,14 @@ class BaseBotchDiceMsg(_WireModel):
     as_role: Role
 
 
-class BuyCharacteristicMsg(_WireModel):
-    type: Literal["buy_characteristic"]
+class BuyCharacteristicsMsg(_WireModel):
+    type: Literal["buy_characteristics"]
     request_id: PlainId
     character_id: PlainId
     read: dict[PlainId, int]
-    characteristic: Characteristic
-    #: The score wanted, not a change to it. The Command refuses one that has
-    #: no price, in words.
-    score: int
+    #: The score wanted for each, not a change to it. The Command refuses one
+    #: a Characteristic can't have, in words.
+    scores: dict[Characteristic, int] = Field(min_length=1)
     as_role: Role
 
 
@@ -480,6 +481,24 @@ class SpendCreationXpMsg(_WireModel):
     age: int | None = Field(default=None, ge=0, le=_MOST_AGE)
     note: str = Field(default="", max_length=200)
     specialty: str = Field(default="", max_length=200)
+    as_role: Role
+
+
+class AbilitySpendMsg(_WireModel):
+    target: CatalogIdStr
+    detail: str = Field(default="", max_length=200)
+    amount: int = Field(ge=0, le=_MOST_XP)
+    specialty: str = Field(default="", max_length=200)
+
+
+class SetCreationXpMsg(_WireModel):
+    type: Literal["set_creation_xp"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    #: The creation budget's catalog id.
+    budget: CatalogIdStr
+    spends: list[AbilitySpendMsg] = Field(min_length=1, max_length=200)
     as_role: Role
 
 
@@ -586,10 +605,11 @@ CommandMessage = (
     | RollAbilityMsg
     | RollPersonalityMsg
     | RollReputationMsg
-    | BuyCharacteristicMsg
+    | BuyCharacteristicsMsg
     | ChooseHouseMsg
     | ChooseMythicKindMsg
     | SpendCreationXpMsg
+    | SetCreationXpMsg
     | TakeStartingSpellMsg
     | DeclareLabSeasonsMsg
     | RefundCreationXpMsg
@@ -763,6 +783,7 @@ def _picks(
 
 def _ledger_command(
     message: SpendCreationXpMsg
+    | SetCreationXpMsg
     | TakeStartingSpellMsg
     | DeclareLabSeasonsMsg
     | RefundCreationXpMsg,
@@ -783,6 +804,22 @@ def _ledger_command(
                 age=message.age,
                 note=message.note,
                 specialty=message.specialty,
+            )
+        case SetCreationXpMsg():
+            return SetCreationXp(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                budget=message.budget,
+                spends=tuple(
+                    AbilitySpend(
+                        target=each.target,
+                        detail=each.detail,
+                        amount=each.amount,
+                        specialty=each.specialty,
+                    )
+                    for each in message.spends
+                ),
             )
         case TakeStartingSpellMsg():
             return TakeStartingSpell(
@@ -850,13 +887,12 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 character_id=message.character_id,
                 roll_request_id=message.roll_request_id,
             )
-        case BuyCharacteristicMsg():
-            return BuyCharacteristic(
+        case BuyCharacteristicsMsg():
+            return BuyCharacteristics(
                 actor=actor,
                 read=RecordsRead(message.read),
                 character_id=message.character_id,
-                characteristic=message.characteristic,
-                score=message.score,
+                scores=message.scores,
             )
         case ChooseHouseMsg():
             return ChooseHouse(
@@ -892,6 +928,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             )
         case (
             SpendCreationXpMsg()
+            | SetCreationXpMsg()
             | TakeStartingSpellMsg()
             | DeclareLabSeasonsMsg()
             | RefundCreationXpMsg()

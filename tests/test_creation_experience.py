@@ -3,6 +3,7 @@ what each costs, what each step gives and what going over is marked as."""
 
 from __future__ import annotations
 
+import itertools
 import tempfile
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -50,14 +51,17 @@ from armarius.catalog import (
     load_definitive_edition,
 )
 from armarius.commands import (
+    AbilitySpend,
     Applied,
-    BuyCharacteristic,
+    BuyCharacteristics,
     Desk,
     FinishCreation,
     Put,
+    RecordsRead,
     RefundCreationXp,
     Refused,
     Result,
+    SetCreationXp,
     SingleWriter,
     SpendCreationXp,
     TakeStartingSpell,
@@ -87,13 +91,10 @@ from armarius.store import SagaReader
 
 def standing(scores: dict[str, int]) -> tuple[Mark, int]:
     """The mark for `scores` with 7 points to spend, and the points left."""
-    spent = sum(PRICE.get(score, 0) for score in scores.values())
+    spent = sum(PRICE[score] for score in scores.values())
     if spent > 7:
         return "✘", 7 - spent
-    if not any(scores.values()):
-        return "○", 7
-    off_the_table = any(score not in PRICE for score in scores.values())
-    return "☞" if off_the_table else "✔", 7 - spent
+    return "✔" if any(scores.values()) else "○", 7 - spent
 
 
 SPELL_LEVELS = 120
@@ -102,10 +103,18 @@ SPELL_LEVELS = 120
 _WHO = st.sampled_from(("buys", "edits", "rules"))
 
 
-_SCORE = st.tuples(_WHO, st.sampled_from(CHARACTERISTICS), st.integers(-5, 5))
+#: No record can hold a score past 3, so only a Command can ask for one.
+_SCORE = st.tuples(
+    _WHO, st.sampled_from(CHARACTERISTICS), st.integers(-3, 3)
+) | st.tuples(
+    st.just("buys"), st.sampled_from(CHARACTERISTICS), st.sampled_from((-5, -4, 4, 5))
+)
 
 
 _XP = st.tuples(_WHO, st.sampled_from(sorted(XP)), st.integers(0, 160))
+
+
+_SET = st.tuples(st.just("sets"), st.sampled_from(sorted(XP)[1:]), st.integers(0, 160))
 
 
 _REFUND = st.tuples(st.just("refunds"), st.just(""), st.integers(0, 3))
@@ -142,6 +151,14 @@ class Worksheet:
                 self.xp[paid_for] = max(0, self.xp[paid_for] - amount)
         elif name in LEVELS:
             return self._learn(who, name, value)
+        elif who == "sets":
+            self.xp[name] = max(0, self.xp[name] + value - self.paid(name))
+            if value != self.paid(name):
+                names = [each for each, _ in self.spends]
+                at = names.index(name) if name in names else len(names)
+                others = [each for each in self.spends if each[0] != name]
+                self.spends = [*others[:at], (name, value), *others[at:]]
+                self.spends = [each for each in self.spends if each[1]]
         elif name in XP and who == "buys":
             if not value:
                 return False
@@ -206,6 +223,10 @@ def ask(writer: SingleWriter, path: Path, who: str, name: str, value: int) -> Re
     """One move of the property below."""
     if who == "refunds":
         return send(writer, path, RefundCreationXp, line=value)
+    if who == "sets":
+        target, detail = XP[name][1]
+        row = AbilitySpend(target=target, detail=detail, amount=value)
+        return send(writer, path, SetCreationXp, budget=name, spends=(row,))
     if who == "buys" and name in LEVELS:
         return send(writer, path, TakeStartingSpell, spell=name, budget=SPELLS)
     if who == "buys" and name in XP:
@@ -223,9 +244,8 @@ def ask(writer: SingleWriter, path: Path, who: str, name: str, value: int) -> Re
         return send(
             writer,
             path,
-            BuyCharacteristic,
-            characteristic=_characteristic(name),
-            score=value,
+            BuyCharacteristics,
+            scores={_characteristic(name): value},
         )
     now, read = held(path)
     if name in LEVELS:
@@ -245,9 +265,10 @@ def ask(writer: SingleWriter, path: Path, who: str, name: str, value: int) -> Re
 
 
 @given(
-    steps=st.lists(_SCORE | _XP | _SPELL | _REFUND, max_size=12), strict=st.booleans()
+    steps=st.lists(_SCORE | _XP | _SET | _SPELL | _REFUND, max_size=12),
+    strict=st.booleans(),
 )
-@example(steps=[("rules", "stamina", 4), ("buys", "stamina", 4)], strict=False)
+@example(steps=[("rules", "stamina", 3), ("buys", "stamina", 4)], strict=False)
 # 125 levels of spells, and one over its limit once the Art is taken back.
 @example(steps=[("buys", spell, 0) for spell in LEVELS], strict=True)
 @example(
@@ -261,8 +282,8 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
     steps: list[tuple[str, str, int]], strict: bool
 ):
     """Buying and taking back by a magus's player, a player's plain edit, and
-    a storyguide's edit by hand, which may set a score the table has no price
-    for, or give experience or a spell no budget paid for: that is advice."""
+    a storyguide's edit by hand, which may give experience or a spell no budget
+    paid for: that is advice."""
     with tempfile.TemporaryDirectory() as folder:
         path = saga_at(Path(folder), strict=strict)
         writer = SingleWriter(path, dice=SeededDice(1220), catalog=drawn())
@@ -582,6 +603,82 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
         assert everything(path) == before
 
 
+def test_a_table_sets_what_one_step_pays_for_or_nothing(
+    path: Path, writer: SingleWriter
+):
+    """Each Ability named has just that much from the step, whatever it had,
+    and one not named keeps its own. One thing wrong and none is saved."""
+
+    def ask(budget: str, *spends: AbilitySpend) -> Result:
+        return send(writer, path, SetCreationXp, budget=budget, spends=spends)
+
+    def row(
+        target: str, amount: int, detail: str = "", words: str = ""
+    ) -> AbilitySpend:
+        return AbilitySpend(
+            target=target, amount=amount, detail=detail, specialty=words
+        )
+
+    tongue = "ab_living_language"
+    assert isinstance(ask(NATIVE, row(tongue, 75, "Occitan")), Applied)
+    # Another native language, in one move.
+    result = ask(NATIVE, row(tongue, 0, "occitan"), row(tongue, 75, "Greek"))
+    assert isinstance(result, Applied) and marks(result) == UNSPENT
+    ask(CHILDHOOD, row("ab_swim", 10, words="Rivers"), row("ab_awareness", 35))
+    given = Grant(reason="Taught by a friend", book="House Rules", page=9)
+    swim = AbilityXp(id="ab_swim", xp=15, granted_xp=5, grants=(given,))
+    others = tuple(a for a in held(path)[0].abilities if a.id != "ab_swim")
+    edit(writer, path, abilities=(*others, swim))
+    assert isinstance(ask(LATER, row("ab_swim", 20, words="Lakes")), Applied)
+    assert isinstance(ask(CHILDHOOD, row("ab_swim", 5, words="Lakes")), Applied)
+    now, _ = held(path)
+    assert now.abilities == (
+        AbilityXp(id=tongue, detail="Greek", xp=75),
+        AbilityXp(id="ab_awareness", xp=35),
+        replace(swim, xp=30, specialty="Lakes"),
+    )
+    assert [(each.budget, each.target, each.amount) for each in spends_of(now)] == [
+        (NATIVE, tongue, 75),
+        (CHILDHOOD, "ab_swim", 5),
+        (CHILDHOOD, "ab_awareness", 35),
+        (LATER, "ab_swim", 20),
+    ]
+    with SagaReader.open(path) as saga:
+        assert "The Early Childhood experience of Darius was set: Swim 5." in {
+            entry.words for entry in saga.diary()
+        }
+
+    before = everything(path)
+    first = row("ab_awareness", 1)
+    for budget, bad, words in (
+        (CHILDHOOD, row("ab_guile", -1), "Guile: Experience must not be negative."),
+        (CHILDHOOD, row("ab_guile", 0, words="Lies"), "Guile: Give it some xp before"),
+        (CHILDHOOD, row("ab_awareness", 2), "Awareness is there twice."),
+        (CHILDHOOD, row("creo", 5), "can't be spent on that."),
+        (CHILDHOOD, row("ab_elsewhere", 5), "no such Art or Ability"),
+        (NATIVE, row("ab_dead_language", 75, "Latin"), "can't be spent on that."),
+        (NATIVE, row("ab_dead_language", 0, "Latin"), "can't be spent on that."),
+        ("stage_after_apprenticeship", row("ab_guile", 5), "opens"),
+        ("stage_elsewhere", row("ab_guile", 5), "no such creation budget"),
+    ):
+        refused = ask(budget, first, bad)
+        assert isinstance(refused, Refused) and refused.reason == "invalid"
+        assert words in refused.words and "elsewhere" not in refused.words
+        assert everything(path) == before
+    nothing = ask(CHILDHOOD)
+    assert nothing == Refused("invalid", "No Ability was named.")
+    assert everything(path) == before
+
+    # One the storyguide added by hand in another case has a row of its own,
+    # and none of what paid for the first.
+    by_hand = AbilityXp(id=tongue, detail="greek", xp=10)
+    edit(writer, path, abilities=(*now.abilities, by_hand))
+    ask(NATIVE, row(tongue, 0, "greek"))
+    assert held(path)[0].abilities == (*now.abilities, by_hand)
+    ask(NATIVE, row(tongue, 0, "Greek"), row(tongue, 5, "greek"))
+    assert held(path)[0].abilities == (*now.abilities[1:], replace(by_hand, xp=15))
+
+
 @pytest.mark.parametrize(
     ("spent", "marked", "words"),
     [
@@ -615,7 +712,7 @@ def test_experience_spent_where_the_book_doesnt_allow_is_saved_and_marked(
     marked: int | None,
     words: str,
 ):
-    send(writer, path, BuyCharacteristic, characteristic="stamina", score=1)
+    send(writer, path, BuyCharacteristics, scores={"stamina": 1})
     edit(writer, path, abilities=LEAST[2:], virtues_and_flaws=RANKED)
     native = {"target": "ab_living_language", "detail": "Occitan"}
     assert isinstance(
@@ -690,7 +787,7 @@ def test_experience_spent_is_over_once_what_paid_for_it_has_gone(
     writer.admit("ana", "player")
     try:
         edit(writer, path, virtues_and_flaws=(TakenEntry(id="vf_taught"),))
-        send(writer, path, BuyCharacteristic, characteristic="stamina", score=1)
+        send(writer, path, BuyCharacteristics, scores={"stamina": 1})
         # Of 285, in Abilities none of which is too high.
         for target, amount in (("ab_swim", 100), ("ab_stealth", 90), ("ab_guile", 95)):
             paid = send(
@@ -800,7 +897,7 @@ def test_a_packs_budget_is_spent_like_the_books_and_told_of_once_it_is_gone(
         send(
             writer, path, SpendCreationXp, budget=CHILDHOOD, amount=15, target="ab_ours"
         )
-        send(writer, path, BuyCharacteristic, characteristic="stamina", score=1)
+        send(writer, path, BuyCharacteristics, scores={"stamina": 1})
         assert isinstance(
             send(writer, path, FinishCreation), Refused if strict else Applied
         )
@@ -826,17 +923,10 @@ def test_a_score_costs_what_the_table_says(
     path: Path, writer: SingleWriter, score: int
 ):
     assert (
-        bought(
-            send(writer, path, BuyCharacteristic, characteristic="stamina", score=score)
-        )[1]
+        bought(send(writer, path, BuyCharacteristics, scores={"stamina": score}))[1]
         == 7 - PRICE[score]
     )
-    assert (
-        bought(
-            send(writer, path, BuyCharacteristic, characteristic="stamina", score=0)
-        )[1]
-        == 7
-    )
+    assert bought(send(writer, path, BuyCharacteristics, scores={"stamina": 0}))[1] == 7
     with SagaReader.open(path) as saga:
         said = [entry.words for entry in saga.diary() if "bought" in entry.words]
     # Nothing changed, nothing said.
@@ -844,3 +934,25 @@ def test_a_score_costs_what_the_table_says(
         f"Stamina {paid} was bought for Darius."
         for paid in ((f"{score:+d}", "0") if score else ())
     ]
+
+
+def test_no_characteristic_is_kept_past_three_by_anyone(
+    path: Path, writer: SingleWriter
+):
+    """DE p. 48. A Command that buys one is refused, and no edit, the
+    storyguide's own included, can hold one to be saved."""
+    ends = {"presence": -3, "stamina": 3}
+    assert isinstance(send(writer, path, BuyCharacteristics, scores=ends), Applied)
+    waiting = BuyCharacteristics(
+        actor=ANA, read=RecordsRead({}), character_id="", scores=ends
+    )
+    ends["stamina"] = 0
+    assert waiting.scores == {"presence": -3, "stamina": 3}
+    now, before = held(path)[0], everything(path)
+    for actor, score in itertools.product((ANA, Desk()), (-4, 4)):
+        asked = {"presence": 0, "stamina": score}
+        refused = send(writer, path, BuyCharacteristics, actor=actor, scores=asked)
+        words = "Stamina must be from -3 to +3."
+        assert refused == Refused("invalid", words) and everything(path) == before
+        with pytest.raises(ValueError, match=r"^Stamina must be from -3 to \+3\.$"):
+            replace(now, stamina=score)

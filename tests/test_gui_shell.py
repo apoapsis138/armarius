@@ -6,7 +6,7 @@ from __future__ import annotations
 import os
 import sqlite3
 from collections.abc import Callable, Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from html import unescape
 from pathlib import Path
 from unittest.mock import patch
@@ -55,14 +55,16 @@ from armarius.catalog import (
     load_definitive_edition,
 )
 from armarius.commands import (
+    AbilitySpend,
     Applied,
-    BuyCharacteristic,
+    BuyCharacteristics,
     Command,
     Desk,
     FinishCreation,
     Put,
     RecordsRead,
     Seat,
+    SetCreationXp,
 )
 from armarius.commands.writer import SingleWriter
 from armarius.gui.cards import ClickableCard
@@ -84,7 +86,6 @@ from armarius.port import (
     Choice,
     FormRequest,
     Question,
-    SpendCreationForm,
 )
 from armarius.records import (
     CHARACTERISTICS,
@@ -95,7 +96,7 @@ from armarius.records import (
 from armarius.rules.dice import SeededDice
 from armarius.seats import DESKTOP, Viewer, readable, seen
 from armarius.settings import load_settings, update_settings
-from armarius.store import SagaReader, export_saga
+from armarius.store import SagaReader, SagaReads
 
 RENAME = Put(
     actor=Desk(),
@@ -600,13 +601,64 @@ NOVA = Character(
 )
 
 
+@dataclass(frozen=True, slots=True)
+class Spending:
+    """A form that hangs on its answers: which Ability a step's experience
+    goes into, and what fills its blank."""
+
+    ABILITIES = ("ab_area_lore", "ab_living_language", "ab_swim")
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        stored = saga.get(Character, "ch-nova")
+        if stored.record.play_state != "In Creation":
+            return None
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            which = str(given.get("ability", ""))
+            entries = [catalog.entries[each] for each in self.ABILITIES]
+            choices = tuple(Choice(value=e.id, label=e.name) for e in entries)
+            pick = Question(
+                key="ability", label="Ability", kind="pick", now="", choices=choices
+            )
+            xp = Question(key="xp", label="Pool xp", kind="number", now=0)
+            if not which:
+                return Asked(questions=(pick, xp))
+            kind = Question(key="kind", label="Which one", kind="text", now="")
+            specialty = Question(
+                key="specialty", label="Specialty", kind="text", now=""
+            )
+            asked = [pick, xp, specialty]
+            if which != "ab_swim":
+                asked.insert(1, kind)
+            gains = f"{given.get('kind', '')}: gains {given.get('xp', 0)} xp"
+            return Asked(questions=tuple(asked), says=gains)
+
+        def build(answers: Mapping[str, Answer]) -> Command:
+            native = answers["ability"] == "ab_living_language"
+            spend = AbilitySpend(
+                target=str(answers["ability"]),
+                detail=str(answers.get("kind", "")),
+                amount=int(answers["xp"]),
+                specialty=str(answers["specialty"]),
+            )
+            return SetCreationXp(
+                actor=Desk(),
+                read=RecordsRead({"ch-nova": stored.version}),
+                character_id="ch-nova",
+                budget="stage_native_language" if native else "stage_later_life",
+                spends=(spend,),
+            )
+
+        return FormRequest(title="Spend xp", asks=asks, build=build, confirm="Spend")
+
+
 def answer_spend(window: MainWindow, path: Path, drive: Callable[[FormWindow], None]):
     """Ask what Nova spends creation experience on in the saga at `path`,
     let `drive` use the box, and close it: whether it was agreed to, and Nova
     as then saved."""
     window.open_saga(path)
-    open_saga = window.saga
-    assert open_saga is not None
     agreed: list[int] = []
 
     def answer(box: QDialog) -> int:
@@ -618,18 +670,13 @@ def answer_spend(window: MainWindow, path: Path, drive: Callable[[FormWindow], N
         return box.result()
 
     window.ask = answer
-    window.ask_form(
-        lambda: SpendCreationForm(character_id="ch-nova").request(
-            open_saga.reader, DESKTOP, load_definitive_edition()
-        )
-    )
+    window.changes.ask_act(Act(label="Spend Experience", form=Spending()))
     with SagaReader.open(path) as reader:
         nova = reader.get(Character, "ch-nova").record
     return agreed == [QDialog.DialogCode.Accepted], nova
 
 
 def spend_on_area_lore(box: FormWindow) -> None:
-    pick(box, "From", "stage_later_life")
     pick(box, "Ability", "ab_area_lore")
     typed(box, "Which one", "Rhine")
     typed(box, "Pool xp", "15")
@@ -640,12 +687,12 @@ def test_the_box_asks_as_it_is_answered_and_spends_on_confirm(
     window: MainWindow, sagas: Path
 ):
     def drive(box: FormWindow) -> None:
-        assert list(rows(box)) == ["From", "Ability", "Pool xp"]
-        assert "Choose an Ability." in words(box)
+        assert list(rows(box)) == ["Ability", "Pool xp"]
+        assert "Ability: choose one." in words(box)
         spend_on_area_lore(box)
-        asked = ["From", "Ability", "Which one", "Pool xp", "Specialty"]
+        asked = ["Ability", "Which one", "Pool xp", "Specialty"]
         assert list(rows(box)) == asked
-        assert any("Area Lore: Rhine: gains 15 xp" in line for line in words(box))
+        assert "Rhine: gains 15 xp" in words(box)
         press(box, "Spend")
 
     agreed, nova = answer_spend(window, saga(sagas, records=(NOVA,)), drive)
@@ -688,8 +735,7 @@ def test_a_saga_that_cannot_be_read_when_an_act_is_asked_is_closed_and_said(
     window.ask = answer
     if asked == "before its box":
         harm()
-    form = SpendCreationForm(character_id="ch-nova")
-    window.ask_act(Act(label="Spend Experience", form=form))
+    window.changes.ask_act(Act(label="Spend Experience", form=Spending()))
 
     [said] = told
     assert said[0] == "This Saga Can't Be Opened"
@@ -770,7 +816,6 @@ def test_a_box_gone_stale_asks_again_and_then_spends(window: MainWindow, sagas: 
 
 def test_typing_in_a_drop_down_narrows_it(window: MainWindow, sagas: Path):
     def drive(box: FormWindow) -> None:
-        pick(box, "From", "stage_later_life")
         field = rows(box)["Ability"]
         assert isinstance(field, QComboBox) and not field.isEditable()
         field.setFocus()
@@ -786,83 +831,6 @@ def test_typing_in_a_drop_down_narrows_it(window: MainWindow, sagas: Path):
     agreed, nova = answer_spend(window, saga(sagas, records=(NOVA,)), drive)
 
     assert not agreed and nova == NOVA
-
-
-def test_experience_is_spent_and_taken_back_on_the_characters_page(
-    window: MainWindow, sagas: Path
-):
-    path = saga(sagas, records=(NOVA,))
-    # A troupe's own step cites the troupe's book, not the core one.
-    step = TROUPE.entries["stage_later_life"]
-    window.catalog = Catalog({**TROUPE.entries, step.id: replace(step, citation=PACK)})
-    window.open_saga(path)
-    window.open_character("ch-nova")
-    asked: list[list[str]] = []
-
-    def overspend(box: FormWindow) -> None:
-        spend_on_area_lore(box)
-        typed(box, "Pool xp", "500")  # more than Later Life gives
-        press(box, "Spend")
-
-    def stray_enter(box: FormWindow) -> None:
-        QTest.keyClick(box, Qt.Key.Key_Return)
-        assert not box.isVisible()
-
-    def too_late(box: FormWindow) -> None:
-        """The character changes under the box, which can then only be left."""
-        assert window.saga is not None
-        renamed = Put(
-            actor=Desk(),
-            read=RecordsRead({"ch-nova": 2}),
-            record=replace(
-                seen(DESKTOP, window.saga.reader, "ch-nova").record, name="Nova II"
-            ),
-            words="Nova was renamed.",
-        )
-        assert isinstance(window.saga.writer.submit(renamed).result(WAIT), Applied)
-        before = export_saga(window.saga.reader)
-        press(box, "Take back")
-        assert export_saga(window.saga.reader) == before
-        assert box.error.isVisible() and not box.confirm.isEnabled()
-        press(box, "Cancel")
-
-    drives = [
-        overspend,
-        stray_enter,
-        too_late,
-        lambda box: press(box, "Take back"),
-    ]
-
-    def answer(box: QDialog) -> int:
-        assert isinstance(box, FormWindow)
-        box.show()
-        asked.append(words(box))
-        drives.pop(0)(box)
-        return box.result()
-
-    window.ask = answer
-
-    def click(button: str) -> list[str]:
-        found = window.page().findChildren(QPushButton)
-        next(b for b in found if b.text() == button).click()
-        QApplication.processEvents()  # the change is heard on Qt's thread
-        return words(window.page())
-
-    spent = click("Spend Experience")
-    assert "Creation Ledger (1)" in spent and "Area Lore: Rhine" in spent
-    # It is saved, and its step is marked and says why.
-    assert "✘ 275 experience points too many spent." in spent
-    assert "The Troupe's Pack, p. 7" in spent and "DE p. 49" not in spent
-    for _ in range(2):
-        assert "Creation Ledger (1)" in click("Take Back")
-    undone = click("Take Back")
-
-    assert "Take back the 500 xp spent on Area Lore: Rhine?" in asked[-1]
-    assert "Creation Ledger (0)" in undone
-    codex = window.page().findChild(Codex)
-    assert codex is not None
-    codex.open_chapter("Abilities")
-    assert "0 / 5 xp" in words(codex.pages.currentWidget())
 
 
 def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
@@ -887,9 +855,12 @@ def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
         return box.result()
 
     window.ask = answer
-    for person in people:
-        window.open_character(person.id)
-        assert window.crumb_names() == ["Sagas", "Matrix", person.name]
+    pages = [(window.open_character, person) for person in people]
+    creating = [each for each in people if each.play_state == "In Creation"]
+    pages += [(window.open_worksheet, person) for person in creating]
+    for open_page, person in pages:
+        open_page(person.id)
+        assert window.crumb_names()[:3] == ["Sagas", "Matrix", person.name]
         codex = window.page().findChild(Codex)
         assert codex is not None
         for chapter in codex.chapters():
@@ -900,8 +871,14 @@ def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
                 if button.objectName() == "edit":
                     button.click()
 
-    # The one still being made is the only one handed anything to do.
-    assert asked == [("Jocosa", "Spend xp"), ("Jocosa", "Are you sure?")]
+    # The one still being made is changed on their Worksheet alone, whose last
+    # step moves them to In Play without a word.
+    assert asked == [
+        ("Creation Worksheet", "Edit Characteristics"),
+        ("Creation Worksheet", "Native Language"),
+    ]
+    QApplication.processEvents()
+    assert window.crumb_names() == ["Sagas", "Matrix", "Jocosa"]
 
 
 def buy_characteristic(character_id: str) -> FormRequest:
@@ -923,12 +900,11 @@ def buy_characteristic(character_id: str) -> FormRequest:
     def build(answers: Mapping[str, Answer]) -> Command:
         name, score = answers["characteristic"], answers["score"]
         assert name == "stamina" and isinstance(score, int)
-        return BuyCharacteristic(
+        return BuyCharacteristics(
             actor=Desk(),
             read=RecordsRead({character_id: 1}),
             character_id=character_id,
-            characteristic=name,
-            score=score,
+            scores={name: score},
         )
 
     return FormRequest(title="Characteristic", asks=asks, build=build, confirm="Buy")
@@ -953,7 +929,7 @@ def test_a_second_form_needs_no_screen_code(window: MainWindow, sagas: Path):
         return box.result()
 
     window.ask = answer
-    window.ask_form(lambda: buy_characteristic("ch-nova"))
+    window.changes.ask_form(lambda: buy_characteristic("ch-nova"))
     with SagaReader.open(path) as reader:
         assert reader.get(Character, "ch-nova").record.stamina == -2
 

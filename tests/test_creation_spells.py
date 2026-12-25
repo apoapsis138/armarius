@@ -50,7 +50,6 @@ from armarius.commands import (
     SwitchRule,
     TakeStartingSpell,
 )
-from armarius.port import RefundCreationForm, SpendCreationForm, character_sheet
 from armarius.records import (
     AbilityXp,
     ArtXp,
@@ -72,7 +71,6 @@ from armarius.rules import (
     year_left,
     yearly_vis,
 )
-from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
 #: The magus of DE p. 50 at the end of his apprenticeship: "+11 to his
@@ -304,49 +302,6 @@ def test_lab_seasons_and_yearly_points_are_refused_to_whoever_has_none(
             caster, path, TakeStartingSpell, spell="spell_limit", budget=SPELLS, age=26
         )
     )
-
-
-def test_the_year_asked_about_is_the_one_spent(path: Path, caster: SingleWriter):
-    """A budget that gives each year's points apart asks which year."""
-    apprenticed(caster, path, "vf_perdo")
-    edit(caster, path, year_of_birth=1190, apprenticed_at=10)
-    spending = SpendCreationForm(character_id="ch")
-    with SagaReader.open(path) as saga:
-        request = spending.request(saga, DESKTOP, load_definitive_edition())
-    assert request is not None
-    asked = request.asked({"budget": AFTER, "ability": "ab_swim"})
-    answers = {question.key: question.now for question in asked.questions}
-    assert answers[f"age:{AFTER}"] == 26
-    command = request.command(answers)
-    assert isinstance(command, SpendCreationXp) and command.age == 26
-    # One point is one point, in what is asked before taking it back.
-    spent = send(
-        caster, path, SpendCreationXp, budget=AFTER, amount=1, target="ab_swim", age=26
-    )
-    assert isinstance(spent, Applied), spent
-    character, read = held(path)
-    line = len(character.creation_ledger) - 1
-    catalog = load_definitive_edition()
-    switch = SwitchRule(actor=Desk(), key="lump_sum_years", on=True)
-    taking = RefundCreationForm(
-        character_id="ch", line=line, version=read.versions["ch"]
-    )
-    with SagaReader.open(path) as saga:
-        back = taking.request(saga, DESKTOP, catalog)
-    assert back is not None
-    assert back.asked().says == "Take back the 1 point spent on Swim at age 26?"
-    # The ledger says which year paid, which is all that parts two such lines.
-    with SagaReader.open(path) as saga:
-        sheet = character_sheet(saga, DESKTOP, "ch", catalog)
-    assert sheet is not None and sheet.creation is not None
-    assert sheet.creation.ledger[-1].source.endswith(", age 26")
-    # A saga that lumps the years together asks for none.
-    assert isinstance(caster.submit(switch).result(10), Applied)
-    with SagaReader.open(path) as saga:
-        request = spending.request(saga, DESKTOP, catalog)
-    assert request is not None
-    asked = request.asked({"budget": AFTER, "ability": "ab_swim"})
-    assert f"age:{AFTER}" not in {question.key for question in asked.questions}
 
 
 def test_each_year_after_apprenticeship_has_points_of_its_own(

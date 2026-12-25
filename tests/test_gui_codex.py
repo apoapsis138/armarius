@@ -27,7 +27,6 @@ from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QDialog,
-    QFrame,
     QLabel,
     QLineEdit,
     QPushButton,
@@ -223,21 +222,16 @@ def _assert_creation_scroll_resets(
     window: MainWindow, creating: Character, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     window.resize(1280, 420)
-    window.open_character(creating.id)
+    window.open_worksheet(creating.id)
     creating_codex = window.page().findChild(Codex)
-    assert creating_codex is not None and creating_codex.chapters()[0] == "Creation"
-    step_row = creating_codex.pages.currentWidget().findChild(QFrame, "sheetRow")
-    assert step_row is not None
-    QTest.mouseClick(step_row, Qt.MouseButton.LeftButton)
-    assert creating_codex.inspector.subtitle.text() == ""
-    assert "Source:" in creating_codex.inspector.body.text()
+    assert creating_codex is not None and creating_codex.open_chapter("Later Life")
     creating_area = creating_codex.pages.currentWidget()
     assert isinstance(creating_area, QScrollArea)
     bar = creating_area.verticalScrollBar()
     bar.setRange(0, 200)
     bar.setValue(120)
     with monkeypatch.context() as patch:
-        patch.setattr("armarius.port.views.creation_view", lambda *_a: None)
+        patch.setattr("armarius.gui.window.character_worksheet", lambda *_a: None)
         window.redraw(keep_place=True)
         QApplication.processEvents()
     after_codex = window.page().findChild(Codex)

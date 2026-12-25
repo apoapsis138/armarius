@@ -1,104 +1,116 @@
-"""Character creation at the port: what the sheet shows of it, and its forms.
-Each form works out from the saga, for one viewer, what there is to pick, and
-builds one Command that names what it read, so answers to a character since
-changed are refused as stale."""
+"""Making a character, at the port: the forms their Creation Worksheet and
+their sheet ask. Each works out from the saga, for one viewer, what there is
+to pick, and builds one Command that names what it read, so answers to a
+character since changed are refused as stale."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
+from typing import Final
 
 from ..catalog import Ability, Catalog, CreationStage
 from ..commands import (
+    AbilitySpend,
     Actor,
+    BuyCharacteristics,
     Command,
+    FinishCreation,
+    Put,
     RecordsRead,
-    RefundCreationXp,
-    SpendCreationXp,
+    Refused,
+    SetCreationXp,
 )
-from ..records import AbilityXp, Character, CreationSpend, LabSeasons
+from ..records import (
+    CHARACTERISTICS,
+    MOST_CHARACTERISTIC,
+    AbilityXp,
+    Character,
+    Characteristic,
+    PlayState,
+)
 from ..rules import (
+    CHARACTERISTIC_COSTS,
     NO_AURA,
-    Check,
+    UNMET,
     RuleContext,
     ability_access,
     ability_held,
-    ability_score,
-    bought_label,
-    check_experience,
-    count,
-    creation_stages,
+    ability_row,
+    characteristic_points,
     experience_left,
-    is_on,
-    is_open_to,
-    next_ability_score_xp,
-    years_given,
+    spends_from,
 )
 from ..seats import Standing, Viewer, as_seen, seen
 from ..store import SagaReads
-from .forms import Act, Answer, Asked, Choice, FormRequest, Question, actor_for
-
-#: The experience points a spend starts from.
-_USUAL_AMOUNT = 5
+from .forms import Answer, Asked, Choice, FormRequest, Question, Told, actor_for
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class LedgerLine:
-    """One line of a character's creation ledger, in words."""
+class Meter:
+    """How much of a creation budget is spent."""
 
-    bought: str
-    source: str
-    amount: str
-    acts: tuple[Act, ...] = ()
+    label: str
+    spent: int
+    total: int
+    unit: str = "xp"
+
+    @property
+    def over(self) -> bool:
+        return self.spent > self.total
+
+    @property
+    def left_words(self) -> str:
+        """What is left, or how far over it is."""
+        left = self.total - self.spent
+        return f"{-left} over" if self.over else f"{left} left"
+
+    @property
+    def words(self) -> str:
+        return f"{self.spent} of {self.total} {self.unit}, {self.left_words}"
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class CreationView:
-    """How the creation of a character still being made stands."""
-
-    steps: tuple[Check, ...]
-    ledger: tuple[LedgerLine, ...]
-    acts: tuple[Act, ...]
-
-
-def creation_view(
-    context: RuleContext, standing: Standing, version: int
-) -> CreationView | None:
-    """The creation of the character in `context`, saved at `version`, for
-    whoever runs or plays them; None to anyone else, and once they are no
-    longer In Creation."""
-    character = context.character
-    if standing == "anyone" or character.play_state != "In Creation":
-        return None
-    spend = Act(
-        label="Spend Experience", form=SpendCreationForm(character_id=character.id)
-    )
-    return CreationView(
-        steps=check_experience(context),
-        ledger=tuple(
-            _with_take_back(
-                _ledger_line(context, line),
-                RefundCreationForm(character_id=character.id, line=at, version=version),
-            )
-            for at, line in enumerate(character.creation_ledger)
-        ),
-        acts=(spend,) if _open_stages(context) else (),
+def stage_meter(context: RuleContext, stage: CreationStage) -> Meter:
+    """What was bought with the stage's points, of all it gives."""
+    spent = sum(line.amount for line in spends_from(context, stage.id))
+    return Meter(
+        label=stage.label(),
+        spent=spent,
+        total=experience_left(context, stage).total + spent,
+        unit="xp" if stage.unit == "experience point" else f"{stage.unit}s",
     )
 
 
-def _with_take_back(line: LedgerLine, form: RefundCreationForm) -> LedgerLine:
-    in_full = f"Take back {line.bought}, {line.source}"
-    return replace(line, acts=(Act(label="Take Back", form=form, in_full=in_full),))
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
-class _Subject:
-    """A character still being made, as one who runs or plays them read them."""
+class Subject:
+    """A character as one who runs or plays them read them."""
 
     context: RuleContext
-    version: int
     read: RecordsRead
     actor: Actor
+    standing: Standing
+
+    @property
+    def character(self) -> Character:
+        return self.context.character
+
+    def pays(self, stage: CreationStage) -> dict[tuple[str, str], int]:
+        """What the budget pays for in each of their Abilities, by its row."""
+        paid: dict[tuple[str, str], int] = {}
+        for line in spends_from(self.context, stage.id):
+            if line.buys == "abilities":
+                row = ability_row(self.character, line.target, line.detail)
+                paid[row] = paid.get(row, 0) + line.amount
+        return paid
+
+    def spend(self, stage: CreationStage, spends: tuple[AbilitySpend, ...]) -> Command:
+        return SetCreationXp(
+            actor=self.actor,
+            read=self.read,
+            character_id=self.character.id,
+            budget=stage.id,
+            spends=spends,
+        )
 
 
 def character_read(
@@ -123,285 +135,350 @@ def character_read(
     return context, standing, stored.version
 
 
-def _subject(
-    saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
-) -> _Subject | None:
+def subject(
+    saga: SagaReads,
+    viewer: Viewer,
+    character_id: str,
+    catalog: Catalog,
+    play_state: PlayState = "In Creation",
+) -> Subject | None:
     """None if `viewer` neither runs nor plays such a character, or the
-    character isn't In Creation."""
+    character is in another state."""
     found = character_read(saga, viewer, character_id, catalog)
     if found is None:
         return None
     context, standing, version = found
-    if standing == "anyone" or context.character.play_state != "In Creation":
+    if standing == "anyone" or context.character.play_state != play_state:
         return None
-    return _Subject(
+    return Subject(
         context=context,
-        version=version,
         read=RecordsRead({character_id: version}),
         actor=actor_for(viewer),
+        standing=standing,
     )
 
 
+#: The books write Quickness "Qik", and cut the rest short.
+SHORT_NAMES: Final[Mapping[str, str]] = {
+    name: "Qik" if name == "quickness" else name[:3].capitalize()
+    for name in CHARACTERISTICS
+}
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
-class SpendCreationForm:
-    """What to spend a character's creation experience on."""
+class EditCharacteristicsForm:
+    """What score to buy each of a character's Characteristics at."""
 
     character_id: str
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        """None if `viewer` neither runs nor plays such a character, or the
-        character isn't In Creation, or no budget open to them buys an
-        Ability."""
-        subject = _subject(saga, viewer, self.character_id, catalog)
-        stages = {} if subject is None else _open_stages(subject.context)
-        if subject is None or not stages:
+        found = subject(saga, viewer, self.character_id, catalog)
+        if found is None:
             return None
-        context = subject.context
-        spending = _Spending(
-            context=context,
-            stages=stages,
-            left={key: experience_left(context, stages[key]).total for key in stages},
-            read=subject.read,
-            actor=subject.actor,
-        )
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            scores = _scores(found.character, given)
+            questions = tuple(
+                Question(
+                    key=name,
+                    label=f"{name.capitalize()} ({SHORT_NAMES[name]})",
+                    kind="number",
+                    now=score,
+                )
+                for name, score in scores.items()
+            )
+            for name, score in scores.items():
+                if abs(score) > MOST_CHARACTERISTIC:
+                    words = (
+                        f"{name.capitalize()} must be from -{MOST_CHARACTERISTIC} "
+                        f"to +{MOST_CHARACTERISTIC}."
+                    )
+                    return Asked(questions=questions, says=words, problem=words)
+            then = replace(found.character, **scores)
+            points = characteristics_meter(replace(found.context, character=then))
+            costs = " ".join(
+                f"{SHORT_NAMES[name]} {signed(CHARACTERISTIC_COSTS[score])}"
+                for name, score in scores.items()
+            )
+            return Asked(
+                questions=questions,
+                says=f"Points: {points.spent} of {points.total} spent, "
+                f"{points.left_words}\nCost: {costs}",
+            )
+
         return FormRequest(
-            title="Spend xp", asks=spending.asks, build=spending.build, confirm="Spend"
+            title="Edit Characteristics",
+            asks=asks,
+            build=lambda answers: BuyCharacteristics(
+                actor=found.actor,
+                read=found.read,
+                character_id=self.character_id,
+                scores=_scores(found.character, answers),
+            ),
+            confirm="Save",
         )
 
 
+def _scores(
+    character: Character, given: Mapping[str, Answer]
+) -> dict[Characteristic, int]:
+    """Each Characteristic as it is answered, or else as it is saved."""
+    scores: dict[Characteristic, int] = {}
+    for name in CHARACTERISTICS:
+        answer = given.get(name)
+        saved: int = getattr(character, name)
+        scores[name] = answer if type(answer) is int else saved
+    return scores
+
+
+def characteristics_meter(context: RuleContext) -> Meter:
+    budget = characteristic_points(context)
+    # A low score gives points back, so what is spent isn't only what is taken.
+    given = sum(x.amount for x in budget.lines if x.source_id not in CHARACTERISTICS)
+    return Meter(
+        label="Characteristic points",
+        spent=given - budget.total,
+        total=given,
+        unit="points",
+    )
+
+
+def signed(amount: int) -> str:
+    """As the book writes a Characteristic: +2, 0, -1."""
+    return f"{amount:+d}" if amount else "0"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
-class RefundCreationForm:
-    """Whether to take back a line of a character's creation ledger."""
+class OneAbilityForm:
+    """Which one Ability all of a creation budget goes into, as a character's
+    native language does (DE p. 48)."""
 
     character_id: str
-    #: Counted from 0 in the ledger as it was at `version`.
-    line: int
-    version: int
+    stage: str
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        """None if `viewer` may not take it back, or the character has changed
-        since `version`."""
-        subject = _subject(saga, viewer, self.character_id, catalog)
-        if subject is None or subject.version != self.version:
+        found = subject(saga, viewer, self.character_id, catalog)
+        stage = catalog.get(self.stage)
+        if found is None or not isinstance(stage, CreationStage):
             return None
-        ledger = subject.context.character.creation_ledger
-        if not 0 <= self.line < len(ledger):
+        ability = goes_into_one(catalog, stage)
+        if ability is None:
             return None
-        spend = ledger[self.line]
-        if isinstance(spend, LabSeasons):
-            words = f"Take back the lab seasons at age {spend.age}?"
-        else:
-            said = _ledger_line(subject.context, spend)
-            year = "" if spend.age is None else f" at age {spend.age}"
-            words = f"Take back the {said.amount} spent on {said.bought}{year}?"
-        command = RefundCreationXp(
-            actor=subject.actor,
-            read=subject.read,
-            character_id=self.character_id,
-            line=self.line,
+        character, paid = found.character, found.pays(stage)
+        kind = next((detail for id, detail in paid if id == ability.id), "")
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            detail = text(given, "detail", kind).strip()
+            held = ability_held(character, ability.id, detail)
+            questions = (
+                Question(
+                    key="detail",
+                    label="Language" if ability.is_language else "Which one",
+                    kind="text",
+                    now=kind,
+                    example="e.g. German" if ability.is_language else _WHICH,
+                ),
+                Question(
+                    key="specialty",
+                    label="Specialty",
+                    kind="text",
+                    now=held.specialty,
+                    example="(optional) e.g. Swabian",
+                ),
+            )
+            problem = ""
+            if not detail:
+                problem = f"Say which {ability.blank}."
+            elif stage.refuses(detail):
+                problem = f"{detail} cannot be the {stage.label()}."
+            return Asked(questions=questions, says=problem, problem=problem)
+
+        def build(answers: Mapping[str, Answer]) -> Command:
+            chosen = ability_row(character, ability.id, text(answers, "detail").strip())
+            whole = stage_meter(found.context, stage).total
+            before = tuple(
+                row_spend(ability_held(character, *row), xp, 0)
+                for row, xp in paid.items()
+                if row != chosen
+            )
+            held = ability_held(character, *chosen)
+            if held not in character.abilities:
+                held = replace(held, detail=text(answers, "detail").strip())
+            asked = AbilitySpend(
+                target=held.id,
+                detail=held.detail,
+                amount=whole,
+                specialty=text(answers, "specialty").strip(),
+            )
+            return found.spend(stage, (*before, asked))
+
+        return FormRequest(title=stage.label(), asks=asks, build=build, confirm="Save")
+
+
+def goes_into_one(catalog: Catalog, stage: CreationStage) -> Ability | None:
+    """The Ability whose blank is all there is to choose of the stage's
+    experience; None if there is more."""
+    if not (stage.one_ability and stage.buys == ("abilities",)):
+        return None
+    if len(stage.abilities) != 1:
+        return None
+    ability = catalog.get(stage.abilities[0])
+    return ability if isinstance(ability, Ability) and ability.has_blank else None
+
+
+def row_spend(
+    held: AbilityXp, paid: int, amount: int, specialty: str | None = None
+) -> AbilitySpend:
+    """`amount` in place of the `paid` a budget put in the Ability. With no
+    `specialty` said it keeps its own, unless no experience is left under it."""
+    if specialty is None:
+        left = max(held.xp + amount - paid, held.granted_xp)
+        specialty = held.specialty if left > 0 else ""
+    return AbilitySpend(
+        target=held.id, detail=held.detail, amount=amount, specialty=specialty
+    )
+
+
+#: An Ability by its catalog id, and what fills its blank.
+Picked = tuple[str, str]
+
+
+def which_ability(
+    found: Subject, stage: CreationStage, shown: frozenset[Picked]
+) -> FormRequest[Picked]:
+    """Ask for an Ability the stage's experience may buy that isn't among
+    those `shown`, each by its row. It changes nothing: a table takes it as
+    a row."""
+    context = found.context
+    buyable = sorted(
+        (
+            entry
+            for entry in context.catalog.entries.values()
+            if isinstance(entry, Ability)
+            and (entry.id, "") not in shown
+            and ability_access(context, entry, stage).allowed
+        ),
+        key=lambda entry: entry.name,
+    )
+
+    def asks(given: Mapping[str, Answer]) -> Asked:
+        picked = text(given, "ability")
+        ability = next((each for each in buyable if each.id == picked), None)
+        which = Question(
+            key="ability",
+            label="Ability",
+            kind="pick",
+            now=ability.id if ability else "",
+            choices=tuple(
+                Choice(value=each.id, label=each.label(f"({each.blank})"))
+                for each in buyable
+            ),
+        )
+        if ability is None or not ability.has_blank:
+            return Asked(questions=(which,))
+        # An answer about one Ability is never taken for another's.
+        key = f"detail:{ability.id}"
+        kind = Question(key=key, label="Which one", kind="text", now="", example=_WHICH)
+        detail = text(given, key).strip()
+        problem = f"Say which {ability.blank}."
+        if detail:
+            access = ability_access(context, ability, stage, detail)
+            problem = "" if access.allowed else access.words
+            row = ability_row(found.character, ability.id, detail)
+            if row in shown:
+                held = ability_held(found.character, *row)
+                problem = f"{ability.label(held.detail)} is in the table already."
+        return Asked(questions=(which, kind), says=problem, problem=problem)
+
+    def build(answers: Mapping[str, Answer]) -> Picked:
+        ability = text(answers, "ability")
+        return ability, text(answers, f"detail:{ability}").strip()
+
+    return FormRequest(title="Add an Ability", asks=asks, build=build, confirm="Add")
+
+
+_WHICH: Final = "e.g. the region, language or craft"
+
+
+def text(given: Mapping[str, Answer], key: str, otherwise: str = "") -> str:
+    answer = given.get(key, otherwise)
+    return answer if isinstance(answer, str) else otherwise
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MoveToPlayForm:
+    """Whether to end a character's creation, which is done as soon as it is
+    asked. A saga that enforces the creation rules says what is still to do."""
+
+    character_id: str
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        found = subject(saga, viewer, self.character_id, catalog)
+        if found is None:
+            return None
+        name = found.character.name
+        command = FinishCreation(
+            actor=found.actor, read=found.read, character_id=self.character_id
+        )
+
+        def refused(result: Refused) -> Told | None:
+            unmet = [
+                f"{check.mark} {check.step}: {check.words}"
+                for check in result.checks
+                if check.mark in UNMET
+            ]
+            if not unmet:
+                return None
+            why = (
+                f"{name} stays In Creation. This saga enforces the creation rules, "
+                "and some steps aren't done:"
+            )
+            return Told(
+                title=f"{name} can't move to In Play yet",
+                words="\n".join((why, "", *unmet)),
+            )
+
+        return FormRequest(
+            title="Move to In Play",
+            asks=lambda _: Asked(questions=()),
+            build=lambda _: command,
+            refused=refused,
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MoveToCreationForm:
+    """Whether to take a character back In Creation, which only a storyguide
+    may."""
+
+    character_id: str
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        found = subject(saga, viewer, self.character_id, catalog, "In Play")
+        if found is None or found.standing != "storyguide":
+            return None
+        name = found.character.name
+        command = Put(
+            actor=found.actor,
+            read=found.read,
+            record=replace(found.character, play_state="In Creation"),
+            words=f"{name} went back In Creation.",
+        )
+        words = (
+            f"Move {name} back to In Creation? The creation checks come back "
+            "until they move to In Play again."
         )
         return FormRequest(
             title="Are you sure?",
             asks=lambda _: Asked(questions=(), says=words),
             build=lambda _: command,
-            confirm="Take back",
+            confirm="Yes",
         )
-
-
-def _open_stages(context: RuleContext) -> dict[str, CreationStage]:
-    """The budgets open to the character that buy an Ability, by id."""
-    return {
-        stage.id: stage
-        for stage in creation_stages(context)
-        if "abilities" in stage.buys and is_open_to(context, stage)
-    }
-
-
-def _ledger_line(context: RuleContext, line: CreationSpend | LabSeasons) -> LedgerLine:
-    stage = context.catalog.get(line.budget)
-    found = isinstance(stage, CreationStage)
-    source = stage.label() if found else "A step the catalog doesn't have"
-    if isinstance(line, CreationSpend) and line.age is not None:
-        source = f"{source}, age {line.age}"
-    if isinstance(line, LabSeasons):
-        return LedgerLine(
-            bought=f"Lab seasons at age {line.age}",
-            source=source,
-            amount=count(line.seasons, "season"),
-        )
-    return LedgerLine(
-        bought=bought_label(context, line),
-        source=source,
-        amount=_amount(line.amount, stage.unit if found else "point"),
-    )
-
-
-def _amount(number: int, unit: str) -> str:
-    return f"{number} xp" if unit == "experience point" else count(number, unit)
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class _Spending:
-    """What is asked about spending one character's experience, as they were
-    read."""
-
-    context: RuleContext
-    #: The budgets open to them that buy an Ability, and what each has left.
-    stages: Mapping[str, CreationStage]
-    left: Mapping[str, int]
-    read: RecordsRead
-    actor: Actor
-
-    def asks(self, given: Mapping[str, Answer]) -> Asked:
-        budget = self._budget()
-        stage = self.stages.get(_text(given, "budget"), self.stages[str(budget.now)])
-        buyable = self._buyable(stage)
-        ability = next(
-            (each for each in buyable if each.id == _text(given, "ability")), None
-        )
-        amount = given.get("amount", _USUAL_AMOUNT)
-        if type(amount) is not int:
-            amount = _USUAL_AMOUNT
-        questions = [budget, *self._year(stage), _which_ability(buyable, ability)]
-        pool = Question(key="amount", label="Pool xp", kind="number", now=amount)
-        if ability is None:
-            words = "Choose an Ability."
-            return Asked(questions=(*questions, pool), says=words, problem=words)
-        detail = ""
-        if ability.has_blank:
-            key = _about("detail", ability.id)
-            detail = _text(given, key).strip()
-            questions.append(_which_one(key))
-        held = ability_held(self.context.character, ability.id, detail)
-        specialty = Question(
-            key=self._specialty_key(ability.id, detail),
-            label="Specialty",
-            kind="text",
-            now=held.specialty or _text(given, _about("specialty", f"{ability.id}/")),
-            example="(optional) e.g. Swords",
-        )
-        problem = ""
-        if ability.has_blank and not detail:
-            problem = f"Say which {ability.blank}."
-        elif amount < 1:
-            problem = "xp must be at least 1."
-        return Asked(
-            questions=(*questions, pool, specialty),
-            says=problem or _gain(ability, held, amount),
-            problem=problem,
-        )
-
-    def build(self, answers: Mapping[str, Answer]) -> Command:
-        ability = _text(answers, "ability")
-        detail = _text(answers, _about("detail", ability)).strip()
-        budget = _text(answers, "budget")
-        age, amount = answers.get(_about("age", budget)), answers["amount"]
-        assert isinstance(amount, int)
-        assert age is None or isinstance(age, int)
-        return SpendCreationXp(
-            actor=self.actor,
-            read=self.read,
-            character_id=self.context.character.id,
-            budget=budget,
-            target=ability,
-            detail=detail,
-            amount=amount,
-            age=age,
-            specialty=_text(answers, self._specialty_key(ability, detail)).strip(),
-        )
-
-    def _specialty_key(self, ability: str, detail: str) -> str:
-        """Each kind of the Ability the character has is asked about apart, so
-        a specialty never passes from one to another. Kinds they don't have yet
-        share one, so it stays while the kind is being typed; a kind with no
-        specialty saved starts from that one."""
-        character = self.context.character
-        held = ability_held(character, ability, detail)
-        kind = held.detail if held in character.abilities else ""
-        # Catalog ids never hold '/', so ability and kind cannot collide.
-        return _about("specialty", f"{ability}/{kind}")
-
-    def _budget(self) -> Question:
-        """Which budget pays, starting from one with points left."""
-        start = next(
-            (key for key in self.stages if self.left[key] > 0), next(iter(self.stages))
-        )
-        choices = tuple(
-            Choice(value=key, label=_budget_label(stage, self.left[key]))
-            for key, stage in self.stages.items()
-        )
-        return Question(
-            key="budget", label="From", kind="pick", now=start, choices=choices
-        )
-
-    def _year(self, stage: CreationStage) -> tuple[Question, ...]:
-        """Which year pays, for a budget that gives each year's apart."""
-        if not stage.follows or is_on(self.context.saga, "lump_sum_years"):
-            return ()
-        years, _ = years_given(self.context, stage)
-        first = years[0] if years else stage.after_age + 1
-        key = _about("age", stage.id)
-        return (Question(key=key, label="Age in That Year", kind="number", now=first),)
-
-    def _buyable(self, stage: CreationStage) -> list[Ability]:
-        return sorted(
-            (
-                entry
-                for entry in self.context.catalog.entries.values()
-                if isinstance(entry, Ability)
-                and ability_access(self.context, entry, stage).allowed
-            ),
-            key=lambda entry: entry.name,
-        )
-
-
-def _which_ability(buyable: list[Ability], chosen: Ability | None) -> Question:
-    return Question(
-        key="ability",
-        label="Ability",
-        kind="pick",
-        now=chosen.id if chosen else "",
-        choices=tuple(
-            Choice(value=each.id, label=each.label(f"({each.blank})"))
-            for each in buyable
-        ),
-    )
-
-
-def _which_one(key: str) -> Question:
-    return Question(
-        key=key,
-        label="Which one",
-        kind="text",
-        now="",
-        example="e.g. the region, language or craft",
-    )
-
-
-def _about(question: str, one_id: str) -> str:
-    """The key of a question asked about one Ability or budget, so that an
-    answer to it is never taken for another's."""
-    return f"{question}:{one_id}"
-
-
-def _text(given: Mapping[str, Answer], key: str) -> str:
-    answer = given.get(key, "")
-    return answer if isinstance(answer, str) else ""
-
-
-def _budget_label(stage: CreationStage, left: int) -> str:
-    return f"{stage.label()}: {_amount(left, stage.unit)} left"
-
-
-def _gain(ability: Ability, held: AbilityXp, amount: int) -> str:
-    after = replace(held, xp=held.xp + amount)
-    score, needed = ability_score(after), next_ability_score_xp(after)
-    return (
-        f"{ability.label(held.detail)}: gains {amount} xp\n"
-        f"Score {score} · Score {score + 1} at {needed} xp "
-        f"({needed - after.xp} more pool xp)"
-    )

@@ -1,0 +1,1 @@
+**The mouse wheel now always scrolls the page.** Before, scrolling with the cursor over a number box or a drop-down changed it, so a sheet could be edited without your noticing. Now only typing, the arrows and the keys change one.

@@ -25,14 +25,23 @@ from gui_kit import (
 from PySide6.QtCore import QBuffer, QIODevice, Qt
 from PySide6.QtGui import QColor, QImage, QImageWriter, QPixmap
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QLabel, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QDialog,
+    QLabel,
+    QVBoxLayout,
+    QWidget,
+)
 
 from armarius.catalog import load_definitive_edition
 from armarius.commands import Desk
 from armarius.gui.cards import ClickableCard, NewCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.saga_page import SagaPage
+from armarius.gui.style.few_lines import FewLines
 from armarius.gui.style.pieces import Card, EndLine, serif
+from armarius.gui.style.tab_order import stops
 from armarius.gui.style.tokens import VALUE
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
@@ -232,6 +241,99 @@ def test_a_sagas_words_are_shown_as_they_were_written(window: MainWindow, sagas:
     cut.resize(20, 20)
     cut.set_cut(True)
     assert "&lt;b&gt;Alex" in cut.toolTip()
+
+
+def described(window: MainWindow, sagas: Path, name: str, told: str) -> FewLines:
+    """What the open page of a saga about `told` shows of it."""
+    window.open_saga(saga(sagas, replace(LED, name=name, description=told)))
+    QApplication.processEvents()
+    box = window.page().findChild(FewLines)
+    assert box is not None
+    return box
+
+
+def test_a_long_description_scrolls_within_four_lines(window: MainWindow, sagas: Path):
+    window.resize(1280, 720)
+    window.show()
+    for name, told, scrolls in (
+        ("One", "A line.", False),
+        ("Four", "A line.\n" * 3 + "A line.", False),
+        ("Runes", "\u16a0\u16a2\u16a6\n" * 3 + "\u16a8", False),
+        ("Five", "A line.\n" * 4 + "A line.", True),
+        ("Unbroken", "W" * 2000, True),
+        ("Wide letters", "\u2e3b" * 35, False),
+    ):
+        box = described(window, sagas, name, told)
+        assert window.height() == 720
+        assert box.words.width() <= box.viewport().width()
+        line = box.words.fontMetrics().lineSpacing()
+        assert box.height() == (4 * line if scrolls else box.words.height())
+        assert box.verticalScrollBar().isVisible() is scrolls
+        assert (box in stops(window, [])) is scrolls
+        QTest.keyClick(box, Qt.Key.Key_Down)
+        assert (box.verticalScrollBar().value() > 0) is scrolls
+
+
+def test_a_description_is_all_in_reach_at_every_width(window: MainWindow, sagas: Path):
+    window.show()
+    window.activateWindow()
+    box = described(window, sagas, "Wide", "A young covenant in the forest. " * 20)
+    seen: set[bool] = set()
+    for width in (*range(1070, 1500, 10), 2200, *range(1500, 1070, -30)):
+        window.resize(width, 820)
+        QApplication.processEvents()
+        scrolls = box in stops(window, [])
+        seen.add(scrolls)
+        bar = box.verticalScrollBar()
+        assert (bar.isVisible(), bar.maximum() > 0) == (scrolls, scrolls), width
+        if scrolls:
+            box.setFocus()
+        assert box.hasFocus() is scrolls
+    assert seen == {True, False}
+
+
+def test_a_short_description_lets_the_window_be_as_low_as_its_words_do(
+    window: MainWindow, sagas: Path
+):
+    window.show()
+    box = described(window, sagas, "Low", "A line.")
+    line, least = box.height(), window.minimumSizeHint().height()
+    window.open_saga(saga(sagas, replace(LED, name="Bare", description="")))
+    QApplication.processEvents()
+    layout = window.page().layout()
+    assert layout is not None
+    assert least - window.minimumSizeHint().height() == line + layout.spacing()
+
+
+@pytest.mark.parametrize(
+    ("told", "width", "height"),
+    [
+        ("A line.\n" * 4 + "A line.", 800, 200),
+        ("A young covenant in the forest. " * 7, 800, 40),
+        ("W" * 200, 500, 200),
+        ("A\u00a0young\u00a0covenant\u00a0" * 20, 500, 200),
+    ],
+    ids=["room to spare", "too low", "narrow", "narrow with joined words"],
+)
+def test_few_lines_are_all_in_reach_in_a_box_of_any_size(
+    app: QApplication, told: str, width: int, height: int
+):
+    label = QLabel(told)
+    label.setTextFormat(Qt.TextFormat.PlainText)
+    label.setWordWrap(True)
+    holder = QWidget()
+    few = FewLines(label, 4)
+    QVBoxLayout(holder).addWidget(few)
+    holder.resize(width, height)
+    holder.show()
+    QApplication.processEvents()
+    assert few.height() < 5 * label.fontMetrics().lineSpacing()
+    assert label.width() <= few.viewport().width()
+    bar = few.verticalScrollBar()
+    scrolls = bar.maximum() > 0
+    assert bar.isVisible() is scrolls
+    assert (few.focusPolicy() == Qt.FocusPolicy.StrongFocus) is scrolls
+    assert scrolls or label.height() <= few.height()
 
 
 def test_only_the_left_button_clicks_a_card(window: MainWindow, sagas: Path):

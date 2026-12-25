@@ -188,7 +188,9 @@ def _number_field(question: Question, said: _Said) -> _Field:
     line.textEdited.connect(edited)
 
     def show(now: Question) -> None:
-        if number() != now.now:
+        # An empty box shows its 0, unless it was just cleared to type in.
+        emptied = not line.text() and not line.hasFocus()
+        if number() != now.now or emptied:
             line.setText(str(now.now))
 
     return _Field(line, show)
@@ -269,7 +271,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         confirming = not request.asked().questions
         if not confirming:
             self.column.addSpacing(M)
-        face = serif(VALUE) if confirming else data_font(DATA)
+        face = serif(VALUE, symbols=True) if confirming else data_font(DATA)
         self.says = text("", p["foreground"], face, wrap=True)
         self.error = text("", p["text-error"], serif(VALUE, italic=True), wrap=True)
         for line in (self.says, self.error):

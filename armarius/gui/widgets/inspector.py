@@ -62,6 +62,9 @@ class Manner:
     #: Where it is printed: on a line of its own, beside the description, or
     #: left out.
     source: Literal["line", "aside", "none"] = "line"
+    #: What to say under the title in place of what kind of thing it is, which
+    #: then opens the words, after its name.
+    under: str = ""
 
 
 class Inspect(Protocol):
@@ -113,6 +116,9 @@ def summary_markup(
     description = [markdown_text(summary.description)] if summary.description else []
     if printed and manner.source == "aside":
         description.append(f"[dim]({printed})[/]")
+    named = f"[b]{escape(summary.title)}[/] [dim]{escape(summary.subtitle)}[/]"
+    if manner.under:
+        facts.insert(0, named)
     parts = [
         *((terms, facts) if manner.total_last else (facts, terms)),
         description,
@@ -355,7 +361,7 @@ class Inspector(QFrame):
                 shown_extra = box
         self.show_item(
             summary.title,
-            summary.subtitle,
+            manner.under or summary.subtitle,
             summary_markup(
                 summary,
                 breakdown=breakdown,

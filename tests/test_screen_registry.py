@@ -25,7 +25,7 @@ KINDS = {"page": 18, "tab": 219, "dialog": 169}
 #: Waiting places for each moment. A port lowers its moment's number; no new
 #: place may start waiting, so the sum never rises.
 WAITING = {
-    "1": 15,
+    "1": 8,
     "2": 18,
     "3": 34,
     "4": 17,
@@ -53,7 +53,7 @@ VERBS = 1535
 
 #: Waiting parts for each moment, lowered as WAITING is.
 WAITING_PARTS = {
-    "1": 97,
+    "1": 61,
     "2": 84,
     "3": 89,
     "4": 55,

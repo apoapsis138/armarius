@@ -72,20 +72,26 @@ def points_held(context: RuleContext, kind: VirtueKind) -> int:
     )
 
 
+def minor_flaws(context: RuleContext) -> tuple[int, int | None]:
+    """How many Minor Flaws count against their type's limit, and the limit;
+    None for no limit."""
+    terms = _terms(context)
+    counted = sum(entry.size == "minor" for entry, _ in _counted(context, "flaw"))
+    return counted, terms.minor_flaws if terms else None
+
+
 def check_flaws(context: RuleContext) -> Check | None:
     """Whether they have no more Flaws than their type may start with."""
     terms, budget = _terms(context), flaw_points(context)
     if terms is None or budget is None:
         return None
     left = budget.total
-    minor = sum(entry.size == "minor" for entry, _ in _counted(context, "flaw"))
+    minor, most = minor_flaws(context)
     broken: list[str] = []
     if left < 0:
         broken.append(f"{in_points(-left)} of Flaws too many.")
-    if terms.minor_flaws is not None and minor > terms.minor_flaws:
-        broken.append(
-            f"{minor} Minor Flaws, and no more than {terms.minor_flaws} may be taken."
-        )
+    if most is not None and minor > most:
+        broken.append(f"{minor} Minor Flaws, and no more than {most} may be taken.")
     room = f"Room for {in_points(left)} more." if left else "No room for more."
     return _check(context, "Flaws", broken, room, terms.flaws.citation, budget)
 

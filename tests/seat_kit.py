@@ -1,5 +1,7 @@
 """What the Remote seat tests share: a `Wire` in memory between the test and
-the host's thread, and a player's computer that joins and signs in over it."""
+the host's thread, a player's computer that joins and signs in over it, and a
+saga to host. A file imports a fixture by its `_fixture` name, with every fixture
+it takes."""
 
 from __future__ import annotations
 
@@ -7,9 +9,23 @@ import asyncio
 import base64
 import json
 import secrets
-from dataclasses import dataclass, field
+from collections.abc import Iterator
+from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any
 
+import pytest
+from conftest import INFO, writer_on
+
+from armarius.commands import Applied, Desk, Put, RecordsRead, SingleWriter
+from armarius.records import (
+    Character,
+    Covenant,
+    PersonalityTrait,
+    Reputation,
+    Secret,
+    TakenEntry,
+)
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
 from armarius.remote.invites import (
@@ -20,10 +36,12 @@ from armarius.remote.invites import (
     hash_passcode,
     passcode_proof,
 )
+from armarius.remote.limits import Limits
 from armarius.remote.protocol import PROTOCOL_VERSION
 from armarius.remote.registry import JoinRequest
 from armarius.remote.secure import ChannelClosed, SecureChannel
 from armarius.seats import Role
+from armarius.store import SagaReader, SagaStore
 
 PASSCODE = "bonisagus-founded-durenmar"
 
@@ -241,3 +259,79 @@ async def seat_player(
     welcome = await computer.sign_in(channel, passcode)
     assert welcome["type"] == "welcome"
     return channel, pipe, computer, welcome
+
+
+@pytest.fixture(name="identity")
+def identity_fixture() -> ident.HostIdentity:
+    return new_identity()
+
+
+@pytest.fixture(name="saga_path")
+def saga_path_fixture(tmp_path: Path) -> Path:
+    path = tmp_path / "Durenmar.armarius"
+    with SagaStore.create(path, INFO) as saga, saga.write() as tx:
+        tx.put(Covenant(id="cov-1", name="Durenmar", known=True, storyguide_id="sg"))
+        tx.put(
+            Covenant(
+                id="cov-hidden",
+                name="Secret Covenant",
+                known=False,
+                storyguide_id="sg",
+            )
+        )
+        tx.put(
+            Character(
+                id="ch-ana",
+                name="Tytalus",
+                owner="ana",
+                covenant_id="cov-1",
+                spells=(TakenEntry(id="spell_pilum_of_fire"),),
+                virtues_and_flaws=(TakenEntry(id="vf_from_elsewhere"),),
+                personality_traits=(PersonalityTrait(name="Brave", score=3),),
+                reputations=(
+                    Reputation(
+                        content="Dragons",
+                        type="table_reputation_local",
+                        bad=True,
+                        xp=30,
+                    ),
+                ),
+                secrets=(Secret(id="s-1", title="Plot", text="Hidden."),),
+                private_notes="Ana's note.",
+            )
+        )
+        tx.write_diary("", "Saga began.")
+    return path
+
+
+@pytest.fixture(name="writer")
+def writer_fixture(saga_path: Path) -> Iterator[SingleWriter]:
+    with writer_on(saga_path) as single:
+        yield single
+
+
+@pytest.fixture(name="host")
+def host_fixture(
+    writer: SingleWriter, saga_path: Path, identity: ident.HostIdentity
+) -> Iterator[RemoteHost]:
+    remote = RemoteHost(
+        writer=writer,
+        saga_path=saga_path,
+        identity=identity,
+        limits=Limits(max_message=4096, max_strikes=10),
+    )
+    yield remote
+    remote.stop()
+
+
+def edit_ana(writer: SingleWriter, saga_path: Path, **changed: Any) -> None:
+    """The storyguide's own edit of Ana's character."""
+    with SagaReader.open(saga_path) as saga:
+        ana = saga.get(Character, "ch-ana")
+    edited = Put(
+        actor=Desk(),
+        read=RecordsRead({"ch-ana": ana.version}),
+        record=replace(ana.record, **changed),
+        words="Changed.",
+    )
+    assert isinstance(writer.submit(edited).result(5), Applied)
