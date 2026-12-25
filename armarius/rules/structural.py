@@ -2,7 +2,8 @@
 
 Pattern: Strategy, as a plain dict of functions. A catalog entry names its
 handler as data, so nothing here knows an entry's id, and a second entry with
-the same rule needs no code. `tests/test_catalog_gate.py` caps the dict.
+the same rule needs no code. `tests/test_catalog_gate.py` holds the dict to a
+list of approved names.
 """
 
 from __future__ import annotations
