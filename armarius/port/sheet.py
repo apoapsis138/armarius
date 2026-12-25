@@ -1,0 +1,171 @@
+"""What a sheet is made of, as plain data: sections of entries under named
+columns, each entry with its facts, its page and its worked total. None of it
+says how it is drawn.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Protocol
+
+from ..catalog import Citation
+from ..records import Art, Character, PlayState
+from ..rules import Breakdown, RuleContext
+from ..seats import FIELDS, Standing
+from .forms import Act
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Fact:
+    """One named fact of a record or entry, in plain words."""
+
+    label: str
+    value: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Summary:
+    """A record or entry in brief: its title, line under it, named facts,
+    description (if any) and note."""
+
+    title: str
+    subtitle: str = ""
+    facts: tuple[Fact, ...] = ()
+    description: str = ""
+    #: True when `description` is the short summary of a longer book entry.
+    abridged: bool = False
+    #: The unabridged book entry text when `abridged` is True.
+    full_description: str = ""
+    note: str = ""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Entry:
+    """One thing a section lists."""
+
+    #: What tells it from the rest of its section, the same each time the sheet
+    #: is worked out for as long as the character holds it.
+    key: str
+    #: What it says under each of its section's columns, in their order,
+    #: its name first. Columns it says nothing under are left off the end.
+    cells: tuple[str, ...]
+    #: What is said of it in place of the cells it lacks.
+    note: str = ""
+    #: The `key` of the group it is listed in; empty for none.
+    group: str = ""
+    #: The Art it is, or the Form of what it is.
+    art: Art | None = None
+    #: How far its experience has come from its score to the next one, 0 to 1;
+    #: None for what no experience buys.
+    progress: float | None = None
+    #: The score a bar is drawn of; None for what has none.
+    score: int | None = None
+    #: What a long list of these may be narrowed by, in one order for them all.
+    facets: tuple[Fact, ...] = ()
+    #: Where it is printed; None for one the catalog lacks.
+    citation: Citation | None = None
+    #: A total among its cells as the rules work it out, term by term.
+    breakdown: Breakdown | None = None
+    #: What the entry says in full when chosen.
+    details: Summary | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Group:
+    """A heading some of a section's entries are listed under."""
+
+    key: str
+    title: str
+    #: What is said under it when it has no entries.
+    empty: str = ""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SectionView:
+    #: Which section it is, as `SECTIONS` names it.
+    key: str
+    title: str
+    #: What each cell of an entry is, in order.
+    columns: tuple[str, ...]
+    entries: tuple[Entry, ...]
+    #: In the order they are shown; an entry in none comes after them all.
+    groups: tuple[Group, ...] = ()
+    #: What it says when it lists nothing.
+    empty: str = ""
+
+    def __post_init__(self) -> None:
+        keys = [entry.key for entry in self.entries]
+        groups = [group.key for group in self.groups]
+        for each in (keys, groups):
+            if "" in each or len(set(each)) < len(each):
+                raise ValueError(f"{self.title} lists two that can't be told apart.")
+        for entry in self.entries:
+            if entry.group and entry.group not in groups:
+                raise ValueError(f"{self.title} has no group {entry.group!r}.")
+            if len(entry.cells) + bool(entry.note) > len(self.columns):
+                raise ValueError(f"{self.title} lists more than it has columns for.")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Confidence:
+    score: int
+    #: Those left to spend.
+    points: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SheetView:
+    """A record's sheet as one viewer may have it."""
+
+    id: str
+    name: str
+    subtitle: str
+    summary: Summary
+    sections: tuple[SectionView, ...]
+    play_state: PlayState
+    #: What moves them to the other state, for whoever may.
+    move: Act | None = None
+    #: Whether the viewer may open their Creation Worksheet.
+    has_worksheet: bool = False
+    #: Their kept portrait, by name; empty for none.
+    portrait: str = ""
+    #: A magus's House, by catalog id; empty for anyone else.
+    house: str = ""
+    #: None for one who has no Confidence.
+    confidence: Confidence | None = None
+    #: Who they are in a few facts.
+    glance: tuple[Fact, ...] = ()
+
+
+class SectionSlot(Protocol):
+    """What one section of a character's sheet lists. The character in
+    `context` holds only what the sheet's viewer may read."""
+
+    def __call__(self, context: RuleContext) -> tuple[Entry, ...]: ...
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Section:
+    title: str
+    #: What each cell of its entries is, in order.
+    columns: tuple[str, ...]
+    #: The `Character` fields it shows or works its totals out from: a viewer
+    #: who may not read every one is shown no such section.
+    reads: tuple[str, ...]
+    entries: SectionSlot
+    #: The groups its entries are in.
+    groups: Callable[[RuleContext], tuple[Group, ...]] = lambda _: ()
+    #: What it says when it lists nothing.
+    empty: str = ""
+    #: Whether this character has it, before a viewer who stands so to them.
+    given: Callable[[Character, Standing], bool] = lambda _character, _standing: True
+
+    def __post_init__(self) -> None:
+        if not set(self.reads) <= set(FIELDS[Character].fields):
+            raise ValueError(f"{self.title} reads what no character has.")
+
+
+def for_magi(character: Character, _standing: Standing) -> bool:
+    """`Section.given` for what only a magus has."""
+    return character.type == "magus"

@@ -23,6 +23,11 @@ def reputation_score(held: Reputation) -> int:
     return score_from_xp(held.xp, REPUTATION_STEP)
 
 
+def next_reputation_xp(held: Reputation) -> int:
+    """The experience points its next score costs in all (DE p. 386)."""
+    return xp_for_score(reputation_score(held) + 1, REPUTATION_STEP)
+
+
 def reputation_at(score: int, *, content: str, type: str, bad: bool) -> Reputation:
     """A Reputation entered as a score, kept as the experience points it
     costs. ValueError for a score below 1, which nobody gains."""
@@ -45,6 +50,8 @@ class HeldReputation:
     #: The held Virtue or Flaw that gives it; None for one kept on the
     #: character.
     given_by: EntryRef | None
+    #: Which copy of that entry it is, as saved; empty for one kept.
+    given_copy: str
     #: What gives it, adding its score to a roll.
     line: Line
 
@@ -60,6 +67,7 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
             bad=held.bad,
             table=catalog.table(held.type, measures="reputation_type"),
             given_by=None,
+            given_copy="",
             line=Line(
                 source_id="reputation",
                 label=f"Reputation: {held.content}",
@@ -76,6 +84,7 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
             bad=reputation.bad,
             table=catalog.table(reputation.type, measures="reputation_type"),
             given_by=catalog.ref_of(taken),
+            given_copy=taken.copy_id,
             line=entry_line(
                 entry, f"{catalog.label(taken)}: {content}", reputation.score
             ),

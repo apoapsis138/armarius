@@ -41,9 +41,9 @@ from .editing import (
 from .figures import CordFigure, Seal, fact_grid
 from .manage import RecordControls
 from .pages import card_grid, card_title, symbol_label
+from .portrait_frame import Frame
 from .record_sections import read_in_full_button, trait_section
 from .sheet_header import (
-    Frame,
     SheetHeader,
     cards_for,
     characteristics_side,

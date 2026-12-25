@@ -67,6 +67,65 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 
 **Create** makes the character and opens their sheet. They start In Creation, to be built there step by step. One a player makes is theirs to play. **Cancel**, or `Esc`, makes no one.
 
+# The Character sheet: Description
+<!-- help: tab-description -->
+
+Who a character is: their background, personality and Reputations, and what has been written about them. A character's sheet opens on it, or on the chapter you last left.
+
+**At a Glance** lists their Age, Covenant, Type and Size. The other parts say who they are. For now the sheet only shows them: writing and changing them comes with later versions.
+
+**The sheet's header**, the same for every chapter, holds their portrait. Without one, a magus has their House's symbol and anyone else a figure. A portrait marked **✘** has a picture that can't be drawn, and the Inspector says so while nothing is chosen. **Confidence** gives their Confidence Score and a dot for each Confidence Point they have left. A character with no Confidence, such as a grog, shows none.
+
+**See also:** [Secrets and Known](help:tab-secrets), [Moving around a page](help:workspace-moving)
+
+### Hermetic Background
+<!-- help: section-hermetic-background -->
+
+A magus's House and the age their apprenticeship began. Only a magus's sheet has it.
+
+### Personality Traits
+<!-- help: section-personality-traits -->
+
+Each Personality Trait recorded for the character, and its score. The bar grows right of the middle line for a score above 0 and left for one below.
+
+A new character's Traits run from -3 to +3. A Personality Flaw should have a Trait of its own: 3 for a Minor Flaw, 6 for a Major one, above or below 0 (DE p. 52). The sheet doesn't add that Trait for you.
+
+### Reputations
+<!-- help: section-reputations -->
+
+What the character is known for, each with its score. A bad Reputation says **(bad)** after its name.
+
+One that grows by experience also shows the experience it has and what its next score needs, such as "7/15". One that comes from a Virtue or Flaw shows none, since its score is the one the Virtue or Flaw gives.
+
+### Notes
+<!-- help: section-char-notes -->
+
+The player's own notes on the character. Only the character's players and the storyguide read them. Nobody else sees the notes, or that there are any.
+
+### Biographical Detail
+<!-- help: section-char-biographical -->
+
+Who the character is on paper: the name of their player, their birth name, year born, race or nationality, place of origin, religion, profession, height, weight, hair, eyes and which hand they use. A dash stands for anything nobody has written yet. Their **Appearance** and **Biography** are written out in full.
+
+Everyone who can open the sheet reads these.
+
+# Secrets and Known
+<!-- help: tab-secrets -->
+
+What only the storyguide should know about a character, such as a magus's true master. They're kept apart from the Biography, so that can be shown to the players as it is.
+
+The storyguide's sheet has them all, in a chapter called **Secrets**. Anyone else's has only the revealed ones, in a chapter called **Known**. Adding, revealing and hiding a Secret come with a later version.
+
+### Secrets
+<!-- help: section-secrets -->
+
+Every Secret by its title, or by its first words if it has none, and whether it is "Not revealed" or the season and year it was revealed. Then each is written out in full.
+
+### Known
+<!-- help: section-known-secrets -->
+
+The Secrets that have been revealed, each written out in full, with the season and year. A sheet with none revealed has no such chapter, and nothing says that there might be any.
+
 # Creation Worksheet
 <!-- help: creation-worksheet -->
 

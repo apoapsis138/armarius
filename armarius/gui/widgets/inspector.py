@@ -91,9 +91,11 @@ def summary_markup(
     citation: Citation | None = None,
     manner: Manner = PLAIN,
     idle: bool = False,
+    problem: str = "",
 ) -> str:
     """Format a port `Summary` (with optional `Breakdown` and `Citation`) into
-    the app's markup for the Inspector, `manner` saying how it is set out."""
+    the app's markup for the Inspector, `manner` saying how it is set out.
+    `problem` is something wrong with its page, said under its facts."""
     label = "b" if manner.bold else "$label"
     facts = [
         f"[{label}]{escape(fact.label)}:[/] {escape(fact.value) if fact.value else '—'}"
@@ -104,6 +106,8 @@ def summary_markup(
             f"[b]{escape(f'{each.label} {each.value}')}[/]" for each in summary.facts
         ]
     facts[: manner.together] = [" ".join(facts[: manner.together])] if facts else []
+    if problem:
+        facts.append(f"[$text-error]✘[/] {escape(problem)}")
     terms: list[str] = []
     if breakdown is not None:
         for term in breakdown.lines:
@@ -340,6 +344,7 @@ class Inspector(QFrame):
         extra: QWidget | None = None,
         manner: Manner = PLAIN,
         idle: bool = False,
+        problem: str = "",
     ) -> None:
         """Show a port `Summary` (and optional `Breakdown` and `Citation`)."""
         shown_extra = extra
@@ -368,6 +373,7 @@ class Inspector(QFrame):
                 citation=citation,
                 manner=manner,
                 idle=idle,
+                problem=problem,
             ),
             symbol=symbol,
             action=action,

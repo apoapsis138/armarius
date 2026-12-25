@@ -13,8 +13,11 @@ writes the same records.
 from __future__ import annotations
 
 import argparse
+import struct
 import sys
+import zlib
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from armarius.catalog import Ability, load_definitive_edition
@@ -28,6 +31,7 @@ from armarius.records import (
     Record,
     Reputation,
     SagaInfo,
+    Secret,
     TakenEntry,
 )
 from armarius.rules.scores import xp_for_score
@@ -99,13 +103,61 @@ LEANDRO = Character(
     personality_traits=(
         PersonalityTrait(name="Brave", score=2),
         PersonalityTrait(name="Greedy", score=3),
+        PersonalityTrait(name="Patient", score=-1),
     ),
     reputations=(
         Reputation(
             content="Wise",
             type="table_reputation_hermetic",
             bad=False,
-            xp=xp_for_score(1, 5),
+            xp=xp_for_score(2, 5) + 2,
+        ),
+        Reputation(
+            content="Keeps odd company", type="table_reputation_local", bad=True, xp=7
+        ),
+    ),
+    confidence_spent=1,
+    private_notes=(
+        "Leandro means to leave the covenant for a year once the tower is roofed, "
+        "and has told nobody but Alys. Ask at the next session whether the Criamon "
+        "at Fengheld would take in a guest over winter.\n\n"
+        "Still owes the miller a favour for the spring flood."
+    ),
+    player_name="Sam",
+    birth_name="Leandro Tintore",
+    race_nationality="Lombard",
+    place_of_origin="Cremona",
+    religion="Christian",
+    title_profession="Apothecary",
+    height=68,
+    weight=140,
+    hair="Grey",
+    eyes="Brown",
+    handedness="left",
+    appearance=(
+        "Spare and stooped, with ink on both cuffs and a mark like a spiral at the "
+        "left temple."
+    ),
+    biography=(
+        "Born in a dyer's house above the river, Leandro was sold a riddle by a "
+        "passing pedlar at the age of nine and never gave it back. The pedlar was a "
+        "magus of Criamon, who came the next year to hear the answer and left with "
+        "an apprentice."
+    ),
+    secrets=(
+        Secret(
+            id="mag1-riddle",
+            title="The unanswered riddle",
+            text="Leandro has known the answer for thirty years. He was told never to "
+            "say it aloud, and once nearly did.",
+            revealed_year=1219,
+            revealed_season="Autumn",
+        ),
+        Secret(
+            id="mag1-letter",
+            title="A letter from Fengheld",
+            text="The letter is forged. Severinus wrote it to learn who at Keep would "
+            "answer.",
         ),
     ),
 )
@@ -170,6 +222,38 @@ PEOPLE = (
 RECORDS: tuple[Record, ...] = (*COVENANTS, *PEOPLE)
 
 
+def _portrait() -> bytes:
+    """A hooded figure at dusk, as a PNG."""
+    wide, high = 240, 300
+
+    def pixel(x: int, y: int) -> tuple[int, int, int]:
+        across = x - wide / 2
+        if (across / 26) ** 2 + ((y - 128) / 36) ** 2 < 1:
+            return 199, 159, 124
+        hood = (across / 50) ** 2 + ((y - 125) / 72) ** 2 < 1
+        cloak = y > 180 and (across / 105) ** 2 + ((y - 300) / 122) ** 2 < 1
+        if hood or cloak:
+            return 44, 36, 48
+        return 49 + y // 3, 70 + y // 8, 92 - y // 9
+
+    rows = b"".join(
+        b"\0" + bytes(part for x in range(wide) for part in pixel(x, y))
+        for y in range(high)
+    )
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        check = struct.pack(">I", zlib.crc32(kind + data))
+        return struct.pack(">I", len(data)) + kind + data + check
+
+    size = struct.pack(">IIBBBBB", wide, high, 8, 2, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", size)
+        + chunk(b"IDAT", zlib.compress(rows, 9))
+        + chunk(b"IEND", b"")
+    )
+
+
 def build(path: Path) -> None:
     """Write the fixture saga to a new file at `path`, or leave none there."""
     created = SagaStore.create(path, INFO)
@@ -177,6 +261,8 @@ def build(path: Path) -> None:
         with created as saga, saga.write() as tx:
             for record in RECORDS:
                 tx.put(record)
+            drawn = tx.keep_picture("portraits", _portrait())
+            tx.put(replace(LEANDRO, portrait=drawn))
     except BaseException:
         path.unlink()
         raise

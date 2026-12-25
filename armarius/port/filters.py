@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from typing import cast
 
 from ..records import ARTS
-from .views import Entry
+from .sheet import Entry
 
 #: The facet chosen by a run of figures, not one value.
 LEVEL = "Level"

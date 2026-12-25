@@ -1,0 +1,117 @@
+"""The Character sheet's Description chapter, who the character is, and their
+Secrets: all of them for whoever runs the character, and what has been revealed
+for everyone else.
+
+Each part is drawn from the section the port hands over, and is left off the
+page without one, so a viewer sees no sign of what they may not read.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+
+from PySide6.QtWidgets import QWidget
+
+from ..markup import escape, markdown_text
+from ..port import Entry, Fact, SectionView, SheetView
+from .score_bars import trait_list
+from .sections import dim_line, fact_grid, prose, section
+from .sheet_parts import TextBlock, subheading
+from .style.tokens import S
+from .themes import Palette
+from .widgets.ledgers import rows_model, rows_view
+
+type Sections = dict[str, SectionView]
+
+
+def _part(title: str, p: Palette, *widgets: QWidget) -> QWidget:
+    """A section, with room under it before the next."""
+    part = section(title, p, *widgets)
+    part.setContentsMargins(0, 0, 0, S)
+    return part
+
+
+def _facts(entries: Sequence[Entry], p: Palette, columns: int) -> QWidget:
+    facts = [Fact(label=label, value=value) for label, value in _cells(entries)]
+    return fact_grid(facts, p, columns)
+
+
+def _cells(entries: Sequence[Entry]) -> list[tuple[str, str]]:
+    return [(entry.cells[0], entry.cells[1]) for entry in entries]
+
+
+def _background(listed: SectionView, p: Palette) -> QWidget:
+    return _part(listed.title, p, _facts(listed.entries, p, 3))
+
+
+def _scores(listed: SectionView, p: Palette) -> QWidget:
+    entries = listed.entries
+    rows = [(entry.cells[0], entry.score or 0) for entry in entries]
+    xp = [entry.cells[2] if len(entry.cells) > 2 else "" for entry in entries]
+    shown = trait_list(rows, p, xp=xp) if rows else dim_line(listed.empty, p)
+    return _part(_counted(listed), p, shown)
+
+
+def _notes(listed: SectionView, p: Palette) -> QWidget:
+    parts = [prose(entry.cells[0], p, initial=False) for entry in listed.entries]
+    return _part(listed.title, p, *(parts or [dim_line(listed.empty, p)]))
+
+
+def _detail(listed: SectionView, p: Palette) -> QWidget:
+    """The short facts, then each thing written at length under its heading. A
+    Biography opens with a drop cap."""
+    parts = [_facts([each for each in listed.entries if not each.group], p, 4)]
+    for group in listed.groups:
+        parts.append(subheading(group.title, p))
+        written = [each.cells[1] for each in listed.entries if each.group == group.key]
+        parts += [
+            prose(words, p, initial=group.key == "Biography") for words in written
+        ] or [dim_line(group.empty, p)]
+    return _part(listed.title, p, *parts)
+
+
+#: What draws each section of Description, in the order they are shown.
+PARTS: dict[str, Callable[[SectionView, Palette], QWidget]] = {
+    "hermetic_background": _background,
+    "personality_traits": _scores,
+    "reputations": _scores,
+    "notes": _notes,
+    "biographical_detail": _detail,
+}
+
+
+def description_parts(
+    sheet: SheetView, sections: Sections, p: Palette
+) -> list[QWidget]:
+    return [
+        _part("At a Glance", p, fact_grid(sheet.glance, p, 6)),
+        *(draw(sections[key], p) for key, draw in PARTS.items() if key in sections),
+    ]
+
+
+def _counted(listed: SectionView) -> str:
+    return f"{listed.title} ({len(listed.entries)})"
+
+
+def _written_out(listed: SectionView, p: Palette) -> TextBlock:
+    """Every Secret in full, one after another."""
+    said = [
+        f"[b]{escape(title)}[/]  [$label]{escape(state)}[/]\n"
+        + markdown_text(entry.details.description if entry.details else "")
+        for entry, (title, state) in zip(
+            listed.entries, _cells(listed.entries), strict=True
+        )
+    ]
+    return TextBlock("\n\n".join(said), p)
+
+
+def secrets_parts(listed: SectionView, p: Palette) -> list[QWidget]:
+    if not listed.entries:
+        return [_part(_counted(listed), p, dim_line(listed.empty, p))]
+    rows = [(entry.key, entry.cells) for entry in listed.entries]
+    table = rows_view(rows_model(listed.columns, rows, ()), p, None, 0)
+    return [_part(_counted(listed), p, table), _written_out(listed, p)]
+
+
+def known_parts(listed: SectionView, p: Palette) -> list[QWidget]:
+    return [_part(listed.title, p, _written_out(listed, p))]

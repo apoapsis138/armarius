@@ -122,7 +122,6 @@ from .figures import (
     fact_grid,
     ledger_grid,
     loyalty_seal,
-    prose,
     shelf,
 )
 from .heraldry import arms_section, neighbours_arms
@@ -152,6 +151,7 @@ from .record_sections import (
     trait_section,
 )
 from .region import KindChapters
+from .sections import prose
 from .sheet_parts import TextBlock, columns_text, side_by_side
 from .ships import ships_section
 from .style.pieces import (

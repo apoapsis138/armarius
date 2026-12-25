@@ -12,7 +12,7 @@ from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import QByteArray, QPointF, QRectF, QSize, QSizeF, Qt
 from PySide6.QtGui import (
     QColor,
     QIcon,
@@ -69,21 +69,62 @@ class _WontDraw(Exception):
     """A portrait's file can't be read, or isn't a picture Qt can draw."""
 
 
-def _portrait(data: bytes | None, side: int) -> QPixmap:
-    """The square at the middle of a portrait, `side` pixels across."""
+def filling(picture: QSize, frame: QSizeF, *, top: bool = False) -> QRectF:
+    """The part of a `picture` that fills a `frame` that size: its middle, or
+    with `top`, a tall one's top, where a face is. Nothing, for a frame squeezed
+    to nothing."""
+    if frame.isEmpty() or picture.isEmpty():
+        return QRectF()
+    shown = frame.scaled(QSizeF(picture), Qt.AspectRatioMode.KeepAspectRatio)
+    over = QSizeF(picture) - shown
+    return QRectF(
+        over.width() / 2,
+        0 if top else over.height() / 2,
+        shown.width(),
+        shown.height(),
+    )
+
+
+def _portrait(data: bytes | None, size: QSize, top: bool) -> QPixmap:
     picture = QImage() if data is None else QImage.fromData(data)
     if picture.isNull():
         raise _WontDraw
-    square = min(picture.width(), picture.height())
-    left, top = (picture.width() - square) // 2, (picture.height() - square) // 2
+    # A long, thin picture still gives a pixel to show.
+    part = filling(picture.size(), QSizeF(size), top=top).toAlignedRect()
     return QPixmap.fromImage(
-        picture.copy(left, top, square, square).scaled(
-            side,
-            side,
+        picture.copy(part).scaled(
+            size,
             Qt.AspectRatioMode.IgnoreAspectRatio,
             Qt.TransformationMode.SmoothTransformation,
         )
     )
+
+
+def portrait_picture(
+    name: str,
+    read: PortraitSource,
+    size: QSize,
+    ratio: float = 2.0,
+    *,
+    top: bool = False,
+) -> QPixmap | None:
+    """The kept portrait of that name cropped to fill `size` (filling); None if
+    it is gone or can't be drawn."""
+    pixels = size * ratio
+    try:
+        shown = IMAGES.kept(
+            (portrait_picture, name, pixels.toTuple(), top),
+            lambda: _portrait(read(name), pixels, top),
+        )
+    except _WontDraw, OSError:
+        return None
+    shown.setDevicePixelRatio(ratio)
+    return shown
+
+
+def person_symbol(house: str) -> Path:
+    """Their House's symbol, else the figure of a person."""
+    return artwork.HOUSE_SYMBOLS.get(house) or artwork.icon("character")
 
 
 def person_picture(
@@ -97,19 +138,10 @@ def person_picture(
     """What a person is shown by, `size` pixels square: their portrait, else
     their House's symbol, else the figure of a person, in `colour`."""
     if portrait:
-        side = round(size * ratio)
-        try:
-            shown = IMAGES.kept(
-                (person_picture, portrait, side),
-                lambda: _portrait(read(portrait), side),
-            )
-        except _WontDraw, OSError:
-            pass
-        else:
-            shown.setDevicePixelRatio(ratio)
+        shown = portrait_picture(portrait, read, QSize(size, size), ratio)
+        if shown is not None:
             return shown
-    symbol = artwork.HOUSE_SYMBOLS.get(house) or artwork.icon("character")
-    return pixmap(symbol, colour, size, ratio)
+    return pixmap(person_symbol(house), colour, size, ratio)
 
 
 #: How opaque an icon is drawn on a disabled button: faded with its words.

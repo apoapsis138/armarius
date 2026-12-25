@@ -7,6 +7,7 @@ of the wrong type), as a plain dict so the core never imports pydantic.
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import Field, dataclass
@@ -31,6 +32,7 @@ CHARACTERISTICS: tuple[Characteristic, ...] = get_args(Characteristic)
 CharacterType = Literal["magus", "companion", "Mythic Companion", "grog"]
 #: Whether a character is still being made by the book's steps.
 PlayState = Literal["In Creation", "In Play"]
+Handedness = Literal["right", "left", "ambidextrous"]
 
 Technique = Literal["creo", "intellego", "muto", "perdo", "rego"]
 TECHNIQUES: tuple[Technique, ...] = get_args(Technique)
@@ -171,6 +173,14 @@ def _check_words(value: object, what: str) -> None:
     _check_trimmed(value, what)
 
 
+def _check_measure(value: object, what: str) -> None:
+    if value is None:
+        return
+    number = value if isinstance(value, int | float) else -1
+    if isinstance(value, bool) or not (math.isfinite(number) and number >= 0):
+        raise ValueError(f"{what} must be a number that is not negative.")
+
+
 def _check_distinct(keys: Sequence[object], what: str) -> None:
     if len(set(keys)) != len(keys):
         raise ValueError(f"{what} must not contain duplicate entries.")
@@ -246,6 +256,9 @@ class Secret(Kept):
     revealed_year: int | None = None
     revealed_season: Season | None = None
 
+    def __post_init__(self) -> None:
+        check_plain_id(self.id, "Secret id")
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Covenant(Record):
@@ -254,6 +267,9 @@ class Covenant(Record):
     known: bool = False
     storyguide_id: str = ""
     secrets: tuple[Secret, ...] = ()
+
+    def __post_init__(self) -> None:
+        _check_distinct([secret.id for secret in self.secrets], "secrets")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -554,8 +570,37 @@ class Character(Record):
     secrets: tuple[Secret, ...] = ()
     #: For the character's player and storyguide alone.
     private_notes: str = ""
+    #: Who plays them, as the troupe writes it. It gives nobody a right to the
+    #: character: `owner` does.
+    player_name: str = ""
+    birth_name: str = ""
+    race_nationality: str = ""
+    place_of_origin: str = ""
+    religion: str = ""
+    title_profession: str = ""
+    #: In whatever units the troupe uses; None while it isn't known.
+    height: float | None = None
+    weight: float | None = None
+    hair: str = ""
+    eyes: str = ""
+    handedness: Handedness = "right"
+    appearance: str = ""
+    biography: str = ""
 
     def __post_init__(self) -> None:
+        for name in (
+            "player_name",
+            "birth_name",
+            "race_nationality",
+            "place_of_origin",
+            "religion",
+            "title_profession",
+            "hair",
+            "eyes",
+        ):
+            _check_trimmed(getattr(self, name), name)
+        _check_measure(self.height, "height")
+        _check_measure(self.weight, "weight")
         for name in CHARACTERISTICS:
             if abs(check_int(getattr(self, name), name)) > MOST_CHARACTERISTIC:
                 raise ValueError(
@@ -599,5 +644,6 @@ class Character(Record):
         _check_distinct(
             [(held.content, held.type) for held in self.reputations], "reputations"
         )
+        _check_distinct([secret.id for secret in self.secrets], "secrets")
         worked = [x for x in self.creation_ledger if isinstance(x, LabSeasons)]
         _check_distinct([(x.budget, x.age) for x in worked], "years of lab seasons")

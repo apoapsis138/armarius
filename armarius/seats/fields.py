@@ -211,6 +211,24 @@ FIELDS: Table = {
             "storyguide_id": Field("storyguide"),
             "secrets": Field("anyone"),
             "private_notes": Field("player", change="player"),
+            **{
+                name: Field("anyone", change="player")
+                for name in (
+                    "player_name",
+                    "birth_name",
+                    "race_nationality",
+                    "place_of_origin",
+                    "religion",
+                    "title_profession",
+                    "height",
+                    "weight",
+                    "hair",
+                    "eyes",
+                    "handedness",
+                    "appearance",
+                    "biography",
+                )
+            },
         },
         shown=_known_or_played,
     ),

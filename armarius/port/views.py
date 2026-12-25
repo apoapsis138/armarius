@@ -12,8 +12,7 @@ its own `Section`, and the sheet works without it.
 from __future__ import annotations
 
 from collections.abc import Callable, Container, Iterable
-from dataclasses import dataclass, replace
-from typing import Protocol
+from dataclasses import replace
 
 from ..catalog import (
     ABILITY_TYPES,
@@ -34,11 +33,9 @@ from ..records import (
     FORMS,
     TECHNIQUES,
     AbilityXp,
-    Art,
     Character,
     Characteristic,
     Covenant,
-    PlayState,
     TakenEntry,
 )
 from ..rules import (
@@ -54,19 +51,35 @@ from ..rules import (
     bare_casting_score,
     casting_score,
     characteristic_total,
+    confidence_points,
+    confidence_score,
     in_points,
     is_given_free,
     next_ability_score_xp,
     next_art_score_xp,
+    no_confidence,
     points_held,
     score_progress,
     short_arts,
+    size_total,
 )
 from ..seats import FIELDS, Standing, Viewer, as_seen, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
 from .creation import MoveToCreationForm, MoveToPlayForm, character_read, signed
+from .description import DESCRIPTION, SECRETS
 from .forms import Act
+from .sheet import (
+    Confidence,
+    Entry,
+    Fact,
+    Group,
+    Section,
+    SectionView,
+    SheetView,
+    Summary,
+    for_magi,
+)
 
 #: What an entry says when the saga holds an id the catalog has nothing for.
 UNKNOWN = "Not in the catalog"
@@ -81,136 +94,6 @@ ADVANCEMENT = Citation(book=DE_BOOK, page=49, verified=True)
 FORMULAIC = (
     "Formulaic: score + die >= level casts it; up to 10 short costs a Fatigue level."
 )
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Fact:
-    """One named fact of a record or entry, in plain words."""
-
-    label: str
-    value: str
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Summary:
-    """A record or entry in brief: its title, line under it, named facts,
-    description (if any) and note."""
-
-    title: str
-    subtitle: str = ""
-    facts: tuple[Fact, ...] = ()
-    description: str = ""
-    #: True when `description` is the short summary of a longer book entry.
-    abridged: bool = False
-    #: The unabridged book entry text when `abridged` is True.
-    full_description: str = ""
-    note: str = ""
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Entry:
-    """One thing a section lists."""
-
-    #: What tells it from the rest of its section, the same each time the sheet
-    #: is worked out for as long as the character holds it.
-    key: str
-    #: What it says under each of its section's columns, in their order,
-    #: its name first. Columns it says nothing under are left off the end.
-    cells: tuple[str, ...]
-    #: What is said of it in place of the cells it lacks.
-    note: str = ""
-    #: The `key` of the group it is listed in; empty for none.
-    group: str = ""
-    #: The Art it is, or the Form of what it is.
-    art: Art | None = None
-    #: How far its experience has come from its score to the next one, 0 to 1;
-    #: None for what no experience buys.
-    progress: float | None = None
-    #: What a long list of these may be narrowed by, in one order for them all.
-    facets: tuple[Fact, ...] = ()
-    #: Where it is printed; None for one the catalog lacks.
-    citation: Citation | None = None
-    #: A total among its cells as the rules work it out, term by term.
-    breakdown: Breakdown | None = None
-    #: What the entry says in full when chosen.
-    details: Summary | None = None
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Group:
-    """A heading some of a section's entries are listed under."""
-
-    key: str
-    title: str
-    #: What is said under it when it has no entries.
-    empty: str = ""
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class SectionView:
-    #: Which section it is, as `SECTIONS` names it.
-    key: str
-    title: str
-    #: What each cell of an entry is, in order.
-    columns: tuple[str, ...]
-    entries: tuple[Entry, ...]
-    #: In the order they are shown; an entry in none comes after them all.
-    groups: tuple[Group, ...] = ()
-
-    def __post_init__(self) -> None:
-        keys = [entry.key for entry in self.entries]
-        groups = [group.key for group in self.groups]
-        for each in (keys, groups):
-            if "" in each or len(set(each)) < len(each):
-                raise ValueError(f"{self.title} lists two that can't be told apart.")
-        for entry in self.entries:
-            if entry.group and entry.group not in groups:
-                raise ValueError(f"{self.title} has no group {entry.group!r}.")
-            # A note is said under the columns its entry has no cell for.
-            if len(entry.cells) + bool(entry.note) > len(self.columns):
-                raise ValueError(f"{self.title} lists more than it has columns for.")
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class SheetView:
-    """A record's sheet as one viewer may have it."""
-
-    id: str
-    name: str
-    subtitle: str
-    summary: Summary
-    sections: tuple[SectionView, ...]
-    play_state: PlayState
-    #: What moves them to the other state, for whoever may.
-    move: Act | None = None
-    #: Whether the viewer may open their Creation Worksheet.
-    has_worksheet: bool = False
-
-
-class SectionSlot(Protocol):
-    """What one section of a character's sheet lists. The character in
-    `context` holds only what the sheet's viewer may read."""
-
-    def __call__(self, context: RuleContext) -> tuple[Entry, ...]: ...
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Section:
-    title: str
-    #: What each cell of its entries is, in order.
-    columns: tuple[str, ...]
-    #: The `Character` fields it shows or works its totals out from: a viewer
-    #: who may not read every one is shown no such section.
-    reads: tuple[str, ...]
-    entries: SectionSlot
-    #: The groups its entries are in.
-    groups: Callable[[RuleContext], tuple[Group, ...]] = lambda _: ()
-    #: Whether only a magus has it.
-    for_magi: bool = False
-
-    def __post_init__(self) -> None:
-        if not set(self.reads) <= set(FIELDS[Character].fields):
-            raise ValueError(f"{self.title} reads what no character has.")
 
 
 def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
@@ -520,27 +403,56 @@ def what_they_are(character: Character, catalog: Catalog) -> str:
     return kind
 
 
+def _aged(context: RuleContext) -> str:
+    years = age(context)
+    return "—" if years is None else str(years)
+
+
 def _character_summary(context: RuleContext) -> Summary:
     """What the page's brief shows while nothing on the sheet is chosen."""
     character = context.character
-    years = age(context)
+    work = character.title_profession if character.type != "magus" else ""
     return Summary(
         title=character.name or UNNAMED,
-        facts=(Fact(label="Age", value="—" if years is None else str(years)),),
+        facts=(
+            Fact(label="Age", value=_aged(context)),
+            *((Fact(label="Profession", value=work),) if work else ()),
+        ),
     )
 
 
-def _who_where_and_when(context: RuleContext, saga: SagaReads, viewer: Viewer) -> str:
-    """What the character is, their covenant if `viewer` may know of it, and
-    the season the saga has reached."""
-    character, info = context.character, context.saga
-    kind = what_they_are(character, context.catalog)
+def _covenant_name(character: Character, saga: SagaReads, viewer: Viewer) -> str:
+    """Their covenant's name; empty if they have none `viewer` may know of."""
     home = seen(viewer, saga, character.covenant_id or "")
-    named = ""
-    if home and isinstance(home.record, Covenant):
-        read = FIELDS[Covenant].fields["name"].read
-        named = home.record.name if reaches(viewer.standing(home.record), read) else ""
-    return f"{kind}  ·  {named or 'no covenant'}  ·  {info.season} {info.year}"
+    if not home or not isinstance(home.record, Covenant):
+        return ""
+    read = FIELDS[Covenant].fields["name"].read
+    return home.record.name if reaches(viewer.standing(home.record), read) else ""
+
+
+def _who_where_and_when(context: RuleContext, covenant: str) -> str:
+    """What the character is, their covenant and the season the saga has
+    reached."""
+    kind, info = what_they_are(context.character, context.catalog), context.saga
+    return f"{kind}  ·  {covenant or 'no covenant'}  ·  {info.season} {info.year}"
+
+
+def _glance(context: RuleContext, covenant: str) -> tuple[Fact, ...]:
+    kind = context.character.type
+    return (
+        Fact(label="Age", value=_aged(context)),
+        Fact(label="Covenant", value=covenant),
+        Fact(label="Type", value=kind[:1].upper() + kind[1:]),
+        Fact(label="Size", value=signed(size_total(context).total)),
+    )
+
+
+def _confidence(context: RuleContext) -> Confidence | None:
+    if no_confidence(context) is not None:
+        return None
+    return Confidence(
+        score=confidence_score(context).total, points=confidence_points(context).total
+    )
 
 
 #: What decides which modifiers a character's totals have: their Virtues and
@@ -556,6 +468,7 @@ SECTIONS: dict[str, Section] = {
         reads=(*CHARACTERISTICS, "year_of_birth", *_MODIFIED),
         entries=characteristics,
     ),
+    **DESCRIPTION,
     "abilities": Section(
         title="Abilities",
         columns=("Ability", "Specialty", "Score", "Experience"),
@@ -579,22 +492,23 @@ SECTIONS: dict[str, Section] = {
             Group(key="technique", title="Technique"),
             Group(key="form", title="Form"),
         ),
-        for_magi=True,
+        given=for_magi,
     ),
     "casting_scores": Section(
         title="Casting Scores",
         columns=("Technique", "Form", "Casting Score"),
         reads=_CAST,
         entries=casting_scores,
-        for_magi=True,
+        given=for_magi,
     ),
     "spells": Section(
         title="Known Spells",
         columns=("Spell", "Arts", "Level", "Casting Score"),
         reads=("spells", *_CAST),
         entries=spells,
-        for_magi=True,
+        given=for_magi,
     ),
+    **SECRETS,
 }
 
 
@@ -623,7 +537,7 @@ def character_sheet(
         if found is None:
             return None
         context, standing, _ = found
-        subtitle = _who_where_and_when(context, saga, viewer)
+        covenant = _covenant_name(context.character, saga, viewer)
     character = context.character
     may_read = FIELDS[Character].fields
     return SheetView(
@@ -632,7 +546,7 @@ def character_sheet(
         move=_move(character, standing),
         has_worksheet=has_worksheet(character, standing),
         name=character.name,
-        subtitle=subtitle,
+        subtitle=_who_where_and_when(context, covenant),
         summary=_character_summary(context),
         sections=tuple(
             SectionView(
@@ -641,9 +555,14 @@ def character_sheet(
                 columns=section.columns,
                 entries=section.entries(context),
                 groups=section.groups(context),
+                empty=section.empty,
             )
             for key, section in SECTIONS.items()
-            if (character.type == "magus" or not section.for_magi)
+            if section.given(character, standing)
             and all(reaches(standing, may_read[name].read) for name in section.reads)
         ),
+        portrait=character.portrait or "",
+        house=(character.house or "") if character.type == "magus" else "",
+        confidence=_confidence(context),
+        glance=_glance(context, covenant),
     )

@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import new_saga, taken_as
+from conftest import INFO, new_saga, taken_as
 
 from armarius import ROOT
 from armarius.catalog import (
@@ -39,6 +39,7 @@ from armarius.port import (
     character_sheet,
     switch_rule,
 )
+from armarius.port.description import known_secrets
 from armarius.records import (
     AbilityXp,
     ArtXp,
@@ -48,7 +49,7 @@ from armarius.records import (
     Secret,
     TakenEntry,
 )
-from armarius.rules import Line, RuleContext, SeededDice, is_on
+from armarius.rules import NO_AURA, Line, RuleContext, SeededDice, is_on
 from armarius.seats import DESKTOP, FIELDS, Field, Viewer
 from armarius.store import SagaReader
 
@@ -150,9 +151,18 @@ HIDDEN = Character(id="ch-hidden", name="Umbra", storyguide_id="seat-beta")
 #: Seat beta's too, so the host may not know of it either.
 LAIR = Covenant(id="cov-lair", name="Umbra's lair", storyguide_id="seat-beta")
 KNOWN = Covenant(id="cov-known", name="Durenmar", known=True)
+OATH = Secret(id="s-oath", title="Oath", text="Sworn to another House.")
+REVEALED = Secret(
+    id="s-debt",
+    title="Debt",
+    text="Owes the miller.",
+    revealed_year=1219,
+    revealed_season="Autumn",
+)
 #: Ana's own character: notes only she and its storyguide may read, a Secret
-#: not yet revealed, a link to a covenant neither may know of, and a state,
-#: which is a plain id and no record part with read rules of its own.
+#: not yet revealed and one that is, a link to a covenant neither may know of,
+#: and a state, which is a plain id and no record part with read rules of its
+#: own.
 PLAYED = Character(
     id="ch-played",
     name="Ana's maga",
@@ -160,12 +170,8 @@ PLAYED = Character(
     covenant_id="cov-lair",
     private_notes="Fears fire.",
     states=("berserk",),
-    secrets=(Secret(id="s-oath", title="Oath", text="Sworn to another House."),),
+    secrets=(OATH, REVEALED),
 )
-
-
-def _notes(context: RuleContext) -> tuple[Entry, ...]:
-    return (Entry(key="notes", cells=(context.character.private_notes,)),)
 
 
 def _each(*read: str) -> tuple[Entry, ...]:
@@ -179,11 +185,7 @@ def _peek(context: RuleContext) -> tuple[Entry, ...]:
     return _each(character.private_notes, character.covenant_id or "", secrets)
 
 
-#: Sections a feature adds: one over a field not everyone may read, and one
-#: that says it reads nothing.
-NOTES = Section(
-    title="Notes", columns=("Note",), reads=("private_notes",), entries=_notes
-)
+#: A section a feature adds that says it reads nothing.
 PEEK = Section(title="Peek", columns=("Read",), reads=(), entries=_peek)
 
 
@@ -416,10 +418,16 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
     (awareness,) = _section(odos, "abilities").entries
     assert awareness.cells[0] == "Awareness" and awareness.breakdown is None
     assert theirs.subtitle == "Companion  ·  no covenant  ·  Spring 1220"
+    # No magus's section, and Secrets only before the storyguide.
     assert [section.key for section in theirs.sections] == [
         "characteristics",
+        "personality_traits",
+        "reputations",
+        "notes",
+        "biographical_detail",
         "abilities",
         "virtues_and_flaws",
+        "secrets",
     ]
     strength = theirs.sections[0].entries[2]
     assert strength.cells == ("Strength", "+1") and strength.breakdown is not None
@@ -427,14 +435,13 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
     assert strength.details.facts == (
         Fact(label="Used at", value="0 (-1 from Child aged 13)"),
     )
-    keys = [entry.key for entry in theirs.sections[2].entries]
+    keys = [entry.key for entry in _section(theirs, "virtues_and_flaws").entries]
     assert len(set(keys)) == 2
 
 
 def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
     saga: SagaReader, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setitem(SECTIONS, "notes", NOTES)
     monkeypatch.setitem(SECTIONS, "peek", PEEK)
     ana, ben = Viewer("ana", "player"), Viewer("ben", "player")
 
@@ -449,30 +456,31 @@ def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
     assert hosts is not None
     assert mine is not None
     assert theirs is not None
-    notes = SectionView(
-        key="notes",
-        title="Notes",
-        columns=("Note",),
-        entries=(Entry(key="notes", cells=("Fears fire.",)),),
-    )
     # A section is handed only what its viewer may read, whatever it says it
     # reads: the Secret is its storyguide's, the hidden covenant no one's here.
-    assert hosts.sections[-2:] == (notes, _peeked("Fears fire.", "", "Oath"))
-    assert mine.sections[-2:] == (notes, _peeked("Fears fire.", "", ""))
+    assert hosts.sections[-1] == _peeked("Fears fire.", "", "Oath, Debt")
+    assert mine.sections[-1] == _peeked("Fears fire.", "", "Debt")
+    for sheet in (hosts, mine):
+        (note,) = _section(sheet, "notes").entries
+        assert note.cells == ("Fears fire.",)
     assert [section.key for section in theirs.sections] == [
         "characteristics",
+        "personality_traits",
+        "reputations",
+        "biographical_detail",
         "abilities",
         "virtues_and_flaws",
+        "known_secrets",
         "peek",
     ]
     # No one here may know of the covenant, so its link says nothing of it.
     assert "no covenant" in theirs.subtitle
-    assert theirs.sections[-1] == _peeked("", "", "")
+    assert theirs.sections[-1] == _peeked("", "", "Debt")
     # A section is refused as it is made if it reads a field no character
     # has, and so is one whose entry says more than it has columns for, can't
     # be told from another or is in no group of its own.
-    with pytest.raises(ValueError, match="Notes"):
-        replace(NOTES, reads=("privat_notes",))
+    with pytest.raises(ValueError, match="Peek"):
+        replace(PEEK, reads=("privat_notes",))
     one = Entry(key="a", cells=("a",))
     for refused in (
         (replace(one, cells=("a", "b")),),
@@ -503,6 +511,50 @@ def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
     known = character_sheet(saga, ben, "ch-flamma", CATALOG)
     assert known is not None
     assert known.sections[-1] == _peeked("", "", "")
+
+
+def test_a_hidden_secret_leaves_no_trace_on_a_players_sheet(tmp_path: Path) -> None:
+    """The threat model's "Withholding doesn't show": a player's sheet, and
+    that of a storyguide who doesn't run the character, is the one they would
+    have if the Secret weren't there."""
+    ana, ben = Viewer("ana", "player"), Viewer("ben", "player")
+    sue, sam = Viewer("sue", "storyguide"), Viewer("sam", "storyguide")
+    played = replace(PLAYED, storyguide_id=sue.id)
+    sheets: dict[str, dict[Viewer, SheetView]] = {}
+    for held, secrets in {"both": (OATH, REVEALED), "told": (REVEALED,)}.items():
+        path = new_saga(
+            tmp_path,
+            LAIR,
+            replace(played, secrets=secrets),
+            info=replace(INFO, name=held),
+        )
+        with SagaReader.open(path) as reader:
+            read = {
+                v: character_sheet(reader, v, PLAYED.id, CATALOG)
+                for v in (ana, ben, sam, sue)
+            }
+        sheets[held] = {viewer: sheet for viewer, sheet in read.items() if sheet}
+    for viewer in (ana, ben, sam):
+        assert sheets["both"][viewer] == sheets["told"][viewer]
+        assert "Oath" not in repr(sheets["both"][viewer])
+        (debt,) = _section(sheets["both"][viewer], "known_secrets").entries
+        assert debt.cells == ("Debt", "Revealed Autumn 1219")
+        assert debt.details is not None
+        assert debt.details.description == "Owes the miller."
+    assert [e.cells for e in _section(sheets["both"][sue], "secrets").entries] == [
+        ("Oath", "Not revealed"),
+        ("Debt", "Revealed Autumn 1219"),
+    ]
+    # Known withholds them itself, whatever character it is handed.
+    unmasked = RuleContext(character=PLAYED, saga=INFO, catalog=CATALOG, place=NO_AURA)
+    assert [e.key for e in known_secrets(unmasked)] == [REVEALED.id]
+    # With none revealed they have no such section, and none is owned to.
+    only_hers = replace(PLAYED, secrets=(OATH,))
+    path = new_saga(tmp_path, LAIR, only_hers, info=replace(INFO, name="kept"))
+    with SagaReader.open(path) as reader:
+        kept = character_sheet(reader, ana, PLAYED.id, CATALOG)
+    assert kept is not None
+    assert not {"secrets", "known_secrets"} & {each.key for each in kept.sections}
 
 
 def test_a_forms_answers_become_one_command_the_writer_applies(

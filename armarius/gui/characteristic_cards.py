@@ -1,5 +1,6 @@
-"""The top of a character's sheet: their name, and their Characteristics as
-cards over the chapter and the Inspector both, past the rail.
+"""The top of a character's sheet: their portrait over the rail, and past it,
+over the chapter and the Inspector both, their name, their Confidence and their
+Characteristics as cards.
 
 How the cards sit is a choice kept for every sheet in the app's settings: one
 row of eight, or two rows of four.
@@ -10,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from functools import partial
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QRect, QSize, Qt
 from PySide6.QtGui import QFontMetrics, QResizeEvent
 from PySide6.QtWidgets import (
     QBoxLayout,
@@ -18,20 +19,32 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSizePolicy,
+    QSpacerItem,
     QVBoxLayout,
     QWidget,
 )
 
 from .. import settings
 from ..artwork import Concept
-from ..port import SHORT_NAMES, SectionView, SheetView
+from ..port import SHORT_NAMES, Confidence, SectionView, SheetView
 from . import pictures
 from .cards import ClickableCard, stat_box
 from .places import at
-from .style.pieces import PAGE_MARGIN, NameTitle, own_sheet, serif
-from .style.tokens import LABEL, XS, S
+from .portrait_frame import Frame
+from .score_bars import Pips
+from .style.pieces import (
+    COMPACT_PICTURE,
+    PAGE_MARGIN,
+    NameTitle,
+    own_sheet,
+    serif,
+    text,
+)
+from .style.tokens import HEADING, LABEL, XS, L, S
 from .themes import Palette
 from .widgets import Codex, choice_chips, relight_chips
+from .widgets.rail import FOOT_GAP
 
 #: The app setting holding how the cards sit, and its two values.
 CHARACTERISTICS_LAYOUT = "characteristics_layout"
@@ -45,6 +58,9 @@ LAYOUTS: dict[str, tuple[str, int]] = {
 
 #: A card's height, in pixels.
 CARD_HEIGHT = 64
+
+#: The fewest pips Confidence is shown on.
+PIPS = 5
 
 
 class Caption(QLabel):
@@ -192,34 +208,63 @@ class ModeToggle(QWidget):
         self.box.setDirection(ways.LeftToRight if compact else ways.TopToBottom)
 
 
+def confidence_box(confidence: Confidence, p: Palette) -> QWidget:
+    """The Confidence Score, and a pip for each point left to spend."""
+    # A Virtue lost after its points were spent can leave fewer than none.
+    score, points = confidence.score, max(0, confidence.points)
+    box = QWidget()
+    column = QVBoxLayout(box)
+    column.setContentsMargins(0, 0, L, 0)
+    column.setSpacing(XS)
+    column.addWidget(text("Confidence", p["label"], serif(LABEL, caps=True)))
+    row = QHBoxLayout()
+    row.addWidget(text(str(score), p["foreground"], serif(HEADING, bold=True)))
+    row.addWidget(Pips(points, max(PIPS, points), p["mark"]))
+    row.addStretch(1)
+    column.addLayout(row)
+    return box
+
+
 class CharacterHeader(QWidget):
-    """The name and its line, their `mode` at its right, over the Characteristic
-    `cards`, if there are any, from the left edge of the Codex's chapter to the
-    page's right edge. Compact, for a short window, the name takes one line and
-    so do the cards."""
+    """The `frame` over the rail; then the name and its line, `confidence` and
+    `mode` at their right, over the Characteristic `cards`, if there are any,
+    from the left edge of the Codex's chapter to the page's right edge.
+    Compact, for a short window, the name takes one line and so do the cards."""
 
     def __init__(
         self,
         name: str,
         subtitle: str,
         p: Palette,
+        frame: Frame,
+        confidence: QWidget | None,
         mode: ModeToggle,
         cards: CharacteristicCards | None,
         codex: Codex,
     ) -> None:
         super().__init__()
         self.title = NameTitle(name, subtitle, p, cuts=True)
-        self.mode = mode
+        self.frame, self.mode = frame, mode
+        frame.setParent(self)
         self.cards, self.codex, self.compact = cards, codex, False
         self.layout_name = characteristics_layout()
-        self.column = QVBoxLayout(self)
-        self.column.setSpacing(S)
+        #: The rail's share of the header, and the least height it may have.
+        self.room = QSpacerItem(0, 0)
+        self.across = QHBoxLayout(self)
+        self.across.setContentsMargins(0, 0, PAGE_MARGIN, 0)
+        self.across.setSpacing(0)
+        self.across.addItem(self.room)
+        column = QVBoxLayout()
+        column.setSpacing(S)
+        self.across.addLayout(column, 1)
         named = QHBoxLayout()
         named.addWidget(self.title, 1)
+        if confidence is not None:
+            named.addWidget(confidence, 0, Qt.AlignmentFlag.AlignTop)
         named.addWidget(mode, 0, Qt.AlignmentFlag.AlignTop)
-        self.column.addLayout(named)
+        column.addLayout(named)
         if cards is not None:
-            self.column.addWidget(cards)
+            column.addWidget(cards)
         self.lay(self.layout_name)
         codex.splitterMoved.connect(self.fit)
         codex.resized.connect(self.fit)
@@ -236,11 +281,27 @@ class CharacterHeader(QWidget):
             self.compact = compact
             self.title.set_compact(compact)
             self.mode.set_compact(compact)
+            self.frame.set_compact(compact)
             self.lay(self.layout_name)
+            self.fit()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._hang()
 
     def fit(self, *_moved: int) -> None:
-        """Start where the chapter does, wherever the rail's edge is."""
-        codex = self.codex
+        """Start where the chapter does, wherever the rail's edge is, with room
+        left for the portrait where the rail is shut."""
+        codex, least = self.codex, self.frame.minimumSize()
         rail = codex.rail_width() if codex.sizes()[0] else 0
-        left = rail + codex.handleWidth() + PAGE_MARGIN
-        self.column.setContentsMargins(left, 0, PAGE_MARGIN, 0)
+        self.track = max(rail, least.width() + FOOT_GAP) - FOOT_GAP
+        left = self.track + FOOT_GAP + codex.handleWidth() + PAGE_MARGIN
+        ways = QSizePolicy.Policy
+        self.room.changeSize(left, least.height(), ways.Fixed, ways.Minimum)
+        self.across.invalidate()
+        self._hang()
+
+    def _hang(self) -> None:
+        """Hang the portrait over the rail, as large as fits."""
+        width = COMPACT_PICTURE if self.compact else self.track
+        self.frame.setGeometry(Frame.fit(QRect(0, 0, width, self.height())))

@@ -1,11 +1,9 @@
-"""Cards in named groups, and a score's pips."""
+"""Cards in named groups."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 
-from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import (
     QGridLayout,
     QVBoxLayout,
@@ -82,27 +80,3 @@ class CardDeck(QWidget):
             self._column.addWidget(box)
             if box.isHidden():
                 box.show()
-
-
-class Pips(QWidget):
-    """Filled and empty pips, as on a paper sheet."""
-
-    SIZE = 14
-
-    def __init__(self, filled: int, total: int, colour: str) -> None:
-        super().__init__()
-        self.filled, self.total, self.colour = filled, total, colour
-        self.setFixedSize(total * self.SIZE, self.SIZE)
-        self.setToolTip(f"{filled} of {total}")
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(QPen(QColor(self.colour), 1.2))
-        for i in range(self.total):
-            if i < self.filled:
-                painter.setBrush(QColor(self.colour))
-            else:
-                painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawEllipse(QRectF(i * self.SIZE + 2, 2, 10, 10))
-        painter.end()

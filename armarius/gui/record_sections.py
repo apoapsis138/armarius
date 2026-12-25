@@ -52,10 +52,8 @@ from .editing import (
     section,
     verb_buttons,
 )
-from .figures import (
-    fact_grid,
-    trait_list,
-)
+from .figures import fact_grid
+from .score_bars import trait_list
 from .sheet_parts import TextBlock
 from .style.pieces import (
     scrolling_page,

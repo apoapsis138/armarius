@@ -79,7 +79,7 @@ from .editing import (
     section,
     verb_buttons,
 )
-from .figures import fact_grid, prose
+from .figures import fact_grid
 from .hall import GrandHall, OpeningCard
 from .ledger_rows import ledger_rows
 from .manage import RecordControls
@@ -87,6 +87,7 @@ from .markup_html import to_html
 from .pages import HeaderSymbol, RecordHeader, record_header
 from .polemic import ArgumentsChapter
 from .record_sections import secrets_chapter
+from .sections import prose
 from .sheet_parts import TextBlock
 from .style.pieces import (
     FILTER,
@@ -902,9 +903,8 @@ class TribunalPage(QWidget):
             grand,
             edits={"Call the Vote": grand.call_the_vote} if case is not None else None,
         )
-        # The case in hand is one panel under the Hall, its vote with it;
-        # with none, the Vote under the business shows the last case voted
-        # on.
+        # The case in hand is one panel under the Hall, its vote with it; with
+        # none, the Vote under the business shows the last case voted on.
         panel = self._case_panel(grand)
         the_vote = (
             [

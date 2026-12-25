@@ -44,7 +44,8 @@ from .creation import (
     which_ability,
 )
 from .forms import FormRequest
-from .views import Fact, Summary, ability_entry
+from .sheet import Fact, Summary
+from .views import ability_entry
 
 #: A step's name over a narrow column.
 _SHORT: Final[Mapping[str, str]] = {

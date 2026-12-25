@@ -1,5 +1,6 @@
-"""The Character sheet's Description chapter: who the character is, their
-Hermetic Background, traits, health and aging."""
+"""What the Character sheet's Description chapter (description_chapter.py)
+doesn't draw yet: goals, the rest of a Hermetic Background, connections,
+lineage, health and aging."""
 
 from __future__ import annotations
 
@@ -14,7 +15,6 @@ from .. import lineage as lineages
 from .. import (
     marriages,
     seat,
-    section_verbs,
     world,
 )
 from ..actions import NodeKind
@@ -47,17 +47,14 @@ from .editing import (
     section,
     verb_buttons,
 )
-from .figures import (
-    fact_grid,
-    prose,
-)
+from .figures import fact_grid
 from .pages import card_grid, familiar_card
 from .record_sections import (
     connections_section,
     relations,
     table_section,
-    trait_section,
 )
+from .sections import prose
 from .sheet_parts import TextBlock, subheading
 from .style.pieces import (
     own_sheet,
@@ -76,44 +73,16 @@ class Description:
     character, palette and inspector it draws with."""
 
     def _description(self) -> QWidget:
-        """Who the character is, in the book's type: facts with small-caps
-        labels, prose with a rubricated initial, and traits, wounds and
-        Fatigue drawn rather than listed."""
         saga, c, p = self.saga, self.character, self.p
         forms = cf.description_edits(saga, c)
-        parts: list[QWidget] = [
-            section("At a Glance", p, fact_grid(cs.glance_facts(saga, c), p, 6))
-        ]
+        parts: list[QWidget] = []
         if c.type == "magus":
             parts += self._hermetic_sections(forms)
-        # One above the other: side by side, with their buttons, they are
-        # wider than the chapter beside the inspector.
-        table = self._table()
-        parts.append(
-            trait_section(
-                "Personality Traits",
-                c.personality_traits,
-                table[section_verbs.PERSONALITY_TRAITS_SECTION],
-                p,
-                self.run,
-                self._placed("Personality Traits"),
-            )
-        )
-        parts.append(
-            trait_section(
-                "Reputations",
-                c.reputations,
-                table[section_verbs.REPUTATIONS_SECTION],
-                p,
-                self.run,
-                self._placed("Reputations"),
-            )
-        )
         if goal_forms.shown(saga, c):
             parts.append(self._notes_goals())
         if world.holds_standing(saga, c):
             parts += relations(saga, c, p, self.run, links=False)
-        parts += self._biography_sections(forms)
+        parts += self._ties()
         parts += self._health_sections(forms)
         if c.conditions:
             parts.append(self._conditions())
@@ -201,22 +170,10 @@ class Description:
                 parts.append(section("Familiar", p, card_grid([bind], 2)))
         return parts
 
-    def _biography_sections(self, forms: dict[str, Form]) -> list[QWidget]:
-        """Biographical Detail, connections, lineage and marriages."""
+    def _ties(self) -> list[QWidget]:
+        """Connections, lineage and marriages."""
         saga, c, p = self.saga, self.character, self.p
         parts: list[QWidget] = []
-        parts.append(
-            section(
-                "Biographical Detail",
-                p,
-                fact_grid(cs.biographical_facts(saga, c), p, 4),
-                subheading("Appearance", p),
-                prose(c.description.physical_description, p, initial=False),
-                subheading("Biography", p),
-                prose(c.description.biography, p),
-                edits=self._edit_buttons(forms, "Biographical Detail"),
-            )
-        )
         parts.append(connections_section(saga, c, p, self.run))
         if lineages.shown(saga, c):
             line = section("Lineage", p, TextBlock(lineages.text(saga, c), p))

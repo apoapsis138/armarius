@@ -45,6 +45,8 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     "UNKNOWN-TRAIT": (SG,),
     "ANA-TRAIT": VIEWERS,
     "ANA-REPUTATION": VIEWERS,
+    "UNKNOWN-BIOGRAPHY": (SG,),
+    "ANA-BIOGRAPHY": VIEWERS,
     "UNASSIGNED-UNKNOWN": (SG, OTHER_SG, DESK),
     "COVENANT-SECRET": (SG,),
     "CHARACTER-SECRET": (SG, OTHER_SG, DESK),
@@ -89,6 +91,7 @@ def path(tmp_path: Path) -> Path:
                 year_of_birth=733,
                 personality_traits=(PersonalityTrait(name="UNKNOWN-TRAIT", score=1),),
                 reputations=(_known_for("UNKNOWN-REPUTATION"),),
+                biography="UNKNOWN-BIOGRAPHY",
             )
         )
         tx.put(
@@ -101,6 +104,7 @@ def path(tmp_path: Path) -> Path:
                 private_notes="ANA-NOTES",
                 personality_traits=(PersonalityTrait(name="ANA-TRAIT", score=1),),
                 reputations=(_known_for("ANA-REPUTATION"),),
+                biography="ANA-BIOGRAPHY",
                 secrets=(
                     Secret(id="s-1", title="Lineage", text="CHARACTER-SECRET"),
                     Secret(

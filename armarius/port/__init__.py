@@ -26,8 +26,8 @@ from .forms import (
 from .new_character import NewCharacterForm
 from .new_saga import new_saga_form
 from .saga import NamedView, PersonView, SagaView, byline, saga_view
-from .views import (
-    SECTIONS,
+from .sheet import (
+    Confidence,
     Entry,
     Fact,
     Group,
@@ -36,8 +36,8 @@ from .views import (
     SectionView,
     SheetView,
     Summary,
-    character_sheet,
 )
+from .views import SECTIONS, character_sheet
 from .worksheet import Passage, StepView, WorksheetView, character_worksheet
 from .xp_table import Budget, Phrase, Typed, XpColumn, XpRow, XpRows, XpTable
 
@@ -51,6 +51,7 @@ __all__ = [
     "Asked",
     "Budget",
     "Choice",
+    "Confidence",
     "EditCharacteristicsForm",
     "Entry",
     "Fact",
