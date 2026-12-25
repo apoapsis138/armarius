@@ -41,6 +41,7 @@ from armarius.records import Character, Covenant
 from armarius.remote import InviteError, Passcode, RemoteHost, decode_invite
 from armarius.remote.identity import HostIdentity
 from armarius.remote.limits import Limits
+from armarius.seats import HOST
 from armarius.store import LinkError, SagaReader, UnreadableSaga
 
 LIMITS = Limits(max_strikes=12, max_per_address=8)
@@ -201,15 +202,25 @@ async def test_saved_invites_and_requests_survive_restart_within_wall_clock_ttls
         ] == "waiting"
         pipe2.close_peer()
 
-    # Advance past 1h (join requests lapse) and 24h (remaining Invite lapses).
-    wall.now += 24 * HOUR
+    # Advance past 1h (join requests lapse while 24h Invite still holds).
+    wall.now += 1.0 * HOUR
     with open_host(saga_path, identity, wall_clock=wall) as (_, host):
         assert host.registry.pending_resets() == ()
         assert host.registry.join_requests() == ()
         ch, pipe = await connect(host, identity.pin)
         assert (await fresh_pc.status(ch))["status"] == "lapsed"
         assert (await rejected_pc.status(ch))["status"] == "lapsed"
-        late = await Computer(identity.pin).redeem(ch, expiring_invite, "Late")
+        still_good = host.issue_invite(ana.id, ADDRESS)
+        assert (await Computer(identity.pin).redeem(ch, expiring_invite, "InTime"))[
+            "status"
+        ] == "waiting"
+        pipe.close_peer()
+
+    # Advance past 24h (remaining Invite lapses).
+    wall.now += 24 * HOUR
+    with open_host(saga_path, identity, wall_clock=wall) as (_, host):
+        ch, pipe = await connect(host, identity.pin)
+        late = await Computer(identity.pin).redeem(ch, still_good, "Late")
         assert late["code"] == "invalid_invite"
         pipe.close_peer()
 
@@ -260,12 +271,52 @@ async def _sign_in_two(
     return ch_a, pipe_a, comp_a, ch_b, pipe_b, comp_b
 
 
+async def _send_create_covenant(
+    ch: Any, request_id: str, name: str, words: str = "Founded."
+) -> None:
+    await send_json(
+        ch,
+        {
+            "type": "create",
+            "request_id": request_id,
+            "kind": "covenant",
+            "fields": {"name": name},
+            "words": words,
+            "as_role": "storyguide",
+        },
+    )
+
+
+def _watch_queued(
+    writer: SingleWriter,
+    seat_id: str,
+    target: int,
+    monkeypatch: pytest.MonkeyPatch,
+) -> tuple[threading.Event, Callable[..., Any]]:
+    queued_count = 0
+    ready = threading.Event()
+    real_submit = writer.submit
+
+    def spy_submit(cmd: Any, **kwargs: Any) -> Any:
+        nonlocal queued_count
+        fut = real_submit(cmd, **kwargs)
+        if getattr(cmd.actor, "id", None) == seat_id:
+            queued_count += 1
+            if queued_count >= target:
+                ready.set()
+        return fut
+
+    monkeypatch.setattr(writer, "submit", spy_submit)
+    return ready, real_submit
+
+
 async def test_revoking_one_computer_blocks_its_queued_commands_while_other_continues(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Revoking one computer of a multi-computer Player refuses its queued
-    Commands, closes its session, clears any reset request it sent, and
-    refreshes remaining computers' admission in one transaction."""
+    """Revoking one computer of a multi-computer Player refuses Commands
+    already queued from either computer under the old admission, closes the
+    revoked session, clears any reset request it sent, and refreshes remaining
+    computers' admission for fresh Commands."""
     saga_path = new_saga(tmp_path)
     identity = new_identity()
 
@@ -281,32 +332,16 @@ async def test_revoking_one_computer_blocks_its_queued_commands_while_other_cont
         reset_pipe.close_peer()
 
         entered, release = holding(writer)
-        queued = threading.Event()
-        real_submit = writer.submit
-
-        def spy_submit(cmd: Any, **kwargs: Any) -> Any:
-            fut = real_submit(cmd, **kwargs)
-            if getattr(cmd.actor, "id", None) == sg.id:
-                queued.set()
-            return fut
-
-        monkeypatch.setattr(writer, "submit", spy_submit)
+        both_queued, real_submit = _watch_queued(writer, sg.id, 2, monkeypatch)
         blocker = real_submit(
             Create(actor=Desk(), record=Covenant(id="", name="Hold"), words="Hold.")
         )
         assert entered.wait(5)
-        await send_json(
-            ch_a,
-            {
-                "type": "create",
-                "request_id": "from-revoked",
-                "kind": "covenant",
-                "fields": {"name": "Blocked"},
-                "words": "Should not land.",
-                "as_role": "storyguide",
-            },
+        await _send_create_covenant(ch_a, "from-revoked", "Blocked", "No.")
+        await _send_create_covenant(
+            ch_b, "from-sibling-queued", "BlockedSibling", "No."
         )
-        assert queued.wait(5)
+        assert both_queued.wait(5)
         host.revoke_computer(id_a)
         release.set()
         assert isinstance(blocker.result(5), Applied)
@@ -316,18 +351,13 @@ async def test_revoking_one_computer_blocks_its_queued_commands_while_other_cont
         while (ended := await recv_json(ch_a))["type"] != "error":
             assert ended["type"] in ("command_result", "view_update")
         assert ended["code"] == "revoked"
-
-        await send_json(
-            ch_b,
-            {
-                "type": "create",
-                "request_id": "from-remaining",
-                "kind": "covenant",
-                "fields": {"name": "Durenmar"},
-                "words": "Founded by remaining computer.",
-                "as_role": "storyguide",
-            },
+        sibling_refused = await recv_result(ch_b, "from-sibling-queued")
+        assert (sibling_refused["status"], sibling_refused["reason"]) == (
+            "refused",
+            "revoked",
         )
+
+        await _send_create_covenant(ch_b, "from-remaining", "Durenmar")
         assert (await recv_result(ch_b, "from-remaining"))["status"] == "applied"
         pipe_a.close_peer()
         pipe_b.close_peer()
@@ -344,7 +374,8 @@ async def test_revoking_one_computer_blocks_its_queued_commands_while_other_cont
 
     with SagaReader.open(saga_path) as saga:
         names = [s.record.name for s in saga.find(Covenant)]
-        assert "Durenmar" in names and "Blocked" not in names
+        assert "Durenmar" in names
+        assert "Blocked" not in names and "BlockedSibling" not in names
 
 
 async def test_player_deletion_and_storyguide_demotion_refusals_and_never_reused_ids(
@@ -366,7 +397,6 @@ async def test_player_deletion_and_storyguide_demotion_refusals_and_never_reused
         comp = await join(host, identity.pin, ana.id, ch)
         assert (await comp.hello(ch))["type"] == "challenge"
 
-        # Seed records referencing sg (storyguide_id) and ana (owner).
         cov_res = writer.submit(
             Create(
                 actor=Seat(sg.id),
@@ -391,7 +421,7 @@ async def test_player_deletion_and_storyguide_demotion_refusals_and_never_reused
         with pytest.raises(LinkError, match="name them"):
             host.remove_player(ana.id)
 
-        # Reassign both records; now demotion and removal succeed.
+        # Clearing the last reference permits demotion and removal.
         writer.submit(
             Put(
                 actor=Seat(sg.id),
@@ -420,19 +450,53 @@ async def test_player_deletion_and_storyguide_demotion_refusals_and_never_reused
         )
         pipe.close_peer()
 
-        # Retired id cannot be reused, and records cannot be reassigned to removed/demoted ids.
+        # Handing a Desk-run record to a demoted storyguide or removed Player is invalid.
+        desk_cov = writer.submit(
+            Create(
+                actor=Desk(),
+                record=Covenant(id="", name="HostCov", storyguide_id=HOST),
+                words="Host-run.",
+            )
+        ).result(5)
+        assert isinstance(desk_cov, Applied) and desk_cov.created_id
+        with SagaReader.open(saga_path) as saga:
+            cov_ver = saga.get(Covenant, desk_cov.created_id).version
+        for bad_cmd in (
+            Put(
+                actor=Desk(),
+                read=RecordsRead({desk_cov.created_id: cov_ver}),
+                record=Covenant(
+                    id=desk_cov.created_id, name="HostCov", storyguide_id=sg.id
+                ),
+                words="Demoted.",
+            ),
+            Put(
+                actor=Desk(),
+                read=RecordsRead({desk_cov.created_id: cov_ver}),
+                record=Covenant(
+                    id=desk_cov.created_id, name="HostCov", storyguide_id=ana.id
+                ),
+                words="Removed.",
+            ),
+            Create(
+                actor=Desk(),
+                record=Character(id="", name="Bad3", owner=ana.id),
+                words="Removed owner.",
+            ),
+        ):
+            res = writer.submit(bad_cmd).result(5)
+            assert isinstance(res, Refused) and res.reason == "invalid"
+
+    # Retirement and role change survive full host close-and-reopen.
+    with open_host(saga_path, identity) as (_, host):
+        with SagaReader.open(saga_path) as saga:
+            before_ids = [p.id for p in saga.saved_players()]
+            assert {p.id: p.role for p in saga.saved_players()}[sg.id] == "player"
         with pytest.raises(InviteError, match="cannot be reused"):
             host.add_player(ana.id, "player", PASSCODE)
+        with SagaReader.open(saga_path) as saga:
+            assert [p.id for p in saga.saved_players()] == before_ids
         assert host.create_player("Ana Again", "player").id != ana.id
-        for bad_actor, bad_record in (
-            (Desk(), Covenant(id="", name="Bad2", storyguide_id=ana.id)),
-            (Desk(), Character(id="", name="Bad3", owner=ana.id)),
-            (Seat(sg.id), Covenant(id="", name="Bad", storyguide_id=sg.id)),
-        ):
-            res = writer.submit(
-                Create(actor=bad_actor, record=bad_record, words="No.")
-            ).result(5)
-            assert isinstance(res, Refused)
 
 
 async def test_season_undo_leaves_saved_seats_and_revocations_untouched(
@@ -488,78 +552,76 @@ async def test_season_undo_leaves_saved_seats_and_revocations_untouched(
         pipe_a.close_peer()
         pipe_sg.close_peer()
 
-        # Snapshot naming a Player later removed refuses Undo instead of orphaning it.
+        # Snapshot naming a Player later demoted or removed refuses Undo.
         extra = host.create_player("Extra", "storyguide", PASSCODE)
         ex_ch, ex_pipe = await connect(host, identity.pin)
         await join(host, identity.pin, extra.id, ex_ch)
         ex_pipe.close_peer()
         with SagaReader.open(saga_path) as saga:
             ver = saga.get(Covenant, "cov-1").version
+        assign = writer.submit(
+            Put(
+                actor=Seat(extra.id),
+                read=RecordsRead({"cov-1": ver}),
+                record=Covenant(id="cov-1", name="Durenmar", storyguide_id=extra.id),
+                words="Assigned.",
+            )
+        ).result(5)
+        assert isinstance(assign, Applied) and assign.event is not None
         assert isinstance(
             writer.submit(
-                Put(
-                    actor=Seat(extra.id),
-                    read=RecordsRead({"cov-1": ver}),
-                    record=Covenant(
-                        id="cov-1", name="Durenmar", storyguide_id=extra.id
-                    ),
-                    words="Assigned.",
-                )
+                AdvanceSeason(actor=Desk(), read=WholeSaga(assign.event.change_counter))
             ).result(5),
             Applied,
         )
-        with SagaReader.open(saga_path) as saga:
-            ctr = saga.change_counter
-        assert isinstance(
-            writer.submit(AdvanceSeason(actor=Desk(), read=WholeSaga(ctr))).result(5),
-            Applied,
-        )
-        with SagaReader.open(saga_path) as saga:
-            ver2 = saga.get(Covenant, "cov-1").version
         assert isinstance(
             writer.submit(
                 Put(
                     actor=Seat(extra.id),
-                    read=RecordsRead({"cov-1": ver2}),
+                    read=RecordsRead({"cov-1": assign.event.change_counter}),
                     record=Covenant(id="cov-1", name="Durenmar"),
                     words="Cleared.",
                 )
             ).result(5),
             Applied,
         )
-        host.remove_player(extra.id)
-        res = writer.submit(UndoSeason(actor=Desk())).result(5)
-        assert isinstance(res, Refused) and res.reason == "invalid"
+        host.set_role(extra.id, "player")
+        for action in (lambda: None, lambda: host.remove_player(extra.id)):
+            action()
+            res = writer.submit(UndoSeason(actor=Desk())).result(5)
+            assert isinstance(res, Refused) and res.reason == "invalid"
 
 
 async def test_passcode_change_persists_across_restart_and_damaged_seat_fails_cleanly(
     tmp_path: Path,
 ) -> None:
-    """A player's self-service passcode change persists across host restart and
-    keeps their own connection alive; a damaged seat row fails host start
-    cleanly without leaking threads."""
+    """A player's self-service passcode change signs out their other computers,
+    keeps their own connection alive, and persists across restart; a damaged
+    seat row fails host start cleanly without leaking threads."""
     saga_path = new_saga(tmp_path)
     identity = new_identity()
 
     with open_host(saga_path, identity) as (_, host):
         ana = host.create_player("Ana", "player", PASSCODE)
-        ch, pipe = await connect(host, identity.pin)
-        comp = await join(host, identity.pin, ana.id, ch)
-        assert (await comp.sign_in(ch))["type"] == "welcome"
-        changed = await comp.change_passcode(ch, Passcode.of(NEW_PASSCODE))
+        ch_a, pipe_a, comp_a, ch_b, pipe_b, comp_b = await _sign_in_two(
+            host, identity.pin, ana.id
+        )
+        changed = await comp_a.change_passcode(ch_a, Passcode.of(NEW_PASSCODE))
         assert changed == {"type": "passcode_changed", "request_id": "change"}
-        await send_json(ch, {"type": "get_view", "request_id": "still-in"})
-        assert (await recv_json(ch))["type"] == "view"
+        assert (await recv_json(ch_b))["code"] == "signed_out"
+        await send_json(ch_a, {"type": "get_view", "request_id": "still-in"})
+        assert (await recv_json(ch_a))["type"] == "view"
+        pipe_a.close_peer()
+        pipe_b.close_peer()
+
+    with open_host(saga_path, identity) as (_, host):
+        ch, pipe = await connect(host, identity.pin)
+        assert (await comp_b.sign_in(ch, PASSCODE))["code"] == "locked"
         pipe.close_peer()
 
     with open_host(saga_path, identity) as (_, host):
         ch, pipe = await connect(host, identity.pin)
-        assert (await comp.sign_in(ch, PASSCODE))["code"] == "locked"
-        pipe.close_peer()
-
-    with open_host(saga_path, identity) as (_, host):
-        ch, pipe = await connect(host, identity.pin)
-        assert (await comp.sign_in(ch, NEW_PASSCODE))["type"] == "welcome"
+        assert (await comp_b.sign_in(ch, NEW_PASSCODE))["type"] == "welcome"
         pipe.close_peer()
 
     raw = sqlite3.connect(saga_path)
@@ -664,3 +726,215 @@ async def test_seat_persist_model_rules_replay_across_host_restart(
             Create(actor=Seat(sg.id), record=Covenant(id="", name="Ghost"), words="No.")
         ).result(5)
         assert isinstance(refused, Refused) and refused.reason == "revoked"
+
+
+async def test_revoked_computer_cannot_persist_passcode_change_on_disk(
+    tmp_path: Path,
+) -> None:
+    """Revoking computer A before its self-service passcode change commits
+    keeps the old passcode on disk so computer B still works before and after
+    restart."""
+    saga_path = new_saga(tmp_path)
+    identity = new_identity()
+
+    with open_host(saga_path, identity) as (writer, host):
+        ana = host.create_player("Ana", "player", PASSCODE)
+        ch_a, pipe_a, _comp_a, ch_b, pipe_b, comp_b = await _sign_in_two(
+            host, identity.pin, ana.id
+        )
+        with SagaReader.open(saga_path) as saga:
+            id_a = saga.saved_seats().devices[0].id
+            old_digest = saga.saved_players()[0].passcode_digest
+        assert old_digest is not None
+
+        # Start change on A, revoke A before A submits its proof.
+        await send_json(ch_a, {"type": "start_passcode_change", "request_id": "s1"})
+        chal = await recv_json(ch_a)
+        assert chal["type"] == "challenge"
+        host.revoke_computer(id_a)
+        assert (await recv_json(ch_a))["code"] == "revoked"
+
+        # Even direct disk persistence refuses a revoked device id.
+        new_pc = Passcode.of(NEW_PASSCODE)
+        with pytest.raises(Exception, match="Passcode change refused"):
+            writer.change_player_passcode(
+                ana.id,
+                computer_id=id_a,
+                host_pin=identity.pin,
+                expected_digest=old_digest,
+                salt=new_pc.salt,
+                digest=new_pc.digest,
+            )
+        pipe_a.close_peer()
+        pipe_b.close_peer()
+
+    with open_host(saga_path, identity) as (_, host):
+        ch_b, pipe_b = await connect(host, identity.pin)
+        assert (await comp_b.sign_in(ch_b, PASSCODE))["type"] == "welcome"
+        pipe_b.close_peer()
+
+
+async def test_failed_revoke_fails_closed_and_retries_after_storage_recovers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A storage error during revoke_computer, revoke_seat or rotate_host_key
+    fails closed in memory, allows retrying revoke_computer once storage
+    recovers, and a closed writer refuses revoke."""
+    saga_path = new_saga(tmp_path)
+    identity_a, identity_b = new_identity(), new_identity()
+
+    with open_host(saga_path, identity_a) as (writer, host):
+        ana = host.create_player("Ana", "player", PASSCODE)
+        ch_a, pipe_a, comp_a, ch_b, pipe_b, comp_b = await _sign_in_two(
+            host, identity_a.pin, ana.id
+        )
+        with SagaReader.open(saga_path) as saga:
+            id_a = saga.saved_seats().devices[0].id
+
+        from armarius.store import SeatRepository
+
+        real_revoke_device = SeatRepository.revoke_device
+        failed_once = False
+
+        def fail_once(self: Any, *args: Any, **kwargs: Any) -> Any:
+            nonlocal failed_once
+            if not failed_once:
+                failed_once = True
+                raise UnreadableSaga("disk full")
+            return real_revoke_device(self, *args, **kwargs)
+
+        monkeypatch.setattr(SeatRepository, "revoke_device", fail_once)
+        with pytest.raises(UnreadableSaga, match="disk full"):
+            host.revoke_computer(id_a)
+        assert (await recv_json(ch_a))["code"] == "revoked"
+        pipe_a.close_peer()
+
+        # Retrying after storage recovers persists revocation and keeps B alive.
+        host.revoke_computer(id_a)
+        ch_retry, pipe_retry = await connect(host, identity_a.pin)
+        assert (await comp_a.hello(ch_retry))["code"] == "unauthenticated"
+        pipe_retry.close_peer()
+
+        # Failed revoke_seat and rotate_host_key also fail closed in memory.
+        def always_fail(self: Any, *args: Any, **kwargs: Any) -> Any:
+            raise UnreadableSaga("disk full")
+
+        monkeypatch.setattr(SeatRepository, "revoke_seat", always_fail)
+        with pytest.raises(UnreadableSaga, match="disk full"):
+            host.revoke_seat(ana.id)
+        assert (await recv_json(ch_b))["code"] == "revoked"
+        pipe_b.close_peer()
+
+        monkeypatch.setattr(SeatRepository, "rotate_host_pin", always_fail)
+        with pytest.raises(UnreadableSaga, match="disk full"):
+            host.rotate_host_key(identity_b)
+        assert host.registry.pin == identity_b.pin
+        monkeypatch.undo()
+
+    # After restart, id_a stayed revoked on disk while id_b (whose revoke_seat failed) is intact.
+    with open_host(saga_path, identity_a) as (writer, host):
+        ch_a, pipe_a = await connect(host, identity_a.pin)
+        assert (await comp_a.hello(ch_a))["code"] == "unauthenticated"
+        ch_b, pipe_b = await connect(host, identity_a.pin)
+        assert (await comp_b.sign_in(ch_b))["type"] == "welcome"
+        pipe_a.close_peer()
+        pipe_b.close_peer()
+        host.stop()
+        writer.close()
+        with pytest.raises(RuntimeError, match="closed"):
+            writer.revoke(ana.id)
+
+
+async def test_approval_and_rejection_survive_intervening_join_status_sweep(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """If a join_status poll sweeps a waiting request after SQLite commits
+    approval or rejection, commit_approve and commit_reject still complete so
+    memory and disk never disagree."""
+    saga_path = new_saga(tmp_path)
+    identity = new_identity()
+    wall = _WallClock()
+
+    with open_host(saga_path, identity, wall_clock=wall) as (writer, host):
+        ana = host.create_player("Ana", "player", PASSCODE)
+        ch, pipe = await connect(host, identity.pin)
+        pc_ok = Computer(identity.pin)
+        assert (await pc_ok.redeem(ch, host.issue_invite(ana.id, ADDRESS), "Laptop"))[
+            "status"
+        ] == "waiting"
+        id_ok = only_request(host).computer_id
+
+        real_approve = writer.approve_device
+
+        def approve_then_sweep(*args: Any, **kwargs: Any) -> Any:
+            device = real_approve(*args, **kwargs)
+            wall.now += 2.0 * HOUR
+            host.registry.join_status(pc_ok.saga_id, pc_ok.credential)
+            return device
+
+        monkeypatch.setattr(writer, "approve_device", approve_then_sweep)
+        host.approve_computer(id_ok)
+        monkeypatch.undo()
+        assert (await pc_ok.sign_in(ch))["type"] == "welcome"
+        pipe.close_peer()
+
+        ch2, pipe2 = await connect(host, identity.pin)
+        pc_no = Computer(identity.pin)
+        assert (await pc_no.redeem(ch2, host.issue_invite(ana.id, ADDRESS), "Tablet"))[
+            "status"
+        ] == "waiting"
+        id_no = only_request(host).computer_id
+        real_reject = writer.reject_device
+
+        def reject_then_sweep(*args: Any, **kwargs: Any) -> Any:
+            seat_id = real_reject(*args, **kwargs)
+            wall.now += 2.0 * HOUR
+            host.registry.join_status(pc_no.saga_id, pc_no.credential)
+            return seat_id
+
+        monkeypatch.setattr(writer, "reject_device", reject_then_sweep)
+        host.reject_computer(id_no)
+        monkeypatch.undo()
+        pipe2.close_peer()
+
+
+async def test_host_key_isolates_passcode_requests_and_refused_redeem_keeps_invite(
+    tmp_path: Path,
+) -> None:
+    """Passcode requests under one host key survive reset requests and sign-ins
+    under another host key, and a refused redeem (e.g. a revoked computer's
+    credential) leaves the saved Invite unspent."""
+    saga_path = new_saga(tmp_path)
+    identity_a, identity_b = new_identity(), new_identity()
+
+    with open_host(saga_path, identity_a) as (_, host):
+        ana = host.create_player("Ana", "player", PASSCODE)
+        ch_a, pipe_a = await connect(host, identity_a.pin)
+        comp_a = await join(host, identity_a.pin, ana.id, ch_a)
+        assert (await comp_a.request_reset(ch_a))["type"] == "reset_requested"
+        comp_revoked = await join(host, identity_a.pin, ana.id, ch_a)
+        with SagaReader.open(saga_path) as saga:
+            revoked_id = saga.saved_seats().devices[1].id
+        host.revoke_computer(revoked_id)
+        unused_invite = host.issue_invite(ana.id, ADDRESS)
+        # Reusing a revoked credential fails on disk and leaves the Invite unspent.
+        bad = await comp_revoked.redeem(ch_a, unused_invite, "Reused")
+        assert bad["code"] == "invalid_invite"
+        pipe_a.close_peer()
+
+    with open_host(saga_path, identity_b) as (_, host):
+        assert host.registry.pending_resets() == ()
+        ch_b, pipe_b = await connect(host, identity_b.pin)
+        comp_b = await join(host, identity_b.pin, ana.id, ch_b)
+        assert (await comp_b.request_reset(ch_b))["type"] == "reset_requested"
+        assert (await comp_b.sign_in(ch_b))["type"] == "welcome"
+        pipe_b.close_peer()
+
+    with open_host(saga_path, identity_a) as (_, host):
+        assert host.registry.pending_resets() == (ana.id,)
+        ch_a, pipe_a = await connect(host, identity_a.pin)
+        fresh = Computer(identity_a.pin)
+        assert (await fresh.redeem(ch_a, unused_invite, "FreshPC"))[
+            "status"
+        ] == "waiting"
+        pipe_a.close_peer()

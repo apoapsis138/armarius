@@ -25,6 +25,7 @@ from .repository import (
     Transaction,
 )
 from .seats import (
+    RevokedDevice,
     SavedDevice,
     SavedInvite,
     SavedJoinRequest,
@@ -32,6 +33,7 @@ from .seats import (
     SavedPlayer,
     SavedSeatsState,
     SeatRepository,
+    player_reference_problem,
 )
 from .transfer import export_saga, import_saga
 
@@ -45,6 +47,7 @@ __all__ = [
     "NewerSaga",
     "NotASaga",
     "Overflow",
+    "RevokedDevice",
     "SagaReader",
     "SagaReads",
     "SagaStore",
@@ -62,4 +65,5 @@ __all__ = [
     "export_saga",
     "id_taken",
     "import_saga",
+    "player_reference_problem",
 ]

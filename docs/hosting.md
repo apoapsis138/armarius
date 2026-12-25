@@ -67,8 +67,9 @@ the same passcode.
   to them, or removing a player while records name them, is refused; removed
   player ids are never reused.
 - **Revoking:** revoking one computer immediately closes that computer's
-  connection, refuses any Command it had queued and clears any passcode request
-  it sent while keeping the player's other computers connected and working.
+  connection, clears any passcode request it sent, drops held rolls and
+  refuses Commands queued before the revoke across that player's computers
+  while keeping the player's other computers connected for fresh changes.
   Revoking a whole seat closes all of the player's computers and ends their
   unused Invites and requests. Letting in another computer ends nothing.
 - **Wrong passcodes:** each one makes that computer wait longer before it may

@@ -27,6 +27,7 @@ from ..rules import (
     with_copy_ids,
 )
 from ..seats import put_back
+from ..store import player_reference_problem
 from .command import Change, Command, RecordsRead, Refusal
 
 #: What a catalog id on a character must name, in a refusal's words. What gave
@@ -188,14 +189,16 @@ def _refuse_removed_or_demoted_players(
     if not sg_changed and not owner_changed:
         return
     retired = change.saga.retired_players()
-    if sg_changed:
-        if new.storyguide_id in retired:
-            raise Refusal("That storyguide has been removed.")
-        by_id = {p.id: p.role for p in change.saga.saved_players()}
-        if by_id.get(new.storyguide_id) == "player":
-            raise Refusal("That Player is no longer a storyguide.")
-    if owner_changed and isinstance(new, Character) and new.owner in retired:
-        raise Refusal("That Player has been removed.")
+    roles = {p.id: p.role for p in change.saga.saved_players()} if sg_changed else {}
+    problem = player_reference_problem(
+        new,
+        retired,
+        roles,
+        check_storyguide=sg_changed,
+        check_owner=owner_changed,
+    )
+    if problem is not None:
+        raise Refusal(problem)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

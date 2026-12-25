@@ -273,10 +273,11 @@ _V7 = (
     "CREATE INDEX join_request_player ON join_request (player_id)",
     """
     CREATE TABLE passcode_request (
-        player_id TEXT PRIMARY KEY REFERENCES player (id) ON DELETE CASCADE,
+        player_id TEXT NOT NULL REFERENCES player (id) ON DELETE CASCADE,
         computer_id TEXT NOT NULL REFERENCES device (id) ON DELETE CASCADE,
         host_pin TEXT NOT NULL CHECK (length(host_pin) = 64),
-        requested_at REAL NOT NULL
+        requested_at REAL NOT NULL,
+        PRIMARY KEY (player_id, host_pin)
     ) STRICT
     """,
 )

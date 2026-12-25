@@ -13,14 +13,14 @@ import math
 import re
 import secrets
 import sqlite3
-from collections.abc import Generator
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from sqlite3 import Connection
 from typing import Literal, cast
 
-from ..records import check_plain_id
+from ..records import Character, Record, check_plain_id
 from .errors import InvalidRecord, LinkError, MissingRecord, UnreadableSaga
 from .reader import readable
 
@@ -33,13 +33,17 @@ _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _MAX_NAME_LENGTH = 120
 
 
+def _check_plain(value: str, what: str) -> str:
+    try:
+        return check_plain_id(value, what)
+    except ValueError as error:
+        raise InvalidRecord(str(error)) from None
+
+
 def _check_player_id(value: str) -> str:
     if value in ("", _HOST):
         raise InvalidRecord(f"A Player id can't be {value!r}.")
-    try:
-        return check_plain_id(value, "player id")
-    except ValueError as error:
-        raise InvalidRecord(str(error)) from None
+    return _check_plain(value, "player id")
 
 
 def _check_name(value: str, what: str) -> str:
@@ -128,10 +132,7 @@ class SavedDevice:
     revoked: bool = False
 
     def __post_init__(self) -> None:
-        try:
-            check_plain_id(self.id, "device id")
-        except ValueError as error:
-            raise InvalidRecord(str(error)) from None
+        _check_plain(self.id, "device id")
         _check_player_id(self.player_id)
         _check_hex(self.credential_hash, _HEX64, "Device credential hash")
         _check_name(self.name, "Computer name")
@@ -171,10 +172,7 @@ class SavedJoinRequest:
     expires_at: float
 
     def __post_init__(self) -> None:
-        try:
-            check_plain_id(self.id, "join request id")
-        except ValueError as error:
-            raise InvalidRecord(str(error)) from None
+        _check_plain(self.id, "join request id")
         _check_player_id(self.player_id)
         _check_hex(self.credential_hash, _HEX64, "Device credential hash")
         _check_name(self.name, "Computer name")
@@ -196,17 +194,25 @@ class SavedPasscodeRequest:
 
     def __post_init__(self) -> None:
         _check_player_id(self.player_id)
-        try:
-            check_plain_id(self.computer_id, "device id")
-        except ValueError as error:
-            raise InvalidRecord(str(error)) from None
+        _check_plain(self.computer_id, "device id")
         _check_hex(self.host_pin, _HEX64, "Host pin")
         _check_timestamp(self.requested_at, "requested_at")
 
 
 @dataclass(frozen=True, slots=True)
+class RevokedDevice:
+    """Result of marking one saved device revoked in the saga file."""
+
+    player_id: str
+    role: PlayerRole
+    has_remaining: bool
+    cleared_reset: bool
+
+
+@dataclass(frozen=True, slots=True)
 class SavedSeatsState:
-    """Snapshot of every saved Remote-seat table in the saga."""
+    """Snapshot of the active saved-seat tables (retired Player ids are read
+    separately via `retired_players()`)."""
 
     players: tuple[SavedPlayer, ...]
     devices: tuple[SavedDevice, ...]
@@ -215,8 +221,33 @@ class SavedSeatsState:
     passcode_requests: tuple[SavedPasscodeRequest, ...]
 
 
+def player_reference_problem(
+    record: Record,
+    retired: frozenset[str],
+    roles: Mapping[str, str],
+    *,
+    check_storyguide: bool = True,
+    check_owner: bool = True,
+) -> str | None:
+    """Plain-English refusal if `record` names a removed Player or a demoted
+    storyguide, or None when its Player references are valid."""
+    if check_storyguide and record.storyguide_id:
+        if record.storyguide_id in retired:
+            return "That storyguide has been removed."
+        if roles.get(record.storyguide_id) == "player":
+            return "That Player is no longer a storyguide."
+    if (
+        check_owner
+        and isinstance(record, Character)
+        and record.owner
+        and record.owner in retired
+    ):
+        return "That Player has been removed."
+    return None
+
+
 def load_players(connection: Connection, path: Path) -> tuple[SavedPlayer, ...]:
-    """Read every saved Player row from `connection`, ordered by id."""
+    """Saved Players ordered by id."""
     with readable(path):
         rows = connection.execute(
             "SELECT id, name, role, passcode_salt, passcode_digest "
@@ -235,14 +266,15 @@ def load_players(connection: Connection, path: Path) -> tuple[SavedPlayer, ...]:
 
 
 def load_retired_players(connection: Connection, path: Path) -> frozenset[str]:
-    """Read every retired Player id from `connection`."""
+    """Retired Player ids that may never be reused."""
     with readable(path):
         rows = connection.execute("SELECT id FROM retired_player").fetchall()
     return frozenset(cast(str, row[0]) for row in rows)
 
 
 def load_seats(connection: Connection, path: Path) -> SavedSeatsState:
-    """Read all five saved-seat tables from `connection`."""
+    """Active saved-seat tables, with devices, Invites and join requests in
+    insertion order and Players and passcode requests ordered by id."""
     players = load_players(connection, path)
     with readable(path):
         device_rows = connection.execute(
@@ -259,7 +291,7 @@ def load_seats(connection: Connection, path: Path) -> SavedSeatsState:
         ).fetchall()
         reset_rows = connection.execute(
             "SELECT player_id, computer_id, host_pin, requested_at "
-            "FROM passcode_request ORDER BY player_id"
+            "FROM passcode_request ORDER BY player_id, host_pin"
         ).fetchall()
     return SavedSeatsState(
         players=players,
@@ -386,6 +418,20 @@ class SeatRepository:
             (host_pin, now),
         )
 
+    def _insert_player(self, conn: Connection, player: SavedPlayer) -> SavedPlayer:
+        conn.execute(
+            "INSERT INTO player (id, name, role, passcode_salt, passcode_digest) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (
+                player.id,
+                player.name,
+                player.role,
+                player.passcode_salt,
+                player.passcode_digest,
+            ),
+        )
+        return player
+
     def create_player(
         self,
         name: str,
@@ -405,18 +451,7 @@ class SeatRepository:
                 passcode_salt=passcode_salt,
                 passcode_digest=passcode_digest,
             )
-            conn.execute(
-                "INSERT INTO player (id, name, role, passcode_salt, passcode_digest) "
-                "VALUES (?, ?, ?, ?, ?)",
-                (
-                    player.id,
-                    player.name,
-                    player.role,
-                    player.passcode_salt,
-                    player.passcode_digest,
-                ),
-            )
-            return player
+            return self._insert_player(conn, player)
 
     def add_player(self, player: SavedPlayer) -> SavedPlayer:
         """Store a Player with a known id (for imports or seeded sagas),
@@ -432,18 +467,7 @@ class SeatRepository:
             ).fetchone()
             if existing is not None:
                 raise InvalidRecord(f"There is already a seat {player.id!r}.")
-            conn.execute(
-                "INSERT INTO player (id, name, role, passcode_salt, passcode_digest) "
-                "VALUES (?, ?, ?, ?, ?)",
-                (
-                    player.id,
-                    player.name,
-                    player.role,
-                    player.passcode_salt,
-                    player.passcode_digest,
-                ),
-            )
-            return player
+            return self._insert_player(conn, player)
 
     def rename_player(self, player_id: str, name: str) -> None:
         _check_name(name, "Player name")
@@ -508,14 +532,31 @@ class SeatRepository:
             )
 
     def change_passcode(
-        self, player_id: str, *, expected_digest: str, salt: str, digest: str
+        self,
+        player_id: str,
+        *,
+        computer_id: str,
+        host_pin: str,
+        expected_digest: str,
+        salt: str,
+        digest: str,
     ) -> None:
-        """Replace a Player's passcode only if their stored digest still
-        matches `expected_digest`, dropping any forgotten-passcode request."""
+        """Replace a Player's passcode only if `computer_id` is still a live
+        device for `player_id` under `host_pin` and the stored digest still
+        matches `expected_digest`, dropping any forgotten-passcode requests."""
+        _check_plain(computer_id, "device id")
+        _check_hex(host_pin, _HEX64, "Host pin")
         _check_hex(expected_digest, _HEX64, "Passcode digest")
         _check_hex(salt, _HEX32, "Passcode salt")
         _check_hex(digest, _HEX64, "Passcode digest")
         with self._write() as conn:
+            live = conn.execute(
+                "SELECT 1 FROM device "
+                "WHERE id = ? AND player_id = ? AND host_pin = ? AND revoked = 0",
+                (computer_id, player_id, host_pin),
+            ).fetchone()
+            if live is None:
+                raise InvalidRecord("Passcode change refused.")
             changed = conn.execute(
                 "UPDATE player SET passcode_salt = ?, passcode_digest = ? "
                 "WHERE id = ? AND passcode_digest = ?",
@@ -666,20 +707,23 @@ class SeatRepository:
             return cast(str, row[0])
 
     def record_sign_in(
-        self, computer_id: str, player_id: str, *, seen_at: float
+        self, computer_id: str, player_id: str, *, host_pin: str, seen_at: float
     ) -> None:
         """Update `last_seen` for a live device and drop any forgotten-passcode
-        request created at or before `seen_at` in one transaction."""
+        request for `host_pin` created at or before `seen_at` in one
+        transaction."""
+        _check_hex(host_pin, _HEX64, "Host pin")
         _check_timestamp(seen_at, "seen_at")
         with self._write() as conn:
             conn.execute(
-                "UPDATE device SET last_seen = ? WHERE id = ? AND revoked = 0",
-                (seen_at, computer_id),
+                "UPDATE device SET last_seen = ? "
+                "WHERE id = ? AND host_pin = ? AND revoked = 0",
+                (seen_at, computer_id, host_pin),
             )
             conn.execute(
                 "DELETE FROM passcode_request "
-                "WHERE player_id = ? AND requested_at <= ?",
-                (player_id, seen_at),
+                "WHERE player_id = ? AND host_pin = ? AND requested_at <= ?",
+                (player_id, host_pin, seen_at),
             )
 
     def save_passcode_request(self, request: SavedPasscodeRequest) -> None:
@@ -688,9 +732,8 @@ class SeatRepository:
                 "INSERT INTO passcode_request "
                 "(player_id, computer_id, host_pin, requested_at) "
                 "VALUES (?, ?, ?, ?) "
-                "ON CONFLICT (player_id) DO UPDATE SET "
+                "ON CONFLICT (player_id, host_pin) DO UPDATE SET "
                 "computer_id = excluded.computer_id, "
-                "host_pin = excluded.host_pin, "
                 "requested_at = excluded.requested_at",
                 (
                     request.player_id,
@@ -700,18 +743,18 @@ class SeatRepository:
                 ),
             )
 
-    def clear_passcode_request(self, player_id: str) -> None:
+    def clear_passcode_request(self, player_id: str, *, host_pin: str) -> None:
+        _check_hex(host_pin, _HEX64, "Host pin")
         with self._write() as conn:
             conn.execute(
-                "DELETE FROM passcode_request WHERE player_id = ?", (player_id,)
+                "DELETE FROM passcode_request WHERE player_id = ? AND host_pin = ?",
+                (player_id, host_pin),
             )
 
-    def revoke_device(
-        self, computer_id: str, *, host_pin: str
-    ) -> tuple[str, PlayerRole, bool, bool]:
+    def revoke_device(self, computer_id: str, *, host_pin: str) -> RevokedDevice:
         """Mark one live computer revoked, drop any passcode request sent by
-        that computer, and report `(player_id, role, has_remaining,
-        cleared_reset)` for `host_pin`."""
+        that computer, and report whether another live computer remains under
+        `host_pin`."""
         with self._write() as conn:
             row = conn.execute(
                 "SELECT d.player_id, p.role FROM device AS d "
@@ -736,7 +779,12 @@ class SeatRepository:
                 "WHERE player_id = ? AND host_pin = ? AND revoked = 0 LIMIT 1",
                 (player_id, host_pin),
             ).fetchone()
-            return player_id, role, remaining is not None, cleared_reset
+            return RevokedDevice(
+                player_id=player_id,
+                role=role,
+                has_remaining=remaining is not None,
+                cleared_reset=cleared_reset,
+            )
 
     def revoke_seat(self, player_id: str) -> None:
         """Mark all devices of `player_id` revoked and clear their Invites,

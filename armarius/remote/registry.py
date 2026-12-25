@@ -4,8 +4,9 @@ Invites that bring a computer in.
 A Player (who) has a name, a role and an optional passcode; a computer (which
 device) has a Device credential of its own, known here only by its hash, and
 lockouts of its own. A computer waits for the storyguide until its request
-lapses. In-memory state (lockout counts and seat generations) lives here under
-one lock, which nothing slow or blocking is done under.
+lapses. This registry mirrors the saga's saved Players, computers, Invites and
+requests for the active host key alongside in-memory lockout counts and seat
+generations under one lock, which nothing slow or blocking is done under.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from typing import Literal, NamedTuple
 from ..records import check_plain_id
 from ..seats import HOST, Role
 from ..store import (
+    SavedDevice,
     SavedInvite,
     SavedJoinRequest,
     SavedPasscodeRequest,
@@ -302,8 +304,9 @@ class SeatRegistry:
     def prepare_redeem(
         self, token: str, credential_hash: str, computer: str
     ) -> tuple[str, SavedJoinRequest]:
-        """Validate an Invite redemption and return `(code_hash, request)`
-        without mutating memory yet. A refusal leaves the Invite unspent."""
+        """Validate an Invite redemption after sweeping lapsed entries and
+        return `(code_hash, request)`. A refusal leaves the presented Invite
+        unspent."""
         parsed = decode_invite(token)
         code_hash = hash_credential(parsed.code)
         with self._lock:
@@ -387,14 +390,25 @@ class SeatRegistry:
             asked = self._waiting(computer_id)
             self._approve_locked(asked, admission)
 
-    def commit_approve(self, computer_id: str, admission: int) -> None:
-        """Commit an approval already persisted by the single writer without
-        re-sweeping the wall clock."""
+    def commit_approve(self, device: SavedDevice, admission: int) -> None:
+        """Commit an approval already persisted by the single writer,
+        rebuilding the approved computer from `device` so an intervening
+        wall-clock sweep cannot drop it."""
         with self._lock:
-            asked = self._computers.get(computer_id)
-            if asked is None or asked.state != "waiting":
-                raise InviteError("That computer is no longer waiting.")
-            self._approve_locked(asked, admission)
+            self._computers[device.id] = _Computer(
+                id=device.id,
+                seat_id=device.player_id,
+                name=device.name,
+                words=device.words,
+                credential_hash=device.credential_hash,
+                expires_at=0.0,
+                state="approved",
+                generation=next(self._generations),
+                last_seen=device.last_seen,
+            )
+            self._players[device.player_id] = replace(
+                self._player(device.player_id), admission=admission
+            )
 
     def _approve_locked(self, asked: _Computer, admission: int) -> None:
         self._computers[asked.id] = replace(
@@ -403,6 +417,15 @@ class SeatRegistry:
         self._players[asked.seat_id] = replace(
             self._player(asked.seat_id), admission=admission
         )
+
+    def commit_reject(self, computer_id: str, seat_id: str) -> str:
+        """Commit a rejection already persisted by the single writer without
+        re-sweeping the wall clock."""
+        with self._lock:
+            asked = self._computers.get(computer_id)
+            if asked is not None and asked.state == "waiting":
+                self._computers[computer_id] = replace(asked, state="rejected")
+            return seat_id
 
     def reject(self, computer_id: str) -> str:
         """Turn a waiting computer away; returns the seat it asked for."""
@@ -442,6 +465,24 @@ class SeatRegistry:
                 return None
             computer = self._computers.get(computer_id)
             if computer is None or computer.state != "approved":
+                return None
+            return self._state(computer)
+
+    def current_state_for(
+        self, computer_id: str, get_generation: Callable[[], int]
+    ) -> SeatState | None:
+        """Current seat state only when `computer_id` is still approved at the
+        generation returned by `get_generation()`, checked under the registry
+        lock so a concurrent passcode change cannot be observed half-applied."""
+        with self._lock:
+            if computer_id in self._revoking:
+                return None
+            computer = self._computers.get(computer_id)
+            if (
+                computer is None
+                or computer.state != "approved"
+                or computer.generation != get_generation()
+            ):
                 return None
             return self._state(computer)
 
@@ -523,9 +564,12 @@ class SeatRegistry:
         passcode: Passcode,
         *,
         expected_generation: int | None = None,
+        on_committed: Callable[[int], None] | None = None,
     ) -> int:
         """Commit a verified passcode change and return the connection's new
-        generation."""
+        generation. When given, `on_committed(generation)` runs before the
+        registry lock is released so callers can update session state with no
+        visibility gap."""
         with self._lock:
             computer = self._computers.get(computer_id)
             if (
@@ -539,7 +583,10 @@ class SeatRegistry:
             ):
                 raise InviteError("Passcode change refused.")
             self._new_passcode(computer.seat_id, passcode)
-            return self._computers[computer.id].generation
+            generation = self._computers[computer.id].generation
+            if on_committed is not None:
+                on_committed(generation)
+            return generation
 
     def change_passcode(
         self, challenge: Challenge, proof: str, passcode: Passcode
@@ -557,14 +604,11 @@ class SeatRegistry:
 
     def mark_revoking_computer(self, computer_id: str) -> str:
         """Close `computer_id` to new questions while waiting on the writer;
-        returns its seat id."""
+        returns its seat id. Idempotent when a prior persistence attempt
+        failed and left the computer marked revoking."""
         with self._lock:
             computer = self._computers.get(computer_id)
-            if (
-                computer is None
-                or computer.state != "approved"
-                or computer_id in self._revoking
-            ):
+            if computer is None or computer.state != "approved":
                 raise InviteError("That computer is not an active seat.")
             self._revoking.add(computer_id)
             return computer.seat_id

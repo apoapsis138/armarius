@@ -299,7 +299,8 @@ class SagaReads:
         return seats.load_retired_players(self._connection, self.path)
 
     def saved_seats(self) -> seats.SavedSeatsState:
-        """Every saved Remote-seat table in the saga file."""
+        """Active saved Remote-seat tables in the saga file (retired Player
+        ids are read via `retired_players()`)."""
         return seats.load_seats(self._connection, self.path)
 
     def other_storyguide_changed_since(self, change_counter: int, seat_id: str) -> bool:
