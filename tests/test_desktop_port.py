@@ -140,18 +140,18 @@ PLAYED = Character(
 
 
 def _notes(context: RuleContext) -> tuple[Entry, ...]:
-    return (Entry(cells=(context.character.private_notes,)),)
+    return (Entry(key="notes", cells=(context.character.private_notes,)),)
+
+
+def _each(*read: str) -> tuple[Entry, ...]:
+    return tuple(Entry(key=f"{at}", cells=(cell,)) for at, cell in enumerate(read))
 
 
 def _peek(context: RuleContext) -> tuple[Entry, ...]:
     """What a careless section could read of the character it is handed."""
     character = context.character
     secrets = ", ".join(secret.title for secret in character.secrets)
-    return (
-        Entry(cells=(character.private_notes,)),
-        Entry(cells=(character.covenant_id or "",)),
-        Entry(cells=(secrets,)),
-    )
+    return _each(character.private_notes, character.covenant_id or "", secrets)
 
 
 #: Sections a feature adds: one over a field not everyone may read, and one
@@ -163,8 +163,9 @@ PEEK = Section(title="Peek", columns=("Read",), reads=(), entries=_peek)
 
 
 def _peeked(*read: str) -> SectionView:
-    entries = tuple(Entry(cells=(each,)) for each in read)
-    return SectionView(key="peek", title="Peek", columns=("Read",), entries=entries)
+    return SectionView(
+        key="peek", title="Peek", columns=("Read",), entries=_each(*read)
+    )
 
 
 def _section(sheet: SheetView, key: str) -> SectionView:
@@ -258,7 +259,7 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
     assert focus.citation == _cited(94)
     assert focus.details is not None
     assert focus.details.subtitle == "Major · Hermetic"
-    assert (tough.key, tough.group) == ("c-tough", "virtue")
+    assert (tough.key, tough.group) == ("#c-tough", "virtue")
     assert tough.cells == ("Tough", "Free", "General")
     assert tough.citation == _cited(113)
     assert tough.details == Summary(
@@ -419,7 +420,7 @@ def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
         key="notes",
         title="Notes",
         columns=("Note",),
-        entries=(Entry(cells=("Fears fire.",)),),
+        entries=(Entry(key="notes", cells=("Fears fire.",)),),
     )
     # A section is handed only what its viewer may read, whatever it says it
     # reads: the Secret is its storyguide's, the hidden covenant no one's here.
@@ -435,12 +436,30 @@ def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
     assert "no covenant" in theirs.subtitle
     assert theirs.sections[-1] == _peeked("", "", "")
     # A section is refused as it is made if it reads a field no character
-    # has, and so is one whose entry says more than it has columns for.
+    # has, and so is one whose entry says more than it has columns for, can't
+    # be told from another or is in no group of its own.
     with pytest.raises(ValueError, match="Notes"):
         replace(NOTES, reads=("privat_notes",))
-    for too_much in (Entry(cells=("a", "b")), Entry(cells=("a",), note="b")):
+    one = Entry(key="a", cells=("a",))
+    for refused in (
+        (replace(one, cells=("a", "b")),),
+        (replace(one, note="b"),),
+        (one, one),
+        (replace(one, key=""),),
+        (replace(one, group="b"),),
+    ):
         with pytest.raises(ValueError, match="Peek"):
-            replace(_peeked(""), entries=(too_much,))
+            replace(_peeked(""), entries=refused)
+    # A covenant's name is read by its field's rule, and a total isn't shown
+    # to one who may not read everything it is worked out from.
+    with monkeypatch.context() as closed:
+        closed.setitem(FIELDS[Covenant].fields, "name", Field("storyguide"))
+        closed.setitem(FIELDS[Character].fields, "arts", Field("storyguide"))
+        guarded = character_sheet(saga, ben, "ch-flamma", CATALOG)
+    assert guarded is not None and "Durenmar" not in guarded.subtitle
+    assert not {"arts", "casting_scores", "spells"} & {
+        section.key for section in guarded.sections
+    }
     # A link is read by its field's own rule before its record's.
     link = Field("storyguide", link=True)
     monkeypatch.setitem(FIELDS[Character].fields, "covenant_id", link)

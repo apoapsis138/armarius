@@ -107,14 +107,14 @@ class Summary:
 class Entry:
     """One thing a section lists."""
 
+    #: What tells it from the rest of its section, the same each time the sheet
+    #: is worked out for as long as the character holds it.
+    key: str
     #: What it says under each of its section's columns, in their order,
     #: its name first. Columns it says nothing under are left off the end.
     cells: tuple[str, ...]
     #: What is said of it in place of the cells it lacks.
     note: str = ""
-    #: What tells it from the rest of its section, the same each time the sheet
-    #: is worked out for as long as the character holds it.
-    key: str = ""
     #: The `key` of the group it is listed in; empty for none.
     group: str = ""
     #: The Art it is, or the Form of what it is.
@@ -156,7 +156,14 @@ class SectionView:
     groups: tuple[Group, ...] = ()
 
     def __post_init__(self) -> None:
+        keys = [entry.key for entry in self.entries]
+        groups = [group.key for group in self.groups]
+        for each in (keys, groups):
+            if "" in each or len(set(each)) < len(each):
+                raise ValueError(f"{self.title} lists two that can't be told apart.")
         for entry in self.entries:
+            if entry.group and entry.group not in groups:
+                raise ValueError(f"{self.title} has no group {entry.group!r}.")
             # A note is said under the columns its entry has no cell for.
             if len(entry.cells) + bool(entry.note) > len(self.columns):
                 raise ValueError(f"{self.title} lists more than it has columns for.")
@@ -187,8 +194,8 @@ class Section:
     title: str
     #: What each cell of its entries is, in order.
     columns: tuple[str, ...]
-    #: The `Character` fields it shows: a viewer who may not read every one
-    #: is shown no such section.
+    #: The `Character` fields it shows or works its totals out from: a viewer
+    #: who may not read every one is shown no such section.
     reads: tuple[str, ...]
     entries: SectionSlot
     #: The groups its entries are in.
@@ -209,7 +216,8 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
 ) -> tuple[Entry, ...]:
     """An entry for each id the character holds, as saved: one the catalog
     has nothing of that `kind` for is kept, named by its id and whatever
-    fills its blank."""
+    fills its blank. A saved Virtue or Flaw has a copy id to know it by, and
+    the rest are held once for each id and detail."""
     entries: dict[str, Entry] = {}
     for held in taken:
         found = context.catalog.get(held.id)
@@ -218,12 +226,16 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
         else:
             name = f"{held.id} ({held.detail})" if held.detail else held.id
             entry = Entry(
-                cells=(name,), note=UNKNOWN, details=Summary(title=name, note=UNKNOWN)
+                key=held.id,
+                cells=(name,),
+                note=UNKNOWN,
+                details=Summary(title=name, note=UNKNOWN),
             )
         copy_id = held.copy_id if isinstance(held, TakenEntry) else ""
-        key = copy_id or f"{held.id} {held.detail}".rstrip()
+        # No id has a space or "#" in it, so neither kind of key can be the other.
+        key = f"#{copy_id}" if copy_id else f"{held.id} {held.detail}".rstrip()
         while key in entries:
-            key += " again"
+            key += "#"
         entries[key] = replace(entry, key=key)
     return tuple(entries.values())
 
@@ -320,6 +332,7 @@ def abilities(context: RuleContext) -> tuple[Entry, ...]:
             ability.text, ability.summary
         )
         return Entry(
+            key=ability.id,
             cells=(label, held.specialty, str(score), f"{held.xp} / {next_xp} xp"),
             group=ability.type,
             progress=score_progress(held.xp, ABILITY_STEP),
@@ -361,6 +374,7 @@ def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
             Fact(label="Tier", value=f"{size} {entry.kind.capitalize()}"),
         )
         return Entry(
+            key=entry.id,
             cells=(label, size, category),
             group=entry.kind,
             citation=entry.citation,
@@ -445,6 +459,7 @@ def spells(context: RuleContext) -> tuple[Entry, ...]:
         arts = short_arts(spell.technique, spell.form, spell.requisites)
         made = casting_score(context, spell, within_focus=False)
         return Entry(
+            key=spell.id,
             cells=(label, arts, str(spell.level), str(made.total)),
             art=spell.form,
             facets=(
@@ -489,36 +504,44 @@ def _who_where_and_when(context: RuleContext, saga: SagaReads, viewer: Viewer) -
     if character.type == "magus" and isinstance(house, House):
         kind = f"{kind} of House {house.name}"
     home = seen(viewer, saga, character.covenant_id or "")
-    named = home.record.name if home and isinstance(home.record, Covenant) else ""
+    named = ""
+    if home and isinstance(home.record, Covenant):
+        read = FIELDS[Covenant].fields["name"].read
+        named = home.record.name if reaches(viewer.standing(home.record), read) else ""
     return f"{kind} · {named or 'no covenant'} · {info.season} {info.year}"
 
+
+#: What decides which modifiers a character's totals have: their Virtues and
+#: Flaws, and what one may apply only to or come free with.
+_MODIFIED = ("virtues_and_flaws", "states", "type", "house", "mythic_kind")
+_CAST = ("arts", "stamina", "year_of_birth", "encumbrance", *_MODIFIED)
 
 #: A character sheet's sections by key, in the order they are shown.
 SECTIONS: dict[str, Section] = {
     "characteristics": Section(
         title="Characteristics",
         columns=("Characteristic", "Score"),
-        reads=CHARACTERISTICS,
+        reads=(*CHARACTERISTICS, "year_of_birth", *_MODIFIED),
         entries=characteristics,
     ),
     "abilities": Section(
         title="Abilities",
         columns=("Ability", "Specialty", "Score", "Experience"),
-        reads=("abilities",),
+        reads=("abilities", *_MODIFIED),
         entries=abilities,
         groups=_ability_groups,
     ),
     "virtues_and_flaws": Section(
         title="Virtues and Flaws",
         columns=("Virtue or Flaw", "Tier", "Category"),
-        reads=("virtues_and_flaws",),
+        reads=_MODIFIED,
         entries=virtues_and_flaws,
         groups=_virtue_and_flaw_groups,
     ),
     "arts": Section(
         title="Magical Arts",
         columns=("Art", "Score", "Experience"),
-        reads=("arts",),
+        reads=("arts", *_MODIFIED),
         entries=arts,
         groups=lambda _: (
             Group(key="technique", title="Technique"),
@@ -529,14 +552,14 @@ SECTIONS: dict[str, Section] = {
     "casting_scores": Section(
         title="Casting Scores",
         columns=("Technique", "Form", "Casting Score"),
-        reads=("arts", "stamina", "encumbrance", "virtues_and_flaws"),
+        reads=_CAST,
         entries=casting_scores,
         for_magi=True,
     ),
     "spells": Section(
         title="Known Spells",
         columns=("Spell", "Arts", "Level", "Casting Score"),
-        reads=("spells",),
+        reads=("spells", *_CAST),
         entries=spells,
         for_magi=True,
     ),
