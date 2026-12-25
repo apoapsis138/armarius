@@ -137,14 +137,17 @@ class _Band(QWidget):
 
 
 class Pips(QWidget):
-    """Filled and empty pips, as on a paper sheet."""
+    """Filled and empty pips, as on a paper sheet, set closer together past
+    `MOST` so that no number of them outgrows a header."""
 
     SIZE = 14
+    MOST = 10
 
     def __init__(self, filled: int, total: int, colour: str) -> None:
         super().__init__()
         self.filled, self.total, self.colour = filled, total, colour
-        self.setFixedSize(total * self.SIZE, self.SIZE)
+        self.step = self.SIZE * min(1, (self.MOST - 1) / max(1, total - 1))
+        self.setFixedSize(min(total, self.MOST) * self.SIZE, self.SIZE)
         self.setToolTip(f"{filled} of {total}")
 
     def paintEvent(self, event: QPaintEvent) -> None:
@@ -156,5 +159,5 @@ class Pips(QWidget):
                 painter.setBrush(QColor(self.colour))
             else:
                 painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawEllipse(QRectF(i * self.SIZE + 2, 2, 10, 10))
+            painter.drawEllipse(QRectF(i * self.step + 2, 2, 10, 10))
         painter.end()

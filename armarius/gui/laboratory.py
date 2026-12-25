@@ -574,12 +574,7 @@ class LaboratoryPage(QWidget):
             trait_list(rows, p, chooser.choose)
             if rows
             else empty_line(ops, p, otherwise="None recorded."),
-            buttons=verb_buttons(
-                ops,
-                chooser,
-                self.run,
-                p,
-            ),
+            buttons=verb_buttons(ops, chooser, self.run, p),
         )
 
     def _features(self) -> QWidget:

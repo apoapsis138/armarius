@@ -72,9 +72,9 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 
 Who a character is: their background, personality and Reputations, and what has been written about them. A character's sheet opens on it, or on the chapter you last left.
 
-**At a Glance**, at the top, lists their Age, Covenant, Type and Size. The parts below it say who they are. For now the sheet only shows them: writing and changing them comes with later versions.
+**At a Glance** lists their Age, Covenant, Type and Size. The other parts say who they are. For now the sheet only shows them: writing and changing them comes with later versions.
 
-**The header**, over every chapter, holds their portrait, or their House's symbol or a figure if they have none. A **✘** in its corner means the portrait's picture can't be drawn. **Confidence** gives their Confidence Score and a dot for each Confidence Point they have left. A character with no Confidence, such as a grog, shows none.
+**The sheet's header**, the same for every chapter, holds their portrait. Without one, a magus has their House's symbol and anyone else a figure. A portrait marked **✘** has a picture that can't be drawn, and the Inspector says so while nothing is chosen. **Confidence** gives their Confidence Score and a dot for each Confidence Point they have left. A character with no Confidence, such as a grog, shows none.
 
 **See also:** [Secrets and Known](help:tab-secrets), [Moving around a page](help:workspace-moving)
 
@@ -86,9 +86,9 @@ A magus's House and the age their apprenticeship began. Only a magus's sheet has
 ### Personality Traits
 <!-- help: section-personality-traits -->
 
-Each Personality Trait and its score. The bar grows right of the middle line for a score above 0 and left for one below.
+Each Personality Trait recorded for the character, and its score. The bar grows right of the middle line for a score above 0 and left for one below.
 
-A new character's Traits run from -3 to +3. A Personality Flaw is a Trait of its own: 3 for a Minor Flaw, 6 for a Major one, above or below 0 (DE p. 52).
+A new character's Traits run from -3 to +3. A Personality Flaw should have a Trait of its own: 3 for a Minor Flaw, 6 for a Major one, above or below 0 (DE p. 52). The sheet doesn't add that Trait for you.
 
 ### Reputations
 <!-- help: section-reputations -->
@@ -105,7 +105,7 @@ The player's own notes on the character. Only the character's players and the st
 ### Biographical Detail
 <!-- help: section-char-biographical -->
 
-Who the character is on paper: the name of their player, their birth name, year born, place of origin, religion, profession and looks, then their **Appearance** and **Biography** written out in full. A dash stands for anything nobody has written yet.
+Who the character is on paper: the name of their player, their birth name, year born, race or nationality, place of origin, religion, profession, height, weight, hair, eyes and which hand they use. A dash stands for anything nobody has written yet. Their **Appearance** and **Biography** are written out in full.
 
 Everyone who can open the sheet reads these.
 
@@ -114,11 +114,17 @@ Everyone who can open the sheet reads these.
 
 What only the storyguide should know about a character, such as a magus's true master. They're kept apart from the Biography, so that can be shown to the players as it is.
 
-**Secrets** lists every one for the storyguide by its title, or by its first words if it has none, and says whether it is "Not revealed" or the season and year it was revealed. Each is written out in full below the list.
+The storyguide's sheet has them all, in a chapter called **Secrets**. Anyone else's has only the revealed ones, in a chapter called **Known**. Adding, revealing and hiding a Secret come with a later version.
 
-Anyone else finds only the revealed ones, in a chapter called **Known**. With none revealed, their sheet has neither chapter, and nothing says that there might be more.
+### Secrets
+<!-- help: section-secrets -->
 
-Adding, revealing and hiding a Secret come with a later version.
+Every Secret by its title, or by its first words if it has none, and whether it is "Not revealed" or the season and year it was revealed. Then each is written out in full.
+
+### Known
+<!-- help: section-known-secrets -->
+
+The Secrets that have been revealed, each written out in full, with the season and year. A sheet with none revealed has no such chapter, and nothing says that there might be any.
 
 # Creation Worksheet
 <!-- help: creation-worksheet -->

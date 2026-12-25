@@ -103,7 +103,6 @@ class SectionView:
         for entry in self.entries:
             if entry.group and entry.group not in groups:
                 raise ValueError(f"{self.title} has no group {entry.group!r}.")
-            # A note is said under the columns its entry has no cell for.
             if len(entry.cells) + bool(entry.note) > len(self.columns):
                 raise ValueError(f"{self.title} lists more than it has columns for.")
 

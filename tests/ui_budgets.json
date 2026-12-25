@@ -66,19 +66,19 @@
     "forms/fields_dialog.py": 717,
     "hall.py": 1213,
     "hosting.py": 502,
-    "laboratory.py": 995,
+    "laboratory.py": 990,
     "mark_charges.py": 2075,
     "mark_charges_books.py": 1905,
     "medallions.py": 944,
     "pages.py": 1779,
     "print_sheet.py": 1385,
-    "region.py": 725,
+    "region.py": 721,
     "saga_content.py": 1200,
     "season_weather.py": 669,
     "sheet_header.py": 907,
     "style/illumination.py": 588,
     "style/pieces.py": 698,
-    "tribunal.py": 1198
+    "tribunal.py": 1197
   },
   "unbounded_image_caches": []
 }

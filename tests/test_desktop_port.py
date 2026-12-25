@@ -39,6 +39,7 @@ from armarius.port import (
     character_sheet,
     switch_rule,
 )
+from armarius.port.description import known_secrets
 from armarius.records import (
     AbilityXp,
     ArtXp,
@@ -48,7 +49,7 @@ from armarius.records import (
     Secret,
     TakenEntry,
 )
-from armarius.rules import Line, RuleContext, SeededDice, is_on
+from armarius.rules import NO_AURA, Line, RuleContext, SeededDice, is_on
 from armarius.seats import DESKTOP, FIELDS, Field, Viewer
 from armarius.store import SagaReader
 
@@ -544,6 +545,9 @@ def test_a_hidden_secret_leaves_no_trace_on_a_players_sheet(tmp_path: Path) -> N
         ("Oath", "Not revealed"),
         ("Debt", "Revealed Autumn 1219"),
     ]
+    # Known withholds them itself, whatever character it is handed.
+    unmasked = RuleContext(character=PLAYED, saga=INFO, catalog=CATALOG, place=NO_AURA)
+    assert [e.key for e in known_secrets(unmasked)] == [REVEALED.id]
     # With none revealed they have no such section, and none is owned to.
     only_hers = replace(PLAYED, secrets=(OATH,))
     path = new_saga(tmp_path, LAIR, only_hers, info=replace(INFO, name="kept"))

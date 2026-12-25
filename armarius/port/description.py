@@ -134,8 +134,7 @@ def _called(secret: Secret) -> str:
     return secret.title.strip() or first or "(untitled)"
 
 
-def secrets(context: RuleContext) -> tuple[Entry, ...]:
-    """The Secrets the sheet's viewer may read."""
+def _listed(held: Iterable[Secret]) -> tuple[Entry, ...]:
     return tuple(
         Entry(
             key=secret.id,
@@ -146,8 +145,20 @@ def secrets(context: RuleContext) -> tuple[Entry, ...]:
                 description=secret.text,
             ),
         )
-        for secret in context.character.secrets
+        for secret in held
     )
+
+
+def _revealed(character: Character) -> tuple[Secret, ...]:
+    return tuple(s for s in character.secrets if s.revealed_year is not None)
+
+
+def secrets(context: RuleContext) -> tuple[Entry, ...]:
+    return _listed(context.character.secrets)
+
+
+def known_secrets(context: RuleContext) -> tuple[Entry, ...]:
+    return _listed(_revealed(context.character))
 
 
 def _runs_them(_character: Character, standing: Standing) -> bool:
@@ -156,8 +167,7 @@ def _runs_them(_character: Character, standing: Standing) -> bool:
 
 def _knows_some(character: Character, standing: Standing) -> bool:
     """With none revealed, a player isn't told that there might be any."""
-    told = any(secret.revealed_year is not None for secret in character.secrets)
-    return told and standing != "storyguide"
+    return bool(_revealed(character)) and standing != "storyguide"
 
 
 DESCRIPTION: dict[str, Section] = {
@@ -231,7 +241,7 @@ SECRETS: dict[str, Section] = {
         title="Known",
         columns=("Secret", "Revealed"),
         reads=("secrets",),
-        entries=secrets,
+        entries=known_secrets,
         given=_knows_some,
     ),
 }

@@ -167,10 +167,11 @@ def _check_words(value: object, what: str) -> None:
     _check_trimmed(value, what)
 
 
-def _check_measure(value: float | None, what: str) -> None:
+def _check_measure(value: object, what: str) -> None:
     if value is None:
         return
-    if isinstance(value, bool) or not (math.isfinite(value) and value >= 0):
+    number = value if isinstance(value, int | float) else -1
+    if isinstance(value, bool) or not (math.isfinite(number) and number >= 0):
         raise ValueError(f"{what} must be a number that is not negative.")
 
 

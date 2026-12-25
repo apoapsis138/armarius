@@ -411,11 +411,7 @@ class KindChapters:
                 )
             ],
             COURT_CASES_SECTION: [
-                (
-                    "Court Roll",
-                    "more",
-                    lambda row: town_court.court_roll(saga, n, row),
-                )
+                ("Court Roll", "more", lambda row: town_court.court_roll(saga, n, row))
             ],
             BATTLES_SECTION: [
                 ("Battle Event", "more", lambda row: battles.event_for(saga, n, row))

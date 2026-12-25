@@ -25,6 +25,8 @@ from armarius.records import (
 from armarius.rules import NO_AURA, RuleContext
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
+from armarius.store.boundary import InvalidRecord, validate
+from armarius.store.kinds import BY_NAME
 
 CATALOG = load_definitive_edition()
 DETAIL: dict[str, object] = {
@@ -99,9 +101,13 @@ def test_a_record_refuses_a_measure_or_a_line_it_could_not_show() -> None:
     assert set(DETAIL) <= {field.name for field in fields(Character)}
     for name in ("height", "weight"):
         assert getattr(replace(ALYS, **{name: 0}), name) == 0
-        for value in (-1, float("nan"), float("inf"), True):
+        for value in (-1, float("nan"), float("inf"), True, "68"):
             with pytest.raises(ValueError, match=name):
                 replace(ALYS, **{name: value})
+            # As a seat's message or a saga file has it.
+            with pytest.raises(InvalidRecord, match=name):
+                sent = {"id": "alys", "name": "Alys", name: value}
+                validate(BY_NAME["character"], sent, found_in="message")
     with pytest.raises(ValueError, match="hair"):
         replace(ALYS, hair=" Grey")
     # A sheet lists each Secret by its id.

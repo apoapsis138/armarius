@@ -903,9 +903,8 @@ class TribunalPage(QWidget):
             grand,
             edits={"Call the Vote": grand.call_the_vote} if case is not None else None,
         )
-        # The case in hand is one panel under the Hall, its vote with it;
-        # with none, the Vote under the business shows the last case voted
-        # on.
+        # The case in hand is one panel under the Hall, its vote with it; with
+        # none, the Vote under the business shows the last case voted on.
         panel = self._case_panel(grand)
         the_vote = (
             [

@@ -136,7 +136,6 @@ class Frame(QWidget):
         painter.setBrush(QColor(self.p["panel"]))
         painter.drawRoundedRect(outer, 4, 4)
         if self.has_picture():
-            # Fill the frame, cropping what overhangs it.
             size = self.picture.size()
             source = pictures.filling(size, inner.size(), top=True)
             painter.drawPixmap(inner, self.picture, source)

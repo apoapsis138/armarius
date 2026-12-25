@@ -17,7 +17,8 @@ from gui_kit import (
     window_fixture,  # noqa: F401
     words,
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QBuffer, QIODevice, QSize, Qt
+from PySide6.QtGui import QImage, QImageWriter
 from PySide6.QtWidgets import QApplication, QLabel
 
 from armarius.gui.characteristic_cards import CharacterHeader
@@ -150,10 +151,19 @@ def test_the_header_shows_a_portrait_and_the_inspector_says_when_it_cannot(
 ):
     path = sagas / "Matrix.armarius"
     fixture_saga.build(path)
+    large = QImage(4000, 6000, QImage.Format.Format_RGB32)
+    large.fill(Qt.GlobalColor.blue)
+    kept = QBuffer()
+    kept.open(QIODevice.OpenModeFlag.WriteOnly)
+    QImageWriter(kept, b"png").write(large)
     gone = replace(GROG, title_profession="Miller", portrait="0" * 64 + ".png")
     with SagaStore.open(path) as store, store.write() as tx:
         tx.keep_missing_picture("portraits", str(gone.portrait))
         tx.put(gone)
+        portrait = tx.keep_picture("portraits", bytes(kept.data().data()))
+        rich = replace(fixture_saga.LEANDRO, id="rich", portrait=portrait)
+        tx.put(replace(rich, confidence_gained=100))
+        tx.put(replace(rich, id="spent", confidence_spent=5))
     window.resize(1280, 860)
     window.open_saga(path)
 
@@ -173,6 +183,12 @@ def test_the_header_shows_a_portrait_and_the_inspector_says_when_it_cannot(
     # Leandro has spent one of the 3 Confidence Points he began with.
     assert [(each.filled, each.total) for each in pips] == [(2, 5)]
     assert "Age:" in resting and "portrait" not in resting
+
+    # A large portrait and a hundred points more leave the window its size.
+    frame, pips, resting = shown("rich")
+    assert frame.has_picture() and window.size() == QSize(1280, 860)
+    assert pips[0].filled == 102 and pips[0].width() == Pips.MOST * Pips.SIZE
+    assert [(each.filled, each.total) for each in shown("spent")[1]] == [(0, 5)]
 
     frame, pips, resting = shown(gone.id)
     assert frame.marked() and not frame.has_picture()

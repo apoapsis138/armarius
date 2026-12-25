@@ -1,4 +1,4 @@
-"""Cards in named groups, and a score's pips."""
+"""Cards in named groups."""
 
 from __future__ import annotations
 

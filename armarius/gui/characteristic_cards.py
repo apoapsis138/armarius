@@ -210,7 +210,8 @@ class ModeToggle(QWidget):
 
 def confidence_box(confidence: Confidence, p: Palette) -> QWidget:
     """The Confidence Score, and a pip for each point left to spend."""
-    score, points = confidence.score, confidence.points
+    # A Virtue lost after its points were spent can leave fewer than none.
+    score, points = confidence.score, max(0, confidence.points)
     box = QWidget()
     column = QVBoxLayout(box)
     column.setContentsMargins(0, 0, L, 0)
