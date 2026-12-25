@@ -42,7 +42,7 @@ from .style.pieces import (
 from .style.sheet import styled
 from .style.tokens import HINT, LABEL, VALUE, L, M, S
 from .themes import Palette
-from .widgets import Codex, button_row, printed_citation, rule
+from .widgets import Codex, button_row, rule
 
 #: How much of the width the first column, each other and the page get.
 NAME, CELL, PAGE = 4, 2, 2
@@ -248,7 +248,7 @@ def _creation(
             )
         )
         page = as_written(
-            text(printed_citation(check.citation), p["label"], serif(HINT, italic=True))
+            text(check.citation.printed, p["label"], serif(HINT, italic=True))
         )
         page.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         row.column.addLayout(
@@ -379,7 +379,7 @@ def _section(
             for at in range(len(entry.cells), last):
                 items.append((QWidget(), stretches[at], None))
         cited = entry.citation
-        page_text = printed_citation(cited) if cited is not None else ""
+        page_text = cited.printed if cited is not None else ""
         where = as_written(text(page_text, p["label"], serif(HINT, italic=True)))
         where.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         items.append((where, PAGE, None))
