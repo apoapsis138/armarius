@@ -545,16 +545,19 @@ class Modifier(Authored):
     when: Annotated[Condition, BY_KIND] | None = None
     #: The blank whose answer is what it changes, in place of a `target`.
     chosen: str = ""
-    #: The least saved score of a Characteristic that it is for.
+    #: The least saved score of a Characteristic that it is for, and the most
+    #: that it and others with a most can raise that score to.
     least_score: int | None = None
+    most_score: int | None = None
 
     def __post_init__(self) -> None:
         if self.chosen:
             self._check_chosen()
         else:
             check_target(self.total, self.target, self.detail)
-        if self.least_score is not None and self.total != "characteristic":
-            raise BadField("this total has no saved score", "least_score")
+        for name in ("least_score", "most_score"):
+            if getattr(self, name) is not None and self.total != "characteristic":
+                raise BadField("this total has no saved score", name)
         with naming("affects"):
             check_modifier_aim(self.total, self.affects)
         with naming("amount"):
@@ -1294,9 +1297,9 @@ class NotApplied(Authored):
             raise ValueError("say what will apply it, or why it stays at the table")
 
 
-def told_apart(choices: Iterable[Chosen]) -> tuple[tuple[str, str, str], ...]:
-    """`choices` as they compare, whatever their spaces and case."""
-    return tuple((c.blank, folded(c.value), folded(c.detail)) for c in choices)
+def folded_choice(chosen: Chosen) -> tuple[str, str, str]:
+    """`chosen` as it compares, whatever its spaces and case."""
+    return chosen.blank, folded(chosen.value), folded(chosen.detail)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1312,6 +1315,8 @@ class VirtueOrFlaw(CatalogEntry):
     or_categories: tuple[VirtueCategory, ...] = ()
     #: What whoever takes it chooses. Each blank in its name is one.
     blanks: tuple[Blank, ...] = ()
+    #: Whether no two of its blanks may be filled with the same thing.
+    choices_differ: bool = False
     #: The book's whole text, word for word, as Markdown, and a short version of
     #: a long one, in the app's words, to show first.
     text: str = ""
@@ -1370,6 +1375,8 @@ class VirtueOrFlaw(CatalogEntry):
         with naming("blanks"):
             if len(kinds) != len(self.blanks) or TYPE_BLANK in kinds:
                 raise ValueError(f"each needs a name of its own, not {TYPE_BLANK!r}")
+        if self.choices_differ and len(kinds) < 2:
+            raise BadField("it has no two blanks to tell apart", "choices_differ")
         written = [("name", self.name)]
         written += [("grants", given.content) for given in self.grants.reputations]
         for where, text in written:
@@ -1427,7 +1434,7 @@ class VirtueOrFlaw(CatalogEntry):
         telling = {blank.name for blank in self.asks if blank.tells_apart}
 
         def told(copy: Held) -> tuple[tuple[str, str, str], ...]:
-            return told_apart(c for c in copy.choices if c.blank in telling)
+            return tuple(folded_choice(c) for c in copy.choices if c.blank in telling)
 
         return told(one) == told(other)
 
@@ -1443,6 +1450,9 @@ class VirtueOrFlaw(CatalogEntry):
         """The one realm it is ever of, whatever is saved of it, if it has one."""
         return "infernal" if self.tainted else self.realm
 
+    def may_have_a_realm(self, held: Held) -> bool:
+        return "supernatural" in self.categories(held)
+
     def realm_for(
         self, asked: SupernaturalRealm | None, held: Held
     ) -> SupernaturalRealm | None:
@@ -1450,7 +1460,7 @@ class VirtueOrFlaw(CatalogEntry):
         Supernatural one has any, and it is Magic if neither they nor the book
         say (DE p. 64). ValueError for one it can't be of."""
         own = self.own_realm
-        if "supernatural" not in self.categories(held):
+        if not self.may_have_a_realm(held):
             if asked is not None:
                 raise ValueError("Only a Supernatural Virtue or Flaw is of a realm.")
             return None
@@ -1519,6 +1529,8 @@ class ScoreOf(EntryRef):
 
     def __post_init__(self) -> None:
         EntryRef.__post_init__(self)
+        if self.choices:
+            raise BadField("an Ability has a detail and no choices", "choices")
         check_int(self.score, "score", minimum=1)
 
 
@@ -2072,7 +2084,9 @@ class Catalog:
             return False
         if isinstance(entry, VirtueOrFlaw):
             return entry.are_alike(self.as_chosen(one), self.as_chosen(other))
-        return told_apart(one.choices) == told_apart(other.choices)
+        return [*map(folded_choice, one.choices)] == [
+            *map(folded_choice, other.choices)
+        ]
 
     def check_choices(
         self, held: Held, *, every: bool = True, kept: Collection[Chosen] = ()
@@ -2097,13 +2111,10 @@ class Catalog:
             )
         for chosen in new:
             self._check_choice(asks[chosen.blank], chosen)
-        said = [
-            (asks[c.blank].kind, c.value, c.detail)
-            for c in held.choices
-            if c.blank in asks
-        ]
-        if len(set(said)) != len(said):
-            raise ValueError("Its choices must differ.")
+        if entry.choices_differ:
+            said = [folded_choice(c)[1:] for c in held.choices if c.blank != TYPE_BLANK]
+            if any(said.count(folded_choice(c)[1:]) > 1 for c in new):
+                raise ValueError("Its choices must differ.")
         if missing := [name for name in asks if every and name not in given]:
             raise ValueError(
                 f"That Virtue or Flaw needs its {' and its '.join(missing)} chosen."

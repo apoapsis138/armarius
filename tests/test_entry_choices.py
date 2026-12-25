@@ -12,7 +12,12 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 
 from __future__ import annotations
 
+import json
+import sqlite3
+from collections.abc import Callable
+from contextlib import closing
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +37,13 @@ from creation_kit import (  # noqa: F401 - pytest finds the fixtures by name
     strict_fixture,
 )
 
-from armarius.catalog import Ability, Catalog, EntryRef, load_definitive_edition
+from armarius.catalog import (
+    Ability,
+    Catalog,
+    CatalogError,
+    EntryRef,
+    load_definitive_edition,
+)
 from armarius.commands import (
     Applied,
     BuyCharacteristics,
@@ -46,7 +57,14 @@ from armarius.commands import (
     SingleWriter,
     TakeVirtueOrFlaw,
 )
-from armarius.records import CHARACTERISTICS, AbilityXp, ArtXp, Chosen, TakenEntry
+from armarius.records import (
+    CHARACTERISTICS,
+    AbilityXp,
+    ArtXp,
+    Chosen,
+    SupernaturalRealm,
+    TakenEntry,
+)
 from armarius.rules import (
     NO_AURA,
     Breakdown,
@@ -67,6 +85,12 @@ def now_of(path: Path) -> RuleContext:
     )
 
 
+def take(
+    writer: SingleWriter, path: Path, entry: EntryRef, **more: SupernaturalRealm
+) -> Result:
+    return send(writer, path, TakeVirtueOrFlaw, entry=entry, **more)
+
+
 def from_entries(total: Breakdown) -> list[tuple[str, int, int]]:
     """Each line a Virtue or Flaw put in the total: its words, amount and page."""
     return [
@@ -74,6 +98,15 @@ def from_entries(total: Breakdown) -> list[tuple[str, int, int]]:
         for line in total.lines
         if line.source_id.startswith("vf_")
     ]
+
+
+def refusal(path: Path, ask: Callable[[], Result]) -> str:
+    """The words `ask` is refused as invalid in, with nothing written."""
+    before = everything(path)
+    result = ask()
+    assert isinstance(result, Refused) and result.reason == "invalid"
+    assert everything(path) == before
+    return result.words
 
 
 def test_a_chosen_characteristic_rises_to_the_most_it_may_and_no_other_does(
@@ -84,24 +117,22 @@ def test_a_chosen_characteristic_rises_to_the_most_it_may_and_no_other_does(
     with writer_on(path) as writer:
         writer.admit("ana", "player")
         edit(writer, path, strength=3, stamina=2)
+        strongest = ref(GREAT, "strength")
         for score in (4, 5):
-            took = send(writer, path, TakeVirtueOrFlaw, entry=ref(GREAT, "strength"))
+            took = take(writer, path, strongest)
             step = step_of(took, "What Great (Strength) requires")
             assert isinstance(took, Applied) and step is None
             # Each is read from the saga file, so the choice was saved.
             strength = characteristic_total(now_of(path), "strength")
             assert strength.total == score
         assert from_entries(strength) == [("Great (Strength)", 1, 83)] * 2
-        before = everything(path)
-        again = send(writer, path, TakeVirtueOrFlaw, entry=ref(GREAT, "strength"))
-        assert isinstance(again, Refused) and "2 times" in again.words
-        assert everything(path) == before
+        assert "2 times" in refusal(path, lambda: take(writer, path, strongest))
         for other in CHARACTERISTICS:
             if other != "strength":
                 assert not from_entries(characteristic_total(now_of(path), other))
 
         # One it is not yet for is saved, and says so until the score allows it.
-        took = send(writer, path, TakeVirtueOrFlaw, entry=ref(GREAT, "stamina"))
+        took = take(writer, path, ref(GREAT, "stamina"))
         step = step_of(took, "What Great (Stamina) requires")
         assert step and (step.mark, step.citation.page) == ("✘", 83)
         assert "+3" in step.words and "+2" in step.words
@@ -135,7 +166,7 @@ def test_a_puissant_virtue_adds_to_the_one_chosen_alone(path: Path):
             EntryRef(id="vf_puissant_ability", choices=(rhine,)),
             ref("vf_puissant_art", "ignem"),
         ):
-            took = send(writer, path, TakeVirtueOrFlaw, entry=entry)
+            took = take(writer, path, entry)
             assert isinstance(took, Applied)
     now = now_of(path)
     added = [from_entries(_ability(now, one)) for one in (*lores, *plain)]
@@ -200,7 +231,7 @@ def test_a_choice_that_cant_fill_its_blank_is_refused_however_it_is_made(
     with writer_on(path) as writer:
         writer.admit("ana", "player")
         before, (now, read) = everything(path), held(path)
-        asked = [send(writer, path, TakeVirtueOrFlaw, entry=entry)]
+        asked = [take(writer, path, entry)]
         if entry.choices or entry.detail:
             edited = replace(now, virtues_and_flaws=(copy,))
             made = replace(edited, id="")
@@ -228,6 +259,14 @@ def test_what_was_saved_before_choices_were_reads_as_it_did(path: Path):
     lost = replace(taken_as("vf_puissant_art", copy_id="c"), detail="Luck")
     saved = replace(held(path)[0], virtues_and_flaws=(focus, art, lost), type="magus")
     seed(path, saved)
+    # As it was written before a copy had any choices.
+    with closing(sqlite3.connect(path)) as raw, raw:
+        [body] = raw.execute("SELECT body FROM character WHERE id = 'ch'").fetchone()
+        older = json.loads(body)
+        for taken in older["virtues_and_flaws"]:
+            assert taken.pop("choices") == []
+        asked = "UPDATE character SET body = ? WHERE id = 'ch'"
+        raw.execute(asked, (json.dumps(older),))
     now = now_of(path)
     assert [SHIPPED.label(one) for one in now.character.virtues_and_flaws] == [
         "Minor Magical Focus (candles)",
@@ -273,14 +312,13 @@ def test_an_entry_printed_as_either_type_counts_as_the_one_chosen(path: Path):
     sufi = EntryRef(id="vf_sufi")
     with writer_on(path) as writer:
         writer.admit("ana", "player")
-        unsaid = send(writer, path, TakeVirtueOrFlaw, entry=sufi)
-        assert isinstance(unsaid, Refused) and "needs its type" in unsaid.words
+        assert "its type" in refusal(path, lambda: take(writer, path, sufi))
         for category, realm in (("social_status", None), ("supernatural", "divine")):
             asked = _of_type(sufi, category)
-            other = send(writer, path, TakeVirtueOrFlaw, entry=asked, realm="divine")
+            divine = partial(take, writer, path, asked, realm="divine")
             if realm is None:
-                assert isinstance(other, Refused) and "of a realm" in other.words
-                other = send(writer, path, TakeVirtueOrFlaw, entry=asked)
+                assert "of a realm" in refusal(path, divine)
+            other = divine() if realm else take(writer, path, asked)
             assert isinstance(other, Applied)
             [taken] = held(path)[0].virtues_and_flaws
             assert (taken.realm, SHIPPED.label(taken)) == (realm, "Sufi")
@@ -306,7 +344,7 @@ def test_a_general_and_hermetic_flaw_is_open_to_those_with_no_gift(path: Path):
         ):
             for entry, mark in asked:
                 edit(writer, path, type=who, virtues_and_flaws=())
-                took = send(writer, path, TakeVirtueOrFlaw, entry=entry)
+                took = take(writer, path, entry)
                 step = step_of(took, name)
                 assert isinstance(took, Applied) and step
                 assert (who, step.mark) == (who, mark)
@@ -362,7 +400,7 @@ def test_what_an_entry_asks_of_whoever_takes_it_is_said(
     seed(path, replace(held(path)[0], virtues_and_flaws=tuple(map(taken_as, has))))
     with writer_on(path) as writer:
         writer.admit("ana", "player")
-        took = send(writer, path, TakeVirtueOrFlaw, entry=takes)
+        took = take(writer, path, takes)
         assert isinstance(took, Applied), took
         step = step_of(took, f"What {SHIPPED.label(takes)} requires")
         assert step and f"{step.mark} {step.words}" == says
@@ -461,8 +499,8 @@ def test_a_copy_a_pack_has_changed_under_is_still_edited_and_counted(
         bears = (*marked(ability="pack:ab_lost", foe="bears"), *gone)
         # No longer Supernatural, it can keep no realm.
         plain = (*bears, *marked(type="general"))
-        refused = put(replace(copy, choices=plain))
-        assert isinstance(refused, Refused) and "of a realm" in refused.words
+        faerie = replace(copy, choices=plain)
+        assert "of a realm" in refusal(path, lambda: put(faerie))
         assert isinstance(put(replace(copy, choices=plain, realm=None)), Applied)
         # One copy for each foe and Ability, whichever type it is taken as.
         guile = marked(ability="ab_guile", foe="bears")
@@ -473,8 +511,8 @@ def test_a_copy_a_pack_has_changed_under_is_still_edited_and_counted(
         assert guile_of(pack) == 1
         for kind in ("general", "supernatural"):
             entry = EntryRef(id="vf_marked", choices=(*guile, *marked(type=kind)))
-            again = send(writer, path, TakeVirtueOrFlaw, entry=entry)
-            assert isinstance(again, Refused) and "only once for each" in again.words
+            again = refusal(path, partial(take, writer, path, entry))
+            assert "only once for each" in again
 
     # What no longer fits its blank is kept, and adds nothing.
     [blank] = [each for each in CHANGED["blanks"] if each["name"] == "ability"]
@@ -486,11 +524,144 @@ def test_a_copy_a_pack_has_changed_under_is_still_edited_and_counted(
     # Once the pack itself is gone nothing new can be chosen, as nothing can say
     # whether it fits, and all that was saved may stay.
     with writer_on(path) as writer:
-        before, now = everything(path), held(path)[0]
-        [saved] = now.virtues_and_flaws
+        [saved] = held(path)[0].virtues_and_flaws
         for wrong in (marked(foe="cats"), (*saved.choices, *marked(more="z"))):
-            refused = put_in(writer, path, replace(saved, choices=wrong))
-            assert isinstance(refused, Refused) and refused.reason == "invalid"
-        assert everything(path) == before
+            asked = partial(put_in, writer, path, replace(saved, choices=wrong))
+            assert "can't say yet" in refusal(path, asked)
         fewer = replace(saved, choices=saved.choices[:1])
         assert isinstance(put_in(writer, path, fewer), Applied)
+
+
+def _marked(**more: object) -> dict[str, object]:
+    """A made-up Virtue anyone may take as often as they like."""
+    sort = {"kind": "virtue", "size": "minor", "category": "general"}
+    return {"name": "Marked", **sort, "most_copies": None, **more}
+
+
+def test_a_score_rises_no_further_than_an_entry_says(path: Path, tmp_path: Path):
+    """As Great (Characteristic) stops at +5 (DE p. 83), so may a pack's own,
+    whether the Characteristic is chosen or the entry names it."""
+    raises: dict[str, object] = {"total": "characteristic", "amount": 1}
+    raises |= {"least_score": 2, "most_score": 4}
+    blank = {"name": "one", "kind": "characteristic"}
+    pack = made_up_pack(
+        tmp_path / "raising",
+        _marked(
+            id="vf_chosen",
+            blanks=[blank],
+            modifiers=[raises | {"chosen": "one"}],
+            most_alike=None,
+        ),
+        _marked(
+            id="vf_named",
+            modifiers=[raises | {"target": "strength"}],
+            most_alike=None,
+        ),
+        base=SHIPPED,
+    )
+    chosen = EntryRef(id="vf_chosen", choices=(Chosen(blank="one", value="strength"),))
+    named = EntryRef(id="vf_named")
+    with writer_on(path, catalog=pack) as writer:
+        writer.admit("ana", "player")
+        edit(writer, path, strength=1)
+        low = step_of(take(writer, path, named), "What Marked requires")
+        assert low and low.mark == "✘" and "at least +2" in low.words
+        edit(writer, path, strength=3, virtues_and_flaws=())
+        for entry, name in ((chosen, "Marked (Strength)"), (named, "Marked")):
+            took = take(writer, path, entry)
+            step = step_of(took, f"What {name} requires")
+            now = replace(now_of(path), catalog=pack)
+            assert characteristic_total(now, "strength").total == 4
+            if entry is chosen:
+                assert step is None
+            else:
+                assert step and "no more than +4" in step.words
+
+
+def test_two_blanks_may_be_filled_alike_unless_the_entry_says(
+    path: Path, tmp_path: Path
+):
+    """DE p. 92 asks for three different Abilities, and p. 138 has a realm and
+    an Ability, of which the Ability alone tells one copy from another."""
+    blanks = [{"name": name, "kind": "words"} for name in ("one", "other")]
+    pack = made_up_pack(
+        tmp_path / "pairs",
+        _marked(id="vf_pair", blanks=blanks),
+        _marked(id="vf_two", blanks=blanks, choices_differ=True),
+        base=SHIPPED,
+    )
+    alike = (Chosen(blank="one", value="Wolves"), Chosen(blank="other", value="wolves"))
+
+    def aura(realm: str, ability: str) -> EntryRef:
+        chosen = (("ability", ability), ("realm", realm))
+        return EntryRef(
+            id="vf_necessary_aura",
+            choices=tuple(Chosen(blank=blank, value=value) for blank, value in chosen),
+        )
+
+    with writer_on(path, catalog=pack) as writer:
+        writer.admit("ana", "player")
+        for entry, words in (
+            (EntryRef(id="vf_pair", choices=alike), ""),
+            (EntryRef(id="vf_two", choices=alike), "must differ"),
+            (aura("divine", "ab_guile"), ""),
+            (aura("infernal", "ab_guile"), "only once for each choice"),
+            (aura("divine", "ab_swim"), ""),
+        ):
+            asked = partial(take, writer, path, entry)
+            if words:
+                assert words in refusal(path, asked)
+            else:
+                assert isinstance(asked(), Applied)
+    assert [pack.label(each) for each in held(path)[0].virtues_and_flaws] == [
+        "Marked (Wolves, wolves)",
+        "Necessary Divine Aura for Guile",
+        "Necessary Divine Aura for Swim",
+    ]
+
+
+def _giving(**gift: object) -> dict[str, object]:
+    grants = {"entries": [{"id": "vf_puissant_art", **gift}]}
+    return {"id": "house_own", "kind": "house", "name": "Own", "grants": grants}
+
+
+@pytest.mark.parametrize(
+    ("choices", "words"),
+    [
+        ([], "needs its art chosen"),
+        ([{"blank": "art", "value": "Ignem"}], "can't be its art"),
+        ([{"blank": "art", "value": a} for a in ("ignem", "creo")], "made once"),
+    ],
+)
+def test_a_pack_gives_nothing_without_what_fills_its_blanks(
+    tmp_path: Path, choices: list[object], words: str
+):
+    where = "pack.json: entry 'house_own' grants.entries gives 'vf_puissant_art'. "
+    with pytest.raises(CatalogError) as raised:
+        made_up_pack(tmp_path / "gift", _giving(choices=choices), base=SHIPPED)
+    assert str(raised.value).startswith(where) and words in str(raised.value)
+
+
+def test_a_copy_a_house_gives_as_another_type_leaves_its_realm(
+    path: Path, tmp_path: Path
+):
+    """Only a Supernatural one is of a realm (DE p. 64)."""
+    status = {"blank": "type", "value": "social_status"}
+    seer = _marked(id="vf_seer") | {"category": "social_status"}
+    seer |= {"or_categories": ["supernatural"], "most_copies": 1}
+    gives = _giving(id="vf_seer", choices=[status])
+    pack = made_up_pack(tmp_path / "gift", seer, gives, base=SHIPPED)
+    paid = _of_type(EntryRef(id="vf_seer"), "supernatural")
+    with writer_on(path, catalog=pack) as writer:
+        writer.admit("ana", "player")
+        edit(writer, path, type="magus")
+        for command, asked in (
+            (TakeVirtueOrFlaw, {"entry": paid, "realm": "divine"}),
+            (ChooseHouse, {"house": "house_own"}),
+        ):
+            assert isinstance(send(writer, path, command, **asked), Applied)
+    [kept] = held(path)[0].virtues_and_flaws
+    assert kept.grant and (kept.choices, kept.realm) == (
+        (Chosen(blank="type", value="social_status"),),
+        None,
+    )

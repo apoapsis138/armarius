@@ -222,11 +222,15 @@ def with_realm(
     realm: SupernaturalRealm | None,
 ) -> Character:
     """The character with that copy of `realm`. If that is None it is of the one
-    it has, or if it has none of the one it is taken with. ValueError where
-    `realm_held` has one."""
+    it has while it is still of a type that has any, and otherwise of the one it
+    is taken with. ValueError where `realm_held` has one."""
 
     def settled(taken: TakenEntry) -> TakenEntry:
-        if taken.copy_id != copy_id or (realm is None and taken.realm):
+        if taken.copy_id != copy_id:
+            return taken
+        known = catalog.get(taken.id)
+        may_stay = not isinstance(known, VirtueOrFlaw) or known.may_have_a_realm(taken)
+        if realm is None and taken.realm and may_stay:
             return taken
         return replace(taken, realm=realm_held(catalog, taken, realm))
 

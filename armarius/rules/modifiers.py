@@ -37,7 +37,7 @@ from ..catalog import (
     check_target,
     folded,
 )
-from ..records import Chosen, TakenEntry
+from ..records import CHARACTERISTICS, Chosen, TakenEntry
 from .breakdown import Line, entry_line
 from .context import RuleContext
 
@@ -218,6 +218,13 @@ def _matches_target(
     return modifier.target == target
 
 
+def saved_score(context: RuleContext, characteristic: str | None) -> int:
+    """Their score in that Characteristic before anything changes it."""
+    if characteristic not in CHARACTERISTICS:
+        raise ValueError("That is no Characteristic.")
+    return getattr(context.character, characteristic)
+
+
 def collect_modifiers(
     context: RuleContext,
     total_kind: TotalKind,
@@ -228,11 +235,13 @@ def collect_modifiers(
 ) -> tuple[tuple[Line, ...], tuple[str, ...]]:
     """Matching modifier `Line`s for `total_kind` (and optional `target`,
     `detail` and `affects`), and any unknown entry ids. ValueError for a target,
-    detail or aim it doesn't have."""
+    detail or aim it doesn't have. One that would raise a Characteristic past
+    the most it may changes nothing."""
     check_target(total_kind, target, detail)
     check_modifier_aim(total_kind, affects)
     held, unknown = held_entries(context)
     lines: list[Line] = []
+    raised = saved_score(context, target) if total_kind == "characteristic" else 0
     for entry, taken in held:
         for modifier in entry.modifiers:
             aim = modifier.chosen
@@ -243,6 +252,10 @@ def collect_modifiers(
                 or not matches(modifier.when, context)
             ):
                 continue
+            if modifier.most_score is not None:
+                if raised + modifier.amount > modifier.most_score:
+                    continue
+                raised += modifier.amount
             label = context.catalog.label(taken)
             line = entry_line(entry, label, modifier.amount)
             lines.append(replace(line, circumstance=modifier.circumstance))

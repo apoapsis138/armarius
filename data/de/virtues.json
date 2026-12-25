@@ -848,7 +848,8 @@
           "total": "characteristic",
           "chosen": "characteristic",
           "amount": 1,
-          "least_score": 3
+          "least_score": 3,
+          "most_score": 5
         }
       ]
     },
@@ -916,6 +917,19 @@
       "text": "The character is able to take on any human form, so long as it does not identifiably belong to a particular human being. The character develops this ability because his body has adopted the almost-gaseous property of demonic flesh, so any apparent changes in size or fitness are cosmetic, and do not affect the character's statistics. Some amorphous people can select a single shape at midnight, which is the Major form of the Virtue. Its Minor form allows the character to change shape only after having performed a significant act linked to the Obsession of the sponsoring demon. The character may only change to his birth form by selecting it once the conditions of transformation have been met, or involuntarily changing shape when dying or entering holy ground.",
       "summary": "Take any non-specific human form. Major: choose a shape each midnight. Minor: change only after an act serving the demon's Obsession.",
       "tainted": true,
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_amorphous",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Amorphous."
+        }
+      ],
       "not_applied": [
         {
           "effect": "The shapes they take, and when they lose them",
@@ -1194,6 +1208,7 @@
           ]
         }
       ],
+      "choices_differ": true,
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 92,
       "verified": true,
@@ -1227,6 +1242,10 @@
           "effect": "Experience in one of the three Abilities, shared with the other two",
           "moment": "Play a season",
           "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "None of the three Abilities may be True Names",
+          "at_table": "The troupe sees that none is."
         }
       ]
     },
@@ -1320,7 +1339,7 @@
             "kind": "flaw",
             "size": "minor",
             "category": "story",
-            "about": "Such as Mentor, for the shaykh and the tariqa."
+            "about": "fit for a Sufi, such as Mentor for the shaykh and the tariqa"
           }
         ]
       },

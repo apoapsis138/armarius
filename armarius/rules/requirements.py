@@ -7,17 +7,19 @@ with. No type, Virtue or Flaw is named here.
 
 from __future__ import annotations
 
+from collections import Counter
 from itertools import combinations
 from typing import Final
 
 from ..catalog import DE_BOOK, Citation, Holds, Requirement, VirtueOrFlaw
-from ..records import CHARACTERISTICS, TakenEntry
+from ..records import TakenEntry
 from .context import RuleContext
 from .creation import Check, Mark
 from .modifiers import (
     Standing,
     facts_in_force,
     held_entries,
+    saved_score,
     social_statuses,
     standing,
 )
@@ -60,22 +62,35 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
 
 def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
     """Each Virtue or Flaw that raises a Characteristic their score in it is too
-    low for, as Great Characteristic asks for +3 (DE p. 83)."""
+    low for, or already as high as it may raise it, as Great Characteristic is
+    for +3 and stops at +5 (DE p. 83)."""
     created = as_created(context)
     found: list[Check] = []
+    raised: Counter[str] = Counter()
     for entry, taken in held_entries(created)[0]:
         for modifier in entry.modifiers:
-            chosen = entry.answer(taken, modifier.chosen) if modifier.chosen else None
-            name, least = chosen and chosen.value, modifier.least_score
-            if name not in CHARACTERISTICS or least is None:
+            aim = modifier.chosen
+            chosen = context.catalog.aimed_at(entry, taken, aim) if aim else None
+            name = chosen.value if chosen else modifier.target
+            if modifier.total != "characteristic" or name is None:
                 continue
-            score: int = getattr(created.character, name)
-            if score < least:
-                label = context.catalog.label(taken)
+            score = saved_score(created, name)
+            least, most = modifier.least_score, modifier.most_score
+            label, words = context.catalog.label(taken), ""
+            if least is not None and score < least:
                 words = (
                     f"{label} is for a score of at least {least:+d}, and their "
                     f"{name.capitalize()} is {score:+d}."
                 )
+            if most is not None:
+                if score + raised[name] + modifier.amount > most:
+                    words = (
+                        f"{label} raises a score to no more than {most:+d}, and "
+                        f"their {name.capitalize()} is there without it."
+                    )
+                else:
+                    raised[name] += modifier.amount
+            if words:
                 found.append(
                     Check(
                         step=f"What {label} requires",
