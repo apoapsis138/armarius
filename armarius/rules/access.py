@@ -283,9 +283,8 @@ def _open_to_them(
     detail: str,
     name: str,
 ) -> Access | None:
-    """Yes if something they hold gave them the Ability, opens it to them or
-    gives this experience for it, or gave them a Supernatural one that opens it
-    (DE p. 158)."""
+    """Yes if something they hold gave them the Ability or opens it to them, or
+    gave them a Supernatural one that opens this (DE p. 158)."""
     held = [
         (each, entry)
         for each in context.character.abilities
@@ -299,12 +298,6 @@ def _open_to_them(
         )
     stage = None if at == "in_play" else at.id
     past = at != "in_play" and not at.lists(ability, detail)
-    if isinstance(at, GivenStage) and not past:
-        return Access(
-            reason="opened",
-            words=f"{at.name} opens {name} to them.",
-            citation=at.citation,
-        )
     if found := opener(context, ability, detail, stage, only_at_stage=past):
         return Access(
             reason="opened",

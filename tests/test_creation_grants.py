@@ -14,18 +14,20 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import ref
+from conftest import made_up_pack, ref
 from creation_kit import (  # noqa: F401
     drop,
     everything,
     held,
     path_fixture,
     send,
+    stands,
     step_of,
     strict_fixture,
     writer_fixture,
 )
 
+from armarius.catalog import CatalogError, load_definitive_edition
 from armarius.commands import (
     AbilitySpend,
     Applied,
@@ -39,7 +41,10 @@ from armarius.commands import (
     SpendCreationXp,
     TakeVirtueOrFlaw,
 )
+from armarius.records import AbilityXp, Chosen, CreationSpend, TakenEntry
 
+HOLDS: dict[str, Any] = {"kind": "virtue", "size": "minor", "category": "general"}
+SIGHT = "ab_second_sight"
 LATIN = ("ab_dead_language", "Latin")
 BRAWL = ("ab_brawl", "")
 
@@ -122,7 +127,59 @@ def test_a_virtues_experience_is_a_budget_of_its_own(
     dropped = step_of(ask(FinishCreation), name)
     assert dropped and dropped.mark == "✘" and dropped.budget
     assert dropped.budget.total == -10
-    returned = ask(RefundCreationXp, line=0)
+
+    def left(amount: int, bought: tuple[str, str] = buys) -> Result:
+        """Have the dropped Virtue pay for just this much."""
+        row = AbilitySpend(target=bought[0], detail=bought[1], amount=amount)
+        return ask(SetCreationXp, budget=status, spends=(row,))
+
+    before = everything(path)
+    assert isinstance(left(11), Refused) and isinstance(left(0, never), Refused)
+    assert everything(path) == before
+    lower = step_of(left(4), name)
+    assert lower and lower.budget and lower.budget.total == -4
+    returned = left(0)
     assert step_of(returned, name) is None
     now, _ = held(path)
     assert not now.creation_ledger and not now.abilities
+
+
+def test_a_pack_gives_experience_by_the_year_and_for_supernatural_abilities(
+    tmp_path: Path,
+):
+    """An answer says how many years it is, wherever it is listed, and what the
+    experience is for needs no other Virtue to open it."""
+    counts = [{"id": str(years), "name": f"{years} years"} for years in (2, 0, 1)]
+    gives: dict[str, Any] = {"yearly_xp": 30, "years": 2, "years_chosen": "years"}
+    seer: dict[str, Any] = {"id": "vf_seer", "name": "Seer", **HOLDS}
+    seer["blanks"] = [{"name": "years", "kind": "list", "options": counts}]
+    seer["creation_xp"] = {**gives, "abilities": [{"id": SIGHT}]}
+    shipped = load_definitive_edition()
+    catalog = made_up_pack(tmp_path / "good", seer, base=shipped)
+    for years in range(3):
+        checks = stands(
+            catalog,
+            virtues_and_flaws=(
+                TakenEntry(
+                    id="vf_seer", choices=(Chosen(blank="years", value=str(years)),)
+                ),
+            ),
+            abilities=(AbilityXp(id=SIGHT, xp=30),),
+            creation_ledger=(CreationSpend(budget="vf_seer", target=SIGHT, amount=30),),
+        )
+        step = checks["Seer"]
+        assert step.budget and step.budget.total == 30 * years - 30
+        assert "Supernatural Abilities" not in checks
+
+    latin = {"id": "ab_dead_language", "detail": "Latin"}
+    chosen = {"id": SIGHT, "choices": [{"blank": "x", "value": "y"}]}
+    for number, (changed, words) in enumerate(
+        (
+            ({"abilities": [chosen]}, "an Ability has a detail and no choices"),
+            ({"abilities": [latin, {**latin, "detail": "latin"}]}, "named once"),
+            ({"abilities": [latin], "years": 3}, "from 0 to all"),
+        )
+    ):
+        bad = {**seer, "creation_xp": {**gives, **changed}}
+        with pytest.raises(CatalogError, match=words):
+            made_up_pack(tmp_path / f"bad{number}", bad, base=shipped)

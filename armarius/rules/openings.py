@@ -5,10 +5,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..catalog import Ability, Citation, Fact, VirtueOrFlaw, folded
+from ..catalog import Ability, Citation, Fact, GivenStage, VirtueOrFlaw, folded
 from ..records import TakenEntry
 from .context import RuleContext
-from .modifiers import facts_in_force
+from .modifiers import facts_in_force, held_entries
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -30,7 +30,8 @@ def opener(
     """The Virtue or Flaw they hold that opens that kind of the Ability to them,
     the one that opens most if several do. `stage` is the id of the creation
     stage they learn it at, and `only_at_stage` leaves out whatever opens the
-    Ability at every stage."""
+    Ability at every stage. One whose own experience they learn it with opens
+    all that experience is for."""
     stages = (stage,) if only_at_stage else (None, stage)
     found = [
         (
@@ -40,7 +41,13 @@ def opener(
         for entry, taken, fact in facts_in_force(context, "opens")
         if fact.stage in stages and _names(context, fact, ability, detail)
     ]
-    return min(found, key=lambda each: each[0])[1] if found else None
+    if found:
+        return min(found, key=lambda each: each[0])[1]
+    gives = context.catalog.budget(stage) if stage else None
+    if not isinstance(gives, GivenStage) or not gives.lists(ability, detail):
+        return None
+    copies = (each for each in held_entries(context)[0] if each[0].id == gives.id)
+    return next((_said_by(context, *each) for each in copies), None)
 
 
 def closer(

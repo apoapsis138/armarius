@@ -1308,8 +1308,8 @@ class CreationXp(Authored):
     xp: int = 0
     yearly_xp: int = 0
     years: int = 0
-    #: The blank that says how many of those years there were: a list, from none
-    #: of them to all. Empty if there were always as many.
+    #: The blank that says how many of those years there were: a list whose ids
+    #: are the numbers from 0 to all of them. Empty if there were always as many.
     years_chosen: str = ""
     #: What it may be spent on: the Abilities named, each of the one kind it
     #: says if it says one, and any of these types.
@@ -1326,8 +1326,13 @@ class CreationXp(Authored):
             raise ValueError("it needs xp or yearly_xp")
         if not self.abilities and not self.ability_types:
             raise ValueError("it needs an Ability or a type to be spent on")
-        for name in ("abilities", "ability_types"):
-            if len(set(named := getattr(self, name))) != len(named):
+        if any(ref.choices for ref in self.abilities):
+            raise BadField("an Ability has a detail and no choices", "abilities")
+        for name, named in (
+            ("abilities", [(ref.id, folded(ref.detail)) for ref in self.abilities]),
+            ("ability_types", self.ability_types),
+        ):
+            if len(set(named)) != len(named):
                 raise BadField("each is named once", name)
 
     @property
@@ -1399,10 +1404,10 @@ class VirtueOrFlaw(CatalogEntry):
         check_status(self._all_categories, self.status_class, self.requires)
         check_realm(self.realm, tainted=self.tainted)
         if self.creation_xp and (named := self.creation_xp.years_chosen):
-            years = next((b.options for b in self.blanks if b.name == named), ())
-            if len(years) != self.creation_xp.years + 1:
+            ids = {id for b in self.blanks if b.name == named for id in b.ids}
+            if ids != {str(years) for years in range(self.creation_xp.years + 1)}:
                 raise BadField(
-                    "that blank isn't a list from no years to all",
+                    "the ids of that blank's list aren't the numbers from 0 to all",
                     "creation_xp",
                     "years_chosen",
                 )
@@ -1484,9 +1489,8 @@ class VirtueOrFlaw(CatalogEntry):
         if gives is None or not gives.years_chosen:
             return gives.years if gives else 0
         chosen = self.answer(held, gives.years_chosen)
-        blank = next(b for b in self.blanks if b.name == gives.years_chosen)
-        ids = [option.id for option in blank.options]
-        return ids.index(chosen.value) if chosen and chosen.value in ids else 0
+        every = range(gives.years + 1)
+        return next((n for n in every if chosen and chosen.value == str(n)), 0)
 
     def are_alike(self, one: Held, other: Held) -> bool:
         """Whether two copies of it count as the same choice."""
